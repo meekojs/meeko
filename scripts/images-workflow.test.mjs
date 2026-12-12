@@ -98,7 +98,7 @@ test('the delivery workflow never runs for a pull request and only delivers main
 	assert.doesNotMatch(deliver, /self-hosted/)
 	// Every other job needs `plan`, which only runs on main.
 	assert.match(job('plan'), /^ {4}if: github\.ref == 'refs\/heads\/main'\n/m)
-	for (const name of ['gates', 'images', 'deploy', 'docs-agent']) assert.match(job(name), /^ {4}needs: (plan|\[plan, .*\])\n/m)
+	for (const name of ['gates', 'images', 'attest', 'deploy', 'docs-agent']) assert.match(job(name), /^ {4}needs: (plan|\[plan, .*\])\n/m)
 	// Deliveries queue up instead of cancelling one that is halfway.
 	assert.match(deliver, /^concurrency:\n {2}group: deliver-.*\n {2}cancel-in-progress: false\n/m)
 	assert.ok(!deliver.includes('${{ inputs.targets }}"') && !/run:.*\$\{\{ inputs\./.test(deliver), 'inputs reach the scripts through the environment')
@@ -117,11 +117,29 @@ test('the delivery workflow gives each job the least it needs', () => {
 		// These jobs run no code of the repository besides the composite action.
 		assert.doesNotMatch(job(name), /pnpm|setup-workspace|docker /)
 	}
-	// Production only follows green gates and published images.
-	assert.match(job('deploy'), /^ {4}needs: \[plan, gates, images\]\n {4}if: needs\.plan\.outputs\.mode == 'deploy'\n/m)
+	// Production only follows green gates, published images and their attestations.
+	assert.match(job('deploy'), /^ {4}needs: \[plan, gates, images, attest\]\n {4}if: needs\.plan\.outputs\.mode == 'deploy'\n/m)
 	assert.match(job('deploy'), /run: echo "value=deliver \$GITHUB_SHA /)
 	assert.equal(deliver.match(/secrets\./g)?.length, 2, 'the only secret is the delivery key')
 	assert.ok(!/DATABASE_URL|ANTHROPIC/.test(deliver), 'the database and API secrets stay on the server')
+})
+
+test('every image of the delivery is attested before production and the attestation is least-privilege', () => {
+	assert.match(job('attest'), /permissions:\n {6}contents: read\n {6}packages: write\n {6}id-token: write\n {6}attestations: write\n/)
+	assert.doesNotMatch(job('attest'), /environment:|secrets\.|vars\.|checkout|pnpm/)
+	// One attestation per image, named and digested as the server will verify it, pushed next to the image.
+	assert.match(job('attest'), /matrix:\n {8}image: \$\{\{ fromJSON\(needs\.images\.outputs\.attest\) \}\}\n/)
+	assert.match(job('attest'), /uses: actions\/attest-build-provenance@[0-9a-f]{40} # v[\d.]+\n/)
+	assert.match(job('attest'), /subject-name: \$\{\{ env\.IMAGE_PREFIX \}\}\/\$\{\{ matrix\.image\.name \}\}\n {10}subject-digest: \$\{\{ matrix\.image\.digest \}\}\n {10}push-to-registry: true\n/)
+	// The matrix is built from the list the server also receives, and `deploy` waits for every attestation.
+	assert.match(job('images'), /attest: \$\{\{ steps\.attest\.outputs\.matrix \}\}\n/)
+	assert.match(job('images'), /split\("@"\) \| \{name: \.\[0\], digest: \.\[1\]\}/)
+	assert.match(job('deploy'), /needs: \[plan, gates, images, attest\]/)
+	// Only the three jobs that publish or reach the server hold an identity token.
+	assert.deepEqual(
+		['plan', 'gates', 'images', 'attest', 'deploy', 'docs-agent'].filter((name) => job(name).includes('id-token: write')),
+		['attest', 'deploy', 'docs-agent'],
+	)
 })
 
 test('every action of the delivery is pinned to a commit and the server key is checked', () => {

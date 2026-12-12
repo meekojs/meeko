@@ -28,7 +28,7 @@ navegador ─TLS─ Cloudflare ── túnel voidcat-local (cloudflared) ── 
 - **Salud**: `GET /healthz` responde `200` con `{"status":"ok","database":"up|down|unconfigured"}` y `Cache-Control: no-store` mientras el proceso atiende (`meeko-docs-content/liveness`). La base no decide la salud, porque las webs degradan sin ella; el estado viaja en el cuerpo. Como mucho una consulta `SELECT 1` cada 5 s, en un pool de una conexión con 2 s de límite.
 - **Compose**: `projects/meekojs/compose.yaml` de `voidcat-infra`. Las variables no secretas están en el compose; los secretos, en `/opt/voidcat/projects/meekojs/.env` (base) y `dashboard.env` (administrador), de root y fuera de git.
 - **Release**: tres variables fijan las imágenes: `APP_TAG` (`site`, `ui`, `i18n`), `DASHBOARD_TAG` y `LEGACY_TAG`. La release en curso y el historial están en `/var/lib/voidcat/meekojs/`.
-- **CI/CD**: `.github/workflows/deliver.yml`. Un push a `main` ejecuta `plan` y, después, `gates` e `images` en paralelo; `deploy` solo se ejecuta si ambos pasan. `images` construye con `deploy/build-images.sh` las imágenes de los destinos y siempre `content`, y las publica con el SHA del commit; `deploy` las entrega al servidor (ver «Cómo llega a producción»). En las PR, `.github/workflows/images.yml` construye las cinco imágenes sin publicarlas. `.github/workflows/ci.yml` sigue siendo la verificación completa del framework y de npm; `deliver.yml` repite solo los gates que afectan a las webs.
+- **CI/CD**: `.github/workflows/deliver.yml`. Un push a `main` ejecuta `plan` y, después, `gates` e `images` en paralelo; `deploy` solo se ejecuta si ambos pasan y todas las imágenes quedaron atestadas. `images` construye con `deploy/build-images.sh` las imágenes de los destinos y siempre `content`, y las publica con el SHA del commit; `attest` firma una atestación de procedencia por imagen (ver «Atestación de las imágenes»); `deploy` las entrega al servidor (ver «Cómo llega a producción»). En las PR, `.github/workflows/images.yml` construye las cinco imágenes sin publicarlas. `.github/workflows/ci.yml` sigue siendo la verificación completa del framework y de npm; `deliver.yml` repite solo los gates que afectan a las webs.
 
 ## Variables por app
 
@@ -73,6 +73,21 @@ En el servidor no se ejecuta código del repositorio fuera de las imágenes. Los
 
 - `deliver <sha> <nombre>@<digest>…`: toma un cerrojo, descarga cada imagen de GHCR y comprueba que su digest es el que anunció el workflow, anota el snapshot de documentación activo, ejecuta el release de contenido (la imagen `content`, cuyo `CMD` es `deploy/release.sh`, en la red interna `voidcat-data`, con la URL del rol propietario construida a partir de `/opt/voidcat/projects/meekojs/.env`) y llama a `/opt/voidcat/scripts/deploy.sh meekojs APP_TAG=<sha>` (y `DASHBOARD_TAG=<sha>` si el dashboard está entre las imágenes). Si el deploy falla, `deploy.sh` vuelve a las imágenes anteriores y `deliver.sh` reactiva el snapshot anterior.
 - `docs-agent <schedule|manual>`: ejecuta `apps/meeko/scripts/agent-docs.mjs --if-configured --trigger <origen>` con la imagen `content` de la release en curso (`APP_TAG`), con un límite de una hora, en `voidcat-data` más la red `meekojs_egress`, con salida a Internet para la API de Claude.
+
+## Atestación de las imágenes
+
+Cada imagen de `deliver.yml` lleva una atestación firmada de procedencia (`actions/attest-build-provenance`, SLSA, firmada con Sigstore y publicada junto a la imagen en GHCR): dice que salió del workflow `deliver.yml` de `meekojs/meeko` sobre `main`, a partir de un commit concreto. El job `attest` corre después de `images` y antes de `deploy`, que lo exige: si la atestación falla no se toca producción, la entrega se detiene entera (las imágenes ya publicadas son inofensivas hasta que `deploy` las nombre). Para dejarla de exigir, se quita `attest` de `needs` de `deploy`.
+
+Se verifica desde cualquier máquina con `gh`, sin fiarse del canal SSH:
+
+```bash
+gh attestation verify oci://ghcr.io/meekojs/meeko/meeko@sha256:<digest> \
+  --repo meekojs/meeko \
+  --signer-workflow meekojs/meeko/.github/workflows/deliver.yml \
+  --source-ref refs/heads/main
+```
+
+El digest es el que `deliver.sh` ya recibe (`<nombre>@<digest>`). Comprobarlo en `deliver.sh` antes de descargar la imagen vive en `voidcat-infra` y no está hecho: hoy el servidor sólo compara el digest con el anunciado. Las atestaciones requieren un repositorio público (o GitHub Enterprise Cloud).
 
 ## Secretos y variables
 
