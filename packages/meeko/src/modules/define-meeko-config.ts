@@ -169,7 +169,9 @@ export type MeekoServerConfig =
 			 * Procesos que atienden las peticiones en el mismo puerto, como en el adaptador `node`: un
 			 * entero positivo o `"auto"`, uno por núcleo disponible. Por defecto, 1; `MEEKO_WORKERS` lo
 			 * sustituye al arrancar. Usa `Deno.serve({ reusePort })`, que sólo reparte las conexiones en
-			 * Linux: en otro sistema se avisa y se sirve con un proceso. Necesita `--allow-run`.
+			 * Linux: en otro sistema se avisa y se sirve con un proceso. El proceso principal necesita
+			 * `--allow-run` y arranca los demás con `deno run -A --unstable-net`, es decir, con todos los
+			 * permisos aunque él tenga menos.
 			 * @since 2.0.0
 			 */
 			readonly workers?: number | 'auto'
