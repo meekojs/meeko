@@ -99,7 +99,7 @@ test('node, bun and deno outputs print through listeningMessage', () => {
 		['bun', bunEntrySource],
 		['deno', denoEntrySource],
 	] as const) {
-		assert.match(source, /import \{ listeningMessage, meekoEnv \} from "@meekojs\/meeko\/internal";/, name)
+		assert.match(source, /import \{ listeningMessage, meekoEnv\b[^}]*\} from "@meekojs\/meeko\/internal";/, name)
 		assert.match(source, /listeningMessage\(host, /, name)
 		assert.doesNotMatch(source, /"127\.0\.0\.1" : host/, `${name} no longer maps the wildcard to 127.0.0.1 for display`)
 	}

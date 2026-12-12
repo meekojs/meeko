@@ -137,8 +137,8 @@ export type MeekoServerConfig =
 			 * escribe una sola vez sus avisos, arranca otro cuando uno falla (con una espera creciente) y
 			 * los cierra de forma ordenada con `SIGINT` o `SIGTERM`. El estado en memoria es de cada
 			 * proceso: Socket necesita `socket.pubsub` (como `RedisSocketPubSub`) para llegar a los peers
-			 * de todos, y `rateLimit`, un store de sesiones que cuente, como Redis. No afecta a
-			 * `meeko dev`; sólo existe en el adaptador `node`.
+			 * de todos, y `rateLimit`, un store de sesiones que cuente, como Redis. `cache.memory` de
+			 * las páginas se comparte entre los procesos desde `2.0`. No afecta a `meeko dev`.
 			 * @since 1.18.0
 			 */
 			readonly workers?: number | 'auto'
@@ -164,10 +164,26 @@ export type MeekoServerConfig =
 	| ({
 			/** Servidor Deno en `.meeko/output/deno/`. */
 			readonly adapter: 'deno'
+			/**
+			 * Procesos que atienden las peticiones en el mismo puerto, como en el adaptador `node`: un
+			 * entero positivo o `"auto"`, uno por núcleo disponible. Por defecto, 1; `MEEKO_WORKERS` lo
+			 * sustituye al arrancar. Usa `Deno.serve({ reusePort })`, que sólo reparte las conexiones en
+			 * Linux: en otro sistema se avisa y se sirve con un proceso. Necesita `--allow-run`.
+			 * @since 2.0.0
+			 */
+			readonly workers?: number | 'auto'
 	  } & ServerResponseConfig)
 	| ({
 			/** Servidor Bun en `.meeko/output/bun/`. */
 			readonly adapter: 'bun'
+			/**
+			 * Procesos que atienden las peticiones en el mismo puerto, como en el adaptador `node`: un
+			 * entero positivo o `"auto"`, uno por núcleo disponible. Por defecto, 1; `MEEKO_WORKERS` lo
+			 * sustituye al arrancar. Usa `Bun.serve({ reusePort })`, que sólo reparte las conexiones en
+			 * Linux: en otro sistema se avisa y se sirve con un proceso.
+			 * @since 2.0.0
+			 */
+			readonly workers?: number | 'auto'
 	  } & ServerResponseConfig)
 	| {
 			/**
