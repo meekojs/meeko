@@ -1,5 +1,6 @@
 import type { SqlOneTimeTokenDriver, SqlOneTimeTokenRow } from '../../auth/one-time-tokens'
 import type { ApiKeyRecord, ApiKeyStore } from '../api-key-store'
+import type { McpOAuthClient, McpOAuthGrant, McpOAuthStore } from '../mcp/oauth-store'
 import type { SqlRateLimitRow, SqlSessionDriver, SqlSessionRow } from './session-stores'
 
 import { encodeBase64Url } from './base64url'
@@ -86,6 +87,12 @@ export interface SqlDrivers {
 	 */
 	readonly apiKeys: ApiKeyStore
 	/**
+	 * Clientes y accesos de `mcpOAuthServer`, en las tablas `meeko_mcp_clients` y `meeko_mcp_grants`. Cada
+	 * acceso nuevo borra los caducados.
+	 * @since 2.0.0
+	 */
+	readonly mcpOAuth: McpOAuthStore
+	/**
 	 * Borra las sesiones caducadas o inactivas, los contadores de `rateLimit` cuya ventana terminó y
 	 * los tokens caducados, y devuelve cuántas filas borró en total. Llámelo periódicamente.
 	 *
@@ -98,7 +105,8 @@ export interface SqlDrivers {
 
 /**
  * Esquema de PostgreSQL de las tablas que usan los drivers de {@link createSqlDrivers}
- * (`meeko_sessions`, `meeko_rate_limits`, `meeko_one_time_tokens` y, desde `2.0`, `meeko_api_keys`).
+ * (`meeko_sessions`, `meeko_rate_limits`, `meeko_one_time_tokens` y, desde `2.0`, `meeko_api_keys`,
+ * `meeko_mcp_clients` y `meeko_mcp_grants`).
  * Cópielo en una migración antes de desplegar, como un archivo `NNN_nombre.sql` de `migrate`
  * (`@meekojs/meeko/postgres`); es idempotente.
  *
@@ -155,11 +163,37 @@ CREATE TABLE IF NOT EXISTS meeko_api_keys (
   revoked_at bigint
 );
 CREATE INDEX IF NOT EXISTS meeko_api_keys_client ON meeko_api_keys (client, created_at);
+
+CREATE TABLE IF NOT EXISTS meeko_mcp_clients (
+  id text PRIMARY KEY,
+  name text,
+  redirect_uris_json text NOT NULL,
+  created_at bigint NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS meeko_mcp_grants (
+  id text PRIMARY KEY,
+  client_id text NOT NULL,
+  user_id text NOT NULL,
+  scopes_json text NOT NULL,
+  resource text NOT NULL,
+  digest text NOT NULL,
+  expires_at bigint NOT NULL,
+  redirect_uri text,
+  code_challenge text,
+  access_digest text,
+  access_expires_at bigint,
+  created_at bigint NOT NULL
+);
+CREATE INDEX IF NOT EXISTS meeko_mcp_grants_client_id ON meeko_mcp_grants (client_id);
+CREATE INDEX IF NOT EXISTS meeko_mcp_grants_expires_at ON meeko_mcp_grants (expires_at);
 `
 
 const SESSION_COLUMNS = 'id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at, idle_ms, user_agent, signed_in_at'
 const TOKEN_COLUMNS = 'digest, purpose, subject, data_json, created_at, expires_at'
 const API_KEY_COLUMNS = 'id, client, digest, permissions_json, created_at, expires_at, last_used_at, revoked_at'
+
+const MCP_GRANT_COLUMNS = 'id, client_id, user_id, scopes_json, resource, digest, expires_at, redirect_uri, code_challenge, access_digest, access_expires_at, created_at'
 
 type Row = Record<string, unknown>
 
@@ -211,19 +245,44 @@ function tokenRow(row: Row | undefined): SqlOneTimeTokenRow | undefined {
 	}
 }
 
+/** A list of texts stored as JSON. A malformed one must not be read as other permissions. */
+function textList(value: unknown, column: string): readonly string[] {
+	const list: unknown = JSON.parse(text(value, column))
+	if (!Array.isArray(list) || !list.every((item) => typeof item === 'string')) throw new TypeError(`SQL column ${column} must be a JSON array of text`)
+	return list
+}
+
 function apiKeyRecord(row: Row): ApiKeyRecord {
-	const permissions: unknown = JSON.parse(text(row.permissions_json, 'permissions_json'))
-	// A malformed list must not be read as a key with other permissions.
-	if (!Array.isArray(permissions) || !permissions.every((permission) => typeof permission === 'string')) throw new TypeError('SQL column permissions_json must be a JSON array of text')
 	return {
 		id: text(row.id, 'id'),
 		client: text(row.client, 'client'),
 		digest: text(row.digest, 'digest'),
-		permissions,
+		permissions: textList(row.permissions_json, 'permissions_json'),
 		createdAt: integer(row.created_at, 'created_at'),
 		expiresAt: optionalInteger(row.expires_at, 'expires_at') ?? undefined,
 		lastUsedAt: optionalInteger(row.last_used_at, 'last_used_at') ?? undefined,
 		revokedAt: optionalInteger(row.revoked_at, 'revoked_at') ?? undefined,
+	}
+}
+
+function mcpClient(row: Row): McpOAuthClient {
+	return { id: text(row.id, 'id'), name: optionalText(row.name, 'name') ?? undefined, redirectUris: textList(row.redirect_uris_json, 'redirect_uris_json'), createdAt: integer(row.created_at, 'created_at') }
+}
+
+function mcpGrant(row: Row): McpOAuthGrant {
+	return {
+		id: text(row.id, 'id'),
+		clientId: text(row.client_id, 'client_id'),
+		userId: text(row.user_id, 'user_id'),
+		scopes: textList(row.scopes_json, 'scopes_json'),
+		resource: text(row.resource, 'resource'),
+		digest: text(row.digest, 'digest'),
+		expiresAt: integer(row.expires_at, 'expires_at'),
+		redirectUri: optionalText(row.redirect_uri, 'redirect_uri') ?? undefined,
+		codeChallenge: optionalText(row.code_challenge, 'code_challenge') ?? undefined,
+		accessDigest: optionalText(row.access_digest, 'access_digest') ?? undefined,
+		accessExpiresAt: optionalInteger(row.access_expires_at, 'access_expires_at') ?? undefined,
+		createdAt: integer(row.created_at, 'created_at'),
 	}
 }
 
@@ -338,15 +397,45 @@ function apiKeysStore(query: SqlQuery): ApiKeyStore {
 	}
 }
 
+function mcpOAuthStore(query: SqlQuery): McpOAuthStore {
+	return {
+		async insertClient(client, maxIdle) {
+			await query('INSERT INTO meeko_mcp_clients (id, name, redirect_uris_json, created_at) VALUES ($1, $2, $3, $4)', [client.id, client.name ?? null, JSON.stringify(client.redirectUris), client.createdAt])
+			await query('DELETE FROM meeko_mcp_clients WHERE id IN (SELECT c.id FROM meeko_mcp_clients c WHERE NOT EXISTS (SELECT 1 FROM meeko_mcp_grants g WHERE g.client_id = c.id) ORDER BY c.created_at DESC, c.id DESC OFFSET $1)', [maxIdle])
+		},
+		async findClient(id) {
+			const { rows } = await query('SELECT id, name, redirect_uris_json, created_at FROM meeko_mcp_clients WHERE id = $1', [id])
+			return rows[0] === undefined ? undefined : mcpClient(rows[0])
+		},
+		async insertGrant(grant) {
+			// Here and not in deleteExpired(), which also runs in applications without this table.
+			await query('DELETE FROM meeko_mcp_grants WHERE expires_at <= $1', [grant.createdAt])
+			await query(`INSERT INTO meeko_mcp_grants (${MCP_GRANT_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`, [grant.id, grant.clientId, grant.userId, JSON.stringify(grant.scopes), grant.resource, grant.digest, grant.expiresAt, grant.redirectUri ?? null, grant.codeChallenge ?? null, grant.accessDigest ?? null, grant.accessExpiresAt ?? null, grant.createdAt])
+		},
+		async findGrant(id) {
+			const { rows } = await query(`SELECT ${MCP_GRANT_COLUMNS} FROM meeko_mcp_grants WHERE id = $1`, [id])
+			return rows[0] === undefined ? undefined : mcpGrant(rows[0])
+		},
+		async replaceGrant(grant, previousDigest) {
+			// One statement: of several exchanges of the same credential, the row lock lets one see its digest.
+			const { rows } = await query('UPDATE meeko_mcp_grants SET client_id = $1, user_id = $2, scopes_json = $3, resource = $4, digest = $5, expires_at = $6, redirect_uri = $7, code_challenge = $8, access_digest = $9, access_expires_at = $10 WHERE id = $11 AND digest = $12 RETURNING id', [grant.clientId, grant.userId, JSON.stringify(grant.scopes), grant.resource, grant.digest, grant.expiresAt, grant.redirectUri ?? null, grant.codeChallenge ?? null, grant.accessDigest ?? null, grant.accessExpiresAt ?? null, grant.id, previousDigest])
+			return rows.length === 1
+		},
+		async deleteGrant(id) {
+			await query('DELETE FROM meeko_mcp_grants WHERE id = $1', [id])
+		},
+	}
+}
+
 /**
- * Crea los drivers SQL de las sesiones, los límites de intentos, los tokens de un solo uso y las
- * claves de API sobre un cliente mínimo `query(text, params)` de PostgreSQL, sin Redis ni ORM. Las tablas son las de
+ * Crea los drivers SQL de las sesiones, los límites de intentos, los tokens de un solo uso, las
+ * claves de API y los accesos MCP sobre un cliente mínimo `query(text, params)` de PostgreSQL, sin Redis ni ORM. Las tablas son las de
  * {@link sqlAuthSchema}. Todas las sentencias son parametrizadas y las operaciones que deben ser
  * atómicas (rotar, revocar, contar, canjear) son una sola sentencia.
  *
  * @param options El cliente `query` y, opcionalmente, `close`. Desde `2.0`, también el propio `Pool` de
  * `pg`, que cierras tú.
- * @returns El driver de sesiones, el de tokens, el almacén de claves de API y `deleteExpired`.
+ * @returns El driver de sesiones, el de tokens, el almacén de claves de API, el de accesos MCP y `deleteExpired`.
  * @throws {TypeError} Si `query` no es una función.
  * @since 1.18.0
  * @example
@@ -376,6 +465,7 @@ export function createSqlDrivers(options: SqlDriversOptions): SqlDrivers {
 		sessions,
 		oneTimeTokens,
 		apiKeys: apiKeysStore(query),
+		mcpOAuth: mcpOAuthStore(query),
 		async deleteExpired(now = Date.now(), idleMs) {
 			if (idleMs !== undefined && (!Number.isSafeInteger(idleMs) || idleMs <= 0)) throw new RangeError('Invalid session idle timeout')
 			const expired = await query('DELETE FROM meeko_sessions WHERE expires_at <= $1 OR (COALESCE(idle_ms, $2::bigint) IS NOT NULL AND COALESCE(last_seen_at, created_at) + COALESCE(idle_ms, $2::bigint) <= $1) RETURNING id', [now, idleMs ?? null])

@@ -27,6 +27,7 @@ import { CLIENT_ERRORS_PATH, MONITORING_META_NAME } from '../../shared/monitorin
 import { errorResponse } from '../contract-runtime'
 import { observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
+import { resolveMcpOAuth } from '../mcp/oauth-server'
 import { composeServerMiddleware } from '../middleware/index'
 import { createSocketHub, LocalSocketPubSub, withSocketHub } from '../socket/runtime'
 import { createTaskScheduler, type TaskScheduler, tasksEnabled } from '../tasks/scheduler'
@@ -634,6 +635,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		// `auth` of server/runtime.ts: what useAuth() and its endpoints know of the user. A build renders
 		// without a request that has a user, so its pages ask the browser to read the session.
 		registerServerAuth(sessions, resolveServerAuth(runtime.auth, options.prerendering === true))
+		const mcpOAuth = resolveMcpOAuth(runtime.mcpOAuth)
 		const configuredOrigin = options.publicOrigin ?? runtime.publicOrigin
 		const publicOrigin = configuredOrigin ? normalizeOrigin(configuredOrigin) : undefined
 		const hostObserver: ServerErrorObserver = runtime.onError ?? defaultObserver(options.production)
@@ -741,7 +743,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		const clientShell = createPageHandler({ ...pageOptions, clientShell: true })
 		const serverMiddleware: ServerMiddleware[] = manifest.serverMiddleware.map((key) => async (request, next) => (await loadDefault<ServerMiddleware>(load, key, 'server middleware'))(request, next))
 		const serverHandlers = new Map((manifest.serverHandlers ?? []).map(({ route, file }) => [route, file]))
-		const decorated = composeServerMiddleware(serverMiddleware, async (request) => {
+		const route = async (request: Request): Promise<Response> => {
 			const pathname = new URL(request.url).pathname
 			const handler = serverHandlers.get(pathname)
 			if (handler !== undefined) {
@@ -758,7 +760,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			// 304 and cache.memory for it (hasFormFlash) and keeps Meeko's CSP, with this response's nonce.
 			if (readFormFlash(request)) return consumeFormFlash(request, await pages(request))
 			return pages(request)
-		})
+		}
+		const decorated = composeServerMiddleware(serverMiddleware, (request) => (mcpOAuth ? mcpOAuth(request, { sessions, createContext, onError: reportError }, route) : route(request)))
 		const withPublicOrigin = (request: Request): Request => {
 			if (!publicOrigin) return request
 			const url = new URL(request.url)

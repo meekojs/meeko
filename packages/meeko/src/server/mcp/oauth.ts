@@ -106,12 +106,19 @@ function absoluteUrl(value: string, label: string): URL {
 	return url
 }
 
+/** @internal A metadata document. Public by definition, and a client in a browser reads it from its own origin. */
+export function metadataResponse(request: Request, document: string): Response {
+	if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } })
+	return new Response(request.method === 'HEAD' ? null : document, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } })
+}
+
 /**
  * Protege un servidor MCP con tokens de acceso OAuth 2.1, como pide su especificación: responde `401`
  * o `403` con un `WWW-Authenticate` que dice dónde conseguir el token, comprueba que se emitió para
  * este servidor y publica los metadatos del recurso protegido (RFC 9728). No emite tokens: el
  * registro de clientes, el consentimiento y el canje son del servidor de autorización que declares,
- * tuyo o de un proveedor, y `verifyToken` es el punto de unión.
+ * tuyo o de un proveedor, y `verifyToken` es el punto de unión. Si la aplicación no tiene ninguno,
+ * {@link mcpOAuthServer} hace los dos papeles.
  *
  * @param options Recurso, servidores de autorización, scopes y verificación del token.
  * @returns `authorize`, para `defineMcpServer`, y `metadata`, para `server/middleware`.
@@ -161,10 +168,6 @@ export function mcpOAuth<Subject>(options: McpOAuthOptions<Subject>): McpOAuth<S
 			if (!scopes.every((scope) => verified.scopes.includes(scope))) return refuse(context, 403, 'insufficient_scope')
 			return { subject: verified.subject }
 		},
-		metadata: (request, next) => {
-			if (new URL(request.url).pathname !== pathname || (request.method !== 'GET' && request.method !== 'HEAD')) return next()
-			// Public by definition, and a client in a browser reads it from its own origin.
-			return new Response(request.method === 'HEAD' ? null : document, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } })
-		},
+		metadata: (request, next) => (new URL(request.url).pathname === pathname ? metadataResponse(request, document) : next()),
 	}
 }
