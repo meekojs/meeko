@@ -20,7 +20,7 @@
 		},
 		"a11y": {
 			"title": "Accesibilidad",
-			"text": "Es un <code>button</code> nativo: se enfoca con <code>Tab</code> y se activa con <code>Espacio</code> o <code>Intro</code>. <code>aria-pressed</code> anuncia el estado («pulsado», «no pulsado»), así que el nombre no debe cambiar al activarlo: «Negrita», no «Quitar negrita». Antes de hidratar ya pinta el <code>aria-pressed</code> correcto, pero sin JavaScript no puede cambiar. Con sólo un icono (<code>iconOnly</code>) <code>ariaLabel</code> es obligatorio, y el icono lleva <code>aria-hidden</code>."
+			"text": "Es un <code>button</code> nativo: se enfoca con <code>Tab</code> y se activa con <code>Espacio</code> o <code>Intro</code>. <code>aria-pressed</code> anuncia el estado («pulsado», «no pulsado»), así que el nombre no debe cambiar al activarlo: «Negrita», no «Quitar negrita». Antes de hidratar ya pinta el <code>aria-pressed</code> correcto, pero sin JavaScript no puede cambiar. Con sólo un icono (<code>iconOnly</code>) <code>label</code> es obligatorio, y el icono lleva <code>aria-hidden</code>."
 		},
 		"types": "Los tipos <code>UIToggleProps</code> y <code>UIToggleVariant</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>toggleTheme</code>, desde <code>@meekojs/ui/theme</code>. Sus valores por aplicación están en <code>ui.defaults.toggle</code>."
 	}

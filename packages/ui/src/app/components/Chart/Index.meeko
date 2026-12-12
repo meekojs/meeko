@@ -55,7 +55,7 @@
 	const horizontal = computed(() => bar.value && props.orientation === 'horizontal')
 	const stacked = computed(() => props.stacked === true && (type.value === 'bar' || type.value === 'area'))
 	const count = computed(() => props.data.length)
-	const format = computed(() => chartFormat(messages.locale, props.valueFormat, props.xFormat))
+	const format = computed(() => chartFormat(props.locale ?? messages.locale, props.valueFormat, props.xFormat))
 	const categories = computed(() => props.data.map((row) => format.value.x(row[props.x])))
 	const values = computed(() => props.series.map((series) => props.data.map((row) => chartValue(row[series.key]))))
 	const stack = computed(() => (stacked.value ? stackSeries(values.value) : undefined))
@@ -126,7 +126,12 @@
 	const xLabels = computed(() => {
 		if (blank.value) return []
 		const align = (position: number, edges: boolean): keyof typeof tickAlign => (edges && position <= 0 ? 'start' : edges && position >= 100 ? 'end' : 'center')
-		if (horizontal.value) return ticks.value.map((tick) => ({ key: String(tick.value), label: tick.label, style: `inset-inline-start: ${tick.position}%`, class: tickAlign[align(tick.position, true)] }))
+		// The values of a horizontal chart thin out like the categories, so that labels like «250 BOB» do not overlap on a narrow chart.
+		if (horizontal.value)
+			return ticks.value.map((tick, index) => {
+				const hidden = labelHidden(index, ticks.value.length)
+				return { key: String(tick.value), label: tick.label, style: `inset-inline-start: ${tick.position}%`, class: [tickAlign[align(tick.position, true)], hidden ? tickHidden[hidden] : ''].filter(Boolean).join(' ') }
+			})
 		return categories.value.map((label, index) => {
 			const position = bar.value ? bands.value[index]!.center : points.value[index]!
 			const hidden = labelHidden(index, count.value)

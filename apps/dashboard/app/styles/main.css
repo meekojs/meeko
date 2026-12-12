@@ -69,6 +69,10 @@
 	grid-template-columns: minmax(0, 1fr);
 	gap: var(--ui-space-6);
 }
+/* The screens of one section, above the content of the current one. */
+.dash-section-tabs {
+	margin-bottom: var(--ui-space-6);
+}
 .dash-tight {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
@@ -174,6 +178,14 @@
 	justify-items: start;
 	gap: var(--ui-space-0-5);
 	min-width: var(--ui-table-column-min);
+}
+/* The same two lines in a numeric column. */
+.dash-cell-end {
+	display: grid;
+	gap: var(--ui-space-0-5);
+}
+.dash-cell-end > * {
+	justify-self: end;
 }
 .dash-list {
 	display: grid;

@@ -1,0 +1,47 @@
+<script lang="ts">
+	import { pageFeedbackEnglishExamples, pageFeedbackExamples } from '../../utils/examples/page-feedback'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const code = i18n.locale === 'en' ? pageFeedbackEnglishExamples : pageFeedbackExamples
+	const related = [
+		{ href: '/components/page-navigation', label: 'PageNavigation' },
+		{ href: '/components/alert', label: 'Alert' },
+		{ href: '/components/disclosure', label: 'Disclosure' },
+	] as const
+
+	// The preview answers by itself: nothing leaves the page.
+	const send = () => true
+</script>
+
+<template>
+	<ComponentPage
+		component="UIPageFeedback"
+		bind:title="t('pageFeedback.title')"
+		bind:description="t('pageFeedback.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText key="pageFeedback.intro" />
+		</p>
+		<h2 id="usage">{t('pageFeedback.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UIPageFeedback bind:send="send" />
+		</DocsPreview>
+		<DocsCode bind:code="code.pageFeedback" />
+		<p>
+			<DocsText key="pageFeedback.setup" />
+		</p>
+		<DocsCode bind:code="code.send" />
+		<p>
+			<DocsText
+				key="pageFeedback.texts"
+				bind:links="{ theming: '/theming' }"
+			/>
+		</p>
+		<h2 id="accessibility">{t('pageFeedback.a11y.title')}</h2>
+		<p>
+			<DocsText key="pageFeedback.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

@@ -57,7 +57,7 @@
 						<UISegmentedControl
 							size="sm"
 							model="only"
-							bind:ariaLabel="t('conversations.demo.show')"
+							bind:label="t('conversations.demo.show')"
 							bind:options="options"
 						/>
 					</snippet>

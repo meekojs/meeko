@@ -54,7 +54,7 @@ type UIStatRouteLink = UIRouteTarget &
  * `ui` añade clases a sus slots: `base`, `label`, `value` y `detail`; y, en una cifra clave, `change`,
  * `delta`, `icon`, `period`, `trend`, `action` y `link`.
  *
- * Con `change`, `period`, `trend`, `href` o `to` es una cifra clave («KPI»): la variación con su flecha y su
+ * Con `change` (también `null`), `period`, `trend`, `href` o `to` es una cifra clave («KPI»): la variación con su flecha y su
  * tono, el periodo, un sparkline y un enlace al detalle. Su `<dl>` es entonces un contenedor (container query):
  * por debajo del tamaño de contenedor `stat-narrow` del tema (20rem) el valor se reduce y el sparkline baja
  * bajo la variación. Sin esas props, el marcado y las clases son los de siempre.
@@ -88,11 +88,19 @@ export type UIStatProps = (UIStatWithoutLink | UIStatAnchorLink | UIStatRouteLin
 				 * Variación del valor. Un número se formatea con `Intl.NumberFormat` en el idioma del documento, con
 				 * signo y según `changeFormat`: `12.5` es «+12,5 %». Un texto ya formateado se pinta tal cual, y su
 				 * signo inicial da la dirección (`-` o `−` baja, `+` o cualquier cifra distinta de cero sube); si no
-				 * basta, usa `changeDirection`. Pinta una flecha y un texto accesible («Sube 12,5 %»).
+				 * basta, usa `changeDirection`. Pinta una flecha y un texto accesible («Sube 12,5 %»). `null` dice que no hay
+				 * base de comparación (el periodo anterior vale 0): pinta un guion, o `noChangeLabel`, sin flecha ni color, con
+				 * un texto accesible («Sin base de comparación») y el sparkline en tono neutro; `undefined` no pinta variación.
 				 *
-				 * @since 1.10.0
+				 * @since 1.10.0 `null`, desde 2.0.0.
 				 */
-				change?: number | string
+				change?: number | string | null
+				/**
+				 * Texto que sustituye a la variación cuando `change` es `null`; por defecto, el mensaje `stat.noChange` («—»).
+				 *
+				 * @since 2.0.0
+				 */
+				noChangeLabel?: string
 				/**
 				 * Cómo se formatea un `change` numérico: `"percent"` (por defecto), en puntos porcentuales sobre 100
 				 * (`12.5` es «12,5 %»), o `"number"`, el número tal cual.

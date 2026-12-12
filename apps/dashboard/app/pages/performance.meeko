@@ -1,0 +1,195 @@
+<script
+	server
+	lang="ts"
+>
+	import { performanceRanges } from '../../shared/schemas/monitoring'
+	import { attempt } from '../utils/errors'
+
+	const { search } = usePage()
+	const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? ''
+	const days = performanceRanges.find((range) => String(range) === first(search.days)) ?? 7
+
+	// The filters live in the address, like those of the errors: every one of them is a link.
+	export const report = await attempt(() => rpc.monitoring.performance({ project: first(search.project).slice(0, 64), environment: first(search.environment).slice(0, 32), days }))
+</script>
+
+<script lang="ts">
+	import type { TableColumn, UINavigationTabsItem } from '@meekojs/ui/runtime'
+
+	import type { PerformanceInput, RoutePerformance } from '../../shared/schemas/monitoring'
+	import type { Vital } from '../utils/performance'
+
+	import { performanceRanges } from '../../shared/schemas/monitoring'
+	import { performanceHref, rateVital, ratingTones } from '../utils/performance'
+
+	const { t, localePath } = useI18n()
+	const format = useFormat()
+
+	const data = report.ok ? report.data : null
+	const days = data?.days ?? 7
+	const measured = Boolean(data && (data.pages.length || data.endpoints.length))
+
+	/** The address of the screen with `changes` applied to what it shows. */
+	const href = (changes: Partial<PerformanceInput>) => localePath(performanceHref({ project: data?.project ?? '', environment: data?.environment ?? '', days, ...changes }))
+	const projectTabs: readonly UINavigationTabsItem[] = (data?.projects ?? []).map((project) => ({ label: project, href: href({ project, environment: '' }), current: project === data?.project }))
+	const rangeTabs: readonly UINavigationTabsItem[] = performanceRanges.map((range) => ({ label: t('performance.days', { days: range }), href: href({ days: range }), current: range === days }))
+	const environmentTabs: readonly UINavigationTabsItem[] = (data?.environments ?? []).map((environment) => ({ label: environment, href: href({ environment }), current: environment === data?.environment }))
+
+	const milliseconds = (value: number) => (value < 1000 ? t('performance.milliseconds', { value: format.number(value) }) : t('performance.seconds', { value: format.number(Math.round(value / 10) / 100) }))
+	const vitalText = (vital: Vital, value: number) => (vital === 'cls' ? format.number(value / 1000) : milliseconds(value))
+	const vitals = ['lcp', 'inp', 'cls'] as const
+
+	const pageColumns = [
+		{ key: 'route', label: t('performance.columns.route'), rowHeader: true },
+		{ key: 'lcp', label: t('performance.columns.lcp'), numeric: true },
+		{ key: 'inp', label: t('performance.columns.inp'), numeric: true },
+		{ key: 'cls', label: t('performance.columns.cls'), numeric: true },
+		{ key: 'server', label: t('performance.columns.server'), numeric: true },
+	] satisfies TableColumn<RoutePerformance>[]
+
+	type Endpoint = { readonly route: string; readonly samples: number; readonly p50: number; readonly p75: number; readonly p95: number }
+	const endpoints: readonly Endpoint[] = (data?.endpoints ?? []).flatMap(({ route, server }) => (server ? [{ route, ...server }] : []))
+	const endpointColumns = [
+		{ key: 'route', label: t('performance.columns.endpoint'), rowHeader: true },
+		{ key: 'samples', label: t('performance.columns.samples'), numeric: true, format: format.number },
+		{ key: 'p50', label: t('performance.columns.p50'), numeric: true, format: milliseconds },
+		{ key: 'p75', label: t('performance.columns.p75'), numeric: true, format: milliseconds },
+		{ key: 'p95', label: t('performance.columns.p95'), numeric: true, format: milliseconds },
+	] satisfies TableColumn<Endpoint>[]
+
+	const enableCode = 'MEEKO_MONITORING_SAMPLE=0.1'
+</script>
+
+<template>
+	<DashPage
+		bind:title="t('performance.title')"
+		bind:description="t('performance.description')"
+	>
+		<DashMonitoringTabs current="performance" />
+		<DashFailure
+			if:when="!report.ok"
+			bind:failure="report.failure"
+		/>
+		<UICard
+			if:when="data && !data.projects.length"
+			bind:title="t('performance.noProjects')"
+			bind:description="t('performance.noProjectsText')"
+		>
+			<UILink bind:href="localePath('/errors')">{t('performance.register')}</UILink>
+		</UICard>
+		<div
+			if:when="data && data.projects.length"
+			class="dash-stack"
+		>
+			<div class="dash-row">
+				<UINavigationTabs
+					layout="segmented"
+					bind:items="projectTabs"
+					bind:label="t('performance.project')"
+				/>
+				<UINavigationTabs
+					layout="segmented"
+					bind:items="rangeTabs"
+					bind:label="t('performance.range')"
+				/>
+				<UINavigationTabs
+					if:when="environmentTabs.length > 1"
+					layout="segmented"
+					bind:items="environmentTabs"
+					bind:label="t('performance.environment')"
+				/>
+			</div>
+
+			<UICard
+				if:when="!measured"
+				bind:title="t('performance.empty')"
+				bind:description="t('performance.emptyText')"
+			>
+				<UICodeBlock
+					lang="sh"
+					bind:code="enableCode"
+					bind:copy="true"
+				/>
+			</UICard>
+
+			<UICard
+				if:when="data?.pages.length"
+				bind:title="t('performance.pages')"
+				bind:description="t('performance.pagesText')"
+			>
+				<UITable
+					rowKey="route"
+					bind:hideCaption="true"
+					bind:caption="t('performance.pagesCaption')"
+					bind:columns="pageColumns"
+					bind:rows="data?.pages ?? []"
+				>
+					<snippet
+						name="cell"
+						params="row, column"
+					>
+						<code if:when="column.key === 'route'">{row.route}</code>
+						<template
+							each:of="vitals"
+							each:as="vital"
+							each:key="vital"
+						>
+							<span
+								if:when="column.key === vital && !row[vital]"
+								class="dash-meta"
+							>
+								—
+							</span>
+							<span
+								if:when="column.key === vital && row[vital]"
+								class="dash-cell-end"
+							>
+								<UIBadge
+									bind:dot="true"
+									bind:color="ratingTones[rateVital(vital, row[vital]?.p75 ?? 0)]"
+								>
+									{vitalText(vital, row[vital]?.p75 ?? 0)}
+									<span class="sr-only">{t(`performance.rating.${rateVital(vital, row[vital]?.p75 ?? 0)}`)}</span>
+								</UIBadge>
+								<span class="dash-meta">{t('performance.loads', { count: row[vital]?.samples ?? 0, total: format.number(row[vital]?.samples ?? 0) })}</span>
+							</span>
+						</template>
+						<span
+							if:when="column.key === 'server'"
+							class="dash-cell-end"
+						>
+							<span>{row.server ? milliseconds(row.server.p75) : '—'}</span>
+							<span
+								if:when="row.server"
+								class="dash-meta"
+							>
+								{t('performance.requests', { count: row.server?.samples ?? 0, total: format.number(row.server?.samples ?? 0) })}
+							</span>
+						</span>
+					</snippet>
+				</UITable>
+			</UICard>
+
+			<UICard
+				if:when="endpoints.length"
+				bind:title="t('performance.endpoints')"
+				bind:description="t('performance.endpointsText')"
+			>
+				<UITable
+					rowKey="route"
+					bind:hideCaption="true"
+					bind:caption="t('performance.endpointsCaption')"
+					bind:columns="endpointColumns"
+					bind:rows="endpoints"
+				>
+					<snippet
+						name="cell-route"
+						params="row"
+					>
+						<code>{row.route}</code>
+					</snippet>
+				</UITable>
+			</UICard>
+		</div>
+	</DashPage>
+</template>

@@ -79,6 +79,14 @@ export type UIChartProps<T extends object> = UIThemeProps<
 		ticks?: number
 		/** Formato de los valores, opciones de `Intl.NumberFormat`, como `{ style: 'currency', currency: 'EUR' }`. */
 		valueFormat?: Intl.NumberFormatOptions
+		/**
+		 * Idioma (etiqueta BCP 47, como `es-BO`) con el que se escriben los números, los porcentajes y las fechas del gráfico
+		 * (`valueFormat` y `xFormat`); por defecto, el idioma de la app. Importa cuando el símbolo de una moneda depende de
+		 * la región: con `es`, `BOB` sale como `250 BOB` y con `es-BO`, como `Bs 250`. No cambia los textos del gráfico.
+		 *
+		 * @since 2.0.0
+		 */
+		locale?: string
 		/** Formato de las categorías: opciones de `Intl.DateTimeFormat` si son fechas (`{ month: 'short' }`) o de `Intl.NumberFormat` si son números. */
 		xFormat?: Intl.DateTimeFormatOptions | Intl.NumberFormatOptions
 		/** Muestra la leyenda; por defecto, con dos series o más, y siempre en un gráfico circular. */

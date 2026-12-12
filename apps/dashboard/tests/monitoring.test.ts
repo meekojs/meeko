@@ -5,8 +5,9 @@
 import type { I18n } from '@meekojs/i18n'
 import type { ErrorReportBatch, ErrorReporter } from '@meekojs/meeko/server'
 
-import { createErrorReporter } from '@meekojs/meeko/server'
-import { createDatabase, createMonitoringProject, maxNewIssuesPerDay, migrate, recordErrorReports } from 'meeko-docs-content/db'
+import { createErrorReporter, performanceBucket } from '@meekojs/meeko/server'
+import { createDatabase, createMonitoringProject, maxNewIssuesPerDay, migrate, recordErrorReports, recordPerformance } from 'meeko-docs-content/db'
+import { maxPerformanceRoutes, performanceRetentionDays } from 'meeko-docs-content/monitoring/shared'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -18,7 +19,7 @@ import * as v from 'valibot'
 import type { IssueDetail } from '../shared/schemas/monitoring'
 
 import { fenced, issuePrompt } from '../app/utils/issues'
-import { bearerKey, changeIssueStatus, readIssue, readIssues } from '../server/dashboard/monitoring'
+import { bearerKey, changeIssueStatus, readIssue, readIssues, readProjectPerformance } from '../server/dashboard/monitoring'
 import { errorBatchSchema, maxReportsPerBatch } from '../shared/schemas/monitoring'
 import { startDashboard } from './fixtures/auth.mjs'
 
@@ -50,6 +51,8 @@ for (const [title, change] of [
 	['an unknown kind', (batch: ErrorReportBatch) => ({ ...batch, reports: [{ ...batch.reports[0]!, kind: 'other' }] })],
 	['a fingerprint that is not hex', (batch: ErrorReportBatch) => ({ ...batch, reports: [{ ...batch.reports[0]!, fingerprint: "'; DROP TABLE x" }] })],
 	['too many reports', (batch: ErrorReportBatch) => ({ ...batch, reports: Array.from({ length: maxReportsPerBatch + 1 }, () => batch.reports[0]!) })],
+	['a URL instead of the pattern of a route', (batch: ErrorReportBatch) => ({ ...batch, performance: [{ metric: 'server', route: '/cart?token=secret', buckets: [[1, 1]] }] })],
+	['a bucket that does not exist', (batch: ErrorReportBatch) => ({ ...batch, performance: [{ metric: 'server', route: '/cart', buckets: [[500_000_000, 1]] }] })],
 	['another version', (batch: ErrorReportBatch) => ({ ...batch, version: 2 })],
 ] as const) {
 	test(`the ingestion rejects a batch with ${title}`, async () => {
@@ -196,6 +199,62 @@ describe('ingestion over HTTP', { skip: url ? false : 'DATABASE_URL is not set',
 		assert.deepEqual((await db.query(`SELECT fingerprint, occurrences FROM monitoring_issues WHERE project_id = $1 AND fingerprint IN ('aaaa0001', 'aaaa0002', 'f1') ORDER BY fingerprint`, [project.id])).rows, [
 			{ fingerprint: 'aaaa0002', occurrences: '5' },
 			{ fingerprint: 'f1', occurrences: '2' },
+		])
+	})
+
+	test('the measures of several batches add up per route, and the screen reads their percentiles', async () => {
+		for (const times of [3, 1]) {
+			const reporter = createErrorReporter({ endpoint, key, app: 'shop' })
+			for (let index = 0; index < times; index++) reporter.measure('server', '/products/[id]', 100)
+			reporter.measure('server', 'GET /api/users/[id]', 40)
+			reporter.measure('lcp', '/products/[id]', 3000)
+			await reporter.close()
+		}
+
+		const view = await readProjectPerformance(db, { project: 'shop', environment: '', days: 7 })
+
+		assert.equal(view.environment, 'production')
+		assert.deepEqual(
+			view.endpoints.map(({ route, server }) => [route, server?.samples]),
+			[['GET /api/users/[id]', 2]],
+		)
+		const [page, ...others] = view.pages
+		assert.equal(others.length, 0)
+		assert.equal(page!.route, '/products/[id]')
+		assert.equal(page!.server!.samples, 4)
+		assert.ok(Math.abs(page!.server!.p75 - 100) <= 5)
+		assert.ok(Math.abs(page!.lcp!.p75 - 3000) <= 150)
+		assert.equal(page!.inp, null)
+	})
+
+	test('a batch forgets the days past the retention of its project', async () => {
+		const project = await createMonitoringProject(db, 'old')
+		await db.query(`INSERT INTO monitoring_performance_days (project_id, day, environment, metric, route, buckets) SELECT $1, (now() AT TIME ZONE 'UTC')::date - back, 'production', 'server', '/', '{1}' FROM unnest($2::int[]) AS back`, [project.id, [performanceRetentionDays, performanceRetentionDays - 1]])
+
+		await recordPerformance(db, project.id, 'production', [{ metric: 'server', route: '/', buckets: [[performanceBucket(20), 1]] }])
+
+		const { rows } = await db.query<{ back: number }>(`SELECT (now() AT TIME ZONE 'UTC')::date - day AS back FROM monitoring_performance_days WHERE project_id = $1 ORDER BY 1`, [project.id])
+		assert.deepEqual(
+			rows.map(({ back }) => back),
+			[0, performanceRetentionDays - 1],
+		)
+	})
+
+	test(`past ${maxPerformanceRoutes} routes a day, a project only adds to the ones it has`, async () => {
+		const project = await createMonitoringProject(db, 'many')
+		await db.query(`INSERT INTO monitoring_performance_days (project_id, day, environment, metric, route, buckets) SELECT $1, (now() AT TIME ZONE 'UTC')::date, 'production', 'server', '/r' || g, '{1}' FROM generate_series(1, $2::int - 1) AS g`, [project.id, maxPerformanceRoutes])
+
+		const touched = await recordPerformance(
+			db,
+			project.id,
+			'production',
+			['/new-a', '/new-b', '/r1'].map((route) => ({ metric: 'server', route, buckets: [[2, 1]] }) as const),
+		)
+
+		assert.equal(touched, 2)
+		assert.deepEqual((await db.query(`SELECT route, buckets FROM monitoring_performance_days WHERE project_id = $1 AND route IN ('/new-a', '/new-b', '/r1') ORDER BY route`, [project.id])).rows, [
+			{ route: '/new-a', buckets: ['0', '0', '1'] },
+			{ route: '/r1', buckets: ['1', '0', '1'] },
 		])
 	})
 

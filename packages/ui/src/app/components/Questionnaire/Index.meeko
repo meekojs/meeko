@@ -330,7 +330,7 @@
 						<Button
 							variant="ghost"
 							size="sm"
-							bind:ariaLabel="fillMessage(text.editQuestion, { question: row.item.title })"
+							bind:label="fillMessage(text.editQuestion, { question: row.item.title })"
 							on:click="() => edit(row.index)"
 						>
 							{text.edit}

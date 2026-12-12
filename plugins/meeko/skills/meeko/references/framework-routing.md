@@ -407,6 +407,7 @@ export default defineRouteMiddleware(({ url, match, phase, request, signal }) =>
 - The HTML of every route also preloads its page, layout and component chunks (since 1.13, a `<script data-meeko-preload>`
   injects the links); do not add manual `modulepreload` for them.
 - Fragment-only changes do not refetch data; back/forward restore window scroll.
+- A custom shell whose own element scrolls (a viewport-height layout) marks it with `data-meeko-scroll`: the router then scrolls that element to the top (or the hash target) on a new navigation, restores its position on back/forward and on reload, as it does for the window. The first marked element in the document counts. `UILayoutDashboard scroll="main"` sets it for you.
 - View transitions: `defineMeekoConfig({ viewTransitions: true })`; style with native
   `::view-transition-*` CSS in `app/styles/main.css`.
 
@@ -443,6 +444,8 @@ state kept):
 Keys are dot-hierarchical (`"orders"` covers `"orders.42"`, not the reverse). A loader without `depends` is not re-run by keys.
 `useRoute().refresh()` re-runs the loader and reloads every mounted `useApi`/`useRpcQuery` (a "Refresh" button).
 `invalidate('orders')` (browser, auto-imported) invalidates from a socket message.
+
+Optional resources (since 2.0): `await useApi(path, options, { optional: true })` / `useRpcQuery` does not fail the page when the request fails: `data` is `null` and `error` is set, so the component renders the failure itself.
 
 ## Head
 

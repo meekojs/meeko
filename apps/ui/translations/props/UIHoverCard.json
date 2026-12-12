@@ -28,8 +28,8 @@
 		"en": "Classes of the content, the element with `popover`; the same as `ui.base`."
 	},
 	"triggerClass": {
-		"es": "Clases del `<button>` disparador que pinta Meeko; se suman a `ui.trigger`.",
-		"en": "Classes of the trigger `<button>` that Meeko paints; added to `ui.trigger`."
+		"es": "Nombre anterior de `ui.trigger`: clases del `<button>` disparador que pinta Meeko, que se suman a las de `ui.trigger`.",
+		"en": "Former name of `ui.trigger`: classes of the trigger `<button>` that Meeko paints, added to those of `ui.trigger`."
 	},
 	"triggerId": {
 		"es": "`id` del disparador; por defecto, uno de `useId`. Con el snippet `anchor`, el `id` que lleva.",

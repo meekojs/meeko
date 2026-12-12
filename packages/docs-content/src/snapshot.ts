@@ -4,7 +4,7 @@ import type { SourceOverlay } from './sources/overlay'
 
 import { apiHref, apiIndex, apiKinds, apiPage, apiPager, apiSlugs } from './content/api'
 import { apiGroups, exportsHref, groupHref, referenceHref } from './content/api-groups'
-import { catalog, catalogLabel, catalogSection, docsIndexSlugs, navigation, pager } from './content/catalog'
+import { catalogEntry, catalogLabel, catalogSection, docsIndexSlugs, navigation, pager, publishedCatalog } from './content/catalog'
 import { createHighlight, createTokenizer } from './content/highlight'
 import { codeBlockHtml, escapeHtml, renderSource } from './content/markdown'
 import { messages } from './content/messages'
@@ -19,7 +19,7 @@ export interface BuildSnapshotOptions {
 	/**
 	 * The Markdown documents to render, by path from the repository root: what the documentation
 	 * database stores ({@link renderDocuments}). The render never reads one from the working tree
-	 * and fails for one it lacks; the code, the changelog and the taxonomy are the repository's.
+	 * and leaves out a guide of the catalog that it lacks, which is still to be written; the code, the changelog and the taxonomy are the repository's.
 	 */
 	readonly overlay?: SourceOverlay
 	/**
@@ -137,7 +137,7 @@ async function renderPages(): Promise<SnapshotPage[]> {
 	})
 
 	const guides = await Promise.all(
-		catalog.map(async (entry) => {
+		publishedCatalog().map(async (entry) => {
 			const doc = await renderSource(entry.source, entry.transform)
 			const transform = entry.transform ?? ((text: string): string => text)
 			return { entry, doc, markdown: transform(readRepositoryFile(entry.source)) }
@@ -166,7 +166,7 @@ async function renderPages(): Promise<SnapshotPage[]> {
 
 	const groups = await referenceIndex()
 	const firstEntry = groups[0]?.entries[0]
-	const apiGuide = catalog.find((entry) => entry.href === '/docs/api')
+	const apiGuide = catalogEntry('api')
 	add(referenceHref, {
 		groups,
 		total: groups.reduce((sum, group) => sum + group.entries.length, 0),

@@ -53,13 +53,16 @@ interface Reader {
 	readonly location: ts.Node
 }
 
-/** An object whose properties are data: not a function, an array or a class of the platform (`Date`, `File`). */
+/**
+ * An object whose properties are data: not a function, an array or a class of the platform (`Date`,
+ * `File`). `some`, because `@types/node` adds its own declarations to the ones of the DOM library.
+ */
 function plainObject(reader: Reader, type: ts.Type): boolean {
 	if (!(type.flags & ts.TypeFlags.Object)) return false
 	if (reader.checker.isArrayType(type) || reader.checker.isTupleType(type)) return false
 	if (type.getCallSignatures().length || type.getConstructSignatures().length) return false
 	const declarations = type.getSymbol()?.declarations ?? []
-	return !(declarations.length && declarations.every((declaration) => reader.program.isSourceFileDefaultLibrary(declaration.getSourceFile())))
+	return !declarations.some((declaration) => reader.program.isSourceFileDefaultLibrary(declaration.getSourceFile()))
 }
 
 const identifier = /^[A-Za-z_$][\w$]*$/

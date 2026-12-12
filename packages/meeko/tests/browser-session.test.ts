@@ -10,7 +10,7 @@ import { withBrowserSession } from './helpers/browser-session.ts'
 function fakeBrowser(url: string, options: { closeHangs?: boolean } = {}): { browser: Browser; closed: () => number } {
 	let closed = 0
 	const page = Object.assign(new EventEmitter(), { url: () => url, title: async () => 'Fake page', isClosed: () => false })
-	const context: EventEmitter & Record<string, unknown> = Object.assign(new EventEmitter(), {
+	const context: EventEmitter = Object.assign(new EventEmitter(), {
 		pages: () => [page],
 		newPage: async () => {
 			context.emit('page', page)

@@ -22,7 +22,7 @@
 		"devtools": "DevTools",
 		"project": "Project",
 		"changes": "Changelog",
-		"stability": "1.x stability",
+		"stability": "Stability",
 		"license": "MIT license"
 	},
 	"search": {

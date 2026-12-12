@@ -99,7 +99,7 @@ describe('server-only APIs in a component <script> and template', () => {
 		}
 		assert.match(failure(component('import { ApiError } from "@meekojs/meeko/server";')).message, /import type/)
 		// The runtime entries load, and only their functions fail in the browser.
-		for (const entry of ['node', 'bun', 'deno', 'password', 'auth', 'push', 'postgres', 'postgres/testing', 'build']) {
+		for (const entry of ['node', 'bun', 'deno', 'password', 'auth', 'push', 'postgres', 'postgres/testing', 'analytics/server', 'build']) {
 			assert.deepEqual(failureAt(component(`import { x } from "@meekojs/meeko/${entry}";\nconsole.log(x);`)), ['MEEK109', '"@meekojs/'], entry)
 		}
 		assert.deepEqual(failureAt(component('import "@meekojs/meeko/node";')), ['MEEK109', '"@meekojs/'])

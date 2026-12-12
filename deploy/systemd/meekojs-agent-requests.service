@@ -1,0 +1,18 @@
+# Sirve la ejecución del agente de documentación pedida desde el dashboard, si hay una. La lanza
+# meekojs-agent-requests.timer; la instalación está en docs/deploy-meekojs.md («Ejecuciones pedidas
+# desde el dashboard»).
+#
+# Reutiliza la orden de entregas: mismo cerrojo, misma imagen `content` y mismas redes y secretos que la
+# ejecución diaria. Sin petición pendiente, termina en menos de un segundo sin llamar a la API.
+[Unit]
+Description=Agente de documentación de Meeko: peticiones del dashboard
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/voidcat/projects/meekojs/deliver.sh docs-agent requests
+# La orden ya limita la ejecución a una hora; esto cubre además la espera del cerrojo.
+TimeoutStartSec=90min
+Nice=10

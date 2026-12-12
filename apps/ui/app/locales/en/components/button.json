@@ -22,7 +22,7 @@
 		},
 		"tone": {
 			"title": "Danger, loading and icon",
-			"intro": "<code>color=\"danger\"</code> marks a destructive action, with any variant. <code>loading</code> keeps the text, adds the spinner, announces <code>aria-busy</code> and blocks the action without taking its focus. With <code>iconOnly</code>, the button is square: always name it with <code>ariaLabel</code>."
+			"intro": "<code>color=\"danger\"</code> marks a destructive action, with any variant. <code>loading</code> keeps the text, adds the spinner, announces <code>aria-busy</code> and blocks the action without taking its focus. With <code>iconOnly</code>, the button is square: always name it with <code>label</code>."
 		},
 		"events": {
 			"title": "Events and content",
@@ -31,7 +31,7 @@
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"text": "It is a native <code>button</code> or <code>a</code>, with a visible focus and activation with <kbd>Enter</kbd> and <kbd>Space</kbd> (only <kbd>Enter</kbd> on a link). The text of the snippet is its accessible name; on an icon-only button, <code>ariaLabel</code> is required. <code>loading</code> announces <code>aria-busy</code> without taking the focus and <code>disabled</code> uses the native state of the button. A link is never disabled."
+			"text": "It is a native <code>button</code> or <code>a</code>, with a visible focus and activation with <kbd>Enter</kbd> and <kbd>Space</kbd> (only <kbd>Enter</kbd> on a link). The text of the snippet is its accessible name; on an icon-only button, <code>label</code> is required. <code>loading</code> announces <code>aria-busy</code> without taking the focus and <code>disabled</code> uses the native state of the button. A link is never disabled."
 		},
 		"demo": {
 			"save": "Save change",

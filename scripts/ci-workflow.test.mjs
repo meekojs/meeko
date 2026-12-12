@@ -24,7 +24,7 @@ test('the UI browser shards build every application whose output their tests rea
 	const step = stepOf(read('.github/workflows/ci.yml'), 'UI browser E2E')
 	assert.match(step, /node scripts\/ui-browser-shards\.mjs \$\{\{ matrix\.shard \}\}\/3/, 'the step runs the shards script')
 	assert.doesNotMatch(step, /pnpm -F meeko-\w+-site run build/, 'the script builds the sites, not every shard')
-	const files = ['packages/ui/tests/', 'packages/icon/tests/'].flatMap((folder) =>
+	const files = ['apps/ui/tests/', 'packages/ui/tests/', 'packages/icon/tests/'].flatMap((folder) =>
 		readdirSync(new URL(folder, repository))
 			.filter((file) => file.endsWith('.e2e.mjs'))
 			.map((file) => folder + file),

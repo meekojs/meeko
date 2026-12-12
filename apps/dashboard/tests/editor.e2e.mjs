@@ -167,6 +167,9 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		await locator.click()
 		// `End` stops at the end of the visual line, and an Enter there would split a wrapped paragraph.
 		await locator.evaluate((element) => globalThis.getSelection().collapse(element, element.childNodes.length))
+		// ProseMirror reads the selection of the page some frames after the focus, with no signal outside: a key
+		// before that would go to its previous caret. packages/ui/tests/markdown-editor.e2e.mjs waits the same.
+		await page.waitForTimeout(150)
 	}
 	// The preview is the document of a sandboxed iframe: its content is read through the frame.
 	const previewFrame = page.locator('iframe[sandbox]')
@@ -193,10 +196,11 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	// Geist reaches the opaque origin of the iframe, under the font-src 'self' that it inherits.
 	const geist = await preview.evaluate(async (body) => {
 		const fonts = body.ownerDocument.fonts
-		await fonts.load('1rem "Geist Variable"')
-		return { origin: body.ownerDocument.defaultView.origin, faces: [...fonts].filter((face) => face.family.replaceAll('"', '') === 'Geist Variable').map((face) => face.status), family: globalThis.getComputedStyle(body).fontFamily }
+		// Geist is the whole font plus one face per unicode-range; these are the ones that cover the text.
+		const needed = await fonts.load('1rem "Geist Variable"', 'Diagnóstico')
+		return { origin: body.ownerDocument.defaultView.origin, faces: needed.map((face) => face.status), family: globalThis.getComputedStyle(body).fontFamily }
 	})
-	assert.deepEqual(geist.faces, ['loaded'], JSON.stringify(geist))
+	assert.deepEqual(geist.faces, ['loaded', 'loaded'], JSON.stringify(geist))
 	assert.equal(geist.origin, 'null')
 	assert.match(geist.family, /^"?Geist Variable/)
 	const dressed = await preview.evaluate((body) => {
@@ -272,8 +276,9 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await preview.getByText('Línea escrita en la prueba e2e.').waitFor({ timeout: 60_000 })
 	assert.equal(await previewFrame.getAttribute('sandbox'), '', 'sandboxed without any allow-* token')
 
-	// Hostile raw HTML in a draft stays inside the iframe: a global <style>, an <iframe>, a <script>
-	// and on* attributes neither hide the controls of the editor nor run.
+	// Hostile raw HTML in a draft: a global <style>, an <iframe>, a <script> and on* attributes neither hide
+	// the controls of the editor nor run. The render escapes them, and the sandbox and the policy of the
+	// iframe (tests/preview-document.test.ts) are behind it.
 	const title = await page.title()
 	await editor.fill(
 		[
@@ -292,6 +297,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	assert.equal(await page.title(), title)
 	assert.equal(await page.evaluate(() => globalThis.__pwned), undefined, 'nothing ran in the dashboard')
 	assert.equal(await preview.getAttribute('data-ran'), null, 'nothing ran in the preview either')
+	assert.equal(await preview.locator('script, iframe, style, [ontoggle]').count(), 0, 'the render leaves them as text')
 	// Nor in Crepe, which shows the raw HTML of a document as data.
 	await visualMode()
 	await crepe.getByText('Marcado hostil').waitFor()
@@ -483,7 +489,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	// Snapshots: the published revision is pending; a publication that loses to a rollback is retried after a reload.
 	await page.goto(`${origin}/snapshots`, { waitUntil: 'networkidle' })
 	await hydrated()
-	await page.getByRole('region', { name: 'Revisiones sin publicar en el site' }).getByRole('link', { name: 'Doctor' }).waitFor()
+	await page.getByRole('region', { name: 'Revisiones sin publicar en el site' }).getByRole('link', { name: 'Diagnóstico del proyecto' }).waitFor()
 	await page.getByRole('button', { name: 'Publicar snapshot…' }).click()
 	modal = page.getByRole('dialog')
 	await modal.getByLabel('Nota').fill('con conflicto')
@@ -548,7 +554,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await modal.getByRole('button', { name: 'Activar snapshot' }).click()
 	await modal.waitFor({ state: 'hidden' })
 	const pendingRegion = page.getByRole('region', { name: 'Revisiones sin publicar en el site' })
-	await pendingRegion.getByRole('link', { name: 'Doctor' }).waitFor({ timeout: 30_000 })
+	await pendingRegion.getByRole('link', { name: 'Diagnóstico del proyecto' }).waitFor({ timeout: 30_000 })
 	await pendingRegion.getByText(`Se publicaron después del snapshot activo #${ids.second}`).waitFor()
 	await page.getByRole('button', { name: `Activar el #${latest}` }).click()
 	await page
@@ -646,17 +652,12 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await page.locator('span[class~="tone-danger"]').filter({ hasText: 'kB' }).waitFor()
 	assert.equal(await page.getByRole('button', { name: /^(Crear|Guardar) borrador$/ }).isDisabled(), true)
 
-	// Expected in the console: the refused publication of the reference page (422), the failed save
-	// (409), and what the sandbox and the policy of the preview blocked in the hostile draft.
-	const expected = [/status of 422/, /status of 409/, /Blocked script execution in 'about:srcdoc'/, /violates the following Content Security Policy directive: "frame-src 'none'"/]
+	// Expected in the console: the refused publication of the reference page (422) and the failed save (409).
+	const expected = [/status of 422/, /status of 409/]
 	assert.deepEqual(
 		errors.filter((message) => !expected.some((pattern) => pattern.test(message))),
 		[],
 	)
 	assert.equal(errors.filter((message) => /status of 422/.test(message)).length, 1)
 	assert.equal(errors.filter((message) => /status of 409/.test(message)).length, 1)
-	assert.ok(
-		errors.some((message) => /"frame-src 'none'"/.test(message)),
-		'the policy inside the preview blocked the iframe of the hostile draft',
-	)
 })

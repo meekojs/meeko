@@ -10,6 +10,7 @@ import { after, before, describe, test } from 'node:test'
 
 import type { IsolatedDatabase } from './support/database'
 
+import { createGuide, readPendingGuides } from '../server/dashboard/documents'
 import { readSourceDetail, readSourceRow, readSources, summarize } from '../server/dashboard/reads'
 import { compare, exportFile, mergeWithGit, publish, readConflict, readEditor, revisionTask, saveDraft, textHash } from '../server/dashboard/revisions'
 import { createDashboard } from '../server/dashboard/services'
@@ -99,9 +100,23 @@ describe('sources owned by the database', { skip: skipWithoutDatabase }, () => {
 		assert.equal((await stampSource(db, ids.ownEn, '# Base only\n')).sourceHash, original?.baseHash)
 	})
 
+	test('a guide that the catalog waits for is created once, and no other file can be created as one', async () => {
+		const file = 'docs/benchmarks.md'
+		const markdown = '# Rendimiento\n\nTexto nuevo.\n'
+		const waits = async () => (await readPendingGuides(db)).some((guide) => guide.file === file)
+		assert.equal(await waits(), true)
+		await assert.rejects(createGuide(db, file, 'Sin título.\n'), code('INVALID_REVISION', 422))
+
+		const created = await createGuide(db, file, markdown)
+
+		assert.deepEqual([created.kind, created.path, created.title, created.origin], ['guide', '/docs/benchmarks', 'Rendimiento', 'database'])
+		assert.equal(await waits(), false)
+		for (const refused of [file, 'docs/en/doctor.md', 'docs/inventada.md']) await assert.rejects(createGuide(db, refused, markdown), code('GUIDE_NOT_PENDING', 409), refused)
+	})
+
 	test('the preview renders against the documents of the database, with the revisions that are published', { timeout: 180_000 }, async () => {
 		// The database also has the documents of the site (the changelog is already there, as Git's), and its framework guide has a section that no file has.
-		await insertDocuments(db, ...fixtureSources().filter((entry) => entry.file !== changelogFile))
+		await insertDocuments(db, ...fixtureSources({ 'docs/benchmarks.md': null }).filter((entry) => entry.file !== changelogFile))
 		const framework = (await getSource(db, { site: 'site', path: '/docs/framework' }))!
 		const change = await revisionTask(() => saveDraft(db, { sourceId: framework.id, markdown: `${framework.markdown}\n## Solo en la base\n`, author: 'Ana' }))
 		await revisionTask(() => publish(db, change.id))

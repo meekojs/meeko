@@ -22,7 +22,7 @@
 		},
 		"tone": {
 			"title": "Peligro, carga e icono",
-			"intro": "<code>color=\"danger\"</code> marca una acción destructiva, con cualquier variante. <code>loading</code> conserva el texto, añade el spinner, anuncia <code>aria-busy</code> e impide activarla sin quitarle el foco. Con <code>iconOnly</code>, el botón es cuadrado: da siempre su nombre con <code>ariaLabel</code>."
+			"intro": "<code>color=\"danger\"</code> marca una acción destructiva, con cualquier variante. <code>loading</code> conserva el texto, añade el spinner, anuncia <code>aria-busy</code> e impide activarla sin quitarle el foco. Con <code>iconOnly</code>, el botón es cuadrado: da siempre su nombre con <code>label</code>."
 		},
 		"events": {
 			"title": "Eventos y contenido",
@@ -31,7 +31,7 @@
 		},
 		"a11y": {
 			"title": "Accesibilidad",
-			"text": "Es un <code>button</code> o un <code>a</code> nativo, con foco visible y activación con <kbd>Enter</kbd> y <kbd>Espacio</kbd> (sólo <kbd>Enter</kbd> en un enlace). El texto del snippet es su nombre accesible; en un botón de sólo icono, <code>ariaLabel</code> es obligatorio. <code>loading</code> anuncia <code>aria-busy</code> sin quitar el foco y <code>disabled</code> usa el estado nativo del botón. Un enlace nunca se deshabilita."
+			"text": "Es un <code>button</code> o un <code>a</code> nativo, con foco visible y activación con <kbd>Enter</kbd> y <kbd>Espacio</kbd> (sólo <kbd>Enter</kbd> en un enlace). El texto del snippet es su nombre accesible; en un botón de sólo icono, <code>label</code> es obligatorio. <code>loading</code> anuncia <code>aria-busy</code> sin quitar el foco y <code>disabled</code> usa el estado nativo del botón. Un enlace nunca se deshabilita."
 		},
 		"demo": {
 			"save": "Guardar cambio",

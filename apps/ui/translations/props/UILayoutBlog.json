@@ -26,5 +26,9 @@
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"asideLabel": {
+		"es": "Texto del resumen de un plegable con el snippet `aside` que aparece sobre la columna de lectura por debajo de `desktop`, donde la columna lateral se oculta (por ejemplo «En esta página»). Sin él, el `aside` se oculta sin más. El snippet se pinta dos veces (columna y plegable), solo uno visible.",
+		"en": "Summary text of a disclosure with the `aside` snippet, shown above the reading column below `desktop`, where the side column is hidden (for example “On this page”). Without it, the `aside` is just hidden. The snippet is rendered twice (column and disclosure), and only one is visible."
 	}
 }

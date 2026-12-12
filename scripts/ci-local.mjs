@@ -113,7 +113,7 @@ export const jobs = [
 		steps: [
 			{ name: 'build del sitio UI', command: pnpm('-F', 'meeko-ui-site', 'run', 'build') },
 			{ name: 'build del sitio i18n', command: pnpm('-F', 'meeko-i18n-site', 'run', 'build'), once: 'i18n-site-build' },
-			{ name: 'E2E de UI e icon', command: ['node', '--test', '--test-concurrency=1', 'packages/ui/tests/*.e2e.mjs', 'packages/icon/tests/*.e2e.mjs'], env: uiChrome, timeout: 90 },
+			{ name: 'E2E de UI e icon', command: ['node', '--test', '--test-concurrency=1', 'apps/ui/tests/*.e2e.mjs', 'packages/ui/tests/*.e2e.mjs', 'packages/icon/tests/*.e2e.mjs'], env: uiChrome, timeout: 90 },
 		],
 	},
 	{

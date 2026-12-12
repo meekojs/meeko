@@ -72,6 +72,7 @@
 		bind:title="t('monitoring.title')"
 		bind:description="t('monitoring.description')"
 	>
+		<DashMonitoringTabs current="errors" />
 		<DashFailure
 			if:when="!issues.ok"
 			bind:failure="issues.failure"
@@ -91,10 +92,13 @@
 			if:when="data && data.projects.length"
 			class="dash-stack"
 		>
-			<UINavigationTabs
-				bind:items="tabs"
-				bind:label="t('monitoring.byStatus')"
-			/>
+			<div class="dash-row">
+				<UINavigationTabs
+					layout="segmented"
+					bind:items="tabs"
+					bind:label="t('monitoring.byStatus')"
+				/>
+			</div>
 
 			<form
 				class="dash-filters"

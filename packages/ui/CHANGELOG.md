@@ -54,6 +54,32 @@ Exige `@meekojs/meeko` `>=2 <3`. Los pasos comunes están en «Actualizar de 1.1
 
 - **`UIBlogArticle`: una entrada de blog completa.** Un `<article>` que se llama como su título, con los datos, la portada, el cuerpo y las etiquetas, y snippets `breadcrumb`, `actions` y `footer`. Receta `blogArticleTheme` y `ui.defaults.blogArticle`.
 
+- **`UIAccountSwitcher`: el selector de la cuenta en uso.** Una fila que abre un panel con búsqueda, carga al abrir (`loadOnOpen`), error con reintento y una acción final para crear otra. Mensajes `accountSwitcher` y `ui.defaults.accountSwitcher` ([#186](https://github.com/meekojs/meeko/issues/186)).
+
+- **`UIAutoField`: el campo de un formulario a partir de `form.field()`.** Elige el control por el tipo del valor inicial, o el que diga `control` ([#86](https://github.com/meekojs/meeko/issues/86)).
+
+- **`UIPostMeta`: autor, fecha y minutos de lectura de una entrada**, también fuera de `UIBlogArticle`.
+
+- **`UIPageFeedback`: «¿Te ha sido útil?» con un comentario opcional** ([#162](https://github.com/meekojs/meeko/issues/162)).
+
+- **`useModal().openFromUrl(param, resolve, { history })` abre un modal desde un parámetro de la URL** y lo retira de ella. Con `history`, «atrás» cierra el modal ([#185](https://github.com/meekojs/meeko/issues/185)).
+
+- **Más opciones en los componentes que ya había:** `locale` en `UIChart`; `change={null}` y `noChangeLabel` en `UIStat`; `creatable` y el evento `create` en `UICombobox`; `maxRows` en `UITextarea`; `count` en `UIToggleGroupItem`; `backIconOnly` en `UISplitView`; `asideLabel` en `UILayoutBlog`, y `tooltip` y `tooltipPlacement` en `UIPopover` y `UIMenu`. `UIMenu` y `UISidebar` aceptan el nombre de un icono en sus ítems, y `UIMenu`, el snippet `icon(item)`.
+
+- **Tema: tonos con transparencia y colores de gráfico.** `bg-tone-a1` a `bg-tone-a8`, y `bg-`, `fill-` y `stroke-ui-chart-1` a `8`. Las clases propias de `--text-*`, `--tracking-*`, `--font-weight-*` y `--radius-*` del `@theme` de `app/styles/main.css` se detectan solas al combinar clases; las de otros archivos van en `ui.merge`, que gana `trackings`, `fontWeights` y `radii`. Los márgenes de `UISection` se cambian con `--ui-section-padding-*`.
+
+- **Un borde sin clase de color usa `--ui-border`.** Antes usaba `currentColor`. Si lo querías así, escribe `border-current` ([#98](https://github.com/meekojs/meeko/issues/98)).
+
+- **Geist y Geist Mono pesan menos de la mitad en latín.** Se sirven por `unicode-range`: unos 29 KB en lugar de 70. Los conjuntos estilísticos `ss01` a `ss11` sólo están en el archivo completo ([#104](https://github.com/meekojs/meeko/issues/104)).
+
+- **La primera `UISection` bajo una cabecera `overlay` reserva su altura sola.** `offsetHeader` sigue forzándolo y `bind:offsetHeader="false"` lo impide.
+
+- **`UIModal` y `UICommandPalette` se mantienen dentro de las zonas seguras del dispositivo** ([#154](https://github.com/meekojs/meeko/issues/154)).
+
+- **En desuso hasta la 3.0: `ariaLabel` y `triggerClass`.** `label` es el nombre accesible de `UIButton`, `UIToggle`, `UILink`, `UIContainer` y `UISegmentedControl`, y `ui.trigger`, las clases del disparador de `UIHoverCard` y `UICommandPalette`. Los nombres antiguos siguen funcionando y avisan una vez en desarrollo ([#150](https://github.com/meekojs/meeko/issues/150)).
+
+- **Corregido:** `UIDateRange` emite `change` aunque el rango haya pasado por una fecha a medio escribir; los valores del eje horizontal de `UIChart` ya no se solapan; `UISidebar` no pinta dos bordes en el pie; un nombre de icono desconocido avisa en desarrollo en lugar de pintar un trazo roto, y `UIField` mantiene junto su contenido al estirarse en una rejilla.
+
 ## 1.18.0 — 2026-12-12
 
 - **`ui.tokens.page` fija el neutro de la página en cada tema.** `page: { light: { surface, text }, dark: { surface, text } }` escribe el fondo y el texto de los que se derivan los demás pasos neutros, sin declarar las variables a mano. `surface` y `text` siguen escribiendo un único valor para los dos temas. Tipos `UIPageTokens` y `UIPageNeutral`. Desde `1.18.0`.

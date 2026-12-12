@@ -22,6 +22,9 @@ export const modalScrollLock = [
 	'[:root[data-meeko-ui-scrollbar-gutter=right]:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:pr-(--ui-scrollbar-gutter) [:root[data-meeko-ui-scrollbar-gutter=left]:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:pl-(--ui-scrollbar-gutter)',
 ]
 
+/** The room around a dialog is at least the safe area of the device (the notch, the home indicator) on each side. */
+export const modalInsets = '[--modal-inset-x:max(env(safe-area-inset-left),env(safe-area-inset-right))] [--modal-inset-y:max(env(safe-area-inset-top),env(safe-area-inset-bottom))]'
+
 /**
  * The dialog without its place or its size, which <UICommandPalette> shares: the raised surface (styles/surfaces.css: what it holds reads its colors), the stack, the
  * entrance, the backdrop and the exit. A dialog behind another one steps back and does not take the pointer;
@@ -66,8 +69,7 @@ export const modalSurface = [
 export const modalTheme = defineTheme({
 	slots: {
 		base: [
-			// The room around the dialog is at least the safe area of the device (the notch, the home indicator) on each side.
-			'[--modal-inset-x:max(env(safe-area-inset-left),env(safe-area-inset-right))] [--modal-inset-y:max(env(safe-area-inset-top),env(safe-area-inset-bottom))]',
+			modalInsets,
 			'm-auto max-h-[calc(100dvh-var(--ui-space-8)-2*var(--modal-inset-y))]',
 			...modalSurface,
 			// What takes the focus on a touch screen when the content starts with a field (utils/modal-dialog): a container, with no ring.

@@ -50,5 +50,13 @@
 	"surface": {
 		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la superficie elevada de la lista. Va en `--ui-surface-source`; véase `UIPopover`. Los ítems `danger` y `auto` toman la escala del tono, que no cambia con ella: úsala con `neutral`.",
 		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`) instead of the raised surface of the list. It goes in `--ui-surface-source`; see `UIPopover`. The `danger` and `auto` items take the scale of their tone, which does not change with it: use it with `neutral`."
+	},
+	"tooltip": {
+		"es": "Texto de un tooltip en el disparador, el de `<UIPopover tooltip>`: también con el snippet `anchor`, cuyo disparador debe llevar `aria-describedby` e `interestfor`. No sustituye a `ariaLabel`, que es el nombre accesible.",
+		"en": "Text of a tooltip on the trigger, the one of `<UIPopover tooltip>`: also with the `anchor` snippet, whose trigger must carry `aria-describedby` and `interestfor`. It does not replace `ariaLabel`, which is the accessible name."
+	},
+	"tooltipPlacement": {
+		"es": "Dónde se abre el tooltip del disparador; `\"top\"` por defecto.",
+		"en": "Where the tooltip of the trigger opens; `\"top\"` by default."
 	}
 }

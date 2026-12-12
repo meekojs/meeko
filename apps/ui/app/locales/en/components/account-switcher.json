@@ -1,0 +1,32 @@
+{
+	"accountSwitcher": {
+		"title": "AccountSwitcher",
+		"description": "The picker of the account, company or workspace the application works with.",
+		"intro": "A row that says which account you work with (logo, name and a second line) and opens a panel with the others, with a search field when there are many. It is the standalone picker, with loading and search; the <sidebar>Sidebar</sidebar> has its own, simpler one in its <code>accounts</code> prop.",
+		"demo": {
+			"pro": "Pro plan",
+			"free": "Free plan",
+			"create": "Create workspace"
+		},
+		"usage": {
+			"title": "Usage",
+			"text": "<code>current</code> is the account in use and <code>items</code> the ones that can be chosen; the one in use carries a mark and <code>aria-current</code>. Choosing another emits <code>choose</code> with it and closes the panel: switching account is the application's job, which updates <code>current</code>. Choosing the one already in use only closes the panel. With <code>createLabel</code> the panel ends in an action that emits <code>create</code>."
+		},
+		"search": {
+			"title": "Search",
+			"text": "From <code>searchFrom</code> accounts (8 by default) the panel shows a focused search field that filters by name and second line, ignoring case and accents. With <code>0</code> it is always there and with <code>Infinity</code> never."
+		},
+		"load": {
+			"title": "Load on open",
+			"text": "With <code>loadOnOpen</code>, the panel emits <code>load</code> when it opens if there are no accounts yet or the load failed, and the application answers with <code>loading</code>, <code>items</code> or <code>error</code>. The load is announced while there are no accounts; the error brings a button that emits <code>load</code> again. Example: the first load fails and the second one arrives."
+		},
+		"theme": {
+			"title": "Customization",
+			"intro": "<code>ui</code> adds classes to <code>base</code>, <code>trigger</code>, <code>text</code>, <code>name</code>, <code>description</code>, <code>icon</code>, <code>popover</code>, <code>panel</code>, <code>search</code>, <code>list</code>, <code>item</code>, <code>option</code>, <code>check</code>, <code>status</code> and <code>action</code>, and <code>ui.defaults.accountSwitcher</code> gives them to every instance. Available since <code>2.0</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "The row is a button that opens a named dialog (<code>label</code>); the focus enters the panel, Escape closes it and gives the focus back to the row. The arrows, <code>Home</code> and <code>End</code> walk the accounts without entering the disabled ones, and the account in use carries <code>aria-current</code> and a hidden text. The error is announced with <code>role=\"alert\"</code>. The texts are those of <code>ui.messages.accountSwitcher</code>."
+		}
+	}
+}

@@ -21,7 +21,9 @@
 
 	// Under /en the route is /en/sources: the active section compares the path without the prefix.
 	const path = computed(() => stripLocale(route.path.value, i18n.locales))
-	const current = (href: string) => (href === '/' ? path.value === '/' : path.value === href || path.value.startsWith(href + '/'))
+	const within = (href: string) => path.value === href || path.value.startsWith(href + '/')
+	// The performance is a screen of the errors' section.
+	const current = (href: string) => within(href) || (href === '/errors' && within('/performance'))
 
 	// F5: who is logged in, for the header; `null` on the login page. Logging in and out loads a new
 	// document, so it is read once per document.

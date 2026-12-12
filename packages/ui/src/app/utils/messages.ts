@@ -35,6 +35,7 @@ const spanish: UIMessages = {
 	navigationTabs: { label: 'Secciones' },
 	breadcrumb: { label: 'Ruta de navegación' },
 	pageNavigation: { label: 'Páginas anterior y siguiente', previous: 'Anterior', next: 'Siguiente' },
+	pageFeedback: { title: '¿Te ha sido útil?', yes: 'Sí', no: 'No', comment: 'Añadir un comentario', commentLabel: 'Comentario (opcional)', hint: 'No escribas datos personales. Se envía al responder.', tooLong: 'Usa como mucho 2000 caracteres.', thanks: 'Gracias por tu respuesta.', failed: 'No se pudo enviar. Inténtalo de nuevo.' },
 	pagination: {
 		label: 'Paginación',
 		count: '{shown} de {total}',
@@ -97,7 +98,7 @@ const spanish: UIMessages = {
 	contextMenu: { label: 'Menú contextual' },
 	menubar: { label: 'Menú de la aplicación' },
 	navigationMenu: { label: 'Navegación principal' },
-	stat: { up: 'Sube {change}', down: 'Baja {change}', flat: 'Sin cambios', link: 'Ver detalle', linkName: '{link}: {label}' },
+	stat: { up: 'Sube {change}', down: 'Baja {change}', flat: 'Sin cambios', noChange: '—', noBase: 'Sin base de comparación', link: 'Ver detalle', linkName: '{link}: {label}' },
 	sparkline: { label: 'Tendencia: mínimo {min}, máximo {max}, último {last}', empty: 'Sin datos' },
 	chart: {
 		bar: 'Gráfico de barras',
@@ -167,6 +168,16 @@ const spanish: UIMessages = {
 		expand: 'Desplegar la barra lateral',
 		account: 'Cambiar de cuenta',
 		user: 'Tu cuenta',
+	},
+	accountSwitcher: {
+		label: 'Cambiar de cuenta',
+		search: 'Buscar una cuenta',
+		placeholder: 'Elegir una cuenta',
+		current: 'Cuenta actual',
+		empty: 'No hay cuentas.',
+		noResults: 'Ninguna cuenta coincide.',
+		error: 'No se pudieron cargar las cuentas.',
+		retry: 'Reintentar',
 	},
 	conversations: {
 		label: 'Conversaciones',
@@ -244,6 +255,7 @@ const english: UIMessages = {
 	navigationTabs: { label: 'Sections' },
 	breadcrumb: { label: 'Breadcrumb' },
 	pageNavigation: { label: 'Previous and next pages', previous: 'Previous', next: 'Next' },
+	pageFeedback: { title: 'Was this helpful?', yes: 'Yes', no: 'No', comment: 'Add a comment', commentLabel: 'Comment (optional)', hint: 'Do not write personal data. It is sent when you answer.', tooLong: 'Use at most 2000 characters.', thanks: 'Thank you for your answer.', failed: 'It could not be sent. Try again.' },
 	pagination: {
 		label: 'Pagination',
 		count: '{shown} of {total}',
@@ -306,7 +318,7 @@ const english: UIMessages = {
 	contextMenu: { label: 'Context menu' },
 	menubar: { label: 'Application menu' },
 	navigationMenu: { label: 'Main navigation' },
-	stat: { up: 'Up {change}', down: 'Down {change}', flat: 'No change', link: 'View details', linkName: '{link}: {label}' },
+	stat: { up: 'Up {change}', down: 'Down {change}', flat: 'No change', noChange: '—', noBase: 'No basis for comparison', link: 'View details', linkName: '{link}: {label}' },
 	sparkline: { label: 'Trend: minimum {min}, maximum {max}, latest {last}', empty: 'No data' },
 	chart: {
 		bar: 'Bar chart',
@@ -376,6 +388,16 @@ const english: UIMessages = {
 		expand: 'Expand the sidebar',
 		account: 'Switch account',
 		user: 'Your account',
+	},
+	accountSwitcher: {
+		label: 'Switch account',
+		search: 'Search accounts',
+		placeholder: 'Choose an account',
+		current: 'Current account',
+		empty: 'No accounts.',
+		noResults: 'No account matches.',
+		error: 'The accounts could not be loaded.',
+		retry: 'Try again',
 	},
 	conversations: {
 		label: 'Conversations',
@@ -474,6 +496,7 @@ function merge(messages: UIMessages, layer: UIMessageOverrides | undefined): UIM
 		navigationTabs: { ...messages.navigationTabs, ...layer.navigationTabs },
 		breadcrumb: { ...messages.breadcrumb, ...layer.breadcrumb },
 		pageNavigation: { ...messages.pageNavigation, ...layer.pageNavigation },
+		pageFeedback: { ...messages.pageFeedback, ...layer.pageFeedback },
 		pagination: { ...messages.pagination, ...layer.pagination },
 		tableOfContents: { ...messages.tableOfContents, ...layer.tableOfContents },
 		language: { ...messages.language, ...layer.language },
@@ -502,6 +525,7 @@ function merge(messages: UIMessages, layer: UIMessageOverrides | undefined): UIM
 		dataTable: { ...messages.dataTable, ...layer.dataTable },
 		blog: { ...messages.blog, ...layer.blog },
 		sidebar: { ...messages.sidebar, ...layer.sidebar },
+		accountSwitcher: { ...messages.accountSwitcher, ...layer.accountSwitcher },
 		conversations: { ...messages.conversations, ...layer.conversations },
 		splitView: { ...messages.splitView, ...layer.splitView },
 		bubble: { ...messages.bubble, ...layer.bubble },

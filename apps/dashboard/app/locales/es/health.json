@@ -89,6 +89,8 @@
 		"translationCode": "Traducciones con otro código",
 		"translationCodeLead": "Las traducciones al inglés cuyos bloques de código no son iguales a los de su original en español: el código, los comentarios y las cadenas no se traducen.",
 		"translationCodeNone": "Ningún problema: el código de cada traducción es el de su original.",
-		"translationCodeCaption": "Traducciones cuyos bloques de código difieren de su original"
+		"translationCodeCaption": "Traducciones cuyos bloques de código difieren de su original",
+		"pendingGuides": "Guías por escribir",
+		"pendingGuidesLead": "El catálogo del site las declara, pero todavía no tienen texto: la web no las muestra hasta que las crees y publiques un snapshot."
 	}
 }

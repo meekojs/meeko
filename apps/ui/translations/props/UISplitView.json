@@ -34,5 +34,9 @@
 	"ui": {
 		"es": "Clases adicionales de cada slot: `base`, `body`, `list`, `listHeader`, `listBody`, `detail`, `detailHeader`, `detailBody`, `detailFooter`, `empty` y `back`.",
 		"en": "Additional classes of each slot: `base`, `body`, `list`, `listHeader`, `listBody`, `detail`, `detailHeader`, `detailBody`, `detailFooter`, `empty` and `back`."
+	},
+	"backIconOnly": {
+		"es": "Muestra sólo la flecha del botón que vuelve a la lista, con el texto de `backLabel` como nombre accesible y como `title`. Sirve en una pantalla estrecha, donde el texto quita sitio a la cabecera del detalle. `false` por defecto.",
+		"en": "Shows only the arrow of the button that returns to the list, with the text of `backLabel` as its accessible name and its `title`. Useful on a narrow screen, where the text takes room from the header of the detail. `false` by default."
 	}
 }

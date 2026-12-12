@@ -43,7 +43,7 @@
 				variant="outline"
 				iconOnly
 				model:pressed="starred"
-				bind:ariaLabel="t('toggle.usage.star')"
+				bind:label="t('toggle.usage.star')"
 			>
 				<UIIcon name="lucide:star" />
 			</UIToggle>

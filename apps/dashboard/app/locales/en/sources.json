@@ -20,6 +20,26 @@
 		},
 		"agentDrafts": "Agent drafts",
 		"agentDraft": "Agent draft",
-		"agentDraftHelp": "It has a draft that the agent wrote and nobody has reviewed yet."
+		"agentDraftHelp": "It has a draft that the agent wrote and nobody has reviewed yet.",
+		"pending": "Guides to write",
+		"pendingLead": "The catalog of the site declares them, but they have no text yet: the web leaves them out until you create them and publish a snapshot.",
+		"create": {
+			"title": "New guide: {title}",
+			"fallbackTitle": "New guide",
+			"description": "The text is stored in the database and the guide appears on the web with the next snapshot. After that it is edited here like any other source, with its preview.",
+			"label": "Text of the guide (Markdown)",
+			"hint": "Start with the title as a first-level heading (#).",
+			"submit": "Create guide",
+			"creating": "Creating…",
+			"cancel": "Cancel",
+			"failed": "The guide was not created",
+			"unchanged": "Write the content of the guide to create it.",
+			"bytes": "{size} kB of {limit} kB",
+			"leave": "There is a guide that has not been created. Leave anyway?",
+			"none": "There are no guides to write",
+			"noneHint": "A new guide is first declared in the catalog of the code (packages/docs-content/src/content/catalog.ts).",
+			"back": "Back to Sources",
+			"others": "Other guides to write"
+		}
 	}
 }
