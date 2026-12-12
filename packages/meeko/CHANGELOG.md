@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`form.field()` llamado dentro de un `if` de la plantilla ya no deja de mostrar los errores del campo.** El estado del campo pertenecía al bloque que lo pedía primero y se quedaba parado cuando ese bloque se repetía: tras un `400` con `issues`, `field.error`, `invalid` y `aria-invalid` no cambiaban. Ahora pertenece al formulario ([#292](https://github.com/meekojs/meeko/issues/292)).
+
 ## 1.18.0 — 2026-12-12
 
 - **Rompe compatibilidad: Prettier ya no ordena clases con Meeko; se retiran `meekoSortClasses` y `meekoClassFunctions`.** A cambio, `prettier-plugin-tailwindcss` ordena ahora también la plantilla de un `.meeko`, en la CLI y en el editor, en cualquier orden de `plugins`: el `class` de elementos y componentes y `bind:class`, que trata como el `:class` de Vue. En `bind:class`, una cadena unida a otro texto (`'p-4 p-' + size`, `p-${on ? 'a b' : ''}`) se queda como está, porque reordenarla podría partir una clase. Hasta ahora sólo alcanzaba el `<script>`. Meeko sigue quitando del `class` estático de un elemento los espacios sobrantes y las clases repetidas. **Migración:** quita las dos opciones (Prettier avisa de que no las conoce y las ignora), instala `prettier-plugin-tailwindcss`, añádelo a `plugins` con `tailwindStylesheet: "./app/styles/main.css"` y pasa los nombres de `meekoClassFunctions` a `tailwindFunctions`. `meeko styles` ya no hace falta antes de `prettier --check`. Desde `1.18.0`.
