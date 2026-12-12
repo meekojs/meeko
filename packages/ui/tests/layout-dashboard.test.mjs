@@ -93,6 +93,7 @@ test('UILayoutDashboard: width, gutter and flush shape the content', async (cont
 	assert.ok(narrow.includes('[--ui-container-size:var(--ui-container-max-width,var(--ui-container-lg))]'))
 	assert.ok(narrow.includes('[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-lg))]'))
 	const flush = await content('flush')
+	assert.ok(flush.includes('min-h-0'), 'a screen that fills the height does not grow over <main>')
 	assert.ok(flush.includes('flex-1') && flush.includes('[--ui-container-padding:var(--ui-container-gutter,calc(var(--ui-space-1)*0))]'))
 	assert.ok(!flush.includes('pt-8') && !flush.includes('pb-12'))
 })

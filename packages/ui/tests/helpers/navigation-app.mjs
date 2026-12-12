@@ -295,6 +295,20 @@ export async function createNavigationApp(context) {
 		'app/pages/scroll-page.route.ts': route(),
 		'app/pages/scroll-main.meeko': scrollPage('Dashboard', 'scroll="main"'),
 		'app/pages/scroll-main.route.ts': route(),
+		// A screen that fills the height (a split view with a long thread) inside a flush content.
+		'app/pages/scroll-flush.meeko': `<template>
+	<UILayoutDashboard scroll="main" flush>
+		<snippet name="header"><strong>Panel</strong></snippet>
+		<UIPage class="flex min-h-0 flex-1 flex-col">
+			<UISplitView listLabel="Lista" detailLabel="Detalle" class="min-h-0 flex-1">
+				<snippet name="list">Lista</snippet>
+				<snippet name="detail"><div style="height: 200vh">Contenido largo</div></snippet>
+			</UISplitView>
+		</UIPage>
+	</UILayoutDashboard>
+</template>
+`,
+		'app/pages/scroll-flush.route.ts': route(),
 		'app/pages/scroll-chat.meeko': `<script lang="ts">
 	const messages = Array.from({ length: 60 }, (_, id) => ({ id: String(id), text: 'Mensaje ' + id }))
 </script>

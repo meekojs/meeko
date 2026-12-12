@@ -51,6 +51,16 @@ test('each layout has a single scrollbar, and the strip of the other one is not 
 		})
 	}
 
+	await t.test('UILayoutDashboard scroll="main" flush: a screen that fills the height does not outgrow the zone of the page', async () => {
+		await page.goto(origin + '/scroll-flush', { waitUntil: 'networkidle' })
+		const heights = await page.evaluate(() => {
+			const zone = globalThis.document.querySelector('[data-meeko-scroll]')
+			return { zone: zone.clientHeight, content: zone.firstElementChild.getBoundingClientRect().height }
+		})
+		assert.equal(heights.content, heights.zone, 'the content fits the zone, and the panels scroll inside')
+		assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollHeight <= globalThis.innerHeight), true)
+	})
+
 	await t.test('UILayoutDashboard scroll="main": an anchor moves the zone and not the document', async () => {
 		await page.goto(origin + '/scroll-main', { waitUntil: 'networkidle' })
 		await page.locator('#to-target').click()
