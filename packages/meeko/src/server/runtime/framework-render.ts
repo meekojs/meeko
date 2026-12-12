@@ -1033,7 +1033,7 @@ function pageCacheControl(cache: ResolvedPageCache): string {
 }
 
 /**
- * Whether the failure behind an optional resource may be gone on the next request or belongs to one
+ * Whether the failure of an optional resource or a deferred value may be gone on the next request or belongs to one
  * visitor, such as the rate limit that only they reached: a cached page would show it to the rest.
  */
 function isPassingFailure({ status }: { readonly status: number }): boolean {
@@ -1513,6 +1513,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					const headers = new Headers(stored.headers as [string, string][])
 					return finish(new Response(request.method === 'HEAD' ? null : stored.body.slice(), { status: 200, headers }), true)
 				}
+				/** Whether a deferred value that settled before the render failed in a way the next request may not. */
+				let deferredFailed = false
 				/**
 				 * The headers of the rendered response, and its copy in `cache.memory`. A response that sets
 				 * a cookie (a loader that creates a session) is not cached after all.
@@ -1529,7 +1531,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response sets a cookie or starts a session, so it is sent with no-store and never cached.`)
 						return headers
 					}
-					if (!caching || Object.values(failures).some(isPassingFailure)) return headers
+					if (!caching || deferredFailed || Object.values(failures).some(isPassingFailure)) return headers
 					const cached = { ...headers, ...cacheHeaders }
 					if (memory && etag && cache.memory) {
 						const bytes = new TextEncoder().encode(body)
@@ -1624,6 +1626,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					deferredEntries = settled.map((outcome, id) => {
 						extracted.found[id]!.deferred[deferredSettle](outcome)
 						observeOutcome(outcome)
+						if (outcome.status === 'rejected' && isPassingFailure(outcome.error)) deferredFailed = true
 						return { id, path: extracted.found[id]!.path, ...publicOutcome(outcome) }
 					})
 				}

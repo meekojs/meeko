@@ -248,6 +248,23 @@ test('a stream with deferred values is never cached when the application authent
 	}
 })
 
+test('a page whose deferred value failed is not cached: the next visitor gets the recovered one', async () => {
+	let down = true
+	const setup = fixture({ cache: { etag: () => 'v1', maxAge: 60, memory: true }, load: () => ({ slug: 'live', version: 1, extra: defer(down ? Promise.reject(new Error('database down')) : Promise.resolve('recovered')) }) })
+	const server = await app(setup)
+	try {
+		const failed = await get(server, '/docs/live')
+		assert.equal(failed.headers.get('cache-control'), 'no-store')
+		await failed.text()
+		down = false
+		const next = await get(server, '/docs/live')
+		assert.equal(next.headers.get('cache-control'), 'public, max-age=60')
+		assert.match(await next.text(), /"recovered"/)
+	} finally {
+		await server.close()
+	}
+})
+
 test('the one-time cookie of a form result skips the 304 and cache.memory, and is never stored', async () => {
 	versions.clear()
 	const setup = fixture({ cache: { etag: () => 'v1', memory: true } })
