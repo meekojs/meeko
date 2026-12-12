@@ -28,6 +28,21 @@ El starter independiente creado con `meeko init` coordina el cierre de HTTP y Vi
 
 El adaptador Node entrega por separado varias cabeceras `Set-Cookie` y deja de transmitir el cuerpo si el cliente cierra la conexión. Una respuesta ya iniciada no puede sustituirse por un JSON de error; el adaptador cierra esa conexión y comunica el fallo al observador del host.
 
+### Docker
+
+`meeko init --deploy docker` añade a tu aplicación lo necesario para desplegarla en una imagen, y `meeko init-framework mi-app --deploy docker` crea además el proyecto. No sobrescribe nada: si un archivo ya existe, lo dice y lo deja como está. Genera cuatro:
+
+- `Dockerfile`: separa las dependencias, las de producción y el build. La imagen final sólo lleva `node_modules` de producción y `.meeko/output`, corre con el usuario `node` y arranca con `meeko start` en el puerto 3000. El commit entra con `--build-arg COMMIT_SHA=$(git rev-parse HEAD)`.
+- `.dockerignore`: deja fuera `.git`, `node_modules`, `.meeko` y los `.env*`. Pasa la configuración y los secretos al ejecutar el contenedor, nunca al construirlo.
+- `server/middleware/00-healthz.ts`: responde `200` en `/healthz`, que consulta el `HEALTHCHECK` con el propio Node.
+- `.github/workflows/ci.yml`: ejecuta `check`, `lint` y `test` si existen, construye la imagen con el SHA del commit y, en `main`, la sube a GHCR.
+
+Antes del primer despliegue:
+
+- Define `MEEKO_REDIS_URL` o devuelve `{ sessions: false }` en `server/runtime.ts`: en producción, Meeko no arranca sin un almacén de sesiones. Hasta que exista ese archivo, el workflow deja comentada la comprobación de arranque.
+- Copia en la etapa `runtime` lo que la aplicación lea del disco, como plantillas o datos. `migrations/` ya se copia si existe al generar los archivos.
+- Sube el lockfile de npm o pnpm, los dos gestores que admite, y ten `@meekojs/meeko` en `dependencies`.
+
 ### Sitio estático
 
 ```sh

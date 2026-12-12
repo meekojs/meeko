@@ -28,6 +28,21 @@ The standalone starter created by `meeko init` coordinates HTTP and Vite shutdow
 
 The Node adapter delivers multiple `Set-Cookie` headers separately and stops transmitting the body if the client closes the connection. A response already started cannot be replaced with error JSON; the adapter closes that connection and reports the failure to the host's observer.
 
+### Docker
+
+`meeko init --deploy docker` adds what your application needs to ship as an image, and `meeko init-framework my-app --deploy docker` also creates the project. It overwrites nothing: if a file already exists, it says so and leaves it alone. It generates four:
+
+- `Dockerfile`: separates the dependencies, the production ones and the build. The final image only carries the production `node_modules` and `.meeko/output`, runs as the `node` user and starts with `meeko start` on port 3000. The commit comes in with `--build-arg COMMIT_SHA=$(git rev-parse HEAD)`.
+- `.dockerignore`: leaves out `.git`, `node_modules`, `.meeko` and the `.env*` files. Pass configuration and secrets when you run the container, never when you build it.
+- `server/middleware/00-healthz.ts`: answers `200` on `/healthz`, which the `HEALTHCHECK` asks with Node itself.
+- `.github/workflows/ci.yml`: runs `check`, `lint` and `test` if they exist, builds the image with the commit SHA and, on `main`, pushes it to GHCR.
+
+Before the first deployment:
+
+- Set `MEEKO_REDIS_URL` or return `{ sessions: false }` in `server/runtime.ts`: in production, Meeko does not start without a session store. Until that file exists, the workflow keeps its start check commented out.
+- Copy into the `runtime` stage what the application reads from disk, such as templates or data. `migrations/` is already copied if it exists when the files are generated.
+- Commit the npm or pnpm lockfile, the two supported managers, and keep `@meekojs/meeko` in `dependencies`.
+
 ### Static site
 
 ```sh
