@@ -64,3 +64,20 @@ test('UILayoutDefault: sticky and overlay place the header zone', async (context
 		assert.equal(attribute(tag(html, /^<div\b/), 'data-scrolled'), undefined, 'the page starts at the top')
 	}
 })
+
+test('UILayoutDefault: an overlay header gives its height to the zone of the page, and without a header nothing', async (context) => {
+	const offset = '[&>:first-child:is(main,section)]:[--ui-header-offset:var(--ui-header-height)]'
+	for (const [attributes, zones, expected] of [
+		['overlay', header, true],
+		['overlay bind:sticky="false"', header, true],
+		['', header, false],
+		['overlay', '', false],
+	])
+		assert.equal(
+			classes(wrapperOf(await render(context, attributes, zones), '<p>Body</p>'))
+				.map(decode)
+				.includes(offset),
+			expected,
+			`${attributes} ${zones}`,
+		)
+})

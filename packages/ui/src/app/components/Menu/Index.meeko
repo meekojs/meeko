@@ -8,7 +8,7 @@
 	import type { MenuSnippets, UIMenuItem, UIMenuLink, UIMenuProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
-	import { icons } from '../../utils/icons'
+	import { iconPath, icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
 	import { buttonTheme } from '../Button/theme'
 	import * as Icon from '../internal/Icon.meeko'
@@ -95,6 +95,8 @@
 		model="open"
 		bind:label="props.label"
 		bind:placement="props.placement"
+		bind:tooltip="props.tooltip"
+		bind:tooltipPlacement="props.tooltipPlacement"
 		bind:offset="props.offset ?? 4"
 		bind:triggerId="props.triggerId"
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
@@ -117,6 +119,8 @@
 				bind:aria-controls="trigger['aria-controls']"
 				bind:aria-expanded="trigger['aria-expanded']"
 				bind:aria-haspopup="trigger['aria-haspopup']"
+				bind:aria-describedby="trigger['aria-describedby']"
+				bind:interestfor="trigger.interestfor"
 				bind:aria-label="ariaLabel.value"
 				bind:disabled="props.disabled"
 				><render
@@ -160,9 +164,12 @@
 				if:when="!row.separator && snippets.item"
 				snippet="snippets.item"
 				args="row.item" /><template if:when="!row.separator && !snippets.item"
-				><Icon
-					if:when="row.item.icon"
-					bind:path="row.item.icon ?? ''"
+				><render
+					if:when="snippets.icon && row.item.icon"
+					snippet="snippets.icon"
+					args="row.item" /><Icon
+					if:when="!snippets.icon && row.item.icon"
+					bind:path="iconPath(row.item.icon, 'UIMenu') ?? ''"
 					bind:class="classes.icon({ class: theme.ui.icon })" /><span bind:class="classes.label({ class: theme.ui.label })"
 					>{row.item.label
 					}<span

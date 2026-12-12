@@ -20,6 +20,8 @@
 
 	const text = uiMessages().page
 	const classes = layoutDefaultTheme()
+	// The zone of the page makes room for a header that floats over it; without a header there is nothing to make room for.
+	const main = (): string => classes.main({ overlay: Boolean(snippets.header) && overlay, class: theme.ui.main })
 	const body = (): string => classes.body({ class: [snippets.header && sticky ? belowHeader : undefined, theme.ui.body] })
 
 	const sentinel = useElementRef('sentinel')
@@ -59,13 +61,13 @@
 			bind:class="body()"
 		>
 			<render snippet="snippets.sidebar" />
-			<div bind:class="classes.main({ class: theme.ui.main })">
+			<div bind:class="main()">
 				<render snippet="snippets.default" />
 			</div>
 		</div>
 		<div
 			if:when="!snippets.sidebar"
-			bind:class="classes.main({ class: theme.ui.main })"
+			bind:class="main()"
 		>
 			<render snippet="snippets.default" />
 		</div>

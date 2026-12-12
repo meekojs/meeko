@@ -212,6 +212,19 @@
 	--ui-navigation-menu-column-width: 17rem;
 	--ui-table-column-min: 10rem;
 	--ui-header-height: 3.5rem;
+	/* <UISection>: the vertical space of a band by step, for a phone, a tablet and a desktop; `sectionPaddings` picks them with the breakpoints. */
+	--ui-section-padding-sm-phone: calc(var(--ui-space-1) * 8);
+	--ui-section-padding-sm-tablet: calc(var(--ui-space-1) * 10);
+	--ui-section-padding-sm-desktop: calc(var(--ui-space-1) * 12);
+	--ui-section-padding-md-phone: calc(var(--ui-space-1) * 12);
+	--ui-section-padding-md-tablet: calc(var(--ui-space-1) * 16);
+	--ui-section-padding-md-desktop: calc(var(--ui-space-1) * 20);
+	--ui-section-padding-lg-phone: calc(var(--ui-space-1) * 16);
+	--ui-section-padding-lg-tablet: calc(var(--ui-space-1) * 24);
+	--ui-section-padding-lg-desktop: calc(var(--ui-space-1) * 28);
+	--ui-section-padding-xl-phone: calc(var(--ui-space-1) * 20);
+	--ui-section-padding-xl-tablet: calc(var(--ui-space-1) * 28);
+	--ui-section-padding-xl-desktop: calc(var(--ui-space-1) * 36);
 	--ui-page-width: var(--ui-container-2xl);
 	--ui-page-sidebar-width: 15rem;
 	--ui-page-aside-width: 13.5rem;
