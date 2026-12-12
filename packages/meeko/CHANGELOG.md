@@ -21,7 +21,8 @@ Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los 
 
 3. Sube a la vez `@meekojs/meeko`, `@meekojs/ui`, `@meekojs/i18n` e `@meekojs/icon` a `^2.0.0`: cada uno exige un núcleo `>=2 <3`. Un módulo propio o de terceros que declare `compatibility: { meeko: '<2' }` también debe ampliarlo.
 4. Si usas `@meekojs/ui`, pon `<UIPage>` en la raíz de cada página: los layouts ya no pintan el `<main>`. Los pasos están en el registro de cambios de `@meekojs/ui`.
-5. Ejecuta `meeko check` y revisa las pantallas con `<style scoped>` cuyo script añade clases con `classList` o `setAttribute`: es el único cambio que ningún diagnóstico detecta.
+5. Ejecuta `meeko check` y revisa las pantallas con `<style scoped>` cuyo script añade clases con `classList` o `setAttribute`: ningún diagnóstico lo detecta.
+6. Revisa tres cambios de comportamiento: el borde sin clase de color usa el color de borde de `@meekojs/ui`, el hueco entre ramas de un `if` ya no se pinta y `sqlAuthSchema` trae tres tablas nuevas. Están en «Cambiado».
 
 ### Incompatible
 
@@ -49,11 +50,44 @@ Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los 
 
 - **Prettier ya no ordena clases con Meeko; se retiran `meekoSortClasses` y `meekoClassFunctions`.** A cambio, `prettier-plugin-tailwindcss` ordena ahora también la plantilla de un `.meeko`, en la CLI y en el editor, en cualquier orden de `plugins`: el `class` de elementos y componentes y `bind:class`, que trata como el `:class` de Vue. En `bind:class`, una cadena unida a otro texto (`'p-4 p-' + size`, `p-${on ? 'a b' : ''}`) se queda como está, porque reordenarla podría partir una clase. Hasta ahora sólo alcanzaba el `<script>`. Meeko sigue quitando del `class` estático de un elemento los espacios sobrantes y las clases repetidas. **Migración:** quita las dos opciones (Prettier avisa de que no las conoce y las ignora), instala `prettier-plugin-tailwindcss`, añádelo a `plugins` con `tailwindStylesheet: "./app/styles/main.css"` y pasa los nombres de `meekoClassFunctions` a `tailwindFunctions`. `meeko styles` ya no hace falta antes de `prettier --check`. Desde `2.0.0`.
 
+### Añadido
+
+- **Servidor MCP propio: `defineMcpServer`, `defineMcpTool` y `mcpOAuthServer`.** Una aplicación expone sus herramientas a Claude, ChatGPT o cualquier cliente MCP desde una ruta, con las versiones `2026-07-28`, `2025-11-25` y `2025-06-18` del protocolo. `mcpOAuthServer` añade el servidor de autorización OAuth 2.1: registro dinámico de clientes, PKCE S256, pantalla de consentimiento, renovación de un solo uso y revocación. Guarda sus datos en `MemoryMcpOAuthStore` o en `createSqlDrivers(pool).mcpOAuth` ([#129](https://github.com/meekojs/meeko/issues/129)).
+- **Claves de API con permisos.** `createApiKey` y `verifyApiKey` crean y comprueban claves de las que sólo se guarda el hash, y `apiKeyAuth` acepta `store` y `permissions`. Almacenes: `MemoryApiKeyStore` y `createSqlDrivers(pool).apiKeys` ([#174](https://github.com/meekojs/meeko/issues/174)).
+- **Tareas programadas con `defineTask` en `server/tasks`.** `meeko task` las ejecuta a mano y `MEEKO_TASKS=0` las apaga en un proceso. Al cerrar, el servidor espera a las que están en marcha ([#139](https://github.com/meekojs/meeko/issues/139)).
+- **Enlaces de salida con `defineOutboundRedirect` y `outboundLink`.** `/go/<slug>` redirige al destino guardado, con sus parámetros de origen, y registra el clic sin datos personales; la petición nunca elige la URL ([#137](https://github.com/meekojs/meeko/issues/137)).
+- **Notificaciones push: `@meekojs/meeko/push` y `@meekojs/meeko/push/client`.** `webPushSend` cifra y firma el envío sin dependencias, `webPushGenerateKeys` crea las claves VAPID y `usePushSubscription` lleva la suscripción en el navegador. La opción `pwa` de `meeko.config.ts` genera el manifiesto y el service worker ([#255](https://github.com/meekojs/meeko/issues/255)).
+- **`@meekojs/meeko/postgres`: migraciones y esquemas de prueba.** `migrate(pool, files)` aplica en orden los archivos de `readMigrations`, y `temporarySchema`, en `/postgres/testing`, da a cada prueba un esquema propio que se borra al terminar. `createSqlDrivers` acepta directamente un `Pool` de `pg` ([#257](https://github.com/meekojs/meeko/issues/257), [#181](https://github.com/meekojs/meeko/issues/181)).
+- **`defineCollection` en `/server`.** Una carpeta de Markdown con su esquema, sus idiomas y su ruta, que da las páginas para `prerenderEntries` y `sitemapEntries` ([#165](https://github.com/meekojs/meeko/issues/165)).
+- **`server.workers` y `MEEKO_WORKERS` también en Bun y Deno, en Linux.** `serveDeno` gana `reusePort`. Los procesos comparten `cache.memory` a través del primario, hasta 1 MiB por página. En Deno, los hijos arrancan con todos los permisos (`-A --unstable-net`) ([#231](https://github.com/meekojs/meeko/issues/231)).
+- **`writableComputed(get, set)`.** Una señal calculada que también se puede escribir ([#118](https://github.com/meekojs/meeko/issues/118)).
+- **`optional: true` en `useApi` y `useRpcQuery`.** Un recurso que falla deja la página en pie, con el error a la vista del componente, en lugar de responder la página de error ([#252](https://github.com/meekojs/meeko/issues/252)).
+- **`app.auth()` en los plugins**, `emit.hasListener(nombre)` en los componentes y autoimport del tipo `FormAction`.
+- **`MEEK153`: usas un componente o una prop de `@meekojs/ui` más nuevos que la versión mínima que declara tu `package.json`** ([#132](https://github.com/meekojs/meeko/issues/132)).
+- **`MEEK154`: el `setup` lee una `const` o `let` antes de declararla.** Antes fallaba al abrir la página ([#278](https://github.com/meekojs/meeko/issues/278)).
+- **Herramientas:** las subrutas `@meekojs/meeko/grammar`, `/package.json` y `/test-loader` (`node --import @meekojs/meeko/test-loader --test`); `compilerMacros` y `builtinComponents` en `/eslint`; la opción `meekoPreserveExpressionBreaks` de Prettier, y el ajuste `meeko.css` del editor, con el que `{ "completion": false }` apaga el completado de CSS.
+
+### Cambiado
+
+- **`useForm` con `action` y sin `submit` compara su esquema con el `body` de la ruta.** Si no encajan, es un error de tipos que antes sólo se veía al enviar: iguala los esquemas o escribe `submit` ([#224](https://github.com/meekojs/meeko/issues/224)).
+- **El hueco entre las ramas de `if`, `else-if` y `else` ya no se pinta.** Si dependías de ese espacio, escribe `{' '}` ([#294](https://github.com/meekojs/meeko/issues/294)).
+- **Al cerrar la página se abortan sus llamadas locales a `api` y `rpc` durante el SSR.** Lo que deba terminar igualmente va en `waitUntil`.
+- **`sqlAuthSchema` añade `meeko_api_keys`, `meeko_mcp_clients` y `meeko_mcp_grants`.** Sólo hacen falta si usas las claves de API o `mcpOAuthServer`.
+- **El error de un contrato cuyo esquema pierde su tipo nombra el campo** y propone qué declarar.
+- **Prettier pega a la comilla la función con cuerpo de `on:*`.** Formatear el proyecto puede tocar esas líneas.
+
 ### Corregido
 
 - **`data-meeko-scroll` marca el elemento que se desplaza en lugar del documento, y el router lo trata como a la ventana.** En un armazón a la altura de la ventana, la página nueva se quedaba a la altura de la anterior y «atrás» no devolvía la posición, porque el router sólo movía la ventana. Con el atributo en ese elemento, una navegación nueva lo sube arriba (o lleva a su ancla), atrás y adelante le devuelven la posición de cada entrada del historial, y una recarga también. Cuenta el primero del documento. Corrige [#141](https://github.com/meekojs/meeko/issues/141).
 
 - **`form.field()` llamado dentro de un `if` de la plantilla ya no deja de mostrar los errores del campo.** El estado del campo pertenecía al bloque que lo pedía primero y se quedaba parado cuando ese bloque se repetía: tras un `400` con `issues`, `field.error`, `invalid` y `aria-invalid` no cambiaban. Ahora pertenece al formulario ([#292](https://github.com/meekojs/meeko/issues/292)).
+
+- **`meeko check` ya no da errores falsos en los módulos de `server/`** a los que se llega desde una página, `runtime.ts` o `shared/`, enseña una sola vez los errores de servidor, y la condición sobre la variable de un `each` o un snippet estrecha su tipo.
+- **`useFieldArray` añade y quita filas sin «Cannot read properties of undefined»**, y `bind="{ value }"` en un `textarea` o un `select` conserva el valor al hidratar.
+- **`context.services` ya no pasa a ser `any`** cuando `auth` lee servicios.
+- **Una sesión sin token CSRF rechaza toda mutación.** Antes aceptaba una cabecera vacía.
+- **Los archivos públicos de un módulo llevan su `Cache-Control` también en producción.**
+- **El editor ya no despieza un campo `File` en sus propiedades** al generar los campos de un formulario en un proyecto con los tipos de Node.
 
 ## 1.18.0 — 2026-12-12
 
