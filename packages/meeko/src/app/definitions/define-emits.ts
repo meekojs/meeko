@@ -100,7 +100,7 @@ import { apiDocs, jsdoc } from './compiler-docs'
 export const defineEmitsDocs = jsdoc(
 	'Macro de compilación: declara los eventos del componente. Cada clave de `T` es un evento y su valor,',
 	'la tupla de argumentos. Devuelve `emit(evento, ...args)`, que llama a la prop de callback opcional',
-	'`onEvento` que el padre pasa con `on:evento`; sin listener no hace nada. `emit.hasListener(\'evento\')` dice si el',
+	"`onEvento` que el padre pasa con `on:evento`; sin listener no hace nada. `emit.hasListener('evento')` dice si el",
 	'padre pasa ahora ese listener (`true`/`false`), para elegir entre el comportamiento nativo y el delegado.',
 	'',
 	'Una sola vez, en su propia declaración `const` de nivel superior (`MEEK045`), con argumento de tipo',

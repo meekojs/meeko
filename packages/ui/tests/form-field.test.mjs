@@ -239,7 +239,7 @@ const formScript = `<script lang="ts">
 </script>
 `
 
-test('meeko check: every form component takes `form.field` of its type (`<UINumberInput>` by its `modelAs`), and <UIField> needs `id` or `field`', { timeout: 180_000 }, async (context) => {
+test('meeko check: every form component takes `form.field` of its type (`<UINumberInput>` by its `modelAs`), <UIField> needs `id` or `field`, and <UIAutoField> a `field` and a known `control`', { timeout: 180_000 }, async (context) => {
 	const valid = [
 		`<UIField bind:field="form.field('email')" label="Correo"><snippet name="default" params="id, describedBy"><UIInput type="email" bind:field="form.field('email')" bind:describedBy="describedBy" /></snippet></UIField>`,
 		`<UITextarea bind:field="form.field('bio')" />`,
@@ -253,8 +253,10 @@ test('meeko check: every form component takes `form.field` of its type (`<UINumb
 		`<UINumberInput modelAs="string" bind:field="form.field('quantity')" />`,
 		`<UINumberInput model="count" />`,
 		`<UINumberInput modelAs="string" model="countText" />`,
+		`<UIAutoField bind:field="form.field('email')" label="Correo" type="email" />`,
+		`<UIAutoField bind:field="form.field('plan')" label="Plan" control="select" bind:options="['free', 'pro']" />`,
 	]
-	const invalid = [`<UIInput bind:field="form.field('volume')" />`, `<UIField label="Sin control" />`, `<UICheckbox label="Acepto" bind:field="form.field('email')" />`, `<UIInputOTP bind:field="form.field('volume')" />`, `<UINumberInput modelAs="string" bind:field="form.field('age')" />`, `<UINumberInput bind:field="form.field('quantity')" />`, `<UINumberInput modelAs="string" model="count" />`, `<UINumberInput model="countText" />`]
+	const invalid = [`<UIInput bind:field="form.field('volume')" />`, `<UIField label="Sin control" />`, `<UICheckbox label="Acepto" bind:field="form.field('email')" />`, `<UIInputOTP bind:field="form.field('volume')" />`, `<UINumberInput modelAs="string" bind:field="form.field('age')" />`, `<UINumberInput bind:field="form.field('quantity')" />`, `<UINumberInput modelAs="string" model="count" />`, `<UINumberInput model="countText" />`, `<UIAutoField label="Sin campo" />`, `<UIAutoField bind:field="form.field('email')" label="Correo" control="slider" />`]
 	const root = await createApp(context, {
 		'app/pages/index.meeko': `${formScript}<template>\n${valid.map((line) => `\t${line}`).join('\n')}\n</template>\n`,
 		'app/pages/invalid.meeko': `${formScript}<template>\n${invalid.map((line) => `\t${line}`).join('\n')}\n</template>\n`,
