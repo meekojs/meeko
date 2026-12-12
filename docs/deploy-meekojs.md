@@ -71,7 +71,7 @@ El `.env` del host usa comillas simples en `ADMIN_PASSWORD_HASH`, porque el hash
 En el servidor no se ejecuta código del repositorio fuera de las imágenes. Los jobs `deploy` y `docs-agent` usan el environment `production` de GitHub (limitado a la rama `main`), entran en la red de Tailscale con una identidad federada OIDC (sin secreto de larga duración; etiqueta `tag:ci`) y abren SSH como `deploy-meekojs@<DELIVER_HOST>` con la clave de `DELIVER_SSH_KEY`, comprobando la clave del servidor con `DELIVER_KNOWN_HOSTS` (acción `.github/actions/voidcat-deliver`). Esa clave está restringida en el servidor a una orden forzada, `/opt/voidcat/projects/meekojs/deliver.sh` (del repositorio privado `voidcat-infra`), que sudo ejecuta como root. Acepta dos órdenes:
 
 - `deliver <sha> <nombre>@<digest>…`: toma un cerrojo, descarga cada imagen de GHCR y comprueba que su digest es el que anunció el workflow, anota el snapshot de documentación activo, ejecuta el release de contenido (la imagen `content`, cuyo `CMD` es `deploy/release.sh`, en la red interna `voidcat-data`, con la URL del rol propietario construida a partir de `/opt/voidcat/projects/meekojs/.env`) y llama a `/opt/voidcat/scripts/deploy.sh meekojs APP_TAG=<sha>` (y `DASHBOARD_TAG=<sha>` si el dashboard está entre las imágenes). Si el deploy falla, `deploy.sh` vuelve a las imágenes anteriores y `deliver.sh` reactiva el snapshot anterior.
-- `docs-agent <schedule|manual>`: ejecuta `apps/meeko/scripts/agent-docs.mjs --if-configured --trigger <origen>` con la imagen `content` de la release en curso (`APP_TAG`), con un límite de una hora, en `voidcat-data` más la red `meekojs_egress`, con salida a Internet para la API de Claude.
+- `docs-agent <schedule|manual>` (y `requests`, cuando se instala el [temporizador de las peticiones](#release-migrar-importar-y-sincronizar)): ejecuta `apps/meeko/scripts/agent-docs.mjs --if-configured --trigger <origen>` con la imagen `content` de la release en curso (`APP_TAG`), con un límite de una hora, en `voidcat-data` más la red `meekojs_egress`, con salida a Internet para la API de Claude.
 
 ## Secretos y variables
 
@@ -135,7 +135,19 @@ ssh voidcat-local 'sudo /opt/voidcat/scripts/compose.sh meekojs logs --since 10m
 - La clave está en `agent.env` del servidor. Sin ella, el script termina bien sin hacer nada.
 - Para lanzarlo fuera de hora: `gh workflow run deliver.yml --ref main -f action=docs-agent`, o **Run workflow** con `action=docs-agent` en GitHub.
 - Para cambiar la frecuencia, edita el `cron` de `deliver.yml`.
-- **Ejecuciones pedidas desde el dashboard.** El dashboard de producción no tiene la clave: su botón «Solicitar ejecución» guarda una petición en `docs_agent_run_requests` (una abierta como mucho), y la siguiente ejecución que no sea de prueba la sirve (su origen pasa a `request`): la diaria o una lanzada a mano. `docs:agent --requests` sólo llama a la API si hay una petición pendiente; para servirlas cada pocos minutos falta que la orden de entregas del servidor acepte ese modo y una programación frecuente en `deliver.yml`. Una petición cuyo trabajo muere queda `failed` tras `staleRunMinutes`.
+- **Ejecuciones pedidas desde el dashboard.** El dashboard de producción no tiene la clave: su botón «Solicitar ejecución» guarda una petición en `docs_agent_run_requests` (una abierta como mucho), y la siguiente ejecución que no sea de prueba la sirve (su origen pasa a `request`): la diaria, una lanzada a mano o la del temporizador del servidor (abajo). Una petición cuyo trabajo muere queda `failed` tras `staleRunMinutes`.
+
+**Temporizador de las peticiones.** `deploy/systemd/meekojs-agent-requests.timer` ejecuta en el servidor, cada cinco minutos, la orden `docs-agent requests`, que pasa `--requests` al script: sin petición pendiente termina en menos de un segundo y no llama a la API. Es un temporizador del servidor y no un `cron` de `deliver.yml` porque así no gasta minutos de Actions ni abre una conexión de Tailscale en cada consulta, y la clave no sale de donde está. Se instala una vez, a mano:
+
+1. En `deliver.sh` (repositorio `voidcat-infra`), la orden `docs-agent` acepta también `requests`, que ejecuta lo mismo que `schedule` con `--if-configured --requests` en lugar de `--trigger schedule`. Debe poder llamarse con la orden como argumentos, además de por SSH.
+2. Copia las dos unidades a `/etc/systemd/system/` y activa el temporizador:
+
+```sh
+scp deploy/systemd/meekojs-agent-requests.* voidcat-local:/tmp/
+ssh voidcat-local 'sudo install -o root -g root -m 644 /tmp/meekojs-agent-requests.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now meekojs-agent-requests.timer'
+```
+
+Comprueba con `systemctl list-timers meekojs-agent-requests.timer` y `journalctl -u meekojs-agent-requests`: sin peticiones dice `No run of the documentation agent is requested`. Hasta que se instala, las peticiones esperan a la ejecución diaria. `sudo systemctl disable --now meekojs-agent-requests.timer` lo detiene.
 
 `DOCS_AGENT_MODEL` (en `agent.env`) cambia el modelo (por defecto `claude-opus-5-5`). Cada ejecución queda en `docs_agent_runs` con su resumen, lo que hizo con cada propuesta y los tokens que usó; el dashboard las lista en «Agente» y también puede lanzar una si su entorno tiene `ANTHROPIC_API_KEY`. Solo hay una ejecución a la vez.
 
