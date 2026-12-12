@@ -103,6 +103,7 @@ export const navigation = [
 			{ label: 'StatusDot', href: '/components/status-dot', description: 'Punto de color que indica un estado', en: { label: 'StatusDot', description: 'A dot of color that says a status' } },
 			{ label: 'Steps', href: '/components/steps', description: 'Pasos de un proceso: numerados, línea de tiempo o lista', en: { label: 'Steps', description: 'Steps of a process: numbered, timeline or list' } },
 			{ label: 'Hint', href: '/components/hint', description: 'Ayuda contextual junto a un texto', en: { label: 'Hint', description: 'Contextual help next to a text' } },
+			{ label: 'PageFeedback', href: '/components/page-feedback', description: '«¿Te ha sido útil?» al final de una página', en: { label: 'PageFeedback', description: '“Was this helpful?” at the end of a page' } },
 		],
 	},
 	{

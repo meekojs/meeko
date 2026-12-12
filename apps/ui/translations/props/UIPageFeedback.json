@@ -1,0 +1,18 @@
+{
+	"title": {
+		"es": "La pregunta.",
+		"en": "The question."
+	},
+	"comment": {
+		"es": "Ofrece escribir un comentario, `true` por defecto.",
+		"en": "Offers to write a comment, `true` by default."
+	},
+	"send": {
+		"es": "Envía la respuesta y dice si se recibió, en lugar de `sendFeedback`. Si devuelve `false` o falla, se ofrece reintentar.",
+		"en": "Sends the answer and says whether it was received, instead of `sendFeedback`. If it returns `false` or fails, it offers to try again."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

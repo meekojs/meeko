@@ -35,6 +35,7 @@ const spanish: UIMessages = {
 	navigationTabs: { label: 'Secciones' },
 	breadcrumb: { label: 'Ruta de navegación' },
 	pageNavigation: { label: 'Páginas anterior y siguiente', previous: 'Anterior', next: 'Siguiente' },
+	pageFeedback: { title: '¿Te ha sido útil?', yes: 'Sí', no: 'No', comment: 'Añadir un comentario', commentLabel: 'Comentario (opcional)', hint: 'No escribas datos personales. Se envía al responder.', tooLong: 'Usa como mucho 2000 caracteres.', thanks: 'Gracias por tu respuesta.', failed: 'No se pudo enviar. Inténtalo de nuevo.' },
 	pagination: {
 		label: 'Paginación',
 		count: '{shown} de {total}',
@@ -244,6 +245,7 @@ const english: UIMessages = {
 	navigationTabs: { label: 'Sections' },
 	breadcrumb: { label: 'Breadcrumb' },
 	pageNavigation: { label: 'Previous and next pages', previous: 'Previous', next: 'Next' },
+	pageFeedback: { title: 'Was this helpful?', yes: 'Yes', no: 'No', comment: 'Add a comment', commentLabel: 'Comment (optional)', hint: 'Do not write personal data. It is sent when you answer.', tooLong: 'Use at most 2000 characters.', thanks: 'Thank you for your answer.', failed: 'It could not be sent. Try again.' },
 	pagination: {
 		label: 'Pagination',
 		count: '{shown} of {total}',
@@ -474,6 +476,7 @@ function merge(messages: UIMessages, layer: UIMessageOverrides | undefined): UIM
 		navigationTabs: { ...messages.navigationTabs, ...layer.navigationTabs },
 		breadcrumb: { ...messages.breadcrumb, ...layer.breadcrumb },
 		pageNavigation: { ...messages.pageNavigation, ...layer.pageNavigation },
+		pageFeedback: { ...messages.pageFeedback, ...layer.pageFeedback },
 		pagination: { ...messages.pagination, ...layer.pagination },
 		tableOfContents: { ...messages.tableOfContents, ...layer.tableOfContents },
 		language: { ...messages.language, ...layer.language },
