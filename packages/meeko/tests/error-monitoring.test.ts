@@ -1,32 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import type { AppManifest, ErrorReportBatch, ErrorReporterOptions } from '../src/framework-server.ts'
+import type { AppManifest, ErrorReporterOptions } from '../src/framework-server.ts'
 
-import { createErrorReporter, createServerApp } from '../src/framework-server.ts'
-import { createDetachedPlatform } from '../src/server/runtime/platform.ts'
+import { createErrorReporter } from '../src/framework-server.ts'
+import { beacon, monitoringEndpoint as endpoint, monitoredApp, monitoringEnv, recordingFetch } from './helpers/monitoring.ts'
 
 // Monitoring: errors grouped by a fingerprint that survives deploys, sent in batches to the
 // endpoint of MEEKO_MONITORING_URL with its key, without ever breaking the request or the host.
-
-const endpoint = 'https://monitor.example/api/ingest'
-
-interface Sent {
-	readonly url: string
-	readonly authorization: string | null
-	readonly batch: ErrorReportBatch
-}
-
-/** A fetch that records each batch and answers `status`, or rejects with `failure`. */
-function recordingFetch(options: { status?: number; failure?: Error } = {}): { fetch: typeof fetch; sent: Sent[] } {
-	const sent: Sent[] = []
-	const fake = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-		if (options.failure) throw options.failure
-		sent.push({ url: String(input), authorization: new Headers(init?.headers).get('authorization'), batch: JSON.parse(String(init?.body)) as ErrorReportBatch })
-		return new Response(null, { status: options.status ?? 202 })
-	}
-	return { fetch: fake as typeof fetch, sent }
-}
 
 function reporter(overrides: Partial<ErrorReporterOptions> = {}) {
 	const recorder = recordingFetch()
@@ -139,11 +120,7 @@ const modules: Record<string, unknown> = {
 	'/app/pages/ok.meeko': { renderWithState: () => ({ html: '<p>ok</p>', state: {} }) },
 }
 
-const monitoringEnv = { MEEKO_MONITORING_URL: endpoint, MEEKO_MONITORING_KEY: 'secret-key' }
-
-function appWith(env: Record<string, string>) {
-	return createServerApp({ manifest, production: false, appName: 'shop', platform: createDetachedPlatform(env, 'node'), load: async (key) => modules[key], runtime: () => ({ onError: () => {} }) })
-}
+const appWith = (env: Record<string, string>) => monitoredApp(env, manifest, modules)
 
 test('MEEKO_MONITORING_URL and MEEKO_MONITORING_KEY send the failures of a request when the app closes', async (t) => {
 	const { fetch: recording, sent } = recordingFetch()
@@ -179,8 +156,7 @@ for (const monitored of [true, false]) {
 	})
 }
 
-/** A browser's POST of an error to the app, from `origin`. */
-const clientError = (body: string, origin = 'http://localhost') => new Request('http://localhost/_meeko/errors', { method: 'POST', headers: { origin, 'content-type': 'text/plain;charset=UTF-8' }, body })
+const clientError = (body: string, origin?: string) => beacon('/_meeko/errors', body, origin)
 
 test('the browser errors that /_meeko/errors receives travel with the server ones, without the query', async (t) => {
 	const { fetch: recording, sent } = recordingFetch()

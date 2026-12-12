@@ -5,6 +5,8 @@ export type { AppServices, GeneratedServices, ServerAuthOptions, ServerRuntime, 
 export type { AuthSnapshot, AuthUser, AuthUserResult, ExactAuthUser, MeekoUser } from './shared/auth'
 export { createErrorReporter } from './server/runtime/monitoring'
 export type { ErrorReport, ErrorReportBatch, ErrorReporter, ErrorReporterOptions } from './server/runtime/monitoring'
+export { performanceBucket, performancePercentile } from './server/runtime/performance-histogram'
+export type { PerformanceMetric, PerformanceReport } from './server/runtime/performance-histogram'
 export { handleProcessErrors } from './server/runtime/process-errors'
 export type { ProcessErrorOptions, ProcessErrorPolicy } from './server/runtime/process-errors'
 export type { PlatformName, ServerPlatform } from './server/runtime/platform'

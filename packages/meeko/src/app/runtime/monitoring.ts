@@ -1,33 +1,59 @@
 import type { ComponentErrorHandler } from './component-errors'
 
 import { logClientError } from '../../core/error-observer'
-import { CLIENT_ERRORS_PATH, describeError, MONITORING_META_NAME } from '../../shared/monitoring'
+import { CLIENT_ERRORS_PATH, CLIENT_VITALS_PATH, describeError, MONITORING_META_NAME, VITALS_META_NAME } from '../../shared/monitoring'
 
 /** Errors one page load sends at most: a loop that fails cannot flood the server. */
 export const MAX_CLIENT_ERRORS_PER_PAGE = 20
 
+/** The content of the document's `<meta name>`, or `undefined` without it. */
+function metaContent(browser: Window, name: string): string | undefined {
+	return browser.document?.querySelector?.(`meta[name="${name}"]`)?.getAttribute('content') ?? undefined
+}
+
+/**
+ * Sends `body` to an endpoint of the application with `sendBeacon`, which survives the page being
+ * closed, or else with a `keepalive` fetch. It never throws: it only reports.
+ */
+export function sendBeacon(browser: Window, path: string, body: unknown): void {
+	try {
+		const text = JSON.stringify(body)
+		// `text/plain` keeps the beacon a simple request.
+		if (browser.navigator?.sendBeacon?.(path, new Blob([text], { type: 'text/plain;charset=UTF-8' }))) return
+		void browser.fetch(path, { method: 'POST', body: text, keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'text/plain;charset=UTF-8' } }).catch(() => {})
+	} catch {
+		/* Reporting can never break the page. */
+	}
+}
+
+/**
+ * Measures the Web Vitals of this page load when its document carries their meta
+ * (`MEEKO_MONITORING_SAMPLE` on the server) and its sample takes the load. The code that measures
+ * is a module of its own, which a page that does not measure never downloads.
+ */
+export async function observeVitals(browser: Window, route: string | undefined, random: () => number = Math.random): Promise<void> {
+	const sample = Number(metaContent(browser, VITALS_META_NAME))
+	if (!(sample > 0) || route === undefined || random() >= sample) return
+	try {
+		const { measureVitals } = await import('./vitals')
+		measureVitals(browser, (vitals) => sendBeacon(browser, CLIENT_VITALS_PATH, { route, ...vitals }))
+	} catch {
+		/* The page works the same without its measures, such as when a deploy replaced the module. */
+	}
+}
+
 /**
  * The observer that sends the page's errors to the server when its document carries the meta of
- * monitoring (`MEEKO_MONITORING_URL` on the server), or `undefined`. It sends with `sendBeacon`, which
- * survives the page being closed, and falls back to a `keepalive` fetch. When it is the only
- * observer of the application, the error is still written to the console, as without monitoring.
+ * monitoring (`MEEKO_MONITORING_URL` on the server), or `undefined`. When it is the only observer of the application, the error is still written to the console, as without monitoring.
  */
 export function monitoringObserver(browser: Window, alone: boolean): ComponentErrorHandler | undefined {
-	const content = browser.document?.querySelector?.(`meta[name="${MONITORING_META_NAME}"]`)?.getAttribute('content')
-	if (content !== CLIENT_ERRORS_PATH) return undefined
+	if (metaContent(browser, MONITORING_META_NAME) !== CLIENT_ERRORS_PATH) return undefined
 	let sent = 0
 	return (error, source) => {
 		if (alone) logClientError(`Meeko ${source} error`, error)
 		if (sent >= MAX_CLIENT_ERRORS_PER_PAGE) return
 		sent++
 		// Only the path: the query and the fragment may carry tokens or personal data.
-		const body = JSON.stringify({ ...describeError(error), path: browser.location.pathname })
-		try {
-			// `text/plain` keeps the beacon a simple request.
-			if (browser.navigator?.sendBeacon?.(CLIENT_ERRORS_PATH, new Blob([body], { type: 'text/plain;charset=UTF-8' }))) return
-			void browser.fetch(CLIENT_ERRORS_PATH, { method: 'POST', body, keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'text/plain;charset=UTF-8' } }).catch(() => {})
-		} catch {
-			/* Reporting an error can never raise another one. */
-		}
+		sendBeacon(browser, CLIENT_ERRORS_PATH, { ...describeError(error), path: browser.location.pathname })
 	}
 }
