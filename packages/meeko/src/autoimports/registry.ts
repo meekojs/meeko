@@ -128,7 +128,7 @@ function builtins(root: string): AutoImport[] {
 		...['Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: true, component: false, browserCode: true })),
 		{ name: 'ResolvedComponent', imported: 'ResolvedComponent', file: '@meekojs/meeko', specifier: '@meekojs/meeko', scope: 'app', typeOnly: true, component: false, browserCode: true },
 		// The definitions of server/ (contract discovery reads the call by name, not by its import).
-		...['defineApiRoute', 'defineRpc', 'defineServerMiddleware', 'defineSocketChannel', 'defineServerRuntime'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/server', specifier: '@meekojs/meeko/server', scope: 'server', typeOnly: false, component: false })),
+		...['defineApiRoute', 'defineRpc', 'defineServerMiddleware', 'defineSocketChannel', 'defineServerRuntime', 'defineMcpServer', 'defineMcpTool'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/server', specifier: '@meekojs/meeko/server', scope: 'server', typeOnly: false, component: false })),
 		// Since 1.7, for `<script server>` (also inside the route options), `*.route.ts` sidecars and server/.
 		{ name: 'defer', imported: 'defer', file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'server', typeOnly: false, component: false },
 		// Since 1.15, the user of the request in <script server>, server route middleware and server/.
