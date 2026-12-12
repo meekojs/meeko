@@ -268,6 +268,16 @@ test('emit calls the current parent callback, propagates errors and ignores a mi
 	assert.equal((emit as unknown as (name: string, id: number) => unknown)('save', 1), result)
 })
 
+test('emit.hasListener tells whether the parent passes the callback now', () => {
+	const props: Record<string, unknown> = {}
+	const emit = createEmit<{ save: [id: number]; fail: [] }>(props)
+	assert.equal(emit.hasListener('save'), false)
+	props['onSave'] = () => {}
+	assert.deepEqual([emit.hasListener('save'), emit.hasListener('fail')], [true, false])
+	props['onSave'] = undefined
+	assert.equal(emit.hasListener('save'), false, 'read on each call: a callback taken away is gone')
+})
+
 test('SSR and hydration run the parent handler through emit and follow prop updates', async () => {
 	const { component, cleanup } = await loadParent()
 	const window = new Window()

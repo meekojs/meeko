@@ -434,7 +434,7 @@ export function createVirtualComponent(source: string, filename: string, options
 	const defaultsParameter = defaultKeysType ? `Partial<T> & ${resolvedDefaults}` : 'Partial<T>'
 	code += `\n${macroDocs.defineProps}\ndeclare function defineProps<T>(defaults?: ${defaultsParameter}): ${propsReturn};\n`
 	// Same contract as the compiler's `Emit`, inline so the editor does not need the package build.
-	code += 'type __MeekoEmit<T> = <K extends keyof T & string>(name: K, ...args: T[K] extends readonly unknown[] ? T[K] : never) => void;\n'
+	code += 'type __MeekoEmit<T> = { <K extends keyof T & string>(name: K, ...args: T[K] extends readonly unknown[] ? T[K] : never): void; hasListener(name: keyof T & string): boolean };\n'
 	code += `${macroDocs.defineEmits}\ndeclare function defineEmits<T extends { [K in keyof T]: readonly unknown[] }>(): __MeekoEmit<T>;\n`
 	code += `${macroDocs.defineExpose}\ndeclare function defineExpose<T>(exposed: T): T;\n`
 	// defineModel and defineSnippets use the package's Signal and Snippet like the compiled component;
