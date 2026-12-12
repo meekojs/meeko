@@ -53,6 +53,7 @@ import { PropAliasWriteError, rewritePropAliases } from './compiler/transforms/p
 import { propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-reactivity'
 import { scopeCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
+import { earlyReads } from './compiler/transforms/setup-order'
 import { setupTypeQuery, setupValueNames, transferredStates } from './compiler/transforms/transferred-state'
 import { condenseTemplateText, condenseWhitespace } from './compiler/transforms/whitespace'
 import { builtinComponents } from './core/names'
@@ -2787,6 +2788,17 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		severity: 'warning',
 	}))
 	if (propsInterfaceWarning) warnings.push(propsInterfaceWarning)
+	// MEEK154: the setup and its browser continuation are two functions, each with its own order.
+	for (const read of [...earlyReads(file, file.statements.slice(0, split)), ...earlyReads(file, file.statements.slice(split))]) {
+		const through = read.through.length ? ` a través de ${read.through.map((name) => `${name}()`).join(' → ')}` : ''
+		warnings.push({
+			code: 'MEEK154',
+			message: `${read.name} se lee${through} antes de declararse (línea ${locate(source, section.contentStart + read.declaration).line}): este código se ejecuta durante el setup (computed y effect ejecutan su función al declararse) y, al llegar a esa lectura, lanza ReferenceError, aunque sea sólo con algunos datos. Mueve la declaración de ${read.name} más arriba${read.callable ? ` o escríbela como function ${read.name}(…), disponible desde el principio` : ''}`,
+			filename,
+			location: locate(source, section.contentStart + read.start),
+			severity: 'warning',
+		})
+	}
 	return { borrows, imports, types, setup, names, declarations, propsType: propsType ?? 'Record<string, never>', propsTypeOffset, ...(defaults ? { defaults } : {}), ...(emits ? { emits } : {}), exposed: exposeDeclaration !== undefined, usedRefs, continuationNames, models, ...(snippets ? { snippets } : {}), dataAwait, ...(propsName ? { propsName } : {}), ...(propAliases ? { propAliases } : {}), ...(defaultTexts?.size ? { defaultTexts } : {}), warnings }
 }
 
