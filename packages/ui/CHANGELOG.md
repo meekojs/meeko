@@ -1,6 +1,10 @@
 # Cambios de Meeko UI
 
-## Sin publicar
+## 1.18.0 — 2026-12-12
+
+- **`ui.tokens.page` fija el neutro de la página en cada tema.** `page: { light: { surface, text }, dark: { surface, text } }` escribe el fondo y el texto de los que se derivan los demás pasos neutros, sin declarar las variables a mano. `surface` y `text` siguen escribiendo un único valor para los dos temas. Tipos `UIPageTokens` y `UIPageNeutral`. Desde `1.18.0`.
+
+- **`UIField` ya no desborda su contenedor con un control ancho.** Su columna puede encoger, así que un `UISelect` con una etiqueta larga se recorta dentro del campo en lugar de ensancharlo.
 
 - **`UIDateField`: un campo de fecha propio, igual en todos los navegadores.** El día, el mes y el año son segmentos (`role="spinbutton"`) en el orden y con los separadores del idioma del documento (`dd/mm/aaaa` en español, `mm/dd/yyyy` en inglés de EE. UU.): se escribe con números, que pasan solos al segmento siguiente (un año espera a sus cuatro cifras o a que el foco salga), las flechas suben y bajan el segmento (el día y el mes dan la vuelta), `Inicio` y `Fin` lo llevan a su primer y último valor, `Retroceso` borra la última cifra (y en un segmento vacío vuelve al anterior), `Supr` vacía el segmento, `Intro` envía el formulario y se puede pegar una fecha ISO o escrita en el orden del idioma. Un día que no cabe en su mes pasa al último (31 de febrero es el 28). El valor es `YYYY-MM-DD` o `''` mientras falta un segmento, con `model`, y sigue cada tecla; `change`, como el de un campo nativo, espera a que termine el segmento que se escribe (lleno, o al dejarlo), así que «12» en el día no anuncia antes el 1. Un `<input hidden>` envía el valor con `name` y valida `required`, la fecha a medias, `min` y `max` en el formulario, con un mensaje que dice por qué: al enviar, o con el foco fuera del campo si la fecha está a medias o fuera de límites. Acepta `bind:field` de `useForm`, `invalid`, `describedBy`, `readonly`, `disabled`, `label` y `labelledBy`; dentro de `UIField` toma el nombre de su etiqueta y pulsarla lleva el foco al campo. El servidor pinta la fecha y los segmentos se editan al hidratar. Su aspecto es `inputTheme` (`variant`, `color`, `size` y `radius`). Snippet `end`, receta `dateFieldTheme` (slots `base`, `field`, `segment`, `literal` y `error`), `ui.defaults.dateField` y textos `dateField.*` en `ui.messages`.
 
