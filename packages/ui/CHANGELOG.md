@@ -1,6 +1,6 @@
 # Cambios de Meeko UI
 
-## Sin publicar
+## 1.18.0 — 2026-12-12
 
 - **`ui.tokens.page` fija el neutro de la página en cada tema.** `page: { light: { surface, text }, dark: { surface, text } }` escribe el fondo y el texto de los que se derivan los demás pasos neutros, sin declarar las variables a mano. `surface` y `text` siguen escribiendo un único valor para los dos temas. Tipos `UIPageTokens` y `UIPageNeutral`. Desde `1.18.0`.
 

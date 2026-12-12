@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 1.18.0 — 2026-12-12
 
 - **`MEEKO_DEV_EXCLUSIVE=1` impide un segundo `meeko dev` del mismo proyecto.** Con la variable, si otro `meeko dev` ya lo sirve, el comando sale con código 1 antes de tocar `.meeko/`. Sin ella sólo avisa, como hasta ahora. Desde `1.18.0`.
 
