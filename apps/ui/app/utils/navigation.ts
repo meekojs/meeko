@@ -149,6 +149,7 @@ export const navigation = [
 		en: { title: 'Navigation' },
 		items: [
 			{ label: 'NavigationTree', href: '/components/navigation-tree', description: 'Árbol de navegación lateral', en: { label: 'NavigationTree', description: 'Side navigation tree' } },
+			{ label: 'AccountSwitcher', href: '/components/account-switcher', description: 'Selector de la cuenta o el espacio de trabajo en uso', en: { label: 'AccountSwitcher', description: 'Picker of the account or workspace in use' } },
 			{ label: 'NavigationTabs', href: '/components/navigation-tabs', description: 'Pestañas que enlazan rutas', en: { label: 'NavigationTabs', description: 'Tabs that link routes' } },
 			{ label: 'NavigationMenu', href: '/components/navigation-menu', description: 'Navegación principal con paneles desplegables', en: { label: 'NavigationMenu', description: 'Main navigation with dropdown panels' } },
 			{ label: 'Tabs', href: '/components/tabs', description: 'Paneles con pestañas', en: { label: 'Tabs', description: 'Tabbed panels' } },

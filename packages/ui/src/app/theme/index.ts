@@ -5,6 +5,7 @@ export type { Appearance, AppearanceColor, AppearanceConfig, AppearanceOptions, 
 export { variants } from './base/variants'
 export type { AccordionThemeProps } from '../components/Accordion/theme'
 export { accordionTheme } from '../components/Accordion/theme'
+export { accountSwitcherTheme } from '../components/AccountSwitcher/theme'
 export type { AlertThemeProps } from '../components/Alert/theme'
 export { alertTheme } from '../components/Alert/theme'
 export type { AspectRatioThemeProps } from '../components/AspectRatio/theme'

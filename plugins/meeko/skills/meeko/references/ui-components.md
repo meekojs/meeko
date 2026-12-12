@@ -2,7 +2,7 @@
 
 # `@meekojs/ui` component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 111 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 112 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
 
 Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `prop: {a, b?, …}[]` an array of objects with those keys (`?` optional, `…` more), `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 
@@ -14,7 +14,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UIBlogPosts` (2.0): List of blog entries in rows or cards, with date, author, tags, empty state. Props: `posts*`, `layout: list|grid`, `featured`, `headingLevel: 2|3|4`, `label`, `emptyText`. S: `empty`.
 - `UICard`: Card / colored surface. Props: `title`, `description`, `color`, `headingLevel: 2|3|4|5|6`, `variant`, `radius`, `elevation`, `density: compact|normal|comfortable`, `surface`, `padding: none|sm|md|lg`, `actionsWrap: auto|inline|below`, `headingId`. S: `header`, `actions`, `default`, `footer`.
 - `UIContainer`: Width-limited wrapper. Props: `as`, `width`, `size`, `gutter: none|sm|md|lg`, `center: padding|margin`, `ariaLabel`. S: `default`.
-- `UIEmpty`: Empty state. Props: `title`, `description`, `layout: inline|panel`, `surface`. S: `default`, `title`, `actions`.
+- `UIEmpty`: Empty state. Props: `title`, `description`, `layout: panel|inline`, `surface`. S: `default`, `title`, `actions`.
 - `UIFooter`: Site footer. Props: `brand`, `description`, `groups: {title, description?, items}[]`, `items`, `label`, `legalLabel`, `width`, `size`, `gutter: none|sm|md|lg`. S: `brand`, `about`, `actions`, `legal`, `icon(item)`.
 - `UIHeader`: Site header. Props: `brand`, `items`, `current`, `label`, `menuLabel`, `menuMode: dropdown|drawer`, `menuSide: start|end`, `sticky`, `width`, `size`, `gutter: none|sm|md|lg`, `surface`. S: `brand`, `nav`, `actions`, `menu`, `icon(item, menu)`.
 - `UIItem` (1.15): Row with media, title, description, actions. Props: `href`, `to`, `params`, `search`, `resolve`, `type`, `target`, `rel`, `download`, `prefetch`, `title`, `description`, `variant: muted|default|outline`, `size: sm|md|lg`, `orientation: split|row`, `mediaVariant: default|icon|plain|avatar`, `selected`, `color`, `headingLevel: 2|3|4|5|6`, `as: article|div|li`. S: `media`, `title`, `meta`, `description`, `default`, `footer`, `actions`. E: `click(event)`.
@@ -80,6 +80,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 
 ## Navigation
 
+- `UIAccountSwitcher` (2.0): Account or workspace picker: the one in use, a panel with search, loading and a create action. Props: `current`, `items: {value, label, description?, image?, disabled?}[]`, `label`, `searchFrom`, `searchLabel`, `loadOnOpen`, `loading`, `error`, `emptyText`, `createLabel`, `placeholder`, `placement`, `disabled`. Models: `model:open`. E: `choose(account)`, `create`, `load`.
 - `UIBreadcrumb`: Breadcrumb. Props: `items*`, `label`.
 - `UILocaleSuggestion`: Suggests another language. Props: `items*`, `suggested`, `label`, `message`, `goLabel`, `stayLabel`, `surface`. E: `stay`.
 - `UILocaleSwitcher`: Language switcher. Props: `items*`, `label`.
@@ -109,11 +110,11 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UIStat`: Key figure. Props: `href`, `to`, `params`, `search`, `resolve`, `target`, `rel`, `linkLabel`, `label*`, `value`, `good: up|down`, `detail`, `hint`, `change`, `period`, `trend`, `noChangeLabel`, `changeFormat`, `changeDirection: flat|up|down`, `trendLabel`. S: `label`, `value`, `detail`.
 - `UIStatusDot` (1.16): Status dot, decorative unless it has `label`. Props: `color`, `size: sm|md|lg`, `glow`, `pulse`, `label`.
 - `UISteps` (1.16): Steps of a process as an `<ol>`. Props: `items*: {title, description?, date?, icon?, status?}[]`, `current`, `variant: list|dots|numbered|timeline`, `orientation: horizontal|vertical`, `size: sm|md`, `color`. S: `aside(item, index)`.
-- `UITable`: Data table. Props: `caption`, `label`, `rows*`, `layout: grid|native`, `density: compact|normal|comfortable`, `surface`, `emptyText`, `columns*`, `rowKey*`, `hideCaption`, `gridColumns`, `hideHeader`, `rowSelected`, `columnSort`. S: `cell-<key>(row, value)`, `header-<key>(column)`, `header(column)`, `cell(row, column, value, index)`, `footer(column, rows)`, `empty`, `caption`, `headerStart`, `headerEnd`, `rowStart(row, index)`, `rowEnd(row, index)`.
+- `UITable`: Data table. Props: `caption`, `label`, `rows*`, `layout: grid|native`, `emptyText`, `density: compact|normal|comfortable`, `surface`, `columns*`, `rowKey*`, `hideCaption`, `gridColumns`, `hideHeader`, `rowSelected`, `columnSort`. S: `cell-<key>(row, value)`, `header-<key>(column)`, `header(column)`, `cell(row, column, value, index)`, `footer(column, rows)`, `empty`, `caption`, `headerStart`, `headerEnd`, `rowStart(row, index)`, `rowEnd(row, index)`.
 
 ## Feedback and overlays
 
-- `UIAlert`: Inline notice. Props: `variant: soft|surface|outline|solid`, `color`, `surface`, `title`, `description`, `icon`, `dismiss`, `closeLabel`, `role: alert|status|note|none`. S: `default`, `icon`, `actions`. E: `dismiss`.
+- `UIAlert`: Inline notice. Props: `variant: soft|surface|outline|solid`, `color`, `surface`, `title`, `description`, `icon`, `dismiss`, `closeLabel`, `role: status|alert|note|none`. S: `default`, `icon`, `actions`. E: `dismiss`.
 - `UICommandPalette`: Command palette. Props: `results*`, `status: loading|idle|empty|ready|unavailable`, `labelBy`, `hrefBy`, `childrenBy`, `label`, `inputLabel`, `placeholder`, `closeLabel`, `inputId`, `inputName`, `trigger`, `shortcut`, `surface`, `triggerClass`. Models: `model`, `model:query`, `model:active`. S: `item(item, state)`, `trigger(modifier)`, `status(status, query)`. E: `open`, `close`, `choose(item)`.
 - `UIContextMenu` (1.15): `UIMenu` on right click; `ref:` exposes `openAt(x, y)`. Props: `items`, `label`, `disabled`, `focusable`, `surface`. Models: `model`. S: `default`, `item(item)`. E: `select(item)`, `close`.
 - `UIDrawer`: Side drawer. Props: `title*`, `id`, `side: start|end`, `triggerLabel`, `closeLabel`, `closedBy`, `beforeDismiss`, `closeOnNavigate`, `surface`. Models: `model`. S: `default`, `footer`, `trigger(id)`. E: `close`.
@@ -127,7 +128,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 
 ## Conversation and AI interfaces
 
-- `UIAttachment` (1.15): File or image with upload state. Props: `href`, `to`, `params`, `search`, `resolve`, `rel`, `target`, `name*`, `type`, `bytes`, `src`, `alt`, `state: done|idle|uploading|processing|error`, `progress`, `error`, `orientation: card|row`, `size: sm|md`, `as: div|li`, `openable`, `removable`, `retryable`, `downloadHref`, `removeLabel`, `retryLabel`, `downloadLabel`. S: `media`, `actions`. E: `open`, `remove`, `retry`.
+- `UIAttachment` (1.15): File or image with upload state. Props: `href`, `to`, `params`, `search`, `resolve`, `rel`, `target`, `name*`, `type`, `bytes`, `src`, `alt`, `state: done|error|idle|uploading|processing`, `progress`, `error`, `orientation: card|row`, `size: sm|md`, `as: div|li`, `openable`, `removable`, `retryable`, `downloadHref`, `removeLabel`, `retryLabel`, `downloadLabel`. S: `media`, `actions`. E: `open`, `remove`, `retry`.
 - `UIAttachmentGroup` (1.15): List of attachments. Props: `layout: list|grid|scroll`. S: `default`.
 - `UIBubble` (1.15): Message bubble. Props: `variant: default|soft|outline|primary|danger|ghost`, `align: start|end`, `collapsible`, `maxLines`, `moreLabel`, `lessLabel`. S: `default`, `reactions`. E: `toggle(expanded)`.
 - `UIBubbleGroup` (1.15): Bubbles from one author. Props: `align: start|end`. S: `default`.

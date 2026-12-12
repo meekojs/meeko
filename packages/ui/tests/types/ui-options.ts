@@ -1,6 +1,7 @@
 import type { UIDefaults, UIOptions } from '@meekojs/ui'
 import type { UIMarkdownEditorProps } from '@meekojs/ui/editor'
 import type {
+	UIAccountSwitcherProps,
 	UIAlertProps,
 	UIAvatarProps,
 	UIBadgeProps,
@@ -205,6 +206,7 @@ type SameSlots = [
 	Equal<Slots<'blogArticle'>, UIBlogArticleProps['ui']>,
 	Equal<Slots<'blogPosts'>, UIBlogPostsProps['ui']>,
 	Equal<Slots<'conversations'>, UIConversationsProps['ui']>,
+	Equal<Slots<'accountSwitcher'>, UIAccountSwitcherProps['ui']>,
 	Equal<Slots<'layoutBlog'>, UILayoutBlogProps['ui']>,
 	Equal<Slots<'layoutDocs'>, UILayoutDocsProps['ui']>,
 	Equal<Slots<'layoutLanding'>, UILayoutLandingProps['ui']>,

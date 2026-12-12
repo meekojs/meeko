@@ -1,0 +1,99 @@
+<script lang="ts">
+	import type { UIAccount } from '@meekojs/ui/runtime'
+
+	import { accountSwitcherEnglishExamples, accountSwitcherExamples } from '../../utils/examples/account-switcher'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? accountSwitcherEnglishExamples : accountSwitcherExamples
+
+	const related = [
+		{ href: '/components/sidebar', label: 'Sidebar' },
+		{ href: '/components/popover', label: 'Popover' },
+		{ href: '/components/combobox', label: 'Combobox' },
+		{ href: '/components/avatar', label: 'Avatar' },
+	] as const
+
+	const names = ['Acme', 'Globex', 'Initech', 'Umbrella', 'Hooli', 'Stark', 'Wayne', 'Wonka']
+	const accounts: UIAccount[] = names.map((name, index) => ({ value: name.toLowerCase(), label: name, description: index === 0 ? t('accountSwitcher.demo.pro') : t('accountSwitcher.demo.free') }))
+	const current = signal<UIAccount>(accounts[0]!)
+
+	const lazy = signal<readonly UIAccount[]>([])
+	const loading = signal(false)
+	const failed = signal(false)
+	const attempts = signal(0)
+	const lazyCurrent = signal<UIAccount>(accounts[0]!)
+	function load(): void {
+		loading.value = true
+		failed.value = false
+		attempts.value += 1
+		// A real application would call its API here; the demo fails the first time to show the error state.
+		setTimeout(() => {
+			loading.value = false
+			if (attempts.value === 1) failed.value = true
+			else lazy.value = accounts.slice(0, 3)
+		}, 700)
+	}
+</script>
+
+<template>
+	<ComponentPage
+		component="UIAccountSwitcher"
+		bind:title="t('accountSwitcher.title')"
+		bind:description="t('accountSwitcher.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="accountSwitcher.intro"
+				bind:links="{ sidebar: '/components/sidebar' }"
+			/>
+		</p>
+		<h2 id="usage">{t('accountSwitcher.usage.title')}</h2>
+		<p>
+			<DocsText key="accountSwitcher.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div class="mx-auto w-full max-w-64">
+				<UIAccountSwitcher
+					bind:current="current.value"
+					bind:items="accounts"
+					bind:createLabel="t('accountSwitcher.demo.create')"
+					on:choose="(account) => (current.value = account)"
+				/>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="search">{t('accountSwitcher.search.title')}</h2>
+		<p>
+			<DocsText key="accountSwitcher.search.text" />
+		</p>
+		<h2 id="load">{t('accountSwitcher.load.title')}</h2>
+		<p>
+			<DocsText key="accountSwitcher.load.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div class="mx-auto w-full max-w-64">
+				<UIAccountSwitcher
+					loadOnOpen
+					bind:current="lazyCurrent.value"
+					bind:items="lazy.value"
+					bind:loading="loading.value"
+					bind:error="failed.value"
+					on:load="load"
+					on:choose="(account) => (lazyCurrent.value = account)"
+				/>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.load" />
+		<h2 id="theme">{t('accountSwitcher.theme.title')}</h2>
+		<p>
+			<DocsText key="accountSwitcher.theme.intro" />
+		</p>
+		<h2 id="accessibility">{t('accountSwitcher.a11y.title')}</h2>
+		<p>
+			<DocsText key="accountSwitcher.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

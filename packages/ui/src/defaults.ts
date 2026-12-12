@@ -4,6 +4,7 @@
 import type { UIDefaults } from './app/types/config'
 
 import { accordionTheme } from './app/components/Accordion/theme'
+import { accountSwitcherTheme } from './app/components/AccountSwitcher/theme'
 import { alertTheme } from './app/components/Alert/theme'
 import { aspectRatioTheme } from './app/components/AspectRatio/theme'
 import { attachmentGroupTheme } from './app/components/Attachment/Group/theme'
@@ -146,6 +147,7 @@ const inputValues = Object.fromEntries(inputChoices.map((name) => [name, Object.
 
 const components = {
 	accordion: { look: accordionTheme, variants: ['layout'] },
+	accountSwitcher: { look: accountSwitcherTheme },
 	alert: { look: alertTheme },
 	aspectRatio: { look: aspectRatioTheme, variants: ['radius'] },
 	attachment: { look: attachmentTheme, variants: ['orientation', 'size'] },
