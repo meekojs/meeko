@@ -54,8 +54,10 @@ export function performanceMonitorFromEnv(env: unknown, reporter: ErrorReporter 
 		const name = endpoint(method, pathname)
 		if (name !== undefined || pathname.startsWith('/api/') || pathname.startsWith('/_meeko/')) return name
 		const page = matchRoute(manifest.routes, pathname)?.route.id
-		// A native form posts to its page: it does other work than rendering it.
-		return page === undefined || method === 'GET' || method === 'HEAD' ? page : `${method} ${page}`
+		if (page === undefined || method === 'GET' || method === 'HEAD') return page
+		// A native form posts to its page: it does other work than rendering it. Nothing else is measured,
+		// because the client chooses the method and each one would add a route.
+		return method === 'POST' ? `POST ${page}` : undefined
 	}
 	return {
 		sample,
