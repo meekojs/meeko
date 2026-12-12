@@ -64,6 +64,22 @@ test('useId is a core autoimport that a project composable of the same name repl
 	}
 })
 
+test('defineTask is autoimported in server/, where a project utility of the same name replaces it', { timeout: 60_000 }, async () => {
+	const project = await createTempProject('define-task-autoimport')
+	const root = project.root
+	try {
+		await writeFile(join(root, 'package.json'), '{"private":true,"type":"module"}\n')
+		const task = join(root, 'server', 'tasks', 'purge.ts')
+		const source = 'export default defineTask({ every: "1h", run() {} });'
+		assert.match(transformTypeScriptAutoImports(source, task, root, await discoverAutoImports(root)) ?? '', /import \{ defineTask as defineTask \} from "@meekojs\/meeko\/server";/)
+		await mkdir(join(root, 'server', 'utils'), { recursive: true })
+		await writeFile(join(root, 'server', 'utils', 'tasks.ts'), 'export const defineTask = (value: unknown) => value;\n')
+		assert.match(transformTypeScriptAutoImports(source, task, root, await discoverAutoImports(root)) ?? '', /utils\/tasks/)
+	} finally {
+		await project.remove()
+	}
+})
+
 test('withId and defineInvalidation are autoimported in shared/ and server/, and typed in their declarations', { timeout: 60_000 }, async () => {
 	const project = await createTempProject('with-id-autoimport')
 	const root = project.root

@@ -40,6 +40,7 @@ const serverHints: Readonly<Record<string, string>> = {
 	defineServerRouteMiddleware: 'en app/middleware/*.server.ts',
 	defineSocketChannel: 'en los canales de server/socket',
 	defineServerRuntime: 'en server/runtime.ts',
+	defineOutboundRedirect: 'en server/middleware',
 	defineTask: 'en las tareas de server/tasks',
 	defineMcpServer: 'en un handler POST de server/api',
 	defineMcpTool: 'en server/, junto a defineMcpServer',

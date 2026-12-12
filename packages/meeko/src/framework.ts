@@ -68,6 +68,8 @@ export type { RouteMiddleware, RouteMiddlewareContext, RouteMiddlewareName, Rout
 export type { ServerRouteMiddleware, ServerRouteMiddlewareContext } from './server/middleware/runtime'
 export { ClientError, createApiClient, createPublicServerManifest, createRpcClient, isClientError } from './shared/clients'
 export { defineInvalidation, invalidate } from './shared/invalidation'
+export { outboundLink } from './shared/outbound'
+export type { OutboundAttributes, OutboundLink, OutboundLinkOptions } from './shared/outbound'
 export { withId } from './shared/with-id'
 export type { WithId } from './shared/with-id'
 export type { ApiClient, ApiMutationInput, ApiOperation, ClientErrorDetails, ClientOptions, PublicApiEndpoint, PublicRpcEndpoint, PublicServerManifest, RpcClient, RpcOperation, ValidationIssue } from './shared/clients'

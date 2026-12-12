@@ -128,7 +128,7 @@ function builtins(root: string): AutoImport[] {
 		...['Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: true, component: false, browserCode: true })),
 		{ name: 'ResolvedComponent', imported: 'ResolvedComponent', file: '@meekojs/meeko', specifier: '@meekojs/meeko', scope: 'app', typeOnly: true, component: false, browserCode: true },
 		// The definitions of server/ (contract discovery reads the call by name, not by its import).
-		...['defineApiRoute', 'defineRpc', 'defineServerMiddleware', 'defineSocketChannel', 'defineServerRuntime', 'defineMcpServer', 'defineMcpTool', 'defineTask'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/server', specifier: '@meekojs/meeko/server', scope: 'server', typeOnly: false, component: false })),
+		...['defineApiRoute', 'defineRpc', 'defineServerMiddleware', 'defineSocketChannel', 'defineServerRuntime', 'defineMcpServer', 'defineMcpTool', 'defineTask', 'defineOutboundRedirect'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/server', specifier: '@meekojs/meeko/server', scope: 'server', typeOnly: false, component: false })),
 		// Since 1.7, for `<script server>` (also inside the route options), `*.route.ts` sidecars and server/.
 		{ name: 'defer', imported: 'defer', file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'server', typeOnly: false, component: false },
 		// Since 1.15, the user of the request in <script server>, server route middleware and server/.
@@ -164,9 +164,10 @@ function builtins(root: string): AutoImport[] {
 /**
  * Framework autoimports added after 1.0 that a project may already export under the same name:
  * the project's own export wins, instead of making the name ambiguous. `useApiMutation` comes from
- * the generated clients; the others, from `@meekojs/meeko/framework`.
+ * the generated clients; the definitions of `server/` added in 2.0, from `@meekojs/meeko/server`, and
+ * the others, from `@meekojs/meeko/framework`.
  */
-const yieldingBuiltins: ReadonlySet<string> = new Set(['useRoute', 'useForm', 'useField', 'useFieldArray', 'useStorage', 'useApiMutation', 'useHead', 'useSeoMeta', 'useTheme', 'useId', 'createId', 'useLayout', 'defineGroup', 'defineServerRouteMiddleware', 'createRoot', 'useNavigation', 'navigate', 'useSearchParam', 'defer', 'ClientError', 'isClientError', 'invalidate', 'withId', 'defineInvalidation', 'useAuth', 'getAuth', 'requireUser', 'Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow', ...coreTypes, ...frameworkTypes])
+const yieldingBuiltins: ReadonlySet<string> = new Set(['useRoute', 'useForm', 'useField', 'useFieldArray', 'useStorage', 'useApiMutation', 'useHead', 'useSeoMeta', 'useTheme', 'useId', 'createId', 'useLayout', 'defineGroup', 'defineServerRouteMiddleware', 'createRoot', 'useNavigation', 'navigate', 'useSearchParam', 'defer', 'ClientError', 'isClientError', 'invalidate', 'withId', 'defineInvalidation', 'useAuth', 'getAuth', 'requireUser', 'Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow', 'defineMcpServer', 'defineMcpTool', 'defineTask', 'defineOutboundRedirect', ...coreTypes, ...frameworkTypes])
 
 /** `api`, `rpc`, `socket`… of `.meeko/generated/clients.client.ts` or `clients.server.ts`. */
 export function isGeneratedClient(file: string): boolean {
@@ -174,7 +175,7 @@ export function isGeneratedClient(file: string): boolean {
 }
 
 function isYieldingBuiltin(entry: AutoImport): boolean {
-	return yieldingBuiltins.has(entry.name) && (entry.specifier === '@meekojs/meeko/framework' || entry.specifier === '@meekojs/meeko' || isGeneratedClient(entry.file))
+	return yieldingBuiltins.has(entry.name) && (entry.specifier === '@meekojs/meeko/framework' || entry.specifier === '@meekojs/meeko' || entry.specifier === '@meekojs/meeko/server' || isGeneratedClient(entry.file))
 }
 
 /**
