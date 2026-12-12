@@ -60,6 +60,8 @@ Exige `@meekojs/meeko` `>=2 <3`. Los pasos comunes están en «Actualizar de 1.1
 
 - **`UIPostMeta`: autor, fecha y minutos de lectura de una entrada**, también fuera de `UIBlogArticle`.
 
+- **`UIPageFeedback`: «¿Te ha sido útil?» con un comentario opcional** ([#162](https://github.com/meekojs/meeko/issues/162)).
+
 - **`useModal().openFromUrl(param, resolve, { history })` abre un modal desde un parámetro de la URL** y lo retira de ella. Con `history`, «atrás» cierra el modal ([#185](https://github.com/meekojs/meeko/issues/185)).
 
 - **Más opciones en los componentes que ya había:** `locale` en `UIChart`; `change={null}` y `noChangeLabel` en `UIStat`; `creatable` y el evento `create` en `UICombobox`; `maxRows` en `UITextarea`; `count` en `UIToggleGroupItem`; `backIconOnly` en `UISplitView`; `asideLabel` en `UILayoutBlog`, y `tooltip` y `tooltipPlacement` en `UIPopover` y `UIMenu`. `UIMenu` y `UISidebar` aceptan el nombre de un icono en sus ítems, y `UIMenu`, el snippet `icon(item)`.
