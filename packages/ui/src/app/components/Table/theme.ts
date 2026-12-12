@@ -24,8 +24,9 @@ const rowLine = '[border-bottom:var(--ui-border-width)_solid_var(--ui-border)]'
  */
 export const tableTheme = defineTheme({
 	slots: {
+		// `min-w-0`: the scroll box never lends the table's width to a grid track, which would stretch the page.
 		// `relative`: what a cell hides for a screen reader stays inside this box, and never widens the page.
-		base: ['relative max-w-full overflow-x-auto overscroll-x-contain', focusRing, inProse],
+		base: ['relative max-w-full min-w-0 overflow-x-auto overscroll-x-contain', focusRing, inProse],
 		table: [
 			'ui-surface-neutral w-full border-separate border-spacing-0 bg-ui-surface text-left font-sans text-md text-ui-foreground tabular-nums',
 			// A table scrolls before a word breaks, also inside a card, whose text may break anywhere.
