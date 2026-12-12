@@ -288,8 +288,8 @@ export function isWritableSignal(value: unknown): value is Signal<unknown> {
 const externalSignals = new WeakSet<object>()
 
 /**
- * Marks a writable signal whose value lives outside its component, such as the browser storage of
- * `useStorage`: the SSR state and HMR neither snapshot nor restore it. Internal.
+ * Marks a writable signal whose value lives elsewhere, such as the browser storage of `useStorage`
+ * or the sources of a `writableComputed`: the SSR state and HMR neither snapshot nor restore it. Internal.
  */
 export function markExternalSignal(value: Signal<unknown>): void {
 	externalSignals.add(value)
@@ -671,6 +671,48 @@ export function lensSignal<T>(read: () => T, write: (next: T) => void): Signal<T
 }
 
 /**
+ * Deriva un valor de otras señales, como `computed`, y además admite escrituras: asignar `value`
+ * llama a `set`, que las reparte entre las señales de origen. Sirve para pasar a `model` un valor
+ * compuesto de varios modelos (desde `2.0`).
+ *
+ * Las escrituras de `set` se agrupan en una sola notificación, como con `batch`, y lo que lee no se
+ * registra en el observador activo. El valor sólo cambia si cambia lo que lee `get`. No forma parte
+ * del estado transferido: se vuelve a calcular al hidratar y en HMR.
+ *
+ * @param get Función pura que lee señales.
+ * @param set Función que recibe el valor asignado y escribe las señales de origen.
+ * @returns Una señal escribible con el valor derivado.
+ * @example
+ * ```ts
+ * import { signal, writableComputed } from "@meekojs/meeko";
+ *
+ * const from = signal("2026-01-01");
+ * const to = signal("2026-01-31");
+ * const range = writableComputed(
+ *   () => ({ from: from.value, to: to.value }),
+ *   (next) => {
+ *     from.value = next.from;
+ *     to.value = next.to;
+ *   },
+ * );
+ * range.value = { from: "2026-02-01", to: "2026-02-28" }; // escribe from y to
+ * ```
+ * @see https://meekojs.com/docs/api#reactividad
+ */
+export function writableComputed<T>(get: () => T, set: (value: T) => void): Signal<T> {
+	const result = createSignal(undefined, {
+		get: readSignal,
+		set: (next: T) => untrack(() => batch(() => set(next))),
+		enumerable: true,
+		configurable: true,
+	})
+	derive(result[signalState], get)
+	// Its sources own the value: a state snapshot that restored it would write them twice.
+	externalSignals.add(result)
+	return result as unknown as Signal<T>
+}
+
+/**
  * Restores the value of a signal from a state snapshot. On an {@link interceptedSignal} it only
  * changes its value: restoring is not a write of the component, so nobody hears about it. Internal.
  */
@@ -985,13 +1027,16 @@ export function signalReadSites(value: Signal<unknown>, owner: object | undefine
  */
 export function computed<T>(fn: () => T): ReadonlySignal<T> {
 	const result = createSignal(undefined, computedAccessors)
-	const state = result[signalState]
 	derivedSignals.add(result)
-	// A derived value has no side effects: it keeps working in a dry render.
-	observe(() => {
-		if (commitSignal(state, fn())) notify(state)
-	})
+	derive(result[signalState], fn)
 	return result as unknown as ReadonlySignal<T>
+}
+
+/** Keeps `state` equal to what `read` returns. Without side effects, it also works in a dry render. */
+function derive(state: SignalState, read: () => unknown): void {
+	observe(() => {
+		if (commitSignal(state, read())) notify(state)
+	})
 }
 
 /**

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { reactiveProps } from '../src/app/runtime/props.ts'
-import { batch, computed, createContext, createRoot, effect, findContext, inject, interceptedSignal, isSignal, isWritableSignal, onCleanup, provide, restoreSignal, signal } from '../src/core/reactivity.ts'
+import { batch, computed, createContext, createRoot, effect, findContext, inject, interceptedSignal, isSignal, isWritableSignal, onCleanup, provide, restoreSignal, signal, writableComputed } from '../src/core/reactivity.ts'
 
 test('a signal stays a plain object with its own value accessor', () => {
 	const count = signal(1)
@@ -148,6 +148,37 @@ test('an intercepted signal sends its writes and changes only through commit', (
 	model.signal.value = 6
 	assert.deepEqual(writes, [2, 5, 6])
 	assert.equal(model.signal.value, 4)
+})
+
+test('a writable computed follows its sources and spreads each write to them in one update', () => {
+	const from = signal(1)
+	const to = signal(2)
+	const range = writableComputed(
+		() => ({ from: from.value, to: to.value }),
+		(next) => {
+			from.value = Math.min(next.from, to.value)
+			to.value = next.to
+		},
+	)
+	assert.equal(isWritableSignal(range), true)
+	assert.equal(range.value, range.value, 'its value is the same until a source changes')
+	const seen: string[] = []
+	const stop = effect(() => {
+		seen.push(`${range.value.from}-${range.value.to}`)
+	})
+	from.value = 0
+	range.value = { from: 2, to: 5 }
+	assert.deepEqual(seen, ['1-2', '0-2', '2-5'])
+	stop()
+	// What the setter reads is not a dependency of the effect that writes.
+	let runs = 0
+	const stopWriter = effect(() => {
+		runs++
+		range.value = { from: 3, to: 6 }
+	})
+	to.value = 9
+	assert.equal(runs, 1)
+	stopWriter()
 })
 
 test('an effect subscribes once per signal and drops the signals it stops reading', () => {
