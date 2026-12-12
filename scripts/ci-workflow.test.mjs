@@ -89,6 +89,16 @@ test('workspace setup keeps frozen installs and reusable build/cache behind expl
 	}
 })
 
+test('the Turborepo cache is saved only by a job that builds, and restored by all', () => {
+	const setup = read('.github/actions/setup-workspace/action.yml')
+	const build = read('.github/actions/build-workspace/action.yml')
+	// `actions/cache` would save in the last step of every job, and the first to finish (one that built nothing) would own the key.
+	assert.doesNotMatch(setup, /uses: actions\/cache@/)
+	assert.match(setup, /uses: actions\/cache\/restore@[0-9a-f]{40}[^\n]*\n {6}with:\n {8}path: \.turbo/)
+	assert.match(setup, /turbo-cache-key: \$\{\{ steps\.turbo\.outputs\.key \}\}\$\{\{ github\.sha \}\}/)
+	assert.match(build, /uses: actions\/cache\/save@[0-9a-f]{40}[^\n]*\n {6}with:\n {8}key: \$\{\{ inputs\.turbo-cache-key \}\}\n {8}path: \.turbo/)
+})
+
 test('npm OIDC publication cannot invoke workspace setup or build code', () => {
 	const workflow = read('.github/workflows/publish.yml')
 	const publish = workflow.split('\n  publish:\n')[1]?.split('\n  github-release:\n')[0]

@@ -36,9 +36,14 @@ El filtrado vive dentro del workflow, nunca en `on.pull_request.paths`: un check
 
 - **Dependencias pnpm:** `actions/setup-node`, con `pnpm-lock.yaml` como clave; la instalación siempre usa `--frozen-lockfile`.
 - **Build del workspace:** `.github/actions/build-workspace` utiliza `actions/cache/restore` y `save`. La clave incluye el árbol Git completo, la versión exacta de Node, sistema y arquitectura. No hay coincidencias parciales. Se guardan `dist` y declaraciones generadas inmediatamente después de compilar, antes de que las pruebas puedan modificarlos. Main y una etiqueta con el mismo árbol pueden reutilizar ese build, sujeto al alcance de cachés de GitHub.
+- **Turborepo (`.turbo`):** `setup-workspace` la restaura en todos los jobs (`actions/cache/restore`, con la clave del lockfile y los manifiestos y el SHA, y como respaldo la última del mismo lockfile) y `build-workspace` la guarda tras construir (`actions/cache/save`). Antes la guardaba el paso final de cualquier job: la reservaba el primero en terminar, que no construía (3 MB y «0 cached, 9 total» en todos los demás).
 - **ESLint:** caché de resultados con comparación por contenido; el cambio de lockfile o configuración invalida su familia de claves.
 
 Los resultados de las pruebas, las comprobaciones de consumidores y los bundles de aplicaciones no se reutilizan desde caché. La caché de compilación prepara los paquetes que consumen las fases `:prepared`; los comandos autónomos y los hooks `prepack` conservan sus builds. Los navegadores se instalan con Playwright, cuya documentación desaconseja su caché por el coste de restaurarla.
+
+### Por qué no hay un job previo que construya y comparta `dist`
+
+La caché exacta del build no acierta dentro de una misma ejecución: todos los jobs arrancan a la vez, ninguno la encuentra y cada uno ejecuta `pnpm build:packages` (27–43 s; todos menos uno reciben «Unable to reserve cache» al guardar). Un job previo que construyera y publicara los paquetes ahorraría esos 27–43 s en cada uno de los jobs que construyen (unos 5–6 minutos de runner por ejecución), pero añadiría su propio coste (checkout, instalación y build, unos dos minutos) al camino crítico, que son los shards de `ui-browser` (23–30 minutos en la ejecución medida). Cuesta más tiempo de espera del que ahorra, así que se mantiene la construcción en cada job. Lo que sí acierta es la reutilización entre ejecuciones: el árbol de una PR fusionada y el de `main` son el mismo y comparten la caché exacta, y la caché de Turborepo evita reconstruir los paquetes que no cambiaron.
 
 ## Preparación y builds compartidos
 
