@@ -11,6 +11,7 @@ import { availableParallelism } from 'node:os'
 import type { NodeServer } from '../../node'
 
 import { setWarningSink } from './env'
+import { setSharedPages, SharedPagesClient, SharedPagesStore } from './page-memory'
 
 /** Marks the workers forked here, as opposed to those of another cluster (PM2 in cluster mode). */
 const workerEnv = 'MEEKO_CLUSTER_WORKER'
@@ -86,14 +87,16 @@ export interface NodeCluster {
  *
  * - escribe una sola vez cada aviso de `[meeko]` de los hijos (como el de `LocalSocketPubSub` o el
  *   de `rateLimit` en memoria), en lugar de uno por proceso;
+ * - guarda desde `2.0` las copias de `cache.memory` de todos: una página que otro hijo ya renderizó
+ *   con el mismo `cache.etag` no se vuelve a renderizar (hasta 1 MiB por página);
  * - si un hijo termina antes de que escuchen todos, cierra los demás y rechaza con código de salida
  *   1, como un arranque fallido con un proceso; si termina después, arranca otro tras una espera
  *   que se duplica con cada fallo seguido (de 100 ms a 30 s);
  * - ante `SIGINT` o `SIGTERM`, pide a cada hijo que cierre de forma ordenada, espera
  *   `shutdownTimeout` y termina con `SIGKILL` los que sigan; una segunda señal los termina ya.
  *
- * El estado en memoria (sesiones de `MemorySessionStore`, `LocalSocketPubSub`, contadores de
- * `rateLimit` sin store, `cache.memory` de las páginas) es de cada proceso. Con `workers: 1`, o
+ * El resto del estado en memoria (sesiones de `MemorySessionStore`, `LocalSocketPubSub`, contadores
+ * de `rateLimit` sin store) es de cada proceso. Con `workers: 1`, o
  * dentro de un cluster ajeno (PM2 en modo cluster), sirve en este proceso como `serve()`.
  *
  * @param serve Arranca la aplicación en un proceso, normalmente con `serveNode`.
@@ -147,6 +150,11 @@ async function serveWorker(serve: () => Promise<NodeServer>): Promise<NodeServer
 		if (worker.isConnected()) worker.send({ meeko: 'warning', key, message } satisfies WorkerMessage)
 		else console.warn(message)
 	})
+	const pages = new SharedPagesClient((message) => {
+		if (worker.isConnected()) worker.send(message)
+		return worker.isConnected()
+	})
+	setSharedPages(pages)
 	let server: NodeServer | undefined
 	let stopRequested = false
 	let stopping: Promise<void> | undefined
@@ -163,6 +171,7 @@ async function serveWorker(serve: () => Promise<NodeServer>): Promise<NodeServer
 	}
 	worker.on('message', (message: unknown) => {
 		if ((message as Partial<PrimaryMessage> | undefined)?.meeko === 'shutdown') stop()
+		else pages.receive(message)
 	})
 	// Ctrl+C reaches every process of the group. serveNode listens for one signal only: a second one
 	// must not kill a worker in the middle of its close, which the primary times out instead.
@@ -186,6 +195,7 @@ function servePrimary(workers: number, shutdownTimeout: number, onListening: Nod
 	const live = new Set<Worker>()
 	const restarts = new Set<NodeJS.Timeout>()
 	const warned = new Set<string>()
+	const pages = new SharedPagesStore()
 	let serving = 0
 	let listening = false
 	let url = ''
@@ -231,6 +241,8 @@ function servePrimary(workers: number, shutdownTimeout: number, onListening: Nod
 			// A send to a worker that just exited fails here; its 'exit' event follows.
 			worker.on('error', () => {})
 			worker.on('message', (message: unknown) => {
+				const reply = pages.receive(message)
+				if (reply) worker.send(reply)
 				if (!isWorkerMessage(message)) return
 				if (message.meeko === 'warning') {
 					if (warned.has(message.key)) return

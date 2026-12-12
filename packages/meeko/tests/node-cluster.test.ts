@@ -33,6 +33,18 @@ before(async () => {
 	await mkdir(join(root, 'server', 'socket'), { recursive: true })
 	await writeFile(join(root, 'server', 'runtime.ts'), 'import { defineServerRuntime } from "@meekojs/meeko/server";\n\nexport default defineServerRuntime(() => ({ sessions: false }));\n')
 	await writeFile(join(root, 'server', 'api', 'pid.get.ts'), 'import { defineApiRoute } from "@meekojs/meeko/server";\n\nexport default defineApiRoute({ contentType: "response", handler: () => new Response(String(process.pid)) });\n')
+	await mkdir(join(root, 'server', 'middleware'), { recursive: true })
+	await writeFile(join(root, 'server', 'middleware', 'pid.ts'), 'import { defineServerMiddleware } from "@meekojs/meeko/server";\n\nexport default defineServerMiddleware(async (_request, next) => {\n\tconst response = await next();\n\tresponse.headers.set("x-pid", String(process.pid));\n\treturn response;\n});\n')
+	// The page tells which process rendered it; its version comes with the request.
+	await writeFile(
+		join(root, 'app', 'pages', 'cached.meeko'),
+		`<script server lang="ts">
+export const route = definePage({ cache: { etag: ({ request }) => request.headers.get("x-version") ?? "1", memory: true } })
+export const renderer = String(process.pid)
+</script>
+<template><p>renderer:{renderer}</p></template>
+`,
+	)
 	await mkdir(join(root, 'shared', 'schemas'), { recursive: true })
 	await writeFile(join(root, 'shared', 'schemas', 'text.ts'), "export const text = { '~standard': { version: 1 as const, vendor: 'test', types: undefined as unknown as { input: string; output: string }, validate: (value: unknown) => (typeof value === 'string' ? { value } : { issues: [{ message: 'text' }] }) } };\n")
 	await writeFile(join(root, 'server', 'socket', 'echo.ts'), "import { defineSocketChannel } from '@meekojs/meeko/server';\nimport { text } from '../../shared/schemas/text.js';\nexport default defineSocketChannel({ clientToServer: { say: text }, serverToClient: { said: text }, handlers: { say: ({ payload, emit }) => emit('said', payload) } });\n")
@@ -101,18 +113,30 @@ async function start(launcher?: Launcher): Promise<StartedServer & { readonly or
 	return { ...server, origin: `http://127.0.0.1:${port}` }
 }
 
-/** The PID of the process that answers `/api/pid` on a new connection, or `undefined` if none answers. */
-function pidOf(origin: string): Promise<number | undefined> {
+interface Answer {
+	/** The process that answered, from the `x-pid` header of the middleware. */
+	readonly pid: number
+	readonly body: string
+}
+
+/** The answer to `path` on a new connection, or `undefined` if none arrives. */
+function answerOf(origin: string, path: string, headers: Record<string, string> = {}): Promise<Answer | undefined> {
 	return new Promise((resolve) => {
-		const request = get(`${origin}/api/pid`, { agent: false }, (response) => {
+		const request = get(`${origin}${path}`, { agent: false, headers }, (response) => {
 			let body = ''
 			response.on('data', (chunk: Buffer) => (body += chunk.toString()))
-			response.on('end', () => resolve(response.statusCode === 200 ? Number(body) : undefined))
+			response.on('end', () => resolve(response.statusCode === 200 ? { pid: Number(response.headers['x-pid']), body } : undefined))
 		})
 		// A connection handed to a worker that just died is never answered.
 		request.setTimeout(1_000, () => request.destroy())
 		request.on('error', () => resolve(undefined))
 	})
+}
+
+/** The PID of the process that answers `/api/pid` on a new connection, or `undefined` if none answers. */
+async function pidOf(origin: string): Promise<number | undefined> {
+	const answer = await answerOf(origin, '/api/pid')
+	return answer && Number(answer.body)
 }
 
 /** Polls new connections until `count` different processes have answered; returns their PIDs. */
@@ -148,6 +172,26 @@ for (const launcher of ['node', 'meeko start'] as const) {
 		await stopChild(server.child, 'SIGTERM')
 	})
 }
+
+test('the processes share the copies of cache.memory: one renders each version and the others serve it', { timeout: 60_000 }, async () => {
+	const server = await start()
+	for (const version of ['1', '2']) {
+		const served = new Set<number>()
+		const renderers = new Set<string>()
+		await poll(
+			async () => {
+				const answer = await answerOf(server.origin, '/cached', { accept: 'text/html', 'x-version': version })
+				if (!answer) return undefined
+				served.add(answer.pid)
+				renderers.add(/renderer:(?:<!--.*?-->)*(\d+)/.exec(answer.body)![1]!)
+				return served.size === 2 ? true : undefined
+			},
+			() => `only ${served.size} processes answered: ${server.output()}`,
+		)
+		assert.equal(renderers.size, 1, `version ${version} was rendered by ${[...renderers].join(' and ')}`)
+	}
+	await stopChild(server.child, 'SIGTERM')
+})
 
 // Windows has no catchable SIGTERM: `kill('SIGTERM')` ends the process at once, so the orderly close cannot run there.
 test('SIGTERM to the primary closes every worker before it exits with code 0', { skip: process.platform === 'win32' && 'Windows has no catchable SIGTERM', timeout: 60_000 }, async () => {

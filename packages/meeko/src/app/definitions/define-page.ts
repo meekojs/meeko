@@ -284,7 +284,8 @@ export interface PageCache<P extends PageSchema | undefined = undefined, S exten
 	/**
 	 * Guarda en la memoria del proceso el HTML y el payload renderizados, por URL, tema y `ETag`, y
 	 * los sirve sin loader ni render mientras `etag` devuelva lo mismo. Necesita `etag`. No se aplica
-	 * a `render: "stream"`, que sólo usa el `ETag`.
+	 * a `render: "stream"`, que sólo usa el `ETag`. Con `server.workers`, desde `2.0`, los procesos
+	 * comparten sus copias a través del primario, con los mismos límites.
 	 */
 	readonly memory?: boolean | PageMemoryCache
 }
