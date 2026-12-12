@@ -1362,7 +1362,14 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 		if (spec.row || spec.segments().length > 0) {
 			// A lens: it reads the path through a computed, which only notifies when that value changes,
 			// and writes a copy of the top-level value that duplicates only the levels along the path.
-			const read = computed(() => valueAtPath(rootSignal.value, spec.segments()))
+			// A row that a write left out keeps its last value until its array releases it: something older
+			// than the array, such as a computed that sums the rows, may read it before that.
+			let last: unknown
+			const read = computed(() => {
+				const current = rootSignal.value
+				if (spec.row?.holds(current) !== false) last = valueAtPath(current, spec.segments())
+				return last
+			})
 			value = lensSignal(
 				() => read.value,
 				(next) => {
@@ -1533,7 +1540,14 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 				name: () => `${place.path()}.${record.index.value}${sub === '' ? '' : `.${sub}`}`,
 				segments: () => [...place.rest(), String(record.index.value), ...segments],
 				baseline: () => baselineOfRow(record.key, segments),
-				row: { alive: () => !record.disposed && !disposed, hasBaseline: () => untrack(() => baselineKeys.value).includes(record.key) },
+				row: {
+					alive: () => !record.disposed && !disposed,
+					hasBaseline: () => untrack(() => baselineKeys.value).includes(record.key),
+					holds: (current) => {
+						const list = valueAtPath(current, place.rest())
+						return Array.isArray(list) && record.index.value < list.length
+					},
+				},
 			}
 			if (record.disposed) {
 				// A row that was removed answers from what it last held, and owns nothing.
@@ -1708,7 +1722,6 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 				}
 				// The array is a change of its own, whatever order its rows end in: it revalidates its message.
 				arrayWrites.set(root, { before, forced: untrack(() => Object.hasOwn(store.value, path)) ? [path] : noSegments })
-				setKeys(nextKeys)
 				try {
 					lens.value = nextItems
 				} finally {
@@ -1720,6 +1733,9 @@ export function useForm(options: Omit<FormOptions<Record<string, unknown>, unkno
 					)
 						arrayWrites.delete(root)
 				}
+				// After the write: a new row reads its item when it is created, and the list that renders it
+				// may run before anything else tells it that the item arrived.
+				setKeys(nextKeys)
 			})
 		}
 
@@ -2222,7 +2238,12 @@ interface FieldSpec {
 	/** The reference value (`initial`, `load` or `commit`). */
 	readonly baseline: () => unknown
 	/** A row of a field array: `name` is a getter, and a row that was removed neither writes nor answers. */
-	readonly row?: { readonly alive: () => boolean; readonly hasBaseline: () => boolean }
+	readonly row?: {
+		readonly alive: () => boolean
+		readonly hasBaseline: () => boolean
+		/** Whether the top-level value `current` still has an item at the row's index. */
+		readonly holds: (current: unknown) => boolean
+	}
 }
 
 /** An asynchronous validation in flight: the whole form, or only some of its fields. */
