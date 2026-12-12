@@ -116,7 +116,13 @@
 		"./vscode": {
 			"types": "./dist/vscode.d.ts",
 			"default": "./dist/vscode.js"
-		}
+		},
+		"./grammar": "./syntaxes/meeko.tmLanguage.json",
+		"./test-loader": {
+			"types": "./dist/test-loader.d.ts",
+			"default": "./dist/test-loader.js"
+		},
+		"./package.json": "./package.json"
 	},
 	"types": "./dist/index.d.ts",
 	"bin": {
@@ -125,6 +131,7 @@
 	},
 	"files": [
 		"dist/",
+		"syntaxes/",
 		"README.md",
 		"LICENSE",
 		"CHANGELOG.md"

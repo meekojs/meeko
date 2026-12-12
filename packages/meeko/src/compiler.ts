@@ -55,6 +55,7 @@ import { scopeCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
 import { setupTypeQuery, setupValueNames, transferredStates } from './compiler/transforms/transferred-state'
 import { condenseTemplateText, condenseWhitespace } from './compiler/transforms/whitespace'
+import { builtinComponents } from './core/names'
 import { elementAttributeNames, tagsAccepting } from './shared/html-attributes'
 import { REGION_END_HTML, regionStart, templateCommentData } from './shared/hydration-markers'
 import { modelEventName, modelPropName } from './shared/model-names'
@@ -466,7 +467,7 @@ export const linkComponentModule: BuiltinComponentModule = { source: 'src/app/co
  * Meeko's own tags (`MeekoLink` and `MeekoOutlet` since 1.2, `MeekoTeleport` and `MeekoAwait`
  * since 1.5), which a project may already use as the names of its components.
  */
-const builtinTags: readonly string[] = [linkTag, outletTag, teleportTag, ...Object.keys(builtinComponentModules)]
+const builtinTags: readonly string[] = builtinComponents
 
 /** Tags that left the core in 2.0 and their replacement in `@meekojs/ui`, for the MEEK121 error. */
 const retiredBuiltinTags: Readonly<Record<string, string>> = {

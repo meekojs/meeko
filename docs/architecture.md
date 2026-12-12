@@ -33,7 +33,7 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. El detalle de cada p
 
 ## Herramientas fuera del monorepo
 
-`meekojs/eslint-plugin`, `meekojs/prettier-plugin`, `meekojs/vscode` y `meekojs/devtools` son repositorios propios. El núcleo les ofrece las subrutas `@meekojs/meeko/eslint`, `/prettier`, `/vscode` y `/devtools`. Este monorepo usa para su propio lint y formato las versiones publicadas de los dos plugins (`catalog:`).
+`meekojs/eslint-plugin`, `meekojs/prettier-plugin`, `meekojs/vscode` y `meekojs/devtools` son repositorios propios. El núcleo les ofrece las subrutas `@meekojs/meeko/eslint`, `/prettier`, `/vscode` y `/devtools`, y a la extensión de VS Code además `/grammar` (la gramática TextMate de `.meeko`, de la que también lee `packages/docs-content`) y `/package.json` (la versión del núcleo). Este monorepo usa para su propio lint y formato las versiones publicadas de los dos plugins (`catalog:`).
 
 ## Otras carpetas
 
