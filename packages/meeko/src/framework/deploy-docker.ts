@@ -238,8 +238,7 @@ jobs:
 ${pnpm ? `      - uses: ${setupPnpmAction}\n` : ''}      - uses: ${setupNodeAction}
         with:
           node-version: '24'
-          cache: ${facts.manager}
-      - name: Instalar dependencias
+${facts.hasLockfile ? `          cache: ${facts.manager}\n` : ''}      - name: Instalar dependencias
         run: ${facts.hasLockfile ? (pnpm ? 'pnpm install --frozen-lockfile' : 'npm ci') : `${facts.manager} install`}
 ${steps}
   image:

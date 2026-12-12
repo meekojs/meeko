@@ -52,7 +52,8 @@ test('init --deploy docker adds the files to an existing project and leaves exis
 test('the workflow runs only the scripts the project has, with pinned actions and minimal permissions', async (t) => {
 	const cases = [
 		{ name: 'pnpm with check, lint and test', files: { 'package.json': manifest({ scripts: { check: 'x', lint: 'x', test: 'x' } }), 'pnpm-lock.yaml': '' }, has: [/pnpm run check/, /pnpm run lint/, /pnpm run test/, /pnpm\/action-setup@[0-9a-f]{40}/, /pnpm install --frozen-lockfile/], hasNot: [] },
-		{ name: 'npm with only test', files: { 'package.json': manifest({ scripts: { test: 'x' } }), 'package-lock.json': '{}' }, has: [/npm run test/, /npm ci/], hasNot: [/run check/, /run lint/, /pnpm/] },
+		{ name: 'npm with only test', files: { 'package.json': manifest({ scripts: { test: 'x' } }), 'package-lock.json': '{}' }, has: [/npm run test/, /npm ci/, /cache: npm/], hasNot: [/run check/, /run lint/, /pnpm/] },
+		{ name: 'without a lockfile, which setup-node needs for its cache', files: { 'package.json': manifest() }, has: [/run: npm install/], hasNot: [/cache:/] },
 	]
 	for (const { name, files, has, hasNot } of cases) {
 		const root = await project(t, files)
