@@ -118,5 +118,9 @@
 	"radius": {
 		"es": "Radio del contorno del disparador, de `none` a `full`; `\"md\"` por defecto.",
 		"en": "Radius of the trigger's outline, from `none` to `full`; `\"md\"` by default."
+	},
+	"creatable": {
+		"es": "Con `searchable`, cuando lo escrito no coincide con ninguna opción (sin distinguir acentos ni mayúsculas) la lista acaba con «Crear «texto»». Elegirlo lanza `create` con el texto, sin tocar el modelo: la aplicación añade la opción a `options` y la elige (o guarda el texto en su campo de `useForm`). Mientras una búsqueda asíncrona carga no se ofrece.",
+		"en": "With `searchable`, when the typed text matches no option (ignoring accents and case) the list ends with “Create “text””. Choosing it fires `create` with the text and leaves the model alone: the application adds the option to `options` and selects it (or stores the text in its `useForm` field). It is not offered while an asynchronous search is loading."
 	}
 }

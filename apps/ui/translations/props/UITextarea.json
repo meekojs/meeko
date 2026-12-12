@@ -38,5 +38,9 @@
 	"radius": {
 		"es": "Radio del contorno, de `none` a `full`; `\"md\"` por defecto.",
 		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
+	},
+	"maxRows": {
+		"es": "Con `autoGrow`, las líneas a las que deja de crecer; a partir de ahí se desplaza. Un entero de al menos uno; sin él, el alto sólo lo limita un `max-h-*`.",
+		"en": "With `autoGrow`, the lines at which it stops growing; from there on it scrolls. An integer of at least one; without it, only a `max-h-*` limits the height."
 	}
 }
