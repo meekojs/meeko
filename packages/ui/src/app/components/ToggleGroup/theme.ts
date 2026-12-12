@@ -14,7 +14,7 @@ import { buttonVariants } from '../Button/theme'
 const blank = <K extends string>(keys: readonly K[]): Record<K, ''> => Object.fromEntries(keys.map((key) => [key, ''])) as Record<K, ''>
 
 /**
- * Receta de `UIToggleGroup`, con los slots `base` (el `role="group"`), `item` (cada botón) e `icon`, y las variantes
+ * Receta de `UIToggleGroup`, con los slots `base` (el `role="group"`), `item` (cada botón), `icon` y `count` (el contador de un ítem), y las variantes
  * `orientation` (`horizontal` o `vertical`), y `variant`, `color`, `size` y `radius`, que el grupo da a todos sus
  * ítems con `toggleTheme`. Sin ellas es una fila de botones `outline` y `neutral`, de tamaño `md` y radio `md`,
  * pegados unos a otros: el borde compartido, el radio sólo en los extremos y el foco de uno por encima del de sus
@@ -32,6 +32,8 @@ export const toggleGroupTheme = defineTheme({
 		base: 'isolate flex w-fit max-w-full',
 		item: '',
 		icon: '',
+		// The count of an item: dimmed with the opacity of the text, so it reads on every pressed look; figures of one width.
+		count: 'tabular-nums opacity-70',
 	},
 	variants: {
 		orientation: {
