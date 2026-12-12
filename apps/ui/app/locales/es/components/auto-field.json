@@ -1,0 +1,35 @@
+{
+	"autoField": {
+		"title": "AutoField",
+		"description": "Un Field que monta el control de su campo de useForm.",
+		"intro": "<code>UIAutoField</code> junta <fieldLink>UIField</fieldLink> y el control de un campo de <code>useForm</code>: la etiqueta, la ayuda, el error y el control, en una sola etiqueta. Para un control propio o con más opciones, usa <code>UIField</code> con su snippet.",
+		"usage": {
+			"title": "El control sale del valor",
+			"text": "Sin <code>control</code>, el control es el que corresponde al valor inicial del campo: texto, un <code>input</code>; número, un <code>number</code>; booleano, un <code>checkbox</code>. Con otro valor (una lista, una fecha) hay que decirlo. El error del campo se muestra solo y marca el control como inválido.",
+			"alert": "La decisión se toma una vez, al crear el componente. Si el valor inicial es <code>null</code> y el campo es un número, pasa <code>control=\"number\"</code>."
+		},
+		"demo": {
+			"email": "Correo",
+			"age": "Edad",
+			"news": "Recibir novedades",
+			"plan": "Plan",
+			"note": "Nota"
+		},
+		"controls": {
+			"title": "Controles",
+			"text": "<code>control</code> admite <code>input</code> (con <code>type</code>), <code>textarea</code>, <code>number</code>, <code>checkbox</code>, <code>switch</code>, <code>select</code> (con <code>options</code>) y <code>date</code>. Con <code>checkbox</code> y <code>switch</code> la etiqueta del campo va encima y la del control queda como su nombre accesible."
+		},
+		"bundle": {
+			"title": "Por qué es un componente aparte",
+			"text": "Importa todos los controles que puede montar, calendario incluido. Un formulario que escribe su propio control con <code>UIField</code> no los arrastra."
+		},
+		"theme": {
+			"title": "Personalización",
+			"intro": "<code>class</code> y <code>ui</code> llegan al <code>UIField</code> que lo envuelve, con sus slots. Disponible desde <code>2.0</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "La etiqueta apunta al control con el <code>id</code> del campo, y el control se describe con la ayuda y el error del campo (<code>aria-describedby</code>). El error se anuncia con <code>role=\"alert\"</code>."
+		}
+	}
+}
