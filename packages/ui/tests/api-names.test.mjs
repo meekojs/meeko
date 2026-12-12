@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { hydrateGroup } from './helpers/group-render.mjs'
+import { attribute, hydrateGroup, renderGroup, tag } from './helpers/group-render.mjs'
 
-// The same behavior has one name in every component: `close` and `openDelay`.
+// The same behavior has one name in every component: `close`, `openDelay` and `label` (the accessible name).
 
 /** Hydrates `template` with a `log` signal that the handlers of the page write to, and gives the log as a plain array. */
 async function hydrate(context, components, template) {
@@ -73,3 +73,34 @@ for (const [name, attributes, expected] of delays) {
 		assert.equal(await shownAfterHover(context, [...new Set([name, 'Popover'])], template), expected)
 	})
 }
+
+// [component, tag that carries the name, attributes that make the component valid]: `label` is the accessible name, and
+// `ariaLabel`, its old name, keeps working until 3.0 and loses when both are given.
+const accessibleNames = [
+	['Button', /^<button/, 'iconOnly'],
+	['Toggle', /^<button/, 'iconOnly'],
+	['Link', /^<a/, 'href="/about"'],
+	['Container', /^<nav/, 'as="nav"'],
+	['SegmentedControl', /^<fieldset/, 'name="range" bind:options="[{ value: \'7\', label: \'7 días\' }]"'],
+]
+
+for (const [name, element, attributes] of accessibleNames) {
+	test(`UI${name} takes its accessible name from label, and from ariaLabel as before`, async (context) => {
+		const nameOf = async (given) => {
+			const html = await renderGroup(context, [name], `<UI${name} ${attributes} ${given}>Texto</UI${name}>`)
+			return attribute(tag(html, element), 'aria-label')
+		}
+		assert.equal(await nameOf('label="Nuevo"'), 'Nuevo')
+		assert.equal(await nameOf('ariaLabel="Antiguo"'), 'Antiguo')
+		assert.equal(await nameOf('label="Nuevo" ariaLabel="Antiguo"'), 'Nuevo')
+	})
+}
+
+test('UIHoverCard classes its trigger with ui.trigger, and with triggerClass as before', async (context) => {
+	const html = await renderGroup(context, ['HoverCard', 'Popover'], '<UIHoverCard bind:ui="{ trigger: \'ui-slot\' }" triggerClass="old-prop"><snippet name="trigger">@ana</snippet>Perfil</UIHoverCard>')
+	const trigger = tag(html, /^<button/)
+	assert.deepEqual(
+		['ui-slot', 'old-prop'].filter((name) => attribute(trigger, 'class').split(' ').includes(name)),
+		['ui-slot', 'old-prop'],
+	)
+})

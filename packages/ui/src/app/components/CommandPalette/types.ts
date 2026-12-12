@@ -112,6 +112,10 @@ export interface UICommandPaletteProps<T> extends UIVariantSlots<typeof commandP
 	readonly surface?: string
 	/** Clases del diálogo. */
 	readonly class?: string
-	/** Clases del botón que abre la paleta. */
+	/**
+	 * Nombre anterior de `ui.trigger`: clases del botón que abre la paleta, que se suman a las de `ui.trigger`.
+	 *
+	 * @deprecated Usa `ui.trigger`; `triggerClass` desaparece en la 3.0.
+	 */
 	readonly triggerClass?: string
 }

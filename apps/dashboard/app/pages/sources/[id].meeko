@@ -400,7 +400,7 @@
 								variant="ghost"
 								color="neutral"
 								bind:href="localePath('/sources/' + props.params.id + '/edit?revision=' + revision.id)"
-								bind:ariaLabel="revision.status === 'draft' ? t('source.row.editDraft', { id: revision.id }) : t('source.row.fromRevision', { id: revision.id })"
+								bind:label="revision.status === 'draft' ? t('source.row.editDraft', { id: revision.id }) : t('source.row.fromRevision', { id: revision.id })"
 							>
 								{revision.status === 'draft' ? t('source.edit') : t('source.row.startHere')}
 							</UILink>
