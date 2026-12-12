@@ -225,6 +225,9 @@ function meekoBraces(input: Doc): Doc {
 
 const expressionParser = '__ts_expression'
 
+/** Atributos de evento (`on:click`): su manejador es una función que empieza pegada a la comilla. */
+const eventAttributePrefix = /^on:./
+
 /** Atributos cuyo valor es una expresión TypeScript. */
 function isExpressionAttribute(name: string, element: HtmlNode | undefined): boolean {
 	const tag = element?.name
@@ -320,8 +323,18 @@ async function rewriteAttributes(ast: HtmlNode, parser: Parser<HtmlNode>, option
 
 type TextToDoc = (text: string, options: Options) => Promise<Doc>
 
-/** Formatea una expresión; `undefined` si Prettier no la entiende y debe quedar como está. */
-async function expressionDoc(textToDoc: TextToDoc, text: string, extra: Options): Promise<{ doc: Doc; hug: boolean } | undefined> {
+/** Raíz del AST de una expresión de atributo, con lo que mira `expressionDoc`. */
+interface ExpressionRoot {
+	type?: string
+	body?: { type?: string }
+	node?: ExpressionRoot
+}
+
+/**
+ * Formatea una expresión; `hugFunctions` pega a la comilla una función con cuerpo de llaves.
+ * Devuelve `undefined` si Prettier no la entiende y debe quedar como está.
+ */
+async function expressionDoc(textToDoc: TextToDoc, text: string, extra: Options, hugFunctions = false): Promise<{ doc: Doc; hug: boolean } | undefined> {
 	if (!text.trim()) return undefined
 	let hug = false
 	let list = false
@@ -329,9 +342,11 @@ async function expressionDoc(textToDoc: TextToDoc, text: string, extra: Options)
 		const result = await textToDoc(text, {
 			parser: expressionParser,
 			__embeddedInHtml: true,
-			__onHtmlBindingRoot: (ast: { type?: string; node?: { type?: string } }) => {
-				const type = (ast.type === 'JsExpressionRoot' ? ast.node : ast)?.type
-				hug = type === 'ObjectExpression' || type === 'ArrayExpression' || type === 'TemplateLiteral' || type === 'StringLiteral'
+			__onHtmlBindingRoot: (ast: ExpressionRoot) => {
+				const root = ast.type === 'JsExpressionRoot' ? ast.node : ast
+				const type = root?.type
+				const hugsFunction = hugFunctions && (type === 'FunctionExpression' || (type === 'ArrowFunctionExpression' && root?.body?.type === 'BlockStatement'))
+				hug = type === 'ObjectExpression' || type === 'ArrayExpression' || type === 'TemplateLiteral' || type === 'StringLiteral' || hugsFunction
 				list = type === 'SequenceExpression'
 			},
 			...extra,
@@ -619,7 +634,7 @@ const templatePrinter: Printer<HtmlNode> = {
 		}
 		if (node.kind === 'attribute' && node.value != null && node.fullName && isExpressionAttribute(node.fullName, path.parent as HtmlNode | undefined)) {
 			return async (textToDoc: TextToDoc) => {
-				const printed = await expressionDoc(textToDoc, unescapedValue(node), { __isInHtmlAttribute: true })
+				const printed = await expressionDoc(textToDoc, unescapedValue(node), { __isInHtmlAttribute: true }, eventAttributePrefix.test(node.fullName!))
 				if (!printed) return undefined
 				const value = mapDoc(printed.hug ? group(printed.doc) : [indent([softline, printed.doc]), softline], (item) => (typeof item === 'string' ? item.replaceAll('"', '&quot;') : item))
 				return [node.rawName ?? node.fullName!, '="', label(expressionLabel, group(value)), '"']

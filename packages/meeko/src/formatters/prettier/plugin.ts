@@ -57,6 +57,24 @@ export interface MeekoPrettierOptions {
 	 * ```
 	 */
 	meekoPreserveArrayBreaks?: boolean
+	/**
+	 * Conserva partida una expresión que el código fuente parte: un ternario con salto antes de su
+	 * `?`, una cadena de métodos con salto antes de su primer `.` y una llamada con salto antes de su
+	 * primer argumento. Sin ese salto, Prettier decide como siempre. Se aplica al script, a las
+	 * expresiones de la plantilla y a los demás archivos JavaScript y TypeScript que formatee el
+	 * plugin. Una cadena que Prettier sólo sabe imprimir en una línea (dos llamadas o menos tras una
+	 * cabeza corta) no se parte. Por defecto `false`.
+	 *
+	 * @since 2.0.0
+	 * @example
+	 * ```ts
+	 * // Con `printWidth: 800` y la opción activa, esta cadena sigue partida:
+	 * const tags = list
+	 *   .filter(Boolean)
+	 *   .map(String);
+	 * ```
+	 */
+	meekoPreserveExpressionBreaks?: boolean
 }
 
 interface MeekoSectionNode {
@@ -254,7 +272,7 @@ export const parsers: Record<string, Parser> = {
  * Printers del plugin: `meeko` imprime cada sección del componente y delega el script, el estilo y
  * la plantilla en los printers de TypeScript, CSS y HTML de Prettier. Desde 1.3.0 incluye también
  * `estree`, el printer de JavaScript y TypeScript de Prettier con la regla de
- * `meekoPreserveArrayBreaks`: sustituye al de Prettier en todo lo que se formatee con el plugin
+ * `meekoPreserveArrayBreaks` y `meekoPreserveExpressionBreaks`: sustituye al de Prettier en todo lo que se formatee con el plugin
  * cargado (archivos `.ts`, `.js`, `.tsx`, `.mjs`, el script de los `.meeko` y las expresiones de la
  * plantilla) y delega, al formatear, en el printer `estree` del Prettier que lo ejecuta o en el de
  * un plugin anterior de la lista. Si otro plugin posterior también define `estree`, Prettier usa el
@@ -276,7 +294,7 @@ export const printers: Record<string, Printer> = {
 
 /**
  * Opciones propias del plugin para Prettier: `meekoIndentSections` (booleana, `false` por
- * defecto) y, desde 1.3.0, `meekoPreserveArrayBreaks` (booleana, `true` por defecto). Los nombres
+ * defecto) y, desde 1.3.0, `meekoPreserveArrayBreaks` (booleana, `true` por defecto) y, desde 2.0.0, `meekoPreserveExpressionBreaks` (booleana, `false` por defecto). Los nombres
  * de las opciones son estables. Meeko no ordena clases: lo hace un plugin como
  * `prettier-plugin-tailwindcss`, que desde 2.0.0 también alcanza la plantilla.
  *
@@ -299,6 +317,12 @@ export const options: SupportOptions = {
 		category: 'Meeko',
 		default: true,
 		description: 'Keep arrays, array patterns and tuple types expanded when the source has a line break between [ and the first element, like objectWrap: "preserve" does for objects.',
+	},
+	meekoPreserveExpressionBreaks: {
+		type: 'boolean',
+		category: 'Meeko',
+		default: false,
+		description: 'Keep a ternary, a method chain or a call split when the source has a line break before its first ?, its first . or its first argument.',
 	},
 }
 
