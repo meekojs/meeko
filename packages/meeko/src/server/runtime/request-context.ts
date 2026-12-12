@@ -198,7 +198,8 @@ export function idempotencyKeyOf(request: Request): string | undefined {
  * ```
  */
 export type ServerFetch = (request: Request, context: RequestContext) => Promise<Response>
-interface ActiveRequest {
+/** The request in progress of an async flow, with the local dispatch of its application. */
+export interface ActiveRequest {
 	readonly context: RequestContext
 	readonly serverFetch?: ServerFetch
 }

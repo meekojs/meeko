@@ -1,6 +1,7 @@
 import type { WebAuthnRelyingParty } from './relying-party'
 
-import { decodeBase64Url, decodeUtf8, timingSafeEqual } from './bytes'
+import { timingSafeEqual } from '../../shared/timing-safe-equal'
+import { decodeBase64Url, decodeUtf8 } from './bytes'
 import { WebAuthnError } from './errors'
 
 /** Largest `clientDataJSON` accepted; browsers send a few hundred bytes. */

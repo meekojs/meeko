@@ -16,6 +16,7 @@ import type { ServerRouteMiddleware, ServerRouteMiddlewareContext } from '../mid
 import type { ContentSecurityPolicy, PageHeaders } from './csp'
 import type { HeadDocument } from './head'
 import type { ModulePreloadLinks } from './module-preload'
+import type { PageMemoryLimits, StoredPage } from './page-memory'
 import type { RequestContext } from './request-context'
 import type { ServerFetch } from './request-context'
 
@@ -51,6 +52,7 @@ import { createCspNonce, documentContentSecurityPolicy, pageContentSecurityPolic
 import { provideDocumentHtmlMarks, withMarkedHtml, withoutDocumentHtml } from './document-html'
 import { documentHeadEntries, HeadCollector, renderHeadDocument } from './head'
 import { routePreloadScript } from './module-preload'
+import { PageMemory, sharedPages } from './page-memory'
 import { applyResponseState, responseStateOf, sessionOf, withRequestContext } from './request-context'
 import { lockSessionCookie } from './sessions'
 import { placeTeleports } from './teleports'
@@ -1017,51 +1019,13 @@ function pageCacheControl(cache: ResolvedPageCache): string {
 	].join(', ')
 }
 
-/** A response kept by `cache.memory`: its validator, body and headers. */
-interface StoredPage {
-	readonly etag: string
-	readonly body: Uint8Array
-	readonly headers: readonly (readonly [string, string])[]
-}
-
-/**
- * The in-process LRU of one route's `cache.memory`. A slot is a URL, a theme and a kind of
- * response; it holds one ETag, so a changed ETag replaces (invalidates) what the slot had.
- */
-class PageMemory {
-	private readonly entries = new Map<string, StoredPage>()
-	private bytes = 0
-	constructor(
-		private readonly maxEntries: number,
-		private readonly maxBytes: number,
-	) {}
-	/** The stored response of `slot` when it still has `etag`; a stale one is dropped. */
-	get(slot: string, etag: string): StoredPage | undefined {
-		const entry = this.entries.get(slot)
-		if (!entry) return undefined
-		this.delete(slot)
-		if (entry.etag !== etag) return undefined
-		// Most recently used last.
-		this.entries.set(slot, entry)
-		this.bytes += entry.body.byteLength
-		return entry
-	}
-	set(slot: string, entry: StoredPage): void {
-		this.delete(slot)
-		if (entry.body.byteLength > this.maxBytes) return
-		this.entries.set(slot, entry)
-		this.bytes += entry.body.byteLength
-		for (const oldest of this.entries.keys()) {
-			if (this.entries.size <= this.maxEntries && this.bytes <= this.maxBytes) break
-			this.delete(oldest)
-		}
-	}
-	private delete(slot: string): void {
-		const entry = this.entries.get(slot)
-		if (!entry) return
-		this.entries.delete(slot)
-		this.bytes -= entry.body.byteLength
-	}
+/** The copy that another process of `server.workers` rendered, kept in this one's `memory` too. */
+async function sharedPage(memory: PageMemory, route: string, slot: string, etag: string): Promise<StoredPage | undefined> {
+	const page = await sharedPages()?.get(route, slot, etag)
+	if (!page) return undefined
+	const stored = { ...page, body: new TextEncoder().encode(page.body) }
+	memory.set(slot, stored)
+	return stored
 }
 
 /** Development warnings already printed, once per message. */
@@ -1256,9 +1220,9 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 	}
 	/** The `cache.memory` LRU of each route. */
 	const memories = new Map<string, PageMemory>()
-	const memoryOf = (routeId: string, limits: NonNullable<ResolvedPageCache['memory']>): PageMemory => {
+	const memoryOf = (routeId: string, limits: PageMemoryLimits): PageMemory => {
 		let memory = memories.get(routeId)
-		if (!memory) memories.set(routeId, (memory = new PageMemory(limits.maxEntries, limits.maxBytes)))
+		if (!memory) memories.set(routeId, (memory = new PageMemory(limits)))
 		return memory
 	}
 	/** `sent` receives the start of a stream document that goes out before its loader (`earlyHead`). */
@@ -1523,7 +1487,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				}
 				const memory = caching && etag && cache.memory && renderMode !== 'stream' ? memoryOf(match.route.id, cache.memory) : undefined
 				const slot = `${payloadRequest ? 'payload' : 'document'}\n${url.pathname}${memorySearch(sidecar, url, validated.search)}\n${variant}`
-				const stored = memory && etag ? memory.get(slot, etag) : undefined
+				const stored = memory && etag ? (memory.get(slot, etag) ?? (await sharedPage(memory, match.route.id, slot, etag))) : undefined
 				if (stored) {
 					const headers = new Headers(stored.headers as [string, string][])
 					return finish(new Response(request.method === 'HEAD' ? null : stored.body.slice(), { status: 200, headers }), true)
@@ -1546,7 +1510,12 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					}
 					if (!caching) return headers
 					const cached = { ...headers, ...cacheHeaders }
-					if (memory && etag) memory.set(slot, { etag, body: new TextEncoder().encode(body), headers: Object.entries(cached) })
+					if (memory && etag && cache.memory) {
+						const bytes = new TextEncoder().encode(body)
+						const page = { etag, bytes: bytes.byteLength, headers: Object.entries(cached) }
+						memory.set(slot, { ...page, body: bytes })
+						sharedPages()?.set(match.route.id, cache.memory, slot, { ...page, body })
+					}
 					return cached
 				}
 				// `earlyHead`: a stream document sends its start before the loader. Only a GET document whose

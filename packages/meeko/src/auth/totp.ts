@@ -1,7 +1,8 @@
 // TOTP (RFC 6238) over HOTP (RFC 4226), with Web Crypto's HMAC: the codes of authenticator apps.
 
+import { timingSafeEqual } from '../shared/timing-safe-equal'
 import { decodeBase32, encodeBase32 } from './primitives/base32'
-import { constantTimeEqual, randomBytes, utf8 } from './primitives/secure-bytes'
+import { randomBytes, utf8 } from './primitives/secure-bytes'
 
 /**
  * Función HMAC de TOTP, con los nombres del parámetro `algorithm` de `otpauth://`. `SHA1` es la
@@ -293,7 +294,7 @@ export async function verifyTotp(code: string, secret: string | Uint8Array, opti
 	for (let drift = 0 - window; drift <= window; drift++) {
 		const step = current + drift
 		if (step < 0) continue
-		const equal = constantTimeEqual(utf8(await hotp(key, step, digits)), givenBytes)
+		const equal = timingSafeEqual(utf8(await hotp(key, step, digits)), givenBytes)
 		const fresh = lastUsedStep === undefined || step > lastUsedStep
 		if (equal && fresh && match === undefined) match = { step, drift }
 	}

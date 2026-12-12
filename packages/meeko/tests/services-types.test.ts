@@ -138,7 +138,7 @@ test('RequestContext.services takes the type of server/runtime.ts everywhere, wi
 		await generateServicesTypes(project.root)
 		const copy = await readFile(join(project.root, '.meeko', 'types', 'server-runtime.ts'), 'utf8')
 		assert.match(copy, /^\/\/ @ts-nocheck\n/)
-		assert.match(copy, /import \{ defineServerRuntime(?: as defineServerRuntime)? \} from "@meekojs\/meeko\/server"/)
+		assert.match(copy, /import \{ defineServerRuntime(?: as defineServerRuntime)? \} from "\.\/server-runtime-api\.js"/)
 		assert.match(copy, /from "\.\.\/\.\.\/server\/utils\/database\.js"/)
 		const result = tsc(project.root)
 		assert.equal(result.status, 0, result.output)
@@ -175,15 +175,18 @@ test("meeko check types context.services in a page's <script server> and in serv
 		assert.match(await readFile(join(root, '.meeko', 'tsconfig.server.json'), 'utf8'), /"types\/services\.d\.ts"/)
 		await writeFile(join(root, 'app', 'pages', 'index.meeko'), page('countPosts'))
 		await assert.rejects(checkFrameworkProject(root), /Property 'countPosts' does not exist/)
+		// The callbacks of the runtime itself read the same services, also when they are written first.
+		await writeFile(join(root, 'app', 'pages', 'index.meeko'), page('countUsers'))
+		await writeFile(join(root, 'server', 'runtime.ts'), 'export default defineServerRuntime(() => ({ isAuthenticated: async ({ services }) => (await services.db.countPosts()) > 0, services: { db: { countUsers: async (): Promise<number> => 1 } } }));\n')
+		await assert.rejects(checkFrameworkProject(root), /Property 'countPosts' does not exist/)
 	} finally {
 		await project.remove()
 	}
 })
 
-// Each way of writing `auth.user` that keeps the services typed. TypeScript infers the members of an
-// object literal from left to right: a `user` that is written before `services` and has parameters
-// fixes the services as `unknown` before `services` is read, so `services` goes first when `user`
-// receives the context.
+// Each way of writing `auth.user` keeps the services typed, whatever the order of the two keys.
+// TypeScript infers the members of an object literal from left to right, so a callback with parameters
+// can be typed before the services: it must not read them from the type that is being inferred.
 const authUserRuntimes = {
 	'a projection that reads the session and the services': `export default defineServerRuntime(async ({ prerendering }) => ({
   services: (_request, { platform }) => ({ db: new Database(prerendering), region: platform.name }),
@@ -197,6 +200,22 @@ const authUserRuntimes = {
   auth: { user: () => null, loginPath: "/login" },
   services: (_request, { platform }) => ({ db: new Database(prerendering), region: platform.name }),
 }));`,
+	'a projection that reads the session, before the services': `export default defineServerRuntime(({ prerendering }) => ({
+  auth: { user: ({ session }) => (session.current ? { name: session.current.data.user, connected: true } : null) },
+  services: (_request, { platform }) => ({ db: new Database(prerendering), region: platform.name }),
+}));`,
+	'a projection that reads the services, before them': `export default defineServerRuntime(({ prerendering }) => ({
+  auth: { user: ({ services }) => ({ name: "Ada", connected: services.db.connected }) },
+  services: (_request, { platform }) => ({ db: new Database(prerendering), region: platform.name }),
+}));`,
+	'a projection that reads shared services, after them': `export default defineServerRuntime(async ({ platform, prerendering }) => {
+  const db = new Database(prerendering);
+  return {
+    services: { db, region: platform },
+    isAuthenticated: ({ services }) => services.db.connected,
+    auth: { user: ({ services }) => ({ name: "Ada", connected: services.db.connected }) },
+  };
+});`,
 	'a projection that ignores its context, after the services': `export default defineServerRuntime(({ prerendering }) => ({
   services: (_request, { platform }) => ({ db: new Database(prerendering), region: platform.name }),
   auth: { user: () => null, logout: async ({ cookies }) => { cookies.delete("provider"); } },

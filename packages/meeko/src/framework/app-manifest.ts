@@ -25,7 +25,7 @@ export const buildDataFile = '.meeko/build/app-data.json'
 export interface NodeServerData {
 	readonly host: string
 	readonly port: number
-	/** `server.workers`; `MEEKO_WORKERS` overrides it when the output starts. */
+	/** `server.workers`, also of the Bun and Deno outputs; `MEEKO_WORKERS` overrides it when the output starts. */
 	readonly workers: number | 'auto'
 }
 

@@ -513,3 +513,61 @@ test('in-process automatic clients share the request scope of the page and get t
 	assert.match(headers.get('set-cookie') ?? '', /^theme=dark/)
 	assert.equal(headers.get('x-from-api'), '1')
 })
+
+test('an in-process call is aborted with the page that makes it or with the signal of the caller', async (t) => {
+	const anySchema: Schema<unknown> = { '~standard': { version: 1, validate: (value) => ({ value }) } }
+	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
+	const manifest: ServerManifest = {
+		api: [
+			{ kind: 'api', file: 'slow.ts', pathname: '/api/slow', clientKey: 'slow', method: 'GET' },
+			{ kind: 'api', file: 'raw.ts', pathname: '/api/raw', clientKey: 'raw', method: 'GET', contentType: 'response' },
+		],
+		rpc: [{ kind: 'rpc', file: 'rpc.ts', pathname: '/_meeko/rpc/slow', id: 'slow' }],
+	}
+	let started = 0
+	/** Works until its own signal is aborted, as a query that accepts a signal does. */
+	const work = (signal: AbortSignal): Promise<never> => {
+		started++
+		return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true }))
+	}
+	const modules = new Map<string, unknown>([
+		['slow.ts', { default: defineApiRoute({ response: anySchema, handler: ({ context }) => work(context.signal) }) }],
+		['raw.ts', { default: defineApiRoute({ contentType: 'response', handler: ({ context }) => work(context.signal) }) }],
+		['rpc.ts', { default: defineRpc({ input: anySchema, output: anySchema, handler: ({ context }) => work(context.signal) }) }],
+	])
+	const options = createServerClientOptions()
+	type Call = { params: undefined; query: undefined; body: undefined; output: unknown }
+	const api = createApiClient<{ slow: { get: Call }; raw: { get: Call } }>(manifest, options)
+	const rpc = createRpcClient<{ slow: { input: string; output: unknown } }>(manifest, options)
+
+	for (const [name, call] of [
+		['API', (signal?: AbortSignal) => api.slow.get({ ...(signal ? { signal } : {}) })],
+		['API with its own Response', (signal?: AbortSignal) => api.raw.get({ ...(signal ? { signal } : {}) })],
+		['RPC', (signal?: AbortSignal) => rpc.slow('', { ...(signal ? { signal } : {}) })],
+	] as const) {
+		for (const aborts of ['page', 'caller'] as const) {
+			await t.test(`${name}: the ${aborts} aborts`, async () => {
+				const page = new AbortController()
+				const caller = new AbortController()
+				const reported: unknown[] = []
+				const serverFetch = createLocalServerFetch({ manifest, sessions, load: async (file) => modules.get(file), onError: (error) => reported.push(error) })
+				const source = new Request('https://meeko.test/dashboard', { signal: page.signal })
+				const context = createRequestContext(source, {}, await sessions.load(source))
+				await withRequestContext(context, serverFetch, async () => {
+					const before = started
+					const pending = call(caller.signal)
+					const rejected = assert.rejects(pending, { name: 'AbortError' })
+					while (started === before) await new Promise((resolve) => setImmediate(resolve))
+					;(aborts === 'page' ? page : caller).abort()
+					await rejected
+					// A page that is gone starts no more work.
+					if (aborts === 'page') {
+						await assert.rejects(call(), { name: 'AbortError' })
+						assert.equal(started, before + 1)
+					}
+				})
+				assert.deepEqual(reported, [])
+			})
+		}
+	}
+})

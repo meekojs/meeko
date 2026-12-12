@@ -3,6 +3,7 @@ import type { DevAllowedHosts } from './dev-hosts'
 import type { RateLimitHit } from './rate-limit'
 import type { RequestContext } from './request-context'
 
+import { timingSafeEqual } from '../../shared/timing-safe-equal'
 import { ApiError, SessionRevokedError, SessionSecurityError } from '../errors'
 import { encodeBase64Url } from './base64url'
 import { isDevOriginAllowed, rejectedDevOriginMessage } from './dev-hosts'
@@ -1556,7 +1557,9 @@ export class SessionManager<T = unknown> {
 	assertMutationAllowed(request: Request, session: SessionHandle<T>, mutating = !['GET', 'HEAD', 'OPTIONS'].includes(request.method)): void {
 		if (!session.current || !mutating) return
 		if (!isSessionOriginAllowed(request, this)) throw new SessionSecurityError('INVALID_ORIGIN')
-		if (request.headers.get('x-meeko-csrf') !== session.current.csrfToken) throw new SessionSecurityError('INVALID_CSRF')
+		// A stored record without a token matches nothing, not even an empty header.
+		const { csrfToken } = session.current
+		if (!csrfToken || !timingSafeEqual(request.headers.get('x-meeko-csrf'), csrfToken)) throw new SessionSecurityError('INVALID_CSRF')
 		// This request may now replace its session: Origin and CSRF were both verified.
 		session[settleSessionOrigin]?.('verified')
 	}

@@ -89,14 +89,19 @@ export interface BuildProjectResult {
 	readonly output: string
 }
 
+/** `server.workers` of the configuration, whatever adapter declares it; its validation rejects it in the others. */
+function configuredWorkers(config: MeekoConfig): number | 'auto' | undefined {
+	return config.server && 'workers' in config.server ? config.server.workers : undefined
+}
+
 /**
- * Warns when `--adapter` replaces the `node` of the configuration while `server.workers` is set: only
- * the Node output forks workers, so the other output ignores it. A configuration that pairs `workers`
- * with another adapter fails earlier, in its validation.
+ * Warns when `--adapter` replaces the adapter of the configuration while `server.workers` is set and
+ * the new output does not start its own processes, so it ignores it.
  */
 export function warnIgnoredWorkers(config: MeekoConfig, adapter: MeekoAdapterName, write: (text: string) => void = (text) => process.stderr.write(text)): void {
-	if (adapter === 'node' || config.server?.adapter !== 'node' || config.server.workers === undefined) return
-	write(`[meeko] Aviso: server.workers (${String(config.server.workers)}) sólo se aplica a la salida node, pero este build usa el adaptador ${adapter}: se ignora. Quítalo de meeko.config.ts o construye con --adapter node.\n`)
+	const workers = configuredWorkers(config)
+	if (workers === undefined || (adapter !== 'cloudflare' && adapter !== 'static')) return
+	write(`[meeko] Aviso: server.workers (${String(workers)}) sólo se aplica a las salidas node, bun y deno, pero este build usa el adaptador ${adapter}: se ignora. Quítalo de meeko.config.ts o construye con otro adaptador.\n`)
 }
 
 /**
@@ -196,7 +201,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		const data: BuildAppData = {
 			client: clientAssets(viteManifest, clientEntry, hydrated),
 			assets: await assetManifest(clientDirectory, viteManifest, modules.publicFileImmutable, publicCache),
-			node: { host: server?.host ?? '127.0.0.1', port: server?.port ?? 4173, workers: server?.workers ?? 1 },
+			node: { host: server?.host ?? '127.0.0.1', port: server?.port ?? 4173, workers: configuredWorkers(config) ?? 1 },
 			buildId,
 		}
 		await mkdir(resolve(root, '.meeko/build'), { recursive: true })
