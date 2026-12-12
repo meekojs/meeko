@@ -710,6 +710,10 @@ export interface UIPageTokens {
  * Lo que el Tailwind Merge de UI debe saber de las utilidades del proyecto para fusionar bien las clases de un
  * componente (`class`, `ui`, `ui.defaults`) con las de su receta.
  *
+ * El módulo lee solo los `--text-*`, `--tracking-*`, `--font-weight-*` y `--radius-*` del `@theme` de
+ * `app/styles/main.css` y de sus `@import` (locales y de paquetes que se resuelven), y los suma a estas listas: solo
+ * hay que escribirlas para un nombre que no sale de ahí (un `@theme` en otro archivo, o un `@source inline`).
+ *
  * @since 1.18.0
  */
 export interface UIMergeOptions {
@@ -726,6 +730,26 @@ export interface UIMergeOptions {
 	 * ```
 	 */
 	readonly textSizes?: readonly string[]
+	/**
+	 * Nombres de los interletrados propios (`--tracking-wide-xl` → `'wide-xl'`), que Tailwind Merge confundiría con
+	 * otra utilidad `tracking-*`.
+	 *
+	 * @since 2.0.0
+	 */
+	readonly trackings?: readonly string[]
+	/**
+	 * Nombres de los pesos de fuente propios (`--font-weight-heavy` → `'heavy'`), que Tailwind Merge tomaría por una
+	 * familia (`font-heavy`).
+	 *
+	 * @since 2.0.0
+	 */
+	readonly fontWeights?: readonly string[]
+	/**
+	 * Nombres de los radios propios (`--radius-pill` → `'pill'`) que Tailwind Merge no reconoce en `rounded-pill`.
+	 *
+	 * @since 2.0.0
+	 */
+	readonly radii?: readonly string[]
 }
 
 /** Configuración del módulo UI en `meeko.config.ts`. */
