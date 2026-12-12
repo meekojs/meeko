@@ -62,6 +62,8 @@ Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los 
 - **`server.workers` y `MEEKO_WORKERS` también en Bun y Deno, en Linux.** `serveDeno` gana `reusePort`. Los procesos comparten `cache.memory` a través del primario, hasta 1 MiB por página. En Deno, los hijos arrancan con todos los permisos (`-A --unstable-net`) ([#231](https://github.com/meekojs/meeko/issues/231)).
 - **Analítica propia: `@meekojs/meeko/analytics` y `@meekojs/meeko/analytics/server`.** `analyticsPlugin` cuenta las visitas, `trackEvent` los eventos y `sendFeedback` las opiniones, sin cookies, identificadores ni IP guardada. `createAnalytics` los guarda en totales por día, que pasan a totales por mes ([#162](https://github.com/meekojs/meeko/issues/162)).
 - **`MEEKO_MONITORING_SAMPLE` mide la latencia por ruta y las Web Vitals (LCP, INP y CLS) de una muestra de las visitas**, y las envía con los errores, siempre con el patrón de la ruta y nunca con la URL. Sin la variable, el navegador no descarga ese código ([#128](https://github.com/meekojs/meeko/issues/128)).
+- **Los archivos públicos de hasta 64 KiB se sirven desde memoria en Node.** Ocupan 8 MiB en total como máximo; `maxMemoryBytes` de `createNodeAssetReader` lo cambia y `0` lo desactiva ([#261](https://github.com/meekojs/meeko/issues/261)).
+- **Node arranca con `--max-semi-space-size=16` en un contenedor de Linux con menos de 1 GiB.** `meeko start` y la salida de Node reemplazan su proceso al arrancar, con el mismo PID. En las medidas con 256 y 512 MiB, entre un 25 y un 35 % más de peticiones por segundo. Si `NODE_OPTIONS` ya fija el heap, no cambia nada ([#236](https://github.com/meekojs/meeko/issues/236)).
 - **`writableComputed(get, set)`.** Una señal calculada que también se puede escribir ([#118](https://github.com/meekojs/meeko/issues/118)).
 - **`optional: true` en `useApi` y `useRpcQuery`.** Un recurso que falla deja la página en pie, con el error a la vista del componente, en lugar de responder la página de error ([#252](https://github.com/meekojs/meeko/issues/252)).
 - **`app.auth()` en los plugins**, `emit.hasListener(nombre)` en los componentes y autoimport del tipo `FormAction`.
@@ -75,6 +77,7 @@ Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los 
 - **El hueco entre las ramas de `if`, `else-if` y `else` ya no se pinta.** Si dependías de ese espacio, escribe `{' '}` ([#294](https://github.com/meekojs/meeko/issues/294)).
 - **Al cerrar la página se abortan sus llamadas locales a `api` y `rpc` durante el SSR.** Lo que deba terminar igualmente va en `waitUntil`.
 - **`sqlAuthSchema` añade `meeko_api_keys`, `meeko_mcp_clients` y `meeko_mcp_grants`.** Sólo hacen falta si usas las claves de API o `mcpOAuthServer`.
+- **Cada petición gasta menos CPU**, alrededor de un 6 % en una ruta de API: analiza menos veces su URL, no copia las cabeceras y usa un solo contexto asíncrono ([#113](https://github.com/meekojs/meeko/issues/113), [#234](https://github.com/meekojs/meeko/issues/234)).
 - **El error de un contrato cuyo esquema pierde su tipo nombra el campo** y propone qué declarar.
 - **Prettier pega a la comilla la función con cuerpo de `on:*`.** Formatear el proyecto puede tocar esas líneas.
 

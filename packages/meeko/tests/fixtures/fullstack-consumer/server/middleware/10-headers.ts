@@ -1,12 +1,8 @@
 import { defineServerMiddleware } from "@meekojs/meeko/server";
 
+// On the same Response: wrapping it in another one would count as the cost of every benchmarked request.
 export default defineServerMiddleware(async (_request, next) => {
   const response = await next();
-  const headers = new Headers(response.headers);
-  headers.set("x-meeko-fixture-middleware", "active");
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
+  response.headers.set("x-meeko-fixture-middleware", "active");
+  return response;
 });

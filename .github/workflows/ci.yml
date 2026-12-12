@@ -448,6 +448,34 @@ jobs:
             packages/meeko/.meeko/performance/comparison.json
           if-no-files-found: ignore
 
+  # Peticiones por segundo de la PR frente a `main`, medidas en rondas alternas en este mismo runner: el
+  # cociente no depende de su CPU, como sí una línea base guardada. `control` es `main` otra vez: el ruido
+  # del runner. Informa y no bloquea: `requests/s` es `informational` en
+  # performance-budgets.json y el paso no hace fallar el job hasta que se conozca ese ruido.
+  http-performance:
+    name: HTTP requests per second (informational)
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.performance == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # El commit de fusión de la PR y su primer padre, el `main` con el que se integra.
+          fetch-depth: 2
+      - uses: ./.github/actions/setup-workspace
+      - name: Measure main and the pull request in alternating rounds
+        continue-on-error: true
+        run: pnpm -F @meekojs/meeko run benchmark:http:base --base HEAD^1 --summary "$GITHUB_STEP_SUMMARY"
+      - name: HTTP performance report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: meeko-http-performance
+          path: packages/meeko/.meeko/performance/http.json
+          if-no-files-found: ignore
+
   # Check obligatorio de `main`: el job arranca siempre y informa verde; sólo sus pasos dependen del filtro.
   redis-integration:
     needs: changes

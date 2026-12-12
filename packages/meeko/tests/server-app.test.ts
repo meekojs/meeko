@@ -468,6 +468,69 @@ test('the Node asset reader serves only manifest files with validators, HEAD and
 	}
 })
 
+/** A build folder with `files`, its manifest and a reader over it. */
+async function assetReader(context: { after(fn: () => Promise<void>): void }, files: Record<string, string>, options: { readonly maxMemoryBytes?: number } = {}) {
+	const root = await mkdtemp(join(tmpdir(), 'meeko-assets-'))
+	context.after(() => rm(root, { recursive: true, force: true }))
+	for (const [name, text] of Object.entries(files)) await writeFile(join(root, name), text)
+	const assets = Object.fromEntries(Object.entries(files).map(([name, text]) => [`/${name}`, { type: 'text/plain; charset=utf-8', etag: `"${name}"`, size: Buffer.byteLength(text) }]))
+	const reader = createNodeAssetReader({ root, assets, ...options })
+	return {
+		get: async (path: string, init?: RequestInit) => (await reader.get(path, new Request(`http://local.test${path}`, init)))!,
+		/** Same size and manifest, other content: a later answer tells whether it came from the disk. */
+		replace: (name: string) => writeFile(join(root, name), 'x'.repeat(files[name]!.length)),
+	}
+}
+
+test('a small public file answers from memory exactly as from the disk', async (context) => {
+	const { get, replace } = await assetReader(context, { 'status.txt': 'public' })
+	const answer = async (init?: RequestInit) => {
+		const response = await get('/status.txt', init)
+		return { status: response.status, headers: [...response.headers], body: await response.text() }
+	}
+	const fromDisk = await answer()
+	await replace('status.txt')
+
+	assert.deepEqual(await answer(), fromDisk)
+	assert.equal(fromDisk.body, 'public')
+	// A server that does not serve ranges answers the whole file, as before.
+	assert.deepEqual(await answer({ headers: { range: 'bytes=0-1' } }), fromDisk)
+	assert.deepEqual(await answer({ method: 'HEAD' }), { ...fromDisk, body: '' })
+	const notModified = await answer({ headers: { 'if-none-match': '"status.txt"' } })
+	assert.deepEqual({ status: notModified.status, body: notModified.body }, { status: 304, body: '' })
+})
+
+test('changing the body of one answer does not change the file kept in memory', async (context) => {
+	const { get } = await assetReader(context, { 'status.txt': 'public' })
+	for (const _ of ['from the disk', 'from memory']) new Uint8Array(await (await get('/status.txt')).arrayBuffer()).fill(0)
+
+	assert.equal(await (await get('/status.txt')).text(), 'public')
+})
+
+const largestAssetInMemory = 64 * 1024
+
+for (const [name, files, options, fromDisk] of [
+	['a file over 64 KiB', { 'a.txt': 'a'.repeat(largestAssetInMemory + 1) }, {}, true],
+	['a file of 64 KiB', { 'a.txt': 'a'.repeat(largestAssetInMemory) }, {}, false],
+	['the least recent file once the limit is reached', { 'a.txt': 'aaaa', 'b.txt': 'bbbb' }, { maxMemoryBytes: 7 }, true],
+	['every file that fits in the limit', { 'a.txt': 'aaaa', 'b.txt': 'bbbb' }, { maxMemoryBytes: 8 }, false],
+	['any file with maxMemoryBytes: 0', { 'a.txt': 'aaaa' }, { maxMemoryBytes: 0 }, true],
+] as const) {
+	test(`${name} is read from ${fromDisk ? 'the disk each time' : 'the disk once'}`, async (context) => {
+		const { get, replace } = await assetReader(context, files, options)
+		for (const file of Object.keys(files)) await (await get(`/${file}`)).text()
+		await replace('a.txt')
+
+		const text = await (await get('/a.txt')).text()
+
+		assert.equal(text.startsWith('x'), fromDisk)
+	})
+}
+
+test('the asset reader rejects a limit of memory that is not a whole number of bytes', () => {
+	for (const maxMemoryBytes of [-1, 1.5, Number.NaN]) assert.throws(() => createNodeAssetReader({ root: '.', assets: {}, maxMemoryBytes }), /maxMemoryBytes/)
+})
+
 function rawRequest(port: number, text: string, untilHeaders = false): Promise<string> {
 	return new Promise<string>((done, fail) => {
 		const socket = connect(port, '127.0.0.1', () => socket.write(text))
@@ -502,6 +565,25 @@ function within<T>(promise: Promise<T>, milliseconds: number, message: string): 
 		}),
 	]).finally(() => clearTimeout(timer))
 }
+
+test('an application called while another one serves a request keeps its own platform, and so does the caller', async () => {
+	const inner = await fixture({ platform: platform({ WHO: 'inner' }) })
+	let innerPage = ''
+	const table = {
+		...modules([]),
+		'/server/middleware/10-header.ts': {
+			default: defineServerMiddleware(async (_request, next) => {
+				innerPage = await (await inner.app.fetch(new Request('http://inner.test/about'))).text()
+				return next()
+			}),
+		},
+	} as Record<string, unknown>
+	const outer = await fixture({ load: async (key) => table[key] })
+	const outerPage = await (await outer.app.fetch(new Request('http://outer.test/about'), platform({ WHO: 'outer' }))).text()
+	assert.match(innerPage, /"who":"inner"/)
+	assert.match(outerPage, /"who":"outer"/)
+	await Promise.all([inner.app.close(), outer.app.close()])
+})
 
 test('request targets starting with // keep the request origin in the Node listener', async () => {
 	for (const publicOrigin of [undefined, 'https://app.example']) {

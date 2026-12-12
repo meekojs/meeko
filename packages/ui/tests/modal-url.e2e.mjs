@@ -59,6 +59,8 @@ test(`useModal().openFromUrl in ${engine}`, { timeout: 240_000 }, async (t) => {
 	}
 	const location = (tab) => tab.evaluate(() => globalThis.location.pathname + globalThis.location.search + globalThis.location.hash)
 	const open = (tab) => tab.locator('dialog[open]').count()
+	/** The page is put back in the frame after Back, before it is painted: with reduced motion the dialog is gone earlier. */
+	const settlesAt = (tab, top) => tab.waitForFunction((expected) => globalThis.scrollY === expected, top, { timeout: 5_000 })
 
 	await t.test('the parameter opens its modal once loaded and leaves the URL, with the rest of it, so that a reload does not open it again', async () => {
 		const { context, errors, tab } = await visit('/plain?ajustes=facturacion&otro=1#final')
@@ -96,7 +98,7 @@ test(`useModal().openFromUrl in ${engine}`, { timeout: 240_000 }, async (t) => {
 		await tab.locator('dialog[open]').waitFor({ state: 'detached' })
 		assert.equal(await location(tab), '/back')
 		assert.equal(await tab.evaluate(() => globalThis.document.documentElement.dataset.same), 'yes', 'Back did not reload the document')
-		assert.equal(await tab.evaluate(() => globalThis.scrollY), 500, 'the page stays where it was')
+		await settlesAt(tab, 500)
 
 		// Closing the modal with its own button takes its entry away: the page is back on its own.
 		const second = await visit('/back?ajustes=facturacion')
@@ -107,7 +109,7 @@ test(`useModal().openFromUrl in ${engine}`, { timeout: 240_000 }, async (t) => {
 		await second.tab.locator('dialog[open]').waitFor({ state: 'detached' })
 		await second.tab.waitForFunction(() => globalThis.history.state?.meekoModal === undefined)
 		assert.equal(await location(second.tab), '/back')
-		assert.equal(await second.tab.evaluate(() => globalThis.scrollY), 300, 'and stays where it was')
+		await settlesAt(second.tab, 300)
 		assert.deepEqual([...errors, ...second.errors], [])
 		await context.close()
 		await second.context.close()

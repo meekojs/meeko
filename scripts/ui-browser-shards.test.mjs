@@ -59,20 +59,22 @@ test('every weight belongs to a file of the suite', () => {
 	assert.deepEqual(stale, [], 'remove the weights of the files that no longer exist')
 })
 
-test('only the shard that holds a file reading a built site builds it, and the build counts in its load', () => {
+test('each shard builds only the sites that its own files read, and the build counts in its load', () => {
 	const files = browserTestFiles()
 	const shards = assignShards(files, readWeights(), 3, buildWeights(files))
-	const builders = shards.filter((shard) => sitesRead(shard).length > 0)
-	assert.equal(builders.length, 1, 'one shard builds the sites')
 	const listed = Array.from({ length: 3 }, (_, index) =>
 		spawnSync(process.execPath, [script, `${index + 1}/3`, '--list', '--sites'], { encoding: 'utf8', timeout: 30_000 })
 			.stdout.split('\n')
 			.filter(Boolean),
 	)
-	assert.deepEqual(listed.flat(), sitesRead(builders[0]), 'the script lists the same sites')
-	assert.deepEqual(sitesRead(builders[0]), Object.keys(siteBuildSeconds))
+	assert.deepEqual(
+		listed,
+		shards.map((shard) => sitesRead(shard)),
+		'the script lists the same sites',
+	)
+	assert.deepEqual([...new Set(listed.flat())].sort(), Object.keys(siteBuildSeconds), 'every site has a known cost')
 	const weights = readWeights()
-	const loads = shards.map((shard) => shard.reduce((sum, file) => sum + (weights[file] ?? 0), 0) + (shard === builders[0] ? 85 : 0))
+	const loads = shards.map((shard) => shard.reduce((sum, file) => sum + (weights[file] ?? 0), 0) + sitesRead(shard).reduce((sum, site) => sum + siteBuildSeconds[site], 0))
 	assert.ok(Math.max(...loads) - Math.min(...loads) <= Math.max(...Object.values(weights)), `the load of the shards is level: ${loads}`)
 })
 
@@ -86,6 +88,9 @@ test('a site is built only for the files that read its output', () => {
 		const rootUrl = new URL(`file://${root}/`)
 		assert.deepEqual(sitesRead(['reads.mjs', 'runs.mjs'], rootUrl), ['site-a'])
 		assert.deepEqual(sitesRead(['runs.mjs'], rootUrl), [])
+		mkdirSync(join(root, 'apps/a/tests'))
+		writeFileSync(join(root, 'apps/a/tests/own.e2e.mjs'), "spawn(node, [cli, 'start'])")
+		assert.deepEqual(sitesRead(['apps/a/tests/own.e2e.mjs'], rootUrl), ['site-a'], 'the tests of a site serve its output')
 	} finally {
 		rmSync(root, { recursive: true, force: true })
 	}

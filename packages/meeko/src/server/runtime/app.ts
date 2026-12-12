@@ -29,21 +29,22 @@ import { observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
 import { resolveMcpOAuth } from '../mcp/oauth-server'
 import { composeServerMiddleware } from '../middleware/index'
-import { createSocketHub, LocalSocketPubSub, withSocketHub } from '../socket/runtime'
+import { createSocketHub, LocalSocketPubSub } from '../socket/runtime'
 import { createTaskScheduler, type TaskScheduler, tasksEnabled } from '../tasks/scheduler'
 import { authEndpoint, isAuthEndpoint, registerServerAuth, resolveServerAuth } from './auth'
 import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-errors'
 import { ResponseState } from './cookies'
 import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
-import { copySocketAddress, isClusterWorker, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
-import { createPageHandler, withRouteManifest } from './framework-render'
+import { copySocketAddress, isClusterWorker, requestPathname, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
+import { createPageHandler } from './framework-render'
 import { createModulePreload } from './module-preload'
 import { errorReporterFromEnv } from './monitoring'
 import { isClientVitalsEndpoint, performanceMonitorFromEnv } from './performance'
 import { createDetachedPlatform } from './platform'
-import { registerProcessErrors, withRequestScope } from './process-errors'
+import { createRequestScope, registerProcessErrors } from './process-errors'
 import { buildRequestContext } from './request-context'
+import { requestStore, withRequestStore } from './request-store'
 import { allowDevHosts, type Authenticator, createDisabledSessions, sessionsDisabled, setAuthenticator } from './sessions'
 import { createSessionDefaults, warnIgnoredSessionEnv } from './zero-config'
 
@@ -643,8 +644,11 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		// A prerendered page fails the build with its full error, so the default
 		// observer's private one-line report is left out while one is rendered.
 		const prerenderFailures = new AsyncLocalStorage<unknown[]>()
-		const platformStore = new AsyncLocalStorage<ServerPlatform>()
-		const currentPlatform = (): ServerPlatform => platformStore.getStore() ?? basePlatform
+		// An application called while another one serves a request never takes the platform of that one.
+		const currentPlatform = (): ServerPlatform => {
+			const { platform } = requestStore()
+			return platform?.app === basePlatform ? platform.value : basePlatform
+		}
 		// MEEKO_MONITORING_URL and MEEKO_MONITORING_KEY send every failure to a monitoring endpoint too.
 		// A build prerenders with the developer watching: its failures stop it instead.
 		reporter = options.prerendering ? undefined : errorReporterFromEnv(basePlatform.env, { app: options.appName, production: options.production, platform: basePlatform.name, waitUntil: (promise) => currentPlatform().waitUntil(promise) })
@@ -747,7 +751,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		const serverMiddleware: ServerMiddleware[] = manifest.serverMiddleware.map((key) => async (request, next) => (await loadDefault<ServerMiddleware>(load, key, 'server middleware'))(request, next))
 		const serverHandlers = new Map((manifest.serverHandlers ?? []).map(({ route, file }) => [route, file]))
 		const route = async (request: Request): Promise<Response> => {
-			const pathname = new URL(request.url).pathname
+			const pathname = requestPathname(request)
 			const handler = serverHandlers.get(pathname)
 			if (handler !== undefined) {
 				const response = await (await loadDefault<(request: Request) => Response | Promise<Response>>(load, handler, 'server handler'))(request)
@@ -812,11 +816,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		// href(id) in API, RPC and server middleware uses this application's manifest, and the
 		// generated server `socket` broadcasts through this application's hub.
 		const socketHub = socket?.hub
-		const inApplication = <T>(platform: ServerPlatform, work: () => Promise<T>): Promise<T> => {
-			const handle = () => withRouteManifest(manifest.routes, work)
-			// The request scope lets a process failure of this request's asynchronous work name it.
-			return withRequestScope(() => platformStore.run(platform, () => (socketHub ? withSocketHub(socketHub, handle) : handle())))
-		}
+		// The scope lets a process failure of this request's asynchronous work name it.
+		const inApplication = <T>(platform: ServerPlatform, work: () => Promise<T>): Promise<T> => withRequestStore({ scope: createRequestScope(), platform: { app: basePlatform, value: platform }, routes: manifest.routes, ...(socketHub ? { hub: socketHub } : {}) }, work)
 		const run = (platform: ServerPlatform, handler: () => Promise<Response>): Promise<Response> =>
 			inApplication(platform, async () => {
 				try {
@@ -858,11 +859,11 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 					// clientAddress(request) in server middleware applies this platform's MEEKO_TRUST_PROXY.
 					const normalized = setRequestEnvironment(withPublicOrigin(request), platform.env)
 					if (options.assets) {
-						const asset = await options.assets.get(new URL(normalized.url).pathname, normalized)
+						const asset = await options.assets.get(requestPathname(normalized), normalized)
 						if (asset) return asset
 					}
 					return performanceMonitor ? performanceMonitor.measure(normalized, () => decorated(normalized)) : decorated(normalized)
-				}).then((response) => respond(new URL(request.url).pathname, response))
+				}).then((response) => respond(requestPathname(request), response))
 			},
 			[renderPage]: (request) => renderForBuild(renderOnly, request, 200),
 			[renderNotFound]: (request) => renderForBuild(notFoundOnly, request, 404),

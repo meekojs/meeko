@@ -217,10 +217,18 @@ describe('login over HTTP', { skip: url ? false : 'DATABASE_URL is not set', tim
 			assert.equal(response.status, 401, `${procedure.id} must declare auth: 'required'`)
 			assert.equal(((await response.json()) as { code: string }).code, 'UNAUTHENTICATED', procedure.id)
 		}
+		// These prove who calls with a key of their own instead of the session, and refuse this request as follows.
+		const ownKey = new Map([
+			['POST /api/mcp', 404], // It does not exist without DASHBOARD_MCP_TOKEN.
+			['GET /api/mcp', 405],
+			['DELETE /api/mcp', 405],
+			['POST /api/monitoring/ingest', 400], // The body is checked before the key of the project.
+		])
 		for (const endpoint of manifest.api) {
 			if (endpoint.pathname === '/api/auth/login') continue
 			const response = await fetch(`${origin}${endpoint.pathname}`, { method: endpoint.method, headers: headers(), body: endpoint.method === 'GET' ? null : '{}' })
-			assert.equal(response.status, 401, `${endpoint.method} ${endpoint.pathname}`)
+			const call = `${endpoint.method} ${endpoint.pathname}`
+			assert.equal(response.status, ownKey.get(call) ?? 401, call)
 		}
 	})
 

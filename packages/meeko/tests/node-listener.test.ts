@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 
 import assert from 'node:assert/strict'
 import { EventEmitter, once } from 'node:events'
-import { createServer } from 'node:http'
+import { createServer, request as httpRequest } from 'node:http'
 import { connect } from 'node:net'
 import test from 'node:test'
 
@@ -99,6 +99,34 @@ test('Node listener contains a rejected asynchronous error observer', async () =
 		assert.equal(response.status, 500)
 		assert.equal(((await response.json()) as { code: string }).code, 'INTERNAL_ERROR')
 		await new Promise<void>((resolve) => setImmediate(resolve))
+	} finally {
+		server.close()
+		await once(server, 'close')
+	}
+})
+
+test('Node listener hands the handler every header of the request, with the repeated ones joined', async () => {
+	let seen: Headers | undefined
+	const server = createServer(
+		toNodeListener((request) => {
+			seen = request.headers
+			return new Response('ok')
+		}),
+	)
+	server.listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	const address = server.address()
+	assert.ok(address && typeof address !== 'string')
+	try {
+		const headers = { 'x-single': 'one', 'x-list': ['a', 'b'], cookie: ['first=1', 'second=2'], 'set-cookie': ['third=3', 'fourth=4'] }
+		const outgoing = httpRequest({ host: '127.0.0.1', port: address.port, headers })
+		outgoing.end()
+		const [response] = (await once(outgoing, 'response')) as [IncomingMessage]
+		response.resume()
+		assert.deepEqual(
+			Object.keys(headers).map((name) => seen?.get(name)),
+			['one', 'a, b', 'first=1; second=2', 'third=3, fourth=4'],
+		)
 	} finally {
 		server.close()
 		await once(server, 'close')
