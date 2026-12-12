@@ -80,14 +80,15 @@ export async function previewProject(projectRoot: string, adapter?: MeekoAdapter
 
 interface NodeStartModule {
 	/** The server of one process, or the cluster of the primary process with server.workers. */
-	start(): Promise<{ readonly server: Server } | { readonly workers: number }>
+	start(options?: { readonly ownProcess?: boolean }): Promise<{ readonly server: Server } | { readonly workers: number }>
 }
 
 /**
  * Starts the package-owned Node 24 HTTP host for development or the built Node output. The HTTP
  * server is `undefined` in the primary process of `server.workers`, which serves through its workers.
+ * `ownProcess` is for a process that only serves the output, as `meeko start`: it may restart itself.
  */
-export async function startProject(projectRoot: string, production: boolean): Promise<Server | undefined> {
+export async function startProject(projectRoot: string, production: boolean, options: { readonly ownProcess?: boolean } = {}): Promise<Server | undefined> {
 	const root = resolve(projectRoot)
 	if (production) {
 		const entry = resolve(root, nodeOutput, 'index.mjs')
@@ -97,7 +98,7 @@ export async function startProject(projectRoot: string, production: boolean): Pr
 		}
 		const output = (await import(pathToFileURL(entry).href)) as Partial<NodeStartModule>
 		if (typeof output.start !== 'function') throw new Error(`${entry} no es un build de Node de Meeko; ejecuta meeko build`)
-		const started = await output.start()
+		const started = await output.start(options)
 		return 'server' in started ? started.server : undefined
 	}
 	return startDevelopment(root)

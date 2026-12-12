@@ -256,7 +256,7 @@ if (problem !== undefined) {
 					if (linked) warnLinkedMeekoRebuilds(linked)
 					await start()
 				}
-			} else if (command === 'start') await startProject(root, true)
+			} else if (command === 'start') await startProject(root, true, { ownProcess: true })
 			// Preview runs the output in its runtime: Node in this process; Bun, Deno and wrangler dev as a child.
 			else if (command === 'preview') await previewProject(root, adapter === undefined ? undefined : assertBuildAdapter(adapter))
 			else {
