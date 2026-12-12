@@ -15,7 +15,9 @@
 # <repositorio>:<destino> (`--cache-from`), y con IMAGE_CACHE_WRITE=true, al publicar, la actualiza
 # (`--cache-to`; sólo lo hace `main`, las PR únicamente leen). La caché es un atajo, nunca un requisito:
 # escribirla no hace fallar la entrega (`ignore-error`) y, si un build que la usa falla, se repite una vez
-# sin ella antes de darlo por fallido. Necesita un builder `docker-container` (docker/setup-buildx-action).
+# sin ella antes de darlo por fallido. Necesita un builder `docker-container` (docker/setup-buildx-action),
+# que añadiría su propia procedencia como un índice: se desactiva para que el digest sea el de la imagen; la
+# atestación firmada la pone deliver.yml.
 set -euo pipefail
 
 revision=${1:?usage: build-images.sh <revision> [--push <prefix>] <target>...}
@@ -55,6 +57,7 @@ buildx() {
 	shift
 	docker buildx build \
 		--file deploy/Dockerfile \
+		--provenance=false \
 		--label "org.opencontainers.image.revision=$revision" \
 		--label "org.opencontainers.image.source=https://github.com/meekojs/meeko" \
 		--tag "$image" \
