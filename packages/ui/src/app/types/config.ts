@@ -658,6 +658,40 @@ export interface UITokens {
 	readonly controlFontSize?: string
 	readonly accentSoft?: string
 	readonly accentText?: string
+	/**
+	 * El neutro de la página por tema: `surface` es el fondo (`--ui-color-surface-1`) y `text` el texto
+	 * (`--ui-color-surface-12`), de los que se derivan el resto de pasos neutros. Sin esta opción, `surface` y `text`
+	 * escriben un único valor para los dos temas.
+	 *
+	 * @since 1.18.0
+	 * @example
+	 * ```ts
+	 * ui: { tokens: { page: { light: { surface: '#f8fafc', text: '#0f172a' }, dark: { surface: '#0f172a', text: '#f1f5f9' } } } }
+	 * ```
+	 */
+	readonly page?: UIPageTokens
+}
+
+/**
+ * El fondo y el texto de la página en un tema; véase {@link UITokens.page}.
+ *
+ * @since 1.18.0
+ */
+export interface UIPageNeutral {
+	/** Fondo de la página (`--ui-color-surface-1`). */
+	readonly surface?: string
+	/** Texto de la página (`--ui-color-surface-12`). */
+	readonly text?: string
+}
+
+/**
+ * El neutro de la página en cada tema; véase {@link UITokens.page}.
+ *
+ * @since 1.18.0
+ */
+export interface UIPageTokens {
+	readonly light?: UIPageNeutral
+	readonly dark?: UIPageNeutral
 }
 
 /**
