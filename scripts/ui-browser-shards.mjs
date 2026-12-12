@@ -11,8 +11,8 @@
 // segundos) y va al shard menos cargado, del más pesado al más ligero. Un archivo sin peso cuenta como la
 // mediana, así que añadir una prueba no exige tocar los pesos. Dentro del shard los archivos siguen en serie.
 //
-// Sólo `markdown-editor.e2e.mjs` lee la salida compilada de los sitios (`apps/<app>/.meeko/output`); el resto monta su
-// propia app o arranca `meeko dev`. Por eso cada shard construye únicamente los sitios que sus archivos leen, y el
+// Sólo `markdown-editor.e2e.mjs` y las pruebas de `apps/ui` usan la salida compilada de los sitios
+// (`apps/<app>/.meeko/output`); el resto monta su propia app o arranca `meeko dev`. Por eso cada shard construye únicamente los sitios que sus archivos leen, y el
 // tiempo de esa construcción cuenta en el peso del archivo que la necesita.
 import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -31,6 +31,8 @@ const fallbackWeight = 30
 export const siteBuildSeconds = { 'meeko-i18n-site': 15, 'meeko-ui-site': 70 }
 const reporterFile = 'scripts/ui-browser-durations-reporter.mjs'
 const outputReference = /apps\/([\w-]+)\/\.meeko\/output/g
+/** Las pruebas de la propia web (`apps/<app>/tests/`) la arrancan con `meeko start`, que sirve esa salida. */
+const siteTest = /^apps\/([\w-]+)\/tests\//g
 
 /** Los archivos de la suite, ordenados. */
 export function browserTestFiles(root = repository) {
@@ -52,7 +54,7 @@ export function readWeights(root = repository) {
  * @param {string[]} files Archivos de la suite, relativos a la raíz.
  */
 export function sitesRead(files, root = repository) {
-	const apps = new Set(files.flatMap((file) => [...readFileSync(new URL(file, root), 'utf8').matchAll(outputReference)].map((match) => match[1])))
+	const apps = new Set(files.flatMap((file) => [...file.matchAll(siteTest), ...readFileSync(new URL(file, root), 'utf8').matchAll(outputReference)].map((match) => match[1])))
 	return [...apps].map((app) => JSON.parse(readFileSync(new URL(`apps/${app}/package.json`, root), 'utf8')).name).sort()
 }
 

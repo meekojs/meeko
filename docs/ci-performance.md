@@ -8,7 +8,7 @@ La verificación se reparte entre tipos/lint, pruebas y consumidores, tres shard
 
 Los shards de navegador de UI no usan `--test-shard`, que reparte por posición alfabética: `node scripts/ui-browser-shards.mjs <índice>/3` reparte los `*.e2e.mjs` de `apps/ui/tests`, `packages/ui/tests` y `packages/icon/tests` por duración, con los segundos por archivo de `scripts/ui-browser-weights.json`. Un archivo sin peso cuenta como la mediana, así que una prueba nueva no exige tocar los pesos. `--list` imprime los archivos de un shard sin ejecutarlos y `--list --sites`, los sitios que construiría.
 
-Sólo `markdown-editor.e2e.mjs` lee la salida compilada de los sitios (`apps/ui` y `apps/i18n`); el resto arranca `meeko dev` o monta su propia app. El script detecta esa lectura (`apps/<app>/.meeko/output` en el archivo), suma el coste de construir el sitio (`siteBuildSeconds`) al peso de ese archivo y construye únicamente los sitios del shard que lo ejecuta, en vez de que los tres shards construyan ambos (de 3:40 a 4:40 de runner por ejecución).
+Sólo `markdown-editor.e2e.mjs` y las pruebas de `apps/ui/tests`, que la sirven con `meeko start`, usan la salida compilada de los sitios (`apps/ui` y `apps/i18n`); el resto arranca `meeko dev` o monta su propia app. El script detecta ese uso (`apps/<app>/.meeko/output` en el archivo, o un archivo de `apps/<app>/tests`), suma el coste de construir el sitio (`siteBuildSeconds`) al peso de ese archivo y construye únicamente los sitios del shard que lo ejecuta, en vez de que los tres shards construyan ambos (de 3:40 a 4:40 de runner por ejecución).
 
 ### Refrescar los pesos
 

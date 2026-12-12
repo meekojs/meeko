@@ -29,7 +29,7 @@ test('the UI browser shards build every application whose output their tests rea
 			.filter((file) => file.endsWith('.e2e.mjs'))
 			.map((file) => folder + file),
 	)
-	const applications = new Set(files.flatMap((file) => [...read(file).matchAll(/apps\/([\w-]+)\/\.meeko\/output/g)].map((match) => match[1])))
+	const applications = new Set(files.flatMap((file) => [...file.matchAll(/^apps\/([\w-]+)\//g), ...read(file).matchAll(/apps\/([\w-]+)\/\.meeko\/output/g)].map((match) => match[1])))
 	assert.ok(applications.has('i18n'), 'the UIMarkdownEditor test reads the output of apps/i18n')
 	const names = [...applications].map((application) => JSON.parse(read(`apps/${application}/package.json`)).name)
 	assert.deepEqual(sitesRead(files), names.sort(), 'the script builds each of them')
