@@ -34,9 +34,11 @@ for (const name of ['meeko', 'ui', 'i18n', 'icon']) {
   for (const key of Object.keys(metadata.exports)) {
     if (key.includes('*')) continue;
     const specifier = '@meekojs/' + name + (key === '.' ? '' : key.slice(1));
-    // Node cannot import a stylesheet (@meekojs/ui/hues included): it must resolve to a file of the tarball, for the bundler.
-    // Nor a JSON file without an import attribute (@meekojs/ui/package.json, which the Prettier plugin of the core reads).
-    if (key.endsWith('.css') || key.endsWith('.json') || String(metadata.exports[key]).endsWith('.css')) assert.ok(existsSync(require.resolve(specifier)), specifier);
+    // The target decides, not the key: @meekojs/ui/hues is a stylesheet and @meekojs/meeko/grammar a JSON file.
+    const target = String(metadata.exports[key]);
+    // Node cannot import a stylesheet: it must resolve to a file of the tarball, for the bundler.
+    if (target.endsWith('.css')) assert.ok(existsSync(require.resolve(specifier)), specifier);
+    else if (target.endsWith('.json')) await import(specifier, { with: { type: 'json' } });
     else await import(specifier);
   }
 }
