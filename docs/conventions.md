@@ -20,7 +20,7 @@ Cada dependencia externa se declara como `"catalog:"` en su `package.json` y su 
 ## Desarrollo local
 
 - Con el proxy de portless en marcha (`pnpm exec portless proxy start`), `pnpm dev` y `dev:site`, `dev:ui`, `dev:i18n` y `dev:dashboard` responden también por nombre (`https://ui.meeko.localhost`). Cada app lo declara con `dev.portless` en su `meeko.config.ts`: no hace falta envolver el script ni mantener una lista de nombres. `PORTLESS=0` lo desactiva.
-- `pnpm styles` escribe `.meeko/styles/main.css` de cada app sin arrancar el servidor, con el mismo contenido que `meeko dev`; `pnpm -F <app> exec meeko styles .` lo hace para una sola. Necesita los paquetes construidos. Ejecútalo antes de `prettier --check` en una copia limpia o en CI para que `meekoSortClasses: "stylesheet"` ordene como en local. `meeko check` también la escribe.
+- `pnpm styles` escribe `.meeko/styles/main.css` de cada app sin arrancar el servidor, con el mismo contenido que `meeko dev`; `pnpm -F <app> exec meeko styles .` lo hace para una sola. Necesita los paquetes construidos. `meeko check` también la escribe.
 - La raíz no declara `@meekojs/meeko` a propósito: Turborepo metería el núcleo en la clave global y cualquier cambio suyo invalidaría la caché de todas las tareas.
 
 ## Commits y pull requests

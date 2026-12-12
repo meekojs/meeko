@@ -3,11 +3,9 @@ import type { AstPath, Doc, Options, Parser, ParserOptions, Plugin, Printer, Sup
 import ts from '@typescript/typescript6'
 import { builders, utils } from 'prettier/doc'
 
-import type { ClassOrder } from './classes'
 import type { SfcSection } from './packaging'
 
 import { preserveArrayBreaksPrinter } from './arrays'
-import { appendClassOrder, classOrderOption, stylesheetClassOrder } from './classes'
 import { compile, locate, MeekoCompileError, parseSfc } from './packaging'
 import { templateParserName, templatePlugin } from './template'
 
@@ -59,65 +57,6 @@ export interface MeekoPrettierOptions {
 	 * ```
 	 */
 	meekoPreserveArrayBreaks?: boolean
-	/**
-	 * Ordena las clases de cada atributo estático `class="…"` de la plantilla. Con `"off"` (por
-	 * defecto) conserva su orden; con `"stylesheet"`, el de la primera aparición de cada clase en
-	 * la hoja global del proyecto y, después, en el `<style>` del componente: las clases que no
-	 * aparecen en ninguno van primero, en su orden. La hoja global es `.meeko/styles/main.css`, la que
-	 * `meeko dev` escribe con todo el pipeline de Vite y sus plugins (es la única que contiene las
-	 * utilidades de una herramienta que se registra como plugin de Vite), si existe; si no, `app/styles/main.css`
-	 * procesada con el `postcss.config` del proyecto y sus `@import`. La hoja de `meeko dev` se usa aunque sea
-	 * anterior a `app/styles/main.css` (se avisa una vez: las clases nuevas cuentan como desconocidas hasta que
-	 * `meeko dev` la escriba de nuevo). Con `"alphabetical"`, por orden de código. Si ninguna hoja existe o se
-	 * puede procesar, no se ordena y se avisa una vez. En un workspace no
-	 * confiable de VS Code no se aplica `"stylesheet"`. En un atributo estático de un elemento, haya o no
-	 * orden, el valor se normaliza siempre: espacios colapsados y sin clases repetidas. Desde 1.8.0,
-	 * con un orden elegido también se aplica al `class` de una etiqueta de componente, a las cadenas
-	 * de `bind:class` y a las de `meekoClassFunctions`; con `"off"` esos valores no se tocan.
-	 *
-	 * @since 1.3.0
-	 * @example
-	 * ```ts
-	 * // prettier.config.ts
-	 * import type { Config } from "prettier";
-	 * import type { MeekoPrettierOptions } from "@meekojs/meeko/prettier";
-	 *
-	 * const config: Config & MeekoPrettierOptions = {
-	 *   plugins: ["@meekojs/meeko/prettier"],
-	 *   meekoSortClasses: "stylesheet",
-	 * };
-	 * export default config;
-	 * // Con `.stack { … }` antes que `.card { … }` en la hoja:
-	 * // <div class="card  stack  extra card">  →  <div class="extra stack card">
-	 * ```
-	 */
-	meekoSortClasses?: 'off' | 'stylesheet' | 'alphabetical'
-	/**
-	 * Funciones cuyas cadenas son listas de clases, como `tv`, `clsx` o `cn`. Con un `meekoSortClasses` distinto de `"off"`, ordena con ese modo
-	 * los literales de cadena de sus argumentos a cualquier profundidad (objetos, arrays, ternarios,
-	 * `&&`, `||`, `??`, `+`, plantillas de cadena), en cualquier JavaScript o TypeScript que formatee
-	 * Prettier con el plugin cargado: `<script>`, `<script server>`, expresiones de la plantilla y
-	 * archivos `.ts`, `.tsx` y `.js`. Las claves de un objeto, las comparaciones, el cuerpo de una
-	 * función y los argumentos de otra llamada no se tocan. Se comparan por nombre exacto, sin seguir
-	 * los `import`: `tv` o, para un miembro, `styles.cn`. Por defecto `[]`: no ordena ninguna cadena.
-	 *
-	 * @since 1.8.0
-	 * @example
-	 * ```ts
-	 * // prettier.config.ts
-	 * import type { Config } from "prettier";
-	 * import type { MeekoPrettierOptions } from "@meekojs/meeko/prettier";
-	 *
-	 * const config: Config & MeekoPrettierOptions = {
-	 *   plugins: ["@meekojs/meeko/prettier"],
-	 *   meekoSortClasses: "alphabetical",
-	 *   meekoClassFunctions: ["tv", "clsx", "cn"],
-	 * };
-	 * export default config;
-	 * // tv({ base: "text-white flex" })  →  tv({ base: "flex text-white" })
-	 * ```
-	 */
-	meekoClassFunctions?: string[]
 }
 
 interface MeekoSectionNode {
@@ -142,8 +81,6 @@ interface MeekoRootNode {
 	start: number
 	end: number
 	children: Array<MeekoSectionNode | MeekoCommentNode>
-	/** Order of the classes for `meekoSortClasses: "stylesheet"`, when it loaded. */
-	classOrder?: ClassOrder
 }
 
 type MeekoNode = MeekoRootNode | MeekoSectionNode | MeekoCommentNode
@@ -207,14 +144,7 @@ async function parse(text: string, options: ParserOptions<MeekoNode>): Promise<M
 		previous = section.end
 	}
 	comments(previous, text.length)
-	const root: MeekoRootNode = { type: 'root', start: 0, end: text.length, children }
-	const { meekoSortClasses: sortClasses } = options as MeekoPrettierOptions
-	if (sortClasses === 'stylesheet') {
-		// The component's own classes count as defined after the global stylesheet.
-		const global = await stylesheetClassOrder(options.filepath)
-		if (global) root.classOrder = document.style ? appendClassOrder(global, document.style.content) : global
-	}
-	return root
+	return { type: 'root', start: 0, end: text.length, children }
 }
 
 const meekoParser: Parser<MeekoNode> = {
@@ -273,9 +203,7 @@ const meekoPrinter: Printer<MeekoNode> = {
 			// The compiler renders this whitespace as text nodes: `<template><p></p></template>` has none.
 			const keepsEdges = parser === templateParserName && options.htmlWhitespaceSensitivity !== 'ignore'
 			if (!content.trim()) return keepsEdges && content ? [open, ' ', close] : [open, close]
-			// The script needs it too: its class functions know the classes of the component's `<style>`.
-			const classOrder = parser === templateParserName || parser === 'typescript' ? (path.root as MeekoRootNode).classOrder : undefined
-			const body = await textToDoc(content, { parser, __embeddedInHtml: true, ...(classOrder ? { [classOrderOption]: classOrder } : {}) })
+			const body = await textToDoc(content, { parser, __embeddedInHtml: true })
 			const indented = (options as MeekoPrettierOptions).meekoIndentSections === true
 			const before = !keepsEdges || /^[\t\n\f\r ]/.test(content) ? hardline : ''
 			const after = !keepsEdges || /[\t\n\f\r ]$/.test(content) ? hardline : ''
@@ -330,7 +258,7 @@ export const parsers: Record<string, Parser> = {
  * cargado (archivos `.ts`, `.js`, `.tsx`, `.mjs`, el script de los `.meeko` y las expresiones de la
  * plantilla) y delega, al formatear, en el printer `estree` del Prettier que lo ejecuta o en el de
  * un plugin anterior de la lista. Si otro plugin posterior también define `estree`, Prettier usa el
- * del último de la lista de `plugins`. Desde 1.8.0, el mismo printer aplica `meekoClassFunctions`.
+ * del último de la lista de `plugins`.
  *
  * @since 1.1.0
  * @example
@@ -348,24 +276,14 @@ export const printers: Record<string, Printer> = {
 
 /**
  * Opciones propias del plugin para Prettier: `meekoIndentSections` (booleana, `false` por
- * defecto) y, desde 1.3.0, `meekoPreserveArrayBreaks` (booleana, `true` por defecto) y
- * `meekoSortClasses` (`"off"` por defecto, `"stylesheet"` o `"alphabetical"`; en la CLI,
- * `--meeko-sort-classes`) y `meekoClassFunctions` (lista de nombres, `[]`
- * por defecto; en la CLI, `--meeko-class-functions`, una vez por nombre). Los nombres de las
- * opciones son estables.
+ * defecto) y, desde 1.3.0, `meekoPreserveArrayBreaks` (booleana, `true` por defecto). Los nombres
+ * de las opciones son estables. Meeko no ordena clases: lo hace un plugin como
+ * `prettier-plugin-tailwindcss`, que desde 1.18.0 también alcanza la plantilla.
  *
  * @since 1.1.0
  * @example
  * ```json
  * { "plugins": ["@meekojs/meeko/prettier"], "meekoIndentSections": true, "meekoPreserveArrayBreaks": false }
- * ```
- * @example
- * ```json
- * { "plugins": ["@meekojs/meeko/prettier"], "meekoSortClasses": "stylesheet" }
- * ```
- * @example
- * ```json
- * { "plugins": ["@meekojs/meeko/prettier"], "meekoSortClasses": "alphabetical", "meekoClassFunctions": ["tv", "clsx", "cn"] }
  * ```
  * @see https://meekojs.com/docs/editors#formato-con-prettier
  */
@@ -382,32 +300,13 @@ export const options: SupportOptions = {
 		default: true,
 		description: 'Keep arrays, array patterns and tuple types expanded when the source has a line break between [ and the first element, like objectWrap: "preserve" does for objects.',
 	},
-	meekoSortClasses: {
-		type: 'choice',
-		category: 'Meeko',
-		default: 'off',
-		description: 'Sort the classes of static class attributes in .meeko templates.',
-		choices: [
-			{ value: 'off', description: 'Keep the order of the classes.' },
-			{ value: 'stylesheet', description: "Order of first appearance in the global stylesheet (.meeko/styles/main.css, written by meeko dev, or else app/styles/main.css processed as meeko dev does), then in the component's <style>; unknown classes first." },
-			{ value: 'alphabetical', description: 'Code unit order.' },
-		],
-	},
-	meekoClassFunctions: {
-		type: 'string',
-		array: true,
-		category: 'Meeko',
-		default: [{ value: [] }],
-		description: 'Functions whose string literals are class lists, such as tv, clsx or cn; meekoSortClasses orders them at any depth of their arguments.',
-	},
 }
 
 /**
  * Plugin de Prettier para componentes `.meeko`. Formatea `<script>` y `<script server>` como
  * TypeScript, `<style>` como CSS y la plantilla como HTML, con los valores de las directivas y el
  * texto `{expr}` formateados como expresiones. Desde 1.3.0 normaliza el atributo estático `class`
- * de los elementos (espacios colapsados, sin clases repetidas) y puede ordenar sus clases con
- * `meekoSortClasses`. Un archivo que no compila no se formatea.
+ * de los elementos (espacios colapsados, sin clases repetidas). Un archivo que no compila no se formatea.
  *
  * @since 1.1.0
  * @example
