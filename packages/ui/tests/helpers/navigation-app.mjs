@@ -309,6 +309,34 @@ export async function createNavigationApp(context) {
 </template>
 `,
 		'app/pages/scroll-flush.route.ts': route(),
+		// The first band under an overlay header: direct in the page, and nested in another box.
+		'app/pages/overlay-direct.meeko': `<template>
+	<UILayoutDefault overlay>
+		<snippet name="header"><UIHeader label="Sitio" /></snippet>
+		<UIPage><UISection id="band"><p>Portada</p></UISection></UIPage>
+	</UILayoutDefault>
+</template>
+`,
+		'app/pages/overlay-direct.route.ts': route(),
+		'app/pages/overlay-nested.meeko': `<template>
+	<UILayoutDefault overlay>
+		<snippet name="header"><UIHeader label="Sitio" /></snippet>
+		<UIPage><div><UISection id="band"><p>Portada</p></UISection></div></UIPage>
+	</UILayoutDefault>
+</template>
+`,
+		'app/pages/overlay-nested.route.ts': route(),
+		'app/pages/sidebar-footer.meeko': `<script lang="ts">
+	const groups = [{ items: [{ label: 'Inicio', href: '/' }] }]
+</script>
+
+<template>
+	<UISidebar label="Principal" bind:groups="groups">
+		<snippet name="footer"><div id="own" class="border-t-4">Ana</div></snippet>
+	</UISidebar>
+</template>
+`,
+		'app/pages/sidebar-footer.route.ts': route(),
 		'app/pages/scroll-chat.meeko': `<script lang="ts">
 	const messages = Array.from({ length: 60 }, (_, id) => ({ id: String(id), text: 'Mensaje ' + id }))
 </script>

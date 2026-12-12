@@ -13,10 +13,10 @@ import { defineTheme } from '../../utils/theme'
  */
 export const sectionPaddings = {
 	none: '[--ui-section-padding:calc(var(--ui-space-1)*0)]',
-	sm: ['[--ui-section-padding:calc(var(--ui-space-1)*8)]', 'tablet:[--ui-section-padding:calc(var(--ui-space-1)*10)]', 'desktop:[--ui-section-padding:calc(var(--ui-space-1)*12)]'],
-	md: ['[--ui-section-padding:calc(var(--ui-space-1)*12)]', 'tablet:[--ui-section-padding:calc(var(--ui-space-1)*16)]', 'desktop:[--ui-section-padding:calc(var(--ui-space-1)*20)]'],
-	lg: ['[--ui-section-padding:calc(var(--ui-space-1)*16)]', 'tablet:[--ui-section-padding:calc(var(--ui-space-1)*24)]', 'desktop:[--ui-section-padding:calc(var(--ui-space-1)*28)]'],
-	xl: ['[--ui-section-padding:calc(var(--ui-space-1)*20)]', 'tablet:[--ui-section-padding:calc(var(--ui-space-1)*28)]', 'desktop:[--ui-section-padding:calc(var(--ui-space-1)*36)]'],
+	sm: ['[--ui-section-padding:var(--ui-section-padding-sm-phone)]', 'tablet:[--ui-section-padding:var(--ui-section-padding-sm-tablet)]', 'desktop:[--ui-section-padding:var(--ui-section-padding-sm-desktop)]'],
+	md: ['[--ui-section-padding:var(--ui-section-padding-md-phone)]', 'tablet:[--ui-section-padding:var(--ui-section-padding-md-tablet)]', 'desktop:[--ui-section-padding:var(--ui-section-padding-md-desktop)]'],
+	lg: ['[--ui-section-padding:var(--ui-section-padding-lg-phone)]', 'tablet:[--ui-section-padding:var(--ui-section-padding-lg-tablet)]', 'desktop:[--ui-section-padding:var(--ui-section-padding-lg-desktop)]'],
+	xl: ['[--ui-section-padding:var(--ui-section-padding-xl-phone)]', 'tablet:[--ui-section-padding:var(--ui-section-padding-xl-tablet)]', 'desktop:[--ui-section-padding:var(--ui-section-padding-xl-desktop)]'],
 } as const
 
 /**
