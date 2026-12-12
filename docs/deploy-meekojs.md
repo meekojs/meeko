@@ -24,10 +24,11 @@ navegador ─TLS─ Cloudflare ── túnel voidcat-local (cloudflared) ── 
   - `web` (`--build-arg APP=meeko|ui|i18n`): la salida de `meeko build` y las dependencias de producción de la app (`pnpm deploy --prod`), sobre `node:24-bookworm-slim`, usuario `node`, `meeko start`, puerto 3000 y `HEALTHCHECK` contra `/healthz`. Unos 475 MB.
   - `content`: el monorepo entero, porque `docs:sync` renderiza con Vite los documentos de la base con el código de los paquetes (JSDoc), el catálogo, la taxonomía y `apps/*/app/utils/navigation.ts`, y `docs:agent` lee ese código. Su `CMD` es `deploy/release.sh`.
   - `dashboard`: `content` más el build del dashboard. Sus trabajos (importar, publicar, salud y vista previa) son procesos hijo que cargan `meeko-docs-content` con Vite sobre el mismo árbol, así que la imagen necesita el repositorio y las dependencias de desarrollo. No incluye `.git`: el historial de un archivo para resolver un conflicto de revisiones (`findGitVersion`) no está disponible y el detalle compara solo Git con la revisión.
+- **Caché de capas**: `deploy/build-images.sh` lee y escribe la caché de capas en `ghcr.io/meekojs/meeko/buildcache:<destino>` (`IMAGE_CACHE`, `IMAGE_CACHE_WRITE`). La escribe sólo `images` de `deliver.yml` (siempre sobre `main`) y la leen también las PR; es un atajo, no un requisito: escribirla no hace fallar la entrega (`ignore-error=true`), un build que falla con ella se repite una vez sin ella, y en una PR el acceso a GHCR es opcional. Requiere el builder `docker-container` (`docker/setup-buildx-action`). Dos límites: el paquete `buildcache` nace privado con la primera escritura, así que hay que darle acceso de lectura al repositorio (Package settings, Manage Actions access) o las PR no la leerán; y `COPY . .` del `Dockerfile` invalida la capa de `pnpm install` con cualquier cambio del árbol, de modo que hoy sólo acierta con un árbol idéntico (una PR cuyo merge de prueba es el de `main`). No está medida: se compara `[images] total` del resumen de `images` antes y después del primer push a `main`. Para quitarla, se borran `IMAGE_CACHE` y `IMAGE_CACHE_WRITE` de los dos workflows. Para que acierte con cualquier cambio, se separaría la instalación en una capa que sólo dependa de `pnpm-lock.yaml` (`pnpm fetch`).
 - **Salud**: `GET /healthz` responde `200` con `{"status":"ok","database":"up|down|unconfigured"}` y `Cache-Control: no-store` mientras el proceso atiende (`meeko-docs-content/liveness`). La base no decide la salud, porque las webs degradan sin ella; el estado viaja en el cuerpo. Como mucho una consulta `SELECT 1` cada 5 s, en un pool de una conexión con 2 s de límite.
 - **Compose**: `projects/meekojs/compose.yaml` de `voidcat-infra`. Las variables no secretas están en el compose; los secretos, en `/opt/voidcat/projects/meekojs/.env` (base) y `dashboard.env` (administrador), de root y fuera de git.
 - **Release**: tres variables fijan las imágenes: `APP_TAG` (`site`, `ui`, `i18n`), `DASHBOARD_TAG` y `LEGACY_TAG`. La release en curso y el historial están en `/var/lib/voidcat/meekojs/`.
-- **CI/CD**: `.github/workflows/deliver.yml`. Un push a `main` ejecuta `plan` y, después, `gates` e `images` en paralelo; `deploy` solo se ejecuta si ambos pasan. `images` construye con `deploy/build-images.sh` las imágenes de los destinos y siempre `content`, y las publica con el SHA del commit; `deploy` las entrega al servidor (ver «Cómo llega a producción»). En las PR, `.github/workflows/images.yml` construye las cinco imágenes sin publicarlas. `.github/workflows/ci.yml` sigue siendo la verificación completa del framework y de npm; `deliver.yml` repite solo los gates que afectan a las webs.
+- **CI/CD**: `.github/workflows/deliver.yml`. Un push a `main` ejecuta `plan` y, después, `gates` e `images` en paralelo; `deploy` solo se ejecuta si ambos pasan y todas las imágenes quedaron atestadas. `images` construye con `deploy/build-images.sh` las imágenes de los destinos y siempre `content`, y las publica con el SHA del commit; `attest` firma una atestación de procedencia por imagen (ver «Atestación de las imágenes»); `deploy` las entrega al servidor (ver «Cómo llega a producción»). En las PR, `.github/workflows/images.yml` construye las cinco imágenes sin publicarlas. `.github/workflows/ci.yml` sigue siendo la verificación completa del framework y de npm; `deliver.yml` repite solo los gates que afectan a las webs.
 
 ## Variables por app
 
@@ -73,6 +74,21 @@ En el servidor no se ejecuta código del repositorio fuera de las imágenes. Los
 - `deliver <sha> <nombre>@<digest>…`: toma un cerrojo, descarga cada imagen de GHCR y comprueba que su digest es el que anunció el workflow, anota el snapshot de documentación activo, ejecuta el release de contenido (la imagen `content`, cuyo `CMD` es `deploy/release.sh`, en la red interna `voidcat-data`, con la URL del rol propietario construida a partir de `/opt/voidcat/projects/meekojs/.env`) y llama a `/opt/voidcat/scripts/deploy.sh meekojs APP_TAG=<sha>` (y `DASHBOARD_TAG=<sha>` si el dashboard está entre las imágenes). Si el deploy falla, `deploy.sh` vuelve a las imágenes anteriores y `deliver.sh` reactiva el snapshot anterior.
 - `docs-agent <schedule|manual>`: ejecuta `apps/meeko/scripts/agent-docs.mjs --if-configured --trigger <origen>` con la imagen `content` de la release en curso (`APP_TAG`), con un límite de una hora, en `voidcat-data` más la red `meekojs_egress`, con salida a Internet para la API de Claude.
 
+## Atestación de las imágenes
+
+Cada imagen de `deliver.yml` lleva una atestación firmada de procedencia (`actions/attest-build-provenance`, SLSA, firmada con Sigstore y publicada junto a la imagen en GHCR): dice que salió del workflow `deliver.yml` de `meekojs/meeko` sobre `main`, a partir de un commit concreto. El job `attest` corre después de `images` y antes de `deploy`, que lo exige: si la atestación falla no se toca producción, la entrega se detiene entera (las imágenes ya publicadas son inofensivas hasta que `deploy` las nombre). Para dejarla de exigir, se quita `attest` de `needs` de `deploy`.
+
+Se verifica desde cualquier máquina con `gh`, sin fiarse del canal SSH:
+
+```bash
+gh attestation verify oci://ghcr.io/meekojs/meeko/meeko@sha256:<digest> \
+  --repo meekojs/meeko \
+  --signer-workflow meekojs/meeko/.github/workflows/deliver.yml \
+  --source-ref refs/heads/main
+```
+
+El digest es el que `deliver.sh` ya recibe (`<nombre>@<digest>`). Comprobarlo en `deliver.sh` antes de descargar la imagen vive en `voidcat-infra` y no está hecho: hoy el servidor sólo compara el digest con el anunciado. Las atestaciones requieren un repositorio público (o GitHub Enterprise Cloud).
+
 ## Secretos y variables
 
 Ninguno de la base ni de la API de Claude está en GitHub. Viven en el servidor, de root y fuera de git:
@@ -95,7 +111,7 @@ En GitHub solo hay, en el environment `production`:
 
 ## IP del cliente
 
-La cadena es Cloudflare → cloudflared → Caddy → app, todo en el host o en redes privadas de Docker. Caddy confía en las cabeceras de los rangos privados y reenvía `X-Forwarded-For` y `CF-Connecting-IP`. `MEEKO_TRUST_PROXY=cloudflare` lee la IP del lector en `CF-Connecting-IP`, pero solo si la conexión y cada salto de `X-Forwarded-For` vienen de redes de confianza (`MEEKO_TRUSTED_PROXIES`; por defecto loopback, RFC 1918 y `fc00::/7`). Caddy solo escucha en `127.0.0.1`, así que nadie llega a él sin pasar por el túnel. Véase [Cloudflare Tunnel y Traefik](framework.md#cloudflare-tunnel-y-traefik): el razonamiento vale igual con Caddy.
+La cadena es Cloudflare → cloudflared → Caddy → app, todo en el host o en redes privadas de Docker. Caddy confía en las cabeceras de los rangos privados y reenvía `X-Forwarded-For` y `CF-Connecting-IP`. `MEEKO_TRUST_PROXY=cloudflare` lee la IP del lector en `CF-Connecting-IP`, pero solo si la conexión y cada salto de `X-Forwarded-For` vienen de redes de confianza (`MEEKO_TRUSTED_PROXIES`; por defecto loopback, RFC 1918 y `fc00::/7`). Caddy solo escucha en `127.0.0.1`, así que nadie llega a él sin pasar por el túnel. Véase [Cloudflare Tunnel y Traefik](https://meekojs.com/docs/framework#cloudflare-tunnel-y-traefik): el razonamiento vale igual con Caddy.
 
 Sin esto, todas las peticiones tendrían la IP de cloudflared y los `rateLimit` por cliente (120 vistas por minuto, 30 búsquedas por minuto, 10 respuestas de «¿Te sirvió?» cada 10 minutos y, en el dashboard, el login por IP) serían límites globales.
 

@@ -17,13 +17,22 @@ runs:
         cache: pnpm
     - shell: pwsh
       run: pnpm install --frozen-lockfile
+    # La caché de Turborepo se restaura en todos los jobs, pero sólo la guarda un job que construye (`build-workspace`):
+    # guardada en el paso final de cualquier job, la reservaba el primero en terminar aunque no hubiera construido
+    # nada (3 MB, «0 cached»), y los demás ya no podían escribirla.
+    - id: turbo
+      shell: pwsh
+      run: |
+        "key=turbo-v1-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', 'package.json', 'packages/*/package.json', 'apps/*/package.json') }}-" >> $env:GITHUB_OUTPUT
     - name: Reutilizar la caché local de Turborepo
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .turbo
-        key: turbo-v1-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', 'package.json', 'packages/*/package.json', 'apps/*/package.json') }}-${{ github.sha }}
+        key: ${{ steps.turbo.outputs.key }}${{ github.sha }}
         restore-keys: |
-          turbo-v1-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', 'package.json', 'packages/*/package.json', 'apps/*/package.json') }}-
+          ${{ steps.turbo.outputs.key }}
           turbo-v1-${{ runner.os }}-
     - if: inputs.build == 'true'
       uses: ./.github/actions/build-workspace
+      with:
+        turbo-cache-key: ${{ steps.turbo.outputs.key }}${{ github.sha }}

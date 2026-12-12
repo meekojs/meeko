@@ -10,6 +10,12 @@
 # primer fallo detiene el script: una entrega a medias no sirve. Con --push escribe en GITHUB_OUTPUT la
 # salida `images`: una línea `<destino>@<digest>` por imagen, que es lo que el servidor comprueba al
 # descargarlas. Lo ejecutan .github/workflows/images.yml y .github/workflows/deliver.yml.
+#
+# Caché de capas en el registro (opcional): con IMAGE_CACHE=<repositorio> cada destino lee la caché
+# <repositorio>:<destino> (`--cache-from`), y con IMAGE_CACHE_WRITE=true, al publicar, la actualiza
+# (`--cache-to`; sólo lo hace `main`, las PR únicamente leen). La caché es un atajo, nunca un requisito:
+# escribirla no hace fallar la entrega (`ignore-error`) y, si un build que la usa falla, se repite una vez
+# sin ella antes de darlo por fallido. Necesita un builder `docker-container` (docker/setup-buildx-action).
 set -euo pipefail
 
 revision=${1:?usage: build-images.sh <revision> [--push <prefix>] <target>...}
@@ -37,21 +43,46 @@ echo "[images] building $revision"
 	echo '| --- | --- | --- | --- |'
 } >>"$summary"
 
-build() {
-	local name=$1 result=ok detail=- started elapsed image mode=--load
+# Una pasada de `docker buildx build`. Los argumentos son: imagen, modo (--load o --push), los de caché
+# (cero o más, hasta `--`) y los propios del destino.
+buildx() {
+	local image=$1 mode=$2 cache=()
+	shift 2
+	while [[ $1 != -- ]]; do
+		cache+=("$1")
+		shift
+	done
 	shift
-	image="$prefix/$name:$revision"
-	[[ $push == true ]] && mode=--push
-	started=$(date +%s)
-	echo "::group::$name"
-	if docker buildx build \
+	docker buildx build \
 		--file deploy/Dockerfile \
 		--label "org.opencontainers.image.revision=$revision" \
 		--label "org.opencontainers.image.source=https://github.com/meekojs/meeko" \
 		--tag "$image" \
 		"$mode" \
+		"${cache[@]}" \
 		"$@" \
-		.; then
+		.
+}
+
+build() {
+	local name=$1 result=ok detail=- started elapsed image mode=--load cache=()
+	shift
+	image="$prefix/$name:$revision"
+	[[ $push == true ]] && mode=--push
+	if [[ -n ${IMAGE_CACHE:-} ]]; then
+		cache=(--cache-from "type=registry,ref=$IMAGE_CACHE:$name")
+		if [[ $push == true && ${IMAGE_CACHE_WRITE:-} == true ]]; then
+			cache+=(--cache-to "type=registry,ref=$IMAGE_CACHE:$name,mode=max,ignore-error=true")
+		fi
+	fi
+	started=$(date +%s)
+	echo "::group::$name"
+	if buildx "$image" "$mode" "${cache[@]}" -- "$@" ||
+		{
+			[[ ${#cache[@]} -gt 0 ]] &&
+				echo "::warning::$name failed with the layer cache; building it again without it." &&
+				buildx "$image" "$mode" -- "$@"
+		}; then
 		if [[ $push == true ]]; then
 			detail=$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')
 			[[ $detail =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "No digest for $image" >&2; exit 1; }

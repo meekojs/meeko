@@ -4,8 +4,9 @@ name: Entrega
 # del framework; este workflow repite sólo los gates que afectan a las webs, para no esperar a la matriz
 # entera, y exige que pasen antes de tocar producción.
 #
-# - **Un push a `main`**: gates e imágenes en paralelo, publicadas en GHCR con el SHA como etiqueta; si
-#   ambos pasan, release de contenido y despliegue de las tres webs públicas.
+# - **Un push a `main`**: gates e imágenes en paralelo, publicadas en GHCR con el SHA como etiqueta y con
+#   una atestación de procedencia cada una; si todo pasa, release de contenido y despliegue de las tres
+#   webs públicas.
 # - **A mano** (`workflow_dispatch`, sólo sobre `main`): `build` construye y publica sin desplegar; `deploy`
 #   repite la entrega de los destinos de `targets` (el dashboard sólo entra si se nombra y se marca
 #   `dashboard_ready`); `docs-agent` lanza el agente de mantenimiento de la documentación fuera de hora.
@@ -131,6 +132,7 @@ jobs:
       packages: write
     outputs:
       images: ${{ steps.build.outputs.images }}
+      attest: ${{ steps.attest.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -140,18 +142,63 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+      # El builder `docker-container` es el que sabe exportar la caché de capas al registro.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # `content` va siempre: es la imagen que hace el release de contenido y la que usa el agente.
+      # Este job sólo corre sobre `main` (`plan`): es el único que escribe la caché de capas, que es un
+      # atajo y nunca bloquea la entrega (deploy/build-images.sh).
       - id: build
         name: Build and push the images
         env:
           TARGETS: ${{ needs.plan.outputs.targets }}
+          IMAGE_CACHE: ${{ env.IMAGE_PREFIX }}/buildcache
+          IMAGE_CACHE_WRITE: 'true'
         run: |
           # shellcheck disable=SC2086 # una palabra por destino, ya validados en `plan`
           bash deploy/build-images.sh "$GITHUB_SHA" --push "$IMAGE_PREFIX" $TARGETS content
+      # La lista `<destino>@<digest>` de la salida anterior, como matriz del job `attest`.
+      - id: attest
+        name: List the images to attest
+        env:
+          IMAGES: ${{ steps.build.outputs.images }}
+        run: |
+          matrix=$(printf '%s\n' "$IMAGES" | jq -Rnc '[inputs | select(length > 0) | split("@") | {name: .[0], digest: .[1]}]')
+          echo "matrix=$matrix" >>"$GITHUB_OUTPUT"
+
+  # Una atestación firmada de procedencia por imagen: dice que salió de este workflow sobre `main` y se
+  # comprueba con `gh attestation verify` (docs/deploy-meekojs.md), sin fiarse del canal SSH. Corre antes
+  # de tocar producción y `deploy` la exige: si falla, la entrega se detiene entera, nunca a medias.
+  attest:
+    name: Atestación de procedencia
+    needs: [plan, images]
+    if: needs.plan.outputs.mode != 'docs-agent'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.images.outputs.attest) }}
+    steps:
+      - name: Log in to GHCR
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE_PREFIX }}/${{ matrix.image.name }}
+          subject-digest: ${{ matrix.image.digest }}
+          push-to-registry: true
+          create-storage-record: false
 
   deploy:
     name: Release y despliegue
-    needs: [plan, gates, images]
+    needs: [plan, gates, images, attest]
     if: needs.plan.outputs.mode == 'deploy'
     runs-on: ubuntu-24.04
     timeout-minutes: 30

@@ -77,6 +77,10 @@ Todos los agentes usan la misma cuenta de GitHub, así que ni el responsable ni 
 
 Buscar antes de crear no es atómico: dos agentes pueden no ver la incidencia del otro. `mf report` guarda en el cuerpo una huella determinista del título normalizado y el componente y, después de crear, vuelve a listar las incidencias con esa huella: si hay más de una, se queda la de número más bajo y las demás se cierran como duplicadas con un enlace a ella. Las parecidas sin la misma huella las decide quien reporta: `mf report` se detiene y las lista.
 
+## Roadmap y página de seguimiento
+
+El plan con fechas es [roadmap.md](roadmap.md) y cada punto es el número de una incidencia (`- #123`): el estado, el título y la prioridad salen de GitHub, no de un texto del archivo. `pnpm tracking:data` genera la página de seguimiento (`scripts/tracking`) leyendo las incidencias con `gh` o de un JSON exportado (`--issues`), y distingue la incidencia abierta de la fusionada y de la publicada (su PR está en una etiqueta de versión). `pnpm tracking:data --check` falla si el roadmap cita una incidencia que no existe.
+
 ## Privacidad
 
 El repositorio es público. `mf report` y `mf comment` rechazan el texto que parezca contener un secreto y sustituyen las rutas personales. El proyecto de origen sólo se incluye si se pasa `--source`. Las vulnerabilidades van por el informe privado de [SECURITY.md](../SECURITY.md).

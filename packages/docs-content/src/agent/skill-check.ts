@@ -27,6 +27,26 @@ export function declaredVersion(text: string, lines: number = versionHeaderLines
 	return /(?:`@meekojs\/meeko`|\bMeeko|\bcore)\s+\**(\d+\.\d+)/.exec(head)?.[1]
 }
 
+/**
+ * `text` with the major and minor that its first lines declare ({@link declaredVersion}) replaced by `version`, which
+ * is the major and minor of the core package. A text that declares none comes back as it was: nothing says where to
+ * write it.
+ *
+ * @example
+ * withDeclaredVersion('Applies to `@meekojs/meeko` 1.15.x.', '1.16') // 'Applies to `@meekojs/meeko` 1.16.x.'
+ */
+export function withDeclaredVersion(text: string, version: string, lines: number = versionHeaderLines): string {
+	const all = text.split('\n')
+	const head = all.slice(0, lines).join('\n')
+	const bumped = head.replace(/((?:`@meekojs\/meeko`|\bMeeko|\bcore)\s+\**)\d+\.\d+/, (_match, prefix: string) => `${prefix}${version}`)
+	return [bumped, ...all.slice(lines)].join('\n')
+}
+
+/** The manifest of the plugin (`plugin.json`) with its `version` replaced, keeping the rest of the text as it was. */
+export function withPluginVersion(manifest: string, version: string): string {
+	return manifest.replace(/("version"\s*:\s*")[^"]*(")/, (_match, open: string, close: string) => `${open}${version}${close}`)
+}
+
 /** The diagnostic codes a line of source writes as a whole string literal (`'MEEK138'`, `"MEEK_CHECK"`). */
 export function diagnosticCodesIn(text: string): string[] {
 	return [...text.matchAll(/(['"`])(MEEK(?:_[A-Z][A-Z_]*|\d{3}))\1/g)].map((match) => match[2]!)

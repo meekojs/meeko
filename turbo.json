@@ -16,7 +16,6 @@
 				"!tests/**",
 				"$TURBO_ROOT$/tsconfig.base.json",
 				"$TURBO_ROOT$/scripts/build-package.mjs",
-				"$TURBO_ROOT$/tsdown.config.ts",
 				"$TURBO_ROOT$/scripts/rebase-component-declaration.mjs",
 				"$TURBO_ROOT$/packages/docs/scripts/assets.mjs",
 				"$TURBO_ROOT$/packages/docs/assets/**",

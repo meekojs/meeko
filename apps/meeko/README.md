@@ -4,7 +4,7 @@ El texto de las guías y de la referencia vive en la base de datos: se edita en 
 
 ## Desarrollo
 
-La web consume `@meekojs/ui` y `meeko-docs` como módulos y **no tiene diseño propio**: colores, tamaños y fuentes salen de los tokens de UI, y sólo sus imágenes y efectos son suyos ([DESIGN.md](DESIGN.md)). `app/layouts/docs.meeko` y `app/layouts/default.meeko` pintan `SiteShell`, el adaptador del snapshot sobre `<DocsShell>`; las páginas del snapshot le pasan sus datos con `layoutProps`, y el Shell sigue montado al navegar entre ellas. Véase la [guía de UI](../../docs/ui.md).
+La web consume `@meekojs/ui` y `meeko-docs` como módulos y **no tiene diseño propio**: colores, tamaños y fuentes salen de los tokens de UI, y sólo sus imágenes y efectos son suyos ([DESIGN.md](DESIGN.md)). `app/layouts/docs.meeko` y `app/layouts/default.meeko` pintan `SiteShell`, el adaptador del snapshot sobre `<DocsShell>`; las páginas del snapshot le pasan sus datos con `layoutProps`, y el Shell sigue montado al navegar entre ellas. Véase la [guía de UI](https://meekojs.com/docs/ui).
 
 Se necesita Node.js 24, pnpm y una base PostgreSQL **dedicada al sitio**. La URL de conexión va en `apps/meeko/.env`, ignorado por Git:
 
