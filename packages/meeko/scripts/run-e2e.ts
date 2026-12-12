@@ -17,6 +17,7 @@ const suites = [
 	'static-spa',
 	'component-is-content',
 	'style-binding',
+	'pwa',
 ]
 
 const requested = process.argv.slice(2)

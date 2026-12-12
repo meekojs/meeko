@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
 import { launchBrowser } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
+import { baselineSkipReason } from './helpers/visual-environment.mjs'
 
 /*
  * Visual regression of the contextual color system, in Chromium only: stable screenshots of the surfaces (every family
@@ -18,8 +19,9 @@ import { createNativeApp } from './helpers/native-app.mjs'
  *
  * A failure writes the received image and a diff (changed pixels in red) to `.meeko/color-visual/` and prints the paths.
  *
- * Why only Linux: text rasterization (fonts, hinting, subpixel positioning) differs per OS, so the baselines are the ones
- * of Linux Chromium and the test skips elsewhere. The UI browser job of CI runs on Windows, where it is skipped; the
+ * Why only Linux outside WSL: text rasterization (fonts, hinting, subpixel positioning) differs per OS, so the baselines
+ * are the ones of Linux Chromium on a CI host and the test skips elsewhere, WSL included (`pnpm ci:local` there would
+ * fail on a difference that says nothing about the code); MEEKO_VISUAL_BASELINES=1 compares anyway. The UI browser job of CI runs on Windows, where it is skipped; the
  * contrast numbers of color-context.e2e.mjs are the cross-platform guard and this one catches what the numbers cannot
  * (a changed hue, a lost border, a shifted layout). The live contrast numbers of /colors are replaced by a fixed box.
  */
@@ -222,7 +224,7 @@ async function open(browser, url, theme) {
 	return page
 }
 
-const skip = process.platform === 'linux' ? false : `the baselines are those of Linux Chromium (this is ${process.platform})`
+const skip = baselineSkipReason()
 
 test('contextual color: surfaces look as their baselines, in light and dark', { skip, timeout: 600_000 }, async (t) => {
 	const { origin } = await createNativeApp(t, files)

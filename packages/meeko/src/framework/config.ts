@@ -14,6 +14,7 @@ import type { RouteMiddlewareDiscovery } from './route-middleware-discovery'
 
 import { createRouteManifest } from '../app/runtime/router'
 import { isMeekoModule } from '../modules/define-meeko-module'
+import { validatePwaConfig } from '../modules/pwa/options'
 import { contentSecurityPolicy } from '../server/runtime/csp'
 import { normalizeDevAllowedHost } from '../server/runtime/dev-hosts'
 import { normalizeDocumentConfig, siteOrigin } from '../shared/head'
@@ -249,6 +250,7 @@ export async function loadMeekoConfig(projectRoot: string): Promise<MeekoConfig>
 	normalizeDocumentConfig(config.document, `${file}: document`)
 	if (config.site !== undefined) siteOrigin(config.site, `${file}: site`)
 	validateSiteFiles(config, file)
+	validatePwaConfig(config.pwa, file)
 	const server = config.server as Record<string, unknown> | undefined
 	if (server !== undefined) {
 		if (!server || typeof server !== 'object' || !['node', 'cloudflare', 'deno', 'bun', 'static'].includes(server.adapter as string)) {

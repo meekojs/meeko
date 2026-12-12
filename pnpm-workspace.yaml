@@ -69,7 +69,6 @@ catalog:
   shiki: 4.6.0
   tailwind-variants: ^4.0.2
   tailwindcss: 4.3.5
-  tsdown: 0.23.7
   tsx: ^4.23.15
   turbo: ^2.11.11
   # Native TypeScript 7 type-checks; the JavaScript API that tooling loads comes from `catalog:typescript6`.
@@ -91,9 +90,6 @@ catalogs:
   # The `typescript` name resolved to TypeScript 6, for tools that need its JavaScript API (ESLint, Prettier).
   typescript6:
     typescript: npm:@typescript/typescript6@6.0.2
-permissions:
-  tsdown:
-    skills: true
 minimumReleaseAgeExclude:
   - '@meekojs/eslint-plugin@1.16.0'
   - '@meekojs/meeko@1.16.0'

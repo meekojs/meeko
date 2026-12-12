@@ -2,7 +2,7 @@
 // to disk, and the parts of the system that must never see them (the site, the translations, the
 // import). Isolated schemas that the test drops. Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test'
@@ -13,7 +13,7 @@ import type { SkillRepository } from './support/skill'
 
 import { listKnownPages } from '../src/db/moderation'
 import { createRevision, publishRevision, renderDocuments } from '../src/db/revisions'
-import { exportSkill, seedSkillDocuments, skillDocuments } from '../src/db/skill'
+import { bumpSkillVersion, exportSkill, seedSkillDocuments, skillDocuments } from '../src/db/skill'
 import { getSource, importSources, listSources } from '../src/db/sources'
 import { countTranslations, listTranslations } from '../src/db/translations'
 import { renderSourcePreview } from '../src/preview'
@@ -72,8 +72,9 @@ describe('the skill as documents of the database', { skip: skipWithoutDatabase, 
 	test('seeding again never overwrites a document: the database wins', async () => {
 		await seedSkillDocuments(db, { folder: repository.folder })
 		const forms = (await getSource(db, { site: 'site', locale: 'en', path: '/skill/references/forms' }))!
-		const published = await createRevision(db, { sourceId: forms.id, markdown: '# Edited in the database\n', author: 'ana' })
-		await publishRevision(db, published.id)
+		const edited = '# Edited in the database\n\nApplies to `@meekojs/meeko` 1.15.x.\n'
+		const published = await createRevision(db, { sourceId: forms.id, markdown: edited, author: 'ana' })
+		await publishRevision(db, published.id, { skillRoot: repository.root })
 		repository.write('references/forms.md', '# Changed in Git\n')
 		repository.write('references/new.md', '# A new file\n')
 
@@ -81,13 +82,13 @@ describe('the skill as documents of the database', { skip: skipWithoutDatabase, 
 
 		assert.deepEqual([result.created, result.skipped], [['references/new.md'], ['SKILL.md', 'references/forms.md', 'references/tooling.md']])
 		assert.equal((await getSource(db, forms.id))?.markdown, skillFiles['references/forms.md'], 'the base text is the first one')
-		assert.equal((await skillDocuments(db)).get(forms.file!), '# Edited in the database\n', 'and the published revision is what is shown')
+		assert.equal((await skillDocuments(db)).get(forms.file!), edited, 'and the published revision is what is shown')
 	})
 
 	test('exporting writes what the database shows, byte for byte, and stays stable through a second seed', async () => {
 		await seedSkillDocuments(db, { folder: repository.folder })
 		const forms = (await getSource(db, { site: 'site', locale: 'en', path: '/skill/references/forms' }))!
-		await publishRevision(db, (await createRevision(db, { sourceId: forms.id, markdown: '# Meeko forms\n\nApplies to `@meekojs/meeko` 1.15.x. Edited', author: 'ana' })).id)
+		await publishRevision(db, (await createRevision(db, { sourceId: forms.id, markdown: '# Meeko forms\n\nApplies to `@meekojs/meeko` 1.15.x. Edited', author: 'ana' })).id, { skillRoot: repository.root })
 
 		const first = emptyFolder()
 		const result = await exportSkill(db, { outDir: first })
@@ -110,12 +111,48 @@ describe('the skill as documents of the database', { skip: skipWithoutDatabase, 
 		assert.deepEqual((await exportSkill(db, { outDir: first })).written, [], 'exporting again changes nothing')
 	})
 
+	describe('raising the version that the files declare', () => {
+		/** Raises the core of the fixture repository, as the release does before the skill follows. */
+		const raiseCore = (version: string): void => writeFileSync(join(repository.root, 'packages/meeko/package.json'), `${JSON.stringify({ name: '@meekojs/meeko', version })}\n`)
+
+		test('publishes one revision per file that changes only the declared major and minor, and a second run changes nothing', async () => {
+			await seedSkillDocuments(db, { folder: repository.folder })
+			raiseCore('1.16.0')
+
+			const result = await bumpSkillVersion(db, { root: repository.root })
+
+			assert.deepEqual(result, { version: '1.16', bumped: ['SKILL.md', 'references/forms.md', 'references/tooling.md'], current: [], undeclared: [] })
+			const out = emptyFolder()
+			await exportSkill(db, { outDir: out })
+			for (const [relative, original] of Object.entries(skillFiles)) assert.equal(read(out, relative), original.replace('1.15', '1.16'), relative)
+			assert.deepEqual(await bumpSkillVersion(db, { root: repository.root }), { version: '1.16', bumped: [], current: ['SKILL.md', 'references/forms.md', 'references/tooling.md'], undeclared: [] })
+		})
+
+		test('--dry-run lists the files and publishes nothing; a file with no declared version is reported and kept', async () => {
+			repository.write('references/new.md', '# A new file\n\nNo version here.\n')
+			await seedSkillDocuments(db, { folder: repository.folder })
+			raiseCore('1.16.0')
+
+			const result = await bumpSkillVersion(db, { root: repository.root, dryRun: true })
+
+			assert.deepEqual([result.bumped.length, result.undeclared], [3, ['references/new.md']])
+			assert.equal((await skillDocuments(db)).get(skillSourceFile('references/forms.md')), skillFiles['references/forms.md'], 'nothing was published')
+		})
+
+		test('a core that is not raised yet is refused by the publication and leaves the text as it was', async () => {
+			await seedSkillDocuments(db, { folder: repository.folder })
+
+			await assert.rejects(bumpSkillVersion(db, { root: repository.root, version: '1.16.0' }), /cannot be published.*declares @meekojs\/meeko 1\.16 but the package is 1\.15/s)
+			assert.equal((await skillDocuments(db)).get(skillSourceFile('SKILL.md')), skillFiles['SKILL.md'])
+		})
+	})
+
 	test('--check lists the files that differ and writes nothing', async () => {
 		await seedSkillDocuments(db, { folder: repository.folder })
 		const out = emptyFolder()
 		await exportSkill(db, { outDir: out })
 		const tooling = (await getSource(db, { site: 'site', locale: 'en', path: '/skill/references/tooling' }))!
-		await publishRevision(db, (await createRevision(db, { sourceId: tooling.id, markdown: '# Tooling (core 1.15.x)\n\nNew.\n', author: 'ana' })).id)
+		await publishRevision(db, (await createRevision(db, { sourceId: tooling.id, markdown: '# Tooling (core 1.15.x)\n\nNew.\n', author: 'ana' })).id, { skillRoot: repository.root })
 		rmSync(join(out, 'references/forms.md'))
 
 		const checked = await exportSkill(db, { outDir: out, check: true })
