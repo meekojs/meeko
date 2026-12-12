@@ -1,0 +1,54 @@
+{
+	"label": {
+		"es": "Etiqueta visible.",
+		"en": "Visible label."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	},
+	"required": {
+		"es": "Indicación visual de obligatoriedad.",
+		"en": "Visual mark of a required field."
+	},
+	"description": {
+		"es": "Descripción del campo.",
+		"en": "Description of the field."
+	},
+	"error": {
+		"es": "Mensaje de validación; gana al de `field`.",
+		"en": "Validation message; wins over the one of `field`."
+	},
+	"hint": {
+		"es": "Ayuda adicional, conservada al mostrar un error.",
+		"en": "Extra help, kept when an error is shown."
+	},
+	"counter": {
+		"es": "Contador presentado por la aplicación.",
+		"en": "Counter presented by the application."
+	},
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): da el `id`, el `name`, el valor y el error.",
+		"en": "The `useForm` field (`form.field('x')`): gives the `id`, the `name`, the value and the error."
+	},
+	"control": {
+		"es": "El control; sin él, el que corresponde al tipo del valor inicial del campo (`input` si no es un número ni un booleano).",
+		"en": "The control; without it, the one that fits the type of the initial value of the field (`input` if it is neither a number nor a boolean)."
+	},
+	"type": {
+		"es": "Con `input`, su `type` (`text` por defecto).",
+		"en": "With `input`, its `type` (`text` by default)."
+	},
+	"placeholder": {
+		"es": "Texto de ayuda dentro del control vacío, con `input`, `textarea`, `number` y `select`.",
+		"en": "Help text inside the empty control, with `input`, `textarea`, `number` and `select`."
+	},
+	"options": {
+		"es": "Con `select`, sus opciones.",
+		"en": "With `select`, its options."
+	},
+	"disabled": {
+		"es": "Deshabilita el control.",
+		"en": "Disables the control."
+	}
+}

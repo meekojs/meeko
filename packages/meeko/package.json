@@ -81,6 +81,22 @@
 			"types": "./dist/postgres-testing.d.ts",
 			"default": "./dist/postgres-testing.js"
 		},
+		"./push": {
+			"types": "./dist/push.d.ts",
+			"default": "./dist/push.js"
+		},
+		"./push/client": {
+			"types": "./dist/push-client.d.ts",
+			"default": "./dist/push-client.js"
+		},
+		"./analytics": {
+			"types": "./dist/analytics.d.ts",
+			"default": "./dist/analytics.js"
+		},
+		"./analytics/server": {
+			"types": "./dist/analytics-server.d.ts",
+			"default": "./dist/analytics-server.js"
+		},
 		"./bun": {
 			"types": "./dist/bun.d.ts",
 			"default": "./dist/bun.js"

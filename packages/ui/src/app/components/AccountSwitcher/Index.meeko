@@ -1,0 +1,250 @@
+<script lang="ts">
+	// <UIAccountSwitcher>: the account the application works with, as a row that opens a <UIPopover> (the dialog pattern: the
+	// focus enters the panel, Esc closes it and gives the focus back to the row) with the list of accounts, a search field when
+	// there are many, the states of a list that loads, fails or is empty, and a last action. Choosing is the application's:
+	// the component says `choose` and the application changes `current`. The list may come when the panel opens (`loadOnOpen`).
+	import { computed, signal } from '@meekojs/meeko'
+
+	import type { PopoverToggleEvent } from '../Popover/types'
+	import type { UIAccount, UIAccountSwitcherProps } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { icons } from '../../utils/icons'
+	import { uiMessages } from '../../utils/messages'
+	import { closePopoverIn, normalizeText } from '../../utils/popover'
+	import * as Avatar from '../Avatar/Index.meeko'
+	import * as Button from '../Button/Index.meeko'
+	import * as Input from '../Input/Index.meeko'
+	import * as Icon from '../internal/Icon.meeko'
+	import * as Popover from '../Popover/Index.meeko'
+	import * as Spinner from '../Spinner/Index.meeko'
+	import { accountSwitcherTheme } from './theme'
+
+	/** How many accounts make a search field worth having. */
+	const defaultSearchFrom = 8
+
+	const { current, items = [], label, searchFrom, searchLabel, loadOnOpen, loading, error, emptyText, createLabel, placeholder, placement, disabled, class: ownClass, ui: ownUi, ...rest } = defineProps<UIAccountSwitcherProps>()
+
+	const theme = uiTheme('accountSwitcher', () => ({ class: ownClass, ui: ownUi }))
+
+	const emit = defineEmits<{ choose: [account: UIAccount]; create: []; load: [] }>()
+
+	const open = defineModel<boolean>('open', { default: false })
+
+	const messages = uiMessages()
+	const text = messages.accountSwitcher
+	const classes = accountSwitcherTheme()
+
+	const box = useElementRef('box')
+
+	const filter = signal('')
+
+	const name = computed(() => label ?? text.label)
+	const searchable = computed(() => items.length >= (searchFrom ?? defaultSearchFrom))
+	const query = computed(() => (searchable.value ? normalizeText(filter.value.trim()) : ''))
+	const shown = computed(() => (query.value === '' ? items : items.filter((item) => normalizeText(`${item.label} ${item.description ?? ''}`).includes(query.value))))
+	/** What the list says when it has no rows: it fails, loads, or has nothing to show. */
+	const status = computed(() => (error ? 'error' : loading && items.length === 0 ? 'loading' : shown.value.length === 0 ? 'empty' : 'none'))
+	const errorText = computed(() => (typeof error === 'string' ? error : text.error))
+
+	const isCurrent = (account: UIAccount): boolean => current !== undefined && account.value === current.value
+
+	function toggled(event: PopoverToggleEvent): void {
+		if (!event.open) {
+			filter.value = ''
+			return
+		}
+		if (loadOnOpen && !loading && (items.length === 0 || error)) emit('load')
+	}
+
+	function choose(account: UIAccount): void {
+		closePopoverIn(box.value, open, '[data-account-switcher-trigger]')
+		if (!isCurrent(account)) emit('choose', account)
+	}
+
+	function create(): void {
+		closePopoverIn(box.value, open, '[data-account-switcher-trigger]')
+		emit('create')
+	}
+
+	/** The arrows, Home and End move the focus through the accounts; from the search field, the arrow down reaches the first one. */
+	function navigate(event: KeyboardEvent): void {
+		const { key, target } = event
+		if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return
+		const field = target instanceof HTMLInputElement
+		// In the field, Home and End are for its caret.
+		if (field && (key === 'Home' || key === 'End')) return
+		const options = [...(box.value?.querySelectorAll<HTMLButtonElement>('[data-account-option]:not(:disabled)') ?? [])]
+		if (options.length === 0) return
+		const at = options.indexOf(target as HTMLButtonElement)
+		event.preventDefault()
+		if (key === 'ArrowUp' && at <= 0 && searchable.value) box.value?.querySelector<HTMLElement>('input[type="search"]')?.focus()
+		else options[key === 'Home' ? 0 : key === 'End' ? options.length - 1 : key === 'ArrowDown' ? Math.min(at + 1, options.length - 1) : Math.max(at - 1, 0)]?.focus()
+	}
+</script>
+
+<template>
+	<div
+		ref:box
+		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<Popover
+			role="dialog"
+			matchWidth
+			model="open"
+			bind:label="name.value"
+			bind:placement="placement ?? 'bottom-start'"
+			bind:offset="4"
+			bind:class="classes.popover({ class: theme.ui.popover })"
+			on:toggle="toggled"
+			><snippet
+				name="anchor"
+				params="trigger"
+			>
+				<button
+					type="button"
+					data-account-switcher-trigger
+					bind:id="trigger.id"
+					bind:popovertarget="trigger.popovertarget"
+					bind:aria-controls="trigger['aria-controls']"
+					bind:aria-expanded="trigger['aria-expanded']"
+					bind:aria-haspopup="trigger['aria-haspopup']"
+					bind:aria-label="(current?.label ?? placeholder ?? text.placeholder) + '. ' + name.value"
+					bind:disabled="disabled"
+					bind:class="classes.trigger({ class: theme.ui.trigger })"
+				>
+					<Avatar
+						if:when="current"
+						size="sm"
+						color="neutral"
+						radius="md"
+						decorative
+						bind:name="current?.label"
+						bind:src="current?.image"
+					/>
+					<span bind:class="classes.text({ class: theme.ui.text })">
+						<span bind:class="classes.name({ class: theme.ui.name })">{current?.label ?? placeholder ?? text.placeholder}</span>
+						<span
+							if:when="current?.description"
+							bind:class="classes.description({ class: theme.ui.description })"
+							>{current?.description}</span
+						>
+					</span>
+					<Icon
+						bind:path="icons.sortBoth"
+						bind:class="classes.icon({ class: theme.ui.icon })"
+					/>
+				</button>
+			</snippet>
+			<div
+				bind:class="classes.panel({ class: theme.ui.panel })"
+				on:keydown="navigate"
+			>
+				<div
+					if:when="searchable.value"
+					bind:class="classes.search({ class: theme.ui.search })"
+				>
+					<Input
+						type="search"
+						autocomplete="off"
+						autofocus
+						size="sm"
+						model="filter"
+						bind:aria-label="searchLabel ?? text.search"
+						bind:placeholder="searchLabel ?? text.search"
+					/>
+				</div>
+				<ul
+					if:when="shown.value.length > 0"
+					bind:aria-label="name.value"
+					bind:aria-busy="loading ? 'true' : undefined"
+					bind:class="classes.list({ class: theme.ui.list })"
+				>
+					<li
+						each:of="shown.value"
+						each:as="account"
+						each:key="account.value"
+						bind:class="classes.item({ class: theme.ui.item })"
+					>
+						<button
+							type="button"
+							data-account-option
+							bind:disabled="account.disabled"
+							bind:aria-current="isCurrent(account) ? 'true' : undefined"
+							bind:class="classes.option({ class: theme.ui.option })"
+							on:click="() => choose(account)"
+						>
+							<Avatar
+								size="sm"
+								color="neutral"
+								radius="md"
+								decorative
+								bind:name="account.label"
+								bind:src="account.image"
+							/>
+							<span bind:class="classes.text({ class: theme.ui.text })">
+								<span bind:class="classes.name({ class: theme.ui.name })">{account.label}</span>
+								<span
+									if:when="account.description"
+									bind:class="classes.description({ class: theme.ui.description })"
+									>{account.description}</span
+								>
+							</span>
+							<Icon
+								if:when="isCurrent(account)"
+								bind:path="icons.check"
+								bind:class="classes.check({ class: theme.ui.check })"
+							/>
+							<span
+								if:when="isCurrent(account)"
+								class="sr-only"
+								>{text.current}</span
+							>
+						</button>
+					</li>
+				</ul>
+				<div
+					if:when="status.value === 'error'"
+					role="alert"
+					bind:class="classes.status({ class: theme.ui.status })"
+				>
+					<span>{errorText.value}</span>
+					<Button
+						size="sm"
+						variant="outline"
+						color="neutral"
+						on:click="() => emit('load')"
+						>{text.retry}</Button
+					>
+				</div>
+				<p
+					if:when="status.value === 'loading'"
+					role="status"
+					bind:class="classes.status({ class: theme.ui.status })"
+				>
+					<Spinner
+						size="sm"
+						decorative
+					/>
+					{messages.feedback.loading}
+				</p>
+				<p
+					if:when="status.value === 'empty'"
+					role="status"
+					bind:class="classes.status({ class: theme.ui.status })"
+					>{emptyText ?? (query.value === '' ? text.empty : text.noResults)}</p
+				>
+				<button
+					if:when="createLabel"
+					type="button"
+					bind:class="classes.action({ class: theme.ui.action })"
+					on:click="create"
+				>
+					<Icon bind:path="icons.plus" />
+					{createLabel}
+				</button>
+			</div>
+		</Popover>
+	</div>
+</template>

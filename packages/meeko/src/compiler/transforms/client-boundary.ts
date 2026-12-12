@@ -29,6 +29,8 @@ const runtimeEntries: ReadonlySet<string> = new Set([
 	'@meekojs/meeko/auth',
 	'@meekojs/meeko/postgres',
 	'@meekojs/meeko/postgres/testing',
+	'@meekojs/meeko/push',
+	'@meekojs/meeko/analytics/server',
 	'@meekojs/meeko/build',
 ])
 
@@ -42,11 +44,15 @@ const serverHints: Readonly<Record<string, string>> = {
 	defineServerRouteMiddleware: 'en app/middleware/*.server.ts',
 	defineSocketChannel: 'en los canales de server/socket',
 	defineServerRuntime: 'en server/runtime.ts',
+	defineOutboundRedirect: 'en server/middleware',
+	defineTask: 'en las tareas de server/tasks',
+	defineMcpServer: 'en un handler POST de server/api',
+	defineMcpTool: 'en server/, junto a defineMcpServer',
 	ApiError: 'en server/, en <script server> o en un loader; en el navegador, los errores de API llegan como ClientError',
 }
 
 /** Package files behind the server entries, relative to the package: what `serverEntries` load. */
-const serverPackageFile = /^(?:dist|src)\/(?:framework-server(?:\/|\.)|framework\/server\.|auth\/(?!client\/)|(?:node|bun|deno|password|auth|postgres|postgres-testing|build|cloudflare)\.)/
+const serverPackageFile = /^(?:dist|src)\/(?:framework-server(?:\/|\.)|framework\/server\.|(?:auth|push)\/(?!client\/)|(?:node|bun|deno|password|auth|push|postgres|postgres-testing|analytics-server|build|cloudflare)\.)/
 
 /** APIs of `<script server>` and of the route options that a component cannot use (`MEEK073`, `MEEK109`). */
 export const pageOnlyApis: ReadonlySet<string> = new Set([...pageRequestApis, 'definePage'])

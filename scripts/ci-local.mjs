@@ -64,7 +64,13 @@ export const jobs = [
 		id: 'test-support',
 		steps: [
 			{ name: 'contratos de fixtures y procesos', command: ['node', '--test', 'scripts/test-support/test-support.test.ts'] },
+			{ name: 'pruebas de scripts/ (en CI, el runner de Ubuntu)', command: pnpm('run', 'test:scripts') },
 		],
+	},
+	{
+		// Locally it compares with the merge base with origin/main, and the tags are the ones the clone has.
+		id: 'changelog',
+		steps: [{ name: 'entradas bajo versiones ya publicadas', command: ['node', 'scripts/changelog-check.mjs'] }],
 	},
 	{
 		id: 'core-tests',
@@ -107,7 +113,7 @@ export const jobs = [
 		steps: [
 			{ name: 'build del sitio UI', command: pnpm('-F', 'meeko-ui-site', 'run', 'build') },
 			{ name: 'build del sitio i18n', command: pnpm('-F', 'meeko-i18n-site', 'run', 'build'), once: 'i18n-site-build' },
-			{ name: 'E2E de UI e icon', command: ['node', '--test', '--test-concurrency=1', 'packages/ui/tests/*.e2e.mjs', 'packages/icon/tests/*.e2e.mjs'], env: uiChrome, timeout: 90 },
+			{ name: 'E2E de UI e icon', command: ['node', '--test', '--test-concurrency=1', 'apps/ui/tests/*.e2e.mjs', 'packages/ui/tests/*.e2e.mjs', 'packages/icon/tests/*.e2e.mjs'], env: uiChrome, timeout: 90 },
 		],
 	},
 	{

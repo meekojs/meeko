@@ -3,7 +3,7 @@ import type { ClassProvider, MeekoModuleContext } from '@meekojs/meeko/framework
 import { defineMeekoModule } from '@meekojs/meeko/framework'
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { extname, join, resolve } from 'node:path'
+import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import type { UIOptions } from './options'
@@ -11,7 +11,7 @@ import type { UIOptions } from './options'
 import { indexComponentNames } from './component-names'
 import { normalizeDefaults } from './defaults'
 import { messagesConfig, tokenStyles, validateOptions } from './options'
-import { detectThemeNames, importsEntry, insertTokens, mergedNames, tailwindPlugins } from './styles'
+import { detectThemeNames, importsEntry, insertTokens, mergedNames, sheetPath, tailwindPlugins } from './styles'
 
 declare module '@meekojs/meeko/framework' {
 	interface MeekoConfig {
@@ -132,7 +132,7 @@ export default defineMeekoModule<UIOptions>({
 			},
 			// The names come from the sheet: when it changes the recipes must compile again, and a module already in the page cannot.
 			handleHotUpdate(context: { file: string; server: { moduleGraph: { getModulesByFile(file: string): Set<unknown> | undefined; invalidateModule(module: unknown): void }; ws: { send(payload: { type: 'full-reload' }): void } } }) {
-				if (!extname(context.file).startsWith('.css') || !projectNames().files.includes(resolve(context.file))) return
+				if (!extname(context.file).startsWith('.css') || !projectNames().files.includes(sheetPath(context.file))) return
 				const { moduleGraph, ws } = context.server
 				const reload = [...mergeOptions].flatMap((file) => [...(moduleGraph.getModulesByFile(file) ?? [])])
 				if (!reload.length) return

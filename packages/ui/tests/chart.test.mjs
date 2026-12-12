@@ -213,6 +213,23 @@ test('UIChart renders bars on the server: an image with a summary, axes, grid, l
 	assert.match(html, /<th role="rowheader"[^>]*>\s*<span>Feb<\/span><\/th><td[^>]*>\s*<span>30<\/span><\/td><td[^>]*>\s*<span>12<\/span>/)
 })
 
+test('UIChart writes its numbers with its own locale, which can differ from the one of the app', async (context) => {
+	const money = "bind:valueFormat=\"{ style: 'currency', currency: 'BOB' }\""
+	const own = await page(context, `<UIChart locale="es-BO" ${money} x="m" bind:data="${sales}" bind:series="${two}" />`)
+	assert.match(own, />Bs\s?30,00</)
+	const app = await page(context, `<UIChart ${money} x="m" bind:data="${sales}" bind:series="${two}" />`)
+	assert.doesNotMatch(app, />Bs/)
+})
+
+test('the values of a horizontal chart thin out like the categories, so narrow charts do not overlap them', async (context) => {
+	const horizontal = await page(context, `<UIChart orientation="horizontal" x="m" bind:data="${sales}" bind:series="${two}" />`)
+	const values = tags(horizontal, /^<span style="inset-inline-start: /)
+	assert.ok(values.length > 4)
+	const hides = (markup) => classes(markup).some((name) => name.endsWith('hidden'))
+	assert.ok(!hides(values[0]), 'the first value always shows')
+	assert.ok(classes(values[1]).includes('@max-chart-medium:hidden'), 'the next one hides below the medium width')
+})
+
 test('UIChart serves right to left with the same drawing: the plot is mirrored by CSS and its labels are placed with logical insets', async (context) => {
 	for (const template of [`<UIChart x="m" bind:data="${sales}" bind:series="${two}" />`, `<UIChart type="line" x="m" bind:data="${sales}" bind:series="${two}" />`, `<UIChart orientation="horizontal" x="m" bind:data="${sales}" bind:series="${two}" />`]) {
 		const html = await page(context, template)

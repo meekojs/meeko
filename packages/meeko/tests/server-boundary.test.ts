@@ -82,10 +82,11 @@ test('the ./bun, ./deno and ./cloudflare adapters bundle for a neutral platform 
 	}
 })
 
-test('the ./postgres entries bundle for a neutral platform without a database client', async () => {
+test('the PostgreSQL entries bundle for a neutral platform without a database client', async () => {
 	for (const [subpath, values] of [
 		['./postgres', ['migrate', 'readMigrations']],
 		['./postgres/testing', ['temporarySchema']],
+		['./analytics/server', ['analyticsInput', 'analyticsRateLimit', 'createAnalytics', 'migrateAnalytics']],
 	] as const) {
 		const result = await build({
 			entryPoints: [await entry(subpath)],
@@ -136,6 +137,8 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'ApiError',
 		'DomainError',
 		'LocalSocketPubSub',
+		'MemoryApiKeyStore',
+		'MemoryMcpOAuthStore',
 		'MemorySessionStore',
 		'RateLimitedError',
 		'RedisSessionStore',
@@ -152,6 +155,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'clientAddress',
 		'composeServerMiddleware',
 		'contentSecurityPolicy',
+		'createApiKey',
 		'createErrorReporter',
 		'createFrameworkHandler',
 		'createLocalCalls',
@@ -167,24 +171,35 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'defineApiRoute',
 		'defineCollection',
 		'defineInvalidation',
+		'defineMcpServer',
+		'defineMcpTool',
+		'defineOutboundRedirect',
 		'defineRpc',
 		'defineServerMiddleware',
 		'defineServerRuntime',
 		'defineSocketChannel',
+		'defineTask',
 		'dispatchApiRoute',
 		'dispatchRpc',
 		'enforceRateLimit',
 		'errorResponse',
+		'escapeHtml',
 		'executeApiRoute',
 		'executeRpc',
 		'generateOpenApi',
 		'getRequestContext',
 		'handleProcessErrors',
 		'loadSocketChannels',
+		'mcpOAuth',
+		'mcpOAuthServer',
 		'openSocketSession',
+		'outboundLink',
 		'parseApiKeys',
+		'performanceBucket',
+		'performancePercentile',
 		'sqlAuthSchema',
 		'useRequestState',
+		'verifyApiKey',
 		'withId',
 	])
 	const node = await import(pathToFileURL(await entry('./node')).href)

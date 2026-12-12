@@ -7,11 +7,15 @@
 	import type { UIButtonProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { warnDeprecatedProp } from '../../utils/deprecated'
 	import { buttonTheme } from './theme'
 
-	const { to, params, search, resolve, href, target, rel, download, type = 'button', disabled = false, pressed, loading, iconOnly, ariaLabel, variant, color, size, radius, width, elevation, class: ownClass, ...rest } = defineProps<UIButtonProps>()
+	const { to, params, search, resolve, href, target, rel, download, type = 'button', disabled = false, pressed, loading, iconOnly, label, ariaLabel, variant, color, size, radius, width, elevation, class: ownClass, ...rest } = defineProps<UIButtonProps>()
 
 	const theme = uiTheme('button', () => ({ class: ownClass }))
+
+	// `ariaLabel` is the old name of `label`; `label` wins.
+	warnDeprecatedProp('UIButton', 'ariaLabel', 'label', ariaLabel)
 
 	const emit = defineEmits<{ click: [event: MouseEvent] }>()
 
@@ -52,7 +56,7 @@
 		bind:aria-pressed="ariaPressed.value"
 		bind:aria-busy="loading ? 'true' : undefined"
 		bind:aria-disabled="loading ? 'true' : undefined"
-		bind:aria-label="ariaLabel ?? rest['aria-label']"
+		bind:aria-label="label ?? ariaLabel ?? rest['aria-label']"
 		bind:class="classes.value"
 		bind="rest"
 		on:click="

@@ -59,3 +59,6 @@ void modal.confirm({ title: 'Old tone', tone: 'danger' })
 void modal.confirm({ title: 'Own surface', surface: '#7c3aed' })
 // @ts-expect-error The surface is a CSS color, a string.
 void modal.confirm({ title: 'Wrong surface', surface: 7 })
+modal.openFromUrl('settings', (value) => (value === 'billing' ? ['ModalUserCreate', { organizationId: 1 }] : undefined), { history: true })
+// @ts-expect-error What the URL opens is correlated like open(): the props belong to the component.
+modal.openFromUrl('settings', () => ['ModalUserCreate', { message: 'Wrong' }])

@@ -27,12 +27,14 @@
 
 	const arrows = { up: icons.arrowUp, down: icons.arrowDown, flat: icons.arrowEnd }
 
-	const change = computed(() => (props.change === undefined || props.change === '' ? undefined : statChange(props.change, { locale: messages.locale, format: props.changeFormat, direction: props.changeDirection })))
+	// `null` is a change without a base to compare with: a dash, with no arrow or tone.
+	const unknown = computed(() => props.change === null)
+	const change = computed(() => (props.change === undefined || props.change === null || props.change === '' ? undefined : statChange(props.change, { locale: messages.locale, format: props.changeFormat, direction: props.changeDirection })))
 	const direction = computed(() => change.value?.direction ?? 'flat')
 	const tone = computed(() => (change.value ? statTone(change.value.direction, props.good) : 'neutral'))
 	const spoken = computed(() => (change.value ? fillMessage(text[change.value.direction], { change: change.value.magnitude }) : ''))
 	const linked = computed(() => props.href !== undefined || props.to !== undefined)
-	const kpi = computed(() => change.value !== undefined || Boolean(props.period) || props.trend !== undefined || linked.value)
+	const kpi = computed(() => change.value !== undefined || unknown.value || Boolean(props.period) || props.trend !== undefined || linked.value)
 	// Without the props of a key figure, the classes of always: tv() with its default variants.
 	const classes = computed(() => (kpi.value ? statTheme({ kpi: true, chart: props.trend !== undefined, color: tone.value, direction: direction.value }) : statTheme()))
 	const linkText = computed(() => props.linkLabel ?? text.link)
@@ -62,7 +64,7 @@
 			<dd bind:class="classes.value.value({ class: theme.ui.value })">{props.value}</dd>
 		</template>
 		<dd
-			if:when="change.value || props.period"
+			if:when="change.value || unknown.value || props.period"
 			bind:class="classes.value.change({ class: theme.ui.change })"
 		>
 			<span
@@ -76,6 +78,13 @@
 				/>
 				<span aria-hidden="true">{change.value?.shown}</span>
 				<span class="sr-only">{spoken.value}</span>
+			</span>
+			<span
+				if:when="unknown.value"
+				bind:class="classes.value.delta({ class: theme.ui.delta })"
+			>
+				<span aria-hidden="true">{props.noChangeLabel ?? text.noChange}</span>
+				<span class="sr-only">{text.noBase}</span>
 			</span>
 			<span
 				if:when="props.period"
@@ -102,7 +111,7 @@
 			<Sparkline
 				area
 				bind:values="props.trend ?? []"
-				bind:color="change.value ? tone.value : 'primary'"
+				bind:color="change.value ? tone.value : unknown.value ? 'neutral' : 'primary'"
 				bind:label="props.trendLabel"
 			/>
 		</dd>

@@ -1,0 +1,22 @@
+{
+	"date": {
+		"es": "Fecha de publicación en ISO 8601 (`2026-12-12`, o con hora).",
+		"en": "Publication date in ISO 8601 (`2026-12-12`, or with a time)."
+	},
+	"dateLabel": {
+		"es": "La fecha ya escrita, en lugar de la que da `date`.",
+		"en": "The date already written, instead of the one `date` gives."
+	},
+	"author": {
+		"es": "Quien firma.",
+		"en": "Who signs it."
+	},
+	"readingMinutes": {
+		"es": "Minutos de lectura.",
+		"en": "Reading minutes."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

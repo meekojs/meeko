@@ -104,6 +104,7 @@ export const navigation = [
 			{ label: 'StatusDot', href: '/components/status-dot', description: 'Punto de color que indica un estado', en: { label: 'StatusDot', description: 'A dot of color that says a status' } },
 			{ label: 'Steps', href: '/components/steps', description: 'Pasos de un proceso: numerados, línea de tiempo o lista', en: { label: 'Steps', description: 'Steps of a process: numbered, timeline or list' } },
 			{ label: 'Hint', href: '/components/hint', description: 'Ayuda contextual junto a un texto', en: { label: 'Hint', description: 'Contextual help next to a text' } },
+			{ label: 'PageFeedback', href: '/components/page-feedback', description: '«¿Te ha sido útil?» al final de una página', en: { label: 'PageFeedback', description: '“Was this helpful?” at the end of a page' } },
 		],
 	},
 	{
@@ -151,6 +152,7 @@ export const navigation = [
 		en: { title: 'Navigation' },
 		items: [
 			{ label: 'NavigationTree', href: '/components/navigation-tree', description: 'Árbol de navegación lateral', en: { label: 'NavigationTree', description: 'Side navigation tree' } },
+			{ label: 'AccountSwitcher', href: '/components/account-switcher', description: 'Selector de la cuenta o el espacio de trabajo en uso', en: { label: 'AccountSwitcher', description: 'Picker of the account or workspace in use' } },
 			{ label: 'NavigationTabs', href: '/components/navigation-tabs', description: 'Pestañas que enlazan rutas', en: { label: 'NavigationTabs', description: 'Tabs that link routes' } },
 			{ label: 'NavigationMenu', href: '/components/navigation-menu', description: 'Navegación principal con paneles desplegables', en: { label: 'NavigationMenu', description: 'Main navigation with dropdown panels' } },
 			{ label: 'Tabs', href: '/components/tabs', description: 'Paneles con pestañas', en: { label: 'Tabs', description: 'Tabbed panels' } },

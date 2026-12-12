@@ -78,6 +78,8 @@ export interface NodeCluster {
  * - ante `SIGINT` o `SIGTERM`, pide a cada hijo que cierre de forma ordenada, espera
  *   `shutdownTimeout` y termina con `SIGKILL` los que sigan; una segunda señal los termina ya.
  *
+ * Las tareas de `server/tasks` (desde `2.0`) se ejecutan en uno solo de los hijos.
+ *
  * El resto del estado en memoria (sesiones de `MemorySessionStore`, `LocalSocketPubSub`, contadores
  * de `rateLimit` sin store) es de cada proceso. Con `workers: 1`, o
  * dentro de un cluster ajeno (PM2 en modo cluster), sirve en este proceso como `serve()`.

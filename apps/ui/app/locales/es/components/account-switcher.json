@@ -1,0 +1,32 @@
+{
+	"accountSwitcher": {
+		"title": "AccountSwitcher",
+		"description": "El selector de la cuenta, la empresa o el espacio de trabajo con el que trabaja la aplicación.",
+		"intro": "Una fila que dice con qué cuenta trabajas (logotipo, nombre y una segunda línea) y abre un panel con las demás, con búsqueda cuando son muchas. Es el selector suelto, con carga y búsqueda; la <sidebar>Sidebar</sidebar> tiene el suyo, más sencillo, en su prop <code>accounts</code>.",
+		"demo": {
+			"pro": "Plan Pro",
+			"free": "Plan Free",
+			"create": "Crear espacio"
+		},
+		"usage": {
+			"title": "Uso",
+			"text": "<code>current</code> es la cuenta en uso y <code>items</code> las que se pueden elegir; la que está en uso lleva una marca y <code>aria-current</code>. Elegir otra emite <code>choose</code> con ella y cierra el panel: cambiar de cuenta es cosa de la aplicación, que actualiza <code>current</code>. Elegir la que ya está en uso sólo cierra el panel. Con <code>createLabel</code> el panel acaba en una acción que emite <code>create</code>."
+		},
+		"search": {
+			"title": "Búsqueda",
+			"text": "Desde <code>searchFrom</code> cuentas (8 por defecto) el panel pone un campo de búsqueda con el foco, que filtra por nombre y segunda línea sin distinguir mayúsculas ni tildes. Con <code>0</code> está siempre y con <code>Infinity</code> nunca."
+		},
+		"load": {
+			"title": "Cargar al abrir",
+			"text": "Con <code>loadOnOpen</code>, el panel emite <code>load</code> al abrirse si aún no hay cuentas o si la carga falló, y la aplicación responde con <code>loading</code>, <code>items</code> o <code>error</code>. La carga se anuncia mientras no hay cuentas; el error trae un botón que vuelve a emitir <code>load</code>. Ejemplo: la primera carga falla y la segunda llega."
+		},
+		"theme": {
+			"title": "Personalización",
+			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>trigger</code>, <code>text</code>, <code>name</code>, <code>description</code>, <code>icon</code>, <code>popover</code>, <code>panel</code>, <code>search</code>, <code>list</code>, <code>item</code>, <code>option</code>, <code>check</code>, <code>status</code> y <code>action</code>, y <code>ui.defaults.accountSwitcher</code> las da a todas sus instancias. Disponible desde <code>2.0</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "La fila es un botón que abre un diálogo con nombre (<code>label</code>); el foco entra en el panel, Escape lo cierra y devuelve el foco a la fila. Las flechas, <code>Inicio</code> y <code>Fin</code> recorren las cuentas sin entrar en las deshabilitadas, y la cuenta en uso lleva <code>aria-current</code> y un texto oculto. El error se anuncia con <code>role=\"alert\"</code>. Los textos son los de <code>ui.messages.accountSwitcher</code>."
+		}
+	}
+}

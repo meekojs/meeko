@@ -49,7 +49,7 @@
 		},
 		"a11y": {
 			"title": "Accesibilidad",
-			"intro": "Es sólo maquetación: no cambia el orden del DOM ni el foco. Si el contenedor es una región con nombre, por ejemplo <code>as=\"section\"</code>, dale <code>ariaLabel</code> para que los lectores de pantalla la anuncien. Mantén una medida de lectura cómoda (alrededor de 65 caracteres por línea) dentro de un contenedor ancho."
+			"intro": "Es sólo maquetación: no cambia el orden del DOM ni el foco. Si el contenedor es una región con nombre, por ejemplo <code>as=\"section\"</code>, dale <code>label</code> para que los lectores de pantalla la anuncien. Mantén una medida de lectura cómoda (alrededor de 65 caracteres por línea) dentro de un contenedor ancho."
 		}
 	}
 }

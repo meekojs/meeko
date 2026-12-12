@@ -34,7 +34,7 @@ export const buttonExamples = {
 	buttonStates: `<UIButton color="danger">Eliminar</UIButton>
 <UIButton color="danger" variant="outline">Revocar</UIButton>
 <UIButton bind:loading="saving.value">Guardar</UIButton>
-<UIButton iconOnly ariaLabel="Eliminar" variant="outline" color="neutral">
+<UIButton iconOnly label="Eliminar" variant="outline" color="neutral">
   <UIIcon name="lucide:trash-2" />
 </UIButton>`,
 }
@@ -75,7 +75,7 @@ export const buttonEnglishExamples = {
 	buttonStates: `<UIButton color="danger">Delete</UIButton>
 <UIButton color="danger" variant="outline">Revoke</UIButton>
 <UIButton bind:loading="saving.value">Save</UIButton>
-<UIButton iconOnly ariaLabel="Delete" variant="outline" color="neutral">
+<UIButton iconOnly label="Delete" variant="outline" color="neutral">
   <UIIcon name="lucide:trash-2" />
 </UIButton>`,
 }

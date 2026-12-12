@@ -317,7 +317,7 @@ function linkTarget(target: string): string {
 
 /** The broken links of the documents of `documents`, and the addresses of `files` in the same context. */
 function brokenLinksOf(documents: SourceOverlay, files: readonly string[]): Promise<{ readonly links: readonly BrokenLink[]; readonly addresses: ReadonlyMap<string, ReadonlySet<string>> }> {
-	return withSourceContext(createSourceContext(documents), async () => ({ links: (await contextBrokenLinks({ existing: true })).brokenLinks, addresses: new Map(files.map((file) => [file, linkAddresses(file)])) }))
+	return withSourceContext(createSourceContext(documents), async () => ({ links: (await contextBrokenLinks()).brokenLinks, addresses: new Map(files.map((file) => [file, linkAddresses(file)])) }))
 }
 
 /**

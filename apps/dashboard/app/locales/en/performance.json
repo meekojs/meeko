@@ -1,0 +1,54 @@
+{
+	"performance": {
+		"title": "Performance",
+		"description": "How long each route of the applications takes on the server, and the Web Vitals of its pages in the browsers of its visitors. On the pages, each figure is the 75th percentile: three out of four visits were the same or better.",
+		"project": "Project",
+		"range": "Last days",
+		"environment": "Environment",
+		"days": "{days} days",
+		"milliseconds": "{value} ms",
+		"seconds": "{value} s",
+		"noProjects": "No application is registered yet",
+		"noProjectsText": "The performance uses the same registration as the errors.",
+		"register": "See how to register an application",
+		"empty": "There are no measures in these days",
+		"emptyText": "An application only measures when you ask for it. Add this variable to the two of the monitoring in its environment: 0.1 measures one in ten requests and page loads.",
+		"pages": "Pages",
+		"pagesText": "LCP: when the main content shows up. INP: how long the page takes to answer a click or a key. CLS: how much the content moves by itself.",
+		"pagesCaption": "Web Vitals and latency of each page",
+		"endpoints": "API and RPC",
+		"endpointsText": "How long the server takes to start answering. The 95th percentile shows what the slowest requests go through.",
+		"endpointsCaption": "Latency of each endpoint",
+		"columns": {
+			"route": "Route",
+			"endpoint": "Endpoint",
+			"samples": "Measured requests",
+			"lcp": "LCP",
+			"inp": "INP",
+			"cls": "CLS",
+			"server": "Server",
+			"p50": "Median",
+			"p75": "75th percentile",
+			"p95": "95th percentile"
+		},
+		"loads": {
+			"plural": "count",
+			"forms": {
+				"one": "{total} load",
+				"other": "{total} loads"
+			}
+		},
+		"requests": {
+			"plural": "count",
+			"forms": {
+				"one": "{total} request",
+				"other": "{total} requests"
+			}
+		},
+		"rating": {
+			"good": "(good)",
+			"fair": "(needs improvement)",
+			"poor": "(poor)"
+		}
+	}
+}

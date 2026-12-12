@@ -1,7 +1,8 @@
 import type { ReadonlySignal, ResolvedComponent } from '@meekojs/meeko'
 import type { PluginApp } from '@meekojs/meeko/framework'
 
-import { createContext, inject, onCleanup, provide, signal } from '@meekojs/meeko'
+import { createContext, inject, onCleanup, onMounted, provide, signal, untrack } from '@meekojs/meeko'
+import { navigate, useRoute } from '@meekojs/meeko/framework'
 
 import type { ModalArgs, ModalConfirmInstance, ModalContext, ModalInstance, ModalInstanceContext, ModalName, ModalResolver, UIConfirmOptions } from '../components/Modal/types'
 
@@ -121,9 +122,13 @@ export function createModalManager(load: ModalResolver, options: ModalManagerOpt
 			})
 		},
 		open<R = unknown>(...request: ModalArgs): Promise<R | undefined> {
-			if (disposed) return Promise.reject(new Error('The modal provider has been disposed'))
+			return manager.begin<R>(...request).result
+		},
+		/** Como `open`, y además da el ID de la instancia, que hace falta para cerrarla desde fuera. */
+		begin<R = unknown>(...request: ModalArgs): { id: number; result: Promise<R | undefined> } {
+			if (disposed) return { id: 0, result: Promise.reject(new Error('The modal provider has been disposed')) }
 			const id = ++nextId
-			return new Promise<R | undefined>((resolve, reject) => {
+			const result = new Promise<R | undefined>((resolve, reject) => {
 				const entry: PendingModal = { id, resolve: (result) => resolve(result as R | undefined), reject }
 				pending.set(id, entry)
 				void Promise.resolve().then(async () => {
@@ -141,6 +146,7 @@ export function createModalManager(load: ModalResolver, options: ModalManagerOpt
 					}
 				})
 			})
+			return { id, result }
 		},
 		dismiss(id: number) {
 			finish(id, undefined)
@@ -180,6 +186,62 @@ export function createModalManager(load: ModalResolver, options: ModalManagerOpt
 	return manager
 }
 
+/** El miembro de `history.state` que marca la entrada que un modal abierto desde la URL añade al historial. */
+const URL_ENTRY = 'meekoModal'
+
+/** El elemento que se desplaza en lugar del documento en un layout de altura de ventana (`data-meeko-scroll`). */
+const SCROLL_CONTAINER = '[data-meeko-scroll]'
+
+/** Lee dónde está la página y devuelve la función que la deja ahí. */
+function scrollSnapshot(): () => void {
+	const container = document.querySelector(SCROLL_CONTAINER)
+	const { scrollX, scrollY } = window
+	const inner = { left: container?.scrollLeft ?? 0, top: container?.scrollTop ?? 0 }
+	return () => {
+		window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' })
+		container?.scrollTo({ ...inner, behavior: 'instant' })
+	}
+}
+
+function isOwnEntry(id: number): boolean {
+	return (history.state as Record<string, unknown> | null)?.[URL_ENTRY] === id
+}
+
+/**
+ * Añade una entrada al historial mientras el modal `id` está abierto: «Atrás» lo cierra, y cerrarlo de otro modo
+ * (Escape, el fondo, `close`) retira la entrada. Es una entrada de la misma URL, que el router de Meeko trata como
+ * una entrada de la aplicación: no vuelve a cargar la página, pero sí la lleva arriba al volver a una entrada que
+ * nunca se desplazó, así que se devuelve a su sitio.
+ */
+function closeWithBack(manager: ReturnType<typeof createModalManager>, id: number, result: Promise<unknown>): void {
+	const state: unknown = history.state
+	history.pushState({ ...(typeof state === 'object' && state !== null ? state : {}), [URL_ENTRY]: id }, '', location.href)
+	// El navegador y el router llevan la página arriba al volver a esta entrada, que nunca se desplazó: se guarda dónde estaba
+	// mientras el modal está abierto y se devuelve a su sitio al cerrarlo.
+	let restore = scrollSnapshot()
+	const onScroll = (): void => {
+		if (isOwnEntry(id)) restore = scrollSnapshot()
+	}
+	const onPop = (): void => {
+		if (isOwnEntry(id)) return
+		stop()
+		manager.dismiss(id)
+		requestAnimationFrame(restore)
+	}
+	const stop = (): void => {
+		removeEventListener('popstate', onPop)
+		removeEventListener('scroll', onScroll, true)
+	}
+	addEventListener('popstate', onPop)
+	addEventListener('scroll', onScroll, { capture: true, passive: true })
+	const release = (): void => {
+		// Cerrado desde el modal: la entrada sigue ahí, encima de la de la página, y se retira al volver.
+		if (isOwnEntry(id)) history.back()
+		else stop()
+	}
+	void result.then(release, release)
+}
+
 function modalContext(manager: ReturnType<typeof createModalManager>, client: () => boolean): ModalContext {
 	return {
 		instances: manager.instances,
@@ -192,6 +254,26 @@ function modalContext(manager: ReturnType<typeof createModalManager>, client: ()
 			if (!client()) return Promise.reject<boolean>(new Error('Modals can only be opened in the browser'))
 			if (!manager.hosted) return Promise.reject<boolean>(new Error('Mount UIApp before opening a modal'))
 			return manager.confirm(options)
+		},
+		openFromUrl(param, resolve, options = {}) {
+			const route = useRoute()
+			onMounted(() => {
+				const initial = new URL(
+					untrack(() => route.url.value),
+					'http://meeko.local',
+				).searchParams.get(param)
+				const request = initial === null ? undefined : resolve(initial)
+				if (!request) return
+				const report = (error: unknown): void => console.error(error)
+				if (!manager.hosted) return report(new Error('Mount UIApp before opening a modal'))
+				const { id, result } = manager.begin(...request)
+				result.catch(report)
+				// El enlace ya cumplió su función: recargar la página no debe abrir el modal otra vez. La entrada del
+				// historial se añade después, para que el router no sustituya la de «Atrás» en lugar de la de la página.
+				const clean = new URL(location.href)
+				clean.searchParams.delete(param)
+				navigate(clean.pathname + clean.search + clean.hash, { replace: true, viewTransition: false }).then(() => options.history === true && closeWithBack(manager, id, result), report)
+			})
 		},
 		dismiss: manager.dismiss,
 		dismissAll: manager.dismissAll,

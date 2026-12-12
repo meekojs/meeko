@@ -1,0 +1,58 @@
+{
+	"current": {
+		"es": "La cuenta en uso, la que dice la fila; sin ella, la fila pide elegir una. No hace falta que esté en `items`, que puede cargarse al abrir.",
+		"en": "The account in use, the one the row names; without it, the row asks to choose one. It does not have to be in `items`, which may load when the panel opens."
+	},
+	"items": {
+		"es": "Las cuentas, en orden.",
+		"en": "The accounts, in order."
+	},
+	"label": {
+		"es": "Para qué es el selector: nombre accesible del panel, que sigue al de la fila; por defecto, `accountSwitcher.label` de los mensajes.",
+		"en": "What the switcher is for: accessible name of the panel, which follows the row's; by default, `accountSwitcher.label` of the messages."
+	},
+	"searchFrom": {
+		"es": "Cuántas cuentas hacen falta para poner el campo de búsqueda; `8` por defecto. Con `0` está siempre y con `Infinity` nunca.",
+		"en": "How many accounts it takes to show the search field; `8` by default. With `0` it is always there and with `Infinity` never."
+	},
+	"searchLabel": {
+		"es": "Nombre accesible y texto de ayuda del campo de búsqueda; por defecto, `accountSwitcher.search` de los mensajes.",
+		"en": "Accessible name and placeholder of the search field; by default, `accountSwitcher.search` of the messages."
+	},
+	"loadOnOpen": {
+		"es": "Pide la lista al abrir el panel: emite `load` si aún no hay cuentas o si la carga falló; `false` por defecto.",
+		"en": "Asks for the list when the panel opens: emits `load` if there are no accounts yet or the load failed; `false` by default."
+	},
+	"loading": {
+		"es": "Hay una carga en curso: sin cuentas, el panel dice que carga; con ellas, la lista se anuncia ocupada.",
+		"en": "A load is in progress: without accounts, the panel says it is loading; with them, the list announces itself as busy."
+	},
+	"error": {
+		"es": "La carga falló: `true` pinta el texto de `accountSwitcher.error` y una cadena, ese texto. Su botón vuelve a emitir `load`.",
+		"en": "The load failed: `true` paints the text of `accountSwitcher.error` and a string, that text. Its button emits `load` again."
+	},
+	"emptyText": {
+		"es": "Texto sin cuentas; por defecto, `accountSwitcher.empty` de los mensajes, o `accountSwitcher.noResults` con una búsqueda.",
+		"en": "Text without accounts; by default, `accountSwitcher.empty` of the messages, or `accountSwitcher.noResults` with a search."
+	},
+	"createLabel": {
+		"es": "Texto de la acción final («Crear espacio»); sin él, el panel no la tiene. Emite `create`.",
+		"en": "Text of the last action (\"Create workspace\"); without it, the panel has none. It emits `create`."
+	},
+	"placeholder": {
+		"es": "Texto de la fila sin `current`; por defecto, `accountSwitcher.placeholder` de los mensajes.",
+		"en": "Text of the row without `current`; by default, `accountSwitcher.placeholder` of the messages."
+	},
+	"placement": {
+		"es": "Dónde se abre el panel respecto a la fila; `\"bottom-start\"` por defecto.",
+		"en": "Where the panel opens relative to the row; `\"bottom-start\"` by default."
+	},
+	"disabled": {
+		"es": "Deshabilita la fila.",
+		"en": "Disables the row."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; equivalent to `ui.base`."
+	}
+}

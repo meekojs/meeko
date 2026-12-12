@@ -51,6 +51,7 @@ function browserTest(name: string, timeout: number, run: (browser: BrowserSessio
 					}))
 			},
 			run,
+			{ timeout },
 		),
 	)
 }

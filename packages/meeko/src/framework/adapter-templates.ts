@@ -40,8 +40,11 @@ async function prerenderSource(): Promise<PrerenderSource | undefined> {
 }
 `
 
-/** The start of the `start()` of the Bun and Deno entries, up to the body of `onListening`; `env` is their environment. */
-const workersSource = (env: string): string => `/**
+/**
+ * The start of the `start()` of the Bun and Deno entries, up to the body of `onListening`. `env` is
+ * their environment and `forkOptions`, the source of what their workers need besides it.
+ */
+const workersSource = (env: string, forkOptions = ''): string => `/**
  * Serves the built application, in one process or in server.workers processes that share the port
  * (Linux). MEEKO_HOST, MEEKO_PORT (or PORT), MEEKO_WORKERS and MEEKO_PUBLIC_ORIGIN override the defaults.
  */
@@ -49,7 +52,7 @@ export async function start() {
   return serveReusePortWorkers(serve, {
     workers: meekoWorkers(${env}, nodeServer.workers),
     // The same output again, with an IPC channel to this process.
-    fork: (workerEnv) => fork(fileURLToPath(import.meta.url), process.argv.slice(2), { env: { ...process.env, ...workerEnv } }),
+    fork: (workerEnv) => fork(fileURLToPath(import.meta.url), process.argv.slice(2), { env: { ...process.env, ...workerEnv }, windowsHide: true${forkOptions} }),
     // Once, from the primary process with several.
     onListening(url, count) {`
 
@@ -187,6 +190,10 @@ export async function createDenoApp() {
 const env = deno.env.toObject();
 const host = meekoEnv(env, "HOST") || "127.0.0.1";
 
+// Deno only accepts reusePort with --unstable-net. \`fork\` passes on a command line that starts with
+// "run" as it is, and takes any other flag for one of Node or V8.
+const workerExecArgv = ["run", "-A", "--unstable-net"];
+
 /** Serves the application in this process; \`listen\` says how it shares the port with the others. */
 async function serve(listen: { readonly port?: number; readonly reusePort: boolean }) {
   const port = meekoEnv(env, "PORT");
@@ -198,7 +205,7 @@ async function serve(listen: { readonly port?: number; readonly reusePort: boole
   });
 }
 
-${workersSource('env')}
+${workersSource('env', ', execArgv: workerExecArgv')}
       // Shows localhost for loopback; the network addresses need --allow-sys=networkInterfaces, never a prompt.
       const interfaces = () => deno.permissions.querySync({ name: "sys", kind: "networkInterfaces" }).state === "granted" ? deno.networkInterfaces() : [];
       console.log(listeningMessage(host, Number(new URL(url).port) || 80, interfaces).trimEnd());

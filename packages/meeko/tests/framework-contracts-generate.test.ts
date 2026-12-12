@@ -629,3 +629,19 @@ export default defineRpc({ input: getUserInput, output: s.array(userSchema), han
 		await rm(root, { recursive: true, force: true })
 	}
 })
+
+test('server contract generator types an MCP server as a Response route and refuses it outside a static POST', async () => {
+	const root = await fixture()
+	try {
+		const source = `import { defineMcpServer } from "@meekojs/meeko/server";
+export default defineMcpServer({ name: "shop", version: "1.0.0", authorize: () => true, tools: {} });`
+		await writeFile(join(root, 'server/api/mcp.post.ts'), source)
+		const generated = await generateServerContracts(root)
+		assert.match(await readFile(generated.types, 'utf8'), /"mcp": \{ post: import\("@meekojs\/meeko\/framework"\)\.ApiOperation<undefined, undefined, undefined, Response> \}/)
+
+		await writeFile(join(root, 'server/api/mcp.get.ts'), source)
+		await assert.rejects(generateServerContracts(root), /defineMcpServer va en un handler POST/)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})

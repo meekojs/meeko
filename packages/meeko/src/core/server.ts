@@ -5,7 +5,20 @@ import { normalizeHtmlContent } from './html-content'
 /** The characters {@link escapeHtml} escapes; most text has none and skips the replacements. */
 const htmlUnsafe = /[&<>"']/
 
-/** Escapa texto dinámico antes de insertarlo en HTML generado por SSR. */
+/**
+ * Escapa texto dinámico antes de insertarlo en HTML escrito a mano, como contenido o como valor de un
+ * atributo entre comillas. Una plantilla `.meeko` ya lo hace sola.
+ *
+ * @param value Valor que se convierte en texto.
+ * @returns El texto con `&`, `<`, `>` y las comillas escapados.
+ * @since 2.0.0
+ * @example
+ * ```ts
+ * import { escapeHtml } from "@meekojs/meeko/server";
+ *
+ * const title = `<h1>${escapeHtml(name)}</h1>`;
+ * ```
+ */
 export function escapeHtml(value: unknown): string {
 	const text = String(value)
 	if (!htmlUnsafe.test(text)) return text

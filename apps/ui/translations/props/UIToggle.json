@@ -32,11 +32,15 @@
 		"en": "Additional classes of the button, merged after those of the recipe: they win in a conflict."
 	},
 	"iconOnly": {
-		"es": "Contenido sólo de icono: un cuadrado del alto de su tamaño, que requiere un nombre accesible (`ariaLabel`).",
-		"en": "Icon-only content: a square as tall as its size, which needs an accessible name (`ariaLabel`)."
+		"es": "Contenido sólo de icono: un cuadrado del alto de su tamaño, que requiere un nombre accesible (`label`).",
+		"en": "Icon-only content: a square as tall as its size, which needs an accessible name (`label`)."
 	},
-	"ariaLabel": {
+	"label": {
 		"es": "Nombre accesible; obligatorio con `iconOnly`, y sin él, el texto del botón.",
 		"en": "Accessible name; required with `iconOnly`, and without it, the text of the button."
+	},
+	"ariaLabel": {
+		"es": "Nombre anterior de `label`; `label` gana.",
+		"en": "Former name of `label`; `label` wins."
 	}
 }

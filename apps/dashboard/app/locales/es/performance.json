@@ -1,0 +1,54 @@
+{
+	"performance": {
+		"title": "Rendimiento",
+		"description": "Lo que tarda cada ruta de las aplicaciones en el servidor y las Web Vitals de sus páginas en el navegador de quien las visita. En las páginas, cada cifra es el percentil 75: tres de cada cuatro visitas fueron iguales o mejores.",
+		"project": "Proyecto",
+		"range": "Últimos días",
+		"environment": "Entorno",
+		"days": "{days} días",
+		"milliseconds": "{value} ms",
+		"seconds": "{value} s",
+		"noProjects": "Todavía no hay aplicaciones registradas",
+		"noProjectsText": "El rendimiento usa el mismo registro que los errores.",
+		"register": "Ver cómo se registra una aplicación",
+		"empty": "No hay medidas en estos días",
+		"emptyText": "La aplicación sólo mide si lo pides. Añade esta variable a las dos de la monitorización en su entorno: 0.1 mide una de cada diez peticiones y cargas de página.",
+		"pages": "Páginas",
+		"pagesText": "LCP: cuándo aparece el contenido principal. INP: cuánto tarda la página en responder a un clic o una tecla. CLS: cuánto se mueve el contenido solo.",
+		"pagesCaption": "Web Vitals y latencia de cada página",
+		"endpoints": "API y RPC",
+		"endpointsText": "Lo que tarda el servidor en empezar a responder. El percentil 95 enseña lo que sufren las peticiones más lentas.",
+		"endpointsCaption": "Latencia de cada endpoint",
+		"columns": {
+			"route": "Ruta",
+			"endpoint": "Endpoint",
+			"samples": "Peticiones medidas",
+			"lcp": "LCP",
+			"inp": "INP",
+			"cls": "CLS",
+			"server": "Servidor",
+			"p50": "Mediana",
+			"p75": "Percentil 75",
+			"p95": "Percentil 95"
+		},
+		"loads": {
+			"plural": "count",
+			"forms": {
+				"one": "{total} carga",
+				"other": "{total} cargas"
+			}
+		},
+		"requests": {
+			"plural": "count",
+			"forms": {
+				"one": "{total} petición",
+				"other": "{total} peticiones"
+			}
+		},
+		"rating": {
+			"good": "(bueno)",
+			"fair": "(mejorable)",
+			"poor": "(malo)"
+		}
+	}
+}

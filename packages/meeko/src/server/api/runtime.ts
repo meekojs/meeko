@@ -12,7 +12,7 @@ import { convertedPrefix, defaultMaxFormIndex, echoValues, formEncoding, formFla
 import { invalidationOf, recordInvalidates } from '../invalidation'
 import { sessionOf } from '../runtime/request-context'
 import { isSessionOriginAllowed, type SessionManager } from '../runtime/sessions'
-import { type ApiFormOptions, type ApiRouteDefinition, type ApiSuccessStatus, successStatuses } from './contracts'
+import { type ApiFormOptions, type ApiRouteDefinition, type ApiSuccessStatus, type ProtocolRoute, protocolRoute, successStatuses } from './contracts'
 
 /** The fields of a native form, with `_csrf` and `return` apart. */
 async function readForm(request: Request, encoding: 'urlencoded' | 'multipart', maxBytes: number, files: boolean, maxIndex: number): Promise<ParsedForm> {
@@ -156,6 +156,13 @@ async function runApiRoute<P extends Schema | undefined, Q extends Schema | unde
 	return { status, output: await validate(definition.response, result, 'response') }
 }
 
+/** Reports an error of a route and answers it: JSON, or what its own protocol says. */
+function failure(definition: object, error: unknown, context: RequestContext, onError: ServerErrorObserver | undefined): Response {
+	reportServerError(error, context.requestId, onError, context.request.signal)
+	const answerError = (definition as Partial<ProtocolRoute>)[protocolRoute]
+	return finish(answerError ? answerError(error, context) : errorResponse(error, context.requestId), context)
+}
+
 /**
  * Atiende una petición de API para un host propio: ejecuta el endpoint, normaliza los errores en
  * `{ code, status, requestId }`, informa los fallos 5xx a `onError` y añade `x-request-id`, la
@@ -184,8 +191,7 @@ export async function dispatchApiRoute<P extends Schema | undefined, Q extends S
 		const result = await runApiRoute(definition, context, sessions, params)
 		return result instanceof Response ? finish(result, context) : finishedJson(serializeJson(result.output), result.status, context)
 	} catch (error) {
-		reportServerError(error, context.requestId, onError, context.request.signal)
-		return finish(errorResponse(error, context.requestId), context)
+		return failure(definition, error, context, onError)
 	}
 }
 
@@ -201,8 +207,7 @@ export async function dispatchApiRouteLocally<S>(definition: ApiRouteDefinition<
 		if (result instanceof Response) return finish(result, context)
 		return new LocalReply(jsonCopy(result.output), invalidationOf(context))
 	} catch (error) {
-		reportServerError(error, context.requestId, onError, context.request.signal)
-		return finish(errorResponse(error, context.requestId), context)
+		return failure(definition, error, context, onError)
 	}
 }
 

@@ -323,7 +323,7 @@ test('optional: a cached page keeps an answer such as 403 but never a failure of
 	const { modules, cleanup } = await loadPages()
 	try {
 		const { createFrameworkHandler } = await runtime()
-		const server = createFrameworkHandler({ routes, production: true, loadPage: async (file) => modules[file]!, loadRoute: async (file) => sidecars[file]! as never })
+		const server = createFrameworkHandler({ routes, loadPage: async (file) => modules[file]!, loadRoute: async (file) => sidecars[file]! as never })
 		const policy = async (path: string): Promise<string | null> => {
 			const response = await server(new Request(`https://example.test${path}`, { headers: { accept: 'text/html' } }))
 			assert.equal(response.status, 200)

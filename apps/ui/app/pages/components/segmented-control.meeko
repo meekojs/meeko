@@ -68,7 +68,7 @@
 		<p>
 			<DocsText key="segmentedControl.a11y.text" />
 		</p>
-		<DocsCode bind:code="code.ariaLabel" />
+		<DocsCode bind:code="code.label" />
 		<p>
 			<DocsText
 				key="segmentedControl.radioGroup"

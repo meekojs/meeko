@@ -7,7 +7,7 @@ import test from 'node:test'
 import { promisify } from 'node:util'
 
 import type { RequestContext, Schema, ServerManifest } from '../src/framework-server.ts'
-import type { ApiOperation, ClientError, ClientOptions } from '../src/shared/clients.ts'
+import type { ApiOperation, ClientError, ClientOptions, PublicApiEndpoint } from '../src/shared/clients.ts'
 
 import { createBrowserClientOptions } from '../src/app/runtime/browser-clients.ts'
 import { discoverAutoImports, discoverAutoImportsSync } from '../src/autoimports/registry.ts'
@@ -517,11 +517,12 @@ test('in-process automatic clients share the request scope of the page and get t
 test('an in-process call is aborted with the page that makes it or with the signal of the caller', async (t) => {
 	const anySchema: Schema<unknown> = { '~standard': { version: 1, validate: (value) => ({ value }) } }
 	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
+	const endpoints: ReadonlyArray<ServerManifest['api'][number] & PublicApiEndpoint> = [
+		{ kind: 'api', file: 'slow.ts', pathname: '/api/slow', clientKey: 'slow', method: 'GET' },
+		{ kind: 'api', file: 'raw.ts', pathname: '/api/raw', clientKey: 'raw', method: 'GET', contentType: 'response' },
+	]
 	const manifest: ServerManifest = {
-		api: [
-			{ kind: 'api', file: 'slow.ts', pathname: '/api/slow', clientKey: 'slow', method: 'GET' },
-			{ kind: 'api', file: 'raw.ts', pathname: '/api/raw', clientKey: 'raw', method: 'GET', contentType: 'response' },
-		],
+		api: endpoints,
 		rpc: [{ kind: 'rpc', file: 'rpc.ts', pathname: '/_meeko/rpc/slow', id: 'slow' }],
 	}
 	let started = 0

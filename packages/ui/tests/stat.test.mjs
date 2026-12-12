@@ -119,6 +119,22 @@ test('UIStat with a change formats it in the locale, with its arrow, its tone an
 	assert.match(english, /<span aria-hidden="true">\+1,234\.5<\/span><span class="sr-only">Up 1,234\.5<\/span>/)
 })
 
+test('UIStat with a null change says there is nothing to compare with: a dash with no arrow or tone, and a neutral trend', async (context) => {
+	const html = await render(context, '<UIStat label="Ventas" value="0" bind:change="null" period="frente al mes anterior" bind:trend="[1, 2]" />')
+	assert.ok(element(html, 'dl').classes.includes('@container'), 'it is a key figure, like any other change')
+	const [, change] = definitions(html)
+	assert.match(change.content, /<span aria-hidden="true">—<\/span><span class="sr-only">Sin base de comparación<\/span>/)
+	assert.match(change.content, /<span>frente al mes anterior<\/span>/)
+	assert.doesNotMatch(change.content, /<svg|tone-(?:success|danger)/, 'no arrow, no good or bad tone')
+	assert.ok(element(html, 'svg role="img"').classes.includes('text-ui-muted'), 'the muted text of its context')
+	// A change without a value, or an empty one, shows none; a label of its own and English change the dash and the sentence.
+	assert.doesNotMatch(await render(context, '<UIStat label="Ventas" value="0" bind:change="undefined" />'), /—/)
+	const own = await render(context, '<UIStat label="Ventas" value="0" bind:change="null" noChangeLabel="n/d" />')
+	assert.match(own, /<span aria-hidden="true">n\/d<\/span><span class="sr-only">Sin base de comparación<\/span>/)
+	const english = await render(context, '<UIStat label="Sales" value="0" bind:change="null" />', { locale: 'en' })
+	assert.match(english, /<span class="sr-only">No basis for comparison<\/span>/)
+})
+
 test('UIStat takes a change already formatted, whose sign gives the direction, and changeDirection when it does not', async (context) => {
 	const html = await render(context, '<UIStat label="Pedidos" value="320" change="−8 pedidos" />')
 	assert.match(html, /tone-danger[^"]*\btext-tone-11\b/)

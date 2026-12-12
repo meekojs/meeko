@@ -11,7 +11,7 @@ import type { SocketHub, SocketPubSub } from '../socket/runtime'
 import type { AssetManifest, AssetReader } from './assets'
 import type { RequestCookies } from './cookies'
 import type { ContentSecurityPolicy } from './csp'
-import type { ServerRuntime, ServerRuntimeDefinition, ServerServicesContext } from './definition'
+import type { ContextServices, ServerRuntime, ServerRuntimeDefinition, ServerServicesContext } from './definition'
 import type { DevAllowedHosts } from './dev-hosts'
 import type { ServerManifest } from './discovery'
 import type { DocumentMarkup, DocumentOptions, PageHandlerOptions, PageModule, PageRoute, PrerenderSource } from './framework-render'
@@ -23,12 +23,14 @@ import type { SessionDefaults } from './zero-config'
 
 import { escapeHtml } from '../../core/server'
 import { mergeDocumentConfigs, normalizeDocumentConfig } from '../../shared/head'
-import { CLIENT_ERRORS_PATH, MONITORING_META_NAME } from '../../shared/monitoring'
+import { CLIENT_ERRORS_PATH, MONITORING_META_NAME, VITALS_META_NAME } from '../../shared/monitoring'
 import { errorResponse } from '../contract-runtime'
 import { observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
+import { resolveMcpOAuth } from '../mcp/oauth-server'
 import { composeServerMiddleware } from '../middleware/index'
 import { createSocketHub, LocalSocketPubSub } from '../socket/runtime'
+import { createTaskScheduler, type TaskScheduler, tasksEnabled } from '../tasks/scheduler'
 import { authEndpoint, isAuthEndpoint, registerServerAuth, resolveServerAuth } from './auth'
 import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-errors'
 import { ResponseState } from './cookies'
@@ -38,6 +40,7 @@ import { copySocketAddress, isClusterWorker, requestPathname, requestTargetUrl, 
 import { createPageHandler } from './framework-render'
 import { createModulePreload } from './module-preload'
 import { errorReporterFromEnv } from './monitoring'
+import { isClientVitalsEndpoint, performanceMonitorFromEnv } from './performance'
 import { createDetachedPlatform } from './platform'
 import { createRequestScope, registerProcessErrors } from './process-errors'
 import { buildRequestContext } from './request-context'
@@ -321,8 +324,9 @@ export interface ServerApp {
 	 */
 	reportError(error: unknown, requestId: string, info?: ServerErrorInfo): void
 	/**
-	 * Espera las tareas en segundo plano registradas en la plataforma de la aplicación, como las de
-	 * los callbacks de Socket, y después cierra las sesiones y los recursos del runtime.
+	 * Detiene las tareas de `server/tasks` y espera las que estén en marcha y las de segundo plano
+	 * registradas en la plataforma de la aplicación, como las de los callbacks de Socket; después
+	 * cierra las sesiones y los recursos del runtime.
 	 */
 	close(): Promise<void>
 }
@@ -346,7 +350,11 @@ export const renderNotFound: unique symbol = Symbol.for('meeko.server-app.render
  */
 export const renderClientShell: unique symbol = Symbol.for('meeko.server-app.render-client-shell') as never
 
+/** Runs a task of `server/tasks` now, whatever its schedule, and rejects with its error; used by `meeko task`. */
+export const runTask: unique symbol = Symbol.for('meeko.server-app.run-task') as never
+
 export type InternalServerApp = ServerApp & {
+	readonly [runTask]: (name: string) => Promise<void>
 	readonly [renderPage]: (request: Request) => Promise<Response>
 	readonly [renderNotFound]: (request: Request) => Promise<Response>
 	readonly [renderClientShell]: (request: Request) => Promise<Response>
@@ -599,10 +607,13 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 	// Development only: the manager itself also refuses it in production.
 	if (!options.production && options.devAllowedHosts !== undefined) sessions[allowDevHosts](options.devAllowedHosts)
 	let reporter: ErrorReporter | undefined
+	let tasks: TaskScheduler | undefined
 	let closing: Promise<void> | undefined
 	const close = (): Promise<void> => {
 		closing ??= (async () => {
 			const failures: unknown[] = []
+			// First: a running task still uses the services, and may leave background work.
+			await tasks?.close()
 			// A scheduled batch waits in the background work: sending it now spares close() its delay.
 			await reporter?.flush()
 			while (background.size) await Promise.allSettled([...background])
@@ -626,6 +637,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		// `auth` of server/runtime.ts: what useAuth() and its endpoints know of the user. A build renders
 		// without a request that has a user, so its pages ask the browser to read the session.
 		registerServerAuth(sessions, resolveServerAuth(runtime.auth, options.prerendering === true))
+		const mcpOAuth = resolveMcpOAuth(runtime.mcpOAuth)
 		const configuredOrigin = options.publicOrigin ?? runtime.publicOrigin
 		const publicOrigin = configuredOrigin ? normalizeOrigin(configuredOrigin) : undefined
 		const hostObserver: ServerErrorObserver = runtime.onError ?? defaultObserver(options.production)
@@ -642,6 +654,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		reporter = options.prerendering ? undefined : errorReporterFromEnv(basePlatform.env, { app: options.appName, production: options.production, platform: basePlatform.name, waitUntil: (promise) => currentPlatform().waitUntil(promise) })
 		// The browser's errors reach the reporter through the application, which holds the key.
 		const clientErrors = reporter ? createClientErrorsEndpoint(reporter, basePlatform.env) : undefined
+		// MEEKO_MONITORING_SAMPLE adds the latency of each route and the Web Vitals of its pages.
+		const performanceMonitor = options.prerendering ? undefined : performanceMonitorFromEnv(basePlatform.env, reporter, manifest)
 		const reportError: ServerErrorObserver = (error, requestId, info) => {
 			const failures = prerenderFailures.getStore()
 			failures?.push(error)
@@ -681,7 +695,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		}
 		// The page handler adds the `modulepreload` links of each document, with its nonce.
 		// With monitoring, the page says where the browser sends its errors.
-		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('') + (clientErrors ? `<meta name="${MONITORING_META_NAME}" content="${CLIENT_ERRORS_PATH}">` : '')
+		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('') + (clientErrors ? `<meta name="${MONITORING_META_NAME}" content="${CLIENT_ERRORS_PATH}">` : '') + (performanceMonitor ? `<meta name="${VITALS_META_NAME}" content="${performanceMonitor.sample}">` : '')
 		// The host's document configuration refines the one baked into the build.
 		const documentConfig = mergeDocumentConfigs(normalizeDocumentConfig(manifest.document, 'manifest.document'), options.document?.config)
 		const document: DocumentOptions = {
@@ -736,7 +750,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		const clientShell = createPageHandler({ ...pageOptions, clientShell: true })
 		const serverMiddleware: ServerMiddleware[] = manifest.serverMiddleware.map((key) => async (request, next) => (await loadDefault<ServerMiddleware>(load, key, 'server middleware'))(request, next))
 		const serverHandlers = new Map((manifest.serverHandlers ?? []).map(({ route, file }) => [route, file]))
-		const decorated = composeServerMiddleware(serverMiddleware, async (request) => {
+		const route = async (request: Request): Promise<Response> => {
 			const pathname = requestPathname(request)
 			const handler = serverHandlers.get(pathname)
 			if (handler !== undefined) {
@@ -746,6 +760,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			}
 			if (pathname.startsWith('/api/') || pathname.startsWith('/_meeko/rpc/')) return endpoints(request)
 			if (clientErrors && isClientErrorsEndpoint(pathname)) return clientErrors(request)
+			if (performanceMonitor && isClientVitalsEndpoint(pathname)) return performanceMonitor.vitals(request)
 			// The endpoints of useAuth() under `/_meeko/session`, behind the server middleware like an API route.
 			if (isAuthEndpoint(pathname)) return authEndpoint(request, { sessions, createContext, onError: reportError })
 			// The page a native form returned to renders its outcome and deletes the single-use cookie; a
@@ -753,7 +768,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			// 304 and cache.memory for it (hasFormFlash) and keeps Meeko's CSP, with this response's nonce.
 			if (readFormFlash(request)) return consumeFormFlash(request, await pages(request))
 			return pages(request)
-		})
+		}
+		const decorated = composeServerMiddleware(serverMiddleware, (request) => (mcpOAuth ? mcpOAuth(request, { sessions, createContext, onError: reportError }, route) : route(request)))
 		const withPublicOrigin = (request: Request): Request => {
 			if (!publicOrigin) return request
 			const url = new URL(request.url)
@@ -800,9 +816,10 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		// href(id) in API, RPC and server middleware uses this application's manifest, and the
 		// generated server `socket` broadcasts through this application's hub.
 		const socketHub = socket?.hub
-		const run = (platform: ServerPlatform, handler: () => Promise<Response>): Promise<Response> => {
-			// The scope lets a process failure of this request's asynchronous work name it.
-			return withRequestStore({ scope: createRequestScope(), platform: { app: basePlatform, value: platform }, routes: manifest.routes, ...(socketHub ? { hub: socketHub } : {}) }, async () => {
+		// The scope lets a process failure of this request's asynchronous work name it.
+		const inApplication = <T>(platform: ServerPlatform, work: () => Promise<T>): Promise<T> => withRequestStore({ scope: createRequestScope(), platform: { app: basePlatform, value: platform }, routes: manifest.routes, ...(socketHub ? { hub: socketHub } : {}) }, work)
+		const run = (platform: ServerPlatform, handler: () => Promise<Response>): Promise<Response> =>
+			inApplication(platform, async () => {
 				try {
 					return await handler()
 				} catch (error) {
@@ -811,7 +828,23 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 					return errorResponse(error, requestId)
 				}
 			})
-		}
+		const scheduler = createTaskScheduler({
+			tasks: manifest.server.tasks ?? [],
+			load,
+			execute: (name, definition, signal) =>
+				inApplication(basePlatform, async () => {
+					// The services factory expects a request; this one has no headers, so nobody is signed in.
+					const request = new Request(new URL(`/_meeko/tasks/${name}`, publicOrigin ?? 'http://localhost'))
+					const services = (await servicesFor(request, basePlatform, responseStateFor(request, true).cookies)) as ContextServices<unknown>
+					await definition.run({ name, services, platform: basePlatform, signal })
+				}),
+			onError: (error, name) => {
+				const requestId = crypto.randomUUID()
+				console.error(`[meeko] task ${name} failed ${requestId}`)
+				observeServerError(error, requestId, reportError)
+			},
+		})
+		tasks = scheduler
 		const renderForBuild = async (handler: (request: Request) => Promise<Response>, request: Request, expected: number): Promise<Response> => {
 			const failures: unknown[] = []
 			const response = await prerenderFailures.run(failures, () => run(basePlatform, () => handler(withPublicOrigin(request))))
@@ -829,12 +862,13 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 						const asset = await options.assets.get(requestPathname(normalized), normalized)
 						if (asset) return asset
 					}
-					return decorated(normalized)
+					return performanceMonitor ? performanceMonitor.measure(normalized, () => decorated(normalized)) : decorated(normalized)
 				}).then((response) => respond(requestPathname(request), response))
 			},
 			[renderPage]: (request) => renderForBuild(renderOnly, request, 200),
 			[renderNotFound]: (request) => renderForBuild(notFoundOnly, request, 404),
 			[renderClientShell]: (request) => renderForBuild(clientShell, request, 200),
+			[runTask]: (name) => scheduler.run(name),
 			manifest,
 			...(socket ? { socket } : {}),
 			...(publicOrigin ? { publicOrigin } : {}),
@@ -843,6 +877,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		}
 		// The policy of `processErrors` and the application's own observer, for the hosts that apply it.
 		registerProcessErrors(app, runtime.processErrors, runtime.onError, reporter?.observe)
+		if (manifest.server.tasks?.length && options.prerendering !== true && tasksEnabled(basePlatform.name, basePlatform.env)) await scheduler.start()
 		return app
 	} catch (error) {
 		try {

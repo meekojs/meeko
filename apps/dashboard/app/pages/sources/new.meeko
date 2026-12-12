@@ -1,0 +1,117 @@
+<script
+	server
+	lang="ts"
+>
+	import { attempt } from '../../utils/errors'
+
+	const { search } = usePage()
+
+	export const pending = await attempt(() => rpc.guides.pending())
+	// The guide of the address (?file=docs/x.md), or the first one that waits for its text.
+	export const guide = pending.ok ? (pending.data.find((entry) => entry.file === search.file) ?? pending.data[0] ?? null) : null
+</script>
+
+<script lang="ts">
+	import { maxMarkdownBytes } from '../../../shared/schemas/dashboard'
+
+	const i18n = useI18n()
+	const { t, localePath } = i18n
+	const format = useFormat()
+
+	const { text, creating, failure, changed, bytes, tooLarge, canCreate, submit } = useNewDocument({
+		start: guide ? `# ${guide.label}\n\n` : '',
+		leave: t('sources.create.leave'),
+		create: (markdown) => rpc.guides.create({ file: guide!.file, markdown }),
+		editorPath: (id) => localePath(`/sources/${id}/edit`),
+	})
+	const size = computed(() => t('sources.create.bytes', { size: format.number(Math.round(bytes.value / 1000)), limit: format.number(maxMarkdownBytes / 1000) }))
+	const others = pending.ok ? pending.data.filter((entry) => entry.file !== guide?.file) : []
+	const backHref = localePath('/sources')
+</script>
+
+<template>
+	<DashPage
+		bind:title="guide ? t('sources.create.title', { title: guide.label }) : t('sources.create.fallbackTitle')"
+		bind:description="t('sources.create.description')"
+	>
+		<DashFailure
+			if:when="!pending.ok"
+			bind:failure="pending.failure"
+		/>
+		<UIEmpty
+			if:when="pending.ok && !guide"
+			bind:title="t('sources.create.none')"
+		>
+			{t('sources.create.noneHint')}
+			<snippet name="actions">
+				<UILink bind:href="backHref">{t('sources.create.back')}</UILink>
+			</snippet>
+		</UIEmpty>
+		<div class="dash-stack">
+			<form
+				if:when="guide"
+				class="dash-form"
+				bind:aria-busy="creating.value ? 'true' : undefined"
+				on:submit="submit"
+			>
+				<p class="dash-row">
+					<code>{guide?.file}</code>
+					<span class="dash-soft">{guide?.section}</span>
+				</p>
+				<UIField
+					id="guide-text"
+					bind:label="t('sources.create.label')"
+					bind:hint="t('sources.create.hint')"
+				>
+					<snippet
+						name="default"
+						params="id, describedBy"
+					>
+						<UITextarea
+							class="dash-code"
+							lang="es"
+							model="text"
+							bind:rows="24"
+							bind:spellcheck="false"
+							bind:id="id"
+							bind:describedBy="describedBy"
+						/>
+					</snippet>
+				</UIField>
+				<p
+					class="dash-meta"
+					role="status"
+					aria-live="polite"
+				>
+					{tooLarge.value || changed.value ? size.value : t('sources.create.unchanged')}
+				</p>
+				<DashFailure
+					if:when="failure.value"
+					bind:title="t('sources.create.failed')"
+					bind:failure="failure.value!"
+				/>
+				<div class="dash-actions">
+					<UIButton
+						type="submit"
+						bind:disabled="!canCreate.value"
+					>
+						{creating.value ? t('sources.create.creating') : t('sources.create.submit')}
+					</UIButton>
+					<UILink
+						variant="ghost"
+						color="neutral"
+						bind:href="backHref"
+					>
+						{t('sources.create.cancel')}
+					</UILink>
+				</div>
+			</form>
+			<UICard
+				if:when="others.length"
+				bind:title="t('sources.create.others')"
+			>
+				<DashPendingGuides bind:guides="others" />
+			</UICard>
+		</div>
+	</DashPage>
+</template>

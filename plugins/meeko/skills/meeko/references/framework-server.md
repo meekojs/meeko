@@ -463,6 +463,132 @@ Client side (in a component):
 - For multiple instances, set `socket: { pubsub: new RedisSocketPubSub({ publisher, subscriber, prefix }) }`. On Cloudflare, Durable Objects are used automatically.
 - For external URLs, use `useSocketClient(url, contract)` (bound to the component) or `createSocketClient` from `@meekojs/meeko/framework`.
 
+## Server features added in 2.0
+
+All since 2.0; import from `@meekojs/meeko/server` unless noted. Read the JSDoc of each symbol in `node_modules/@meekojs/meeko/dist/` for every option.
+
+### API keys: `createApiKey`, `verifyApiKey`, `apiKeyAuth`
+
+Keys in a store instead of an env var: only the SHA-256 is saved, they can be revoked without a deploy and carry permissions.
+
+```ts
+// server/utils/api-keys.ts
+import { createApiKey, MemoryApiKeyStore } from '@meekojs/meeko/server'
+
+export const keys = new MemoryApiKeyStore() // development and tests; production: createSqlDrivers(pool).apiKeys
+const { key, record } = await createApiKey(keys, { client: 'acme', prefix: 'shop', permissions: ['payments:write'] })
+// show `key` once, never log it; store.revoke(record.id) disables it; to rotate, create the new key and then revoke the old one
+```
+
+```ts
+// server/api/payments.post.ts
+export default defineApiRoute({
+	origin: 'none', // a server-to-server caller sends no Origin
+	body: payment,
+	response: receipt,
+	authorize: apiKeyAuth(keys, { permissions: ['payments:write'] }), // 401 without a valid key, 403 without the permission
+	handler: ({ body, context }) => recordPayment(context.auth.subject.client, body),
+})
+```
+
+`apiKeyAuth(parseApiKeys(process.env.PARTNER_API_KEYS ?? '', 'PARTNER_API_KEYS'))` (keys from an env var, since 1.18) stays valid but takes no `permissions`. The key travels in `X-API-Key` or `Authorization: Bearer`. `sqlAuthSchema` gains `meeko_api_keys`, `meeko_mcp_clients` and `meeko_mcp_grants`: they are needed only if you use API keys or `mcpOAuthServer`.
+
+### MCP server: `defineMcpServer`, `defineMcpTool`, `mcpOAuth`, `mcpOAuthServer`
+
+An app exposes tools to Claude, ChatGPT or any MCP client from one `POST` route (`https://host/api/mcp`). Tools only (no resources or prompts); protocol revisions `2026-07-28`, `2025-11-25` and `2025-06-18`. It does not appear in `generateOpenApi`.
+
+```ts
+// server/api/mcp.post.ts
+import { toJsonSchema } from '@valibot/to-json-schema' // any converter that outputs JSON Schema 2020-12
+import { apiKeyAuth, defineMcpServer, defineMcpTool } from '@meekojs/meeko/server'
+import { orderFilter } from '#shared/schemas/orders'
+import { keys } from '../utils/api-keys'
+
+export default defineMcpServer({
+	name: 'shop',
+	version: '1.0.0',
+	authorize: apiKeyAuth(keys, { permissions: ['mcp'] }), // required; `() => true` makes it open on purpose
+	toJsonSchema: (schema) => toJsonSchema(schema as never, { target: 'draft-2020-12' }), // required if any tool has input/output
+	tools: {
+		list_orders: defineMcpTool({
+			description: 'Orders, newest first.',
+			input: orderFilter,
+			annotations: { readOnlyHint: true },
+			handler: async ({ input, context }) => JSON.stringify(await context.services.orders.list(input)),
+		}),
+	},
+})
+```
+
+- `authorize` is checked on every request. A request with `Origin` (a web page) is rejected unless in `allowedOrigins`. Rate limit by default: 120 per minute.
+- A tool's `authorize(subject)` hides it from `tools/list`. A thrown `ApiError` 4xx reaches the model as a tool error (code, `issues`, `details`); any other error is reported to `onError` and the client only sees `Internal error`.
+- For OAuth 2.1 (what Claude and ChatGPT connectors use), `mcpOAuthServer({ resource, store, scopes, findUser, canUseMcp })` is the authorization server: dynamic client registration, PKCE S256, consent over the `useAuth` session, one-use refresh tokens, revocation. `store` is `MemoryMcpOAuthStore` or `createSqlDrivers(pool).mcpOAuth`. Wire it as `mcpOAuth: oauth` in `server/runtime.ts` and `authorize: oauth.authorize` in the MCP route. `mcpOAuth({ resource, authorizationServers, verifyToken })` only protects the resource when the authorization server is someone else's; export its `metadata` from `server/middleware`.
+
+### Scheduled tasks: `defineTask`
+
+```ts
+// server/tasks/purge-sessions.ts
+export default defineTask({
+	every: '1h', // '30s', '15m', '12h', '7d' or milliseconds; 1 s to 24 days
+	runAtStart: false,
+	run: async ({ services, signal }) => {
+		await services.db.query('delete from sessions where expires_at < now()', { signal })
+	},
+})
+```
+
+Starts and stops with the server (also in `meeko dev`), never during the build; a task never overlaps itself. **Every instance runs its own**: with several machines set `MEEKO_TASKS=0` on all but one, or make the task safe to repeat. With `server.workers` only one process runs them. Not run on Cloudflare Workers (use Cron Triggers). `meeko task <name> [dir] [--build]` runs one once. Closing the server waits for running tasks; `signal` aborts.
+
+### Outbound links: `defineOutboundRedirect`, `outboundLink`
+
+```ts
+// server/middleware/go.ts: GET /go/<slug> -> 302 to the stored destination
+export default defineOutboundRedirect({
+	links: (slug) => findLink(slug), // { url } | null; a function needs `allowedHosts`
+	allowedHosts: ['shop.example', '*.partner.example'],
+	params: { utm_source: 'my-site' },
+	clickParam: 'subid',
+	onClick: (click) => saveClick(click), // no IP, user agent, cookies or Referer; aggregate it
+})
+```
+
+The request only picks the slug, never the URL. In templates: `outboundLink({ url, slug }, { from: 'home' })` from `@meekojs/meeko/framework` returns `{ href, rel }` (`sponsored nofollow noopener` for a redirector link).
+
+### Collections: `defineCollection`
+
+```ts
+// server/content/guides.ts
+export const guides = defineCollection({
+	dir: './guides',
+	files: import.meta.glob('./guides/*.md', { query: '?raw', import: 'default' }),
+	schema: v.object({ title: v.string(), updated: v.string() }),
+	locales: ['es', 'en'], // first is the default; `guides/en/x.md` or `guides/x.en.md`
+	route: '/guides/[slug]',
+	lastmod: ({ data }) => data.updated,
+})
+// page: definePage({ render: 'prerender', prerenderEntries: guides.prerenderEntries, sitemapEntries: guides.sitemapEntries, load: ({ params }) => guides.get(params.slug, 'es') })
+```
+
+Markdown front matter has one level (strings, numbers, booleans, lists); use a `.ts` module for nested data. `get` throws `NOT_FOUND` (404); `find` returns `undefined`; `list(locale?)`. An invalid file stops `meeko build` and names the file and field. It is server code: keep it in `server/`.
+
+### PostgreSQL: `@meekojs/meeko/postgres`
+
+`migrate(pool, files)` applies `NNN_name.sql` files in order, in one transaction each, under an advisory lock (several instances may call it at startup); a changed or removed applied file is an error, and files cannot contain `BEGIN`, `COMMIT` or `CREATE INDEX CONCURRENTLY`. `readMigrations(folder)` reads a folder in scripts and tests; use `import.meta.glob('./migrations/*.sql', { query: '?raw', import: 'default', eager: true })` in the app. `createSqlDrivers(pool)` takes a `pg` `Pool` directly. Importing `/postgres` in a component `<script>` is `MEEK109`. For tests: `temporarySchema(t, { connect, migrations, prefix?, hosts? })` from `@meekojs/meeko/postgres/testing` creates a uniquely named schema, migrates it, hands back `{ db, url, schema }` and drops it afterwards; it refuses anything but a development host (this machine or the listed `hosts`) and names that look like production.
+
+### Push notifications and PWA
+
+`@meekojs/meeko/push` (server): `webPushGenerateKeys()` once per project (changing keys orphans subscriptions), `webPushConfigFromEnv(process.env)` reads `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY` and `WEB_PUSH_SUBJECT`, `webPushSubscriptionSchema` validates what the browser sends, and `webPushSend(subscription, JSON.stringify({ title, body, url }), config, { ttl, urgency, topic })` returns `sent`, `gone` (delete the subscription) or `failed` (never throws on network errors). It uses only Web Crypto and `fetch`. `@meekojs/meeko/push/client`: `usePushSubscription({ publicKey })` gives `support` (`checking`, `supported`, `needs-install` on iOS before adding to the home screen, `unsupported`), `permission`, `subscription`, `pending`, `subscribe()` (call it from a click) and `unsubscribe()`; failures are `PushSubscriptionError` with a `code`. `pwa: { manifest, offline, serviceWorker }` in `meeko.config.ts` publishes `/manifest.webmanifest` and `/sw.js`, which shows pushes and an offline page and caches nothing else; `serviceWorker: 'uninstall'` retires it.
+
+### Analytics and performance metrics
+
+Cookie-free analytics (2.0) with two subpaths. Browser: `@meekojs/meeko/analytics` (`analyticsPlugin`, `trackEvent`, `sendFeedback`, `valueRange`). Server: `@meekojs/meeko/analytics/server` (`createAnalytics(db)`, `migrateAnalytics(pool)`, `analyticsInput`, `analyticsRateLimit`). Steps: run `migrateAnalytics(pool)` on deploy; `export const analytics = createAnalytics(pool)` in `server/utils`; an endpoint `server/api/analytics.post.ts` with `body: analyticsInput`, `status: 204`, `rateLimit: analyticsRateLimit` and `handler: analytics.collect`; `export default analyticsPlugin()` in `app/plugins/analytics.client.ts` (option `endpoint`, default `/api/analytics`). `trackEvent(name, params)` takes strings and booleans only (up to 8): send numbers as `valueRange(n, [limits])`. Only per-day totals are stored (no cookie, IP, user agent or id); `page` maps a path to what is counted (default: the route pattern), `retentionDays` (90) and `maxPerDay` (2000) bound the data, and `compact()` (also run once a day by `collect`) turns expired days into months. `analytics.summary({ from, to })` reads a range of at most 400 days: put it behind `auth: 'required'`. `UIPageFeedback` (`@meekojs/ui`) sends «Was this helpful?» through `sendFeedback`.
+
+`MEEKO_MONITORING_SAMPLE` (a number from 0 to 1, needs `MEEKO_MONITORING_URL`; out of range stops startup) measures latency per route pattern and, in the browser, LCP, INP and CLS of that share of page loads, sent with the errors and never with the URL. Prerendered pages do not send Web Vitals. Without the variable the browser does not download that code.
+
+### Workers on Bun and Deno
+
+`server: { adapter: 'bun' | 'deno', workers: 4 | 'auto' }` or `MEEKO_WORKERS` runs several processes on one port (`reusePort`, Linux only; elsewhere a warning and one process). Deno needs `--allow-run` and starts children with all permissions (`-A --unstable-net`). `cache.memory` of pages is shared through the primary (1 MiB per page). Socket still needs a `socket.pubsub`, and `rateLimit` a shared store.
+
 ## Adapters and deployment
 
 ```sh

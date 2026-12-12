@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { assertSharedPages, buildClusterProject, type ClusterProject, isAlive, listening, run as runIn, servingPids, type StartedServer, stopServers } from './helpers/cluster-project.ts'
+import { assertSharedPages, assertTasksInherited, buildClusterProject, type ClusterProject, isAlive, listening, run as runIn, servingPids, type StartedServer, stopServers } from './helpers/cluster-project.ts'
 import { repositoryRoot, stopChild } from './helpers/temp-project.ts'
 
 // One Node build with `server.workers: 2`; each test starts its own server from it.
@@ -75,6 +75,28 @@ test('a worker that crashes is replaced by a new process', { timeout: 60_000 }, 
 	assert.equal([...replaced].filter((pid) => !pids.has(pid)).length, 1)
 	assert.match(server.output(), new RegExp(`El proceso ${crashed} terminó`))
 	await stopChild(server.child, 'SIGTERM')
+})
+
+test('one worker runs the tasks of server/tasks, and its replacement inherits them', { timeout: 60_000 }, async () => {
+	const server = await start()
+	await assertTasksInherited(server)
+	await stopChild(server.child, 'SIGTERM')
+})
+
+test('meeko task runs one task by name from the source and from the build, and fails with the list for an unknown one', { timeout: 120_000 }, async () => {
+	const task = async (...args: string[]): Promise<{ code: number | null; output: string }> => {
+		const { child, output } = runIn(project!, [join(repositoryRoot, 'dist', 'cli.js'), 'task', ...args])
+		const [code] = (await once(child, 'close')) as [number | null]
+		return { code, output: output() }
+	}
+	for (const args of [['report'], ['report', project!.root, '--build']]) {
+		const result = await task(...args)
+		assert.equal(result.code, 0, result.output)
+		// Once: the schedule of runAtStart does not start here.
+		assert.equal(result.output.match(/^task in \d+$/gm)?.length, 1, result.output)
+	}
+	const unknown = await task('nope')
+	assert.deepEqual([unknown.code, unknown.output], [1, 'No existe la tarea nope. Tareas de server/tasks: report\n'])
 })
 
 test('a worker that fails to start stops the cluster with code 1 instead of restarting it', { timeout: 60_000 }, async () => {

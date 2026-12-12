@@ -88,6 +88,25 @@ export interface SocketEndpoint {
 	readonly pathname: string
 }
 /**
+ * Tarea periódica descubierta en `server/tasks`.
+ *
+ * @since 2.0.0
+ * @example
+ * ```ts
+ * import type { TaskEndpoint } from "@meekojs/meeko/server";
+ *
+ * const purge: TaskEndpoint = { kind: "task", file: "/server/tasks/purge.ts", name: "purge" };
+ * ```
+ */
+export interface TaskEndpoint {
+	/** Tipo de entrada. */
+	readonly kind: 'task'
+	/** Clave del módulo de la tarea para el cargador. */
+	readonly file: string
+	/** Nombre de la tarea: el de su archivo. */
+	readonly name: string
+}
+/**
  * Endpoints del servidor: API, RPC y Socket. Los archivos son claves opacas que se pasan al cargador
  * de módulos del host. Lo produce `discoverServerManifest` de `@meekojs/meeko/build`.
  *
@@ -109,6 +128,11 @@ export interface ServerManifest {
 	readonly rpc: readonly RpcEndpoint[]
 	/** Canales Socket. */
 	readonly socket?: readonly SocketEndpoint[]
+	/**
+	 * Tareas periódicas; sólo existe si hay alguna.
+	 * @since 2.0.0
+	 */
+	readonly tasks?: readonly TaskEndpoint[]
 }
 /**
  * Resuelve una clave del manifiesto a su módulo. Los bundlers lo proporcionan desde un mapa estático
@@ -292,6 +316,27 @@ function compareApi(a: ApiRoute, b: ApiRoute): number {
 	return a.endpoint.pathname.localeCompare(b.endpoint.pathname)
 }
 
+/** The API endpoints with their patterns split, the most specific first. */
+function apiRoutes(endpoints: readonly ApiEndpoint[]): ApiRoute[] {
+	return endpoints.map((endpoint): ApiRoute => ({ endpoint, parts: parts(endpoint.pathname) })).sort(compareApi)
+}
+
+/** The name of an endpoint for its rate counter and its measures: its pattern, never the URL. */
+const apiName = (endpoint: ApiEndpoint): string => `${endpoint.method} ${endpoint.pathname}`
+const rpcName = (endpoint: RpcEndpoint): string => `rpc ${endpoint.id}`
+
+/** Names the API or RPC endpoint that answers a request, or `undefined` when none does. */
+export function createEndpointMatcher(manifest: Pick<ServerManifest, 'api' | 'rpc'>): (method: string, pathname: string) => string | undefined {
+	const api = apiRoutes(manifest.api)
+	return (method, pathname) => {
+		const rpc = pathname.startsWith('/_meeko/rpc/') ? manifest.rpc.find((record) => record.pathname === pathname) : undefined
+		if (rpc) return rpcName(rpc)
+		const path = pathname.startsWith('/api/') ? pathSegments(pathname) : undefined
+		const found = path && api.find(({ endpoint, parts: pattern }) => endpoint.method === method && match(path, pattern))
+		return found && apiName(found.endpoint)
+	}
+}
+
 /**
  * Opciones de {@link createServerDispatcher} y {@link createLocalServerFetch}.
  *
@@ -349,7 +394,7 @@ export function createContextDispatcher<S>(options: Pick<ServerDispatcherOptions
  */
 function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError'>): (context: RequestContext<S>, local: boolean) => Promise<Response | LocalReply> {
 	if (typeof options.load !== 'function') throw new TypeError('Server dispatch requires a module loader')
-	const api = options.manifest.api.map((endpoint): ApiRoute => ({ endpoint, parts: parts(endpoint.pathname) })).sort(compareApi)
+	const api = apiRoutes(options.manifest.api)
 	const load = options.load
 	// Each endpoint runs with its context bound, for getRequestContext(); a local call from SSR keeps
 	// the outer page's server fetch.
@@ -364,7 +409,7 @@ function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' 
 				if (request.method !== 'POST') return finish(methodNotAllowed(context.requestId, ['POST']), context)
 				const definition = exportedDefinition(await load(endpoint.file)) as RpcDefinition<Schema | undefined, Schema | undefined, S>
 				// Only `rateLimit` reads the route of its counter.
-				if (definition?.rateLimit) setRateLimitRoute(context, `rpc ${endpoint.id}`)
+				if (definition?.rateLimit) setRateLimitRoute(context, rpcName(endpoint))
 				return local ? dispatchRpcLocally(definition, context, options.sessions, options.onError) : dispatchRpc(definition, context, options.sessions, options.onError)
 			}
 			const allowed: ApiMethod[] = []
@@ -377,7 +422,7 @@ function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' 
 					continue
 				}
 				const definition = exportedDefinition(await load(endpoint.file)) as ApiRouteDefinition<Schema | undefined, Schema | undefined, Schema | undefined, Schema | undefined, S>
-				if (definition?.rateLimit) setRateLimitRoute(context, `api ${endpoint.method} ${endpoint.pathname}`)
+				if (definition?.rateLimit) setRateLimitRoute(context, `api ${apiName(endpoint)}`)
 				return local ? dispatchApiRouteLocally(definition, context, options.sessions, params, options.onError) : dispatchApiRoute(definition, context, options.sessions, params, options.onError)
 			}
 			if (allowed.length) return finish(methodNotAllowed(context.requestId, allowed), context)

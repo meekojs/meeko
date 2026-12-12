@@ -1,5 +1,6 @@
 import type { AuthUserResult, ExactAuthUser } from '../../shared/auth'
 import type { ServerErrorObserver } from '../errors'
+import type { McpOAuthServer } from '../mcp/oauth-server'
 import type { RequestCookies } from '../runtime/cookies'
 import type { PlatformName, ServerPlatform } from '../runtime/platform'
 import type { ProcessErrorPolicy } from '../runtime/process-errors'
@@ -235,6 +236,12 @@ export interface ServerRuntime<Services = unknown, Env = unknown, User extends A
 	 * @since 1.15.0
 	 */
 	readonly auth?: ServerAuthOptions<Services, Env, User>
+	/**
+	 * Servidor OAuth 2.1 de los clientes MCP, el que devuelve {@link mcpOAuthServer}: Meeko atiende sus
+	 * endpoints bajo `/_meeko/oauth` y publica sus metadatos en `/.well-known`.
+	 * @since 2.0.0
+	 */
+	readonly mcpOAuth?: McpOAuthServer
 	/** Se expone como `RequestContext.services` a páginas, API, RPC y canales Socket. */
 	readonly services?: ServerServices<Services, Env>
 	/** Política de Socket. */

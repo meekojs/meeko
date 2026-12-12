@@ -56,8 +56,12 @@
 		"en": "Help next to the label: a `UIHint` (ⓘ) with this text, which opens with the pointer, with focus or when pressed. Its extra class goes in `ui.hint`."
 	},
 	"change": {
-		"es": "Variación del valor. Un número se formatea con `Intl.NumberFormat` en el idioma del documento, con signo y según `changeFormat`: `12.5` es «+12,5 %». Un texto ya formateado se pinta tal cual, y su signo inicial da la dirección (`-` o `−` baja, `+` o cualquier cifra distinta de cero sube); si no basta, usa `changeDirection`. Pinta una flecha y un texto accesible («Sube 12,5 %»).",
-		"en": "Change of the value. A number is formatted with `Intl.NumberFormat` in the language of the document, with its sign and according to `changeFormat`: `12.5` is \"+12.5%\". An already formatted text is painted as it is, and its leading sign gives the direction (`-` or `−` goes down, `+` or any non-zero digit goes up); if that is not enough, use `changeDirection`. It paints an arrow and an accessible text (\"Up 12.5%\")."
+		"es": "Variación del valor. Un número se formatea con `Intl.NumberFormat` en el idioma del documento, con signo y según `changeFormat`: `12.5` es «+12,5 %». Un texto ya formateado se pinta tal cual, y su signo inicial da la dirección (`-` o `−` baja, `+` o cualquier cifra distinta de cero sube); si no basta, usa `changeDirection`. Pinta una flecha y un texto accesible («Sube 12,5 %»). `null` dice que no hay base de comparación (el periodo anterior vale 0): pinta un guion, o `noChangeLabel`, sin flecha ni color, con un texto accesible («Sin base de comparación») y el sparkline en tono neutro; `undefined` no pinta variación.",
+		"en": "Change of the value. A number is formatted with `Intl.NumberFormat` in the language of the document, with its sign and according to `changeFormat`: `12.5` is \"+12.5%\". An already formatted text is painted as it is, and its leading sign gives the direction (`-` or `−` goes down, `+` or any non-zero digit goes up); if that is not enough, use `changeDirection`. It paints an arrow and an accessible text (\"Up 12.5%\"). `null` says there is no base to compare with (the previous period is 0): it shows a dash, or `noChangeLabel`, with no arrow or color, with an accessible text (\"No basis for comparison\") and the sparkline in the neutral tone; `undefined` shows no change."
+	},
+	"noChangeLabel": {
+		"es": "Texto que sustituye a la variación cuando `change` es `null`; por defecto, el mensaje `stat.noChange` («—»).",
+		"en": "Text that replaces the change when `change` is `null`; by default, the `stat.noChange` message (\"—\")."
 	},
 	"period": {
 		"es": "Periodo de la comparación, tras la variación: «frente a los 30 días anteriores».",

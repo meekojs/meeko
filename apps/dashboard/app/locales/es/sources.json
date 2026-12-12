@@ -20,6 +20,26 @@
 		},
 		"agentDrafts": "Borradores del agente",
 		"agentDraft": "Borrador del agente",
-		"agentDraftHelp": "Tiene un borrador que escribió el agente y aún no ha revisado una persona."
+		"agentDraftHelp": "Tiene un borrador que escribió el agente y aún no ha revisado una persona.",
+		"pending": "Guías por escribir",
+		"pendingLead": "El catálogo del site las declara, pero todavía no tienen texto: la web no las muestra hasta que las crees y publiques un snapshot.",
+		"create": {
+			"title": "Nueva guía: {title}",
+			"fallbackTitle": "Nueva guía",
+			"description": "El texto se guarda en la base de datos y la guía aparece en la web con el siguiente snapshot. Después se edita aquí como cualquier fuente, con su vista previa.",
+			"label": "Texto de la guía (Markdown)",
+			"hint": "Empieza con el título como encabezado de primer nivel (#).",
+			"submit": "Crear guía",
+			"creating": "Creando…",
+			"cancel": "Cancelar",
+			"failed": "No se creó la guía",
+			"unchanged": "Escribe el contenido de la guía para poder crearla.",
+			"bytes": "{size} kB de {limit} kB",
+			"leave": "Hay una guía sin crear. ¿Salir de todos modos?",
+			"none": "No hay guías por escribir",
+			"noneHint": "Una guía nueva se declara primero en el catálogo del código (packages/docs-content/src/content/catalog.ts).",
+			"back": "Volver a Fuentes",
+			"others": "Otras guías por escribir"
+		}
 	}
 }

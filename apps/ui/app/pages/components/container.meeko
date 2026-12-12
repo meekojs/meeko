@@ -62,7 +62,7 @@
 			<UIContainer
 				as="section"
 				class="container-example"
-				bind:ariaLabel="t('container.demo.preview')"
+				bind:label="t('container.demo.preview')"
 				bind:width="size.value ?? 'xl'"
 			>
 				<UICard

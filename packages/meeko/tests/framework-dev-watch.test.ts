@@ -149,7 +149,7 @@ test('Vite neither watches nor scans stale .meeko files and still watches the ge
 test('discovery sources cover routes, layouts, middleware and server modules of every source root', () => {
 	const root = resolve('project')
 	const layer = resolve('project', 'layers', 'base')
-	for (const path of ['app/pages/x.meeko', 'app/layouts/default.meeko', 'app/middleware/auth.ts', 'app/error.meeko', 'app/app.meeko', 'server/api/users.get.ts', 'server/rpc/notes.ts', 'server/socket/chat.ts', 'server/middleware/log.ts']) {
+	for (const path of ['app/pages/x.meeko', 'app/layouts/default.meeko', 'app/middleware/auth.ts', 'app/error.meeko', 'app/app.meeko', 'server/api/users.get.ts', 'server/rpc/notes.ts', 'server/socket/chat.ts', 'server/tasks/purge.ts', 'server/middleware/log.ts']) {
 		assert.ok(isDiscoverySource(join(root, path), [root]), path)
 		assert.ok(isDiscoverySource(join(layer, path), [root, layer]), `layer ${path}`)
 	}

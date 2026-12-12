@@ -50,7 +50,7 @@ test('ui.defaults accepts class and ui for every component, and the variants of 
 		}),
 	)
 	const errors = [
-		[{ cards: {} }, /ui: unknown defaults component cards; use one of accordion, alert, aspectRatio, attachment, attachmentGroup, avatar, badge,/],
+		[{ cards: {} }, /ui: unknown defaults component cards; use one of accordion, accountSwitcher, alert, aspectRatio, attachment, attachmentGroup, avatar, badge,/],
 		[{ Card: {} }, /unknown defaults component Card/],
 		[{ card: 'soft' }, /ui: defaults\.card must be an object/],
 		[{ card: { ui: { head: 'x' } } }, /ui: unknown slot head in defaults\.card\.ui; its slots are base, header, title, description, actions, body, footer/],

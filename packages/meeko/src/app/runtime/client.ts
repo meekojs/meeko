@@ -38,7 +38,7 @@ import { BrowserHead, provideHead, withHeadLevel } from './head'
 import { withIdRoot } from './ids'
 import { browserLayoutWriter, createLayoutSlot, resolveLayoutProps, withLayoutWriter } from './layout'
 import { mountBatch } from './lifecycle'
-import { monitoringObserver } from './monitoring'
+import { monitoringObserver, observeVitals } from './monitoring'
 import { activateAppNavigation } from './navigate'
 import { fixedRoute, liveRoute, provideNavigation, provideRoute, routeIsActive, routeSnapshot } from './navigation'
 import { reactiveProps } from './props'
@@ -537,6 +537,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	const hostObserver = options.onError
 	// With monitoring on, the page's errors also go to the server, like a plugin's `app.onError`.
 	const monitor = monitoringObserver(browser, !hostObserver && !pluginObserver)
+	// The Web Vitals of a load belong to the route it opened, whatever the user navigates to later.
+	void observeVitals(browser, payload.error ? undefined : matchRoute(options.routes, browser.location.pathname)?.route.id)
 	const observers = [hostObserver, pluginObserver, monitor].filter((observer): observer is ComponentErrorHandler => observer !== undefined)
 	const applicationObserver: ComponentErrorHandler | undefined =
 		observers.length > 1
