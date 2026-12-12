@@ -4,7 +4,7 @@ import type { NavLink, NavSection, Pager } from '../types/docs'
 import { exportsHref, referenceHref } from './api-groups'
 import { messages } from './messages'
 import { taxonomy } from './reference-taxonomy'
-import { currentLocale } from './repository'
+import { currentLocale, currentSourceContext, repositoryPath, sourceCache } from './repository'
 import { withUIApiReference } from './ui-props'
 
 /** A page of the site and the Markdown file of the repository it renders. */
@@ -22,8 +22,10 @@ export interface CatalogEntry {
 }
 
 /**
- * The published documents in reading order. `docs/releasing.md` is internal and stays out; links
- * to it, and to any other file of the repository, go to GitHub.
+ * The documents of the site in reading order. `docs/releasing.md` is internal and stays out; links
+ * to it, and to any other file of the repository, go to GitHub. An entry may be added before its
+ * document is written: until the database has it the guide is pending and no page shows it
+ * ({@link publishedCatalog}, {@link pendingGuides}).
  */
 export const catalog: readonly CatalogEntry[] = [
 	{
@@ -191,15 +193,36 @@ export function catalogEntry(slug: string): CatalogEntry | undefined {
 	return catalog.find((entry) => entry.slug === slug)
 }
 
+/** The entry of a document by its file from the repository root, such as `docs/doctor.md`. */
+export function catalogEntryOfFile(file: string): CatalogEntry | undefined {
+	return catalog.find((entry) => repositoryPath(entry.source) === file)
+}
+
+/**
+ * The entries whose document the current source context has, in reading order: what a render shows.
+ * Outside a context no document can be read, so nothing is known to be pending and it is the whole
+ * {@link catalog}.
+ */
+export function publishedCatalog(): readonly CatalogEntry[] {
+	const context = currentSourceContext()
+	return context ? sourceCache('catalog:published', () => catalog.filter((entry) => context.exists(entry.source))) : catalog
+}
+
+/** The entries whose document the current source context lacks: guides that are still to be written. */
+export function pendingGuides(): readonly CatalogEntry[] {
+	const published = new Set(publishedCatalog())
+	return catalog.filter((entry) => !published.has(entry))
+}
+
 /** Site URL of a repository file, if the site publishes it. */
 export function pageOfSource(source: string): string | undefined {
 	return catalog.find((entry) => entry.source === source)?.href
 }
 
-/** The sidebar, grouped by section in reading order, with the API reference after the guides. */
+/** The sidebar of the guides that are not pending, grouped by section in reading order, with the API reference after the guides. */
 export function navigation(): NavSection[] {
 	const sections: Array<{ title: string; links: NavLink[] }> = []
-	for (const entry of catalog) {
+	for (const entry of publishedCatalog()) {
 		let section = sections.find((candidate) => candidate.title === entry.section)
 		if (!section) sections.push((section = { title: entry.section, links: [] }))
 		section.links.push({ href: entry.href, label: catalogLabel(entry) })
@@ -221,10 +244,11 @@ export function navigation(): NavSection[] {
 
 /** Previous and next pages of `href` in reading order. */
 export function pager(href: string): Pager {
-	const index = catalog.findIndex((entry) => entry.href === href)
+	const entries = publishedCatalog()
+	const index = entries.findIndex((entry) => entry.href === href)
 	const link = (entry: CatalogEntry | undefined): NavLink | null => (entry ? { href: entry.href, label: catalogLabel(entry) } : null)
 	if (index < 0) return { previous: null, next: null }
-	const current = catalog[index]!
+	const current = entries[index]!
 	const withinSection = (entry: CatalogEntry | undefined): CatalogEntry | undefined => (entry?.section === current.section ? entry : undefined)
-	return { previous: link(withinSection(catalog[index - 1])), next: link(withinSection(catalog[index + 1])) }
+	return { previous: link(withinSection(entries[index - 1])), next: link(withinSection(entries[index + 1])) }
 }

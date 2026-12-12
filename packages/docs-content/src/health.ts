@@ -18,7 +18,7 @@ import type { SourceOverlay } from './sources/overlay'
 
 import { apiIndex, apiKinds, apiPage, apiSlugSet } from './content/api'
 import { apiGroups, exportsHref, referenceHref } from './content/api-groups'
-import { catalog } from './content/catalog'
+import { pendingGuides, publishedCatalog } from './content/catalog'
 import { translationCodeProblems } from './content/code-blocks'
 import { documentHeadings, rewriteHref } from './content/markdown'
 import { pageSections, pendingEntries, writtenPages } from './content/reference'
@@ -73,9 +73,20 @@ export interface BrokenLink {
 	readonly reason: BrokenLinkReason
 }
 
+/** A guide of the catalog without a document: the site leaves it out until it is created. */
+export interface PendingGuide {
+	/** Its Markdown file from the repository root: what `createDocument` takes. */
+	readonly file: string
+	readonly href: string
+	readonly label: string
+	readonly section: string
+}
+
 /** What {@link documentationHealth} reports. */
 export interface DocumentationHealth {
 	readonly checkedAt: string
+	/** The guides that the catalog declares and the database does not have yet, in reading order. */
+	readonly pendingGuides: readonly PendingGuide[]
 	readonly pendingReferences: readonly PendingReference[]
 	readonly undocumentedExports: readonly UndocumentedExport[]
 	/** What the written pages of the reference do against its rules, checked by {@link referenceProblems}. */
@@ -163,7 +174,7 @@ export async function repositoryLinkTargets(): Promise<LinkTargets> {
 		return (await apiPage(slug))?.toc.map((entry) => entry.id).reduce((set, id) => set.add(id), new Set<string>())
 	}
 	return {
-		guides: new Map(catalog.map((entry) => [entry.href, entry.source])),
+		guides: new Map(publishedCatalog().map((entry) => [entry.href, entry.source])),
 		references,
 		anchors,
 		// A document is the context's; the other files of `docs/` (releasing, deploy…) are the repository's.
@@ -290,16 +301,13 @@ function bodyFirstLine(page: { readonly file: string; readonly body: string }): 
 /**
  * The broken links of every guide and written page of the current source context, and how many it
  * read. It is {@link documentationHealth} without the rest, for a caller that has its own context.
- * With `existing`, a guide of the catalog that the context lacks is left out instead of failing, and
- * has no anchors for the links to it.
+ * A pending guide ({@link pendingGuides}) has no page, so a link to it is broken.
  */
-export async function contextBrokenLinks(options: { readonly existing?: boolean } = {}): Promise<{ readonly brokenLinks: BrokenLink[]; readonly links: number }> {
-	const all = await repositoryLinkTargets()
-	const targets: LinkTargets = options.existing ? { ...all, anchors: async (file) => (sourceFileExists(file) ? all.anchors(file) : new Set()) } : all
+export async function contextBrokenLinks(): Promise<{ readonly brokenLinks: BrokenLink[]; readonly links: number }> {
+	const targets = await repositoryLinkTargets()
 	const brokenLinks: BrokenLink[] = []
 	let links = 0
-	for (const entry of catalog) {
-		if (options.existing && !sourceFileExists(entry.source)) continue
+	for (const entry of publishedCatalog()) {
 		const text = readRepositoryFile(entry.source)
 		links += markdownLinks(text).length
 		brokenLinks.push(...(await documentBrokenLinks(text, entry.source, await targets.anchors(entry.source), targets)))
@@ -335,11 +343,12 @@ async function checkHealth(): Promise<DocumentationHealth> {
 	const { brokenLinks, links } = await contextBrokenLinks()
 	return {
 		checkedAt: new Date().toISOString(),
+		pendingGuides: pendingGuides().map((entry) => ({ file: entry.source, href: entry.href, label: entry.label, section: entry.section })),
 		pendingReferences: await pendingReferences(),
 		undocumentedExports: await undocumentedExports(),
 		referenceProblems: await referenceProblems(),
 		translationCodeProblems: translationCodeProblems(currentOverlay()),
 		brokenLinks,
-		checked: { guides: catalog.length, references: writtenPages().length, links },
+		checked: { guides: publishedCatalog().length, references: writtenPages().length, links },
 	}
 }

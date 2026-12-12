@@ -29,6 +29,7 @@ export default defineMeekoConfig({
 			'/': ['overview'],
 			'/login': ['login'],
 			'/sources': ['sources'],
+			'/sources/new': ['sources'],
 			'/sources/[id]': ['source'],
 			'/sources/[id]/edit': ['editor'],
 			'/translations': ['translations'],

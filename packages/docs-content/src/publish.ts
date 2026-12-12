@@ -1,6 +1,9 @@
 import type { Database } from './db/pool'
 import type { DocsLocale, TranslationStatus } from './locale'
+import type { SourceOverlay } from './sources/overlay'
 
+import { catalog, pendingGuides } from './content/catalog'
+import { createSourceContext, isDocument, withSourceContext } from './content/repository'
 import { contentLockKey, database, lockKeys } from './db/pool'
 import { renderDocuments } from './db/revisions'
 import { activeSnapshot, publishSnapshot } from './db/snapshots'
@@ -20,6 +23,20 @@ export interface PublishDocumentationOptions {
 	 * commits makes it fail with {@link SnapshotConflictError}. A job reports it as progress.
 	 */
 	readonly onRender?: (state: { readonly activeSnapshotId: number | null; readonly revisions: number }) => void
+}
+
+/**
+ * Throws when a guide of the catalog that `documents` lacks is a lost document rather than one that
+ * is still to be written: the active snapshot shows it, or there is no guide at all, which is the
+ * wrong database. A guide that nobody has written yet is left out of the snapshot.
+ */
+async function assertNoLostGuide(db: Database, documents: SourceOverlay): Promise<void> {
+	const pending = withSourceContext(createSourceContext(documents), pendingGuides)
+	if (!pending.length) return
+	if (pending.length === catalog.filter((entry) => isDocument(entry.source)).length) throw new Error(`${pending[0]!.source} is not in the documentation database, nor any other guide of the catalog`)
+	const shown = await db.query<{ path: string }>("SELECT page.path FROM docs_pages AS page JOIN docs_snapshots AS snapshot ON snapshot.id = page.snapshot_id WHERE snapshot.active AND page.locale = 'es' AND page.path = ANY($1::text[])", [pending.map((entry) => entry.href)])
+	const lost = pending.find((entry) => shown.rows.some((row) => row.path === entry.href))
+	if (lost) throw new Error(`${lost.source} is not in the documentation database and the active snapshot shows it: restore the document or remove its entry from the catalog`)
 }
 
 /** What {@link publishDocumentation} published. */
@@ -69,8 +86,9 @@ export async function withContentLock<T>(db: Database, task: () => Promise<T>): 
  * Renders every page of the site in every language and activates the result as a new snapshot: one
  * snapshot holds both languages, so publishing and a rollback switch them at once. The Markdown of
  * the guides and the reference comes from the database only ({@link renderDocuments}: the published
- * revision of each source, or its base text); the render never reads it from the working tree, and
- * fails if a document it needs is not stored. Until it commits, readers see the previous snapshot;
+ * revision of each source, or its base text); the render never reads it from the working tree.
+ * A guide that the catalog declares and the database lacks is left out, unless the active snapshot
+ * shows it: that document was lost, and publishing fails. Until it commits, readers see the previous snapshot;
  * when the render fails nothing is stored.
  *
  * From before it reads the revisions until the snapshot commits it holds the content lock
@@ -88,6 +106,7 @@ export async function publishDocumentation(db: Database = database(), options: P
 		// The id and its activation generation: a rollback and a return to this snapshot is a change too.
 		const expectActive = await activeSnapshot(db)
 		const { documents, revisions } = await renderDocuments(db)
+		await assertNoLostGuide(db, documents)
 		options.onRender?.({ activeSnapshotId: expectActive?.id ?? null, revisions: revisions.length })
 		const pages = await buildSnapshotPages({ overlay: documents })
 		const snapshotId = await publishSnapshot(pages, {
