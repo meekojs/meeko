@@ -14,7 +14,8 @@ function write(root, file, content) {
 
 /** Crea un repositorio con un worktree enlazado y lo borra al terminar la prueba. */
 function createRepository(t) {
-	const root = realpathSync(mkdtempSync(join(tmpdir(), 'meeko-setup-worktree-')))
+	// La variante nativa amplía los nombres cortos de Windows (RUNNER~1), como hace git.
+	const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'meeko-setup-worktree-')))
 	t.after(() => rmSync(root, { force: true, recursive: true }))
 	const main = join(root, 'main')
 	const worktree = join(root, 'linked')
