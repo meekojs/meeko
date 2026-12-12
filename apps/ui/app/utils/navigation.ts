@@ -168,6 +168,7 @@ export const navigation = [
 			{ label: 'Bubble', href: '/components/bubble', description: 'Superficie de un mensaje de conversación', en: { label: 'Bubble', description: 'Surface of a conversation message' } },
 			{ label: 'Marker', href: '/components/marker', description: 'Línea de estado o nota de sistema', en: { label: 'Marker', description: 'Status line or system note' } },
 			{ label: 'MessageScroller', href: '/components/message-scroller', description: 'Desplazamiento de una conversación que sigue lo nuevo y carga historial', en: { label: 'MessageScroller', description: 'Conversation scroll that follows new messages and loads history' } },
+			{ label: 'Conversations', href: '/components/conversations', description: 'Lista de conversaciones de un chat, con búsqueda y mensajes sin leer', en: { label: 'Conversations', description: 'List of conversations of a chat, with search and unread count' } },
 			{ label: 'Composer', href: '/components/composer', description: 'Caja de envío de una conversación que crece con el texto', en: { label: 'Composer', description: 'Conversation message box that grows with its text' } },
 			{ label: 'Attachment', href: '/components/attachment', description: 'Archivo o imagen adjunto con su estado de subida', en: { label: 'Attachment', description: 'Attached file or image with its upload state' } },
 			{ label: 'Trace', href: '/components/trace', description: 'Pasos de un proceso con su estado y detalle plegable', en: { label: 'Trace', description: 'Steps of a process with their status and folding detail' } },

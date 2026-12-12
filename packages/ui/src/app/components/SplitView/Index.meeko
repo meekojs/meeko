@@ -3,10 +3,11 @@
 	// below it only one is shown, the one of the `detail` model, and the button of the detail goes back to the list. Which
 	// one is shown is a class, so the server paints it right; when it changes with one pane only on screen, the focus
 	// follows the pane that appears, so that it is not lost on the one that left.
-	import { computed, effect, onMounted, useId } from '@meekojs/meeko'
+	import { computed, useId } from '@meekojs/meeko'
 
 	import type { UISplitViewProps, UISplitViewSnippets } from './types'
 
+	import { usePaneFocus } from '../../composables/usePaneFocus'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
@@ -41,22 +42,7 @@
 		detail.value = false
 	}
 
-	onMounted(() => {
-		let previous = detail.value
-		return effect(() => {
-			const now = detail.value
-			if (now === previous) return
-			previous = now
-			// After the classes of the new state: side by side nothing moves, and the focus stays where the reader is. The panes
-			// are content of the card, where a `ref:` cannot go, so they are found by their ids.
-			requestAnimationFrame(() => {
-				const shown = document.getElementById(now ? detailId : listId)
-				const other = document.getElementById(now ? listId : detailId)
-				if (!shown || !other || getComputedStyle(other).display !== 'none') return
-				shown.focus({ preventScroll: true })
-			})
-		})
-	})
+	usePaneFocus({ detail: () => detail.value, listId, detailId })
 </script>
 
 <template>

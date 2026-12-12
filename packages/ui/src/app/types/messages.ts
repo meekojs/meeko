@@ -638,6 +638,33 @@ export interface UIMessages {
 		readonly user: string
 	}
 	/**
+	 * `<UIConversations>` y la lista de `<UILayoutChat>`.
+	 *
+	 * @since 2.0.0
+	 */
+	readonly conversations: {
+		/** Nombre accesible de la lista de conversaciones. */
+		readonly label: string
+		/** Nombre y texto de ayuda del campo de búsqueda. */
+		readonly filter: string
+		/** Sin conversaciones. */
+		readonly empty: string
+		/** Ninguna conversación contiene lo buscado. */
+		readonly noResults: string
+		/** En lugar del último mensaje, mientras la otra persona escribe. */
+		readonly typing: string
+		/** Texto oculto del punto de quien está en línea. */
+		readonly online: string
+		/** Texto oculto de la marca de una conversación fijada. */
+		readonly pinned: string
+		/** Texto oculto de la marca de una conversación silenciada. */
+		readonly muted: string
+		/** Texto oculto del recuento con un mensaje sin leer. */
+		readonly unreadOne: string
+		/** Texto oculto del recuento con varios mensajes sin leer; `{count}` es cuántos. */
+		readonly unreadOther: string
+	}
+	/**
 	 * `<UISplitView>`.
 	 *
 	 * @since 1.16.0

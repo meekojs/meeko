@@ -1,4 +1,20 @@
 {
+	"sidebar": {
+		"es": "La barra lateral, con las props de `<UISidebar>`: `groups`, `brand`, `accounts`, `user`, `collapsible`, `persist`… Su botón para pantallas estrechas va en la barra superior, sin `sidebarId`. El snippet `sidebar` la sustituye.",
+		"en": "The sidebar, with the props of `<UISidebar>`: `groups`, `brand`, `accounts`, `user`, `collapsible`, `persist`… Its button for narrow screens goes in the top bar, without `sidebarId`. The `sidebar` snippet takes its place."
+	},
+	"selected": {
+		"es": "Hay una conversación elegida; con `false` no se pintan `header` ni `composer`, y la zona de mensajes queda para un estado vacío. `true` por defecto.",
+		"en": "A conversation is chosen; with `false` neither `header` nor `composer` are painted, and the messages zone is left for an empty state. `true` by default."
+	},
+	"listLabel": {
+		"es": "Nombre accesible de la zona `list`; por defecto, `conversations.label` de los mensajes.",
+		"en": "Accessible name of the `list` zone; by default, `conversations.label` of the messages."
+	},
+	"backLabel": {
+		"es": "Nombre accesible del botón que vuelve a la lista; por defecto, `splitView.back` de los mensajes.",
+		"en": "Accessible name of the button that goes back to the list; by default, `splitView.back` of the messages."
+	},
 	"embedded": {
 		"es": "Llena a su padre (`h-full`) en vez de la ventana, con la zona de mensajes como `<section>` y sin enlace para saltar; `false` por defecto.",
 		"en": "Fills its parent (`h-full`) instead of the window, with the messages zone as a `<section>` and no skip link; `false` by default."

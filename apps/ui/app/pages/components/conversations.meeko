@@ -1,0 +1,110 @@
+<script lang="ts">
+	import { chatDemoConversations } from '../../utils/chat-demo'
+	import { conversationsEnglishExamples, conversationsExamples } from '../../utils/examples/conversations'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? conversationsEnglishExamples : conversationsExamples
+
+	const related = [
+		{ href: '/components/layout-chat', label: 'LayoutChat' },
+		{ href: '/components/message-scroller', label: 'MessageScroller' },
+		{ href: '/components/message', label: 'Message' },
+		{ href: '/components/item', label: 'Item' },
+	] as const
+
+	const now = signal<number | undefined>(undefined)
+	onMounted(() => {
+		now.value = Date.now()
+	})
+
+	const conversations = computed(() => chatDemoConversations(locale, now.value))
+	const current = signal('team')
+	const only = signal<'all' | 'unread'>('all')
+	const options = [
+		{ value: 'all', label: t('conversations.demo.all') },
+		{ value: 'unread', label: t('conversations.demo.unread') },
+	] as const
+	const filtered = computed(() => (only.value === 'all' ? conversations.value : conversations.value.filter((item) => item.unread)))
+</script>
+
+<template>
+	<ComponentPage
+		component="UIConversations"
+		bind:title="t('conversations.title')"
+		bind:description="t('conversations.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="conversations.intro"
+				bind:links="{ layout: '/components/layout-chat', item: '/components/item' }"
+			/>
+		</p>
+		<h2 id="usage">{t('conversations.usage.title')}</h2>
+		<p>
+			<DocsText key="conversations.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div class="mx-auto flex h-96 w-full max-w-sm overflow-hidden rounded-lg border-(length:--ui-border-width) border-solid border-ui-border bg-ui-surface">
+				<UIConversations
+					filterable
+					model="current"
+					bind:items="filtered.value"
+				>
+					<snippet name="filters">
+						<UISegmentedControl
+							size="sm"
+							model="only"
+							bind:ariaLabel="t('conversations.demo.show')"
+							bind:options="options"
+						/>
+					</snippet>
+				</UIConversations>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="data">{t('conversations.data.title')}</h2>
+		<p>
+			<DocsText key="conversations.data.text" />
+		</p>
+		<DocsCode
+			lang="ts"
+			bind:code="code.data"
+		/>
+		<h2 id="links">{t('conversations.links.title')}</h2>
+		<p>
+			<DocsText key="conversations.links.text" />
+		</p>
+		<DocsCode
+			lang="ts"
+			bind:code="code.links"
+		/>
+		<h2 id="search">{t('conversations.search.title')}</h2>
+		<p>
+			<DocsText key="conversations.search.text" />
+		</p>
+		<DocsCode bind:code="code.search" />
+		<h2 id="states">{t('conversations.states.title')}</h2>
+		<p>
+			<DocsText key="conversations.states.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div class="mx-auto flex w-full max-w-sm overflow-hidden rounded-lg border-(length:--ui-border-width) border-solid border-ui-border bg-ui-surface">
+				<UIConversations
+					loading
+					bind:items="[]"
+				/>
+			</div>
+		</DocsPreview>
+		<h2 id="theme">{t('conversations.theme.title')}</h2>
+		<p>
+			<DocsText key="conversations.theme.intro" />
+		</p>
+		<h2 id="accessibility">{t('conversations.a11y.title')}</h2>
+		<p>
+			<DocsText key="conversations.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

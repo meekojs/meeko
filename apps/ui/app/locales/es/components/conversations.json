@@ -1,0 +1,40 @@
+{
+	"conversations": {
+		"title": "Conversations",
+		"description": "La lista de conversaciones de un chat, con búsqueda, último mensaje y mensajes sin leer.",
+		"intro": "Pinta las conversaciones de un chat a partir de sus datos: foto, nombre, hora, último mensaje y cuántos mensajes hay sin leer. Va en el snippet <code>list</code> de <layout>LayoutChat</layout>. Para una lista que no es de conversaciones está <item>Item</item>.",
+		"demo": {
+			"all": "Todas",
+			"unread": "Sin leer",
+			"show": "Mostrar"
+		},
+		"usage": {
+			"title": "Uso",
+			"text": "Cada fila es entera un botón que elige su conversación: <code>model</code> es su <code>value</code>, y <code>select</code> se emite cada vez que se pulsa, aunque ya sea la elegida. La lista llena la altura de su padre, que tiene que ser <code>flex</code> y tener una altura: la búsqueda se queda fija y se desplazan las filas. El snippet <code>filters</code> va bajo la búsqueda; el filtro es de la aplicación, que pasa los <code>items</code> que tocan."
+		},
+		"data": {
+			"title": "Los datos",
+			"text": "Sólo hacen falta <code>value</code> y <code>label</code>. <code>time</code> es una fecha ISO o un <code>Date</code>, y se escribe como en un chat: la hora si es de hoy, «ayer», el día de la semana y, antes, la fecha. El servidor no sabe qué día es para quien lee, así que escribe la fecha en UTC (o en <code>timeZone</code>) y el navegador la corrige. <code>typing</code> ocupa el sitio del último mensaje, y una conversación con <code>muted</code> no destaca su recuento. El orden es el de <code>items</code>: pon tú primero las fijadas."
+		},
+		"links": {
+			"title": "Una ruta por conversación",
+			"text": "Con <code>to</code> o <code>href</code> la fila es un enlace, que se puede abrir en otra pestaña y compartir. Sin modelo, la elegida es la de la ruta activa. También emite <code>select</code>, salvo que el clic abra otra pestaña."
+		},
+		"search": {
+			"title": "Búsqueda",
+			"text": "<code>filterable</code> busca en el nombre y en el último mensaje, sin distinguir mayúsculas ni tildes. Si las conversaciones no están todas en el navegador, <code>manual</code> deja la búsqueda a la aplicación, con el texto en el modelo <code>filter</code>."
+		},
+		"states": {
+			"title": "Cargando y vacía",
+			"text": "<code>loading</code> pinta unas filas de carga mientras no hay conversaciones; si ya las hay, se quedan y la lista se anuncia ocupada. Vacía, lo dice con un texto distinto si hay una búsqueda, que cambia con <code>emptyText</code> o con el snippet <code>empty</code>."
+		},
+		"theme": {
+			"title": "Personalización",
+			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>search</code>, <code>list</code>, <code>item</code>, <code>row</code>, <code>picture</code>, <code>online</code>, <code>text</code>, <code>line</code>, <code>name</code>, <code>time</code>, <code>preview</code>, <code>marks</code>, <code>mark</code> y <code>empty</code>, y <code>ui.defaults.conversations</code> las da a todas sus instancias. Disponible desde <code>2.0</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "Es una lista con nombre (<code>label</code>) y un control por fila, cuyo nombre es lo que se lee en ella: «Ana Pérez, 14:03, ¿Nos vemos a las cinco?, 2 mensajes sin leer». Las marcas que sólo son un icono, un punto o un número llevan su texto oculto, y la elegida, <code>aria-current</code>. Los textos son los de <code>ui.messages.conversations</code>."
+		}
+	}
+}

@@ -1,0 +1,38 @@
+{
+	"items": {
+		"es": "Las conversaciones, en orden.",
+		"en": "The conversations, in order."
+	},
+	"label": {
+		"es": "`aria-label` de la lista; por defecto, `conversations.label` de los mensajes.",
+		"en": "`aria-label` of the list; by default, `conversations.label` of the messages."
+	},
+	"filterable": {
+		"es": "Pinta un campo de búsqueda sobre la lista, ligado al modelo `filter`; `false` por defecto.",
+		"en": "Paints a search field over the list, bound to the `filter` model; `false` by default."
+	},
+	"filterLabel": {
+		"es": "Nombre accesible y texto de ayuda del campo de búsqueda; por defecto, `conversations.filter` de los mensajes.",
+		"en": "Accessible name and placeholder of the search field; by default, `conversations.filter` of the messages."
+	},
+	"manual": {
+		"es": "La lista no filtra: la aplicación busca con el modelo `filter` y pasa los `items`; `false` por defecto.",
+		"en": "The list does not filter: the application searches with the `filter` model and passes the `items`; `false` by default."
+	},
+	"loading": {
+		"es": "Hay una carga en curso: la lista se anuncia ocupada y, sin `items`, pinta unas filas de carga; `false` por defecto.",
+		"en": "A load is in progress: the list announces itself as busy and, without `items`, paints placeholder rows; `false` by default."
+	},
+	"emptyText": {
+		"es": "Texto sin conversaciones; por defecto, `conversations.empty` de los mensajes, o `conversations.noResults` con una búsqueda.",
+		"en": "Text without conversations; by default, `conversations.empty` of the messages, or `conversations.noResults` with a search."
+	},
+	"timeZone": {
+		"es": "Zona horaria IANA de las horas; por defecto, la del navegador.",
+		"en": "IANA time zone of the times; by default, the one of the browser."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

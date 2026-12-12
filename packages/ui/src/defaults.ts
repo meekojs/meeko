@@ -29,6 +29,7 @@ import { commandPaletteTheme } from './app/components/CommandPalette/theme'
 import { composerTheme } from './app/components/Composer/theme'
 import { containerTheme } from './app/components/Container/theme'
 import { contextMenuTheme } from './app/components/ContextMenu/theme'
+import { conversationsTheme } from './app/components/Conversations/theme'
 import { copyButtonTheme } from './app/components/CopyButton/theme'
 import { dataTableTheme } from './app/components/DataTable/theme'
 import { dateFieldTheme } from './app/components/DateField/theme'
@@ -168,6 +169,7 @@ const components = {
 	composer: { look: composerTheme, variants: ['size', 'radius'] },
 	container: { look: containerTheme },
 	contextMenu: { look: contextMenuTheme },
+	conversations: { look: conversationsTheme },
 	copyButton: { look: copyButtonTheme, variants: buttonChoices },
 	dateField: { look: dateFieldTheme },
 	datePicker: { look: datePickerTheme, variants: ['size'] },

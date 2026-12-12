@@ -86,3 +86,51 @@ test('UILayoutChat: class, ui and ui.defaults reach their slots, the instance la
 	assert.ok(classes(tag(html, /my-composer/)).includes('shrink-0'))
 	assert.ok(classes(tag(html, /^<header\b/)).includes('app-header'))
 })
+
+const list = '<snippet name="listHeader"><strong>Chats</strong></snippet><snippet name="list"><ul><li>Ana</li></ul></snippet>'
+const groups = "bind:sidebar=\"{ label: 'Principal', groups: [{ items: [{ label: 'Inicio', href: '/' }] }], user: { name: 'Ana Pérez' } }\""
+/** The element whose markup starts at the first opening tag that matches, up to its closing tag of the same name. */
+const barOf = (html, text) => new RegExp(`<header\\b(?:(?!</header>)[\\s\\S])*${text}[\\s\\S]*?</header>`).exec(html)[0]
+
+test('UILayoutChat `sidebar` paints the sidebar and the button of the list opens its drawer', async (context) => {
+	const html = await render(context, groups, list + header)
+	const drawer = attribute(tag(html, /^<dialog\b/), 'id')
+	assert.equal(attribute(tag(barOf(html, 'Chats'), /^<button\b/), 'commandfor'), drawer)
+	assert.equal(tags(html, /command="show-modal"/).length, 1, 'the bar of the conversation goes back to the list instead')
+	const order = ['Inicio', '<strong>Chats</strong>', '<li>Ana</li>', '<strong>Chat</strong>', '<p>Messages</p>'].map((text) => html.indexOf(text))
+	assert.ok(
+		order.every((at, index) => at >= 0 && (index === 0 || at > order[index - 1])),
+		`${order}`,
+	)
+})
+
+test('UILayoutChat: the sidebar snippet wins over the `sidebar` prop', async (context) => {
+	const html = await render(context, groups, sidebar)
+	assert.ok(html.includes('<nav>Chats</nav>') && !html.includes('Inicio'))
+})
+
+for (const [name, attributes, hidden, shown] of [
+	['the list by default', '', 'conversation', 'list'],
+	['the conversation with model:detail', 'model:detail="open"', 'list', 'conversation'],
+]) {
+	test(`UILayoutChat: below lg it shows ${name}`, async (context) => {
+		const html = await renderGroup(context, ['LayoutChat'], `<UILayoutChat ${attributes}>${list}${header}<p>Messages</p></UILayoutChat>`, { script: 'const open = signal(true)' })
+		const pane = (id) => tag(html, new RegExp(`\\sid="[^"]*-${id}"`))
+		assert.ok(classes(pane(hidden)).includes('max-lg:hidden'))
+		assert.ok(!classes(pane(shown)).includes('max-lg:hidden'))
+		assert.equal(attribute(pane('list'), 'aria-label'), 'Conversaciones')
+		// The skip link leads to the conversation: it is there only with its destination.
+		assert.equal(classes(tag(html, /href="#contenido"/)).includes('max-lg:hidden'), shown === 'list')
+		const back = tag(barOf(html, 'Chat<'), /^<button\b/)
+		assert.equal(attribute(back, 'aria-controls'), attribute(pane('list'), 'id'))
+		assert.equal(attribute(back, 'aria-label'), 'Volver')
+		assert.ok(classes(back).includes('lg:hidden'))
+	})
+}
+
+test('UILayoutChat `selected`: without a conversation there is no header or composer, and the way back stays', async (context) => {
+	const html = await render(context, 'bind:selected="false"', list + header + composer)
+	assert.ok(html.includes('<p>Messages</p>') && !html.includes('<strong>Chat</strong>') && !html.includes('<form>Write</form>'))
+	assert.ok(classes(tag(barOf(html, 'Volver'), /^<header\b/)).includes('lg:hidden'))
+	assert.equal(tags(await render(context, 'bind:selected="false"', header), /^<header\b/).length, 0)
+})

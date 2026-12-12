@@ -27,6 +27,7 @@ import type { commandPaletteTheme } from '../components/CommandPalette/theme'
 import type { composerTheme } from '../components/Composer/theme'
 import type { containerTheme } from '../components/Container/theme'
 import type { contextMenuTheme } from '../components/ContextMenu/theme'
+import type { conversationsTheme } from '../components/Conversations/theme'
 import type { copyButtonTheme } from '../components/CopyButton/theme'
 import type { dataTableTheme } from '../components/DataTable/theme'
 import type { dateFieldTheme } from '../components/DateField/theme'
@@ -303,6 +304,8 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly contextMenu?: UIComponentDefaults<typeof contextMenuTheme>
+	/** `UIConversations`, desde `2.0`. */
+	readonly conversations?: UIComponentDefaults<typeof conversationsTheme>
 	/**
 	 * `UICopyButton`: `class` llega al botón, y `variant`, `color`, `size` y `radius` son sus valores de base.
 	 *

@@ -226,7 +226,7 @@
 	},
 	"UILayoutChat": {
 		"group": "structure",
-		"summary": "Chat screen shell: sidebar, top bar, messages, composer",
+		"summary": "Chat app shell: `sidebar` (nav, accounts, user), list of conversations, top bar, messages, composer; one pane on phones (`model:detail`)",
 		"since": "1.16"
 	},
 	"UILayoutDashboard": {
@@ -287,6 +287,11 @@
 		"group": "conversation",
 		"summary": "Message layout",
 		"since": "1.15"
+	},
+	"UIConversations": {
+		"group": "conversation",
+		"summary": "Chat list: picture, name, time, last message, unread count, search",
+		"since": "2.0"
 	},
 	"UIMessageScroller": {
 		"group": "conversation",

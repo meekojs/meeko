@@ -2,7 +2,7 @@
 
 # `@meekojs/ui` component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 110 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 111 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
 
 Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `prop: {a, b?, …}[]` an array of objects with those keys (`?` optional, `…` more), `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 
@@ -21,7 +21,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UIItemGroup` (1.15): List of `<UIItem as="li">`. Props: `layout: divided|card|spaced`, `columns: 1|2|3`, `bordered`, `flush`, `as: ol|ul`, `label`. S: `default`.
 - `UILayoutAuth` (1.16): Access screen shell: centered form, optional card and split aside. Props: `align: start|center`, `width`, `layout: split|centered`, `variant: card|plain`, `gutter: none|sm|md|lg`, `asideSide: start|end`, `mainId`, `skipLabel`. S: `header`, `brand`, `heading`, `default`, `footer`, `aside`.
 - `UILayoutBlog` (1.16): Blog or article shell: header, reading column, optional aside, footer. Props: `width`, `gutter: none|sm|md|lg`, `sticky`, `asideSide: start|end`, `mainId`, `skipLabel`. S: `header`, `default`, `aside`, `after`, `footer`.
-- `UILayoutChat` (1.16): Chat screen shell: sidebar, top bar, messages, composer. Props: `embedded`, `width`, `gutter: none|sm|md|lg`, `sidebarId`, `menuLabel`, `label`, `mainId`, `skipLabel`. S: `sidebar`, `header`, `default`, `composer`.
+- `UILayoutChat` (1.16): Chat app shell: `sidebar` (nav, accounts, user), list of conversations, top bar, messages, composer; one pane on phones (`model:detail`). Props: `sidebar`, `selected`, `listLabel`, `backLabel`, `embedded`, `width`, `gutter: none|sm|md|lg`, `sidebarId`, `menuLabel`, `label`, `mainId`, `skipLabel`. Models: `model:collapsed`, `model:detail`. S: `sidebar`, `icon(item)`, `listHeader`, `list`, `header`, `default`, `composer`.
 - `UILayoutDashboard` (1.16): Admin panel shell: sidebar, top bar, content. Props: `sidebar`, `scroll: main|page`, `width`, `gutter: none|sm|md|lg`, `flush`, `sidebarId`, `menuLabel`, `mainId`, `skipLabel`. Models: `model:collapsed`. S: `sidebar`, `header`, `subheader`, `icon(item)`, `default`.
 - `UILayoutDefault` (1.15): Site shell: sticky or overlaid header, optional sidebar, content, footer. Props: `sticky`, `overlay`, `mainId`, `skipLabel`. S: `header`, `sidebar`, `default`, `footer`.
 - `UILayoutDocs` (2.0): Documentation shell: navigation, article, table of contents. Props: `mainId`, `skipLabel`. S: `default`, `header`, `notices`, `bar`, `sidebar`, `aside`, `footer`.
@@ -36,7 +36,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UISidebar` (1.15): App sidebar. Props: `label`, `title`, `id`, `current`, `surface`, `collapsible: icon|none|offcanvas`, `bar`, `openLabel`, `side: start|end`, `groups: {title?, items, only?}[]`, `brand`, `accounts`, `user`, `persist`, `shortcut`, `collapseLabel`, `expandLabel`. Models: `model:collapsed`, `model:open`. S: `header(collapsed)`, `default(collapsed)`, `footer(collapsed)`, `item(item, current)`, `trigger(id)`, `icon(item)`.
 - `UISkeleton`: Loading placeholder. Props: `shape: circle|rect|text`, `decorative`, `lines`, `widths`, `label`.
 - `UISpinner` (1.15): Loading ring. Props: `size: sm|md|lg`, `color`, `label`, `decorative`.
-- `UISplitView` (1.16): List and detail of the chosen row over a `UICard`. Props: `selected`, `loading`, `padding: sm|md|lg`, `columns: balanced|list-narrow|list-wide`, `listLabel*`, `detailLabel*`, `backLabel`. Models: `model:detail`. S: `list`, `listHeader`, `detail`, `detailHeader`, `detailFooter`, `empty`, `loading`.
+- `UISplitView` (1.16): List and detail of the chosen row over a `UICard`. Props: `selected`, `loading`, `padding: sm|md|lg`, `columns: balanced|list-narrow|list-wide`, `listLabel*`, `backLabel`, `detailLabel*`. Models: `model:detail`. S: `list`, `listHeader`, `detail`, `detailHeader`, `detailFooter`, `empty`, `loading`.
 
 ## Actions and text
 
@@ -132,6 +132,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UIBubble` (1.15): Message bubble. Props: `variant: default|soft|outline|primary|danger|ghost`, `align: start|end`, `collapsible`, `maxLines`, `moreLabel`, `lessLabel`. S: `default`, `reactions`. E: `toggle(expanded)`.
 - `UIBubbleGroup` (1.15): Bubbles from one author. Props: `align: start|end`. S: `default`.
 - `UIComposer` (1.16): Chat message box: grows with its text, actions, attachments, send/stop. Props: `autofocus`, `spellcheck`, `name`, `size: sm|md|lg`, `radius`, `rows`, `maxRows`, `submitOn: enter|mod-enter`, `allowEmpty`, `clearOnSubmit`, `loading`, `disabled`, `placeholder`, `maxlength`, `minlength`, `required`, `readonly`, `label`, `sendLabel`, `stopLabel`. Models: `model`. S: `attachments`, `actions`, `submit(state)`, `footer`. E: `submit(text)`, `stop`.
+- `UIConversations` (2.0): Chat list: picture, name, time, last message, unread count, search. Props: `items*`, `label`, `filterable`, `filterLabel`, `manual`, `loading`, `emptyText`, `timeZone`. Models: `model`, `model:filter`. S: `filters`, `empty`. E: `select(conversation)`.
 - `UIMarker` (1.15): System note or live status line. Props: `variant: border|default|separator`, `label`, `icon`, `status`, `indicator: dots|spinner`. S: `default`, `icon`.
 - `UIMessage` (1.15): Message layout. Props: `align: start|end`, `author`, `avatar`, `time`, `timeFormat: time|datetime|date|relative`, `timeZone`, `status: sending|sent|delivered|read|failed`, `continued`, `label`. S: `default`, `avatar`, `header`, `footer`, `actions`.
 - `UIMessageScroller` (1.15): Conversation box (`role="log"`). Props: `items`, `by`, `position: start|end`, `maxHeight: none|sm|md|lg|xl`, `label`, `labelledBy`, `loading`, `busy`, `hasMore`, `counter`. Models: `model:atEnd`. S: `item(item, index)`, `default`, `empty`. E: `top`.

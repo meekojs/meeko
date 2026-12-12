@@ -1,30 +1,60 @@
 <script lang="ts">
-	// <UILayoutChat>: the shell of a conversation screen, as tall as the window (or as its parent, `embedded`). The sidebar
-	// is a child of the row, the top bar a <header> that this layout paints, the zone of the messages takes the height
-	// that is left and the composer is anchored at the bottom. Nothing here scrolls: inside the zone goes a
-	// <UIMessageScroller>, whose list takes its side padding from the margin of the column (see ./theme.ts).
-	import type { UILayoutChatProps } from './types'
+	// <UILayoutChat>: the shell of a conversation screen, as tall as the window (or as its parent, `embedded`): the sidebar of
+	// the application, the list of conversations and the conversation, whose messages take the height that is left over the
+	// composer. From `lg` the list and the conversation are side by side; below it only one is shown, the one of the `detail`
+	// model, as in <UISplitView>. Nothing here scrolls: each zone holds its own scroll box, and the list of
+	// <UIMessageScroller> takes its side padding from the margin of the column (see ./theme.ts).
+	import type { UILayoutChatProps, UILayoutChatSnippets } from './types'
 
+	import { usePaneFocus } from '../../../composables/usePaneFocus'
 	import { menuOnly } from '../../../theme/base/shell-bar'
 	import { uiTheme } from '../../../utils/defaults'
+	import { icons } from '../../../utils/icons'
 	import { uiMessages } from '../../../utils/messages'
 	import { defaultMainId, warnMissingPage } from '../../../utils/skip-target'
+	import { buttonTheme } from '../../Button/theme'
+	import * as Icon from '../../internal/Icon.meeko'
 	import * as MenuButton from '../../internal/MenuButton.meeko'
-	import { layoutChatTheme } from './theme'
+	import * as Sidebar from '../../Sidebar/Index.meeko'
+	import { backOnly, layoutChatTheme, otherPane } from './theme'
 
-	const { embedded = false, width = 'md', gutter = 'md', sidebarId, menuLabel, label, mainId = defaultMainId, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutChatProps>()
+	const { sidebar, selected = true, embedded = false, width = 'md', gutter = 'md', sidebarId, menuLabel, listLabel, backLabel, label, mainId = defaultMainId, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutChatProps>()
 
 	const theme = uiTheme('layoutChat', () => ({ class: ownClass, ui: ownUi }))
 
-	const snippets = defineSnippets<{ sidebar?: []; header?: []; default: []; composer?: [] }>()
+	const collapsed = defineModel<boolean>('collapsed', { default: false })
+
+	/** With a list, the pane shown below `lg`: `true` is the conversation, and the button that goes back sets it to `false`. */
+	const detail = defineModel<boolean>('detail', { default: false })
+
+	const snippets = defineSnippets<UILayoutChatSnippets>()
+
+	const generated = useId()
+	const listId = generated + '-list'
+	const conversationId = generated + '-conversation'
 
 	const text = uiMessages()
 	const classes = layoutChatTheme()
 
-	// The bar exists for its content or for the button of the sidebar; with only the button, a wide screen has no use for it.
-	const hasHeader = (): boolean => Boolean(snippets.header || sidebarId)
-	const header = (): string => classes.header({ class: [snippets.header ? undefined : menuOnly, theme.ui.header] })
+	/** What a narrow screen hides: the conversation while it shows the list, and the list while it shows the conversation. */
+	const conversationPane = (): string | undefined => (snippets.list && !detail.value ? otherPane : undefined)
+	const listPane = (): string | undefined => (detail.value ? otherPane : undefined)
+	/** The sidebar whose drawer the button of the bar opens: the one of `sidebarId` or the one this layout paints. */
+	const drawerId = (): string | undefined => (sidebar && !snippets.sidebar ? (sidebar.id ?? sidebarId ?? generated) : sidebarId)
+	const headed = (): boolean => Boolean(snippets.header) && selected
+	// The bar of the conversation exists for its content, for the button that goes back to the list or, without a list, for the
+	// one of the sidebar; with only a button, a wide screen has no use for it.
+	const hasHeader = (): boolean => headed() || Boolean(snippets.list || drawerId())
+	const header = (): string => classes.header({ class: [headed() ? undefined : snippets.list ? backOnly : menuOnly, theme.ui.header] })
+	const listHeader = (): string => classes.listHeader({ class: [snippets.listHeader ? undefined : menuOnly, theme.ui.listHeader] })
 	const menu = (): string => classes.menu({ class: theme.ui.menu })
+	const back = (): string => buttonTheme({ variant: 'ghost', color: 'neutral', size: 'md', iconOnly: true, class: classes.back({ class: theme.ui.back }) })
+
+	function showList(): void {
+		detail.value = false
+	}
+
+	usePaneFocus({ detail: () => detail.value, listId, detailId: conversationId })
 
 	onMounted(() => {
 		if (!embedded) warnMissingPage(mainId)
@@ -38,7 +68,7 @@
 	>
 		<a
 			if:when="!embedded"
-			bind:class="classes.skip({ class: theme.ui.skip })"
+			bind:class="classes.skip({ class: [conversationPane(), theme.ui.skip] })"
 			bind:href="'#' + mainId"
 		>
 			{skipLabel ?? text.page.skip}
@@ -47,19 +77,75 @@
 			if:when="snippets.sidebar"
 			snippet="snippets.sidebar"
 		/>
-		<div bind:class="classes.column({ width, gutter, class: theme.ui.column })">
+		<Sidebar
+			else-if="sidebar"
+			model:collapsed="collapsed"
+			bind:id="drawerId()"
+			bind:bar="false"
+			bind="sidebar"
+		>
+			<snippet
+				if:when="snippets.icon"
+				name="icon"
+				params="item"
+			>
+				<render
+					snippet="snippets.icon"
+					args="item"
+				/>
+			</snippet>
+		</Sidebar>
+		<section
+			if:when="snippets.list"
+			tabindex="-1"
+			bind:id="listId"
+			bind:aria-label="listLabel ?? text.conversations.label"
+			bind:class="classes.list({ class: [listPane(), theme.ui.list] })"
+		>
 			<header
-				if:when="hasHeader()"
-				bind:class="header()"
+				if:when="snippets.listHeader || drawerId()"
+				bind:class="listHeader()"
 			>
 				<MenuButton
-					if:when="sidebarId"
-					bind:sidebarId="sidebarId ?? ''"
+					if:when="drawerId()"
+					bind:sidebarId="drawerId() ?? ''"
 					bind:label="menuLabel"
 					bind:class="menu()"
 				/>
 				<render
-					if:when="snippets.header"
+					if:when="snippets.listHeader"
+					snippet="snippets.listHeader"
+				/>
+			</header>
+			<render snippet="snippets.list" />
+		</section>
+		<div
+			bind:id="conversationId"
+			bind:tabindex="snippets.list ? '-1' : undefined"
+			bind:class="classes.column({ width, gutter, class: [conversationPane(), theme.ui.column] })"
+		>
+			<header
+				if:when="hasHeader()"
+				bind:class="header()"
+			>
+				<button
+					if:when="snippets.list"
+					type="button"
+					bind:aria-controls="listId"
+					bind:aria-label="backLabel ?? text.splitView.back"
+					bind:class="back()"
+					on:click="showList"
+				>
+					<Icon bind:path="icons.arrowStart" />
+				</button>
+				<MenuButton
+					else-if="drawerId()"
+					bind:sidebarId="drawerId() ?? ''"
+					bind:label="menuLabel"
+					bind:class="menu()"
+				/>
+				<render
+					if:when="headed() && snippets.header"
 					snippet="snippets.header"
 				/>
 			</header>
@@ -72,10 +158,13 @@
 				<render snippet="snippets.default" />
 			</component>
 			<div
-				if:when="snippets.composer"
+				if:when="snippets.composer && selected"
 				bind:class="classes.composer({ class: theme.ui.composer })"
 			>
-				<render snippet="snippets.composer" />
+				<render
+					if:when="snippets.composer"
+					snippet="snippets.composer"
+				/>
 			</div>
 		</div>
 	</div>
