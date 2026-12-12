@@ -52,7 +52,7 @@ export async function start() {
   return serveReusePortWorkers(serve, {
     workers: meekoWorkers(${env}, nodeServer.workers),
     // The same output again, with an IPC channel to this process.
-    fork: (workerEnv) => fork(fileURLToPath(import.meta.url), process.argv.slice(2), { env: { ...process.env, ...workerEnv }${forkOptions} }),
+    fork: (workerEnv) => fork(fileURLToPath(import.meta.url), process.argv.slice(2), { env: { ...process.env, ...workerEnv }, windowsHide: true${forkOptions} }),
     // Once, from the primary process with several.
     onListening(url, count) {`
 
