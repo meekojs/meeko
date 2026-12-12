@@ -1,16 +1,47 @@
 {
 	"layoutDefault": {
 		"title": "LayoutDefault",
-		"description": "The frame of an application as wide as the window: header, content and footer.",
-		"intro": "The frame of an application as wide as the window: <code>header</code>, the content, with a skip link to it, and <code>footer</code>, which stays at the bottom even on a short page. Unlike <docs>LayoutDocs</docs>, it has no columns or maximum width: each page decides the width of its content, with <container>Container</container> for example. In an application layout, the content is <code>&lt;MeekoOutlet /&gt;</code>, and each page is a <page>Page</page>.",
-		"zones": "The <code>header</code> and <code>footer</code> zones are <code>div</code>, with no landmark of their own: put a <header>Header</header> and a <footer>Footer</footer> inside, or your own <code>&lt;header&gt;</code> and <code>&lt;footer&gt;</code>.",
+		"description": "The shell of a regular site: a header with navigation, the content and a footer.",
+		"intro": "The shell of the pages of a regular site (the home page, the services, the contact), as wide as the window: <code>header</code>, with the navigation bar, the content, with a skip link to it, and <code>footer</code>, which stays at the bottom even on a short page. It has no maximum width: each page decides the one of its content, with <container>Container</container> or <section>Section</section>. In an application layout, the content is <code>&lt;MeekoOutlet /&gt;</code>, and each page is a <page>Page</page>. For a sales page without navigation there is <landing>LayoutLanding</landing>; for a blog, <blog>LayoutBlog</blog>; and for documentation, <docs>LayoutDocs</docs>.",
+		"demo": {
+			"brand": "Meeko",
+			"features": "Features",
+			"pricing": "Pricing",
+			"contact": "Contact",
+			"heroTitle": "A site in three zones",
+			"heroText": "Scroll the frame to see the header.",
+			"featuresTitle": "Features",
+			"featuresText": "Each section sets its width and its padding.",
+			"pricingTitle": "Pricing",
+			"pricingText": "The footer stays at the bottom even with little content."
+		},
+		"usage": {
+			"title": "Usage",
+			"text": "The <code>header</code> and <code>footer</code> zones are <code>div</code>, with no landmark of their own: put a <header>Header</header> and a <footer>Footer</footer> inside, or your own <code>&lt;header&gt;</code> and <code>&lt;footer&gt;</code>. The demos use a frame with its own scroll; on a site the shell takes the window."
+		},
+		"shared": {
+			"title": "A single navigation bar",
+			"text": "The bar belongs to the app, not to the layout: write it once in a component (<code>SiteHeader</code>) and put it in the <code>header</code> zone of each layout that has it. That way <code>default</code> and <code>blog</code> share the same one, and a link changes in a single place."
+		},
+		"sticky": {
+			"title": "Sticky header",
+			"text": "By default (<code>sticky</code>) the <code>header</code> zone stays at the top while scrolling. The layout sticks it in its own <code>div</code>, not the header inside, so it works the same with a <code>UIHeader</code> as with your own <code>header</code>, and anchors leave its height clear. With <code>bind:sticky=\"false\"</code> the header goes away with the page. Available since <code>2.0</code>."
+		},
+		"overlay": {
+			"title": "Header over the hero",
+			"text": "With <code>overlay</code> the header takes no room: it sits, transparent and borderless, over the start of the content. Without <code>sticky</code> it is <code>absolute</code> and goes away with the page; with <code>sticky</code> it is <code>fixed</code>, transparent while the page is at the top and with its normal background and border as soon as it scrolls (the <code>data-scrolled</code> attribute of the root, set on hydration; without JavaScript it stays transparent, which is right at the top). The color transition respects <code>prefers-reduced-motion</code>. The first section must reserve the height of the header: <code>offsetHeader</code> of <section>Section</section> adds it to its top padding. If the hero is dark, <code>&lt;UIHeader data-theme=\"dark\"&gt;</code> gives the light text. The demo bounds the fixed header to its frame; on a site it is fixed to the window."
+		},
+		"sidebar": {
+			"title": "With a sidebar",
+			"text": "The <code>sidebar</code> snippet puts a <sidebar>Sidebar</sidebar> beside the content, under the header. For an admin panel, with the bar as tall as the window, there is <dashboard>LayoutDashboard</dashboard>."
+		},
 		"theme": {
 			"title": "Customization",
 			"intro": "<code>ui</code> adds classes to <code>base</code>, <code>skip</code>, <code>header</code>, <code>main</code> and <code>footer</code>, and <code>ui.defaults.layoutDefault</code> gives them to every instance. Available since <code>1.15</code>."
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"intro": "The content is the <code>UIPage</code> of each page, which paints the only <code>main</code>; the layout paints the link that skips to it, the first thing the keyboard reaches. The <code>banner</code> and <code>contentinfo</code> landmarks come from the <code>UIHeader</code> and <code>UIFooter</code> inside its zones."
+			"intro": "The content is the <code>UIPage</code> of each page, which paints the only <code>main</code>; the layout paints the link that skips to it, the first thing the keyboard reaches. The <code>banner</code> and <code>contentinfo</code> landmarks come from the <code>UIHeader</code> and <code>UIFooter</code> inside its zones. A header over the hero needs contrast against it: with a dark hero, use <code>data-theme=\"dark\"</code>. This page shows the shell inside another one, so its <code>UIPage</code> has <code>as=\"div\"</code>."
 		}
 	}
 }

@@ -58,7 +58,7 @@ export const sectionTheme = defineTheme({
 			true: 'border-t-(length:--ui-border-width) border-t-ui-border',
 			false: '',
 		},
-		// The first band under a transparent header (`overlay` of <UILayoutLanding>) reserves its height on top.
+		// The first band under a transparent header (`overlay` of <UILayoutDefault>) reserves its height on top.
 		offsetHeader: {
 			true: 'pt-[calc(var(--ui-section-padding)+var(--ui-header-height))]',
 			false: 'pt-(--ui-section-padding)',

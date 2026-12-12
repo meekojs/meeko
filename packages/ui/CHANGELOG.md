@@ -7,7 +7,7 @@
   Para migrar:
 
   - En cada página que va dentro de un `UILayout*`, envuelve el contenido en `<UIPage>`. Sin ella, el documento se queda sin `<main>`.
-  - `<UIPage>` y `<UIPage layout="docs">` pasan a `<UILayoutDocs>` con una `<UIPage>` dentro. `layout="dashboard"` y `layout="landing"` desaparecen: usa `UILayoutDashboard` y `UILayoutLanding`.
+  - `<UIPage>` y `<UIPage layout="docs">` pasan a `<UILayoutDocs>` con una `<UIPage>` dentro. `layout="dashboard"` y `layout="landing"` desaparecen: usa `UILayoutDashboard` y `UILayoutDefault`.
   - `mainLang` desaparece de los layouts: usa `<UIPage lang="en">`. `mainAs="div"` de `UILayoutDashboard` pasa a `<UIPage as="div">`. Si cambias `mainId`, pon el mismo valor en el `id` de la `UIPage`.
   - `UILayoutBlog` pierde `as` y el tipo `UILayoutBlogTag`: pon el `<article>` dentro de la página si es una entrada.
   - En `ui` y `ui.defaults`, el slot `main` de los layouts es ahora la zona que rodea a la página, un `<div>`. Las claves de `ui.defaults.page` que eran de la estructura en columnas pasan a `ui.defaults.layoutDocs`.
@@ -30,6 +30,19 @@
 - **`UIMenu` y `UIContextMenu`: ítems con `checked` y `description`.** `checked` hace del ítem una opción de un grupo (`role="menuitemradio"`), con una marca en la elegida, y `description` añade una segunda línea.
 
 - **`UISidebar`: el cajón de las pantallas estrechas ya no hereda el estado plegado.** Con la barra plegada, sus enlaces salían centrados y encogidos.
+
+- **Incompatible: `UILayoutDefault` es la web normal y `UILayoutLanding`, una página de venta sin navegación.** `UILayoutDefault` gana `sticky` (por defecto, la zona `header` se queda arriba al desplazarse, sea un `UIHeader` o uno propio) y `overlay` (la cabecera va sobre el hero, transparente hasta que se desplaza la página), que antes eran de `UILayoutLanding`. `UILayoutLanding` pierde la zona `header`, `sticky` y `overlay`, y gana el snippet `action`: una barra con la acción de la página que se queda al pie de la ventana y descansa sobre el pie al final. Tipo `UILayoutLandingSnippets`.
+
+  Para migrar:
+
+  - `<UILayoutLanding>` con cabecera pasa a `<UILayoutDefault>`, con los mismos `sticky`, `overlay` y snippets. En `ui.defaults`, `layoutLanding` pasa a `layoutDefault`. El grupo de Tailwind `group/landing` de la raíz es ahora `group/site`.
+  - Si la cabecera de tu `<UILayoutDefault>` debe irse con la página, pon `bind:sticky="false"`.
+
+- **Incompatible: `UILayoutBlog` pierde el snippet `heading`, la prop `headingSpan` y el tipo `UILayoutBlogHeadingSpan`.** El título va dentro de la página, con `UIBlogArticle` o `UIPageHeader`. Desaparecen también los slots `article` y `heading`. Ahora envuelve a `UILayoutDefault`.
+
+- **`UIBlogPosts`: el listado de entradas de un blog.** Pinta `posts` en filas (`layout="list"`) o en tarjetas (`"grid"`), con imagen, autor, fecha, minutos de lectura, resumen y etiquetas; `featured` destaca la primera. Toda la entrada lleva a su página, pero el enlace es sólo el título, y las etiquetas y el autor con destino conservan el suyo. Sin entradas lo dice, con `emptyText` o el snippet `empty`. Receta `blogPostsTheme`, `ui.defaults.blogPosts`, textos `blog.*` en `ui.messages` y tipos `UIBlogPost`, `UIBlogAuthor`, `UIBlogTag` y `UIBlogImage`.
+
+- **`UIBlogArticle`: una entrada de blog completa.** Un `<article>` que se llama como su título, con los datos, la portada, el cuerpo y las etiquetas, y snippets `breadcrumb`, `actions` y `footer`. Receta `blogArticleTheme` y `ui.defaults.blogArticle`.
 
 ## 1.18.0 — 2026-12-12
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// <UILayoutAuth>: the shell of the access screens. A page as tall as the window that centers the
 	// form in a narrow column; `layout="split"` adds, from `desktop`, an <aside> in the other half. The skip
-	// link is that of <UILayoutLanding> (the recipe shares `skipLink`), but the structure is not: there is no site header or
+	// link is that of <UILayoutDefault> (the recipe shares `skipLink`), but the structure is not: there is no site header or
 	// footer here, so it is not a wrapper of it. The column holds the panel (the brand, the heading and the <UIPage> of the
 	// form, on a card with `variant="card"`) and the footer below it; the aside comes after it in the document.
 	import type { UILayoutAuthProps } from './types'

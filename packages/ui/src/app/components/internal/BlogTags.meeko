@@ -1,0 +1,41 @@
+<script lang="ts">
+	// The tags of an entry of a blog, each a <UIBadge>, inside a link when it has a destination.
+	import type { UILinkTarget } from '../../types/navigation'
+	import type { UIBlogTag } from '../Blog/types'
+
+	import { uiMessages } from '../../utils/messages'
+	import { linkTarget } from '../../utils/navigation'
+	import * as Badge from '../Badge/Index.meeko'
+	import { blogInnerLink } from '../Blog/theme'
+	import * as ItemLink from './ItemLink.meeko'
+
+	const props = defineProps<{ tags: readonly UIBlogTag[] | undefined; class: string }>()
+
+	const text = uiMessages().blog
+
+	const linked = (tag: UIBlogTag): boolean => tag.href !== undefined || tag.to !== undefined
+</script>
+
+<template>
+	<ul
+		if:when="props.tags?.length"
+		bind:aria-label="text.tags"
+		bind:class="props.class"
+	>
+		<li
+			each:of="props.tags ?? []"
+			each:as="tag"
+			each:key="tag.label"
+			class="inline-flex"
+		>
+			<ItemLink
+				if:when="linked(tag)"
+				bind:link="linkTarget(tag as UILinkTarget)"
+				bind:class="blogInnerLink.join(' ')"
+			>
+				<Badge>{tag.label}</Badge>
+			</ItemLink>
+			<Badge if:when="!linked(tag)">{tag.label}</Badge>
+		</li>
+	</ul>
+</template>

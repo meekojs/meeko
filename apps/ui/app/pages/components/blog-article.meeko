@@ -1,0 +1,82 @@
+<script lang="ts">
+	import { blogDemoPosts } from '../../utils/blog-demo'
+	import { blogArticleEnglishExamples, blogArticleExamples } from '../../utils/examples/blog-article'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? blogArticleEnglishExamples : blogArticleExamples
+
+	const related = [
+		{ href: '/components/blog-posts', label: 'BlogPosts' },
+		{ href: '/components/layout-blog', label: 'LayoutBlog' },
+		{ href: '/components/prose', label: 'Prose' },
+		{ href: '/components/page-header', label: 'PageHeader' },
+	] as const
+
+	const [post] = blogDemoPosts(locale, '#usage')
+</script>
+
+<template>
+	<ComponentPage
+		component="UIBlogArticle"
+		bind:title="t('blogArticle.title')"
+		bind:description="t('blogArticle.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="blogArticle.intro"
+				bind:links="{ page: '/components/page', layout: '/components/layout-blog', prose: '/components/prose', header: '/components/page-header' }"
+			/>
+		</p>
+		<h2 id="usage">{t('blogArticle.usage.title')}</h2>
+		<p>
+			<DocsText
+				key="blogArticle.usage.text"
+				bind:links="{ posts: '/components/blog-posts' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIBlogArticle
+				if:when="post"
+				bind:headingLevel="2"
+				bind:title="post?.title ?? ''"
+				bind:description="post?.description"
+				bind:author="post?.author"
+				bind:date="post?.date"
+				bind:readingMinutes="post?.readingMinutes"
+				bind:image="post?.image"
+				bind:tags="post?.tags"
+			>
+				<snippet name="actions">
+					<UICopyButton
+						value="https://ui.meekojs.com"
+						variant="outline"
+						size="sm"
+						bind:label="t('blogArticle.demo.share')"
+					/>
+				</snippet>
+				<UIProse>
+					<p>{t('blogArticle.demo.p1')}</p>
+					<h3>{t('blogArticle.demo.h')}</h3>
+					<p>{t('blogArticle.demo.p2')}</p>
+				</UIProse>
+			</UIBlogArticle>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="snippets">{t('blogArticle.snippets.title')}</h2>
+		<p>
+			<DocsText key="blogArticle.snippets.text" />
+		</p>
+		<DocsCode bind:code="code.snippets" />
+		<h2 id="theme">{t('blogArticle.theme.title')}</h2>
+		<p>
+			<DocsText key="blogArticle.theme.intro" />
+		</p>
+		<h2 id="accessibility">{t('blogArticle.a11y.title')}</h2>
+		<p>
+			<DocsText key="blogArticle.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

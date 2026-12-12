@@ -4,7 +4,7 @@ import test from 'node:test'
 import { attribute, classes, renderGroup, tag, tags } from './helpers/group-render.mjs'
 
 /** Each layout and the components it is made of. */
-const layouts = { Auth: ['LayoutAuth'], Blog: ['LayoutBlog', 'LayoutLanding'], Chat: ['LayoutChat'], Dashboard: ['LayoutDashboard'], Default: ['LayoutDefault'], Docs: ['LayoutDocs'], Landing: ['LayoutLanding'] }
+const layouts = { Auth: ['LayoutAuth'], Blog: ['LayoutBlog', 'LayoutDefault'], Chat: ['LayoutChat'], Dashboard: ['LayoutDashboard'], Default: ['LayoutDefault'], Docs: ['LayoutDocs'], Landing: ['LayoutLanding'] }
 
 for (const [name, components] of Object.entries(layouts)) {
 	const render = (context, layout = '', page = '') => renderGroup(context, ['Page', ...components], `<UILayout${name} ${layout}><UIPage ${page}><p>Body</p></UIPage></UILayout${name}>`)
@@ -19,6 +19,11 @@ for (const [name, components] of Object.entries(layouts)) {
 		assert.equal(attribute(tag(html, /^<a\b/), 'href'), '#contenido')
 		assert.match(html, /<a[^>]*>\s*Saltar al contenido\s*<\/a>/)
 		assert.equal(tags(html, /\sid="contenido"/).length, 1)
+	})
+
+	test(`UILayout${name}: the shell is at least as tall as the window`, async (context) => {
+		// A chat is exactly that tall: its messages scroll, not the document.
+		assert.ok(classes(tag(await render(context), /^<div\b/)).includes(name === 'Chat' ? 'h-dvh' : 'min-h-dvh'))
 	})
 
 	test(`UILayout${name}: mainId and skipLabel change the skip link`, async (context) => {

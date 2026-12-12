@@ -40,7 +40,7 @@ export type UILayoutAuthAlign = 'start' | 'center'
  * `sm`, mide 40rem); sin él es la variable `--ui-layout-auth-width`, de 26rem por defecto, que una aplicación puede
  * declarar. `gutter` es el margen lateral mínimo y `align` la alineación de la marca, el encabezado y el pie.
  *
- * `mainId` y `skipLabel` son los de `<UILayoutLanding>`. Los demás atributos, como `lang` y `dir`, llegan a
+ * `mainId` y `skipLabel` son los de `<UILayoutDefault>`. Los demás atributos, como `lang` y `dir`, llegan a
  * la raíz. `ui` añade clases a sus slots: `base`, `skip`, `header`, `main`, `column` (la columna del formulario),
  * `panel` (lo que agrupa marca, encabezado y formulario: la tarjeta con `variant="card"`), `brand`, `heading`,
  * `content`, `footer` y `aside`.

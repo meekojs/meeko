@@ -236,7 +236,7 @@
 	},
 	"UILayoutDefault": {
 		"group": "structure",
-		"summary": "Full-width app shell: header, optional sidebar, content, footer",
+		"summary": "Site shell: sticky or overlaid header, optional sidebar, content, footer",
 		"since": "1.15"
 	},
 	"UILayoutDocs": {
@@ -246,7 +246,7 @@
 	},
 	"UILayoutLanding": {
 		"group": "structure",
-		"summary": "Landing shell: header, full-bleed content, footer",
+		"summary": "Sales page shell without navigation: full-bleed content, sticky action bar, footer",
 		"since": "1.16"
 	},
 	"UILink": {
@@ -483,5 +483,15 @@
 		"group": "conversation",
 		"summary": "Process steps as a timeline (agent/tool steps)",
 		"since": "1.15"
+	},
+	"UIBlogPosts": {
+		"group": "structure",
+		"summary": "List of blog entries in rows or cards, with date, author, tags, empty state",
+		"since": "2.0"
+	},
+	"UIBlogArticle": {
+		"group": "structure",
+		"summary": "Whole blog entry: title, author, date, cover, body, tags",
+		"since": "2.0"
 	}
 }

@@ -22,7 +22,7 @@ const cardPanel = [cardTheme({ padding: 'lg' }).base(), 'ui-surface-raised p-(--
  * `split` from `desktop`, the aside in two halves. The column keeps the page clear of the edges (and of the safe area
  * of a phone) and `main` centers the form in it, vertically too: it grows with the form, so a short window scrolls
  * instead of cutting it. The width is the token `--ui-layout-auth-width` (tokens.css) without `width`: the smallest
- * `--ui-container-*` is too wide for a form. `base`, `skip` and `main` are those of <UILayoutLanding>.
+ * `--ui-container-*` is too wide for a form. `base`, `skip` and `main` are those of <UILayoutDefault>.
  */
 export const layoutAuthTheme = defineTheme({
 	slots: {

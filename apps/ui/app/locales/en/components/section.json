@@ -2,7 +2,7 @@
 	"section": {
 		"title": "Section",
 		"description": "A full-bleed band of a page, with its background, its vertical rhythm and centered content.",
-		"intro": "A full-bleed band of a page: the background goes edge to edge, the vertical padding follows a scale that grows with the screen and the content is centered inside with the width and margin of <container>Container</container>. It replaces <code>&lt;section class=\"py-16\"&gt;&lt;UIContainer&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>, which every landing repeats by hand. It goes inside the <code>main</code> of <landing>LayoutLanding</landing> or of any page.",
+		"intro": "A full-bleed band of a page: the background goes edge to edge, the vertical padding follows a scale that grows with the screen and the content is centered inside with the width and margin of <container>Container</container>. It replaces <code>&lt;section class=\"py-16\"&gt;&lt;UIContainer&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>, which every landing repeats by hand. It goes inside the <code>main</code> of <default>LayoutDefault</default> or of any page.",
 		"types": "The types <code>UISectionProps</code>, <code>UISectionTag</code>, <code>UISectionPadding</code> and <code>UISectionVariant</code> are exported from <code>@meekojs/ui/runtime</code>, and the recipe <code>sectionTheme</code> from <code>@meekojs/ui/theme</code>.",
 		"demo": {
 			"title": "A plan for every team",
@@ -44,7 +44,7 @@
 		},
 		"offset": {
 			"title": "Under a transparent header",
-			"text": "With <code>overlay</code> on <landing>LayoutLanding</landing> the header takes no room and sits over the start of the content. <code>offsetHeader</code> adds <code>--ui-header-height</code> to the top padding of the first band, so its content starts under the header with the same breathing room as the others. It works with any <code>padding</code>, <code>none</code> included: then the band reserves only the height of the header."
+			"text": "With <code>overlay</code> on <default>LayoutDefault</default> the header takes no room and sits over the start of the content. <code>offsetHeader</code> adds <code>--ui-header-height</code> to the top padding of the first band, so its content starts under the header with the same breathing room as the others. It works with any <code>padding</code>, <code>none</code> included: then the band reserves only the height of the header."
 		},
 		"theme": {
 			"title": "Customization",

@@ -15,10 +15,6 @@
 		"es": "Lado de la columna lateral (snippet `aside`): `start` o `end`; `\"end\"` por defecto. Por debajo del punto de ruptura `desktop` se oculta.",
 		"en": "Side of the side column (`aside` snippet): `start` or `end`; `\"end\"` by default. Below the `desktop` breakpoint it is hidden."
 	},
-	"headingSpan": {
-		"es": "Ancho del encabezado: `content` (la columna de lectura) o `full` (también sobre la lateral); `\"content\"` por defecto.",
-		"en": "Width of the heading: `content` (the reading column) or `full` (over the side column too); `\"content\"` by default."
-	},
 	"mainId": {
 		"es": "`id` de la `<UIPage>` de cada página, destino del enlace para saltar; `\"contenido\"` por defecto.",
 		"en": "`id` of the `<UIPage>` of each page, target of the skip link; `\"contenido\"` by default."

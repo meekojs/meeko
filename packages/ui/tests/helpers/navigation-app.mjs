@@ -156,7 +156,7 @@ const dashboard = `<template>
 `
 
 const landing = `<template>
-	<UILayoutLanding>
+	<UILayoutDefault>
 		<snippet name="header"><UIHeader bind:brand="{ name: 'Meeko', href: '/', compact: true, ariaLabel: 'Meeko, inicio' }" /></snippet>
 		<UIPage>
 			<UIPageHeader layout="landing" headingId="portada" description="Una portada.">
@@ -164,7 +164,46 @@ const landing = `<template>
 			</UIPageHeader>
 			<UINavigationTree bind:groups="[{ items: [{ label: 'Suelto', href: '/x' }] }]" bind:collapsible="false" emptyText="Nada" />
 		</UIPage>
+	</UILayoutDefault>
+</template>
+`
+
+/** A site whose header floats over the hero until the page scrolls. */
+const overlay = `<template>
+	<UILayoutDefault overlay>
+		<snippet name="header"><UIHeader bind:brand="{ name: 'Meeko', href: '/' }" /></snippet>
+		<UIPage>
+			<UISection id="hero" data-theme="dark" offsetHeader><h1>Portada</h1></UISection>
+			<div style="height: 200vh"></div>
+		</UIPage>
+	</UILayoutDefault>
+</template>
+`
+
+/** A sales page: no header, and its action always at hand. */
+const sales = `<template>
+	<UILayoutLanding>
+		<UIPage>
+			<h1>Oferta</h1>
+			<div style="height: 200vh"></div>
+			<a id="last" href="#fin">Último enlace</a>
+		</UIPage>
+		<snippet name="action"><UILink id="buy" href="#comprar">Comprar</UILink></snippet>
+		<snippet name="footer"><UIFooter><snippet name="legal">MIT</snippet></UIFooter></snippet>
 	</UILayoutLanding>
+</template>
+`
+
+const blog = `<script lang="ts">
+	const posts = [
+		{ href: '/blog?post=uno', title: 'Uno', description: 'Con etiqueta.', date: '2026-12-12', readingMinutes: 4, author: { name: 'Ana', href: '/blog?author=ana' }, tags: [{ label: 'IA', href: '/blog?tag=ia' }], image: { src: '/logo.svg', width: 160, height: 90 } },
+		{ href: '/blog?post=dos', title: 'Dos', description: 'Sin nada más.' },
+	]
+</script>
+<template>
+	<UILayoutBlog>
+		<UIPage><UIBlogPosts label="Entradas" bind:posts="posts" /></UIPage>
+	</UILayoutBlog>
 </template>
 `
 
@@ -246,6 +285,12 @@ export async function createNavigationApp(context) {
 </template>
 `,
 		'app/pages/aside.route.ts': route(),
+		'app/pages/overlay.meeko': overlay,
+		'app/pages/overlay.route.ts': route(),
+		'app/pages/sales.meeko': sales,
+		'app/pages/sales.route.ts': route(),
+		'app/pages/blog.meeko': blog,
+		'app/pages/blog.route.ts': route(),
 		'app/pages/scroll-page.meeko': scrollPage('Dashboard', ''),
 		'app/pages/scroll-page.route.ts': route(),
 		'app/pages/scroll-main.meeko': scrollPage('Dashboard', 'scroll="main"'),

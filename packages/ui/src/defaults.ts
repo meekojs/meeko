@@ -10,6 +10,8 @@ import { attachmentGroupTheme } from './app/components/Attachment/Group/theme'
 import { attachmentTheme } from './app/components/Attachment/theme'
 import { avatarTheme } from './app/components/Avatar/theme'
 import { badgeTheme } from './app/components/Badge/theme'
+import { blogArticleTheme } from './app/components/Blog/Article/theme'
+import { blogPostsTheme } from './app/components/Blog/Posts/theme'
 import { breadcrumbTheme } from './app/components/Breadcrumb/theme'
 import { bubbleGroupTheme } from './app/components/Bubble/Group/theme'
 import { bubbleTheme } from './app/components/Bubble/theme'
@@ -187,6 +189,8 @@ const components = {
 	input: { look: inputTheme, variants: inputChoices },
 	inputOtp: { look: inputOtpTheme, variants: ['size'] },
 	kbd: { look: kbdTheme, variants: ['size'] },
+	blogArticle: { look: blogArticleTheme },
+	blogPosts: { look: blogPostsTheme, variants: ['layout'] },
 	item: { look: itemTheme, variants: ['variant', 'size'] },
 	itemGroup: { look: itemGroupTheme, variants: ['layout'] },
 	layoutAuth: { look: layoutAuthTheme },

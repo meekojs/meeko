@@ -28,8 +28,8 @@
 		"en": "A top line in the UI border color, to separate bands of the same background; `false` by default."
 	},
 	"offsetHeader": {
-		"es": "Suma `--ui-header-height` al relleno superior: para la primera banda bajo una cabecera transparente (`overlay` de `<UILayoutLanding>`). Sirve también con `padding=\"none\"`; `false` por defecto.",
-		"en": "Adds `--ui-header-height` to the top padding: for the first band under a transparent header (`overlay` of `<UILayoutLanding>`). It also works with `padding=\"none\"`; `false` by default."
+		"es": "Suma `--ui-header-height` al relleno superior: para la primera banda bajo una cabecera transparente (`overlay` de `<UILayoutDefault>`). Sirve también con `padding=\"none\"`; `false` por defecto.",
+		"en": "Adds `--ui-header-height` to the top padding: for the first band under a transparent header (`overlay` of `<UILayoutDefault>`). It also works with `padding=\"none\"`; `false` by default."
 	},
 	"headingId": {
 		"es": "Identificador del encabezado que nombra la banda: se pone en su `aria-labelledby` (el `headingId` de `<UISectionHeader>`), para que una `<section>` sea un landmark `region` sin escribirlo a mano. Un `aria-labelledby` propio gana.",

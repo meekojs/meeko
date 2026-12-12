@@ -9,6 +9,9 @@ import { Window } from '../../../meeko/node_modules/happy-dom/lib/index.js'
 import { uiDefaultsKey } from '../../dist/app/utils/defaults.js'
 import { importedCopies, readComponent, relink } from './ui-source.mjs'
 
+/** The key under which `@meekojs/i18n` gives the locale of the document. */
+const i18nKey = Symbol.for('meeko.i18n')
+
 /**
  * The values that an app auto-imports (`builtins()` of the autoimport registry of `@meekojs/meeko`), by the module that
  * exports them. This compilation has no app, so {@link withAutoImports} imports the ones a component calls. Each name
@@ -75,12 +78,13 @@ async function compileGroup(context, components, template, script) {
 	return import(pathToFileURL(`${directory}/TestPage.ts`).href)
 }
 
-/** Renders in SSR the page of {@link compileGroup}, with the `defaults` of `ui.defaults` if given. */
-export async function renderGroup(context, components, template, { defaults, script = '' } = {}) {
+/** Renders in SSR the page of {@link compileGroup}, with the `defaults` of `ui.defaults` and the `locale` of the document if given. */
+export async function renderGroup(context, components, template, { defaults, locale, script = '' } = {}) {
 	const page = await compileGroup(context, components, template, script)
 	return createRoot(() => {
 		provide(routeKey, {})
 		if (defaults) provide(uiDefaultsKey, defaults)
+		if (locale) provide(i18nKey, { locale })
 		return page
 			.renderToString({})
 			.replace(/<!--.*?-->/g, '')

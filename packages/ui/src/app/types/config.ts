@@ -8,6 +8,8 @@ import type { attachmentGroupTheme } from '../components/Attachment/Group/theme'
 import type { attachmentTheme } from '../components/Attachment/theme'
 import type { avatarTheme } from '../components/Avatar/theme'
 import type { badgeTheme } from '../components/Badge/theme'
+import type { blogArticleTheme } from '../components/Blog/Article/theme'
+import type { blogPostsTheme } from '../components/Blog/Posts/theme'
 import type { breadcrumbTheme } from '../components/Breadcrumb/theme'
 import type { bubbleGroupTheme } from '../components/Bubble/Group/theme'
 import type { bubbleTheme } from '../components/Bubble/theme'
@@ -384,6 +386,10 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly inputOtp?: UIComponentDefaults<typeof inputOtpTheme, Pick<VariantProps<typeof inputOtpTheme>, 'size'>>
+	/** `UIBlogArticle`, desde `2.0`. */
+	readonly blogArticle?: UIComponentDefaults<typeof blogArticleTheme>
+	/** `UIBlogPosts`, desde `2.0`: `layout` (`list` o `grid`) es su valor de base. */
+	readonly blogPosts?: UIComponentDefaults<typeof blogPostsTheme, Pick<VariantProps<typeof blogPostsTheme>, 'layout'>>
 	/**
 	 * `UIItem`: `class` llega a la fila, y `variant` y `size` son sus valores de base.
 	 *

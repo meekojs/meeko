@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { blogDemoPosts } from '../../utils/blog-demo'
 	import { layoutBlogEnglishExamples, layoutBlogExamples } from '../../utils/examples/layout-blog'
 
 	const i18n = useI18n()
@@ -7,9 +8,11 @@
 	const code = locale === 'en' ? layoutBlogEnglishExamples : layoutBlogExamples
 
 	const related = [
-		{ href: '/components/layout-landing', label: 'LayoutLanding' },
+		{ href: '/components/layout-default', label: 'LayoutDefault' },
 		{ href: '/components/page', label: 'Page' },
 		{ href: '/components/layout-docs', label: 'LayoutDocs' },
+		{ href: '/components/blog-posts', label: 'BlogPosts' },
+		{ href: '/components/blog-article', label: 'BlogArticle' },
 		{ href: '/components/prose', label: 'Prose' },
 		{ href: '/components/table-of-contents', label: 'TableOfContents' },
 		{ href: '/components/page-navigation', label: 'PageNavigation' },
@@ -32,11 +35,7 @@
 		{ id: 'blog-demo-rhythm', text: t('layoutBlog.demo.s2Title'), level: 2 },
 		{ id: 'blog-demo-aside', text: t('layoutBlog.demo.s3Title'), level: 2 },
 	]
-	const posts = [
-		{ title: t('layoutBlog.demo.post1'), text: t('layoutBlog.demo.post1Text') },
-		{ title: t('layoutBlog.demo.post2'), text: t('layoutBlog.demo.post2Text') },
-		{ title: t('layoutBlog.demo.post3'), text: t('layoutBlog.demo.post3Text') },
-	]
+	const posts = blogDemoPosts(locale, '#layout-blog')
 </script>
 
 <template>
@@ -49,14 +48,14 @@
 		<p>
 			<DocsText
 				key="layoutBlog.intro"
-				bind:links="{ landing: '/components/layout-landing', docs: '/components/layout-docs' }"
+				bind:links="{ default: '/components/layout-default', docs: '/components/layout-docs' }"
 			/>
 		</p>
 		<h2 id="usage">{t('layoutBlog.usage.title')}</h2>
 		<p>
 			<DocsText
 				key="layoutBlog.usage.text"
-				bind:links="{ landing: '/components/layout-landing', header: '/components/header', footer: '/components/footer' }"
+				bind:links="{ default: '/components/layout-default', header: '/components/header', footer: '/components/footer' }"
 			/>
 		</p>
 		<DocsCode bind:code="code.usage" />
@@ -64,7 +63,7 @@
 		<p>
 			<DocsText
 				key="layoutBlog.article.text"
-				bind:links="{ prose: '/components/prose', nav: '/components/page-navigation', toc: '/components/table-of-contents' }"
+				bind:links="{ article: '/components/blog-article', prose: '/components/prose', nav: '/components/page-navigation', toc: '/components/table-of-contents' }"
 			/>
 		</p>
 		<DocsPreview layout="stack">
@@ -84,22 +83,23 @@
 						as="div"
 						id="layout-blog-article-main"
 					>
-						<UISectionHeader
-							as="header"
-							class="mb-10"
+						<UIBlogArticle
+							date="2026-12-12"
+							bind:readingMinutes="6"
 							bind:headingLevel="2"
-							bind:eyebrow="t('layoutBlog.demo.eyebrow')"
+							bind:author="{ name: 'Ana Pérez' }"
 							bind:title="t('layoutBlog.demo.title')"
 							bind:description="t('layoutBlog.demo.description')"
-						/>
-						<UIProse>
-							<h2 id="blog-demo-line">{t('layoutBlog.demo.s1Title')}</h2>
-							<p>{t('layoutBlog.demo.s1Text')}</p>
-							<h2 id="blog-demo-rhythm">{t('layoutBlog.demo.s2Title')}</h2>
-							<p>{t('layoutBlog.demo.s2Text')}</p>
-							<h2 id="blog-demo-aside">{t('layoutBlog.demo.s3Title')}</h2>
-							<p>{t('layoutBlog.demo.s3Text')}</p>
-						</UIProse>
+						>
+							<UIProse>
+								<h2 id="blog-demo-line">{t('layoutBlog.demo.s1Title')}</h2>
+								<p>{t('layoutBlog.demo.s1Text')}</p>
+								<h2 id="blog-demo-rhythm">{t('layoutBlog.demo.s2Title')}</h2>
+								<p>{t('layoutBlog.demo.s2Text')}</p>
+								<h2 id="blog-demo-aside">{t('layoutBlog.demo.s3Title')}</h2>
+								<p>{t('layoutBlog.demo.s3Text')}</p>
+							</UIProse>
+						</UIBlogArticle>
 					</UIPage>
 					<snippet name="aside">
 						<UITableOfContents
@@ -125,7 +125,7 @@
 		<p>
 			<DocsText
 				key="layoutBlog.list.text"
-				bind:links="{ item: '/components/item' }"
+				bind:links="{ posts: '/components/blog-posts' }"
 			/>
 		</p>
 		<DocsPreview layout="stack">
@@ -149,23 +149,14 @@
 							as="header"
 							class="mb-10"
 							bind:headingLevel="2"
-							bind:eyebrow="t('layoutBlog.demo.listEyebrow')"
 							bind:title="t('layoutBlog.demo.listTitle')"
 							bind:description="t('layoutBlog.demo.listDescription')"
 						/>
-						<UIItemGroup
-							layout="divided"
+						<UIBlogPosts
+							bind:headingLevel="3"
 							bind:label="t('layoutBlog.demo.listLabel')"
-						>
-							<UIItem
-								each:of="posts"
-								each:as="post"
-								each:key="post.title"
-								as="li"
-								bind:title="post.title"
-								bind:description="post.text"
-							/>
-						</UIItemGroup>
+							bind:posts="posts"
+						/>
 					</UIPage>
 					<snippet name="footer">
 						<UIFooter bind:brand="brand" />
@@ -197,7 +188,7 @@
 		<p>
 			<DocsText
 				key="layoutBlog.theme.intro"
-				bind:links="{ landing: '/components/layout-landing' }"
+				bind:links="{ default: '/components/layout-default' }"
 			/>
 		</p>
 		<DocsCode bind:code="code.theme" />

@@ -159,6 +159,7 @@ const spanish: UIMessages = {
 		actions: 'Acciones',
 		noResults: 'Ningún resultado para el filtro.',
 	},
+	blog: { empty: 'Todavía no hay entradas.', readingTime: '{minutes} min de lectura', tags: 'Etiquetas' },
 	sidebar: {
 		label: 'Barra lateral',
 		open: 'Abrir la barra lateral',
@@ -355,6 +356,7 @@ const english: UIMessages = {
 		actions: 'Actions',
 		noResults: 'No results for the filter.',
 	},
+	blog: { empty: 'There are no posts yet.', readingTime: '{minutes} min read', tags: 'Tags' },
 	sidebar: {
 		label: 'Sidebar',
 		open: 'Open the sidebar',
@@ -474,6 +476,7 @@ function merge(messages: UIMessages, layer: UIMessageOverrides | undefined): UIM
 		dateField: { ...messages.dateField, ...layer.dateField },
 		datePicker: { ...messages.datePicker, ...layer.datePicker },
 		dataTable: { ...messages.dataTable, ...layer.dataTable },
+		blog: { ...messages.blog, ...layer.blog },
 		sidebar: { ...messages.sidebar, ...layer.sidebar },
 		splitView: { ...messages.splitView, ...layer.splitView },
 		bubble: { ...messages.bubble, ...layer.bubble },

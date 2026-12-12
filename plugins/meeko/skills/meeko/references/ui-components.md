@@ -2,7 +2,7 @@
 
 # `@meekojs/ui` component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 108 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 110 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
 
 Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `prop: {a, b?, …}[]` an array of objects with those keys (`?` optional, `…` more), `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 
@@ -10,6 +10,8 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 
 - `UIApp`: Host of `useModal()`/`useToast()`; mount once as `<UIApp><MeekoOutlet /></UIApp>`.
 - `UIAspectRatio` (1.15): Fixed aspect-ratio box. Props: `ratio`, `radius`. S: `default`.
+- `UIBlogArticle` (2.0): Whole blog entry: title, author, date, cover, body, tags. Props: `title*`, `description`, `date`, `dateLabel`, `author`, `readingMinutes`, `tags`, `image`, `headingLevel: 1|2`. S: `default`, `breadcrumb`, `actions`, `footer`.
+- `UIBlogPosts` (2.0): List of blog entries in rows or cards, with date, author, tags, empty state. Props: `posts*`, `layout: list|grid`, `featured`, `headingLevel: 2|3|4`, `label`, `emptyText`. S: `empty`.
 - `UICard`: Card / colored surface. Props: `title`, `description`, `color`, `headingLevel: 2|3|4|5|6`, `variant`, `radius`, `elevation`, `density: compact|normal|comfortable`, `surface`, `padding: none|sm|md|lg`, `actionsWrap: auto|inline|below`, `headingId`. S: `header`, `actions`, `default`, `footer`.
 - `UIContainer`: Width-limited wrapper. Props: `as`, `width`, `size`, `gutter: none|sm|md|lg`, `center: padding|margin`, `ariaLabel`. S: `default`.
 - `UIEmpty`: Empty state. Props: `title`, `description`, `layout: inline|panel`, `surface`. S: `default`, `title`, `actions`.
@@ -18,12 +20,12 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UIItem` (1.15): Row with media, title, description, actions. Props: `href`, `to`, `params`, `search`, `resolve`, `type`, `target`, `rel`, `download`, `prefetch`, `title`, `description`, `variant: muted|default|outline`, `size: sm|md|lg`, `orientation: split|row`, `mediaVariant: default|icon|plain|avatar`, `selected`, `color`, `headingLevel: 2|3|4|5|6`, `as: article|div|li`. S: `media`, `title`, `meta`, `description`, `default`, `footer`, `actions`. E: `click(event)`.
 - `UIItemGroup` (1.15): List of `<UIItem as="li">`. Props: `layout: divided|card|spaced`, `columns: 1|2|3`, `bordered`, `flush`, `as: ol|ul`, `label`. S: `default`.
 - `UILayoutAuth` (1.16): Access screen shell: centered form, optional card and split aside. Props: `align: start|center`, `width`, `layout: split|centered`, `variant: card|plain`, `gutter: none|sm|md|lg`, `asideSide: start|end`, `mainId`, `skipLabel`. S: `header`, `brand`, `heading`, `default`, `footer`, `aside`.
-- `UILayoutBlog` (1.16): Blog or article shell: header, reading column, optional aside, footer. Props: `width`, `gutter: none|sm|md|lg`, `sticky`, `asideSide: start|end`, `mainId`, `skipLabel`, `headingSpan: content|full`. S: `header`, `heading`, `default`, `aside`, `after`, `footer`.
+- `UILayoutBlog` (1.16): Blog or article shell: header, reading column, optional aside, footer. Props: `width`, `gutter: none|sm|md|lg`, `sticky`, `asideSide: start|end`, `mainId`, `skipLabel`. S: `header`, `default`, `aside`, `after`, `footer`.
 - `UILayoutChat` (1.16): Chat screen shell: sidebar, top bar, messages, composer. Props: `embedded`, `width`, `gutter: none|sm|md|lg`, `sidebarId`, `menuLabel`, `label`, `mainId`, `skipLabel`. S: `sidebar`, `header`, `default`, `composer`.
 - `UILayoutDashboard` (1.16): Admin panel shell: sidebar, top bar, content. Props: `sidebar`, `scroll: main|page`, `width`, `gutter: none|sm|md|lg`, `flush`, `sidebarId`, `menuLabel`, `mainId`, `skipLabel`. Models: `model:collapsed`. S: `sidebar`, `header`, `subheader`, `icon(item)`, `default`.
-- `UILayoutDefault` (1.15): Full-width app shell: header, optional sidebar, content, footer. Props: `mainId`, `skipLabel`. S: `header`, `sidebar`, `default`, `footer`.
+- `UILayoutDefault` (1.15): Site shell: sticky or overlaid header, optional sidebar, content, footer. Props: `sticky`, `overlay`, `mainId`, `skipLabel`. S: `header`, `sidebar`, `default`, `footer`.
 - `UILayoutDocs` (2.0): Documentation shell: navigation, article, table of contents. Props: `mainId`, `skipLabel`. S: `default`, `header`, `notices`, `bar`, `sidebar`, `aside`, `footer`.
-- `UILayoutLanding` (1.16): Landing shell: header, full-bleed content, footer. Props: `sticky`, `overlay`, `mainId`, `skipLabel`. S: `header`, `default`, `footer`.
+- `UILayoutLanding` (1.16): Sales page shell without navigation: full-bleed content, sticky action bar, footer. Props: `mainId`, `skipLabel`. S: `default`, `action`, `footer`.
 - `UIPage`: Root of each page in `app/pages`: the only `<main>`, target of the skip link of the layouts. Props: `as: div|main`, `id`, `fill`. S: `default`.
 - `UIPageHeader`: Page title block. Props: `title`, `headingId`, `description`, `layout: docs|dashboard|landing`. S: `default`, `title`, `breadcrumb`, `actions`.
 - `UIResizable` (1.15): Resizable split panels. Props: `panels*: {id, defaultSize, minSize?, maxSize?, collapsible?, label?}[]`, `orientation: horizontal|vertical`, `step`, `storageKey`, `grip`, `disabled`. Models: `model:sizes`. S: `panel(panel, size)`, `panel-<id>(panel, size)`. E: `change(sizes)`.
@@ -131,6 +133,6 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UIBubbleGroup` (1.15): Bubbles from one author. Props: `align: start|end`. S: `default`.
 - `UIComposer` (1.16): Chat message box: grows with its text, actions, attachments, send/stop. Props: `autofocus`, `spellcheck`, `name`, `size: sm|md|lg`, `radius`, `rows`, `maxRows`, `submitOn: enter|mod-enter`, `allowEmpty`, `clearOnSubmit`, `loading`, `disabled`, `placeholder`, `maxlength`, `minlength`, `required`, `readonly`, `label`, `sendLabel`, `stopLabel`. Models: `model`. S: `attachments`, `actions`, `submit(state)`, `footer`. E: `submit(text)`, `stop`.
 - `UIMarker` (1.15): System note or live status line. Props: `variant: border|default|separator`, `label`, `icon`, `status`, `indicator: dots|spinner`. S: `default`, `icon`.
-- `UIMessage` (1.15): Message layout. Props: `align: start|end`, `author`, `avatar`, `time`, `timeFormat: time|datetime|relative|date`, `timeZone`, `status: sending|sent|delivered|read|failed`, `continued`, `label`. S: `default`, `avatar`, `header`, `footer`, `actions`.
+- `UIMessage` (1.15): Message layout. Props: `align: start|end`, `author`, `avatar`, `time`, `timeFormat: time|datetime|date|relative`, `timeZone`, `status: sending|sent|delivered|read|failed`, `continued`, `label`. S: `default`, `avatar`, `header`, `footer`, `actions`.
 - `UIMessageScroller` (1.15): Conversation box (`role="log"`). Props: `items`, `by`, `position: start|end`, `maxHeight: none|sm|md|lg|xl`, `label`, `labelledBy`, `loading`, `busy`, `hasMore`, `counter`. Models: `model:atEnd`. S: `item(item, index)`, `default`, `empty`. E: `top`.
 - `UITrace` (1.15): Process steps as a timeline (agent/tool steps). Props: `items*`, `label`, `labelledBy`, `announce`. S: `detail(item)`. E: `open(item)`, `toggle(item, open)`.

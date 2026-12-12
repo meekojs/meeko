@@ -1,0 +1,29 @@
+{
+	"blogArticle": {
+		"title": "BlogArticle",
+		"description": "Una entrada de blog completa: título, datos, portada, cuerpo y etiquetas.",
+		"intro": "Es la entrada entera, en un <code>article</code> que se llama como su título. Va en la <page>Page</page> de la ruta, dentro de <layout>LayoutBlog</layout>, que pone la columna de lectura; el cuerpo suele ser un <prose>Prose</prose>. Su título es el <code>h1</code> de la página, así que no lleva <header>PageHeader</header>.",
+		"demo": {
+			"p1": "Una línea de 60 a 75 caracteres se lee sin esfuerzo: la vista encuentra el principio de la siguiente sin buscarlo.",
+			"h": "Cómo se fija",
+			"p2": "La columna de lectura mide lo que el contenedor que elijas, y el texto, la medida del tema.",
+			"share": "Copiar enlace"
+		},
+		"usage": {
+			"title": "Uso",
+			"text": "Sólo hacen falta el título y el cuerpo. Los datos son los mismos que los de una entrada de <posts>BlogPosts</posts>: el autor, la fecha ISO, los minutos de lectura, la portada y las etiquetas."
+		},
+		"snippets": {
+			"title": "Snippets",
+			"text": "<code>breadcrumb</code> va encima del título, <code>actions</code> junto a los datos y <code>footer</code> al final, tras las etiquetas. Lo que no es parte de la entrada (la anterior y la siguiente, los comentarios) va en <code>after</code> del layout."
+		},
+		"theme": {
+			"title": "Personalización",
+			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>header</code>, <code>title</code>, <code>description</code>, <code>details</code>, <code>meta</code>, <code>author</code>, <code>actions</code>, <code>image</code>, <code>body</code>, <code>footer</code> y <code>tags</code>, y <code>ui.defaults.blogArticle</code> las da a todas sus instancias. Disponible desde <code>2.0</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "El <code>article</code> toma su nombre del título con <code>aria-labelledby</code>, y la fecha es un <code>time</code> con su valor ISO. La portada es decorativa salvo que lleve <code>alt</code>. Esta página ya tiene su <code>h1</code>, así que la demostración usa <code>bind:headingLevel=\"2\"</code>."
+		}
+	}
+}

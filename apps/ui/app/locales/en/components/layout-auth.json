@@ -2,7 +2,7 @@
 	"layoutAuth": {
 		"title": "LayoutAuth",
 		"description": "The shell of the access screens: sign in, sign up, password recovery. A centered form, optionally on a card or next to a panel.",
-		"intro": "The standard shell of the access screens (sign in, sign up, password recovery, verification, a one-step onboarding): a page as tall as the window with a skip link to the content, that centers the form in a narrow column. It has no site header or footer: for those there is <landing>LayoutLanding</landing>. The form can go on a <card>Card</card>, or next to a panel with an image, a quote or the benefits of the product.",
+		"intro": "The standard shell of the access screens (sign in, sign up, password recovery, verification, a one-step onboarding): a page as tall as the window with a skip link to the content, that centers the form in a narrow column. It has no site header or footer: for those there is <default>LayoutDefault</default>. The form can go on a <card>Card</card>, or next to a panel with an image, a quote or the benefits of the product.",
 		"demo": {
 			"brand": "Meeko",
 			"title": "Sign in",
@@ -40,7 +40,7 @@
 		},
 		"theme": {
 			"title": "Customization",
-			"intro": "<code>ui</code> adds classes to <code>base</code>, <code>skip</code> (the skip link), <code>header</code>, <code>main</code> (the width of the form), <code>column</code> (the half of the form), <code>panel</code> (what groups the brand, the heading and the form: the card with <code>variant=\"card\"</code>), <code>brand</code>, <code>heading</code>, <code>content</code>, <code>footer</code> and <code>aside</code>. The skip link is that of <landing>LayoutLanding</landing>. <code>ui.defaults.layoutAuth</code> gives them to every instance. Available since <code>1.16</code>."
+			"intro": "<code>ui</code> adds classes to <code>base</code>, <code>skip</code> (the skip link), <code>header</code>, <code>main</code> (the width of the form), <code>column</code> (the half of the form), <code>panel</code> (what groups the brand, the heading and the form: the card with <code>variant=\"card\"</code>), <code>brand</code>, <code>heading</code>, <code>content</code>, <code>footer</code> and <code>aside</code>. The skip link is that of <default>LayoutDefault</default>. <code>ui.defaults.layoutAuth</code> gives them to every instance. Available since <code>1.16</code>."
 		},
 		"a11y": {
 			"title": "Accessibility",

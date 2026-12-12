@@ -1,30 +1,21 @@
 <script lang="ts">
-	// <UILayoutLanding>: the shell of a landing or marketing site, as wide as the window. The zones are <div>: their
-	// content (<UIHeader>, <UIFooter>) brings its own <header> and <footer>, which cannot nest. The zone of the content has no width:
-	// each section of the page sets its own with <UISection>.
-	// Over the page (`overlay` with `sticky`) the header is fixed and transparent until the page scrolls. The state is
-	// `data-scrolled` on the root, set from a sentinel at the top of the page that an observer watches after mounting:
-	// without JavaScript the header stays transparent, which is right at the top.
-	import type { UILayoutLandingProps } from './types'
+	// <UILayoutLanding>: the shell of a sales page, as wide as the window. It has no header on purpose: nothing leads away
+	// from the only action of the page. The zone of the content has no width: each section sets its own with <UISection>.
+	import type { UILayoutLandingProps, UILayoutLandingSnippets } from './types'
 
-	import { useScrolled } from '../../../composables/useScrolled'
 	import { uiTheme } from '../../../utils/defaults'
 	import { uiMessages } from '../../../utils/messages'
 	import { defaultMainId, warnMissingPage } from '../../../utils/skip-target'
-	import { layoutLandingTheme, scrollSentinel } from './theme'
+	import { layoutLandingTheme } from './theme'
 
-	const { sticky = true, overlay = false, mainId = defaultMainId, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutLandingProps>()
+	const { mainId = defaultMainId, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutLandingProps>()
 
 	const theme = uiTheme('layoutLanding', () => ({ class: ownClass, ui: ownUi }))
 
-	const snippets = defineSnippets<{ header?: []; default: []; footer?: [] }>()
+	const snippets = defineSnippets<UILayoutLandingSnippets>()
 
 	const text = uiMessages().page
 	const classes = layoutLandingTheme()
-	const sentinel = useElementRef('sentinel')
-
-	const tracksScroll = (): boolean => Boolean(snippets.header && overlay && sticky)
-	const scrolled = useScrolled(() => sentinel.value, { enabled: tracksScroll })
 
 	onMounted(() => warnMissingPage(mainId))
 </script>
@@ -32,29 +23,22 @@
 <template>
 	<div
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
-		bind:data-scrolled="scrolled.value ? 'true' : undefined"
 		bind="rest"
 	>
-		<span
-			ref:sentinel
-			if:when="tracksScroll()"
-			aria-hidden="true"
-			bind:class="scrollSentinel"
-		/>
 		<a
 			bind:class="classes.skip({ class: theme.ui.skip })"
 			bind:href="'#' + mainId"
 		>
 			{skipLabel ?? text.skip}
 		</a>
-		<div
-			if:when="snippets.header"
-			bind:class="classes.header({ sticky, overlay, class: theme.ui.header })"
-		>
-			<render snippet="snippets.header" />
-		</div>
 		<div bind:class="classes.main({ class: theme.ui.main })">
 			<render snippet="snippets.default" />
+		</div>
+		<div
+			if:when="snippets.action"
+			bind:class="classes.action({ class: theme.ui.action })"
+		>
+			<render snippet="snippets.action" />
 		</div>
 		<div
 			if:when="snippets.footer"

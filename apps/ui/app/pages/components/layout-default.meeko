@@ -8,11 +8,27 @@
 
 	const related = [
 		{ href: '/components/page', label: 'Page' },
+		{ href: '/components/layout-landing', label: 'LayoutLanding' },
+		{ href: '/components/layout-blog', label: 'LayoutBlog' },
 		{ href: '/components/layout-docs', label: 'LayoutDocs' },
 		{ href: '/components/header', label: 'Header' },
 		{ href: '/components/footer', label: 'Footer' },
 		{ href: '/components/container', label: 'Container' },
+		{ href: '/components/section', label: 'Section' },
 	] as const
+
+	// The frame of each demo, with its own scroll.
+	const border = 'rounded-lg border-(length:--ui-border-width) border-solid border-ui-border'
+	const frame = `h-96 w-full overflow-x-hidden overflow-y-auto ${border}`
+	// A `fixed` header sticks to the window: `transform-gpu` makes this frame its containing block instead, and what
+	// scrolls is a box inside it, so the header stays at the top of the frame.
+	const fixedFrame = `h-96 w-full overflow-hidden transform-gpu ${border}`
+	const items = [
+		{ label: t('layoutDefault.demo.features'), href: '#features' },
+		{ label: t('layoutDefault.demo.pricing'), href: '#pricing' },
+		{ label: t('layoutDefault.demo.contact'), href: '#contact' },
+	]
+	const brand = { name: t('layoutDefault.demo.brand'), href: '#layout-default' }
 </script>
 
 <template>
@@ -25,19 +41,122 @@
 		<p>
 			<DocsText
 				key="layoutDefault.intro"
-				bind:links="{ docs: '/components/layout-docs', page: '/components/page', container: '/components/container' }"
+				bind:links="{ container: '/components/container', section: '/components/section', page: '/components/page', landing: '/components/layout-landing', blog: '/components/layout-blog', docs: '/components/layout-docs' }"
 			/>
 		</p>
-		<DocsCode
-			label="app/layouts/default.meeko"
-			bind:code="code.layoutDefault"
-		/>
+		<h2 id="usage">{t('layoutDefault.usage.title')}</h2>
 		<p>
 			<DocsText
-				key="layoutDefault.zones"
+				key="layoutDefault.usage.text"
 				bind:links="{ header: '/components/header', footer: '/components/footer' }"
 			/>
 		</p>
+		<DocsPreview layout="stack">
+			<div bind:class="frame">
+				<UILayoutDefault mainId="layout-default-demo-main">
+					<snippet name="header">
+						<UIHeader
+							bind:brand="brand"
+							bind:items="items"
+							bind:label="t('layoutDefault.demo.brand')"
+						/>
+					</snippet>
+					<UIPage
+						as="div"
+						id="layout-default-demo-main"
+					>
+						<UISection
+							variant="accent"
+							width="lg"
+						>
+							<h3 class="m-0 text-2xl font-semibold">{t('layoutDefault.demo.heroTitle')}</h3>
+							<p class="mt-2 mb-0">{t('layoutDefault.demo.heroText')}</p>
+						</UISection>
+						<UISection width="lg">
+							<h3 class="m-0 text-xl font-semibold">{t('layoutDefault.demo.featuresTitle')}</h3>
+							<p class="mt-2 mb-0">{t('layoutDefault.demo.featuresText')}</p>
+						</UISection>
+						<UISection
+							variant="muted"
+							width="lg"
+						>
+							<h3 class="m-0 text-xl font-semibold">{t('layoutDefault.demo.pricingTitle')}</h3>
+							<p class="mt-2 mb-0">{t('layoutDefault.demo.pricingText')}</p>
+						</UISection>
+					</UIPage>
+					<snippet name="footer">
+						<UIFooter bind:brand="brand" />
+					</snippet>
+				</UILayoutDefault>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="shared">{t('layoutDefault.shared.title')}</h2>
+		<p>
+			<DocsText key="layoutDefault.shared.text" />
+		</p>
+		<DocsCode bind:code="code.shared" />
+		<h2 id="sticky">{t('layoutDefault.sticky.title')}</h2>
+		<p>
+			<DocsText key="layoutDefault.sticky.text" />
+		</p>
+		<DocsCode bind:code="code.sticky" />
+		<h2 id="overlay">{t('layoutDefault.overlay.title')}</h2>
+		<p>
+			<DocsText key="layoutDefault.overlay.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div bind:class="fixedFrame">
+				<div class="h-full overflow-y-auto">
+					<UILayoutDefault
+						overlay
+						mainId="layout-default-overlay-main"
+					>
+						<snippet name="header">
+							<UIHeader
+								data-theme="dark"
+								bind:brand="brand"
+								bind:items="items"
+								bind:label="t('layoutDefault.demo.brand')"
+							/>
+						</snippet>
+						<UIPage
+							as="div"
+							id="layout-default-overlay-main"
+						>
+							<UISection
+								data-theme="dark"
+								offsetHeader
+								width="lg"
+							>
+								<h3 class="m-0 text-2xl font-semibold">{t('layoutDefault.demo.heroTitle')}</h3>
+								<p class="mt-2 mb-0">{t('layoutDefault.demo.heroText')}</p>
+							</UISection>
+							<UISection width="lg">
+								<h3 class="m-0 text-xl font-semibold">{t('layoutDefault.demo.featuresTitle')}</h3>
+								<p class="mt-2 mb-0">{t('layoutDefault.demo.featuresText')}</p>
+							</UISection>
+							<UISection
+								variant="muted"
+								width="lg"
+							>
+								<h3 class="m-0 text-xl font-semibold">{t('layoutDefault.demo.pricingTitle')}</h3>
+								<p class="mt-2 mb-0">{t('layoutDefault.demo.pricingText')}</p>
+							</UISection>
+						</UIPage>
+					</UILayoutDefault>
+				</div>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.overlay" />
+		<h2 id="sidebar">{t('layoutDefault.sidebar.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutDefault.sidebar.text"
+				bind:links="{ sidebar: '/components/sidebar', dashboard: '/components/layout-dashboard' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.sidebar" />
 		<h2 id="theme">{t('layoutDefault.theme.title')}</h2>
 		<p>
 			<DocsText key="layoutDefault.theme.intro" />

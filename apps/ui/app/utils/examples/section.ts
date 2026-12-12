@@ -21,7 +21,7 @@ export const sectionExamples = {
 <UISection width="2xl">…</UISection>`,
 	divided: `<UISection>…</UISection>
 <UISection divided>…</UISection>`,
-	offset: `<UILayoutLanding overlay>
+	offset: `<UILayoutDefault overlay>
   <snippet name="header">
     <UIHeader data-theme="dark" bind:brand="brand" bind:items="items" />
   </snippet>
@@ -31,7 +31,7 @@ export const sectionExamples = {
     </UISection>
     <UISection>…</UISection>
   </UIPage>
-</UILayoutLanding>`,
+</UILayoutDefault>`,
 }
 
 /** The same examples, in English. */
@@ -57,7 +57,7 @@ export const sectionEnglishExamples = {
 <UISection width="2xl">…</UISection>`,
 	divided: `<UISection>…</UISection>
 <UISection divided>…</UISection>`,
-	offset: `<UILayoutLanding overlay>
+	offset: `<UILayoutDefault overlay>
   <snippet name="header">
     <UIHeader data-theme="dark" bind:brand="brand" bind:items="items" />
   </snippet>
@@ -67,5 +67,5 @@ export const sectionEnglishExamples = {
     </UISection>
     <UISection>…</UISection>
   </UIPage>
-</UILayoutLanding>`,
+</UILayoutDefault>`,
 }

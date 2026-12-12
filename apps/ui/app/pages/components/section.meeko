@@ -9,7 +9,7 @@
 	const related = [
 		{ href: '/components/container', label: 'Container' },
 		{ href: '/components/section-header', label: 'SectionHeader' },
-		{ href: '/components/layout-landing', label: 'LayoutLanding' },
+		{ href: '/components/layout-default', label: 'LayoutDefault' },
 		{ href: '/components/card', label: 'Card' },
 	] as const
 
@@ -33,7 +33,7 @@
 		<p>
 			<DocsText
 				key="section.intro"
-				bind:links="{ container: '/components/container', landing: '/components/layout-landing' }"
+				bind:links="{ container: '/components/container', default: '/components/layout-default' }"
 			/>
 		</p>
 		<h2 id="usage">{t('section.usage.title')}</h2>
@@ -189,13 +189,13 @@
 		<p>
 			<DocsText
 				key="section.offset.text"
-				bind:links="{ landing: '/components/layout-landing' }"
+				bind:links="{ default: '/components/layout-default' }"
 			/>
 		</p>
 		<DocsPreview layout="stack">
 			<div bind:class="fixedFrame">
 				<div class="h-full overflow-y-auto">
-					<UILayoutLanding
+					<UILayoutDefault
 						overlay
 						mainId="section-demo-offset-main"
 					>
@@ -227,7 +227,7 @@
 								<p class="mt-2 mb-0">{t('section.demo.nextText')}</p>
 							</UISection>
 						</UIPage>
-					</UILayoutLanding>
+					</UILayoutDefault>
 				</div>
 			</div>
 		</DocsPreview>

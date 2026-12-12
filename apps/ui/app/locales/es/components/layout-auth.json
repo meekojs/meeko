@@ -2,7 +2,7 @@
 	"layoutAuth": {
 		"title": "LayoutAuth",
 		"description": "El armazón de las pantallas de acceso: iniciar sesión, registro, recuperar la contraseña. Un formulario centrado, con tarjeta o junto a un panel.",
-		"intro": "El armazón estándar de las pantallas de acceso (iniciar sesión, registro, recuperar la contraseña, verificación, un onboarding de un paso): una página de la altura de la ventana con un enlace para saltar al contenido, que centra el formulario en una columna estrecha. No tiene cabecera ni pie de sitio: para eso está <landing>LayoutLanding</landing>. El formulario puede ir sobre una <card>Card</card>, o junto a un panel con una imagen, una cita o las ventajas del producto.",
+		"intro": "El armazón estándar de las pantallas de acceso (iniciar sesión, registro, recuperar la contraseña, verificación, un onboarding de un paso): una página de la altura de la ventana con un enlace para saltar al contenido, que centra el formulario en una columna estrecha. No tiene cabecera ni pie de sitio: para eso está <default>LayoutDefault</default>. El formulario puede ir sobre una <card>Card</card>, o junto a un panel con una imagen, una cita o las ventajas del producto.",
 		"demo": {
 			"brand": "Meeko",
 			"title": "Iniciar sesión",
@@ -40,7 +40,7 @@
 		},
 		"theme": {
 			"title": "Personalización",
-			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>skip</code> (el enlace para saltar), <code>header</code>, <code>main</code> (el ancho del formulario), <code>column</code> (la mitad del formulario), <code>panel</code> (lo que agrupa marca, encabezado y formulario: la tarjeta con <code>variant=\"card\"</code>), <code>brand</code>, <code>heading</code>, <code>content</code>, <code>footer</code> y <code>aside</code>. El enlace para saltar es el de <landing>LayoutLanding</landing>. <code>ui.defaults.layoutAuth</code> los da a todas las instancias. Disponible desde <code>1.16</code>."
+			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>skip</code> (el enlace para saltar), <code>header</code>, <code>main</code> (el ancho del formulario), <code>column</code> (la mitad del formulario), <code>panel</code> (lo que agrupa marca, encabezado y formulario: la tarjeta con <code>variant=\"card\"</code>), <code>brand</code>, <code>heading</code>, <code>content</code>, <code>footer</code> y <code>aside</code>. El enlace para saltar es el de <default>LayoutDefault</default>. <code>ui.defaults.layoutAuth</code> los da a todas las instancias. Disponible desde <code>1.16</code>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

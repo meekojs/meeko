@@ -1,0 +1,86 @@
+<script lang="ts">
+	// <UIBlogArticle>: an entry of a blog, from its title to its tags, named after its title.
+	import { useId } from '@meekojs/meeko'
+
+	import type { UIBlogArticleProps, UIBlogArticleSnippets } from './types'
+
+	import { uiTheme } from '../../../utils/defaults'
+	import * as BlogMeta from '../../internal/BlogMeta.meeko'
+	import * as BlogTags from '../../internal/BlogTags.meeko'
+	import { blogArticleTheme } from './theme'
+
+	const { title, description, date, dateLabel, author, readingMinutes, tags, image, headingLevel = 1, class: ownClass, ui: ownUi, ...rest } = defineProps<UIBlogArticleProps>()
+
+	const theme = uiTheme('blogArticle', () => ({ class: ownClass, ui: ownUi }))
+
+	const snippets = defineSnippets<UIBlogArticleSnippets>()
+
+	const classes = blogArticleTheme()
+	const heading = () => `h${headingLevel}` as const
+	const titleId = useId()
+	const post = () => ({ ...(date === undefined ? {} : { date }), ...(dateLabel === undefined ? {} : { dateLabel }), ...(author === undefined ? {} : { author }), ...(readingMinutes === undefined ? {} : { readingMinutes }) })
+</script>
+
+<template>
+	<article
+		bind:aria-labelledby="titleId"
+		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<header bind:class="classes.header({ class: theme.ui.header })">
+			<render
+				if:when="snippets.breadcrumb"
+				snippet="snippets.breadcrumb"
+			/>
+			<component
+				is="heading()"
+				bind:id="titleId"
+				bind:class="classes.title({ class: theme.ui.title })"
+				>{title}</component
+			>
+			<p
+				if:when="description"
+				bind:class="classes.description({ class: theme.ui.description })"
+				>{description}</p
+			>
+			<div bind:class="classes.details({ class: theme.ui.details })">
+				<BlogMeta
+					bind:post="post()"
+					bind:meta="classes.meta({ class: theme.ui.meta })"
+					bind:author="classes.author({ class: theme.ui.author })"
+				/>
+				<div
+					if:when="snippets.actions"
+					bind:class="classes.actions({ class: theme.ui.actions })"
+				>
+					<render snippet="snippets.actions" />
+				</div>
+			</div>
+		</header>
+		<img
+			if:when="image"
+			fetchpriority="high"
+			bind:alt="image?.alt ?? ''"
+			bind:src="image?.src"
+			bind:width="image?.width"
+			bind:height="image?.height"
+			bind:class="classes.image({ class: theme.ui.image })"
+		/>
+		<div bind:class="classes.body({ class: theme.ui.body })">
+			<render snippet="snippets.default" />
+		</div>
+		<footer
+			if:when="tags?.length || snippets.footer"
+			bind:class="classes.footer({ class: theme.ui.footer })"
+		>
+			<BlogTags
+				bind:tags="tags"
+				bind:class="classes.tags({ class: theme.ui.tags })"
+			/>
+			<render
+				if:when="snippets.footer"
+				snippet="snippets.footer"
+			/>
+		</footer>
+	</article>
+</template>

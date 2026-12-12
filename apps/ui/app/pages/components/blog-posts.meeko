@@ -1,0 +1,88 @@
+<script lang="ts">
+	import { blogDemoPosts } from '../../utils/blog-demo'
+	import { blogPostsEnglishExamples, blogPostsExamples } from '../../utils/examples/blog-posts'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? blogPostsEnglishExamples : blogPostsExamples
+
+	const related = [
+		{ href: '/components/blog-article', label: 'BlogArticle' },
+		{ href: '/components/layout-blog', label: 'LayoutBlog' },
+		{ href: '/components/item', label: 'Item' },
+		{ href: '/components/page', label: 'Page' },
+	] as const
+
+	const posts = blogDemoPosts(locale, '#usage')
+</script>
+
+<template>
+	<ComponentPage
+		component="UIBlogPosts"
+		bind:title="t('blogPosts.title')"
+		bind:description="t('blogPosts.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="blogPosts.intro"
+				bind:links="{ page: '/components/page', layout: '/components/layout-blog', article: '/components/blog-article', item: '/components/item' }"
+			/>
+		</p>
+		<h2 id="usage">{t('blogPosts.usage.title')}</h2>
+		<p>
+			<DocsText key="blogPosts.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIBlogPosts
+				bind:headingLevel="3"
+				bind:label="t('blogPosts.demo.label')"
+				bind:posts="posts"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="data">{t('blogPosts.data.title')}</h2>
+		<p>
+			<DocsText key="blogPosts.data.text" />
+		</p>
+		<DocsCode
+			lang="ts"
+			bind:code="code.post"
+		/>
+		<h2 id="grid">{t('blogPosts.grid.title')}</h2>
+		<p>
+			<DocsText key="blogPosts.grid.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIBlogPosts
+				featured
+				layout="grid"
+				bind:headingLevel="3"
+				bind:label="t('blogPosts.demo.label')"
+				bind:posts="posts"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.grid" />
+		<h2 id="empty">{t('blogPosts.empty.title')}</h2>
+		<p>
+			<DocsText key="blogPosts.empty.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIBlogPosts bind:posts="[]">
+				<snippet name="empty">
+					{t('blogPosts.demo.filtered')} <UITextLink href="#usage">{t('blogPosts.demo.all')}</UITextLink>
+				</snippet>
+			</UIBlogPosts>
+		</DocsPreview>
+		<DocsCode bind:code="code.empty" />
+		<h2 id="theme">{t('blogPosts.theme.title')}</h2>
+		<p>
+			<DocsText key="blogPosts.theme.intro" />
+		</p>
+		<h2 id="accessibility">{t('blogPosts.a11y.title')}</h2>
+		<p>
+			<DocsText key="blogPosts.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

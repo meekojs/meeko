@@ -1,58 +1,29 @@
-// The look of <UILayoutLanding>: the shell of a landing or marketing site, as wide as the window, whose sections
-// decide their own width. Each property is set by one part only: where the header sits lives in `sticky` and
-// `overlay`, and their combinations in the compound variants.
+// The look of <UILayoutLanding>: the shell of a sales page, as wide as the window, whose sections decide their own width.
+// It has no header: what stays at hand is the action of the page, at the bottom of the window.
 import type { ThemeVariants } from '../../../utils/theme'
 
-import { clearOfHeader } from '../../../theme/base/page-scroll'
 import { skipLink } from '../../../theme/base/skip-link'
 import { defineTheme } from '../../../utils/theme'
 
 /**
- * The bar is the direct child of the zone, whatever it is (a <UIHeader> or an own <header>), so the recipe reaches it
- * with a child selector. Transparent, and without the border that would draw a line over the hero.
- */
-const transparentBar = '[&>*]:border-b-transparent [&>*]:bg-transparent'
-
-/**
- * The same bar while the page is at the top, with a color transition (the bar fills in as the page scrolls). The
- * state is `data-scrolled` on the root, which the component sets only for `overlay` with `sticky`.
- */
-const transparentAtTop = [
-	'group-not-data-scrolled/landing:[&>*]:border-b-transparent group-not-data-scrolled/landing:[&>*]:bg-transparent',
-	'[&>*]:transition-[background-color,border-color] [&>*]:duration-(--ui-duration-fast) [&>*]:ease-[ease] motion-reduce:[&>*]:transition-none motion-reduce:[&>*]:duration-0',
-]
-
-/**
  * The look of <UILayoutLanding>. The root is a column at least as tall as the window, so the footer stays at the
- * bottom of a short page; `main`, the zone of the page, takes the rest and has neither maximum width nor padding. With `overlay` the
- * header takes no room and floats over the top of the content: `absolute` and gone with the page, or `fixed` (with
- * `sticky`) and transparent until the page scrolls.
+ * bottom of a short page; `main`, the zone of the page, takes the rest and has neither maximum width nor padding. The bar
+ * of the `action` sticks to the bottom of the window and rests over the footer at the end of the page; what the focus or an
+ * anchor reaches stays clear of it.
  */
 export const layoutLandingTheme = defineTheme({
 	slots: {
-		base: 'group/landing relative flex min-h-dvh w-full flex-col font-sans text-ui-foreground',
+		base: 'relative flex min-h-dvh w-full flex-col font-sans text-ui-foreground',
 		skip: skipLink,
-		header: 'z-(--ui-z-sticky) shrink-0',
 		main: 'flex w-full min-w-0 flex-1 flex-col',
+		action: [
+			'sticky bottom-0 z-(--ui-z-sticky) box-border flex min-h-(--ui-header-height) w-full shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-2',
+			'border-t-(length:--ui-border-width) border-t-ui-border bg-ui-surface px-(--ui-container-gutter-md) pt-2 pb-[max(var(--ui-space-2),env(safe-area-inset-bottom))]',
+			'[:root:has(&)]:[scroll-padding-block-end:calc(var(--ui-header-height)+var(--ui-space-4))]',
+		],
 		footer: 'w-full shrink-0',
 	},
-	variants: {
-		sticky: { true: '', false: '' },
-		overlay: { true: '', false: '' },
-	},
-	compoundVariants: [
-		{ sticky: true, overlay: false, class: { header: ['sticky top-0', clearOfHeader] } },
-		{ sticky: false, overlay: true, class: { header: ['absolute inset-x-0 top-0', transparentBar] } },
-		{ sticky: true, overlay: true, class: { header: ['fixed inset-x-0 top-0', clearOfHeader, transparentAtTop] } },
-	],
-	defaultVariants: {
-		sticky: true,
-		overlay: false,
-	},
 })
-
-/** The sentinel of the header over the page: a pixel at the top of the root, whose leaving the window means the page scrolled. */
-export const scrollSentinel = 'pointer-events-none absolute inset-x-0 top-0 h-px'
 
 /** Variantes de la receta `layoutLandingTheme`, derivadas de ella. */
 export type LayoutLandingThemeProps = ThemeVariants<typeof layoutLandingTheme>

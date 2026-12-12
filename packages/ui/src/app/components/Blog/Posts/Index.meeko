@@ -1,0 +1,99 @@
+<script lang="ts">
+	// <UIBlogPosts>: the list of entries of a blog. The whole entry leads to its page, through the link of its title, whose
+	// box covers it; the links inside (the author, the tags) sit above that box.
+	import type { UIBlogPost } from '../types'
+	import type { UIBlogPostsProps, UIBlogPostsSnippets } from './types'
+
+	import { uiTheme } from '../../../utils/defaults'
+	import { uiMessages } from '../../../utils/messages'
+	import { itemKey, linkTarget } from '../../../utils/navigation'
+	import * as BlogMeta from '../../internal/BlogMeta.meeko'
+	import * as BlogTags from '../../internal/BlogTags.meeko'
+	import * as ItemLink from '../../internal/ItemLink.meeko'
+	import { blogPostsTheme } from './theme'
+
+	const props = defineProps<UIBlogPostsProps>()
+
+	const theme = uiTheme('blogPosts', () => props)
+
+	const snippets = defineSnippets<UIBlogPostsSnippets>()
+
+	const text = uiMessages().blog
+
+	const layout = () => props.layout ?? theme.defaults?.layout
+	const isFeatured = (index: number): boolean => props.featured === true && index === 0
+	const classes = (index: number): ReturnType<typeof blogPostsTheme> => blogPostsTheme({ layout: layout(), featured: isFeatured(index) })
+	// The title is the text of the link, not its `title` attribute.
+	const target = (post: UIBlogPost): ReturnType<typeof linkTarget> => {
+		const { title: _title, ...link } = linkTarget(post)
+		return link
+	}
+	const heading = () => `h${props.headingLevel ?? 2}` as const
+</script>
+
+<template>
+	<div bind:class="classes(1).base({ class: [theme.ui.base, theme.class] })">
+		<ul
+			if:when="props.posts.length"
+			bind:aria-label="props.label"
+			bind:class="classes(1).list({ class: theme.ui.list })"
+		>
+			<li
+				each:of="props.posts"
+				each:as="post"
+				each:index="index"
+				each:key="itemKey({ ...post, label: post.title }, index)"
+				class="contents"
+			>
+				<article bind:class="classes(index).item({ class: theme.ui.item })">
+					<img
+						if:when="post.image"
+						decoding="async"
+						bind:alt="post.image?.alt ?? ''"
+						bind:src="post.image?.src"
+						bind:width="post.image?.width"
+						bind:height="post.image?.height"
+						bind:loading="index === 0 ? 'eager' : 'lazy'"
+						bind:class="classes(index).image({ class: theme.ui.image })"
+					/>
+					<div bind:class="classes(index).text({ class: theme.ui.text })">
+						<BlogMeta
+							bind:post="post"
+							bind:meta="classes(index).meta({ class: theme.ui.meta })"
+							bind:author="classes(index).author({ class: theme.ui.author })"
+						/>
+						<component
+							is="heading()"
+							bind:class="classes(index).title({ class: theme.ui.title })"
+							><ItemLink
+								data-post-link=""
+								bind:link="target(post)"
+								bind:class="classes(index).link({ class: theme.ui.link })"
+								>{post.title}</ItemLink
+							></component
+						>
+						<p
+							if:when="post.description"
+							bind:class="classes(index).description({ class: theme.ui.description })"
+							>{post.description}</p
+						>
+						<BlogTags
+							bind:tags="post.tags"
+							bind:class="classes(index).tags({ class: theme.ui.tags })"
+						/>
+					</div>
+				</article>
+			</li>
+		</ul>
+		<div
+			if:when="!props.posts.length"
+			bind:class="classes(1).empty({ class: theme.ui.empty })"
+		>
+			<render
+				if:when="snippets.empty"
+				snippet="snippets.empty"
+			/>
+			<template if:when="!snippets.empty">{props.emptyText ?? text.empty}</template>
+		</div>
+	</div>
+</template>

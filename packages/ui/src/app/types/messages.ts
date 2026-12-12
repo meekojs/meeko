@@ -598,6 +598,19 @@ export interface UIMessages {
 		readonly noResults: string
 	}
 	/**
+	 * `<UIBlogPosts>` y `<UIBlogArticle>`.
+	 *
+	 * @since 2.0.0
+	 */
+	readonly blog: {
+		/** Texto del listado sin entradas, si no se pasa `emptyText` ni el snippet `empty`. */
+		readonly empty: string
+		/** Tiempo de lectura; `{minutes}` son los minutos. */
+		readonly readingTime: string
+		/** `aria-label` de las etiquetas de una entrada. */
+		readonly tags: string
+	}
+	/**
 	 * `<UISidebar>`.
 	 *
 	 * @since 1.15.0
