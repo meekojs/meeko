@@ -6,7 +6,7 @@
 		"types": "El tipo <code>UIProseProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Uso",
-			"html": "<code>html</code> recibe HTML de confianza, como el de un Markdown ya renderizado, cuyos <code>.code-block</code>, <code>.callout</code>, <code>.table-wrap</code> y <code>.heading-anchor</code> también se visten; sin él, el snippet <code>default</code> recibe marcado propio. <code>as</code> elige la etiqueta raíz (<code>div</code>, <code>article</code> o <code>section</code>) y la clase pública <code>meeko-ui-prose</code> sirve en cualquier otro elemento. Viste títulos, listas, enlaces, código, tablas, avisos y anclas; para un bloque de código con botón de copiar, usa <codeBlock>CodeBlock</codeBlock>, y como columna de contenido de una página, <page>Page</page>."
+			"html": "<code>html</code> recibe HTML de confianza, como el de un Markdown ya renderizado, cuyos <code>.code-block</code>, <code>.callout</code>, <code>.table-wrap</code> y <code>.heading-anchor</code> también se visten; sin él, el snippet <code>default</code> recibe marcado propio. <code>as</code> elige la etiqueta raíz (<code>div</code>, <code>article</code> o <code>section</code>) y la clase pública <code>meeko-ui-prose</code> sirve en cualquier otro elemento. Viste títulos, listas, enlaces, código, tablas, avisos y anclas; para un bloque de código con botón de copiar, usa <codeBlock>CodeBlock</codeBlock>, y como columna de contenido de una página, <docs>LayoutDocs</docs>."
 		},
 		"accessibility": {
 			"title": "Accesibilidad",

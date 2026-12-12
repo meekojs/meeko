@@ -11,7 +11,7 @@
 			"maxWidth": "Maximum width",
 			"preview": "Container preview",
 			"title": "A space for your interface",
-			"uses": "The container uses size={size} and gutter=md."
+			"uses": "The container uses width={size} and gutter=md."
 		},
 		"sizes": {
 			"title": "Maximum widths",
@@ -32,6 +32,10 @@
 			"title": "Adaptive side spacing",
 			"intro": "<code>gutter</code> adds logical padding on both sides, included in the outer width. The <code>md</code> value grows between 16 and 64px; <code>sm</code>, between 12 and 24px; <code>lg</code>, between 24 and 96px. Use <code>none</code> when the parent already provides that space.",
 			"alert": "A 4K container does not make all the text 3840px wide. Combine a wide surface with smaller containers for reading, forms and details."
+		},
+		"anchors": {
+			"title": "Target of a link",
+			"text": "With an <code>id</code>, the container is the target of a link with <code>#</code>: the page stops below the fixed header, be it a <code>UIHeader</code> or the bar of a layout, with nothing to adjust. The other attributes (<code>aria-labelledby</code>, <code>data-*</code>, <code>lang</code>) reach the element. If the band needs a background or space above and below, use <section>Section</section>."
 		},
 		"semantics": {
 			"title": "Semantics"

@@ -1,0 +1,40 @@
+{
+	"conversations": {
+		"title": "Conversations",
+		"description": "The list of conversations of a chat, with search, last message and unread count.",
+		"intro": "Paints the conversations of a chat from their data: picture, name, time, last message and how many messages are unread. It goes in the <code>list</code> snippet of <layout>LayoutChat</layout>. For a list that is not of conversations there is <item>Item</item>.",
+		"demo": {
+			"all": "All",
+			"unread": "Unread",
+			"show": "Show"
+		},
+		"usage": {
+			"title": "Usage",
+			"text": "Each row is a button as a whole that chooses its conversation: <code>model</code> is its <code>value</code>, and <code>select</code> is emitted each time it is pressed, even if it is already the chosen one. The list fills the height of its parent, which must be <code>flex</code> and have a height: the search stays and the rows scroll. The <code>filters</code> snippet goes under the search; the filter belongs to the application, which passes the matching <code>items</code>."
+		},
+		"data": {
+			"title": "The data",
+			"text": "Only <code>value</code> and <code>label</code> are needed. <code>time</code> is an ISO date or a <code>Date</code>, written as in a chat: the hour if it is from today, “yesterday”, the weekday and, before that, the date. The server does not know which day it is for the reader, so it writes the date in UTC (or in <code>timeZone</code>) and the browser corrects it. <code>typing</code> takes the place of the last message, and a conversation with <code>muted</code> does not highlight its count. The order is the one of <code>items</code>: put the pinned ones first yourself."
+		},
+		"links": {
+			"title": "One route per conversation",
+			"text": "With <code>to</code> or <code>href</code> the row is a link, which can be opened in another tab and shared. Without a model, the chosen one is that of the active route. It emits <code>select</code> too, unless the click opens another tab."
+		},
+		"search": {
+			"title": "Search",
+			"text": "<code>filterable</code> looks in the name and in the last message, ignoring case and accents. If not all the conversations are in the browser, <code>manual</code> leaves the search to the application, with the text in the <code>filter</code> model."
+		},
+		"states": {
+			"title": "Loading and empty",
+			"text": "<code>loading</code> paints placeholder rows while there are no conversations; if there are some, they stay and the list announces itself as busy. Empty, it says so with a text that differs when there is a search, and that <code>emptyText</code> or the <code>empty</code> snippet change."
+		},
+		"theme": {
+			"title": "Customizing",
+			"intro": "<code>ui</code> adds classes to <code>base</code>, <code>search</code>, <code>list</code>, <code>item</code>, <code>row</code>, <code>picture</code>, <code>online</code>, <code>text</code>, <code>line</code>, <code>name</code>, <code>time</code>, <code>preview</code>, <code>marks</code>, <code>mark</code> and <code>empty</code>, and <code>ui.defaults.conversations</code> gives them to all its instances. Available since <code>2.0</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "It is a list with a name (<code>label</code>) and one control per row, whose name is what is read in it: “Ana Pérez, 14:03, Shall we meet at five?, 2 unread messages”. The marks that are only an icon, a dot or a number carry a hidden text, and the chosen one, <code>aria-current</code>. The texts are those of <code>ui.messages.conversations</code>."
+		}
+	}
+}

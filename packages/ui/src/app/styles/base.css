@@ -19,7 +19,7 @@
 	}
 	:root {
 		background: var(--ui-surface);
-		/* The thumb of the page, as the one of the side columns of <UIPage>: the border of the page, not of a surface. */
+		/* The thumb of the page, as the one of the side columns of <UILayoutDocs>: the border of the page, not of a surface. */
 		scrollbar-color: var(--ui-color-border-strong) transparent;
 		scrollbar-gutter: stable;
 		color-scheme: light;

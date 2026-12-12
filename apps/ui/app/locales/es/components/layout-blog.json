@@ -2,13 +2,12 @@
 	"layoutBlog": {
 		"title": "LayoutBlog",
 		"description": "El armazón de un blog o de cualquier contenido editorial: un artículo o un listado de entradas, con una columna de lectura y un lateral opcional.",
-		"intro": "El armazón de las páginas de un blog o de cualquier contenido editorial, una entrada y también el listado de entradas. Es un <landing>LayoutLanding</landing> sin <code>overlay</code>: la zona <code>header</code>, un único <code>main</code> enfocable con su enlace para saltar y la zona <code>footer</code>. Dentro del <code>main</code> pone una columna de lectura centrada y, si le das un <code>aside</code>, una columna lateral. Para una web de documentación con navegación, está <page>Page</page>.",
+		"intro": "El armazón de las páginas de un blog o de cualquier contenido editorial, una entrada y también el listado de entradas. Es un <default>LayoutDefault</default>: la zona <code>header</code>, el contenido, con un enlace para saltar a él, y la zona <code>footer</code>. En el contenido pone una columna de lectura centrada y, si le das un <code>aside</code>, una columna lateral. Para una web de documentación con navegación, está <docs>LayoutDocs</docs>.",
 		"demo": {
 			"brand": "Meeko",
 			"home": "Inicio",
 			"posts": "Entradas",
 			"about": "Acerca de",
-			"eyebrow": "Guía · 6 min",
 			"title": "Ancho y ritmo de lectura",
 			"description": "Lo que hace agradable un texto largo y cómo ayuda el armazón.",
 			"s1Title": "La longitud de la línea",
@@ -21,33 +20,26 @@
 			"previous": "Pagination",
 			"next": "TableOfContents",
 			"navLabel": "Más artículos",
-			"listEyebrow": "Blog",
 			"listTitle": "Últimas entradas",
 			"listDescription": "Lo que hemos ido escribiendo.",
-			"listLabel": "Entradas",
-			"post1": "Un armazón para leer",
-			"post1Text": "Por qué un artículo y un listado comparten el mismo marco.",
-			"post2": "El índice, siempre a mano",
-			"post2Text": "Cómo una columna lateral acompaña al lector.",
-			"post3": "Poco texto, mucho efecto",
-			"post3Text": "Ancho, ritmo y contraste de un texto largo."
+			"listLabel": "Entradas"
 		},
 		"usage": {
 			"title": "Uso",
-			"text": "Las zonas <code>header</code> y <code>footer</code> son las de <landing>LayoutLanding</landing>: <code>div</code> sin landmark, para poner dentro un <header>Header</header> y un <footer>Footer</footer>. El snippet por defecto es el cuerpo, <code>heading</code> es el encabezado del contenido y <code>after</code> va tras el cuerpo. En el documento van siempre en el mismo orden, sean cuales sean las columnas. Las demos usan un recuadro con scroll propio; en un sitio el armazón ocupa la ventana."
+			"text": "Las zonas <code>header</code> y <code>footer</code> son las de <default>LayoutDefault</default>: <code>div</code> sin landmark, para poner dentro un <header>Header</header> y un <footer>Footer</footer>. El snippet por defecto es la <code>UIPage</code> de cada página, y <code>after</code> va tras el contenido. En el documento van siempre en el mismo orden, sean cuales sean las columnas. Las demos usan un recuadro con scroll propio; en un sitio el armazón ocupa la ventana. La cabecera es la misma del resto del sitio: un componente de la app, puesto en la zona de cada layout."
 		},
 		"article": {
 			"title": "Un artículo",
-			"text": "Por defecto el contenido es un <code>article</code> que envuelve el <code>heading</code> (título, fecha, autor, portada) y el cuerpo, normalmente un <prose>Prose</prose>. Lo que no es parte del texto va fuera, en <code>after</code>: anterior y siguiente con <nav>PageNavigation</nav>, entradas relacionadas, comentarios. El <code>aside</code> es una columna junto al texto: aquí, el <toc>TableOfContents</toc>."
+			"text": "La página lleva la entrada, un <article>BlogArticle</article> con su título, sus datos y su cuerpo, normalmente un <prose>Prose</prose>. Lo que no es parte del texto va fuera, en <code>after</code>: anterior y siguiente con <nav>PageNavigation</nav>, entradas relacionadas, comentarios. El <code>aside</code> es una columna junto al texto: aquí, el <toc>TableOfContents</toc>."
 		},
 		"list": {
 			"title": "Un listado de entradas",
-			"text": "El listado de entradas es el mismo armazón con <code>as=\"div\"</code>, porque no es un artículo, y un <code>width</code> mayor. El cuerpo es un grupo de ítems (<item>Item</item>) o de tarjetas. Sin <code>aside</code> hay una sola columna."
+			"text": "El listado es el mismo armazón con un <code>width</code> mayor y un <posts>BlogPosts</posts> dentro. Sin <code>aside</code> hay una sola columna."
 		},
 		"aside": {
 			"title": "Columna lateral",
-			"text": "Desde el punto de ruptura <code>desktop</code> el <code>aside</code> va en una columna de <code>--ui-page-aside-width</code>, la de <page>Page</page>, junto a la de lectura: se queda bajo la cabecera y se desplaza por sí sola si no cabe, y el conjunto queda centrado. <code>asideSide</code> la pone al <code>end</code> (por defecto) o al <code>start</code>; el orden del documento no cambia, así que el teclado y un lector de pantalla leen el lateral después del cuerpo. Con <code>headingSpan=\"full\"</code> el encabezado ocupa el ancho de las dos columnas, para una portada ancha; por defecto sólo el de lectura. Sin el snippet <code>aside</code> no hay elemento <code>aside</code> ni columna. Una cabecera que no es <code>sticky</code> no mueve la columna: sigue pegada a la altura de la cabecera.",
-			"narrow": "Por debajo de <code>desktop</code> el lateral se oculta (<code>max-desktop:hidden</code>): una columna de 13,5rem no cabe junto al texto en un móvil. Para enseñar ahí el índice, pon un <code>UITableOfContents</code> con <code>layout=\"collapsible\"</code> dentro de <code>heading</code>, que sólo se ve bajo <code>desktop</code>, y deja el del <code>aside</code> para las pantallas anchas."
+			"text": "Desde el punto de ruptura <code>desktop</code> el <code>aside</code> va en una columna de <code>--ui-page-aside-width</code>, la de <docs>LayoutDocs</docs>, junto a la de lectura: se queda bajo la cabecera y se desplaza por sí sola si no cabe, y el conjunto queda centrado. <code>asideSide</code> la pone al <code>end</code> (por defecto) o al <code>start</code>; el orden del documento no cambia, así que el teclado y un lector de pantalla leen el lateral después del cuerpo. Sin el snippet <code>aside</code> no hay elemento <code>aside</code> ni columna. Una cabecera que no es <code>sticky</code> no mueve la columna: sigue pegada a la altura de la cabecera.",
+			"narrow": "Por debajo de <code>desktop</code> el lateral se oculta (<code>max-desktop:hidden</code>): una columna de 13,5rem no cabe junto al texto en un móvil. Para enseñar ahí el índice, pon un <code>UITableOfContents</code> con <code>layout=\"collapsible\"</code> dentro de la página, que sólo se ve bajo <code>desktop</code>, y deja el del <code>aside</code> para las pantallas anchas."
 		},
 		"width": {
 			"title": "Ancho",
@@ -55,11 +47,11 @@
 		},
 		"theme": {
 			"title": "Personalización",
-			"intro": "<code>ui</code> añade clases a <code>body</code> (la rejilla), <code>article</code>, <code>heading</code>, <code>content</code>, <code>aside</code> y <code>after</code>, y a los de <landing>LayoutLanding</landing>, que los pinta: <code>base</code>, <code>skip</code>, <code>header</code>, <code>main</code> y <code>footer</code>. <code>ui.defaults.layoutBlog</code> las da a todas las instancias. Disponible desde <code>1.16</code>."
+			"intro": "<code>ui</code> añade clases a <code>body</code> (la rejilla), <code>content</code>, <code>aside</code> y <code>after</code>, y a los de <default>LayoutDefault</default>, que los pinta: <code>base</code>, <code>skip</code>, <code>header</code>, <code>main</code> y <code>footer</code>. <code>ui.defaults.layoutBlog</code> las da a todas las instancias. Disponible desde <code>1.16</code>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",
-			"intro": "Pinta un único <code>main</code> enfocable, con un enlace para saltar a él. El <code>article</code> y el <code>aside</code> son landmarks a los que un lector de pantalla puede saltar; da al <code>aside</code> un nombre accesible con su contenido (el <code>UITableOfContents</code> tiene su <code>label</code>). Las zonas de cabecera y pie no son landmarks: los que pongas dentro, sí. El lateral va después del cuerpo en el documento, y un índice plegable dentro de <code>heading</code> mantiene los mismos enlaces en una pantalla estrecha. Esta página enseña el armazón dentro de otro <code>main</code> sólo como demo."
+			"intro": "El contenido es la <code>UIPage</code> de cada página, que pinta el único <code>main</code>, con un enlace para saltar a ella. El <code>aside</code> es un landmark al que un lector de pantalla puede saltar; dale un nombre accesible con su contenido (el <code>UITableOfContents</code> tiene su <code>label</code>). Las zonas de cabecera y pie no son landmarks: los que pongas dentro, sí. El lateral va después del cuerpo en el documento, y un índice plegable dentro de la página mantiene los mismos enlaces en una pantalla estrecha. Esta página enseña el armazón dentro de otra, así que su <code>UIPage</code> lleva <code>as=\"div\"</code>."
 		}
 	}
 }

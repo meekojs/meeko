@@ -226,22 +226,27 @@
 	},
 	"UILayoutChat": {
 		"group": "structure",
-		"summary": "Chat screen shell: sidebar, top bar, messages, composer",
+		"summary": "Chat app shell: `sidebar` (nav, accounts, user), list of conversations, top bar, messages, composer; one pane on phones (`model:detail`)",
 		"since": "1.16"
 	},
 	"UILayoutDashboard": {
 		"group": "structure",
-		"summary": "Admin panel shell: sidebar, top bar, one `<main>`",
+		"summary": "Admin panel shell: sidebar, top bar, content",
 		"since": "1.16"
 	},
 	"UILayoutDefault": {
 		"group": "structure",
-		"summary": "Full-width app shell, one `<main>`",
+		"summary": "Site shell: sticky or overlaid header, optional sidebar, content, footer",
 		"since": "1.15"
+	},
+	"UILayoutDocs": {
+		"group": "structure",
+		"summary": "Documentation shell: navigation, article, table of contents",
+		"since": "2.0"
 	},
 	"UILayoutLanding": {
 		"group": "structure",
-		"summary": "Landing shell: header, full-bleed `<main>`, footer",
+		"summary": "Sales page shell without navigation: full-bleed content, sticky action bar, footer",
 		"since": "1.16"
 	},
 	"UILink": {
@@ -283,6 +288,11 @@
 		"summary": "Message layout",
 		"since": "1.15"
 	},
+	"UIConversations": {
+		"group": "conversation",
+		"summary": "Chat list: picture, name, time, last message, unread count, search",
+		"since": "2.0"
+	},
 	"UIMessageScroller": {
 		"group": "conversation",
 		"summary": "Conversation box (`role=\"log\"`)",
@@ -312,7 +322,7 @@
 	},
 	"UIPage": {
 		"group": "structure",
-		"summary": "Page frame with landmarks"
+		"summary": "Root of each page in `app/pages`: the only `<main>`, target of the skip link of the layouts"
 	},
 	"UIPageHeader": {
 		"group": "structure",
@@ -478,5 +488,15 @@
 		"group": "conversation",
 		"summary": "Process steps as a timeline (agent/tool steps)",
 		"since": "1.15"
+	},
+	"UIBlogPosts": {
+		"group": "structure",
+		"summary": "List of blog entries in rows or cards, with date, author, tags, empty state",
+		"since": "2.0"
+	},
+	"UIBlogArticle": {
+		"group": "structure",
+		"summary": "Whole blog entry: title, author, date, cover, body, tags",
+		"since": "2.0"
 	}
 }

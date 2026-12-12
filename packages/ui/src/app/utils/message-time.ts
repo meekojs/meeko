@@ -84,3 +84,29 @@ export function formatMessageTime(value: string | Date, format: UIMessageTimeFor
 		return date.toISOString()
 	}
 }
+
+/**
+ * The time of the last message of a conversation, as a list of them writes it for `locale`: the hour if it is from today,
+ * «ayer» if it is from yesterday, the day of the week in the last six days, and the short date before that. The days are
+ * those of `timeZone`; without it, those of the browser. A value that is not a date is returned as it came.
+ *
+ * @example
+ * ```ts
+ * formatConversationTime('2026-12-04T14:03:00Z', 'es', 'UTC', Date.parse('2026-12-05T09:00:00Z')) // 'ayer'
+ * ```
+ */
+export function formatConversationTime(value: string | Date, locale: string, timeZone?: string, now: number = Date.now()): string {
+	const time = typeof value === 'string' ? Date.parse(value) : value.getTime()
+	if (Number.isNaN(time)) return typeof value === 'string' ? value : ''
+	const distance = dayNumber(now, timeZone) - dayNumber(time, timeZone)
+	if (distance === 0) return new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }).format(time)
+	if (distance === 1) return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-1, 'day')
+	if (distance > 1 && distance < 7) return new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone }).format(time)
+	return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone }).format(time)
+}
+
+/** The day of an instant in a zone, as a number that counts days, so two of them can be subtracted. */
+function dayNumber(time: number, timeZone: string | undefined): number {
+	// The Swedish date is the ISO one: YYYY-MM-DD.
+	return Date.parse(new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone }).format(time)) / day
+}

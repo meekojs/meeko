@@ -1,0 +1,29 @@
+{
+	"blogArticle": {
+		"title": "BlogArticle",
+		"description": "A whole blog entry: title, facts, cover, body and tags.",
+		"intro": "It is the whole entry, in an <code>article</code> named after its title. It goes in the <page>Page</page> of the route, inside <layout>LayoutBlog</layout>, which sets the reading column; the body is usually a <prose>Prose</prose>. Its title is the <code>h1</code> of the page, so it needs no <header>PageHeader</header>.",
+		"demo": {
+			"p1": "A line of 60 to 75 characters is read without effort: the eye finds the start of the next one without looking for it.",
+			"h": "How to set it",
+			"p2": "The reading column is as wide as the container you choose, and the text, the measure of the theme.",
+			"share": "Copy link"
+		},
+		"usage": {
+			"title": "Usage",
+			"text": "Only the title and the body are required. The data is the same as that of an entry of <posts>BlogPosts</posts>: the author, the ISO date, the reading minutes, the cover and the tags."
+		},
+		"snippets": {
+			"title": "Snippets",
+			"text": "<code>breadcrumb</code> goes above the title, <code>actions</code> beside the facts and <code>footer</code> at the end, after the tags. What is not part of the entry (the previous and the next one, the comments) goes in <code>after</code> of the layout."
+		},
+		"theme": {
+			"title": "Customization",
+			"intro": "<code>ui</code> adds classes to <code>base</code>, <code>header</code>, <code>title</code>, <code>description</code>, <code>details</code>, <code>meta</code>, <code>author</code>, <code>actions</code>, <code>image</code>, <code>body</code>, <code>footer</code> and <code>tags</code>, and <code>ui.defaults.blogArticle</code> gives them to every instance. Available since <code>2.0</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "The <code>article</code> takes its name from the title with <code>aria-labelledby</code>, and the date is a <code>time</code> with its ISO value. The cover is decorative unless it has an <code>alt</code>. This page already has its <code>h1</code>, so the demo uses <code>bind:headingLevel=\"2\"</code>."
+		}
+	}
+}

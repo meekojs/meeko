@@ -12,11 +12,11 @@ import { headerTheme } from '../dist/app/components/Header/theme.js'
 import { layoutAuthTheme } from '../dist/app/components/Layout/Auth/theme.js'
 import { layoutBlogTheme } from '../dist/app/components/Layout/Blog/theme.js'
 import { layoutChatTheme } from '../dist/app/components/Layout/Chat/theme.js'
+import { layoutDocsColumnsTheme, layoutDocsTheme } from '../dist/app/components/Layout/Docs/theme.js'
 import { localeSuggestionTheme } from '../dist/app/components/LocaleSuggestion/theme.js'
 import { localeSwitcherTheme } from '../dist/app/components/LocaleSwitcher/theme.js'
 import { navigationTabsTheme } from '../dist/app/components/NavigationTabs/theme.js'
 import { navigationTreeTheme } from '../dist/app/components/NavigationTree/theme.js'
-import { pageColumnsTheme, pageTheme } from '../dist/app/components/Page/theme.js'
 import { pageHeaderTheme } from '../dist/app/components/PageHeader/theme.js'
 import { pageNavigationTheme } from '../dist/app/components/PageNavigation/theme.js'
 import { paginationTheme } from '../dist/app/components/Pagination/theme.js'
@@ -31,8 +31,8 @@ const has = (classes, ...names) => {
 }
 
 test('containerTheme keeps its base, size and gutter, and the class of the consumer wins', () => {
-	has(containerTheme(), 'mx-auto', 'w-full', 'max-w-[var(--ui-container-max-width,var(--ui-container-xl))]', 'px-[var(--ui-container-gutter,var(--ui-container-gutter-md))]')
-	has(containerTheme({ size: '4k', gutter: 'none' }), 'max-w-[var(--ui-container-max-width,var(--ui-container-4k))]', 'px-[var(--ui-container-gutter,0)]')
+	has(containerTheme(), 'mx-auto', 'w-full', 'max-w-(--ui-container-size)', 'px-(--ui-container-padding)', '[--ui-container-size:var(--ui-container-max-width,var(--ui-container-xl))]', '[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-md))]')
+	has(containerTheme({ size: '4k', gutter: 'none' }), '[--ui-container-size:var(--ui-container-max-width,var(--ui-container-4k))]', '[--ui-container-padding:var(--ui-container-gutter,calc(var(--ui-space-1)*0))]')
 	const merged = containerTheme({ class: 'mx-0 w-1/2 mine' })
 	has(merged, 'mx-0', 'w-1/2', 'mine')
 	assert.ok(!merged.split(' ').includes('mx-auto') && !merged.split(' ').includes('w-full'))
@@ -46,8 +46,8 @@ test('the container sizes xs (26rem) and 6xl (72rem) exist as tokens, in the Tai
 	]) {
 		assert.ok(tokens.includes(`--ui-container-${size}: ${length};`), `${size} token`)
 		assert.ok(theme.includes(`--container-${size}: var(--ui-container-${size});`), `${size} in the Tailwind theme`)
-		has(containerTheme({ size }), `max-w-[var(--ui-container-max-width,var(--ui-container-${size}))]`)
-		assert.ok(layoutAuthTheme({ width: size }).main().includes(`[--ui-layout-auth-width:var(--ui-container-${size})]`), `auth ${size}`)
+		has(containerTheme({ size }), `[--ui-container-size:var(--ui-container-max-width,var(--ui-container-${size}))]`)
+		assert.ok(layoutAuthTheme({ width: size }).main().includes(`var(--ui-container-${size})`), `auth ${size}`)
 		assert.ok(layoutChatTheme({ width: size }).column().includes(`var(--ui-container-${size})`), `chat ${size}`)
 		assert.ok(layoutBlogTheme({ width: size }).body().includes(`var(--ui-container-${size})`), `blog ${size}`)
 	}
@@ -57,21 +57,10 @@ test('containerTheme center="padding" centers with a side padding instead of a m
 	const classes = containerTheme({ size: 'sm', gutter: 'lg', center: 'padding' }).split(' ')
 	const padding = 'px-[max(var(--ui-container-padding),calc((100%_-_var(--ui-container-size))/2))]'
 	for (const name of ['max-w-none', 'mx-0', padding, '[--ui-container-size:var(--ui-container-max-width,var(--ui-container-sm))]', '[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-lg))]']) assert.ok(classes.includes(name), name)
-	for (const name of ['mx-auto', 'max-w-[var(--ui-container-max-width,var(--ui-container-sm))]', 'px-[var(--ui-container-gutter,var(--ui-container-gutter-lg))]']) assert.ok(!classes.includes(name), `no ${name}`)
+	for (const name of ['mx-auto', 'max-w-(--ui-container-size)', 'px-(--ui-container-padding)']) assert.ok(!classes.includes(name), `no ${name}`)
 	assert.ok(containerTheme({ size: 'full', center: 'padding' }).includes('[--ui-container-size:var(--ui-container-max-width,100%)]'))
 	const margin = containerTheme({ size: 'sm' }).split(' ')
 	assert.ok(margin.includes('mx-auto') && !margin.includes('max-w-none') && !margin.includes(padding), 'margin is the default')
-})
-
-test('UIPage layouts dashboard and landing are marked as deprecated in the published types, and docs is not', async () => {
-	const declaration = await readFile(new URL('../dist/app/components/Page/types.d.ts', import.meta.url), 'utf8')
-	for (const [layout, replacement] of [
-		['dashboard', 'UILayoutDashboard'],
-		['landing', 'UILayoutLanding'],
-	]) {
-		assert.match(declaration, new RegExp(`@deprecated[^\\n]*${replacement}[\\s\\S]*?\\| '${layout}'`), layout)
-	}
-	assert.doesNotMatch(declaration, /@deprecated[^\n]*\n\s*\*\/\s*\| 'docs'/)
 })
 
 test('header recipes keep their slots and merge the class of the consumer', () => {
@@ -159,13 +148,12 @@ test('no recipe of the layout and navigation components keeps a color of the old
 	}
 })
 
-test('page recipes follow the layout and the columns of the body', () => {
-	has(pageTheme().base(), 'group/page', 'min-h-dvh')
-	has(pageTheme({ layout: 'landing' }).body(), 'max-w-none')
-	has(pageTheme().body({ class: 'gap-2' }), 'gap-2')
-	assert.ok(!pageTheme().body({ class: 'gap-2' }).includes('gap-12'))
-	has(pageColumnsTheme(), 'grid-cols-[minmax(0,1fr)]')
-	has(pageColumnsTheme({ sidebar: true, aside: false }), 'grid-cols-[var(--ui-page-sidebar-width)_minmax(0,1fr)]')
+test('the docs layout and the page header keep their recipes', () => {
+	has(layoutDocsTheme().base(), 'group/page', 'min-h-dvh')
+	has(layoutDocsTheme().body({ class: 'gap-2' }), 'gap-2')
+	assert.ok(!layoutDocsTheme().body({ class: 'gap-2' }).includes('gap-12'))
+	has(layoutDocsColumnsTheme(), 'grid-cols-[minmax(0,1fr)]')
+	has(layoutDocsColumnsTheme({ sidebar: true, aside: false }), 'grid-cols-[var(--ui-page-sidebar-width)_minmax(0,1fr)]')
 	has(pageHeaderTheme().title(), 'text-ui-foreground')
 	has(pageHeaderTheme({ layout: 'landing' }).title(), 'font-bold', 'tracking-display')
 	assert.ok(!pageHeaderTheme().base({ class: 'mb-0' }).includes('mb-10'))

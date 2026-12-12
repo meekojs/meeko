@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { UISidebarGroup } from '@meekojs/ui/runtime'
+	import type { UISidebarGroup, UISidebarProps } from '@meekojs/ui/runtime'
 
 	import { layoutDashboardEnglishExamples, layoutDashboardExamples } from '../../utils/examples/layout-dashboard'
 
@@ -30,6 +30,24 @@
 			],
 		},
 	]
+	const account = signal('acme')
+	const sidebar = computed<UISidebarProps>(() => ({
+		id: 'layout-dashboard-demo',
+		class: 'h-full',
+		label: t('layoutDashboard.demo.label'),
+		groups,
+		accounts: {
+			current: account.value,
+			items: [
+				{ value: 'acme', label: 'Acme', description: t('layoutDashboard.demo.plan') },
+				{ value: 'globex', label: 'Globex' },
+			],
+			onSelect: ({ value }) => {
+				account.value = value
+			},
+		},
+		user: { name: 'Ana Pérez', description: 'ana@example.com', menu: [{ label: t('layoutDashboard.demo.settings') }, { separator: true }, { label: t('layoutDashboard.demo.signOut') }] },
+	}))
 	// Filler for the demo: enough rows for the content to scroll.
 	const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, label: t('layoutDashboard.demo.row', { value: index + 1 }) }))
 </script>
@@ -60,18 +78,9 @@
 				<UILayoutDashboard
 					scroll="main"
 					class="h-full"
-					sidebarId="layout-dashboard-demo"
 					mainId="layout-dashboard-demo-main"
+					bind:sidebar="sidebar.value"
 				>
-					<snippet name="sidebar">
-						<UISidebar
-							id="layout-dashboard-demo"
-							class="h-full"
-							bind:bar="false"
-							bind:label="t('layoutDashboard.demo.label')"
-							bind:groups="groups"
-						/>
-					</snippet>
 					<snippet name="header">
 						<strong>{t('layoutDashboard.demo.title')}</strong>
 						<UIButton
@@ -80,20 +89,30 @@
 							>{t('layoutDashboard.demo.action')}</UIButton
 						>
 					</snippet>
-					<ul class="m-0 grid list-none gap-2 p-0">
-						<li
-							each:of="rows"
-							each:as="row"
-							each:key="row.id"
-							class="rounded-md border-(length:--ui-border-width) border-solid border-ui-border p-3 text-sm"
-						>
-							{row.label}
-						</li>
-					</ul>
+					<UIPage
+						as="div"
+						id="layout-dashboard-demo-main"
+					>
+						<ul class="m-0 grid list-none gap-2 p-0">
+							<li
+								each:of="rows"
+								each:as="row"
+								each:key="row.id"
+								class="rounded-md border-(length:--ui-border-width) border-solid border-ui-border p-3 text-sm"
+							>
+								{row.label}
+							</li>
+						</ul>
+					</UIPage>
 				</UILayoutDashboard>
 			</div>
 		</DocsPreview>
 		<DocsCode bind:code="code.usage" />
+		<h2 id="accounts">{t('layoutDashboard.accounts.title')}</h2>
+		<p>
+			<DocsText key="layoutDashboard.accounts.text" />
+		</p>
+		<DocsCode bind:code="code.accounts" />
 		<h2 id="scroll">{t('layoutDashboard.scroll.title')}</h2>
 		<p>
 			<DocsText key="layoutDashboard.scroll.text" />
@@ -111,6 +130,7 @@
 		<p>
 			<DocsText key="layoutDashboard.sidebarId.text" />
 		</p>
+		<DocsCode bind:code="code.custom" />
 		<h2 id="theme">{t('layoutDashboard.theme.title')}</h2>
 		<p>
 			<DocsText key="layoutDashboard.theme.intro" />

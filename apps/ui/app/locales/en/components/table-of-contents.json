@@ -13,7 +13,7 @@
 		},
 		"layouts": {
 			"title": "Layouts",
-			"text": "Use <code>layout=\"aside\"</code> (the default layout) in the side column and <code>layout=\"collapsible\"</code>, a <code>details</code>, in the content column: <page>UIPage</page> shows each one only when it applies, and the collapsible one only when the side one is hidden."
+			"text": "Use <code>layout=\"aside\"</code> (the default layout) in the side column and <code>layout=\"collapsible\"</code>, a <code>details</code>, in the content column: <docs>UILayoutDocs</docs> shows each one only when it applies, and the collapsible one only when the side one is hidden."
 		},
 		"active": {
 			"title": "Active entry",

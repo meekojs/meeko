@@ -304,13 +304,16 @@
 	--breakpoint-phone: 30rem;
 	--breakpoint-compact: 40rem;
 	--breakpoint-tablet: 48rem;
-	/* Below it <UIPage> folds its sidebar into the bar above the content. */
+	/* Below it <UILayoutDocs> folds its sidebar into the bar above the content. */
 	--breakpoint-sidebar: 54rem;
 	--breakpoint-desktop: 75rem;
 	/* Of a container query (@max-card-narrow:): below this width of its header, <UICard actionsWrap="auto"> puts its actions under the title. */
 	--container-card-narrow: 24rem;
 	/* Of a container query (@max-stat-narrow:): below this width, a key figure of <UIStat> puts its sparkline under the value and makes the value smaller. */
 	--container-stat-narrow: 20rem;
+	/* Of container queries (@blog-medium/posts:, @blog-wide/posts:): from each width, <UIBlogPosts> puts the image beside the text or adds columns. */
+	--container-blog-medium: 36rem;
+	--container-blog-wide: 56rem;
 	/* Of container queries (@max-chart-narrow:, -medium:, -wide:): below each width, <UIChart> shows fewer labels of its categories. */
 	--container-chart-narrow: 24rem;
 	--container-chart-medium: 36rem;

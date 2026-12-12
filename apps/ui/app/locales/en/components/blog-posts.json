@@ -1,0 +1,36 @@
+{
+	"blogPosts": {
+		"title": "BlogPosts",
+		"description": "The list of entries of a blog, in rows or cards.",
+		"intro": "Paints the entries of a blog from their data: image, author, date, reading time, title, summary and tags, whatever each one has. It goes in the <page>Page</page> of the list, inside <layout>LayoutBlog</layout>; a whole entry is a <article>BlogArticle</article>. For a list that is not of articles there is <item>Item</item>.",
+		"demo": {
+			"label": "Posts",
+			"filtered": "Nothing with that tag.",
+			"all": "See all"
+		},
+		"usage": {
+			"title": "Usage",
+			"text": "In rows (<code>layout=\"list\"</code>, the default) it reads as an index, with the image to one side. The whole entry leads to its page."
+		},
+		"data": {
+			"title": "The data",
+			"text": "Only the title and the destination are required: <code>href</code>, or <code>to</code> for a route of the app. <code>date</code> is an ISO date written in the language of the document and in UTC, so the server and the browser write the same day; <code>dateLabel</code> replaces it with a text. The author and each tag are links if they have a destination. Filtering by tag belongs to the page: filter the list before passing it."
+		},
+		"grid": {
+			"title": "Cards and a featured entry",
+			"text": "<code>layout=\"grid\"</code> puts them in columns, two or three depending on the width of the list, not of the window. <code>featured</code> highlights the first one."
+		},
+		"empty": {
+			"title": "Without entries",
+			"text": "An empty list says so with a text, which <code>emptyText</code> changes. If the reason is a filter, the <code>empty</code> snippet can offer the way out."
+		},
+		"theme": {
+			"title": "Customization",
+			"intro": "<code>ui</code> adds classes to <code>base</code>, <code>list</code>, <code>item</code>, <code>image</code>, <code>text</code>, <code>title</code>, <code>link</code>, <code>description</code>, <code>meta</code>, <code>author</code>, <code>tags</code> and <code>empty</code>, and <code>ui.defaults.blogPosts</code> gives them to every instance, along with <code>layout</code>. Available since <code>2.0</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "It is a list with an <code>article</code> per entry, and its link is only the title: a screen reader does not hear the summary as the name of the link, and the keyboard stops once per entry. The author and the tags with a destination are links of their own, above the one of the entry. The image is decorative unless it has an <code>alt</code>. Set <code>headingLevel</code> to the level that fits the page."
+		}
+	}
+}

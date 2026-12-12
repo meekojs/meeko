@@ -2,13 +2,12 @@
 	"layoutBlog": {
 		"title": "LayoutBlog",
 		"description": "The shell of a blog or any editorial content: an article or a list of entries, with a reading column and an optional aside.",
-		"intro": "The shell of the pages of a blog or of any editorial content, an entry and also the list of entries. It is a <landing>LayoutLanding</landing> without <code>overlay</code>: the <code>header</code> zone, a single focusable <code>main</code> with its skip link and the <code>footer</code> zone. Inside the <code>main</code> it puts a centered reading column and, if you give it an <code>aside</code>, a side column. For a documentation site with navigation, there is <page>Page</page>.",
+		"intro": "The shell of the pages of a blog or of any editorial content, an entry and also the list of entries. It is a <default>LayoutDefault</default>: the <code>header</code> zone, the content, with a skip link to it, and the <code>footer</code> zone. In the content it puts a centered reading column and, if you give it an <code>aside</code>, a side column. For a documentation site with navigation, there is <docs>LayoutDocs</docs>.",
 		"demo": {
 			"brand": "Meeko",
 			"home": "Home",
 			"posts": "Posts",
 			"about": "About",
-			"eyebrow": "Guide · 6 min",
 			"title": "Reading width and rhythm",
 			"description": "What makes a long text pleasant to read, and how the shell helps.",
 			"s1Title": "The line length",
@@ -21,33 +20,26 @@
 			"previous": "Pagination",
 			"next": "TableOfContents",
 			"navLabel": "More articles",
-			"listEyebrow": "Blog",
 			"listTitle": "Latest posts",
 			"listDescription": "What we have been writing.",
-			"listLabel": "Posts",
-			"post1": "A shell for reading",
-			"post1Text": "Why an article and a list share the same frame.",
-			"post2": "The index, always at hand",
-			"post2Text": "How a side column follows the reader.",
-			"post3": "Small text, big effect",
-			"post3Text": "Width, rhythm and contrast of a long text."
+			"listLabel": "Posts"
 		},
 		"usage": {
 			"title": "Usage",
-			"text": "The <code>header</code> and <code>footer</code> zones are those of <landing>LayoutLanding</landing>: <code>div</code> without a landmark, to put a <header>Header</header> and a <footer>Footer</footer> inside. The default snippet is the body, <code>heading</code> is the heading of the content and <code>after</code> goes after the body. They are all laid out in the same order in the document, whatever the columns. The demos use a frame with its own scroll; on a site the shell takes the window."
+			"text": "The <code>header</code> and <code>footer</code> zones are those of <default>LayoutDefault</default>: <code>div</code> without a landmark, to put a <header>Header</header> and a <footer>Footer</footer> inside. The default snippet is the <code>UIPage</code> of each page, and <code>after</code> goes after the content. They are all laid out in the same order in the document, whatever the columns. The demos use a frame with its own scroll; on a site the shell takes the window. The header is the same one as in the rest of the site: a component of the app, put in the zone of each layout."
 		},
 		"article": {
 			"title": "An article",
-			"text": "By default the content is an <code>article</code> that wraps the <code>heading</code> (title, date, author, cover) and the body, normally a <prose>Prose</prose>. What is not part of the text goes outside, in <code>after</code>: previous and next with <nav>PageNavigation</nav>, related entries, comments. The <code>aside</code> is a column beside the text: here, the <toc>TableOfContents</toc>."
+			"text": "The page holds the entry, a <article>BlogArticle</article> with its title, its facts and its body, normally a <prose>Prose</prose>. What is not part of the text goes outside, in <code>after</code>: previous and next with <nav>PageNavigation</nav>, related entries, comments. The <code>aside</code> is a column beside the text: here, the <toc>TableOfContents</toc>."
 		},
 		"list": {
 			"title": "A list of entries",
-			"text": "The list of entries is the same shell with <code>as=\"div\"</code>, because it is not an article, and a wider <code>width</code>. The body is a group of items (<item>Item</item>) or cards. Without an <code>aside</code> there is a single column."
+			"text": "The list is the same shell with a wider <code>width</code> and a <posts>BlogPosts</posts> inside. Without an <code>aside</code> there is a single column."
 		},
 		"aside": {
 			"title": "Side column",
-			"text": "From the <code>desktop</code> breakpoint the <code>aside</code> goes in a column of <code>--ui-page-aside-width</code>, the one of <page>Page</page>, beside the reading column: it stays under the header and scrolls on its own if it does not fit, and the whole is centered. <code>asideSide</code> puts it at the <code>end</code> (the default) or at the <code>start</code>; the order of the document does not change, so a keyboard or a screen reader reads the aside after the body. With <code>headingSpan=\"full\"</code> the heading takes the width of both columns, for a wide cover; by default it only takes the reading one. Without the <code>aside</code> snippet there is no <code>aside</code> element or column. A header that is not <code>sticky</code> does not move the column: it keeps stuck at the height of the header.",
-			"narrow": "Below <code>desktop</code> the aside is hidden (<code>max-desktop:hidden</code>): a column of 13.5rem does not fit beside the text on a phone. To show the index there, put a <code>UITableOfContents</code> with <code>layout=\"collapsible\"</code> inside <code>heading</code>, which only shows under <code>desktop</code>, and keep the one of the <code>aside</code> for wide screens."
+			"text": "From the <code>desktop</code> breakpoint the <code>aside</code> goes in a column of <code>--ui-page-aside-width</code>, the one of <docs>LayoutDocs</docs>, beside the reading column: it stays under the header and scrolls on its own if it does not fit, and the whole is centered. <code>asideSide</code> puts it at the <code>end</code> (the default) or at the <code>start</code>; the order of the document does not change, so a keyboard or a screen reader reads the aside after the body. Without the <code>aside</code> snippet there is no <code>aside</code> element or column. A header that is not <code>sticky</code> does not move the column: it keeps stuck at the height of the header.",
+			"narrow": "Below <code>desktop</code> the aside is hidden (<code>max-desktop:hidden</code>): a column of 13.5rem does not fit beside the text on a phone. To show the index there, put a <code>UITableOfContents</code> with <code>layout=\"collapsible\"</code> inside the page, which only shows under <code>desktop</code>, and keep the one of the <code>aside</code> for wide screens."
 		},
 		"width": {
 			"title": "Width",
@@ -55,11 +47,11 @@
 		},
 		"theme": {
 			"title": "Customization",
-			"intro": "<code>ui</code> adds classes to <code>body</code> (the grid), <code>article</code>, <code>heading</code>, <code>content</code>, <code>aside</code> and <code>after</code>, and to those of <landing>LayoutLanding</landing>, which paints them: <code>base</code>, <code>skip</code>, <code>header</code>, <code>main</code> and <code>footer</code>. <code>ui.defaults.layoutBlog</code> gives them to every instance. Available since <code>1.16</code>."
+			"intro": "<code>ui</code> adds classes to <code>body</code> (the grid), <code>content</code>, <code>aside</code> and <code>after</code>, and to those of <default>LayoutDefault</default>, which paints them: <code>base</code>, <code>skip</code>, <code>header</code>, <code>main</code> and <code>footer</code>. <code>ui.defaults.layoutBlog</code> gives them to every instance. Available since <code>1.16</code>."
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"intro": "It paints a single focusable <code>main</code>, with a link to skip to it. The <code>article</code> and the <code>aside</code> are landmarks that a screen reader can jump to; give the <code>aside</code> an accessible name through its content (the <code>UITableOfContents</code> has its <code>label</code>). The header and the footer zones are not landmarks: the ones you put inside are. The aside comes after the body in the document, and a collapsible index inside <code>heading</code> keeps the same links for a narrow screen. This page shows the shell inside another <code>main</code> only as a demo."
+			"intro": "The content is the <code>UIPage</code> of each page, which paints the only <code>main</code>, with a link to skip to it. The <code>aside</code> is a landmark that a screen reader can jump to; give it an accessible name through its content (the <code>UITableOfContents</code> has its <code>label</code>). The header and the footer zones are not landmarks: the ones you put inside are. The aside comes after the body in the document, and a collapsible index inside the page keeps the same links for a narrow screen. This page shows the shell inside another one, so its <code>UIPage</code> has <code>as=\"div\"</code>."
 		}
 	}
 }

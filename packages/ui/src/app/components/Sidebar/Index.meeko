@@ -15,8 +15,11 @@
 	import { buttonTheme } from '../Button/theme'
 	import { customSurface } from '../Card/theme'
 	import * as Drawer from '../Drawer/Index.meeko'
+	import * as Brand from '../internal/Brand.meeko'
 	import * as Icon from '../internal/Icon.meeko'
+	import * as SidebarAccounts from '../internal/SidebarAccounts.meeko'
 	import * as SidebarGroups from '../internal/SidebarGroups.meeko'
+	import * as SidebarIdentity from '../internal/SidebarIdentity.meeko'
 	import { sidebarTheme } from './theme'
 
 	const props = defineProps<UISidebarProps>({ side: 'start', collapsible: 'icon' })
@@ -37,6 +40,8 @@
 	const folded = computed(() => collapsed.value && props.collapsible !== 'none')
 	const rail = computed(() => folded.value && props.collapsible === 'icon')
 	const classes = computed(() => sidebarTheme({ side: props.side, collapsed: folded.value, collapsible: props.collapsible, bar: props.bar !== false }))
+	/** The drawer is never folded, whatever the wide panel is. */
+	const drawerClasses = sidebarTheme()
 	const label = computed(() => props.label ?? text.label)
 	const toggleLabel = computed(() => (folded.value ? (props.expandLabel ?? text.expand) : (props.collapseLabel ?? text.collapse)))
 	// A group with `only` is in the wide panel (`bar`) or in the narrow drawer (`drawer`), not in both.
@@ -156,6 +161,21 @@
 						args="folded.value"
 					/>
 				</div>
+				<div
+					if:when="!snippets.header && !folded.value && (props.brand || props.accounts)"
+					bind:class="classes.value.brand({ class: theme.ui.brand })"
+				>
+					<Brand
+						if:when="props.brand && (!props.accounts || props.brand.image)"
+						bind:brand="props.brand"
+						bind:logo="Boolean(props.accounts)"
+					/>
+					<SidebarAccounts
+						if:when="props.accounts"
+						bind:accounts="props.accounts"
+						bind:ui="theme.ui"
+					/>
+				</div>
 				<button
 					if:when="props.collapsible !== 'none'"
 					type="button"
@@ -168,6 +188,17 @@
 				>
 					<Icon bind:path="icons.panelStart" />
 				</button>
+			</div>
+			<div
+				if:when="!snippets.header && rail.value && props.accounts"
+				bind:class="classes.value.accounts({ class: theme.ui.accounts })"
+			>
+				<SidebarAccounts
+					rail
+					bind:accounts="props.accounts"
+					bind:side="props.side"
+					bind:ui="theme.ui"
+				/>
 			</div>
 			<div bind:class="classes.value.body({ class: theme.ui.body })">
 				<nav
@@ -210,12 +241,24 @@
 				/>
 			</div>
 			<div
-				if:when="snippets.footer"
+				if:when="snippets.footer || props.user"
 				bind:class="classes.value.footer({ class: theme.ui.footer })"
 			>
 				<render
+					if:when="snippets.footer"
 					snippet="snippets.footer"
 					args="folded.value"
+				/>
+				<SidebarIdentity
+					if:when="props.user"
+					bind:name="props.user.name"
+					bind:description="props.user.description"
+					bind:image="props.user.image"
+					bind:label="props.user.label ?? text.user"
+					bind:items="props.user.menu"
+					bind:placement="rail.value ? (props.side === 'end' ? 'left-end' : 'right-end') : 'top-start'"
+					bind:rail="rail.value"
+					bind:ui="theme.ui"
 				/>
 			</div>
 		</div>
@@ -250,12 +293,23 @@
 					</button>
 				</snippet>
 				<snippet
-					if:when="snippets.footer"
+					if:when="snippets.footer || props.user"
 					name="footer"
 				>
 					<render
+						if:when="snippets.footer"
 						snippet="snippets.footer"
 						args="false"
+					/>
+					<SidebarIdentity
+						if:when="props.user"
+						placement="top-start"
+						bind:name="props.user.name"
+						bind:description="props.user.description"
+						bind:image="props.user.image"
+						bind:label="props.user.label ?? text.user"
+						bind:items="props.user.menu"
+						bind:ui="theme.ui"
 					/>
 				</snippet>
 				<render
@@ -263,9 +317,24 @@
 					snippet="snippets.header"
 					args="false"
 				/>
+				<div
+					if:when="!snippets.header && (props.brand || props.accounts)"
+					bind:class="drawerClasses.brand({ class: ['mb-3', theme.ui.brand] })"
+				>
+					<Brand
+						if:when="props.brand && (!props.accounts || props.brand.image)"
+						bind:brand="props.brand"
+						bind:logo="Boolean(props.accounts)"
+					/>
+					<SidebarAccounts
+						if:when="props.accounts"
+						bind:accounts="props.accounts"
+						bind:ui="theme.ui"
+					/>
+				</div>
 				<nav
 					bind:aria-label="label.value"
-					bind:class="classes.value.nav({ class: ['p-0', theme.ui.nav] })"
+					bind:class="drawerClasses.nav({ class: ['p-0', theme.ui.nav] })"
 				>
 					<SidebarGroups
 						bind:groups="drawerGroups.value"

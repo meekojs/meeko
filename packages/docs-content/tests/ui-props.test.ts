@@ -52,10 +52,11 @@ test('the module of the site of UI has both languages, in the style of the repos
 
 test('a table has the type, the default and the slots of the component', () => {
 	const page = new Map(tables.es.UIPage!.map((row) => [row.name, row]))
-	assert.equal(page.get('layout')?.type, 'docs | dashboard | landing', 'a union of literals is written out, not by the name of its alias')
-	assert.equal(page.get('layout')?.default, 'docs', 'the default of a destructuring in defineProps')
-	assert.equal(page.get('mainLang')?.default, undefined)
-	assert.match(page.get('ui')?.type ?? '', /^\{ base\?, skip\?, .*aside\? \}$/)
+	assert.equal(page.get('as')?.type, 'div | main', 'a union of literals is written out, not by the name of its alias')
+	assert.equal(page.get('as')?.default, 'main', 'the default of a destructuring in defineProps')
+	assert.equal(page.get('class')?.default, undefined)
+	assert.equal(page.get('id')?.default, undefined, 'the name of a constant is not shown')
+	assert.match(tables.es.UILayoutDocs!.find((row) => row.name === 'ui')?.type ?? '', /^\{ base\?, skip\?, .*aside\? \}$/)
 	assert.ok(!page.has('lang') && !page.has('onClick'), 'the attributes of the element are one row, not hundreds')
 	assert.equal(tables.es.UIPage!.at(-1)?.name, 'atributos')
 	assert.equal(tables.en.UIPage!.at(-1)?.name, 'attributes')
@@ -128,6 +129,6 @@ test('the reference lists the snippets and events of each component, also those 
 	assert.ok(names('UIResizable', 'snippets').includes('panel-<id>(panel, size)'), 'one per panel, named after the key of its index')
 	const reference = uiApiReference(tables, members, 'es')
 	assert.match(reference, /### Props de UIPage\n\n\| Prop \| Tipo \| Por defecto \| Descripción \|/)
-	assert.match(reference, /\| `layout` \| `docs \\\| dashboard \\\| landing` \| `docs` \|/, 'a pipe of a type is escaped in the table')
+	assert.match(reference, /\| `as` \| `div \\\| main` \| `main` \|/, 'a pipe of a type is escaped in the table')
 	assert.match(reference, /Snippets: `default`, `header`, `notices`/)
 })

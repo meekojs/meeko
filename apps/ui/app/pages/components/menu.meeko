@@ -46,6 +46,8 @@
 		{ name: 'disabled', type: 'boolean', default: 'false', description: t('menu.item.disabled') },
 		{ name: 'icon', type: 'string', description: t('menu.item.icon') },
 		{ name: 'shortcut', type: 'string', description: t('menu.item.shortcut') },
+		{ name: 'description', type: 'string', description: t('menu.item.description') },
+		{ name: 'checked', type: 'boolean', description: t('menu.item.checked') },
 	]
 </script>
 

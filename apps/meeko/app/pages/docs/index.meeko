@@ -32,7 +32,7 @@
 
 <template>
 	<UIContainer
-		size="2xl"
+		width="2xl"
 		class="docs-index"
 	>
 		<section data-pagefind-ignore>

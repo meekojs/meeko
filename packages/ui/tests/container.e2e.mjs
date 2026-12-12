@@ -14,7 +14,7 @@ test('Container preserves semantics and fits mobile, 4K, wider and nested layout
 	assert.equal(await preview.evaluate((element) => element.tagName), 'SECTION')
 	await chooseOption(page, page.getByLabel('Ancho máximo', { exact: true }), '4k')
 	await page.waitForFunction(() => globalThis.document.querySelector('.container-example')?.className.includes('--ui-container-4k'))
-	assert.match(await preview.innerText(), /size=4k/)
+	assert.match(await preview.innerText(), /width=4k/)
 	const ssr = await browser.newPage({ javaScriptEnabled: false })
 	await ssr.goto(origin + '/components/container')
 	const html = await ssr.locator('.container-example').evaluate((element) => element.outerHTML)
@@ -81,16 +81,16 @@ test('Container preserves semantics and fits mobile, 4K, wider and nested layout
 		node.style.removeProperty('--ui-container-gutter')
 	})
 	await page.setViewportSize({ width: 3840, height: 2160 })
-	// 96rem, the width of UIPage, on the fluid root of 20.8px at this size: the body of the page holds <main>.
+	// 96rem, the width of UILayoutDocs, on the fluid root of 20.8px at this size: its body holds the column of <main>.
 	assert.ok(
 		Math.abs(
 			(await page
 				.locator('main')
-				.locator('xpath=..')
+				.locator('xpath=../..')
 				.evaluate((node) => node.getBoundingClientRect().width)) -
 				96 * 20.8,
 		) < 1,
-		'the public site uses the width of UIPage, centered',
+		'the public site uses the width of UILayoutDocs, centered',
 	)
 	await page.screenshot({ path: output + '/container-4k.png' })
 	await page.setViewportSize({ width: 390, height: 844 })

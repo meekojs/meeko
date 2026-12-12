@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { routeKey } from '../../../meeko/dist/app/runtime/navigation.js'
 import { compile } from '../../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../../meeko/dist/index.js'
-import { readComponent, relink } from './ui-source.mjs'
+import { importedCopies, readComponent, relink } from './ui-source.mjs'
 
 /** The functions of the runtime that an app imports by itself, and that a component of the package may use without importing. */
 const autoImports = ['useId', 'onMounted', 'onUnmounted']
@@ -41,14 +41,13 @@ export async function renderComponent(context, name, template, { also = [], scri
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
 	const copies = new Set()
-	// The component, the internal ones it renders and the siblings it imports, each once.
+	// The component and the ones it imports, each once.
 	const addCopy = async (copy) => {
 		if (copies.has(copy)) return
 		copies.add(copy)
 		const source = await readComponent(copy)
 		await write(basename(copy), withAutoImports(source))
-		for (const [, internal] of source.matchAll(/from ["']\.\.\/internal\/(\w+)\.meeko["']/g)) await addCopy(internal)
-		for (const [, sibling] of source.matchAll(/from ["']\.\.\/(\w+)\/Index\.meeko["']/g)) await addCopy(sibling)
+		for (const imported of importedCopies(copy, source)) await addCopy(imported)
 	}
 	for (const copy of [name, ...also]) await addCopy(copy)
 	const imports = [name, ...also].map((copy) => `import * as ${copy === name ? 'Component' : copy} from "./${basename(copy)}.meeko"`).join('\n')

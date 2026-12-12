@@ -1,5 +1,53 @@
 # Cambios de Meeko UI
 
+## Sin publicar
+
+- **Incompatible: `UIPage` es la raíz de cada página y pinta el único `<main>`; los layouts dejan de pintarlo.** Un layout es la plantilla de `app/layouts` y `UIPage`, la raíz de cada archivo de `app/pages`. Los `UILayout*` conservan su enlace para saltar al contenido, que ahora lleva a la `UIPage` (`#contenido` por defecto); en desarrollo, la consola avisa si ese destino no existe. `UIPage` acepta `as` (`main` o `div`, para mostrar una página dentro de otra), `id`, `fill` (ocupa la altura que deja el layout: un chat, una tabla) y los atributos del elemento, y no fija ancho ni márgenes: los ponen `UIContainer` y `UISection`. El tipo nuevo es `UIPageTag`.
+
+  Para migrar:
+
+  - En cada página que va dentro de un `UILayout*`, envuelve el contenido en `<UIPage>`. Sin ella, el documento se queda sin `<main>`.
+  - `<UIPage>` y `<UIPage layout="docs">` pasan a `<UILayoutDocs>` con una `<UIPage>` dentro. `layout="dashboard"` y `layout="landing"` desaparecen: usa `UILayoutDashboard` y `UILayoutDefault`.
+  - `mainLang` desaparece de los layouts: usa `<UIPage lang="en">`. `mainAs="div"` de `UILayoutDashboard` pasa a `<UIPage as="div">`. Si cambias `mainId`, pon el mismo valor en el `id` de la `UIPage`.
+  - `UILayoutBlog` pierde `as` y el tipo `UILayoutBlogTag`: pon el `<article>` dentro de la página si es una entrada.
+  - En `ui` y `ui.defaults`, el slot `main` de los layouts es ahora la zona que rodea a la página, un `<div>`. Las claves de `ui.defaults.page` que eran de la estructura en columnas pasan a `ui.defaults.layoutDocs`.
+  - `@meekojs/ui/theme` cambia `pageColumnsTheme` por `layoutDocsColumnsTheme` y `pageTheme` sólo tiene el slot `base`. `UIPageLayout` desaparece; el de `UIPageHeader` es `UIPageHeaderLayout`.
+
+- **`UILayoutDocs`: el armazón de una documentación.** Es la estructura en columnas que tenía `UIPage`: `header`, `notices`, `bar`, `sidebar`, `aside` y `footer` alrededor de la página, con los mismos anchos y puntos de ruptura. Acepta `mainId`, `skipLabel`, `class`, `ui` y los atributos de la raíz, y se configura con `ui.defaults.layoutDocs`. Receta `layoutDocsTheme` y tipo `UILayoutDocsProps`.
+
+- **`UILayoutChat`: lista de conversaciones y barra lateral por props.** El armazón es ahora el de una aplicación de mensajería. La prop `sidebar` pinta la `UISidebar` con sus props (`groups`, `brand`, `accounts`, `user`), como en `UILayoutDashboard`, con el modelo `collapsed` y el snippet `icon`. Los snippets `list` y `listHeader` ponen la lista de conversaciones junto a la conversación desde `lg`; por debajo sólo se ve una de las dos, la del modelo `detail`, con un botón para volver (`backLabel`) y el foco en lo que aparece. `selected` en `false` quita `header` y `composer` mientras no hay conversación elegida. El ancho de la lista es `--ui-layout-chat-list-width` (20rem). Slots nuevos: `list`, `listHeader` y `back`; tipo nuevo, `UILayoutChatSnippets`. Sin ellos, el armazón es el de antes.
+
+- **`UIConversations`: la lista de conversaciones de un chat.** Pinta los `items` con foto, nombre, hora («ayer», el día de la semana), último mensaje, mensajes sin leer, y las marcas `online`, `typing`, `pinned` y `muted`. Cada fila es un botón, o un enlace con `to` o `href`; la elegida es el modelo, y cada pulsación emite `select`. `filterable` busca en el nombre y en el último mensaje (`manual` deja la búsqueda a la aplicación, con el modelo `filter`), y `loading` pinta filas de carga. Textos en `ui.messages.conversations`, receta `conversationsTheme`, `ui.defaults.conversations` y los tipos `UIConversation`, `UIConversationsProps` y `UIConversationsSnippets`.
+
+- **Una sola barra de desplazamiento por pantalla.** Con `UILayoutDashboard scroll="main"` y `UILayoutChat`, el documento deja de reservar el hueco de su barra, que quedaba como una franja vacía junto a la de la zona, y un texto `sr-only` ya no alarga el documento ni saca una segunda barra. La zona de `scroll="main"` reserva el suyo, salvo con `flush`. Además, un enlace con `#` ya no deja su destino debajo de la barra superior de `UILayoutDashboard`.
+
+- **`UIContainer`, `UIHeader` y `UIFooter`: `width` sustituye a `size`.** Es el nombre que ya usaban `UISection` y los layouts. `size` sigue funcionando, en desuso hasta la 3.0; `width` gana.
+
+- **`UIContainer` y `UIPageHeader` reenvían sus atributos a la raíz.** `<UIContainer as="section" id="precios" aria-labelledby="precios-titulo">` es el destino de un enlace y una región con nombre.
+
+- **La escala de anchos y márgenes vive en un solo sitio.** `UIContainer` la declara en `--ui-container-size` y `--ui-container-padding`, y `UILayoutBlog`, `UILayoutChat` y `UILayoutAuth` la leen: las variables internas `--ui-layout-blog-width`, `--ui-layout-chat-width` y `--ui-layout-chat-gutter` desaparecen. `UILayoutAuth width` respeta ahora `--ui-container-max-width`, como los demás.
+
+- **`UISidebar`: marca, cuentas y usuario por props.** `brand` pinta la marca; `accounts`, la cuenta en uso con un menú para cambiarla, que enseña que está cambiando mientras dura la promesa de `onSelect`; y `user`, al pie, quien ha entrado con su menú. Plegada a iconos quedan sus imágenes con los mismos menús, y la cabecera mide lo mismo que la barra superior. El snippet `header` sustituye a la marca y a las cuentas, así que lo que ya existe no cambia.
+
+- **`UILayoutDashboard sidebar`: el panel entero con datos.** La prop lleva las props de `UISidebar`; el layout la pinta y enlaza su botón de las pantallas estrechas, sin `sidebarId`. El snippet `icon` pinta los iconos y el modelo `collapsed` la pliega. El snippet `sidebar` sigue pintando una propia.
+
+- **`UIMenu` y `UIContextMenu`: ítems con `checked` y `description`.** `checked` hace del ítem una opción de un grupo (`role="menuitemradio"`), con una marca en la elegida, y `description` añade una segunda línea.
+
+- **`UISidebar`: el cajón de las pantallas estrechas ya no hereda el estado plegado.** Con la barra plegada, sus enlaces salían centrados y encogidos.
+
+- **Incompatible: `UILayoutDefault` es la web normal y `UILayoutLanding`, una página de venta sin navegación.** `UILayoutDefault` gana `sticky` (por defecto, la zona `header` se queda arriba al desplazarse, sea un `UIHeader` o uno propio) y `overlay` (la cabecera va sobre el hero, transparente hasta que se desplaza la página), que antes eran de `UILayoutLanding`. `UILayoutLanding` pierde la zona `header`, `sticky` y `overlay`, y gana el snippet `action`: una barra con la acción de la página que se queda al pie de la ventana y descansa sobre el pie al final. Tipo `UILayoutLandingSnippets`.
+
+  Para migrar:
+
+  - `<UILayoutLanding>` con cabecera pasa a `<UILayoutDefault>`, con los mismos `sticky`, `overlay` y snippets. En `ui.defaults`, `layoutLanding` pasa a `layoutDefault`. El grupo de Tailwind `group/landing` de la raíz es ahora `group/site`.
+  - Si la cabecera de tu `<UILayoutDefault>` debe irse con la página, pon `bind:sticky="false"`.
+
+- **Incompatible: `UILayoutBlog` pierde el snippet `heading`, la prop `headingSpan` y el tipo `UILayoutBlogHeadingSpan`.** El título va dentro de la página, con `UIBlogArticle` o `UIPageHeader`. Desaparecen también los slots `article` y `heading`. Ahora envuelve a `UILayoutDefault`.
+
+- **`UIBlogPosts`: el listado de entradas de un blog.** Pinta `posts` en filas (`layout="list"`) o en tarjetas (`"grid"`), con imagen, autor, fecha, minutos de lectura, resumen y etiquetas; `featured` destaca la primera. Toda la entrada lleva a su página, pero el enlace es sólo el título, y las etiquetas y el autor con destino conservan el suyo. Sin entradas lo dice, con `emptyText` o el snippet `empty`. Receta `blogPostsTheme`, `ui.defaults.blogPosts`, textos `blog.*` en `ui.messages` y tipos `UIBlogPost`, `UIBlogAuthor`, `UIBlogTag` y `UIBlogImage`.
+
+- **`UIBlogArticle`: una entrada de blog completa.** Un `<article>` que se llama como su título, con los datos, la portada, el cuerpo y las etiquetas, y snippets `breadcrumb`, `actions` y `footer`. Receta `blogArticleTheme` y `ui.defaults.blogArticle`.
+
 ## 1.18.0 — 2026-12-12
 
 - **`ui.tokens.page` fija el neutro de la página en cada tema.** `page: { light: { surface, text }, dark: { surface, text } }` escribe el fondo y el texto de los que se derivan los demás pasos neutros, sin declarar las variables a mano. `surface` y `text` siguen escribiendo un único valor para los dos temas. Tipos `UIPageTokens` y `UIPageNeutral`. Desde `1.18.0`.

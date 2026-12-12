@@ -25,6 +25,8 @@
 		return { name: brandName ?? 'Meeko', ...(brandName ? { compact: true } : { product: name }), href: homeHref, image: logo ?? { src: '/brand/meeko-logo.png', width: 28, height: 28 }, ariaLabel: brandName ? t('shell.brand.site', { name: brandName }) : t('shell.brand.home', { name }) }
 	})
 	const license = computed(() => [{ label: t('shell.footer.license'), href: 'https://github.com/meekojs/meeko/blob/main/LICENSE' }])
+	// The sections of a landing page set their own width: the column of the content gives up its width and its padding.
+	const landingLayout = { body: 'block max-w-none px-0', main: 'pt-0 pb-0 max-sidebar:pt-0' }
 	const hasToc = computed(() => (props.view.toc?.length ?? 0) > 0)
 	// A filter stays while it empties the list; without one, a view with no navigation has no sidebar.
 	const hasSidebar = computed(() => props.view.layout !== 'landing' && (props.view.navigation.length > 0 || props.view.search?.mode === 'filter'))
@@ -38,9 +40,9 @@
 		bind:lang="shellLocale"
 	>
 		<UIApp>
-			<UIPage
-				bind:layout="props.view.layout ?? 'docs'"
+			<UILayoutDocs
 				bind:skipLabel="t('shell.skip')"
+				bind:ui="props.view.layout === 'landing' ? landingLayout : undefined"
 			>
 				<snippet name="header">
 					<UIHeader
@@ -115,44 +117,46 @@
 						snippet="snippets.aside"
 					/>
 				</snippet>
-				<UITableOfContents
-					if:when="hasToc.value"
-					layout="collapsible"
-					bind:entries="props.view.toc ?? []"
-				/>
-				<DocsUntranslated
-					if:when="notice.value"
-					bind:kind="notice.value!"
-					bind:href="props.view.locale.originalHref!"
-					bind:hreflang="notice.value === 'untranslated' ? props.view.locale.content : props.view.locale.original"
-				/>
-				<div bind:lang="props.view.locale.fallback ? props.view.locale.content : undefined">
-					<render snippet="snippets.default" />
-				</div>
-				<render
-					if:when="snippets.after"
-					snippet="snippets.after"
-				/>
-				<div
-					if:when="props.view.pager"
-					class="docs-pager"
-				>
-					<UIPageNavigation
-						bind:previous="props.view.pager?.previous"
-						bind:next="props.view.pager?.next"
+				<UIPage>
+					<UITableOfContents
+						if:when="hasToc.value"
+						layout="collapsible"
+						bind:entries="props.view.toc ?? []"
 					/>
-				</div>
-				<p
-					if:when="props.view.edit"
-					class="docs-edit"
-				>
-					<a
-						rel="noopener"
-						bind:href="props.view.edit!.href"
+					<DocsUntranslated
+						if:when="notice.value"
+						bind:kind="notice.value!"
+						bind:href="props.view.locale.originalHref!"
+						bind:hreflang="notice.value === 'untranslated' ? props.view.locale.content : props.view.locale.original"
+					/>
+					<div bind:lang="props.view.locale.fallback ? props.view.locale.content : undefined">
+						<render snippet="snippets.default" />
+					</div>
+					<render
+						if:when="snippets.after"
+						snippet="snippets.after"
+					/>
+					<div
+						if:when="props.view.pager"
+						class="docs-pager"
 					>
-						{t('shell.edit', { source: props.view.edit!.source })}
-					</a>
-				</p>
+						<UIPageNavigation
+							bind:previous="props.view.pager?.previous"
+							bind:next="props.view.pager?.next"
+						/>
+					</div>
+					<p
+						if:when="props.view.edit"
+						class="docs-edit"
+					>
+						<a
+							rel="noopener"
+							bind:href="props.view.edit!.href"
+						>
+							{t('shell.edit', { source: props.view.edit!.source })}
+						</a>
+					</p>
+				</UIPage>
 				<snippet name="footer">
 					<render
 						if:when="snippets.footer"
@@ -166,7 +170,7 @@
 						<snippet name="legal">{t('shell.footer.tagline', { name: props.view.product.name })}</snippet>
 					</UIFooter>
 				</snippet>
-			</UIPage>
+			</UILayoutDocs>
 			<UILocaleSuggestion
 				if:when="props.view.locale.suggested"
 				bind:items="props.view.locales"

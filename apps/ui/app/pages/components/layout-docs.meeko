@@ -1,0 +1,47 @@
+<script lang="ts">
+	import { layoutDocsEnglishExamples, layoutDocsExamples } from '../../utils/examples/layout-docs'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? layoutDocsEnglishExamples : layoutDocsExamples
+
+	const related = [
+		{ href: '/components/page', label: 'Page' },
+		{ href: '/components/layout-default', label: 'LayoutDefault' },
+		{ href: '/components/page-header', label: 'PageHeader' },
+		{ href: '/components/header', label: 'Header' },
+		{ href: '/components/footer', label: 'Footer' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UILayoutDocs"
+		bind:title="t('layoutDocs.title')"
+		bind:description="t('layoutDocs.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="layoutDocs.intro"
+				bind:links="{ page: '/components/page', drawer: '/components/drawer', layoutDefault: '/components/layout-default' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.layoutDocs" />
+		<p>
+			<DocsText key="layoutDocs.snippets" />
+		</p>
+		<h2 id="responsive">{t('layoutDocs.responsive.title')}</h2>
+		<p>
+			<DocsText key="layoutDocs.responsive.intro" />
+		</p>
+		<h2 id="accessibility">{t('layoutDocs.a11y.title')}</h2>
+		<p>
+			<DocsText key="layoutDocs.a11y.intro" />
+		</p>
+		<p>
+			<DocsText key="layoutDocs.types" />
+		</p>
+	</ComponentPage>
+</template>

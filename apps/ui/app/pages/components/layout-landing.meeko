@@ -9,25 +9,15 @@
 	const related = [
 		{ href: '/components/layout-default', label: 'LayoutDefault' },
 		{ href: '/components/layout-blog', label: 'LayoutBlog' },
-		{ href: '/components/layout-auth', label: 'LayoutAuth' },
-		{ href: '/components/header', label: 'Header' },
 		{ href: '/components/footer', label: 'Footer' },
 		{ href: '/components/container', label: 'Container' },
 		{ href: '/components/section', label: 'Section' },
 	] as const
 
-	// The frame of each demo, with its own scroll.
-	const border = 'rounded-lg border-(length:--ui-border-width) border-solid border-ui-border'
-	const frame = `h-96 w-full overflow-x-hidden overflow-y-auto ${border}`
-	// A `fixed` header sticks to the window: `transform-gpu` makes this frame its containing block instead, and what
-	// scrolls is a box inside it, so the header stays at the top of the frame.
-	const fixedFrame = `h-96 w-full overflow-hidden transform-gpu ${border}`
-	const items = [
-		{ label: t('layoutLanding.demo.features'), href: '#features' },
-		{ label: t('layoutLanding.demo.pricing'), href: '#pricing' },
-		{ label: t('layoutLanding.demo.contact'), href: '#contact' },
-	]
+	// The frame of the demo, with its own scroll.
+	const frame = 'h-96 w-full overflow-x-hidden overflow-y-auto rounded-lg border-(length:--ui-border-width) border-solid border-ui-border'
 	const brand = { name: t('layoutLanding.demo.brand'), href: '#layout-landing' }
+	const legal = [{ label: t('layoutLanding.demo.legal'), href: '#layout-landing' }]
 </script>
 
 <template>
@@ -40,78 +30,25 @@
 		<p>
 			<DocsText
 				key="layoutLanding.intro"
-				bind:links="{ section: '/components/section', container: '/components/container', default: '/components/layout-default', dashboard: '/components/layout-dashboard' }"
+				bind:links="{ default: '/components/layout-default' }"
 			/>
 		</p>
 		<h2 id="usage">{t('layoutLanding.usage.title')}</h2>
 		<p>
 			<DocsText
 				key="layoutLanding.usage.text"
-				bind:links="{ header: '/components/header', footer: '/components/footer' }"
+				bind:links="{ footer: '/components/footer' }"
 			/>
 		</p>
 		<DocsPreview layout="stack">
 			<div bind:class="frame">
 				<UILayoutLanding mainId="layout-landing-demo-main">
-					<snippet name="header">
-						<UIHeader
-							bind:brand="brand"
-							bind:items="items"
-							bind:label="t('layoutLanding.demo.brand')"
-						/>
-					</snippet>
-					<UISection
-						variant="accent"
-						width="lg"
+					<UIPage
+						as="div"
+						id="layout-landing-demo-main"
 					>
-						<h3 class="m-0 text-2xl font-semibold">{t('layoutLanding.demo.heroTitle')}</h3>
-						<p class="mt-2 mb-0">{t('layoutLanding.demo.heroText')}</p>
-					</UISection>
-					<UISection width="lg">
-						<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.featuresTitle')}</h3>
-						<p class="mt-2 mb-0">{t('layoutLanding.demo.featuresText')}</p>
-					</UISection>
-					<UISection
-						variant="muted"
-						width="lg"
-					>
-						<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.pricingTitle')}</h3>
-						<p class="mt-2 mb-0">{t('layoutLanding.demo.pricingText')}</p>
-					</UISection>
-					<snippet name="footer">
-						<UIFooter bind:brand="brand" />
-					</snippet>
-				</UILayoutLanding>
-			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.usage" />
-		<h2 id="sticky">{t('layoutLanding.sticky.title')}</h2>
-		<p>
-			<DocsText key="layoutLanding.sticky.text" />
-		</p>
-		<DocsCode bind:code="code.sticky" />
-		<h2 id="overlay">{t('layoutLanding.overlay.title')}</h2>
-		<p>
-			<DocsText key="layoutLanding.overlay.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<div bind:class="fixedFrame">
-				<div class="h-full overflow-y-auto">
-					<UILayoutLanding
-						overlay
-						mainId="layout-landing-overlay-main"
-					>
-						<snippet name="header">
-							<UIHeader
-								data-theme="dark"
-								bind:brand="brand"
-								bind:items="items"
-								bind:label="t('layoutLanding.demo.brand')"
-							/>
-						</snippet>
 						<UISection
-							data-theme="dark"
-							offsetHeader
+							variant="accent"
 							width="lg"
 						>
 							<h3 class="m-0 text-2xl font-semibold">{t('layoutLanding.demo.heroTitle')}</h3>
@@ -125,14 +62,29 @@
 							variant="muted"
 							width="lg"
 						>
-							<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.pricingTitle')}</h3>
-							<p class="mt-2 mb-0">{t('layoutLanding.demo.pricingText')}</p>
+							<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.faqTitle')}</h3>
+							<p class="mt-2 mb-0">{t('layoutLanding.demo.faqText')}</p>
 						</UISection>
-					</UILayoutLanding>
-				</div>
+					</UIPage>
+					<snippet name="action">
+						<strong>{t('layoutLanding.demo.price')}</strong>
+						<UILink href="#layout-landing">{t('layoutLanding.demo.buy')}</UILink>
+					</snippet>
+					<snippet name="footer">
+						<UIFooter
+							bind:brand="brand"
+							bind:items="legal"
+						/>
+					</snippet>
+				</UILayoutLanding>
 			</div>
 		</DocsPreview>
-		<DocsCode bind:code="code.overlay" />
+		<DocsCode bind:code="code.usage" />
+		<h2 id="action">{t('layoutLanding.action.title')}</h2>
+		<p>
+			<DocsText key="layoutLanding.action.text" />
+		</p>
+		<DocsCode bind:code="code.action" />
 		<h2 id="sections">{t('layoutLanding.sections.title')}</h2>
 		<p>
 			<DocsText

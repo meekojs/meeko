@@ -11,7 +11,7 @@
 			"maxWidth": "Ancho máximo",
 			"preview": "Vista previa del contenedor",
 			"title": "Un espacio para tu interfaz",
-			"uses": "El contenedor usa size={size} y gutter=md."
+			"uses": "El contenedor usa width={size} y gutter=md."
 		},
 		"sizes": {
 			"title": "Anchos máximos",
@@ -32,6 +32,10 @@
 			"title": "Espacio lateral adaptable",
 			"intro": "<code>gutter</code> añade padding lógico a ambos lados, incluido en el ancho exterior. El valor <code>md</code> crece entre 16 y 64px; <code>sm</code>, entre 12 y 24px; <code>lg</code>, entre 24 y 96px. Usa <code>none</code> cuando el padre ya aporta ese espacio.",
 			"alert": "Un contenedor 4K no obliga a que todo el texto mida 3840px. Combina una superficie amplia con contenedores menores para lectura, formularios y detalles."
+		},
+		"anchors": {
+			"title": "Destino de un enlace",
+			"text": "Con un <code>id</code>, el contenedor es el destino de un enlace con <code>#</code>: la página se detiene por debajo de la cabecera fija, sea un <code>UIHeader</code> o la barra de un layout, sin ajustar nada. Los demás atributos (<code>aria-labelledby</code>, <code>data-*</code>, <code>lang</code>) llegan al elemento. Si la banda necesita fondo o espacio arriba y abajo, usa <section>Section</section>."
 		},
 		"semantics": {
 			"title": "Semántica"

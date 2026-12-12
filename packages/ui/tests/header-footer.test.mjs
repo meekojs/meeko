@@ -44,12 +44,12 @@ test('UIHeader passes its other attributes to the <header>: a data-theme makes i
 
 test('UIHeader takes the gutter of a container: md by default, none to leave it to ui.bar', { timeout: 30_000 }, async (context) => {
 	const bar = (html) => tags(html, /^<div/)[0]
-	assert.ok(classes(bar(await render(context, '<UIHeader bind:items="items" />'))).includes('px-[var(--ui-container-gutter,var(--ui-container-gutter-md))]'))
+	assert.ok(classes(bar(await render(context, '<UIHeader bind:items="items" />'))).includes('[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-md))]'))
 	const none = classes(bar(await render(context, '<UIHeader gutter="none" size="full" bind:items="items" />')))
-	assert.ok(none.includes('px-[var(--ui-container-gutter,0)]'))
-	assert.ok(none.includes('max-w-[var(--ui-container-max-width,none)]'), 'size full')
+	assert.ok(none.includes('[--ui-container-padding:var(--ui-container-gutter,calc(var(--ui-space-1)*0))]'))
+	assert.ok(none.includes('[--ui-container-size:var(--ui-container-max-width,100%)]'), 'size full')
 	const own = classes(bar(await render(context, '<UIHeader gutter="none" bind:ui="{ bar: \'px-4\' }" bind:items="items" />')))
-	assert.ok(own.includes('px-4') && !own.includes('px-[var(--ui-container-gutter,0)]'), 'ui.bar wins over the gutter')
+	assert.ok(own.includes('px-4') && !own.includes('px-(--ui-container-padding)'), 'ui.bar wins over the gutter')
 })
 
 test('UIHeader draws the icon of a link before its text, in the bar and in the menu, and the icon snippet replaces it', { timeout: 30_000 }, async (context) => {
@@ -84,7 +84,7 @@ test('UIFooter passes its attributes, takes a gutter and gives a class to the le
 	const footer = tag(html, /^<footer/)
 	assert.equal(attribute(footer, 'id'), 'pie')
 	assert.equal(attribute(footer, 'data-theme'), 'dark')
-	assert.ok(classes(tags(html, /^<div/)[0]).includes('px-[var(--ui-container-gutter,0)]'))
+	assert.ok(classes(tags(html, /^<div/)[0]).includes('[--ui-container-padding:var(--ui-container-gutter,calc(var(--ui-space-1)*0))]'))
 	assert.match(html, /<div><span>© 2026<\/span><\/div>/, 'without ui.legalText the wrapper has no class')
 	const spread = await render(context, '<UIFooter bind:groups="groups" bind:ui="{ legalText: \'flex flex-1 justify-between\' }"><snippet name="legal"><span>© 2026</span></snippet></UIFooter>')
 	assert.match(spread, /<div class="flex flex-1 justify-between"><span>© 2026<\/span><\/div>/)

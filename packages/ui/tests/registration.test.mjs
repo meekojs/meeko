@@ -23,6 +23,7 @@ test('UI registers public components and composables without leaking private glo
 	assert.ok(components.some(({ name }) => name === 'UILayoutAuth'))
 	assert.ok(components.some(({ name }) => name === 'UILayoutBlog'))
 	assert.ok(components.some(({ name }) => name === 'UILayoutChat'))
+	assert.ok(components.some(({ name }) => name === 'UILayoutDocs'))
 	assert.ok(components.some(({ name }) => name === 'UILayoutLanding'))
 	assert.ok(components.some(({ name }) => name === 'UISection'))
 	assert.ok(components.some(({ name }) => name === 'UIComposer'))

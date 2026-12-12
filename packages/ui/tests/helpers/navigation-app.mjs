@@ -73,7 +73,7 @@ const showcase = `<script lang="ts">
 </script>
 
 <template>
-	<UIPage layout="docs">
+	<UILayoutDocs>
 		<snippet name="header">
 			<UIHeader bind:brand="brand" bind:items="items" current="/">
 				<snippet name="actions"><UILocaleSwitcher bind:items="locales" /></snippet>
@@ -88,49 +88,51 @@ const showcase = `<script lang="ts">
 		</snippet>
 		<snippet name="sidebar"><UINavigationTree bind:groups="groups" current="/current-page" label="Documentación" /></snippet>
 		<snippet name="aside"><UITableOfContents bind:entries="toc" /></snippet>
-		<UITableOfContents bind:entries="toc" layout="collapsible" />
-		<UIPageHeader title="Navegación" description="Todos los componentes de navegación juntos.">
-			<snippet name="breadcrumb"><UIBreadcrumb bind:items="crumbs" /></snippet>
-			<snippet name="actions"><UIButton variant="outline" color="neutral" size="sm">Editar</UIButton></snippet>
-		</UIPageHeader>
-		<h2 id="uno">Primera sección</h2>
-		<UINavigationTabs bind:items="[{ label: 'Uno', href: '#one', current: tabsCurrent.value === '/one' }, { label: 'Dos más largo', href: '#two', current: tabsCurrent.value === '/two' }, { label: 'Tres', to: '/about' }, { label: 'Hijos', to: '/users/[id]', params: { id: '7' }, match: 'prefix' }, { label: 'Cuarto enlace al final', href: '#four', current: tabsCurrent.value === '/four' }]" label="Vistas" />
-		<button type="button" id="tab-two" on:click="() => (tabsCurrent.value = '/two')">Tab dos</button>
-		<button type="button" id="tab-four" on:click="() => (tabsCurrent.value = '/four')">Tab cuatro</button>
-		<UINavigationTabs bind:items="[{ label: 'Forzado', to: '/about', current: forced.value }, { label: 'Quitado', to: '/', current: false }, { label: 'Según la ruta', to: '/' }, { label: 'Otra ruta', to: '/about' }]" label="Estados" />
-		<UINavigationTabs layout="segmented" label="Filtro" bind:items="[{ label: 'Todas', href: '#todas', current: filter.value === 'Todas', badge: '3' }, { label: 'Activas', href: '#activas', current: filter.value === 'Activas', badge: '2', badgeColor: 'success', badgeDot: true }]" on:select="(event, item) => { event.preventDefault(); filter.value = item.label }" />
-		<button type="button" id="toggle-forced" on:click="() => (forced.value = !forced.value)">Forzar</button>
-		<button type="button" id="open-drawer" on:click="() => (drawerOpen.value = true)">Abrir panel</button>
-		<output id="drawer-state">{drawerOpen.value ? 'abierto' : 'cerrado'}:{closes.value}</output>
-		<UIPagination bind:shown="shown.value" bind:total="5" bind:busy="busy.value" on:loadMore="loadMore" />
-		<UIPagination bind:total="1200" bind:hasMore="true" bind:moreLink="{ to: '/about' }" loadMoreLabel="Siguiente tanda" />
-		<UIPagination label="Páginas" model:page="pageNumber" bind:total="57" bind:pageSize="5" edges on:change="() => pageChanges.value++" />
-		<output id="page-state">{pageNumber.value}:{pageChanges.value}</output>
-		<UIPagination label="Páginas que se encogen" model:page="shrinkPage" bind:total="shrinkTotal.value" bind:pageSize="5" />
-		<button type="button" id="shrink" on:click="() => (shrinkTotal.value = 10)">Encoger</button>
-		<output id="shrink-state">{shrinkPage.value}</output>
-		<UIPagination label="Páginas con enlaces" bind:page="2" bind:pageCount="4" bind:pageLink="(page) => ({ to: '/about', search: { page: String(page) } })" />
-		<UIPagination label="Páginas deshabilitadas" bind:pageCount="3" bind:disabled="true" />
-		<section class="tall"><h2 id="dos">Segunda sección</h2><h3 id="dos-a">Un apartado</h3></section>
-		<UICodeBlock code="pnpm add @meekojs/ui" lang="sh" label="Instalación" labelLang="es" uiLang="es" copyAriaLabel="Copiar el comando" />
-		<UICodeBlock code="const a = 1" bind:html="highlighted" lang="ts" verdict="good" />
-		<UICodeBlock code="const a = b" lang="ts" verdict="bad" />
-		<UICodeBlock bind:code="'[info] build\\n[warn] lento'" mode="log" label="Salida" textLang="en" />
-		<UIDiff bind:diff="diff" label="Cambios en la guía" />
-		<UIDiff diff="" label="Sin cambios" />
-		<UIProse as="article" id="snapshot" bind:html="snapshot" />
-		<UIProse id="handwritten"><h2>A mano</h2><p>Con marcado propio.</p><UICard title="Dentro del texto" variant="solid" color="primary"><p>Texto de la card.</p></UICard></UIProse>
-		<section class="tall"><h2 id="tres">Tercera sección</h2></section>
-		<UIPageNavigation bind:previous="{ label: 'Inicio', to: '/' }" bind:next="{ label: 'Acerca de', to: '/about' }" />
-		<button type="button" id="suggest" on:click="() => (showSuggestion.value = true)">Sugerir</button>
-		<output id="stays">{stays.value}</output>
-		<UILocaleSuggestion if:when="showSuggestion.value" bind:items="locales" on:stay="() => { stays.value++; showSuggestion.value = false }" />
+		<UIPage>
+			<UITableOfContents bind:entries="toc" layout="collapsible" />
+			<UIPageHeader title="Navegación" description="Todos los componentes de navegación juntos.">
+				<snippet name="breadcrumb"><UIBreadcrumb bind:items="crumbs" /></snippet>
+				<snippet name="actions"><UIButton variant="outline" color="neutral" size="sm">Editar</UIButton></snippet>
+			</UIPageHeader>
+			<h2 id="uno">Primera sección</h2>
+			<UINavigationTabs bind:items="[{ label: 'Uno', href: '#one', current: tabsCurrent.value === '/one' }, { label: 'Dos más largo', href: '#two', current: tabsCurrent.value === '/two' }, { label: 'Tres', to: '/about' }, { label: 'Hijos', to: '/users/[id]', params: { id: '7' }, match: 'prefix' }, { label: 'Cuarto enlace al final', href: '#four', current: tabsCurrent.value === '/four' }]" label="Vistas" />
+			<button type="button" id="tab-two" on:click="() => (tabsCurrent.value = '/two')">Tab dos</button>
+			<button type="button" id="tab-four" on:click="() => (tabsCurrent.value = '/four')">Tab cuatro</button>
+			<UINavigationTabs bind:items="[{ label: 'Forzado', to: '/about', current: forced.value }, { label: 'Quitado', to: '/', current: false }, { label: 'Según la ruta', to: '/' }, { label: 'Otra ruta', to: '/about' }]" label="Estados" />
+			<UINavigationTabs layout="segmented" label="Filtro" bind:items="[{ label: 'Todas', href: '#todas', current: filter.value === 'Todas', badge: '3' }, { label: 'Activas', href: '#activas', current: filter.value === 'Activas', badge: '2', badgeColor: 'success', badgeDot: true }]" on:select="(event, item) => { event.preventDefault(); filter.value = item.label }" />
+			<button type="button" id="toggle-forced" on:click="() => (forced.value = !forced.value)">Forzar</button>
+			<button type="button" id="open-drawer" on:click="() => (drawerOpen.value = true)">Abrir panel</button>
+			<output id="drawer-state">{drawerOpen.value ? 'abierto' : 'cerrado'}:{closes.value}</output>
+			<UIPagination bind:shown="shown.value" bind:total="5" bind:busy="busy.value" on:loadMore="loadMore" />
+			<UIPagination bind:total="1200" bind:hasMore="true" bind:moreLink="{ to: '/about' }" loadMoreLabel="Siguiente tanda" />
+			<UIPagination label="Páginas" model:page="pageNumber" bind:total="57" bind:pageSize="5" edges on:change="() => pageChanges.value++" />
+			<output id="page-state">{pageNumber.value}:{pageChanges.value}</output>
+			<UIPagination label="Páginas que se encogen" model:page="shrinkPage" bind:total="shrinkTotal.value" bind:pageSize="5" />
+			<button type="button" id="shrink" on:click="() => (shrinkTotal.value = 10)">Encoger</button>
+			<output id="shrink-state">{shrinkPage.value}</output>
+			<UIPagination label="Páginas con enlaces" bind:page="2" bind:pageCount="4" bind:pageLink="(page) => ({ to: '/about', search: { page: String(page) } })" />
+			<UIPagination label="Páginas deshabilitadas" bind:pageCount="3" bind:disabled="true" />
+			<section class="tall"><h2 id="dos">Segunda sección</h2><h3 id="dos-a">Un apartado</h3></section>
+			<UICodeBlock code="pnpm add @meekojs/ui" lang="sh" label="Instalación" labelLang="es" uiLang="es" copyAriaLabel="Copiar el comando" />
+			<UICodeBlock code="const a = 1" bind:html="highlighted" lang="ts" verdict="good" />
+			<UICodeBlock code="const a = b" lang="ts" verdict="bad" />
+			<UICodeBlock bind:code="'[info] build\\n[warn] lento'" mode="log" label="Salida" textLang="en" />
+			<UIDiff bind:diff="diff" label="Cambios en la guía" />
+			<UIDiff diff="" label="Sin cambios" />
+			<UIProse as="article" id="snapshot" bind:html="snapshot" />
+			<UIProse id="handwritten"><h2>A mano</h2><p>Con marcado propio.</p><UICard title="Dentro del texto" variant="solid" color="primary"><p>Texto de la card.</p></UICard></UIProse>
+			<section class="tall"><h2 id="tres">Tercera sección</h2></section>
+			<UIPageNavigation bind:previous="{ label: 'Inicio', to: '/' }" bind:next="{ label: 'Acerca de', to: '/about' }" />
+			<button type="button" id="suggest" on:click="() => (showSuggestion.value = true)">Sugerir</button>
+			<output id="stays">{stays.value}</output>
+			<UILocaleSuggestion if:when="showSuggestion.value" bind:items="locales" on:stay="() => { stays.value++; showSuggestion.value = false }" />
+		</UIPage>
 		<snippet name="footer">
 			<UIFooter bind:brand="brand" description="Componentes tipados para Meeko." bind:groups="footerGroups" bind:items="[{ label: 'Licencia', href: '/license' }]">
 				<snippet name="legal">MIT</snippet>
 			</UIFooter>
 		</snippet>
-	</UIPage>
+	</UILayoutDocs>
 </template>
 
 <style>
@@ -141,24 +143,82 @@ const showcase = `<script lang="ts">
 `
 
 const dashboard = `<template>
-	<UIPage layout="dashboard" lang="es" mainId="principal" mainLang="en" skipLabel="Ir al panel">
-		<UIPageHeader layout="dashboard" title="Panel" />
-		<UILocaleSwitcher bind:items="[{ code: 'es', label: 'Español', href: '/' }]" />
-		<UIPageNavigation />
-		<UINavigationTree bind:groups="[]" />
-		<UITableOfContents bind:entries="[]" />
-	</UIPage>
+	<UILayoutDocs lang="es" mainId="principal" skipLabel="Ir al panel">
+		<UIPage id="principal" lang="en">
+			<UIPageHeader layout="dashboard" title="Panel" />
+			<UILocaleSwitcher bind:items="[{ code: 'es', label: 'Español', href: '/' }]" />
+			<UIPageNavigation />
+			<UINavigationTree bind:groups="[]" />
+			<UITableOfContents bind:entries="[]" />
+		</UIPage>
+	</UILayoutDocs>
 </template>
 `
 
 const landing = `<template>
-	<UIPage layout="landing">
+	<UILayoutDefault>
 		<snippet name="header"><UIHeader bind:brand="{ name: 'Meeko', href: '/', compact: true, ariaLabel: 'Meeko, inicio' }" /></snippet>
-		<UIPageHeader layout="landing" headingId="portada" description="Una portada.">
-			<snippet name="title">Portada <code>.meeko</code></snippet>
-		</UIPageHeader>
-		<UINavigationTree bind:groups="[{ items: [{ label: 'Suelto', href: '/x' }] }]" bind:collapsible="false" emptyText="Nada" />
-	</UIPage>
+		<UIPage>
+			<UIPageHeader layout="landing" headingId="portada" description="Una portada.">
+				<snippet name="title">Portada <code>.meeko</code></snippet>
+			</UIPageHeader>
+			<UINavigationTree bind:groups="[{ items: [{ label: 'Suelto', href: '/x' }] }]" bind:collapsible="false" emptyText="Nada" />
+		</UIPage>
+	</UILayoutDefault>
+</template>
+`
+
+/** A site whose header floats over the hero until the page scrolls. */
+const overlay = `<template>
+	<UILayoutDefault overlay>
+		<snippet name="header"><UIHeader bind:brand="{ name: 'Meeko', href: '/' }" /></snippet>
+		<UIPage>
+			<UISection id="hero" data-theme="dark" offsetHeader><h1>Portada</h1></UISection>
+			<div style="height: 200vh"></div>
+		</UIPage>
+	</UILayoutDefault>
+</template>
+`
+
+/** A sales page: no header, and its action always at hand. */
+const sales = `<template>
+	<UILayoutLanding>
+		<UIPage>
+			<h1>Oferta</h1>
+			<div style="height: 200vh"></div>
+			<a id="last" href="#fin">Último enlace</a>
+		</UIPage>
+		<snippet name="action"><UILink id="buy" href="#comprar">Comprar</UILink></snippet>
+		<snippet name="footer"><UIFooter><snippet name="legal">MIT</snippet></UIFooter></snippet>
+	</UILayoutLanding>
+</template>
+`
+
+const blog = `<script lang="ts">
+	const posts = [
+		{ href: '/blog?post=uno', title: 'Uno', description: 'Con etiqueta.', date: '2026-12-12', readingMinutes: 4, author: { name: 'Ana', href: '/blog?author=ana' }, tags: [{ label: 'IA', href: '/blog?tag=ia' }], image: { src: '/logo.svg', width: 160, height: 90 } },
+		{ href: '/blog?post=dos', title: 'Dos', description: 'Sin nada más.' },
+	]
+</script>
+<template>
+	<UILayoutBlog>
+		<UIPage><UIBlogPosts label="Entradas" bind:posts="posts" /></UIPage>
+	</UILayoutBlog>
+</template>
+`
+
+/** A shell with content past the fold, and after it a text out of sight, which is positioned and must not lengthen the document. */
+const scrollPage = (layout, attributes) => `<template>
+	<UILayout${layout} ${attributes}>
+		<snippet name="header"><strong>Panel</strong></snippet>
+		<UIPage>
+			<p><a id="to-target" href="#destino">Ir al destino</a></p>
+			<div style="height: 150vh"></div>
+			<UIContainer as="section" id="destino" aria-labelledby="destino-titulo" data-section="destino"><h2 id="destino-titulo">Destino</h2></UIContainer>
+			<div style="height: 150vh"></div>
+			<p class="sr-only">Texto para el lector de pantalla</p>
+		</UIPage>
+	</UILayout${layout}>
 </template>
 `
 
@@ -205,24 +265,57 @@ export async function createNavigationApp(context) {
 	const text = 'Un párrafo largo que ocupa varias líneas para que su corte cambie si cambia el ancho de la columna. '.repeat(40)
 </script>
 <template>
-	<UIPage>
+	<UILayoutDocs>
 		<snippet
 			if:when="shown.value"
 			name="aside"
 		>
 			<p id="aside-content">Índice</p>
 		</snippet>
-		<p id="long-text">{text}</p>
-		<button
-			id="toggle-aside"
-			on:click="() => (shown.value = !shown.value)"
-		>
-			Alternar
-		</button>
-	</UIPage>
+		<UIPage>
+			<p id="long-text">{text}</p>
+			<button
+				id="toggle-aside"
+				on:click="() => (shown.value = !shown.value)"
+			>
+				Alternar
+			</button>
+		</UIPage>
+	</UILayoutDocs>
 </template>
 `,
 		'app/pages/aside.route.ts': route(),
+		'app/pages/overlay.meeko': overlay,
+		'app/pages/overlay.route.ts': route(),
+		'app/pages/sales.meeko': sales,
+		'app/pages/sales.route.ts': route(),
+		'app/pages/blog.meeko': blog,
+		'app/pages/blog.route.ts': route(),
+		'app/pages/scroll-page.meeko': scrollPage('Dashboard', ''),
+		'app/pages/scroll-page.route.ts': route(),
+		'app/pages/scroll-main.meeko': scrollPage('Dashboard', 'scroll="main"'),
+		'app/pages/scroll-main.route.ts': route(),
+		'app/pages/scroll-chat.meeko': `<script lang="ts">
+	const messages = Array.from({ length: 60 }, (_, id) => ({ id: String(id), text: 'Mensaje ' + id }))
+</script>
+<template>
+	<UILayoutChat>
+		<snippet name="header"><strong>Chat</strong></snippet>
+		<UIPage fill>
+			<UIMessageScroller bind:items="messages" label="Mensajes">
+				<snippet
+					name="item"
+					params="message"
+				>
+					<p>{message.text} <span class="sr-only">enviado</span></p>
+				</snippet>
+			</UIMessageScroller>
+		</UIPage>
+		<snippet name="composer"><p>Escribe</p></snippet>
+	</UILayoutChat>
+</template>
+`,
+		'app/pages/scroll-chat.route.ts': route(),
 		'app/pages/about.meeko': '<template><p id="about">About</p></template>\n',
 		'app/pages/about.route.ts': route(),
 		'app/pages/users/[id].meeko': '<template><p>User</p></template>\n',

@@ -1,0 +1,30 @@
+{
+	"posts": {
+		"es": "Las entradas, en orden.",
+		"en": "The entries, in order."
+	},
+	"layout": {
+		"es": "Cómo se ponen: `\"list\"` (por defecto), en filas, o `\"grid\"`, en tarjetas.",
+		"en": "How they are laid out: `\"list\"` (the default), in rows, or `\"grid\"`, in cards."
+	},
+	"featured": {
+		"es": "Destaca la primera, con su imagen a todo el ancho y el título mayor; `false` por defecto.",
+		"en": "Highlights the first one, with its image at full width and a larger title; `false` by default."
+	},
+	"headingLevel": {
+		"es": "Nivel del título de cada entrada; `2` por defecto.",
+		"en": "Level of the title of each entry; `2` by default."
+	},
+	"label": {
+		"es": "`aria-label` del listado.",
+		"en": "`aria-label` of the list."
+	},
+	"emptyText": {
+		"es": "Texto sin entradas; por defecto, `blog.empty` de los mensajes.",
+		"en": "Text without entries; by default, `blog.empty` of the messages."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

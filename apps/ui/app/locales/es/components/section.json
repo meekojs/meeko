@@ -2,7 +2,7 @@
 	"section": {
 		"title": "Section",
 		"description": "Una banda de una página a sangre, con su fondo, su ritmo vertical y el contenido centrado.",
-		"intro": "Una banda de una página a sangre: el fondo va de lado a lado, el relleno vertical sigue una escala que crece con la pantalla y el contenido se centra dentro con el ancho y el margen de <container>Container</container>. Sustituye a <code>&lt;section class=\"py-16\"&gt;&lt;UIContainer&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>, que cada landing repite a mano. Va dentro del <code>main</code> de <landing>LayoutLanding</landing> o de cualquier página.",
+		"intro": "Una banda de una página a sangre: el fondo va de lado a lado, el relleno vertical sigue una escala que crece con la pantalla y el contenido se centra dentro con el ancho y el margen de <container>Container</container>. Sustituye a <code>&lt;section class=\"py-16\"&gt;&lt;UIContainer&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>, que cada landing repite a mano. Va dentro del <code>main</code> de <default>LayoutDefault</default> o de cualquier página.",
 		"types": "Los tipos <code>UISectionProps</code>, <code>UISectionTag</code>, <code>UISectionPadding</code> y <code>UISectionVariant</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>sectionTheme</code>, desde <code>@meekojs/ui/theme</code>.",
 		"demo": {
 			"title": "Un plan para cada equipo",
@@ -44,7 +44,7 @@
 		},
 		"offset": {
 			"title": "Bajo una cabecera transparente",
-			"text": "Con <code>overlay</code> en <landing>LayoutLanding</landing> la cabecera no ocupa sitio y queda sobre el principio del contenido. <code>offsetHeader</code> suma <code>--ui-header-height</code> al relleno superior de la primera banda, así que su contenido arranca bajo la cabecera con el mismo respiro que las demás. Sirve con cualquier <code>padding</code>, también con <code>none</code>: entonces la banda reserva sólo el alto de la cabecera."
+			"text": "Con <code>overlay</code> en <default>LayoutDefault</default> la cabecera no ocupa sitio y queda sobre el principio del contenido. <code>offsetHeader</code> suma <code>--ui-header-height</code> al relleno superior de la primera banda, así que su contenido arranca bajo la cabecera con el mismo respiro que las demás. Sirve con cualquier <code>padding</code>, también con <code>none</code>: entonces la banda reserva sólo el alto de la cabecera."
 		},
 		"theme": {
 			"title": "Personalización",

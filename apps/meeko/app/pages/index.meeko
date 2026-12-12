@@ -84,7 +84,7 @@
 		class="hero"
 		aria-labelledby="hero-title"
 	>
-		<UIContainer size="2xl">
+		<UIContainer width="2xl">
 			<div class="hero-copy">
 				<UIPageHeader
 					layout="landing"
@@ -144,7 +144,7 @@
 		class="chapter chapter-flow"
 		aria-labelledby="flow-title"
 	>
-		<UIContainer size="2xl">
+		<UIContainer width="2xl">
 			<h2
 				id="flow-title"
 				class="chapter-title"
@@ -382,7 +382,7 @@
 		class="chapter chapter-deploy"
 		aria-labelledby="deploy-title"
 	>
-		<UIContainer size="2xl">
+		<UIContainer width="2xl">
 			<h2
 				id="deploy-title"
 				class="chapter-title"
@@ -610,7 +610,7 @@
 		class="chapter chapter-showcase"
 		aria-labelledby="showcase-title"
 	>
-		<UIContainer size="2xl">
+		<UIContainer width="2xl">
 			<h2
 				id="showcase-title"
 				class="chapter-title"
@@ -652,7 +652,7 @@
 		class="chapter chapter-tools"
 		aria-labelledby="tools-title"
 	>
-		<UIContainer size="2xl">
+		<UIContainer width="2xl">
 			<h2
 				id="tools-title"
 				class="chapter-title"
@@ -769,7 +769,7 @@
 		class="chapter chapter-start"
 		aria-labelledby="inicio-rápido"
 	>
-		<UIContainer size="2xl">
+		<UIContainer width="2xl">
 			<h2
 				id="inicio-rápido"
 				class="chapter-title"

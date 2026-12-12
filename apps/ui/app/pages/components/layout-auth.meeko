@@ -7,7 +7,7 @@
 	const code = locale === 'en' ? layoutAuthEnglishExamples : layoutAuthExamples
 
 	const related = [
-		{ href: '/components/layout-landing', label: 'LayoutLanding' },
+		{ href: '/components/layout-default', label: 'LayoutDefault' },
 		{ href: '/components/card', label: 'Card' },
 		{ href: '/components/field-group', label: 'FieldGroup' },
 		{ href: '/components/field', label: 'Field' },
@@ -29,7 +29,7 @@
 		<p>
 			<DocsText
 				key="layoutAuth.intro"
-				bind:links="{ landing: '/components/layout-landing', card: '/components/card' }"
+				bind:links="{ default: '/components/layout-default', card: '/components/card' }"
 			/>
 		</p>
 		<h2 id="usage">{t('layoutAuth.usage.title')}</h2>
@@ -97,7 +97,7 @@
 		<p>
 			<DocsText
 				key="layoutAuth.theme.intro"
-				bind:links="{ landing: '/components/layout-landing' }"
+				bind:links="{ default: '/components/layout-default' }"
 			/>
 		</p>
 		<DocsCode bind:code="code.theme" />

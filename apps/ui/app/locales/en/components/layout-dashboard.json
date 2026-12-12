@@ -1,8 +1,8 @@
 {
 	"layoutDashboard": {
 		"title": "LayoutDashboard",
-		"description": "The shell of an admin panel: a full-height sidebar, a top bar and a single main.",
-		"intro": "The standard shell of an admin panel: the <code>sidebar</code> zone (a <sidebar>Sidebar</sidebar>) at the full height of the window, a top bar over the content column and a single focusable <code>main</code> with its skip link. For an application that only needs stacked zones, there is <default>LayoutDefault</default>.",
+		"description": "The shell of an admin panel: a full-height sidebar, a top bar and the content.",
+		"intro": "The standard shell of an admin panel: a sidebar (<sidebar>Sidebar</sidebar>) at the full height of the window, which folds, a top bar over the content column and the content, with a skip link to it. For an application that only needs stacked zones, there is <default>LayoutDefault</default>.",
 		"demo": {
 			"label": "Main",
 			"title": "Dashboard",
@@ -10,23 +10,30 @@
 			"overview": "Overview",
 			"projects": "Projects",
 			"team": "Team",
-			"row": "Row {value}"
+			"row": "Row {value}",
+			"plan": "Pro plan",
+			"settings": "Settings",
+			"signOut": "Sign out"
 		},
 		"usage": {
 			"title": "Usage",
-			"text": "The <code>header</code> snippet is the content of the top bar: the layout paints the <code>header</code> (landmark), stuck at the top with <code>sticky</code>. The <code>sidebar</code> zone is painted as it is, so the sidebar is a direct child of the row, and the default snippet goes inside the <code>main</code>. The demo uses <code>scroll=\"main\"</code> and a height of its own to fit a frame; in an application the shell takes the window."
+			"text": "The <code>sidebar</code> prop holds the props of the sidebar: set only the ones you need. <code>groups</code> is the navigation, <code>brand</code> the brand, <code>accounts</code> the account switcher, <code>user</code> who is signed in, with their menu, and <code>collapsible=\"none\"</code> keeps it open. The layout paints the button that opens it on a narrow screen, and the <code>collapsed</code> model folds it from outside. The <code>header</code> snippet is the content of the top bar, stuck at the top, and the default snippet, the <code>UIPage</code> of each page. The demo uses <code>scroll=\"main\"</code> and a height of its own to fit a frame; in an application the shell takes the window."
+		},
+		"accounts": {
+			"title": "Accounts and user",
+			"text": "With more than one account, or with <code>actions</code>, the header of the sidebar opens a menu to switch; with only one, it just says which it is. <code>onSelect</code> switches the account: if it returns a promise, the row shows that it is changing and takes no other choice until it ends. Update <code>current</code> when it is done, and tell the reader if it fails. An account with <code>href</code> or <code>to</code> is a link. <code>user</code> without <code>menu</code> only says who it is. With the sidebar folded, the pictures or the initials stay, with the same menus."
 		},
 		"scroll": {
 			"title": "What scrolls",
-			"text": "With <code>scroll=\"page\"</code> (the default) the document scrolls: the top bar sticks with <code>sticky</code> and the sidebar already does by itself, so they look fixed but the scroll restoration of the router, anchors and the behavior of the mobile browser are kept. With <code>scroll=\"main\"</code> the shell is exactly as tall as the window and only the <code>main</code> scrolls, for screens that fill the height (tables, chat); the router then does not scroll back to the top on navigation, because it is not the window that scrolls."
+			"text": "With <code>scroll=\"page\"</code> (the default) the document scrolls: the top bar sticks with <code>sticky</code> and the sidebar already does by itself, so they look fixed but the scroll restoration of the router, anchors and the behavior of the mobile browser are kept. With <code>scroll=\"main\"</code> the shell is exactly as tall as the window and only the content scrolls, for screens that fill the height (tables, chat); the router then does not scroll back to the top on navigation, because it is not the window that scrolls. In both cases there is a single scrollbar: with <code>scroll=\"main\"</code> the document stops keeping the room of its own. If the content brings its own scroll, such as a table, add <code>flush</code>."
 		},
 		"width": {
 			"title": "Width, margins and flush content",
 			"text": "<code>width</code> and <code>gutter</code> are those of <container>Container</container> and apply to the content: full width and an <code>md</code> margin by default. With <code>flush</code> there is no side margin or vertical padding and the content takes the whole available height, for a table or a panel at the edges."
 		},
 		"sidebarId": {
-			"title": "The menu button",
-			"text": "With <code>sidebarId</code>, the <code>id</code> of the sidebar (<code>&lt;UISidebar id=\"…\" bind:bar=\"false\"&gt;</code>), the top bar paints, only below the <code>sidebar</code> breakpoint, an icon button that opens its panel (<code>command=\"show-modal\"</code> and <code>commandfor=\"…-drawer\"</code>); <code>menuLabel</code> is its accessible name. Without the <code>header</code> snippet, the bar exists only on narrow screens. Resize the window to see it in the demo."
+			"title": "A sidebar of your own",
+			"text": "The <code>sidebar</code> snippet takes the place of the prop and paints the sidebar you put in it, for example with another header. Then <code>sidebarId</code>, the <code>id</code> of the sidebar (<code>&lt;UISidebar id=\"…\" bind:bar=\"false\"&gt;</code>), says which one the button of the top bar opens (<code>command=\"show-modal\"</code> and <code>commandfor=\"…-drawer\"</code>), which is only seen below the <code>sidebar</code> breakpoint; <code>menuLabel</code> is its accessible name. If you only want other icons, the <code>icon</code> snippet, the one of <code>UISidebar</code>, is enough."
 		},
 		"theme": {
 			"title": "Customization",
@@ -34,7 +41,7 @@
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"intro": "It paints a single focusable <code>main</code>, with a link to skip to it that is the first thing the keyboard reaches, and the <code>header</code> of the top bar as a landmark: do not put another <code>main</code> or a <code>UIHeader</code> in its <code>header</code> zone. The menu button is named with <code>menuLabel</code>. This page shows the shell inside another <code>main</code> only as a demo."
+			"intro": "The content is the <code>UIPage</code> of each page, which paints the only <code>main</code>; the layout paints the link that skips to it, the first thing the keyboard reaches. It also paints the <code>header</code> of the top bar as a landmark: do not put a <code>UIHeader</code> in its <code>header</code> zone. The menu button is named with <code>menuLabel</code>. This page shows the shell inside another one, so its <code>UIPage</code> has <code>as=\"div\"</code>."
 		}
 	}
 }

@@ -169,6 +169,14 @@
 			</div>
 		</DocsPreview>
 		<DocsCode bind:code="code.sidebar" />
+		<h2 id="identity">{t('sidebar.identity.title')}</h2>
+		<p>
+			<DocsText
+				key="sidebar.identity.text"
+				bind:links="{ layout: '/components/layout-dashboard' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.identity" />
 		<h2 id="collapsible">{t('sidebar.collapsible.title')}</h2>
 		<p>
 			<DocsText key="sidebar.collapsible.text" />

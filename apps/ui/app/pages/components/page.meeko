@@ -8,9 +8,9 @@
 
 	const related = [
 		{ href: '/components/layout-default', label: 'LayoutDefault' },
+		{ href: '/components/container', label: 'Container' },
+		{ href: '/components/section', label: 'Section' },
 		{ href: '/components/page-header', label: 'PageHeader' },
-		{ href: '/components/header', label: 'Header' },
-		{ href: '/components/footer', label: 'Footer' },
 	] as const
 </script>
 
@@ -24,20 +24,29 @@
 		<p>
 			<DocsText
 				key="page.intro"
-				bind:links="{ drawer: '/components/drawer', layoutDefault: '/components/layout-default' }"
+				bind:links="{ layoutDefault: '/components/layout-default', container: '/components/container', section: '/components/section' }"
 			/>
 		</p>
 		<DocsCode bind:code="code.page" />
+		<h2 id="fill">{t('page.fill.title')}</h2>
 		<p>
-			<DocsText key="page.snippets" />
+			<DocsText
+				key="page.fill.text"
+				bind:links="{ chat: '/components/layout-chat', dashboard: '/components/layout-dashboard' }"
+			/>
 		</p>
-		<h2 id="responsive">{t('page.responsive.title')}</h2>
+		<DocsCode bind:code="code.fill" />
+		<h2 id="nested">{t('page.nested.title')}</h2>
 		<p>
-			<DocsText key="page.responsive.intro" />
+			<DocsText key="page.nested.text" />
 		</p>
+		<DocsCode bind:code="code.nested" />
 		<h2 id="accessibility">{t('page.a11y.title')}</h2>
 		<p>
-			<DocsText key="page.a11y.intro" />
+			<DocsText
+				key="page.a11y.intro"
+				bind:links="{ pageHeader: '/components/page-header' }"
+			/>
 		</p>
 		<p>
 			<DocsText key="page.types" />

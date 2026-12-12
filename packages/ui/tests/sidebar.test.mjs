@@ -4,8 +4,8 @@ import test from 'node:test'
 import { sidebarTheme } from '../dist/app/theme/index.js'
 import { offcanvasSidebarHint } from '../dist/app/utils/navigation.js'
 import { validateDefaults } from '../dist/defaults.js'
-import { attribute, classes, tag, tags } from './helpers/group-render.mjs'
-import { renderComponent as render } from './helpers/render-ssr.mjs'
+import { attribute, classes, tag, tags, wrapperOf } from './helpers/group-render.mjs'
+import { renderComponent } from './helpers/render-ssr.mjs'
 
 const script = `
 	const groups = [
@@ -18,8 +18,6 @@ const script = `
 	]
 	const folded = signal(true)
 `
-// SidebarGroups imports its sibling SidebarItem: the helper only follows the imports of the folders above.
-const renderComponent = (context, name, template, options = {}) => render(context, name, template, { ...options, also: ['SidebarItem'] })
 const desktop = (html) => html.split('<dialog')[0]
 
 test('UISidebar paints a navigation with a titled list per group, aria-current and the buttons of the items', async (context) => {
@@ -256,4 +254,65 @@ test('an offcanvas sidebar without a shortcut gets a development hint, and nothi
 	]
 	for (const [collapsible, shortcut, hints] of cases) assert.equal(offcanvasSidebarHint(collapsible, shortcut) !== undefined, hints, `${collapsible} ${shortcut}`)
 	assert.match(offcanvasSidebarHint('offcanvas', undefined), /shortcut/)
+})
+
+/** A sidebar with a brand, two accounts and a user with a menu. */
+const identityScript = `${script}
+	const brand = { name: 'Meeko', href: '/', image: { src: '/logo.svg', width: 24, height: 24 } }
+	const one = { items: [{ value: 'acme', label: 'Acme', description: 'Plan Pro' }] }
+	const two = { items: [...one.items, { value: 'globex', label: 'Globex', disabled: true }], current: 'acme', actions: [{ label: 'Crear cuenta', href: '/new' }] }
+	const person = { name: 'Ana Pérez', description: 'ana@example.com' }
+	const user = { ...person, menu: [{ label: 'Cerrar sesión', onSelect() {} }] }
+`
+const renderIdentity = async (context, attributes) => desktop(await renderComponent(context, 'Sidebar', `<Component bind:groups="groups" ${attributes} />`, { script: identityScript }))
+const menuTriggers = (html) => tags(html, /^<button\b[^>]*aria-haspopup="menu"/).map((button) => attribute(button, 'aria-label'))
+
+test('UISidebar `accounts` and `user` are the triggers of their menus, named after who they are', async (context) => {
+	const html = await renderIdentity(context, 'bind:accounts="two" bind:user="user"')
+	assert.deepEqual(menuTriggers(html), ['Acme. Cambiar de cuenta', 'Ana Pérez. Tu cuenta'])
+	const accounts = tags(html, /role="menuitemradio"/)
+	assert.deepEqual(
+		accounts.map((item) => [attribute(item, 'aria-checked'), attribute(item, 'aria-disabled')]),
+		[
+			['true', undefined],
+			['false', 'true'],
+		],
+	)
+	// The actions come after the accounts, and the menu of the user is at the foot.
+	assert.ok(html.indexOf('Globex') < html.indexOf('Crear cuenta') && html.indexOf('Crear cuenta') < html.indexOf('ana@example.com'))
+})
+
+test('UISidebar: with one account and a user without menu there is nothing to open', async (context) => {
+	const html = await renderIdentity(context, 'bind:accounts="one" bind:user="person"')
+	assert.deepEqual(menuTriggers(html), [])
+	for (const text of ['Acme', 'Plan Pro', 'Ana Pérez', 'ana@example.com']) assert.ok(html.includes(text), text)
+})
+
+for (const [name, attributes, seen] of [
+	['alone, with its name', 'bind:brand="brand"', true],
+	['beside an account, only with its logo', 'bind:brand="brand" bind:accounts="two"', false],
+]) {
+	test(`UISidebar \`brand\` ${name}`, async (context) => {
+		const html = await renderIdentity(context, attributes)
+		assert.ok(html.includes('/logo.svg'))
+		assert.equal(classes(wrapperOf(html, 'Meeko</span>')).includes('sr-only'), !seen)
+	})
+}
+
+test('UISidebar on the rail keeps the pictures of the account and the user, with the same names, and no brand', async (context) => {
+	const html = await renderIdentity(context, 'model:collapsed="folded" bind:brand="brand" bind:accounts="two" bind:user="user"')
+	assert.deepEqual(menuTriggers(html), ['Acme. Cambiar de cuenta', 'Ana Pérez. Tu cuenta'])
+	assert.ok(!html.includes('/logo.svg'))
+	assert.ok(html.indexOf('aria-expanded="false" aria-controls') < html.indexOf('Acme. Cambiar'), 'the account is under the header, not in it')
+})
+
+test('UISidebar `header` takes the place of the brand and the accounts', async (context) => {
+	const html = await renderComponent(context, 'Sidebar', '<Component bind:brand="brand" bind:accounts="two"><snippet name="header">Propia</snippet></Component>', { script: identityScript })
+	assert.ok(html.includes('Propia') && !html.includes('Acme') && !html.includes('/logo.svg'))
+})
+
+test('UISidebar: the drawer of the narrow screens is never folded, even with the panel folded', async (context) => {
+	const html = await renderComponent(context, 'Sidebar', '<Component model:collapsed="folded" bind:groups="groups" />', { script })
+	const [panel, drawer] = tags(html, /^<nav\b/).map(classes)
+	assert.ok(panel.includes('justify-items-center') && !drawer.includes('justify-items-center'))
 })

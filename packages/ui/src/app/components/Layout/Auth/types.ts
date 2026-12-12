@@ -18,13 +18,13 @@ export type UILayoutAuthAlign = 'start' | 'center'
 
 /**
  * Props de `<UILayoutAuth>`, el armazón de las pantallas de acceso: iniciar sesión, registro, recuperar la contraseña,
- * verificación y un onboarding de un paso. La página mide al menos la altura de la ventana y tiene un único `<main>`
- * enfocable (`#contenido` por defecto, con su enlace para saltar) con el formulario centrado, en vertical y en
+ * verificación y un onboarding de un paso. La página mide al menos la altura de la ventana y tiene el contenido
+ * (la `<UIPage>` de cada página, que pinta el único `<main>`, con un enlace para saltar a ella) centrado, en vertical y en
  * horizontal, en una columna estrecha; si el formulario es más alto que la ventana, la columna crece y la página se
  * desplaza.
  *
- * Los snippets son `brand` (la marca sobre el formulario), `heading` (el título y la descripción de la pantalla: un
- * `<UISectionHeader>` o un `<h1>` propio), el snippet por defecto (el formulario), `footer` (bajo el formulario: el
+ * Los snippets son `brand` (la marca sobre el formulario), `heading` (un texto común a
+ * todas las pantallas; el título de cada una va en su `<UIPage>`), el snippet por defecto (la `<UIPage>` con el formulario), `footer` (bajo el formulario: el
  * enlace a registro o a iniciar sesión, los términos), `header` (una franja arriba de la columna, por ejemplo
  * «Volver al sitio» y el selector de idioma o de tema; sin landmark propio) y `aside` (sólo con `layout="split"`). El
  * orden del documento es cabecera, marca, encabezado, formulario, pie y panel, sea cual sea `asideSide`.
@@ -40,7 +40,7 @@ export type UILayoutAuthAlign = 'start' | 'center'
  * `sm`, mide 40rem); sin él es la variable `--ui-layout-auth-width`, de 26rem por defecto, que una aplicación puede
  * declarar. `gutter` es el margen lateral mínimo y `align` la alineación de la marca, el encabezado y el pie.
  *
- * `mainId`, `mainLang` y `skipLabel` son los de `<UILayoutLanding>`. Los demás atributos, como `lang` y `dir`, llegan a
+ * `mainId` y `skipLabel` son los de `<UILayoutDefault>`. Los demás atributos, como `lang` y `dir`, llegan a
  * la raíz. `ui` añade clases a sus slots: `base`, `skip`, `header`, `main`, `column` (la columna del formulario),
  * `panel` (lo que agrupa marca, encabezado y formulario: la tarjeta con `variant="card"`), `brand`, `heading`,
  * `content`, `footer` y `aside`.
@@ -50,8 +50,10 @@ export type UILayoutAuthAlign = 'start' | 'center'
  * ```html
  * <UILayoutAuth variant="card">
  * 	<snippet name="brand"><UILink href="/">Meeko</UILink></snippet>
- * 	<snippet name="heading"><h1>Iniciar sesión</h1></snippet>
- * 	<form>…</form>
+ * 	<UIPage>
+ * 		<h1>Iniciar sesión</h1>
+ * 		<form>…</form>
+ * 	</UIPage>
  * 	<snippet name="footer">¿No tienes cuenta? <UILink href="/registro">Regístrate</UILink></snippet>
  * </UILayoutAuth>
  * ```
@@ -73,10 +75,8 @@ export type UILayoutAuthProps = Omit<ElementAttributes<'div'>, 'class'> &
 				readonly gutter?: UIContainerGutter
 				/** Alineación del texto de la marca, el encabezado y el pie: `start` o `center`; `"center"` por defecto. */
 				readonly align?: UILayoutAuthAlign
-				/** `id` del `<main>`, destino del enlace para saltar; `"contenido"` por defecto. */
+				/** `id` de la `<UIPage>` de cada página, destino del enlace para saltar; `"contenido"` por defecto. */
 				readonly mainId?: string
-				/** Idioma del contenido de `<main>`, cuando no es el del documento. */
-				readonly mainLang?: string
 				/** Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento. */
 				readonly skipLabel?: string
 				/** Clases adicionales del elemento raíz; equivale a `ui.base`. */

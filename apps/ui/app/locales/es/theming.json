@@ -72,7 +72,7 @@
 			"table": "UITable; también ui.cell, ui.headerCell, ui.bodyRow. Sustituye a --table-border, --table-background y --table-hover.",
 			"modal": "UIModal; class es ui.base, el <dialog>.",
 			"alert": "UIAlert; las props variant y color sustituyen a data-tone.",
-			"page": "UIPage.",
+			"page": "UILayoutDocs.",
 			"header": "UIHeader.",
 			"command": "UICommandPalette; la fila activa lleva aria-selected.",
 			"tooltip": "UITooltip y UIPopover.",

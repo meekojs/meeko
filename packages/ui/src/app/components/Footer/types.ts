@@ -90,14 +90,20 @@ export type UIFooterProps = Omit<ElementAttributes<'footer'>, 'class'> &
 			 * @since 1.16.0
 			 */
 			readonly legalLabel?: string
-			/** Ancho máximo del contenido, como en `<UIContainer>`; `"2xl"` por defecto, el de `<UIPage>`. */
+			/** Ancho máximo del contenido, como en `<UIContainer>`; `"2xl"` por defecto, el de `<UILayoutDocs>`. */
+			readonly width?: UIContainerSize
+			/**
+			 * Nombre anterior de `width`; `width` gana.
+			 *
+			 * @deprecated Usa `width`; `size` desaparece en la 3.0.
+			 */
 			readonly size?: UIContainerSize
 			/**
 			 * Margen lateral del contenido, como en `<UIContainer>`; `"md"` por defecto. `"none"` deja el margen a
 			 * las clases de `ui.inner`.
 			 *
 			 * @since 1.16.0
-			 * @example `<UIFooter size="xl" gutter="none" bind:ui="{ inner: 'w-[calc(100%-2rem)]' }" />`
+			 * @example `<UIFooter width="xl" gutter="none" bind:ui="{ inner: 'w-[calc(100%-2rem)]' }" />`
 			 */
 			readonly gutter?: UIContainerGutter
 			/** Clases adicionales del elemento raíz; equivale a `ui.base`. */

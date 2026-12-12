@@ -10,6 +10,8 @@ import { attachmentGroupTheme } from './app/components/Attachment/Group/theme'
 import { attachmentTheme } from './app/components/Attachment/theme'
 import { avatarTheme } from './app/components/Avatar/theme'
 import { badgeTheme } from './app/components/Badge/theme'
+import { blogArticleTheme } from './app/components/Blog/Article/theme'
+import { blogPostsTheme } from './app/components/Blog/Posts/theme'
 import { breadcrumbTheme } from './app/components/Breadcrumb/theme'
 import { bubbleGroupTheme } from './app/components/Bubble/Group/theme'
 import { bubbleTheme } from './app/components/Bubble/theme'
@@ -27,6 +29,7 @@ import { commandPaletteTheme } from './app/components/CommandPalette/theme'
 import { composerTheme } from './app/components/Composer/theme'
 import { containerTheme } from './app/components/Container/theme'
 import { contextMenuTheme } from './app/components/ContextMenu/theme'
+import { conversationsTheme } from './app/components/Conversations/theme'
 import { copyButtonTheme } from './app/components/CopyButton/theme'
 import { dataTableTheme } from './app/components/DataTable/theme'
 import { dateFieldTheme } from './app/components/DateField/theme'
@@ -55,6 +58,7 @@ import { layoutBlogTheme } from './app/components/Layout/Blog/theme'
 import { layoutChatTheme } from './app/components/Layout/Chat/theme'
 import { layoutDashboardTheme } from './app/components/Layout/Dashboard/theme'
 import { layoutDefaultTheme } from './app/components/Layout/Default/theme'
+import { layoutDocsTheme } from './app/components/Layout/Docs/theme'
 import { layoutLandingTheme } from './app/components/Layout/Landing/theme'
 import { linkCardTheme } from './app/components/LinkCard/theme'
 import { localeSuggestionTheme } from './app/components/LocaleSuggestion/theme'
@@ -165,6 +169,7 @@ const components = {
 	composer: { look: composerTheme, variants: ['size', 'radius'] },
 	container: { look: containerTheme },
 	contextMenu: { look: contextMenuTheme },
+	conversations: { look: conversationsTheme },
 	copyButton: { look: copyButtonTheme, variants: buttonChoices },
 	dateField: { look: dateFieldTheme },
 	datePicker: { look: datePickerTheme, variants: ['size'] },
@@ -186,6 +191,8 @@ const components = {
 	input: { look: inputTheme, variants: inputChoices },
 	inputOtp: { look: inputOtpTheme, variants: ['size'] },
 	kbd: { look: kbdTheme, variants: ['size'] },
+	blogArticle: { look: blogArticleTheme },
+	blogPosts: { look: blogPostsTheme, variants: ['layout'] },
 	item: { look: itemTheme, variants: ['variant', 'size'] },
 	itemGroup: { look: itemGroupTheme, variants: ['layout'] },
 	layoutAuth: { look: layoutAuthTheme },
@@ -193,6 +200,7 @@ const components = {
 	layoutChat: { look: layoutChatTheme },
 	layoutDashboard: { look: layoutDashboardTheme },
 	layoutDefault: { look: layoutDefaultTheme },
+	layoutDocs: { look: layoutDocsTheme },
 	layoutLanding: { look: layoutLandingTheme },
 	link: action,
 	linkCard: { look: linkCardTheme, variants: ['variant', 'color', 'radius', 'elevation'] },

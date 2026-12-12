@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { UISidebarGroup } from '@meekojs/ui/runtime'
+	import type { UISidebarProps } from '@meekojs/ui/runtime'
 
+	import { chatDemoConversations } from '../../utils/chat-demo'
 	import { layoutChatEnglishExamples, layoutChatExamples } from '../../utils/examples/layout-chat'
 
 	const i18n = useI18n()
@@ -9,13 +10,13 @@
 	const code = locale === 'en' ? layoutChatEnglishExamples : layoutChatExamples
 
 	const related = [
-		{ href: '/components/layout-dashboard', label: 'LayoutDashboard' },
+		{ href: '/components/conversations', label: 'Conversations' },
 		{ href: '/components/message-scroller', label: 'MessageScroller' },
 		{ href: '/components/message', label: 'Message' },
 		{ href: '/components/bubble', label: 'Bubble' },
-		{ href: '/components/sidebar', label: 'Sidebar' },
 		{ href: '/components/composer', label: 'Composer' },
-		{ href: '/components/input-group', label: 'InputGroup' },
+		{ href: '/components/sidebar', label: 'Sidebar' },
+		{ href: '/components/layout-dashboard', label: 'LayoutDashboard' },
 	] as const
 
 	interface Message {
@@ -24,31 +25,51 @@
 		text: string
 	}
 
-	type ThreadId = 'ana' | 'team' | 'support' | 'lab'
-	const threadIds: ThreadId[] = ['ana', 'team', 'support', 'lab']
 	const lines = [t('layoutChat.demo.lines.one'), t('layoutChat.demo.lines.two'), t('layoutChat.demo.lines.three'), t('layoutChat.demo.lines.four'), t('layoutChat.demo.lines.five'), t('layoutChat.demo.lines.six')]
 
 	// A dozen messages per conversation, alternating who writes; each conversation starts at a different line.
 	const history = (offset: number): Message[] => Array.from({ length: 12 }, (_, index) => ({ id: 'm' + index, own: (index + offset) % 2 === 1, text: lines[(index + offset) % lines.length]! }))
 
-	const threads = signal<Record<ThreadId, Message[]>>({ ana: history(0), team: history(1), support: history(2), lab: history(3) })
-	const active = signal<ThreadId>('ana')
+	const now = signal<number | undefined>(undefined)
+	onMounted(() => {
+		now.value = Date.now()
+	})
+
+	const threads = signal<Record<string, Message[]>>(Object.fromEntries(chatDemoConversations(locale, undefined).map((conversation, index) => [conversation.value, history(index)])))
+	const read = signal<readonly string[]>(['team'])
+	const current = signal('team')
+	const open = signal(false)
+	const collapsed = signal(true)
 	let counter = 0
 
-	const names = { ana: t('layoutChat.demo.threads.ana'), team: t('layoutChat.demo.threads.team'), support: t('layoutChat.demo.threads.support'), lab: t('layoutChat.demo.threads.lab') }
-	const name = (id: ThreadId): string => names[id]
-	const author = (message: Message): string => (message.own ? t('layoutChat.demo.me') : name(active.value))
+	const conversations = computed(() => chatDemoConversations(locale, now.value).map((item) => (read.value.includes(item.value) ? { ...item, unread: 0 } : item)))
+	const chosen = computed(() => conversations.value.find((item) => item.value === current.value))
+	const name = (): string => chosen.value?.label ?? ''
 
-	const groups = computed<UISidebarGroup[]>(() => [
-		{
-			items: threadIds.map((id) => ({ label: name(id), current: active.value === id, onSelect: () => (active.value = id) })),
-		},
-	])
+	const sidebar: UISidebarProps = {
+		id: 'layout-chat-demo',
+		class: 'h-full',
+		label: t('layoutChat.demo.label'),
+		groups: [
+			{
+				items: [
+					{ label: t('layoutChat.demo.chats'), icon: 'M2.75 3.5h10.5v7.25H7L4 13.25v-2.5H2.75Z', badge: 2, current: true },
+					{ label: t('layoutChat.demo.contacts'), icon: 'M8 8.25a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5ZM2.75 14c.6-2.6 2.7-4.25 5.25-4.25s4.65 1.65 5.25 4.25' },
+				],
+			},
+		],
+		user: { name: 'Lucía Gómez', menu: [{ label: t('layoutChat.demo.settings') }, { separator: true }, { label: t('layoutChat.demo.signOut') }] },
+	}
+
+	function show(conversation: { readonly value: string }): void {
+		read.value = [...read.value, conversation.value]
+		open.value = true
+	}
 
 	// The composer gives the text already trimmed, and empties itself.
-	function send(text: string) {
+	function send(text: string): void {
 		counter += 1
-		threads.value = { ...threads.value, [active.value]: [...threads.value[active.value], { id: 's' + counter, own: true, text }] }
+		threads.value = { ...threads.value, [current.value]: [...(threads.value[current.value] ?? []), { id: 's' + counter, own: true, text }] }
 	}
 </script>
 
@@ -62,7 +83,7 @@
 		<p>
 			<DocsText
 				key="layoutChat.intro"
-				bind:links="{ sidebar: '/components/sidebar', scroller: '/components/message-scroller', dashboard: '/components/layout-dashboard' }"
+				bind:links="{ conversations: '/components/conversations', scroller: '/components/message-scroller', dashboard: '/components/layout-dashboard' }"
 			/>
 		</p>
 		<h2 id="usage">{t('layoutChat.usage.title')}</h2>
@@ -74,24 +95,40 @@
 			<div class="h-[32rem] w-full overflow-hidden rounded-lg border-(length:--ui-border-width) border-solid border-ui-border">
 				<UILayoutChat
 					embedded
-					class="h-full"
-					sidebarId="layout-chat-demo"
-					bind:label="t('layoutChat.demo.conversation', { name: name(active.value) })"
+					class="h-full [--ui-layout-chat-list-width:16rem]"
+					model:collapsed="collapsed"
+					model:detail="open"
+					bind:sidebar="sidebar"
+					bind:label="t('layoutChat.demo.conversation', { name: name() })"
 				>
-					<snippet name="sidebar">
-						<UISidebar
-							id="layout-chat-demo"
-							class="h-full"
-							bind:bar="false"
-							bind:label="t('layoutChat.demo.label')"
-							bind:groups="groups.value"
+					<snippet name="listHeader">
+						<strong>{t('layoutChat.demo.chats')}</strong>
+						<UIIconButton
+							class="ms-auto"
+							icon="plus"
+							variant="ghost"
+							color="neutral"
+							bind:label="t('layoutChat.demo.new')"
+						/>
+					</snippet>
+					<snippet name="list">
+						<UIConversations
+							filterable
+							model="current"
+							bind:items="conversations.value"
+							on:select="show"
 						/>
 					</snippet>
 					<snippet name="header">
-						<strong>{name(active.value)}</strong>
+						<UIAvatar
+							decorative
+							size="sm"
+							bind:name="name()"
+						/>
+						<strong class="min-w-0 truncate">{name()}</strong>
 					</snippet>
 					<UIMessageScroller
-						bind:items="threads.value[active.value]"
+						bind:items="threads.value[current.value] ?? []"
 						bind:label="t('layoutChat.demo.messages')"
 					>
 						<snippet
@@ -100,7 +137,7 @@
 						>
 							<UIMessage
 								bind:align="message.own ? 'end' : 'start'"
-								bind:author="author(message)"
+								bind:author="message.own ? t('layoutChat.demo.me') : name()"
 							>
 								<UIBubble bind:variant="message.own ? 'primary' : 'default'">{message.text}</UIBubble>
 							</UIMessage>
@@ -119,6 +156,14 @@
 			</div>
 		</DocsPreview>
 		<DocsCode bind:code="code.usage" />
+		<h2 id="list">{t('layoutChat.list.title')}</h2>
+		<p>
+			<DocsText
+				key="layoutChat.list.text"
+				bind:links="{ conversations: '/components/conversations', split: '/components/split-view' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.routes" />
 		<h2 id="embedded">{t('layoutChat.embedded.title')}</h2>
 		<p>
 			<DocsText
@@ -135,7 +180,7 @@
 			/>
 		</p>
 		<DocsCode bind:code="code.width" />
-		<h2 id="sidebar-id">{t('layoutChat.sidebarId.title')}</h2>
+		<h2 id="sidebar">{t('layoutChat.sidebarId.title')}</h2>
 		<p>
 			<DocsText
 				key="layoutChat.sidebarId.text"

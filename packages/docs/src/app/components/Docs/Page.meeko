@@ -34,7 +34,7 @@
 		/>
 		<UIContainer
 			if:when="props.landing"
-			size="2xl"
+			width="2xl"
 		>
 			<UIPageHeader
 				bind:title="props.title"

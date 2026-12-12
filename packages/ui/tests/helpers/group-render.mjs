@@ -7,7 +7,10 @@ import { compile } from '../../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../../meeko/dist/index.js'
 import { Window } from '../../../meeko/node_modules/happy-dom/lib/index.js'
 import { uiDefaultsKey } from '../../dist/app/utils/defaults.js'
-import { readComponent, relink } from './ui-source.mjs'
+import { importedCopies, readComponent, relink } from './ui-source.mjs'
+
+/** The key under which `@meekojs/i18n` gives the locale of the document. */
+const i18nKey = Symbol.for('meeko.i18n')
 
 /**
  * The values that an app auto-imports (`builtins()` of the autoimport registry of `@meekojs/meeko`), by the module that
@@ -62,24 +65,26 @@ async function compileGroup(context, components, template, script) {
 			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
 		await writeFile(`${directory}/${file}.ts`, code)
 	}
-	// The internal components that a component imports (`internal/MenuButton.meeko`) are compiled beside it.
+	// The components that a component imports are compiled beside it.
 	const names = new Set(['Icon', ...components])
 	for (const name of names) {
 		const source = await readComponent(name)
-		for (const [, internal] of source.matchAll(/from '(?:\.\.?\/)+internal\/(\w+)\.meeko'/g)) names.add(internal)
+		for (const imported of importedCopies(name, source)) names.add(imported)
 		await write(name, withAutoImports(source))
 	}
 	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
-	await write('Page', `<script lang="ts">import { signal } from "@meekojs/meeko"; ${imports}; ${script}</script><template>${template}</template>`)
-	return import(pathToFileURL(`${directory}/Page.ts`).href)
+	// Not `Page`: that is the copy of <UIPage>.
+	await write('TestPage', `<script lang="ts">import { signal } from "@meekojs/meeko"; ${imports}; ${script}</script><template>${template}</template>`)
+	return import(pathToFileURL(`${directory}/TestPage.ts`).href)
 }
 
-/** Renders in SSR the page of {@link compileGroup}, with the `defaults` of `ui.defaults` if given. */
-export async function renderGroup(context, components, template, { defaults, script = '' } = {}) {
+/** Renders in SSR the page of {@link compileGroup}, with the `defaults` of `ui.defaults` and the `locale` of the document if given. */
+export async function renderGroup(context, components, template, { defaults, locale, script = '' } = {}) {
 	const page = await compileGroup(context, components, template, script)
 	return createRoot(() => {
 		provide(routeKey, {})
 		if (defaults) provide(uiDefaultsKey, defaults)
+		if (locale) provide(i18nKey, { locale })
 		return page
 			.renderToString({})
 			.replace(/<!--.*?-->/g, '')
@@ -124,3 +129,10 @@ export const attribute = (markup, name) => new RegExp(`\\s${name}="([^"]*)"`).ex
 
 /** The classes of an opening tag. */
 export const classes = (markup) => (attribute(markup, 'class') ?? '').split(' ')
+
+/** The opening tag closest before `text`: the element that wraps it, when nothing else comes before it inside. */
+export function wrapperOf(html, text) {
+	const before = [...html.slice(0, html.indexOf(text)).matchAll(/<[a-z][^>]*>/g)]
+	if (before.length === 0) throw new Error(`nothing wraps ${text}`)
+	return before.at(-1)[0]
+}

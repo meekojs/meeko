@@ -1,0 +1,36 @@
+<script lang="ts">
+	// What is seen of an account or a person in <UISidebar>: the picture and, except on the rail, the name and a second line.
+	// It is a component of its own because <SidebarIdentity> paints it inside the trigger of a menu or alone.
+	import * as Avatar from '../Avatar/Index.meeko'
+	import { sidebarTheme } from '../Sidebar/theme'
+
+	const props = defineProps<{
+		name: string
+		description?: string | undefined
+		image?: string | undefined
+		square?: boolean | undefined
+		rail?: boolean | undefined
+		ui?: Readonly<Record<string, string | undefined>> | undefined
+	}>()
+
+	const classes = (): ReturnType<typeof sidebarTheme> => sidebarTheme({ collapsed: props.rail === true })
+</script>
+
+<template>
+	<Avatar
+		size="sm"
+		decorative
+		bind:color="props.square ? 'neutral' : 'primary'"
+		bind:radius="props.square ? 'md' : 'full'"
+		bind:name="props.name"
+		bind:src="props.image"
+	/>
+	<span bind:class="classes().identityText({ class: props.ui?.identityText })">
+		<span bind:class="classes().identityName({ class: props.ui?.identityName })">{props.name}</span>
+		<span
+			if:when="props.description"
+			bind:class="classes().identityDescription({ class: props.ui?.identityDescription })"
+			>{props.description}</span
+		>
+	</span>
+</template>

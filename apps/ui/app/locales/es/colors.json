@@ -62,7 +62,7 @@
 		},
 		"surfaces": {
 			"title": "Superficies",
-			"intro": "Una superficie pinta su fondo y su texto y vuelve a declarar los tokens contextuales para su contenido. Las usan <code>UICard</code>, <code>UILinkCard</code>, <code>UIAlert</code>, <code>UIToast</code>, <code>UIModal</code>, <code>UIDrawer</code>, <code>UIPopover</code> y las barras de <code>UIHeader</code> y <code>UIPage</code>, entre otras. En una card, la variante y el color la eligen: <code>solid</code> es la familia sólida (texto de contraste), <code>soft</code> y <code>subtle</code> las suaves (texto de la escala) y <code>surface</code> la neutra.",
+			"intro": "Una superficie pinta su fondo y su texto y vuelve a declarar los tokens contextuales para su contenido. Las usan <code>UICard</code>, <code>UILinkCard</code>, <code>UIAlert</code>, <code>UIToast</code>, <code>UIModal</code>, <code>UIDrawer</code>, <code>UIPopover</code> y las barras de <code>UIHeader</code> y <code>UILayoutDocs</code>, entre otras. En una card, la variante y el color la eligen: <code>solid</code> es la familia sólida (texto de contraste), <code>soft</code> y <code>subtle</code> las suaves (texto de la escala) y <code>surface</code> la neutra.",
 			"transparent": "<code>outline</code>, <code>ghost</code>, <code>plain</code>, <code>link</code> y <code>glass</code> no crean superficie: consumen la de su alrededor. Una card <code>outline</code> dentro de una <code>solid</code> sigue pintando texto de contraste."
 		},
 		"auto": {

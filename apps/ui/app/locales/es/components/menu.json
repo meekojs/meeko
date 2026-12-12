@@ -47,7 +47,9 @@
 			"color": "danger para una acción destructiva.",
 			"disabled": "Visible pero no elegible.",
 			"icon": "Trazo SVG decorativo, en una rejilla de 16 por 16.",
-			"shortcut": "Atajo que se muestra tras el texto; lo implementa la aplicación."
+			"shortcut": "Atajo que se muestra tras el texto; lo implementa la aplicación.",
+			"description": "Segunda línea, más tenue, bajo el texto.",
+			"checked": "Opción de un grupo en el que se elige una: true es la elegida."
 		},
 		"types": "El evento <code>select</code> recibe el ítem, tras su <code>onSelect</code>. Los tipos <code>UIMenuProps</code>, <code>UIMenuEntry</code>, <code>UIMenuItem</code> y <code>MenuSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>, y <code>ui.defaults.menu</code> acepta <code>class</code> y <code>ui</code>.",
 		"a11y": {

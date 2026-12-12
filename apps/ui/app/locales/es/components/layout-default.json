@@ -1,16 +1,47 @@
 {
 	"layoutDefault": {
 		"title": "LayoutDefault",
-		"description": "El armazón de una aplicación a todo el ancho de la ventana: cabecera, un único main y pie.",
-		"intro": "El armazón de una aplicación a todo el ancho de la ventana: <code>header</code>, un único <code>main</code> enfocable con su enlace para saltar y <code>footer</code>, que queda abajo aunque la página sea corta. A diferencia de <page>Page</page>, no tiene columnas ni ancho máximo: cada página decide el de su contenido, con <container>Container</container> por ejemplo. En un layout de la aplicación, el contenido es <code>&lt;MeekoOutlet /&gt;</code>.",
-		"zones": "Las zonas <code>header</code> y <code>footer</code> son <code>div</code>, sin landmark propio: pon dentro un <header>Header</header> y un <footer>Footer</footer>, o tu propio <code>&lt;header&gt;</code> y <code>&lt;footer&gt;</code>.",
+		"description": "El armazón de una web normal: cabecera con navegación, contenido y pie.",
+		"intro": "El armazón de las páginas de una web normal (la portada, los servicios, el contacto), a todo el ancho de la ventana: <code>header</code>, con la barra de navegación, el contenido, con un enlace para saltar a él, y <code>footer</code>, que queda abajo aunque la página sea corta. No tiene ancho máximo: cada página decide el de su contenido, con <container>Container</container> o <section>Section</section>. En un layout de la aplicación, el contenido es <code>&lt;MeekoOutlet /&gt;</code>, y cada página es una <page>Page</page>. Para una página de venta sin navegación está <landing>LayoutLanding</landing>; para un blog, <blog>LayoutBlog</blog>; y para una documentación, <docs>LayoutDocs</docs>.",
+		"demo": {
+			"brand": "Meeko",
+			"features": "Funciones",
+			"pricing": "Precios",
+			"contact": "Contacto",
+			"heroTitle": "Una web en tres zonas",
+			"heroText": "Desplaza el recuadro para ver la cabecera.",
+			"featuresTitle": "Funciones",
+			"featuresText": "Cada sección pone su ancho y su relleno.",
+			"pricingTitle": "Precios",
+			"pricingText": "El pie queda abajo aunque haya poco contenido."
+		},
+		"usage": {
+			"title": "Uso",
+			"text": "Las zonas <code>header</code> y <code>footer</code> son <code>div</code>, sin landmark propio: pon dentro un <header>Header</header> y un <footer>Footer</footer>, o tu propio <code>&lt;header&gt;</code> y <code>&lt;footer&gt;</code>. Las demostraciones usan un recuadro con scroll propio; en un sitio el armazón ocupa la ventana."
+		},
+		"shared": {
+			"title": "Una sola barra de navegación",
+			"text": "La barra es de la app, no del layout: escríbela una vez en un componente (<code>SiteHeader</code>) y ponla en la zona <code>header</code> de cada layout que la lleve. Así <code>default</code> y <code>blog</code> comparten la misma, y cambiar un enlace se hace en un solo sitio."
+		},
+		"sticky": {
+			"title": "Cabecera fija",
+			"text": "Por defecto (<code>sticky</code>) la zona <code>header</code> se queda arriba al desplazarse. La fija el propio layout en su <code>div</code>, no la cabecera de dentro, así que funciona igual con un <code>UIHeader</code> que con un <code>header</code> propio, y los anclajes dejan libre su altura. Con <code>bind:sticky=\"false\"</code> la cabecera se va con la página. Disponible desde <code>2.0</code>."
+		},
+		"overlay": {
+			"title": "Cabecera sobre el hero",
+			"text": "Con <code>overlay</code> la cabecera no ocupa sitio: queda, transparente y sin borde, encima del principio del contenido. Sin <code>sticky</code> es <code>absolute</code> y se va con la página; con <code>sticky</code> es <code>fixed</code>, transparente mientras la página está arriba y con su fondo y borde normales en cuanto se desplaza (el atributo <code>data-scrolled</code> de la raíz, que se pone al hidratar; sin JavaScript queda transparente, que es lo correcto arriba). La transición de color respeta <code>prefers-reduced-motion</code>. La primera sección debe reservar el alto de la cabecera: <code>offsetHeader</code> de <section>Section</section> lo suma a su relleno superior. Si el hero es oscuro, <code>&lt;UIHeader data-theme=\"dark\"&gt;</code> da el texto claro. La demostración acota la cabecera fija a su recuadro; en un sitio se fija a la ventana."
+		},
+		"sidebar": {
+			"title": "Con barra lateral",
+			"text": "El snippet <code>sidebar</code> pone una <sidebar>Sidebar</sidebar> junto al contenido, bajo la cabecera. Para un panel de administración, con la barra a toda la altura, está <dashboard>LayoutDashboard</dashboard>."
+		},
 		"theme": {
 			"title": "Personalización",
 			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>skip</code>, <code>header</code>, <code>main</code> y <code>footer</code>, y <code>ui.defaults.layoutDefault</code> las da a todas sus instancias. Disponible desde <code>1.15</code>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",
-			"intro": "Pinta un único <code>main</code>, enfocable, con un enlace para saltar a él que es lo primero que alcanza el teclado: no pongas otro <code>main</code> en las páginas. Los landmarks <code>banner</code> y <code>contentinfo</code> los aportan el <code>UIHeader</code> y el <code>UIFooter</code> que van dentro de sus zonas."
+			"intro": "El contenido es la <code>UIPage</code> de cada página, que pinta el único <code>main</code>; el layout pone el enlace para saltar a ella, lo primero que alcanza el teclado. Los landmarks <code>banner</code> y <code>contentinfo</code> los aportan el <code>UIHeader</code> y el <code>UIFooter</code> que van dentro de sus zonas. Una cabecera sobre el hero necesita contraste con él: con un hero oscuro, usa <code>data-theme=\"dark\"</code>. Esta página muestra el armazón dentro de otra, así que su <code>UIPage</code> lleva <code>as=\"div\"</code>."
 		}
 	}
 }

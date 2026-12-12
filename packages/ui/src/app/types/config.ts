@@ -8,6 +8,8 @@ import type { attachmentGroupTheme } from '../components/Attachment/Group/theme'
 import type { attachmentTheme } from '../components/Attachment/theme'
 import type { avatarTheme } from '../components/Avatar/theme'
 import type { badgeTheme } from '../components/Badge/theme'
+import type { blogArticleTheme } from '../components/Blog/Article/theme'
+import type { blogPostsTheme } from '../components/Blog/Posts/theme'
 import type { breadcrumbTheme } from '../components/Breadcrumb/theme'
 import type { bubbleGroupTheme } from '../components/Bubble/Group/theme'
 import type { bubbleTheme } from '../components/Bubble/theme'
@@ -25,6 +27,7 @@ import type { commandPaletteTheme } from '../components/CommandPalette/theme'
 import type { composerTheme } from '../components/Composer/theme'
 import type { containerTheme } from '../components/Container/theme'
 import type { contextMenuTheme } from '../components/ContextMenu/theme'
+import type { conversationsTheme } from '../components/Conversations/theme'
 import type { copyButtonTheme } from '../components/CopyButton/theme'
 import type { dataTableTheme } from '../components/DataTable/theme'
 import type { dateFieldTheme } from '../components/DateField/theme'
@@ -54,6 +57,7 @@ import type { layoutBlogTheme } from '../components/Layout/Blog/theme'
 import type { layoutChatTheme } from '../components/Layout/Chat/theme'
 import type { layoutDashboardTheme } from '../components/Layout/Dashboard/theme'
 import type { layoutDefaultTheme } from '../components/Layout/Default/theme'
+import type { layoutDocsTheme } from '../components/Layout/Docs/theme'
 import type { layoutLandingTheme } from '../components/Layout/Landing/theme'
 import type { linkCardTheme } from '../components/LinkCard/theme'
 import type { localeSuggestionTheme } from '../components/LocaleSuggestion/theme'
@@ -300,6 +304,8 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly contextMenu?: UIComponentDefaults<typeof contextMenuTheme>
+	/** `UIConversations`, desde `2.0`. */
+	readonly conversations?: UIComponentDefaults<typeof conversationsTheme>
 	/**
 	 * `UICopyButton`: `class` llega al botón, y `variant`, `color`, `size` y `radius` son sus valores de base.
 	 *
@@ -383,6 +389,10 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly inputOtp?: UIComponentDefaults<typeof inputOtpTheme, Pick<VariantProps<typeof inputOtpTheme>, 'size'>>
+	/** `UIBlogArticle`, desde `2.0`. */
+	readonly blogArticle?: UIComponentDefaults<typeof blogArticleTheme>
+	/** `UIBlogPosts`, desde `2.0`: `layout` (`list` o `grid`) es su valor de base. */
+	readonly blogPosts?: UIComponentDefaults<typeof blogPostsTheme, Pick<VariantProps<typeof blogPostsTheme>, 'layout'>>
 	/**
 	 * `UIItem`: `class` llega a la fila, y `variant` y `size` son sus valores de base.
 	 *
@@ -406,6 +416,8 @@ export interface UIDefaults {
 	readonly layoutDashboard?: UIComponentDefaults<typeof layoutDashboardTheme>
 	/** `UILayoutDefault`, desde `1.15`. */
 	readonly layoutDefault?: UIComponentDefaults<typeof layoutDefaultTheme>
+	/** `UILayoutDocs`, desde `2.0`. */
+	readonly layoutDocs?: UIComponentDefaults<typeof layoutDocsTheme>
 	/** `UILayoutLanding`, desde `1.16`. */
 	readonly layoutLanding?: UIComponentDefaults<typeof layoutLandingTheme>
 	readonly link?: UIActionDefaults

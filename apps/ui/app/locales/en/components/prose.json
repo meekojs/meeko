@@ -6,7 +6,7 @@
 		"types": "The <code>UIProseProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Usage",
-			"html": "<code>html</code> receives trusted HTML, such as that of already rendered Markdown, whose <code>.code-block</code>, <code>.callout</code>, <code>.table-wrap</code> and <code>.heading-anchor</code> are also dressed; without it, the <code>default</code> snippet receives your own markup. <code>as</code> chooses the root tag (<code>div</code>, <code>article</code> or <code>section</code>) and the public class <code>meeko-ui-prose</code> works on any other element. It dresses headings, lists, links, code, tables, callouts and anchors; for a code block with a copy button, use <codeBlock>CodeBlock</codeBlock>, and as the content column of a page, <page>Page</page>."
+			"html": "<code>html</code> receives trusted HTML, such as that of already rendered Markdown, whose <code>.code-block</code>, <code>.callout</code>, <code>.table-wrap</code> and <code>.heading-anchor</code> are also dressed; without it, the <code>default</code> snippet receives your own markup. <code>as</code> chooses the root tag (<code>div</code>, <code>article</code> or <code>section</code>) and the public class <code>meeko-ui-prose</code> works on any other element. It dresses headings, lists, links, code, tables, callouts and anchors; for a code block with a copy button, use <codeBlock>CodeBlock</codeBlock>, and as the content column of a page, <docs>LayoutDocs</docs>."
 		},
 		"accessibility": {
 			"title": "Accessibility",

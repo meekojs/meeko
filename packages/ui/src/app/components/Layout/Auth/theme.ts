@@ -8,6 +8,7 @@ import type { ThemeVariants } from '../../../utils/theme'
 import { skipLink } from '../../../theme/base/skip-link'
 import { defineTheme } from '../../../utils/theme'
 import { cardTheme } from '../../Card/theme'
+import { containerGutters, containerSizes, slotScale } from '../../Container/theme'
 
 /**
  * The surface of the form with `variant="card"`: the recipe of <UICard> (its root, with its `padding` as the variable
@@ -21,17 +22,16 @@ const cardPanel = [cardTheme({ padding: 'lg' }).base(), 'ui-surface-raised p-(--
  * `split` from `desktop`, the aside in two halves. The column keeps the page clear of the edges (and of the safe area
  * of a phone) and `main` centers the form in it, vertically too: it grows with the form, so a short window scrolls
  * instead of cutting it. The width is the token `--ui-layout-auth-width` (tokens.css) without `width`: the smallest
- * `--ui-container-*` is too wide for a form. `base`, `skip` and `main` are those of <UILayoutLanding>.
+ * `--ui-container-*` is too wide for a form. `base`, `skip` and `main` are those of <UILayoutDefault>.
  */
 export const layoutAuthTheme = defineTheme({
 	slots: {
 		base: 'relative flex min-h-dvh w-full flex-col font-sans text-ui-foreground',
 		skip: skipLink,
 		body: 'flex w-full min-w-0 flex-1 flex-col',
-		column: 'box-border flex min-w-0 flex-1 flex-col pt-[max(var(--ui-space-8),env(safe-area-inset-top))] pb-[max(var(--ui-space-8),env(safe-area-inset-bottom))]',
+		column: 'box-border flex min-w-0 flex-1 flex-col px-(--ui-container-padding) pt-[max(var(--ui-space-8),env(safe-area-inset-top))] pb-[max(var(--ui-space-8),env(safe-area-inset-bottom))]',
 		header: 'flex w-full shrink-0 items-center justify-between gap-(--ui-space-4) pb-(--ui-space-6)',
-		// It takes the focus from the skip link only to move the reading position: a ring around it says nothing.
-		main: 'm-auto box-border flex w-full max-w-(--ui-layout-auth-width) min-w-0 flex-col gap-(--ui-space-6) focus:outline-none',
+		main: 'm-auto box-border flex w-full max-w-(--ui-layout-auth-width) min-w-0 flex-col gap-(--ui-space-6)',
 		panel: 'flex min-w-0 flex-col gap-(--ui-space-6)',
 		brand: 'flex min-w-0 items-center',
 		heading: 'min-w-0',
@@ -40,24 +40,8 @@ export const layoutAuthTheme = defineTheme({
 		aside: 'flex min-w-0 flex-col overflow-y-auto self-start max-desktop:hidden desktop:sticky desktop:top-0 desktop:h-dvh [&>*]:flex-1',
 	},
 	variants: {
-		width: {
-			xs: { main: '[--ui-layout-auth-width:var(--ui-container-xs)]' },
-			sm: { main: '[--ui-layout-auth-width:var(--ui-container-sm)]' },
-			md: { main: '[--ui-layout-auth-width:var(--ui-container-md)]' },
-			lg: { main: '[--ui-layout-auth-width:var(--ui-container-lg)]' },
-			'6xl': { main: '[--ui-layout-auth-width:var(--ui-container-6xl)]' },
-			xl: { main: '[--ui-layout-auth-width:var(--ui-container-xl)]' },
-			'2xl': { main: '[--ui-layout-auth-width:var(--ui-container-2xl)]' },
-			'3xl': { main: '[--ui-layout-auth-width:var(--ui-container-3xl)]' },
-			'4k': { main: '[--ui-layout-auth-width:var(--ui-container-4k)]' },
-			full: { main: '[--ui-layout-auth-width:100%]' },
-		},
-		gutter: {
-			none: { column: 'px-[var(--ui-container-gutter,0)]' },
-			sm: { column: 'px-[var(--ui-container-gutter,var(--ui-container-gutter-sm))]' },
-			md: { column: 'px-[var(--ui-container-gutter,var(--ui-container-gutter-md))]' },
-			lg: { column: 'px-[var(--ui-container-gutter,var(--ui-container-gutter-lg))]' },
-		},
+		width: slotScale('main', containerSizes, 'max-w-(--ui-container-size)'),
+		gutter: slotScale('column', containerGutters),
 		align: {
 			start: { brand: 'justify-start text-start', heading: 'text-start', footer: 'text-start' },
 			center: { brand: 'justify-center text-center', heading: 'text-center', footer: 'text-center' },

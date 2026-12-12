@@ -1,7 +1,8 @@
-import type { UILinkTarget } from '../../types/navigation'
+import type { UIBrand, UILinkTarget } from '../../types/navigation'
 import type { UIThemeProps } from '../../types/theme'
 import type { UIDrawerSide } from '../Drawer/types'
 import type { UIIconName } from '../IconButton/types'
+import type { UIMenuEntry } from '../Menu/types'
 import type { sidebarTheme } from './theme'
 
 /**
@@ -156,6 +157,87 @@ export interface UISidebarGroup {
 }
 
 /**
+ * Una cuenta (empresa, equipo, espacio de trabajo) de `accounts` en `<UISidebar>`. Con `href`, o con `to` para una ruta de
+ * la aplicación, elegirla es seguir un enlace; sin destino, llama a `onSelect` de {@link UISidebarAccounts}.
+ *
+ * @since 2.0.0
+ * @example
+ * ```ts
+ * const account: UISidebarAccount = { value: 'acme', label: 'Acme', description: 'Plan Pro', image: '/acme.png' }
+ * ```
+ */
+export type UISidebarAccount = {
+	/** Identificador de la cuenta. */
+	readonly value: string
+	/** Nombre visible. */
+	readonly label: string
+	/** Segunda línea: el plan, el rol. */
+	readonly description?: string
+	/** URL de su logotipo; sin ella, sus iniciales. */
+	readonly image?: string
+	/** Se ve en la lista, pero no se puede elegir. */
+	readonly disabled?: boolean
+} & (UILinkTarget | { readonly href?: undefined; readonly to?: undefined })
+
+/**
+ * Las cuentas de `<UISidebar>` y la elegida. Con más de una, o con `actions`, la fila abre un menú para cambiar; con una
+ * sola, sólo dice cuál es.
+ *
+ * @since 2.0.0
+ * @example
+ * ```ts
+ * const accounts: UISidebarAccounts = {
+ * 	items: [{ value: 'acme', label: 'Acme' }, { value: 'globex', label: 'Globex' }],
+ * 	current: 'acme',
+ * 	onSelect: (account) => switchAccount(account.value),
+ * 	actions: [{ label: 'Crear cuenta', to: '/accounts/new' }],
+ * }
+ * ```
+ */
+export interface UISidebarAccounts {
+	/** Las cuentas, en orden. */
+	readonly items: readonly UISidebarAccount[]
+	/** `value` de la cuenta en uso; sin ella, la primera. */
+	readonly current?: string
+	/**
+	 * Cambia de cuenta: se llama al elegir otra que no tiene destino. Si devuelve una promesa, la fila enseña que está
+	 * cambiando hasta que termina. La aplicación actualiza `current`, y avisa si falla.
+	 */
+	readonly onSelect?: (account: UISidebarAccount) => void | Promise<void>
+	/** Otras entradas del menú, tras las cuentas: crear una, administrarlas. */
+	readonly actions?: readonly UIMenuEntry[]
+	/** Para qué es el menú; por defecto, `sidebar.account` de los mensajes («Cambiar de cuenta»). */
+	readonly label?: string
+}
+
+/**
+ * Quien usa la aplicación, al pie de `<UISidebar>`: con `menu`, la fila abre un menú (perfil, ajustes, cerrar sesión);
+ * sin él, sólo dice quién es.
+ *
+ * @since 2.0.0
+ * @example
+ * ```ts
+ * const user: UISidebarUser = {
+ * 	name: 'Ana Pérez',
+ * 	description: 'ana@example.com',
+ * 	menu: [{ label: 'Ajustes', to: '/settings' }, { separator: true }, { label: 'Cerrar sesión', onSelect: () => logout() }],
+ * }
+ * ```
+ */
+export interface UISidebarUser {
+	/** Nombre visible; da las iniciales si no hay `image`. */
+	readonly name: string
+	/** Segunda línea: el correo, el rol. */
+	readonly description?: string
+	/** URL de su foto. */
+	readonly image?: string
+	/** Entradas de su menú. */
+	readonly menu?: readonly UIMenuEntry[]
+	/** Para qué es el menú; por defecto, `sidebar.user` de los mensajes («Tu cuenta»). */
+	readonly label?: string
+}
+
+/**
  * Snippets de `<UISidebar>`: `header` y `footer` son las zonas fijas de arriba y de abajo (la marca, el usuario) y
  * `default` va tras los grupos, dentro de la zona que se desplaza; todos reciben si la barra está plegada. `item` pinta
  * el interior de un ítem, y `trigger` el botón que abre el panel en una pantalla estrecha. `header`, `default`, `footer` e
@@ -166,17 +248,17 @@ export interface UISidebarGroup {
  * @example
  * ```html
  * <UISidebar bind:groups="groups">
- * 	<snippet name="header" params="collapsed"><UIBrand … /></snippet>
- * 	<snippet name="footer" params="collapsed"><UIAvatar name="Ana" /></snippet>
+ * 	<snippet name="header" params="collapsed"><Logo bind:small="collapsed" /></snippet>
+ * 	<snippet name="footer" params="collapsed"><StorageMeter /></snippet>
  * </UISidebar>
  * ```
  */
 export interface UISidebarSnippets {
-	/** La zona fija de arriba, junto al botón que pliega. */
+	/** La zona fija de arriba, junto al botón que pliega; sustituye a `brand` y a `accounts`. */
 	header?: [collapsed: boolean]
 	/** Contenido propio tras los grupos, en la zona que se desplaza. */
 	default?: [collapsed: boolean]
-	/** La zona fija de abajo. */
+	/** La zona fija de abajo, encima de `user`. */
 	footer?: [collapsed: boolean]
 	/** El interior de un ítem, en lugar de su icono, su texto y su recuento. */
 	item?: [item: UISidebarItem, current: boolean]
@@ -205,7 +287,8 @@ export interface UISidebarSnippets {
  * que cambia. `ui` añade clases a sus slots: `base`, `panel`, `header`, `toggle`, `body`, `nav`, `group`, `groupTitle`,
  * `list`, `item`, `link`, `icon`, `initial`, `label`, `badge`, `action`, `footer` y `bar` y, desde 1.16.0, a los del
  * submenú: `submenu` (el `<details>`), `summary`, `chevron`, `sublist`, `flyout` (el panel flotante de la barra plegada)
- * y `flyoutTitle`. Con `bar` en `false` la barra de las pantallas estrechas desaparece y el panel se abre desde fuera.
+ * y `flyoutTitle`; y, desde 2.0.0, a los de `brand`, `accounts` y `user`: `brand`, `accounts` (la fila de la cuenta en la barra plegada),
+ * `identity`, `identityText`, `identityName`, `identityDescription`, `identityIcon` e `identityMenu`. Con `bar` en `false` la barra de las pantallas estrechas desaparece y el panel se abre desde fuera.
  *
  * @since 1.15.0
  * @example
@@ -214,7 +297,9 @@ export interface UISidebarSnippets {
  * 	label="Principal"
  * 	shortcut
  * 	persist
+ * 	bind:brand="{ name: 'Acme', to: '/' }"
  * 	bind:groups="groups"
+ * 	bind:user="{ name: 'Ana Pérez', menu }"
  * 	model:collapsed="collapsed"
  * />
  * ```
@@ -225,6 +310,26 @@ export type UISidebarProps = Omit<
 		{
 			/** Grupos de ítems, en orden. */
 			readonly groups?: readonly UISidebarGroup[]
+			/**
+			 * La marca, en la cabecera de la barra: un enlace con logotipo y nombre, como el de `<UIHeader>`. Con `accounts`
+			 * sólo se ve su logotipo, si lo tiene; plegada la barra, no se ve.
+			 *
+			 * @since 2.0.0
+			 */
+			readonly brand?: UIBrand
+			/**
+			 * Las cuentas entre las que se puede cambiar, en la cabecera de la barra. Plegada a iconos, la cuenta en uso queda
+			 * encima de los grupos.
+			 *
+			 * @since 2.0.0
+			 */
+			readonly accounts?: UISidebarAccounts
+			/**
+			 * Quien usa la aplicación, al pie de la barra, con su menú.
+			 *
+			 * @since 2.0.0
+			 */
+			readonly user?: UISidebarUser
 			/** Ruta o URL de la página actual, para los ítems con `href` que no llevan `current`; los de `to` siguen a la ruta activa. */
 			readonly current?: string
 			/** `aria-label` de la navegación; por defecto, el texto `sidebar.label` de los mensajes. */

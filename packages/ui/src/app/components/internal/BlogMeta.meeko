@@ -1,0 +1,56 @@
+<script lang="ts">
+	// The author, the date and the reading time of an entry of a blog, the ones there are.
+	import type { UIBlogPost } from '../Blog/types'
+
+	import { blogDate } from '../../utils/blog'
+	import { fillMessage, uiMessages } from '../../utils/messages'
+	import { linkTarget } from '../../utils/navigation'
+	import * as Avatar from '../Avatar/Index.meeko'
+	import { blogInnerLink } from '../Blog/theme'
+	import * as ItemLink from './ItemLink.meeko'
+
+	const props = defineProps<{
+		post: Pick<UIBlogPost, 'author' | 'date' | 'dateLabel' | 'readingMinutes'>
+		/** The classes of the line and of the author. */
+		meta: string
+		author: string
+	}>()
+
+	const text = uiMessages()
+
+	const date = (): string | undefined => props.post.dateLabel ?? blogDate(props.post.date, text.locale)
+	const linked = (): boolean => props.post.author?.href !== undefined || props.post.author?.to !== undefined
+</script>
+
+<template>
+	<div
+		if:when="props.post.author || date() || props.post.readingMinutes"
+		bind:class="props.meta"
+	>
+		<span
+			if:when="props.post.author"
+			bind:class="props.author"
+		>
+			<Avatar
+				class="me-2"
+				size="sm"
+				decorative
+				bind:name="props.post.author?.name"
+				bind:src="props.post.author?.image"
+			/>
+			<ItemLink
+				if:when="linked()"
+				bind:link="linkTarget(props.post.author as Parameters<typeof linkTarget>[0])"
+				bind:class="blogInnerLink.join(' ')"
+				>{props.post.author?.name}</ItemLink
+			>
+			<template if:when="!linked()">{props.post.author?.name}</template>
+		</span>
+		<time
+			if:when="date()"
+			bind:datetime="props.post.date"
+			>{date()}</time
+		>
+		<span if:when="props.post.readingMinutes">{fillMessage(text.blog.readingTime, { minutes: String(props.post.readingMinutes) })}</span>
+	</div>
+</template>

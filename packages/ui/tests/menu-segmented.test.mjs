@@ -179,7 +179,7 @@ test('an explicit size wins over the one of ui.defaults, and ui.defaults validat
 	assert.ok(classes(tag(html, /<label/)).includes('text-control-md'))
 	validateDefaults({ menu: { class: 'a', ui: { item: 'b', shortcut: 'c' } }, segmentedControl: { size: 'md', ui: { legend: 'd' } } })
 	assert.throws(() => validateDefaults({ segmentedControl: { size: 'lg' } }), /use one of sm, md/)
-	assert.throws(() => validateDefaults({ menu: { ui: { list: 'x' } } }), /its slots are base, trigger, chevron, item, icon, label, shortcut, separator/)
+	assert.throws(() => validateDefaults({ menu: { ui: { list: 'x' } } }), /its slots are base, trigger, chevron, item, icon, label, description, check, shortcut, separator/)
 	assert.throws(() => validateDefaults({ menu: { tone: 'danger' } }), /unknown option defaults.menu.tone/)
 	assert.throws(() => validateDefaults({ menu: { color: 'danger' } }), /unknown option defaults.menu.color/)
 })

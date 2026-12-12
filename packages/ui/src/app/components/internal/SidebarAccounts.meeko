@@ -1,0 +1,62 @@
+<script lang="ts">
+	// The account the application works with, and the menu that changes it. With one account and no actions there is nothing
+	// to choose, and the row only says which one it is.
+	import { computed, signal } from '@meekojs/meeko'
+
+	import type { UIMenuEntry } from '../Menu/types'
+	import type { UISidebarAccount, UISidebarAccounts } from '../Sidebar/types'
+
+	import { uiMessages } from '../../utils/messages'
+	import { linkTarget } from '../../utils/navigation'
+	import * as SidebarIdentity from './SidebarIdentity.meeko'
+
+	const props = defineProps<{
+		accounts: UISidebarAccounts
+		rail?: boolean
+		side?: 'start' | 'end'
+		ui?: Readonly<Record<string, string | undefined>>
+	}>()
+
+	const text = uiMessages().sidebar
+	const busy = signal(false)
+
+	const current = computed(() => props.accounts.items.find((account) => account.value === props.accounts.current) ?? props.accounts.items[0])
+
+	/** Changes the account once: while the application answers, another choice waits for nothing and is ignored. */
+	async function change(account: UISidebarAccount): Promise<void> {
+		if (busy.value || account.value === current.value?.value) return
+		busy.value = true
+		try {
+			await props.accounts.onSelect?.(account)
+		} finally {
+			busy.value = false
+		}
+	}
+
+	const entries = computed((): readonly UIMenuEntry[] => {
+		const { items, actions = [] } = props.accounts
+		if (items.length < 2 && actions.length === 0) return []
+		const choices = items.map((account): UIMenuEntry => {
+			const item = { label: account.label, description: account.description, disabled: account.disabled, checked: account.value === current.value?.value }
+			const linked = account.href !== undefined || account.to !== undefined
+			return { ...item, ...(linked ? linkTarget(account) : { onSelect: () => void change(account) }) } as UIMenuEntry
+		})
+		return actions.length > 0 ? [...choices, { separator: true }, ...actions] : choices
+	})
+</script>
+
+<template>
+	<SidebarIdentity
+		if:when="current.value"
+		square
+		bind:name="current.value?.label ?? ''"
+		bind:description="current.value?.description"
+		bind:image="current.value?.image"
+		bind:label="props.accounts.label ?? text.account"
+		bind:items="entries.value"
+		bind:placement="props.rail ? (props.side === 'end' ? 'left-start' : 'right-start') : 'bottom-start'"
+		bind:rail="props.rail"
+		bind:busy="busy.value"
+		bind:ui="props.ui"
+	/>
+</template>

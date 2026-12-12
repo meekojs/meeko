@@ -21,15 +21,17 @@ export const sectionExamples = {
 <UISection width="2xl">…</UISection>`,
 	divided: `<UISection>…</UISection>
 <UISection divided>…</UISection>`,
-	offset: `<UILayoutLanding overlay>
+	offset: `<UILayoutDefault overlay>
   <snippet name="header">
     <UIHeader data-theme="dark" bind:brand="brand" bind:items="items" />
   </snippet>
-  <UISection data-theme="dark" offsetHeader padding="lg">
-    <h1>Una landing</h1>
-  </UISection>
-  <UISection>…</UISection>
-</UILayoutLanding>`,
+  <UIPage>
+    <UISection data-theme="dark" offsetHeader padding="lg">
+      <h1>Una landing</h1>
+    </UISection>
+    <UISection>…</UISection>
+  </UIPage>
+</UILayoutDefault>`,
 }
 
 /** The same examples, in English. */
@@ -55,13 +57,15 @@ export const sectionEnglishExamples = {
 <UISection width="2xl">…</UISection>`,
 	divided: `<UISection>…</UISection>
 <UISection divided>…</UISection>`,
-	offset: `<UILayoutLanding overlay>
+	offset: `<UILayoutDefault overlay>
   <snippet name="header">
     <UIHeader data-theme="dark" bind:brand="brand" bind:items="items" />
   </snippet>
-  <UISection data-theme="dark" offsetHeader padding="lg">
-    <h1>A landing</h1>
-  </UISection>
-  <UISection>…</UISection>
-</UILayoutLanding>`,
+  <UIPage>
+    <UISection data-theme="dark" offsetHeader padding="lg">
+      <h1>A landing</h1>
+    </UISection>
+    <UISection>…</UISection>
+  </UIPage>
+</UILayoutDefault>`,
 }

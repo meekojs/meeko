@@ -1,19 +1,7 @@
 {
-	"sticky": {
-		"es": "La zona `header` se queda arriba al desplazarse; `true` por defecto.",
-		"en": "The `header` zone stays at the top while scrolling; `true` by default."
-	},
-	"overlay": {
-		"es": "La cabecera no ocupa sitio y queda, transparente y sin borde, encima del principio del contenido; `false` por defecto. La primera sección reserva su alto con `offsetHeader` de `<UISection>`; sobre un hero oscuro, `<UIHeader data-theme=\"dark\">` da el texto claro. Con `sticky` es fija y recupera su fondo al desplazarse.",
-		"en": "The header takes no room and sits, transparent and borderless, over the start of the content; `false` by default. The first section reserves its height with `offsetHeader` of `<UISection>`; over a dark hero, `<UIHeader data-theme=\"dark\">` gives the light text. With `sticky` it is fixed and gets its background back on scroll."
-	},
 	"mainId": {
-		"es": "`id` del `<main>`, destino del enlace para saltar; `\"contenido\"` por defecto.",
-		"en": "`id` of the `<main>`, target of the skip link; `\"contenido\"` by default."
-	},
-	"mainLang": {
-		"es": "Idioma del contenido de `<main>`, cuando no es el del documento.",
-		"en": "Language of the content of `<main>`, when it is not the document's."
+		"es": "`id` de la `<UIPage>` de cada página, destino del enlace para saltar; `\"contenido\"` por defecto.",
+		"en": "`id` of the `<UIPage>` of each page, target of the skip link; `\"contenido\"` by default."
 	},
 	"skipLabel": {
 		"es": "Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento.",

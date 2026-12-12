@@ -1,22 +1,16 @@
 {
 	"layoutChat": {
 		"title": "LayoutChat",
-		"description": "El armazón de una pantalla de conversación: barra lateral, barra superior, mensajes que llenan la altura y caja de envío anclada abajo.",
-		"intro": "El armazón de una pantalla de chat: ocupa exactamente la altura de la ventana y no se desplaza por sí mismo. Tiene la zona <code>sidebar</code> opcional (una <sidebar>Sidebar</sidebar> con la lista de conversaciones), una barra superior, la zona de mensajes, que llena el resto de la altura (dentro va un <scroller>MessageScroller</scroller>), y la caja de envío (<code>composer</code>) anclada abajo. Para un panel de administración, está <dashboard>LayoutDashboard</dashboard>.",
+		"description": "El armazón de un chat: barra lateral, lista de conversaciones, mensajes que llenan la altura y caja de envío anclada abajo.",
+		"intro": "El armazón de una pantalla de chat, como el de una aplicación de mensajería: la barra lateral de la aplicación, la lista de conversaciones (<conversations>Conversations</conversations>) y la conversación, con su barra superior, los mensajes (un <scroller>MessageScroller</scroller>) y la caja de envío. Ocupa exactamente la altura de la ventana y no se desplaza por sí mismo: se desplazan la lista y los mensajes. Para un panel de administración, está <dashboard>LayoutDashboard</dashboard>.",
 		"demo": {
-			"label": "Conversaciones",
+			"label": "Principal",
 			"messages": "Mensajes",
 			"conversation": "Conversación con {name}",
 			"me": "Yo",
 			"write": "Escribe un mensaje",
 			"send": "Enviar",
 			"placeholder": "Escribe un mensaje…",
-			"threads": {
-				"ana": "Ana",
-				"team": "Equipo de diseño",
-				"support": "Soporte",
-				"lab": "Laboratorio"
-			},
 			"lines": {
 				"one": "¿Has podido mirar la propuesta de ayer?",
 				"two": "Sí, me parece bien. Falta ajustar los márgenes de la cabecera.",
@@ -24,31 +18,40 @@
 				"four": "Gracias. ¿Quedamos mañana para revisarlo juntos?",
 				"five": "Mañana a las diez me va bien.",
 				"six": "Genial, te mando la invitación ahora."
-			}
+			},
+			"chats": "Chats",
+			"contacts": "Contactos",
+			"settings": "Ajustes",
+			"signOut": "Cerrar sesión",
+			"new": "Nueva conversación"
 		},
 		"usage": {
 			"title": "Uso",
-			"text": "El snippet <code>header</code> es el contenido de la barra superior (el <code>header</code> lo pinta el layout), el snippet por defecto es la zona de mensajes y <code>composer</code> es la caja de envío, anclada abajo con un relleno que respeta <code>env(safe-area-inset-bottom)</code>. La zona de mensajes no tiene scroll propio: dentro va un <code>UIMessageScroller</code>, que la llena, o un estado vacío. La demostración usa <code>embedded</code> y una altura propia para caber en un recuadro; envía un mensaje, cambia de conversación o estrecha la ventana para ver el botón del menú."
+			"text": "Pon sólo las zonas que necesites. La prop <code>sidebar</code> son las props de la barra lateral, como en <code>UILayoutDashboard</code>: la navegación, la marca, las cuentas y el usuario; el modelo <code>collapsed</code> la pliega. <code>listHeader</code> y <code>list</code> son la lista, <code>header</code> la barra superior de la conversación (el <code>header</code> lo pinta el layout), el snippet por defecto, los mensajes, y <code>composer</code>, la caja de envío. Mientras no haya una conversación elegida, <code>selected</code> en <code>false</code> quita <code>header</code> y <code>composer</code>, y en la zona de mensajes va un <code>UIEmpty</code>. La demostración usa <code>embedded</code> y una altura propia para caber en un recuadro."
+		},
+		"list": {
+			"title": "La lista y la conversación",
+			"text": "Desde <code>lg</code> están una junto a la otra. Por debajo sólo se ve una, la que dice el modelo <code>detail</code>, como en <split>SplitView</split>: ponlo en <code>true</code> con el <code>select</code> de <conversations>Conversations</conversations>. La barra de la conversación lleva entonces un botón que vuelve a la lista (<code>backLabel</code> es su nombre), y el foco sigue a lo que aparece. El ancho de la lista es <code>--ui-layout-chat-list-width</code>, 20rem. Si cada conversación es una ruta, el armazón es el layout y las filas son enlaces."
 		},
 		"embedded": {
 			"title": "Página completa o incrustado",
-			"text": "Sin <code>embedded</code> el armazón es la página: mide la altura de la ventana (<code>h-dvh</code>), la zona de mensajes es el único <code>main</code> (<code>mainId</code>, <code>mainLang</code>) y hay un enlace para saltar a él. Con <code>embedded</code> llena a su padre (<code>h-full</code>), la zona es una <code>section</code> (con <code>label</code> como nombre accesible) y no hay <code>main</code> ni enlace para saltar: para ponerlo dentro de un <dashboard>LayoutDashboard</dashboard> con <code>scroll=\"main\"</code> y <code>flush</code>, o de cualquier panel, que ya tienen su <code>main</code>."
+			"text": "Sin <code>embedded</code> el armazón es la página: mide la altura de la ventana (<code>h-dvh</code>), en la zona de mensajes va una <code>UIPage</code> con <code>fill</code>, que pinta el único <code>main</code>, y hay un enlace para saltar a ella. Con <code>embedded</code> llena a su padre (<code>h-full</code>), la zona es una <code>section</code> (con <code>label</code> como nombre accesible) y no lleva <code>UIPage</code> ni enlace para saltar: para ponerlo dentro de un <dashboard>LayoutDashboard</dashboard> con <code>scroll=\"main\"</code> y <code>flush</code>, o de cualquier panel, que ya están en una página."
 		},
 		"width": {
 			"title": "Ancho de lectura",
 			"text": "<code>width</code> y <code>gutter</code> son los de <container>Container</container>: el ancho de lectura de los mensajes y de la caja de envío (<code>md</code>, 48rem, por defecto) y su margen lateral mínimo. No hay un contenedor estrecho alrededor, así que la barra de desplazamiento de los mensajes queda en el borde de la columna. El layout calcula un margen lateral, <code>--ui-layout-chat-margin</code> (el margen mínimo, o la mitad de lo que le sobra a la columna), y lo usan la caja de envío y la lista de <code>UIMessageScroller</code> a través de <code>--ui-message-scroller-padding-inline</code>. <code>--ui-container-max-width</code> y <code>--ui-container-gutter</code> de la aplicación lo cambian."
 		},
 		"sidebarId": {
-			"title": "El botón del menú",
-			"text": "Como en <dashboard>LayoutDashboard</dashboard>: con <code>sidebarId</code>, el <code>id</code> de la barra lateral (<code>&lt;UISidebar id=\"…\" bind:bar=\"false\"&gt;</code>), la barra superior pinta, sólo bajo el punto de ruptura <code>sidebar</code>, el botón que abre su panel; <code>menuLabel</code> es su nombre accesible. Sin snippet <code>header</code>, la barra existe sólo en pantallas estrechas."
+			"title": "Una barra lateral propia",
+			"text": "El snippet <code>sidebar</code> sustituye a la prop, como en <dashboard>LayoutDashboard</dashboard>: con <code>sidebarId</code>, el <code>id</code> de la barra (<code>&lt;UISidebar id=\"…\" bind:bar=\"false\"&gt;</code>), el layout pinta, sólo bajo el punto de ruptura <code>sidebar</code>, el botón que abre su panel: en la barra de la lista o, sin lista, en la de la conversación. <code>menuLabel</code> es su nombre accesible. Si sólo quieres otros iconos, basta el snippet <code>icon</code>."
 		},
 		"theme": {
 			"title": "Personalización",
-			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>skip</code>, <code>column</code>, <code>header</code>, <code>menu</code>, <code>main</code> y <code>composer</code>, y <code>ui.defaults.layoutChat</code> las da a todas sus instancias. Disponible desde <code>1.16</code>."
+			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>skip</code>, <code>list</code>, <code>listHeader</code>, <code>column</code>, <code>header</code>, <code>menu</code>, <code>back</code>, <code>main</code> y <code>composer</code>, y <code>ui.defaults.layoutChat</code> las da a todas sus instancias. Disponible desde <code>1.16</code>; la lista, la prop <code>sidebar</code> y <code>selected</code>, desde <code>2.0</code>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",
-			"intro": "La página pinta un único <code>main</code>, enfocable, con un enlace para saltar a él, y el <code>header</code> de la barra superior como landmark: no pongas otro <code>main</code> ni un <code>UIHeader</code> en su zona <code>header</code>. Incrustado, la <code>section</code> es una región con nombre sólo si das <code>label</code>. La lista de mensajes es el <code>role=\"log\"</code> de <code>UIMessageScroller</code>, y la caja de envío necesita su propio nombre accesible (una etiqueta o <code>aria-label</code>). Esta página muestra el armazón incrustado dentro de otro <code>main</code>."
+			"intro": "El único <code>main</code> es el de la <code>UIPage</code>, con un enlace para saltar a él, que no está mientras una pantalla estrecha enseña la lista. La lista es una región con nombre (<code>listLabel</code>) y el layout pinta el <code>header</code> de la barra superior como landmark: no pongas un <code>UIHeader</code> en su zona <code>header</code>. Incrustado, la <code>section</code> es una región con nombre sólo si das <code>label</code>. La lista de mensajes es el <code>role=\"log\"</code> de <code>UIMessageScroller</code>, y la caja de envío necesita su propio nombre accesible (una etiqueta o <code>aria-label</code>). Esta página muestra el armazón incrustado dentro de otra."
 		}
 	}
 }

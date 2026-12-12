@@ -1,22 +1,18 @@
 {
-	"layout": {
-		"es": "Reparto de las columnas: `docs`, o `dashboard` y `landing`, que están en desuso a favor de `UILayoutDashboard` y `UILayoutLanding`.",
-		"en": "Distribution of the columns: `docs`, or `dashboard` and `landing`, which are deprecated in favor of `UILayoutDashboard` and `UILayoutLanding`."
+	"as": {
+		"es": "Etiqueta: `main`, o `div` si la página se muestra dentro de otra que ya tiene su `<main>`; `\"main\"` por defecto.",
+		"en": "Tag: `main`, or `div` if the page is shown inside another that already has its `<main>`; `\"main\"` by default."
 	},
-	"mainId": {
-		"es": "`id` del `<main>`, destino del enlace para saltar; `\"contenido\"` por defecto.",
-		"en": "`id` of the `<main>`, target of the skip link; `\"contenido\"` by default."
+	"id": {
+		"es": "`id` del elemento, el destino del enlace para saltar: el mismo que el `mainId` del layout; `\"contenido\"` por defecto.",
+		"en": "`id` of the element, the target of the skip link: the same as the `mainId` of the layout; `\"contenido\"` by default."
 	},
-	"mainLang": {
-		"es": "Idioma del contenido de `<main>`, cuando no es el del documento.",
-		"en": "Language of the content of `<main>`, when it is not the document's."
-	},
-	"skipLabel": {
-		"es": "Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento.",
-		"en": "Text of the skip link; by default, the one of `ui.messages` in the language of the document."
+	"fill": {
+		"es": "Ocupa la altura que deja el layout y reparte su contenido en columna, para un chat o una tabla a toda la altura; `false` por defecto.",
+		"en": "Takes the height that the layout leaves and lays out its content in a column, for a chat or a full-height table; `false` by default."
 	},
 	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
+		"es": "Clases adicionales del elemento; equivale a `ui.base`.",
+		"en": "Additional classes of the element; the same as `ui.base`."
 	}
 }

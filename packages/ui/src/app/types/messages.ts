@@ -89,7 +89,7 @@ export interface UIMessages {
 		 */
 		readonly cycle: string
 	}
-	/** `<UIPage>`. */
+	/** El enlace para saltar al contenido de los `<UILayout*>`. */
 	readonly page: {
 		/** Texto del enlace para saltar al contenido, si no se pasa `skipLabel`. */
 		readonly skip: string
@@ -598,6 +598,19 @@ export interface UIMessages {
 		readonly noResults: string
 	}
 	/**
+	 * `<UIBlogPosts>` y `<UIBlogArticle>`.
+	 *
+	 * @since 2.0.0
+	 */
+	readonly blog: {
+		/** Texto del listado sin entradas, si no se pasa `emptyText` ni el snippet `empty`. */
+		readonly empty: string
+		/** Tiempo de lectura; `{minutes}` son los minutos. */
+		readonly readingTime: string
+		/** `aria-label` de las etiquetas de una entrada. */
+		readonly tags: string
+	}
+	/**
 	 * `<UISidebar>`.
 	 *
 	 * @since 1.15.0
@@ -611,6 +624,45 @@ export interface UIMessages {
 		readonly collapse: string
 		/** Nombre del botón que despliega la barra, si no se pasa `expandLabel`. */
 		readonly expand: string
+		/**
+		 * Para qué es el menú de `accounts`, tras el nombre de la cuenta, si no se pasa su `label`.
+		 *
+		 * @since 2.0.0
+		 */
+		readonly account: string
+		/**
+		 * Para qué es el menú de `user`, tras su nombre, si no se pasa su `label`.
+		 *
+		 * @since 2.0.0
+		 */
+		readonly user: string
+	}
+	/**
+	 * `<UIConversations>` y la lista de `<UILayoutChat>`.
+	 *
+	 * @since 2.0.0
+	 */
+	readonly conversations: {
+		/** Nombre accesible de la lista de conversaciones. */
+		readonly label: string
+		/** Nombre y texto de ayuda del campo de búsqueda. */
+		readonly filter: string
+		/** Sin conversaciones. */
+		readonly empty: string
+		/** Ninguna conversación contiene lo buscado. */
+		readonly noResults: string
+		/** En lugar del último mensaje, mientras la otra persona escribe. */
+		readonly typing: string
+		/** Texto oculto del punto de quien está en línea. */
+		readonly online: string
+		/** Texto oculto de la marca de una conversación fijada. */
+		readonly pinned: string
+		/** Texto oculto de la marca de una conversación silenciada. */
+		readonly muted: string
+		/** Texto oculto del recuento con un mensaje sin leer. */
+		readonly unreadOne: string
+		/** Texto oculto del recuento con varios mensajes sin leer; `{count}` es cuántos. */
+		readonly unreadOther: string
 	}
 	/**
 	 * `<UISplitView>`.

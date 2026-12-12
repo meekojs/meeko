@@ -1,0 +1,88 @@
+<script lang="ts">
+	// Who or what the sidebar belongs to: a picture, a name and a second line. With `items` the row is the trigger of a menu
+	// (the accounts, the menu of the user); without them it only says it. On the rail only the picture is seen.
+	import type { UIMenuEntry } from '../Menu/types'
+	import type { PopoverPlacement } from '../Popover/types'
+
+	import { icons } from '../../utils/icons'
+	import * as Menu from '../Menu/Index.meeko'
+	import { sidebarTheme } from '../Sidebar/theme'
+	import * as Spinner from '../Spinner/Index.meeko'
+	import * as Icon from './Icon.meeko'
+	import * as IdentityContent from './IdentityContent.meeko'
+
+	const props = defineProps<{
+		name: string
+		description?: string | undefined
+		image?: string | undefined
+		/** What the menu is for: it follows the name in the accessible name of the trigger. */
+		label: string
+		items?: readonly UIMenuEntry[] | undefined
+		placement?: PopoverPlacement
+		/** The picture of an account is a square; the one of a person, a circle. */
+		square?: boolean
+		rail?: boolean
+		busy?: boolean
+		ui?: Readonly<Record<string, string | undefined>>
+	}>()
+
+	const classes = (): ReturnType<typeof sidebarTheme> => sidebarTheme({ collapsed: props.rail === true })
+	const row = (): string => classes().identity({ class: props.ui?.identity })
+</script>
+
+<template>
+	<Menu
+		if:when="props.items?.length"
+		bind:label="props.label"
+		bind:items="props.items"
+		bind:placement="props.placement"
+		bind:class="classes().identityMenu({ class: props.ui?.identityMenu })"
+	>
+		<snippet
+			name="anchor"
+			params="trigger"
+		>
+			<button
+				type="button"
+				bind:class="row()"
+				bind:aria-label="props.name + '. ' + props.label"
+				bind:aria-busy="props.busy ? 'true' : undefined"
+				bind:title="props.rail ? props.name : undefined"
+				bind="trigger"
+			>
+				<IdentityContent
+					bind:name="props.name"
+					bind:description="props.description"
+					bind:image="props.image"
+					bind:square="props.square"
+					bind:rail="props.rail"
+					bind:ui="props.ui"
+				/>
+				<Spinner
+					if:when="props.busy"
+					size="sm"
+					decorative
+					bind:class="classes().identityIcon({ class: props.ui?.identityIcon })"
+				/>
+				<Icon
+					else
+					bind:path="icons.sortBoth"
+					bind:class="classes().identityIcon({ class: props.ui?.identityIcon })"
+				/>
+			</button>
+		</snippet>
+	</Menu>
+	<div
+		else
+		bind:class="row()"
+	>
+		<IdentityContent
+			bind:name="props.name"
+			bind:description="props.description"
+			bind:image="props.image"
+			bind:square="props.square"
+			bind:rail="props.rail"
+			bind:ui="props.ui"
+		/>
+	</div>
+</template>

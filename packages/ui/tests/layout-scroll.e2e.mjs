@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { launchBrowser, skipUnlessChromium } from './helpers/browser.mjs'
+import { createNavigationApp, serveNavigationApp } from './helpers/navigation-app.mjs'
+
+/** What scrolls in the page, and how much of the window the document leaves free for a scrollbar of its own. */
+const scrollState = () => {
+	const root = globalThis.document.documentElement
+	const vertical = [...globalThis.document.querySelectorAll('body *')].filter((element) => {
+		const { overflowY } = globalThis.getComputedStyle(element)
+		return (overflowY === 'auto' || overflowY === 'scroll') && element.scrollHeight > element.clientHeight + 1
+	})
+	return {
+		documentScrolls: root.scrollHeight > root.clientHeight,
+		inner: vertical.length,
+		innerEnd: vertical[0]?.getBoundingClientRect().right,
+		width: globalThis.document.body.getBoundingClientRect().width,
+		window: globalThis.innerWidth,
+	}
+}
+
+// The headless default hides the classic scrollbars, and without them there is no gutter to see.
+test('each layout has a single scrollbar, and the strip of the other one is not kept', { timeout: 120_000, skip: skipUnlessChromium('classic scrollbars') }, async (t) => {
+	const { origin } = await serveNavigationApp(await createNavigationApp(t))
+	const browser = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] })
+	t.after(() => browser.close())
+	const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+
+	await t.test('UILayoutDashboard: the document scrolls, and an anchor stops below the bar', async () => {
+		await page.goto(origin + '/scroll-page', { waitUntil: 'networkidle' })
+		const state = await page.evaluate(scrollState)
+		assert.deepEqual([state.documentScrolls, state.inner], [true, 0])
+		assert.ok(state.width < state.window, 'the document keeps the strip of its scrollbar')
+		await page.locator('#to-target').click()
+		await page.waitForFunction(() => globalThis.scrollY > 0)
+		const [target, bar] = await Promise.all([page.locator('#destino').boundingBox(), page.getByRole('banner').boundingBox()])
+		assert.ok(target.y >= bar.y + bar.height, `the target (${target.y}) is under the bar (${bar.y + bar.height})`)
+	})
+
+	for (const [route, name] of [
+		['/scroll-main', 'UILayoutDashboard scroll="main"'],
+		['/scroll-chat', 'UILayoutChat'],
+	]) {
+		await t.test(`${name}: only its zone scrolls, with the scrollbar at the edge of the window`, async () => {
+			await page.goto(origin + route, { waitUntil: 'networkidle' })
+			const state = await page.evaluate(scrollState)
+			assert.deepEqual([state.documentScrolls, state.inner], [false, 1])
+			assert.equal(state.width, state.window, 'no empty strip beside the scrollbar')
+			assert.equal(state.innerEnd, state.window)
+		})
+	}
+
+	await t.test('UILayoutDashboard scroll="main": an anchor moves the zone and not the document', async () => {
+		await page.goto(origin + '/scroll-main', { waitUntil: 'networkidle' })
+		await page.locator('#to-target').click()
+		await page.waitForFunction(() => globalThis.document.querySelector('#destino').getBoundingClientRect().top < globalThis.innerHeight)
+		assert.equal(await page.evaluate(() => globalThis.scrollY), 0)
+	})
+})

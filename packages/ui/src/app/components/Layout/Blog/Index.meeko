@@ -1,24 +1,24 @@
 <script lang="ts">
 	// <UILayoutBlog>: the shell of a reading page (an article, or the list of entries of a blog). It is a
-	// <UILayoutLanding> without `overlay`, which paints the header, the single <main>, the skip link and the footer; this
-	// component forwards its zones and fills the <main> with the reading column and, optionally, an aside.
+	// <UILayoutDefault>, which paints the header, the skip link and the footer; this component forwards its zones and
+	// fills the content with the reading column, where the <UIPage> goes, and, optionally, an aside.
 	import type { UILayoutBlogProps } from './types'
 
 	import { uiTheme } from '../../../utils/defaults'
-	import * as LayoutLanding from '../Landing/Index.meeko'
+	import * as LayoutDefault from '../Default/Index.meeko'
 	import { layoutBlogTheme } from './theme'
 
-	const { as = 'article', sticky = true, width = 'md', gutter = 'md', asideSide = 'end', headingSpan = 'content', ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutBlogProps>()
+	const { sticky = true, width = 'md', gutter = 'md', asideSide = 'end', ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutBlogProps>()
 
 	const theme = uiTheme('layoutBlog', () => ({ class: ownClass, ui: ownUi }))
 
-	const snippets = defineSnippets<{ header?: []; heading?: []; default: []; aside?: []; after?: []; footer?: [] }>()
+	const snippets = defineSnippets<{ header?: []; default: []; aside?: []; after?: []; footer?: [] }>()
 
 	const classes = layoutBlogTheme()
 
 	// Each zone reads the variants it depends on: the columns of the grid depend on the aside, which the snippets decide.
-	const zone = () => ({ aside: Boolean(snippets.aside), asideSide, headingSpan })
-	// The slots that <UILayoutLanding> paints, with the classes of this component.
+	const zone = () => ({ aside: Boolean(snippets.aside), asideSide })
+	// The slots that <UILayoutDefault> paints, with the classes of this component.
 	const shell = (): Record<string, string> => {
 		const { base, skip, header, main, footer } = theme.ui
 		return Object.fromEntries(Object.entries({ base, skip, header, main, footer }).filter((slot): slot is [string, string] => Boolean(slot[1])))
@@ -26,7 +26,7 @@
 </script>
 
 <template>
-	<LayoutLanding
+	<LayoutDefault
 		bind:sticky="sticky"
 		bind:class="theme.class"
 		bind:ui="shell()"
@@ -39,20 +39,9 @@
 			<render snippet="snippets.header" />
 		</snippet>
 		<div bind:class="classes.body({ width, gutter, ...zone(), class: theme.ui.body })">
-			<component
-				is="as"
-				bind:class="classes.article({ class: theme.ui.article })"
-			>
-				<div
-					if:when="snippets.heading"
-					bind:class="classes.heading({ ...zone(), class: theme.ui.heading })"
-				>
-					<render snippet="snippets.heading" />
-				</div>
-				<div bind:class="classes.content({ ...zone(), class: theme.ui.content })">
-					<render snippet="snippets.default" />
-				</div>
-			</component>
+			<div bind:class="classes.content({ ...zone(), class: theme.ui.content })">
+				<render snippet="snippets.default" />
+			</div>
 			<aside
 				if:when="snippets.aside"
 				data-pagefind-ignore
@@ -73,5 +62,5 @@
 		>
 			<render snippet="snippets.footer" />
 		</snippet>
-	</LayoutLanding>
+	</LayoutDefault>
 </template>

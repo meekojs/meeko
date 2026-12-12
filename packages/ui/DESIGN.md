@@ -12,7 +12,7 @@
 4. El violeta es para la acción principal, el foco, la selección y lo que está activo. Si todo es violeta, nada destaca.
 5. Plataforma antes que JavaScript. Los navegadores antiguos funcionan, sin animación.
 
-Las portadas comparten `UIPage` y `UIPageHeader` con `layout="landing"`. Sus acciones y escaparates son las clases `docs-actions` y `docs-showcase` de la base documental (`packages/docs`), que comparten las webs de UI e i18n; la portada del framework define sus propias secciones. Cada producto aporta sólo su texto y su demo.
+Las portadas comparten `UIPage` y `UIPageHeader layout="landing"`. Sus acciones y escaparates son las clases `docs-actions` y `docs-showcase` de la base documental (`packages/docs`), que comparten las webs de UI e i18n; la portada del framework define sus propias secciones. Cada producto aporta sólo su texto y su demo.
 
 ## Color
 
@@ -160,7 +160,7 @@ La interfaz crece con la pantalla en un solo sitio, la base global: `html { font
 - **Radios:** `--ui-radius-xs` 3px, `-sm` 4px (opción de una lista), `-md` 6px (controles), `-lg` 8px (cards, popovers), `-xl` 12px (modales), `-full` (badges, `pill`).
 - **Bordes:** `--ui-border-width` (1px). No uses bordes de color gruesos en un lateral.
 - **Sombras:** `--ui-shadow-sm`, `-md` (popover, card con `elevation="md"`), `-lg` (modal). En oscuro un panel se eleva con `--ui-color-surface-raised`; la sombra sólo separa lo que se solapa.
-- **Página:** `--ui-page-width` (`--ui-container-2xl`, 96rem) es el ancho de `UIPage`, y `UIHeader` y `UIFooter` lo siguen. El texto se limita a `--ui-prose-measure` (75ch), el título de `UISectionHeader` a `--ui-heading-measure` (40ch, en `ch` de su propio cuerpo), y el código, las tablas y las demos, a `--ui-prose-width` (`--ui-container-lg`). Así no queda media pantalla vacía en 2K ni hay líneas interminables.
+- **Página:** `--ui-page-width` (`--ui-container-2xl`, 96rem) es el ancho de `UILayoutDocs`, y `UIHeader` y `UIFooter` lo siguen. El texto se limita a `--ui-prose-measure` (75ch), el título de `UISectionHeader` a `--ui-heading-measure` (40ch, en `ch` de su propio cuerpo), y el código, las tablas y las demos, a `--ui-prose-width` (`--ui-container-lg`). Así no queda media pantalla vacía en 2K ni hay líneas interminables.
 - **Contenedor:** `--ui-container-xs` 26rem, `-sm` 40rem, `-md` 48rem, `-lg` 64rem, `-6xl` 72rem, `-xl` 80rem, `-2xl` 96rem, `-3xl` 120rem, `-4k` 240rem. Márgenes: `--ui-container-gutter-sm`, `-md`, `-lg`. Mejor `<UIContainer>` que leerlos a mano.
 
 ## Controles
@@ -206,6 +206,7 @@ Lo que un componente hace igual que los demás. Una regla nueva se escribe aquí
 - **Un diálogo empieza en su contenido.** Al abrir `UIModal` o `UIDrawer` el foco cae en el primer control del cuerpo o en el que lleve `autofocus`; el botón de cerrar es el último del orden de tabulación. Con `pointer: coarse` un campo de texto no recibe el foco solo.
 - **Lo que hace el botón derecho lo hace una pulsación larga.** `UIContextMenu` abre a los 500 ms de un toque quieto. Lo que se ve al pasar el puntero se mantiene al tocar (`UIChart`).
 - **Lo que toca un borde de la pantalla respeta `env(safe-area-inset-*)`,** con el espacio de siempre como mínimo: `max(var(--ui-space-4), env(safe-area-inset-bottom))`. Las alturas ligadas a la ventana usan `dvh`.
+- **Una pantalla, una barra de desplazamiento.** Se desplaza el documento, que reserva siempre el hueco de su barra (`scrollbar-gutter: stable`) para que nada salte de lado. Un armazón a la altura de la ventana (`UILayoutChat`, `UILayoutDashboard scroll="main"`) usa `windowShell`: devuelve ese hueco y contiene lo posicionado, y la barra es la de su zona. Una columna lateral puede desplazarse, pero enseña su barra sólo mientras se usa. Lo que se queda fijo arriba lleva `clearOfHeader`, para que un ancla no acabe debajo.
 - **Una fila que desborda lo enseña.** `ui-scroll-fade-x` (`scrollFadeX` en las recetas) difumina el lado con contenido oculto, sin JavaScript, y el elemento actual se lleva a la vista con `revealCurrentOnChange`.
 - **Un enlace que abre otra pestaña lo dice** a los lectores de pantalla con `textLink.external`, salvo que lleve su propio `aria-label`.
 - **Lo que abre una pantalla estrecha se cierra al ensancharla.** El menú de `UIHeader` y el cajón de `UISidebar` usan `closeWhenWide`.

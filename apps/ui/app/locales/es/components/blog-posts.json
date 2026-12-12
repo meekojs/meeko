@@ -1,0 +1,36 @@
+{
+	"blogPosts": {
+		"title": "BlogPosts",
+		"description": "El listado de entradas de un blog, en filas o en tarjetas.",
+		"intro": "Pinta las entradas de un blog a partir de sus datos: imagen, autor, fecha, tiempo de lectura, título, resumen y etiquetas, lo que haya de cada una. Va en la <page>Page</page> del listado, dentro de <layout>LayoutBlog</layout>; la entrada entera es un <article>BlogArticle</article>. Para una lista que no es de artículos está <item>Item</item>.",
+		"demo": {
+			"label": "Entradas",
+			"filtered": "Nada con esa etiqueta.",
+			"all": "Ver todas"
+		},
+		"usage": {
+			"title": "Uso",
+			"text": "En filas (<code>layout=\"list\"</code>, por defecto) se lee como un índice, con la imagen a un lado. Toda la entrada lleva a su página."
+		},
+		"data": {
+			"title": "Los datos",
+			"text": "Sólo hacen falta el título y el destino: <code>href</code>, o <code>to</code> para una ruta de la app. <code>date</code> es una fecha ISO que se escribe en el idioma del documento y en UTC, para que el servidor y el navegador pongan el mismo día; <code>dateLabel</code> la sustituye por un texto. El autor y cada etiqueta enlazan si tienen destino. El filtro por etiquetas es de la página: filtra la lista antes de pasarla."
+		},
+		"grid": {
+			"title": "Tarjetas y entrada destacada",
+			"text": "<code>layout=\"grid\"</code> las pone en columnas, dos o tres según el ancho del listado, no el de la ventana. <code>featured</code> destaca la primera."
+		},
+		"empty": {
+			"title": "Sin entradas",
+			"text": "Una lista vacía lo dice con un texto, que cambia con <code>emptyText</code>. Si el motivo es un filtro, el snippet <code>empty</code> puede ofrecer la salida."
+		},
+		"theme": {
+			"title": "Personalización",
+			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>list</code>, <code>item</code>, <code>image</code>, <code>text</code>, <code>title</code>, <code>link</code>, <code>description</code>, <code>meta</code>, <code>author</code>, <code>tags</code> y <code>empty</code>, y <code>ui.defaults.blogPosts</code> las da a todas sus instancias, además de <code>layout</code>. Disponible desde <code>2.0</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "Es una lista con un <code>article</code> por entrada, y su enlace es sólo el título: un lector de pantalla no oye el resumen como nombre del enlace, y el teclado se para una vez por entrada. El autor y las etiquetas con destino son enlaces propios, por encima del de la entrada. La imagen es decorativa salvo que lleve <code>alt</code>. Ajusta <code>headingLevel</code> al nivel que toque en la página."
+		}
+	}
+}

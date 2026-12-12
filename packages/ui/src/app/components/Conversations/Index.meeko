@@ -1,0 +1,171 @@
+<script lang="ts">
+	// <UIConversations>: the list of conversations of a chat. The search stays and the list scrolls; each row is a link or a
+	// button as a whole. A button chooses its conversation (the model); a link leaves that to the route.
+	import { computed, onMounted, signal } from '@meekojs/meeko'
+
+	import type { UILinkTarget } from '../../types/navigation'
+	import type { UIConversation, UIConversationsProps, UIConversationsSnippets } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { formatConversationTime, formatMessageTime } from '../../utils/message-time'
+	import { uiMessages } from '../../utils/messages'
+	import { followsLink, linkTarget } from '../../utils/navigation'
+	import { normalizeText } from '../../utils/popover'
+	import * as Input from '../Input/Index.meeko'
+	import * as ConversationRow from '../internal/ConversationRow.meeko'
+	import * as ItemLink from '../internal/ItemLink.meeko'
+	import * as Skeleton from '../Skeleton/Index.meeko'
+	import { conversationsTheme } from './theme'
+
+	/** The rows that stand for a list that is loading. */
+	const loadingRows = [1, 2, 3, 4, 5, 6]
+
+	const { items, label, filterable, filterLabel, manual, loading, emptyText, timeZone, class: ownClass, ui: ownUi, ...rest } = defineProps<UIConversationsProps>()
+
+	const theme = uiTheme('conversations', () => ({ class: ownClass, ui: ownUi }))
+
+	const emit = defineEmits<{ select: [conversation: UIConversation] }>()
+
+	/** The `value` of the chosen conversation; empty, none. */
+	const current = defineModel<string>({ default: '' })
+
+	const filter = defineModel<string>('filter', { default: '' })
+
+	const snippets = defineSnippets<UIConversationsSnippets>()
+
+	const messages = uiMessages()
+	const text = messages.conversations
+	const classes = conversationsTheme()
+
+	// The server and the first render of the browser write the same date; «today» and the zone are known after mounting.
+	const mounted = signal(false)
+	onMounted(() => {
+		mounted.value = true
+	})
+
+	const query = computed(() => normalizeText(filter.value.trim()))
+	const shown = computed(() => (manual || query.value === '' ? items : items.filter((item) => normalizeText(`${item.label} ${item.preview ?? ''}`).includes(query.value))))
+
+	const linked = (item: UIConversation): boolean => item.href !== undefined || item.to !== undefined
+	const isCurrent = (item: UIConversation): boolean => current.value !== '' && item.value === current.value
+	/** Without a chosen conversation, a link to a route is current when its route is the active one. */
+	const target = (item: UIConversation) => ({ ...linkTarget(item as UILinkTarget), current: current.value === '' ? undefined : isCurrent(item) }) as ReturnType<typeof linkTarget>
+
+	function time(value: string | Date | undefined): string {
+		if (value === undefined) return ''
+		return mounted.value ? formatConversationTime(value, messages.locale, timeZone) : formatMessageTime(value, 'date', messages.locale, timeZone ?? 'UTC')
+	}
+
+	function choose(item: UIConversation): void {
+		current.value = item.value
+		emit('select', item)
+	}
+
+	/** A delegated listener: the links are painted by <MeekoLink> or by the list, and the route says which one is current. */
+	function follow(event: MouseEvent): void {
+		if (!followsLink(event)) return
+		const row = (event.target as Element).closest('li')
+		const item = row?.parentElement ? shown.value[[...row.parentElement.children].indexOf(row)] : undefined
+		if (item) emit('select', item)
+	}
+</script>
+
+<template>
+	<div
+		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		bind="rest"
+	>
+		<div
+			if:when="filterable || snippets.filters"
+			bind:class="classes.search({ class: theme.ui.search })"
+		>
+			<Input
+				if:when="filterable"
+				type="search"
+				autocomplete="off"
+				model="filter"
+				bind:aria-label="filterLabel ?? text.filter"
+				bind:placeholder="filterLabel ?? text.filter"
+			/>
+			<render
+				if:when="snippets.filters"
+				snippet="snippets.filters"
+			/>
+		</div>
+		<ul
+			if:when="shown.value.length > 0"
+			bind:aria-label="label ?? text.label"
+			bind:aria-busy="loading ? 'true' : undefined"
+			bind:class="classes.list({ class: theme.ui.list })"
+			on:click="follow"
+		>
+			<li
+				each:of="shown.value"
+				each:as="item"
+				each:key="item.value"
+				bind:class="classes.item({ class: theme.ui.item })"
+			>
+				<ItemLink
+					if:when="linked(item)"
+					current="true"
+					bind:link="target(item)"
+					bind:class="classes.row({ class: theme.ui.row })"
+				>
+					<ConversationRow
+						bind:item="item"
+						bind:time="time(item.time)"
+						bind:ui="theme.ui"
+					/>
+				</ItemLink>
+				<button
+					if:when="!linked(item)"
+					type="button"
+					bind:aria-current="isCurrent(item) ? 'true' : undefined"
+					bind:class="classes.row({ class: theme.ui.row })"
+					on:click="() => choose(item)"
+				>
+					<ConversationRow
+						bind:item="item"
+						bind:time="time(item.time)"
+						bind:ui="theme.ui"
+					/>
+				</button>
+			</li>
+		</ul>
+		<div
+			else-if="loading"
+			role="status"
+			bind:aria-label="messages.feedback.loading"
+			bind:class="classes.list({ class: theme.ui.list })"
+		>
+			<div
+				each:of="loadingRows"
+				each:as="placeholder"
+				each:key="placeholder"
+				bind:class="classes.row({ class: ['pointer-events-none', theme.ui.row] })"
+			>
+				<Skeleton
+					shape="circle"
+					decorative
+					bind:ui="{ line: 'size-(--ui-avatar-size-md)' }"
+				/>
+				<Skeleton
+					decorative
+					class="flex-1 gap-2"
+					bind:lines="2"
+					bind:widths="['short', 'long']"
+				/>
+			</div>
+		</div>
+		<render
+			else-if="snippets.empty"
+			snippet="snippets.empty"
+		/>
+		<p
+			else
+			role="status"
+			bind:class="classes.empty({ class: theme.ui.empty })"
+			>{emptyText ?? (query.value === '' ? text.empty : text.noResults)}</p
+		>
+	</div>
+</template>

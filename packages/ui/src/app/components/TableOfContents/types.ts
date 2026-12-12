@@ -20,8 +20,8 @@ export interface UITableOfContentsEntry {
 }
 
 /**
- * Vista de `<UITableOfContents>`: `aside` para la columna lateral de `<UIPage>` y `collapsible`, un
- * `<details>` para la columna de contenido, que `<UIPage>` sólo muestra cuando el lateral se oculta.
+ * Vista de `<UITableOfContents>`: `aside` para la columna lateral de `<UILayoutDocs>` y `collapsible`, un
+ * `<details>` para la columna de contenido, que `<UILayoutDocs>` sólo muestra cuando el lateral se oculta.
  *
  * @since 1.8.0
  * @since 1.12.0 se llama `UITableOfContentsLayout`; antes, `UITableOfContentsVariant`.

@@ -63,7 +63,7 @@
 				as="section"
 				class="container-example"
 				bind:ariaLabel="t('container.demo.preview')"
-				bind:size="size.value ?? 'xl'"
+				bind:width="size.value ?? 'xl'"
 			>
 				<UICard
 					variant="soft"
@@ -89,6 +89,14 @@
 		</p>
 		<DocsCode bind:code="code.containerNested" />
 		<UIAlert color="info">{t('container.gutters.alert')}</UIAlert>
+		<h2 id="anchors">{t('container.anchors.title')}</h2>
+		<p>
+			<DocsText
+				key="container.anchors.text"
+				bind:links="{ section: '/components/section' }"
+			/>
+		</p>
+		<DocsCode bind:code="code.containerAnchor" />
 		<h2 id="semantics">{t('container.semantics.title')}</h2>
 		<p>
 			<DocsText key="container.api.intro" />

@@ -34,12 +34,16 @@ export const icons = {
 	globe: 'M8 14.25A6.25 6.25 0 1 0 8 1.75a6.25 6.25 0 0 0 0 12.5ZM1.75 8h12.5M8 1.75c1.6 1.7 2.4 3.8 2.4 6.25S9.6 12.55 8 14.25C6.4 12.55 5.6 10.45 5.6 8S6.4 3.45 8 1.75Z',
 	info: 'M8 14.25A6.25 6.25 0 1 0 8 1.75a6.25 6.25 0 0 0 0 12.5ZM8 7.25v4M8 4.75v.01',
 	menu: 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11',
+	/** Una campana tachada: una conversación silenciada de <UIConversations>. */
+	muted: 'M4.25 11h7.5c-.7-.8-1-1.7-1-3V6.75a2.75 2.75 0 0 0-5.5 0V8c0 1.3-.3 2.2-1 3ZM6.9 13.25h2.2M2.5 2.5l11 11',
 	/** Una raya: el botón de <UINumberInput> que disminuye el valor. */
 	minus: 'M3.5 8h9',
 	/** Una página con una columna a su inicio: el botón que pliega y despliega <UISidebar>. */
 	panelStart: 'M3.25 2.75h9.5a.75.75 0 0 1 .75.75v9a.75.75 0 0 1-.75.75h-9.5a.75.75 0 0 1-.75-.75v-9a.75.75 0 0 1 .75-.75ZM6.25 2.75v10.5',
 	/** Una cabeza y unos hombros: el <UIAvatar> sin imagen ni nombre. */
 	person: 'M8 8.25a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5ZM2.75 14c.6-2.6 2.7-4.25 5.25-4.25s4.65 1.65 5.25 4.25',
+	/** Una chincheta: una conversación fijada de <UIConversations>. */
+	pin: 'M5.75 2.5h4.5M6.5 2.5v4L4.25 9.25h7.5L9.5 6.5v-4M8 9.25v4.25',
 	/** Una cruz: el botón de <UINumberInput> que aumenta el valor. */
 	plus: 'M8 3.5v9M3.5 8h9',
 	/** Un cuadrado de esquinas redondeadas: el botón de <UIComposer> que detiene la respuesta en curso. */

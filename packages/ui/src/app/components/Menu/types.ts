@@ -32,6 +32,20 @@ interface UIMenuItemBase {
 	 * aplicación quien lo implementa.
 	 */
 	readonly shortcut?: string
+	/**
+	 * Segunda línea, más tenue, bajo el texto.
+	 *
+	 * @since 2.0.0
+	 */
+	readonly description?: string
+	/**
+	 * Convierte el ítem en una opción de un grupo en el que se elige una (`role="menuitemradio"`): `true` es la elegida,
+	 * con una marca al final de la fila, y `false` las demás. Elegirla cierra el menú, como cualquier ítem.
+	 *
+	 * @since 2.0.0
+	 * @example `{ label: 'Acme', checked: account === 'acme', onSelect: () => change('acme') }`
+	 */
+	readonly checked?: boolean
 	readonly separator?: never
 }
 
@@ -128,7 +142,7 @@ export interface MenuSnippets {
  * por ella, `Esc` cierra, `Tab` sale y el foco vuelve al disparador al cerrar. El modelo por defecto es la
  * apertura. Sin `triggerLabel` ni snippet `trigger`, el disparador es un botón de sólo icono, con tres puntos,
  * para el menú de una fila. `ui` añade clases a sus slots: `base` (la lista), `trigger`, `chevron`, `item`,
- * `icon`, `label`, `shortcut` y `separator`.
+ * `icon`, `label`, `shortcut` y `separator` y, desde 2.0.0, `description` y `check`.
  * @since 1.10.0
  * @example
  * ```html
