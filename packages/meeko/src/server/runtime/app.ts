@@ -34,7 +34,7 @@ import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-err
 import { ResponseState } from './cookies'
 import { contentSecurityPolicy, JSON_CONTENT_SECURITY_POLICY } from './csp'
 import { createContextDispatcher, createLocalServerFetch, loadSocketChannels } from './discovery'
-import { copySocketAddress, isClusterWorker, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
+import { copySocketAddress, isClusterWorker, requestPathname, requestTargetUrl, setRequestEnvironment, trustProxyOf, warnOnce } from './env'
 import { createPageHandler, withRouteManifest } from './framework-render'
 import { createModulePreload } from './module-preload'
 import { errorReporterFromEnv } from './monitoring'
@@ -733,7 +733,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		const serverMiddleware: ServerMiddleware[] = manifest.serverMiddleware.map((key) => async (request, next) => (await loadDefault<ServerMiddleware>(load, key, 'server middleware'))(request, next))
 		const serverHandlers = new Map((manifest.serverHandlers ?? []).map(({ route, file }) => [route, file]))
 		const decorated = composeServerMiddleware(serverMiddleware, async (request) => {
-			const pathname = new URL(request.url).pathname
+			const pathname = requestPathname(request)
 			const handler = serverHandlers.get(pathname)
 			if (handler !== undefined) {
 				const response = await (await loadDefault<(request: Request) => Response | Promise<Response>>(load, handler, 'server handler'))(request)
@@ -824,11 +824,11 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 					// clientAddress(request) in server middleware applies this platform's MEEKO_TRUST_PROXY.
 					const normalized = setRequestEnvironment(withPublicOrigin(request), platform.env)
 					if (options.assets) {
-						const asset = await options.assets.get(new URL(normalized.url).pathname, normalized)
+						const asset = await options.assets.get(requestPathname(normalized), normalized)
 						if (asset) return asset
 					}
 					return decorated(normalized)
-				}).then((response) => respond(new URL(request.url).pathname, response))
+				}).then((response) => respond(requestPathname(request), response))
 			},
 			[renderPage]: (request) => renderForBuild(renderOnly, request, 200),
 			[renderNotFound]: (request) => renderForBuild(notFoundOnly, request, 404),

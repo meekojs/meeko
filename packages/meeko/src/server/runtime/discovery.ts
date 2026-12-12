@@ -11,6 +11,7 @@ import { dispatchApiRoute, dispatchApiRouteLocally } from '../api/runtime'
 import { errorResponse, finish, setRateLimitRoute } from '../contract-runtime'
 import { ApiError, reportServerError } from '../errors'
 import { dispatchRpc, dispatchRpcLocally } from '../rpc/runtime'
+import { requestPathname } from './env'
 import { activeRequestOf, createRequestContext, deriveContext, idempotencyKeyOf, withRequestContext } from './request-context'
 
 /**
@@ -356,7 +357,7 @@ function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' 
 	async function dispatchBound(context: RequestContext<S>, local: boolean): Promise<Response | LocalReply> {
 		const request = context.request
 		try {
-			const pathname = new URL(request.url).pathname
+			const pathname = requestPathname(request)
 			if (pathname.startsWith('/_meeko/rpc/')) {
 				const endpoint = options.manifest.rpc.find((record) => record.pathname === pathname)
 				if (!endpoint) throw new ApiError('NOT_FOUND', 404)

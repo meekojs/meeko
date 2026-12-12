@@ -265,6 +265,17 @@ export function requestTargetUrl(target: string, base: string): URL {
 	return url
 }
 
+/**
+ * The path of `request.url`, without parsing it again: the URL of a `Request` is already serialized,
+ * so it runs from the first slash after the authority to the query or the fragment.
+ */
+export function requestPathname(request: Request): string {
+	const url = request.url
+	const start = url.indexOf('/', url.indexOf('://') + 3)
+	const end = url.slice(start).search(/[?#]/)
+	return end < 0 ? url.slice(start) : url.slice(start, start + end)
+}
+
 /** The connection address recorded by the adapter, if any. */
 export function socketAddressOf(request: Request): string | undefined {
 	return requestFacts.get(request)?.address

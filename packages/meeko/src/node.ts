@@ -1,4 +1,4 @@
-import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+import type { IncomingHttpHeaders, IncomingMessage, Server, ServerResponse } from 'node:http'
 
 import { randomUUID } from 'node:crypto'
 import { open, readFile } from 'node:fs/promises'
@@ -48,6 +48,12 @@ export interface NodeListenerOptions {
 	 * `Host`, por ejemplo `https://example.com` tras un proxy TLS.
 	 */
 	publicOrigin?: string
+}
+
+/** Node's headers as `Request` takes them: it already joins the repeated ones, except `set-cookie`. */
+function requestHeaders(headers: IncomingHttpHeaders): Record<string, string> {
+	const cookies = headers['set-cookie']
+	return (cookies ? { ...headers, 'set-cookie': cookies.join(', ') } : headers) as Record<string, string>
 }
 
 function nodeResponseHeaders(headers: Headers): Record<string, string | string[]> {
@@ -118,15 +124,11 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 					throw new ApiError('INVALID_URL', 400)
 				}
 				const method = incoming.method ?? 'GET'
-				const headers = new Headers()
-				for (const [name, value] of Object.entries(incoming.headers)) {
-					if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value)
-				}
 				const hasBody = method !== 'GET' && method !== 'HEAD'
 				const request = setSocketAddress(
 					new Request(url, {
 						method,
-						headers,
+						headers: requestHeaders(incoming.headers),
 						...(hasBody ? { body: Readable.toWeb(incoming) as ReadableStream<Uint8Array>, duplex: 'half' as const } : {}),
 					}),
 					incoming.socket.remoteAddress,
