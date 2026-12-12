@@ -635,7 +635,8 @@ interface ActionFormOptions<Values, Action extends FormAction> extends FormBaseO
 	 * y la cabecera CSRF; el resultado se tipa con el de esa ruta. El navegador valida con el schema
 	 * sólo para mostrar los errores: la ruta lo ejecuta de nuevo con el mismo `body` y es quien
 	 * transforma, una sola vez. Viajan todos los campos de `initial`, también los que el schema
-	 * descarta de su salida: un `body` estricto los rechaza. Una ruta con `contentType: "response"`
+	 * descarta de su salida: un `body` estricto los rechaza. Desde 2.0, un campo obligatorio del
+	 * `body` que el formulario no tiene, o con otro tipo, es un error de tipos. Una ruta con `contentType: "response"`
 	 * exige `submit`, que recibe la salida del schema.
 	 * @since 1.7.0
 	 */
@@ -658,6 +659,38 @@ type DefaultResult<A> = [keyof GeneratedFormActions] extends [never] ? unknown :
 type ReturnsResponse<A> = [keyof GeneratedFormActions] extends [never] ? false : 0 extends 1 & DefaultResult<A> ? false : [Extract<DefaultResult<A>, Response>] extends [never] ? false : true
 /** A route that answers with a `Response` makes `submit` mandatory: it becomes a required `never`. */
 type DefaultSubmitGuard<A> = ReturnsResponse<A> extends true ? { readonly submit: never } : unknown
+
+/** The options of any overload, as the implementation reads them. */
+type AnyFormOptions = Omit<FormOptions<Record<string, unknown>, unknown, unknown>, 'submit' | 'action'> & { readonly submit?: ((values: unknown) => unknown) | undefined; readonly action?: string | undefined; readonly schema?: FormSchema | undefined }
+
+type IsAny<T> = 0 extends 1 & T ? true : false
+/** The `body` input of the route the `action` matches; `unknown` without generated types or without a body. */
+type ActionBody<A> = RouteOf<A> extends infer K extends keyof GeneratedFormActions ? (GeneratedFormActions[K] extends { readonly body: infer B } ? (B extends object ? B : unknown) : unknown) : unknown
+/** How a value travels in the JSON body. */
+type Sent<T> = T extends Date ? string : T
+/** Whether the input `V` that a schema declares may be sent as `B`. */
+type InputFits<V, B> = IsAny<V> extends true ? true : [V] extends [B] ? true : [Sent<V>] extends [B] ? true : false
+/**
+ * Whether a field that starts with a `V` may be sent as `B`. The type of an initial value says less
+ * than a schema: a `null` that the user replaces and a `''` for one of several literals are fine.
+ */
+type InitialFits<V, B> = InputFits<NonNullable<V>, B> extends true ? true : [NonNullable<B>] extends [string | number | boolean | bigint] ? ([NonNullable<B>] extends [V] ? true : false) : NonNullable<V> extends readonly (infer Item)[] ? (NonNullable<B> extends readonly (infer Expected)[] ? InitialFits<Item, Expected> : false) : NonNullable<V> extends object ? ([MismatchedFields<NonNullable<V>, NonNullable<B>, false>] extends [never] ? true : false) : false
+/**
+ * The fields of the body `B` that a form with the values `V` lacks or fills with another type. A
+ * field that only the form has is fine: its interface may need it, and only a strict body rejects it.
+ */
+type MissingFields<V, B, Declared extends boolean> = { [K in keyof B]-?: string extends K ? never : K extends keyof V ? ((Declared extends true ? InputFits<V[K], B[K]> : InitialFits<V[K], B[K]>) extends true ? never : K) : undefined extends B[K] ? never : K }[keyof B]
+/** {@link MissingFields}, or none when one member of a union body takes the form. */
+type MismatchedFields<V, B, Declared extends boolean> = true extends (B extends object ? ([MissingFields<V, B, Declared>] extends [never] ? true : false) : true) ? never : B extends object ? MissingFields<V, B, Declared> : never
+/** Names, in the type error of `action`, the fields whose value its route does not take from this form. */
+interface FieldsNotAcceptedByAction<Fields> {
+	readonly fields: Fields
+}
+type BodyGuard<V, A, Declared extends boolean> = IsAny<V> extends true ? unknown : unknown extends ActionBody<A> ? unknown : [MismatchedFields<V, ActionBody<A>, Declared>] extends [never] ? unknown : { readonly action: FieldsNotAcceptedByAction<`${MismatchedFields<V, ActionBody<A>, Declared> & string}`> }
+/** Without `submit`, what the form sends is the body of the route: a mismatch is an error of `action`. */
+type ActionBodyGuard<S, Values, A> = S extends FormSchema ? BodyGuard<SchemaInput<S>, A, true> : BodyGuard<Values, A, false>
+/** The values of a form without `submit`: the input of its schema or, without one, `initial`. */
+type ActionValues<S, Values> = S extends FormSchema ? Complete<SchemaInput<S>> : Values
 
 /**
  * Crea el estado de un formulario: una señal por campo para `model`, validación con un Standard
@@ -730,15 +763,20 @@ export function useForm<S extends FormSchema<object, unknown>, Result = unknown>
  */
 export function useForm<Values extends object, Result = unknown>(options: FormOptions<Values, Values, Result> & { readonly schema?: undefined }): Form<Values, Result>
 /**
- * Crea el estado de un formulario con `schema` que no escribe `submit`: con `action`, el envío por
- * defecto valida con el schema en el navegador (para mostrar los errores) y manda la entrada, los
- * valores de los campos sin transformar, como cuerpo JSON de un `POST` a esa ruta, con la cabecera
- * CSRF; la ruta vuelve a ejecutar el schema, así que un `transform` se aplica una sola vez, en el
- * servidor. Lleva a los campos los `issues` de su `400`. El tipo del resultado sale de la ruta que `action`
+ * Crea el estado de un formulario que no escribe `submit`: con `action`, el envío por defecto
+ * valida con el `schema`, si lo hay, en el navegador (para mostrar los errores) y manda la entrada,
+ * los valores de los campos sin transformar, como cuerpo JSON de un `POST` a esa ruta, con la
+ * cabecera CSRF; la ruta ejecuta su schema, así que un `transform` se aplica una sola vez, en el
+ * servidor. Sin `schema`, sólo valida el servidor. Lleva a los campos los `issues` de su `400`. El tipo del resultado sale de la ruta que `action`
  * nombra en `GeneratedFormActions`; `unknown` sin tipos generados. Una ruta con
  * `contentType: "response"` exige `submit`, porque el envío por defecto sólo lee JSON.
  *
- * @param options `schema`, `initial`, `action` y, opcionales, `errorMessage`, `onSuccess`, `focusInvalid`, `validateOn` y `fieldValidateOn`.
+ * Desde `2.0`, el editor, `meeko check` y `meeko build` comparan la entrada del formulario (la del
+ * `schema` o, sin él, `initial`) con el `body` de la ruta: un campo obligatorio que falta o con otro
+ * tipo es un error de `action` que nombra los campos. Un campo que sólo tiene el formulario se acepta,
+ * porque puede ser de la interfaz: si el `body` es estricto, la ruta lo rechaza al enviar.
+ *
+ * @param options `initial`, `action` y, opcionales, `schema`, `errorMessage`, `onSuccess`, `focusInvalid`, `validateOn` y `fieldValidateOn`.
  * @returns El {@link Form}; con `schema` o `action`, su `formAttrs` sirve para `<form bind="form.formAttrs.value">`.
  * @since 1.15.0
  * @example
@@ -754,28 +792,16 @@ export function useForm<Values extends object, Result = unknown>(options: FormOp
  * </template>
  * ```
  */
-export function useForm<S extends FormSchema<object, unknown>, Action extends FormAction>(
-	options: ActionFormOptions<Complete<SchemaInput<S>>, Action> &
-		DefaultSubmitGuard<Action> & {
+export function useForm<Action extends FormAction, S extends FormSchema<object, unknown> | undefined = undefined, Values extends object = object>(
+	options: ActionFormOptions<ActionValues<S, Values>, Action> &
+		DefaultSubmitGuard<Action> &
+		ActionBodyGuard<S, Values, Action> & {
 			/** Standard Schema que valida los campos antes del envío, como un `v.object(...)` de Valibot. */
-			readonly schema: S
+			readonly schema?: S
 		},
-): Form<Complete<SchemaInput<S>>, DefaultResult<Action>>
-/**
- * Crea el estado de un formulario sin schema ni `submit`: con `action`, el envío por defecto manda
- * los valores de los campos como cuerpo JSON de un `POST` a esa ruta, con la cabecera CSRF, y sólo
- * valida el servidor.
- *
- * @param options `initial`, `action` y, opcionales, `errorMessage`, `onSuccess`, `focusInvalid`, `validateOn` y `fieldValidateOn`.
- * @returns El {@link Form}.
- * @since 1.15.0
- * @example
- * ```ts
- * const form = useForm({ initial: { email: "" }, action: "/api/newsletter" });
- * ```
- */
-export function useForm<Values extends object, Action extends FormAction>(options: ActionFormOptions<Values, Action> & DefaultSubmitGuard<Action> & { readonly schema?: undefined }): Form<Values, DefaultResult<Action>>
-export function useForm(options: Omit<FormOptions<Record<string, unknown>, unknown, unknown>, 'submit' | 'action'> & { readonly submit?: ((values: unknown) => unknown) | undefined; readonly action?: string | undefined; readonly schema?: FormSchema | undefined }): Form<Record<string, unknown>, unknown> {
+): Form<ActionValues<S, Values>, DefaultResult<Action>>
+export function useForm(declared: object): Form<Record<string, unknown>, unknown> {
+	const options = declared as AnyFormOptions
 	const { schema, initial } = options
 	// Meeko DevTools follows the form in development only. `import.meta.env?.DEV` is the exact text a
 	// bundler replaces, so a production build drops the watch, every `watch?.` call and its module.

@@ -146,7 +146,8 @@ export interface GeneratedDataKeys {}
  * dinámicos entre corchetes como `"/api/posts/[id]"`). Está vacía en el paquete: la amplían las
  * declaraciones generadas en `.meeko/types/server-contracts.d.ts` con cada ruta `POST` de
  * `server/api` que declara `form`, con el tipo de su `body`, el de su resultado y si acepta
- * archivos (`form: { files: true }`). Alimenta {@link FormAction}.
+ * archivos (`form: { files: true }`). Alimenta {@link FormAction} y, desde `2.0`, la
+ * comparación de la entrada de `useForm` con el `body` de la ruta de su `action`.
  *
  * @since 1.15.0
  * @example
