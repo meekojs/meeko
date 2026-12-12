@@ -121,6 +121,11 @@ export const jobs = [
 		steps: [{ name: 'presupuestos de rendimiento', command: pnpm('-F', '@meekojs/meeko', 'run', 'benchmark:budget'), env: () => ({ MEEKO_BROWSER_CHANNEL: 'chromium' }), timeout: 30 }],
 	},
 	{
+		// Builds origin/main in a temporary worktree and measures both; its budget is informational, as in CI.
+		id: 'http-performance',
+		steps: [{ name: 'peticiones por segundo frente a main', command: pnpm('-F', '@meekojs/meeko', 'run', 'benchmark:http:base'), timeout: 30 }],
+	},
+	{
 		id: 'redis-integration',
 		steps: [{ name: 'sesiones y auth reales en Redis', command: pnpm('-F', '@meekojs/meeko', 'exec', 'tsx', '--test', 'tests/redis.integration.ts', 'tests/auth-redis.integration.ts'), needs: ['redis'] }],
 	},

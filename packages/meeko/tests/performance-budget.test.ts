@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import type { PerformanceComparison, PerformanceReport } from '../benchmarks/performance-budget.ts'
 
-import { comparePerformance, enforcedRegressions, performanceBudgets, performanceReport, summarizePerformance } from '../benchmarks/performance-budget.ts'
+import { comparePairedRates, comparePerformance, enforcedRegressions, performanceBudgets, performanceReport, summarizePerformance } from '../benchmarks/performance-budget.ts'
 
 const environment = { node: 'v24', platform: 'win32', arch: 'x64', cpu: 'same-cpu', browser: 'same-browser' }
 const budgets = performanceBudgets({ defaults: { ms: { increasePercent: 35, minimumIncrease: 0.05 }, bytes: { increasePercent: 5, minimumIncrease: 256 } } })
@@ -60,6 +60,30 @@ test('a requests/s metric regresses when its median and p95 drop beyond the budg
 	const elsewhere = performanceReport({ ...rateReport([500]), environment: { ...environment, cpu: 'different-cpu' } })
 	assert.equal(comparePerformance(baseline, elsewhere, rateBudgets)[0]!.status, 'different-environment')
 })
+
+test('a rate measured on another application or load is not compared', () => {
+	const rateBudgets = performanceBudgets({ defaults: { ...budgets.defaults, 'requests/s': { increasePercent: 10, minimumIncrease: 0 } } })
+	const served = (rate: number, http: string) => ({ ...rateReport([rate]), environment: { ...environment, http } })
+
+	const [result] = comparePerformance(served(1000, 'fixture a'), served(500, 'fixture b'), rateBudgets)
+
+	assert.equal(result!.status, 'different-environment')
+})
+
+for (const [name, ratio, status] of [
+	['every round drops and the median exceeds the budget', { median: 0.8, minimum: 0.7, maximum: 0.95 }, 'regression'],
+	['one round matches the first build', { median: 0.8, minimum: 0.7, maximum: 1.01 }, 'within-budget'],
+	['the median stays within the budget', { median: 0.95, minimum: 0.8, maximum: 0.99 }, 'within-budget'],
+	['the target is faster', { median: 1.3, minimum: 1.2, maximum: 1.4 }, 'within-budget'],
+] as const) {
+	test(`paired requests/s: ${status} when ${name}`, () => {
+		const rateBudgets = performanceBudgets({ defaults: { ...budgets.defaults, 'requests/s': { increasePercent: 10, minimumIncrease: 0 } } })
+
+		const [result] = comparePairedRates([{ name: 'api', requestsPerSecond: 800, relativeToFirst: ratio }], rateBudgets)
+
+		assert.deepEqual({ metric: result!.metric, status: result!.status }, { metric: 'http.requests.api', status })
+	})
+}
 
 test('an informational budget reports its regression without failing the gate', () => {
 	const informational = performanceBudgets({ defaults: { ...budgets.defaults, 'requests/s': { informational: true, increasePercent: 10, minimumIncrease: 0 } } })

@@ -56,18 +56,17 @@ import { documentHeadEntries, HeadCollector, renderHeadDocument } from './head'
 import { routePreloadScript } from './module-preload'
 import { PageMemory, sharedPages } from './page-memory'
 import { applyResponseState, responseStateOf, sessionOf, withRequestContext } from './request-context'
+import { requestStore, withRequestStore } from './request-store'
 import { lockSessionCookie } from './sessions'
 import { placeTeleports } from './teleports'
 import { addThemeHeaders, provideServerTheme, requestTheme } from './theme'
 import { themeEndpoint } from './theme-endpoint'
 
 /** Route manifest of the application handling the current request, for `href(id)`. */
-const requestManifest = new AsyncLocalStorage<readonly RouteRecord[]>()
-provideServerRouteManifest(() => requestManifest.getStore())
+provideServerRouteManifest(() => requestStore().routes)
 
 /** What the current request marked with `documentHtml`. */
-const documentHtmlMarks = new AsyncLocalStorage<Set<string>>()
-provideDocumentHtmlMarks(() => documentHtmlMarks.getStore())
+provideDocumentHtmlMarks(() => requestStore().htmlMarks)
 
 /**
  * Page whose top-level `<script server>` code (or, since 1.6, server route middleware) is running,
@@ -75,11 +74,6 @@ provideDocumentHtmlMarks(() => documentHtmlMarks.getStore())
  */
 const runningPage = new AsyncLocalStorage<PageRequest<unknown, unknown>>()
 providePageScope({ run: (page, body) => runningPage.run(page, body), current: () => runningPage.getStore() })
-
-/** Runs `run` with `routes` as the manifest of `href(id)`, across its async work. */
-export function withRouteManifest<T>(routes: readonly RouteRecord[], run: () => T): T {
-	return requestManifest.run(routes, run)
-}
 
 /**
  * Forma de un módulo `.meeko` compilado que el handler del servidor renderiza como página, layout o
@@ -1973,5 +1967,5 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		return Promise.race([settled, flushed])
 	}
 	// href(id) in pages, layouts, loaders and head resolves against this handler's manifest.
-	return (request) => withRouteManifest(options.routes, () => documentHtmlMarks.run(new Set(), () => respond(request)))
+	return (request) => withRequestStore({ routes: options.routes, htmlMarks: new Set() }, () => respond(request))
 }

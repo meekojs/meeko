@@ -79,10 +79,10 @@ export function createApp(options: AppHostOptions): Promise<ServerApp> {
 
 /** Node adapter entry; \`meeko build\` bundles it to .meeko/output/node/index.mjs. */
 export const nodeEntrySource = `import { readFile } from "node:fs/promises";
-import { networkInterfaces } from "node:os";
+import { availableParallelism, networkInterfaces } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { listeningMessage, meekoEnv, meekoWorkers } from "@meekojs/meeko/internal";
+import { listeningMessage, meekoEnv, meekoWorkers, restartWithMemoryFlags } from "@meekojs/meeko/internal";
 import { createNodeAssetReader, serveNode, serveNodeCluster } from "@meekojs/meeko/node";
 import type { PrerenderSource, PrerenderedPage } from "@meekojs/meeko/server";
 import { nodeServer } from "virtual:meeko-server-app";
@@ -151,14 +151,18 @@ export async function createNodeApp(options: { readonly prerendering?: boolean }
 /**
  * Serves the built application, in one process or in server.workers processes that share the port.
  * MEEKO_HOST, MEEKO_PORT (or PORT), MEEKO_WORKERS and MEEKO_PUBLIC_ORIGIN override the build configuration.
+ * \`ownProcess\` says that the process exists only to serve: under a memory limit it restarts in place
+ * with the V8 flags that suit it, unless NODE_OPTIONS already sizes the heap.
  */
-export async function start() {
+export async function start(options: { readonly ownProcess?: boolean } = {}) {
+  const workers = meekoWorkers(process.env, nodeServer.workers);
+  if (options.ownProcess) restartWithMemoryFlags(workers === "auto" ? availableParallelism() : workers);
   const port = meekoEnv(process.env, "PORT");
   const host = meekoEnv(process.env, "HOST") || nodeServer.host;
   return serveNodeCluster(
     async () => serveNode(await createNodeApp(), { host, port: port ? Number(port) : nodeServer.port, handleSignals: true }),
     {
-      workers: meekoWorkers(process.env, nodeServer.workers),
+      workers,
       // Once, from the primary process with several: shows localhost for loopback and the network
       // addresses with 0.0.0.0 or ::; the url keeps the listening address.
       onListening(url, count) {
@@ -169,7 +173,7 @@ export async function start() {
   );
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) await start();
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) await start({ ownProcess: true });
 `
 
 /** Standalone fallback shared by SSR and browser navigation. */
