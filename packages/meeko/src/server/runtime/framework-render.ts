@@ -1264,7 +1264,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 	/** `sent` receives the start of a stream document that goes out before its loader (`earlyHead`). */
 	const handle = async (request: Request, sent: (document: EarlyDocument) => void): Promise<Response> => {
 		const fallbackRequestId = crypto.randomUUID()
-		// `<MeekoThemeToggle>` without JavaScript posts its form here, with `theme` in the configuration.
+		// `<UIThemeToggle>` without JavaScript posts its form here, with `theme` in the configuration.
 		const themeConfig = documentTheme(options.document)
 		if (themeConfig && new URL(request.url).pathname === THEME_ENDPOINT) {
 			const response = await themeEndpoint(themeConfig, request)

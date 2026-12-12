@@ -85,7 +85,7 @@ const showcase = `<script lang="ts">
 		</section>
 		<section id="tooltips" style="display: flex; gap: 48px; padding-top: 48px;">
 			<UITooltip text="Se publica al guardar"><snippet name="trigger">¿Qué es esto?</snippet></UITooltip>
-			<UITooltip placement="bottom" bind:delay="0">
+			<UITooltip placement="bottom" bind:openDelay="0">
 				<snippet name="anchor" params="trigger"><button type="button" bind:id="trigger.id" bind:aria-describedby="trigger['aria-describedby']">Propio</button></snippet>
 				<div html="bold" />
 			</UITooltip>

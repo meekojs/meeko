@@ -1,6 +1,5 @@
 <script lang="ts">
-	// <UIPopover>: the successor of the deprecated <MeekoPopover> of the core, with the same contract
-	// and markup. The behavior lives in ../utils/popover.ts and the look in ./theme.ts.
+	// <UIPopover>: content in the top layer, anchored to its trigger. The behavior lives in ../utils/popover.ts and the look in ./theme.ts.
 	import { computed, onMounted, useId } from '@meekojs/meeko'
 
 	import type { PopoverSnippets, PopoverToggleEvent, UIPopoverProps } from './types'

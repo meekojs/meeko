@@ -20,7 +20,7 @@ export const navigationMenuExamples = {
 <template>
   <UINavigationMenu label="Navegación principal" bind:items="items" />
 </template>`,
-	navigationMenuHover: `<UINavigationMenu openOnHover bind:delay="100" bind:closeDelay="250" label="Navegación" bind:items="items" />`,
+	navigationMenuHover: `<UINavigationMenu openOnHover bind:openDelay="100" bind:closeDelay="250" label="Navegación" bind:items="items" />`,
 	navigationMenuHeader: `<script lang="ts">
   // El menú del móvil es una lista plana de los mismos enlaces.
   const flat = items.flatMap((item) => ('items' in item && item.items ? item.items : [item]))
@@ -65,7 +65,7 @@ export const navigationMenuEnglishExamples = {
 <template>
   <UINavigationMenu label="Main navigation" bind:items="items" />
 </template>`,
-	navigationMenuHover: `<UINavigationMenu openOnHover bind:delay="100" bind:closeDelay="250" label="Navigation" bind:items="items" />`,
+	navigationMenuHover: `<UINavigationMenu openOnHover bind:openDelay="100" bind:closeDelay="250" label="Navigation" bind:items="items" />`,
 	navigationMenuHeader: `<script lang="ts">
   // The menu of the phone is a flat list of the same links.
   const flat = items.flatMap((item) => ('items' in item && item.items ? item.items : [item]))

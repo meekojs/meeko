@@ -47,17 +47,16 @@ test('PORT stays a silent fallback because hosting platforms inject it', () => {
 	assert.deepEqual(warnings, [])
 })
 
-test('HOST and PUBLIC_ORIGIN still work in 1.x and warn once each, naming the new variable', () => {
+test('HOST and PUBLIC_ORIGIN are ignored and warn once each, naming the new variable', () => {
 	resetEnvWarnings()
+	const env = { HOST: '0.0.0.0', PUBLIC_ORIGIN: 'https://old.example' }
 	const warnings = captureWarnings(() => {
-		assert.equal(meekoEnv({ HOST: '0.0.0.0' }, 'HOST'), '0.0.0.0')
-		assert.equal(meekoEnv({ HOST: '0.0.0.0' }, 'HOST'), '0.0.0.0')
-		assert.equal(meekoEnv({ PUBLIC_ORIGIN: 'https://old.example' }, 'PUBLIC_ORIGIN'), 'https://old.example')
-		assert.equal(meekoEnv({ PUBLIC_ORIGIN: 'https://old.example' }, 'PUBLIC_ORIGIN'), 'https://old.example')
+		for (const name of ['HOST', 'HOST', 'PUBLIC_ORIGIN', 'PUBLIC_ORIGIN'] as const) assert.equal(meekoEnv(env, name), undefined)
 	})
-	assert.equal(warnings.length, 2, warnings.join('\n'))
-	assert.match(warnings[0]!, /La variable HOST está obsoleta desde Meeko 1\.2; usa MEEKO_HOST\. HOST dejará de leerse en Meeko 2\.0/)
-	assert.match(warnings[1]!, /La variable PUBLIC_ORIGIN está obsoleta desde Meeko 1\.2; usa MEEKO_PUBLIC_ORIGIN/)
+	assert.deepEqual(
+		warnings,
+		['HOST', 'PUBLIC_ORIGIN'].map((name) => `[meeko] La variable ${name} no se lee desde Meeko 2.0; usa MEEKO_${name}.`),
+	)
 })
 
 test('empty values and non-string bindings are ignored', () => {

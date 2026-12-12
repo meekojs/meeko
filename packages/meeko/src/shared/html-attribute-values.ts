@@ -12,12 +12,12 @@ import type { svgElementAttributes, svgGlobalAttributes } from './html-data/svg'
  * have (`a`, `script`, `style`, `title`), the SVG one with the prefix `svg:` (`"svg:a"`), which the
  * compiler writes for every element inside `<svg>`.
  *
- * In 1.x a value type offers the values of the standard to completion and hover without narrowing
+ * A value type offers the values of the standard to completion and hover without narrowing
  * what an attribute accepts: `type` of `<button>` is `"submit" | "reset" | "button"` plus any other
  * value, and `null` or `undefined` always leave an attribute out. A string literal outside the
- * values is the warning MEEK122 (see {@link AttributeLiteralCheck}), member by member in a union;
+ * values is MEEK122 (see {@link AttributeLiteralCheck}), member by member in a union;
  * the strict mode (`check.attributeValues: "strict"`) also refuses a wide type such as `string`
- * (see {@link AttributeStrictCheck}), and 2.0 makes it the default.
+ * (see {@link AttributeStrictCheck}).
  */
 
 type ElementData = typeof htmlElementAttributes
@@ -25,6 +25,17 @@ type GlobalData = typeof htmlGlobalAttributes
 type AriaData = typeof ariaAttributes
 type SvgElementData = typeof svgElementAttributes
 type SvgGlobalData = typeof svgGlobalAttributes
+
+/** Modes of `MEEK122`: what `check.attributeValues` admits. */
+export const attributeValuesModes = ['error', 'warn', 'strict'] as const
+
+/** A mode of {@link attributeValuesModes}. */
+export type AttributeValuesMode = (typeof attributeValuesModes)[number]
+
+/** Whether a value of a configuration is a mode of `MEEK122`. */
+export function isAttributeValuesMode(value: unknown): value is AttributeValuesMode {
+	return (attributeValuesModes as readonly unknown[]).includes(value)
+}
 
 /** The global or ARIA data of the HTML attribute `Name`, or `undefined`. */
 type SharedData<Name extends string> = Name extends keyof GlobalData ? GlobalData[Name] : Name extends keyof AriaData ? AriaData[Name] : undefined
@@ -183,7 +194,7 @@ export type InvalidAttributeLiterals<Tag extends string, Name extends string, Va
 
 /**
  * `unknown` when `Value` is a valid value of the attribute `Name` of `Tag`; otherwise the text of
- * the warning MEEK122 with each invalid literal, which the type check reports and `meeko check`
+ * MEEK122 with each invalid literal, which the type check reports and `meeko check`
  * turns into a warning. Every string literal of `Value` is compared on its own, without case in
  * HTML and with it in SVG: `"show" | "shwo" | null` warns about `"shwo"`, and `"show" | null` does
  * not. A `string`, a number, a boolean, `null`, `undefined` or an attribute with free text never warn.

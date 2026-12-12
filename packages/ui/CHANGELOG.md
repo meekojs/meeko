@@ -1,6 +1,10 @@
 # Cambios de Meeko UI
 
-## Sin publicar
+## 2.0.0 — 2026-12-12
+
+Exige `@meekojs/meeko` `>=2 <3`. Los pasos comunes están en «Actualizar de 1.18 a 2.0», en el registro de cambios de `@meekojs/meeko`.
+
+- **Incompatible: se retiran `delay` de `UIPopover`, `UITooltip` y `UINavigationMenu`, y el evento `dismiss` de `UIModal`.** Usa `openDelay`, con el mismo valor, y el evento `close`.
 
 - **`UILayoutDashboard scroll="main"` vuelve arriba al cambiar de página.** La zona que se desplaza lleva `data-meeko-scroll`, con lo que el router la sube al navegar y le devuelve su posición con atrás, adelante y al recargar. Antes la página nueva se quedaba a la altura de la anterior. No hay que cambiar nada en la aplicación. Corrige [#141](https://github.com/meekojs/meeko/issues/141).
 

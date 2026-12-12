@@ -90,7 +90,7 @@ export default defineServerRouteMiddleware(({ session, url }) => {
 	assert.match(serverCode, /layer-server-marker-2e8a/)
 	child = spawn(process.execPath, [join(result.output, 'index.mjs')], {
 		cwd: root,
-		env: { ...process.env, PORT: '0', HOST: '127.0.0.1' },
+		env: { ...process.env, PORT: '0', MEEKO_HOST: '127.0.0.1' },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		windowsHide: true,
 	})

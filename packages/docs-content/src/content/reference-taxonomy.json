@@ -33,24 +33,6 @@
 					]
 				},
 				{
-					"name": "<MeekoPopover>",
-					"symbols": [
-						"syntax:meekopopover"
-					]
-				},
-				{
-					"name": "<MeekoSelect>",
-					"symbols": [
-						"syntax:meekoselect"
-					]
-				},
-				{
-					"name": "<MeekoThemeToggle>",
-					"symbols": [
-						"syntax:meekothemetoggle"
-					]
-				},
-				{
 					"name": "<component is>",
 					"symbols": [
 						"syntax:component-tag"

@@ -6,7 +6,7 @@ import { builtinMessages, canonicalLocale, themeCycleLabel } from './messages'
 
 /**
  * `<UIThemeToggle>`: what `ThemeToggle.meeko` needs besides its template. Pure helpers over the
- * public `useThemeToggle()` of the core, the same rules the deprecated `<MeekoThemeToggle>` follows.
+ * public `useThemeToggle()` of the core.
  */
 
 /** What the toggle receives besides its snippets. */

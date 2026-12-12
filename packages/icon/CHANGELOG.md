@@ -1,5 +1,9 @@
 # Cambios de Meeko Icon
 
+## 2.0.0 — 2026-12-12
+
+- **Incompatible: exige `@meekojs/meeko` `>=2 <3`.** Publicación coordinada con el núcleo, sin más cambios en este paquete.
+
 ## 1.18.0 — 2026-12-12
 
 - **El aviso de un icono dinámico ausente dice qué añadir a `icon.include`.** En desarrollo, `<UIIcon bind:name>` con un nombre que no está en `icon.include` avisa una vez con la línea que falta (`include: ['lucide:x']`). El aviso sigue siendo sólo de desarrollo; el servidor no añade ninguno.

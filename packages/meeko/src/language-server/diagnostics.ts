@@ -150,8 +150,7 @@ function serverBlockDiagnostics(project: MeekoProject, component: VirtualCompone
 const deprecatedCodes = new Set([6385, 6387])
 
 /**
- * Usos de símbolos marcados `@deprecated` en el script y la plantilla, como el alias `useSocket`
- * de `@meekojs/meeko/framework`: una pista tachada con el motivo de su etiqueta `@deprecated`.
+ * Usos de símbolos marcados `@deprecated` en el script y la plantilla: una pista tachada con el motivo de su etiqueta `@deprecated`.
  */
 function deprecatedDiagnostics(project: MeekoProject, component: VirtualComponent, document: TextDocument): Diagnostic[] {
 	const result: Diagnostic[] = []
@@ -383,8 +382,6 @@ export async function componentDiagnostics(project: MeekoProject, document: Text
 	return found
 		.map((item): Diagnostic => {
 			const diagnostic: Diagnostic = { range: toRange(document, 0, 0), message: item.message, code: item.code, source: 'Meeko', severity: item.severity === 'warning' ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error }
-			// MEEK121: a deprecated built-in tag, which the editor strikes through.
-			if (item.code === 'MEEK121') diagnostic.tags = [DiagnosticTag.Deprecated]
 			if (pathKey(item.filename) !== pathKey(own)) {
 				// Errors in imported modules are reported where the component starts, with a link to their file.
 				const target = locate(item.filename)
@@ -468,7 +465,7 @@ export async function componentDiagnostics(project: MeekoProject, document: Text
 
 /**
  * The configuration loaded (it runs before the component compiles): its earlier failure is gone,
- * and only the deprecated entries of `modules` (MEEK126, read from the text) remain.
+ * and only the retired entries of `modules` (MEEK126, read from the text) remain.
  */
 function clearConfig(project: MeekoProject, reportConfig: ConfigDiagnosticsReporter | undefined, locate: (filename: string) => LocatedDocument | undefined): void {
 	if (!reportConfig) return

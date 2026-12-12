@@ -259,7 +259,7 @@ test('Vite watches component directories added by modules outside the project', 
 	await writeFile(join(root, 'package.json'), '{"private":true,"type":"module"}\n')
 	const definition = pathToFileURL(join(repositoryRoot, 'src', 'modules', 'define-meeko-module.ts')).href
 	await writeFile(join(root, 'module.ts'), `import { defineMeekoModule } from ${JSON.stringify(definition)};\nexport default defineMeekoModule({ meta: { name: "external" }, setup(_options, meeko) { meeko.addComponentsDir(${JSON.stringify(directory)}, { prefix: "Ui" }); } });\n`)
-	await writeFile(join(root, 'meeko.config.ts'), 'import external from "./module.ts";\nexport default { modules: [external] };\n')
+	await writeFile(join(root, 'meeko.config.ts'), 'export default { modules: ["./module.ts"] };\n')
 	server = await createServer({ root, configFile: false, logLevel: 'silent', plugins: [meeko()], server: { middlewareMode: true, hmr: false } })
 	const watcher = server.watcher as typeof server.watcher & { _readyEmitted?: boolean }
 	if (!watcher._readyEmitted) await once(watcher, 'ready')
@@ -934,7 +934,7 @@ test('meeko dev keeps serving pages across Vite restarts', { timeout: 90_000 }, 
 test("meeko dev optimizes Meeko's runtime entry points and its own components up front only when Vite optimizes Meeko", async () => {
 	const { meekoOptimizeInclude } = await import('../src/framework/dev-watch.ts')
 	// Installed from npm (also through pnpm's store): the first visit must not reoptimize and reload the page, which loses what is typed in a form.
-	const expected = ['@meekojs/meeko', '@meekojs/meeko/framework', '@meekojs/meeko/internal', '@meekojs/meeko/builtins/theme-toggle', '@meekojs/meeko/builtins/await', '@meekojs/meeko/builtins/popover', '@meekojs/meeko/builtins/select']
+	const expected = ['@meekojs/meeko', '@meekojs/meeko/framework', '@meekojs/meeko/internal', '@meekojs/meeko/builtins/await']
 	assert.deepEqual(meekoOptimizeInclude(String.raw`C:\app\node_modules\.pnpm\@meekojs+meeko@1.5.0\node_modules\@meekojs\meeko\dist`, undefined), expected)
 	assert.deepEqual(meekoOptimizeInclude('/app/node_modules/@meekojs/meeko/dist/', ['left-pad']), expected)
 	// Linked from a workspace, or excluded: Vite serves Meeko as source, and one runtime must stay one.

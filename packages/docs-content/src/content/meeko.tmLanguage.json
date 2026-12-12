@@ -345,8 +345,8 @@
 			}
 		},
 		"builtinTagName": {
-			"comment": "Meeko's own tags read as built-ins: <component>, <snippet>, <render>, <MeekoLink>, <MeekoOutlet>, <MeekoThemeToggle>, <MeekoAwait>, <MeekoTeleport>, <MeekoPopover> and <MeekoSelect>.",
-			"match": "(?<![\\w.:-])(?:component|snippet|render|MeekoLink|MeekoOutlet|MeekoThemeToggle|MeekoAwait|MeekoTeleport|MeekoPopover|MeekoSelect)(?![\\w.:-])",
+			"comment": "Meeko's own tags read as built-ins: <component>, <snippet>, <render>, <MeekoLink>, <MeekoOutlet>, <MeekoAwait> and <MeekoTeleport>.",
+			"match": "(?<![\\w.:-])(?:component|snippet|render|MeekoLink|MeekoOutlet|MeekoAwait|MeekoTeleport)(?![\\w.:-])",
 			"name": "entity.name.function.builtin.meeko"
 		},
 		"directiveName": {

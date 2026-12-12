@@ -17,7 +17,7 @@ declare module "@meekojs/meeko/framework" {
 
 /** Exercises every module API: see tests/framework-module-system.test.ts. */
 export default defineMeekoModule<HelloOptions>({
-  meta: { name: "hello", configKey: "hello", compatibility: { meeko: ">=1.1 <2" } },
+  meta: { name: "hello", configKey: "hello", compatibility: { meeko: ">=2 <3" } },
   defaults: { greeting: "Hola", mark: "default", siteUrl: "https://example.test" },
   setup(options, meeko) {
     const here = (path: string): URL => new URL(path, import.meta.url);

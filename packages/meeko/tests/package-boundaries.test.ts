@@ -52,7 +52,7 @@ test('package.json exports exactly the public subpaths', async () => {
 	])
 })
 
-test('the runtime entries do not carry <MeekoPopover> nor <MeekoSelect>: only a component that uses the tag imports them', async () => {
+test('the runtime entries do not carry <MeekoAwait>: only a component that uses the tag imports them', async () => {
 	const result = await build({
 		entryPoints: ['index', 'framework', 'internal'].map((entry) => resolve(`dist/${entry}.js`)),
 		bundle: true,
@@ -64,11 +64,6 @@ test('the runtime entries do not carry <MeekoPopover> nor <MeekoSelect>: only a 
 	})
 	const inputs = Object.keys(result.metafile.inputs).map((input) => input.replaceAll('\\', '/'))
 	assert.ok(!inputs.some((input) => /\/dist\/builtins\//.test(input)), inputs.filter((input) => input.includes('builtins')).join('\n'))
-	// Each tag is a module of its own, and <MeekoSelect> brings <MeekoPopover> with it.
-	const select = await build({ entryPoints: [resolve('dist/builtins/select.compiled.js')], bundle: true, format: 'esm', platform: 'browser', write: false, metafile: true, outdir: 'out' })
-	const selectInputs = Object.keys(select.metafile.inputs).map((input) => input.replaceAll('\\', '/'))
-	assert.ok(selectInputs.some((input) => input.endsWith('dist/builtins/popover.compiled.js')))
-	assert.ok(!selectInputs.some((input) => /\/dist\/framework\//.test(input)), 'no framework code in the select')
 })
 
 test('PostCSS stays an internal parser of the compiler: no runtime entry loads it and no entry publishes a plugin', async () => {
@@ -143,7 +138,7 @@ test('published entry source maps carry their sources without local absolute pat
 	}
 })
 
-test('a component without the framework leaves the theme, the router state and <MeekoThemeToggle> out of its bundle', async () => {
+test('a component without the framework leaves the theme and the router state out of its bundle', async () => {
 	// A compiled component imports `@meekojs/meeko/internal`; Meeko's own components come from
 	// `@meekojs/meeko/builtins/*`, which only a component that uses their tags imports.
 	const { compile } = (await import(pathToFileURL(resolve('dist/compiler.js')).href)) as typeof compiler_tsTypes
@@ -164,7 +159,7 @@ test('a component without the framework leaves the theme, the router state and <
 		assert.ok(!code.includes(marker), `${marker} reached the bundle`)
 	}
 	const output = Object.values(result.metafile.outputs)[0]!
-	for (const module of ['app/runtime/navigation', 'app/runtime/state', 'framework/storage', 'builtins/theme-toggle.compiled', 'builtins/await.compiled']) {
+	for (const module of ['app/runtime/navigation', 'app/runtime/state', 'framework/storage', 'builtins/await.compiled']) {
 		const input = Object.entries(output.inputs).find(([path]) => path.replaceAll('\\', '/').endsWith(`dist/${module}.js`))
 		assert.equal(input?.[1].bytesInOutput ?? 0, 0, `dist/${module}.js reached the bundle`)
 	}

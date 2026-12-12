@@ -19,10 +19,6 @@
 		"es": "Milisegundos que espera `openOnHover` antes de abrir; `150` por defecto.",
 		"en": "Milliseconds that `openOnHover` waits before opening; `150` by default."
 	},
-	"delay": {
-		"es": "Alias obsoleto de `openDelay`; si se dan los dos, gana `openDelay`.",
-		"en": "Deprecated alias of `openDelay`; if both are given, `openDelay` wins."
-	},
 	"closeDelay": {
 		"es": "Milisegundos que espera `openOnHover` antes de cerrar, para cruzar el hueco hasta el panel; `200` por defecto.",
 		"en": "Milliseconds that `openOnHover` waits before closing, to cross the gap to the panel; `200` by default."

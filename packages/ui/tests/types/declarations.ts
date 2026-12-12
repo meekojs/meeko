@@ -17,7 +17,7 @@ import type * as Table from '../../dist/app/components/Table/Index.d.meeko.ts'
 type Components = [App.ComponentProps, Button.ComponentProps, Card.ComponentProps, Field.ComponentProps, Input.ComponentProps, Modal.ComponentProps, Table.ComponentProps<{ id: number }>, InternalModal.ComponentProps]
 const modal: Modal.ComponentProps = {
 	title: 'Confirm',
-	onDismiss: (reason) => {
+	onClose: (reason) => {
 		const checked: 'escape' | 'backdrop' | 'button' | 'native' = reason
 		void checked
 	},
@@ -25,7 +25,7 @@ const modal: Modal.ComponentProps = {
 const wrong: Modal.ComponentProps = {
 	title: 'Confirm',
 	// @ts-expect-error The event argument remains typed after declaration relocation.
-	onDismiss: (reason: number) => {
+	onClose: (reason: number) => {
 		void reason
 	},
 }

@@ -7,7 +7,7 @@ description: Write and fix code for Meeko (`@meekojs/meeko`), the typed `.meeko`
 
 Meeko is **not** Vue, Svelte or React. Its syntax looks familiar but differs in ways that compile silently into wrong output (`@click`, `v-if`, `class:active`, `<slot>` and `title="{x}"` become literal attributes or elements). Follow this file, and open the matching reference before writing anything non-trivial.
 
-Targets `@meekojs/meeko` **1.18**. Check the installed version in `package.json` (features are tagged "since 1.x"; do not use them on an older install); when in doubt, trust the installed `.d.ts` files in `node_modules/@meekojs/meeko/dist/` and the diagnostics from `meeko check` over memory.
+Targets `@meekojs/meeko` **2.0**. Check the installed version in `package.json` (features are tagged "since 1.x" or "2.0"; do not use them on an older install); when in doubt, trust the installed `.d.ts` files in `node_modules/@meekojs/meeko/dist/` and the diagnostics from `meeko check` over memory.
 
 ## References (read on demand)
 
@@ -132,17 +132,17 @@ In a Framework app `signal`, `computed`, etc. are auto-imported; in engine-only 
 
 ## Common mistakes from other frameworks
 
-| Wrong (Vue / Svelte / React habit)                      | Meeko                                                                                                               |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `@click="f"`, `onClick={f}`, `on:click={f}`             | `on:click="f"`                                                                                                      |
-| `:href="url"`, `href={url}`, `href="{url}"`             | `bind:href="url"`                                                                                                   |
-| `v-if`, `{#if}`, `cond && <X/>`                         | `if:when="cond"`                                                                                                    |
-| `v-for`, `{#each}`, `.map()`                            | `each:of="list" each:as="item" each:key="item.id"`                                                                  |
-| `v-model="x"`, `bind:value={x}`                         | `model="x"` (the signal)                                                                                            |
-| `<slot />`, `children`                                  | `defineSnippets` + `<render snippet="snippets.default" />`                                                          |
-| `useState`/`ref()` for local state                      | `signal()` (`useState` is Meeko's SSR-shared keyed state)                                                           |
-| `import Card from './Card.meeko'`                       | `import * as Card from './Card.meeko'`                                                                              |
-| `withDefaults(defineProps…)`                            | `defineProps<P>({ size: 'md' })` or destructuring defaults                                                          |
-| `@submit.prevent`                                       | `on:submit="(e) => { e.preventDefault(); … }"`                                                                      |
-| `useRouter().push()`                                    | `<MeekoLink>` / `<a href>` / `location.assign()`                                                                    |
-| `<MeekoSelect>`, `<MeekoPopover>`, `<MeekoThemeToggle>` | `@meekojs/ui` `UICombobox` (same contract; `UISelect` is one-choice only), `UIPopover`, `UIThemeToggle` (`MEEK121`) |
+| Wrong (Vue / Svelte / React habit)                      | Meeko                                                                                                                               |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `@click="f"`, `onClick={f}`, `on:click={f}`             | `on:click="f"`                                                                                                                      |
+| `:href="url"`, `href={url}`, `href="{url}"`             | `bind:href="url"`                                                                                                                   |
+| `v-if`, `{#if}`, `cond && <X/>`                         | `if:when="cond"`                                                                                                                    |
+| `v-for`, `{#each}`, `.map()`                            | `each:of="list" each:as="item" each:key="item.id"`                                                                                  |
+| `v-model="x"`, `bind:value={x}`                         | `model="x"` (the signal)                                                                                                            |
+| `<slot />`, `children`                                  | `defineSnippets` + `<render snippet="snippets.default" />`                                                                          |
+| `useState`/`ref()` for local state                      | `signal()` (`useState` is Meeko's SSR-shared keyed state)                                                                           |
+| `import Card from './Card.meeko'`                       | `import * as Card from './Card.meeko'`                                                                                              |
+| `withDefaults(defineProps…)`                            | `defineProps<P>({ size: 'md' })` or destructuring defaults                                                                          |
+| `@submit.prevent`                                       | `on:submit="(e) => { e.preventDefault(); … }"`                                                                                      |
+| `useRouter().push()`                                    | `<MeekoLink>` / `<a href>` / `location.assign()`                                                                                    |
+| `<MeekoSelect>`, `<MeekoPopover>`, `<MeekoThemeToggle>` | `@meekojs/ui` `UICombobox` (same contract; `UISelect` is one-choice only), `UIPopover`, `UIThemeToggle` (removed in 2.0, `MEEK121`) |

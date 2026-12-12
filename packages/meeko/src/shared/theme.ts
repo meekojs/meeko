@@ -118,7 +118,7 @@ export type ThemeName = GeneratedTheme extends { readonly themes: infer Name ext
 export type ThemeChoice = GeneratedTheme extends { readonly choices: infer Choice extends string } ? Choice : string
 
 /**
- * Snippets de `<MeekoThemeToggle>`: uno opcional por elección, con el icono de esa elección
+ * Snippets de `<UIThemeToggle>`: uno opcional por elección, con el icono de esa elección
  * (`<snippet name="dark"><IconMoon /></snippet>`). Con los tipos de `meeko check`, sólo los temas
  * de la configuración y `system` si está activo; sin ellos, cualquier nombre.
  *
@@ -177,14 +177,14 @@ export const THEME_STATE_KEY = 'meeko:theme'
 
 /**
  * Attribute of `<html>` with the user's choice (`"system"` included): the inline script always
- * writes it, and the server when the cookie tells it. `<MeekoThemeToggle>` and the user's CSS read it.
+ * writes it, and the server when the cookie tells it. `<UIThemeToggle>` and the user's CSS read it.
  */
 export const THEME_CHOICE_ATTRIBUTE = 'data-theme-choice'
 
 /** Attribute of `<html>` while the browser applies a different effective theme. */
 export const THEME_TRANSITION_ATTRIBUTE = 'data-meeko-theme-changing'
 
-/** Endpoint that changes the theme without JavaScript: the form of `<MeekoThemeToggle>` posts there. */
+/** Endpoint that changes the theme without JavaScript: the form of `<UIThemeToggle>` posts there. */
 export const THEME_ENDPOINT = '/_meeko/theme'
 
 const themeName = /^[A-Za-z0-9_-]+$/
@@ -295,7 +295,7 @@ export function themeScript(config: ResolvedThemeConfig): string {
 }
 
 /**
- * The choices of a configuration, in the order `<MeekoThemeToggle>` cycles them: the themes, then
+ * The choices of a configuration, in the order `<UIThemeToggle>` cycles them: the themes, then
  * `"system"` when it is on.
  */
 export function themeChoices(config: ResolvedThemeConfig): string[] {
@@ -303,7 +303,7 @@ export function themeChoices(config: ResolvedThemeConfig): string[] {
 }
 
 /**
- * The inline `<style>` of `<head>` that `<MeekoThemeToggle>` needs: of the icons it paints (one
+ * The inline `<style>` of `<head>` that `<UIThemeToggle>` needs: of the icons it paints (one
  * `<span data-meeko-theme-icon>` per choice), it hides all but the one of `data-theme-choice`, so
  * the icon is right from the first frame without JavaScript in the component. Without the attribute
  * (the server did not know the choice and no script ran) the default choice counts. In `"system"`, a
@@ -388,7 +388,7 @@ export interface ThemeHead {
 export interface ThemeSnapshot {
 	readonly theme: string
 	readonly resolved: string
-	/** Whether the server knew the choice (the cookie); `<MeekoThemeToggle>` names it only then. */
+	/** Whether the server knew the choice (the cookie); `<UIThemeToggle>` names it only then. */
 	readonly known: boolean
 }
 
@@ -456,18 +456,18 @@ export interface ThemeToggleSystem<Name extends string = ThemeName> {
 }
 
 /**
- * Textos accesibles de `<MeekoThemeToggle>` además de los nombres de los temas (`labels`), para
+ * Textos accesibles de `<UIThemeToggle>` además de los nombres de los temas (`labels`), para
  * traducirlos. Todos son opcionales; los de por defecto están en español.
  *
  * @since 1.4.0
  * @example
  * ```html
- * <MeekoThemeToggle
+ * <UIThemeToggle
  *   bind:labels="{ light: 'Light', dark: 'Dark', system: 'System' }"
  *   bind:messages="{ cycle: (current, next) => `Theme: ${current}. Switch to ${next}`, unknown: 'Switch theme', group: 'Theme' }"
  * />
  * ```
- * @see https://meekojs.com/docs/framework#meekothemetoggle
+ * @see https://meekojs.com/docs/framework#selector-de-tema-propio
  */
 export interface ThemeToggleMessages {
 	/**
@@ -483,41 +483,6 @@ export interface ThemeToggleMessages {
 	readonly unknown?: string
 	/** `aria-label` del grupo de radios en `mode="select"`. Por defecto, «Tema». */
 	readonly group?: string
-}
-
-/** What `<MeekoThemeToggle>` receives besides its snippets. */
-export interface ThemeToggleOptions {
-	readonly mode?: string | undefined
-	readonly themes?: readonly string[] | undefined
-	readonly labels?: Readonly<Record<string, string | undefined>> | undefined
-	readonly messages?: ThemeToggleMessages | undefined
-}
-
-/** One choice of `<MeekoThemeToggle>`: what it paints, which does not depend on the current theme. */
-export interface ThemeToggleItem {
-	readonly name: string
-	readonly label: string
-	/**
-	 * Tokens of `data-meeko-theme-icon` (cycle mode): the choice and, in a list without `"system"`,
-	 * `system-light` or `system-dark` on the themes of `system`, which `themeStyle` shows in that mode.
-	 */
-	readonly icon: string
-}
-
-/**
- * What `<MeekoThemeToggle>` says about the current theme. Every field is a primitive, so a binding
- * that reads it through its own `computed` runs again only when that value changes: hydration
- * settling to the browser's values writes nothing that stayed the same.
- */
-export interface ThemeToggleStatus {
-	/** The choice the cycle button moves to. */
-	readonly next: string
-	/** `aria-label` of the cycle button. */
-	readonly label: string
-	/** The choice that `aria-checked` marks: only one this render knows. */
-	readonly checked: string | undefined
-	/** The radio with `tabindex="0"`, once the browser handles the arrow keys; `undefined` before. */
-	readonly focused: string | undefined
 }
 
 /** The theme of one server request: its choice, what it shows and the state components read. */

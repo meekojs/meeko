@@ -7,7 +7,6 @@ import type { ComponentMember, ComponentSummary } from './components'
 import type { FeatureContext } from './features'
 import type { ComponentTag } from './model'
 
-import { deprecatedBuiltinTags } from '../compiler'
 import { builtinTag } from './builtin-tags'
 import { componentMemberDocs, componentSignature, htmlAttribute, memberDocumentation, typeFormat } from './components'
 import { positionLink } from './insights'
@@ -22,11 +21,10 @@ interface BuiltinProps {
 	readonly declaration?: ts.Declaration & { readonly name?: ts.Node }
 }
 
-function builtinProps(context: FeatureContext, tag: ComponentTag, suffix = ''): BuiltinProps | undefined {
+function builtinProps(context: FeatureContext, tag: ComponentTag): BuiltinProps | undefined {
 	const program = context.project.service.getProgram()
 	const file = program?.getSourceFile(context.component.virtualFilename)
-	const name = tag.builtin && `${tag.builtin.alias}${suffix}`
-	const alias = file?.statements.find((statement): statement is ts.TypeAliasDeclaration => ts.isTypeAliasDeclaration(statement) && statement.name.text === name)
+	const alias = file?.statements.find((statement): statement is ts.TypeAliasDeclaration => ts.isTypeAliasDeclaration(statement) && statement.name.text === tag.builtin?.alias)
 	if (!program || !alias) return undefined
 	const checker = program.getTypeChecker()
 	const type = checker.getTypeAtLocation(alias.name)
@@ -53,27 +51,6 @@ function builtinMembers(tag: BuiltinTag, props: BuiltinProps | undefined): Compo
 }
 
 /**
- * The snippets of a built-in tag: one per theme of the application for `<MeekoThemeToggle>`, from
- * {@link BuiltinTag.snippetsType}, or those of the table.
- */
-function builtinSnippets(context: FeatureContext, tag: ComponentTag, builtin: BuiltinTag): ComponentSummary['snippets'] {
-	const fromTable = (snippet: BuiltinTag['snippets'][number]): ComponentMember => ({ name: snippet.name, type: `[${snippet.parameters}]`, optional: snippet.optional, documentation: snippet.documentation })
-	const typed = builtin.snippetsType ? builtinProps(context, tag, 'Snippets') : undefined
-	const names = typed ? typed.checker.getPropertiesOfType(typed.type) : []
-	// Without the generated declarations of the themes the type is an index signature: the table's.
-	if (!typed || !names.length) return builtin.snippets.map(fromTable)
-	return names.map((symbol) => {
-		const known = builtin.snippets.find((snippet) => snippet.name === symbol.name)
-		return {
-			name: symbol.name,
-			type: '[]',
-			optional: (symbol.flags & ts.SymbolFlags.Optional) !== 0,
-			documentation: known?.documentation ?? t('Icon of the choice `{0}`; without it, its name is rendered.', symbol.name),
-		}
-	})
-}
-
-/**
  * Hover of `<MeekoLink>`, `<MeekoOutlet />` and the other built-in tags: their props with the types
  * of `@meekojs/meeko/framework` (the routes of `to`, the `params` of that route…), their content,
  * what they render and a link to the guide. `undefined` for a component tag.
@@ -86,14 +63,13 @@ export function builtinTagHover(context: FeatureContext, tag: ComponentTag): str
 		props: builtinMembers(builtin, props),
 		events: [],
 		models: [],
-		snippets: builtinSnippets(context, tag, builtin),
+		snippets: builtin.snippets.map((snippet) => ({ name: snippet.name, type: `[${snippet.parameters}]`, optional: snippet.optional, documentation: snippet.documentation })),
 	}
 	const location = props && builtinTagDefinition(context, tag)?.[0]
 	const kind = builtin.element ? t('Meeko tag · renders `<{0}>`', builtin.element) : builtin.component ? t('Meeko tag · component') : t('Meeko tag')
 	return [
 		['```ts', componentSignature(summary, builtin.name), '```'].join('\n'),
 		location ? `${kind} · props: [\`${builtin.propsType}\`](${positionLink(location.uri, location.range.start.line, location.range.start.character)})` : kind,
-		...(deprecatedBuiltinTags[builtin.name] ? [t('**Deprecated since Meeko 1.8** (MEEK121): removed in 2.0. Use `<{0}>` from `@meekojs/ui`, with the same props, snippets and markup.', deprecatedBuiltinTags[builtin.name]!)] : []),
 		builtin.summary,
 		...componentMemberDocs(summary),
 		t('[Guide to `<{0}>`]({1})', builtin.name, builtin.guide),

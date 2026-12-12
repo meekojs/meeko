@@ -153,7 +153,7 @@ test("resolveComponent loads <MeekoLink> and a module's UI component by name, wi
 	await mkdir(join(root, 'modules', 'kit', 'components'), { recursive: true })
 	await writeFile(join(root, 'modules', 'kit', 'index.ts'), 'import { defineMeekoModule } from "@meekojs/meeko/framework";\nexport default defineMeekoModule({ meta: { name: "kit" }, setup(_options, meeko) { meeko.addComponentsDir("./modules/kit/components", { prefix: "UI" }); } });\n')
 	await writeFile(join(root, 'modules', 'kit', 'components', 'Card.meeko'), '<script lang="ts">const props = defineProps<{ heading: string }>();</script>\n<template><article>{props.heading}</article></template>\n')
-	await writeFile(join(root, 'meeko.config.ts'), 'import kit from "./modules/kit/index.ts";\nexport default { modules: [kit] };\n')
+	await writeFile(join(root, 'meeko.config.ts'), 'export default { modules: ["./modules/kit"] };\n')
 	await mkdir(join(root, 'app', 'pages', 'users'), { recursive: true })
 	await mkdir(join(root, 'app', 'utils'), { recursive: true })
 	await writeFile(join(root, 'app', 'pages', 'about.meeko'), '<template><h1>Acerca</h1></template>\n')
@@ -377,12 +377,13 @@ test('a workspace module generates adjacent component declarations during develo
 	await linkRepositoryPackages(root)
 	await writeFile(join(root, 'package.json'), '{"private":true,"type":"module"}')
 	await writeFile(join(workspace, 'library', 'package.json'), '{"private":true,"type":"module"}')
+	await writeFile(join(root, 'meeko.config.ts'), `export default { modules: ['./module.ts'] }`)
 	await writeFile(
-		join(root, 'meeko.config.ts'),
+		join(root, 'module.ts'),
 		`import { defineMeekoModule } from '@meekojs/meeko/framework'
-		export default { modules: [defineMeekoModule({ meta: { name: 'workspace-library' }, setup(_options, meeko) {
+		export default defineMeekoModule({ meta: { name: 'workspace-library' }, setup(_options, meeko) {
 			meeko.addComponentsDir(new URL(${JSON.stringify(pathToFileURL(directory).href)}), { prefix: 'Local', generateTypesInDev: true })
-		} })] }`,
+		} })`,
 	)
 	const file = join(directory, 'Button.meeko')
 	const declaration = join(directory, 'Button.d.meeko.ts')

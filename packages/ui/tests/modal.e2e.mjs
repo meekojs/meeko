@@ -225,7 +225,7 @@ const dialogsPage = `<script lang="ts">
 		<UIModal model="notice" title="Aviso"><p>Sólo texto y un botón.</p><snippet name="footer"><button id="notice-ok" type="button" on:click="() => (notice.value = false)">Entendido</button></snippet></UIModal>
 		<UIModal model="bare" title="Sólo texto"><p>Nada que enfocar salvo el cierre.</p></UIModal>
 		<UIModal model="preferred" title="Con preferido"><input id="first" aria-label="Primero" /><input id="second" aria-label="Segundo" autofocus /></UIModal>
-		<UIModal model="modal" title="Formulario" bind:beforeDismiss="decide" on:dismiss="(reason) => (dismissed.value = [...dismissed.value, reason])"><input id="field" aria-label="Campo" /></UIModal>
+		<UIModal model="modal" title="Formulario" bind:beforeDismiss="decide" on:close="(reason) => (dismissed.value = [...dismissed.value, reason])"><input id="field" aria-label="Campo" /></UIModal>
 		<UIDrawer model="drawer" title="Panel" bind:beforeDismiss="decide"><p>Contenido</p><input id="drawer-field" aria-label="Campo del panel" /></UIDrawer>
 		<UICommandPalette model="palette" bind:trigger="false" bind:shortcut="false" label="Acciones" bind:results="['Copiar']" status="ready" />
 		<p id="out">{asked.value.join()}|{dismissed.value.join()}</p>

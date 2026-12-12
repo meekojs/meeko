@@ -6,7 +6,7 @@ Chat con Claude para [Meeko](https://meekojs.com): el modelo se llama desde el s
 
 ## Instalación
 
-Necesitas Node.js 24 o superior y `@meekojs/meeko` `>=1.15 <2`. Define la clave en el entorno del servidor:
+Necesitas Node.js 24 o superior y `@meekojs/meeko` `>=2 <3`. Define la clave en el entorno del servidor:
 
 ```sh
 ANTHROPIC_API_KEY=sk-ant-...

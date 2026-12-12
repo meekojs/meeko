@@ -640,7 +640,7 @@ type DefinedMode<P extends PageSchema | undefined, S extends PageSchema | undefi
  * Declara las opciones de ruta de una página y conserva la inferencia de tipos entre los schemas,
  * `load` y `head`. Se exporta como `route` (o por defecto) desde `<script server>` o un sidecar
  * `*.route.ts`, y `meeko check` compara sus datos con las props de la página. En el `<script>` del
- * componente no tiene efecto: da el aviso `MEEK109`.
+ * componente no tiene efecto: es el error `MEEK109`.
  *
  * `render` decide el tipo de las opciones: sin él (`"ssr"` por defecto) o con `"stream"` o
  * `"prerender"` son {@link PageDefinition} y `load` recibe {@link PageLoadContext}; con `"client"`

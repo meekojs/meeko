@@ -81,6 +81,6 @@
 			"title": "Accessibility",
 			"text": "The trigger uses the select-only combobox pattern: <code>role=\"combobox\"</code>, <code>aria-haspopup</code> and <code>aria-expanded</code> announce the list, <code>aria-activedescendant</code> the active option, and the focus never leaves the trigger. Always give it a name with <code>UIField</code> or a <code>label for</code> with the same <code>id</code>, and tie the hint and the error with <code>describedBy</code>. An option with <code>disabled</code> cannot be chosen and the keyboard skips it."
 		},
-		"types": "The types <code>UISelectProps</code> and <code>SelectModel</code> are exported from <code>@meekojs/ui/runtime</code>. It replaces the deprecated core tag <code>MeekoSelect</code>."
+		"types": "The types <code>UISelectProps</code> and <code>SelectModel</code> are exported from <code>@meekojs/ui/runtime</code>. It replaces the core tag <code>MeekoSelect</code>, removed in 2.0."
 	}
 }

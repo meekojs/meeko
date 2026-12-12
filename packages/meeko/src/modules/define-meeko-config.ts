@@ -2,6 +2,7 @@ import type { DevtoolsPanelPosition } from '../devtools-ui/index'
 import type { ContentSecurityPolicy } from '../server/runtime/csp'
 import type { DevAllowedHosts } from '../server/runtime/dev-hosts'
 import type { DocumentConfig } from '../shared/head'
+import type { AttributeValuesMode } from '../shared/html-attribute-values'
 import type { ThemeConfig } from '../shared/theme'
 import type { ClassProvider, MeekoModuleEntry } from './define-meeko-module'
 
@@ -124,7 +125,7 @@ export type MeekoServerConfig =
 	| ({
 			/** Servidor Node en `.meeko/output/node/`, el que sirve `meeko start`. */
 			readonly adapter: 'node'
-			/** Interfaz en la que escucha `meeko start`. Por defecto, `127.0.0.1`; `HOST` la sustituye. */
+			/** Interfaz en la que escucha `meeko start`. Por defecto, `127.0.0.1`; `MEEKO_HOST` la sustituye. */
 			readonly host?: string
 			/** Puerto de `meeko start`. Por defecto, `4173`; `PORT` lo sustituye. */
 			readonly port?: number
@@ -317,9 +318,8 @@ export interface MeekoConfig {
 	/** Alias de `layers` que se mantiene: sus carpetas van antes que las de `layers`. */
 	readonly extends?: readonly string[]
 	/**
-	 * Módulos creados con `defineMeekoModule`: un módulo importado, un nombre de paquete, una ruta a
-	 * un módulo o `[módulo, opciones]`, aplicados en orden. Hasta `1.1` eran carpetas con
-	 * `app/pages`; esas carpetas siguen funcionando como layers en `1.x`, con un aviso (use `layers`).
+	 * Módulos creados con `defineMeekoModule`: el nombre de un paquete o la ruta de un módulo,
+	 * aplicados en orden. Sus opciones van en la clave que declara su `meta.configKey`.
 	 */
 	readonly modules?: readonly MeekoModuleEntry[]
 	/**
@@ -403,10 +403,10 @@ export interface MeekoConfig {
 	}
 	/**
 	 * Comprobaciones de `meeko check`, `meeko build` y el editor. `attributeValues` es el modo de
-	 * `MEEK122`: `"warn"` (por defecto) avisa de cada literal de texto que un atributo nativo con
-	 * valores cerrados no admite (`"shwo"` en `popovertargetaction`); `"strict"` da además un error
-	 * cuando ese atributo recibe un tipo amplio, como `string | null`, en vez de sus valores. `null`
-	 * y `undefined` siguen omitiendo el atributo. Debe ser un literal: se lee sin ejecutar la
+	 * `MEEK122`: con `"error"` (por defecto desde `2.0`), un literal de texto que un atributo nativo
+	 * con valores cerrados no admite (`"shwo"` en `popovertargetaction`) es un error; con `"warn"`,
+	 * un aviso, y `"strict"` rechaza además un tipo amplio, como `string | null`, en vez de sus
+	 * valores. `null` y `undefined` siguen omitiendo el atributo. Debe ser un literal: se lee sin ejecutar la
 	 * configuración.
 	 * @since 1.10.0
 	 * @example
@@ -420,17 +420,16 @@ export interface MeekoConfig {
 	 * @see https://meekojs.com/docs/component-attributes
 	 */
 	readonly check?: {
-		readonly attributeValues?: 'warn' | 'strict'
+		readonly attributeValues?: AttributeValuesMode
 	}
 	/** Destino del servidor de producción. Por defecto, `{ adapter: "node" }`. */
 	readonly server?: MeekoServerConfig
 	/**
 	 * Estilos de los componentes. `scopeAttribute` elige qué elementos reciben el atributo de
-	 * `<style scoped>`: `"all"` (por defecto en 1.x), todos los de la plantilla; `"matched"`
-	 * (desde `1.2`), sólo los que algún selector con ámbito puede seleccionar. Con `"matched"`, una
+	 * `<style scoped>`: `"matched"` (por defecto desde `2.0`), sólo los que algún selector con ámbito puede seleccionar; `"all"`, todos los
+	 * de la plantilla. Con `"matched"`, una
 	 * clase o un atributo que el script añade con la API del DOM a un elemento sin `ref:` ni `on:`
-	 * no recibe los estilos con ámbito si ese elemento quedó sin atributo. En `2.0`, `"matched"`
-	 * pasará a ser el valor por defecto.
+	 * no recibe los estilos con ámbito si ese elemento quedó sin atributo.
 	 *
 	 * `classProviders` (desde `1.12`) declara las herramientas que generan clases y cuya extensión
 	 * de editor las atiende (véase {@link ClassProvider}), cuando ningún módulo lo hace: un proyecto
@@ -513,7 +512,7 @@ export interface MeekoConfig {
 	/**
 	 * Meeko DevTools en `meeko dev`: con `true` (o un objeto con `panel` distinto de `false`),
 	 * `meeko dev` monta el panel dentro de la página sin código de la aplicación. Nunca llega a
-	 * `meeko build`, `meeko start` ni a las páginas prerenderizadas. Por defecto, `false` en 1.x: el
+	 * `meeko build`, `meeko start` ni a las páginas prerenderizadas. Por defecto, `false`: el
 	 * panel no aparece salvo que se pida. La extensión de Chrome y el puente del editor funcionan
 	 * con o sin esta opción.
 	 * @since 1.8.0

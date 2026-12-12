@@ -164,15 +164,13 @@ export default defineEslint(
 		rules: { 'meeko/button-has-type': 'error', 'meeko/no-autofocus': 'error' },
 	},
 	{
-		// One-line templates whose rendered markup, attribute order included, is a contract: the core
-		// tests match the SSR output of MeekoSelect and MeekoThemeToggle, and their UI successors keep
-		// the same markup (packages/ui/tests/one-line-templates.test.mjs guards their single line).
+		// One-line templates whose rendered markup, attribute order included, is a contract: the
+		// tests match their SSR output (packages/ui/tests/one-line-templates.test.mjs guards their single line).
 		// Sorting the attributes would change that output. Template comments cannot carry ESLint
 		// directives, so the exception lives here.
 		name: 'meeko/markup-contract-templates',
 		files: [
 			'packages/ui/src/app/components/{Popover,Select,ThemeToggle}/Index.meeko',
-			'packages/meeko/src/app/components/{MeekoPopover,MeekoSelect,MeekoThemeToggle}/*.meeko',
 		],
 		rules: { 'meeko/attributes-order': 'off' },
 	},

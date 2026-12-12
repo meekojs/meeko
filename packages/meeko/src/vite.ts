@@ -459,8 +459,6 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 			)
 			const scopeAttribute = config?.css?.scopeAttribute
 			const registry = await autoImportRegistry()
-			// `<MeekoThemeToggle>` exists only with `theme` (MEEK111).
-			const theme = config ? config.theme !== undefined && config.theme !== false : undefined
 			const styleHashOf = (css: string): string => createHash('sha256').update(filename).update('\0').update(css).digest('hex')
 			// In the SSR graph and in dev, `css` is the stylesheet after PostCSS, as Vite inlines it: the
 			// SSR document embeds it before the client bundle loads (what the project's CSS plugins add) and
@@ -468,7 +466,7 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 			// asset that Vite bundles styles the page: it keeps the compiler's string, without a second
 			// PostCSS pass per component nor the processed copy as dead weight in the page chunks.
 			const styleModule = serverTransform || isDev ? (css: string): string => `${filename}?meeko-style=${styleHashOf(css)}&inline&lang.css` : undefined
-			const result = compile(source, filename, { hot: isDev, projectComponents: autoImportedValues(registry), componentSpecifier: autoImportComponentSpecifier(registry, filename), ...(styleModule ? { styleModule } : {}), ...(scopeAttribute ? { scopeAttribute } : {}), ...(theme === undefined ? {} : { theme }) })
+			const result = compile(source, filename, { hot: isDev, projectComponents: autoImportedValues(registry), componentSpecifier: autoImportComponentSpecifier(registry, filename), ...(styleModule ? { styleModule } : {}), ...(scopeAttribute ? { scopeAttribute } : {}) })
 			// A component outside server/ may run in the browser: the browser graph stops at MEEK108. The SSR
 			// graph does not, so a component that only server code imports (an email template in
 			// app/emails/ rendered by an API route) keeps compiling there, as in 1.2.

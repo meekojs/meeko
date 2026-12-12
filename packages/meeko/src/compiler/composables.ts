@@ -14,8 +14,7 @@ export const topLevelComposables: ReadonlySet<string> = new Set(['useElementRef'
 
 /**
  * `await` on these continues the setup in the browser, after the component mounts. `useSocket` is
- * the generated `useSocket(channel)` autoimport and the deprecated framework alias of
- * `useSocketClient`.
+ * the generated `useSocket(channel)` autoimport.
  */
 export const browserAwaits: ReadonlySet<string> = new Set(['useElementRef', 'useSocket', 'useSocketClient'])
 

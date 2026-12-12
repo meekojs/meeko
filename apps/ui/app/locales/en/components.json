@@ -3,6 +3,6 @@
 		"title": "Components",
 		"description": "Find each component by its task. Each one has its own page with examples, code and an API reference.",
 		"featured": "Featured",
-		"deprecated": "The core tags <code>MeekoSelect</code>, <code>MeekoPopover</code> and <code>MeekoThemeToggle</code> are deprecated since Meeko 1.8 and will be removed in 2.0. Replace them with <code>UISelect</code> or <code>UICombobox</code>, <code>UIPopover</code> and <code>UIThemeToggle</code>."
+		"deprecated": "The core tags <code>MeekoSelect</code>, <code>MeekoPopover</code> and <code>MeekoThemeToggle</code> were removed in Meeko 2.0. Replace them with <code>UISelect</code> or <code>UICombobox</code>, <code>UIPopover</code> and <code>UIThemeToggle</code>."
 	}
 }

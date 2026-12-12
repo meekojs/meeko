@@ -15,7 +15,6 @@
 	import { uiMessages } from '../../utils/messages'
 	import { isCurrentLink, itemKey, linkTarget } from '../../utils/navigation'
 	import { mountNavigationMenu, navigationMenuView } from '../../utils/navigation-menu'
-	import { openDelayOf } from '../../utils/popover'
 	import * as Icon from '../internal/Icon.meeko'
 	import * as ItemLink from '../internal/ItemLink.meeko'
 	import { itemLinked, itemTheme } from '../Item/theme'
@@ -39,7 +38,7 @@
 
 	const route = useRoute()
 	onMounted(() => {
-		const menu = mountNavigationMenu(root.value!, { opened: (ids) => (opened.value = ids) }, () => ({ enabled: props.openOnHover === true, delay: openDelayOf(props) ?? 150, closeDelay: props.closeDelay ?? 200 }))
+		const menu = mountNavigationMenu(root.value!, { opened: (ids) => (opened.value = ids) }, () => ({ enabled: props.openOnHover === true, delay: props.openDelay ?? 150, closeDelay: props.closeDelay ?? 200 }))
 		// A navigation of the client keeps the bar mounted: whatever route it reaches, no panel stays open.
 		const stop = effect(() => {
 			void route.path?.value

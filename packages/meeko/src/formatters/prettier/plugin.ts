@@ -278,7 +278,7 @@ export const printers: Record<string, Printer> = {
  * Opciones propias del plugin para Prettier: `meekoIndentSections` (booleana, `false` por
  * defecto) y, desde 1.3.0, `meekoPreserveArrayBreaks` (booleana, `true` por defecto). Los nombres
  * de las opciones son estables. Meeko no ordena clases: lo hace un plugin como
- * `prettier-plugin-tailwindcss`, que desde 1.18.0 también alcanza la plantilla.
+ * `prettier-plugin-tailwindcss`, que desde 2.0.0 también alcanza la plantilla.
  *
  * @since 1.1.0
  * @example

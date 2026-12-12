@@ -2,12 +2,12 @@ import type { TextDocument } from 'vscode-languageserver-textdocument'
 import type { Diagnostic } from 'vscode-languageserver/node'
 
 import ts from '@typescript/typescript6'
-import { DiagnosticSeverity, DiagnosticTag } from 'vscode-languageserver/node'
+import { DiagnosticSeverity } from 'vscode-languageserver/node'
 
 import { t } from './l10n'
 
-/** An entry of `modules` in a deprecated form, found without running the configuration. */
-export interface DeprecatedModuleEntry {
+/** An entry of `modules` in a form retired in 2.0, found without running the configuration. */
+export interface RetiredModuleEntry {
 	readonly start: number
 	readonly end: number
 	readonly index: number
@@ -60,16 +60,16 @@ function entryName(specifier: string): string {
 
 /**
  * The entries of `modules` in `meeko.config.*` that are not strings: an imported module or
- * `[module, options]`, deprecated since 1.8 (`MEEK126`). Read from the text, without running
+ * `[module, options]`, retired in 2.0 (`MEEK126`). Read from the text, without running
  * anything, as the editor of an untrusted workspace can.
  */
-export function deprecatedModuleEntries(text: string, filename: string): DeprecatedModuleEntry[] {
+export function retiredModuleEntries(text: string, filename: string): RetiredModuleEntry[] {
 	const source = ts.createSourceFile(filename, text, ts.ScriptTarget.Latest, true, /\.m?js$/.test(filename) ? ts.ScriptKind.JS : ts.ScriptKind.TS)
 	const config = configObject(source)
 	const modules = config?.properties.find((property): property is ts.PropertyAssignment => ts.isPropertyAssignment(property) && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) && property.name.text === 'modules')
 	const list = modules ? unwrap(modules.initializer) : undefined
 	if (!list || !ts.isArrayLiteralExpression(list)) return []
-	const result: DeprecatedModuleEntry[] = []
+	const result: RetiredModuleEntry[] = []
 	list.elements.forEach((element, index) => {
 		const value = unwrap(element as ts.Expression)
 		if (ts.isStringLiteralLike(value) || ts.isSpreadElement(element)) return
@@ -91,17 +91,17 @@ export function deprecatedModuleEntries(text: string, filename: string): Depreca
 			end: element.getEnd(),
 			index,
 			...(name === undefined ? {} : { name }),
-			message: t('MEEK126: modules[{0}] uses {1}, deprecated since 1.8. Write it by its name, modules: [{2}], and pass its options under the meeko.config key that its meta.configKey declares. It keeps working in 1.x and will stop working in Meeko 2.0.', index, form, written),
+			message: t('MEEK126: modules[{0}] uses {1}, retired in Meeko 2.0. Write it by its name, modules: [{2}], and pass its options under the meeko.config key that its meta.configKey declares.', index, form, written),
 		})
 	})
 	return result
 }
 
-/** The diagnostics of the deprecated entries of `modules` in an open or read `meeko.config.*`. */
+/** The diagnostics of the retired entries of `modules` in an open or read `meeko.config.*`. */
 export function configWarnings(document: TextDocument, filename: string): Diagnostic[] {
-	let entries: DeprecatedModuleEntry[]
+	let entries: RetiredModuleEntry[]
 	try {
-		entries = deprecatedModuleEntries(document.getText(), filename)
+		entries = retiredModuleEntries(document.getText(), filename)
 	} catch {
 		return []
 	}
@@ -110,7 +110,6 @@ export function configWarnings(document: TextDocument, filename: string): Diagno
 		message: entry.message,
 		code: 'MEEK126',
 		source: 'Meeko',
-		severity: DiagnosticSeverity.Warning,
-		tags: [DiagnosticTag.Deprecated],
+		severity: DiagnosticSeverity.Error,
 	}))
 }

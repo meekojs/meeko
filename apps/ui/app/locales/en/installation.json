@@ -4,7 +4,7 @@
 		"description": "Enable the module, set up the host and start with your first component.",
 		"requirements": {
 			"title": "Before you start",
-			"intro": "You need a Meeko application, Node.js 24 or later and a Meeko version in the range <code>>=1.8 <2</code>. UI belongs to the Meeko ecosystem and ships as a separate package."
+			"intro": "You need a Meeko application, Node.js 24 or later and a Meeko version in the range <code>>=2 <3</code>. UI belongs to the Meeko ecosystem and ships as a separate package."
 		},
 		"install": {
 			"title": "Install the package",

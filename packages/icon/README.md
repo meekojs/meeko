@@ -6,7 +6,7 @@ Iconos de [Iconify](https://iconify.design) y SVG propios para Meeko, con `<UIIc
 
 ## Instalación
 
-Necesitas `@meekojs/meeko` `>=1.8 <2`. Cada colección es un paquete `@iconify-json/<colección>` del proyecto.
+Necesitas `@meekojs/meeko` `>=2 <3`. Cada colección es un paquete `@iconify-json/<colección>` del proyecto.
 
 ```sh
 pnpm add @meekojs/icon

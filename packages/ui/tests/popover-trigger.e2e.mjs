@@ -28,13 +28,13 @@ const tips = `<script lang="ts">
 	<main style="padding: 96px 48px; display: flex; flex-wrap: wrap; gap: 48px;">
 		<button id="external-a" type="button">Externo A</button>
 		<button id="external-b" type="button">Externo B</button>
-		<UIPopover mode="hint" bind:triggerId="external.value" class="tip-external" bind:delay="${delay}" bind:closeDelay="${closeDelay}">Externo</UIPopover>
+		<UIPopover mode="hint" bind:triggerId="external.value" class="tip-external" bind:openDelay="${delay}" bind:closeDelay="${closeDelay}">Externo</UIPopover>
 		<!-- A box of its own: if the row moved when the trigger leaves, another trigger would end under the pointer, and its tooltip would close this one. -->
-		<span style="display: inline-block; width: 96px; height: 32px;"><UITooltip text="Se va" class="tip-gone" bind:delay="${delay}" bind:closeDelay="${closeDelay}"><snippet name="anchor" params="trigger"><button if:when="shown.value" type="button" bind="trigger">Se va</button></snippet></UITooltip></span>
-		<UITooltip text="Cambia" class="tip-swap" bind:delay="${delay}" bind:closeDelay="${closeDelay}"><snippet name="anchor" params="trigger"><button if:when="firstTrigger.value" type="button" bind="trigger">Uno</button><button if:when="!firstTrigger.value" type="button" bind="trigger">Dos</button></snippet></UITooltip>
-		<UITooltip text="Plano" class="tip-plain" bind:delay="${delay}" bind:closeDelay="${closeDelay}"><snippet name="trigger">Plano</snippet></UITooltip>
+		<span style="display: inline-block; width: 96px; height: 32px;"><UITooltip text="Se va" class="tip-gone" bind:openDelay="${delay}" bind:closeDelay="${closeDelay}"><snippet name="anchor" params="trigger"><button if:when="shown.value" type="button" bind="trigger">Se va</button></snippet></UITooltip></span>
+		<UITooltip text="Cambia" class="tip-swap" bind:openDelay="${delay}" bind:closeDelay="${closeDelay}"><snippet name="anchor" params="trigger"><button if:when="firstTrigger.value" type="button" bind="trigger">Uno</button><button if:when="!firstTrigger.value" type="button" bind="trigger">Dos</button></snippet></UITooltip>
+		<UITooltip text="Plano" class="tip-plain" bind:openDelay="${delay}" bind:closeDelay="${closeDelay}"><snippet name="trigger">Plano</snippet></UITooltip>
 		<button id="unmount-trigger" type="button">Se desmonta</button>
-		<UIPopover if:when="mounted.value" mode="hint" triggerId="unmount-trigger" class="tip-unmount" bind:delay="${delay}">Desmontado</UIPopover>
+		<UIPopover if:when="mounted.value" mode="hint" triggerId="unmount-trigger" class="tip-unmount" bind:openDelay="${delay}">Desmontado</UIPopover>
 		<button id="to-b" type="button" on:click="() => (external.value = 'external-b')">Cambiar</button>
 		<button id="remove" type="button" on:click="() => (shown.value = false)">Quitar</button>
 		<button id="swap" type="button" on:click="() => (firstTrigger.value = !firstTrigger.value)">Sustituir</button>
@@ -53,7 +53,7 @@ const startsOpen = (mode) => `<script lang="ts">
 
 <template>
 	<main style="padding: 96px 48px;">
-		<UIPopover mode="${mode}" role="menu" label="Menú" class="content" model="open" triggerId="trigger" bind:delay="${delay}" bind:closeDelay="${closeDelay}">
+		<UIPopover mode="${mode}" role="menu" label="Menú" class="content" model="open" triggerId="trigger" bind:openDelay="${delay}" bind:closeDelay="${closeDelay}">
 			<snippet name="trigger">Disparador</snippet>
 			<button type="button" role="menuitem">Primero</button>
 			<button type="button" role="menuitem">Último</button>
@@ -70,7 +70,7 @@ const startsOpenTip = `<script lang="ts">
 
 <template>
 	<main style="padding: 96px 48px;">
-		<UITooltip triggerId="trigger" text="De partida" class="content" model="open" bind:delay="${delay}" bind:closeDelay="${closeDelay}"><snippet name="trigger">Disparador</snippet></UITooltip>
+		<UITooltip triggerId="trigger" text="De partida" class="content" model="open" bind:openDelay="${delay}" bind:closeDelay="${closeDelay}"><snippet name="trigger">Disparador</snippet></UITooltip>
 		<p id="state">{String(open.value)}</p>
 	</main>
 </template>

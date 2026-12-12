@@ -140,13 +140,12 @@ async function ssrClientIsInert(contract: { clientToServer: { message: typeof st
 	assert.equal(opened, 0, 'SSR never opens a connection')
 }
 
-test('the deprecated framework useSocket is the same function as useSocketClient and keeps working', async () => {
+test('useSocketClient is exported by the framework, is inert in SSR and closes with its root', async () => {
 	assert.equal(framework.useSocketClient, useSocketClient)
-	assert.equal(framework.useSocket, framework.useSocketClient)
 	assert.equal(framework.createSocketClient, createSocketClient)
 	const contract = { clientToServer: { message: stringSchema }, serverToClient: { message: stringSchema } }
 	assert.equal(typeof window, 'undefined')
-	assert.equal(framework.useSocket, useSocketClient)
+	assert.equal('useSocket' in framework, false)
 	await ssrClientIsInert(contract)
 	const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')
 	Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: { href: 'https://example.test/' } } })
@@ -160,17 +159,15 @@ test('the deprecated framework useSocket is the same function as useSocketClient
 	}
 	try {
 		const dispose = createRoot((stop) => {
-			const legacy = framework.useSocket('ws://example.test/chat', contract, options)
-			const current = useSocketClient('ws://example.test/chat', contract, options)
-			assert.equal(legacy.state.value, 'connecting')
-			assert.equal(current.state.value, 'connecting')
+			const client = useSocketClient('ws://example.test/chat', contract, options)
+			assert.equal(client.state.value, 'connecting')
 			return stop
 		})
-		assert.equal(peers.length, 2)
+		assert.equal(peers.length, 1)
 		dispose()
 		assert.deepEqual(
 			peers.map((peer) => peer.closeCode),
-			[1000, 1000],
+			[1000],
 		)
 	} finally {
 		if (previous) Object.defineProperty(globalThis, 'window', previous)

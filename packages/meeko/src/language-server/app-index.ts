@@ -226,7 +226,7 @@ function segmentParam(call: ts.CallExpression, checker: ts.TypeChecker): string 
 }
 
 /**
- * `api.notes.byId.get` or `api.notes({ id }).get`: the whole member chain around `node`, from the
+ * `api.notes.get` or `api.notes({ id }).get`: the whole member chain around `node`, from the
  * client to its last name, with the client segment of each segment call when `calls` is set.
  */
 function memberChain(node: ts.Identifier, checker: ts.TypeChecker, calls: boolean): { chain: ts.Expression; names: string[]; labels: string[]; root: ts.Expression } {

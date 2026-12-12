@@ -182,7 +182,7 @@ test('SSR reads the cookie: <html> and useTheme() are right in the first byte, w
 		const server = await serve(modules, { lang: 'es', theme: resolved() }, 'n1')
 		const response = await server(page('https://example.test/', { cookie: 'session=1; meeko-theme=dark' }))
 		const html = await response.text()
-		// data-theme-choice carries the choice of the cookie, for <MeekoThemeToggle> and the app's CSS.
+		// data-theme-choice carries the choice of the cookie, for a theme toggle and the app's CSS.
 		assert.match(html, /^<!doctype html><html lang="es" class="app" style="margin: 0" data-theme="dark" data-theme-choice="dark"><head>/)
 		// color-scheme is set by the inline script through CSSOM: a style attribute would break a strict CSP.
 		assert.doesNotMatch(html, /style="[^"]*color-scheme/)

@@ -17,7 +17,7 @@ const year = 60 * 60 * 24 * 365
 /** The theme of a mounted browser application. */
 export class BrowserTheme {
 	readonly state: ThemeState<string, string>
-	/** What `<MeekoThemeToggle>` reads. */
+	/** What `useThemeToggle()` returns. */
 	readonly toggle: ThemeToggleContext
 	private readonly choice: Signal<string>
 	private readonly preference: Signal<'light' | 'dark'>
@@ -117,7 +117,7 @@ export class BrowserTheme {
 		// A choice that only `localStorage` remembers (an expired cookie) reaches the server again.
 		const cookie = readCookie(this.cookieHeader(), config.cookie)
 		if (!isThemeChoice(config, cookie) && this.storedValue() !== undefined) this.writeCookie(this.stored)
-		// The cookie wins, and one that the server wrote (`<MeekoThemeToggle>` without JavaScript)
+		// The cookie wins, and one that the server wrote (`<UIThemeToggle>` without JavaScript)
 		// reaches `localStorage` and the other tabs, which would otherwise keep an older choice.
 		else if (isThemeChoice(config, cookie) && config.storageKey !== false && this.storedValue() !== cookie) {
 			try {

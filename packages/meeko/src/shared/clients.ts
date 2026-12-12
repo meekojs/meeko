@@ -199,15 +199,6 @@ type Intersection<Union> = (Union extends unknown ? (value: Union) => void : nev
 type RemainingParams<Params, Bound extends string> = 0 extends 1 & Params ? Params : Params extends object ? ([Exclude<keyof Params, Bound>] extends [never] ? undefined : Omit<Params, Bound>) : Params
 type BoundOperation<Operation extends AnyApiOperation, Bound extends string> = [Bound] extends [never] ? Operation : ApiOperation<RemainingParams<Operation['params'], Bound>, Operation['query'], Operation['body'], Operation['output']>
 type ApiMethods<Operations, Bound extends string = never> = { [Method in keyof Operations]: Operations[Method] extends AnyApiOperation ? (...args: ApiArguments<BoundOperation<Operations[Method], Bound>>) => Promise<Operations[Method]['output']> : never }
-/**
- * A method reached through a `byId` segment: it still takes `params` and is deprecated. The reason
- * stays on one line because editors show it as the message of the hint.
- */
-interface DeprecatedApiMethod<Args extends unknown[], Output> {
-	/** @deprecated Desde 1.2.0: llame al segmento dinámico con sus parámetros, como `api.users({ id }).get()` en lugar de `api.users.byId.get({ params: { id } })`. Se retirará en 2.0. */
-	(...args: Args): Promise<Output>
-}
-type DeprecatedApiMethods<Operations> = { [Method in keyof Operations]: Operations[Method] extends AnyApiOperation ? DeprecatedApiMethod<ApiArguments<Operations[Method]>, Operations[Method]['output']> : never }
 /** The route parameter names of one client key, which name its dynamic segments. */
 type RouteParamNames<Operations> = { [Method in keyof Operations]: Operations[Method] extends { readonly params: infer Params } ? (0 extends 1 & Params ? never : Params extends object ? keyof Params & string : never) : never }[keyof Operations]
 /** `byId` is the dynamic segment of the route parameter `id`; any other name is static. */
@@ -217,22 +208,17 @@ type ClientPath<Key extends string, Names extends string> = Key extends `${infer
 /** One client key of the contract as its segments, below the node that is being typed. */
 type ClientEntries<Contract> = { [Key in keyof Contract & string]: { readonly path: ClientPath<Key, RouteParamNames<Contract[Key]>>; readonly operations: Contract[Key] } }[keyof Contract & string]
 type EntryHead<Entries> = Entries extends { readonly path: readonly [infer Head, ...unknown[]] } ? Head : never
-type SegmentNames<Entries> = EntryHead<Entries> extends infer Head ? (Head extends { readonly name: infer Name extends string } ? Name : never) : never
 type StaticNames<Entries> = EntryHead<Entries> extends infer Head ? (Head extends { readonly name: infer Name extends string; readonly param: infer Param } ? ([Param] extends [never] ? Name : never) : never) : never
 type DynamicSegments<Entries> = EntryHead<Entries> extends infer Head ? (Head extends { readonly param: infer Param } ? ([Param] extends [never] ? never : Head) : never) : never
-type DynamicNames<Entries> = DynamicSegments<Entries> extends infer Head ? (Head extends { readonly name: infer Name extends string } ? Name : never) : never
 type ChildEntries<Entries, Name extends string> = Entries extends { readonly path: readonly [{ readonly name: Name }, ...infer Tail]; readonly operations: infer Operations } ? { readonly path: Tail; readonly operations: Operations } : never
 type NodeOperations<Entries> = Entries extends { readonly path: readonly []; readonly operations: infer Operations } ? Operations : never
 /** One call signature per dynamic child: `node({ id })` binds `id` and returns that child. */
 type SegmentCalls<Entries, Bound extends string> = Intersection<DynamicSegments<Entries> extends infer Segment ? (Segment extends ClientSegment<infer Name, infer Param> ? (params: { readonly [Key in Param]: string }) => ApiNode<ChildEntries<Entries, Name>, Bound | Param> : never) : never>
 /**
- * A node of the client: methods, static children, segment calls and, before any call, the `byId`
- * aliases. The outer conditional keeps hovers structural, since a resolved conditional type is not
+ * A node of the client: methods, static children and segment calls. The outer conditional keeps hovers structural, since a resolved conditional type is not
  * shown as `ApiNode<...>`.
  */
-type ApiNode<Entries, Bound extends string> = [Entries] extends [never] ? unknown : ([NodeOperations<Entries>] extends [never] ? unknown : ApiMethods<NodeOperations<Entries>, Bound>) & ([StaticNames<Entries>] extends [never] ? unknown : { [Name in StaticNames<Entries>]: ApiNode<ChildEntries<Entries, Name>, Bound> }) & SegmentCalls<Entries, Bound> & ([Bound] extends [never] ? ([DynamicNames<Entries>] extends [never] ? unknown : { [Name in DynamicNames<Entries>]: DeprecatedApiNode<ChildEntries<Entries, Name>> }) : unknown)
-/** The subtree below a `byId` alias, as in 1.0 and 1.1: every method takes all its `params`. */
-type DeprecatedApiNode<Entries> = [Entries] extends [never] ? unknown : ([NodeOperations<Entries>] extends [never] ? unknown : DeprecatedApiMethods<NodeOperations<Entries>>) & ([SegmentNames<Entries>] extends [never] ? unknown : { [Name in SegmentNames<Entries>]: DeprecatedApiNode<ChildEntries<Entries, Name>> })
+type ApiNode<Entries, Bound extends string> = [Entries] extends [never] ? unknown : ([NodeOperations<Entries>] extends [never] ? unknown : ApiMethods<NodeOperations<Entries>, Bound>) & ([StaticNames<Entries>] extends [never] ? unknown : { [Name in StaticNames<Entries>]: ApiNode<ChildEntries<Entries, Name>, Bound> }) & SegmentCalls<Entries, Bound>
 /**
  * Cliente de API tipado: un árbol según `clientKey` con un método por verbo HTTP. Un segmento
  * dinámico se llama con sus parámetros (`api.users({ id }).get()`); los métodos que se alcanzan así
@@ -240,9 +226,8 @@ type DeprecatedApiNode<Entries> = [Entries] extends [never] ? unknown : ([NodeOp
  * devuelve la salida, o rechaza con {@link ClientError}.
  *
  * El segmento de `clientKey` que forma `by` con el nombre en mayúscula inicial de un parámetro de
- * la ruta (`byId` para `[id]` o `[...id]`) es el segmento dinámico de ese parámetro. Desde `1.2`,
- * la forma `api.users.byId.get({ params: { id } })` sigue funcionando pero está obsoleta y se
- * retirará en `2.0`.
+ * la ruta (`byId` para `[id]` o `[...id]`) es el segmento dinámico de ese parámetro y sólo existe
+ * como llamada: `api.users.byId.get({ params: { id } })`, obsoleta desde `1.2`, se retiró en `2.0`.
  *
  * @typeParam Contract Contrato `ApiContract` generado, indexado por `clientKey`.
  * @example
@@ -671,17 +656,7 @@ function apiNode(tree: ApiTree, bound: Readonly<Record<string, string>> | undefi
 	}
 	for (const [name, child] of tree.children) {
 		if (child.param === undefined) define(node, name, apiNode(child.tree, bound, options))
-		// The `byId` alias of 1.0 and 1.1 exists only before the first segment call.
-		else if (!bound) define(node, name, deprecatedApiNode(child.tree, options))
 	}
-	return node
-}
-
-/** The subtree below a `byId` alias, as in 1.0 and 1.1: every method takes all its `params`. */
-function deprecatedApiNode(tree: ApiTree, options: ClientOptions): Record<string, unknown> {
-	const node: Record<string, unknown> = Object.create(null)
-	for (const [method, endpoint] of tree.methods) node[method] = (input: ApiRequestInput = {}) => requestApi(endpoint, input, options)
-	for (const [name, child] of tree.children) node[name] = deprecatedApiNode(child.tree, options)
 	return node
 }
 

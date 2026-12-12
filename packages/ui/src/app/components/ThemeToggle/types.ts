@@ -6,8 +6,7 @@ import type { themeToggleTheme } from './theme'
 /**
  * Props de `<UIThemeToggle>`, el selector de tema claro/oscuro: un botón que pasa al tema siguiente
  * (`mode="cycle"`) o un grupo de radios (`mode="select"`). Necesita `theme` en `meeko.config.ts` y
- * cambia el tema sin JavaScript con el formulario de `POST /_meeko/theme`. Sustituye a la etiqueta
- * obsoleta `<MeekoThemeToggle>` del núcleo, con las mismas props, snippets y marcado. `ui` añade clases
+ * cambia el tema sin JavaScript con el formulario de `POST /_meeko/theme`. `ui` añade clases
  * a sus partes: `base` (el `<form>`), `button` (el botón o cada radio), `group` (el grupo de radios) e
  * `icon` (cada icono).
  *

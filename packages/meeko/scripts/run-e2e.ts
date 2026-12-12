@@ -7,7 +7,6 @@ const suites = [
 	'editor-bridge',
 	'devtools-config',
 	'teleport',
-	'popover-select',
 	'model-props',
 	'scoped-styles',
 	'document-html',

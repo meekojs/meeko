@@ -127,7 +127,7 @@ test('configured layers and modules transform TypeScript in their own scopes', a
 	await mkdir(resolve('.meeko'), { recursive: true })
 	const root = await mkdtemp(resolve('.meeko/autoimports-sources-test-'))
 	try {
-		await writeFile(join(root, 'meeko.config.ts'), 'export default { extends: ["./layers/base"], modules: ["./modules/auth"] };\n')
+		await writeFile(join(root, 'meeko.config.ts'), 'export default { extends: ["./layers/base"], layers: ["./modules/auth"] };\n')
 		for (const source of ['layers/base', 'modules/auth']) {
 			await mkdir(join(root, source, 'app', 'pages'), { recursive: true })
 		}

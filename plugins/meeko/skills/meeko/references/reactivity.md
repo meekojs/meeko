@@ -1,6 +1,6 @@
 # Reactivity, lifecycle and state composables
 
-Meeko 1.18. Fine-grained signals, no virtual DOM: the compiled template updates exactly the node/attribute that read a signal.
+Meeko 2.0. Fine-grained signals, no virtual DOM: the compiled template updates exactly the node/attribute that read a signal.
 
 ## Imports
 
@@ -160,7 +160,7 @@ export function useNow(ms = 1000): ReadonlySignal<number> {
 ```
 
 - Registers on the active root (component or `createRoot`); runs on unmount, route change, `if:when`/`each:of` row removal, and on failed render/hydration. All cleanups run in registration order; failures aggregate.
-- **Runs in SSR too** (server root is disposed after render). A top-level cleanup calling `window`/`cancelAnimationFrame` throws `ReferenceError` on the server (`MEEK128` warning). Put resource + cleanup inside `onMounted`, or guard with `typeof window`.
+- **Runs in SSR too** (server root is disposed after render). A top-level cleanup calling `window`/`cancelAnimationFrame` throws `ReferenceError` on the server (`MEEK128`). Put resource + cleanup inside `onMounted`, or guard with `typeof window`.
 - Must be synchronous (`TypeError: Meeko cleanup callbacks must be synchronous`); start async close and `.catch` it yourself.
 - No active root (module top level, event handler, after `await`): `Error: onCleanup() requires an active component root` (`MEEK130` module-level, `MEEK129` after await).
 - `effect`/`computed` of the component need no cleanup — they stop with the root.
@@ -298,7 +298,7 @@ const { theme, resolved, themes, set } = useTheme()
 
 - SSR reads cookie / `Sec-CH-Prefers-Color-Scheme`; otherwise `resolved` = light. Client values apply after hydration, before `onMounted`. `set()` on the server throws.
 - For icons, render both and switch via CSS on `:root[data-theme='dark']` — don't branch on `resolved.value` in the template (flashes on prerendered pages).
-- Ready-made toggle: `<UIThemeToggle>` from `@meekojs/ui` (`<MeekoThemeToggle>` is deprecated).
+- Ready-made toggle: `<UIThemeToggle>` from `@meekojs/ui` (`<MeekoThemeToggle>` was removed in 2.0).
 
 ## Common mistakes
 

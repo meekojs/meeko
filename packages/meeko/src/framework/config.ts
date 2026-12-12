@@ -17,12 +17,13 @@ import { isMeekoModule } from '../modules/define-meeko-module'
 import { contentSecurityPolicy } from '../server/runtime/csp'
 import { normalizeDevAllowedHost } from '../server/runtime/dev-hosts'
 import { normalizeDocumentConfig, siteOrigin } from '../shared/head'
+import { isAttributeValuesMode } from '../shared/html-attribute-values'
 import { resolveThemeConfig } from '../shared/theme'
 import { mergeClassProviders, normalizeClassProviders } from './class-providers'
 import { resolveDevtoolsConfig } from './dev-devtools'
 import { portlessConfigError } from './dev-portless'
 import { validateHeaderValues } from './header-values'
-import { classifyModuleEntry, resolvedDocument, resolveMeekoModules } from './module-loader'
+import { resolvedDocument, resolveMeekoModules } from './module-loader'
 import { composeFrameworkRoutes } from './modules'
 import { validatePublicCache } from './public-cache'
 import { discoverRouteMiddleware } from './route-middleware-discovery'
@@ -201,7 +202,7 @@ export async function loadMeekoConfig(projectRoot: string): Promise<MeekoConfig>
 	const check = config.check as Record<string, unknown> | undefined
 	if (check !== undefined) {
 		if (!check || typeof check !== 'object' || Array.isArray(check)) throw new TypeError(`${file}: check debe ser un objeto`)
-		if (check.attributeValues !== undefined && check.attributeValues !== 'warn' && check.attributeValues !== 'strict') throw new TypeError(`${file}: check.attributeValues debe ser "warn" o "strict"`)
+		if (check.attributeValues !== undefined && !isAttributeValuesMode(check.attributeValues)) throw new TypeError(`${file}: check.attributeValues debe ser "error", "warn" o "strict"`)
 	}
 	if (document !== undefined) {
 		if (!document || typeof document !== 'object' || Array.isArray(document)) throw new TypeError(`${file}: document debe ser un objeto`)
@@ -530,7 +531,7 @@ export function readMeekoConfigSync(projectRoot: string): MeekoConfig {
 	// `check.attributeValues`: the mode of MEEK122, a string literal.
 	const checkOption = property(config, 'check')
 	const attributeValues = checkOption && ts.isObjectLiteralExpression(checkOption) ? property(checkOption, 'attributeValues') : undefined
-	const attributeMode = attributeValues && ts.isStringLiteralLike(attributeValues) && (attributeValues.text === 'strict' || attributeValues.text === 'warn') ? attributeValues.text : undefined
+	const attributeMode = attributeValues && ts.isStringLiteralLike(attributeValues) && isAttributeValuesMode(attributeValues.text) ? attributeValues.text : undefined
 	return {
 		...(attributeMode ? { check: { attributeValues: attributeMode } } : {}),
 		...(alias ? { alias } : {}),
@@ -560,28 +561,6 @@ function staticConfigObject(file: string): ts.ObjectLiteralExpression | undefine
 function property(node: ts.ObjectLiteralExpression, name: string): ts.Expression | undefined {
 	const item = node.properties.find((entry) => ts.isPropertyAssignment(entry) && ((ts.isIdentifier(entry.name) && entry.name.text === name) || (ts.isStringLiteral(entry.name) && entry.name.text === name)))
 	return item && ts.isPropertyAssignment(item) ? item.initializer : undefined
-}
-
-/**
- * Whether `theme` is on in `meeko.config.*`, read without running it, as the editor and `meeko
- * check` need it for `<MeekoThemeToggle>`: `false` without `theme`, `undefined` when it is not
- * known: without a configuration (the folder may be a layer with its own `package.json`, whose
- * application has the configuration) or when only running it tells (`theme: someVariable`, a
- * configuration that is no literal). Unknown gives no MEEK111; the component reports it when it
- * renders without `theme`.
- */
-export function readThemeEnabledSync(projectRoot: string): boolean | undefined {
-	const file = configFileOf(projectRoot)
-	if (!file) return undefined
-	const config = staticConfigObject(file)
-	if (!config) return undefined
-	const named = config.properties.some((entry) => entry.name !== undefined && (ts.isIdentifier(entry.name) || ts.isStringLiteral(entry.name)) && entry.name.text === 'theme')
-	if (!named) return config.properties.some(ts.isSpreadAssignment) ? undefined : false
-	const value = property(config, 'theme')
-	if (!value) return undefined
-	if (value.kind === ts.SyntaxKind.TrueKeyword || ts.isObjectLiteralExpression(value)) return true
-	if (value.kind === ts.SyntaxKind.FalseKeyword) return false
-	return undefined
 }
 
 /** The value of a literal (`true`, `"dark"`, `["light", "dark"]`, `{ … }`), or `undefined` for an expression. */
@@ -679,14 +658,10 @@ export async function resolveConfigSources(projectRoot: string, config?: MeekoCo
 	const result: ConfigSource[] = [{ name: 'app', root, kind: 'app' }]
 	const names = new Set(['app'])
 	const roots = new Set([actualRoot.toLowerCase()])
-	// A string of modules that is not a module (a folder with app/pages, or a missing path) is
-	// checked as the layer it was before 1.2, with the same errors.
-	const folderModules = (config.modules ?? []).filter((entry): entry is string => typeof entry === 'string' && classifyModuleEntry(root, entry).kind !== 'module')
 	const moduleLayers = executedConfigs.has(config) ? (await resolveMeekoModules(root, config)).layers : []
 	for (const [kind, entries, linked] of [
 		['layer', config.extends, false],
 		['layer', config.layers, false],
-		['module', folderModules, false],
 		['module', moduleLayers, true],
 	] as const) {
 		for (const entry of entries ?? []) {

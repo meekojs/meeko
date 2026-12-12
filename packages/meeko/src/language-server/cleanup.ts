@@ -68,12 +68,12 @@ export const cleanupReference = 'https://meekojs.com/docs/reference/oncleanup'
 /** Message of `MEEK128`: a cleanup that also runs during SSR uses `apis`, which only exist in the browser. */
 export function cleanupBrowserApiMessage(apis: readonly string[]): string {
 	const list = joinList(apis.map((api) => `\`${api}\``))
-	return apis.length === 1 ? t('`onCleanup` also runs on the server (SSR) and uses {0}, which only exists in the browser: create the resource and its cleanup inside `onMounted`. It is a warning in 1.x and will be an error in 2.0. See {1}', list, cleanupReference) : t('`onCleanup` also runs on the server (SSR) and uses {0}, which only exist in the browser: create the resource and its cleanup inside `onMounted`. It is a warning in 1.x and will be an error in 2.0. See {1}', list, cleanupReference)
+	return apis.length === 1 ? t('`onCleanup` also runs on the server (SSR) and uses {0}, which only exists in the browser: create the resource and its cleanup inside `onMounted`. See {1}', list, cleanupReference) : t('`onCleanup` also runs on the server (SSR) and uses {0}, which only exist in the browser: create the resource and its cleanup inside `onMounted`. See {1}', list, cleanupReference)
 }
 
 /** Message of `MEEK129` in the language of the connection: `onCleanup` after an `await` of the same function. */
 export function cleanupAfterAwaitText(): string {
-	return t('`onCleanup` is registered after an `await`: when the function continues there is no active root, so it throws "onCleanup() requires an active component root" or registers the cleanup in another component, and if the component unmounts while waiting, the resource stays open. Register it before the first `await` and let it check whatever is there. It is a warning in 1.x and will be an error in 2.0. See {0}', cleanupReference)
+	return t('`onCleanup` is registered after an `await`: when the function continues there is no active root, so it throws "onCleanup() requires an active component root" or registers the cleanup in another component, and if the component unmounts while waiting, the resource stays open. Register it before the first `await` and let it check whatever is there. See {0}', cleanupReference)
 }
 
 /** `MEEK129` in the default language (Spanish), for tests and for clients that compare the text. */
@@ -81,7 +81,7 @@ export const cleanupAfterAwaitMessage = cleanupAfterAwaitText()
 
 /** Message of `MEEK130` in the language of the connection: `onCleanup` while a module is evaluated, outside any root. */
 export function cleanupOutsideRootText(): string {
-	return t('`onCleanup` is called while the module is evaluated, outside a root: importing it throws "onCleanup() requires an active component root", because a module is never unmounted. Call it inside a composable that the component script invokes, or inside `createRoot`. It is a warning in 1.x and will be an error in 2.0. See {0}', cleanupReference)
+	return t('`onCleanup` is called while the module is evaluated, outside a root: importing it throws "onCleanup() requires an active component root", because a module is never unmounted. Call it inside a composable that the component script invokes, or inside `createRoot`. See {0}', cleanupReference)
 }
 
 /** `MEEK130` in the default language (Spanish), for tests and for clients that compare the text. */
@@ -268,7 +268,7 @@ function scriptFile(filename: string, script: SfcSection): ts.SourceFile {
 }
 
 /**
- * Misuses of `onCleanup` in the `<script>` of a component, as warnings (errors in 2.0):
+ * Misuses of `onCleanup` in the `<script>` of a component:
  *
  * - `MEEK128`: a cleanup that also runs during SSR (at the top level of the setup, in `effect` or
  *   `computed`, or in a setup function used during SSR, such as a composable called from the top
@@ -308,19 +308,19 @@ export function componentCleanupDiagnostics(source: string, filename: string): C
 	for (const call of cleanupCalls(file, checker)) {
 		const offset = script.contentStart + call.expression.getStart(file)
 		if (afterAwait(call)) {
-			diagnostics.push({ code: 'MEEK129', message: cleanupAfterAwaitText(), filename, location: locate(source, offset), severity: 'warning' })
+			diagnostics.push({ code: 'MEEK129', message: cleanupAfterAwaitText(), filename, location: locate(source, offset) })
 			continue
 		}
 		const apis = unguardedBrowserApis(call, checker)
 		if (apis.length && runsDuringSsr(call, split, zonesOf)) {
-			diagnostics.push({ code: 'MEEK128', message: cleanupBrowserApiMessage(apis), filename, location: locate(source, offset), severity: 'warning' })
+			diagnostics.push({ code: 'MEEK128', message: cleanupBrowserApiMessage(apis), filename, location: locate(source, offset) })
 		}
 	}
 	return diagnostics
 }
 
 /**
- * Misuses of `onCleanup` in a TypeScript module of the application, as warnings: `MEEK130` for a
+ * Misuses of `onCleanup` in a TypeScript module of the application: `MEEK130` for a
  * call while the module is evaluated (its top level, outside any function) and `MEEK129` after an
  * `await` of its own async function.
  */
@@ -338,8 +338,8 @@ export function moduleCleanupDiagnostics(text: string, filename: string): Compil
 				break
 			}
 		}
-		if (outside) diagnostics.push({ code: 'MEEK130', message: cleanupOutsideRootText(), filename, location: locate(text, offset), severity: 'warning' })
-		else if (afterAwait(call)) diagnostics.push({ code: 'MEEK129', message: cleanupAfterAwaitText(), filename, location: locate(text, offset), severity: 'warning' })
+		if (outside) diagnostics.push({ code: 'MEEK130', message: cleanupOutsideRootText(), filename, location: locate(text, offset) })
+		else if (afterAwait(call)) diagnostics.push({ code: 'MEEK129', message: cleanupAfterAwaitText(), filename, location: locate(text, offset) })
 	}
 	return diagnostics
 }
@@ -391,7 +391,7 @@ function lineIndent(text: string, offset: number): string {
 }
 
 /**
- * Quick fixes of the `MEEK128` warning whose `onCleanup` starts at `offset` of the source, when
+ * Quick fixes of the `MEEK128` whose `onCleanup` starts at `offset` of the source, when
  * they are safe: the call is a whole statement at the top level of the setup, before the browser
  * continuation. «Mover a `onMounted`» wraps it in `onMounted(() => { … })`; with a top-level
  * `onMounted` whose callback has a block body, «Mover dentro del `onMounted` existente» moves it

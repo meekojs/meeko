@@ -399,7 +399,7 @@ function staticValueCompletion(document: TextDocument, position: Position, conte
 
 /**
  * `<snippet name="…">` while a tag name is typed (`<sn`) right inside a component tag
- * (`<AppCard>`, `<MeekoThemeToggle>`), whose snippets it fills; after inserting it the names of the
+ * (`<AppCard>`, `<MeekoAwait>`), whose snippets it fills; after inserting it the names of the
  * child's snippets are offered. Not inside `<MeekoLink>`, which renders its content in the `<a>`
  * (`MEEK061`), nor in an element.
  */

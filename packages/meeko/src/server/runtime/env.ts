@@ -1,5 +1,5 @@
 // Environment variables that Meeko itself reads. Since 1.2 each one is named `MEEKO_<NAME>`.
-// `HOST` and `PUBLIC_ORIGIN` keep working through 1.x with a one-time warning and go away in 2.0;
+// `HOST` and `PUBLIC_ORIGIN` are not read since 2.0, only named in a one-time warning;
 // `PORT` stays a permanent fallback because hosting platforms inject it. Portable: the values
 // come from `process.env`, `Deno.env.toObject()` or the Worker bindings.
 
@@ -59,17 +59,16 @@ export function envString(env: unknown, name: string): string | undefined {
 }
 
 /**
- * Reads `MEEKO_<name>`, or the name from before 1.2. `PORT` is a permanent fallback; `HOST` and
- * `PUBLIC_ORIGIN` still work in 1.x and warn once, naming the new variable.
+ * Reads `MEEKO_<name>`, and `PORT` also without the prefix. `HOST` and `PUBLIC_ORIGIN` are
+ * ignored since 2.0: without their new name they warn once, so a server that stops listening where it did says why.
  */
 export function meekoEnv(env: unknown, name: MeekoEnvName): string | undefined {
 	const value = envString(env, `MEEKO_${name}`)
 	if (value !== undefined) return value
-	const legacy = envString(env, name)
-	if (legacy !== undefined && !permanentFallbacks.has(name)) {
-		warnOnce(`env:${name}`, `[meeko] La variable ${name} está obsoleta desde Meeko 1.2; usa MEEKO_${name}. ${name} dejará de leerse en Meeko 2.0.`)
-	}
-	return legacy
+	const unprefixed = envString(env, name)
+	if (unprefixed === undefined || permanentFallbacks.has(name)) return unprefixed
+	warnOnce(`env:${name}`, `[meeko] La variable ${name} no se lee desde Meeko 2.0; usa MEEKO_${name}.`)
+	return undefined
 }
 
 const durationUnits: Readonly<Record<string, number>> = { ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 }

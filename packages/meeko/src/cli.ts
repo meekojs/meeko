@@ -11,7 +11,7 @@ import { compile } from './compiler'
 import { formatDiagnostic, hasErrors } from './compiler/parser/sfc'
 import { onceByRoot, projectRoot } from './compiler/project-root'
 import { checkApp } from './framework/check-app'
-import { checkFrameworkProject, loadCheckedMeekoConfig, prepareFrameworkTypes } from './framework/check-project'
+import { checkFrameworkProject, prepareFrameworkTypes } from './framework/check-project'
 import { cleanProject, formatCleanResult } from './framework/clean'
 import { loadMeekoConfig } from './framework/config'
 import { findLinkedMeeko, findLinkedPackages, isSupervisedDevelopment, linkWatchEnabled, runSupervisedDevelopment, superviseDevelopment, warnLinkedMeekoRebuilds } from './framework/dev-link'
@@ -19,7 +19,7 @@ import { claimDevelopmentProject } from './framework/dev-lock'
 import { startDevelopment } from './framework/dev-server'
 import { loadProjectEnv, resolveEnvFileArguments } from './framework/env-file'
 import { initFrameworkProject } from './framework/init'
-import { setModuleDevelopmentMode, warnLegacyLayerEntries } from './framework/module-loader'
+import { setModuleDevelopmentMode } from './framework/module-loader'
 import { prerenderProject } from './framework/prerender'
 import { assertBuildAdapter, buildProject, developmentServerPorts, prepareProject, previewProject, startProject, stopDevelopmentServer } from './framework/project'
 import { writeGlobalStylesheetSnapshot } from './framework/stylesheet-snapshot'
@@ -45,7 +45,7 @@ const usage =
 	'                      separados por comas, o true; se suman a dev.allowedHosts\n' +
 	'     MEEKO_EDITOR_BRIDGE=0  desactiva el puente con el editor de dev\n' +
 	'     MEEKO_LINK_WATCH=0     dev no se reinicia al reconstruir un @meekojs/meeko enlazado (avisa)\n' +
-	'     HOST y PUBLIC_ORIGIN están obsoletas: usa MEEKO_HOST y MEEKO_PUBLIC_ORIGIN\n' +
+	'     HOST y PUBLIC_ORIGIN no se leen desde la 2.0: usa MEEKO_HOST y MEEKO_PUBLIC_ORIGIN\n' +
 	'dev, build, start, preview y check leen el .env del proyecto; el entorno real tiene prioridad.\n'
 /** Help of each command: `meeko <command> --help` or `meeko help <command>`. */
 const commandHelp: Readonly<Record<string, string>> = {
@@ -246,7 +246,6 @@ if (problem !== undefined) {
 					}
 					// Modules run once in this process, already in development mode for the types prepared below.
 					setModuleDevelopmentMode(true)
-					warnLegacyLayerEntries(root, await loadCheckedMeekoConfig(root))
 					await prepareFrameworkTypes(root)
 					return startDevelopment(root, { appTypesPrepared: true })
 				}
@@ -262,7 +261,6 @@ if (problem !== undefined) {
 			else if (command === 'preview') await previewProject(root, adapter === undefined ? undefined : assertBuildAdapter(adapter))
 			else {
 				const requested = adapter === undefined ? undefined : assertBuildAdapter(adapter)
-				warnLegacyLayerEntries(root, await loadCheckedMeekoConfig(root))
 				writeDiagnostics(await checkFrameworkProject(root, { adapter: requested }))
 				const result = await buildProject(root, requested === undefined ? {} : { adapter: requested })
 				process.stdout.write(`${result.output}\n`)
@@ -290,7 +288,6 @@ if (problem !== undefined) {
 			const root = await enterProject(input ?? '.')
 			// meeko.config.ts and the runtime may read the project's variables.
 			loadProjectEnv(root)
-			warnLegacyLayerEntries(root, await loadCheckedMeekoConfig(root))
 			writeDiagnostics(await checkFrameworkProject(root))
 			// The processed global stylesheet for the editor and Prettier, as `meeko dev` keeps it: a failure only warns.
 			await writeGlobalStylesheetSnapshot(root, (message) => process.stderr.write(`[meeko] ${message}\n`)).catch((error: unknown) => process.stderr.write(`[meeko] .meeko/styles/main.css no se pudo escribir: ${error instanceof Error ? error.message : String(error)}\n`))
@@ -359,10 +356,10 @@ if (problem !== undefined) {
 			} else if (hasErrors(diagnostics)) {
 				writeDiagnostics(diagnostics)
 			} else if (command === 'compile') {
-				// The component follows the `css` and `theme` options of the project that contains it.
+				// The component follows the `css` options of the project that contains it.
 				const config = await loadMeekoConfig(projectRoot(filename))
 				const scopeAttribute = config.css?.scopeAttribute
-				const result = compile(source, filename, { ...(scopeAttribute ? { scopeAttribute } : {}), theme: config.theme !== undefined && config.theme !== false })
+				const result = compile(source, filename, scopeAttribute ? { scopeAttribute } : {})
 				await writeFile(output!, result.code, 'utf8')
 				process.stdout.write(`${output}\n`)
 			} else {

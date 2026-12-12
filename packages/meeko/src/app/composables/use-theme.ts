@@ -13,7 +13,7 @@ export type { ThemeChoice, ThemeConfig, ThemeName, ThemeState, ThemeToggleMessag
  *   `Sec-CH-Prefers-Color-Scheme`), así que el HTML del servidor ya pinta los iconos del tema. Si
  *   el servidor no conoce la preferencia del sistema, `resolved` vale el tema claro de `system`;
  *   para que nada salte, pinte los dos iconos y deje que el CSS muestre uno según el atributo de
- *   `<html>` (`data-theme` o, con la elección, `data-theme-choice`), o use `<MeekoThemeToggle>`.
+ *   `<html>` (`data-theme` o, con la elección, `data-theme-choice`), o use `<UIThemeToggle>`.
  * - La hidratación pinta lo mismo que el servidor; los valores del navegador llegan al terminar la
  *   hidratación, antes de `onMounted`.
  * - Cambiar el tema (con `set` o asignando `theme.value`) actualiza `<html>`, `color-scheme`, la

@@ -269,7 +269,7 @@ export default defineServerRouteMiddleware(({ session, url }) => {
 	assert.match(server, /server-guard-marker-7f3a/, 'the server bundle carries it')
 	child = spawn(process.execPath, [join(result.output, 'index.mjs')], {
 		cwd: root,
-		env: { ...process.env, PORT: '0', HOST: '127.0.0.1' },
+		env: { ...process.env, PORT: '0', MEEKO_HOST: '127.0.0.1' },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		windowsHide: true,
 	})
