@@ -2,7 +2,8 @@
 // Crockford base32 (no I, L, O or U), shown once; only a SHA-256 digest of each one is stored.
 
 import { encodeBase64Url } from '../server/runtime/base64url'
-import { constantTimeEqual, randomBytes, sha256, utf8 } from './primitives/secure-bytes'
+import { timingSafeEqual } from '../shared/timing-safe-equal'
+import { randomBytes, sha256, utf8 } from './primitives/secure-bytes'
 
 /** Crockford's base32 in lowercase: 32 symbols, 5 bits each, without the ambiguous i, l, o and u. */
 const alphabet = '0123456789abcdefghjkmnpqrstvwxyz'
@@ -132,7 +133,7 @@ export async function verifyRecoveryCode(code: string, digests: readonly string[
 	let match: number | undefined
 	for (let index = 0; index < digests.length; index++) {
 		const stored = digests[index]
-		const equal = typeof stored === 'string' && constantTimeEqual(utf8(stored), given)
+		const equal = typeof stored === 'string' && timingSafeEqual(utf8(stored), given)
 		if (equal && match === undefined) match = index
 	}
 	return match

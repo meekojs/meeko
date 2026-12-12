@@ -1,6 +1,7 @@
 import type { JwsAlgorithm } from './jose'
 
-import { encodeBase64Url, timingSafeEqual, utf8 } from './encoding'
+import { timingSafeEqual } from '../../shared/timing-safe-equal'
+import { encodeBase64Url, utf8 } from './encoding'
 import { idTokenError } from './errors'
 import { claimHashOf } from './jose'
 
