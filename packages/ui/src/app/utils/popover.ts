@@ -253,6 +253,14 @@ export function cssTime(value: string): number | undefined {
 	return match ? Number(match[1]) * (match[2] === 's' ? 1000 : 1) : undefined
 }
 
+/**
+ * The trigger with the attributes of a tooltip over it: the `id` and the popover attributes stay those of `trigger`, and
+ * `aria-describedby` and `interestfor` are those of `hint`, which anchors to the same `id`.
+ */
+export function withHint(trigger: PopoverTrigger, hint: PopoverTrigger): PopoverTrigger {
+	return { ...trigger, 'aria-describedby': hint['aria-describedby'], interestfor: hint.interestfor }
+}
+
 /** What the template of `<UIPopover>` reads and the component runs. */
 export interface PopoverController {
 	readonly triggerId: ReadonlySignal<string>

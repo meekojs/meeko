@@ -1,11 +1,11 @@
 <script lang="ts">
 	// <UIPopover>: content in the top layer, anchored to its trigger. The behavior lives in ../utils/popover.ts and the look in ./theme.ts.
-	import { computed, onMounted, useId } from '@meekojs/meeko'
+	import { computed, onMounted, signal, useId } from '@meekojs/meeko'
 
 	import type { PopoverSnippets, PopoverToggleEvent, UIPopoverProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
-	import { createPopover } from '../../utils/popover'
+	import { createPopover, withHint } from '../../utils/popover'
 	import { customSurface } from '../Card/theme'
 	import { popoverTheme, popoverTriggerTheme } from './theme'
 
@@ -28,6 +28,27 @@
 	})
 	onMounted(() => popover.mount(content.value))
 
+	// `tooltip` is a second popover, a hint, over the same trigger: another controller of the same kind, not a <UITooltip> (which
+	// is made of this component). It shares the `id` of the trigger and brings its `aria-describedby` and `interestfor`.
+	const hintContent = useElementRef('hint')
+
+	const hintProps = {
+		get mode() {
+			return 'hint' as const
+		},
+		get triggerId() {
+			return popover.triggerId.value
+		},
+		get placement() {
+			return props.tooltipPlacement ?? 'top'
+		},
+		offset: 6,
+	}
+	const hint = createPopover(hintProps, signal(false), useId(), () => {})
+	onMounted(() => hint.mount(hintContent.value))
+	const trigger = computed(() => (props.tooltip === undefined ? popover.trigger.value : withHint(popover.trigger.value, hint.trigger.value)))
+	const hintClass = computed(() => popoverTheme({ role: 'tooltip', placement: hint.placement.value, matchWidth: false, class: undefined }))
+
 	const contentClass = computed(() => popoverTheme({ role: popover.role.value ?? 'none', placement: popover.placement.value, matchWidth: props.matchWidth === true, class: [props.surface ? customSurface : undefined, theme.class] }))
 	const triggerClass = computed(() => popoverTriggerTheme({ class: props.triggerClass }))
 	defineExpose({ show: popover.show, hide: popover.hide, toggle: popover.toggle })
@@ -37,19 +58,19 @@
 		if:when="!snippets.anchor && snippets.trigger"
 		type="button"
 		data-meeko-popover-trigger
-		bind:id="popover.trigger.value.id"
+		bind:id="trigger.value.id"
 		bind:class="triggerClass.value"
-		bind:popovertarget="popover.trigger.value.popovertarget"
-		bind:aria-controls="popover.trigger.value['aria-controls']"
-		bind:aria-expanded="popover.trigger.value['aria-expanded']"
-		bind:aria-haspopup="popover.trigger.value['aria-haspopup']"
-		bind:aria-describedby="popover.trigger.value['aria-describedby']"
-		bind:interestfor="popover.trigger.value.interestfor"
+		bind:popovertarget="trigger.value.popovertarget"
+		bind:aria-controls="trigger.value['aria-controls']"
+		bind:aria-expanded="trigger.value['aria-expanded']"
+		bind:aria-haspopup="trigger.value['aria-haspopup']"
+		bind:aria-describedby="trigger.value['aria-describedby']"
+		bind:interestfor="trigger.value.interestfor"
 		><render snippet="snippets.trigger" /></button
 	><render
 		if:when="snippets.anchor"
 		snippet="snippets.anchor"
-		args="popover.trigger.value"
+		args="trigger.value"
 	/><span
 		ref:content
 		data-meeko-popover
@@ -61,5 +82,14 @@
 		bind:tabindex="popover.role.value === 'dialog' ? '-1' : undefined"
 		bind:class="contentClass.value"
 		bind:style="props.surface ? '--ui-surface-source: ' + props.surface : undefined"
-		><render snippet="snippets.default"
-	/></span></template>
+		><render snippet="snippets.default" /></span
+	><span
+		if:when="props.tooltip !== undefined"
+		ref:hint
+		data-meeko-popover
+		role="tooltip"
+		popover="hint"
+		bind:id="hint.contentId"
+		bind:class="hintClass.value"
+		>{props.tooltip}</span
+	></template>
