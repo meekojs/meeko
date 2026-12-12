@@ -12,6 +12,7 @@ import type { PrerenderIndex } from './prerender'
 import { hydrationModules } from '../server/runtime/module-preload'
 import { cloudflareEntrySource } from './adapter-templates'
 import { buildDataFile, frameworkClientEntry, frameworkNodeEntry, portableErrorPage, portableRoutes } from './app-manifest'
+import { assetKey } from './asset-key'
 import { assetManifest, clientAssets, readViteManifest } from './build-assets'
 import { adapterOutput, assertBuildAdapter, bundledAdapters, clientOutput, cloudflareAdapter, nodeOutput, prerenderServer, prerenderStaging, staticClientEntry } from './build-outputs'
 import { clientCodeSplitting } from './client-chunks'
@@ -192,6 +193,11 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	// One id for the whole build, also when the Node server is built twice (with a sitemap).
 	const buildId = randomUUID()
 	const publicCache = await publicCacheControl(resolve(root, 'public'), config.server && config.server.adapter !== 'static' ? config.server.publicCache : undefined)
+	// An asset carries its own policy, which `publicFileHeaders` does not replace: it goes in the manifest.
+	for (const [path, headers] of modules.publicFileHeaders) {
+		const policy = Object.entries(headers).find(([name]) => name.toLowerCase() === 'cache-control')?.[1]
+		if (policy !== undefined) publicCache.set(assetKey(path.split('/')), policy)
+	}
 	const writeData = async (): Promise<void> => {
 		const data: BuildAppData = {
 			client: clientAssets(viteManifest, clientEntry, hydrated),

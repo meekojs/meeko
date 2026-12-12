@@ -10,6 +10,7 @@ import type { DocumentConfig, DocumentHead, HeadInput } from '../shared/head'
 import type { ResolvedClassProvider } from './class-providers'
 
 import { isMeekoModule } from '../modules/define-meeko-module'
+import pwaModule from '../modules/pwa/module'
 import { meekoEnv } from '../server/runtime/env'
 import { normalizeHeadInput, resolveDocumentConfig, siteOrigin } from '../shared/head'
 import { mergeClassProviders, normalizeClassProvider } from './class-providers'
@@ -370,6 +371,7 @@ const ownConfigKeys = Object.keys({
 	devtools: true,
 	check: true,
 	typescript: true,
+	pwa: true,
 } satisfies Record<keyof MeekoConfig, true>)
 
 /** Version of Meeko that added each key of `ownConfigKeys` after 1.2, for the message. */
@@ -384,6 +386,7 @@ const ownConfigKeySince: Readonly<Record<string, string>> = {
 	devtools: '1.8',
 	check: '1.10',
 	typescript: '1.10',
+	pwa: '2.0',
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -534,7 +537,8 @@ async function unlistedModuleForKey(root: string, key: string, listed: readonly 
 }
 
 async function runModules(root: string, config: MeekoConfig, dev: boolean): Promise<ResolvedModules> {
-	if (!config.modules?.length) {
+	const listed = config.modules ?? []
+	if (!listed.length && !config.pwa) {
 		await warnConfigKeys(root, config, [], [])
 		return emptyModules
 	}
@@ -564,13 +568,17 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 	const ownedDirectories = new Set<string>()
 	const hooks = new Map<keyof MeekoHooks, Array<(...args: never[]) => unknown>>()
 	const version = meekoVersion()
-	for (const [index, entry] of config.modules.entries()) {
-		const { module, file } = await loadModule(root, entry, index)
+	// The module of an option of Meeko goes first, so those of the project can add to what it does.
+	const loaders: (() => Promise<{ readonly module: MeekoModule<object>; readonly file?: string }>)[] = [...(config.pwa ? [() => Promise.resolve({ module: pwaModule })] : []), ...listed.map((entry, index) => () => loadModule(root, entry, index))]
+	for (const load of loaders) {
+		const { module, file } = await load()
 		const name = module.meta.name
 		if (names.includes(name)) throw new Error(`El módulo de Meeko ${name} aparece más de una vez`)
 		names.push(name)
-		entryFiles.push(file)
-		ownedDirectories.add(dirname(file))
+		if (file !== undefined) {
+			entryFiles.push(file)
+			ownedDirectories.add(dirname(file))
+		}
 		const range = module.meta.compatibility?.meeko
 		if (range !== undefined && !satisfiesVersion(version, range)) {
 			throw new Error(`El módulo de Meeko ${name} necesita Meeko ${range}; este proyecto usa ${version}`)

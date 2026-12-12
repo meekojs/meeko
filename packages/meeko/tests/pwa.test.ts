@@ -1,0 +1,211 @@
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import test, { describe } from 'node:test'
+import { createContext, runInContext } from 'node:vm'
+
+import type { MeekoConfig, PwaConfig } from '../src/framework.ts'
+
+import { loadMeekoConfig } from '../src/framework/config.ts'
+import { resolveMeekoModules } from '../src/framework/module-loader.ts'
+import { serviceWorkerSource, uninstallServiceWorkerSource } from '../src/modules/pwa/service-worker.ts'
+import { tempProject } from './helpers/temp-project.ts'
+
+const origin = 'https://example.com'
+
+interface FakeClient {
+	readonly url: string
+	focused?: boolean
+	focus(): void
+}
+
+/** Runs the source of a worker against fake globals; `dispatch` sends an event and waits for it. */
+function runWorker(source: string, options: { readonly caches?: readonly string[]; readonly clients?: readonly FakeClient[]; readonly fetch?: () => Promise<unknown> } = {}) {
+	const listeners = new Map<string, ((event: object) => void)[]>()
+	const cacheNames = new Set(options.caches)
+	const stored: { cache: string; url: string; init: unknown }[] = []
+	const state = { opened: [] as string[], notifications: [] as { title: string; options: Record<string, unknown> }[], unregistered: false, preload: undefined as boolean | undefined }
+	const self = {
+		location: { origin },
+		addEventListener: (type: string, listener: (event: object) => void) => void listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+		skipWaiting: async () => {},
+		clients: { claim: async () => {}, matchAll: async () => options.clients ?? [], openWindow: async (url: string) => void state.opened.push(url) },
+		registration: {
+			showNotification: async (title: string, shown: Record<string, unknown>) => void state.notifications.push({ title, options: shown }),
+			unregister: async () => (state.unregistered = true),
+			navigationPreload: { enable: async () => void (state.preload = true), disable: async () => void (state.preload = false) },
+		},
+	}
+	const caches = {
+		keys: async () => [...cacheNames],
+		delete: async (name: string) => cacheNames.delete(name),
+		open: async (cache: string) => {
+			cacheNames.add(cache)
+			return { add: async (request: { url: string; init: unknown }) => void stored.push({ cache, ...request }) }
+		},
+		match: async (url: string, { cacheName }: { cacheName: string }) => stored.find((entry) => entry.url === url && entry.cache === cacheName) && `cached ${url}`,
+	}
+	class Request {
+		constructor(
+			readonly url: string,
+			readonly init: unknown,
+		) {}
+	}
+	runInContext(source, createContext({ self, caches, Request, URL, Response: { error: () => 'network error' }, fetch: options.fetch ?? (async () => 'network') }))
+	return {
+		state,
+		stored,
+		cacheNames,
+		/** The answer of the worker, or `undefined` when it leaves the event alone. */
+		async dispatch(type: string, event: object = {}): Promise<unknown> {
+			const waiting: Promise<unknown>[] = []
+			let answer: Promise<unknown> | undefined
+			for (const listener of listeners.get(type) ?? []) listener({ ...event, waitUntil: (work: Promise<unknown>) => waiting.push(work), respondWith: (work: Promise<unknown>) => (answer = work) })
+			await Promise.all(waiting)
+			return answer
+		},
+	}
+}
+
+const application = { name: 'Pedidos', startUrl: '/panel', icon: '/icon.png' }
+const offline = { path: '/offline.html', version: 'b2' }
+const pushed = (text: string) => ({ data: { json: () => JSON.parse(text) as unknown, text: () => text } })
+
+describe('the generated service worker', () => {
+	for (const [name, event, title, options] of [
+		['every field', pushed('{"title":"Hola","body":"Ana","url":"/m/7","tag":"m7","renotify":true,"icon":"/ana.png","actions":[1]}'), 'Hola', { data: { url: '/m/7' }, body: 'Ana', tag: 'm7', renotify: true, icon: '/ana.png' }],
+		['plain text', pushed('hola'), 'Pedidos', { data: { url: undefined }, body: 'hola', icon: '/icon.png' }],
+		['wrong types', pushed('{"title":3,"body":{},"renotify":true}'), 'Pedidos', { data: { url: undefined }, icon: '/icon.png' }],
+		['no data', { data: null }, 'Pedidos', { data: { url: undefined }, icon: '/icon.png' }],
+	] as const) {
+		test(`shows a notification for a message with ${name}`, async () => {
+			const worker = runWorker(serviceWorkerSource(application))
+			await worker.dispatch('push', event)
+			const [shown] = worker.state.notifications
+			assert.equal(shown?.title, title)
+			// The worker runs in another realm, whose objects have other prototypes.
+			assert.deepEqual(JSON.parse(JSON.stringify(shown.options)), JSON.parse(JSON.stringify(options)))
+		})
+	}
+
+	for (const [name, url, expected] of [
+		['its page', '/m/7?x=1', `${origin}/m/7?x=1`],
+		['no page', undefined, `${origin}/panel`],
+		['another site', 'https://evil.example/', `${origin}/panel`],
+		['another site without scheme', '//evil.example/', `${origin}/panel`],
+		['a script', 'javascript:alert(1)', `${origin}/panel`],
+	] as const) {
+		test(`a click on a notification with ${name} opens ${expected}`, async () => {
+			const worker = runWorker(serviceWorkerSource(application))
+			let closed = false
+			await worker.dispatch('notificationclick', { notification: { close: () => (closed = true), data: { url } } })
+			assert.deepEqual([closed, worker.state.opened], [true, [expected]])
+		})
+	}
+
+	test('a click focuses the window that already shows the page', async () => {
+		const client: FakeClient = { url: `${origin}/m/7`, focus: () => void (client.focused = true) }
+		const worker = runWorker(serviceWorkerSource(application), { clients: [client] })
+		await worker.dispatch('notificationclick', { notification: { close() {}, data: { url: '/m/7' } } })
+		assert.deepEqual([client.focused, worker.state.opened], [true, []])
+	})
+
+	test('stores only the offline page, without cookies, and drops the copy of an earlier build', async () => {
+		const worker = runWorker(serviceWorkerSource({ ...application, offline }), { caches: ['meeko-offline-b1', 'own-cache'] })
+		await worker.dispatch('install')
+		await worker.dispatch('activate')
+		assert.deepEqual([...worker.cacheNames], ['own-cache', 'meeko-offline-b2'])
+		assert.equal(JSON.stringify(worker.stored), JSON.stringify([{ cache: 'meeko-offline-b2', url: offline.path, init: { cache: 'reload', credentials: 'omit', redirect: 'error' } }]))
+		assert.equal(worker.state.preload, true)
+	})
+
+	for (const [name, request, network, expected] of [
+		['an API request', { mode: 'cors', method: 'GET' }, false, undefined],
+		['a form sent by navigation', { mode: 'navigate', method: 'POST' }, false, undefined],
+		['a navigation with connection', { mode: 'navigate', method: 'GET' }, true, 'network'],
+		['a navigation without connection', { mode: 'navigate', method: 'GET' }, false, 'cached /offline.html'],
+	] as const) {
+		test(`answers ${name} with ${expected ?? 'nothing of its own'}`, async () => {
+			const worker = runWorker(serviceWorkerSource({ ...application, offline }), { fetch: async () => (network ? 'network' : Promise.reject(new TypeError('offline'))) })
+			await worker.dispatch('install')
+			assert.equal(await worker.dispatch('fetch', { request, preloadResponse: Promise.resolve(undefined) }), expected)
+			assert.equal(worker.stored.length, 1, 'no response is stored')
+		})
+	}
+
+	test('without an offline page it listens to no request', () => {
+		assert.doesNotMatch(serviceWorkerSource(application), /'fetch'/)
+	})
+
+	test('the uninstaller deletes what Meeko stored and unregisters', async () => {
+		const worker = runWorker(uninstallServiceWorkerSource(), { caches: ['meeko-offline-b1', 'own-cache'] })
+		await worker.dispatch('activate')
+		assert.deepEqual([[...worker.cacheNames], worker.state.unregistered], [['own-cache'], true])
+	})
+})
+
+describe('the pwa option', () => {
+	const icons = [
+		{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+		{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+		{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
+	]
+	const manifest = { name: 'Pedidos', theme_color: '#111827', icons }
+	const resolve = (pwa: PwaConfig | undefined, dev = false) => resolveMeekoModules(process.cwd(), { ...(pwa ? { pwa } : {}) } as MeekoConfig, { dev })
+
+	test('publishes and links the manifest, and registers the worker', async () => {
+		const modules = await resolve({ manifest })
+		assert.deepEqual(JSON.parse(modules.publicFiles.get('manifest.webmanifest') as string), { id: '/', start_url: '/', scope: '/', display: 'standalone', ...manifest })
+		assert.deepEqual(modules.head?.link, [{ rel: 'manifest', href: '/manifest.webmanifest' }])
+		assert.deepEqual(modules.head?.meta, [{ name: 'theme-color', content: '#111827' }])
+		assert.match(modules.publicFiles.get('sw.js') as string, /"icon":"\/icon-512\.png"/)
+		assert.deepEqual(modules.publicFileHeaders.get('sw.js'), { 'cache-control': 'no-cache' })
+		assert.deepEqual(
+			modules.plugins.map(({ mode }) => mode),
+			['client'],
+		)
+	})
+
+	for (const [name, pwa, dev, files, plugins] of [
+		['nothing without the option', undefined, false, [], 0],
+		['only the manifest without a worker', { manifest, serviceWorker: false }, false, ['manifest.webmanifest'], 0],
+		['an uninstaller that no page registers', { serviceWorker: 'uninstall' }, false, ['sw.js'], 0],
+		['a worker that no page registers in dev', { offline: '/offline.html' }, true, ['sw.js'], 0],
+	] as const) {
+		test(`adds ${name}`, async () => {
+			const modules = await resolve(pwa, dev)
+			assert.deepEqual([[...modules.publicFiles.keys()], modules.plugins.length], [files, plugins])
+			if (dev) assert.doesNotMatch(modules.publicFiles.get('sw.js') as string, /offline\.html/)
+		})
+	}
+
+	test('each build renews the offline page', async () => {
+		const worker = async () => (await resolve({ offline: '/offline.html' })).publicFiles.get('sw.js')
+		assert.notEqual(await worker(), await worker())
+	})
+
+	test('an offline page that does not exist stops the build', async (context) => {
+		const root = await tempProject(context, 'pwa-offline')
+		const modules = await resolveMeekoModules(root, { pwa: { offline: '/offline.html' } })
+		await assert.rejects(modules.callHook('routes:resolved', { routes: [] }), /pwa\.offline: \/offline\.html/)
+		await mkdir(join(root, 'public'))
+		await writeFile(join(root, 'public/offline.html'), 'x')
+		await modules.callHook('routes:resolved', { routes: [] })
+	})
+
+	for (const [pwa, message] of [
+		['true', /pwa debe ser un objeto/],
+		['{ cache: true }', /campo desconocido cache/],
+		['{ manifest: {} }', /pwa\.manifest\.name/],
+		['{ manifest: { name: "x", start_url: "https://evil.example" } }', /start_url debe ser una ruta/],
+		['{ offline: "//evil.example" }', /pwa\.offline debe ser una ruta/],
+		['{ offline: "/x", serviceWorker: false }', /pwa\.offline necesita el service worker/],
+		['{ serviceWorker: "off" }', /pwa\.serviceWorker/],
+	] as const) {
+		test(`rejects ${pwa}`, async (context) => {
+			const root = await tempProject(context, 'pwa-config')
+			await writeFile(join(root, 'meeko.config.mjs'), `export default { pwa: ${pwa} };\n`)
+			await assert.rejects(loadMeekoConfig(root), message)
+		})
+	}
+})
