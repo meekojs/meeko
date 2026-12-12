@@ -40,6 +40,7 @@ const serverHints: Readonly<Record<string, string>> = {
 	defineServerRouteMiddleware: 'en app/middleware/*.server.ts',
 	defineSocketChannel: 'en los canales de server/socket',
 	defineServerRuntime: 'en server/runtime.ts',
+	defineTask: 'en las tareas de server/tasks',
 	defineMcpServer: 'en un handler POST de server/api',
 	defineMcpTool: 'en server/, junto a defineMcpServer',
 	ApiError: 'en server/, en <script server> o en un loader; en el navegador, los errores de API llegan como ClientError',

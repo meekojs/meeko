@@ -204,6 +204,7 @@ export async function discoverAppManifest(projectRoot: string, client: ClientAss
 			api: server.api.map((endpoint) => ({ ...endpoint, file: moduleKey(root, endpoint.file) })),
 			rpc: server.rpc.map((endpoint) => ({ ...endpoint, file: moduleKey(root, endpoint.file) })),
 			socket: (server.socket ?? []).map((endpoint) => ({ ...endpoint, file: moduleKey(root, endpoint.file) })),
+			...(server.tasks ? { tasks: server.tasks.map((task) => ({ ...task, file: moduleKey(root, task.file) })) } : {}),
 		},
 		routeMiddleware,
 		serverMiddleware,
@@ -216,7 +217,7 @@ export async function discoverAppManifest(projectRoot: string, client: ClientAss
 		for (const key of [route.file, ...route.layouts, ...(route.error ? [route.error] : []), ...(route.sidecar ? [route.sidecar] : []), ...(route.middleware ?? []), ...(route.serverMiddleware ?? [])]) modules.add(key)
 	}
 	for (const key of [errorPage.file, ...errorPage.layouts]) modules.add(key)
-	for (const endpoint of [...manifest.server.api, ...manifest.server.rpc, ...(manifest.server.socket ?? [])]) modules.add(endpoint.file)
+	for (const endpoint of [...manifest.server.api, ...manifest.server.rpc, ...(manifest.server.socket ?? []), ...(manifest.server.tasks ?? [])]) modules.add(endpoint.file)
 	for (const key of [...routeMiddleware, ...serverMiddleware, ...serverHandlers.map((handler) => handler.file)]) modules.add(key)
 	const runtimeFile = findRuntimeFile(root)
 	return { manifest, modules: [...modules].sort(), ...(runtimeFile ? { runtime: moduleKey(root, runtimeFile) } : {}) }

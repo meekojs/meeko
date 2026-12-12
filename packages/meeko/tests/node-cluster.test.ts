@@ -33,6 +33,8 @@ before(async () => {
 	await mkdir(join(root, 'server', 'socket'), { recursive: true })
 	await writeFile(join(root, 'server', 'runtime.ts'), 'import { defineServerRuntime } from "@meekojs/meeko/server";\n\nexport default defineServerRuntime(() => ({ sessions: false }));\n')
 	await writeFile(join(root, 'server', 'api', 'pid.get.ts'), 'import { defineApiRoute } from "@meekojs/meeko/server";\n\nexport default defineApiRoute({ contentType: "response", handler: () => new Response(String(process.pid)) });\n')
+	await mkdir(join(root, 'server', 'tasks'), { recursive: true })
+	await writeFile(join(root, 'server', 'tasks', 'report.ts'), 'import { defineTask } from "@meekojs/meeko/server";\n\nexport default defineTask({ every: "1h", runAtStart: true, run: () => console.log(`task in ${process.pid}`) });\n')
 	await mkdir(join(root, 'shared', 'schemas'), { recursive: true })
 	await writeFile(join(root, 'shared', 'schemas', 'text.ts'), "export const text = { '~standard': { version: 1 as const, vendor: 'test', types: undefined as unknown as { input: string; output: string }, validate: (value: unknown) => (typeof value === 'string' ? { value } : { issues: [{ message: 'text' }] }) } };\n")
 	await writeFile(join(root, 'server', 'socket', 'echo.ts'), "import { defineSocketChannel } from '@meekojs/meeko/server';\nimport { text } from '../../shared/schemas/text.js';\nexport default defineSocketChannel({ clientToServer: { say: text }, serverToClient: { said: text }, handlers: { say: ({ payload, emit }) => emit('said', payload) } });\n")
@@ -170,6 +172,41 @@ test('a worker that crashes is replaced by a new process', { timeout: 60_000 }, 
 	assert.equal([...replaced].filter((pid) => !pids.has(pid)).length, 1)
 	assert.match(server.output(), new RegExp(`El proceso ${crashed} terminó`))
 	await stopChild(server.child, 'SIGTERM')
+})
+
+test('one worker runs the tasks of server/tasks, and its replacement inherits them', { timeout: 60_000 }, async () => {
+	const server = await start()
+	const taskPids = () => [...server.output().matchAll(/^task in (\d+)$/gm)].map((match) => Number(match[1]))
+	await servingPids(server.origin, 2)
+	assert.equal(taskPids().length, 1, server.output())
+	const [owner] = taskPids()
+	process.kill(owner!, 'SIGKILL')
+	const heir = await poll(
+		() => taskPids()[1],
+		() => `no worker took over the tasks: ${server.output()}`,
+	)
+	assert.notEqual(heir, owner)
+	await stopChild(server.child, 'SIGTERM')
+})
+
+test('meeko task runs one task by name from the source and from the build, and fails with the list for an unknown one', { timeout: 120_000 }, async () => {
+	const task = async (...args: string[]): Promise<{ code: number | null; output: string }> => {
+		const child = spawn(process.execPath, [join(repositoryRoot, 'dist', 'cli.js'), 'task', ...args], { cwd: project!.root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+		running.add(child)
+		let output = ''
+		for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk: Buffer) => (output += chunk.toString()))
+		const [code] = (await once(child, 'close')) as [number | null]
+		running.delete(child)
+		return { code, output }
+	}
+	for (const args of [['report'], ['report', project!.root, '--build']]) {
+		const result = await task(...args)
+		assert.equal(result.code, 0, result.output)
+		// Once: the schedule of runAtStart does not start here.
+		assert.equal(result.output.match(/^task in \d+$/gm)?.length, 1, result.output)
+	}
+	const unknown = await task('nope')
+	assert.deepEqual([unknown.code, unknown.output], [1, 'No existe la tarea nope. Tareas de server/tasks: report\n'])
 })
 
 test('a worker that fails to start stops the cluster with code 1 instead of restarting it', { timeout: 60_000 }, async () => {

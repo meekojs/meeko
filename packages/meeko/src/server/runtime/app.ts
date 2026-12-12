@@ -11,7 +11,7 @@ import type { SocketHub, SocketPubSub } from '../socket/runtime'
 import type { AssetManifest, AssetReader } from './assets'
 import type { RequestCookies } from './cookies'
 import type { ContentSecurityPolicy } from './csp'
-import type { ServerRuntime, ServerRuntimeDefinition, ServerServicesContext } from './definition'
+import type { ContextServices, ServerRuntime, ServerRuntimeDefinition, ServerServicesContext } from './definition'
 import type { DevAllowedHosts } from './dev-hosts'
 import type { ServerManifest } from './discovery'
 import type { DocumentMarkup, DocumentOptions, PageHandlerOptions, PageModule, PageRoute, PrerenderSource } from './framework-render'
@@ -29,6 +29,7 @@ import { observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
 import { composeServerMiddleware } from '../middleware/index'
 import { createSocketHub, LocalSocketPubSub, withSocketHub } from '../socket/runtime'
+import { createTaskScheduler, type TaskScheduler, tasksEnabled } from '../tasks/scheduler'
 import { authEndpoint, isAuthEndpoint, registerServerAuth, resolveServerAuth } from './auth'
 import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-errors'
 import { ResponseState } from './cookies'
@@ -320,8 +321,9 @@ export interface ServerApp {
 	 */
 	reportError(error: unknown, requestId: string, info?: ServerErrorInfo): void
 	/**
-	 * Espera las tareas en segundo plano registradas en la plataforma de la aplicación, como las de
-	 * los callbacks de Socket, y después cierra las sesiones y los recursos del runtime.
+	 * Detiene las tareas de `server/tasks` y espera las que estén en marcha y las de segundo plano
+	 * registradas en la plataforma de la aplicación, como las de los callbacks de Socket; después
+	 * cierra las sesiones y los recursos del runtime.
 	 */
 	close(): Promise<void>
 }
@@ -345,7 +347,11 @@ export const renderNotFound: unique symbol = Symbol.for('meeko.server-app.render
  */
 export const renderClientShell: unique symbol = Symbol.for('meeko.server-app.render-client-shell') as never
 
+/** Runs a task of `server/tasks` now, whatever its schedule, and rejects with its error; used by `meeko task`. */
+export const runTask: unique symbol = Symbol.for('meeko.server-app.run-task') as never
+
 export type InternalServerApp = ServerApp & {
+	readonly [runTask]: (name: string) => Promise<void>
 	readonly [renderPage]: (request: Request) => Promise<Response>
 	readonly [renderNotFound]: (request: Request) => Promise<Response>
 	readonly [renderClientShell]: (request: Request) => Promise<Response>
@@ -598,10 +604,13 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 	// Development only: the manager itself also refuses it in production.
 	if (!options.production && options.devAllowedHosts !== undefined) sessions[allowDevHosts](options.devAllowedHosts)
 	let reporter: ErrorReporter | undefined
+	let tasks: TaskScheduler | undefined
 	let closing: Promise<void> | undefined
 	const close = (): Promise<void> => {
 		closing ??= (async () => {
 			const failures: unknown[] = []
+			// First: a running task still uses the services, and may leave background work.
+			await tasks?.close()
 			// A scheduled batch waits in the background work: sending it now spares close() its delay.
 			await reporter?.flush()
 			while (background.size) await Promise.allSettled([...background])
@@ -796,20 +805,38 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		// href(id) in API, RPC and server middleware uses this application's manifest, and the
 		// generated server `socket` broadcasts through this application's hub.
 		const socketHub = socket?.hub
-		const run = (platform: ServerPlatform, handler: () => Promise<Response>): Promise<Response> => {
-			const handle = () =>
-				withRouteManifest(manifest.routes, async () => {
-					try {
-						return await handler()
-					} catch (error) {
-						const requestId = crypto.randomUUID()
-						observeServerError(error, requestId, reportError)
-						return errorResponse(error, requestId)
-					}
-				})
+		const inApplication = <T>(platform: ServerPlatform, work: () => Promise<T>): Promise<T> => {
+			const handle = () => withRouteManifest(manifest.routes, work)
 			// The request scope lets a process failure of this request's asynchronous work name it.
 			return withRequestScope(() => platformStore.run(platform, () => (socketHub ? withSocketHub(socketHub, handle) : handle())))
 		}
+		const run = (platform: ServerPlatform, handler: () => Promise<Response>): Promise<Response> =>
+			inApplication(platform, async () => {
+				try {
+					return await handler()
+				} catch (error) {
+					const requestId = crypto.randomUUID()
+					observeServerError(error, requestId, reportError)
+					return errorResponse(error, requestId)
+				}
+			})
+		const scheduler = createTaskScheduler({
+			tasks: manifest.server.tasks ?? [],
+			load,
+			execute: (name, definition, signal) =>
+				inApplication(basePlatform, async () => {
+					// The services factory expects a request; this one has no headers, so nobody is signed in.
+					const request = new Request(new URL(`/_meeko/tasks/${name}`, publicOrigin ?? 'http://localhost'))
+					const services = (await servicesFor(request, basePlatform, responseStateFor(request, true).cookies)) as ContextServices<unknown>
+					await definition.run({ name, services, platform: basePlatform, signal })
+				}),
+			onError: (error, name) => {
+				const requestId = crypto.randomUUID()
+				console.error(`[meeko] task ${name} failed ${requestId}`)
+				observeServerError(error, requestId, reportError)
+			},
+		})
+		tasks = scheduler
 		const renderForBuild = async (handler: (request: Request) => Promise<Response>, request: Request, expected: number): Promise<Response> => {
 			const failures: unknown[] = []
 			const response = await prerenderFailures.run(failures, () => run(basePlatform, () => handler(withPublicOrigin(request))))
@@ -833,6 +860,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			[renderPage]: (request) => renderForBuild(renderOnly, request, 200),
 			[renderNotFound]: (request) => renderForBuild(notFoundOnly, request, 404),
 			[renderClientShell]: (request) => renderForBuild(clientShell, request, 200),
+			[runTask]: (name) => scheduler.run(name),
 			manifest,
 			...(socket ? { socket } : {}),
 			...(publicOrigin ? { publicOrigin } : {}),
@@ -841,6 +869,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		}
 		// The policy of `processErrors` and the application's own observer, for the hosts that apply it.
 		registerProcessErrors(app, runtime.processErrors, runtime.onError, reporter?.observe)
+		if (manifest.server.tasks?.length && options.prerendering !== true && tasksEnabled(basePlatform.name, basePlatform.env)) await scheduler.start()
 		return app
 	} catch (error) {
 		try {

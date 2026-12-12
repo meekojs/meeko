@@ -28,6 +28,9 @@ export function isClusterWorker(): boolean {
 	return (globalThis as { [warningSink]?: WarningSink | undefined })[warningSink] !== undefined
 }
 
+/** Set to `1` in the only worker of `server.workers` that runs `server/tasks`. */
+export const clusterTasksEnv = 'MEEKO_CLUSTER_TASKS'
+
 /** Writes a warning once per process (once per cluster with `server.workers`). */
 export function warnOnce(key: string, message: string): void {
 	if (warned.has(key)) return

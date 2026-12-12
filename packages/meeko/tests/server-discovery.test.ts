@@ -83,6 +83,14 @@ test('discovers API methods and RPC procedures and dispatches path parameters', 
 	assert.equal(direct.headers.get('allow'), 'POST')
 })
 
+test('discovers the tasks of server/tasks by file name and rejects two with the same one', async (t) => {
+	const { root, files } = await fixture(t, ['tasks/purge-sessions.ts'])
+	assert.deepEqual((await discoverServerManifest(root)).tasks, [{ kind: 'task', file: files[0], name: 'purge-sessions' }])
+
+	await writeFile(join(root, 'server', 'tasks', 'purge-sessions.mjs'), 'export default {};\n')
+	await assert.rejects(discoverServerManifest(root), /Colisión de tareas/)
+})
+
 test('the dispatcher prefers static segments, then parameters, then catch-alls, whatever the manifest order', async () => {
 	const endpoint = (pathname: string): ApiEndpoint => ({ kind: 'api', file: pathname, pathname, method: 'GET', clientKey: pathname })
 	const paramsSchema: Schema<Record<string, string>> = { '~standard': { version: 1, validate: (value) => ({ value: value as Record<string, string> }) } }

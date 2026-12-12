@@ -147,6 +147,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'defineServerMiddleware',
 		'defineServerRuntime',
 		'defineSocketChannel',
+		'defineTask',
 		'dispatchApiRoute',
 		'dispatchRpc',
 		'enforceRateLimit',

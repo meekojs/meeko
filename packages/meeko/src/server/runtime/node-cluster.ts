@@ -10,7 +10,7 @@ import { availableParallelism } from 'node:os'
 
 import type { NodeServer } from '../../node'
 
-import { setWarningSink } from './env'
+import { clusterTasksEnv, setWarningSink } from './env'
 
 /** Marks the workers forked here, as opposed to those of another cluster (PM2 in cluster mode). */
 const workerEnv = 'MEEKO_CLUSTER_WORKER'
@@ -91,6 +91,8 @@ export interface NodeCluster {
  *   que se duplica con cada fallo seguido (de 100 ms a 30 s);
  * - ante `SIGINT` o `SIGTERM`, pide a cada hijo que cierre de forma ordenada, espera
  *   `shutdownTimeout` y termina con `SIGKILL` los que sigan; una segunda señal los termina ya.
+ *
+ * Las tareas de `server/tasks` (desde `2.0`) se ejecutan en uno solo de los hijos.
  *
  * El estado en memoria (sesiones de `MemorySessionStore`, `LocalSocketPubSub`, contadores de
  * `rateLimit` sin store, `cache.memory` de las páginas) es de cada proceso. Con `workers: 1`, o
@@ -186,6 +188,8 @@ function servePrimary(workers: number, shutdownTimeout: number, onListening: Nod
 	const live = new Set<Worker>()
 	const restarts = new Set<NodeJS.Timeout>()
 	const warned = new Set<string>()
+	/** The worker that runs `server/tasks`; the next one forked takes over when it ends. */
+	let tasksWorker: Worker | undefined
 	let serving = 0
 	let listening = false
 	let url = ''
@@ -224,7 +228,8 @@ function servePrimary(workers: number, shutdownTimeout: number, onListening: Nod
 	process.on('SIGTERM', onSignal)
 	return new Promise<NodeCluster>((resolve, reject) => {
 		const fork = (): void => {
-			const worker = cluster.fork({ [workerEnv]: '1' })
+			const worker = cluster.fork({ [workerEnv]: '1', [clusterTasksEnv]: tasksWorker ? '0' : '1' })
+			tasksWorker ??= worker
 			live.add(worker)
 			let ready = false
 			let stable: NodeJS.Timeout | undefined
@@ -254,6 +259,7 @@ function servePrimary(workers: number, shutdownTimeout: number, onListening: Nod
 			})
 			worker.on('exit', (code, signal) => {
 				live.delete(worker)
+				if (tasksWorker === worker) tasksWorker = undefined
 				clearTimeout(stable)
 				if (ready) serving--
 				if (closing) {
