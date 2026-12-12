@@ -4,7 +4,7 @@ import test from 'node:test'
 import { attribute, classes, renderGroup, tag, tags } from './helpers/group-render.mjs'
 
 /** Each layout and the components it is made of. */
-const layouts = { Auth: ['LayoutAuth'], Blog: ['LayoutBlog', 'LayoutDefault'], Chat: ['LayoutChat'], Dashboard: ['LayoutDashboard'], Default: ['LayoutDefault'], Docs: ['LayoutDocs'], Landing: ['LayoutLanding'] }
+const layouts = { Auth: ['LayoutAuth'], Blog: ['LayoutBlog', 'LayoutDefault', 'Disclosure'], Chat: ['LayoutChat'], Dashboard: ['LayoutDashboard'], Default: ['LayoutDefault'], Docs: ['LayoutDocs'], Landing: ['LayoutLanding'] }
 
 for (const [name, components] of Object.entries(layouts)) {
 	const render = (context, layout = '', page = '') => renderGroup(context, ['Page', ...components], `<UILayout${name} ${layout}><UIPage ${page}><p>Body</p></UIPage></UILayout${name}>`)

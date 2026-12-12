@@ -336,6 +336,14 @@ export async function createNavigationApp(context) {
 	</UISidebar>
 </template>
 `,
+		'app/pages/blog-fold.meeko': `<template>
+	<UILayoutBlog asideLabel="En esta página">
+		<snippet name="aside"><nav aria-label="Índice"><a href="#uno">Uno</a> <a href="#dos">Dos</a></nav></snippet>
+		<UIPage><h1>Artículo</h1><p id="uno">Uno</p></UIPage>
+	</UILayoutBlog>
+</template>
+`,
+		'app/pages/blog-fold.route.ts': route(),
 		'app/pages/sidebar-footer.route.ts': route(),
 		'app/pages/scroll-chat.meeko': `<script lang="ts">
 	const messages = Array.from({ length: 60 }, (_, id) => ({ id: String(id), text: 'Mensaje ' + id }))

@@ -27,7 +27,7 @@ export type UILayoutBlogAsideSide = 'start' | 'end'
  * enseñar ahí el índice, un `<UITableOfContents layout="collapsible">` dentro de la página.
  *
  * `sticky`, `mainId` y `skipLabel` son los de `<UILayoutDefault>`. Los demás atributos, como `lang` y
- * `dir`, llegan a la raíz. `ui` añade clases a sus slots: `body` (la rejilla), `content`, `aside` y `after`, y los
+ * `dir`, llegan a la raíz. `ui` añade clases a sus slots: `body` (la rejilla), `content`, `aside`, `after` y `collapsible` (el plegable de `asideLabel`), y los
  * de `<UILayoutDefault>`: `base`, `skip`, `header`, `main` y `footer`.
  *
  * @since 1.16.0
@@ -60,6 +60,15 @@ export type UILayoutBlogProps = Omit<ElementAttributes<'div'>, 'class'> &
 				readonly gutter?: UIContainerGutter
 				/** Lado de la columna lateral (snippet `aside`): `start` o `end`; `"end"` por defecto. Por debajo del punto de ruptura `desktop` se oculta. */
 				readonly asideSide?: UILayoutBlogAsideSide
+				/**
+				 * Texto del resumen de un plegable con el snippet `aside` que aparece sobre la columna de lectura por debajo de
+				 * `desktop`, donde la columna lateral se oculta (por ejemplo «En esta página»). Sin él, el `aside` se oculta
+				 * sin más. El snippet se pinta dos veces (columna y plegable), solo uno visible.
+				 *
+				 * @since 2.0.0
+				 * @example `<UILayoutBlog asideLabel="En esta página"><snippet name="aside"><UITableOfContents bind:items="toc" /></snippet>…</UILayoutBlog>`
+				 */
+				readonly asideLabel?: string
 				/** `id` de la `<UIPage>` de cada página, destino del enlace para saltar; `"contenido"` por defecto. */
 				readonly mainId?: string
 				/** Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento. */
