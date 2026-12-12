@@ -4,7 +4,6 @@ import { dirname, join, resolve } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 
 import type { AutoImport } from '../src/autoimports/registry.ts'
-import type { CompileDiagnostic } from '../src/compiler/parser/sfc.ts'
 import type { TempProject } from './helpers/temp-project.ts'
 
 import { discoverAutoImportsSync } from '../src/autoimports/registry.ts'
@@ -46,11 +45,11 @@ after(async () => {
 	await temp?.remove()
 })
 
-/** Warnings of the component, or the error it throws as `{ code, text, message }`. */
-function boundary(source: string, filename = page()): { warnings: CompileDiagnostic[] } | { code: string; text: string; message: string } {
+/** The error that the component throws, as `{ code, text, message }`; `undefined` when it has none. */
+function boundary(source: string, filename = page()): { code: string; text: string; message: string } | undefined {
 	try {
-		const compiled = compile(source, filename)
-		return { warnings: checkComponentBoundary(source, filename, compiled, registry, [join(root, 'server')]) }
+		checkComponentBoundary(source, filename, compile(source, filename), registry, [join(root, 'server')])
+		return undefined
 	} catch (error) {
 		if (!(error instanceof MeekoCompileError)) throw error
 		const { offset } = error.diagnostic.location
@@ -60,14 +59,14 @@ function boundary(source: string, filename = page()): { warnings: CompileDiagnos
 
 function failure(source: string, filename?: string): { code: string; text: string; message: string } {
 	const result = boundary(source, filename)
-	assert.ok('code' in result, `expected an error, got ${JSON.stringify(result)}`)
+	assert.ok(result, 'expected an error')
 	return result
 }
 
-function warnings(source: string, filename?: string): Array<[string, string]> {
-	const result = boundary(source, filename)
-	assert.ok('warnings' in result, `expected no error, got ${JSON.stringify(result)}`)
-	return result.warnings.map((item) => [item.code, source.slice(item.location.offset, item.location.offset + 10)])
+/** Code and first characters of the place of the error. */
+function failureAt(source: string): [string, string] {
+	const { code, text } = failure(source)
+	return [code, text.slice(0, 10)]
 }
 
 describe('server-only APIs in a component <script> and template', () => {
@@ -99,18 +98,18 @@ describe('server-only APIs in a component <script> and template', () => {
 			assert.deepEqual([error.code, error.text.slice(0, 15)], ['MEEK108', '"@meekojs/meeko'], entry)
 		}
 		assert.match(failure(component('import { ApiError } from "@meekojs/meeko/server";')).message, /import type/)
-		// The runtime entries load, and only their functions fail in the browser: a warning until 2.0.
+		// The runtime entries load, and only their functions fail in the browser.
 		for (const entry of ['node', 'bun', 'deno', 'password', 'auth', 'build']) {
-			assert.deepEqual(warnings(component(`import { x } from "@meekojs/meeko/${entry}";\nconsole.log(x);`)), [['MEEK109', '"@meekojs/']], entry)
+			assert.deepEqual(failureAt(component(`import { x } from "@meekojs/meeko/${entry}";\nconsole.log(x);`)), ['MEEK109', '"@meekojs/'], entry)
 		}
-		assert.deepEqual(warnings(component('import "@meekojs/meeko/node";')), [['MEEK109', '"@meekojs/']])
-		// The browser helpers of /auth are browser code: no warning.
-		assert.deepEqual(warnings(component('import { registerPasskey } from "@meekojs/meeko/auth/client";\nconsole.log(registerPasskey);')), [])
+		assert.deepEqual(failureAt(component('import "@meekojs/meeko/node";')), ['MEEK109', '"@meekojs/'])
+		// The browser helpers of /auth are browser code.
+		assert.equal(boundary(component('import { registerPasskey } from "@meekojs/meeko/auth/client";\nconsole.log(registerPasskey);')), undefined)
 		assert.equal(failure(component('import { db } from "../../server/db.js";\nconsole.log(db);')).code, 'MEEK108')
 		assert.equal(failure(component('import { secret } from "./secret.server.js";\nconsole.log(secret);')).code, 'MEEK108')
 		assert.equal(failure(component('import { findUser as find } from "../../server/utils/users";\nfind();')).code, 'MEEK108')
-		assert.deepEqual(
-			warnings(
+		assert.equal(
+			boundary(
 				component(
 					[
 						'import type { RequestContext } from "@meekojs/meeko/server";',
@@ -122,7 +121,7 @@ describe('server-only APIs in a component <script> and template', () => {
 					].join('\n'),
 				),
 			),
-			[],
+			undefined,
 		)
 	})
 
@@ -134,15 +133,15 @@ describe('server-only APIs in a component <script> and template', () => {
 		assert.equal(failure(component('function missing() { notFound(); }')).code, 'MEEK073')
 	})
 
-	test('definePage in the component is the MEEK109 warning, with or without an import', () => {
-		assert.deepEqual(warnings(component('const route = definePage({ render: "client" });')), [['MEEK109', 'definePage']])
-		assert.deepEqual(warnings(component('import { definePage as page } from "@meekojs/meeko/framework";\nconst route = page({});')), [['MEEK109', 'definePage']])
-		assert.deepEqual(warnings(component('', '<p>{String(definePage)}</p>')), [['MEEK109', 'definePage']])
+	test('definePage in the component is MEEK109, with or without an import', () => {
+		assert.deepEqual(failureAt(component('const route = definePage({ render: "client" });')), ['MEEK109', 'definePage'])
+		assert.deepEqual(failureAt(component('import { definePage as page } from "@meekojs/meeko/framework";\nconst route = page({});')), ['MEEK109', 'definePage'])
+		assert.deepEqual(failureAt(component('', '<p>{String(definePage)}</p>')), ['MEEK109', 'definePage'])
 	})
 
 	test('browser APIs, local names and components under server/ are left alone', async () => {
-		assert.deepEqual(
-			warnings(
+		assert.equal(
+			boundary(
 				component(
 					[
 						'const count = signal(0);',
@@ -156,7 +155,7 @@ describe('server-only APIs in a component <script> and template', () => {
 					'<p>{findUser().name}{count.value}{route.path}</p>',
 				),
 			),
-			[],
+			undefined,
 		)
 		// A component under server/ (an e-mail template) only renders on the server.
 		const email = join(root, 'server', 'emails', 'Welcome.meeko')
@@ -168,7 +167,7 @@ describe('server-only APIs in a component <script> and template', () => {
 
 	test('a render: "client" page keeps its route options in <script server> and the browser APIs in <script>', () => {
 		const source = component('const props = defineProps<{ data: { name: string } }>();\nconst name = signal(props.data.name);', '<p>{name.value}</p>', 'export const route = definePage({ render: "client", load: async () => ({ name: "Ada" }) });')
-		assert.deepEqual(warnings(source), [])
+		assert.equal(boundary(source), undefined)
 	})
 })
 
@@ -233,7 +232,7 @@ describe('meeko check, meeko build and the editor report the boundary', () => {
 		await created?.remove()
 	})
 
-	test('checkSource reports MEEK108 and MEEK109 at the name; the project check keeps the warning', { timeout: 180_000 }, async () => {
+	test('checkSource reports MEEK108 and MEEK109 at the name, and the project check too', { timeout: 180_000 }, async () => {
 		const file = join(project, 'app', 'pages', 'index.meeko')
 		const server = component('const user = findUser();', '<p>{user.name}</p>')
 		await writeFile(file, server)
@@ -248,13 +247,11 @@ describe('meeko check, meeko build and the editor report the boundary', () => {
 		const diagnostics = await checkSource(options, file)
 		assert.deepEqual(
 			diagnostics.map((item) => [item.code, item.severity]),
-			[['MEEK109', 'warning']],
+			[['MEEK109', undefined]],
 		)
-		const project_ = await checkFrameworkProject(project)
-		assert.ok(
-			project_.some((item) => item.code === 'MEEK109' && item.severity === 'warning'),
-			JSON.stringify(project_),
-		)
+		await assert.rejects(checkFrameworkProject(project), /MEEK109/)
+		await writeFile(file, component('', '<p>Page</p>'))
+		assert.deepEqual(await checkFrameworkProject(project), [])
 
 		// The Vite plugin stops the browser transform; the SSR one compiles it, as in 1.2, so a component
 		// that only server code imports (an email template rendered by an API route) still builds.

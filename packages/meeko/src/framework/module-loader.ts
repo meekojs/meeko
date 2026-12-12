@@ -26,7 +26,7 @@ import { validateHeaderValues } from './header-values'
 export type ModuleEntryTarget =
 	/** `specifier` is the package specifier that resolved, `<package>/module` when the package exports it. */
 	| { readonly kind: 'module'; readonly file: string; readonly specifier?: string }
-	/** A folder with `app/pages` and no module entry: a layer kept for 1.x compatibility. */
+	/** A folder with `app/pages` and no module entry: a layer, which goes in `layers`. */
 	| { readonly kind: 'layer'; readonly dir: string }
 	| { readonly kind: 'missing'; readonly path: string }
 
@@ -801,8 +801,8 @@ export function unknownConfigKeys(config: MeekoConfig, moduleKeys: readonly stri
 
 /**
  * Warns, once per configuration, of the keys that nothing reads: a typo such as `sitmap: true`
- * would otherwise be ignored in silence. It is a warning and not an error during 1.x, because such
- * a configuration loaded until 1.6.
+ * would otherwise be ignored in silence. It is a warning and not an error: such a
+ * configuration still works.
  */
 export function warnUnknownConfigKeys(projectRoot: string, config: MeekoConfig, moduleKeys: readonly string[], write: (text: string) => void = (text) => process.stderr.write(text)): void {
 	if (reportedConfigs.has(config)) return
@@ -818,8 +818,7 @@ function unknownKeyMessage(file: string, key: string, suggestion: string | undef
 /**
  * Like {@link warnUnknownConfigKeys}, once per configuration, but a key that is the
  * `meta.configKey` of an installed module package missing from `modules` (`i18n: { … }` without
- * `"@meekojs/i18n"`) is `MEEK127`, which names the entry to add. A warning in 1.x: the key is
- * ignored, as before 1.8.
+ * `"@meekojs/i18n"`) is `MEEK127`, which names the entry to add.
  */
 async function warnConfigKeys(projectRoot: string, config: MeekoConfig, moduleKeys: readonly string[], listed: readonly string[], write: (text: string) => void = (text) => process.stderr.write(text)): Promise<void> {
 	if (reportedConfigs.has(config)) return

@@ -485,7 +485,7 @@ export interface MeekoModuleContext {
 export interface MeekoModuleDefinition<Options extends object> {
 	/** Nombre, clave de configuración y compatibilidad. */
 	readonly meta: MeekoModuleMeta
-	/** Valores por defecto de las opciones; `config[configKey]` (y las de `[module, options]`, obsoleto) los sustituyen. */
+	/** Valores por defecto de las opciones; `config[configKey]` los sustituye. */
 	readonly defaults?: Partial<Options>
 	/** Configura el proyecto en Node con las opciones combinadas. Puede ser asíncrona. */
 	setup(options: Options, meeko: MeekoModuleContext): void | Promise<void>

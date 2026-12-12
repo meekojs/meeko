@@ -204,10 +204,10 @@ export function transformAutoImports(source: string, filename: string, code: str
 
 /**
  * `MEEK108`, `MEEK073` and `MEEK109` of a compiled browser component (one outside `server/`), whose
- * `<script>` and template also run in the browser: throws the first error, returns the warnings.
+ * `<script>` and template also run in the browser: throws the first error.
  */
-export function checkComponentBoundary(source: string, filename: string, compiled: Pick<CompileResult, 'code' | 'mappings'>, registry: readonly AutoImport[], serverDirectories: readonly string[], aliases?: readonly PathAlias[]): CompileDiagnostic[] {
-	return checkClientBoundary({
+export function checkComponentBoundary(source: string, filename: string, compiled: Pick<CompileResult, 'code' | 'mappings'>, registry: readonly AutoImport[], serverDirectories: readonly string[], aliases?: readonly PathAlias[]): void {
+	checkClientBoundary({
 		source,
 		filename,
 		code: compiled.code,
@@ -251,20 +251,19 @@ export async function compileWithAutoImports(source: string, filename: string, o
 	const root = projectRoot(filename)
 	const registry = knownRegistry ?? (await discoverAutoImports(root))
 	const compiled = compile(source, filename, { ...options, projectComponents: autoImportedValues(registry), componentSpecifier: autoImportComponentSpecifier(registry, filename) })
-	// Before the autoimports, which would only report a server autoimport as unavailable.
-	let boundary: CompileDiagnostic[] = []
 	// A known registry comes from the editor, which may not run the configuration: read it statically.
 	const projectAliases = async (): Promise<ProjectAliases> => knownAliases ?? (knownRegistry ? resolveProjectAliasesSync(root) : await resolveProjectAliases(root))
+	// Before the autoimports, which would only report a server autoimport as unavailable.
 	if (target === 'client') {
 		const project = await projectAliases()
 		const serverDirectories = [...new Set([join(root, 'server'), ...project.sourceRoots.map((entry) => join(entry, 'server'))])]
-		boundary = checkComponentBoundary(source, filename, compiled, registry, serverDirectories, project.aliases)
+		checkComponentBoundary(source, filename, compiled, registry, serverDirectories, project.aliases)
 	}
 	const code = transformAutoImports(source, filename, compiled.code, registry, target)
 	const offset = code.length - compiled.code.length
 	// MEEK139 of the components, whose root element only `meeko check` and the editor look up.
 	const components = options.typeCheck ? componentContentModel(source, filename, registry, await projectAliases(), compiled.warnings ?? []) : []
-	const warnings = [...(compiled.warnings ?? []), ...boundary, ...componentNameConflict(source, filename, registry), ...components]
+	const warnings = [...(compiled.warnings ?? []), ...componentNameConflict(source, filename, registry), ...components]
 	return {
 		...compiled,
 		code,

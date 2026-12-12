@@ -995,10 +995,10 @@ const text = "widget";
 		assert.equal(error.severity, 1)
 
 		await client.change(leak, leakPage.replace('const user = findUser();', 'const route = definePage({});\nconst user = { name: "Ada" };'))
-		const warnings = await client.waitForDiagnostics(leak, (items) => items.some((item) => item.code === 'MEEK109'))
-		const warning = warnings.find((item) => item.code === 'MEEK109')!
-		assert.equal(client.document(leak).getText(warning.range), 'definePage')
-		assert.equal(warning.severity, 2)
+		const moved = await client.waitForDiagnostics(leak, (items) => items.some((item) => item.code === 'MEEK109'))
+		const misplaced = moved.find((item) => item.code === 'MEEK109')!
+		assert.equal(client.document(leak).getText(misplaced.range), 'definePage')
+		assert.equal(misplaced.severity, 1)
 		await client.change(leak, leakPage)
 	})
 

@@ -884,8 +884,8 @@ export interface CompileOptions {
 	 */
 	strictAttributeValues?: boolean
 	/**
-	 * Elementos que reciben el atributo de `<style scoped>`: `"all"` (por defecto en 1.x), todos los
-	 * de la plantilla; `"matched"`, sólo los que algún selector con ámbito puede seleccionar. Es el
+	 * Elementos que reciben el atributo de `<style scoped>`: `"matched"` (por defecto), sólo los que
+	 * algún selector con ámbito puede seleccionar; `"all"`, todos los de la plantilla. Es el
 	 * `css.scopeAttribute` de `meeko.config.ts`.
 	 */
 	scopeAttribute?: 'all' | 'matched'
@@ -1392,7 +1392,7 @@ function renderNodeContent(node: TemplateNode, bindings: TemplateBindings, conte
 	/** Where the spread's attributes go: at `bind` or at the explicit class or style before it. */
 	let spreadIndex: number | undefined
 	// Since 1.8 `meeko check` and the editor check the value of an attribute with closed values in
-	// the HTML data, such as `type` of `<button>`: a string literal outside them is MEEK122, a warning.
+	// the HTML data, such as `type` of `<button>`: a string literal outside them is MEEK122.
 	// Since 1.10 also on an SVG element, whose tag carries the prefix `svg:` in the types, and each
 	// literal of a union on its own; the strict mode refuses a wide type too.
 	const svgTag = !custom && node.namespaceURI === 'http://www.w3.org/2000/svg'
@@ -2119,7 +2119,7 @@ function htmlDirective(node: TemplateNode, attribute: { name: string; value: str
 /**
  * The SSR value of `bind:srcdoc` on an `<iframe>`, a document of HTML: for `meeko check`, like
  * {@link htmlValue}, it goes through `__meeko.checkTrustedSrcdoc`, and an untrusted `string` is
- * the `MEEK107` warning. Since 1.10.
+ * `MEEK107`.
  */
 function srcdocValue(expression: string, offset: number, context: TemplateContext): string {
 	const value = markSource(expression, offset)
@@ -3216,8 +3216,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		if (scopeAttribute) {
 			const scoped = scopeCss(style?.content ?? '', scopeAttribute)
 			css = scoped.css
-			// "all", the 1.x default, scopes every element of the template.
-			targets = options.scopeAttribute === 'matched' ? scoped.targets : () => true
+			targets = options.scopeAttribute === 'all' ? () => true : scoped.targets
 		} else css = style?.content ?? ''
 	} catch (error) {
 		if (error instanceof postcss.CssSyntaxError && style && error.line !== undefined && error.column !== undefined) {

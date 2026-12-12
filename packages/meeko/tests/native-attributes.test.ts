@@ -144,7 +144,7 @@ async function runCases(root: string, cases: readonly CheckCase[]): Promise<void
 			const found = diagnostics.find((diagnostic) => diagnostic.location.offset === offset)
 			assert.ok(found, `${item.name} at ${at}: ${messages}`)
 			assert.equal(found.code, 'MEEK122', `${item.name}: ${messages}`)
-			assert.equal(found.severity === 'warning' ? 'warning' : 'error', item.severity ?? 'warning', `${item.name}: ${messages}`)
+			assert.equal(found.severity === 'warning' ? 'warning' : 'error', item.severity ?? 'error', `${item.name}: ${messages}`)
 			if (item.message) assert.match(found.message, item.message)
 		}
 	}
@@ -166,7 +166,7 @@ test('meeko check: static attributes, bindings, unions and nullable values in HT
 					`<a href="#top" target="_blank"><circle r="4" fill="url(#g)" stroke-linecap="round" /></a><animate attributeName="r" fill="freeze" /></svg>`,
 				].join(''),
 			},
-			{ name: 'PopoverAction', template: `<button popovertargetaction="shwo">a</button>`, at: ['"shwo"'], message: /^"shwo" no es un valor de popovertargetaction en <button>: admite toggle, show, hide\./ },
+			{ name: 'PopoverAction', template: `<button popovertargetaction="shwo">a</button>`, at: ['"shwo"'], message: /^"shwo" no es un valor de popovertargetaction en <button>: admite toggle, show, hide$/ },
 			{ name: 'UnionMember', template: `<button bind:popovertargetaction="typo.value">a</button>`, at: ['typo.value'], message: /^"shwo" no es un valor de popovertargetaction/ },
 			{ name: 'UnionLiteral', template: `<button bind:popovertargetaction="action.value ? 'show' : 'hdie'">a</button>`, at: [`action.value ? 'show' : 'hdie'`], message: /^"hdie" no es un valor/ },
 			{ name: 'EmptyId', template: `<button popovertarget="">a</button>`, at: ['""'], message: /no es un ID válido para popovertarget en <button>/ },
@@ -180,13 +180,21 @@ test('meeko check: static attributes, bindings, unions and nullable values in HT
 	}
 })
 
+test('meeko check: the mode "warn" keeps an invalid literal as a warning', { timeout: 240_000 }, async () => {
+	const { root, cleanup } = await typeProject(`export default { check: { attributeValues: "warn" } };\n`)
+	try {
+		await runCases(root, [{ name: 'WarnLiteral', template: `<button popovertargetaction="shwo">a</button>`, at: ['"shwo"'], severity: 'warning', message: /^"shwo" no es un valor/ }])
+	} finally {
+		await cleanup()
+	}
+})
+
 test('meeko check: the strict mode also refuses a wide type on a closed set of values', { timeout: 240_000 }, async () => {
 	const { root, cleanup } = await typeProject(`export default { check: { attributeValues: "strict" } };\n`)
 	try {
 		await runCases(root, [
 			{ name: 'StrictValid', template: `<button bind:popovertargetaction="action.value" bind:popovertarget="text.value" bind:title="text.value">a</button><svg><linearGradient bind:gradientUnits="units.value"></linearGradient></svg>` },
-			{ name: 'StrictWide', template: `<button bind:popovertargetaction="text.value">a</button>`, at: ['text.value'], severity: 'error', message: /^El tipo string \| null es más amplio que los valores de popovertargetaction en <button>: admite toggle, show, hide/ },
-			// An invalid literal stays the warning of the default mode.
+			{ name: 'StrictWide', template: `<button bind:popovertargetaction="text.value">a</button>`, at: ['text.value'], message: /^El tipo string \| null es más amplio que los valores de popovertargetaction en <button>: admite toggle, show, hide/ },
 			{ name: 'StrictLiteral', template: `<button bind:popovertargetaction="typo.value">a</button>`, at: ['typo.value'], message: /^"shwo" no es un valor/ },
 		])
 		// The option of checkSource wins over the configuration.

@@ -313,7 +313,7 @@ export const htmlDirectiveDocs = localized(() =>
 		'',
 		t('**Unsafe with untrusted content**: HTML from users or third parties can run scripts (XSS).\nSanitize it first or use `{expression}`, which escapes the text.'),
 		'',
-		t('Since 1.3 the value must be a `TrustedHtml`: an unmarked `string` (or `any`) gives the `MEEK107` warning.\nSanitize third-party HTML (for example, with DOMPurify) and mark it with `trustHtml(…)`, which does not sanitize: it only declares.'),
+		t('Since 1.3 the value must be a `TrustedHtml`: an unmarked `string` (or `any`) gives the `MEEK107` error.\nSanitize third-party HTML (for example, with DOMPurify) and mark it with `trustHtml(…)`, which does not sanitize: it only declares.'),
 		'',
 		t('The element admits no children and `html` does not go on void elements (`<img>`), text elements (`<textarea>`, `<script>`),\non `<template>` or together with `model` (`MEEK095`).'),
 		'',

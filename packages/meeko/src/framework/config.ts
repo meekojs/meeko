@@ -17,6 +17,7 @@ import { isMeekoModule } from '../modules/define-meeko-module'
 import { contentSecurityPolicy } from '../server/runtime/csp'
 import { normalizeDevAllowedHost } from '../server/runtime/dev-hosts'
 import { normalizeDocumentConfig, siteOrigin } from '../shared/head'
+import { isAttributeValuesMode } from '../shared/html-attribute-values'
 import { resolveThemeConfig } from '../shared/theme'
 import { mergeClassProviders, normalizeClassProviders } from './class-providers'
 import { resolveDevtoolsConfig } from './dev-devtools'
@@ -201,7 +202,7 @@ export async function loadMeekoConfig(projectRoot: string): Promise<MeekoConfig>
 	const check = config.check as Record<string, unknown> | undefined
 	if (check !== undefined) {
 		if (!check || typeof check !== 'object' || Array.isArray(check)) throw new TypeError(`${file}: check debe ser un objeto`)
-		if (check.attributeValues !== undefined && check.attributeValues !== 'warn' && check.attributeValues !== 'strict') throw new TypeError(`${file}: check.attributeValues debe ser "warn" o "strict"`)
+		if (check.attributeValues !== undefined && !isAttributeValuesMode(check.attributeValues)) throw new TypeError(`${file}: check.attributeValues debe ser "error", "warn" o "strict"`)
 	}
 	if (document !== undefined) {
 		if (!document || typeof document !== 'object' || Array.isArray(document)) throw new TypeError(`${file}: document debe ser un objeto`)
@@ -530,7 +531,7 @@ export function readMeekoConfigSync(projectRoot: string): MeekoConfig {
 	// `check.attributeValues`: the mode of MEEK122, a string literal.
 	const checkOption = property(config, 'check')
 	const attributeValues = checkOption && ts.isObjectLiteralExpression(checkOption) ? property(checkOption, 'attributeValues') : undefined
-	const attributeMode = attributeValues && ts.isStringLiteralLike(attributeValues) && (attributeValues.text === 'strict' || attributeValues.text === 'warn') ? attributeValues.text : undefined
+	const attributeMode = attributeValues && ts.isStringLiteralLike(attributeValues) && isAttributeValuesMode(attributeValues.text) ? attributeValues.text : undefined
 	return {
 		...(attributeMode ? { check: { attributeValues: attributeMode } } : {}),
 		...(alias ? { alias } : {}),
