@@ -54,3 +54,33 @@ export const icons = {
 	themeLight: 'M8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6ZM8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1',
 	themeSystem: 'M3.2 2.8h9.6a1.4 1.4 0 0 1 1.4 1.4v5.6a1.4 1.4 0 0 1-1.4 1.4H3.2a1.4 1.4 0 0 1-1.4-1.4V4.2a1.4 1.4 0 0 1 1.4-1.4ZM5.5 13.8h5M8 11.2v2.6',
 } as const
+
+/** The `d` of a `<path>` on the grid of 16 by 16: it starts with a moveto, `M` or `m`. */
+export type IconPath = `${'M' | 'm'}${string}`
+
+/** The name of an icon of a collection of `@meekojs/icon`, `lucide:pencil`: only the snippet `icon` of a component can paint it. */
+export type IconReference = `${string}:${string}`
+
+/** Whether `icon` names an icon of a collection (`lucide:pencil`) and not a stroke: a `d` has no colon. */
+export function isIconReference(icon: string): boolean {
+	return icon.includes(':')
+}
+
+const warnedReferences = new Set<string>()
+
+/**
+ * The stroke to paint for the `icon` of an item: the name of an icon of the package becomes its stroke and a stroke goes as it is.
+ * The name of an icon of a collection (`lucide:pencil`) is not a stroke, so it gives `undefined` (nothing is painted instead of a
+ * broken `<path>`) and, in development only (`import.meta.env.DEV` of the bundler), a warning once per name that points to the
+ * snippet `icon`. With that snippet the component does not call it: the snippet paints.
+ */
+export function iconPath(icon: string | undefined, component: string): string | undefined {
+	if (icon === undefined || icon === '') return undefined
+	if (Object.hasOwn(icons, icon)) return icons[icon as keyof typeof icons]
+	if (!isIconReference(icon)) return icon
+	if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV && !warnedReferences.has(icon)) {
+		warnedReferences.add(icon)
+		console.warn(`@meekojs/ui: the \`icon\` "${icon}" of a <${component}> item is the name of an icon, not an SVG stroke. Paint it in the \`icon\` snippet (<snippet name="icon" params="item"><UIIcon bind:name="item.icon" /></snippet>) or give a stroke of 16 by 16.`)
+	}
+	return undefined
+}

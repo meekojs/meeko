@@ -1,6 +1,7 @@
 import type { UILinkTarget } from '../../types/navigation'
 import type { UIVariantSlots } from '../../types/theme'
 import type { UIButtonColor, UIButtonSize, UIButtonVariant } from '../Button/theme'
+import type { UIItemIcon } from '../IconButton/types'
 import type { PopoverPlacement, PopoverTrigger } from '../Popover/types'
 import type { menuTheme, UIMenuItemColor } from './theme'
 
@@ -25,8 +26,13 @@ interface UIMenuItemBase {
 	readonly color?: UIMenuItemColor
 	/** Desactiva el ítem: se ve, pero las flechas lo saltan y no se puede elegir. */
 	readonly disabled?: boolean
-	/** Trazo SVG de un icono decorativo, en una rejilla de 16 por 16. */
-	readonly icon?: string
+	/**
+	 * Icono decorativo: un trazo SVG en una rejilla de 16 por 16 o el nombre de un icono del paquete (`close`). El nombre
+	 * de un icono de una colección (`lucide:pencil`) sólo lo pinta el snippet `icon`; sin él no se dibuja nada y, en
+	 * desarrollo, avisa en la consola. Admite cualquier cadena; para que el compilador rechace un nombre mal escrito, tipa
+	 * tus datos con {@link UIItemIcon}.
+	 */
+	readonly icon?: UIItemIcon | (string & {})
 	/**
 	 * Atajo de teclado que se muestra tras el texto, como recordatorio. El menú no lo escucha: es la
 	 * aplicación quien lo implementa.
@@ -113,7 +119,7 @@ export type UIMenuEntry = UIMenuItem | UIMenuSeparator
 
 /**
  * Snippets de `<UIMenu>`: `trigger` es el contenido del botón disparador, `anchor` lo sustituye por un
- * disparador propio (como en `<UIPopover>`), `item` pinta el interior de cada ítem de `items` y `default`
+ * disparador propio (como en `<UIPopover>`), `item` pinta el interior de cada ítem de `items`, `icon` sólo su icono y `default`
  * añade ítems propios tras los de `items`, con `role="menuitem"`.
  * @since 1.10.0
  * @example
@@ -133,6 +139,13 @@ export interface MenuSnippets {
 	anchor?: [trigger: PopoverTrigger]
 	/** El interior de un ítem de `items`, en lugar de su icono, su texto y su atajo. */
 	item?: [item: UIMenuItem]
+	/**
+	 * El icono de cada ítem de `items` que lleva `icon`, en lugar del trazo SVG: su `icon` es lo que el snippet entienda,
+	 * como el nombre de un icono de `<UIIcon>`. El texto y el atajo siguen siendo los suyos.
+	 *
+	 * @since 2.0.0
+	 */
+	icon?: [item: UIMenuItem]
 }
 
 /**
@@ -175,6 +188,16 @@ export type UIMenuProps = UIVariantSlots<typeof menuTheme> & {
 	readonly size?: UIButtonSize
 	/** Desactiva el disparador. */
 	readonly disabled?: boolean
+	/**
+	 * Texto de un tooltip en el disparador, el de `<UIPopover tooltip>`: también con el snippet `anchor`, cuyo disparador
+	 * debe llevar `aria-describedby` e `interestfor`. No sustituye a `ariaLabel`, que es el nombre accesible.
+	 *
+	 * @since 2.0.0
+	 * @example `<UIMenu tooltip="Más acciones" bind:items="items" />`
+	 */
+	readonly tooltip?: string
+	/** Dónde se abre el tooltip del disparador; `"top"` por defecto. */
+	readonly tooltipPlacement?: PopoverPlacement
 	/** Dónde se abre respecto al disparador; `"bottom-start"` por defecto. */
 	readonly placement?: PopoverPlacement
 	/** Separación en píxeles entre el disparador y la lista; `4` por defecto. */

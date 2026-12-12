@@ -1,6 +1,6 @@
 import type { UIForwardedAttributes } from '../../types/action'
 import type { UIThemeProps } from '../../types/theme'
-import type { icons } from '../../utils/icons'
+import type { IconPath, IconReference, icons } from '../../utils/icons'
 import type { UIButtonAnchorProps, UIButtonNativeProps, UIButtonRouteProps, UIToggleLinkState, UIToggleState } from '../Button/types'
 import type { PopoverPlacement } from '../Popover/types'
 import type { iconButtonTheme, IconButtonThemeProps } from './theme'
@@ -16,6 +16,20 @@ import type { iconButtonTheme, IconButtonThemeProps } from './theme'
  * ```
  */
 export type UIIconName = keyof typeof icons
+
+/**
+ * El icono de un ítem de `<UIMenu>` o `<UISidebar>`: el nombre de un icono del paquete ({@link UIIconName}), un trazo `d`
+ * de un `<path>` en una rejilla de 16 por 16 (empieza por `M` o `m`) o, para pintarlo en el snippet `icon`, el nombre de
+ * un icono de una colección de `@meekojs/icon` (`lucide:pencil`). Cualquier otra cadena, como `pencil`, no compila. Las props `icon` de
+ * esos componentes siguen admitiendo cualquier cadena; este tipo sirve para tipar los datos de la aplicación.
+ *
+ * @since 2.0.0
+ * @example
+ * ```ts
+ * const icons: UIItemIcon[] = ['close', 'M8 3v10M3 8h10', 'lucide:pencil']
+ * ```
+ */
+export type UIItemIcon = UIIconName | IconPath | IconReference
 
 /**
  * Props de `<UIIconButton>`, una acción de sólo icono con las tres formas de `<UIButton>`: con `to` navega a

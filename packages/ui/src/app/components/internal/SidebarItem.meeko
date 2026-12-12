@@ -9,6 +9,7 @@
 	import type { PopoverTrigger } from '../Popover/types'
 	import type { UISidebarItem } from '../Sidebar/types'
 
+	import { iconPath } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
 	import { isCurrentLink, linkTarget } from '../../utils/navigation'
 	import { sidebarTheme } from '../Sidebar/theme'
@@ -83,7 +84,7 @@
 			/>
 			<Icon
 				if:when="!snippets.icon && props.item.icon"
-				bind:path="props.item.icon ?? ''"
+				bind:path="iconPath(props.item.icon, 'UISidebar') ?? ''"
 				bind:class="classes().icon({ class: props.ui?.icon })"
 			/>
 			<span
