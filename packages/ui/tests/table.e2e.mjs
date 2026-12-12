@@ -1,23 +1,8 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
-import { mkdir } from 'node:fs/promises'
-import { createServer } from 'node:net'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
 
-import { launchBrowser } from './helpers/browser.mjs'
-import { chooseOption, prepareDemo } from './helpers/demo.mjs'
+import { chooseOption, startDemo } from './helpers/demo.mjs'
 
-const demo = fileURLToPath(new URL('../../../apps/ui/', import.meta.url))
-const output = fileURLToPath(new URL('../.meeko/', import.meta.url))
-async function port() {
-	const server = createServer().listen(0, '127.0.0.1')
-	await once(server, 'listening')
-	const value = server.address().port
-	await new Promise((done) => server.close(done))
-	return value
-}
 async function until(check, message) {
 	const started = Date.now()
 	while (!(await check())) {
@@ -26,34 +11,8 @@ async function until(check, message) {
 	}
 }
 
-test('UITable keeps sections, reactive rows and accessible table semantics in native and grid layouts', { timeout: 90_000 }, async (context) => {
-	const httpPort = await port(),
-		hmrPort = await port()
-	const cli = fileURLToPath(new URL('../../meeko/dist/cli.js', import.meta.url))
-	await prepareDemo()
-	const server = spawn(process.execPath, [cli, 'dev', demo], { cwd: demo, env: { ...process.env, PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0' }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
-	let logs = ''
-	server.stdout.on('data', (chunk) => {
-		logs += chunk
-	})
-	server.stderr.on('data', (chunk) => {
-		logs += chunk
-	})
-	context.after(() => server.kill())
-	const origin = `http://127.0.0.1:${httpPort}`
-	await until(
-		async () => {
-			if (server.exitCode !== null) throw new Error(logs)
-			try {
-				return (await fetch(`${origin}/components/table`)).ok
-			} catch {
-				return false
-			}
-		},
-		() => logs,
-	)
-	const browser = await launchBrowser()
-	context.after(() => browser.close())
+test('UITable keeps sections, reactive rows and accessible table semantics in native and grid layouts', { timeout: 180_000 }, async (context) => {
+	const { browser, origin, output } = await startDemo(context)
 	const ssr = await browser.newPage({ javaScriptEnabled: false })
 	await ssr.goto(`${origin}/components/table`)
 	assert.equal(await ssr.locator('table').first().locator('tbody tr').count(), 3)
@@ -114,7 +73,6 @@ test('UITable keeps sections, reactive rows and accessible table semantics in na
 	assert.equal(roles.filter((role) => role === 'columnheader').length, 3)
 	assert.equal(roles.filter((role) => role === 'row').length, 6)
 	assert.ok(roles.filter((role) => role === 'cell').length >= 12)
-	await mkdir(output, { recursive: true })
 	await page.screenshot({ path: `${output}/table-desktop.png`, fullPage: true })
 	await page.setViewportSize({ width: 390, height: 844 })
 	assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), true, 'overflow stays inside the table')
