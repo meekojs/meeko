@@ -81,6 +81,14 @@
 			"types": "./dist/postgres-testing.d.ts",
 			"default": "./dist/postgres-testing.js"
 		},
+		"./analytics": {
+			"types": "./dist/analytics.d.ts",
+			"default": "./dist/analytics.js"
+		},
+		"./analytics/server": {
+			"types": "./dist/analytics-server.d.ts",
+			"default": "./dist/analytics-server.js"
+		},
 		"./bun": {
 			"types": "./dist/bun.d.ts",
 			"default": "./dist/bun.js"

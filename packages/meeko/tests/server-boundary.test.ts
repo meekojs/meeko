@@ -82,10 +82,11 @@ test('the ./bun, ./deno and ./cloudflare adapters bundle for a neutral platform 
 	}
 })
 
-test('the ./postgres entries bundle for a neutral platform without a database client', async () => {
+test('the PostgreSQL entries bundle for a neutral platform without a database client', async () => {
 	for (const [subpath, values] of [
 		['./postgres', ['migrate', 'readMigrations']],
 		['./postgres/testing', ['temporarySchema']],
+		['./analytics/server', ['analyticsInput', 'analyticsRateLimit', 'createAnalytics', 'migrateAnalytics']],
 	] as const) {
 		const result = await build({
 			entryPoints: [await entry(subpath)],
@@ -183,6 +184,8 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'loadSocketChannels',
 		'openSocketSession',
 		'parseApiKeys',
+		'performanceBucket',
+		'performancePercentile',
 		'sqlAuthSchema',
 		'useRequestState',
 		'withId',
