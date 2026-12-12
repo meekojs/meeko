@@ -4,20 +4,31 @@ export interface SourceMapping {
 	generatedEnd: number
 	originalStart: number
 	originalLength: number
+	/** A copy of an expression that another segment emits as it is written; see {@link markRepeated}. */
+	repeated?: true
 }
 
 const markerToken = randomUUID().replaceAll('-', '')
-const marker = new RegExp(`/\\*__MEEK_SOURCE_${markerToken}_(START|END):(\\d+):(\\d+)__\\*/`, 'g')
+const marker = new RegExp(`/\\*__MEEK_SOURCE_${markerToken}_(START|END):(\\d+):(\\d+)(:repeated)?__\\*/`, 'g')
 
 /** Marca código conservando la ubicación de su expresión o declaración original. */
 export function markSource(code: string, originalStart: number, originalLength = code.length): string {
 	return `/*__MEEK_SOURCE_${markerToken}_START:${originalStart}:${originalLength}__*/${code}/*__MEEK_SOURCE_${markerToken}_END:${originalStart}:${originalLength}__*/`
 }
 
+/**
+ * Marks as repeated the segments of `code`: a condition that the type check evaluates again to narrow
+ * what is behind it. The type errors of the copy are left out, because the condition is checked where
+ * it is written; here, already narrowed, TypeScript may find that `kind === 'a'` can never hold.
+ */
+export function markRepeated(code: string): string {
+	return code.replace(marker, (_match, edge: string, start: string, length: string) => `/*__MEEK_SOURCE_${markerToken}_${edge}:${start}:${length}:repeated__*/`)
+}
+
 /** Retira marcas internas y produce el mapa de segmentos del módulo emitido. */
 export function extractSourceMappings(markedCode: string): { code: string; mappings: SourceMapping[] } {
 	const mappings: SourceMapping[] = []
-	const open: Array<{ generatedStart: number; originalStart: number; originalLength: number }> = []
+	const open: Array<Omit<SourceMapping, 'generatedEnd'>> = []
 	const parts: string[] = []
 	let generatedOffset = 0
 	let cursor = 0
@@ -29,7 +40,7 @@ export function extractSourceMappings(markedCode: string): { code: string; mappi
 		const originalStart = Number(match[2])
 		const originalLength = Number(match[3])
 		if (match[1] === 'START') {
-			open.push({ generatedStart: generatedOffset, originalStart, originalLength })
+			open.push({ generatedStart: generatedOffset, originalStart, originalLength, ...(match[4] ? { repeated: true } : {}) })
 		} else {
 			const span = open.pop()
 			if (!span || span.originalStart !== originalStart || span.originalLength !== originalLength) {
@@ -82,6 +93,7 @@ export function remapDecodedRegions(code: string, mappings: readonly SourceMappi
 			if (from >= to) continue
 			const verbatim = piece.end - piece.start === piece.sourceEnd - piece.sourceStart
 			result.push({
+				...mapping,
 				generatedStart: mapping.generatedStart + from - start,
 				generatedEnd: mapping.generatedStart + to - start,
 				originalStart: offset + (verbatim ? piece.sourceStart + from - piece.start : piece.sourceStart),

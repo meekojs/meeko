@@ -119,6 +119,15 @@ export async function linkRepositoryPackages(root: string, names: readonly strin
 	}
 }
 
+/** Writes `files`, by their `/` path from `root`, creating their folders. */
+export async function writeProjectFiles(root: string, files: Readonly<Record<string, string>>): Promise<void> {
+	for (const [path, source] of Object.entries(files)) {
+		const file = join(root, ...path.split('/'))
+		await mkdir(dirname(file), { recursive: true })
+		await writeFile(file, source)
+	}
+}
+
 /** A temporary project directory and the function that deletes it. */
 export interface TempProject {
 	readonly root: string

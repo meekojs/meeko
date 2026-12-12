@@ -16,7 +16,7 @@ import { discoverAppPlugins } from '../src/framework/app-manifest.ts'
 import { checkFrameworkProject, prepareFrameworkTypes } from '../src/framework/check-project.ts'
 import { discoverConfiguredRoutes, loadConfiguredModules, readMeekoConfigSync, resolveConfigSources, resolveMeekoConfig } from '../src/framework/config.ts'
 import { initFrameworkProject } from '../src/framework/init.ts'
-import { mergeHeadInput, mergeModuleOptions, resolveMeekoModules, satisfiesVersion } from '../src/framework/module-loader.ts'
+import { mergeHeadInput, mergeModuleOptions, minimumVersion, resolveMeekoModules, satisfiesVersion } from '../src/framework/module-loader.ts'
 import { buildProject } from '../src/framework/project.ts'
 import { defineMeekoModule } from '../src/modules/define-meeko-module.ts'
 import { linkRepositoryPackages, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
@@ -64,6 +64,26 @@ test('version ranges follow npm comparators', () => {
 	assert.equal(satisfiesVersion('1.2.0', '*'), true)
 	assert.throws(() => satisfiesVersion('1.2.0', '1.0 - 2.0'), /Comparador de rango de versiones no admitido/)
 })
+
+const minimums: ReadonlyArray<readonly [range: string, minimum: string | undefined]> = [
+	['^1.15.0', '1.15.0'],
+	['~1.2', '1.2.0'],
+	['1.x', '1.0.0'],
+	['>=1.2 <2', '1.2.0'],
+	['^2.0.0 || ^1.16.0', '1.16.0'],
+	['*', undefined],
+	['<2', undefined],
+	['^1.2.0 || *', undefined],
+	['workspace:^', undefined],
+	['link:../ui', undefined],
+	['latest', undefined],
+]
+
+for (const [range, minimum] of minimums) {
+	test(`the oldest version that ${range} declares is ${minimum ?? 'unknown'}`, () => {
+		assert.equal(minimumVersion(range), minimum)
+	})
+}
 
 test('module options merge defaults and config[configKey] in depth, the last one winning', () => {
 	assert.deepEqual(mergeModuleOptions({ a: 1, nested: { x: 1, y: 1 }, list: [1] }, { nested: { y: 2 }, list: [2] }, { a: 3, nested: { z: 3 } }), {

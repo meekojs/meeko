@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { UIComponentMembers, UIPropRow } from './ui-props'
+import type { UISymbols } from './ui-since'
 
 import { repositoryRoot } from './repository'
 import { documentedComponents, readUIPropTranslations, uiComponentNames, uiMemberSignature, uiPropTables } from './ui-props'
+import { uiExportNames } from './ui-since'
 
 /*
  * The catalog of the components of `@meekojs/ui` that the agent skill of Meeko ships
@@ -80,6 +82,9 @@ export function literalValues(prop: string, type: string): string | undefined {
 const isModel = (row: UIPropRow): boolean => row.name === 'model' || row.name.startsWith('model:')
 const isAttributes = (row: UIPropRow): boolean => row.name === 'attributes' && row.type === 'HTML'
 
+/** The component rows that are props of its own: neither its models and attributes nor what every component takes. */
+const isOwnProp = (row: UIPropRow): boolean => !isModel(row) && !isAttributes(row) && !universalProps.has(row.name)
+
 /**
  * The compact API of a component from its table of props (any language: the names and the types are the same), the
  * props that every alternative of its type requires, its snippets and events and the shape of its props that are
@@ -87,7 +92,7 @@ const isAttributes = (row: UIPropRow): boolean => row.name === 'attributes' && r
  * {@link maxCatalogValues} literals, `items: {title, description?, …}[]` for an array of objects.
  */
 export function uiComponentApi(rows: readonly UIPropRow[], required: readonly string[], members: UIComponentMembers | undefined, shapes: Readonly<Record<string, string>> = {}): UIComponentApi {
-	const props = rows.filter((row) => !isModel(row) && !isAttributes(row) && !universalProps.has(row.name))
+	const props = rows.filter(isOwnProp)
 	return {
 		props: props.map((row) => {
 			const hint = shapes[row.name] ?? literalValues(row.name, row.type)
@@ -172,8 +177,16 @@ export function readUICatalogMetadata(): Record<string, UICatalogMetadata> {
 	return JSON.parse(readFileSync(join(repositoryRoot(), uiCatalogMetadataPath), 'utf8')) as Record<string, UICatalogMetadata>
 }
 
-/** The catalog the sources and the metadata give today. */
-export async function generateUICatalog(): Promise<string> {
+/** What `pnpm skill:catalog` writes from the sources of `@meekojs/ui`. */
+export interface UIReferences {
+	/** The catalog of components of the agent skill, as Markdown. */
+	readonly catalog: string
+	/** The public symbols whose versions packages/ui/since.json has. */
+	readonly symbols: UISymbols
+}
+
+/** The catalog and the symbols the sources and the metadata give today. */
+export async function generateUIReferences(): Promise<UIReferences> {
 	const names = uiComponentNames()
 	const metadata = readUICatalogMetadata()
 	// Before the slow part: a component without metadata is known from the names alone.
@@ -181,5 +194,6 @@ export async function generateUICatalog(): Promise<string> {
 	const documented = documentedComponents()
 	const { tables, members, required, shapes } = await uiPropTables(documented, readUIPropTranslations())
 	const apis = Object.fromEntries(documented.map((name) => [name, uiComponentApi(tables.en[name] ?? [], required[name] ?? [], members[name], shapes[name])]))
-	return uiCatalogMarkdown(names, apis, metadata)
+	const props = Object.fromEntries(names.map((name) => [name, (tables.en[name] ?? []).filter(isOwnProp).map((row) => row.name)]))
+	return { catalog: uiCatalogMarkdown(names, apis, metadata), symbols: { exports: uiExportNames(), components: props } }
 }

@@ -16,7 +16,7 @@ Componentes, temas y tokens. Es la única fuente de diseño del monorepo: lo que
 - El tema se resuelve con `data-theme` y los tokens: no escribas reglas por tema.
 - Plataforma antes que JavaScript. Cada componente funciona con teclado, tiene nombre accesible y respeta `prefers-reduced-motion`.
 - Versionados pero generados: `theme/base/treatments.ts` y `hues.ts` (`generate:appearance`), y `styles/hues.css` (`generate:hues`). No los edites a mano.
-- Al añadir, quitar o cambiar props, snippets, eventos o modelos, ejecuta `pnpm skill:catalog`. Un componente nuevo necesita además su grupo y su resumen en `packages/docs-content/src/content/ui-catalog.json`, y su página en `apps/ui`.
+- Al añadir, quitar o cambiar props, snippets, eventos, modelos o exportaciones, ejecuta `pnpm skill:catalog`, que también escribe `since.json`. Un componente nuevo necesita además su grupo y su resumen en `packages/docs-content/src/content/ui-catalog.json`, y su página en `apps/ui`.
 
 ## Pruebas
 
