@@ -349,6 +349,10 @@ export interface UIMessages {
 		readonly down: string
 		/** Texto accesible de una variación nula; admite `{change}`. */
 		readonly flat: string
+		/** Texto visible de una variación sin base de comparación (`change` `null`), si no se pasa `noChangeLabel`. @since 2.0.0 */
+		readonly noChange: string
+		/** Texto accesible de una variación sin base de comparación. @since 2.0.0 */
+		readonly noBase: string
 		/** Texto del enlace, si no se pasa `linkLabel`. */
 		readonly link: string
 		/** Nombre accesible del enlace con el texto por defecto: `{link}` es ese texto y `{label}`, la etiqueta del dato. */

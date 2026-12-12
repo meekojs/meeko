@@ -97,7 +97,7 @@ const spanish: UIMessages = {
 	contextMenu: { label: 'Menú contextual' },
 	menubar: { label: 'Menú de la aplicación' },
 	navigationMenu: { label: 'Navegación principal' },
-	stat: { up: 'Sube {change}', down: 'Baja {change}', flat: 'Sin cambios', link: 'Ver detalle', linkName: '{link}: {label}' },
+	stat: { up: 'Sube {change}', down: 'Baja {change}', flat: 'Sin cambios', noChange: '—', noBase: 'Sin base de comparación', link: 'Ver detalle', linkName: '{link}: {label}' },
 	sparkline: { label: 'Tendencia: mínimo {min}, máximo {max}, último {last}', empty: 'Sin datos' },
 	chart: {
 		bar: 'Gráfico de barras',
@@ -306,7 +306,7 @@ const english: UIMessages = {
 	contextMenu: { label: 'Context menu' },
 	menubar: { label: 'Application menu' },
 	navigationMenu: { label: 'Main navigation' },
-	stat: { up: 'Up {change}', down: 'Down {change}', flat: 'No change', link: 'View details', linkName: '{link}: {label}' },
+	stat: { up: 'Up {change}', down: 'Down {change}', flat: 'No change', noChange: '—', noBase: 'No basis for comparison', link: 'View details', linkName: '{link}: {label}' },
 	sparkline: { label: 'Trend: minimum {min}, maximum {max}, latest {last}', empty: 'No data' },
 	chart: {
 		bar: 'Bar chart',
