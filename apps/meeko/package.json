@@ -10,6 +10,7 @@
 		"dev": "node scripts/assets.mjs && meeko dev .",
 		"docs:agent": "node scripts/agent-docs.mjs",
 		"docs:import": "node scripts/import-docs.mjs",
+		"docs:publish": "node scripts/publish-docs.mjs",
 		"docs:seed-skill": "node scripts/seed-skill.mjs",
 		"docs:sync": "node scripts/sync-docs.mjs",
 		"docs:translation-origins": "node scripts/translation-origins.mjs",

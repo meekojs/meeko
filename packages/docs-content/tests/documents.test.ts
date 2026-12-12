@@ -33,6 +33,15 @@ describe('creating documents of the database', { skip: skipWithoutDatabase }, ()
 		assert.deepEqual([stored.markdown, stored.baseHash], [markdown, contentHash(markdown)])
 	})
 
+	test('a guide that the catalog lists becomes a source of the database with the path and the title of its text', async () => {
+		const markdown = '# Actualizar de 1.18 a 2.0\n\nPasos.\n'
+
+		const source = await createDocument(database.db, { file: 'docs/migration-2.0.md', markdown })
+
+		assert.deepEqual([source.origin, source.locale, source.kind, source.path, source.title], ['database', 'es', 'guide', '/docs/migration-2.0', 'Actualizar de 1.18 a 2.0'])
+		await assert.rejects(createDocument(database.db, { file: 'docs/migration-2.0.md', markdown }), refusal('exists'))
+	})
+
 	test('the English translation of an existing guide takes its path and declares the original it was made from', async () => {
 		const original = guide('docs/doctor.md', '# Doctor\n\nDiagnostica el proyecto.\n')
 		await insertDocuments(database.db, original)

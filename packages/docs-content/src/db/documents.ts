@@ -4,10 +4,11 @@ import type { Database, Queryable } from './pool'
 import type { SourceRecord } from './sources'
 
 import { apiHref } from '../content/api'
+import { catalog, catalogLabel } from '../content/catalog'
 import { originalFile, readTranslation, translationFile, translationsFolder } from '../content/i18n'
 import { pendingEntries } from '../content/reference'
 import { createSourceContext, withSourceContext } from '../content/repository'
-import { referenceTitle, translationTitle } from '../sources/discover'
+import { firstHeading, referenceTitle, translationTitle } from '../sources/discover'
 import { contentHash, normalizeSourcePath, normalizeText } from '../sources/overlay'
 import { transaction } from './pool'
 import { assertPublishable, maxRevisionLength, renderDocuments } from './revisions'
@@ -26,8 +27,9 @@ export interface NewDocument {
  * - `exists`: a current source already has that file or that page.
  * - `invalid`: the path, the text or the frontmatter cannot be stored.
  * - `not-allowed`: the file is not one that may be created. A new guide needs an entry in the
- *   catalog, which is code, so only a written page of the reference that the taxonomy waits for
- *   and the English translation of an existing guide or page can be created.
+ *   catalog, which is code, so only a guide that the catalog lists and has no document yet, a written
+ *   page of the reference that the taxonomy waits for and the English translation of an existing guide
+ *   or page can be created.
  */
 export type DocumentErrorCode = 'exists' | 'invalid' | 'not-allowed'
 
@@ -99,6 +101,11 @@ async function holders(db: Queryable, file: string, locale: DocsLocale, path: st
 
 const referenceFile = /^docs\/reference\/([^/]+)\/([^/]+)\.md$/
 
+/** The entry of the catalog whose Markdown is `file`, a guide that the catalog waits for in the database. */
+function catalogGuide(file: string): (typeof catalog)[number] | undefined {
+	return file.startsWith('docs/') && !file.startsWith(`${translationsFolder}/`) ? catalog.find((entry) => entry.source === file && entry.transform === undefined) : undefined
+}
+
 /** The Spanish source that `file` would translate, or why it does not have one. */
 async function originalOf(db: Queryable, file: string): Promise<SourceRecord & { readonly file: string }> {
 	const original = originalFile(file)
@@ -111,9 +118,10 @@ async function originalOf(db: Queryable, file: string): Promise<SourceRecord & {
 }
 
 /**
- * Decides, without writing, whether `input` can be created and what would be stored. Only two kinds
+ * Decides, without writing, whether `input` can be created and what would be stored. Only three kinds
  * of document can be created:
  *
+ * - the Spanish guide of an entry of the catalog (`catalog.ts`, which is code) that has no document yet;
  * - a written page of the reference, `docs/reference/<group>/<slug>.md`, for an entry of the taxonomy
  *   that has no written page yet;
  * - the English translation, `docs/en/<path>.md`, of an existing guide or reference page.
@@ -140,6 +148,9 @@ export async function planDocument(db: Queryable, input: NewDocument, context?: 
 		const [, group, slug] = written
 		if (!ready.documents.has(file) && !(await ready.pendingFiles()).has(file)) throw new DocumentError('not-allowed', `${file} is not a page that the taxonomy of the reference waits for (group ${group}, slug ${slug})`)
 		plan = { file, markdown, locale: 'es', path: apiHref(slug!), kind: 'reference', title: titleOf(() => referenceTitle(markdown, file, slug!), file), sourceHash: null }
+	} else if (catalogGuide(file)) {
+		const entry = catalogGuide(file)!
+		plan = { file, markdown, locale: 'es', path: entry.href, kind: 'guide', title: firstHeading(markdown) ?? catalogLabel(entry, 'es'), sourceHash: null }
 	} else {
 		const original = await originalOf(db, file)
 		const { text, sourceHash } = readTranslation(markdown)
