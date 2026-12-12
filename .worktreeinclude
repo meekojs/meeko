@@ -1,0 +1,3 @@
+# Archivos ignorados por Git que cada worktree nuevo recibe del checkout principal.
+# Los lee Claude Code al crearlo y `pnpm worktree:setup`, que sólo admite rutas y globs sencillos.
+/apps/*/.env

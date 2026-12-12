@@ -50,7 +50,8 @@
 		"tracking:data": "node scripts/tracking/extract.mjs",
 		"verify": "pnpm run build:packages && pnpm run verify:prepared",
 		"verify:prepared": "pnpm run test:scripts && pnpm run design:check && pnpm run skill:check && pnpm -F @meekojs/meeko run verify:prepared",
-		"vite:dev": "pnpm -F @meekojs/meeko run vite:dev"
+		"vite:dev": "pnpm -F @meekojs/meeko run vite:dev",
+		"worktree:setup": "node scripts/setup-worktree.mjs"
 	},
 	"devDependencies": {
 		"@meekojs/eslint-plugin": "catalog:",
