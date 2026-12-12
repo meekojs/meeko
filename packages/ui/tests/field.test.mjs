@@ -18,3 +18,10 @@ for (const [name, props, invalid, describedBy] of [
 		assert.equal(attribute(input, 'aria-invalid'), invalid)
 		assert.equal(attribute(input, 'aria-describedby'), describedBy)
 	})
+
+// A grid whose only column is implicit (`auto`) grows to the minimum width of a long control and overflows its container.
+test('SSR: the base of UIField has a column that can shrink, so a long control does not overflow it', async (context) => {
+	const html = await renderComponent(context, 'Field', '<Component label="Modelo"><snippet name="default"><span>x</span></snippet></Component>')
+	const classes = /^<[^>]*\sclass="([^"]*)"/.exec(html.trim())?.[1].split(/\s+/) ?? []
+	assert.ok(classes.includes('grid') && classes.includes('grid-cols-1'), classes.join(' '))
+})

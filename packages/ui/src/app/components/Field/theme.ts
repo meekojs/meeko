@@ -19,7 +19,7 @@ const help = 'm-0 text-sm/[inherit] text-ui-muted'
  */
 export const fieldTheme = defineTheme({
 	slots: {
-		base: 'grid gap-1.5 font-sans text-ui-foreground',
+		base: 'grid grid-cols-1 gap-1.5 font-sans text-ui-foreground',
 		label: 'text-sm/[inherit] font-medium',
 		description: help,
 		error: 'tone-danger m-0 text-sm/[inherit] text-tone-11',
