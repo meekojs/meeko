@@ -63,6 +63,14 @@ Las aplicaciones Meeko envían sus errores del servidor y del navegador al dashb
 
 Cada error se agrupa por proyecto, entorno y huella en `monitoring_issues`, con su última muestra (mensaje, pila, versión, plataforma, `requestId` y, en los del navegador, la ruta de la página) y el total; `monitoring_issue_days` guarda cuántas veces ocurrió cada día (UTC). La hora es la del dashboard, no la del lote. Un problema resuelto que vuelve a ocurrir se reabre; uno ignorado sigue ignorado. Cada proyecto abre como mucho 500 problemas nuevos en 24 horas (`maxNewIssuesPerDay`): cualquier visitante puede enviar errores del navegador inventados, así que, pasado el tope, sólo suman los que ya existen. El núcleo quita antes de enviar la query y el fragmento de las URL y las direcciones de correo del mensaje y de la pila.
 
+### Rendimiento por ruta
+
+Con `MEEKO_MONITORING_SAMPLE` (de `0` a `1`, desde `@meekojs/meeko` 2.0), la aplicación mide esa parte de sus peticiones y cargas de página y las añade al mismo lote (`performance`), con la misma clave: la latencia del servidor (`server`) y las Web Vitals (`lcp`, `inp`, `cls`). Sin la variable no mide nada. La pantalla **Rendimiento** (`/performance`), junto a la de errores, las muestra por proyecto, entorno y ruta.
+
+- La ruta es siempre un patrón (`/products/[id]`, `GET /api/users/[id]`, `rpc cart.total`), nunca la URL: el esquema rechaza una con `?` o `#`.
+- Las medidas llegan como histogramas, que se suman por día UTC en `monitoring_performance_days` (migración `017_monitoring_performance`). El percentil se calcula al leer, con un error máximo del 5 %.
+- Cada lote borra los días de su proyecto con más de 90 (`performanceRetentionDays`). Un proyecto guarda como mucho 2000 pares de métrica y ruta al día (`maxPerformanceRoutes`); pasado el tope, sólo suman los que ya tiene.
+
 ### Errores desde Claude Code (MCP)
 
 `POST /api/mcp` es un servidor MCP (Streamable HTTP sin sesión, con `@modelcontextprotocol/sdk`) para que Claude Code, dentro del repositorio de una aplicación, lea sus errores y los arregle sin copiar nada del dashboard. Tiene tres herramientas: `list_errors` (por proyecto, estado y texto), `get_error` (la pila, la página, la versión y las veces por día) y `set_error_status` (resolver tras arreglarlo, ignorar o reabrir).

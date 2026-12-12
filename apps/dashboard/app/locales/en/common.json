@@ -122,6 +122,11 @@
 		"announcementVersion": "An announcement that changes carries the version that was read."
 	},
 	"labels": {
+		"monitoring": {
+			"label": "Monitoring",
+			"errors": "Errors",
+			"performance": "Performance"
+		},
 		"kind": {
 			"guide": "Guide",
 			"reference": "Reference",

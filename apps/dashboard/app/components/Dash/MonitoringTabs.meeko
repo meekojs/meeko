@@ -1,0 +1,23 @@
+<script lang="ts">
+	import type { UINavigationTabsItem } from '@meekojs/ui/runtime'
+
+	export interface Props {
+		/** The screen that shows them. */
+		current: 'errors' | 'performance'
+	}
+
+	const props = defineProps<Props>()
+
+	// The errors and the performance come from the same applications: one section of the header.
+	const { t, localePath } = useI18n()
+	const items: readonly UINavigationTabsItem[] = (['errors', 'performance'] as const).map((screen) => ({ label: t(`labels.monitoring.${screen}`), href: localePath(`/${screen}`), current: props.current === screen }))
+</script>
+
+<template>
+	<div class="dash-section-tabs">
+		<UINavigationTabs
+			bind:items="items"
+			bind:label="t('labels.monitoring.label')"
+		/>
+	</div>
+</template>

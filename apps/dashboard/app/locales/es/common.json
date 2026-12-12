@@ -122,6 +122,11 @@
 		"announcementVersion": "Un aviso que se cambia lleva la versión que se leyó."
 	},
 	"labels": {
+		"monitoring": {
+			"label": "Monitorización",
+			"errors": "Errores",
+			"performance": "Rendimiento"
+		},
 		"kind": {
 			"guide": "Guía",
 			"reference": "Referencia",

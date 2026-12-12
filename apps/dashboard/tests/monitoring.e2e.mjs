@@ -59,7 +59,7 @@ test('the error screens list, filter and open the issues, and change their statu
 	try {
 		// Without projects, the list says how to register one.
 		await page.goto(origin + '/errors', { waitUntil: 'networkidle' })
-		assert.equal(await page.getByRole('link', { name: 'Errores', exact: true }).getAttribute('aria-current'), 'page', 'the section of the header')
+		assert.equal(await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Errores' }).getAttribute('aria-current'), 'page', 'the section of the header')
 		await page.getByText('Todavía no hay aplicaciones registradas').waitFor()
 		assert.match(await page.locator('pre').first().textContent(), /monitoring:project/)
 
@@ -132,6 +132,34 @@ test('the error screens list, filter and open the issues, and change their statu
 		await page.getByRole('button', { name: 'Reabrir' }).click()
 		await page.getByText('Reabierto.').waitFor()
 		assert.equal((await db.query('SELECT status FROM monitoring_issues WHERE id = $1', [id])).rows[0].status, 'open')
+
+		// The performance: nothing measured says how to turn it on; then each route with its percentiles.
+		await page.goto(origin + '/performance', { waitUntil: 'networkidle' })
+		await page.getByText('No hay medidas en estos días').waitFor()
+		const measures = createErrorReporter({ endpoint: `${origin}/api/monitoring/ingest`, key, app: 'shop' })
+		for (const [metric, route, value] of [
+			['server', '/products/[id]', 120],
+			['lcp', '/products/[id]', 1800],
+			['inp', '/products/[id]', 350],
+			['cls', '/products/[id]', 400],
+			['server', '/', 35],
+			['lcp', '/', 900],
+			['server', 'GET /api/products/[id]', 18],
+			['server', 'rpc cart.total', 1400],
+		])
+			measures.measure(metric, route, value)
+		await measures.close()
+		await page.goto(origin + '/performance', { waitUntil: 'networkidle' })
+		await hydrated()
+		const product = page.getByRole('row').filter({ hasText: '/products/[id]' }).first()
+		assert.match(await product.textContent(), /1,\d+ s\s*\(bueno\)[\s\S]*3\d\d ms\s*\(mejorable\)[\s\S]*0,\d+\s*\(malo\)/)
+		assert.match(await page.getByRole('row').filter({ hasText: 'rpc cart.total' }).textContent(), /1,\d+ s/)
+		await page.screenshot({ path: join(screenshots, 'performance.png'), fullPage: true })
+		await page.setViewportSize({ width: 390, height: 844 })
+		await page.screenshot({ path: join(screenshots, 'performance-mobile.png'), fullPage: true })
+		await page.setViewportSize({ width: 1440, height: 1000 })
+		await Promise.all([page.waitForURL(/days=30/), page.getByRole('link', { name: '30 días' }).click()])
+		await page.getByRole('row').filter({ hasText: 'rpc cart.total' }).waitFor()
 
 		// An unknown issue is a 404; a malformed id fails the params of the route (400) before the database.
 		assert.equal((await page.goto(`${origin}/errors/999999`)).status(), 404)
