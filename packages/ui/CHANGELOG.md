@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **`UILayoutDashboard scroll="main"` vuelve arriba al cambiar de página.** La zona que se desplaza lleva `data-meeko-scroll`, con lo que el router la sube al navegar y le devuelve su posición con atrás, adelante y al recargar. Antes la página nueva se quedaba a la altura de la anterior. No hay que cambiar nada en la aplicación. Corrige [#141](https://github.com/meekojs/meeko/issues/141).
+
 - **Incompatible: `UIPage` es la raíz de cada página y pinta el único `<main>`; los layouts dejan de pintarlo.** Un layout es la plantilla de `app/layouts` y `UIPage`, la raíz de cada archivo de `app/pages`. Los `UILayout*` conservan su enlace para saltar al contenido, que ahora lleva a la `UIPage` (`#contenido` por defecto); en desarrollo, la consola avisa si ese destino no existe. `UIPage` acepta `as` (`main` o `div`, para mostrar una página dentro de otra), `id`, `fill` (ocupa la altura que deja el layout: un chat, una tabla) y los atributos del elemento, y no fija ancho ni márgenes: los ponen `UIContainer` y `UISection`. El tipo nuevo es `UIPageTag`.
 
   Para migrar:
