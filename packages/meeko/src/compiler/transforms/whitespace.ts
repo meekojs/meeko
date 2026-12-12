@@ -125,8 +125,9 @@ function isWhitespaceText(node: TemplateNode, source: string): boolean {
  *
  * - Un texto de sólo espacios desaparece al principio o al final del contenido de su padre, junto a
  *   un comentario o, si lleva un salto de línea, junto a un elemento de bloque (`<div>`, `<li>`, `<p>`…).
- *   Entre dos elementos en línea (`<code>`, `<a>`, `<span>`, componentes) queda en un espacio, como lo
- *   pinta el navegador, aunque lleve un salto de línea.
+ *   También desaparece entre dos ramas de una cadena `if`/`else-if`/`else` (desde 2.0): sólo se pinta
+ *   una, así que el hueco no es contenido. Entre dos elementos en línea (`<code>`, `<a>`, `<span>`,
+ *   componentes) queda en un espacio, como lo pinta el navegador, aunque lleve un salto de línea.
  * - Un texto con contenido marca `condense`: el compilador deja cada racha de espacios en uno y
  *   quita la que lleva un salto de línea en el borde del contenido de su padre.
  *
@@ -161,7 +162,7 @@ function condenseChildren(children: readonly TemplateNode[], source: string, com
 		for (let after = index + 2; next !== undefined && isWhitespaceText(next, source); after++) next = content[after]
 		// Between two inline elements a line break is the space the browser paints, as a space on the same line: it stays.
 		const breakNextToBlock = /[\n\r]/.test(raw) && (isBlock(previous ?? node) || isBlock(next ?? node))
-		const remove = previous === undefined || next === undefined || isWhitespaceText(previous, source) || previous.nodeName === '#comment' || next.nodeName === '#comment' || breakNextToBlock
+		const remove = previous === undefined || next === undefined || isWhitespaceText(previous, source) || previous.nodeName === '#comment' || next.nodeName === '#comment' || next.conditionalContinuation === true || breakNextToBlock
 		if (remove) removed.add(node)
 		else node.condense = { start: false, end: false }
 	}

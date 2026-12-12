@@ -157,7 +157,7 @@ function typeOnlyStatement(statement: ts.Statement): boolean {
 }
 
 /** The expression inside parentheses, `as`, `satisfies`, `<T>` and `!`. */
-function unwrapExpression(expression: ts.Expression): ts.Expression {
+export function unwrapExpression(expression: ts.Expression): ts.Expression {
 	let current = expression
 	while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current) || ts.isNonNullExpression(current) || ts.isTypeAssertionExpression(current)) current = current.expression
 	return current
