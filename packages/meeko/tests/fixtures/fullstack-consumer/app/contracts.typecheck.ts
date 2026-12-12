@@ -43,4 +43,4 @@ href(routes, "/", { params: { id: "unexpected" } });
 // @ts-expect-error Unknown routes are excluded by the generated route declaration.
 href(routes, "/missing");
 
-void [users, byId, legacyById, created, rpcUser, unsubscribe, sent, userPath, userPageProps, invalidUserPageProps];
+void [users, byId, created, rpcUser, unsubscribe, sent, userPath, userPageProps, invalidUserPageProps];
