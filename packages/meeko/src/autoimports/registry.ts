@@ -29,11 +29,6 @@ export interface AutoImport {
 	 * types of a project component named like the tag.
 	 */
 	componentType?: boolean
-	/**
-	 * The name that replaces this one, which still works through 1.x with the `MEEK134` warning:
-	 * `Button` for `ButtonIndex`, the old name of `Button/Index.meeko` (since 1.8).
-	 */
-	deprecatedFor?: string
 	/** The component that has the new name of this `Carpeta/Index.meeko`, for its `MEEK135` warning (since 1.8). */
 	conflictsWith?: ComponentConflict
 	/**
@@ -317,11 +312,6 @@ export interface ComponentConflict {
 	readonly name: string
 	/** The file that holds it. */
 	readonly file: string
-	/**
-	 * That file holds it as the name it had before 1.8 (`Button/Index.meeko`, which is `ButtonIndex`
-	 * as well as `Button`).
-	 */
-	readonly oldName?: true
 }
 
 /** The canonical component catalog consumed by autoimports and generated runtime/types. */
@@ -329,8 +319,6 @@ export interface DiscoveredComponent {
 	readonly name: string
 	readonly file: string
 	readonly source: string
-	/** The name that replaces this one, which is a deprecated alias: `Button` for `ButtonIndex` (since 1.8). */
-	readonly deprecatedFor?: string
 	/**
 	 * A `Button/Index.meeko` whose new name another file has, `Button.meeko`: it keeps `ButtonIndex`,
 	 * its only name, with the `MEEK135` warning (since 1.8).
@@ -351,10 +339,10 @@ interface ComponentDirectory {
 
 /**
  * The name of a component from its path under its directory. Since 1.8, `Button/Index.meeko` is
- * `Button`; `legacy` is the name it had, `ButtonIndex`, which stays as a deprecated alias through 1.x.
+ * `Button`; `long` is its name with every segment, `ButtonIndex`, only for when another file is `Button`.
  * An `Index.meeko` at the root of the directory has no folder to take the name from: it stays `Index`.
  */
-function componentName(file: string, directory: ComponentDirectory): { readonly name: string; readonly legacy?: string } {
+function componentName(file: string, directory: ComponentDirectory): { readonly name: string; readonly long?: string } {
 	const relativeName = relative(directory.dir, file)
 		.replace(/\.meeko$/, '')
 		.replaceAll('\\', '/')
@@ -365,7 +353,7 @@ function componentName(file: string, directory: ComponentDirectory): { readonly 
 	const collapses = directory.pathPrefix && parts.length > 1 && /^[iI]ndex$/.test(parts.at(-1)!)
 	const name = pascal(directory.pathPrefix ? (collapses ? parts.slice(0, -1) : parts) : [parts.at(-1)!])
 	if (!/^[A-Z][A-Za-z0-9]*$/.test(name)) throw new Error(`Nombre de componente no válido ${name}: ${file}`)
-	return collapses ? { name, legacy: pascal(parts) } : { name }
+	return collapses ? { name, long: pascal(parts) } : { name }
 }
 
 function componentDirectoriesForSources(sources: readonly { root: string; name: string }[], config: MeekoConfig, modules: readonly { dir: string; prefix: string; exclude?: readonly string[]; rename?: Readonly<Record<string, string>> }[] = []): ComponentDirectory[] {
@@ -397,31 +385,17 @@ function catalog(files: readonly { directory: ComponentDirectory; file: string; 
 	}
 	// The names a file has by itself first: `Button.meeko` keeps `<Button>` whatever source it is in,
 	// so that `<Button>` never changes file because a `Button/Index.meeko` exists.
-	const collapsed: Array<{ directory: ComponentDirectory; file: string; name: string; legacy: string }> = []
+	const collapsed: Array<{ directory: ComponentDirectory; file: string; name: string; long: string }> = []
 	for (const { directory, file } of chosen.values()) {
-		const { name, legacy } = componentName(file, directory)
-		if (legacy === undefined) add({ name, file, source: directory.source }, directory.priority)
-		else collapsed.push({ directory, file, name, legacy })
+		const { name, long } = componentName(file, directory)
+		if (long === undefined) add({ name, file, source: directory.source }, directory.priority)
+		else collapsed.push({ directory, file, name, long })
 	}
-	// The file of each name before 1.8, when `Button/Index.meeko` was only `ButtonIndex`: a
-	// name that existed never changes file. Across sources the first one wins, as it did then; within
-	// one, a file that has the name by itself keeps it (both at once were an error then).
-	const former = new Map<string, { file: string; priority: number; old: boolean }>()
-	for (const [name, { component, priority }] of names) former.set(name, { file: component.file, priority, old: false })
-	for (const { directory, file, legacy } of collapsed) {
-		const previous = former.get(legacy)
-		if (!previous || directory.priority < previous.priority) former.set(legacy, { file, priority: directory.priority, old: true })
-	}
-	for (const { directory, file, name, legacy } of collapsed) {
-		const holder = former.get(name)
-		// MEEK135: its new name belongs to another file, so the old one is the only one it has, not deprecated.
-		if (holder) {
-			add({ name: legacy, file, source: directory.source, conflictsWith: { name, file: holder.file, ...(holder.old ? { oldName: true as const } : {}) } }, directory.priority)
-			continue
-		}
-		add({ name, file, source: directory.source }, directory.priority)
-		// The alias is only there for a name this file really had.
-		if (former.get(legacy)?.file === file) names.set(legacy, { component: { name: legacy, file, source: directory.source, deprecatedFor: name }, priority: directory.priority })
+	const own = new Map([...names].map(([name, { component }]) => [name, component.file]))
+	for (const { directory, file, name, long } of collapsed) {
+		const holder = own.get(name)
+		// MEEK135: another file has the name of its folder, so it is called by its whole path.
+		add(holder === undefined ? { name, file, source: directory.source } : { name: long, file, source: directory.source, conflictsWith: { name, file: holder } }, directory.priority)
 	}
 	return [...names.values()].map(({ component }) => component).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
 }
@@ -480,12 +454,12 @@ function staticComponentSources(root: string, config: MeekoConfig): readonly { r
 }
 
 function addComponentImports(result: AutoImport[], components: readonly DiscoveredComponent[]): void {
-	for (const { name, file, deprecatedFor, conflictsWith } of components) {
-		addAutoImport(result, { name, imported: '*', file, scope: 'app', typeOnly: false, component: true, ...(deprecatedFor ? { deprecatedFor } : {}), ...(conflictsWith ? { conflictsWith } : {}) })
+	for (const { name, file, conflictsWith } of components) {
+		addAutoImport(result, { name, imported: '*', file, scope: 'app', typeOnly: false, component: true, ...(conflictsWith ? { conflictsWith } : {}) })
 		const declared = adjacentDeclarationExports(file)
 		for (const [suffix, candidates] of componentTypes) {
 			const imported = candidates.find((candidate) => declared?.has(candidate) ?? true)
-			if (imported) addAutoImport(result, { name: `${name}${suffix}`, imported, file, scope: 'app', typeOnly: true, component: false, componentType: true, ...(deprecatedFor ? { deprecatedFor: `${deprecatedFor}${suffix}` } : {}) })
+			if (imported) addAutoImport(result, { name: `${name}${suffix}`, imported, file, scope: 'app', typeOnly: true, component: false, componentType: true })
 		}
 	}
 }
