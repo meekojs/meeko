@@ -159,7 +159,7 @@ function measureHttp(directory: string): string {
 		)
 	}
 	const { connections, warmupSeconds, runs, seconds } = report.parameters
-	return `${report.fixture}, ${connections} connections, warm-up ${warmupSeconds} s, ${runs} × ${seconds} s`
+	return `${report.fixture} (${report.fixtureHash}), ${connections} connections, warm-up ${warmupSeconds} s, ${runs} × ${seconds} s`
 }
 
 await mkdir(join(root, '.meeko/performance'), { recursive: true })

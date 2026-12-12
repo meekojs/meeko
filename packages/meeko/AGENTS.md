@@ -33,3 +33,4 @@ El resto de carpetas (`framework`, `auth`, `language-server`, `autoimports`, `bu
 - `node --import tsx --test tests/<archivo>.test.ts`, desde esta carpeta: una prueba. Las que usan `dist/` necesitan antes `pnpm -F @meekojs/meeko run build`.
 - Auxiliares de prueba: `tests/helpers/`. Pruebas por runtime (Node, Bun, Deno, workerd): `tests/conformance/`.
 - Rendimiento de una ruta crítica: `benchmark:measure` y `benchmark:compare`, antes y después.
+- Rendimiento o memoria del servidor: `benchmark:http`, con `--build base=… --build control=… --build change=.` y varias `--rounds`. Un cambio que no supera la diferencia entre `base` y `control` es ruido; en una máquina ocupada, compara el tiempo de CPU por petición.
