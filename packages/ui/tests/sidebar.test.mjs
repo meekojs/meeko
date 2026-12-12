@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { sidebarTheme } from '../dist/app/theme/index.js'
+import { icons as builtinIcons } from '../dist/app/utils/icons.js'
 import { offcanvasSidebarHint } from '../dist/app/utils/navigation.js'
 import { validateDefaults } from '../dist/defaults.js'
 import { attribute, classes, tag, tags, wrapperOf } from './helpers/group-render.mjs'
@@ -115,6 +116,25 @@ test('UISidebar carries its narrow screens in a UIDrawer with the button that op
 	// The bar is only for narrow screens, and the panel only for wide ones.
 	assert.equal(tags(html, /^<div[^>]*class="[^"]*\bmax-sidebar:flex\b/).length, 1)
 	assert.ok(tags(html, /^<div[^>]*class="[^"]*\bmax-sidebar:hidden\b/).length >= 1, 'the panel leaves below the breakpoint')
+})
+
+test('the footer of UISidebar draws the only line over it: the first thing in it loses its own top border', async (context) => {
+	const html = await renderComponent(context, 'Sidebar', '<Component bind:groups="groups"><snippet name="footer" params="collapsed"><div class="border-t">Ana</div></snippet></Component>', { script })
+	const footer = tags(html, /^<div[^>]*class="[^"]*\bborder-t-ui-border\b/)[0]
+	assert.ok(classes(footer).includes('border-t-(length:--ui-border-width)'))
+	assert.ok(
+		classes(footer)
+			.map((value) => value.replaceAll('&gt;', '>').replaceAll('&amp;', '&'))
+			.includes('[&>:first-child]:border-t-0'),
+	)
+})
+
+test('UISidebar: the icon of an item is a name of the package or a stroke, and a name of a collection draws nothing', async (context) => {
+	const icons = `const groups = [{ items: [{ label: 'A', href: '/a', icon: 'close' }, { label: 'B', href: '/b', icon: 'M2 2h4' }, { label: 'C', href: '/c', icon: 'lucide:pencil' }] }]`
+	const html = await renderComponent(context, 'Sidebar', '<Component bind:groups="groups" collapsible="none" />', { script: icons })
+	const drawn = [...html.matchAll(/<path d="([^"]*)"/g)].map(([, d]) => d)
+	assert.ok(drawn.includes(builtinIcons.close) && drawn.includes('M2 2h4'))
+	assert.ok(!drawn.includes('lucide:pencil'), 'a name is not a stroke: no broken <path>')
 })
 
 test('a UISidebar group with `only` is in the wide bar or in the drawer, and one without it is in both', async (context) => {
