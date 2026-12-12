@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **`MEEKO_DEV_EXCLUSIVE=1` impide un segundo `meeko dev` del mismo proyecto.** Con la variable, si otro `meeko dev` ya lo sirve, el comando sale con código 1 antes de tocar `.meeko/`. Sin ella sólo avisa, como hasta ahora. Desde `1.18.0`.
+
 - **Una pestaña abierta antes de un despliegue vuelve a navegar sin recargar a mano.** Si el código de una página, un layout, un sidecar o un middleware ya no se puede descargar porque el despliegue sustituyó los archivos con hash, la navegación carga la URL de destino como documento, que trae el build nuevo, y no se reporta como error. Se intenta una vez por URL en un minuto: si el archivo sigue sin estar, el fallo llega a `onError` como antes. Sin conexión la página actual se queda como está. Desde `1.18.0`.
 
 - **`meeko build --adapter <otro>` avisa si `server.workers` se ignora.** Con `server: { adapter: "node", workers: 4 }` en la configuración, construir con `--adapter cloudflare`, `bun`, `deno` o `static` ya no lo descarta en silencio: el aviso dice que sólo la salida node lanza procesos. Desde `1.18.0`.
