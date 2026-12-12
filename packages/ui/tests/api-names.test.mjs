@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { openDelayOf } from '../dist/app/utils/popover.js'
 import { hydrateGroup } from './helpers/group-render.mjs'
 
-// The same behavior has one name in every component. The old name stays as an alias until 2.0, so each case checks both.
+// The same behavior has one name in every component: `close` and `openDelay`.
 
 /** Hydrates `template` with a `log` signal that the handlers of the page write to, and gives the log as a plain array. */
 async function hydrate(context, components, template) {
@@ -18,11 +17,11 @@ async function hydrate(context, components, template) {
 
 const tick = () => new Promise((resolve) => setTimeout(resolve))
 
-test('UIModal emits close, and the deprecated dismiss with it, with the reason of the closing', async (context) => {
-	const { root, log } = await hydrate(context, ['Modal'], '<UIModal title="Aviso" model="open" on:close="(reason) => log.value = [...log.value, \'close:\' + reason]" on:dismiss="(reason) => log.value = [...log.value, \'dismiss:\' + reason]">Hola</UIModal>')
+test('UIModal emits close with the reason of the closing', async (context) => {
+	const { root, log } = await hydrate(context, ['Modal'], '<UIModal title="Aviso" model="open" on:close="(reason) => log.value = [...log.value, \'close:\' + reason]">Hola</UIModal>')
 	root.querySelector('button[aria-label]').click()
 	await tick()
-	assert.deepEqual(log(), ['close:button', 'dismiss:button'])
+	assert.deepEqual(log(), ['close:button'])
 })
 
 // [component, template of the closing control]: every popover-based component says when it closes with `close`.
@@ -58,16 +57,12 @@ async function shownAfterHover(context, components, template) {
 	return shown
 }
 
-// [component, attributes, shown after 100 ms]: `openDelay` is the name, `delay` the deprecated alias, and the default is longer than 100 ms.
+// [component, attributes, shown after 100 ms]: the default is longer than 100 ms.
 const delays = [
 	['Popover', 'mode="hint"', 0],
 	['Popover', 'mode="hint" bind:openDelay="20"', 1],
-	['Popover', 'mode="hint" bind:delay="20"', 1],
-	['Popover', 'mode="hint" bind:openDelay="20" bind:delay="500"', 1],
 	['Tooltip', 'text="Ayuda"', 0],
 	['Tooltip', 'text="Ayuda" bind:openDelay="20"', 1],
-	['Tooltip', 'text="Ayuda" bind:delay="20"', 1],
-	['Tooltip', 'text="Ayuda" bind:openDelay="20" bind:delay="500"', 1],
 	['HoverCard', '', 0],
 	['HoverCard', 'bind:openDelay="20"', 1],
 ]
@@ -78,10 +73,3 @@ for (const [name, attributes, expected] of delays) {
 		assert.equal(await shownAfterHover(context, [...new Set([name, 'Popover'])], template), expected)
 	})
 }
-
-test('openDelayOf takes openDelay, then its deprecated name delay, then nothing', () => {
-	assert.equal(openDelayOf({ openDelay: 5, delay: 9 }), 5)
-	assert.equal(openDelayOf({ openDelay: 0, delay: 9 }), 0)
-	assert.equal(openDelayOf({ delay: 9 }), 9)
-	assert.equal(openDelayOf({}), undefined)
-})

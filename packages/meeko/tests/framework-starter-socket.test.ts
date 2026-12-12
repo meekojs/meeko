@@ -172,7 +172,7 @@ test('generated starter serves a real Socket channel and shuts its Node transpor
 	await symlink(join(repository, 'node_modules', 'vite'), join(root, 'node_modules', 'vite'), 'junction')
 	const running = spawn(process.execPath, [join(repository, 'dist', 'cli.js'), 'dev', root], {
 		cwd: root,
-		env: { ...process.env, PORT: String(port), MEEKO_HMR_PORT: String(hmrPort), PUBLIC_ORIGIN: origin },
+		env: { ...process.env, PORT: String(port), MEEKO_HMR_PORT: String(hmrPort), MEEKO_PUBLIC_ORIGIN: origin },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		windowsHide: true,
 	})

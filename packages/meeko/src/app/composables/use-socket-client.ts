@@ -47,26 +47,6 @@ export function useSocketClient<C extends SocketContract>(url: string, contract:
 	return client
 }
 
-/**
- * Alias obsoleto de {@link useSocketClient}: es la misma función, con la misma firma y los mismos
- * tipos. No es el autoimport `useSocket(canal, opciones)` de las aplicaciones, que generan los
- * clientes con {@link useSocketChannel} y no está obsoleto.
- *
- * @deprecated Desde 1.1.0: use useSocketClient. Se retirará en 2.0.
- * @example
- * ```ts
- * // Antes:
- * import { useSocket } from "@meekojs/meeko/framework";
- * const chat = useSocket("wss://example.com/_meeko/socket/chat", chatContract);
- *
- * // Ahora:
- * import { useSocketClient } from "@meekojs/meeko/framework";
- * const chat = useSocketClient("wss://example.com/_meeko/socket/chat", chatContract);
- * ```
- * @see https://meekojs.com/docs/framework#websocket
- */
-export const useSocket: typeof useSocketClient = useSocketClient
-
 /** Resolves with `client` once its state is `"open"`; a client that never opens keeps it pending. */
 function socketOpen<C extends SocketContract>(client: SocketClient<C>): Promise<SocketClient<C>> {
 	return new Promise((resolve) => {

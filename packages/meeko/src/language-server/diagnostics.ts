@@ -150,8 +150,7 @@ function serverBlockDiagnostics(project: MeekoProject, component: VirtualCompone
 const deprecatedCodes = new Set([6385, 6387])
 
 /**
- * Usos de símbolos marcados `@deprecated` en el script y la plantilla, como el alias `useSocket`
- * de `@meekojs/meeko/framework`: una pista tachada con el motivo de su etiqueta `@deprecated`.
+ * Usos de símbolos marcados `@deprecated` en el script y la plantilla: una pista tachada con el motivo de su etiqueta `@deprecated`.
  */
 function deprecatedDiagnostics(project: MeekoProject, component: VirtualComponent, document: TextDocument): Diagnostic[] {
 	const result: Diagnostic[] = []

@@ -153,16 +153,10 @@ export interface UIPopoverProps {
 	/**
 	 * Con `mode="hint"`, milisegundos que el puntero espera sobre el disparador antes de abrir; `300` por defecto.
 	 *
-	 * @since 1.18.0 sustituye a `delay`.
+	 * @since 1.18.0 sustituye a `delay`, retirada en la 2.0.
 	 * @example `<UIPopover mode="hint" bind:openDelay="150">…</UIPopover>`
 	 */
 	readonly openDelay?: number
-	/**
-	 * Alias obsoleto de `openDelay`; si se dan los dos, gana `openDelay`.
-	 *
-	 * @deprecated Usa `openDelay`; `delay` desaparece en la 2.0.
-	 */
-	readonly delay?: number
 	/** Con `mode="hint"`, milisegundos antes de cerrar al salir el puntero; `150` por defecto. */
 	readonly closeDelay?: number
 }

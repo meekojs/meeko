@@ -7,7 +7,6 @@
 	import type { TooltipSnippets, UITooltipProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
-	import { openDelayOf } from '../../utils/popover'
 	import * as Popover from '../Popover/Index.meeko'
 	import { tooltipTriggerTheme } from './theme'
 
@@ -29,7 +28,7 @@
 		model="open"
 		bind:placement="props.placement ?? 'top'"
 		bind:offset="props.offset ?? 6"
-		bind:openDelay="openDelayOf(props)"
+		bind:openDelay="props.openDelay"
 		bind:closeDelay="props.closeDelay"
 		bind:triggerId="props.triggerId"
 		bind:class="theme.class"

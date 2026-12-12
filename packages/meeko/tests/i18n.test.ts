@@ -139,7 +139,7 @@ export default defineServerRuntime(({ production }) => {
 	)
 	child = spawn(process.execPath, [join(built.output, 'index.mjs')], {
 		cwd: root,
-		env: { ...process.env, PORT: '0', HOST: '127.0.0.1' },
+		env: { ...process.env, PORT: '0', MEEKO_HOST: '127.0.0.1' },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		windowsHide: true,
 	})

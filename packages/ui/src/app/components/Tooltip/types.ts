@@ -42,16 +42,10 @@ export interface UITooltipProps {
 	/**
 	 * Milisegundos que el puntero espera sobre el disparador antes de abrir; `300` por defecto.
 	 *
-	 * @since 1.18.0 sustituye a `delay`.
+	 * @since 1.18.0 sustituye a `delay`, retirada en la 2.0.
 	 * @example `<UITooltip text="Ayuda" bind:openDelay="150">…</UITooltip>`
 	 */
 	readonly openDelay?: number
-	/**
-	 * Alias obsoleto de `openDelay`; si se dan los dos, gana `openDelay`.
-	 *
-	 * @deprecated Usa `openDelay`; `delay` desaparece en la 2.0.
-	 */
-	readonly delay?: number
 	/** Milisegundos antes de cerrar al salir el puntero; `150` por defecto. */
 	readonly closeDelay?: number
 	/**

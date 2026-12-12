@@ -476,7 +476,7 @@ test('a module adds components, autoimports, plugins, middleware, handlers and p
 	assert.match(client, /meeko-module-hello/, 'the module head reaches the client document config')
 	child = spawn(process.execPath, [join(result.output, 'index.mjs')], {
 		cwd: root,
-		env: { ...process.env, PORT: '0', HOST: '127.0.0.1' },
+		env: { ...process.env, PORT: '0', MEEKO_HOST: '127.0.0.1' },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		windowsHide: true,
 	})

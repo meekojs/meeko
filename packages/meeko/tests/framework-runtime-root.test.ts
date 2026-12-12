@@ -123,7 +123,7 @@ test('the Node output gives the runtime the project root, and MEEKO_ROOT when th
 		const port = await freePort()
 		child = spawn(process.execPath, [entry], {
 			cwd,
-			env: { ...process.env, MEEKO_PORT: String(port), MEEKO_HOST: '127.0.0.1', ...env },
+			env: { ...process.env, MEEKO_PORT: String(port), MEEKO_MEEKO_HOST: '127.0.0.1', ...env },
 			stdio: ['ignore', 'pipe', 'pipe'],
 			windowsHide: true,
 		})
@@ -137,7 +137,7 @@ test('the Node output gives the runtime the project root, and MEEKO_ROOT when th
 	const port = await freePort()
 	child = spawn(process.execPath, [join(repositoryRoot, 'dist', 'cli.js'), 'start', root], {
 		cwd: repositoryRoot,
-		env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' },
+		env: { ...process.env, PORT: String(port), MEEKO_HOST: '127.0.0.1' },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		windowsHide: true,
 	})

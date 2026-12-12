@@ -124,7 +124,7 @@ export type MeekoServerConfig =
 	| ({
 			/** Servidor Node en `.meeko/output/node/`, el que sirve `meeko start`. */
 			readonly adapter: 'node'
-			/** Interfaz en la que escucha `meeko start`. Por defecto, `127.0.0.1`; `HOST` la sustituye. */
+			/** Interfaz en la que escucha `meeko start`. Por defecto, `127.0.0.1`; `MEEKO_HOST` la sustituye. */
 			readonly host?: string
 			/** Puerto de `meeko start`. Por defecto, `4173`; `PORT` lo sustituye. */
 			readonly port?: number

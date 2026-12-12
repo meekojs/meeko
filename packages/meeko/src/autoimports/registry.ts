@@ -160,8 +160,7 @@ function builtins(root: string): AutoImport[] {
 	const generatedComponents = join(root, '.meeko', 'generated', 'components.ts')
 	if (existsSync(generatedComponents)) entries.push({ name: 'resolveComponent', imported: 'resolveComponent', file: generatedComponents, scope: 'app', typeOnly: false, component: false, browserCode: true })
 	if (!entries.some((entry) => entry.name === 'useSocket')) {
-		// Without generated clients, `useSocket` is the framework's `useSocketClient`: the same
-		// function as the deprecated `useSocket` alias, without its deprecation mark.
+		// Without generated clients, `useSocket` is the framework's `useSocketClient`.
 		entries.push({ name: 'useSocket', imported: 'useSocketClient', file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'shared', typeOnly: false, component: false })
 	}
 	return entries

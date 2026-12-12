@@ -16,8 +16,6 @@
 
 	const emit = defineEmits<{
 		close: [reason: ModalDismissReason]
-		/** @deprecated Alias of `close`, which is emitted first; it goes away in 2.0. */
-		dismiss: [reason: ModalDismissReason]
 	}>()
 
 	const open = defineModel<boolean>({ default: false })
@@ -41,7 +39,6 @@
 		open.value = false
 		try {
 			emit('close', reason)
-			emit('dismiss', reason)
 		} finally {
 			instance?.dismiss()
 		}

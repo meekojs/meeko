@@ -196,8 +196,6 @@ interface MeekoWorkerEnv {
   readonly ASSETS: CloudflareAssetsBinding;
   readonly MEEKO_SOCKET?: DurableObjectNamespaceLike;
   readonly MEEKO_PUBLIC_ORIGIN?: string;
-  /** @deprecated Since 1.2; use MEEKO_PUBLIC_ORIGIN. */
-  readonly PUBLIC_ORIGIN?: string;
 }
 
 /** Creates the application once per isolate, from the Worker bindings. */

@@ -175,14 +175,6 @@ export function interestSource(trigger: Element, content: Element): boolean {
 	return (trigger as Element & { interestForElement?: Element | null }).interestForElement === content && trigger.matches('button:not(:disabled),:any-link:not(svg a)')
 }
 
-/**
- * The delay before a hint opens: `openDelay`, or `delay`, its deprecated name (the same prop in `<UIPopover>`,
- * `<UITooltip>` and `<UINavigationMenu>`). `undefined` when neither is given.
- */
-export function openDelayOf(props: { readonly openDelay?: number | undefined; readonly delay?: number | undefined }): number | undefined {
-	return props.openDelay ?? props.delay
-}
-
 /** A delay of `mode="hint"` as a CSS time: a value that `setTimeout` would not wait for is `0ms`, which is also valid in CSS. */
 export function interestDelay(value: number | undefined, fallback: number): string {
 	const delay = value ?? fallback
@@ -424,7 +416,7 @@ export function createPopover(props: UIPopoverProps, open: Signal<boolean>, id: 
 		/** The delay before opening or closing, in milliseconds: the prop, the token of a hover card or the fixed one of a tooltip. */
 		const delayOf = (kind: 'open' | 'close'): number =>
 			untrack(() => {
-				const given = kind === 'open' ? openDelayOf(props) : props.closeDelay
+				const given = kind === 'open' ? props.openDelay : props.closeDelay
 				if (given !== undefined) return given
 				if (!card) return kind === 'open' ? 300 : 150
 				const [token, fallback] = cardDelays[kind]
@@ -605,7 +597,7 @@ export function createPopover(props: UIPopoverProps, open: Signal<boolean>, id: 
 				const delays = (hint: boolean): void => {
 					target.toggleAttribute('data-meeko-popover-interest', hint)
 					if (hint) {
-						target.style.setProperty('--popover-delay', interestDelay(openDelayOf(props), 300))
+						target.style.setProperty('--popover-delay', interestDelay(props.openDelay, 300))
 						target.style.setProperty('--popover-close-delay', interestDelay(props.closeDelay, 150))
 					} else {
 						target.style.removeProperty('--popover-delay')

@@ -434,7 +434,7 @@ export default defineServerRuntime(({ production }) => {
 	const port = await freePort()
 	child = spawn(process.execPath, [join(repositoryRoot, 'dist', 'cli.js'), 'start', root], {
 		cwd: root,
-		env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' },
+		env: { ...process.env, PORT: String(port), MEEKO_HOST: '127.0.0.1' },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		windowsHide: true,
 	})
