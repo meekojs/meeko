@@ -39,10 +39,6 @@
 		"es": "Con `mode=\"hint\"`, milisegundos que el puntero espera sobre el disparador antes de abrir; `300` por defecto.",
 		"en": "With `mode=\"hint\"`, milliseconds the pointer waits over the trigger before opening; `300` by default."
 	},
-	"delay": {
-		"es": "Alias obsoleto de `openDelay`; si se dan los dos, gana `openDelay`.",
-		"en": "Deprecated alias of `openDelay`; if both are given, `openDelay` wins."
-	},
 	"closeDelay": {
 		"es": "Con `mode=\"hint\"`, milisegundos antes de cerrar al salir el puntero; `150` por defecto.",
 		"en": "With `mode=\"hint\"`, milliseconds before closing when the pointer leaves; `150` by default."
