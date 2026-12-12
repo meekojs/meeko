@@ -3,9 +3,16 @@ import test from 'node:test'
 
 import { startDemo } from './helpers/demo.mjs'
 
-/** The page of the browser, with the errors that the test must not see. */
+/**
+ * The day of the browser. The dates of the test are relative to it and are typed digit by digit, so with the real
+ * clock some days went through a valid range on the way to the one under test, and `change` announced it.
+ */
+const NOW = new Date(2026, 11, 10, 12)
+
+/** The page of the browser, at `NOW`, with the errors that the test must not see. */
 async function openPage(browser, url, errors, options = {}) {
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, ...options })
+	await page.clock.setFixedTime(NOW)
 	page.on('pageerror', (error) => errors.push(error.message))
 	// The brand assets of the site come from its `dev` script, which the test server does not run.
 	page.on('response', (response) => {
