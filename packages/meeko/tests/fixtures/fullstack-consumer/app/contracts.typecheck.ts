@@ -7,8 +7,6 @@ const routes: readonly RouteRecord[] = [];
 
 const users: Promise<{ id: string; name: string }> = api.users.get();
 const byId: Promise<{ id: string; name: string }> = api.users({ id: "123" }).get();
-// The deprecated 1.0 form keeps working during 1.x.
-const legacyById: Promise<{ id: string; name: string }> = api.users.byId.get({ params: { id: "123" } });
 const created: Promise<{ id: string; name: string }> = api.users.post({ body: { name: "Ada" } });
 const rpcUser: Promise<{ id: string; name: string }> = rpc.users.get({ id: "123" });
 
@@ -28,8 +26,8 @@ const invalidUserPageProps: UserPageProps = { params: {}, search: {}, data: { id
 api.users({});
 // @ts-expect-error The segment call already binds the path params.
 api.users({ id: "123" }).get({ params: { id: "123" } });
-// @ts-expect-error API path params must be provided.
-api.users.byId.get();
+// @ts-expect-error A dynamic segment is only a call since 2.0.
+api.users.byId;
 // @ts-expect-error The POST body comes from the shared schema.
 api.users.post({ body: { name: 123 } });
 // @ts-expect-error RPC input comes from the shared schema.

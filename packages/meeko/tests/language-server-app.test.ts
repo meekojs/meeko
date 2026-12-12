@@ -18,7 +18,6 @@ const user = useRpcQuery("users.get", { id: 1 });
 async function load(): Promise<void> {
   await api.notes.get({ query: { q: "x" } });
   await api.notes({ id: "n1" }).get();
-  await api.notes.byId.get({ params: { id: "n1" } });
   await rpc.users.get({ id: 1 });
 }
 </script>
@@ -53,7 +52,7 @@ export default defineApiRoute({
 `
 
 const clients = `export declare const api: {
-  notes: { get(input?: { query?: { q: string } }): Promise<string[]>; byId: { get(input: { params: { id: string } }): Promise<string> } }
+  notes: { get(input?: { query?: { q: string } }): Promise<string[]> }
     & ((params: { readonly id: string }) => { get(): Promise<string> });
 };
 export declare const rpc: { users: { get(input: { id: number }): Promise<{ name: string }> } };
@@ -149,12 +148,10 @@ describe('language server: routes, API and RPC', () => {
 		}
 	})
 
-	test('a segment call and its byId alias show the endpoint of the dynamic route', () => {
+	test('a segment call shows the endpoint of the dynamic route', () => {
 		for (const [needle, delta] of [
 			['notes({ id', 1],
 			['get();', 1],
-			['byId.get', 1],
-			['byId.get', 6],
 		] as const) {
 			const text = hoverText(needle, delta, 'api.notes({')
 			assert.match(text, /\*\*GET\*\* `\/api\/notes\/\[id\]` → handler \[server\/api\/notes\/\[id\]\.get\.ts\]/, `${needle}: ${text}`)

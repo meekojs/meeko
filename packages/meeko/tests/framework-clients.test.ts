@@ -37,13 +37,13 @@ test('API and RPC clients use only public paths and preserve params, query, body
 	const rpc = createRpcClient<RpcContract>(publicManifest, options)
 	void (() => {
 		// @ts-expect-error dynamic endpoint requires params
-		void api.users.byId.get({ query: {} })
+		void api.users({}).get({ query: {} })
 		// @ts-expect-error body follows the public contract
 		void api.users.post({ body: { invalid: true } })
 		// @ts-expect-error RPC input follows the public contract
 		void rpc.users.get({ id: 42 })
 	})
-	assert.deepEqual(await api.users.byId.get({ params: { id: 'a b' }, query: { tab: 'profile' } }), { id: '1' })
+	assert.deepEqual(await api.users({ id: 'a b' }).get({ query: { tab: 'profile' } }), { id: '1' })
 	assert.deepEqual(await api.users.post({ body: { name: 'Ada' } }), { id: '2' })
 	assert.deepEqual(await rpc.users.get({ id: '123' }), { id: '3' })
 	assert.equal(calls[0]?.url, 'https://example.test/api/users/a%20b?tab=profile')
@@ -56,7 +56,7 @@ test('API and RPC clients use only public paths and preserve params, query, body
 	assert.equal(new Headers(calls[0]?.init.headers).has('x-meeko-csrf'), false)
 	assert.equal(new Headers(calls[1]?.init.headers).get('x-meeko-csrf'), 'token')
 	assert.equal(new Headers(calls[2]?.init.headers).get('x-meeko-csrf'), 'token')
-	await assert.rejects(api.users.byId.get({ params: { id: 'a/b' }, query: {} }), /Invalid route parameter/)
+	await assert.rejects(api.users({ id: 'a/b' }).get({ query: {} }), /Invalid route parameter/)
 	assert.equal(calls.length, 3)
 })
 
@@ -79,7 +79,7 @@ test('API and RPC clients forward configured fetch credentials', async () => {
 		)
 		const rpc = createRpcClient<RpcContract>({ rpc: [{ id: 'users.get', pathname: '/_meeko/rpc/users/get' }] }, options)
 
-		await api.users.byId.get({ params: { id: '42' }, query: {} })
+		await api.users({ id: '42' }).get({ query: {} })
 		await api.users.post({ body: { name: 'Ada' } })
 		await rpc.users.get({ id: '42' })
 
@@ -111,10 +111,16 @@ test('clients normalize server errors and malformed responses', async () => {
 	const api = createApiClient<ApiContract>(manifest, {
 		fetch: async () => Response.json({ code: 'UNAUTHENTICATED', status: 401, requestId: 'req-1' }, { status: 401 }),
 	})
-	await assert.rejects(api.users.byId.get({ params: { id: '1' }, query: {} }), (error: unknown) => error instanceof ClientError && error.code === 'UNAUTHENTICATED' && error.status === 401 && error.requestId === 'req-1')
-	assert.equal(await api.users.byId.get({ params: { id: '1' }, query: {} }).catch((error: unknown) => (error as ClientError).issues), undefined)
+	await assert.rejects(api.users({ id: '1' }).get({ query: {} }), (error: unknown) => error instanceof ClientError && error.code === 'UNAUTHENTICATED' && error.status === 401 && error.requestId === 'req-1')
+	assert.equal(
+		await api
+			.users({ id: '1' })
+			.get({ query: {} })
+			.catch((error: unknown) => (error as ClientError).issues),
+		undefined,
+	)
 	const malformed = createApiClient<ApiContract>(manifest, { fetch: async () => new Response('no json', { status: 200 }) })
-	await assert.rejects(malformed.users.byId.get({ params: { id: '1' }, query: {} }), (error: unknown) => error instanceof ClientError && error.code === 'INVALID_RESPONSE')
+	await assert.rejects(malformed.users({ id: '1' }).get({ query: {} }), (error: unknown) => error instanceof ClientError && error.code === 'INVALID_RESPONSE')
 })
 
 type EmailLogin = { method: 'email'; email: string; password: string }
@@ -169,7 +175,6 @@ test('clients and composables accept union-typed body, query and input values', 
 		void api.session.post({ body })
 		void api.session.post({ body: { method: 'email', email: 'a@b.c', password: 'x' } })
 		void api.search.get({ query: search })
-		void api.items.byId.get({ params: { id: '1' }, query: search })
 		void api.items({ id: '1' }).get({ query: search })
 		void rpc.session.start(body)
 		void useApi('/api/search', { query: search })
@@ -202,7 +207,7 @@ test('clients and composables accept union-typed body, query and input values', 
 		// @ts-expect-error the query must be a member of the union
 		void api.search.get({ query: { kind: 'text', tag: 'new' } })
 		// @ts-expect-error params are still required next to a union query
-		void api.items.byId.get({ query: search })
+		void api.items({}).get({ query: search })
 		// @ts-expect-error a union query is still required after a segment call
 		void api.items({ id: '1' }).get()
 		// @ts-expect-error the RPC input must be a member of the union
@@ -338,7 +343,7 @@ const segmentManifest = {
 } as const
 type SegmentCall = (params: unknown) => unknown
 
-test('API client calls dynamic segments with named params and keeps the byId alias', async () => {
+test('API client calls dynamic segments with named params', async () => {
 	const calls: Array<{ url: string; init: RequestInit }> = []
 	const fetcher: typeof fetch = async (input, init) => {
 		calls.push({ url: String(input), init: init ?? {} })
@@ -360,9 +365,7 @@ test('API client calls dynamic segments with named params and keeps the byId ali
 		const named: Promise<string> = api.users.name.get()
 		const user: Promise<string> = api.users({ id }).get()
 		const posts: Promise<string[]> = api.users({ slug: 'ada' }).posts.get()
-		const legacy: Promise<Category> = api.menu.categories.byId.archive.post({ params: { id } })
-		const legacyMember: Promise<string> = api.orgs.byOrg.users.byId.get({ params: { org: 'acme', id } })
-		void [archived, renamed, removed, listing, created, member, file, named, user, posts, legacy, legacyMember]
+		void [archived, renamed, removed, listing, created, member, file, named, user, posts]
 		// @ts-expect-error the segment params are required
 		void api.menu.categories({}).archive.post()
 		// @ts-expect-error a segment call rejects unknown params
@@ -373,10 +376,8 @@ test('API client calls dynamic segments with named params and keeps the byId ali
 		void api.menu.categories({ id }).archive.post({ params: { id } })
 		// @ts-expect-error each segment binds only its own param
 		void api.orgs({ org: 'acme', id }).users({ id }).get()
-		// @ts-expect-error the byId alias exists only before the first segment call
-		void api.orgs({ org: 'acme' }).users.byId
-		// @ts-expect-error the byId alias still requires its params
-		void api.menu.categories.byId.archive.post()
+		// @ts-expect-error a dynamic segment is only a call
+		void api.menu.categories.byId
 		// @ts-expect-error a node without dynamic children is not callable
 		void api.menu({ id })
 		// @ts-expect-error the body still follows the contract after a segment call
@@ -415,21 +416,7 @@ test('API client calls dynamic segments with named params and keeps the byId ali
 	assert.equal(calls[1]?.init.body, JSON.stringify({ name: 'Bebidas' }))
 	assert.equal(new Headers(calls[0]?.init.headers).get('x-meeko-csrf'), 'token')
 
-	// The deprecated alias builds the same requests.
-	calls.length = 0
-	assert.equal(await api.menu.categories.byId.archive.post({ params: { id } }), 'ok')
-	assert.equal(await api.orgs.byOrg.users.byId.get({ params: { org: 'ácme', id: '7' }, query: { tab: 'x' } }), 'ok')
-	assert.equal(await api.files.byPath.get({ params: { path: 'docs/a b.txt' } }), 'ok')
-	assert.deepEqual(
-		calls.map((call) => `${call.init.method} ${call.url}`),
-		[
-			'POST https://example.test/api/menu/categories/a%20b/archive',
-			'GET https://example.test/api/orgs/%C3%A1cme/users/7?tab=x',
-			'GET https://example.test/api/files/docs/a%20b.txt',
-		],
-	)
-	assert.equal(api.menu.categories.byId, api.menu.categories.byId)
-	assert.equal(Object.hasOwn(api.orgs({ org: 'acme' }).users, 'byId'), false)
+	assert.equal(Object.hasOwn(api.menu.categories, 'byId'), false)
 
 	// Values are checked when the request is built, as with params.
 	calls.length = 0
@@ -453,8 +440,7 @@ test('API client accepts a dynamic first segment and rejects ambiguous segment t
 	}
 	const api = createApiClient<{ byId: { get: ApiOperation<{ id: string }, undefined, undefined, string> } }>({ api: [{ clientKey: 'byId', pathname: '/api/[id]', method: 'GET' }] }, { fetch: fetcher })
 	assert.equal(await api({ id: 'x y' }).get(), 'ok')
-	assert.equal(await api.byId.get({ params: { id: 'x y' } }), 'ok')
-	assert.deepEqual(urls, ['/api/x%20y', '/api/x%20y'])
+	assert.deepEqual(urls, ['/api/x%20y'])
 	// A manual key without the `byId` convention keeps its params.
 	const manual = createApiClient<{ 'users.item': { get: ApiOperation<{ id: string }, undefined, undefined, string> } }>({ api: [{ clientKey: 'users.item', pathname: '/api/users/[id]', method: 'GET' }] }, { fetch: fetcher })
 	assert.equal(await manual.users.item.get({ params: { id: '1' } }), 'ok')

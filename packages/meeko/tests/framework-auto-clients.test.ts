@@ -395,8 +395,6 @@ test('in-process automatic clients dispatch segment calls with their params', as
 		)
 		assert.deepEqual(await api.menu.categories({ id: '7' }).archive.post({ body: { reason: 'old' } }), { params: { id: '7' }, query: {}, body: { reason: 'old' } })
 		assert.deepEqual(await api.files({ path: 'docs/a b.txt' }).get(), { params: { path: 'docs/a b.txt' }, query: {}, body: null })
-		// The deprecated alias dispatches the same request.
-		assert.deepEqual(await api.orgs.byOrg.users.byId.get({ params: { org: 'acme', id: 'a b' } }), { params: { org: 'acme', id: 'a b' }, query: {}, body: null })
 	})
 })
 
