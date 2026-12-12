@@ -6,7 +6,7 @@ import { dirname, isAbsolute, join, relative } from 'node:path'
 import { getCSSLanguageService } from 'vscode-css-languageservice'
 import { getLanguageService as getHtmlLanguageService } from 'vscode-html-languageservice'
 import { TextDocument } from 'vscode-languageserver-textdocument'
-import { CodeActionKind, CompletionItemKind, CompletionItemTag, FoldingRangeKind, InsertTextFormat, MarkupKind, SemanticTokensBuilder, SymbolKind } from 'vscode-languageserver/node'
+import { CodeActionKind, CompletionItemKind, FoldingRangeKind, InsertTextFormat, MarkupKind, SemanticTokensBuilder, SymbolKind } from 'vscode-languageserver/node'
 
 import type { AutoImport } from '../autoimports/registry'
 import type { SfcSection } from '../compiler/parser/sfc'
@@ -20,7 +20,7 @@ import type { ComponentTag, SnippetTag, VirtualComponent } from './model'
 import type { MeekoProject } from './project'
 
 import { autoImportedValues } from '../autoimports/transform'
-import { deprecatedBuiltinTags, shadowedBuiltinTags } from '../compiler'
+import { shadowedBuiltinTags } from '../compiler'
 import { parseSfc } from '../compiler/parser/sfc'
 import { serverOnlyCompletion } from '../compiler/transforms/client-boundary'
 import { pageHeadApis } from '../compiler/transforms/server-script'
@@ -483,21 +483,7 @@ function snippetNameCompletion(context: FeatureContext, tag: SnippetTag): Comple
 				}))
 		: []
 	if (!snippets && patterns.length) return patterns
-	if (!snippets) {
-		// `<MeekoThemeToggle>` while its snippets are an index signature (a `theme` that only running
-		// meeko.config.* tells): the choices of `theme: true`, as its hover lists them.
-		const parent = context.component.componentTags?.filter((component) => component.start < tag.nameStart && (component.closeStart ?? -1) > tag.nameStart).reduce<ComponentTag | undefined>((inner, component) => (inner && inner.start > component.start ? inner : component), undefined)
-		const builtin = parent?.builtin && builtinTag(parent.builtin.name)
-		return builtin?.component
-			? builtin.snippets.map((snippet): CompletionItem => ({
-					label: snippet.name,
-					kind: CompletionItemKind.Field,
-					detail: `${snippet.name}${snippet.optional ? '?' : ''}: [${snippet.parameters}]`,
-					documentation: { kind: MarkupKind.Markdown, value: snippet.documentation },
-					textEdit: { range: toRange(context.document, tag.nameStart, tag.nameEnd), newText: snippet.name },
-				}))
-			: undefined
-	}
+	if (!snippets) return undefined
 	return [
 		...snippets.map((symbol): CompletionItem => ({
 			label: symbol.name,
@@ -535,7 +521,7 @@ function snippetParamsCompletion(context: FeatureContext, tag: SnippetTag, sourc
 }
 
 /**
- * Etiquetas propias de Meeko (`MeekoLink`, `MeekoOutlet`, `MeekoThemeToggle`) que en este documento
+ * Etiquetas propias de Meeko (`MeekoLink`, `MeekoOutlet`…) que en este documento
  * son un componente del proyecto, autoimportado o importado en el script, como en el compilador.
  */
 export function shadowedTagsOf(project: MeekoProject, source: string): Set<string> {
@@ -557,12 +543,9 @@ export function componentNameCompletion(project: MeekoProject, document: TextDoc
 	if (!open || offset - typed.length <= open.index + open[0].length || (close >= 0 && offset > close)) return undefined
 	const script = /<script(?![^>]*\bserver\b)[^>]*>([\s\S]*?)<\/script>/.exec(source)?.[1] ?? ''
 	const files = componentFiles(ts.createSourceFile(filename, script, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS), filename, project.autoImports())
-	// The old name of a `Carpeta/Index.meeko` still resolves, but it is no longer offered.
-	for (const entry of project.autoImports()) if (entry.component && entry.deprecatedFor) files.delete(entry.name)
 	const start = document.positionAt(offset - typed.length)
-	// Meeko's own tags where they are valid: MeekoLink anywhere, MeekoOutlet in app.meeko and the layouts,
-	// and MeekoThemeToggle with `theme` in meeko.config.ts (or a configuration that only running it tells).
-	const builtins = builtinTags.filter((builtin) => (!builtin.allowedIn || builtin.allowedIn(filename)) && (!builtin.enabled || builtin.enabled(project.root)) && !files.has(builtin.name)).map((builtin) => ({ name: builtin.name, detail: builtin.completion }))
+	// Meeko's own tags where they are valid: MeekoLink anywhere, MeekoOutlet in app.meeko and the layouts.
+	const builtins = builtinTags.filter((builtin) => (!builtin.allowedIn || builtin.allowedIn(filename)) && !files.has(builtin.name)).map((builtin) => ({ name: builtin.name, detail: builtin.completion }))
 	return [
 		...[...files].map(([name, file]): CompletionItem => ({
 			label: name,
@@ -574,7 +557,6 @@ export function componentNameCompletion(project: MeekoProject, document: TextDoc
 			label: builtin.name,
 			kind: CompletionItemKind.Class,
 			detail: builtin.detail,
-			...(deprecatedBuiltinTags[builtin.name] ? { tags: [CompletionItemTag.Deprecated] } : {}),
 			textEdit: { range: { start, end: position }, newText: builtin.name },
 		})),
 	]
@@ -820,7 +802,7 @@ export function directiveNameCompletion(document: TextDocument, position: Positi
 	// A built-in tag (`<MeekoLink>` renders an `<a>`): its own props, plus the directives and the
 	// attributes of the element it renders, if any. A component of the project with its name is a
 	// component tag, with its own props.
-	// `<MeekoThemeToggle>` is a component that Meeko ships: its props, then a component tag's directives.
+	// `<MeekoAwait>` is a component that Meeko ships: its props, then a component tag's directives.
 	const builtin = shadowed.has(context.tag) ? undefined : builtinTag(context.tag)
 	// `<component is="href ? 'a' : 'button'">` is an element: the attributes of its tags.
 	const tags = builtin ? undefined : dynamicTags(source, context)
@@ -1156,7 +1138,7 @@ function componentTypeCompletion(context: FeatureContext, result: ts.CompletionI
 	const listed = new Set(result.entries.filter((entry) => !entry.hasAction).map((entry) => entry.name))
 	return context.project
 		.autoImports()
-		.filter((entry) => autoImportedType(entry) && !entry.deprecatedFor && !listed.has(entry.name))
+		.filter((entry) => autoImportedType(entry) && !listed.has(entry.name))
 		.map((entry): CompletionItem => {
 			const path = entry.specifier ?? relative(context.project.root, entry.file).replaceAll('\\', '/')
 			return {

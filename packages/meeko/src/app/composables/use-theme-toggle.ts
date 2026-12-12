@@ -13,18 +13,15 @@ function constant<T>(value: T): ReadonlySignal<T> {
 	})
 }
 
-/**
- * What `<MeekoThemeToggle>` reads, like {@link useTheme}; without `theme` it fails with MEEK111.
- * Internal: the public API is {@link useThemeToggle}.
- */
-export function useThemeToggleContext(): ThemeToggleContext {
+/** The toggle of the request on the server, or of the mounted application in the browser. */
+function themeToggleContext(): ThemeToggleContext {
 	const server = currentServerTheme()
 	if (server) {
 		useServerTheme(server)
 		return { state: server.state, config: server.config, known: constant(server.known), interactive: constant(false) }
 	}
 	const theme = browserTheme()
-	if (!theme) throw new Error('MEEK111: <MeekoThemeToggle> necesita theme en meeko.config.ts (theme: true) y una aplicación de Meeko en marcha')
+	if (!theme) throw new Error('MEEK111: useThemeToggle() necesita theme en meeko.config.ts (theme: true) y una aplicación de Meeko en marcha')
 	theme.use()
 	return theme.toggle
 }
@@ -64,13 +61,12 @@ export function useThemeToggleContext(): ThemeToggleContext {
  * @see https://meekojs.com/docs/framework#selector-de-tema-propio
  */
 export function useThemeToggle(): ThemeToggleState {
-	const context = useThemeToggleContext()
-	const { system } = context.config
+	const { state, config, known, interactive } = themeToggleContext()
 	return Object.freeze({
-		theme: context.state as unknown as ThemeState,
-		choices: Object.freeze(themeChoices(context.config)) as ThemeToggleState['choices'],
-		system: system ? (Object.freeze({ light: system.light, dark: system.dark }) as ThemeToggleState['system']) : undefined,
-		known: context.known,
-		interactive: context.interactive,
+		theme: state as unknown as ThemeState,
+		choices: Object.freeze(themeChoices(config)) as ThemeToggleState['choices'],
+		system: config.system ? (Object.freeze({ light: config.system.light, dark: config.system.dark }) as ThemeToggleState['system']) : undefined,
+		known,
+		interactive,
 	})
 }

@@ -8,14 +8,12 @@ import type { ProjectAliases } from '../framework/aliases'
 import type { AutoImport, ImportScope } from './registry'
 
 import { compile } from '../compiler'
-import { originalOffset } from '../compiler/mapping'
 import { locate, parseSfc } from '../compiler/parser/sfc'
 import { parseTemplate } from '../compiler/parser/template'
 import { projectRoot } from '../compiler/project-root'
 import { checkClientBoundary } from '../compiler/transforms/client-boundary'
 import { contentModelHints } from '../compiler/transforms/content-model'
 import { resolveProjectAliases, resolveProjectAliasesSync } from '../framework/aliases'
-import { readThemeEnabledSync } from '../framework/config'
 import { componentBlockRoots } from './component-roots'
 import { autoImportCollision, discoverAutoImports, outputSpecifier } from './registry'
 
@@ -206,10 +204,10 @@ export function transformAutoImports(source: string, filename: string, code: str
 
 /**
  * `MEEK108`, `MEEK073` and `MEEK109` of a compiled browser component (one outside `server/`), whose
- * `<script>` and template also run in the browser: throws the first error, returns the warnings.
+ * `<script>` and template also run in the browser: throws the first error.
  */
-export function checkComponentBoundary(source: string, filename: string, compiled: Pick<CompileResult, 'code' | 'mappings'>, registry: readonly AutoImport[], serverDirectories: readonly string[], aliases?: readonly PathAlias[]): CompileDiagnostic[] {
-	return checkClientBoundary({
+export function checkComponentBoundary(source: string, filename: string, compiled: Pick<CompileResult, 'code' | 'mappings'>, registry: readonly AutoImport[], serverDirectories: readonly string[], aliases?: readonly PathAlias[]): void {
+	checkClientBoundary({
 		source,
 		filename,
 		code: compiled.code,
@@ -233,59 +231,15 @@ function componentContentModel(source: string, filename: string, registry: reado
 	return contentModelHints(source, filename, parseTemplate(source, sfc.template, filename), roots).filter((item) => !reported.has(item.location.offset))
 }
 
-/**
- * `MEEK134`: the old name of a `Carpeta/Index.meeko` (`<ButtonIndex>`, `ButtonIndexProps` or
- * `resolveComponent("ButtonIndex")`), which still works through 1.x. One warning per name, where it
- * is first used.
- */
-function deprecatedComponentNames(source: string, filename: string, compiled: Pick<CompileResult, 'code' | 'mappings'>, registry: readonly AutoImport[]): CompileDiagnostic[] {
+/** `MEEK135`, on the `Carpeta/Index.meeko` that cannot be called like its folder, which is where it is solved. */
+function componentNameConflict(source: string, filename: string, registry: readonly AutoImport[]): CompileDiagnostic[] {
 	const root = projectRoot(filename)
 	const path = (file: string): string => relative(root, file).replaceAll('\\', '/')
-	// MEEK135 on the file that cannot take the new name, which is where it is solved.
 	const own = path(resolve(filename))
-	const conflict = registry.find((entry) => entry.conflictsWith && path(entry.file) === own)
-	const conflicts: CompileDiagnostic[] = conflict?.conflictsWith
-		? [
-				{
-					code: 'MEEK135',
-					filename,
-					location: locate(source, 0),
-					severity: 'warning',
-					message: conflict.conflictsWith.oldName ? `${own} se llamaría <${conflict.conflictsWith.name}>, pero ${path(conflict.conflictsWith.file)} conserva ese nombre porque ya lo tenía: sigue siendo <${conflict.name}>. Renombra o mueve uno de los dos` : `${own} se llamaría <${conflict.conflictsWith.name}>, pero ese nombre es de ${path(conflict.conflictsWith.file)}: sigue siendo <${conflict.name}>. Renombra o mueve uno de los dos`,
-				},
-			]
-		: []
-	return [...conflicts, ...deprecatedNames(source, filename, compiled, registry)]
-}
-
-function deprecatedNames(source: string, filename: string, compiled: Pick<CompileResult, 'code' | 'mappings'>, registry: readonly AutoImport[]): CompileDiagnostic[] {
-	const deprecated = new Map(registry.flatMap((entry) => (entry.deprecatedFor ? [[entry.name, entry] as const] : [])))
-	if (!deprecated.size) return []
-	const found = new Map<string, number>()
-	for (const { name, start } of freeReferences(compiled.code, filename)) {
-		if (!deprecated.has(name)) continue
-		const offset = originalOffset(compiled.mappings, start)
-		const previous = found.get(name)
-		if (offset !== undefined && (previous === undefined || offset < previous)) found.set(name, offset)
-		else if (previous === undefined) found.set(name, Math.max(0, source.indexOf(name)))
-	}
-	// A string that only names the component, which the type check sees as a key of the registry.
-	for (const match of source.matchAll(/\bresolveComponent\s*(?:<[^>]*>\s*)?\(\s*(["'`])([A-Z]\w*)\1/g)) {
-		if (deprecated.get(match[2]!)?.component && !found.has(match[2]!)) found.set(match[2]!, match.index + match[0].indexOf(match[2]!))
-	}
-	return [...found]
-		.sort(([, left], [, right]) => left - right)
-		.map(([name, offset]) => {
-			const entry = deprecated.get(name)!
-			const [old, next] = entry.component ? [`<${name}>`, `<${entry.deprecatedFor}>`] : [name, entry.deprecatedFor!]
-			return {
-				code: 'MEEK134',
-				filename,
-				location: locate(source, offset),
-				severity: 'warning',
-				message: `${old} está obsoleto desde Meeko 1.8 y se retira en 2.0: ${relative(projectRoot(filename), entry.file).replaceAll('\\', '/')} se llama ahora ${next}, como su carpeta`,
-			} satisfies CompileDiagnostic
-		})
+	const entry = registry.find((candidate) => candidate.conflictsWith && path(candidate.file) === own)
+	if (!entry?.conflictsWith) return []
+	const { name, file } = entry.conflictsWith
+	return [{ code: 'MEEK135', filename, location: locate(source, 0), severity: 'warning', message: `${own} se llamaría <${name}>, pero ese nombre es de ${path(file)}: sigue siendo <${entry.name}>. Renombra o mueve uno de los dos` }]
 }
 
 /**
@@ -296,23 +250,20 @@ function deprecatedNames(source: string, filename: string, compiled: Pick<Compil
 export async function compileWithAutoImports(source: string, filename: string, options: CompileOptions = {}, target: 'client' | 'server' = 'client', knownRegistry?: readonly AutoImport[], knownAliases?: ProjectAliases): Promise<CompileResult> {
 	const root = projectRoot(filename)
 	const registry = knownRegistry ?? (await discoverAutoImports(root))
-	// `<MeekoThemeToggle>` needs `theme`; the configuration is read without running it, as in the editor.
-	const theme = options.theme ?? readThemeEnabledSync(root)
-	const compiled = compile(source, filename, { ...options, projectComponents: autoImportedValues(registry), componentSpecifier: autoImportComponentSpecifier(registry, filename), ...(theme === undefined ? {} : { theme }) })
-	// Before the autoimports, which would only report a server autoimport as unavailable.
-	let boundary: CompileDiagnostic[] = []
+	const compiled = compile(source, filename, { ...options, projectComponents: autoImportedValues(registry), componentSpecifier: autoImportComponentSpecifier(registry, filename) })
 	// A known registry comes from the editor, which may not run the configuration: read it statically.
 	const projectAliases = async (): Promise<ProjectAliases> => knownAliases ?? (knownRegistry ? resolveProjectAliasesSync(root) : await resolveProjectAliases(root))
+	// Before the autoimports, which would only report a server autoimport as unavailable.
 	if (target === 'client') {
 		const project = await projectAliases()
 		const serverDirectories = [...new Set([join(root, 'server'), ...project.sourceRoots.map((entry) => join(entry, 'server'))])]
-		boundary = checkComponentBoundary(source, filename, compiled, registry, serverDirectories, project.aliases)
+		checkComponentBoundary(source, filename, compiled, registry, serverDirectories, project.aliases)
 	}
 	const code = transformAutoImports(source, filename, compiled.code, registry, target)
 	const offset = code.length - compiled.code.length
 	// MEEK139 of the components, whose root element only `meeko check` and the editor look up.
 	const components = options.typeCheck ? componentContentModel(source, filename, registry, await projectAliases(), compiled.warnings ?? []) : []
-	const warnings = [...(compiled.warnings ?? []), ...boundary, ...deprecatedComponentNames(source, filename, compiled, registry), ...components]
+	const warnings = [...(compiled.warnings ?? []), ...componentNameConflict(source, filename, registry), ...components]
 	return {
 		...compiled,
 		code,

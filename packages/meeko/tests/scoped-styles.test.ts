@@ -15,10 +15,11 @@ import { loadMeekoConfig } from '../src/framework/config.ts'
 import { meeko } from '../src/vite.ts'
 import { createTempProject } from './helpers/temp-project.ts'
 
-// `<style scoped>` puts its attribute on every element of the template, or, with
-// `scopeAttribute: "matched"` (`css.scopeAttribute` of meeko.config.ts), only on the elements
-// that a scoped compound may match.
+// `<style scoped>` puts its attribute only on the elements that a scoped compound may match, or,
+// with `scopeAttribute: "all"` (`css.scopeAttribute` of meeko.config.ts), on every element of the
+// template.
 const matched = { scopeAttribute: 'matched' } as const
+const everything = { scopeAttribute: 'all' } as const
 
 interface RuntimeModule {
 	renderToString(props: Record<string, never>): string
@@ -56,13 +57,13 @@ const template = `<section k="root" class="card">
 </section>`
 const all = keysOf(template)
 
-test('por defecto, el atributo de ámbito va a todos los elementos de la plantilla', () => {
+test('con all, el atributo de ámbito va a todos los elementos de la plantilla; por defecto, como con matched', () => {
 	for (const css of ['.missing {}', 'p {}', ':global(.card) .item {}']) {
 		const source = `<template>${template}</template><style scoped>${css}</style>`
-		assert.deepEqual(scopedKeys(source, {}), all, css)
-		assert.deepEqual(scopedKeys(source, { scopeAttribute: 'all' }), all, css)
+		assert.deepEqual(scopedKeys(source, everything), all, css)
+		assert.deepEqual(scopedKeys(source, {}), scopedKeys(source, matched), css)
 	}
-	assert.deepEqual(scopedKeys(`<script lang="ts">const name = "";</script><template><div k="html" html="name"></div><p k="plain">x</p></template><style scoped>.x {}</style>`, {}), ['html', 'plain'])
+	assert.deepEqual(scopedKeys(`<script lang="ts">const name = "";</script><template><div k="html" html="name"></div><p k="plain">x</p></template><style scoped>.x {}</style>`, everything), ['html', 'plain'])
 })
 
 test('con matched, el atributo de ámbito sólo va a los elementos que puede seleccionar cada clase de selector', () => {
@@ -155,7 +156,7 @@ test('sin <style scoped> ningún elemento recibe el atributo; con matched, tampo
 	}
 	for (const style of ['<style scoped></style>', '<style scoped>:global(.card) {}</style>', '<style scoped>@keyframes spin { from { opacity: 0; } }</style>']) {
 		assert.doesNotMatch(compile(`${markup}${style}`, 'Scoped.meeko', matched).code, /data-meeko-s-/, style)
-		assert.match(compile(`${markup}${style}`, 'Scoped.meeko').code, /data-meeko-s-/, style)
+		assert.match(compile(`${markup}${style}`, 'Scoped.meeko', everything).code, /data-meeko-s-/, style)
 	}
 })
 
@@ -381,11 +382,11 @@ test('el plugin de Vite y meeko compile aplican css.scopeAttribute del proyecto'
 			assert.equal(result.status, 0, result.stderr)
 			return scopedTags(await readFile(join(root, 'Card.ts'), 'utf8'))
 		}
-		assert.deepEqual(await viteTags(), ['section', 'p', 'em'])
-		assert.deepEqual(await cliTags(), ['section', 'p', 'em'])
-		await writeFile(join(root, 'meeko.config.mjs'), `export default { css: { scopeAttribute: "matched" } };`)
 		assert.deepEqual(await viteTags(), ['p'])
 		assert.deepEqual(await cliTags(), ['p'])
+		await writeFile(join(root, 'meeko.config.mjs'), `export default { css: { scopeAttribute: "all" } };`)
+		assert.deepEqual(await viteTags(), ['section', 'p', 'em'])
+		assert.deepEqual(await cliTags(), ['section', 'p', 'em'])
 	} finally {
 		await project.remove()
 	}

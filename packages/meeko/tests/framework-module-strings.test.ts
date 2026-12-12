@@ -9,9 +9,9 @@ import { checkFrameworkProject } from '../src/framework/check-project.ts'
 import { configTypesSource, writeConfigTypesSync } from '../src/framework/config-types.ts'
 import { loadConfiguredModules, loadMeekoConfig } from '../src/framework/config.ts'
 import { initFrameworkProject } from '../src/framework/init.ts'
-import { classifyModuleEntry, installedModulePackageNames, resolveMeekoModules } from '../src/framework/module-loader.ts'
+import { classifyModuleEntry, installedModulePackageNames } from '../src/framework/module-loader.ts'
 import { buildProject } from '../src/framework/project.ts'
-import { deprecatedModuleEntries } from '../src/language-server/config-diagnostics.ts'
+import { retiredModuleEntries } from '../src/language-server/config-diagnostics.ts'
 import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
 async function put(root: string, path: string, source: string): Promise<void> {
@@ -119,33 +119,17 @@ test('a module named by its package resolves its ./module subpath or its root an
 	assert.deepEqual(globals.__plainOptions, { flag: true })
 })
 
-test('an imported module and [module, options] warn MEEK126 once, naming the string and the configKey', async (context) => {
-	const root = await moduleProject(context, 'module-deprecated')
-	await put(
-		root,
-		'modules/local/index.ts',
-		`import { defineMeekoModule } from "@meekojs/meeko/framework";
-export default defineMeekoModule({ meta: { name: "local" }, setup() {} });
-`,
-	)
-	await put(
-		root,
-		'meeko.config.mjs',
-		`import greet from "@acme/greet/module";
-import plain from "acme-plain";
-export default { modules: [greet, [plain, { flag: true }], ["./modules/local", { a: 1 }]], greet: { word: "hi" } };
-`,
-	)
-	const first = await stderrOf(() => loadConfiguredModules(root))
-	const lines = first.trim().split('\n')
-	assert.equal(lines.length, 3, first)
-	assert.match(lines[0]!, /^\[meeko\] Aviso MEEK126: modules\[0\] de meeko\.config\.mjs usa el módulo importado @acme\/greet, obsoleto desde 1\.8\. Escríbalo por su nombre: modules: \["@acme\/greet"\] y sus opciones en greet: \{ … \}\..*Meeko 2\.0/)
-	assert.match(lines[1]!, /modules\[1\] .* usa \[módulo, opciones\] con el módulo acme-plain.*modules: \["acme-plain"\] y sus opciones en plain: \{ … \}/)
-	assert.match(lines[2]!, /modules\[2\] .*modules: \["\.\/modules\/local"\]\. El módulo no declara meta\.configKey, así que sus opciones sólo caben en \[módulo, opciones\] durante 1\.x/)
-	assert.deepEqual((globalThis as Record<string, unknown>).__greetOptions, { word: 'hi', times: 1 }, 'the deprecated forms keep working')
-	// A new configuration object of the same project runs the modules again, without repeating the warnings.
-	const again = await stderrOf(async () => resolveMeekoModules(root, await loadMeekoConfig(root), { dev: true }))
-	assert.equal(again, '')
+test('an imported module and [module, options] fail with MEEK126, naming the string and the configKey', async (context) => {
+	const root = await moduleProject(context, 'module-retired')
+	const cases: Array<[string, RegExp]> = [
+		['greet', /^TypeError: MEEK126: modules\[0\] de meeko\.config\.mjs usa un módulo importado, que se retiró en Meeko 2\.0\. Escríbalo por su nombre: modules: \["@acme\/greet"\] y sus opciones en greet$/],
+		['"acme-plain", [greet, { word: "hi" }]', /modules\[1\] .* usa \[módulo, opciones\].*modules: \["@acme\/greet"\] y sus opciones en greet$/],
+		['["acme-plain", { flag: true }]', /modules: \["acme-plain"\] y sus opciones en la clave de meeko\.config que declara su meta\.configKey$/],
+	]
+	for (const [modules, error] of cases) {
+		await put(root, 'meeko.config.mjs', `import greet from "@acme/greet/module";\nexport default { modules: [${modules}] };\n`)
+		await assert.rejects(loadConfiguredModules(root), error, modules)
+	}
 })
 
 test('an unknown module string, a package that is not a module and a shared configKey fail clearly; a key without its module warns MEEK127', async (context) => {
@@ -351,15 +335,15 @@ export default defineMeekoConfig({
 		diagnostics.join('\n'),
 	)
 	// MEEK126 in the editor, read from the text: the import names the package without /module.
-	const deprecated = deprecatedModuleEntries(text, file)
+	const retired = retiredModuleEntries(text, file)
 	assert.deepEqual(
-		deprecated.map((entry) => [entry.index, entry.name, text.slice(entry.start, entry.end)]),
+		retired.map((entry) => [entry.index, entry.name, text.slice(entry.start, entry.end)]),
 		[
 			[1, 'acme-plain', 'plain'],
 			[2, '@acme/greet', '[greet, { word: "x" }]'],
 		],
 	)
-	assert.match(deprecated[1]!.message, /^MEEK126: modules\[2\] usa \[módulo, opciones\], obsoleto desde 1\.8\. Escríbalo por su nombre, modules: \["@acme\/greet"\]/)
+	assert.match(retired[1]!.message, /^MEEK126: modules\[2\] usa \[módulo, opciones\], que se retiró en Meeko 2\.0\. Escríbalo por su nombre, modules: \["@acme\/greet"\]/)
 })
 
 test('a type-only import of a module package is not a client import of its server-only entry', () => {

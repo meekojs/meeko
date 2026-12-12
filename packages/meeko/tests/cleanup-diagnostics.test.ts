@@ -51,7 +51,7 @@ describe('MEEK128: onCleanup with browser APIs that also runs during SSR', () =>
 		assert.equal(diagnostics.length, 1)
 		const [diagnostic] = diagnostics
 		assert.equal(diagnostic!.code, 'MEEK128')
-		assert.equal(diagnostic!.severity, 'warning')
+		assert.equal(diagnostic!.severity, undefined)
 		assert.equal(diagnostic!.location.offset, source.indexOf('onCleanup('))
 		assert.equal(diagnostic!.message, cleanupBrowserApiMessage(['cancelAnimationFrame', 'window']))
 		assert.match(diagnostic!.message, /se ejecuta también en el servidor \(SSR\) y usa `cancelAnimationFrame` y `window`, que solo existen en el navegador: crea el recurso y su limpieza dentro de `onMounted`/)
@@ -119,7 +119,7 @@ describe('MEEK129 and MEEK130: onCleanup after an await or outside a root', () =
 		const diagnostics = componentCleanupDiagnostics(source, 'D:/app/components/Chat.meeko')
 		assert.deepEqual(
 			diagnostics.map((diagnostic) => [diagnostic.code, diagnostic.severity, diagnostic.message]),
-			[['MEEK129', 'warning', cleanupAfterAwaitMessage]],
+			[['MEEK129', undefined, cleanupAfterAwaitMessage]],
 		)
 		assert.equal(diagnostics[0]!.location.offset, source.indexOf('onCleanup('))
 		// Before the await, or an await of a nested function, is fine.
@@ -128,12 +128,12 @@ describe('MEEK129 and MEEK130: onCleanup after an await or outside a root', () =
 		assert.deepEqual(codes(`onMounted(async () => {\n  for await (const item of [Promise.resolve(1)]) console.log(item);\n  onCleanup(() => {});\n});`), ['MEEK129'])
 	})
 
-	test('a module that calls onCleanup while it is evaluated warns with MEEK130', () => {
+	test('a module that calls onCleanup while it is evaluated is MEEK130', () => {
 		const text = `import { onCleanup } from "@meekojs/meeko";\nconst timer = setInterval(tick, 1000);\nonCleanup(() => clearInterval(timer));\nfunction tick(): void {}\n`
 		const diagnostics = moduleCleanupDiagnostics(text, 'D:/app/utils/clock.ts')
 		assert.deepEqual(
 			diagnostics.map((diagnostic) => [diagnostic.code, diagnostic.severity, diagnostic.message]),
-			[['MEEK130', 'warning', cleanupOutsideRootMessage]],
+			[['MEEK130', undefined, cleanupOutsideRootMessage]],
 		)
 		assert.equal(diagnostics[0]!.location.offset, text.indexOf('onCleanup('))
 		// Inside a block of the top level it is still module evaluation.
@@ -242,7 +242,7 @@ async function checkProject(prefix: string): Promise<string> {
 	return root
 }
 
-test('meeko check reports MEEK128 as a warning without failing', { timeout: 120_000 }, async () => {
+test('meeko check fails with MEEK128', { timeout: 120_000 }, async () => {
 	const root = await checkProject('cleanup-ssr-')
 	try {
 		const source = component(`import { onCleanup } from "@meekojs/meeko";\n${userScript}`)
@@ -250,16 +250,15 @@ test('meeko check reports MEEK128 as a warning without failing', { timeout: 120_
 		const diagnostics = await checkSource(source, file)
 		assert.deepEqual(
 			diagnostics.map((diagnostic) => [diagnostic.code, diagnostic.severity]),
-			[['MEEK128', 'warning']],
+			[['MEEK128', undefined]],
 			JSON.stringify(diagnostics),
 		)
-		assert.equal(hasErrors(diagnostics), false)
-		// The command prints the warning and still passes.
+		assert.equal(hasErrors(diagnostics), true)
 		const cli = resolve('dist/cli.js')
 		if (existsSync(cli)) {
 			await writeFile(file, source)
 			const result = spawnSync(process.execPath, [cli, 'check', file], { encoding: 'utf8', windowsHide: true, timeout: 90_000 })
-			assert.equal(result.status, 0, result.stderr)
+			assert.equal(result.status, 1, result.stderr)
 			assert.match(result.stderr, /MEEK128/)
 		}
 	} finally {
@@ -267,7 +266,7 @@ test('meeko check reports MEEK128 as a warning without failing', { timeout: 120_
 	}
 })
 
-test('meeko check of a project reports MEEK130 for a module of app/ without failing', { timeout: 120_000 }, async () => {
+test('meeko check of a project fails with MEEK130 for a module of app/', { timeout: 120_000 }, async () => {
 	const root = await checkProject('cleanup-module-')
 	try {
 		await mkdir(join(root, 'app', 'utils'), { recursive: true })
@@ -275,15 +274,14 @@ test('meeko check of a project reports MEEK130 for a module of app/ without fail
 		const diagnostics = await checkApp(root)
 		const cleanup = diagnostics.filter((diagnostic) => diagnostic.code === 'MEEK130')
 		assert.equal(cleanup.length, 1, JSON.stringify(diagnostics))
-		assert.equal(cleanup[0]!.severity, 'warning')
 		assert.equal(cleanup[0]!.filename, join(root, 'app', 'utils', 'clock.ts'))
-		assert.equal(hasErrors(cleanup), false)
+		assert.equal(hasErrors(cleanup), true)
 	} finally {
 		await rm(root, { recursive: true, force: true })
 	}
 })
 
-test('the editor warns with MEEK128 at onCleanup and offers «Mover a `onMounted`»', { timeout: 120_000 }, async () => {
+test('the editor reports MEEK128 at onCleanup and offers «Mover a `onMounted`»', { timeout: 120_000 }, async () => {
 	const source = component(`import { onCleanup } from "@meekojs/meeko";\n${userScript}`)
 	const workspace = await languageProject('lsp-cleanup-', { 'Panel.meeko': source })
 	try {
@@ -292,7 +290,7 @@ test('the editor warns with MEEK128 at onCleanup and offers «Mover a `onMounted
 		const cleanup = diagnostics.filter((item) => item.code === 'MEEK128')
 		assert.deepEqual(
 			cleanup.map((item) => [item.severity, context.document.getText(item.range)]),
-			[[DiagnosticSeverity.Warning, 'onCleanup']],
+			[[DiagnosticSeverity.Error, 'onCleanup']],
 			JSON.stringify(diagnostics),
 		)
 		const actions = cleanupActions(context.document, cleanup)

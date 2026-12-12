@@ -1,12 +1,59 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 2.0.0 — 2026-12-12
+
+Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los avisos que lo anunciaban.
+
+### Actualizar de 1.18 a 2.0
+
+1. Con la 1.18 todavía instalada, ejecuta `meeko check` y corrige sus avisos: `MEEK107`, `MEEK109`, `MEEK121`, `MEEK122`, `MEEK126`, `MEEK128`, `MEEK129`, `MEEK130` y `MEEK134`. Todos tienen sustituto en la 1.18, así que puedes desplegar ese cambio antes de subir de versión.
+2. Sustituye lo que no daba aviso en `meeko check`:
+
+   | Antes                                                              | Ahora                                                   |
+   | ------------------------------------------------------------------ | ------------------------------------------------------- |
+   | Variables `HOST` y `PUBLIC_ORIGIN`                                 | `MEEKO_HOST` y `MEEKO_PUBLIC_ORIGIN` (`PORT` no cambia) |
+   | `api.users.byId.get({ params: { id } })`                           | `api.users({ id }).get()`                               |
+   | `useSocket(url, contrato, opciones)` de `@meekojs/meeko/framework` | `useSocketClient`, con la misma firma                   |
+   | Carpeta con `app/pages` en `modules`                               | La misma ruta en `layers`                               |
+   | `delay` en `UIPopover`, `UITooltip` y `UINavigationMenu`           | `openDelay`                                             |
+   | Evento `dismiss` de `UIModal`                                      | `close`                                                 |
+   | `meekoSortClasses` y `meekoClassFunctions` de Prettier             | `prettier-plugin-tailwindcss`                           |
+
+3. Sube a la vez `@meekojs/meeko`, `@meekojs/ui`, `@meekojs/i18n` e `@meekojs/icon` a `^2.0.0`: cada uno exige un núcleo `>=2 <3`. Un módulo propio o de terceros que declare `compatibility: { meeko: '<2' }` también debe ampliarlo.
+4. Si usas `@meekojs/ui`, pon `<UIPage>` en la raíz de cada página: los layouts ya no pintan el `<main>`. Los pasos están en el registro de cambios de `@meekojs/ui`.
+5. Ejecuta `meeko check` y revisa las pantallas con `<style scoped>` cuyo script añade clases con `classList` o `setAttribute`: es el único cambio que ningún diagnóstico detecta.
+
+### Incompatible
+
+- **Se retiran `<MeekoPopover>`, `<MeekoSelect>` y `<MeekoThemeToggle>`.** Usarlas es el error `MEEK121`, que nombra su sustituto de `@meekojs/ui`: `<UIPopover>`, `<UICombobox>` y `<UIThemeToggle>`, con el mismo contrato. Un componente del proyecto con uno de esos nombres se usa sin aviso. Desaparecen también sus tipos (`MeekoPopoverProps`, `MeekoSelectProps`, `MeekoThemeToggleProps`, `Popover*` y `Select*`) y la opción `theme` de `compile()`. El sistema de temas, `useTheme()` y `useThemeToggle()` siguen en el núcleo.
+
+- **`modules` sólo admite el nombre de un paquete o la ruta de un módulo.** Un módulo importado y `[módulo, opciones]` son el error `MEEK126`: las opciones van en la clave que declara su `meta.configKey`. Una carpeta con `app/pages` es un error que pide moverla a `layers`.
+
+- **`Carpeta/Index.meeko` sólo se llama `<Carpeta>`.** Desaparecen el nombre `<CarpetaIndex>`, sus tipos y el aviso `MEEK134`.
+
+- **Los segmentos dinámicos de `api.*` sólo se llaman con sus parámetros.** Se retira `api.users.byId`; usa `api.users({ id })`. La clave `"users.byId"` de `useApi` y de `createLocalCalls()` no cambia.
+
+- **Se retira `useSocket(url, contrato, opciones)` de `@meekojs/meeko/framework`.** Usa `useSocketClient`. El autoimport `useSocket("canal")` de los canales del proyecto sigue igual.
+
+- **Ya no se leen las variables `HOST` ni `PUBLIC_ORIGIN`.** Usa `MEEKO_HOST` y `MEEKO_PUBLIC_ORIGIN`. Si tu despliegue sólo define `PUBLIC_ORIGIN`, cámbiala antes de subir: sin origen público, detrás de un proxy TLS se rechazan las escrituras.
+
+- **`html` y `bind:srcdoc` exigen un `TrustedHtml`.** Un `string` sin marcar hace fallar `meeko check` (`MEEK107`). Los literales siguen valiendo.
+
+- **`definePage` y los imports de servidor en un componente son un error (`MEEK109`).** Afecta a `meeko check`, `meeko build` y el editor, para `/node`, `/bun`, `/deno`, `/password`, `/auth` y `/build`. `/auth/client` es código de navegador y `import type` sigue valiendo.
+
+- **Un valor de atributo que el estándar no admite es un error (`MEEK122`).** `check.attributeValues` gana `"error"`, el nuevo valor por defecto; `"warn"` conserva el aviso de la 1.x, y con `"strict"` también son errores los literales.
+
+- **Los usos incorrectos de `onCleanup` son errores (`MEEK128`, `MEEK129` y `MEEK130`).**
+
+- **`css.scopeAttribute` es `"matched"` por defecto.** Sólo reciben el atributo de `<style scoped>` los elementos que algún selector puede seleccionar, así que el HTML pesa menos. Una clase que el script añade con la API del DOM a un elemento sin `ref:` ni `on:` puede quedarse sin estilos: usa `bind:class` o `ref:`, o vuelve a lo anterior con `css: { scopeAttribute: "all" }`.
+
+- **Prettier ya no ordena clases con Meeko; se retiran `meekoSortClasses` y `meekoClassFunctions`.** A cambio, `prettier-plugin-tailwindcss` ordena ahora también la plantilla de un `.meeko`, en la CLI y en el editor, en cualquier orden de `plugins`: el `class` de elementos y componentes y `bind:class`, que trata como el `:class` de Vue. En `bind:class`, una cadena unida a otro texto (`'p-4 p-' + size`, `p-${on ? 'a b' : ''}`) se queda como está, porque reordenarla podría partir una clase. Hasta ahora sólo alcanzaba el `<script>`. Meeko sigue quitando del `class` estático de un elemento los espacios sobrantes y las clases repetidas. **Migración:** quita las dos opciones (Prettier avisa de que no las conoce y las ignora), instala `prettier-plugin-tailwindcss`, añádelo a `plugins` con `tailwindStylesheet: "./app/styles/main.css"` y pasa los nombres de `meekoClassFunctions` a `tailwindFunctions`. `meeko styles` ya no hace falta antes de `prettier --check`. Desde `2.0.0`.
+
+### Corregido
 
 - **`form.field()` llamado dentro de un `if` de la plantilla ya no deja de mostrar los errores del campo.** El estado del campo pertenecía al bloque que lo pedía primero y se quedaba parado cuando ese bloque se repetía: tras un `400` con `issues`, `field.error`, `invalid` y `aria-invalid` no cambiaban. Ahora pertenece al formulario ([#292](https://github.com/meekojs/meeko/issues/292)).
 
 ## 1.18.0 — 2026-12-12
-
-- **Rompe compatibilidad: Prettier ya no ordena clases con Meeko; se retiran `meekoSortClasses` y `meekoClassFunctions`.** A cambio, `prettier-plugin-tailwindcss` ordena ahora también la plantilla de un `.meeko`, en la CLI y en el editor, en cualquier orden de `plugins`: el `class` de elementos y componentes y `bind:class`, que trata como el `:class` de Vue. En `bind:class`, una cadena unida a otro texto (`'p-4 p-' + size`, `p-${on ? 'a b' : ''}`) se queda como está, porque reordenarla podría partir una clase. Hasta ahora sólo alcanzaba el `<script>`. Meeko sigue quitando del `class` estático de un elemento los espacios sobrantes y las clases repetidas. **Migración:** quita las dos opciones (Prettier avisa de que no las conoce y las ignora), instala `prettier-plugin-tailwindcss`, añádelo a `plugins` con `tailwindStylesheet: "./app/styles/main.css"` y pasa los nombres de `meekoClassFunctions` a `tailwindFunctions`. `meeko styles` ya no hace falta antes de `prettier --check`. Desde `1.18.0`.
 
 - **`MEEKO_DEV_EXCLUSIVE=1` impide un segundo `meeko dev` del mismo proyecto.** Con la variable, si otro `meeko dev` ya lo sirve, el comando sale con código 1 antes de tocar `.meeko/`. Sin ella sólo avisa, como hasta ahora. Desde `1.18.0`.
 

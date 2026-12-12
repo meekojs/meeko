@@ -11,6 +11,7 @@ import type { AutoImport } from './autoimports/registry'
 import type { SourceMapping } from './compiler/mapping'
 import type { CompileDiagnostic } from './compiler/parser/sfc'
 import type { ProjectAliases } from './framework/aliases'
+import type { AttributeValuesMode } from './shared/html-attribute-values'
 
 import { UnexposedRefError } from './app/runtime/element-refs'
 import { discoverAutoImports } from './autoimports/registry'
@@ -73,22 +74,22 @@ export interface CheckSourceOptions {
 	 */
 	readonly withinProject?: boolean
 	/**
-	 * Modo de `MEEK122`: `"warn"` avisa de cada literal fuera de los valores de un atributo;
-	 * `"strict"` da además un error cuando un atributo con un conjunto cerrado de valores recibe un
-	 * tipo amplio como `string | null`. Por defecto, `check.attributeValues` de `meeko.config.*`,
-	 * leído sin ejecutar la configuración, y sin él `"warn"`.
+	 * Modo de `MEEK122`: con `"error"`, cada literal fuera de los valores de un atributo es un error;
+	 * con `"warn"`, un aviso, y `"strict"` rechaza además un tipo amplio como `string | null` en un
+	 * atributo con un conjunto cerrado de valores. Por defecto, `check.attributeValues` de
+	 * `meeko.config.*`, leído sin ejecutar la configuración, y sin él `"error"`.
 	 */
-	readonly attributeValues?: 'warn' | 'strict'
+	readonly attributeValues?: AttributeValuesMode
 }
 
-/** Whether a project checks attribute values in the strict mode: the option, or else `check.attributeValues` of its configuration. */
-function strictAttributeValues(root: string, options: CheckSourceOptions): boolean {
-	if (options.attributeValues) return options.attributeValues === 'strict'
+/** The mode of `MEEK122` of a project: the option, or else `check.attributeValues` of its configuration. */
+function attributeValuesMode(root: string, options: CheckSourceOptions): AttributeValuesMode {
+	if (options.attributeValues) return options.attributeValues
 	try {
-		return readMeekoConfigSync(root).check?.attributeValues === 'strict'
+		return readMeekoConfigSync(root).check?.attributeValues ?? 'error'
 	} catch {
 		// A configuration that cannot be read is reported elsewhere; the default mode applies.
-		return false
+		return 'error'
 	}
 }
 
@@ -203,7 +204,7 @@ async function compileGraph(inputs: readonly CheckInput[], options: CheckSourceO
 		const target = componentTarget(rootDirectory, original)
 		const registry = await autoImports(projectRoot(original))
 		const aliases = await projectAliasesFor(projectRoot(original), options)
-		const compiled = await compileWithAutoImports(content, original, { typeCheck: true, strictAttributeValues: strictAttributeValues(projectRoot(original), options) }, target, registry, aliases)
+		const compiled = await compileWithAutoImports(content, original, { typeCheck: true, strictAttributeValues: attributeValuesMode(projectRoot(original), options) === 'strict' }, target, registry, aliases)
 		const location = relative(rootDirectory, original)
 		// A module component can live outside the consumer project. Keep its temporary copy inside
 		// this check's nonce directory, or a second check/build will collide with the escaped file.
@@ -403,13 +404,13 @@ function rewrittenSpan(mappings: readonly SourceMapping[], generated: number): r
 const untrustedHtmlType = /\bMEEK107: /
 
 /**
- * Message of the `MEEK107` warning: the value of `html="expression"` is a `string` (or `any`)
- * without the `TrustedHtml` brand. A warning in 1.x; it becomes an error in 2.0.
+ * Message of `MEEK107`: the value of `html="expression"` is a `string` (or `any`)
+ * without the `TrustedHtml` brand.
  */
 export const untrustedHtmlMessage = '`html` inserta HTML sin escapar; un `string` puede venir de un usuario (XSS). Sanéelo y márquelo con `trustHtml(…)`, o use `{expr}`, que escapa.'
 
 /**
- * Message of the `MEEK107` warning for `bind:srcdoc` of an `<iframe>` (since 1.10): the document is
+ * Message of `MEEK107` for `bind:srcdoc` of an `<iframe>` (since 1.10): the document is
  * HTML that runs its scripts unless `sandbox` stops them.
  */
 export const untrustedSrcdocMessage = '`srcdoc` crea un documento con HTML sin escapar; un `string` puede venir de un usuario (XSS). Sanéelo o constrúyalo usted y márquelo con `trustHtml(…)`; si el documento no es de confianza, añada al iframe `sandbox` sin `allow-scripts` ni `allow-same-origin`.'
@@ -443,21 +444,21 @@ function attributeValueFinding(message: string): { readonly name: string; readon
 
 /**
  * Message of `MEEK122`. With `invalid`, the literals that the attribute does not admit, each one
- * named, and the values that the standard admits: a warning in 1.x, an error in 2.0. Without them,
+ * named, and the values that the standard admits. Without them,
  * the strict mode: the type of the value is wider than the closed set of the attribute.
  */
 export function attributeValueMessage(name: string, tags: readonly string[], invalid: readonly string[] = [], type?: string): string {
 	const names = tags.map(plainTagName)
 	const where = `${name} en <${names.join('> o <')}>`
 	if (tags.some((tag) => attributeData(tag, name)?.kind === 'id') && !closedAttributeValuesOf(tags, name)) {
-		return `${invalid.map((item) => JSON.stringify(item)).join(', ')} no es un ID válido para ${where}: admite el ID de un elemento, sin espacios y no vacío. Es un aviso en 1.x y será un error en 2.0`
+		return `${invalid.map((item) => JSON.stringify(item)).join(', ')} no es un ID válido para ${where}: admite el ID de un elemento, sin espacios y no vacío`
 	}
 	const values = closedAttributeValuesOf(tags, name) ?? []
 	const prefixes = [...new Set(tags.flatMap((tag) => attributeData(tag, name)?.prefixes ?? []))].map((prefix) => `${prefix}…`)
 	const shown = [...values.map((item) => (item === '' ? '""' : item)), ...prefixes].join(', ')
 	if (!invalid.length) return `${type === undefined ? 'El tipo de ese valor' : `El tipo ${type}`} es más amplio que los valores de ${where}: admite ${shown}, y null o undefined para omitirlo. Estrecha el tipo a esos valores; lo exige check.attributeValues: "strict"`
 	const quoted = invalid.map((item) => JSON.stringify(item))
-	return `${quoted.join(', ')} no ${quoted.length > 1 ? 'son valores' : 'es un valor'} de ${where}: admite ${shown}. Es un aviso en 1.x y será un error en 2.0`
+	return `${quoted.join(', ')} no ${quoted.length > 1 ? 'son valores' : 'es un valor'} de ${where}: admite ${shown}`
 }
 
 /**
@@ -679,11 +680,11 @@ async function typeCheckGraph(graph: CompiledGraph, roots: readonly GeneratedEnt
 				if (attributeValue) {
 					const type = /(?:Argument of type|Type) '(.*?)' is not assignable/.exec(diagnostic.message)?.[1]
 					const message = attributeValueMessage(attributeValue.name, attributeValue.tags, attributeValue.invalid, type)
-					// The strict mode is an error; a literal outside the values stays a warning in 1.x.
-					return { code: 'MEEK122', message, filename: entry.original, location: locate(entry.source, offset ?? 0), ...(attributeValue.strict ? {} : { severity: 'warning' as const }) }
+					const warning = !attributeValue.strict && attributeValuesMode(projectRoot(entry.original), options) === 'warn'
+					return { code: 'MEEK122', message, filename: entry.original, location: locate(entry.source, offset ?? 0), ...(warning ? { severity: 'warning' as const } : {}) }
 				}
 				if (untrustedHtmlType.test(diagnostic.message)) {
-					return { code: 'MEEK107', message: /\bMEEK107: srcdoc /.test(diagnostic.message) ? untrustedSrcdocMessage : untrustedHtmlMessage, filename: entry.original, location: locate(entry.source, offset ?? 0), severity: 'warning' }
+					return { code: 'MEEK107', message: /\bMEEK107: srcdoc /.test(diagnostic.message) ? untrustedSrcdocMessage : untrustedHtmlMessage, filename: entry.original, location: locate(entry.source, offset ?? 0) }
 				}
 				const meekType = meekTypeText.exec(diagnostic.message)
 				if (meekType) {

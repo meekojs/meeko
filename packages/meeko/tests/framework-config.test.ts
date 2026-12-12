@@ -17,7 +17,7 @@ async function put(root: string, name: string, value: string): Promise<void> {
 test('config composes app, layer and module pages into generated route types and manifest', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-config-'))
 	try {
-		await put(root, 'meeko.config.ts', `export default { extends: ["./layers/base"], modules: ["./modules/chat"], imports: { serverDirs: ["server/services"] } };`)
+		await put(root, 'meeko.config.ts', `export default { extends: ["./layers/base"], layers: ["./modules/chat"], imports: { serverDirs: ["server/services"] } };`)
 		await put(root, 'app/pages/index.meeko', '<template>Home</template>')
 		await put(root, 'layers/base/app/pages/+layout.meeko', '<template>Layout</template>')
 		await put(root, 'layers/base/app/pages/layer-demo.meeko', '<template>Layer</template>')
@@ -25,7 +25,7 @@ test('config composes app, layer and module pages into generated route types and
 		assert.deepEqual((await loadMeekoConfig(root)).imports?.serverDirs, ['server/services'])
 		assert.deepEqual(readMeekoConfigSync(root).imports?.serverDirs, ['server/services'])
 		assert.deepEqual(readMeekoConfigSync(root).extends, ['./layers/base'])
-		assert.deepEqual(readMeekoConfigSync(root).modules, ['./modules/chat'])
+		assert.deepEqual(readMeekoConfigSync(root).layers, ['./modules/chat'])
 		const routes = await discoverConfiguredRoutes(root)
 		assert.deepEqual(new Set(routes.map((route) => route.id)), new Set(['/', '/layer-demo', '/chat']))
 		assert.equal(routes.find((route) => route.id === '/layer-demo')?.layouts.length, 1)
@@ -41,12 +41,12 @@ test('config composes app, layer and module pages into generated route types and
 test('config rejects colliding routes and source names with file paths', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-config-'))
 	try {
-		await put(root, 'meeko.config.mjs', `export default { extends: ["./layers/base"], modules: ["./modules/chat"] };`)
+		await put(root, 'meeko.config.mjs', `export default { extends: ["./layers/base"], layers: ["./modules/chat"] };`)
 		await put(root, 'app/pages/chat.meeko', '<template>App</template>')
 		await put(root, 'modules/chat/app/pages/chat.meeko', '<template>Module</template>')
 		await put(root, 'layers/base/app/pages/base.meeko', '<template>Layer</template>')
 		await assert.rejects(discoverConfiguredRoutes(root), /Route collision:.*chat\.meeko/)
-		await put(root, 'meeko.config.mjs', `export default { extends: ["./layers/base"], modules: ["./modules/base"] };`)
+		await put(root, 'meeko.config.mjs', `export default { extends: ["./layers/base"], layers: ["./modules/base"] };`)
 		await put(root, 'modules/base/app/pages/other.meeko', '<template>Other</template>')
 		await assert.rejects(discoverConfiguredRoutes(root), /no válido o repetido base/)
 	} finally {

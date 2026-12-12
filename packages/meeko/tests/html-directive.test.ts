@@ -348,7 +348,7 @@ test('meeko check types the html value as string, null or undefined', { timeout:
 			diagnostics.some((diagnostic) => diagnostic.code === 'TS2345' && diagnostic.location.offset === number.indexOf(`count"></div>`)),
 			JSON.stringify(diagnostics),
 		)
-		// `unknown` is already an error of the html type, not also a MEEK107 warning.
+		// `unknown` is already an error of the html type, not also MEEK107.
 		assert.ok(
 			diagnostics.some((diagnostic) => diagnostic.code === 'TS2345' && diagnostic.location.offset === number.indexOf(`value"></p>`)),
 			JSON.stringify(diagnostics),
@@ -359,7 +359,7 @@ test('meeko check types the html value as string, null or undefined', { timeout:
 	}
 })
 
-test('meeko check warns with MEEK107 when html is a string without the TrustedHtml brand', { timeout: 90_000 }, async () => {
+test('meeko check fails with MEEK107 when html is a string without the TrustedHtml brand', { timeout: 90_000 }, async () => {
 	const root = await checkProject('html-trust-')
 	try {
 		const source = `<script lang="ts">
@@ -401,24 +401,24 @@ const page = { returns: Math.random() > 0.5 ? { type: trusted } : null };
 			[],
 			JSON.stringify(diagnostics),
 		)
-		assert.equal(hasErrors(diagnostics), false)
-		const warned = ['plain', 'optional', 'loose', 'pattern', 'concat', 'narrowed', 'widened'].map((key) => {
+		assert.equal(hasErrors(diagnostics), true)
+		const untrusted = ['plain', 'optional', 'loose', 'pattern', 'concat', 'narrowed', 'widened'].map((key) => {
 			const at = source.indexOf(`k="${key}" html="`)
 			return at + `k="${key}" html="`.length
 		})
 		assert.deepEqual(
 			diagnostics.map((diagnostic) => diagnostic.location.offset),
-			warned,
+			untrusted,
 			JSON.stringify(diagnostics),
 		)
 		for (const diagnostic of diagnostics) {
-			assert.equal(diagnostic.severity, 'warning')
+			assert.equal(diagnostic.severity, undefined)
 			assert.equal(diagnostic.message, untrustedHtmlMessage)
 		}
-		// An imported component reports its own warning when it is checked, not in each parent.
+		// As any other type error, the check of a parent reports it in the file of the imported component.
 		await writeFile(join(root, 'Trust.meeko'), source)
 		const parent = `<script lang="ts">\nimport * as Trust from "./Trust.meeko";\n</script><template><Trust /></template>`
-		assert.deepEqual(await checkSource(parent, join(root, 'Parent.meeko')), [])
+		assert.deepEqual(await checkSource(parent, join(root, 'Parent.meeko')), diagnostics)
 	} finally {
 		await rm(root, { recursive: true, force: true })
 	}
@@ -469,7 +469,7 @@ test('the editor types html and its hover warns that it is unsafe with untrusted
 	}
 })
 
-test('meeko check warns with MEEK107 when bind:srcdoc of an iframe is a string without the TrustedHtml brand', { timeout: 90_000 }, async () => {
+test('meeko check fails with MEEK107 when bind:srcdoc of an iframe is a string without the TrustedHtml brand', { timeout: 90_000 }, async () => {
 	const root = await checkProject('srcdoc-trust-')
 	try {
 		const source = `<script lang="ts">
@@ -488,7 +488,7 @@ const trusted = trustHtml(plain);
 		const diagnostics = await checkSource(source, join(root, 'Srcdoc.meeko'))
 		assert.deepEqual(
 			diagnostics.map(({ code, severity, message, location }) => ({ code, severity, message, offset: location.offset })),
-			[{ code: 'MEEK107', severity: 'warning', message: untrustedSrcdocMessage, offset: source.indexOf('bind:srcdoc="plain"') + 'bind:srcdoc="'.length }],
+			[{ code: 'MEEK107', severity: undefined, message: untrustedSrcdocMessage, offset: source.indexOf('bind:srcdoc="plain"') + 'bind:srcdoc="'.length }],
 		)
 	} finally {
 		await rm(root, { recursive: true, force: true })
@@ -497,7 +497,7 @@ const trusted = trustHtml(plain);
 	assert.doesNotMatch(compile('<template><iframe bind:srcdoc="doc"></iframe></template>', 'Srcdoc.meeko').code, /checkTrustedSrcdoc/)
 })
 
-test('the editor warns with MEEK107 on the whole value of an untrusted html', async () => {
+test('the editor reports MEEK107 on the whole value of an untrusted html', async () => {
 	const source = `<script lang="ts">\nimport { trustHtml } from "@meekojs/meeko";\nconst plain: string = String(Math.random());\nconst trusted = trustHtml(plain);\n</script>\n<template><div html="plain + ''"></div><p html='trusted'></p><span html="'<br>'"></span></template>\n`
 	const workspace = await languageProject('lsp-html-trust-', { 'Trust.meeko': source })
 	try {
@@ -509,7 +509,7 @@ test('the editor warns with MEEK107 on the whole value of an untrusted html', as
 		assert.deepEqual(
 			inTemplate.map((item) => ({ code: item.code, severity: item.severity, text: context.document.getText(item.range), message: item.message })),
 			[
-				{ code: 'MEEK107', severity: DiagnosticSeverity.Warning, text: "plain + ''", message: untrustedHtmlMessage },
+				{ code: 'MEEK107', severity: DiagnosticSeverity.Error, text: "plain + ''", message: untrustedHtmlMessage },
 			],
 		)
 	} finally {

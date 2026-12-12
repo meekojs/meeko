@@ -4,7 +4,7 @@
 		"description": "Activa el módulo, configura el host y empieza con tu primer componente.",
 		"requirements": {
 			"title": "Antes de empezar",
-			"intro": "Necesitas una aplicación Meeko, Node.js 24 o superior y Meeko compatible con el rango <code>>=1.8 <2</code>. UI pertenece al ecosistema de Meeko y se distribuye como paquete independiente."
+			"intro": "Necesitas una aplicación Meeko, Node.js 24 o superior y Meeko compatible con el rango <code>>=2 <3</code>. UI pertenece al ecosistema de Meeko y se distribuye como paquete independiente."
 		},
 		"install": {
 			"title": "Instala el paquete",

@@ -1,6 +1,6 @@
 # Meeko Framework: routing, data, layouts, middleware
 
-Meeko 1.18 application mode (`@meekojs/meeko/framework`). Pages are `.meeko` files under `app/pages`; the
+Meeko 2.0 application mode (`@meekojs/meeko/framework`). Pages are `.meeko` files under `app/pages`; the
 server renders them (SSR by default), the browser hydrates, and later navigations are client-side using
 the same route manifest. Component syntax (`signal`, `bind:`, `on:`, `if:when`, `each:of`, `model`) is
 covered elsewhere; this file covers the app layer.

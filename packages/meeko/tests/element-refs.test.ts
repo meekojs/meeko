@@ -153,49 +153,47 @@ test('a component released while its continuation waits never resumes it', async
 	}
 })
 
-const socketPage = (composable: 'useSocketClient' | 'useSocket') => `<script lang="ts">
-import { ${composable} } from "@meekojs/meeko/framework";
+const socketPage = `<script lang="ts">
+import { useSocketClient } from "@meekojs/meeko/framework";
 const props = defineProps<{ log: string[]; contract: { clientToServer: {}; serverToClient: {} }; factory: (url: string) => WebSocket }>();
-const plain = ${composable}("ws://example.test/a", props.contract, { webSocketFactory: props.factory });
+const plain = useSocketClient("ws://example.test/a", props.contract, { webSocketFactory: props.factory });
 props.log.push(\`plain:\${plain.state.value}\`);
-const socket = await ${composable}("ws://example.test/b", props.contract, { webSocketFactory: props.factory });
+const socket = await useSocketClient("ws://example.test/b", props.contract, { webSocketFactory: props.factory });
 props.log.push(\`open:\${socket.state.value}\`);
 </script>
 <template><p>socket</p></template>`
 
-// `useSocket` is the deprecated framework alias of `useSocketClient` and must keep working in 1.x.
-for (const composable of ['useSocketClient', 'useSocket'] as const)
-	test(`await ${composable} continues once the socket is open; ${composable} without await is unchanged`, async () => {
-		const { modules, cleanup } = await load({ Socket: socketPage(composable) })
-		const window = new Window()
-		const sockets: EventTarget[] = []
-		const factory = (): WebSocket => {
-			const socket = new EventTarget() as EventTarget & { close(): void; readyState: number }
-			socket.readyState = 0
-			socket.close = () => {}
-			sockets.push(socket)
-			return socket as unknown as WebSocket
-		}
-		const globals = globalThis as { window?: unknown }
-		globals.window = window
-		try {
-			const log: string[] = []
-			const root = window.document.createElement('main')
-			root.innerHTML = '<p>socket</p>'
-			const release = modules['Socket']!.hydrate(root as unknown as Element, { log, contract: { clientToServer: {}, serverToClient: {} }, factory })
-			await flush()
-			assert.deepEqual(log.splice(0), ['plain:connecting'])
-			assert.equal(sockets.length, 2)
-			sockets[1]!.dispatchEvent(new Event('open'))
-			await flush()
-			assert.deepEqual(log.splice(0), ['open:open'])
-			release()
-		} finally {
-			delete globals.window
-			window.happyDOM.abort()
-			await cleanup()
-		}
-	})
+test('await useSocketClient continues once the socket is open; without await it is unchanged', async () => {
+	const { modules, cleanup } = await load({ Socket: socketPage })
+	const window = new Window()
+	const sockets: EventTarget[] = []
+	const factory = (): WebSocket => {
+		const socket = new EventTarget() as EventTarget & { close(): void; readyState: number }
+		socket.readyState = 0
+		socket.close = () => {}
+		sockets.push(socket)
+		return socket as unknown as WebSocket
+	}
+	const globals = globalThis as { window?: unknown }
+	globals.window = window
+	try {
+		const log: string[] = []
+		const root = window.document.createElement('main')
+		root.innerHTML = '<p>socket</p>'
+		const release = modules['Socket']!.hydrate(root as unknown as Element, { log, contract: { clientToServer: {}, serverToClient: {} }, factory })
+		await flush()
+		assert.deepEqual(log.splice(0), ['plain:connecting'])
+		assert.equal(sockets.length, 2)
+		sockets[1]!.dispatchEvent(new Event('open'))
+		await flush()
+		assert.deepEqual(log.splice(0), ['open:open'])
+		release()
+	} finally {
+		delete globals.window
+		window.happyDOM.abort()
+		await cleanup()
+	}
+})
 
 test('composable rules: MEEK054 to MEEK058', () => {
 	const script = (body: string, template = '<p ref:field>x</p><li each:of="[1]" each:as="row" ref:row>{row}</li>'): string => `<script lang="ts">\n${body}\n</script><template>${template}</template>`

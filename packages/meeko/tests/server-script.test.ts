@@ -517,7 +517,7 @@ test('meeko check types exports in the page, rejects misuse and checks usePage a
 		)
 		assert.match(dated[0]!.message, /not serializable to JSON/)
 		// A TrustedHtml export keeps its brand in the template (the payload is JSON; the brand is only
-		// a type); a plain string export gets the MEEK107 warning.
+		// a type); a plain string export gets MEEK107.
 		const html = await diagnosticsOf(userPage.replace('import { definePage } from "@meekojs/meeko/framework";', 'import { definePage } from "@meekojs/meeko/framework";\nimport { trustHtml } from "@meekojs/meeko";').replace('export const visits = hit();', 'export const visits = hit();\nexport const bio = trustHtml("<p>" + row.name + "</p>");\nexport const raw = "<p>" + row.name + "</p>";').replace('<template><h1>', '<template><div html="bio"></div><div html="raw"></div><h1>'))
 		assert.deepEqual(
 			html.map((item) => [item.code, item.text.slice(0, 3)]),

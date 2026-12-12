@@ -87,13 +87,13 @@ test('i18n module builds separate locale chunks and renders request-local SSR', 
 	await put(
 		'meeko.config.ts',
 		`import { defineMeekoConfig } from "@meekojs/meeko/framework";
-export default defineMeekoConfig({ modules: [["@meekojs/meeko/i18n/module", {
+export default defineMeekoConfig({ modules: ["@meekojs/meeko/i18n/module"], i18n: {
   defaultLocale: "en", catalogs: {
     en: { common: "app/locales/en/common.json", home: "app/locales/en/home.json", about: "app/locales/en/about.json" },
     es: { common: "app/locales/es/common.json", home: "app/locales/es/home.json", about: "app/locales/es/about.json" }
   },
   routes: { "/en": ["home"], "/es": ["home"], "/en/about": ["about"], "/es/about": ["about"] }
-}]] });\n`,
+} });\n`,
 	)
 	await put('app/locales/en/common.json', JSON.stringify({ nav: 'Navigation' }))
 	await put('app/locales/es/common.json', JSON.stringify({ nav: 'Navegación' }))
@@ -139,7 +139,7 @@ export default defineServerRuntime(({ production }) => {
 	)
 	child = spawn(process.execPath, [join(built.output, 'index.mjs')], {
 		cwd: root,
-		env: { ...process.env, PORT: '0', HOST: '127.0.0.1' },
+		env: { ...process.env, PORT: '0', MEEKO_HOST: '127.0.0.1' },
 		stdio: ['ignore', 'pipe', 'pipe'],
 		windowsHide: true,
 	})

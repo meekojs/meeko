@@ -1,7 +1,7 @@
 import type { ResolvedThemeConfig } from '../../shared/theme'
 
 /**
- * `POST /_meeko/theme`: the form of `<MeekoThemeToggle>` without JavaScript. It changes the theme
+ * `POST /_meeko/theme`: the form of `<UIThemeToggle>` without JavaScript. It changes the theme
  * cookie and sends the browser back to the page with a `303`, so the next SSR document already has
  * the new theme. Server code only: the browser bundle never imports it.
  */

@@ -108,16 +108,10 @@ export type UINavigationMenuProps = UIThemeProps<
 		/**
 		 * Milisegundos que espera `openOnHover` antes de abrir; `150` por defecto.
 		 *
-		 * @since 1.18.0 sustituye a `delay`.
+		 * @since 1.18.0 sustituye a `delay`, retirada en la 2.0.
 		 * @example `<UINavigationMenu openOnHover bind:openDelay="100" bind:items="items" />`
 		 */
 		readonly openDelay?: number
-		/**
-		 * Alias obsoleto de `openDelay`; si se dan los dos, gana `openDelay`.
-		 *
-		 * @deprecated Usa `openDelay`; `delay` desaparece en la 2.0.
-		 */
-		readonly delay?: number
 		/** Milisegundos que espera `openOnHover` antes de cerrar, para cruzar el hueco hasta el panel; `200` por defecto. */
 		readonly closeDelay?: number
 		/** Clases adicionales del `<nav>`; equivale a `ui.base`. Con `<UIHeader>`, `max-tablet:hidden` la oculta en una pantalla estrecha. */

@@ -26,7 +26,7 @@ import { validateHeaderValues } from './header-values'
 export type ModuleEntryTarget =
 	/** `specifier` is the package specifier that resolved, `<package>/module` when the package exports it. */
 	| { readonly kind: 'module'; readonly file: string; readonly specifier?: string }
-	/** A folder with `app/pages` and no module entry: a layer kept for 1.x compatibility. */
+	/** A folder with `app/pages` and no module entry: a layer, which goes in `layers`. */
 	| { readonly kind: 'layer'; readonly dir: string }
 	| { readonly kind: 'missing'; readonly path: string }
 
@@ -161,7 +161,7 @@ function moduleFileIn(directory: string): string | undefined {
 /**
  * Classifies a string entry of `modules` from the file system, without executing anything: a
  * module file, a package, a folder with a module entry (`package.json` or `index.ts`), or a
- * folder with `app/pages` and no entry, which stays a layer during 1.x.
+ * folder with `app/pages` and no entry, which is a layer and belongs in `layers`.
  */
 export function classifyModuleEntry(projectRoot: string, entry: string): ModuleEntryTarget {
 	const root = resolve(projectRoot)
@@ -184,34 +184,9 @@ export function classifyModuleEntry(projectRoot: string, entry: string): ModuleE
 	return withExtension ? { kind: 'module', file: withExtension } : { kind: 'missing', path: target }
 }
 
-/** The string entries of `modules` that are layer folders, in order. */
-export function legacyLayerEntries(projectRoot: string, config: MeekoConfig): string[] {
-	const result: string[] = []
-	for (const entry of config.modules ?? []) {
-		const value = typeof entry === 'string' ? entry : undefined
-		if (value !== undefined && classifyModuleEntry(projectRoot, value).kind === 'layer') result.push(value)
-	}
-	return result
-}
-
-const warnedLegacyEntries = new Set<string>()
-
 /** The name of the project's configuration file, for the messages. */
 function configFileName(projectRoot: string): string {
 	return basename(['meeko.config.ts', 'meeko.config.mts', 'meeko.config.js', 'meeko.config.mjs'].map((name) => join(resolve(projectRoot), name)).find(isFile) ?? 'meeko.config.ts')
-}
-
-/**
- * Prints, once per process and entry, the deprecation of a layer folder listed in `modules`.
- * `meeko dev`, `meeko build` and `meeko check` call it.
- */
-export function warnLegacyLayerEntries(projectRoot: string, config: MeekoConfig, write: (text: string) => void = (text) => process.stderr.write(text)): void {
-	for (const entry of legacyLayerEntries(projectRoot, config)) {
-		const key = `${resolve(projectRoot)}\0${entry}`
-		if (warnedLegacyEntries.has(key)) continue
-		warnedLegacyEntries.add(key)
-		write(`[meeko] Aviso: "${entry}" en modules de meeko.config.ts es una carpeta de layer (tiene app/pages y no es un módulo). Muévela a layers: ["${entry}"]; las carpetas en modules dejarán de funcionar en Meeko 2.0.\n`)
-	}
 }
 
 // --- Version ranges -------------------------------------------------------------------------
@@ -484,8 +459,6 @@ function normalizePublicPath(path: string, module: string): string {
 	return parts.join('/')
 }
 
-type ModuleEntry = NonNullable<MeekoConfig['modules']>[number]
-
 /** The closest name of `candidates` to `value` when it looks like a typo, as for the keys of the configuration. */
 function closestName(value: string, candidates: readonly string[]): string | undefined {
 	let suggestion: string | undefined
@@ -514,53 +487,30 @@ async function importModule(file: string, reference: string, isPackage: boolean)
 	return loaded
 }
 
-interface LoadedModule {
-	readonly module: MeekoModule<object>
-	readonly inline: unknown
-	readonly file?: string
-	/** The string of `modules` that named the module, if it was not imported. */
-	readonly reference?: string
-	/** `object` for an imported module, `tuple` for `[module, options]`. */
-	readonly deprecated?: 'object' | 'tuple'
-}
-
-async function loadModule(root: string, entry: ModuleEntry): Promise<LoadedModule | undefined> {
-	const tuple = Array.isArray(entry)
-	const [reference, inline] = tuple ? (entry as readonly [unknown, unknown]) : [entry, undefined]
-	if (isMeekoModule(reference)) return { module: reference, inline, deprecated: tuple ? 'tuple' : 'object' }
-	if (typeof reference !== 'string') throw new TypeError('Cada entrada de modules debe ser el nombre de un paquete o la ruta de un módulo creado con defineMeekoModule')
-	const target = classifyModuleEntry(root, reference)
-	if (target.kind === 'layer') {
-		// A layer folder in `modules` stays a layer during 1.x; `[folder, options]` has no module to receive the options.
-		if (inline !== undefined) throw new TypeError(`La entrada ${reference} de modules es una carpeta de layer, que no admite opciones; muévala a layers`)
-		return undefined
-	}
-	if (target.kind === 'missing') {
-		if (isPathEntry(reference)) throw new Error(`No se encuentra el módulo de Meeko ${reference}: ${target.path} no existe`)
-		const suggestion = closestName(reference, installedModulePackageNames(root))
-		throw new Error(`No se encuentra el módulo de Meeko ${reference}: no es un paquete instalado ni una ruta del proyecto. ${suggestion === undefined ? `Instale el paquete (pnpm add ${reference}) o escriba la ruta de un módulo con ./` : `¿Quisiste decir ${JSON.stringify(suggestion)}?`}`)
-	}
-	const module = await importModule(target.file, reference, target.specifier !== undefined)
-	return { module, inline, file: target.file, reference, ...(tuple ? { deprecated: 'tuple' as const } : {}) }
-}
-
-const warnedDeprecatedEntries = new Set<string>()
-
 /**
- * The deprecation (`MEEK126`) of an imported module or a `[module, options]` entry: the message
- * names the string to write in `modules` and the key of the options. `null` for the entries in
- * the documented form.
+ * The error (`MEEK126`) of an imported module or a `[module, options]` entry, retired in 2.0: the
+ * message names the string to write in `modules` and the key of the options.
  */
-export function deprecatedModuleEntryMessage(projectRoot: string, loaded: Pick<LoadedModule, 'module' | 'inline' | 'reference' | 'deprecated'>, index: number): string | null {
-	if (!loaded.deprecated) return null
-	const { name, configKey } = loaded.module.meta
-	// An imported module is named by its package when that name resolves; otherwise by its path.
-	const reference = loaded.reference ?? (!isPathEntry(name) && classifyModuleEntry(projectRoot, name).kind === 'module' ? name : undefined)
-	const entry = reference === undefined ? '<ruta del módulo, como ./modules/hello>' : reference
-	const form = loaded.deprecated === 'tuple' ? `[módulo, opciones] con el módulo ${name}` : `el módulo importado ${name}`
-	const hasOptions = loaded.inline !== undefined && Object.keys(loaded.inline as object).length > 0
-	const target = configKey === undefined ? `modules: [${JSON.stringify(entry)}]${hasOptions ? '. El módulo no declara meta.configKey, así que sus opciones sólo caben en [módulo, opciones] durante 1.x: pida a su autor una configKey' : ''}` : `modules: [${JSON.stringify(entry)}] y sus opciones en ${configKey}: { … }`
-	return `[meeko] Aviso MEEK126: modules[${index}] de ${configFileName(projectRoot)} usa ${form}, obsoleto desde 1.8. Escríbalo por su nombre: ${target}. ` + 'Los módulos importados y [módulo, opciones] siguen funcionando en 1.x y dejarán de hacerlo en Meeko 2.0.\n'
+function retiredModuleEntryMessage(root: string, entry: unknown, index: number): string {
+	const [module, options] = Array.isArray(entry) ? (entry as readonly unknown[]) : [entry]
+	const meta = isMeekoModule(module) ? module.meta : undefined
+	const name = typeof module === 'string' ? module : meta && !isPathEntry(meta.name) && classifyModuleEntry(root, meta.name).kind === 'module' ? meta.name : undefined
+	const written = name === undefined ? '"<paquete o ruta del módulo, como ./modules/hello>"' : JSON.stringify(name)
+	const target = options === undefined && !meta?.configKey ? '' : ` y sus opciones en ${meta?.configKey ?? 'la clave de meeko.config que declara su meta.configKey'}`
+	return `MEEK126: modules[${index}] de ${configFileName(root)} usa ${Array.isArray(entry) ? '[módulo, opciones]' : 'un módulo importado'}, que se retiró en Meeko 2.0. Escríbalo por su nombre: modules: [${written}]${target}`
+}
+
+async function loadModule(root: string, entry: unknown, index: number): Promise<{ readonly module: MeekoModule<object>; readonly file: string }> {
+	if (Array.isArray(entry) || isMeekoModule(entry)) throw new TypeError(retiredModuleEntryMessage(root, entry, index))
+	if (typeof entry !== 'string') throw new TypeError('Cada entrada de modules debe ser el nombre de un paquete o la ruta de un módulo creado con defineMeekoModule')
+	const target = classifyModuleEntry(root, entry)
+	if (target.kind === 'layer') throw new TypeError(`La entrada ${entry} de modules es una carpeta de layer (tiene app/pages y no es un módulo): muévala a layers: [${JSON.stringify(entry)}]`)
+	if (target.kind === 'missing') {
+		if (isPathEntry(entry)) throw new Error(`No se encuentra el módulo de Meeko ${entry}: ${target.path} no existe`)
+		const suggestion = closestName(entry, installedModulePackageNames(root))
+		throw new Error(`No se encuentra el módulo de Meeko ${entry}: no es un paquete instalado ni una ruta del proyecto. ${suggestion === undefined ? `Instale el paquete (pnpm add ${entry}) o escriba la ruta de un módulo con ./` : `¿Quisiste decir ${JSON.stringify(suggestion)}?`}`)
+	}
+	return { module: await importModule(target.file, entry, target.specifier !== undefined), file: target.file }
 }
 
 /**
@@ -615,22 +565,12 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 	const hooks = new Map<keyof MeekoHooks, Array<(...args: never[]) => unknown>>()
 	const version = meekoVersion()
 	for (const [index, entry] of config.modules.entries()) {
-		const loaded = await loadModule(root, entry)
-		if (!loaded) continue
-		const { module, inline, file } = loaded
+		const { module, file } = await loadModule(root, entry, index)
 		const name = module.meta.name
 		if (names.includes(name)) throw new Error(`El módulo de Meeko ${name} aparece más de una vez`)
 		names.push(name)
-		const deprecation = deprecatedModuleEntryMessage(root, loaded, index)
-		const warningKey = `${root}\0${index}\0${name}`
-		if (deprecation && !warnedDeprecatedEntries.has(warningKey)) {
-			warnedDeprecatedEntries.add(warningKey)
-			process.stderr.write(deprecation)
-		}
-		if (file) {
-			entryFiles.push(file)
-			ownedDirectories.add(dirname(file))
-		}
+		entryFiles.push(file)
+		ownedDirectories.add(dirname(file))
 		const range = module.meta.compatibility?.meeko
 		if (range !== undefined && !satisfiesVersion(version, range)) {
 			throw new Error(`El módulo de Meeko ${name} necesita Meeko ${range}; este proyecto usa ${version}`)
@@ -647,7 +587,7 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 			configKeys.push(configKey)
 		}
 		const configured = configKey === undefined ? undefined : (config as Record<string, unknown>)[configKey]
-		const options = mergeModuleOptions(module.defaults, configured, inline)
+		const options = mergeModuleOptions(module.defaults, configured)
 		const path = (value: string | URL, what: string): string => toPath(root, value, what, name)
 		const existingFile = (value: string | URL, what: string): string => {
 			const file = path(value, what)
@@ -861,8 +801,8 @@ export function unknownConfigKeys(config: MeekoConfig, moduleKeys: readonly stri
 
 /**
  * Warns, once per configuration, of the keys that nothing reads: a typo such as `sitmap: true`
- * would otherwise be ignored in silence. It is a warning and not an error during 1.x, because such
- * a configuration loaded until 1.6.
+ * would otherwise be ignored in silence. It is a warning and not an error: such a
+ * configuration still works.
  */
 export function warnUnknownConfigKeys(projectRoot: string, config: MeekoConfig, moduleKeys: readonly string[], write: (text: string) => void = (text) => process.stderr.write(text)): void {
 	if (reportedConfigs.has(config)) return
@@ -878,8 +818,7 @@ function unknownKeyMessage(file: string, key: string, suggestion: string | undef
 /**
  * Like {@link warnUnknownConfigKeys}, once per configuration, but a key that is the
  * `meta.configKey` of an installed module package missing from `modules` (`i18n: { … }` without
- * `"@meekojs/i18n"`) is `MEEK127`, which names the entry to add. A warning in 1.x: the key is
- * ignored, as before 1.8.
+ * `"@meekojs/i18n"`) is `MEEK127`, which names the entry to add.
  */
 async function warnConfigKeys(projectRoot: string, config: MeekoConfig, moduleKeys: readonly string[], listed: readonly string[], write: (text: string) => void = (text) => process.stderr.write(text)): Promise<void> {
 	if (reportedConfigs.has(config)) return

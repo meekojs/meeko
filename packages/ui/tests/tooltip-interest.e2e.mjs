@@ -40,35 +40,35 @@ const page = `<script lang="ts">
 			text="Plano"
 			class="tip-plain"
 			model="open"
-			bind:delay="start.value"
+			bind:openDelay="start.value"
 			bind:closeDelay="${closeDelay}"
 		><snippet name="trigger">Plano</snippet></UITooltip>
-		<UIPopover mode="hint" triggerId="hint" class="tip-hint" bind:offset="6" bind:delay="${openDelay}" bind:closeDelay="${closeDelay}" placement="top"><snippet name="trigger">Popover</snippet>Pista</UIPopover>
-		<UITooltip text="Con botón" class="tip-uibutton" bind:delay="${openDelay}"><snippet name="anchor" params="trigger"><UIButton bind="trigger">UIButton</UIButton></snippet></UITooltip>
-		<UITooltip text="Enlace" class="tip-link" bind:delay="${openDelay}"><snippet name="anchor" params="trigger"><a href="#enlace" bind="trigger">Enlace</a></snippet></UITooltip>
-		<UITooltip text="Sin href" class="tip-nohref" bind:delay="${openDelay}"><snippet name="anchor" params="trigger"><a tabindex="0" bind="trigger">Sin href</a></snippet></UITooltip>
-		<UITooltip text="Span" class="tip-span" bind:delay="${openDelay}"><snippet name="anchor" params="trigger"><span tabindex="0" bind="trigger">Span</span></snippet></UITooltip>
-		<UITooltip text="Sin reenviar" class="tip-partial" bind:delay="${openDelay}"><snippet name="anchor" params="trigger"><button type="button" bind:id="trigger.id" bind:aria-describedby="trigger['aria-describedby']">Sin reenviar</button></snippet></UITooltip>
-		<UITooltip text="Desactivado" class="tip-disabled" bind:delay="${openDelay}"><snippet name="anchor" params="trigger"><button type="button" disabled bind="trigger">Desactivado</button></snippet></UITooltip>
-		<UITooltip text="Svg" class="tip-svg" bind:delay="${openDelay}"><snippet name="anchor" params="trigger"><svg width="60" height="24"><a href="#svg" bind="trigger"><text x="0" y="16">Vector</text></a></svg></snippet></UITooltip>
-		<UITooltip text="Cero" class="tip-zero" bind:delay="0" bind:closeDelay="0"><snippet name="trigger">Cero</snippet></UITooltip>
+		<UIPopover mode="hint" triggerId="hint" class="tip-hint" bind:offset="6" bind:openDelay="${openDelay}" bind:closeDelay="${closeDelay}" placement="top"><snippet name="trigger">Popover</snippet>Pista</UIPopover>
+		<UITooltip text="Con botón" class="tip-uibutton" bind:openDelay="${openDelay}"><snippet name="anchor" params="trigger"><UIButton bind="trigger">UIButton</UIButton></snippet></UITooltip>
+		<UITooltip text="Enlace" class="tip-link" bind:openDelay="${openDelay}"><snippet name="anchor" params="trigger"><a href="#enlace" bind="trigger">Enlace</a></snippet></UITooltip>
+		<UITooltip text="Sin href" class="tip-nohref" bind:openDelay="${openDelay}"><snippet name="anchor" params="trigger"><a tabindex="0" bind="trigger">Sin href</a></snippet></UITooltip>
+		<UITooltip text="Span" class="tip-span" bind:openDelay="${openDelay}"><snippet name="anchor" params="trigger"><span tabindex="0" bind="trigger">Span</span></snippet></UITooltip>
+		<UITooltip text="Sin reenviar" class="tip-partial" bind:openDelay="${openDelay}"><snippet name="anchor" params="trigger"><button type="button" bind:id="trigger.id" bind:aria-describedby="trigger['aria-describedby']">Sin reenviar</button></snippet></UITooltip>
+		<UITooltip text="Desactivado" class="tip-disabled" bind:openDelay="${openDelay}"><snippet name="anchor" params="trigger"><button type="button" disabled bind="trigger">Desactivado</button></snippet></UITooltip>
+		<UITooltip text="Svg" class="tip-svg" bind:openDelay="${openDelay}"><snippet name="anchor" params="trigger"><svg width="60" height="24"><a href="#svg" bind="trigger"><text x="0" y="16">Vector</text></a></svg></snippet></UITooltip>
+		<UITooltip text="Cero" class="tip-zero" bind:openDelay="0" bind:closeDelay="0"><snippet name="trigger">Cero</snippet></UITooltip>
 		<button id="unmount-trigger" type="button">Se desmonta</button>
-		<UIPopover if:when="mounted.value" mode="hint" triggerId="unmount-trigger" class="tip-unmount" bind:delay="${openDelay}">Desmontado</UIPopover>
-		<UITooltip text="Se desmonta entero" class="tip-whole" if:when="mounted.value" bind:delay="${openDelay}"><snippet name="trigger">Entero</snippet></UITooltip>
+		<UIPopover if:when="mounted.value" mode="hint" triggerId="unmount-trigger" class="tip-unmount" bind:openDelay="${openDelay}">Desmontado</UIPopover>
+		<UITooltip text="Se desmonta entero" class="tip-whole" if:when="mounted.value" bind:openDelay="${openDelay}"><snippet name="trigger">Entero</snippet></UITooltip>
 		<UIPopover mode="auto" placement="bottom-start">
 			<snippet name="trigger">Menú</snippet>
-			<UITooltip text="Dentro" class="tip-nested" bind:delay="${openDelay}"><snippet name="trigger">Interior</snippet></UITooltip>
+			<UITooltip text="Dentro" class="tip-nested" bind:openDelay="${openDelay}"><snippet name="trigger">Interior</snippet></UITooltip>
 		</UIPopover>
 		<button id="external-a" type="button">Externo A</button>
 		<button id="external-b" type="button">Externo B</button>
-		<UIPopover mode="hint" bind:triggerId="external.value" class="tip-external" bind:delay="${openDelay}">Externo</UIPopover>
+		<UIPopover mode="hint" bind:triggerId="external.value" class="tip-external" bind:openDelay="${openDelay}">Externo</UIPopover>
 		<div id="holder-a"><div id="inner-a"><button id="deep-a" type="button">Profundo A</button></div></div>
-		<UIPopover mode="hint" triggerId="deep-a" class="tip-deep-a" bind:delay="${openDelay}">Profundo A</UIPopover>
+		<UIPopover mode="hint" triggerId="deep-a" class="tip-deep-a" bind:openDelay="${openDelay}">Profundo A</UIPopover>
 		<div id="holder-b"><div id="inner-b"><button id="deep-b" type="button">Profundo B</button></div></div>
 		<div id="holder-c"></div>
-		<UIPopover mode="hint" triggerId="deep-b" class="tip-deep-b" bind:delay="${openDelay}">Profundo B</UIPopover>
-		<UITooltip text="Se va" class="tip-gone" bind:delay="${openDelay}"><snippet name="anchor" params="trigger"><button if:when="shown.value" type="button" bind="trigger">Se va</button></snippet></UITooltip>
-		<UITooltip text="Cambia" class="tip-swap" bind:delay="${openDelay}" bind:closeDelay="${closeDelay}"><snippet name="anchor" params="trigger"><button if:when="firstTrigger.value" type="button" bind="trigger">Uno</button><button if:when="!firstTrigger.value" type="button" bind="trigger">Dos</button></snippet></UITooltip>
+		<UIPopover mode="hint" triggerId="deep-b" class="tip-deep-b" bind:openDelay="${openDelay}">Profundo B</UIPopover>
+		<UITooltip text="Se va" class="tip-gone" bind:openDelay="${openDelay}"><snippet name="anchor" params="trigger"><button if:when="shown.value" type="button" bind="trigger">Se va</button></snippet></UITooltip>
+		<UITooltip text="Cambia" class="tip-swap" bind:openDelay="${openDelay}" bind:closeDelay="${closeDelay}"><snippet name="anchor" params="trigger"><button if:when="firstTrigger.value" type="button" bind="trigger">Uno</button><button if:when="!firstTrigger.value" type="button" bind="trigger">Dos</button></snippet></UITooltip>
 		<button id="swap" type="button" on:click="() => (firstTrigger.value = !firstTrigger.value)">Sustituir</button>
 		<p id="state">{String(open.value)}|{toggles.value.join()}</p>
 		<button id="write-open" type="button" on:click="() => (open.value = true)">Abrir</button>
@@ -91,7 +91,7 @@ const startsOpen = `<script lang="ts">
 
 <template>
 	<main style="padding: 96px 48px;">
-		<UITooltip triggerId="initial" text="De partida" class="tip-initial" model="open" bind:delay="${openDelay}" bind:closeDelay="${closeDelay}"><snippet name="trigger">De partida</snippet></UITooltip>
+		<UITooltip triggerId="initial" text="De partida" class="tip-initial" model="open" bind:openDelay="${openDelay}" bind:closeDelay="${closeDelay}"><snippet name="trigger">De partida</snippet></UITooltip>
 		<p id="initial-state">{String(open.value)}</p>
 	</main>
 </template>
@@ -100,7 +100,7 @@ const startsOpen = `<script lang="ts">
 /** A trigger at the very top: the tooltip, which opens above it, does not fit there and flips below it. */
 const flips = `<template>
 	<main style="padding: 0 48px;">
-		<UITooltip triggerId="flip" text="Se da la vuelta" class="tip-flip" bind:delay="0" bind:closeDelay="0"><snippet name="trigger">Arriba</snippet></UITooltip>
+		<UITooltip triggerId="flip" text="Se da la vuelta" class="tip-flip" bind:openDelay="0" bind:closeDelay="0"><snippet name="trigger">Arriba</snippet></UITooltip>
 	</main>
 </template>
 `

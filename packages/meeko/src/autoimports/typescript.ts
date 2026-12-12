@@ -8,7 +8,6 @@ import type { AutoImport, ImportScope } from './registry'
 import { aliasTsconfigPaths } from '../compiler/aliases'
 import { aliasesForScope, resolveProjectAliasesSync } from '../framework/aliases'
 import { readMeekoConfigSync } from '../framework/config'
-import { legacyLayerEntries } from '../framework/module-loader'
 import { autoImportCollision, discoverAutoImports, outputSpecifier } from './registry'
 import { applyAutoImports } from './transform'
 
@@ -43,7 +42,6 @@ function sourceScope(root: string, filename: string, sourceRoots?: readonly stri
 		[
 			...(config?.extends ?? []),
 			...(config?.layers ?? []),
-			...(config ? legacyLayerEntries(root, config) : []),
 		].map((entry) => resolve(root, entry))
 	for (const sourceRoot of [...configured, root].sort((a, b) => b.length - a.length)) {
 		const scope = scopeWithin(sourceRoot, filename)
@@ -196,12 +194,7 @@ export async function generateAutoImportTypes(projectRoot: string): Promise<{ cl
 			const value = entry.component ? `typeof import(${specifier})` : `typeof import(${specifier})[${JSON.stringify(entry.imported)}]`
 			return `  const ${entry.name}: ${value};`
 		}
-		const declarations = entries
-			.sort((a, b) => a.name.localeCompare(b.name))
-			.flatMap((entry) => [
-				...(entry.deprecatedFor ? [`  /** @deprecated Usa ${entry.deprecatedFor}: desde Meeko 1.8, Carpeta/Index.meeko se llama como su carpeta. Este nombre se retira en 2.0 (MEEK134). */`] : []),
-				declarationOf(entry),
-			])
+		const declarations = entries.sort((a, b) => a.name.localeCompare(b.name)).map(declarationOf)
 		const path = join(outputDirectory, `${scope}.d.ts`)
 		if (scope !== 'shared') {
 			// These aliases are type-only and require no runtime global. The local `ComponentProps`

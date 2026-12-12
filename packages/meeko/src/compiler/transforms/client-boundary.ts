@@ -6,10 +6,9 @@ import type { AutoImport } from '../../autoimports/registry'
 import type { FreeReference } from '../../autoimports/transform'
 import type { PathAlias } from '../aliases'
 import type { SourceMapping } from '../mapping'
-import type { CompileDiagnostic } from '../parser/sfc'
 
 import { aliasCandidates, aliasScopeProblem, matchPathAlias } from '../aliases'
-import { compileError, locate, parseSfc } from '../parser/sfc'
+import { compileError, parseSfc } from '../parser/sfc'
 import { frameworkModule, pageRequestApis } from './server-script'
 
 /**
@@ -20,7 +19,7 @@ const failingEntries: ReadonlySet<string> = new Set(['@meekojs/meeko/server', '@
 
 /**
  * Package entries that load in the browser bundle but whose functions only work in a server
- * runtime (Node, Bun or Deno): an import compiles today, so it is the `MEEK109` warning until 2.0.
+ * runtime (Node, Bun or Deno) (`MEEK109`).
  */
 const runtimeEntries: ReadonlySet<string> = new Set([
 	'@meekojs/meeko/node',
@@ -122,11 +121,6 @@ export interface ClientBoundaryInput {
 	readonly aliases?: readonly PathAlias[]
 }
 
-interface Finding {
-	readonly diagnostic: CompileDiagnostic
-	readonly error: boolean
-}
-
 const browserScope = 'el <script> y la plantilla de un componente también se ejecutan en el navegador'
 
 function within(directory: string, file: string): boolean {
@@ -169,22 +163,20 @@ function origin(input: ClientBoundaryInput, entry: AutoImport): string {
 
 /**
  * Checks that a component's `<script>` and template only use what exists in the browser, where
- * they also run. Errors, for what already fails today: `MEEK108` for a server-only autoimport, a
- * value import of `/server` or `/cloudflare` (they fail to load in the browser), an import of
- * `server/` or of a `*.server.*` module (relative or through a path alias) and any import through
- * `#server/` or another alias of a server folder; `MEEK073` for the request APIs of `<script server>`
- * (`usePage`, `redirect`, `notFound`). Warnings, returned, for what compiles and loads today and
- * becomes an error in 2.0: `MEEK109` for `definePage`, which has no effect there, and for a value
- * import of `/node`, `/bun`, `/deno`, `/password`, `/auth` or `/build` (`/auth/client` is browser code). Throws the first error.
+ * they also run, and throws the first error: `MEEK108` for a server-only autoimport, a value import
+ * of `/server` or `/cloudflare`, an import of `server/` or of a `*.server.*` module (relative or
+ * through a path alias) and any import through `#server/` or another alias of a server folder;
+ * `MEEK073` for the request APIs of `<script server>` (`usePage`, `redirect`, `notFound`); `MEEK109`
+ * for `definePage`, which has no effect there, and for a value import of `/node`, `/bun`, `/deno`,
+ * `/password`, `/auth` or `/build` (`/auth/client` is browser code).
  */
-export function checkClientBoundary(input: ClientBoundaryInput): CompileDiagnostic[] {
+export function checkClientBoundary(input: ClientBoundaryInput): void {
 	const { source, filename } = input
-	const findings: Finding[] = []
-	const add = (code: string, message: string, offset: number, error = true): void => {
-		const diagnostic: CompileDiagnostic = { code, message, filename, location: locate(source, offset), ...(error ? {} : { severity: 'warning' as const }) }
-		findings.push({ diagnostic, error })
+	const findings: Array<{ readonly code: string; readonly message: string; readonly offset: number }> = []
+	const add = (code: string, message: string, offset: number): void => {
+		findings.push({ code, message, offset })
 	}
-	const pageOptions = (offset: number): void => add('MEEK109', 'definePage no tiene efecto en el <script> ni en la plantilla de un componente: las opciones de ruta de una página se declaran en <script server> (export const route = definePage({ ... })) o en un sidecar *.route.ts. Desde 2.0 será un error', offset, false)
+	const pageOptions = (offset: number): void => add('MEEK109', 'definePage no tiene efecto en el <script> ni en la plantilla de un componente: las opciones de ruta de una página se declaran en <script server> (export const route = definePage({ ... })) o en un sidecar *.route.ts', offset)
 
 	const script = parseSfc(source, filename).script
 	if (!script.implicit) {
@@ -208,7 +200,7 @@ export function checkClientBoundary(input: ClientBoundaryInput): CompileDiagnost
 			if (values && failingEntries.has(specifier)) {
 				add('MEEK108', `${specifier} sólo existe en el servidor y no se puede cargar en el navegador: ${browserScope}. Mueve ese código a <script server> o a server/; para usar sus tipos, impórtalos con import type`, at)
 			} else if (values && runtimeEntries.has(specifier)) {
-				add('MEEK109', `${specifier} sólo funciona en el servidor: ${browserScope}, donde sus funciones fallan. Mueve ese código a <script server> o a server/; para usar sus tipos, impórtalos con import type. Desde 2.0 será un error`, at, false)
+				add('MEEK109', `${specifier} sólo funciona en el servidor: ${browserScope}, donde sus funciones fallan. Mueve ese código a <script server> o a server/; para usar sus tipos, impórtalos con import type`, at)
 			} else if (values && (specifier.startsWith('.') || aliased) && serverModule(input, specifier)) {
 				add('MEEK108', `${specifier} es un módulo de servidor (server/ o *.server.*) y no puede llegar al bundle del navegador: ${browserScope}. Úsalo en <script server> o pide los datos con useApi o useRpcQuery; para sus tipos, usa import type`, at)
 			} else if (specifier === frameworkModule && named) {
@@ -240,16 +232,6 @@ export function checkClientBoundary(input: ClientBoundaryInput): CompileDiagnost
 		} else pageOptions(offset)
 	}
 
-	const seen = new Set<string>()
-	const unique = findings
-		.sort((a, b) => a.diagnostic.location.offset - b.diagnostic.location.offset)
-		.filter(({ diagnostic }) => {
-			const key = `${diagnostic.code}:${diagnostic.location.offset}`
-			if (seen.has(key)) return false
-			seen.add(key)
-			return true
-		})
-	const error = unique.find((finding) => finding.error)
-	if (error) throw compileError(source, filename, error.diagnostic.code, error.diagnostic.message, error.diagnostic.location.offset)
-	return unique.map((finding) => finding.diagnostic)
+	const [first] = findings.sort((a, b) => a.offset - b.offset)
+	if (first) throw compileError(source, filename, first.code, first.message, first.offset)
 }

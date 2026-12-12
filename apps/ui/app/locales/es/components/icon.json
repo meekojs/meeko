@@ -11,7 +11,7 @@
 		},
 		"setup": {
 			"title": "Instalación y colecciones",
-			"intro": "Necesitas <code>@meekojs/meeko</code> <code>>=1.8 <2</code>, con el registro de módulos por su nombre. Instala el módulo y cada colección de Iconify que quieras usar como <code>@iconify-json/&lt;colección&gt;</code>. El módulo se registra por su nombre y sus opciones van en la clave <code>icon</code>, tipada en <code>meeko.config.ts</code>.",
+			"intro": "Necesitas <code>@meekojs/meeko</code> <code>>=2 <3</code>, con el registro de módulos por su nombre. Instala el módulo y cada colección de Iconify que quieras usar como <code>@iconify-json/&lt;colección&gt;</code>. El módulo se registra por su nombre y sus opciones van en la clave <code>icon</code>, tipada en <code>meeko.config.ts</code>.",
 			"componentName": "Con <code>icon.componentName</code> puedes cambiar el nombre autoimportado de <code>UIIcon</code> por cualquier nombre PascalCase, como <code>Icon</code>, <code>AppIcon</code> o <code>Glyph</code>. La resolución al compilar y los tipos usan ese mismo nombre.",
 			"names": "Los nombres disponibles forman una unión de TypeScript que Meeko genera en <code>.meeko/types</code>: el editor completa <code>name=\"lucide:…\"</code>, y un nombre que no existe es un error de <code>meeko check</code> con la sugerencia más parecida. Si <code>icon.collections</code> nombra una colección que no está instalada, <code>meeko check</code>, <code>meeko dev</code> y <code>meeko build</code> fallan con el comando para instalarla."
 		},

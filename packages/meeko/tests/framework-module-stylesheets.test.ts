@@ -12,7 +12,6 @@ import { chromium } from 'playwright-core'
 import { resolveMeekoModules } from '../src/framework/module-loader'
 import { buildProject } from '../src/framework/project'
 import { directStylesheetUrl, frameworkStylesheets, globalStylesheetSnapshotFile } from '../src/framework/styles'
-import { defineMeekoModule } from '../src/modules/define-meeko-module'
 import { linkRepositoryPackages, repositoryRoot, stopChild, tempProject } from './helpers/temp-project'
 
 async function put(root: string, file: string, source: string): Promise<void> {
@@ -54,28 +53,19 @@ test('addStylesheet validates CSS files, preserves order, deduplicates and owns 
 	await put(root, 'first.css', '.first {}')
 	await put(root, 'second.css', '.second {}')
 	await put(root, 'wrong.ts', 'export {};')
-	const module = defineMeekoModule({
-		meta: { name: 'styles' },
-		setup(_options, meeko) {
-			meeko.addStylesheet('./first.css')
-			meeko.addStylesheet(pathToFileURL(join(root, 'first.css')))
-			meeko.addStylesheet('./second.css')
-		},
-	})
-	const result = await resolveMeekoModules(root, { modules: [module] })
+	const styles = (...files: string[]): string => `import { defineMeekoModule } from '@meekojs/meeko/framework'
+export default defineMeekoModule({ meta: { name: 'styles' }, setup(_options, meeko) { for (const file of [${files.join(', ')}]) meeko.addStylesheet(file) } })`
+	await linkRepositoryPackages(root)
+	await put(root, 'module.mjs', styles("'./first.css'", "new URL('./first.css', import.meta.url)", "'./second.css'"))
+	const result = await resolveMeekoModules(root, { modules: ['./module.mjs'] })
 	assert.deepEqual(result.stylesheets, [join(root, 'first.css'), join(root, 'second.css')])
 	assert.ok(result.ownedDirectories.includes(root))
 	await put(root, 'app/styles/main.css', '.app {}')
 	const application = join(root, 'app/styles/main.css')
 	assert.deepEqual(frameworkStylesheets(root, [application, ...result.stylesheets, application]), [...result.stylesheets, application])
 	for (const file of ['missing.css', 'wrong.ts']) {
-		const invalid = defineMeekoModule({
-			meta: { name: 'invalid-styles' },
-			setup(_options, meeko) {
-				meeko.addStylesheet(file)
-			},
-		})
-		await assert.rejects(resolveMeekoModules(root, { modules: [invalid] }), /stylesheet|\.css/)
+		await put(root, `invalid-${file}.mjs`, styles(JSON.stringify(file)))
+		await assert.rejects(resolveMeekoModules(root, { modules: [`./invalid-${file}.mjs`] }), /stylesheet|\.css/)
 	}
 })
 

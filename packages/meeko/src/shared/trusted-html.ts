@@ -2,7 +2,7 @@
  * `TrustedHtml`, the type that `html="expression"` expects, and `trustHtml`, which declares it.
  *
  * The brand exists only in types: at run time a `TrustedHtml` is the same `string`, so it survives
- * the JSON payload of a page and costs nothing. `meeko check` and the editor warn (`MEEK107`) when
+ * the JSON payload of a page and costs nothing. `meeko check` and the editor report `MEEK107` when
  * the value of `html` is a `string` without the brand.
  */
 
@@ -11,7 +11,7 @@ declare const trustedHtmlBrand: unique symbol
 
 /**
  * Un `string` de HTML que el código declaró de confianza con {@link trustHtml}: el tipo que espera
- * la directiva `html="expresión"` para no avisar con `MEEK107`.
+ * la directiva `html="expresión"`; sin ella es el error `MEEK107`.
  *
  * La marca sólo existe en los tipos: en ejecución es el mismo `string`, así que se serializa en
  * JSON tal cual y llega a la plantilla con la marca intacta desde `<script server>`, `load` o
@@ -43,7 +43,7 @@ export type TrustedHtml = string & { readonly [trustedHtmlBrand]: true }
 
 /**
  * Declara que `html` es HTML de confianza y lo devuelve con el tipo {@link TrustedHtml}, que la
- * directiva `html="expresión"` acepta sin avisar (`MEEK107`). En ejecución devuelve el mismo
+ * directiva `html="expresión"` acepta (sin la marca es `MEEK107`). En ejecución devuelve el mismo
  * `string`, sin copiarlo ni comprobarlo: no tiene coste.
  *
  * **`trustHtml` no sanea: sólo declara.** No escapa ni filtra nada. Si el HTML puede contener
@@ -78,12 +78,12 @@ export function trustHtml(html: string): TrustedHtml {
 }
 
 /**
- * The type text of the `MEEK107` warning, short so that TypeScript never truncates it. `meeko check`
- * reads the `MEEK107: ` prefix and reports the long message, as a warning.
+ * The type text of `MEEK107`, short so that TypeScript never truncates it. `meeko check`
+ * reads the `MEEK107: ` prefix and reports the long message.
  */
 export type UntrustedHtmlMessage = 'MEEK107: html inserta un string sin escapar; márquelo con trustHtml(…) o use {expr}'
 
-/** The type text of the `MEEK107` warning for `bind:srcdoc` of an `<iframe>`, since 1.10. */
+/** The type text of `MEEK107` for `bind:srcdoc` of an `<iframe>`, since 1.10. */
 export type UntrustedSrcdocMessage = 'MEEK107: srcdoc crea un documento con un string sin escapar; márquelo con trustHtml(…)'
 
 /**
@@ -105,7 +105,7 @@ export type TrustedHtmlCheck<T, Message = UntrustedHtmlMessage> = 0 extends 1 & 
 /**
  * Type check that `meeko check` wraps around the value of `html="expression"` (never in the
  * modules that run): `trust` is `true`, which is not assignable to `UntrustedHtmlMessage`, so an
- * untrusted value fails with that type text, reported as the `MEEK107` warning. `const T` keeps a
+ * untrusted value fails with that type text, reported as `MEEK107`. `const T` keeps a
  * literal written in the template, such as `html="'<br>'"`, as a literal type.
  */
 export function checkTrustedHtml<const T>(value: T, trust: TrustedHtmlCheck<T>): T {

@@ -29,7 +29,7 @@ export interface MeekoModuleMeta {
 	readonly configKey?: string
 	/**
 	 * Rango de versiones de Meeko que admite, con la sintaxis de npm (`">=1.2"`, `"^1.2.0"`,
-	 * `">=1.2 <2"`, `"1.x || 2.x"`). Fuera del rango, la carga de la configuración falla.
+	 * `">=2 <3"`, `"1.x || 2.x"`). Fuera del rango, la carga de la configuración falla.
 	 */
 	readonly compatibility?: { readonly meeko?: string }
 }
@@ -485,7 +485,7 @@ export interface MeekoModuleContext {
 export interface MeekoModuleDefinition<Options extends object> {
 	/** Nombre, clave de configuración y compatibilidad. */
 	readonly meta: MeekoModuleMeta
-	/** Valores por defecto de las opciones; `config[configKey]` (y las de `[module, options]`, obsoleto) los sustituyen. */
+	/** Valores por defecto de las opciones; `config[configKey]` los sustituye. */
 	readonly defaults?: Partial<Options>
 	/** Configura el proyecto en Node con las opciones combinadas. Puede ser asíncrona. */
 	setup(options: Options, meeko: MeekoModuleContext): void | Promise<void>
@@ -545,12 +545,10 @@ export interface MeekoModuleNames {}
 export type MeekoModuleName = Extract<keyof MeekoModuleNames, string> | (string & {})
 
 /**
- * Una entrada de `modules` en `meeko.config.ts`. Desde `1.8`, la forma documentada es el nombre del
- * paquete o la ruta del módulo (`"@meekojs/i18n"`, `"./modules/hello"`), con sus opciones en la clave
- * de `meeko.config.ts` que declara su `meta.configKey`. Un módulo importado y `[módulo, opciones]`
- * están obsoletos desde `1.8` (aviso `MEEK126`): siguen funcionando en `1.x` y se retirarán en `2.0`.
- * Una ruta a una carpeta con `app/pages` y sin `index.ts` ni `package.json` sigue funcionando como
- * layer en `1.x`, con un aviso: muévala a `layers`.
+ * Una entrada de `modules` en `meeko.config.ts`: el nombre del paquete o la ruta del módulo
+ * (`"@meekojs/i18n"`, `"./modules/hello"`), con sus opciones en la clave de `meeko.config.ts` que
+ * declara su `meta.configKey`. Un módulo importado y `[módulo, opciones]`, obsoletos desde `1.8`, son
+ * un error (`MEEK126`) desde `2.0`, igual que una carpeta con `app/pages`, que va en `layers`.
  *
  * @since 1.2.0
  * @example
@@ -560,14 +558,12 @@ export type MeekoModuleName = Extract<keyof MeekoModuleNames, string> | (string 
  * const modules: MeekoModuleEntry[] = ["@meekojs/i18n", "./modules/hello"];
  * ```
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- `Options` is invariant in `MeekoModule` (read by `setup`, written by `defaults`), so only `any` accepts a module of any options type
-export type MeekoModuleEntry = MeekoModuleName | MeekoModule<any> | readonly [MeekoModuleName | MeekoModule<any>, object?]
+export type MeekoModuleEntry = MeekoModuleName
 
 /**
  * Declara un módulo de Meeko. El `setup` se ejecuta en Node al cargar la configuración (en
  * `meeko dev`, `meeko build`, `meeko check` y el servidor de lenguaje de confianza), nunca en el
- * navegador, y recibe las opciones combinadas: `defaults` y después `config[configKey]` (y por
- * último las de `[module, options]`, obsoleto desde `1.8`; los objetos planos se combinan en
+ * navegador, y recibe las opciones combinadas: `defaults` y después `config[configKey]` (los objetos planos se combinan en
  * profundidad y los arrays se sustituyen). Un paquete lo exporta por defecto en su subpath
  * `./module` o en su raíz; el proyecto lo registra con `modules: ["paquete"]`.
  *

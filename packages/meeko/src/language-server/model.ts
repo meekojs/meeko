@@ -262,42 +262,15 @@ function serverScriptOf(source: string, filename: string, section: SfcSection): 
 	}
 }
 
-/**
- * JSDoc of `<MeekoThemeToggle>`. The virtual document declares it as the compiled component that
- * Meeko ships, so its props, its snippets and its hover come from that module, as for any tag.
- */
-const themeToggleDocs = localized(() =>
-	jsdoc(
-		...t('Meeko built-in tag (since 1.4, with `theme` in `meeko.config.ts`): switches the light/dark theme.\nIt renders an icon per choice in `<span data-meeko-theme-icon>` and the CSS that Meeko adds to `<head>`\nshows the one of `data-theme-choice` on `<html>`, so it never jumps. Without JavaScript it is a form\nthat sends `POST /_meeko/theme`.').split('\n'),
-		'',
-		t('- `mode="cycle"` (default): a button that switches to the next theme.'),
-		t('- `mode="select"`: a radio group accessible with the keyboard.'),
-		t('- `bind:themes`, `bind:labels` and `bind:messages`: the list, their names and the accessible texts.'),
-		t('- One snippet per choice (`light`, `dark`, `system`…) with its icon.'),
-		'',
-		'@example',
-		'```html',
-		'<MeekoThemeToggle>',
-		'  <snippet name="light"><IconSun /></snippet>',
-		'  <snippet name="dark"><IconMoon /></snippet>',
-		'  <snippet name="system"><IconMonitor /></snippet>',
-		'</MeekoThemeToggle>',
-		'```',
-		'@see https://meekojs.com/docs/framework#meekothemetoggle',
-	),
-)
-
 /** JSDoc of a built-in component with a module of its own, its own or from the editor's table. */
 function shippedTagDeclaration(tag: string): string {
-	if (tag === 'MeekoThemeToggle') return themeToggleDocs()
 	if (tag === 'MeekoAwait') return awaitDocs()
 	const entry = builtinTag(tag)
 	return entry ? jsdoc(entry.summary, '', `@see ${entry.guide}`) : ''
 }
 
 /**
- * JSDoc of `<MeekoAwait>`: like `<MeekoThemeToggle>`, the compiled component that Meeko ships. Its
- * `for` is an expression, and its content reads the data of `for` as loaded.
+ * JSDoc of `<MeekoAwait>`: the compiled component that Meeko ships. Its `for` is an expression, and its content reads the data of `for` as loaded.
  */
 const awaitDocs = localized(() =>
 	jsdoc(
@@ -340,7 +313,7 @@ export const htmlDirectiveDocs = localized(() =>
 		'',
 		t('**Unsafe with untrusted content**: HTML from users or third parties can run scripts (XSS).\nSanitize it first or use `{expression}`, which escapes the text.'),
 		'',
-		t('Since 1.3 the value must be a `TrustedHtml`: an unmarked `string` (or `any`) gives the `MEEK107` warning.\nSanitize third-party HTML (for example, with DOMPurify) and mark it with `trustHtml(…)`, which does not sanitize: it only declares.'),
+		t('Since 1.3 the value must be a `TrustedHtml`: an unmarked `string` (or `any`) gives the `MEEK107` error.\nSanitize third-party HTML (for example, with DOMPurify) and mark it with `trustHtml(…)`, which does not sanitize: it only declares.'),
 		'',
 		t('The element admits no children and `html` does not go on void elements (`<img>`), text elements (`<textarea>`, `<script>`),\non `<template>` or together with `model` (`MEEK095`).'),
 		'',
@@ -376,7 +349,7 @@ const htmlDeclaration = (): string => `${jsdoc(...htmlDirectiveDocs().split('\n'
 /** Construye el TypeScript virtual que relaciona script y plantilla. */
 export function createVirtualComponent(source: string, filename: string, options: VirtualComponentOptions = {}): VirtualComponent {
 	const document = parseSfc(source, filename)
-	/** Built-in components with a module of their own (`<MeekoPopover>`), by tag. */
+	/** Built-in components with a module of their own (`<MeekoAwait>`), by tag. */
 	const shippedTags = new Map<string, string>()
 	const spans: SourceSpan[] = []
 	let code = document.script.content
@@ -573,8 +546,7 @@ export function createVirtualComponent(source: string, filename: string, options
 
 	/**
 	 * The props type of a built-in tag for hover and definition (`__MeekoBuiltinProps0`), from its
-	 * static attributes, and the type of its snippets (`__MeekoBuiltinProps0Snippets`) when they
-	 * depend on the application.
+	 * static attributes.
 	 */
 	const builtinAlias = (node: TemplateNode, tag: BuiltinTag): string => {
 		const alias = `__MeekoBuiltinProps${builtinDeclarations.length}`
@@ -584,7 +556,6 @@ export function createVirtualComponent(source: string, filename: string, options
 			if (prop && !rawNameOf(attribute).startsWith('bind:') && attributeValueStart(source, attribute) !== undefined) statics.set(prop.name, attribute.value)
 		}
 		builtinDeclarations.push(`type ${alias} = import("@meekojs/meeko/framework").${tag.propsType}${tag.typeArguments?.(statics) ?? ''};\n`)
-		if (tag.snippetsType) builtinDeclarations.push(`type ${alias}Snippets = import("@meekojs/meeko/framework").${tag.snippetsType};\n`)
 		return alias
 	}
 
@@ -723,7 +694,7 @@ export function createVirtualComponent(source: string, filename: string, options
 		}
 		const list = attrs.find((attr) => attr.name === 'each:of')
 		// `<MeekoLink>` is the `<a>` it renders and `<MeekoOutlet />` the page inside: not a component of the script.
-		// `<MeekoThemeToggle>` is a component that Meeko ships: a component tag, with the table's hover.
+		// `<MeekoAwait>` is a component that Meeko ships: a component tag, with the table's hover.
 		const meekoTag = node.componentName !== undefined && !shadowedTags.has(node.componentName) ? builtinTag(node.componentName) : undefined
 		const builtin = meekoTag?.component ? undefined : meekoTag
 		const refDirective = attrs.find((attr) => attr.name.startsWith('ref:'))
@@ -1157,7 +1128,7 @@ export function createVirtualComponent(source: string, filename: string, options
 	if (code.includes('__meeko_html(')) code += htmlDeclaration()
 	if (dynamicTags) code += `type __MeekoIsName = ${[...isNames()].map((name) => JSON.stringify(name)).join(' | ')};\n${dynamicTagDeclarations}`
 	if (spreads) code += spreadDeclarations
-	// `<MeekoThemeToggle>`, `<MeekoAwait>`, `<MeekoPopover>` and `<MeekoSelect>` are the compiled modules that the component imports.
+	// `<MeekoAwait>` is the compiled module that the component imports.
 	for (const [tag, module] of shippedTags) code += `${shippedTagDeclaration(tag)}\ndeclare const ${tag}: typeof import(${JSON.stringify(module)});\n`
 	if (code.includes('__MeekoEventOf<')) code += `${templateEventDeclaration}\n`
 	// `useElementRef` is a compiler macro typed from the template, like the compiled component.

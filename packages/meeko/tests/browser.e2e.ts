@@ -26,6 +26,7 @@ import { componentIsListFiles } from './helpers/component-is-list.ts'
 import { polymorphicButton } from './helpers/polymorphic-button.ts'
 import { staticAppConfig, writeStaticApp } from './helpers/static-app.ts'
 import { createTempProject, linkRepositoryPackages } from './helpers/temp-project.ts'
+import { themeToggleSource } from './helpers/theme-toggle.ts'
 
 let chromiumBrowser: ReturnType<typeof chromium.launch> | undefined
 
@@ -628,7 +629,7 @@ browserTest('una página estática aplica el tema guardado antes del primer pint
 	}
 })
 
-/** What `<MeekoThemeToggle>` showed in the first frame, and every later change inside it. */
+/** What the theme toggle showed in the first frame, and every later change inside it. */
 type ToggleProbe = { first?: { choice: string | null; theme: string | null; icons: string[]; count: number }; changes: string[] }
 
 /** Records, from the start of each document, the icons that the CSS shows and any DOM change of the toggle. */
@@ -642,7 +643,7 @@ const toggleProbe = (): void => {
 		new MutationObserver((records) => {
 			for (const record of records) {
 				const target = record.target.nodeType === Node.ELEMENT_NODE ? (record.target as Element) : record.target.parentElement
-				if (target?.closest('[data-meeko-theme-toggle]')) probe.changes.push(record.type === 'attributes' ? `${(record.target as Element).localName}@${record.attributeName}` : record.type)
+				if (target?.closest('form.toggle')) probe.changes.push(record.type === 'attributes' ? `${(record.target as Element).localName}@${record.attributeName}` : record.type)
 			}
 		}).observe(document, { subtree: true, childList: true, characterData: true, attributes: true })
 	})
@@ -660,7 +661,7 @@ const toggleProbe = (): void => {
 	document.addEventListener('securitypolicyviolation', (event) => violations.push(`${event.violatedDirective} ${event.blockedURI}`))
 }
 
-browserTest('<MeekoThemeToggle> shows the right icon in the first frame, cycles with JavaScript and posts without it, under a strict CSP', 240_000, async (browser) => {
+browserTest('a toggle on useThemeToggle() shows the right icon in the first frame, cycles with JavaScript and posts without it, under a strict CSP', 240_000, async (browser) => {
 	const project = await createTempProject('theme-toggle-e2e')
 	const root = project.root
 	type ServerModule = typeof framework_server_tsTypes
@@ -671,7 +672,7 @@ browserTest('<MeekoThemeToggle> shows the right icon in the first frame, cycles 
 		const files: Record<string, string> = {
 			'package.json': '{"name":"theme-toggle-app","private":true,"type":"module"}\n',
 			'meeko.config.mjs': 'export default { theme: true };\n',
-			'app/pages/index.meeko': '<template><MeekoThemeToggle class="toggle"><snippet name="light"><b>sol</b></snippet><snippet name="dark"><b>luna</b></snippet><snippet name="system"><b>pc</b></snippet></MeekoThemeToggle><p id="home">Inicio</p></template>\n',
+			'app/pages/index.meeko': themeToggleSource,
 		}
 		for (const [file, contents] of Object.entries(files)) {
 			await mkdir(dirname(join(root, file)), { recursive: true })
@@ -724,10 +725,10 @@ browserTest('<MeekoThemeToggle> shows the right icon in the first frame, cycles 
 		// Hydration changed nothing visible: the same icon, no node of the toggle replaced.
 		assert.deepEqual(await visible(), ['system'])
 		assert.ok(
-			(await probe()).changes.every((change) => /@(?:aria-label|value|tabindex|aria-checked)$/.test(change)),
+			(await probe()).changes.every((change) => /@(?:aria-label|value)$/.test(change)),
 			JSON.stringify((await probe()).changes),
 		)
-		assert.equal(await page.locator('.toggle button').getAttribute('aria-label'), 'Tema: sistema. Cambiar a claro')
+		assert.equal(await page.locator('.toggle button').getAttribute('aria-label'), 'Tema: system')
 
 		// 2. The cycle: light, dark, system, at once and without a navigation.
 		const before = page.url()

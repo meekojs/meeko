@@ -38,7 +38,7 @@ export default defineMeekoModule<UIOptions>({
 		name: '@meekojs/ui',
 		configKey: 'ui',
 		compatibility: {
-			meeko: '>=1.8 <2',
+			meeko: '>=2 <3',
 		},
 	},
 	defaults: {},

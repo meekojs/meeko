@@ -1,6 +1,10 @@
 # Cambios de Meeko UI
 
-## Sin publicar
+## 2.0.0 — 2026-12-12
+
+Exige `@meekojs/meeko` `>=2 <3`. Los pasos comunes están en «Actualizar de 1.18 a 2.0», en el registro de cambios de `@meekojs/meeko`.
+
+- **Incompatible: se retiran `delay` de `UIPopover`, `UITooltip` y `UINavigationMenu`, y el evento `dismiss` de `UIModal`.** Usa `openDelay`, con el mismo valor, y el evento `close`.
 
 - **Incompatible: `UIPage` es la raíz de cada página y pinta el único `<main>`; los layouts dejan de pintarlo.** Un layout es la plantilla de `app/layouts` y `UIPage`, la raíz de cada archivo de `app/pages`. Los `UILayout*` conservan su enlace para saltar al contenido, que ahora lleva a la `UIPage` (`#contenido` por defecto); en desarrollo, la consola avisa si ese destino no existe. `UIPage` acepta `as` (`main` o `div`, para mostrar una página dentro de otra), `id`, `fill` (ocupa la altura que deja el layout: un chat, una tabla) y los atributos del elemento, y no fija ancho ni márgenes: los ponen `UIContainer` y `UISection`. El tipo nuevo es `UIPageTag`.
 

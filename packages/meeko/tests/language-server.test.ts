@@ -555,7 +555,7 @@ describe('Meeko language server configuration and contracts', () => {
 
 	test('module autoimports reach trusted workspaces; untrusted ones never run module code', async () => {
 		const root = await project('lsp-module-', {
-			'meeko.config.ts': 'import tools from "./modules/tools/index.ts";\nexport default { modules: [tools] };\n',
+			'meeko.config.ts': 'export default { modules: ["./modules/tools"] };\n',
 			'modules/tools/index.ts': [
 				'import { writeFileSync } from "node:fs";',
 				'import { defineMeekoModule } from "@meekojs/meeko/framework";',
@@ -995,10 +995,10 @@ const text = "widget";
 		assert.equal(error.severity, 1)
 
 		await client.change(leak, leakPage.replace('const user = findUser();', 'const route = definePage({});\nconst user = { name: "Ada" };'))
-		const warnings = await client.waitForDiagnostics(leak, (items) => items.some((item) => item.code === 'MEEK109'))
-		const warning = warnings.find((item) => item.code === 'MEEK109')!
-		assert.equal(client.document(leak).getText(warning.range), 'definePage')
-		assert.equal(warning.severity, 2)
+		const moved = await client.waitForDiagnostics(leak, (items) => items.some((item) => item.code === 'MEEK109'))
+		const misplaced = moved.find((item) => item.code === 'MEEK109')!
+		assert.equal(client.document(leak).getText(misplaced.range), 'definePage')
+		assert.equal(misplaced.severity, 1)
 		await client.change(leak, leakPage)
 	})
 

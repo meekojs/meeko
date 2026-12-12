@@ -76,7 +76,7 @@ export type ElementAttributes<Tag extends string = TagName> = { readonly [Name i
 
 /**
  * Type check of the value of an HTML attribute, in the code that `meeko check` and the editor read:
- * a string literal outside the values of the standard is the warning MEEK122 (see
+ * a string literal outside the values of the standard is MEEK122 (see
  * `AttributeLiteralCheck`). Curried, so that TypeScript infers the value with `Tag` and `Name` given:
  * `checkAttributeValue<"button", "type">()(value)`. Generated code never calls it at run time.
  */
