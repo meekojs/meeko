@@ -956,7 +956,9 @@ export function bindDynamic<const T, Props extends object>(scope: DomScope, id: 
 /**
  * Conecta `bind="obj"` de un elemento: escribe sus atributos, quita los que el objeto deja de
  * tener y comprueba los del SSR al hidratar. `read` devuelve los pares nombre-valor ya resueltos.
- * `style` se actualiza propiedad a propiedad por CSSOM, como `bind:style`.
+ * `style` se actualiza propiedad a propiedad por CSSOM, como `bind:style`. La primera ejecución
+ * iguala a la de {@link bindAttribute}. No mira `scope.fresh`: un bloque con `bind="obj"` nunca se
+ * compila a un esqueleto (`blockSkeleton`), así que el elemento llega siempre con sus atributos.
  */
 export function bindSpread(scope: DomScope, id: number, read: () => ReadonlyArray<readonly [string, string]>, location: string): () => void {
 	const target = findMarked(scope, id)
@@ -969,11 +971,8 @@ export function bindSpread(scope: DomScope, id: number, read: () => ReadonlyArra
 	let first = true
 	return bindingEffect(() => {
 		const next = new Map(read())
-		if (first) {
-			first = false
-			current = next
-			return
-		}
+		const initial = first
+		first = false
 		writeStyle(next.get('style') ?? null)
 		for (const name of current.keys()) {
 			if (name === 'style' || next.has(name)) continue
@@ -981,7 +980,12 @@ export function bindSpread(scope: DomScope, id: number, read: () => ReadonlyArra
 			syncFormState(target, name, null)
 		}
 		for (const [name, value] of next) {
-			if (name === 'style' || (current.get(name) === value && target.getAttribute(name) === value)) continue
+			if (name === 'style') continue
+			if (current.get(name) === value && target.getAttribute(name) === value) {
+				// As in `bindAttribute`: SSR cannot show the `value` of a `textarea` or a `select`.
+				if (initial && name === 'value' && pristineValueControl(target)) syncFormState(target, name, value)
+				continue
+			}
 			target.setAttribute(name, value)
 			syncFormState(target, name, value)
 		}

@@ -5,14 +5,14 @@ import { resolve } from 'node:path'
 import test from 'node:test'
 import { createServer } from 'vite'
 
-import type { Component } from '../src/app/runtime/renderer.ts'
+import type { Component, DomScope } from '../src/app/runtime/renderer.ts'
 
 import { hydrate as hydrateAttributes, renderToString as renderAttributes } from '../examples/attributes/Attributes.generated.ts'
 import { hydrate, renderToString, renderWithState } from '../examples/counter/Counter.generated.ts'
 import { renderExamplePage } from '../examples/counter/server.ts'
 import { hydrate as hydratePrimitives, renderToString as renderPrimitives } from '../examples/primitives/Primitives.generated.ts'
 import { hydrate as hydrateRegions, renderToString as renderRegions } from '../examples/regions/Regions.generated.ts'
-import { bindAttribute, bindComponent, bindFor, bindText, renderFor } from '../src/app/runtime/renderer.ts'
+import { bindAttribute, bindComponent, bindFor, bindSpread, bindText, renderFor } from '../src/app/runtime/renderer.ts'
 import { checkSource } from '../src/check.ts'
 import { compile } from '../src/compiler.ts'
 import { MeekoCompileError } from '../src/compiler/parser/sfc.ts'
@@ -133,31 +133,32 @@ test('los atributos de formulario enlazados actualizan la propiedad viva tras ed
 	window.happyDOM.abort()
 })
 
-test('bind:value aplica el valor inicial a textarea y select sin pisar lo que el usuario ya cambió', () => {
-	const window = new Window()
-	const markup = '<textarea data-meeko="0" value="hola"></textarea><select data-meeko="1" value="b"><option value="a">A</option><option value="b">B</option><option value="c">C</option></select>'
-	const pristine = window.document.createElement('main')
-	pristine.innerHTML = markup
-	const edited = window.document.createElement('main')
-	edited.innerHTML = markup
-	;(edited.querySelector('textarea') as unknown as HTMLTextAreaElement).value = 'escrito'
-	;(edited.querySelector('select') as unknown as HTMLSelectElement).value = 'c'
-	const text = signal('hola')
-	const choice = signal('b')
-	const stops = [pristine, edited].flatMap((root) => {
-		const scope = { root: root as unknown as Element }
-		return [
-			bindAttribute(scope, 0, 'value', () => text.value, 'Form.meeko:1:1'),
-			bindAttribute(scope, 1, 'value', () => choice.value, 'Form.meeko:1:2'),
-		]
+for (const [name, bindValue] of [
+	['bind:value', (scope: DomScope, id: number, read: () => string) => bindAttribute(scope, id, 'value', read, 'Form.meeko:1:1')],
+	['bind="obj" con value', (scope: DomScope, id: number, read: () => string) => bindSpread(scope, id, () => [['value', read()]], 'Form.meeko:1:1')],
+] as const)
+	test(`${name} aplica el valor inicial a textarea y select sin pisar lo que el usuario ya cambió`, () => {
+		const window = new Window()
+		const markup = '<textarea data-meeko="0" value="hola"></textarea><select data-meeko="1" value="b"><option value="a">A</option><option value="b">B</option><option value="c">C</option></select>'
+		const pristine = window.document.createElement('main')
+		pristine.innerHTML = markup
+		const edited = window.document.createElement('main')
+		edited.innerHTML = markup
+		;(edited.querySelector('textarea') as unknown as HTMLTextAreaElement).value = 'escrito'
+		;(edited.querySelector('select') as unknown as HTMLSelectElement).value = 'c'
+		const text = signal('hola')
+		const choice = signal('b')
+		const stops = [pristine, edited].flatMap((root) => {
+			const scope = { root: root as unknown as Element }
+			return [bindValue(scope, 0, () => text.value), bindValue(scope, 1, () => choice.value)]
+		})
+		assert.equal((pristine.querySelector('textarea') as unknown as HTMLTextAreaElement).value, 'hola')
+		assert.equal((pristine.querySelector('select') as unknown as HTMLSelectElement).value, 'b')
+		assert.equal((edited.querySelector('textarea') as unknown as HTMLTextAreaElement).value, 'escrito')
+		assert.equal((edited.querySelector('select') as unknown as HTMLSelectElement).value, 'c')
+		for (const stop of stops) stop()
+		window.happyDOM.abort()
 	})
-	assert.equal((pristine.querySelector('textarea') as unknown as HTMLTextAreaElement).value, 'hola')
-	assert.equal((pristine.querySelector('select') as unknown as HTMLSelectElement).value, 'b')
-	assert.equal((edited.querySelector('textarea') as unknown as HTMLTextAreaElement).value, 'escrito')
-	assert.equal((edited.querySelector('select') as unknown as HTMLSelectElement).value, 'c')
-	for (const stop of stops) stop()
-	window.happyDOM.abort()
-})
 
 test('bind:value no reescribe un input cuyo valor ya coincide, para conservar el cursor', () => {
 	const window = new Window()
