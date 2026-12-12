@@ -1,4 +1,5 @@
 import type { DocumentConfig } from '../../shared/head'
+import type { ResourceFailures } from '../composables/resources/engine'
 import type { PageHead, PageSchema } from '../definitions/define-page'
 import type { PluginRegistration } from '../definitions/define-plugin'
 import type { RouteMiddleware } from '../middleware/runtime'
@@ -649,7 +650,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		const named: TreeLayout = { record: initialLayout, declared: payload.layoutProps ?? { ...initialLayout?.props } }
 		first = initial ? await createTree(initial.route.layouts, initialProps.props, options.loadPage, 0, clientFirst ? emptyOutlet : initial.route.file, named) : await createTree(appError!.layouts, initialProps.props, options.loadPage, 0, appError!.file, named)
 		// Awaited data comes from the payload: hydration stays synchronous and never requests it again.
-		const initialData = new ResourceScope('read', payload.resources)
+		const initialData = new ResourceScope('read', payload.resources, undefined, payload.resourceErrors)
 		// onMounted callbacks run once the whole tree has hydrated. The head adopts the SSR tags once,
 		// with every useHead of the hydrated tree registered.
 		release = documentHead.hold(() => {
@@ -825,6 +826,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		let lines: AsyncGenerator<string> | undefined
 		let navigationDeferred: ReadonlyMap<number, DeferredInternals> | undefined
 		let serverData: Record<string, unknown> = {}
+		let serverFailures: ResourceFailures = {}
 		/** The data keys the page's loader declared with `depends`. */
 		let pageKeys: readonly string[] = []
 		// useRoute() values of the target: the parameters the page receives once they are known.
@@ -969,6 +971,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				navigationDeferred = placePayloadDeferred(payload.props, payload.deferred)
 				serverSharedState = payload.sharedState
 				serverData = payload.resources
+				serverFailures = payload.resourceErrors
 				pageKeys = payload.keys
 				props = payload.props
 				routeParams = payload.props.params as Record<string, unknown>
@@ -992,7 +995,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		// from touching the app, no effect runs, no socket connects and no onMounted or browser
 		// continuation starts. A tree whose compiled modules have no data await skips them.
 		const prepare = async (tree: typeof next): Promise<ResourceScope> => {
-			const scope = new ResourceScope('collect', serverData, context.signal)
+			const scope = new ResourceScope('collect', serverData, context.signal, serverFailures)
 			if (!tree.modules.some((module) => mayAwaitData(module))) return scope
 			const preview = loaderDraft ? loaderDraft.state.snapshot() : { ...serverSharedState, ...stateStore.snapshot() }
 			await renderWithSuspense(
@@ -1037,7 +1040,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		}
 		if (context.signal.aborted || disposed) return
 		stream.data?.('ready')
-		const committedData = new ResourceScope('read', Object.fromEntries(pageData.loadedData()))
+		const committedData = new ResourceScope('read', Object.fromEntries(pageData.loadedData()), undefined, pageData.usedFailures())
 		// A region that the loaded data does not cover, such as an if: that an onMounted shows, mounts once its own data loads.
 		// onMounted callbacks of the new tree run once the commit has finished.
 		const commit = () => withResourceScope(committedData, () => lateRender(() => mountBatch(commitTree)))
