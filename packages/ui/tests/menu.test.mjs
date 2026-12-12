@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { icons } from '../dist/app/utils/icons.js'
+import { iconPath, icons } from '../dist/app/utils/icons.js'
 import { element, render } from './helpers/render-basic.mjs'
 
 const page = (context, template) => render(context, ['Icon', 'Popover', 'Menu'], template)
@@ -32,4 +32,22 @@ test('UIMenu and UIPopover: tooltip puts a hint over the trigger without taking 
 	assert.match(html, new RegExp(`<span[^>]*id="${popover.attributes.interestfor}"[^>]*>Filtros</span>`))
 	const plain = element(await page(context, `<UIPopover><snippet name="trigger">Filtrar</snippet>Contenido</UIPopover>`), 'button')
 	assert.equal(plain.attributes['aria-describedby'], undefined, 'without `tooltip` there is no hint')
+})
+
+test('iconPath: a name of the package gives its stroke, a stroke goes as it is and anything else draws nothing', () => {
+	for (const [icon, expected] of [
+		['close', icons.close],
+		['M8 3v10M3 8h10', 'M8 3v10M3 8h10'],
+		['m3.5 8.5 3 3 6-7', 'm3.5 8.5 3 3 6-7'],
+		['M 2 2h4', 'M 2 2h4'],
+		['M-1.5 2h4', 'M-1.5 2h4'],
+		['menuu', undefined],
+		['menu2', undefined],
+		['pencil', undefined],
+		['lucide:pencil', undefined],
+		['M', undefined],
+		['', undefined],
+		[undefined, undefined],
+	])
+		assert.equal(iconPath(icon, 'UIMenu'), expected, String(icon))
 })
