@@ -24,6 +24,12 @@ Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los 
 5. Ejecuta `meeko check` y revisa las pantallas con `<style scoped>` cuyo script añade clases con `classList` o `setAttribute`: ningún diagnóstico lo detecta.
 6. Revisa tres cambios de comportamiento: el borde sin clase de color usa el color de borde de `@meekojs/ui`, el hueco entre ramas de un `if` ya no se pinta y `sqlAuthSchema` trae tres tablas nuevas. Están en «Cambiado».
 
+### Seguridad
+
+- **Una página con `cache` ya no guarda lo que depende de la autenticación propia de la aplicación.** Con `isAuthenticated` o `sessions: false`, una página que llamaba a una ruta con `auth: "required"` o `authorize` podía quedar guardada con los datos del primer visitante y mostrarse a otros, también desde una CDN. Afecta de la 1.7 a la 1.18: si es tu caso, actualiza y purga la CDN. Tampoco se guarda en esas aplicaciones un stream con `defer()`. En desarrollo, un aviso dice por qué una página no se guarda.
+- **Una página no se guarda si un recurso opcional o un valor diferido falla con 408, 425, 429 o 5xx.** En un stream, el fallo de un valor diferido puede llegar después de las cabeceras.
+- **`/_meeko/errors` limita por red /64 a los clientes IPv6**, como ya hacía `rateLimit`.
+
 ### Incompatible
 
 - **Se retiran `<MeekoPopover>`, `<MeekoSelect>` y `<MeekoThemeToggle>`.** Usarlas es el error `MEEK121`, que nombra su sustituto de `@meekojs/ui`: `<UIPopover>`, `<UICombobox>` y `<UIThemeToggle>`, con el mismo contrato. Un componente del proyecto con uno de esos nombres se usa sin aviso. Desaparecen también sus tipos (`MeekoPopoverProps`, `MeekoSelectProps`, `MeekoThemeToggleProps`, `Popover*` y `Select*`) y la opción `theme` de `compile()`. El sistema de temas, `useTheme()` y `useThemeToggle()` siguen en el núcleo.

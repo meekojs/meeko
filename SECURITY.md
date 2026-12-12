@@ -4,6 +4,7 @@
 
 | Versión                  | Correcciones de seguridad     |
 | ------------------------ | ----------------------------- |
+| Último minor de 2.x      | Sí                            |
 | Último minor de 1.x      | Sí                            |
 | Minors anteriores de 1.x | No; actualice al último minor |
 | 0.x                      | No                            |
