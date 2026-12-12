@@ -74,6 +74,12 @@ export interface UIMessages {
 		 * @since 1.18.0
 		 */
 		readonly resultOther: string
+		/**
+		 * Entrada de un `<UICombobox creatable>` que crea lo escrito; `{text}` es ese texto.
+		 *
+		 * @since 2.0.0
+		 */
+		readonly create: string
 	}
 	/** `<UIThemeToggle>`. */
 	readonly themeToggle: {

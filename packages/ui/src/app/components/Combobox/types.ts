@@ -96,6 +96,7 @@ export interface ComboboxSnippets<T> {
  * @example
  * ```html
  * <UICombobox model="tags" multiple searchable bind:options="tags" groupBy="category" bind:max="3" />
+ * <UICombobox model="person" searchable creatable bind:options="people" on:create="addPerson" />
  * ```
  */
 export interface UIComboboxProps<T, Multiple extends boolean = false> extends SelectBaseProps<T>, UIVariantSlots<typeof comboboxTheme> {
@@ -107,6 +108,15 @@ export interface UIComboboxProps<T, Multiple extends boolean = false> extends Se
 	readonly filter?: ComboboxFilter<T>
 	/** Con `multiple`, cuántas opciones se pueden elegir como mucho. */
 	readonly max?: number
+	/**
+	 * Con `searchable`, cuando lo escrito no coincide con ninguna opción (sin distinguir acentos ni mayúsculas) la lista
+	 * acaba con «Crear «texto»». Elegirlo lanza `create` con el texto, sin tocar el modelo: la aplicación añade la
+	 * opción a `options` y la elige (o guarda el texto en su campo de `useForm`). Mientras una búsqueda asíncrona carga no se
+	 * ofrece.
+	 *
+	 * @since 2.0.0
+	 */
+	readonly creatable?: boolean
 	/** El campo de `useForm` (`form.field('x')`): su `id`, su `name`, su valor, `aria-invalid` y `aria-describedby`. */
 	readonly field?: SelectField<ComboboxModel<T, Multiple>>
 }

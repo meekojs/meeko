@@ -239,6 +239,8 @@ export interface SelectEntry<T> {
 	readonly id: string
 	readonly label: string
 	readonly disabled: boolean
+	/** The entry that creates the text being searched (`creatable` of `<UICombobox>`): `option` is that text. */
+	readonly create?: true
 }
 
 /** A group of the list; the one of the options without a group has no name. */
