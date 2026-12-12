@@ -14,7 +14,7 @@ test('UITextarea maxRows stops the growth at that many lines, only with autoGrow
 	const style = async (template) => /\sstyle="([^"]*)"/.exec(tag(await renderGroup(context, ['Textarea'], template), /^<textarea\b/))?.[1]
 	const limited = tag(await renderGroup(context, ['Textarea'], '<UITextarea autoGrow bind:maxRows="6.9" />'), /^<textarea\b/)
 	assert.ok(
-		classes(limited).some((name) => name.startsWith('max-h-[calc(var(--ui-textarea-max-rows)')),
+		classes(limited).some((name) => name.startsWith('max-h-(--ui-textarea-max)')),
 		'a maximum height in lines',
 	)
 	assert.equal(await style('<UITextarea autoGrow bind:maxRows="6.9" />'), '--ui-textarea-max-rows: 6', 'whole lines')

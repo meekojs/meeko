@@ -314,7 +314,8 @@ export function createPopover(props: UIPopoverProps, open: Signal<boolean>, id: 
 		if (!popoverOpen(element) && element.isConnected) {
 			try {
 				// Without `source` the content has no anchor unless the browser remembers an older one.
-				element.showPopover({ source: triggerElement() ?? undefined })
+				const source = triggerElement()
+				element.showPopover(source ? { source } : undefined)
 			} catch {
 				/* Already open, or a disconnected element: nothing to show. */
 			}

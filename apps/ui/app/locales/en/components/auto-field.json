@@ -1,0 +1,35 @@
+{
+	"autoField": {
+		"title": "AutoField",
+		"description": "A Field that mounts the control of its useForm field.",
+		"intro": "<code>UIAutoField</code> joins <fieldLink>UIField</fieldLink> and the control of a <code>useForm</code> field: the label, the hint, the error and the control, in a single tag. For a control of your own or with more options, use <code>UIField</code> with its snippet.",
+		"usage": {
+			"title": "The control comes from the value",
+			"text": "Without <code>control</code>, the control is the one for the initial value of the field: text, an <code>input</code>; a number, a <code>number</code>; a boolean, a <code>checkbox</code>. With another value (a list, a date) say it. The error of the field shows by itself and marks the control invalid.",
+			"alert": "The choice is made once, when the component is created. If the initial value is <code>null</code> and the field is a number, pass <code>control=\"number\"</code>."
+		},
+		"demo": {
+			"email": "Email",
+			"age": "Age",
+			"news": "Receive news",
+			"plan": "Plan",
+			"note": "Note"
+		},
+		"controls": {
+			"title": "Controls",
+			"text": "<code>control</code> accepts <code>input</code> (with <code>type</code>), <code>textarea</code>, <code>number</code>, <code>checkbox</code>, <code>switch</code>, <code>select</code> (with <code>options</code>) and <code>date</code>. With <code>checkbox</code> and <code>switch</code> the label of the field goes above and the one of the control stays as its accessible name."
+		},
+		"bundle": {
+			"title": "Why it is a component of its own",
+			"text": "It imports every control it can mount, the calendar included. A form that writes its own control with <code>UIField</code> does not carry them."
+		},
+		"theme": {
+			"title": "Customization",
+			"intro": "<code>class</code> and <code>ui</code> reach the <code>UIField</code> that wraps it, with its slots. Available since <code>2.0</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "The label points at the control with the <code>id</code> of the field, and the control is described by the hint and the error of the field (<code>aria-describedby</code>). The error is announced with <code>role=\"alert\"</code>."
+		}
+	}
+}

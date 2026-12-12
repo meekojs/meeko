@@ -5,7 +5,7 @@ import type { postMetaTheme } from './theme'
 /**
  * Props de `<UIPostMeta>`, la línea de datos de una entrada (autor, fecha y tiempo de lectura) separados por un punto, la
  * misma de `<UIBlogArticle>` y `<UIBlogPosts>`, para el encabezado de una página de blog que no es ninguno de ellos
- * (el `heading` de `<UILayoutBlog>`). Sin ninguno de los tres datos no pinta nada. La fecha se escribe en el idioma del
+ * (una con `<UIPageHeader>`). Sin ninguno de los tres datos no pinta nada. La fecha se escribe en el idioma del
  * documento, en UTC. `ui` añade clases a sus slots: `base` y `author`.
  *
  * @since 2.0.0

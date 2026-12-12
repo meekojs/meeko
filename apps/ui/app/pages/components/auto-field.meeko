@@ -1,0 +1,78 @@
+<script lang="ts">
+	import { autoFieldEnglishExamples, autoFieldExamples } from '../../utils/examples/auto-field'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? autoFieldEnglishExamples : autoFieldExamples
+
+	const form = useForm({ initial: { email: '', age: 30, news: true }, submit: () => undefined })
+
+	const related = [
+		{ href: '/components/field', label: 'Field' },
+		{ href: '/components/input', label: 'Input' },
+		{ href: '/components/select', label: 'Select' },
+		{ href: '/components/checkbox', label: 'Checkbox' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIAutoField"
+		bind:title="t('autoField.title')"
+		bind:description="t('autoField.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="autoField.intro"
+				bind:links="{ fieldLink: '/components/field' }"
+			/>
+		</p>
+		<h2 id="usage">{t('autoField.usage.title')}</h2>
+		<p>
+			<DocsText key="autoField.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<form
+				class="docs-stack"
+				novalidate
+			>
+				<UIAutoField
+					type="email"
+					bind:field="form.field('email')"
+					bind:label="t('autoField.demo.email')"
+				/>
+				<UIAutoField
+					bind:field="form.field('age')"
+					bind:label="t('autoField.demo.age')"
+				/>
+				<UIAutoField
+					bind:field="form.field('news')"
+					bind:label="t('autoField.demo.news')"
+				/>
+			</form>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<UIAlert color="info">
+			<DocsText key="autoField.usage.alert" />
+		</UIAlert>
+		<h2 id="controls">{t('autoField.controls.title')}</h2>
+		<p>
+			<DocsText key="autoField.controls.text" />
+		</p>
+		<DocsCode bind:code="code.controls" />
+		<h2 id="bundle">{t('autoField.bundle.title')}</h2>
+		<p>
+			<DocsText key="autoField.bundle.text" />
+		</p>
+		<h2 id="theme">{t('autoField.theme.title')}</h2>
+		<p>
+			<DocsText key="autoField.theme.intro" />
+		</p>
+		<h2 id="accessibility">{t('autoField.a11y.title')}</h2>
+		<p>
+			<DocsText key="autoField.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

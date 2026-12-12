@@ -41,6 +41,7 @@ export const navigation = [
 		en: { title: 'Forms' },
 		items: [
 			{ label: 'Field', href: '/components/field', description: 'Etiqueta, ayuda, error y contador de un control', en: { label: 'Field', description: 'Label, hint, error and counter of a control' } },
+			{ label: 'AutoField', href: '/components/auto-field', description: 'Un Field que monta el control de su campo de useForm', en: { label: 'AutoField', description: 'A Field that mounts the control of its useForm field' } },
 			{ label: 'FieldGroup', href: '/components/field-group', description: 'Grupo de campos con leyenda, columnas y pie', en: { label: 'FieldGroup', description: 'Group of fields with a legend, columns and a footer' } },
 			{ label: 'Input', href: '/components/input', description: 'Campo de texto, número, fecha y contraseña', en: { label: 'Input', description: 'Text, number, date and password field' } },
 			{ label: 'NumberInput', href: '/components/number-input', description: 'Campo numérico con botones para disminuir y aumentar', en: { label: 'NumberInput', description: 'Number field with buttons to decrease and increase' } },
@@ -140,6 +141,7 @@ export const navigation = [
 			{ label: 'LayoutBlog', href: '/components/layout-blog', description: 'Armazón de un blog o un artículo', en: { label: 'LayoutBlog', description: 'Blog or article frame' } },
 			{ label: 'BlogPosts', href: '/components/blog-posts', description: 'Listado de entradas de un blog', en: { label: 'BlogPosts', description: 'List of blog entries' } },
 			{ label: 'BlogArticle', href: '/components/blog-article', description: 'Una entrada de blog, del título a las etiquetas', en: { label: 'BlogArticle', description: 'A blog entry, from its title to its tags' } },
+			{ label: 'PostMeta', href: '/components/post-meta', description: 'Autor, fecha y lectura de una entrada, en una línea', en: { label: 'PostMeta', description: 'Author, date and reading time of an entry, on one line' } },
 			{ label: 'LayoutChat', href: '/components/layout-chat', description: 'Armazón de una pantalla de conversación', en: { label: 'LayoutChat', description: 'Conversation screen frame' } },
 			{ label: 'LayoutLanding', href: '/components/layout-landing', description: 'Armazón de una página de venta, sin navegación', en: { label: 'LayoutLanding', description: 'Sales page frame, without navigation' } },
 		],
