@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, resolve } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 
 /** Lo mínimo que este módulo lee de un plugin de Vite: Meeko los pasa tal cual a Vite. */
 type VitePlugin = Record<string, unknown> & { readonly name: string }
@@ -179,6 +179,9 @@ function resolvePackageStylesheet(specifier: string, file: string): string | und
 /** Los paquetes cuyo `@theme` ya conocen Tailwind y UI: sus nombres no hay que registrarlos. */
 const knownPackage = /^(?:tailwindcss(?:\/|$)|@meekojs\/ui(?:\/|$))/
 
+/** A path of a sheet as `detectThemeNames` names it: absolute and with `/`, whichever the platform; a rooted one is kept as it is. */
+export const sheetPath = (file: string): string => (isAbsolute(file) ? file : resolve(file)).replaceAll('\\', '/')
+
 /**
  * Los nombres que el `@theme` de la hoja de la aplicación y de sus `@import` (locales y de paquetes que se
  * resuelven) añaden a los espacios `--text-*`, `--tracking-*`, `--font-weight-*` y `--radius-*`, para que el Tailwind
@@ -195,7 +198,7 @@ export function detectThemeNames(entry: string, read: ReadStylesheet = readText)
 	const files: string[] = []
 	const seen = new Set<string>()
 	const visit = (file: string, depth: number): void => {
-		const path = resolve(file)
+		const path = sheetPath(file)
 		if (seen.has(path) || depth > maxImportDepth) return
 		seen.add(path)
 		const raw = read(path)
@@ -207,7 +210,7 @@ export function detectThemeNames(entry: string, read: ReadStylesheet = readText)
 		for (let match = pattern.exec(css); match; match = pattern.exec(css)) {
 			if (match[2] !== undefined) {
 				const specifier = match[2].replace(/[?#].*$/, '')
-				if (specifier.startsWith('./') || specifier.startsWith('../')) visit(resolve(dirname(path), specifier), depth + 1)
+				if (specifier.startsWith('./') || specifier.startsWith('../')) visit(join(dirname(path), specifier), depth + 1)
 				else if (!knownPackage.test(specifier)) {
 					const target = resolvePackageStylesheet(specifier, path)
 					if (target !== undefined) visit(target, depth + 1)
