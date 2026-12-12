@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`form.field()` llamado dentro de un `if` de la plantilla ya no deja de mostrar los errores del campo.** El estado del campo pertenecía al bloque que lo pedía primero y se quedaba parado cuando ese bloque se repetía: tras un `400` con `issues`, `field.error`, `invalid` y `aria-invalid` no cambiaban. Ahora pertenece al formulario ([#292](https://github.com/meekojs/meeko/issues/292)).
+
 ## 1.18.0 — 2026-12-12
 
 - **`MEEKO_DEV_EXCLUSIVE=1` impide un segundo `meeko dev` del mismo proyecto.** Con la variable, si otro `meeko dev` ya lo sirve, el comando sale con código 1 antes de tocar `.meeko/`. Sin ella sólo avisa, como hasta ahora. Desde `1.18.0`.
