@@ -53,14 +53,11 @@ describe('language server: content of <component is> typed by Component<Props, S
 		await workspace?.dispose()
 	})
 
-	/** `code text` of the diagnostics of a component, sorted; TS2591 comes from the test project, without Node types. */
+	/** `code text` of the diagnostics of a component, sorted. */
 	async function diagnosticsOf(name: string): Promise<string[]> {
 		const context = await workspace.open(name)
 		const diagnostics = await componentDiagnostics(workspace.project, context.document, workspace.file(name), context.locate)
-		return diagnostics
-			.filter((item) => item.code !== 'TS2591')
-			.map((item) => `${String(item.code)} ${context.document.getText(item.range)}`)
-			.sort()
+		return diagnostics.map((item) => `${String(item.code)} ${context.document.getText(item.range)}`).sort()
 	}
 
 	test('the content of a Component<Props, Snippets> checks like the tag of the component', async () => {
@@ -97,7 +94,7 @@ describe('language server: content of <component is> typed by Component<Props, S
 		)
 		// Plain has no defineSnippets, so it does not fit the prop; Panel does.
 		const opened = await workspace.open('Uses.meeko')
-		const errors = (await componentDiagnostics(workspace.project, opened.document, workspace.file('Uses.meeko'), opened.locate)).filter((item) => item.code !== 'TS2591')
+		const errors = await componentDiagnostics(workspace.project, opened.document, workspace.file('Uses.meeko'), opened.locate)
 		assert.deepEqual(
 			errors.map((item) => `${String(item.code)} ${opened.document.offsetAt(item.range.start)}`),
 			[`TS2322 ${opened.offset('dialog="Plain"')}`],

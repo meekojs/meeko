@@ -51,7 +51,7 @@ export async function languageProject(prefix: string, files: Record<string, stri
 				module: 'esnext',
 				moduleResolution: 'bundler',
 				target: 'es2023',
-				types: [],
+				types: ['node'],
 				noEmit: true,
 				allowArbitraryExtensions: true,
 				paths: {
