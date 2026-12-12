@@ -89,6 +89,8 @@
 		"translationCode": "Translations with other code",
 		"translationCodeLead": "The English translations whose code blocks are not the same as in their Spanish original: code, comments and strings are not translated.",
 		"translationCodeNone": "No problems: the code of every translation is the one of its original.",
-		"translationCodeCaption": "Translations whose code blocks differ from their original"
+		"translationCodeCaption": "Translations whose code blocks differ from their original",
+		"pendingGuides": "Guides to write",
+		"pendingGuidesLead": "The catalog of the site declares them, but they have no text yet: the web leaves them out until you create them and publish a snapshot."
 	}
 }

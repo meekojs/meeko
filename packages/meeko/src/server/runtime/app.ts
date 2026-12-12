@@ -23,7 +23,7 @@ import type { SessionDefaults } from './zero-config'
 
 import { escapeHtml } from '../../core/server'
 import { mergeDocumentConfigs, normalizeDocumentConfig } from '../../shared/head'
-import { CLIENT_ERRORS_PATH, MONITORING_META_NAME } from '../../shared/monitoring'
+import { CLIENT_ERRORS_PATH, MONITORING_META_NAME, VITALS_META_NAME } from '../../shared/monitoring'
 import { errorResponse } from '../contract-runtime'
 import { observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
@@ -40,6 +40,7 @@ import { copySocketAddress, isClusterWorker, requestTargetUrl, setRequestEnviron
 import { createPageHandler, withRouteManifest } from './framework-render'
 import { createModulePreload } from './module-preload'
 import { errorReporterFromEnv } from './monitoring'
+import { isClientVitalsEndpoint, performanceMonitorFromEnv } from './performance'
 import { createDetachedPlatform } from './platform'
 import { registerProcessErrors, withRequestScope } from './process-errors'
 import { buildRequestContext } from './request-context'
@@ -649,6 +650,8 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		reporter = options.prerendering ? undefined : errorReporterFromEnv(basePlatform.env, { app: options.appName, production: options.production, platform: basePlatform.name, waitUntil: (promise) => currentPlatform().waitUntil(promise) })
 		// The browser's errors reach the reporter through the application, which holds the key.
 		const clientErrors = reporter ? createClientErrorsEndpoint(reporter, basePlatform.env) : undefined
+		// MEEKO_MONITORING_SAMPLE adds the latency of each route and the Web Vitals of its pages.
+		const performanceMonitor = options.prerendering ? undefined : performanceMonitorFromEnv(basePlatform.env, reporter, manifest)
 		const reportError: ServerErrorObserver = (error, requestId, info) => {
 			const failures = prerenderFailures.getStore()
 			failures?.push(error)
@@ -688,7 +691,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		}
 		// The page handler adds the `modulepreload` links of each document, with its nonce.
 		// With monitoring, the page says where the browser sends its errors.
-		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('') + (clientErrors ? `<meta name="${MONITORING_META_NAME}" content="${CLIENT_ERRORS_PATH}">` : '')
+		const clientHead = manifest.client.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('') + (clientErrors ? `<meta name="${MONITORING_META_NAME}" content="${CLIENT_ERRORS_PATH}">` : '') + (performanceMonitor ? `<meta name="${VITALS_META_NAME}" content="${performanceMonitor.sample}">` : '')
 		// The host's document configuration refines the one baked into the build.
 		const documentConfig = mergeDocumentConfigs(normalizeDocumentConfig(manifest.document, 'manifest.document'), options.document?.config)
 		const document: DocumentOptions = {
@@ -753,6 +756,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			}
 			if (pathname.startsWith('/api/') || pathname.startsWith('/_meeko/rpc/')) return endpoints(request)
 			if (clientErrors && isClientErrorsEndpoint(pathname)) return clientErrors(request)
+			if (performanceMonitor && isClientVitalsEndpoint(pathname)) return performanceMonitor.vitals(request)
 			// The endpoints of useAuth() under `/_meeko/session`, behind the server middleware like an API route.
 			if (isAuthEndpoint(pathname)) return authEndpoint(request, { sessions, createContext, onError: reportError })
 			// The page a native form returned to renders its outcome and deletes the single-use cookie; a
@@ -857,7 +861,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 						const asset = await options.assets.get(new URL(normalized.url).pathname, normalized)
 						if (asset) return asset
 					}
-					return decorated(normalized)
+					return performanceMonitor ? performanceMonitor.measure(normalized, () => decorated(normalized)) : decorated(normalized)
 				}).then((response) => respond(new URL(request.url).pathname, response))
 			},
 			[renderPage]: (request) => renderForBuild(renderOnly, request, 200),

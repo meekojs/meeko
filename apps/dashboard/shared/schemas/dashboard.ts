@@ -210,6 +210,9 @@ export const startJobInput = v.variant('kind', [
 	v.object({ kind: v.literal('health') }),
 ])
 
+/** A guide that the catalog of the site declares and the database does not have yet: the web leaves it out. */
+export const pendingGuideSchema = v.object({ file: v.string(), href: v.string(), label: v.string(), section: v.string() })
+export const pendingGuidesSchema = v.array(pendingGuideSchema)
 export const pendingReferenceSchema = v.object({ group: v.string(), groupTitle: v.string(), name: v.string(), symbol: v.string(), href: v.string() })
 export const undocumentedExportSchema = v.object({ id: v.string(), specifier: v.string(), name: v.string(), kind: v.string(), kindLabel: v.string(), href: v.string(), deprecated: v.boolean() })
 export const referenceProblemSchema = v.object({ file: v.string(), message: v.string() })
@@ -217,6 +220,7 @@ export const brokenLinkSchema = v.object({ file: v.string(), line: v.nullable(v.
 
 export const healthReportSchema = v.object({
 	checkedAt: date,
+	pendingGuides: pendingGuidesSchema,
 	pendingReferences: v.array(pendingReferenceSchema),
 	undocumentedExports: v.array(undocumentedExportSchema),
 	/** What the written pages of the reference do against the rules of the template. */
@@ -462,10 +466,14 @@ export const translationDetailSchema = v.object({
 /** Creates the English translation of the original `id` in the database. */
 export const createTranslationInput = v.object({ id, markdown: markdownSchema })
 
+/** Creates a pending guide of the catalog ({@link pendingGuideSchema}) in the database. */
+export const createGuideInput = v.object({ file: v.pipe(v.string(), v.maxLength(200)), markdown: markdownSchema })
+
 /** Writes the hash of the original as `source-hash` of a translation's Markdown. */
 export const stampInput = v.object({ sourceId: id, markdown: v.pipe(v.string(), v.maxLength(1_000_000)) })
 export const stampSchema = v.object({ markdown: v.string(), sourceHash: v.string() })
 
+export type PendingGuide = v.InferOutput<typeof pendingGuideSchema>
 export type DocsLocale = v.InferOutput<typeof localeSchema>
 export type TranslationStatus = v.InferOutput<typeof translationStatusSchema>
 export type TranslationCounts = v.InferOutput<typeof translationCountsSchema>

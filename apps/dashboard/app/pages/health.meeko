@@ -150,6 +150,17 @@
 			/>
 
 			<UICard
+				if:when="report.value?.pendingGuides.length"
+				bind:title="t('health.pendingGuides')"
+				bind:description="t('health.pendingGuidesLead')"
+			>
+				<snippet name="actions">
+					<UIBadge>{formatNumber(report.value?.pendingGuides.length ?? 0)}</UIBadge>
+				</snippet>
+				<DashPendingGuides bind:guides="report.value?.pendingGuides ?? []" />
+			</UICard>
+
+			<UICard
 				if:when="report.value"
 				bind:title="t('health.pending')"
 			>

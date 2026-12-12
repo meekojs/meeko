@@ -42,6 +42,8 @@ test('package.json exports exactly the public subpaths', async () => {
 		'./postgres/testing',
 		'./push',
 		'./push/client',
+		'./analytics',
+		'./analytics/server',
 		'./bun',
 		'./deno',
 		'./cloudflare',

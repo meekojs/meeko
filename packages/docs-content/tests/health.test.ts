@@ -121,8 +121,9 @@ test('the health of the documents of a database reports nothing for a consistent
 	assert.deepEqual([clean.checked.references, clean.checked.guides > 0], [2, true])
 	assert.ok(!clean.pendingReferences.some((entry) => entry.symbol === '@meekojs/meeko#signal'), 'a document gives its page to its entry')
 
-	const broken = createOverlay([...fixtureDocuments({ 'docs/doctor.md': `# Doctor\n\n[roto](/docs/framework#no-existe) [pagina](/docs/inexistente) [doc](${repositoryUrl}/blob/main/docs/reference/reactivity/no-existe.md)\n` })].map(([file, markdown]) => ({ file, markdown })))
+	const broken = createOverlay([...fixtureDocuments({ 'docs/doctor.md': `# Doctor\n\n[roto](/docs/framework#no-existe) [otra vez](/docs/framework#no-existe) [pagina](/docs/inexistente) [doc](${repositoryUrl}/blob/main/docs/reference/reactivity/no-existe.md)\n` })].map(([file, markdown]) => ({ file, markdown })))
 	const report = await documentationHealthOf(broken)
+	// A link repeated in a line is one problem: the dashboard lists each row by its file, line and URL.
 	assert.deepEqual(
 		report.brokenLinks.map((link) => [link.file, link.line, link.reason]),
 		[

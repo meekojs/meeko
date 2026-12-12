@@ -153,6 +153,27 @@ export interface UIMessages {
 		/** Texto sobre el enlace siguiente, si no se pasa `nextLabel`. */
 		readonly next: string
 	}
+	/** `<UIPageFeedback>`, desde `2.0`. */
+	readonly pageFeedback: {
+		/** La pregunta, si no se pasa `title`. */
+		readonly title: string
+		/** Texto del botón de respuesta afirmativa. */
+		readonly yes: string
+		/** Texto del botón de respuesta negativa. */
+		readonly no: string
+		/** Texto que abre el campo del comentario. */
+		readonly comment: string
+		/** Etiqueta del campo del comentario. */
+		readonly commentLabel: string
+		/** Ayuda del campo del comentario. */
+		readonly hint: string
+		/** Error de un comentario de más de 2000 caracteres. */
+		readonly tooLong: string
+		/** Aviso cuando la respuesta se recibió. */
+		readonly thanks: string
+		/** Aviso cuando no se pudo enviar. */
+		readonly failed: string
+	}
 	/** `<UIPagination>`. */
 	readonly pagination: {
 		/** `aria-label` de la navegación, si no se pasa `label`. */

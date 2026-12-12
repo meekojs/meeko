@@ -1,8 +1,10 @@
 import type { ErrorDescription } from '../../shared/monitoring'
 import type { ServerErrorInfo, ServerErrorObserver } from '../errors'
+import type { PerformanceMetric, PerformanceReport } from './performance-histogram'
 
 import { describeError, MAX_ERROR_MESSAGE_LENGTH, MAX_ERROR_NAME_LENGTH, MAX_ERROR_STACK_LENGTH, truncate } from '../../shared/monitoring'
 import { envString, warnOnce } from './env'
+import { performanceBucket } from './performance-histogram'
 
 /** Variables that turn monitoring on: both or neither. */
 export const MONITORING_URL_ENV = 'MEEKO_MONITORING_URL'
@@ -12,6 +14,10 @@ export const MONITORING_RELEASE_ENV = 'MEEKO_MONITORING_RELEASE'
 const DEFAULT_FLUSH_DELAY_MS = 2000
 const DEFAULT_TIMEOUT_MS = 5000
 const DEFAULT_MAX_PENDING = 50
+/** How long measures are added up before they travel; below the 30 seconds a Worker stays alive. */
+const MEASURE_DELAY_MS = 20_000
+/** Distinct routes and metrics a batch holds; the next one sends it at once. */
+const MAX_MEASURED = 200
 const MAX_PATH_LENGTH = 500
 const FINGERPRINT_FRAMES = 5
 
@@ -79,8 +85,13 @@ export interface ErrorReportBatch {
 	readonly platform?: string
 	/** Errores descartados en este lote porque ya había `maxPending` huellas distintas. */
 	readonly dropped: number
-	/** Los errores del lote, uno por huella. */
+	/** Los errores del lote, uno por huella. Vacío si el lote sólo lleva medidas. */
 	readonly reports: readonly ErrorReport[]
+	/**
+	 * Latencia y Web Vitals por ruta, si `MEEKO_MONITORING_SAMPLE` las activa o se llamó a `measure`.
+	 * @since 2.0.0
+	 */
+	readonly performance?: readonly PerformanceReport[]
 }
 
 /**
@@ -142,6 +153,12 @@ export interface ErrorReporter {
 	readonly observe: ServerErrorObserver
 	/** Anota un error del navegador ya descrito, con la ruta de su página. No lanza nunca. */
 	observeClient(error: ErrorDescription & { readonly path?: string | undefined }): void
+	/**
+	 * Suma una medida al histograma de su ruta, que se envía en el lote siguiente o a los 20 segundos.
+	 * `route` es un patrón, nunca una URL. No lanza nunca.
+	 * @since 2.0.0
+	 */
+	measure(metric: PerformanceMetric, route: string, value: number): void
 	/** Envía ya lo pendiente. No rechaza: un envío fallido avisa una vez en la consola. */
 	flush(): Promise<void>
 	/** Envía lo pendiente y deja de aceptar errores. */
@@ -265,9 +282,11 @@ export function createErrorReporter(options: ErrorReporterOptions): ErrorReporte
 	const now = options.now ?? Date.now
 	const send = options.fetch ?? globalThis.fetch.bind(globalThis)
 	const pending = new Map<string, PendingReport>()
+	const measured = new Map<string, { readonly metric: PerformanceMetric; readonly route: string; readonly buckets: Map<number, number> }>()
 	let dropped = 0
 	let closed = false
 	let timer: ReturnType<typeof setTimeout> | undefined
+	let timerDelay = 0
 	let scheduled: { readonly resolve: () => void } | undefined
 
 	const batch = (): ErrorReportBatch => {
@@ -278,6 +297,7 @@ export function createErrorReporter(options: ErrorReporterOptions): ErrorReporte
 			firstSeen: new Date(firstSeen).toISOString(),
 			lastSeen: new Date(lastSeen).toISOString(),
 		}))
+		const performance = [...measured.values()].map(({ buckets, ...report }): PerformanceReport => ({ ...report, buckets: [...buckets].sort(([a], [b]) => a - b) }))
 		const body: ErrorReportBatch = {
 			version: 1,
 			app: options.app,
@@ -286,8 +306,10 @@ export function createErrorReporter(options: ErrorReporterOptions): ErrorReporte
 			...(options.platform === undefined ? {} : { platform: options.platform }),
 			dropped,
 			reports,
+			...(performance.length ? { performance } : {}),
 		}
 		pending.clear()
+		measured.clear()
 		dropped = 0
 		return body
 	}
@@ -298,7 +320,7 @@ export function createErrorReporter(options: ErrorReporterOptions): ErrorReporte
 		const waiting = scheduled
 		scheduled = undefined
 		try {
-			if (!pending.size && !dropped) return
+			if (!pending.size && !measured.size && !dropped) return
 			const response = await send(endpoint, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json', authorization: `Bearer ${options.key}` },
@@ -306,18 +328,30 @@ export function createErrorReporter(options: ErrorReporterOptions): ErrorReporte
 				signal: AbortSignal.timeout(timeout),
 			})
 			await response.body?.cancel()
-			if (!response.ok) warnOnce('monitoring:status', `[meeko] El endpoint de monitorización respondió ${response.status}; se descartó un lote de errores.`)
+			if (!response.ok) warnOnce('monitoring:status', `[meeko] El endpoint de monitorización respondió ${response.status}; se descartó un lote.`)
 		} catch (error) {
-			warnOnce('monitoring:send', `[meeko] No se pudo enviar un lote de errores al endpoint de monitorización (${error instanceof Error ? error.name : typeof error}).`)
+			warnOnce('monitoring:send', `[meeko] No se pudo enviar un lote al endpoint de monitorización (${error instanceof Error ? error.name : typeof error}).`)
 		} finally {
 			waiting?.resolve()
 		}
 	}
 
-	const schedule = (): void => {
-		if (timer !== undefined) return
-		const done = new Promise<void>((resolve) => (scheduled = { resolve }))
-		timer = setTimeout(() => void flush(), flushDelay)
+	/** Sends the batch in `delay` milliseconds, or before when a shorter wait is already running. */
+	const schedule = (delay: number): void => {
+		if (timer !== undefined && timerDelay <= delay) return
+		// An error does not wait for the measures: it takes them along.
+		if (timer !== undefined) clearTimeout(timer)
+		const previous = scheduled
+		const done = new Promise<void>((resolve) => {
+			scheduled = {
+				resolve: () => {
+					previous?.resolve()
+					resolve()
+				},
+			}
+		})
+		timerDelay = delay
+		timer = setTimeout(() => void flush(), delay)
 		// Pending errors never keep a Node or Bun process alive; close() sends them.
 		;(timer as { unref?: () => void }).unref?.()
 		options.waitUntil?.(done)
@@ -342,7 +376,7 @@ export function createErrorReporter(options: ErrorReporterOptions): ErrorReporte
 			} else {
 				pending.set(fingerprint, { kind, name, message, stack, fingerprint, requestId, path, count: 1, firstSeen: at, lastSeen: at })
 			}
-			schedule()
+			schedule(flushDelay)
 		} catch {
 			/* Reporting can never break the request or the process listener that observed the error. */
 		}
@@ -354,6 +388,16 @@ export function createErrorReporter(options: ErrorReporterOptions): ErrorReporte
 			// The same limits as a server error, whoever described it.
 			const description = { name: truncate(String(error.name), MAX_ERROR_NAME_LENGTH), message: truncate(String(error.message), MAX_ERROR_MESSAGE_LENGTH), stack: typeof error.stack === 'string' ? truncate(error.stack, MAX_ERROR_STACK_LENGTH) : undefined }
 			record('client', description, crypto.randomUUID(), typeof path === 'string' ? truncate(path.split(/[?#]/, 1)[0]!, MAX_PATH_LENGTH) : undefined)
+		},
+		measure(metric, route, value) {
+			if (closed || !Number.isFinite(value)) return
+			const key = `${metric} ${route}`
+			const known = measured.get(key) ?? { metric, route: truncate(route, MAX_PATH_LENGTH), buckets: new Map<number, number>() }
+			const bucket = performanceBucket(value)
+			known.buckets.set(bucket, (known.buckets.get(bucket) ?? 0) + 1)
+			measured.set(key, known)
+			if (measured.size >= MAX_MEASURED) void flush()
+			else schedule(MEASURE_DELAY_MS)
 		},
 		flush,
 		async close() {

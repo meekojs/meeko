@@ -75,6 +75,7 @@ import { navigationTabsTheme } from './app/components/NavigationTabs/theme'
 import { navigationTreeTheme } from './app/components/NavigationTree/theme'
 import { numberInputTheme } from './app/components/NumberInput/theme'
 import { pageTheme } from './app/components/Page/theme'
+import { pageFeedbackTheme } from './app/components/PageFeedback/theme'
 import { pageHeaderTheme } from './app/components/PageHeader/theme'
 import { pageNavigationTheme } from './app/components/PageNavigation/theme'
 import { paginationTheme } from './app/components/Pagination/theme'
@@ -196,6 +197,7 @@ const components = {
 	kbd: { look: kbdTheme, variants: ['size'] },
 	blogArticle: { look: blogArticleTheme },
 	blogPosts: { look: blogPostsTheme, variants: ['layout'] },
+	pageFeedback: { look: pageFeedbackTheme },
 	postMeta: { look: postMetaTheme },
 	item: { look: itemTheme, variants: ['variant', 'size'] },
 	itemGroup: { look: itemGroupTheme, variants: ['layout'] },

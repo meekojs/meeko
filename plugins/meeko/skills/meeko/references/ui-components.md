@@ -2,7 +2,7 @@
 
 # `@meekojs/ui` component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 114 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 115 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
 
 Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `prop: {a, b?, …}[]` an array of objects with those keys (`?` optional, `…` more), `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 
@@ -124,6 +124,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UIHoverCard` (1.15): Interactive card on hover or focus. Props: `placement`, `offset`, `openDelay`, `closeDelay`, `label`, `surface`, `triggerClass`, `triggerId`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `toggle(event)`, `close`.
 - `UIMenu`: Dropdown menu. Props: `items`, `triggerLabel`, `ariaLabel`, `label`, `variant`, `color`, `size: xs|sm|md|lg|xl`, `disabled`, `tooltip`, `tooltipPlacement`, `placement`, `offset`, `triggerId`, `surface`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`, `item(item)`, `icon(item)`. E: `select(item)`, `close`.
 - `UIModal`: Dialog, via `useModal().open(name, props)` / `.confirm()`. Props: `title*`, `description`, `size: sm|md|lg`, `closeOnEscape`, `closeOnBackdrop`, `beforeDismiss`, `closeButton`, `closeLabel`, `surface`. Models: `model`. S: `default`, `footer`. E: `close(reason)`.
+- `UIPageFeedback` (2.0): 'Was this helpful?' with yes, no and an optional comment. Props: `title`, `comment`, `send`.
 - `UIPopover`: Anchored popover. Props: `mode: auto|hint|manual`, `placement`, `offset`, `role: dialog|menu|tooltip`, `label`, `surface`, `triggerClass`, `triggerId`, `matchWidth`, `openDelay`, `closeDelay`, `tooltip`, `tooltipPlacement`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `toggle(event)`, `close`.
 - `UIToast`: Notice, via `useToast().add({ text, color, duration })`. Props: `text*`, `actions`, `variant: soft|surface|outline|solid`, `color`, `surface`, `duration`, `closeLabel`. S: `actions`. E: `dismiss`.
 - `UITooltip`: Tooltip. Props: `text`, `placement`, `offset`, `openDelay`, `closeDelay`, `surface`, `triggerClass`, `triggerId`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `close`.

@@ -74,6 +74,7 @@ import type { navigationTabsTheme } from '../components/NavigationTabs/theme'
 import type { navigationTreeTheme } from '../components/NavigationTree/theme'
 import type { numberInputTheme } from '../components/NumberInput/theme'
 import type { pageTheme } from '../components/Page/theme'
+import type { pageFeedbackTheme } from '../components/PageFeedback/theme'
 import type { pageHeaderTheme } from '../components/PageHeader/theme'
 import type { pageNavigationTheme } from '../components/PageNavigation/theme'
 import type { paginationTheme } from '../components/Pagination/theme'
@@ -395,6 +396,8 @@ export interface UIDefaults {
 	readonly inputOtp?: UIComponentDefaults<typeof inputOtpTheme, Pick<VariantProps<typeof inputOtpTheme>, 'size'>>
 	/** `UIBlogArticle`, desde `2.0`. */
 	readonly blogArticle?: UIComponentDefaults<typeof blogArticleTheme>
+	/** `UIPageFeedback`, desde `2.0`. */
+	readonly pageFeedback?: UIComponentDefaults<typeof pageFeedbackTheme>
 	/** `UIPostMeta`, desde `2.0`. */
 	readonly postMeta?: UIComponentDefaults<typeof postMetaTheme>
 	/** `UIBlogPosts`, desde `2.0`: `layout` (`list` o `grid`) es su valor de base. */

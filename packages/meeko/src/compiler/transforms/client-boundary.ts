@@ -30,6 +30,7 @@ const runtimeEntries: ReadonlySet<string> = new Set([
 	'@meekojs/meeko/postgres',
 	'@meekojs/meeko/postgres/testing',
 	'@meekojs/meeko/push',
+	'@meekojs/meeko/analytics/server',
 	'@meekojs/meeko/build',
 ])
 
@@ -51,7 +52,7 @@ const serverHints: Readonly<Record<string, string>> = {
 }
 
 /** Package files behind the server entries, relative to the package: what `serverEntries` load. */
-const serverPackageFile = /^(?:dist|src)\/(?:framework-server(?:\/|\.)|framework\/server\.|(?:auth|push)\/(?!client\/)|(?:node|bun|deno|password|auth|push|postgres|postgres-testing|build|cloudflare)\.)/
+const serverPackageFile = /^(?:dist|src)\/(?:framework-server(?:\/|\.)|framework\/server\.|(?:auth|push)\/(?!client\/)|(?:node|bun|deno|password|auth|push|postgres|postgres-testing|analytics-server|build|cloudflare)\.)/
 
 /** APIs of `<script server>` and of the route options that a component cannot use (`MEEK073`, `MEEK109`). */
 export const pageOnlyApis: ReadonlySet<string> = new Set([...pageRequestApis, 'definePage'])

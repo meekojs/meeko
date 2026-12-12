@@ -73,6 +73,8 @@ export interface DocumentInfo {
 
 /** The health of the documentation, as the agent reads it. */
 export interface HealthReport {
+	/** The guides that the catalog declares and nobody has written yet. */
+	readonly pendingGuides: ReadonlyArray<{ readonly label: string; readonly file: string }>
 	readonly pendingReferences: ReadonlyArray<{ readonly name: string; readonly symbol: string; readonly file: string | null }>
 	/** Symbol ids that neither the taxonomy nor a written page names. */
 	readonly undocumentedExports: readonly string[]
@@ -101,7 +103,7 @@ export interface AgentWorkspace {
 	/** The description of a code fact by id, or `undefined` when there is none. */
 	describeSymbol(id: string): Promise<string | undefined>
 	health(): Promise<HealthReport>
-	/** The files of the reference pages the taxonomy waits for: the only reference pages that can be created. */
+	/** The files of the guides of the catalog and of the reference pages that are still to be written: the only Spanish documents that can be created. */
 	pendingFiles(): Promise<ReadonlySet<string>>
 	/** What changed in the original of a translation since it was translated, as a diff, or a sentence when there is nothing to show. */
 	translationChanges?(file: string): Promise<string>
@@ -442,7 +444,7 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 			if (original === null || !workspace.documents.has(original) || translationFile(original, 'en') !== file) throw new ToolInputError(`${file} is not the translation of an existing document: a translation mirrors the path of its Spanish original under ${translationsFolder}/`)
 			return
 		}
-		if (!(await workspace.pendingFiles()).has(file)) throw new ToolInputError(`${file} cannot be created: only a reference page that the taxonomy waits for (documentation_health lists them) or the English translation of an existing document`)
+		if (!(await workspace.pendingFiles()).has(file)) throw new ToolInputError(`${file} cannot be created: only a guide of the catalog or a reference page that is still to be written (documentation_health lists them) or the English translation of an existing document`)
 	}
 
 	/**
@@ -507,13 +509,18 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 			if (description === undefined) throw new ToolInputError(`${JSON.stringify(id)} is not a code fact; ids look like @meekojs/meeko#signal, syntax:bind, cli:dev, diagnostic:MEEK138, config:server, autoimport:useApi or ui:UIButton`)
 			return bounded(`<symbol id=${attribute(id.trim())}>\n${description}\n</symbol>`)
 		}),
-		tool('documentation_health', 'Report what the documentation lacks: outdated and missing English translations, reference entries without a written page (with the file to create), written pages that break the rules of the reference, translations whose code blocks differ from the original, broken internal links, and exports that no page names. Call it at the start to choose the work of the run.', {}, async () => {
+		tool('documentation_health', 'Report what the documentation lacks: outdated and missing English translations, guides of the catalog and reference entries without a written page (with the file to create), written pages that break the rules of the reference, translations whose code blocks differ from the original, broken internal links, and exports that no page names. Call it at the start to choose the work of the run.', {}, async () => {
 			const health = await workspace.health()
 			const outdated = workspace.catalog.filter((info) => info.locale === 'es' && info.translation === 'outdated').map((info) => `${info.file} → ${translationFile(info.file, 'en') ?? '?'}`)
 			const missing = workspace.catalog.filter((info) => info.locale === 'es' && info.translation === 'missing').map((info) => `${info.file} → ${translationFile(info.file, 'en') ?? '?'}`)
 			const sections = [
 				`Outdated English translations (${outdated.length}):`,
 				listing(outdated, '- none'),
+				`Guides of the catalog without a document (${health.pendingGuides.length}):`,
+				listing(
+					health.pendingGuides.map((entry) => `${entry.label} → ${entry.file}`),
+					'- none',
+				),
 				`Reference entries without a written page (${health.pendingReferences.length}):`,
 				listing(
 					health.pendingReferences.map((entry) => `${entry.name} (${entry.symbol}) → ${entry.file ?? 'no file: the entry has no slug'}`),
@@ -597,7 +604,7 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 		),
 		tool(
 			'write_document',
-			'Write the whole text of a document: a new one (a reference page that documentation_health lists as pending, or the English translation under docs/en/ of an existing document) or an existing one, a skill file included, that needs a rewrite. For small changes use edit_document. The text becomes the proposal of that document for this run.',
+			'Write the whole text of a document: a new one (a guide or a reference page that documentation_health lists as pending, or the English translation under docs/en/ of an existing document) or an existing one, a skill file included, that needs a rewrite. For small changes use edit_document. The text becomes the proposal of that document for this run.',
 			{
 				file: text('The document to write.', { min: 1, max: maxPathLength }),
 				markdown: text('The whole Markdown of the document, frontmatter included.', { min: 1, max: maxDocumentChars }),

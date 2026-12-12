@@ -1,0 +1,16 @@
+{
+	"pageFeedback": {
+		"title": "PageFeedback",
+		"description": "«¿Te ha sido útil?» al final de una página: sí, no y un comentario opcional.",
+		"intro": "Sin cookies ni identificadores: por defecto envía la respuesta con <code>sendFeedback</code> de <code>@meekojs/meeko/analytics</code>, que cuenta cuántas personas dijeron sí y cuántas no en cada página.",
+		"usage": {
+			"title": "Uso"
+		},
+		"setup": "Necesita el plugin <code>analyticsPlugin</code> en <code>app/plugins</code> y el endpoint de <code>@meekojs/meeko/analytics/server</code>. Para guardar la respuesta en otro sitio, pasa <code>send</code>: recibe <code>helpful</code> y <code>comment</code>, y devuelve si se recibió.",
+		"texts": "Los textos están en <code>pageFeedback</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>). Con <code>comment</code> en <code>false</code> sólo quedan la pregunta y sus dos botones.",
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "Los dos botones forman un grupo con el nombre de la pregunta, y la confirmación o el error se anuncian sin mover el foco. El comentario se escribe antes de responder, porque la respuesta envía los dos. Hasta que la página se hidrata, los botones están deshabilitados."
+		}
+	}
+}

@@ -1,0 +1,12 @@
+# Cada cinco minutos, sin minutos de Actions ni una conexión de Tailscale por consulta. systemd no
+# arranca otra ejecución mientras una sigue en marcha.
+[Unit]
+Description=Consulta las peticiones del dashboard al agente de documentación de Meeko
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=5min
+RandomizedDelaySec=30s
+
+[Install]
+WantedBy=timers.target
