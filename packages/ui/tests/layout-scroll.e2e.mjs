@@ -76,6 +76,28 @@ test('each layout has a single scrollbar, and the strip of the other one is not 
 		assert.ok(direct.padding >= nested.padding + direct.header - 1, `direct ${direct.padding}, nested ${nested.padding}, header ${direct.header}`)
 	})
 
+	await t.test('UILayoutBlog asideLabel: at 390 px the aside is a fold the keyboard opens, and on desktop only the column shows', async () => {
+		await page.setViewportSize({ width: 390, height: 800 })
+		await page.goto(origin + '/blog-fold', { waitUntil: 'networkidle' })
+		const summary = page.locator('details > summary')
+		const links = page.locator('details nav a').first()
+		assert.equal(await summary.isVisible(), true)
+		assert.equal(await links.isVisible(), false, 'folded')
+		assert.equal(await page.locator('aside').isVisible(), false, 'the column is gone')
+		await summary.focus()
+		await page.keyboard.press('Enter')
+		assert.equal(await links.isVisible(), true, 'Enter opens it')
+		await page.keyboard.press('Tab')
+		assert.equal(await links.evaluate((link) => link === globalThis.document.activeElement), true, 'Tab goes into the opened fold')
+		await summary.focus()
+		await page.keyboard.press('Space')
+		assert.equal(await links.isVisible(), false, 'Space closes it')
+		assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), true, 'no sideways scroll')
+		await page.setViewportSize({ width: 1440, height: 900 })
+		assert.equal(await summary.isVisible(), false)
+		assert.equal(await page.locator('aside').isVisible(), true)
+	})
+
 	await t.test('UISidebar: the footer draws the line over it and the first thing in it does not add another', async () => {
 		await page.goto(origin + '/sidebar-footer', { waitUntil: 'networkidle' })
 		const widths = await page
