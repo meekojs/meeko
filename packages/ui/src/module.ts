@@ -3,7 +3,7 @@ import type { ClassProvider, MeekoModuleContext } from '@meekojs/meeko/framework
 import { defineMeekoModule } from '@meekojs/meeko/framework'
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import type { UIOptions } from './options'
@@ -11,7 +11,7 @@ import type { UIOptions } from './options'
 import { indexComponentNames } from './component-names'
 import { normalizeDefaults } from './defaults'
 import { messagesConfig, tokenStyles, validateOptions } from './options'
-import { importsEntry, insertTokens, tailwindPlugins } from './styles'
+import { detectThemeNames, importsEntry, insertTokens, mergedNames, tailwindPlugins } from './styles'
 
 declare module '@meekojs/meeko/framework' {
 	interface MeekoConfig {
@@ -24,11 +24,22 @@ const tailwindClassProvider: ClassProvider = { name: 'Tailwind CSS', vscode: ['b
 
 /**
  * The fonts that `fonts.css` declares. The first 8 hex digits of the SHA-256 of each file are in its name, and
- * `fonts.css` names it too: a new font is a new URL. Only the interface font is preloaded; the mono one loads when used.
+ * `fonts.css` names it too: a new font is a new URL. Only the Latin subset of the interface font is preloaded; the rest loads when a page uses it.
  */
 const fonts = [
-	{ file: 'geist-sans-variable-3626eba5.woff2', preload: true },
+	{ file: 'geist-sans-variable-3626eba5.woff2', preload: false },
+	{ file: 'geist-sans-cyrillic-ext-wght-2317fa4b.woff2', preload: false },
+	{ file: 'geist-sans-cyrillic-wght-68944396.woff2', preload: false },
+	{ file: 'geist-sans-vietnamese-wght-8fa40e5d.woff2', preload: false },
+	{ file: 'geist-sans-latin-ext-wght-824f485b.woff2', preload: false },
+	{ file: 'geist-sans-latin-wght-19f9c925.woff2', preload: true },
 	{ file: 'geist-mono-variable-5d93ee62.woff2', preload: false },
+	{ file: 'geist-mono-cyrillic-ext-wght-cd880099.woff2', preload: false },
+	{ file: 'geist-mono-cyrillic-wght-4866787f.woff2', preload: false },
+	{ file: 'geist-mono-symbols2-wght-5bb66d83.woff2', preload: false },
+	{ file: 'geist-mono-vietnamese-wght-d39b6088.woff2', preload: false },
+	{ file: 'geist-mono-latin-ext-wght-1a189eb9.woff2', preload: false },
+	{ file: 'geist-mono-latin-wght-684ad5b5.woff2', preload: false },
 ] as const
 /** A path of its own: a module's public file that collides with an app's `public/` breaks `meeko build`. */
 const fontPath = (file: string) => `_meeko-ui/fonts/${file}`
@@ -105,19 +116,30 @@ export default defineMeekoModule<UIOptions>({
 				},
 			})
 		// Each recipe compiles its Tailwind Merge when it is imported, before any plugin of the app is installed, so the
-		// sizes of the project reach it in the module of the package that holds them, rewritten wherever the app loads
-		// it: on the server and on the client, from the build or, in the repository, from the source.
-		const textSizes = [...new Set(options.merge?.textSizes)]
-		if (textSizes.length) {
-			const mergeOptions = new Set([new URL('app/utils/merge-options.ts', source), new URL('app/utils/merge-options.js', import.meta.url)].map((file) => fileURLToPath(file).replaceAll('\\', '/')))
-			meeko.addVitePlugin({
-				name: 'meeko-ui:merge',
-				enforce: 'pre',
-				load(id: string) {
-					if (mergeOptions.has(id.replace(/[?#].*$/, ''))) return { code: `export const projectTextSizes = ${JSON.stringify(textSizes)}\n`, map: null }
-				},
-			})
-		}
+		// names of the project reach it in the module of the package that holds them, rewritten wherever the app loads
+		// it: on the server and on the client, from the build or, in the repository, from the source. The names are those
+		// of `ui.merge` plus the ones the @theme of the app's sheet declares, read when the module loads.
+		const mergeOptions = new Set([new URL('app/utils/merge-options.ts', source), new URL('app/utils/merge-options.js', import.meta.url)].map((file) => fileURLToPath(file).replaceAll('\\', '/')))
+		const projectNames = () => mergedNames(options.merge, detectThemeNames(appStyles))
+		meeko.addVitePlugin({
+			name: 'meeko-ui:merge',
+			enforce: 'pre',
+			load(this: { addWatchFile?(file: string): void }, id: string) {
+				if (!mergeOptions.has(id.replace(/[?#].*$/, ''))) return
+				const { files, code } = projectNames()
+				for (const file of files) this.addWatchFile?.(file)
+				return code === undefined ? undefined : { code, map: null }
+			},
+			// The names come from the sheet: when it changes the recipes must compile again, and a module already in the page cannot.
+			handleHotUpdate(context: { file: string; server: { moduleGraph: { getModulesByFile(file: string): Set<unknown> | undefined; invalidateModule(module: unknown): void }; ws: { send(payload: { type: 'full-reload' }): void } } }) {
+				if (!extname(context.file).startsWith('.css') || !projectNames().files.includes(resolve(context.file))) return
+				const { moduleGraph, ws } = context.server
+				const reload = [...mergeOptions].flatMap((file) => [...(moduleGraph.getModulesByFile(file) ?? [])])
+				if (!reload.length) return
+				for (const module of reload) moduleGraph.invalidateModule(module)
+				ws.send({ type: 'full-reload' })
+			},
+		})
 		// Only the validated plain values reach the client, where every page reads them.
 		const defaults = options.defaults && normalizeDefaults(options.defaults)
 		if (defaults && Object.keys(defaults).length) meeko.addPlugin({ src: plugin('config'), options: defaults })

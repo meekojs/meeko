@@ -78,6 +78,29 @@
 	--color-tone-10: var(--ui-tone-10);
 	--color-tone-11: var(--ui-tone-11);
 	--color-tone-12: var(--ui-tone-12);
+	/*
+	 * The alpha of the tone, `bg-tone-a3`: the tint of step N (tones.css) as a translucent layer instead of the opaque mix with
+	 * the surface, so a state over a colored or dark surface keeps what is below. It is the same tint (--ui-mix-N of the
+	 * theme) of the tone's solid, transparent for the rest. Steps 9 to 12 are solids and texts: they have no alpha.
+	 */
+	--color-tone-a1: color-mix(in oklab, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) calc(c * var(--ui-tint-chroma)) h) var(--ui-mix-1), transparent);
+	--color-tone-a2: color-mix(in oklab, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) calc(c * var(--ui-tint-chroma)) h) var(--ui-mix-2), transparent);
+	--color-tone-a3: color-mix(in oklab, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) calc(c * var(--ui-tint-chroma)) h) var(--ui-mix-3), transparent);
+	--color-tone-a4: color-mix(in oklab, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) calc(c * var(--ui-tint-chroma)) h) var(--ui-mix-4), transparent);
+	--color-tone-a5: color-mix(in oklab, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) calc(c * var(--ui-tint-chroma)) h) var(--ui-mix-5), transparent);
+	--color-tone-a6: color-mix(in oklab, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) calc(c * var(--ui-tint-chroma)) h) var(--ui-mix-6), transparent);
+	--color-tone-a7: color-mix(in oklab, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) calc(c * var(--ui-tint-chroma)) h) var(--ui-mix-7), transparent);
+	--color-tone-a8: color-mix(in oklab, oklch(from var(--ui-tone-9) var(--ui-tint-l, l) calc(c * var(--ui-tint-chroma)) h) var(--ui-mix-8), transparent);
+
+	/* The series of <UIChart>, for a legend or a marker of your own: `bg-ui-chart-1`, `fill-ui-chart-3`, `stroke-ui-chart-5`. */
+	--color-ui-chart-1: var(--ui-chart-1);
+	--color-ui-chart-2: var(--ui-chart-2);
+	--color-ui-chart-3: var(--ui-chart-3);
+	--color-ui-chart-4: var(--ui-chart-4);
+	--color-ui-chart-5: var(--ui-chart-5);
+	--color-ui-chart-6: var(--ui-chart-6);
+	--color-ui-chart-7: var(--ui-chart-7);
+	--color-ui-chart-8: var(--ui-chart-8);
 	--color-tone-contrast: var(--ui-tone-contrast);
 	--color-tone-contrast-hover: var(--ui-tone-contrast-hover);
 

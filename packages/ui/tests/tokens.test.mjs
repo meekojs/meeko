@@ -419,6 +419,21 @@ test("the consumer keeps Tailwind's default theme next to the one of UI", async 
 	assert.equal(rule(css, 'bg-primary-9'), 'background-color: var(--ui-color-primary-9);')
 })
 
+test('the consumer has the alpha of a tone and the colors of the series of the chart as utilities', async () => {
+	const css = await consumerCss(['@meekojs/ui'], ['bg-tone-a3', 'bg-tone-a8', 'bg-ui-chart-1', 'fill-ui-chart-3', 'stroke-ui-chart-8'])
+	// The tint of the tone (its mix with the surface, tones.css) over transparent instead of the surface: the same color, translucent.
+	assert.match(rule(css, 'bg-tone-a3'), /background-color: color-mix\(in oklab, oklch\(from var\(--ui-tone-9\) var\(--ui-tint-l, l\) calc\(c \* var\(--ui-tint-chroma\)\) h\) var\(--ui-mix-3\), transparent\);/)
+	assert.ok(rule(css, 'bg-tone-a8'))
+	assert.equal(rule(css, 'bg-ui-chart-1'), 'background-color: var(--ui-chart-1);')
+	assert.equal(rule(css, 'fill-ui-chart-3'), 'fill: var(--ui-chart-3);')
+	assert.equal(rule(css, 'stroke-ui-chart-8'), 'stroke: var(--ui-chart-8);')
+})
+
+test('a border without a color class is the border of its surface, not the color of the text', async () => {
+	const css = strip(await read('base.css'))
+	assert.match(css, /\*,\s*::before,\s*::after,\s*::backdrop \{\s*border-color: var\(--ui-border\);\s*\}/)
+})
+
 test('the consumer keeps the line height of each text-* size and the duration and easing of transition-* of Tailwind', async () => {
 	const css = await consumerCss(['@meekojs/ui'], ['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-6xl', 'text-control-sm', 'transition-colors', 'transition'])
 	for (const size of ['xs', 'sm', 'lg', '6xl']) {
@@ -556,9 +571,28 @@ test('the alpha gray is declared in both themes: black over the light one and wh
 
 test('the fonts and their licence ship with the package, and fonts.css names each one', async () => {
 	const fonts = await readdir(new URL('fonts/', styles))
-	assert.deepEqual(fonts.sort(), ['Geist-OFL.txt', 'geist-mono-variable-5d93ee62.woff2', 'geist-sans-variable-3626eba5.woff2'])
+	assert.deepEqual(
+		fonts.sort().map((name) => name.replace(/-[0-9a-f]{8}\.woff2$/, '.woff2')),
+		['Geist-OFL.txt', ...['cyrillic-ext-wght', 'cyrillic-wght', 'latin-ext-wght', 'latin-wght', 'symbols2-wght', 'variable', 'vietnamese-wght'].flatMap((subset) => ['geist-mono', 'geist-sans'].map((family) => `${family}-${subset}.woff2`)).filter((name) => name !== 'geist-sans-symbols2-wght.woff2')].sort(),
+	)
 	const sheet = await read('fonts.css')
 	for (const name of fonts.filter((file) => file.endsWith('.woff2'))) assert.ok(sheet.includes(`url('/_meeko-ui/fonts/${name}')`), name)
+})
+
+test('every script the full font covers keeps being served: the full file is the first face, with no unicode-range, and each subset keeps wght 100-900', async () => {
+	const sheet = await read('fonts.css')
+	for (const family of ['Geist Variable', 'Geist Mono Variable']) {
+		const faces = [...sheet.matchAll(/@font-face \{[^}]*\}/g)].map(([face]) => face).filter((face) => face.includes(`font-family: '${family}'`))
+		assert.ok(faces.length > 1, family)
+		assert.match(faces[0], /-variable-[0-9a-f]{8}\.woff2/, 'the full file goes first, so that a subset wins where it covers')
+		assert.doesNotMatch(faces[0], /unicode-range/)
+		for (const face of faces) assert.match(face, /font-weight: 100 900;/)
+		for (const face of faces.slice(1)) assert.match(face, /unicode-range: U\+/)
+		assert.ok(
+			faces.some((face) => /-cyrillic-wght-/.test(face)),
+			`${family} keeps Cyrillic`,
+		)
+	}
 })
 
 test('the name of each font carries the hash of its content, which is what lets it be cached for a year', async () => {
