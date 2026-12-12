@@ -2,6 +2,7 @@
 // functions as the dashboard (createDocument, createRevision, publishRevision), and undo it.
 //
 //   node scripts/publish-docs.mjs <folder> [--skill] [--author <name>] [--ledger <file>]    plan only
+//   (a `retire.txt` in the folder lists, one per line, documents of the database to retire: `docs/reference/...md`)
 //   node scripts/publish-docs.mjs <folder> [--skill] --scratch [--snapshot] [--rehearse-undo]  rehearsal
 //   node scripts/publish-docs.mjs <folder> [--skill] --apply <database> [--ledger <file>]    write
 //   node scripts/publish-docs.mjs --undo <ledger.json> --apply <database>                    undo
@@ -85,6 +86,16 @@ function collect() {
 	return items
 }
 
+/** The files that `retire.txt` of the folder retires, one per line (comments start with #). */
+function retireList() {
+	const path = folder && resolve(folder, 'retire.txt')
+	if (!path || !existsSync(path)) return []
+	return readFileSync(path, 'utf8')
+		.split('\n')
+		.map((line) => line.trim())
+		.filter((line) => line && !line.startsWith('#'))
+}
+
 /** The name of a database from a connection string, never its password. */
 function databaseName(url) {
 	return decodeURIComponent(new URL(url).pathname.slice(1))
@@ -150,7 +161,7 @@ async function publish(db, i18n, target, items, writes, snapshot) {
 	for (const [file, text] of await db.skillDocuments(target)) shown.set(file, text)
 	const listed = [...(await db.listSources(target, { site: 'site' })), ...(await db.listSources(target, { site: 'site', kind: 'skill' }))]
 	const sources = new Map(listed.filter((source) => !source.removedAt && source.file).map((source) => [source.file, source]))
-	const ledger = { database: databaseName(process.env.DATABASE_URL), at: new Date().toISOString(), created: [], revisions: [] }
+	const ledger = { database: databaseName(process.env.DATABASE_URL), at: new Date().toISOString(), created: [], revisions: [], retired: [] }
 	const rows = []
 	const finalSpanish = new Map()
 
@@ -180,6 +191,19 @@ async function publish(db, i18n, target, items, writes, snapshot) {
 				await db.publishRevision(target, draft.id)
 				ledger.revisions.push({ file: item.file, sourceId: source.id, revisionId: draft.id, previous: source.publishedRevisionId })
 			}
+		}
+	}
+	for (const file of retireList()) {
+		const source = sources.get(file)
+		if (!source) {
+			console.log(`skip   ${file} (not a current document)`)
+			continue
+		}
+		if (source.origin !== 'database') throw new Error(`${file}: only documents of the database can be retired`)
+		rows.push(['retire', file])
+		if (writes) {
+			await target.query("UPDATE docs_sources SET removed_at = now() WHERE id = $1 AND origin = 'database' AND removed_at IS NULL", [source.id])
+			ledger.retired.push(source.id)
 		}
 	}
 	for (const [action, file] of rows) console.log(`${writes ? '' : 'would '}${action.padEnd(6)} ${file}`)
@@ -218,6 +242,10 @@ async function undo(db, target, ledger, writes) {
 		console.log(`${writes ? '' : 'would '}remove document ${id}`)
 		// Only what this ledger created: a document of the database has no import that could retire it.
 		if (writes) await target.query("UPDATE docs_sources SET removed_at = now() WHERE id = $1 AND origin = 'database' AND removed_at IS NULL", [id])
+	}
+	for (const id of ledger.retired ?? []) {
+		console.log(`${writes ? '' : 'would '}restore document ${id}`)
+		if (writes) await target.query("UPDATE docs_sources SET removed_at = NULL WHERE id = $1 AND origin = 'database'", [id])
 	}
 	if (writes) console.log('Reverted. Render again with `pnpm -F meeko docs:sync`, or activate the snapshot that was active before.')
 }
