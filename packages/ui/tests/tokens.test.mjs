@@ -571,9 +571,28 @@ test('the alpha gray is declared in both themes: black over the light one and wh
 
 test('the fonts and their licence ship with the package, and fonts.css names each one', async () => {
 	const fonts = await readdir(new URL('fonts/', styles))
-	assert.deepEqual(fonts.sort(), ['Geist-OFL.txt', 'geist-mono-variable-5d93ee62.woff2', 'geist-sans-variable-3626eba5.woff2'])
+	assert.deepEqual(
+		fonts.sort().map((name) => name.replace(/-[0-9a-f]{8}\.woff2$/, '.woff2')),
+		['Geist-OFL.txt', ...['cyrillic-ext-wght', 'cyrillic-wght', 'latin-ext-wght', 'latin-wght', 'symbols2-wght', 'variable', 'vietnamese-wght'].flatMap((subset) => ['geist-mono', 'geist-sans'].map((family) => `${family}-${subset}.woff2`)).filter((name) => name !== 'geist-sans-symbols2-wght.woff2')].sort(),
+	)
 	const sheet = await read('fonts.css')
 	for (const name of fonts.filter((file) => file.endsWith('.woff2'))) assert.ok(sheet.includes(`url('/_meeko-ui/fonts/${name}')`), name)
+})
+
+test('every script the full font covers keeps being served: the full file is the first face, with no unicode-range, and each subset keeps wght 100-900', async () => {
+	const sheet = await read('fonts.css')
+	for (const family of ['Geist Variable', 'Geist Mono Variable']) {
+		const faces = [...sheet.matchAll(/@font-face \{[^}]*\}/g)].map(([face]) => face).filter((face) => face.includes(`font-family: '${family}'`))
+		assert.ok(faces.length > 1, family)
+		assert.match(faces[0], /-variable-[0-9a-f]{8}\.woff2/, 'the full file goes first, so that a subset wins where it covers')
+		assert.doesNotMatch(faces[0], /unicode-range/)
+		for (const face of faces) assert.match(face, /font-weight: 100 900;/)
+		for (const face of faces.slice(1)) assert.match(face, /unicode-range: U\+/)
+		assert.ok(
+			faces.some((face) => /-cyrillic-wght-/.test(face)),
+			`${family} keeps Cyrillic`,
+		)
+	}
 })
 
 test('the name of each font carries the hash of its content, which is what lets it be cached for a year', async () => {
