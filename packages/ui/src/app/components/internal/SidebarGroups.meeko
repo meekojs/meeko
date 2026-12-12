@@ -9,7 +9,7 @@
 	import type { ActiveCheck } from '../../utils/navigation'
 	import type { UISidebarGroup, UISidebarItem, UISidebarLeaf } from '../Sidebar/types'
 
-	import { icons } from '../../utils/icons'
+	import { iconPath, icons } from '../../utils/icons'
 	import { followsLink, isCurrentItem, itemKey } from '../../utils/navigation'
 	import * as Popover from '../Popover/Index.meeko'
 	import { sidebarTheme } from '../Sidebar/theme'
@@ -108,7 +108,7 @@
 							/>
 							<Icon
 								if:when="!snippets.icon && item.icon"
-								bind:path="item.icon ?? ''"
+								bind:path="iconPath(item.icon, 'UISidebar') ?? ''"
 								bind:class="classes().icon({ class: props.ui?.icon })"
 							/>
 							<span
@@ -172,7 +172,7 @@
 							>
 								<Icon
 									size="sm"
-									bind:path="child.action!.icon"
+									bind:path="iconPath(child.action!.icon, 'UISidebar') ?? ''"
 								/>
 							</button>
 						</li>
@@ -199,7 +199,7 @@
 						/>
 						<Icon
 							if:when="!snippets.item && !snippets.icon && item.icon"
-							bind:path="item.icon ?? ''"
+							bind:path="iconPath(item.icon, 'UISidebar') ?? ''"
 							bind:class="classes().icon({ class: props.ui?.icon })"
 						/>
 						<span
@@ -260,7 +260,7 @@
 							>
 								<Icon
 									size="sm"
-									bind:path="child.action!.icon"
+									bind:path="iconPath(child.action!.icon, 'UISidebar') ?? ''"
 								/>
 							</button>
 						</li>
@@ -342,7 +342,7 @@
 				>
 					<Icon
 						size="sm"
-						bind:path="item.action!.icon"
+						bind:path="iconPath(item.action!.icon, 'UISidebar') ?? ''"
 					/>
 				</button>
 			</li>

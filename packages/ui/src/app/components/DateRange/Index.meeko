@@ -116,6 +116,11 @@
 		closePopoverIn(box.value, open, trigger)
 	}
 
+	/** The focus comes in from outside: the range in place is the known one (see `begin`). */
+	function focused(event: FocusEvent): void {
+		if (!(event.relatedTarget instanceof Node) || !box.value?.contains(event.relatedTarget)) range.begin()
+	}
+
 	function applyPreset(preset: DateRangePresetState): void {
 		preset.apply()
 		closePopoverIn(box.value, open, trigger)
@@ -130,6 +135,7 @@
 		bind:aria-labelledby="labelledBy.value"
 		bind:aria-label="ariaLabel.value"
 		bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })"
+		on:focusin="focused"
 	>
 		<legend
 			if:when="props.label !== undefined"

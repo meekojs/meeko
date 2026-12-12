@@ -100,6 +100,17 @@ export interface LanguageServerInitializationOptions {
 	readonly classes?: ClassSettings
 	/** Controles independientes de completado, hover y definición de variables CSS. */
 	readonly cssVariables?: CssVariableSettings
+	/** Ajustes del CSS de `<style>` para clientes sin workspace/configuration. */
+	readonly css?: CssSettings
+}
+
+/**
+ * Sección `meeko.css`: `completion: false` desactiva el completado genérico de propiedades y valores
+ * CSS dentro de `<style>`. El hover, los colores y los diagnósticos de CSS no cambian, ni tampoco el
+ * completado de variables (`meeko.cssVariables`) y de clases (`meeko.classes`).
+ */
+export interface CssSettings {
+	readonly completion?: boolean
 }
 
 /** Normaliza la sección `meeko.format`; `undefined` si el cliente no la define. */
@@ -247,6 +258,7 @@ export function startLanguageServer(connection: Connection): void {
 	let formatFallback: MeekoFormatSettings = {}
 	let classesFallback: ClassSettings = {}
 	let variablesFallback: CssVariableSettings = {}
+	let cssFallback: CssSettings = {}
 	let cssRegistration: { completion: boolean; hover: boolean; definition: boolean; references: boolean; rename: boolean } | undefined
 	/**
 	 * Languages of the `.css` files that get the CSS variable functions: `css` and those the class
@@ -579,6 +591,7 @@ export function startLanguageServer(connection: Connection): void {
 		formatFallback = formatSettingsOf(options.format) ?? {}
 		classesFallback = options.classes ?? {}
 		variablesFallback = options.cssVariables ?? {}
+		cssFallback = options.css ?? {}
 		cssRegistration =
 			params.capabilities.textDocument?.synchronization?.dynamicRegistration === true
 				? {
@@ -699,6 +712,7 @@ export function startLanguageServer(connection: Connection): void {
 	documents.onDidClose(({ document }) => {
 		classSettingsCache.delete(document.uri)
 		variableSettingsCache.delete(document.uri)
+		cssSettingsCache.delete(document.uri)
 		clearTimeout(timers.get(document.uri))
 		timers.delete(document.uri)
 		const edited = openVersions.get(document.uri) !== document.version
@@ -764,8 +778,10 @@ export function startLanguageServer(connection: Connection): void {
 		if (pushed) formatFallback = pushed
 		classesFallback = (settings as { meeko?: { classes?: ClassSettings } } | undefined)?.meeko?.classes ?? classesFallback
 		variablesFallback = (settings as { meeko?: { cssVariables?: CssVariableSettings } } | undefined)?.meeko?.cssVariables ?? variablesFallback
+		cssFallback = (settings as { meeko?: { css?: CssSettings } } | undefined)?.meeko?.css ?? cssFallback
 		classSettingsCache.clear()
 		variableSettingsCache.clear()
+		cssSettingsCache.clear()
 	})
 
 	/** Opciones `meeko.format` vigentes para un documento, pedidas al cliente en cada formateo. */
@@ -797,6 +813,19 @@ export function startLanguageServer(connection: Connection): void {
 				() => variablesFallback,
 			)
 			variableSettingsCache.set(uri, cached)
+		}
+		return cached
+	}
+	const cssSettingsCache = new Map<string, Promise<CssSettings>>()
+	const cssSettingsFor = (uri: string): Promise<CssSettings> => {
+		if (!configurationSupport) return Promise.resolve(cssFallback)
+		let cached = cssSettingsCache.get(uri)
+		if (!cached) {
+			cached = Promise.resolve(connection.workspace.getConfiguration({ scopeUri: uri, section: 'meeko.css' }) as Promise<CssSettings | null | undefined>).then(
+				(value) => value ?? cssFallback,
+				() => cssFallback,
+			)
+			cssSettingsCache.set(uri, cached)
 		}
 		return cached
 	}
@@ -858,7 +887,9 @@ export function startLanguageServer(connection: Connection): void {
 		const typed = await withContext(textDocument.uri, (context) => completionList(context, position, request?.triggerCharacter))
 		if (typed || !document) return typed
 		// Outside TypeScript: HTML tags and attribute values of the template, and CSS of <style>.
-		return htmlCompletion(document, position) ?? cssCompletion(document, position) ?? null
+		const html = htmlCompletion(document, position)
+		if (html) return html
+		return (await cssSettingsFor(textDocument.uri)).completion === false ? null : (cssCompletion(document, position) ?? null)
 	})
 	connection.onCompletionResolve(async (item) => {
 		if (isCssVariableCompletionData(item.data)) {

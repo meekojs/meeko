@@ -11,7 +11,7 @@ import { t } from './l10n'
 export type ReactiveKind = 'signal' | 'computed' | 'resource'
 
 /** What created a reactive declaration. `composable` is a call whose type is a signal or resource. */
-export type ReactiveOrigin = 'signal' | 'useState' | 'defineModel' | 'useElementRef' | 'computed' | 'useApi' | 'useRpcQuery' | 'useRpcMutation' | 'useApiMutation' | 'useStorage' | 'composable'
+export type ReactiveOrigin = 'signal' | 'useState' | 'defineModel' | 'useElementRef' | 'computed' | 'writableComputed' | 'useApi' | 'useRpcQuery' | 'useRpcMutation' | 'useApiMutation' | 'useStorage' | 'composable'
 
 /** One use of a reactive declaration, with source offsets of the `.meeko` file. */
 export interface ReactiveAccess {
@@ -45,7 +45,7 @@ export interface ReactiveDeclaration {
 	readonly stateKey?: string
 	/** Name of `defineModel("name")`, `default` without a name. */
 	readonly modelName?: string
-	/** The `computed` callback reads `props`, such as the data a page receives from the server. */
+	/** The `computed` or `writableComputed` callback reads `props`, such as the data a page receives from the server. */
 	readonly readsProps?: boolean
 	readonly type: string
 	readonly accesses: readonly ReactiveAccess[]
@@ -63,10 +63,11 @@ const signalOrigins: Readonly<Record<string, ReactiveOrigin>> = {
 	defineModel: 'defineModel',
 	useElementRef: 'useElementRef',
 	useStorage: 'useStorage',
+	writableComputed: 'writableComputed',
 }
 const resourceOrigins = new Set(['useApi', 'useRpcQuery', 'useRpcMutation', 'useApiMutation'])
 const resourceTriggers = new Set(['refresh', 'mutate'])
-const scriptContexts = new Set(['effect', 'computed', 'onMounted', 'watch'])
+const scriptContexts = new Set(['effect', 'computed', 'writableComputed', 'onMounted', 'watch'])
 
 /** `expression` without parentheses, `as`, `satisfies` and `!`. */
 export function unwrap(expression: ts.Expression): ts.Expression {
@@ -326,7 +327,7 @@ export function analyzeReactivity(service: ts.LanguageService, component: Virtua
 				browserOnly: split !== undefined && sourceStart >= split,
 				...(found.origin === 'useState' && firstArgument !== undefined ? { stateKey: firstArgument } : {}),
 				...(found.origin === 'defineModel' ? { modelName: firstArgument ?? 'default' } : {}),
-				...(found.origin === 'computed' && call.arguments[0] && /\bprops\b/.test(call.arguments[0].getText(file)) ? { readsProps: true } : {}),
+				...((found.origin === 'computed' || found.origin === 'writableComputed') && call.arguments[0] && /\bprops\b/.test(call.arguments[0].getText(file)) ? { readsProps: true } : {}),
 				type: type.length > 160 ? `${type.slice(0, 157)}...` : type,
 				accesses: [...accesses.values()].sort((left, right) => left.start - right.start),
 			})
@@ -362,6 +363,7 @@ export function crossing(declaration: ReactiveDeclaration): string {
 		case 'useElementRef':
 			return t('Browser only: a reference to an element of this template, `null` during SSR.')
 		case 'computed':
+		case 'writableComputed':
 			return declaration.readsProps ? t('Not sent to the client: recomputed in the browser from its dependencies, which include props such as the data the server sends to a page.') : t('Not sent to the client: recomputed in the browser from its dependencies.')
 		case 'useApi':
 		case 'useRpcQuery':

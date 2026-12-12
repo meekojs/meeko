@@ -411,9 +411,8 @@ export interface ServerRuntimeOptions<EnvSchema extends Schema = Schema> {
  * Desde `1.18`, acepta antes de la fábrica `{ env }`, un Standard Schema de las variables de entorno
  * que se valida al arrancar; la fábrica recibe su salida (véase {@link ServerRuntimeOptions.env}).
  *
- * TypeScript infiere los miembros del objeto de izquierda a derecha: escribe `services` antes de
- * `auth`, o `context.services` (y `AppServices`) pasa a `unknown` cuando un `auth.user` con
- * parámetros, como `({ session }) => …`, va primero. Un `user: () => null` no importa dónde esté.
+ * El orden de `services` y `auth` no importa: Meeko infiere los servicios aparte (véase
+ * {@link AppServices}), y los callbacks del runtime, como `auth.user`, también los reciben tipados.
  *
  * @param factory Fábrica, síncrona o asíncrona, del runtime.
  * @returns La misma fábrica.

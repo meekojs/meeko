@@ -14,6 +14,7 @@ No ejecutes la suite completa de un paquete, `pnpm test`, `pnpm verify`, `pnpm e
 - Predomina `node:test`, con `tsx` para TypeScript. Las pruebas unitarias se llaman `*.test.ts` o `*.test.mjs`; los escenarios de navegador, `*.e2e.ts` o `*.e2e.mjs`.
 - Añade regresiones de comportamiento: un error corregido lleva la prueba que lo reproduce.
 - Un cambio del compilador cubre SSR, hidratación, actualizaciones y liberación de recursos cuando corresponda.
+- Un proyecto Meeko con `node:test` usa `node --import @meekojs/meeko/test-loader --test <archivos>`: resuelve imports sin extensión, de directorio y los alias del proyecto (código en `packages/meeko/src/test-loader/`).
 - Antes de crear un auxiliar, busca en `tests/helpers/` o `tests/support/` del paquete.
 - No hay un umbral numérico de cobertura.
 

@@ -45,7 +45,7 @@ test('UISplitView shows one pane below lg: the list by default, the detail with 
 	assert.ok(classes(pane(shown, 'detail')).includes('flex'))
 	// The button that goes back to the list: only where one pane is shown, and it controls the list.
 	const back = tag(shown, /aria-controls="[^"]*-list"/)
-	assert.match(shown, new RegExp(`${builtinMessages.es.splitView.back}</button>`))
+	assert.match(shown, new RegExp(`<span[^>]*>${builtinMessages.es.splitView.back}</span></button>`))
 	assert.ok(classes(back).includes('lg:hidden'))
 })
 
@@ -75,7 +75,7 @@ test('UISplitView `columns`, `padding`, `backLabel` and `ui` reach the card and 
 	assert.ok(classes(body).includes('p-0'))
 	assert.ok(classes(pane(html, 'list')).includes('my-list'))
 	assert.ok(tags(html, /class="[^"]*\boverflow-y-auto\b[^"]*\bp-0\b/).length >= 1, 'the body of the detail loses its padding')
-	assert.match(html, /Volver a la bandeja<\/button>/)
+	assert.match(html, /Volver a la bandeja<\/span><\/button>/)
 })
 
 test('UISplitView: ui.defaults, the recipe and the messages', async () => {
@@ -86,4 +86,17 @@ test('UISplitView: ui.defaults, the recipe and the messages', async () => {
 	assert.ok(splitViewTheme({ headed: false }).detailHeader().includes('lg:hidden'))
 	assert.equal(builtinMessages.es.splitView.back, 'Volver')
 	assert.equal(builtinMessages.en.splitView.back, 'Back')
+})
+
+test('UISplitView: backIconOnly keeps only the arrow of the button that goes back, named by backLabel', async (context) => {
+	const attributes = 'model:detail="open" backLabel="Volver a los chats"'
+	const options = { script: 'const open = signal(true)' }
+	const full = await renderComponent(context, 'SplitView', view(attributes), options)
+	assert.match(full, /<span[^>]*>Volver a los chats<\/span><\/button>/)
+	const only = await renderComponent(context, 'SplitView', view(attributes + ' backIconOnly'), options)
+	const back = tag(only, /aria-controls="[^"]*-list"/)
+	assert.equal(attribute(back, 'aria-label'), 'Volver a los chats')
+	assert.equal(attribute(back, 'title'), 'Volver a los chats')
+	assert.doesNotMatch(only, />Volver a los chats</, 'no visible text')
+	assert.ok(classes(back).includes('lg:hidden') && classes(back).some((value) => value.startsWith('min-w-(--ui-control-height')), 'it is a square icon button')
 })

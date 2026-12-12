@@ -74,6 +74,11 @@ export class BrowserAuth {
 	private refreshing: AbortController | undefined
 	/** The snapshot of the document is one rendered without a request, or none: the browser asks once. */
 	private settled: boolean
+	/** The question of an unknown state in flight, shared by everyone who needs the answer. */
+	private asking: Promise<void> | undefined
+	/** Until the application hydrates, components render the snapshot of the document: what arrives earlier waits here. */
+	private hydrating = true
+	private held: { readonly state: AuthWireSnapshot; readonly source: ChangeSource } | undefined
 
 	constructor(
 		private readonly browser: Window,
@@ -110,12 +115,42 @@ export class BrowserAuth {
 		if (!this.settled && this.host.server && !isDryRender()) {
 			this.settled = true
 			const ask = (): void => {
-				if (!this.disposed) this.refresh('local').catch(this.host.report)
+				if (!this.disposed) this.ask().catch(this.host.report)
 			}
 			if (setupPhase() === 'mount') afterMountBatch(ask)
 			else queueMicrotask(ask)
 		}
 		return this.state
+	}
+
+	/**
+	 * The state for `app.auth()` of a plugin, which may run before hydration: the known one, or the
+	 * server's answer when the document carries none (no component of the page reads it) or a stale one.
+	 */
+	async current(): Promise<AuthWireSnapshot> {
+		for (;;) {
+			const known = this.held?.state ?? untrack(() => this.snapshot.value)
+			if (known && !known.stale) return known
+			if (this.disposed || !this.host.server) return anonymousAuth
+			// A newer refresh aborts this one, which then brings nothing.
+			await this.ask()
+		}
+	}
+
+	private ask(): Promise<void> {
+		this.asking ??= this.refresh('local').finally(() => {
+			this.asking = undefined
+		})
+		return this.asking
+	}
+
+	/** The application hydrated: what arrived meanwhile reaches its components. */
+	hydrated(): void {
+		this.hydrating = false
+		this.token.value = this.knownToken
+		const held = this.held
+		this.held = undefined
+		if (held && !this.disposed) this.apply(held.state, held.source)
 	}
 
 	/** The snapshot of a navigation or a refresh payload: the server's word for this request. */
@@ -356,10 +391,9 @@ export class BrowserAuth {
 
 	private onTokenMutation(): void {
 		const token = this.readToken()
-		this.token.value = token
-		if (token === this.knownToken) return
-		this.knownToken = token
-		this.scheduleCheck(true)
+		const changed = token !== this.knownToken
+		this.adoptToken(token)
+		if (changed) this.scheduleCheck(true)
 	}
 
 	/**
@@ -383,6 +417,10 @@ export class BrowserAuth {
 		const previous = untrack(() => this.snapshot.value)
 		const clean: AuthWireSnapshot = { loggedIn: next.loggedIn, user: next.user }
 		this.settled = true
+		if (this.hydrating) {
+			this.held = { state: clean, source }
+			return
+		}
 		if (previous && !previous.stale && sameIdentity(previous, clean)) return
 		batch(() => {
 			this.snapshot.value = clean
@@ -418,7 +456,6 @@ export class BrowserAuth {
 	private applyToken(token: string | null): void {
 		if (token === null) return
 		const document = this.browser.document
-		this.knownToken = token || undefined
 		let meta = document.querySelector(csrfMetaSelector)
 		if (!token) meta?.remove()
 		else {
@@ -429,7 +466,12 @@ export class BrowserAuth {
 			}
 			meta.setAttribute('content', token)
 		}
-		this.token.value = this.knownToken
+		this.adoptToken(token || undefined)
+	}
+
+	private adoptToken(token: string | undefined): void {
+		this.knownToken = token
+		if (!this.hydrating) this.token.value = token
 	}
 
 	/** The absolute URL of `redirect`, a path of this site; anything else rejects before the request. */

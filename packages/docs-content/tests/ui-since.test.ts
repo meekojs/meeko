@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import type { UIRelease, UISymbols } from '../src/content/ui-since'
+
+import { entryExports, uiSinceIndex, uiSinceProblems } from '../src/content/ui-since'
+
+const release = (version: string, files: Readonly<Record<string, string>>): UIRelease => ({ version, files: new Map(Object.entries(files)) })
+
+/** A package that moved each component to its folder between its two releases. */
+const releases = [
+	release('1.8.0', { 'index.ts': "export { useToast } from './toast'", 'app/components/Button.meeko': '<script>defineProps<UIButtonProps>()</script>', 'app/types/button.ts': 'export interface UIButtonProps { size?: string }' }),
+	release('1.9.0', {
+		'index.ts': "export { useToast } from './toast'",
+		'runtime.ts': "export { cards } from './cards'",
+		'app/components/Button/Index.meeko': '<script>defineProps<UIButtonProps>()</script>',
+		'app/components/Button/types.ts': "export interface UIButtonProps { size?: string; 'aria-label'?: string }",
+		'app/components/Card/Title/Index.meeko': '<h2></h2>',
+	}),
+]
+
+const symbols: UISymbols = { exports: ['useToast', 'cards', 'useNew'], components: { UICardTitle: [], UIButton: ['size', 'aria-label', 'pressed'] } }
+
+const index = {
+	exports: { '1.8.0': ['useToast'], '1.9.0': ['cards'], '1.10.0': ['useNew'] },
+	components: { UIButton: { since: '1.8.0', props: { '1.8.0': ['size'], '1.9.0': ['aria-label'], '1.10.0': ['pressed'] } }, UICardTitle: { since: '1.9.0', props: {} } },
+}
+
+test('each symbol gets the first release whose sources name it, and a new one the version of the package', () => {
+	assert.deepEqual(uiSinceIndex(symbols, releases, '1.10.0'), { version: '1.10.0', ...index })
+})
+
+test('a new symbol has no version while the package has that of a release', () => {
+	const { exports, components } = uiSinceIndex(symbols, releases, '1.9.0')
+	assert.deepEqual(exports['unreleased'], ['useNew'])
+	assert.deepEqual(components['UIButton']?.props['unreleased'], ['pressed'])
+})
+
+test('the entries publish the public name of each export', () => {
+	assert.deepEqual(entryExports("export { default } from './module'\nexport type { A, B as C } from './a'\nexport {\n\ttype D,\n\te,\n} from './b'\n"), ['A', 'C', 'D', 'e'])
+})
+
+const stored = { version: '1.10.0', ...index }
+const problemCases: ReadonlyArray<readonly [name: string, symbols: UISymbols, version: string, problems: readonly string[]]> = [
+	['an index of these symbols and version', symbols, '1.10.0', []],
+	['a new version', symbols, '1.11.0', ['it is of 1.10.0 and the package is 1.11.0']],
+	['a new export, component and prop', { exports: [...symbols.exports, 'useMore'], components: { ...symbols.components, UICardTitle: ['level'], UINew: [] } }, '1.10.0', ['it has no useMore, <UICardTitle level>, <UINew>']],
+	['a component that is gone', { exports: symbols.exports, components: { UIButton: symbols.components['UIButton']! } }, '1.10.0', ['it still has <UICardTitle>']],
+]
+
+for (const [name, current, version, problems] of problemCases) {
+	test(`the index is compared with the sources: ${name}`, () => {
+		assert.deepEqual(uiSinceProblems(stored, current, version), problems)
+	})
+}

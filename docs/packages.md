@@ -6,7 +6,7 @@
 - `packages/i18n`: `@meekojs/i18n`, catálogos, runtime y módulo de traducción.
 - `packages/icon`: `@meekojs/icon`, iconos de Iconify y SVG propios con `<UIIcon>`, resueltos al compilar y tipados. Las colecciones (`@iconify-json/<colección>`) son dependencias del proyecto que lo usa.
 
-Las herramientas viven en repositorios propios, fuera de este workspace, y consumen el núcleo por sus subrutas públicas (`@meekojs/meeko/eslint`, `/prettier`, `/vscode` y `/devtools`): `meekojs/eslint-plugin` (`@meekojs/eslint-plugin`), `meekojs/prettier-plugin` (`@meekojs/prettier-plugin`), `meekojs/vscode` (la extensión de VS Code) y `meekojs/devtools` (la extensión de Chrome). Este workspace usa las versiones publicadas de los plugins para su lint y su formato.
+Las herramientas viven en repositorios propios, fuera de este workspace, y consumen el núcleo por sus subrutas públicas (`@meekojs/meeko/eslint`, `/prettier`, `/vscode` y `/devtools`, más `/grammar` y `/package.json` para la extensión): `meekojs/eslint-plugin` (`@meekojs/eslint-plugin`), `meekojs/prettier-plugin` (`@meekojs/prettier-plugin`), `meekojs/vscode` (la extensión de VS Code) y `meekojs/devtools` (la extensión de Chrome). Este workspace usa las versiones publicadas de los plugins para su lint y su formato.
 
 Desde la raíz, `pnpm build` construye los paquetes en orden de dependencias y `pnpm check` comprueba sus tipos. Los tres paquetes se publican en npm junto con el núcleo y comparten su número de versión desde `1.8.0`, la primera publicada. Todos declaran `@meekojs/meeko` `>=2 <3` en `peerDependencies`.
 

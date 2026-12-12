@@ -4,7 +4,7 @@ import test from 'node:test'
 import { attribute, classes, renderGroup, tag, tags } from './helpers/group-render.mjs'
 
 /** Renders <UILayoutBlog> with `attributes` and the zones of `zones`, in SSR. */
-const render = (context, attributes = '', zones = '', defaults) => renderGroup(context, ['LayoutBlog', 'LayoutDefault'], `<UILayoutBlog ${attributes}>${zones}<p>Body</p></UILayoutBlog>`, { defaults })
+const render = (context, attributes = '', zones = '', defaults) => renderGroup(context, ['LayoutBlog', 'LayoutDefault', 'Disclosure'], `<UILayoutBlog ${attributes}>${zones}<p>Body</p></UILayoutBlog>`, { defaults })
 
 const zone = (name, text) => `<snippet name="${name}">${text}</snippet>`
 const everything = zone('header', '<header>Top</header>') + zone('aside', '<nav>Index</nav>') + zone('after', '<p>Next</p>') + zone('footer', '<footer>End</footer>')
@@ -93,4 +93,19 @@ test('UILayoutBlog: class, ui and ui.defaults reach their slots, the instance la
 		assert.ok(classesOf(html, marker).includes(own), marker)
 	}
 	assert.ok(classesOf(html, 'my-body').includes('site-body') && classesOf(html, 'my-main').includes('site-main'))
+})
+
+test('UILayoutBlog: asideLabel folds the aside above the content, only where the aside column is gone', async (context) => {
+	const aside = zone('aside', '<nav>Index</nav>')
+	const folded = await render(context, 'asideLabel="En esta página"', aside)
+	const details = tag(folded, /^<details\b/)
+	assert.ok(classesOf(folded, '^<details\\b').includes('desktop:hidden'), details)
+	assert.match(folded, /<summary[^>]*>[^<]*En esta página/)
+	assert.equal((folded.match(/<nav>Index<\/nav>/g) ?? []).length, 2, 'the column and the fold')
+	assert.ok(folded.indexOf('<details') < folded.indexOf('<p>Body</p>'), 'the fold comes before the content')
+	for (const [attributes, zones] of [
+		['', aside],
+		['asideLabel="En esta página"', ''],
+	])
+		assert.equal(tags(await render(context, attributes, zones), /^<details\b/).length, 0, `${attributes} ${zones}`)
 })

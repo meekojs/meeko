@@ -1,30 +1,14 @@
-// Multi-process mode of the Node output (`server.workers`). The primary process forks workers with
-// node:cluster, which share the listening port. It never loads the application: it starts the
-// workers one first and then the rest, writes their warnings once, replaces the ones that crash
-// and closes them all on SIGINT or SIGTERM.
+// Multi-process mode of the Node output (`server.workers`): the workers of process-cluster.ts,
+// forked with node:cluster, which share the listening port.
 
-import type { Worker } from 'node:cluster'
+import type { ChildProcess } from 'node:child_process'
 
 import cluster from 'node:cluster'
 import { availableParallelism } from 'node:os'
 
 import type { NodeServer } from '../../node'
 
-import { clusterTasksEnv, setWarningSink } from './env'
-
-/** Marks the workers forked here, as opposed to those of another cluster (PM2 in cluster mode). */
-const workerEnv = 'MEEKO_CLUSTER_WORKER'
-/** Wait before replacing a crashed worker; it doubles with each crash in a row. */
-const restartDelayMs = 100
-/** Longest wait before replacing a crashed worker. */
-const maxRestartDelayMs = 30_000
-/** A worker that serves this long resets the count of crashes in a row. */
-const stableAfterMs = 30_000
-/** The 10 s grace of `serveNode` for open responses, plus room to close the application. */
-const defaultShutdownTimeout = 15_000
-
-type WorkerMessage = { readonly meeko: 'ready'; readonly url: string } | { readonly meeko: 'warning'; readonly key: string; readonly message: string }
-type PrimaryMessage = { readonly meeko: 'shutdown' }
+import { isWorkerProcess, servePrimary, serveWorker, shutdownTimeoutOf, workerCount } from './process-cluster'
 
 /**
  * Opciones de {@link serveNodeCluster}.
@@ -86,6 +70,8 @@ export interface NodeCluster {
  *
  * - escribe una sola vez cada aviso de `[meeko]` de los hijos (como el de `LocalSocketPubSub` o el
  *   de `rateLimit` en memoria), en lugar de uno por proceso;
+ * - guarda desde `2.0` las copias de `cache.memory` de todos: una página que otro hijo ya renderizó
+ *   con el mismo `cache.etag` no se vuelve a renderizar (hasta 1 MiB por página);
  * - si un hijo termina antes de que escuchen todos, cierra los demás y rechaza con código de salida
  *   1, como un arranque fallido con un proceso; si termina después, arranca otro tras una espera
  *   que se duplica con cada fallo seguido (de 100 ms a 30 s);
@@ -94,8 +80,8 @@ export interface NodeCluster {
  *
  * Las tareas de `server/tasks` (desde `2.0`) se ejecutan en uno solo de los hijos.
  *
- * El estado en memoria (sesiones de `MemorySessionStore`, `LocalSocketPubSub`, contadores de
- * `rateLimit` sin store, `cache.memory` de las páginas) es de cada proceso. Con `workers: 1`, o
+ * El resto del estado en memoria (sesiones de `MemorySessionStore`, `LocalSocketPubSub`, contadores
+ * de `rateLimit` sin store) es de cada proceso. Con `workers: 1`, o
  * dentro de un cluster ajeno (PM2 en modo cluster), sirve en este proceso como `serve()`.
  *
  * @param serve Arranca la aplicación en un proceso, normalmente con `serveNode`.
@@ -115,173 +101,18 @@ export interface NodeCluster {
  * ```
  */
 export async function serveNodeCluster(serve: () => Promise<NodeServer>, options: NodeClusterOptions = {}): Promise<NodeServer | NodeCluster> {
-	if (cluster.isWorker && process.env[workerEnv] === '1') return serveWorker(serve)
-	const workers = workerCount(options.workers)
-	const shutdownTimeout = options.shutdownTimeout ?? defaultShutdownTimeout
-	if (!Number.isFinite(shutdownTimeout) || shutdownTimeout < 0 || shutdownTimeout > 2_147_483_647) {
-		throw new RangeError(`Invalid shutdownTimeout: ${shutdownTimeout}`)
-	}
-	if (workers === 1 || cluster.isWorker) {
-		const server = await serve()
-		options.onListening?.(server.url, 1)
-		return server
-	}
-	return servePrimary(workers, shutdownTimeout, options.onListening)
-}
-
-function workerCount(workers: number | 'auto' | undefined): number {
-	if (workers === undefined) return 1
-	if (workers === 'auto') return availableParallelism()
-	if (!Number.isSafeInteger(workers) || workers < 1) throw new RangeError(`Invalid workers: ${String(workers)}`)
-	return workers
-}
-
-function isWorkerMessage(message: unknown): message is WorkerMessage {
-	if (!message || typeof message !== 'object') return false
-	const { meeko, url, key, message: text } = message as Record<string, unknown>
-	return (meeko === 'ready' && typeof url === 'string') || (meeko === 'warning' && typeof key === 'string' && typeof text === 'string')
-}
-
-/** A child: serves, tells the primary, and closes when the primary or a signal asks it to. */
-async function serveWorker(serve: () => Promise<NodeServer>): Promise<NodeServer> {
-	const worker = cluster.worker!
-	setWarningSink((key, message) => {
-		if (worker.isConnected()) worker.send({ meeko: 'warning', key, message } satisfies WorkerMessage)
-		else console.warn(message)
-	})
-	let server: NodeServer | undefined
-	let stopRequested = false
-	let stopping: Promise<void> | undefined
-	// A request that arrives while the application starts is applied once it listens.
-	const stop = (): void => {
-		stopRequested = true
-		stopping ??= server
-			?.close()
-			// serveNode reports its own failures while closing.
-			.catch(() => {})
-			.finally(() => {
-				if (worker.isConnected()) worker.disconnect()
-			})
-	}
-	worker.on('message', (message: unknown) => {
-		if ((message as Partial<PrimaryMessage> | undefined)?.meeko === 'shutdown') stop()
-	})
-	// Ctrl+C reaches every process of the group. serveNode listens for one signal only: a second one
-	// must not kill a worker in the middle of its close, which the primary times out instead.
-	process.on('SIGINT', stop)
-	process.on('SIGTERM', stop)
-	try {
-		server = await serve()
-	} catch (error) {
-		// The IPC channel keeps the process alive: without it the failure ends it.
-		process.off('SIGINT', stop)
-		process.off('SIGTERM', stop)
-		worker.disconnect()
-		throw error
-	}
-	if (stopRequested) stop()
-	else worker.send({ meeko: 'ready', url: server.url } satisfies WorkerMessage)
+	if (cluster.isWorker && isWorkerProcess()) return serveWorker(serve, () => cluster.worker!.disconnect())
+	const workers = workerCount(options.workers, availableParallelism())
+	const shutdownTimeout = shutdownTimeoutOf(options.shutdownTimeout)
+	if (workers > 1 && !cluster.isWorker) return servePrimary(forkWorker, workers, shutdownTimeout, options.onListening)
+	const server = await serve()
+	options.onListening?.(server.url, 1)
 	return server
 }
 
-function servePrimary(workers: number, shutdownTimeout: number, onListening: NodeClusterOptions['onListening']): Promise<NodeCluster> {
-	const live = new Set<Worker>()
-	const restarts = new Set<NodeJS.Timeout>()
-	const warned = new Set<string>()
-	/** The worker that runs `server/tasks`; the next one forked takes over when it ends. */
-	let tasksWorker: Worker | undefined
-	let serving = 0
-	let listening = false
-	let url = ''
-	let crashes = 0
-	let forced = false
-	let closing: Promise<void> | undefined
-	let allExited = (): void => {}
-	const kill = (): void => {
-		forced = true
-		for (const worker of live) worker.process.kill('SIGKILL')
-	}
-	// A second signal while closing stops waiting.
-	const onSignal = (): void => {
-		if (closing) kill()
-		else void close()
-	}
-	const close = (): Promise<void> =>
-		(closing ??= (async () => {
-			for (const timer of restarts) clearTimeout(timer)
-			restarts.clear()
-			if (live.size) {
-				const exited = new Promise<void>((resolve) => (allExited = resolve))
-				for (const worker of live) {
-					if (worker.isConnected()) worker.send({ meeko: 'shutdown' } satisfies PrimaryMessage)
-					else worker.process.kill('SIGTERM')
-				}
-				const deadline = setTimeout(kill, shutdownTimeout)
-				await exited
-				clearTimeout(deadline)
-			}
-			process.off('SIGINT', onSignal)
-			process.off('SIGTERM', onSignal)
-			if (forced) process.exitCode = 1
-		})())
-	process.on('SIGINT', onSignal)
-	process.on('SIGTERM', onSignal)
-	return new Promise<NodeCluster>((resolve, reject) => {
-		const fork = (): void => {
-			const worker = cluster.fork({ [workerEnv]: '1', [clusterTasksEnv]: tasksWorker ? '0' : '1' })
-			tasksWorker ??= worker
-			live.add(worker)
-			let ready = false
-			let stable: NodeJS.Timeout | undefined
-			// A send to a worker that just exited fails here; its 'exit' event follows.
-			worker.on('error', () => {})
-			worker.on('message', (message: unknown) => {
-				if (!isWorkerMessage(message)) return
-				if (message.meeko === 'warning') {
-					if (warned.has(message.key)) return
-					warned.add(message.key)
-					console.warn(message.message)
-					return
-				}
-				ready = true
-				serving++
-				url ||= message.url
-				stable = setTimeout(() => (crashes = 0), stableAfterMs)
-				stable.unref()
-				if (listening || closing) return
-				// The first worker proves the application starts; the rest start together.
-				if (serving === 1) for (let index = 1; index < workers; index++) fork()
-				if (serving === workers) {
-					listening = true
-					onListening?.(url, workers)
-					resolve({ url, workers, close })
-				}
-			})
-			worker.on('exit', (code, signal) => {
-				live.delete(worker)
-				if (tasksWorker === worker) tasksWorker = undefined
-				clearTimeout(stable)
-				if (ready) serving--
-				if (closing) {
-					if (!live.size) allExited()
-					return
-				}
-				if (!listening) {
-					process.exitCode = 1
-					const error = new Error(`A worker of server.workers exited (${signal ?? `code ${code}`}) before the application listened; its error is above`)
-					void close().then(() => reject(error))
-					return
-				}
-				const delay = Math.min(maxRestartDelayMs, restartDelayMs * 2 ** crashes)
-				crashes++
-				console.error(`[meeko] El proceso ${worker.process.pid} terminó (${signal ?? `código ${code}`}); arranca otro en ${delay} ms.`)
-				const timer = setTimeout(() => {
-					restarts.delete(timer)
-					fork()
-				}, delay)
-				restarts.add(timer)
-			})
-		}
-		fork()
-	})
+function forkWorker(env: Readonly<Record<string, string>>): ChildProcess {
+	const worker = cluster.fork(env)
+	// The primary listens to the process itself; the worker repeats its errors.
+	worker.on('error', () => {})
+	return worker.process
 }

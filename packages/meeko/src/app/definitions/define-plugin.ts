@@ -1,10 +1,12 @@
 import type { ContextKey } from '../../core/reactivity'
+import type { AuthSnapshot, AuthWireSnapshot } from '../../shared/auth'
 import type { HeadInput } from '../../shared/head'
 import type { LinkResolver } from '../../shared/link'
 import type { ErrorSource } from '../runtime/component-errors'
 import type { RouteState } from '../runtime/navigation'
 
 import { provide } from '../../core/reactivity'
+import { anonymousAuth } from '../../shared/auth'
 import { linkResolverKey } from '../../shared/link'
 import { useHead } from '../composables/use-head'
 
@@ -84,6 +86,37 @@ export interface PluginApp {
 	readonly route: RouteState
 	/** Petición HTTP que se renderiza; `undefined` en el navegador. */
 	readonly request: Request | undefined
+	/**
+	 * Devuelve si hay sesión iniciada y la proyección pública del usuario (desde `2.0`), lo mismo que
+	 * `useAuth()` en un componente: nunca los datos de la sesión. En el navegador usa el estado que trae
+	 * el documento o, si ningún componente de la página lo lee, lo pide una vez a `/_meeko/session`; cada
+	 * llamada da el estado de ese momento. En el servidor es el de la petición, y una página con `cache`
+	 * cuyo plugin lo lee con una sesión iniciada se envía con `no-store`.
+	 *
+	 * Úsalo en vez de mirar `<meta name="meeko-csrf-token">`: esa etiqueta acompaña a cualquier sesión de
+	 * Meeko, también a la que la aplicación crea para un visitante anónimo, y falta con un proveedor
+	 * propio. `loggedIn` sigue a `isAuthenticated` y a `auth.user` de `server/runtime.ts`; sin ellos,
+	 * indica si hay sesión. Un `await` de esta promesa en el `setup` retrasa la hidratación: espérala
+	 * donde la necesites.
+	 *
+	 * @since 2.0.0
+	 * @example
+	 * ```ts
+	 * // app/plugins/visits.client.ts
+	 * import { effect } from "@meekojs/meeko";
+	 * import { definePlugin } from "@meekojs/meeko/framework";
+	 *
+	 * export default definePlugin((app) => {
+	 *   effect(() => {
+	 *     const path = app.route.path.value;
+	 *     void app.auth().then(({ loggedIn }) => {
+	 *       if (!loggedIn) navigator.sendBeacon("/api/visits", path);
+	 *     });
+	 *   });
+	 * });
+	 * ```
+	 */
+	auth(): Promise<AuthSnapshot>
 	/**
 	 * Publica un valor para todos los componentes de la aplicación, que lo leen con `inject(key)`.
 	 * En el servidor el valor es de esta petición; no comparta en él estado mutable entre peticiones.
@@ -215,7 +248,7 @@ export const emptyPluginState: PluginState = Object.freeze({
  * Runs `registrations` in order (each awaited before the next) and collects what they publish.
  * A default export that is not a `definePlugin(...)` result fails with the plugin's name.
  */
-export async function runPlugins(registrations: readonly PluginRegistration[] | undefined, context: { readonly side: 'client' | 'server'; readonly route: RouteState; readonly request?: Request | undefined }): Promise<PluginState> {
+export async function runPlugins(registrations: readonly PluginRegistration[] | undefined, context: { readonly side: 'client' | 'server'; readonly route: RouteState; readonly request?: Request | undefined; readonly auth?: () => AuthWireSnapshot | PromiseLike<AuthWireSnapshot> }): Promise<PluginState> {
 	if (!registrations?.length) return emptyPluginState
 	const provided: Array<readonly [ContextKey<unknown>, unknown]> = []
 	const headInputs: Array<() => HeadInput> = []
@@ -229,6 +262,10 @@ export async function runPlugins(registrations: readonly PluginRegistration[] | 
 			side: context.side,
 			route: context.route,
 			request: context.request,
+			async auth(): Promise<AuthSnapshot> {
+				const { loggedIn, user } = (await context.auth?.()) ?? anonymousAuth
+				return { loggedIn, user: user as AuthSnapshot['user'] }
+			},
 			provide<T>(key: ContextKey<T>, value: T): void {
 				provided.push([key as ContextKey<unknown>, value])
 			},

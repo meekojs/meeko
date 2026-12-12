@@ -498,5 +498,15 @@
 		"group": "structure",
 		"summary": "Whole blog entry: title, author, date, cover, body, tags",
 		"since": "2.0"
+	},
+	"UIAutoField": {
+		"group": "forms",
+		"summary": "Field with the control chosen from its useForm field",
+		"since": "2.0"
+	},
+	"UIPostMeta": {
+		"group": "structure",
+		"summary": "Line with the author, date and reading time of a blog entry",
+		"since": "2.0"
 	}
 }

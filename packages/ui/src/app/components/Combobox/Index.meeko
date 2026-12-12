@@ -8,7 +8,7 @@
 	import { createCombobox } from '../../utils/combobox'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
-	import { selectStatusText, uiMessages } from '../../utils/messages'
+	import { fillMessage, selectStatusText, uiMessages } from '../../utils/messages'
 	import { inputTheme } from '../Input/theme'
 	import * as Icon from '../internal/Icon.meeko'
 	import * as Popover from '../Popover/Index.meeko'
@@ -19,7 +19,7 @@
 
 	const theme = uiTheme('combobox', () => props)
 
-	const emit = defineEmits<{ change: [value: ComboboxModel<T, Multiple>] }>()
+	const emit = defineEmits<{ change: [value: ComboboxModel<T, Multiple>]; create: [text: string] }>()
 
 	const model = defineModel<ComboboxModel<T, Multiple>>({ default: null as unknown as ComboboxModel<T, Multiple> })
 
@@ -30,7 +30,7 @@
 	const text = uiMessages().select
 
 	// The IDs of the trigger, the list and each option come from useId: the same in SSR and hydration.
-	const combobox = createCombobox<T>(props as ComboboxSettings<T>, model, useId(), (value) => emit('change', value as ComboboxModel<T, Multiple>))
+	const combobox = createCombobox<T>(props as ComboboxSettings<T>, model, useId(), (value) => emit('change', value as ComboboxModel<T, Multiple>), { create: (value) => emit('create', value), label: (value) => fillMessage(text.create, { text: value }) })
 	onMounted(() => combobox.mount(root.value))
 
 	// The look of the field, as <UIInput> resolves it: the prop of the instance, then `ui.defaults`, then the recipe.
@@ -165,9 +165,9 @@
 							bind:class="classes.value.option({ class: theme.ui.option })"
 							bind="combobox.listOption(entry)"
 							><render
-								if:when="snippets.option"
+								if:when="snippets.option && !entry.create"
 								snippet="snippets.option"
-								args="entry.option, combobox.stateOf(entry)" /><template if:when="!snippets.option">{entry.label}</template
+								args="entry.option, combobox.stateOf(entry)" /><template if:when="!snippets.option || entry.create">{entry.label}</template
 							><Icon
 								if:when="combobox.isSelected(entry)"
 								size="sm"

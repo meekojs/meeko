@@ -1,7 +1,8 @@
 import type { ApiKeyRecord, ApiKeyStore } from './api-key-store'
 import type { RequestContext } from './runtime/request-context'
 
-import { sha256, timingSafeEqual, utf8 } from '../auth/webauthn/bytes'
+import { sha256, utf8 } from '../auth/webauthn/bytes'
+import { timingSafeEqual } from '../shared/timing-safe-equal'
 import { apiKeyDigest } from './api-key-store'
 import { ApiError } from './errors'
 

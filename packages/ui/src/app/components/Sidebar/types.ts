@@ -1,7 +1,7 @@
 import type { UIBrand, UILinkTarget } from '../../types/navigation'
 import type { UIThemeProps } from '../../types/theme'
 import type { UIDrawerSide } from '../Drawer/types'
-import type { UIIconName } from '../IconButton/types'
+import type { UIItemIcon } from '../IconButton/types'
 import type { UIMenuEntry } from '../Menu/types'
 import type { sidebarTheme } from './theme'
 
@@ -30,8 +30,8 @@ export type UISidebarCollapsible = 'icon' | 'offcanvas' | 'none'
 export interface UISidebarAction {
 	/** Nombre accesible del botón. */
 	readonly label: string
-	/** Trazo SVG de su icono, en una rejilla de 16 por 16. */
-	readonly icon: string
+	/** Trazo SVG de su icono, en una rejilla de 16 por 16, o el nombre de un icono del paquete. */
+	readonly icon: UIItemIcon | (string & {})
 	/** Se llama al pulsarlo. */
 	readonly onSelect?: () => void
 }
@@ -41,13 +41,15 @@ interface UISidebarItemBase {
 	/** Texto visible; con la barra plegada es el nombre accesible del icono y el texto de su tooltip. */
 	readonly label: string
 	/**
-	 * Trazo SVG de un icono decorativo, en una rejilla de 16 por 16. Sin él, la barra plegada pinta la inicial del texto.
-	 * Con el snippet `icon` es lo que ese snippet entienda, por ejemplo el nombre de un icono de `<UIIcon>`: por eso
-	 * admite un `UIIconName` sin conversión y sigue admitiendo cualquier cadena.
+	 * Trazo SVG de un icono decorativo, en una rejilla de 16 por 16, o el nombre de un icono del paquete (`close`). Sin él,
+	 * la barra plegada pinta la inicial del texto. Con el snippet `icon` es lo que ese snippet entienda, por ejemplo el
+	 * nombre de un icono de `<UIIcon>` (`lucide:pencil`): sin ese snippet, un nombre de colección no se pinta y, en
+	 * desarrollo, avisa en la consola. Admite cualquier cadena; para que el compilador rechace un nombre mal escrito, tipa
+	 * tus datos con {@link UIItemIcon}.
 	 *
 	 * @since 1.18.0
 	 */
-	readonly icon?: UIIconName | (string & {})
+	readonly icon?: UIItemIcon | (string & {})
 	/** Recuento o etiqueta corta al final de la fila: «12», «Nuevo». Se oculta con la barra plegada. */
 	readonly badge?: string | number
 	/** Marca (`true`) o desmarca (`false`) el ítem como página actual, por encima de la ruta activa y de la prop `current`. */

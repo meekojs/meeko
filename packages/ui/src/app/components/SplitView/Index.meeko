@@ -36,7 +36,8 @@
 	const classes = computed(() => splitViewTheme({ columns: props.columns, detail: detail.value, headed: headed.value }))
 	// The card takes the root and the grid of its body; the rest of the slots are the panes inside it.
 	const cardUi = computed(() => ({ base: classes.value.base({ class: theme.ui.base }), body: classes.value.body({ class: theme.ui.body }) }))
-	const backClass = (): string => buttonTheme({ variant: 'ghost', color: 'neutral', size: 'sm', class: classes.value.back({ class: theme.ui.back }) })
+	const backText = computed(() => props.backLabel ?? text.back)
+	const backClass = (): string => buttonTheme({ variant: 'ghost', color: 'neutral', size: 'sm', iconOnly: props.backIconOnly === true, class: classes.value.back({ class: theme.ui.back }) })
 
 	function back(): void {
 		detail.value = false
@@ -81,11 +82,13 @@
 				<button
 					type="button"
 					bind:aria-controls="listId"
+					bind:aria-label="props.backIconOnly ? backText.value : undefined"
+					bind:title="props.backIconOnly ? backText.value : undefined"
 					bind:class="backClass()"
 					on:click="back"
 				>
 					<Icon bind:path="icons.arrowStart" />
-					{props.backLabel ?? text.back}
+					<span if:when="!props.backIconOnly">{backText.value}</span>
 				</button>
 				<render
 					if:when="headed.value && snippets.detailHeader"

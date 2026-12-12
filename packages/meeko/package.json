@@ -73,6 +73,14 @@
 			"types": "./dist/auth-client.d.ts",
 			"default": "./dist/auth-client.js"
 		},
+		"./postgres": {
+			"types": "./dist/postgres.d.ts",
+			"default": "./dist/postgres.js"
+		},
+		"./postgres/testing": {
+			"types": "./dist/postgres-testing.d.ts",
+			"default": "./dist/postgres-testing.js"
+		},
 		"./bun": {
 			"types": "./dist/bun.d.ts",
 			"default": "./dist/bun.js"
@@ -116,7 +124,13 @@
 		"./vscode": {
 			"types": "./dist/vscode.d.ts",
 			"default": "./dist/vscode.js"
-		}
+		},
+		"./grammar": "./syntaxes/meeko.tmLanguage.json",
+		"./test-loader": {
+			"types": "./dist/test-loader.d.ts",
+			"default": "./dist/test-loader.js"
+		},
+		"./package.json": "./package.json"
 	},
 	"types": "./dist/index.d.ts",
 	"bin": {
@@ -125,6 +139,7 @@
 	},
 	"files": [
 		"dist/",
+		"syntaxes/",
 		"README.md",
 		"LICENSE",
 		"CHANGELOG.md"

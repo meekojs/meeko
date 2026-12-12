@@ -1,0 +1,52 @@
+<script lang="ts">
+	import { postMetaEnglishExamples, postMetaExamples } from '../../utils/examples/post-meta'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? postMetaEnglishExamples : postMetaExamples
+
+	const related = [
+		{ href: '/components/blog-article', label: 'BlogArticle' },
+		{ href: '/components/blog-posts', label: 'BlogPosts' },
+		{ href: '/components/layout-blog', label: 'LayoutBlog' },
+		{ href: '/components/page-header', label: 'PageHeader' },
+	] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIPostMeta"
+		bind:title="t('postMeta.title')"
+		bind:description="t('postMeta.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="postMeta.intro"
+				bind:links="{ article: '/components/blog-article', posts: '/components/blog-posts', layout: '/components/layout-blog', header: '/components/page-header' }"
+			/>
+		</p>
+		<h2 id="usage">{t('postMeta.usage.title')}</h2>
+		<p>
+			<DocsText key="postMeta.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIPostMeta
+				date="2026-12-12"
+				bind:readingMinutes="4"
+				bind:author="{ name: t('postMeta.demo.author') }"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<DocsCode bind:code="code.page" />
+		<h2 id="theme">{t('postMeta.theme.title')}</h2>
+		<p>
+			<DocsText key="postMeta.theme.intro" />
+		</p>
+		<h2 id="accessibility">{t('postMeta.a11y.title')}</h2>
+		<p>
+			<DocsText key="postMeta.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

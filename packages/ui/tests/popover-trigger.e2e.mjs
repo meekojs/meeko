@@ -76,10 +76,21 @@ const startsOpenTip = `<script lang="ts">
 </template>
 `
 
+/** A menu and a popover with a tooltip over their trigger: the click opens the content and the hover shows the hint, on the same button. */
+const withTooltip = `<template>
+	<main style="padding: 96px 48px; display: flex; gap: 48px;">
+		<UIMenu tooltip="Más acciones" ariaLabel="Acciones" class="menu-content" bind:items="[{ label: 'Editar', value: 'edit' }]" />
+		<UIPopover tooltip="Filtros" class="popover-content"><snippet name="trigger">Filtrar</snippet>Contenido</UIPopover>
+	</main>
+</template>
+`
+
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
 const pages = {
 	'app/pages/tips.meeko': tips,
 	'app/pages/tips.route.ts': route,
+	'app/pages/with-tooltip.meeko': withTooltip,
+	'app/pages/with-tooltip.route.ts': route,
 	'app/pages/open-auto.meeko': startsOpen('auto'),
 	'app/pages/open-auto.route.ts': route,
 	'app/pages/open-manual.meeko': startsOpen('manual'),
@@ -192,6 +203,23 @@ for (const [engine, launch] of Object.entries(engines)) {
 			await third.waitFor()
 			await until(tip, true, () => third.focus())
 			await until(tip, false, () => tab.locator('#swap').evaluate((button) => button.click()))
+			assert.deepEqual(errors, [])
+			await context.close()
+		})
+
+		await t.test('a tooltip on the trigger of a menu or a popover shows on hover and leaves the click to the content', async () => {
+			const { context, errors, tab } = await visit(browser, origin, '/with-tooltip')
+			for (const [trigger, content, text] of [
+				[tab.getByRole('button', { name: 'Acciones', exact: true }), tab.locator('.menu-content'), 'Más acciones'],
+				[tab.getByRole('button', { name: 'Filtrar', exact: true }), tab.locator('.popover-content'), 'Filtros'],
+			]) {
+				const tip = tab.getByRole('tooltip').filter({ hasText: text })
+				await until(tip, true, () => hover(tab, trigger))
+				assert.equal(await trigger.getAttribute('aria-describedby'), await tip.getAttribute('id'))
+				await until(tip, false, () => away(tab))
+				await until(content, true, () => trigger.click())
+				await until(content, false, () => trigger.click())
+			}
 			assert.deepEqual(errors, [])
 			await context.close()
 		})

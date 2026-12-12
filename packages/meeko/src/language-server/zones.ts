@@ -92,7 +92,7 @@ interface BrowserRange {
 }
 
 /** Callbacks whose first run happens during SSR. */
-const sharedCallbacks = new Set(['effect', 'computed', 'watch'])
+const sharedCallbacks = new Set(['effect', 'computed', 'writableComputed', 'watch'])
 
 function isFunctionNode(node: ts.Node): node is FunctionNode {
 	return ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)

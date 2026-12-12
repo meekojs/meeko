@@ -19,7 +19,8 @@ const help = 'm-0 text-sm/[inherit] text-ui-muted'
  */
 export const fieldTheme = defineTheme({
 	slots: {
-		base: 'grid grid-cols-1 gap-1.5 font-sans text-ui-foreground',
+		// content-start: stretched by a grid row taller than the field, label and control stay together at the top.
+		base: 'grid grid-cols-1 content-start gap-1.5 font-sans text-ui-foreground',
 		label: 'text-sm/[inherit] font-medium',
 		description: help,
 		error: 'tone-danger m-0 text-sm/[inherit] text-tone-11',

@@ -63,7 +63,7 @@ export interface PopoverTrigger {
 	readonly 'aria-expanded': 'true' | 'false' | undefined
 	/** `aria-haspopup` según `role`: `"menu"` o `"dialog"`. */
 	readonly 'aria-haspopup': 'menu' | 'dialog' | undefined
-	/** `aria-describedby` de un tooltip (`mode="hint"`): el `id` del contenido. */
+	/** `aria-describedby` de un tooltip (`mode="hint"`, o la prop `tooltip`): el `id` del tooltip. */
 	readonly 'aria-describedby': string | undefined
 	/**
 	 * `interestfor` de un tooltip (`mode="hint"`): el `id` del contenido. En un `<button>` o un enlace, el
@@ -159,6 +159,17 @@ export interface UIPopoverProps {
 	readonly openDelay?: number
 	/** Con `mode="hint"`, milisegundos antes de cerrar al salir el puntero; `150` por defecto. */
 	readonly closeDelay?: number
+	/**
+	 * Texto de un tooltip en el disparador (el botón que pinta Meeko o el del snippet `anchor`): lo envuelve con
+	 * `<UITooltip>` y añade a {@link PopoverTrigger} su `aria-describedby` e `interestfor`, que el disparador propio
+	 * debe llevar. No es el nombre accesible: un disparador de sólo icono necesita su `aria-label`.
+	 *
+	 * @since 2.0.0
+	 * @example `<UIPopover tooltip="Filtros"><snippet name="trigger">…</snippet>…</UIPopover>`
+	 */
+	readonly tooltip?: string
+	/** Dónde se abre el tooltip del disparador; `"top"` por defecto. */
+	readonly tooltipPlacement?: PopoverPlacement
 }
 
 /**

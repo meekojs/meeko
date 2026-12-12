@@ -90,6 +90,9 @@ interface Insertion {
 	closing: boolean
 }
 
+/** Llamadas cuyo primer argumento deriva un valor: sus lecturas se atribuyen a esa función. */
+const derivedCalls: ReadonlySet<string> = new Set(['computed', 'writableComputed'])
+
 /**
  * Inserta registros de DevTools en las escrituras `.value` y en `computed(...)` de `node`.
  * `sourceOffset` convierte una posición de `file` en un desplazamiento del `.meeko`.
@@ -121,7 +124,7 @@ export function instrumentNode(file: ts.SourceFile, node: ts.Node, sourceOffset:
 			if (target && !suspends(child)) {
 				wrap(child, `__meeko.devtoolsUpdate(${target.getText(file)}, ${writeSiteLiteral(context, sourceOffset(child.getStart(file)), child.getText(file))}, () => (`, '))', depth)
 			}
-		} else if (options.computed && ts.isCallExpression(child) && ts.isIdentifier(child.expression) && child.expression.text === 'computed' && child.arguments[0] !== undefined && (ts.isArrowFunction(child.arguments[0]) || ts.isFunctionExpression(child.arguments[0]))) {
+		} else if (options.computed && ts.isCallExpression(child) && ts.isIdentifier(child.expression) && derivedCalls.has(child.expression.text) && child.arguments[0] !== undefined && (ts.isArrowFunction(child.arguments[0]) || ts.isFunctionExpression(child.arguments[0]))) {
 			const argument = child.arguments[0]!
 			const site = readSiteLiteral(context, sourceOffset(argument.getStart(file)), argument.getText(file), 'computed')
 			wrap(argument, `__meeko.withReadSite(${site}, `, ')', depth + 1)

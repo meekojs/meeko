@@ -47,6 +47,11 @@
 
 	/** The path of the icon of an item: the name of an icon of the package or a `d` of its own. */
 	const path = (item: UIToggleGroupItem<Value>): string | undefined => (item.icon === undefined ? undefined : Object.hasOwn(icons, item.icon) ? icons[item.icon as keyof typeof icons] : item.icon)
+	/** The name of a button: the label of an icon-only item, and the count after it, «Tienda web, 4», for the one that has it. */
+	const name = (item: UIToggleGroupItem<Value>): string | undefined => {
+		if (snippets.item || (!iconOnly(item) && item.count === undefined)) return undefined
+		return item.count === undefined ? item.label : `${item.label}, ${item.count}`
+	}
 	/** With `iconOnly` an item with an icon is a square named by its label; one without it keeps its text. */
 	const iconOnly = (item: UIToggleGroupItem<Value>): boolean => props.iconOnly === true && path(item) !== undefined && !snippets.item
 	const itemClass = (item: UIToggleGroupItem<Value>): string => toggleTheme({ ...choice.value, iconOnly: iconOnly(item), class: classes.value.item({ class: theme.ui.item }) })
@@ -84,7 +89,7 @@
 			each:key="item.value"
 			type="button"
 			bind:aria-pressed="pressed(item) ? 'true' : 'false'"
-			bind:aria-label="iconOnly(item) ? item.label : undefined"
+			bind:aria-label="name(item)"
 			bind:disabled="disabled(item)"
 			bind:tabindex="ready.value ? (props.items.indexOf(item) === stop.value ? '0' : '-1') : undefined"
 			bind:class="itemClass(item)"
@@ -103,6 +108,11 @@
 					bind:class="classes.value.icon({ class: theme.ui.icon })"
 				/>
 				<span if:when="!iconOnly(item)">{item.label}</span>
+				<span
+					if:when="item.count !== undefined"
+					bind:class="classes.value.count({ class: theme.ui.count })"
+					>{item.count}</span
+				>
 			</template>
 		</button>
 	</div>

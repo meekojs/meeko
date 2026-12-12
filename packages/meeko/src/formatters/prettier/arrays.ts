@@ -2,6 +2,7 @@ import type { AstPath, Doc, ParserOptions, Printer } from 'prettier'
 
 import { printers as estreePrinters } from 'prettier/plugins/estree'
 
+import { preserveExpressionBreaks } from './expressions'
 import { foreignPrinterMarkers, ownPrinterMarker } from './packaging'
 
 /** Nodo ESTree con lo que necesita la regla: posiciones, decoradores y elementos. */
@@ -109,7 +110,7 @@ function breakBracketGroup(doc: Doc, decorated: boolean): Doc | undefined {
 }
 
 /** Opciones que lee el printer; la opción vale `true` salvo que se desactive. */
-type ArrayBreakOptions = ParserOptions & { meekoPreserveArrayBreaks?: boolean }
+type ArrayBreakOptions = ParserOptions & { meekoPreserveArrayBreaks?: boolean; meekoPreserveExpressionBreaks?: boolean }
 
 type CommentHandler = (...args: unknown[]) => boolean
 
@@ -235,8 +236,10 @@ export const preserveArrayBreaksPrinter = {
 	print(path: AstPath, options: ParserOptions, print: unknown, args?: unknown): Doc {
 		const doc = withOptions(options).print(path, options, print, args)
 		const node = path.node as ArrayLikeNode | null | undefined
-		if (!node || !arrayTypes.has(node.type) || (options as ArrayBreakOptions).meekoPreserveArrayBreaks === false) return doc
-		if (!hasBreakAfterOpeningBracket(node, options.originalText)) return doc
+		if (!node) return doc
+		const { meekoPreserveArrayBreaks, meekoPreserveExpressionBreaks } = options as ArrayBreakOptions
+		if (meekoPreserveExpressionBreaks === true && !arrayTypes.has(node.type)) return preserveExpressionBreaks(node, doc, options.originalText)
+		if (!arrayTypes.has(node.type) || meekoPreserveArrayBreaks === false || !hasBreakAfterOpeningBracket(node, options.originalText)) return doc
 		return breakBracketGroup(doc, Boolean(node.decorators?.length)) ?? doc
 	},
 	embed(path: AstPath, options: ParserOptions) {

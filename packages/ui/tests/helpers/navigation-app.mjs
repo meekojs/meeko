@@ -295,6 +295,56 @@ export async function createNavigationApp(context) {
 		'app/pages/scroll-page.route.ts': route(),
 		'app/pages/scroll-main.meeko': scrollPage('Dashboard', 'scroll="main"'),
 		'app/pages/scroll-main.route.ts': route(),
+		// A screen that fills the height (a split view with a long thread) inside a flush content.
+		'app/pages/scroll-flush.meeko': `<template>
+	<UILayoutDashboard scroll="main" flush>
+		<snippet name="header"><strong>Panel</strong></snippet>
+		<UIPage class="flex min-h-0 flex-1 flex-col">
+			<UISplitView listLabel="Lista" detailLabel="Detalle" class="min-h-0 flex-1">
+				<snippet name="list">Lista</snippet>
+				<snippet name="detail"><div style="height: 200vh">Contenido largo</div></snippet>
+			</UISplitView>
+		</UIPage>
+	</UILayoutDashboard>
+</template>
+`,
+		'app/pages/scroll-flush.route.ts': route(),
+		// The first band under an overlay header: direct in the page, and nested in another box.
+		'app/pages/overlay-direct.meeko': `<template>
+	<UILayoutDefault overlay>
+		<snippet name="header"><UIHeader label="Sitio" /></snippet>
+		<UIPage><UISection id="band"><p>Portada</p></UISection></UIPage>
+	</UILayoutDefault>
+</template>
+`,
+		'app/pages/overlay-direct.route.ts': route(),
+		'app/pages/overlay-nested.meeko': `<template>
+	<UILayoutDefault overlay>
+		<snippet name="header"><UIHeader label="Sitio" /></snippet>
+		<UIPage><div><UISection id="band"><p>Portada</p></UISection></div></UIPage>
+	</UILayoutDefault>
+</template>
+`,
+		'app/pages/overlay-nested.route.ts': route(),
+		'app/pages/sidebar-footer.meeko': `<script lang="ts">
+	const groups = [{ items: [{ label: 'Inicio', href: '/' }] }]
+</script>
+
+<template>
+	<UISidebar label="Principal" bind:groups="groups">
+		<snippet name="footer"><div id="own" class="border-t-4">Ana</div></snippet>
+	</UISidebar>
+</template>
+`,
+		'app/pages/blog-fold.meeko': `<template>
+	<UILayoutBlog asideLabel="En esta página">
+		<snippet name="aside"><nav aria-label="Índice"><a href="#uno">Uno</a> <a href="#dos">Dos</a></nav></snippet>
+		<UIPage><h1>Artículo</h1><p id="uno">Uno</p></UIPage>
+	</UILayoutBlog>
+</template>
+`,
+		'app/pages/blog-fold.route.ts': route(),
+		'app/pages/sidebar-footer.route.ts': route(),
 		'app/pages/scroll-chat.meeko': `<script lang="ts">
 	const messages = Array.from({ length: 60 }, (_, id) => ({ id: String(id), text: 'Mensaje ' + id }))
 </script>

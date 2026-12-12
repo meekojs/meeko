@@ -17,6 +17,7 @@ import { loadConfiguredModules, resolveConfigSources } from './config'
 import { unusedInvalidations } from './data-keys-check'
 import { unmatchedLayoutPages } from './layout-pages'
 import { discoverLayouts } from './routes-discovery'
+import { uiSinceDiagnostics } from './ui-since'
 
 const componentTypesManifest = 'component-types.json'
 const componentTypeSuffix = '.d.meeko.ts'
@@ -329,6 +330,8 @@ export async function checkApp(projectRoot: string): Promise<CompileDiagnostic[]
 		moduleCleanup ??= (await import('../language-server/cleanup')).moduleCleanupDiagnostics
 		diagnostics.push(...moduleCleanup(text, file))
 	}
+	// MEEK153: a symbol of `@meekojs/ui` that the version declared in package.json may not have.
+	diagnostics.push(...(await uiSinceDiagnostics(projectRoot, inputs, modules)))
 	return diagnostics
 }
 

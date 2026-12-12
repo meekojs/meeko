@@ -20,8 +20,9 @@ for (const [name, props, invalid, describedBy] of [
 	})
 
 // A grid whose only column is implicit (`auto`) grows to the minimum width of a long control and overflows its container.
-test('SSR: the base of UIField has a column that can shrink, so a long control does not overflow it', async (context) => {
+// A UIField stretched by a taller grid row keeps its label and its control together at the top (`content-start`).
+test('SSR: the base of UIField has a column that can shrink and packs its rows at the start', async (context) => {
 	const html = await renderComponent(context, 'Field', '<Component label="Modelo"><snippet name="default"><span>x</span></snippet></Component>')
 	const classes = /^<[^>]*\sclass="([^"]*)"/.exec(html.trim())?.[1].split(/\s+/) ?? []
-	assert.ok(classes.includes('grid') && classes.includes('grid-cols-1'), classes.join(' '))
+	for (const name of ['grid', 'grid-cols-1', 'content-start']) assert.ok(classes.includes(name), `${name} in ${classes.join(' ')}`)
 })

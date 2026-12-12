@@ -2,6 +2,7 @@ import ts from '@typescript/typescript6'
 
 import type { SfcSection } from '../parser/sfc'
 
+import { compilerMacros } from '../../core/names'
 import { compileError } from '../parser/sfc'
 
 /** Request APIs of a page's top-level server code, exported by `@meekojs/meeko/framework`. */
@@ -205,7 +206,7 @@ const emptyScript: ServerScript = { body: false, statements: [], exports: [], im
  * there, and `onMounted`, which needs a component being mounted. `<script server>` runs outside any
  * component, before the page renders (or in the browser as the loader of a `render: "client"` page).
  */
-const componentApis: ReadonlySet<string> = new Set(['defineProps', 'defineEmits', 'defineExpose', 'defineModel', 'defineSnippets', 'defineLayout', 'useElementRef', 'onMounted'])
+const componentApis: ReadonlySet<string> = new Set<string>([...compilerMacros, 'onMounted'])
 
 /** MEEK108: a component API used in `<script server>`, without a declaration of the same name, or `onMounted` imported. */
 function checkComponentApis(file: ts.SourceFile, moduleNames: ReadonlySet<string>, fail: (code: string, message: string, node: ts.Node) => never): void {

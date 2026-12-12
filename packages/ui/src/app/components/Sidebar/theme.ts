@@ -96,7 +96,7 @@ export const sidebarTheme = defineTheme({
 			still,
 			focusRing,
 		],
-		footer: 'flex flex-none flex-col gap-1 border-t-(length:--ui-border-width) border-t-ui-border p-3 not-has-[*]:hidden',
+		footer: 'flex flex-none flex-col gap-1 border-t-(length:--ui-border-width) border-t-ui-border p-3 [&>:first-child]:border-t-0 not-has-[*]:hidden',
 		// The bar that carries the button of the drawer; the app can leave it empty and open the drawer by itself.
 		bar: 'hidden max-sidebar:flex max-sidebar:min-h-(--ui-control-height-lg) max-sidebar:items-center max-sidebar:gap-3 max-sidebar:border-b-(length:--ui-border-width) max-sidebar:border-b-ui-border max-sidebar:px-(--ui-container-gutter-md) not-has-[*]:max-sidebar:hidden',
 		// A submenu: a native <details> that opens by its height where the browser animates to `auto`.

@@ -5,10 +5,11 @@
 	import type { UILayoutBlogProps } from './types'
 
 	import { uiTheme } from '../../../utils/defaults'
+	import * as Disclosure from '../../Disclosure/Index.meeko'
 	import * as LayoutDefault from '../Default/Index.meeko'
 	import { layoutBlogTheme } from './theme'
 
-	const { sticky = true, width = 'md', gutter = 'md', asideSide = 'end', ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutBlogProps>()
+	const { sticky = true, width = 'md', gutter = 'md', asideSide = 'end', asideLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutBlogProps>()
 
 	const theme = uiTheme('layoutBlog', () => ({ class: ownClass, ui: ownUi }))
 
@@ -40,6 +41,13 @@
 		</snippet>
 		<div bind:class="classes.body({ width, gutter, ...zone(), class: theme.ui.body })">
 			<div bind:class="classes.content({ ...zone(), class: theme.ui.content })">
+				<Disclosure
+					if:when="snippets.aside && asideLabel"
+					bind:summary="asideLabel ?? ''"
+					bind:class="classes.collapsible({ class: theme.ui.collapsible })"
+				>
+					<render snippet="snippets.aside" />
+				</Disclosure>
 				<render snippet="snippets.default" />
 			</div>
 			<aside

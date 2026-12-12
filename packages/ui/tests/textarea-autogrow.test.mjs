@@ -10,6 +10,18 @@ test('UITextarea autoGrow sizes the area to its text and stops it from being res
 	assert.ok(!plain.includes('field-sizing-content'))
 })
 
+test('UITextarea maxRows stops the growth at that many lines, only with autoGrow', async (context) => {
+	const style = async (template) => /\sstyle="([^"]*)"/.exec(tag(await renderGroup(context, ['Textarea'], template), /^<textarea\b/))?.[1]
+	const limited = tag(await renderGroup(context, ['Textarea'], '<UITextarea autoGrow bind:maxRows="6.9" />'), /^<textarea\b/)
+	assert.ok(
+		classes(limited).some((name) => name.startsWith('max-h-(--ui-textarea-max)')),
+		'a maximum height in lines',
+	)
+	assert.equal(await style('<UITextarea autoGrow bind:maxRows="6.9" />'), '--ui-textarea-max-rows: 6', 'whole lines')
+	assert.equal(await style('<UITextarea bind:maxRows="6" />'), undefined, 'without autoGrow it does nothing')
+	assert.equal(await style('<UITextarea autoGrow />'), undefined, 'without maxRows the height is free')
+})
+
 test('UITextarea autoGrow measures the text where the browser has no field-sizing, and follows the model', async (context) => {
 	const previous = globalThis.CSS
 	globalThis.CSS = { supports: () => false }

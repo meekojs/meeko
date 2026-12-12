@@ -82,7 +82,7 @@ export const nodeEntrySource = `import { readFile } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { listeningMessage, meekoEnv } from "@meekojs/meeko/internal";
+import { listeningMessage, meekoEnv, meekoWorkers } from "@meekojs/meeko/internal";
 import { createNodeAssetReader, serveNode, serveNodeCluster } from "@meekojs/meeko/node";
 import type { PrerenderSource, PrerenderedPage } from "@meekojs/meeko/server";
 import { nodeServer } from "virtual:meeko-server-app";
@@ -148,15 +148,6 @@ export async function createNodeApp(options: { readonly prerendering?: boolean }
   });
 }
 
-/** server.workers, or MEEKO_WORKERS when it is set. */
-function workers(): number | "auto" {
-  const value = process.env.MEEKO_WORKERS?.trim();
-  if (!value) return nodeServer.workers;
-  if (value === "auto") return value;
-  if (!/^[1-9]\\d*$/.test(value)) throw new RangeError(\`MEEKO_WORKERS must be a positive integer or "auto", not \${JSON.stringify(value)}\`);
-  return Number(value);
-}
-
 /**
  * Serves the built application, in one process or in server.workers processes that share the port.
  * MEEKO_HOST, MEEKO_PORT (or PORT), MEEKO_WORKERS and MEEKO_PUBLIC_ORIGIN override the build configuration.
@@ -167,7 +158,7 @@ export async function start() {
   return serveNodeCluster(
     async () => serveNode(await createNodeApp(), { host, port: port ? Number(port) : nodeServer.port, handleSignals: true }),
     {
-      workers: workers(),
+      workers: meekoWorkers(process.env, nodeServer.workers),
       // Once, from the primary process with several: shows localhost for loopback and the network
       // addresses with 0.0.0.0 or ::; the url keeps the listening address.
       onListening(url, count) {

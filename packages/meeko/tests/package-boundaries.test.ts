@@ -38,6 +38,8 @@ test('package.json exports exactly the public subpaths', async () => {
 		'./password',
 		'./auth',
 		'./auth/client',
+		'./postgres',
+		'./postgres/testing',
 		'./bun',
 		'./deno',
 		'./cloudflare',
@@ -49,6 +51,9 @@ test('package.json exports exactly the public subpaths', async () => {
 		'./devtools-ui',
 		'./devtools',
 		'./vscode',
+		'./grammar',
+		'./test-loader',
+		'./package.json',
 	])
 })
 
@@ -106,6 +111,7 @@ test('the root entry exposes only the documented public runtime', async () => {
 		'trustHtml',
 		'untrack',
 		'useId',
+		'writableComputed',
 	])
 })
 

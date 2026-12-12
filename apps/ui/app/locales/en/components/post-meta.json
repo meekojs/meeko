@@ -1,0 +1,22 @@
+{
+	"postMeta": {
+		"title": "PostMeta",
+		"description": "Author, date and reading time of an entry, on one line.",
+		"intro": "<code>UIPostMeta</code> is the line of facts that <article>BlogArticle</article> and <posts>BlogPosts</posts> paint, for the heading of a blog page that is neither of them, such as one with <header>PageHeader</header>. Without any fact it paints nothing.",
+		"demo": {
+			"author": "Ana Pérez"
+		},
+		"usage": {
+			"title": "Usage",
+			"text": "Every fact is optional and only the ones there are get painted, separated by a dot. The date is ISO and is written in the language of the document, in UTC; <code>dateLabel</code> replaces it with a text already written."
+		},
+		"theme": {
+			"title": "Customization",
+			"intro": "<code>ui</code> adds classes to <code>base</code> and <code>author</code>, and <code>ui.defaults.postMeta</code> gives them to every instance. Available since <code>2.0</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "The date is a <code>time</code> with its ISO value, and the avatar of the author is decorative: the name is already in the text."
+		}
+	}
+}

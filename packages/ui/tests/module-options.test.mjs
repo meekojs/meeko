@@ -115,13 +115,13 @@ test('the module loads the base unless asked not to, and serves the fonts from a
 	assert.match(stylesheets[0], /src\/app\/styles\/base\.css$/, 'first, so that its layer loses to those of the app')
 	assert.deepEqual(
 		publicFiles.map(({ path }) => path),
-		['_meeko-ui/fonts/geist-sans-variable-3626eba5.woff2', '_meeko-ui/fonts/geist-mono-variable-5d93ee62.woff2'],
+		['geist-sans-variable-3626eba5', 'geist-sans-cyrillic-ext-wght-2317fa4b', 'geist-sans-cyrillic-wght-68944396', 'geist-sans-vietnamese-wght-8fa40e5d', 'geist-sans-latin-ext-wght-824f485b', 'geist-sans-latin-wght-19f9c925', 'geist-mono-variable-5d93ee62', 'geist-mono-cyrillic-ext-wght-cd880099', 'geist-mono-cyrillic-wght-4866787f', 'geist-mono-symbols2-wght-5bb66d83', 'geist-mono-vietnamese-wght-d39b6088', 'geist-mono-latin-ext-wght-1a189eb9', 'geist-mono-latin-wght-684ad5b5'].map((name) => `_meeko-ui/fonts/${name}.woff2`),
 	)
 	for (const { options } of publicFiles) assert.equal(options.immutable, true, 'its name has the hash of its content, so it is cached for a year')
-	// Geist Mono only loads when a page shows monospaced text.
+	// Only the Latin subset of Geist is on the critical path: the rest loads when a page shows its characters.
 	assert.deepEqual(
 		heads.flatMap((head) => head.link.map(({ href }) => href)),
-		['/_meeko-ui/fonts/geist-sans-variable-3626eba5.woff2'],
+		['/_meeko-ui/fonts/geist-sans-latin-wght-19f9c925.woff2'],
 	)
 	assert.equal(heads[0].link[0].crossorigin, 'anonymous', 'a font preload without it is fetched twice')
 	// The stylesheet, the preload and the served files name the same URLs: the ones with the hash of the content.

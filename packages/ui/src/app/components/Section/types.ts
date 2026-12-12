@@ -56,7 +56,9 @@ export type UISectionProps = Omit<ElementAttributes<'section'>, 'class'> &
 			readonly divided?: boolean
 			/**
 			 * Suma `--ui-header-height` al relleno superior: para la primera banda bajo una cabecera transparente
-			 * (`overlay` de `<UILayoutDefault>`). Sirve también con `padding="none"`; `false` por defecto.
+			 * (`overlay` de `<UILayoutDefault>`). Sirve también con `padding="none"`. Sin ella (por defecto) la primera banda
+			 * de la zona de la página lo hace sola bajo una cabecera `overlay`, y `false` lo impide; `true` lo suma siempre,
+			 * por ejemplo fuera de ese layout.
 			 */
 			readonly offsetHeader?: boolean
 			/**

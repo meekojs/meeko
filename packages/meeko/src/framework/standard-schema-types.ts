@@ -36,6 +36,12 @@ function erasedName(type: ts.Type, checker: ts.TypeChecker): string {
 	return `el parámetro de tipo ${checker.typeToString(type)}`
 }
 
+/** The name of a class of the TypeScript libraries (`Date`, `File`…), whose methods are not part of a payload. */
+function libraryClass(type: ts.Type): string | undefined {
+	const symbol = type.getSymbol()
+	return symbol?.declarations?.some((declaration) => ts.isInterfaceDeclaration(declaration) && /[\\/]lib\.[\w.]+\.d\.ts$/.test(declaration.getSourceFile().fileName)) ? symbol.name : undefined
+}
+
 const member = (path: string, name: string): string => (path ? `${path}.${name}` : name)
 
 /** The first erased type found in `type`, with the path to it; `undefined` when it is concrete. */
@@ -79,7 +85,9 @@ function erasure(type: ts.Type, checker: ts.TypeChecker, location: ts.Node, seen
 		if (!checker.isArrayLikeType(type)) {
 			for (const property of checker.getPropertiesOfType(type)) {
 				const found = erasure(checker.getTypeOfSymbolAtLocation(property, location), checker, location, seen, member(path, property.getName()))
-				if (found) return found
+				// `toJSON(): any` of a Date says nothing of the schema: what it cannot have is the Date.
+				const library = found && libraryClass(type)
+				if (found) return library ? { path, type: library } : found
 			}
 			for (const signature of [...checker.getSignaturesOfType(type, ts.SignatureKind.Call), ...checker.getSignaturesOfType(type, ts.SignatureKind.Construct)]) {
 				for (const parameter of signature.getParameters()) {
@@ -127,9 +135,17 @@ export function schemaTypesError(subject: string): (problem?: SchemaTypesProblem
 	}
 }
 
-/** The reason of an erased input or output type, with where it is. */
-function erasureReason(side: 'entrada' | 'salida', found: Erasure): SchemaTypesProblem {
-	return { reason: found.path ? `el tipo de ${side} tiene ${found.type} en "${found.path}"` : `el tipo de ${side} es ${found.type}` }
+/** What to declare instead of an erased type; `coerced`, when only the input is erased, as `z.coerce.number()` leaves it. */
+function erasureAdvice(type: string, coerced: boolean): string {
+	if (type === 'Date') return 'Un Date no viaja en JSON ni en la URL: declara el texto (con Zod, z.iso.datetime()) y conviértelo en el handler'
+	if (coerced) return 'Una conversión admite cualquier entrada: declara antes el tipo que llega (con Zod, z.string().pipe(z.coerce.number()) en vez de z.coerce.number())'
+	if (type === 'any' || type === 'unknown') return 'Declara su forma; si un body o una respuesta admite cualquier JSON, dilo en el schema (con Zod, z.json())'
+	return ''
+}
+
+/** The reason of an erased input or output type, with where it is and what to write instead. */
+function erasureReason(side: 'entrada' | 'salida', found: Erasure, advice: string): SchemaTypesProblem {
+	return { reason: `${found.path ? `el tipo de ${side} tiene ${found.type} en "${found.path}"` : `el tipo de ${side} es ${found.type}`}${advice && `. ${advice}`}` }
 }
 
 /** Resolve the public Standard Schema contract without allowing erased client types. */
@@ -154,8 +170,12 @@ export function standardSchemaTypes(expression: ts.Expression, checker: ts.TypeC
 	const inputType = checker.getTypeOfSymbolAtLocation(input, expression)
 	const outputType = checker.getTypeOfSymbolAtLocation(output, expression)
 	const inputErasure = erasure(inputType, checker, expression, new Set(), '')
-	if (inputErasure) throw invalid(erasureReason('entrada', inputErasure))
 	const outputErasure = erasure(outputType, checker, expression, new Set(), '')
-	if (outputErasure) throw invalid(erasureReason('salida', outputErasure))
+	if (inputErasure) {
+		// `z.coerce.number()` takes unknown and gives a number; `z.coerce.date()`, a Date.
+		const output = outputErasure?.path === inputErasure.path ? outputErasure.type : undefined
+		throw invalid(erasureReason('entrada', inputErasure, erasureAdvice(output ?? inputErasure.type, inputErasure.type === 'unknown' && output === undefined)))
+	}
+	if (outputErasure) throw invalid(erasureReason('salida', outputErasure, erasureAdvice(outputErasure.type, false)))
 	return { input: inputType, output: outputType }
 }

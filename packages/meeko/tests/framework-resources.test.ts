@@ -33,6 +33,8 @@ interface DataServer {
 	calls: string[]
 	headers: Headers[]
 	gate: Promise<void> | undefined
+	/** Whether /api/notes?q=private answers its data instead of a 403. */
+	granted: boolean
 	csrf: string | undefined
 }
 
@@ -40,7 +42,7 @@ const globals = globalThis as unknown as { meekoData?: DataServer; meekoDataFetc
 
 /** Answers the endpoints of the test application and records every request. */
 function installDataServer(): DataServer {
-	const server: DataServer = { calls: [], headers: [], gate: undefined, csrf: undefined }
+	const server: DataServer = { calls: [], headers: [], gate: undefined, granted: false, csrf: undefined }
 	globals.meekoData = server
 	globals.meekoCsrf = () => server.csrf
 	globals.meekoDataFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -51,6 +53,7 @@ function installDataServer(): DataServer {
 		if (url.pathname === '/api/notes') {
 			const q = url.searchParams.get('q') ?? ''
 			if (q === 'boom') return Response.json({ code: 'BOOM' }, { status: 500 })
+			if (q === 'private' && !server.granted) return Response.json({ code: 'FORBIDDEN', status: 403, requestId: 'r1' }, { status: 403 })
 			return Response.json([`${q}1`, `${q}2`])
 		}
 		if (url.pathname === '/_meeko/rpc/auth.me') return Response.json({ name: init?.body === undefined ? 'Ada' : 'sent a body' })
@@ -93,6 +96,15 @@ const notes = await useApi("/api/notes", { query: { q: "boom" } });
 </script>
 <template><p class="notes">{notes.data.value.join(",")}</p></template>`
 
+/** A page whose data is optional: an error answer leaves `data` empty and the page goes on. */
+const optionalPage = (q: string): string => `<script lang="ts">
+import { ClientError } from "@meekojs/meeko/framework";
+import { useApi } from "./data.ts";
+const notes = await useApi("/api/notes", { query: { q: "${q}" } }, { optional: true });
+const status = () => notes.error.value instanceof ClientError ? notes.error.value.code + ":" + notes.error.value.status + ":" + notes.error.value.requestId : "ok";
+</script>
+<template><p class="notes">{notes.data.value ? notes.data.value.join(",") : "none"}</p><p class="status">{status()}</p><button class="refresh" on:click="() => notes.refresh()">r</button></template>`
+
 const homePage = `<script lang="ts">
 import { useNavigation } from "@meekojs/meeko/framework";
 const navigation = useNavigation();
@@ -122,6 +134,8 @@ const pages: Record<string, string> = {
 	'notes.meeko': notesPage,
 	'me.meeko': mePage,
 	'broken.meeko': brokenPage,
+	'private.meeko': optionalPage('private'),
+	'optional-broken.meeko': optionalPage('boom'),
 	'home.meeko': homePage,
 	'error.meeko': errorPage,
 	'mutation.meeko': mutationPage,
@@ -158,12 +172,16 @@ const routes: readonly RouteRecord[] = createRouteManifest([
 	{ id: '/stream', file: 'notes.meeko', layouts: [], sidecar: 'stream.route.ts', render: 'stream' },
 	{ id: '/spa', file: 'notes.meeko', layouts: [], sidecar: 'client.route.ts', render: 'client', error: 'error.meeko' },
 	{ id: '/spa-broken', file: 'broken.meeko', layouts: [], sidecar: 'client.route.ts', render: 'client', error: 'error.meeko' },
+	{ id: '/private', file: 'private.meeko', layouts: [], error: 'error.meeko' },
+	{ id: '/private-cached', file: 'private.meeko', layouts: [], sidecar: 'cached.route.ts' },
+	{ id: '/broken-cached', file: 'optional-broken.meeko', layouts: [], sidecar: 'cached.route.ts' },
 	{ id: '/mutation', file: 'mutation.meeko', layouts: [] },
 	{ id: '/me', file: 'me.meeko', layouts: [] },
 ])
 
 const sidecars: Record<string, ClientRoute> = {
 	'stream.route.ts': { render: 'stream', load: () => ({}) } as ClientRoute,
+	'cached.route.ts': { cache: { maxAge: 60 } } as unknown as ClientRoute,
 	'client.route.ts': { render: 'client' } as ClientRoute,
 }
 
@@ -250,6 +268,69 @@ test('a failed awaited request in SSR renders the route error page', async () =>
 		const response = await server(new Request('https://example.test/broken', { headers: { accept: 'text/html' } }))
 		assert.equal(response.status, 500)
 		assert.match(visible(await response.text()), /<p class="error"(?: data-meeko="\d+")?>500:Internal Server Error<\/p>/)
+	} finally {
+		await cleanup()
+	}
+})
+
+test('optional: an awaited request that answers an error leaves data empty and the page goes on, without repeating it while hydrating', async () => {
+	const data = installDataServer()
+	const { modules, cleanup } = await loadPages()
+	try {
+		const { app, browser, root, html, payload, response } = await boot(modules, 'https://example.test/private')
+		assert.equal(response.status, 200)
+		assert.match(html, /<p class="notes"(?: data-meeko="\d+")?>none<\/p>/)
+		assert.match(html, /<p class="status"(?: data-meeko="\d+")?>FORBIDDEN:403:r1<\/p>/)
+		assert.equal(payload.resources, undefined)
+		assert.deepEqual(payload.resourceErrors, { 'GET /api/notes {"query":{"q":"private"}}': { code: 'FORBIDDEN', status: 403, requestId: 'r1' } })
+		await flush()
+		assert.equal(text(root, '.status'), 'FORBIDDEN:403:r1')
+		assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=private'])
+
+		data.granted = true
+		;(root.querySelector('.refresh') as unknown as HTMLButtonElement).click()
+		await flush()
+		assert.equal(text(root, '.notes'), 'private1,private2')
+		assert.equal(text(root, '.status'), 'ok')
+		app.dispose()
+		browser.happyDOM.abort()
+	} finally {
+		await cleanup()
+	}
+})
+
+for (const serverData of [true, false]) {
+	test(`optional: a navigation ${serverData ? 'with the server payload' : 'that loads in the browser'} commits the page with its error`, async () => {
+		const data = installDataServer()
+		const { modules, cleanup } = await loadPages()
+		try {
+			const { app, browser, root } = await boot(modules, 'https://example.test/', serverData)
+			assert.equal(await app.navigate('/private'), true)
+			await flush()
+			assert.equal(text(root, '.notes'), 'none')
+			assert.equal(text(root, '.status'), 'FORBIDDEN:403:r1')
+			assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=private'])
+			app.dispose()
+			browser.happyDOM.abort()
+		} finally {
+			await cleanup()
+		}
+	})
+}
+
+test('optional: a cached page keeps an answer such as 403 but never a failure of the server', async () => {
+	installDataServer()
+	const { modules, cleanup } = await loadPages()
+	try {
+		const { createFrameworkHandler } = await runtime()
+		const server = createFrameworkHandler({ routes, production: true, loadPage: async (file) => modules[file]!, loadRoute: async (file) => sidecars[file]! as never })
+		const policy = async (path: string): Promise<string | null> => {
+			const response = await server(new Request(`https://example.test${path}`, { headers: { accept: 'text/html' } }))
+			assert.equal(response.status, 200)
+			return response.headers.get('cache-control')
+		}
+		assert.match((await policy('/private-cached')) ?? '', /max-age=60/)
+		assert.equal(await policy('/broken-cached'), 'no-store')
 	} finally {
 		await cleanup()
 	}
@@ -458,6 +539,8 @@ export const useRpcMutation = createUseRpcMutation<RpcContract>(manifest);
 	const cases = [
 		{ name: 'Typed', source: `${head}const notes = await useApi("/api/notes", { query: { q } });\nconst first: string | undefined = notes.data.value[0];\nconst note = await useApi("/api/notes/[id]", () => ({ params: { id: q.value } }));\nconst text: string = note.data.value.text;\nconst user = await useRpcQuery("users.get", { id: 1 });\nconst name: string = user.data.value.name;\nconst lazy = useApi("/api/notes", { query: { q: "x" } });\nconst maybe: string[] | null = lazy.data.value;\nconst add = useRpcMutation("notes.add");\nconst save = (): Promise<{ saved: string }> => add.mutate({ text: "x" });\nconst saved: { saved: string } | null = add.data.value;\n</script><template><p on:click="save">{first}{text}{name}{String(maybe)}{String(saved)}</p></template>`, codes: [] as string[] },
 		{ name: 'Nullable', source: `${head}const lazy = useApi("/api/notes", { query: { q } });\nconst size: number = lazy.data.value.length;\n</script><template><p>{size}</p></template>`, codes: ['TS18047'], at: 'lazy.data.value.length' },
+		{ name: 'Optional', source: `${head}const notes = await useApi("/api/notes", { query: { q } }, { optional: true });\nconst first: string | undefined = notes.data.value?.[0];\nconst user = await useRpcQuery("users.get", { id: 1 }, { optional: true });\nconst name: string | undefined = user.data.value?.name;\nconst plain = await useApi("/api/notes", { query: { q } }, { keepPrevious: false });\nconst size: number = plain.data.value.length;\n</script><template><p>{first}{name}{size}</p></template>`, codes: [] as string[] },
+		{ name: 'OptionalNullable', source: `${head}const notes = await useApi("/api/notes", { query: { q } }, { optional: true });\nconst size: number = notes.data.value.length;\n</script><template><p>{size}</p></template>`, codes: ['TS18047'], at: 'notes.data.value.length' },
 		{ name: 'UnknownPath', source: `${head}const notes = await useApi("/api/missing", { query: { q } });\n</script><template><p>{String(notes)}</p></template>`, codes: ['TS2345'], at: '"/api/missing"' },
 		{ name: 'WrongQuery', source: `${head}const notes = await useApi("/api/notes", { query: { q: 1 } });\n</script><template><p>{String(notes)}</p></template>`, codes: ['TS2322'] },
 		{ name: 'WrongInput', source: `${head}const user = await useRpcQuery("users.get", { id: "1" });\n</script><template><p>{String(user)}</p></template>`, codes: ['TS2322'] },

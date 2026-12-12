@@ -55,6 +55,7 @@ import { scopeCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
 import { setupTypeQuery, setupValueNames, transferredStates } from './compiler/transforms/transferred-state'
 import { condenseTemplateText, condenseWhitespace } from './compiler/transforms/whitespace'
+import { builtinComponents } from './core/names'
 import { elementAttributeNames, tagsAccepting } from './shared/html-attributes'
 import { REGION_END_HTML, regionStart, templateCommentData } from './shared/hydration-markers'
 import { modelEventName, modelPropName } from './shared/model-names'
@@ -466,7 +467,7 @@ export const linkComponentModule: BuiltinComponentModule = { source: 'src/app/co
  * Meeko's own tags (`MeekoLink` and `MeekoOutlet` since 1.2, `MeekoTeleport` and `MeekoAwait`
  * since 1.5), which a project may already use as the names of its components.
  */
-const builtinTags: readonly string[] = [linkTag, outletTag, teleportTag, ...Object.keys(builtinComponentModules)]
+const builtinTags: readonly string[] = builtinComponents
 
 /** Tags that left the core in 2.0 and their replacement in `@meekojs/ui`, for the MEEK121 error. */
 const retiredBuiltinTags: Readonly<Record<string, string>> = {
@@ -2876,6 +2877,15 @@ function skeletonArgument(skeleton: string | undefined): string {
 	return skeleton === undefined ? 'undefined' : JSON.stringify(skeleton)
 }
 
+/**
+ * A list item or a snippet parameter as a variable of its own, for the type check: TypeScript keeps
+ * the narrowing of a variable inside a callback (`() => open(card)`), but not that of the property of
+ * a signal. `let`, like the parameter it stands for, so that assigning to it is checked as before.
+ */
+function narrowableLocal(name: string, value: string): string {
+	return `let ${name} = ${value}; void ${name};\n`
+}
+
 function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot: boolean, locals: ReadonlyMap<string, string> = new Map(), guards: readonly Guard[] = []): string {
 	const statements: string[] = []
 	const plainExpression = (expression: string, offset: number, expressionLocals = locals): string => markSource(rewriteLocals(expression, expressionLocals, offset), offset, expression.length)
@@ -2952,13 +2962,15 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 		const inner = new Map(locals)
 		snippet.params.forEach((param, index) => {
 			outer.delete(param)
-			inner.set(param, `__meeko_args_${snippet.id}.value[${index}]`)
+			if (context.narrow) inner.delete(param)
+			else inner.set(param, `__meeko_args_${snippet.id}.value[${index}]`)
 		})
+		const params = context.narrow && snippet.params.length ? markSource(snippet.params.map((param, index) => narrowableLocal(param, `__meeko_args_${snippet.id}.value[${index}]`)).join(''), snippet.paramsOffset, snippet.paramsLength) : ''
 		// The content is narrowed by the snippet's own `if:when` too, read with the parent's locals.
 		const condition = snippet.condition && context.narrow ? [{ code: plainExpression(snippet.condition.expression, snippet.condition.offset), names: namesOf(snippet.condition.expression) }] : []
 		// `<MeekoAwait for="items">`: its content reads `items.data.value` as loaded.
 		const narrowing = context.narrow ? (snippet.narrowing ?? []).map((item) => ({ code: markSource(rewriteLocals(item.expression, locals), item.offset, item.length), names: namesOf(item.expression) })) : []
-		return `__meeko.snippet(${snippetParameters(snippet)} => ${rewriteLocals(snippet.render, outer)}, (__meeko_args_${snippet.id}, __scope) => { ${hydrationBody(snippet.bindings, context, hot, inner, unshadowed([...guards, ...condition, ...narrowing], snippet.params))} })`
+		return `__meeko.snippet(${snippetParameters(snippet)} => ${rewriteLocals(snippet.render, outer)}, (__meeko_args_${snippet.id}, __scope) => { ${params}${hydrationBody(snippet.bindings, context, hot, inner, unshadowed([...guards, ...condition, ...narrowing], snippet.params))} })`
 	}
 	/** The checked props, models and snippets of a component tag, read by its binding. */
 	const componentInput = (entry: ComponentBinding, reference: string): string => {
@@ -3066,9 +3078,10 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 			// item of the list around it, which its bindings may still read.
 			const itemSignal = `__meeko_item_${entry.id}`
 			const indexSignal = `__meeko_index_${entry.id}`
-			const innerLocals = new Map(locals)
-			innerLocals.set(entry.itemName, `${itemSignal}.value`)
-			innerLocals.set(entry.indexName, `${indexSignal}.value`)
+			const innerLocals = new Map(outerLocals)
+			let row = ''
+			if (context.narrow) row = narrowableLocal(entry.itemName, `${itemSignal}.value`) + narrowableLocal(entry.indexName, `${indexSignal}.value`)
+			else innerLocals.set(entry.itemName, `${itemSignal}.value`).set(entry.indexName, `${indexSignal}.value`)
 			const rowGuards = unshadowed(guards, [entry.itemName, entry.indexName])
 			const innerHydration = hydrationBody(entry.bindings, context, hot, innerLocals, rowGuards)
 			// El callback generado sólo usa la señal de índice si aparece en su hidratación.
@@ -3076,7 +3089,7 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 			const items = arrowExpression(entry.expression, entry.offset)
 			const skeleton = context.narrow ? undefined : blockSkeleton(entry.render, entry.bindings)
 			const keyOf = entry.key === undefined ? '__meeko.indexKey' : `(${entry.itemName}, ${entry.indexName}) => ${arrowExpression(entry.key, entry.keyOffset!, outerLocals, rowGuards)}`
-			statements.push(`__meeko_cleanups.push(__meeko.bindFor(__scope, ${entry.id}, () => ${hot ? trackedRead(context, entry.offset, entry.expression, 'each', items) : items}, ${keyOf}, (${entry.itemName}, ${entry.indexName}) => ${rewriteLocals(entry.render, outerLocals)}, (${itemSignal}, ${indexSignal}, __scope) => { ${innerHydration} }, ${trackIndex}${skeleton === undefined && !entry.single ? '' : `, ${skeletonArgument(skeleton)}`}${entry.single ? ', true' : ''}));`)
+			statements.push(`__meeko_cleanups.push(__meeko.bindFor(__scope, ${entry.id}, () => ${hot ? trackedRead(context, entry.offset, entry.expression, 'each', items) : items}, ${keyOf}, (${entry.itemName}, ${entry.indexName}) => ${rewriteLocals(entry.render, outerLocals)}, (${itemSignal}, ${indexSignal}, __scope) => { ${row}${innerHydration} }, ${trackIndex}${skeleton === undefined && !entry.single ? '' : `, ${skeletonArgument(skeleton)}`}${entry.single ? ', true' : ''}));`)
 		}
 	}
 	return `const __meeko_cleanups: Array<() => void> = [];

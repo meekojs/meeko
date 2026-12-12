@@ -53,19 +53,6 @@ export function randomToken(byteLength = 32): string {
 	return encodeBase64Url(crypto.getRandomValues(new Uint8Array(byteLength)))
 }
 
-/**
- * Compares two strings in time that depends only on their lengths, never on where they differ.
- * Different lengths are unequal, after the same loop over the longest one.
- */
-export function timingSafeEqual(a: string, b: string): boolean {
-	const left = encoder.encode(a)
-	const right = encoder.encode(b)
-	const length = Math.max(left.length, right.length)
-	let difference = left.length ^ right.length
-	for (let index = 0; index < length; index++) difference |= (left[index] ?? 0) ^ (right[index] ?? 0)
-	return difference === 0
-}
-
 /** SHA-256 of a string as unpadded base64url: the PKCE `S256` challenge of a verifier. */
 export async function sha256Base64Url(value: string): Promise<string> {
 	return encodeBase64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', utf8(value))))

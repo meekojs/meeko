@@ -1,0 +1,110 @@
+// The PostgreSQL pieces of the core (`@meekojs/meeko/postgres`, `/postgres/testing` and
+// `createSqlDrivers`) against a real server. They live here because this package has `pg` and a
+// development database; the core depends on neither. Skipped without DATABASE_URL.
+import { migrate } from '@meekojs/meeko/postgres'
+import { temporarySchema } from '@meekojs/meeko/postgres/testing'
+import { createSqlDrivers, sqlAuthSchema, SqlSessionStore } from '@meekojs/meeko/server'
+import assert from 'node:assert/strict'
+import { describe, test } from 'node:test'
+import pg from 'pg'
+
+import { databaseUrl, skipWithoutDatabase } from './support/database'
+
+const connect = (connectionString: string) => new pg.Pool({ connectionString })
+const schemaCount = async (schema: string): Promise<number> => {
+	const pool = connect(databaseUrl!)
+	try {
+		return (await pool.query('SELECT 1 FROM pg_namespace WHERE nspname = $1', [schema])).rows.length
+	} finally {
+		await pool.end()
+	}
+}
+
+describe('the PostgreSQL pieces of the core', { skip: skipWithoutDatabase }, () => {
+	// The database of DATABASE_URL is the development one by the rules of this package.
+	const options = { connect, prefix: 'core', hosts: databaseUrl ? [new URL(databaseUrl).host] : [] }
+
+	test('temporarySchema isolates its tables and leaves nothing behind', async (t) => {
+		let schema = ''
+		await t.test('inside the test', async (inner) => {
+			const temporary = await temporarySchema(inner, { ...options, migrations: { '001_users.sql': 'CREATE TABLE users (email text UNIQUE);\nCREATE INDEX users_email ON users (lower(email));' } })
+			schema = temporary.schema
+			await temporary.db.query('INSERT INTO users VALUES ($1)', ['ada@example.com'])
+			await assert.rejects(temporary.db.query('INSERT INTO users VALUES ($1)', ['ada@example.com']), /duplicate key/)
+			// Another client reaches the same tables with the URL alone.
+			const other = connect(temporary.url)
+			assert.deepEqual((await other.query('SELECT current_schema() AS schema, email FROM users')).rows, [{ schema, email: 'ada@example.com' }])
+			await other.end()
+			assert.equal(await schemaCount(schema), 1)
+		})
+		assert.equal(await schemaCount(schema), 0)
+	})
+
+	test('processes that migrate at the same time apply each migration once', async (t) => {
+		const { db } = await temporarySchema(t, options)
+		const files = { '001_a.sql': 'CREATE TABLE a (id integer);', '002_b.sql': 'CREATE TABLE b (id integer);\nINSERT INTO b VALUES (1);', '003_c.sql': 'CREATE TABLE c (id integer);' }
+		const results = await Promise.all(Array.from({ length: 4 }, () => migrate(db, files)))
+		assert.deepEqual(results.flatMap(({ applied }) => applied).sort(), ['001_a', '002_b', '003_c'])
+		for (const { applied, current } of results) assert.deepEqual([...applied, ...current].sort(), ['001_a', '002_b', '003_c'])
+		assert.equal((await db.query('SELECT * FROM b')).rows.length, 1)
+	})
+
+	test('a failed migration is undone whole and frees the lock and the connection', async (t) => {
+		const { db } = await temporarySchema(t, options)
+		await assert.rejects(migrate(db, { '001_a.sql': 'CREATE TABLE a (id integer);', '002_b.sql': 'CREATE TABLE b (id integer);\nCREATE TABLE a (id integer);' }), /002_b failed: relation "a" already exists/)
+		assert.deepEqual((await db.query("SELECT to_regclass('a') IS NOT NULL AS a, to_regclass('b') IS NOT NULL AS b")).rows, [{ a: true, b: false }])
+		assert.deepEqual(await migrate(db, { '001_a.sql': 'CREATE TABLE a (id integer);', '002_b.sql': 'CREATE TABLE b (id integer);' }), { applied: ['002_b'], current: ['001_a'] })
+	})
+
+	test('createSqlDrivers takes a pg pool as it is and keeps the contract of SqlSessionStore', async (t) => {
+		const { db } = await temporarySchema(t, { ...options, migrations: { '001_auth.sql': sqlAuthSchema } })
+		const sql = createSqlDrivers(db)
+		const store = new SqlSessionStore<{ user: string }>(sql.sessions)
+		const now = Date.now()
+		const record = (id: string, familyId: string, lastSeenAt = now) => ({ id, familyId, csrfToken: `csrf-${id}`, data: { user: 'ada' }, createdAt: now, expiresAt: now + 3_600_000, subject: 'ada', lastSeenAt, idleMs: 60_000, userAgent: 'Test/1.0', signedInAt: now })
+
+		// Rotation: of several at once, one wins; another family cannot take the id.
+		await store.set(record('a1', 'fa'))
+		const rotations = await Promise.all(['a2', 'a3', 'a4'].map((id) => store.replace('a1', record(id, 'fa'))))
+		assert.equal(rotations.filter(Boolean).length, 1)
+		assert.equal(await store.get('a1'), undefined)
+		const active = ['a2', 'a3', 'a4'][rotations.indexOf(true)]!
+		assert.deepEqual(await store.get(active), { ...record(active, 'fa'), ttlMs: 3_600_000 })
+		assert.equal(await store.replace(active, record('stolen', 'fb')), false)
+		await assert.rejects(store.set(record(active, 'fb')), /cannot change family/)
+		await assert.rejects(store.set(record('second', 'fa')), /duplicate key/)
+
+		// The activity never goes back.
+		await store.touch!(active, now + 5_000)
+		await store.touch!(active, now + 1_000)
+		assert.equal((await store.get(active))?.lastSeenAt, now + 5_000)
+
+		// The sessions of a user: the limit keeps the newest and the current one; revoking spares one family.
+		await store.set(record('b1', 'fb', now - 2_000))
+		await store.set(record('c1', 'fc', now - 1_000))
+		assert.equal((await store.listSubject!('ada')).length, 3)
+		assert.deepEqual(await store.trimSubject!('ada', 2, 'fb'), ['fc'])
+		assert.deepEqual(await store.revokeSubject!('ada', 'fb'), ['fa'])
+		assert.deepEqual(
+			(await store.listSubject!('ada')).map(({ id }) => id),
+			['b1'],
+		)
+
+		// The window counts every attempt of a burst, and expires.
+		const hits = await Promise.all(Array.from({ length: 10 }, () => store.rateLimit!('login:ada', 60_000)))
+		assert.deepEqual(
+			hits.map(({ count }) => count).sort((left, right) => left - right),
+			[1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+		)
+
+		const tokens = sql.oneTimeTokens
+		const token = (digest: string, createdAt: number) => ({ digest, purpose: 'reset', subject: 'ada', dataJson: null, createdAt, expiresAt: now + 60_000 })
+		for (const [index, digest] of ['t1', 't2', 't3'].entries()) await tokens.insert(token(digest, now + index), 2)
+		assert.equal(await tokens.find('t1', 'reset', 'ada', now), undefined, 'only the newest two stay')
+		const consumed = await Promise.all([tokens.consume('t3', 'reset', 'ada', now), tokens.consume('t3', 'reset', 'ada', now)])
+		assert.equal(consumed.filter(Boolean).length, 1, 'a token is used once')
+
+		// deleteExpired: the idle session, the ended window and the pending token.
+		assert.equal(await sql.deleteExpired(now + 120_000), 3)
+	})
+})

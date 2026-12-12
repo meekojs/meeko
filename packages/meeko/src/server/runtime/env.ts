@@ -387,3 +387,11 @@ export function addressBucket(address: string): string {
 		.map((group) => group.toString(16))
 		.join(':')}::/64`
 }
+
+/** `server.workers` of a build output, or `MEEKO_WORKERS` when it is set. */
+export function meekoWorkers(env: unknown, configured: number | 'auto'): number | 'auto' {
+	const value = envString(env, 'MEEKO_WORKERS')
+	if (value === undefined || value === 'auto') return value ?? configured
+	if (!/^[1-9]\d*$/.test(value)) throw new RangeError(`MEEKO_WORKERS must be a positive integer or "auto", not ${JSON.stringify(value)}`)
+	return Number(value)
+}

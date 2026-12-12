@@ -19,7 +19,7 @@ interface DenoHttpServer {
 }
 
 interface DenoNamespace {
-	serve(options: { hostname?: string; port?: number; onListen?(address: { hostname: string; port: number }): void; onError?(error: unknown): Response | Promise<Response> }, handler: (request: Request, info?: { readonly remoteAddr?: { readonly hostname?: string } }) => Response | Promise<Response>): DenoHttpServer
+	serve(options: { hostname?: string; port?: number; reusePort?: boolean; onListen?(address: { hostname: string; port: number }): void; onError?(error: unknown): Response | Promise<Response> }, handler: (request: Request, info?: { readonly remoteAddr?: { readonly hostname?: string } }) => Response | Promise<Response>): DenoHttpServer
 	upgradeWebSocket(request: Request, options?: { idleTimeout?: number }): { socket: WebSocket; response: Response }
 	open(path: string | URL, options?: { read?: boolean }): Promise<{ readonly readable: ReadableStream<Uint8Array> }>
 	readonly env: { toObject(): Record<string, string> }
@@ -53,6 +53,12 @@ export interface ServeDenoOptions {
 	readonly host?: string
 	/** Puerto; 4173 por defecto y `0` elige uno libre. */
 	readonly port?: number
+	/**
+	 * Comparte el puerto con otros procesos que también lo pidan (`SO_REUSEPORT`); sólo Linux reparte
+	 * las conexiones entre ellos. Por defecto, `false`.
+	 * @since 2.0.0
+	 */
+	readonly reusePort?: boolean
 	/** Sustituye al `publicOrigin` de la aplicación en las comprobaciones de Origin de HTTP y Socket. */
 	readonly publicOrigin?: string
 	/** Plataforma que recibe cada petición. Por defecto, Deno con `Deno.env`. */
@@ -243,6 +249,7 @@ export async function serveDeno(app: ServerApp, options: ServeDenoOptions = {}):
 			{
 				hostname: host,
 				port,
+				...(options.reusePort ? { reusePort: true } : {}),
 				onListen() {
 					/* The adapter reports its URL itself. */
 				},

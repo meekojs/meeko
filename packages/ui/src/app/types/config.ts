@@ -76,6 +76,7 @@ import type { pageTheme } from '../components/Page/theme'
 import type { pageHeaderTheme } from '../components/PageHeader/theme'
 import type { pageNavigationTheme } from '../components/PageNavigation/theme'
 import type { paginationTheme } from '../components/Pagination/theme'
+import type { postMetaTheme } from '../components/PostMeta/theme'
 import type { progressTheme } from '../components/Progress/theme'
 import type { questionnaireTheme } from '../components/Questionnaire/theme'
 import type { radioGroupTheme } from '../components/RadioGroup/theme'
@@ -391,6 +392,8 @@ export interface UIDefaults {
 	readonly inputOtp?: UIComponentDefaults<typeof inputOtpTheme, Pick<VariantProps<typeof inputOtpTheme>, 'size'>>
 	/** `UIBlogArticle`, desde `2.0`. */
 	readonly blogArticle?: UIComponentDefaults<typeof blogArticleTheme>
+	/** `UIPostMeta`, desde `2.0`. */
+	readonly postMeta?: UIComponentDefaults<typeof postMetaTheme>
 	/** `UIBlogPosts`, desde `2.0`: `layout` (`list` o `grid`) es su valor de base. */
 	readonly blogPosts?: UIComponentDefaults<typeof blogPostsTheme, Pick<VariantProps<typeof blogPostsTheme>, 'layout'>>
 	/**
