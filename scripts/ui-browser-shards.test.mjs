@@ -101,7 +101,7 @@ test('--durations writes the seconds of every file of the shard through the repo
 	const root = mkdtempSync(join(tmpdir(), 'ui-durations-'))
 	try {
 		writeFileSync(join(root, 'one.e2e.mjs'), "import test from 'node:test'\ntest('wait', () => new Promise((done) => setTimeout(done, 250)))\n")
-		const reporter = fileURLToPath(new URL('ui-browser-durations-reporter.mjs', import.meta.url))
+		const reporter = new URL('ui-browser-durations-reporter.mjs', import.meta.url).href
 		const result = spawnSync(process.execPath, ['--test', '--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${reporter}`, '--test-reporter-destination=durations.json', 'one.e2e.mjs'], { cwd: root, encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined }, timeout: 30_000 })
 		assert.equal(result.status, 0, result.stdout + result.stderr)
 		const durations = JSON.parse(readFileSync(join(root, 'durations.json'), 'utf8'))

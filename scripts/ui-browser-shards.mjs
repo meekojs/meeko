@@ -146,7 +146,7 @@ function main() {
 	}
 	const root = fileURLToPath(repository)
 	for (const site of sites) pnpm(['-F', site, 'run', 'build'], root)
-	const reporters = durations ? ['--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${fileURLToPath(new URL(reporterFile, repository))}`, `--test-reporter-destination=${durations}`] : []
+	const reporters = durations ? ['--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${new URL(reporterFile, repository).href}`, `--test-reporter-destination=${durations}`] : []
 	const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...reporters, ...files], { cwd: root, stdio: 'inherit' })
 	if (result.error) throw result.error
 	process.exitCode = result.status ?? 1
