@@ -412,6 +412,11 @@ function rewrittenSpan(mappings: readonly SourceMapping[], generated: number): r
 	return [span.originalStart, span.originalStart + span.originalLength]
 }
 
+/** Whether `generated` is in a copy of a condition, whose errors are those of the condition itself. */
+function inRepeatedCondition(mappings: readonly SourceMapping[], generated: number): boolean {
+	return mappings.some((entry) => entry.repeated && generated >= entry.generatedStart && generated < entry.generatedEnd)
+}
+
 /** The type error of `UntrustedHtmlMessage` that `checkTrustedHtml` reports for `html="expression"`. */
 const untrustedHtmlType = /\bMEEK107: /
 
@@ -672,7 +677,8 @@ async function typeCheckGraph(graph: CompiledGraph, roots: readonly GeneratedEnt
 	const typed = parsed.filter((diagnostic) => {
 		const file = resolve(cwd, diagnostic.file)
 		const page = serverCopies.get(file)
-		if (graph.entries.has(file)) return true
+		const component = graph.entries.get(file)
+		if (component) return !inRepeatedCondition(component.mappings, generatedOffset(component.code, diagnostic.line, diagnostic.column))
 		if (!page) return !projects || !checkedByAnotherProject(rootDirectory, file, target, aliases.sourceRoots)
 		if (!options.withinProject && roots.includes(page)) {
 			const line = Math.max(1, diagnostic.line - page.server!.lines)

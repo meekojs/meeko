@@ -36,7 +36,7 @@ function greet(name: string): () => void { return () => void name; }
 
 // Every kind of binding inside an if:when reads the narrowed reference: text, attribute, event
 // handler expression, component props and children, nested conditions, lists, keys and snippets.
-// As in TypeScript, the narrowing does not reach inside an arrow function written in the template.
+// As in TypeScript, the narrowing of a property does not reach inside an arrow function written in the template.
 const template = `<template>
   <p if:when="user.value" bind:title="user.value.name" on:click="greet(user.value.name)">{user.value.name}</p>
   <WorkspaceHeader bind:staff="session.data.value.staff" if:when="session.data.value.staff">
@@ -78,6 +78,65 @@ const props=defineProps<{value: {kind:'number';amount:number}|{kind:'text';text:
 		}
 		const wrong = source.replace('props.value.text.toUpperCase()', 'props.value.amount.toFixed()')
 		assert.ok((await checkSource(wrong, join(root, 'Wrong.meeko'))).some((item) => item.code === 'TS2339'))
+	} finally {
+		await cleanup()
+	}
+})
+
+const cards = `<script lang="ts">
+type Card = { kind: 'a'; a: string } | { kind: 'b'; b: string } | { kind: 'c'; c: string };
+const props = defineProps<{ cards: Card[] }>();
+const use = (card: Extract<Card, { kind: 'b' }>) => card.b;
+</script>
+`
+
+/** A chain over a row's alias: each branch narrows it once, also for the handlers written in it. */
+const cardChain = `<template><div>
+<template each:of="props.cards" each:as="card" each:key="card.kind">
+<p if="card.kind === 'a'">{card.a}</p>
+<button else-if="card.kind === 'b'" type="button" on:click="() => void use(card)">{card.b}</button>
+<p else>{card.c}</p>
+</template>
+</div></template>`
+
+test('a chain over the alias of each:of narrows it in every branch and in inline handlers', { timeout: 120_000 }, async () => {
+	const source = cards + cardChain
+	const { root, cleanup } = await checkProject({ 'Cards.meeko': source })
+	try {
+		assert.deepEqual(await checkSource(source, join(root, 'Cards.meeko')), [])
+		const model = createEditorModel(source, join(root, 'Cards.meeko'))
+		try {
+			assert.deepEqual(
+				model.service.getSemanticDiagnostics(model.virtualFilename).map((item) => item.messageText),
+				[],
+			)
+		} finally {
+			model.dispose()
+		}
+		// A condition that cannot hold is still reported, once and where it is written.
+		const impossible = source.replace('else-if="card.kind === \'b\'"', 'else-if="card.kind === \'a\'"').replace('void use(card)', 'undefined').replace('{card.b}', '')
+		const diagnostics = await checkSource(impossible, join(root, 'Impossible.meeko'))
+		assert.deepEqual(
+			diagnostics.filter((item) => item.code === 'TS2367').map((item) => item.location.offset),
+			[impossible.indexOf("card.kind === 'a'", impossible.indexOf('else-if'))],
+			JSON.stringify(diagnostics),
+		)
+	} finally {
+		await cleanup()
+	}
+})
+
+test('a snippet parameter narrowed by a condition keeps its type in inline handlers', { timeout: 120_000 }, async () => {
+	const list = `<script lang="ts">
+export type Card = { kind: 'a'; a: string } | { kind: 'b'; b: string };
+const props = defineProps<{ cards: Card[] }>();
+const snippets = defineSnippets<{ card: [card: Card] }>();
+</script>
+<template><ul><li each:of="props.cards" each:as="card" each:key="card.kind"><render snippet="snippets.card" args="card" /></li></ul></template>`
+	const source = `${cards.replace('type Card', 'import * as CardList from "./CardList.meeko";\ntype Card')}<template><CardList bind:cards="[]"><snippet name="card" params="card"><button if="card.kind === 'b'" type="button" on:click="() => void use(card)">{card.b}</button><p else>{card.a}</p></snippet></CardList></template>`
+	const { root, cleanup } = await checkProject({ 'CardList.meeko': list })
+	try {
+		assert.deepEqual(await checkSource(source, join(root, 'Cards.meeko')), [])
 	} finally {
 		await cleanup()
 	}

@@ -1,7 +1,7 @@
 import ts from '@typescript/typescript6'
 
 import { freeIdentifiers } from './composables'
-import { markSource } from './mapping'
+import { markRepeated, markSource } from './mapping'
 import { compileError } from './parser/sfc'
 
 /**
@@ -26,7 +26,7 @@ export function namesOf(expression: string): ReadonlySet<string> {
  * of `code`; without guards it is `code` itself.
  */
 export function narrowed(code: string, guards: readonly Guard[]): string {
-	return guards.length ? `(${guards.map((guard) => `!!(${guard.code})`).join(' && ')} ? ${code} : null!)` : code
+	return guards.length ? `(${guards.map((guard) => `!!(${markRepeated(guard.code)})`).join(' && ')} ? ${code} : null!)` : code
 }
 
 /** The guards that still mean the same where `names` (list items, snippet parameters) shadow names. */
