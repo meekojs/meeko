@@ -10,6 +10,7 @@ const deliver = code('.github/workflows/deliver.yml')
 const action = code('.github/actions/voidcat-deliver/action.yml')
 const build = code('deploy/build-images.sh')
 
+const buildx = 'docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1'
 const pinnedCheckout = /uses: actions\/checkout@[0-9a-f]{40} # v[\d.]+\n {8}with:\n {10}persist-credentials: false\n/g
 /** The body of one job of the delivery workflow. */
 const job = (name) => new RegExp(`^ {2}${name}:\\n((?: {4}.*\\n|\\n)+)`, 'm').exec(deliver)[1]
@@ -18,15 +19,25 @@ test('the image workflow only validates: a pull request cannot publish, read a s
 	assert.match(images, /^on:\n {2}pull_request:\n {4}paths:/m)
 	assert.doesNotMatch(images, /^ {2}(push|pull_request_target|workflow_dispatch|schedule|workflow_run):/m)
 	assert.match(images, /^permissions:\n {2}contents: read\n\njobs:/m)
-	assert.equal(images.match(/permissions:/g)?.length, 1, 'no job widens the permissions')
+	// The only extra permission reads the layer cache that `main` publishes.
+	assert.equal(images.match(/permissions:/g)?.length, 2)
+	assert.match(images, /\n {4}permissions:\n {6}contents: read\n {6}packages: read\n {4}steps:/)
 	assert.match(images, /runs-on: ubuntu-24\.04\n/)
 	assert.doesNotMatch(images, /self-hosted/)
 	assert.equal(images.match(pinnedCheckout)?.length, 1)
-	assert.equal(images.match(/uses:/g)?.length, 1, 'no other action runs')
+	assert.deepEqual(
+		images.match(/uses: .*/g).filter((use) => !use.includes('actions/checkout@')),
+		[`uses: ${buildx}`],
+		'no other action runs',
+	)
 	// The tree of the checkout (the test merge of the pull request) is the one built and named in the summary.
 	assert.doesNotMatch(images, /\bref:/)
 	assert.match(images, /run: bash deploy\/build-images\.sh "\$\(git rev-parse HEAD\)" meeko ui i18n content dashboard\n/)
-	for (const forbidden of ['secrets.', 'vars.', '--push', 'docker login', '--cache-to', '--cache-from', 'ssh ', 'environment:']) {
+	// It reads the layer cache and never writes it: an optional login and no write flag or variable.
+	assert.match(images, /IMAGE_CACHE: ghcr\.io\/meekojs\/meeko\/buildcache\n/)
+	assert.ok(!images.includes('IMAGE_CACHE_WRITE'))
+	assert.match(images, /name: Log in to GHCR to read the layer cache\n {8}continue-on-error: true\n/)
+	for (const forbidden of ['secrets.', 'vars.', '--push', '--cache-to', '--cache-from', 'ssh ', 'environment:']) {
 		assert.ok(!images.includes(forbidden), `the workflow does not use ${forbidden.trim()}`)
 	}
 })
@@ -41,12 +52,22 @@ test('the build script builds every image of the Dockerfile with its target and 
 	for (const target of ['content', 'dashboard']) assert.match(dockerfile, new RegExp(`^FROM \\S+ AS ${target}$`, 'm'))
 	assert.match(build, /\t\tcontent \| dashboard\) build "\$target" --target "\$target" ;;\n/)
 	// The repository root is the build context, and the image carries the commit it was built from.
-	assert.match(build, /docker buildx build \\\n\t\t--file deploy\/Dockerfile \\\n(?:.*\\\n)+\t\t\.; then/)
+	assert.match(build, /docker buildx build \\\n\t\t--file deploy\/Dockerfile \\\n(?:.*\\\n)+\t\t\.\n/)
 	assert.match(build, /--label "org\.opencontainers\.image\.revision=\$revision"/)
 	// Loading is the default; publishing needs --push and reports the digest the registry stored.
-	assert.match(build, /mode=--load\n/)
+	assert.match(build, /mode=--load /)
 	assert.match(build, /\[\[ \$push == true \]\] && mode=--push\n/)
 	assert.match(build, /images\+=\("\$name@\$detail"\)/)
+})
+
+test('the layer cache is written only by the delivery of main and a build never depends on it', () => {
+	assert.ok(job('images').includes(`uses: ${buildx}`), 'the builder that can export the cache')
+	assert.match(job('images'), /IMAGE_CACHE: \$\{\{ env\.IMAGE_PREFIX \}\}\/buildcache\n {10}IMAGE_CACHE_WRITE: 'true'\n/)
+	assert.match(job('plan'), /^ {4}if: github\.ref == 'refs\/heads\/main'\n/m, 'the job that writes only runs after `plan`, which only runs on main')
+	assert.match(build, /--cache-to "type=registry,ref=\$IMAGE_CACHE:\$name,mode=max,ignore-error=true"/)
+	assert.match(build, /\[\[ \$push == true && \$\{IMAGE_CACHE_WRITE:-\} == true \]\]/)
+	// No other job of the delivery touches the cache, and the images are still the ones the server verifies.
+	assert.ok(!['plan', 'gates', 'deploy', 'docs-agent'].some((name) => job(name).includes('IMAGE_CACHE')))
 })
 
 test('the image workflow runs when the build context of an image changes', () => {

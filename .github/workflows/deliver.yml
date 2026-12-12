@@ -140,11 +140,17 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+      # El builder `docker-container` es el que sabe exportar la caché de capas al registro.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # `content` va siempre: es la imagen que hace el release de contenido y la que usa el agente.
+      # Este job sólo corre sobre `main` (`plan`): es el único que escribe la caché de capas, que es un
+      # atajo y nunca bloquea la entrega (deploy/build-images.sh).
       - id: build
         name: Build and push the images
         env:
           TARGETS: ${{ needs.plan.outputs.targets }}
+          IMAGE_CACHE: ${{ env.IMAGE_PREFIX }}/buildcache
+          IMAGE_CACHE_WRITE: 'true'
         run: |
           # shellcheck disable=SC2086 # una palabra por destino, ya validados en `plan`
           bash deploy/build-images.sh "$GITHUB_SHA" --push "$IMAGE_PREFIX" $TARGETS content

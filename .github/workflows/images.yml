@@ -4,9 +4,9 @@ name: Imágenes
 # (`deploy/build-images.sh`), los mismos targets y el mismo contexto que `deliver.yml`: un Dockerfile roto
 # se ve antes de fusionar, no en la entrega de `main`.
 #
-# Sólo valida: no publica ninguna imagen, no usa secretos ni caché compartida y no llega a producción. Es
-# un check informativo: no está entre los obligatorios de `main`, así que el filtro de rutas puede vivir
-# en `on.pull_request.paths`.
+# Sólo valida: no publica ninguna imagen, no usa secretos, sólo lee (nunca escribe) la caché de capas que
+# publica `deliver.yml` desde `main` y no llega a producción. Es un check informativo: no está entre los
+# obligatorios de `main`, así que el filtro de rutas puede vivir en `on.pull_request.paths`.
 
 on:
   pull_request:
@@ -39,14 +39,27 @@ jobs:
     name: Imágenes de despliegue
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
     steps:
       # El checkout por defecto de `pull_request`: el merge de prueba de la PR con su base, que es el árbol
       # que quedaría en `main`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # La caché de capas es opcional: si el acceso falla, el build sigue sin ella.
+      - name: Log in to GHCR to read the layer cache
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # Un solo job y el builder del runner: los cinco builds comparten la etapa `workspace` (instalación
       # y build de los paquetes) por la caché local de capas, que desaparece con el runner. El commit que
       # se construye es el del checkout, no el de la cabeza de la PR.
       - name: Build the deployment images
+        env:
+          IMAGE_CACHE: ghcr.io/meekojs/meeko/buildcache
         run: bash deploy/build-images.sh "$(git rev-parse HEAD)" meeko ui i18n content dashboard
