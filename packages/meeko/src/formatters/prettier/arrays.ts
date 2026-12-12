@@ -2,7 +2,6 @@ import type { AstPath, Doc, ParserOptions, Printer } from 'prettier'
 
 import { printers as estreePrinters } from 'prettier/plugins/estree'
 
-import { sortClassLiterals } from './class-literals'
 import { foreignPrinterMarkers, ownPrinterMarker } from './packaging'
 
 /** Nodo ESTree con lo que necesita la regla: posiciones, decoradores y elementos. */
@@ -221,8 +220,7 @@ function commentHandler(placement: 'ownLine' | 'endOfLine' | 'remaining', args: 
  * `options.plugins` que lo define, sin contar el de Meeko) y sólo rompe el grupo de corchetes de un
  * array cuyo código fuente salta de línea tras `[`. Así un proyecto con otra versión 3.x de
  * Prettier imprime con la suya, y con `meekoPreserveArrayBreaks: false` la salida es la de su
- * Prettier. Sólo un Prettier sin printer `estree` propio usa el del Prettier de Meeko. Antes de
- * imprimir, ordena las cadenas de `meekoClassFunctions` y de `bind:class`.
+ * Prettier. Sólo un Prettier sin printer `estree` propio usa el del Prettier de Meeko.
  */
 export const preserveArrayBreaksPrinter = {
 	[ownPrinterMarker]: true,
@@ -230,7 +228,6 @@ export const preserveArrayBreaksPrinter = {
 	...(bundledPrinter.features ? { features: bundledPrinter.features } : {}),
 	async preprocess(ast: unknown, options: ParserOptions) {
 		const host = await loadHost(options)
-		await sortClassLiterals(ast, options)
 		const result = host.preprocess ? await host.preprocess(ast, options) : ast
 		if (result && typeof result === 'object') hostByRoot.set(result, host)
 		return result

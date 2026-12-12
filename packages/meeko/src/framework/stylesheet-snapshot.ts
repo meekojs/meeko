@@ -10,7 +10,7 @@ export type StylesheetSnapshotResult = 'written' | 'none' | 'failed'
 
 /**
  * Writes `.meeko/styles/main.css` without starting the development server: the file
- * `meeko dev` keeps, with the same contents, for the editor and for `meekoSortClasses: "stylesheet"`
+ * `meeko dev` keeps, with the same contents, for the editor
  * where nothing has run `meeko dev` (a clean checkout, CI). It goes through the same Vite pipeline
  * as development (the Meeko plugin, the plugins and `extendViteConfig` of the modules, in
  * development mode) on a server that has no HTTP listener, no WebSocket and no watcher, and which is

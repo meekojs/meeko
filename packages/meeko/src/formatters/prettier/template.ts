@@ -2,11 +2,8 @@ import type { AstPath, Doc, Options, Parser, ParserOptions, Plugin, Printer } fr
 
 import { builders, utils } from 'prettier/doc'
 
-import type { ClassOrder, ClassSortMode } from './classes'
-
-import { classExpressionOption } from './class-literals'
-import { classOrderOption, classTokens, sortClassTokens } from './classes'
 import { isCustomElementTag, maskComponentTags, scanInterpolations } from './packaging'
+import { shieldExpression, unshield } from './shield'
 
 const { group, indent, label, softline } = builders
 const { mapDoc } = utils
@@ -72,6 +69,8 @@ type HtmlPrinter = Printer<HtmlNode> & {
 interface HostHtml {
 	readonly parser: Parser<HtmlNode>
 	readonly printer: HtmlPrinter
+	/** Parser `vue` de otro plugin cargado, que puede reescribir valores de atributos. */
+	readonly attributeParser: Parser<HtmlNode> | undefined
 }
 
 type LazyRecord<T> = Record<string, T | (() => Promise<T>)>
@@ -86,19 +85,23 @@ async function resolveLazy<T>(record: LazyRecord<T> | undefined, name: string): 
 
 /**
  * Parser `vue` y printer `html` del Prettier que ejecuta el plugin. Se toman de `options.plugins`
- * en lugar de importar `prettier/plugins/html` para no mezclar dos versiones de Prettier.
+ * en lugar de importar `prettier/plugins/html` para no mezclar dos versiones de Prettier. Un plugin
+ * posterior con parser `vue` y sin printer `html` sólo transforma lo que lee el de Prettier, como
+ * `prettier-plugin-tailwindcss`: se usa para los valores de los atributos, no para el árbol.
  */
 async function hostHtml(options: ParserOptions<HtmlNode>): Promise<HostHtml> {
 	const plugins = ((options as { plugins?: unknown[] }).plugins ?? []) as Array<{ parsers?: LazyRecord<Parser<HtmlNode>>; printers?: LazyRecord<HtmlPrinter> }>
+	let attributeParser: Parser<HtmlNode> | undefined
 	for (const plugin of [...plugins].reverse()) {
-		if (!plugin || typeof plugin !== 'object' || !plugin.parsers?.vue || !plugin.printers?.html) continue
+		if (!plugin || typeof plugin !== 'object' || !plugin.parsers?.vue) continue
 		const parser = await resolveLazy(plugin.parsers, 'vue')
 		const printer = await resolveLazy(plugin.printers, 'html')
-		if (parser && printer) return { parser, printer }
+		if (parser && printer) return { parser, printer, attributeParser }
+		attributeParser ??= parser
 	}
 	// Standalone sin el plugin HTML entre los cargados: se usa el de esta instalación.
 	const html = (await import('prettier/plugins/html')) as unknown as { parsers: Record<string, Parser<HtmlNode>>; printers: Record<string, HtmlPrinter> }
-	return { parser: html.parsers.vue!, printer: html.printers.html! }
+	return { parser: html.parsers.vue!, printer: html.printers.html!, attributeParser }
 }
 
 function host(options: ParserOptions<HtmlNode> | Options): HostHtml {
@@ -126,6 +129,7 @@ const templateParser: Parser<HtmlNode> = {
 		if (!template) throw new Error('The template wrapper was not parsed')
 		// The template's children become the root's: they are printed without the wrapper.
 		root.setProperty('children', template.children ?? [])
+		if (html.attributeParser) await rewriteAttributes(root, html.attributeParser, options)
 		return root
 	},
 	locStart: (node) => node.sourceSpan.start.offset,
@@ -246,34 +250,72 @@ function isElementClass(node: HtmlNode, element: HtmlNode | undefined): boolean 
 	return node.fullName?.toLowerCase() === 'class' && element?.kind === 'element' && tag !== undefined && !/^[A-Z]/.test(tag) && !notElementClass.has(tag)
 }
 
-/** Whether `meekoSortClasses` asks for an order, which is what reaches beyond a static element `class`. */
-function sortsClasses(options: Options): boolean {
-	const mode = (options as { meekoSortClasses?: ClassSortMode }).meekoSortClasses
-	return mode !== undefined && mode !== 'off'
-}
+/** HTML separates the tokens of `class` with ASCII whitespace only; U+00A0 belongs to a token. */
+const htmlWhitespace = /[\t\n\f\r ]+/
 
 /**
- * A static `class` of a component tag or `<component is>`: a text prop, which the component usually
- * forwards to its root. It is only rewritten when an order is asked for.
+ * The value of a static `class` with its whitespace collapsed and each class once; `undefined` keeps
+ * it verbatim. A value with a character reference or a `"` is left alone: its tokens are not the source text.
  */
-function isComponentClass(node: HtmlNode, element: HtmlNode | undefined): boolean {
-	const tag = element?.name
-	return node.fullName?.toLowerCase() === 'class' && element?.kind === 'element' && tag !== undefined && (/^[A-Z]/.test(tag) || tag === 'component')
-}
-
-/**
- * The normalized, optionally sorted, value of a static `class`; `undefined` keeps it verbatim. A
- * value with a character reference or a `"` is left alone: its tokens are not the source text.
- */
-function classValue(value: string, options: Options): string | undefined {
+function classValue(value: string): string | undefined {
 	if (value.includes('&') || value.includes('"')) return undefined
-	const mode = (options as { meekoSortClasses?: ClassSortMode }).meekoSortClasses
-	const order = (options as Record<string, unknown>)[classOrderOption] as ClassOrder | undefined
-	return sortClassTokens(classTokens(value), mode, order).join(' ')
+	return [...new Set(value.split(htmlWhitespace).filter(Boolean))].join(' ')
 }
 
 function unescapedValue(node: HtmlNode): string {
 	return (node.value ?? '').replaceAll('&quot;', '"').replaceAll('&apos;', "'")
+}
+
+const bindPrefix = 'bind:'
+
+/** An attribute that the parser of another plugin reads, and how its new value returns to the template. */
+interface RewritableAttribute {
+	readonly node: HtmlNode
+	readonly name: string
+	readonly value: string
+	readonly restore: (value: string) => string
+}
+
+/** An attribute as a Vue template writes it, `bind:class` as `:class`; `undefined` if there is nothing to rewrite. */
+function rewritableAttribute(node: HtmlNode, element: HtmlNode): RewritableAttribute | undefined {
+	const name = node.fullName
+	if (!name || !node.value) return undefined
+	if (name.startsWith(bindPrefix)) {
+		const value = shieldExpression(unescapedValue(node))
+		return value === undefined ? undefined : { node, name: name.slice(bindPrefix.length - 1), value, restore: (rewritten) => unshield(rewritten).replaceAll('"', '&quot;') }
+	}
+	return isExpressionAttribute(name, element) ? undefined : { node, name, value: node.value, restore: (rewritten) => rewritten }
+}
+
+/**
+ * Deja que el parser `vue` de otro plugin reescriba los valores de los atributos: así ordena las
+ * clases `prettier-plugin-tailwindcss`, con sus propias opciones. Lee una copia con un elemento por
+ * atributo, analizada una sola vez; el árbol de la plantilla y sus posiciones no cambian.
+ */
+async function rewriteAttributes(ast: HtmlNode, parser: Parser<HtmlNode>, options: ParserOptions<HtmlNode>): Promise<void> {
+	const attributes: RewritableAttribute[] = []
+	ast.walk((node) => {
+		if (node.kind !== 'element') return
+		for (const attribute of node.attrs ?? []) {
+			const rewritable = rewritableAttribute(attribute, node)
+			if (rewritable) attributes.push(rewritable)
+		}
+	})
+	if (!attributes.length) return
+	const elements = attributes.map(({ name, value }) => {
+		// Only a static value written between `'` has a `"`, and then it has no `'`.
+		const quote = value.includes('"') ? "'" : '"'
+		return `<i ${name}=${quote}${value}${quote}></i>`
+	})
+	const text = `${wrapperStart}${elements.join('')}${wrapperEnd}`
+	const copy = await parser.parse(text, { ...options, parser: 'vue', originalText: text })
+	const rewritten = copy.children?.[0]?.children ?? []
+	// A plugin that adds or removes elements did not only rewrite values: nothing can be matched.
+	if (rewritten.length !== attributes.length) return
+	for (const [index, { node, value, restore }] of attributes.entries()) {
+		const next = rewritten[index]!.attrs?.[0]?.value
+		if (next != null && next !== value) node.value = restore(next)
+	}
 }
 
 type TextToDoc = (text: string, options: Options) => Promise<Doc>
@@ -577,16 +619,15 @@ const templatePrinter: Printer<HtmlNode> = {
 		}
 		if (node.kind === 'attribute' && node.value != null && node.fullName && isExpressionAttribute(node.fullName, path.parent as HtmlNode | undefined)) {
 			return async (textToDoc: TextToDoc) => {
-				const isClassExpression = node.fullName === 'bind:class' && sortsClasses(options)
-				const printed = await expressionDoc(textToDoc, unescapedValue(node), { __isInHtmlAttribute: true, ...(isClassExpression ? { [classExpressionOption]: true } : {}) })
+				const printed = await expressionDoc(textToDoc, unescapedValue(node), { __isInHtmlAttribute: true })
 				if (!printed) return undefined
 				const value = mapDoc(printed.hug ? group(printed.doc) : [indent([softline, printed.doc]), softline], (item) => (typeof item === 'string' ? item.replaceAll('"', '&quot;') : item))
 				return [node.rawName ?? node.fullName!, '="', label(expressionLabel, group(value)), '"']
 			}
 		}
 		const element = path.parent as HtmlNode | undefined
-		if (node.kind === 'attribute' && node.value != null && (isElementClass(node, element) || (sortsClasses(options) && isComponentClass(node, element)))) {
-			const value = classValue(node.value, options)
+		if (node.kind === 'attribute' && node.value != null && isElementClass(node, element)) {
+			const value = classValue(node.value)
 			if (value !== undefined) return [node.rawName ?? node.fullName!, '="', value, '"']
 		}
 		return host(options as ParserOptions<HtmlNode>).printer.embed(path, options)
