@@ -25,7 +25,7 @@
 		},
 		"scroll": {
 			"title": "Qué se desplaza",
-			"text": "Con <code>scroll=\"page\"</code> (por defecto) se desplaza el documento: la barra superior queda fija con <code>sticky</code> y la lateral ya lo es por sí misma, así que se ven fijas pero se conservan la restauración del scroll del router, los anclajes y el comportamiento del navegador móvil. Con <code>scroll=\"main\"</code> el armazón mide exactamente la ventana y sólo se desplaza el contenido, para pantallas que llenan la altura (tablas, chat); el router no devuelve entonces el scroll arriba al navegar, porque no es la ventana la que se desplaza. En los dos casos hay una sola barra: con <code>scroll=\"main\"</code> el documento deja de reservar el hueco de la suya. Si el contenido trae su propio scroll, como una tabla, añade <code>flush</code>."
+			"text": "Con <code>scroll=\"page\"</code> (por defecto) se desplaza el documento: la barra superior queda fija con <code>sticky</code> y la lateral ya lo es por sí misma, así que se ven fijas pero se conservan la restauración del scroll del router, los anclajes y el comportamiento del navegador móvil. Con <code>scroll=\"main\"</code> el armazón mide exactamente la ventana y sólo se desplaza el contenido, para pantallas que llenan la altura (tablas, chat); esa zona lleva <code>data-meeko-scroll</code>, con lo que el router la sube al navegar y le devuelve su posición al volver atrás, como a la ventana. En los dos casos hay una sola barra: con <code>scroll=\"main\"</code> el documento deja de reservar el hueco de la suya. Si el contenido trae su propio scroll, como una tabla, añade <code>flush</code>."
 		},
 		"width": {
 			"title": "Ancho, márgenes y contenido a sangre",

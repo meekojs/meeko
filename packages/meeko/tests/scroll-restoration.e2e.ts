@@ -32,6 +32,12 @@ const nav = `<nav style="position:fixed;top:0;left:0;z-index:9;background:#fff">
 
 const tall = (id: string) => `<template>${nav}<h1 id="${id}">${id}</h1><div style="height:10000px"></div><h2 id="mid">mid</h2><div style="height:10000px"></div></template>\n`
 
+const shellPage = (id: string) => `<script server lang="ts">
+export const route = definePage({ layout: 'shell' })
+</script>
+<template><h1 id="${id}">${id}</h1><div style="height:5000px"></div><h2 id="mid">mid</h2><div style="height:5000px"></div></template>
+`
+
 const files: Record<string, string> = {
 	'package.json': '{"name":"scroll-restoration-app","private":true,"type":"module"}\n',
 	'meeko.config.mjs': 'export default { viewTransitions: true };\n',
@@ -48,6 +54,14 @@ export const route = definePage({
 </script>
 <template>${nav}<h1 id="slow">slow</h1><div style="height:6000px"></div></template>
 `,
+	// A shell as tall as the window, kept between its pages: the marked element scrolls, and the window does not.
+	'app/layouts/shell.meeko': `<template>
+	<nav><a id="to-list" href="/list">list</a><a id="to-detail" href="/detail">detail</a><a id="to-detail-mid" href="/detail#mid">detail mid</a></nav>
+	<div id="zone" data-meeko-scroll style="position:relative;height:400px;overflow-y:auto"><MeekoOutlet /></div>
+</template>
+`,
+	'app/pages/list.meeko': shellPage('list'),
+	'app/pages/detail.meeko': shellPage('detail'),
 	'app/pages/grow.meeko': `<script server lang="ts">
 import { defer } from '@meekojs/meeko/framework'
 
@@ -487,5 +501,34 @@ test('with a request in flight the last destination wins, and late content neith
 		near(await scrollPosition(grow.page), 200, `${engine}: no late jump on another page`)
 		assert.deepEqual(grow.errors, [])
 		await grow.close()
+	})
+})
+
+test('a marked element that scrolls instead of the document goes to the top, to the anchor and back to its position', { timeout: 300_000 }, async () => {
+	await withServedApp(async (origin, browser, engine) => {
+		const { page, errors, close } = await open(browser, origin, '/list')
+		const zonePosition = () => page.evaluate(() => Math.round(document.querySelector('#zone')!.scrollTop))
+		const scrollZone = async (top: number) => {
+			await page.evaluate((top) => document.querySelector('#zone')!.scrollTo({ top, behavior: 'instant' }), top)
+			await nextFrames(page)
+		}
+		await scrollZone(3000)
+		await follow(page, 'to-detail', 'detail')
+		assert.equal(await zonePosition(), 0, `${engine}: a new navigation starts at the top`)
+		await scrollZone(1200)
+		await page.goBack()
+		await settled(page, 'list')
+		near(await zonePosition(), 3000, `${engine}: back`)
+		await page.goForward()
+		await settled(page, 'detail')
+		near(await zonePosition(), 1200, `${engine}: forward`)
+		await page.reload()
+		await page.waitForFunction(() => Math.abs(document.querySelector('#zone')!.scrollTop - 1200) <= 2, undefined, { timeout: 30_000 })
+		await follow(page, 'to-list', 'list')
+		await follow(page, 'to-detail-mid', 'detail')
+		assert.ok((await zonePosition()) > 4500, `${engine}: the anchor is reached inside the element`)
+		assert.equal(await scrollPosition(page), 0, `${engine}: the window never moved`)
+		assert.deepEqual(errors, [])
+		await close()
 	})
 })

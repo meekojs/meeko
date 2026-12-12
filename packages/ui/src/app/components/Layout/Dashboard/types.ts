@@ -55,8 +55,8 @@ export interface UILayoutDashboardSnippets {
  * `scroll` decide qué se desplaza. Con `"page"` (por defecto) es el documento: la barra superior se queda fija
  * (`position: sticky`) y la lateral ya lo es por sí misma, y se conserva la restauración del scroll del router, los
  * anclajes y el comportamiento del navegador móvil. Con `"main"` el armazón mide exactamente la ventana y sólo se
- * desplaza el contenido, para las pantallas que llenan la altura (tablas, chat); el router no devuelve entonces el scroll
- * arriba al navegar, porque no es la ventana la que se desplaza.
+ * desplaza el contenido, para las pantallas que llenan la altura (tablas, chat); esa zona lleva `data-meeko-scroll`, con
+ * lo que el router la sube al navegar y le devuelve su posición al volver atrás, como a la ventana.
  *
  * `width` y `gutter` dan al contenido el ancho y los márgenes de `<UIContainer>` (todo el ancho, por defecto); con
  * `flush` no hay margen lateral ni relleno vertical y el contenido ocupa toda la altura, para tablas o paneles a sangre (con `<UIPage fill>`).

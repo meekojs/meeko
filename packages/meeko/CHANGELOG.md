@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **`data-meeko-scroll` marca el elemento que se desplaza en lugar del documento, y el router lo trata como a la ventana.** En un armazón a la altura de la ventana, la página nueva se quedaba a la altura de la anterior y «atrás» no devolvía la posición, porque el router sólo movía la ventana. Con el atributo en ese elemento, una navegación nueva lo sube arriba (o lleva a su ancla), atrás y adelante le devuelven la posición de cada entrada del historial, y una recarga también. Cuenta el primero del documento. Corrige [#141](https://github.com/meekojs/meeko/issues/141).
+
 - **`form.field()` llamado dentro de un `if` de la plantilla ya no deja de mostrar los errores del campo.** El estado del campo pertenecía al bloque que lo pedía primero y se quedaba parado cuando ese bloque se repetía: tras un `400` con `issues`, `field.error`, `invalid` y `aria-invalid` no cambiaban. Ahora pertenece al formulario ([#292](https://github.com/meekojs/meeko/issues/292)).
 
 ## 1.18.0 — 2026-12-12

@@ -7,7 +7,27 @@ const RESTORE_BUDGET_MS = 10_000
 /** A browser rounds a position to device pixels, so `scrollY` can differ from what was asked. */
 const SAME_POSITION_PX = 1
 
-type Position = readonly [left: number, top: number]
+/** The attribute of the element that scrolls instead of the document, in a shell as tall as the window. */
+const SCROLL_ATTRIBUTE = 'data-meeko-scroll'
+
+/** The scroll of the window and, only if it has moved, the one of the marked element. */
+type Position = readonly [left: number, top: number, innerLeft?: number, innerTop?: number]
+
+/** The element that scrolls instead of the document: the first one with `data-meeko-scroll`. */
+export function scrollContainer(browser: Window): Element | undefined {
+	const document = (browser as Partial<Window>).document
+	return (typeof document?.querySelector === 'function' && document.querySelector(`[${SCROLL_ATTRIBUTE}]`)) || undefined
+}
+
+/** Puts the window and the marked element at a position. Instant, even where the page sets `scroll-behavior: smooth`. */
+export function scrollPage(browser: Window, container: Element | undefined, [left, top, innerLeft = 0, innerTop = 0]: Position): void {
+	if (typeof browser.scrollTo === 'function') browser.scrollTo({ left, top, behavior: 'instant' })
+	container?.scrollTo({ left: innerLeft, top: innerTop, behavior: 'instant' })
+}
+
+function samePosition([, top, , innerTop = 0]: Position, [, otherTop, , otherInnerTop = 0]: Position): boolean {
+	return Math.abs(top - otherTop) <= SAME_POSITION_PX && Math.abs(innerTop - otherInnerTop) <= SAME_POSITION_PX
+}
 
 /** Where the reader was in each history entry of the tab. */
 export interface ScrollMemory {
@@ -25,7 +45,7 @@ export interface ScrollMemory {
 const inert: ScrollMemory = { note() {}, leave: () => null, keep: () => null, arrive: () => false, dispose() {} }
 
 function isPosition(value: unknown): value is Position {
-	return Array.isArray(value) && value.length === 2 && value.every((part) => typeof part === 'number' && Number.isFinite(part))
+	return Array.isArray(value) && (value.length === 2 || value.length === 4) && value.every((part) => typeof part === 'number' && Number.isFinite(part))
 }
 
 function readStored(browser: Window): Map<string, Position> {
@@ -55,6 +75,9 @@ function acceptsEntry(state: unknown): state is Record<string, unknown> | null |
  * screen goes back to `auto` when the page hides. An entry only gets its name when it has a position
  * to remember: loading a page writes nothing in the history, which others can observe as a navigation.
  *
+ * In a shell as tall as the window, the element with `data-meeko-scroll` scrolls instead of the document:
+ * its position is kept with the one of the window, and Meeko restores it on a reload too, as a browser does not.
+ *
  * @param browser The window. A host without a document or `scrollTo` gets an inert memory.
  * @param navigating Whether a navigation is in flight: the page on screen is not the current entry's.
  * @returns The memory of the tab.
@@ -65,7 +88,16 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 	const history = browser.history
 	const entries = readStored(browser)
 	let frame: number | undefined
-	let position: Position = [browser.scrollX, browser.scrollY]
+	let container = scrollContainer(browser)
+
+	/** Where the page on screen is. The element is looked up again only when a navigation has replaced it. */
+	const read = (): Position => {
+		if (!container?.isConnected) container = undefined
+		const { scrollX, scrollY } = browser
+		return container && (container.scrollLeft || container.scrollTop) ? [scrollX, scrollY, container.scrollLeft, container.scrollTop] : [scrollX, scrollY]
+	}
+	let position = read()
+	const moved = (): boolean => position.some(Boolean)
 
 	const known = (): string | undefined => {
 		const value = (history.state as Record<string, unknown> | null | undefined)?.[ENTRY]
@@ -84,10 +116,10 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 		history.replaceState({ ...state, [ENTRY]: created }, '', browser.location.href)
 		return created
 	}
-	let current = position[0] || position[1] ? name() : known()
+	let current = moved() ? name() : known()
 
 	const note = (): void => {
-		position = [browser.scrollX, browser.scrollY]
+		position = read()
 	}
 	/** While a position is still being restored, the entry keeps the one it is heading to. */
 	const remember = (): void => {
@@ -99,18 +131,19 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 		if (frame !== undefined) browser.cancelAnimationFrame(frame)
 		frame = undefined
 	}
-	const restore = ([left, top]: Position): void => {
+	const restore = (target: Position): void => {
 		cancel()
 		const deadline = Date.now() + RESTORE_BUDGET_MS
 		const step = (): void => {
-			browser.scrollTo({ left, top, behavior: 'instant' })
+			container = scrollContainer(browser)
+			scrollPage(browser, container, target)
 			note()
-			const placed = browser.scrollY
-			if (Math.abs(placed - top) <= SAME_POSITION_PX || Date.now() > deadline) return
+			const placed = position
+			if (samePosition(placed, target) || Date.now() > deadline) return
 			frame = browser.requestAnimationFrame(() => {
 				frame = undefined
 				// Someone else moved the page: the reader, or code of the application. It is theirs now.
-				if (Math.abs(browser.scrollY - placed) <= SAME_POSITION_PX) step()
+				if (samePosition(read(), placed)) step()
 			})
 		}
 		step()
@@ -127,6 +160,16 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 			}
 		}
 		if (frame === undefined) note()
+	}
+	/** The scroll of an element does not bubble, so this listens in the capture phase: only the document and the marked element count. */
+	const onScroll = ({ target }: Event): void => {
+		const element = target as Partial<Element> | null
+		if (typeof element?.hasAttribute === 'function' && element !== root) {
+			if (!element.hasAttribute(SCROLL_ATTRIBUTE)) return
+			container = scrollContainer(browser)
+			if (element !== container) return
+		}
+		onChange()
 	}
 	const save = (): void => {
 		note()
@@ -154,17 +197,19 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 	// that far is not there yet.
 	if (stored && (history.scrollRestoration === 'manual' || browser.scrollY === 0 || root.scrollHeight - browser.innerHeight < stored[1] - SAME_POSITION_PX)) restore(stored)
 	history.scrollRestoration = 'manual'
-	browser.addEventListener('scroll', onChange, { passive: true })
+	browser.addEventListener('scroll', onScroll, { capture: true, passive: true })
 	browser.addEventListener('hashchange', onChange)
 	browser.addEventListener('pagehide', onPageHide)
 	browser.addEventListener('pageshow', onPageShow)
 
 	return {
 		note() {
-			if (frame === undefined) note()
+			if (frame !== undefined) return
+			container = scrollContainer(browser)
+			note()
 		},
 		leave() {
-			if (current === undefined && (position[0] || position[1])) current = name()
+			if (current === undefined && moved()) current = name()
 			remember()
 			cancel()
 			current = Math.random().toString(36).slice(2, 10)
@@ -188,7 +233,7 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 			cancel()
 			save()
 			history.scrollRestoration = 'auto'
-			browser.removeEventListener('scroll', onChange)
+			browser.removeEventListener('scroll', onScroll, { capture: true })
 			browser.removeEventListener('hashchange', onChange)
 			browser.removeEventListener('pagehide', onPageHide)
 			browser.removeEventListener('pageshow', onPageShow)

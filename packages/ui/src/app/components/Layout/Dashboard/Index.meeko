@@ -1,7 +1,8 @@
 <script lang="ts">
 	// <UILayoutDashboard>: the shell of an admin panel. The sidebar is a child of the row and the top bar is a
 	// <header> that this layout paints; the <UIPage> of each page goes inside a container that sets its width.
-	// With `scroll="page"` the document scrolls and both bars stick; with "main" only the zone of the content does.
+	// With `scroll="page"` the document scrolls and both bars stick; with "main" only the zone of the content does,
+	// and `data-meeko-scroll` tells the router so: it goes to the top on navigation and back to its position with the history.
 	import type { UILayoutDashboardProps, UILayoutDashboardSnippets } from './types'
 
 	import { menuOnly } from '../../../theme/base/shell-bar'
@@ -95,7 +96,10 @@
 					<render snippet="snippets.subheader" />
 				</div>
 			</header>
-			<div bind:class="classes.main({ scroll, flush, class: theme.ui.main })">
+			<div
+				bind:data-meeko-scroll="scroll === 'main' ? '' : undefined"
+				bind:class="classes.main({ scroll, flush, class: theme.ui.main })"
+			>
 				<div bind:class="content()">
 					<render snippet="snippets.default" />
 				</div>

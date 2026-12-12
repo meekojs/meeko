@@ -1,7 +1,7 @@
 import type { PageRender } from '../definitions/define-page'
 
 import { observeCallback } from '../../core/error-observer'
-import { createScrollMemory } from './scroll-memory'
+import { createScrollMemory, scrollContainer, scrollPage } from './scroll-memory'
 
 /**
  * Una ruta del manifiesto que comparten el renderizador del servidor y el navegador. Lo produce
@@ -451,7 +451,7 @@ export function sameDocument(first: URL, second: URL): boolean {
 
 /**
  * Scrolls after a navigation like a document load: to the element that the fragment names or,
- * with `toTop`, to the top of the page. Hosts without a document or `scrollTo` are left alone.
+ * with `toTop`, to the top of the page and of its `data-meeko-scroll` element. Hosts without a document or `scrollTo` are left alone.
  */
 function scrollToFragment(browser: Window, url: URL, toTop: boolean): void {
 	const document = (browser as Partial<Window>).document
@@ -467,7 +467,7 @@ function scrollToFragment(browser: Window, url: URL, toTop: boolean): void {
 	}
 	// Instant, like a document load, even where the page sets `scroll-behavior: smooth`.
 	if (target && typeof target.scrollIntoView === 'function') target.scrollIntoView({ behavior: 'instant' })
-	else if (toTop && typeof browser.scrollTo === 'function') browser.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+	else if (toTop) scrollPage(browser, scrollContainer(browser), [0, 0])
 }
 
 /**
