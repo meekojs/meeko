@@ -339,6 +339,12 @@ export async function documentationHealth(db: Queryable = database()): Promise<D
 	return documentationHealthOf((await renderDocuments(db)).documents)
 }
 
+/** `items` without the ones whose key an earlier one already has: each problem is listed once. */
+function uniqueBy<T>(items: readonly T[], key: (item: T) => string): T[] {
+	const seen = new Set<string>()
+	return items.filter((item) => seen.size !== seen.add(key(item)).size)
+}
+
 async function checkHealth(): Promise<DocumentationHealth> {
 	const { brokenLinks, links } = await contextBrokenLinks()
 	return {
@@ -346,9 +352,9 @@ async function checkHealth(): Promise<DocumentationHealth> {
 		pendingGuides: pendingGuides().map((entry) => ({ file: entry.source, href: entry.href, label: entry.label, section: entry.section })),
 		pendingReferences: await pendingReferences(),
 		undocumentedExports: await undocumentedExports(),
-		referenceProblems: await referenceProblems(),
+		referenceProblems: uniqueBy(await referenceProblems(), ({ file, message }) => `${file}:${message}`),
 		translationCodeProblems: translationCodeProblems(currentOverlay()),
-		brokenLinks,
+		brokenLinks: uniqueBy(brokenLinks, ({ file, line, href }) => `${file}:${line ?? 0}:${href}`),
 		checked: { guides: publishedCatalog().length, references: writtenPages().length, links },
 	}
 }
