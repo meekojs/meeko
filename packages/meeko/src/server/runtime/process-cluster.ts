@@ -5,8 +5,6 @@
 // all on SIGINT or SIGTERM. Runtime-neutral: it reads the `process` global that Node, Bun and Deno
 // provide, and its caller passes how to start a worker.
 
-import type { ChildProcess } from 'node:child_process'
-
 import { setWarningSink, warnOnce } from './env'
 import { setSharedPages, SharedPagesClient, SharedPagesStore } from './page-memory'
 
@@ -46,8 +44,22 @@ export interface ProcessClusterOptions {
 	readonly shutdownTimeout?: number | undefined
 }
 
+/**
+ * What the primary uses of a worker: a `ChildProcess` fits. Spelled out so that the declaration of this module, which
+ * the components of a package reach through `@meekojs/meeko/internal`, needs no `@types/node`.
+ */
+export interface WorkerProcess {
+	readonly pid?: number | undefined
+	readonly connected: boolean
+	kill(signal?: 'SIGKILL' | 'SIGTERM'): boolean
+	send(message: unknown): boolean
+	on(event: 'error', listener: (error: Error) => void): unknown
+	on(event: 'message', listener: (message: unknown) => void): unknown
+	on(event: 'exit', listener: (code: number | null, signal: string | null) => void): unknown
+}
+
 /** Starts a worker: this same program, with `env` added to its environment and an IPC channel. */
-export type ForkWorker = (env: Readonly<Record<string, string>>) => ChildProcess
+export type ForkWorker = (env: Readonly<Record<string, string>>) => WorkerProcess
 
 /** Whether this process is a worker started by {@link servePrimary}. */
 export function isWorkerProcess(): boolean {
@@ -161,7 +173,7 @@ export function shutdownTimeoutOf(value: number | undefined): number {
 
 /** The primary: starts the workers with `fork` and resolves when all of them listen. */
 export function servePrimary(fork: ForkWorker, workers: number, shutdownTimeout: number, onListening: ProcessClusterOptions['onListening']): Promise<ProcessCluster> {
-	const live = new Set<ChildProcess>()
+	const live = new Set<WorkerProcess>()
 	const restarts = new Set<NodeJS.Timeout>()
 	const warned = new Set<string>()
 	const pages = new SharedPagesStore()
