@@ -702,7 +702,7 @@
 				class="sub"
 				id="sub"
 			>
-				Lo que ya está hecho, tomado del historial de git, lo pendiente de IDEAS.md y el plan por versión de docs/roadmap.md.
+				Lo que ya está hecho, tomado del historial de git, las incidencias abiertas de GitHub y el plan por versión de docs/roadmap.md.
 			</p>
 		</div>
 		<nav
@@ -903,6 +903,7 @@
 	const SPAN = { day: 1, week: 7, month: 30 }
 	const MAX_ROWS = 400
 	const PLAN_SPAN = 14
+	const ISSUES = 'https://github.com/meekojs/meeko/issues/'
 	const $ = (id) => document.getElementById(id)
 	const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 	const nf = new Intl.NumberFormat('es')
@@ -935,7 +936,7 @@
 			last = d.commits[d.commits.length - 1].t
 		data.last = last
 		t0 = midnight(first)
-		const byTitle = new Map(d.ideas.map((i) => [i.title, i]))
+		const byNumber = new Map(d.issues.map((i) => [i.number, i]))
 		d.plan = d.plan || []
 		let from = d.generated
 		for (const m of d.plan) {
@@ -943,7 +944,7 @@
 			m.from = from
 			m.to = from = m.due ? Math.max(from, Date.parse(m.due + 'T12:00:00') / 1000) : from + PLAN_SPAN * DAY
 			for (const it of m.items) {
-				it.idea = byTitle.get(it.title)
+				it.idea = byNumber.get(it.number)
 				if (it.idea) it.idea.ms = m.version
 			}
 		}
@@ -953,7 +954,7 @@
 		if (d.plan[0]) state.open.add(d.plan[0].id)
 		summary(next)
 		chips()
-		$('sub').textContent = `Lo que ya está hecho, tomado del historial de git, lo pendiente de IDEAS.md y el plan por versión de docs/roadmap.md. Datos del ${dtFmt.format(new Date(d.generated * 1000))}.`
+		$('sub').textContent = `Lo que ya está hecho, tomado del historial de git, las incidencias abiertas de GitHub y el plan por versión de docs/roadmap.md. Datos del ${dtFmt.format(new Date(d.generated * 1000))}.`
 		route()
 		requestAnimationFrame(() => jump(last, 0.8))
 	}
@@ -963,7 +964,7 @@
 			tag = data.tags[data.tags.length - 1]
 		const add = c.reduce((n, v) => n + v.a, 0),
 			del = c.reduce((n, v) => n + v.d, 0)
-		const alta = data.ideas.filter((i) => i.p === 'alta').length
+		const alta = data.issues.filter((i) => i.p === 'alta').length
 		const days = new Map()
 		for (const v of c) {
 			const k = midnight(v.t)
@@ -974,7 +975,7 @@
 			['Versiones', data.tags.length, `última ${tag.name}, ${fmtDay(tag.ts)}`],
 			['Sin publicar', nf.format(next), `desde ${tag.name}`],
 			['Líneas', '+' + compact(add), '−' + compact(del) + ' eliminadas'],
-			['Pendientes', data.ideas.length, `${alta} de prioridad alta · ${data.plan.reduce((n, m) => n + m.items.length, 0)} planificados`],
+			['Pendientes', data.issues.length, `${alta} de prioridad alta · ${data.plan.reduce((n, m) => n + m.items.length, 0)} planificados`],
 		]
 			.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}<small>${esc(s)}</small></dd></div>`)
 			.join('')
@@ -1078,7 +1079,7 @@
 			html += `<div class="row grp" aria-expanded="${open}"><button type="button" class="lc" data-toggle="${esc(m.id)}" aria-expanded="${open}" title="${esc(m.version + ' — ' + m.title)}"><span class="caret" aria-hidden="true">▸</span><span class="gname">${esc(m.version)} · ${esc(m.title)}</span><span class="gcount">${done}/${m.items.length}</span></button><div class="tr" style="width:${W}px"><span class="bar plan" style="left:${bx}px;width:${bw}px"></span><span class="rel plan" style="left:${x(m.to)}px" title="Objetivo ${fmtDay(m.to)}"></span><span class="lbl" style="right:${W - bx + 8}px">objetivo ${fmtDay(m.to)}</span></div></div>`
 			if (!open) continue
 			for (const it of items) {
-				const label = it.done ? 'hecho' : 'prioridad ' + (it.idea.p || 'sin fijar') + ' · ' + it.idea.group
+				const label = it.done ? stageLabel(it) : 'prioridad ' + (it.idea.p || 'sin fijar') + ' · ' + it.idea.group
 				html += `<div class="row cm p-${it.done ? 'done' : it.idea.p || 'baja'}"><div class="lc" title="${esc(it.title)}"><span class="pdot"></span><span class="msg">${md(it.title)}</span></div><div class="tr" style="width:${W}px"><span class="lbl" style="left:${bx + 10}px">${md(label)}</span></div></div>`
 			}
 		}
@@ -1116,23 +1117,29 @@
 		for (const z of ['day', 'week', 'month', 'all']) $('z-' + z).setAttribute('aria-pressed', state.zoom === z)
 	}
 
+	// Una incidencia cerrada: fusionada (su PR aún no está en ninguna versión) o publicada, con la versión.
+	function stageLabel(it) {
+		if (it.dropped) return 'descartada'
+		return it.stage === 'released' ? 'publicada en ' + it.version : 'fusionada, sin publicar'
+	}
+
 	function ideaHtml(i) {
-		return `<details class="idea p-${i.p || 'baja'}"><summary><span class="t">${md(i.title)}</span><span class="ctx">${i.p ? 'prioridad ' + i.p + ' · ' : ''}${md(i.group)} · ${fmtDay(Date.parse(i.date + 'T12:00:00') / 1000)}</span></summary>${i.what ? `<p>${md(i.what)}</p>` : '<p>Sin descripción breve; el detalle está en IDEAS.md.</p>'}</details>`
+		return `<details class="idea p-${i.p || 'baja'}"><summary><span class="t">${md(i.title)}</span><span class="ctx">${i.p ? 'prioridad ' + i.p + ' · ' : ''}${md(i.group)} · ${fmtDay(Date.parse(i.date + 'T12:00:00') / 1000)}</span></summary><p><a href="${ISSUES}${i.number}" target="_blank" rel="noopener">Incidencia #${i.number}</a> en GitHub.</p></details>`
 	}
 
 	function ideas() {
 		const q = $('qi').value.trim().toLowerCase()
 		const match = (text) => !q || text.toLowerCase().includes(q)
-		const hit = (i) => match(i.title + ' ' + i.group + ' ' + i.what)
+		const hit = (i) => match(i.title + ' ' + i.group + ' #' + i.number)
 		const names = { alta: 'Alta', media: 'Media', baja: 'Baja', '': 'Sin prioridad' }
 		let html = ''
 		for (const m of data.plan) {
 			const items = m.items.filter((it) => (it.idea ? hit(it.idea) : match(it.title)))
 			if (!items.length) continue
 			const done = m.items.filter((it) => it.done).length
-			html += `<section class="prio p-plan"><h2><span class="pill">${esc(m.version)}</span>${esc(m.title)}</h2><p class="goal">${m.due ? `Objetivo ${fmtDay(m.to)} · ` : ''}${done}/${m.items.length} hechos${m.goal ? ' · ' + md(m.goal) : ''}</p>${items.map((it) => (it.idea ? ideaHtml(it.idea) : `<div class="idea p-done done">${md(it.title)}</div>`)).join('')}</section>`
+			html += `<section class="prio p-plan"><h2><span class="pill">${esc(m.version)}</span>${esc(m.title)}</h2><p class="goal">${m.due ? `Objetivo ${fmtDay(m.to)} · ` : ''}${done}/${m.items.length} hechos${m.goal ? ' · ' + md(m.goal) : ''}</p>${items.map((it) => (it.idea ? ideaHtml(it.idea) : `<div class="idea p-done done">${md(it.title)} <span class="ctx">#${it.number} · ${stageLabel(it)}</span></div>`)).join('')}</section>`
 		}
-		const rest = data.ideas.filter((i) => !i.ms && hit(i))
+		const rest = data.issues.filter((i) => !i.ms && hit(i))
 		if (data.plan.length && rest.length) html += `<h2 class="divider">Sin planificar · ${rest.length}</h2>`
 		for (const p of ['alta', 'media', 'baja', '']) {
 			const items = rest.filter((i) => i.p === p)
