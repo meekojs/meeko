@@ -47,69 +47,71 @@
 				<UILink bind:href="backHref">{t('sources.create.back')}</UILink>
 			</snippet>
 		</UIEmpty>
-		<form
-			if:when="guide"
-			class="dash-form"
-			bind:aria-busy="creating.value ? 'true' : undefined"
-			on:submit="submit"
-		>
-			<p class="dash-row">
-				<code>{guide?.file}</code>
-				<span class="dash-soft">{guide?.section}</span>
-			</p>
-			<UIField
-				id="guide-text"
-				bind:label="t('sources.create.label')"
-				bind:hint="t('sources.create.hint')"
+		<div class="dash-stack">
+			<form
+				if:when="guide"
+				class="dash-form"
+				bind:aria-busy="creating.value ? 'true' : undefined"
+				on:submit="submit"
 			>
-				<snippet
-					name="default"
-					params="id, describedBy"
+				<p class="dash-row">
+					<code>{guide?.file}</code>
+					<span class="dash-soft">{guide?.section}</span>
+				</p>
+				<UIField
+					id="guide-text"
+					bind:label="t('sources.create.label')"
+					bind:hint="t('sources.create.hint')"
 				>
-					<UITextarea
-						class="dash-code"
-						lang="es"
-						model="text"
-						bind:rows="24"
-						bind:spellcheck="false"
-						bind:id="id"
-						bind:describedBy="describedBy"
-					/>
-				</snippet>
-			</UIField>
-			<p
-				class="dash-meta"
-				role="status"
-				aria-live="polite"
+					<snippet
+						name="default"
+						params="id, describedBy"
+					>
+						<UITextarea
+							class="dash-code"
+							lang="es"
+							model="text"
+							bind:rows="24"
+							bind:spellcheck="false"
+							bind:id="id"
+							bind:describedBy="describedBy"
+						/>
+					</snippet>
+				</UIField>
+				<p
+					class="dash-meta"
+					role="status"
+					aria-live="polite"
+				>
+					{tooLarge.value || changed.value ? size.value : t('sources.create.unchanged')}
+				</p>
+				<DashFailure
+					if:when="failure.value"
+					bind:title="t('sources.create.failed')"
+					bind:failure="failure.value!"
+				/>
+				<div class="dash-actions">
+					<UIButton
+						type="submit"
+						bind:disabled="!canCreate.value"
+					>
+						{creating.value ? t('sources.create.creating') : t('sources.create.submit')}
+					</UIButton>
+					<UILink
+						variant="ghost"
+						color="neutral"
+						bind:href="backHref"
+					>
+						{t('sources.create.cancel')}
+					</UILink>
+				</div>
+			</form>
+			<UICard
+				if:when="others.length"
+				bind:title="t('sources.create.others')"
 			>
-				{tooLarge.value || changed.value ? size.value : t('sources.create.unchanged')}
-			</p>
-			<DashFailure
-				if:when="failure.value"
-				bind:title="t('sources.create.failed')"
-				bind:failure="failure.value!"
-			/>
-			<div class="dash-actions">
-				<UIButton
-					type="submit"
-					bind:disabled="!canCreate.value"
-				>
-					{creating.value ? t('sources.create.creating') : t('sources.create.submit')}
-				</UIButton>
-				<UILink
-					variant="ghost"
-					color="neutral"
-					bind:href="backHref"
-				>
-					{t('sources.create.cancel')}
-				</UILink>
-			</div>
-		</form>
-		<UICard
-			if:when="others.length"
-			bind:title="t('sources.create.others')"
-		>
-			<DashPendingGuides bind:guides="others" />
-		</UICard>
+				<DashPendingGuides bind:guides="others" />
+			</UICard>
+		</div>
 	</DashPage>
 </template>
