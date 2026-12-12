@@ -95,7 +95,7 @@ En GitHub solo hay, en el environment `production`:
 
 ## IP del cliente
 
-La cadena es Cloudflare → cloudflared → Caddy → app, todo en el host o en redes privadas de Docker. Caddy confía en las cabeceras de los rangos privados y reenvía `X-Forwarded-For` y `CF-Connecting-IP`. `MEEKO_TRUST_PROXY=cloudflare` lee la IP del lector en `CF-Connecting-IP`, pero solo si la conexión y cada salto de `X-Forwarded-For` vienen de redes de confianza (`MEEKO_TRUSTED_PROXIES`; por defecto loopback, RFC 1918 y `fc00::/7`). Caddy solo escucha en `127.0.0.1`, así que nadie llega a él sin pasar por el túnel. Véase [Cloudflare Tunnel y Traefik](framework.md#cloudflare-tunnel-y-traefik): el razonamiento vale igual con Caddy.
+La cadena es Cloudflare → cloudflared → Caddy → app, todo en el host o en redes privadas de Docker. Caddy confía en las cabeceras de los rangos privados y reenvía `X-Forwarded-For` y `CF-Connecting-IP`. `MEEKO_TRUST_PROXY=cloudflare` lee la IP del lector en `CF-Connecting-IP`, pero solo si la conexión y cada salto de `X-Forwarded-For` vienen de redes de confianza (`MEEKO_TRUSTED_PROXIES`; por defecto loopback, RFC 1918 y `fc00::/7`). Caddy solo escucha en `127.0.0.1`, así que nadie llega a él sin pasar por el túnel. Véase [Cloudflare Tunnel y Traefik](https://meekojs.com/docs/framework#cloudflare-tunnel-y-traefik): el razonamiento vale igual con Caddy.
 
 Sin esto, todas las peticiones tendrían la IP de cloudflared y los `rateLimit` por cliente (120 vistas por minuto, 30 búsquedas por minuto, 10 respuestas de «¿Te sirvió?» cada 10 minutos y, en el dashboard, el login por IP) serían límites globales.
 

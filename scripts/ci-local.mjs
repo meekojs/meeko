@@ -64,7 +64,13 @@ export const jobs = [
 		id: 'test-support',
 		steps: [
 			{ name: 'contratos de fixtures y procesos', command: ['node', '--test', 'scripts/test-support/test-support.test.ts'] },
+			{ name: 'pruebas de scripts/ (en CI, el runner de Ubuntu)', command: pnpm('run', 'test:scripts') },
 		],
+	},
+	{
+		// Locally it compares with the merge base with origin/main, and the tags are the ones the clone has.
+		id: 'changelog',
+		steps: [{ name: 'entradas bajo versiones ya publicadas', command: ['node', 'scripts/changelog-check.mjs'] }],
 	},
 	{
 		id: 'core-tests',
