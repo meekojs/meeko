@@ -64,7 +64,7 @@ test('each autoimported component gives its Props, Snippets, Models and Exposed 
 	await linkRepositoryPackages(root)
 	await put(root, {
 		'package.json': '{"private":true,"type":"module"}\n',
-		'meeko.config.ts': 'import ui from "./modules/ui/index.ts";\nexport default { modules: [ui] };\n',
+		'meeko.config.ts': 'export default { modules: ["./modules/ui"] };\n',
 		'modules/ui/index.ts': uiModule,
 		'modules/ui/components/Button.meeko': uiButton,
 		'app/components/App/Card.meeko': card,

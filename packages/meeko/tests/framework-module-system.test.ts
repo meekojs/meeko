@@ -16,7 +16,7 @@ import { discoverAppPlugins } from '../src/framework/app-manifest.ts'
 import { checkFrameworkProject, prepareFrameworkTypes } from '../src/framework/check-project.ts'
 import { discoverConfiguredRoutes, loadConfiguredModules, readMeekoConfigSync, resolveConfigSources, resolveMeekoConfig } from '../src/framework/config.ts'
 import { initFrameworkProject } from '../src/framework/init.ts'
-import { mergeHeadInput, mergeModuleOptions, resolveMeekoModules, satisfiesVersion, warnLegacyLayerEntries } from '../src/framework/module-loader.ts'
+import { mergeHeadInput, mergeModuleOptions, resolveMeekoModules, satisfiesVersion } from '../src/framework/module-loader.ts'
 import { buildProject } from '../src/framework/project.ts'
 import { defineMeekoModule } from '../src/modules/define-meeko-module.ts'
 import { linkRepositoryPackages, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
@@ -65,7 +65,7 @@ test('version ranges follow npm comparators', () => {
 	assert.throws(() => satisfiesVersion('1.2.0', '1.0 - 2.0'), /Comparador de rango de versiones no admitido/)
 })
 
-test('module options merge defaults, config[configKey] and inline options in order', () => {
+test('module options merge defaults and config[configKey] in depth, the last one winning', () => {
 	assert.deepEqual(mergeModuleOptions({ a: 1, nested: { x: 1, y: 1 }, list: [1] }, { nested: { y: 2 }, list: [2] }, { a: 3, nested: { z: 3 } }), {
 		a: 3,
 		nested: { x: 1, y: 2, z: 3 },
@@ -88,7 +88,6 @@ test('modules run once per configuration with merged options, layers, autoimport
 	await cp(fixture, join(root, 'modules', 'hello'), { recursive: true })
 	await put(root, 'app/pages/index.meeko', '<template><p>Home</p></template>\n')
 	await put(root, 'layers/base/app/pages/base.meeko', '<template><p>Base</p></template>\n')
-	await put(root, 'legacy/app/pages/legacy.meeko', '<template><p>Legacy</p></template>\n')
 	await put(
 		root,
 		'modules/probe/index.ts',
@@ -108,11 +107,10 @@ export default defineMeekoModule<{ value: string; from: string[] }>({
 		root,
 		'meeko.config.ts',
 		`import { defineMeekoConfig } from "@meekojs/meeko/framework";
-import hello from "./modules/hello/index.ts";
 
 export default defineMeekoConfig({
   extends: ["./layers/base"],
-  modules: [[hello, { mark: "inline" }], ["./modules/probe", { value: "inline" }], "./legacy"],
+  modules: ["./modules/hello", "./modules/probe"],
   hello: { greeting: "From config", mark: "config" },
   probe: { from: ["config"] },
   document: { lang: "es", head: { title: "Project", meta: [{ name: "project", content: "yes" }] } },
@@ -121,7 +119,7 @@ export default defineMeekoConfig({
 	)
 	const { config, modules } = await loadConfiguredModules(root)
 	assert.deepEqual(modules.names, ['hello', 'probe'])
-	assert.deepEqual((globalThis as Record<string, unknown>).__probeOptions, { value: 'inline', from: ['config'] })
+	assert.deepEqual((globalThis as Record<string, unknown>).__probeOptions, { value: 'default', from: ['config'] })
 	assert.equal(await resolveMeekoModules(root, config), modules, 'a configuration object runs its modules once')
 	assert.equal((globalThis as Record<string, unknown>).__probeRuns, 1)
 	assert.equal(modules.plugins.length, 3)
@@ -129,7 +127,7 @@ export default defineMeekoConfig({
 		modules.plugins.map((plugin) => [plugin.mode, plugin.options]),
 		[
 			['universal', { greeting: 'From config' }],
-			['client', { mark: 'inline' }],
+			['client', { mark: 'config' }],
 			['server', undefined],
 		],
 	)
@@ -140,12 +138,11 @@ export default defineMeekoConfig({
 		[
 			['app', 'app'],
 			['layer', 'base'],
-			['module', 'legacy'],
 			['module', 'layer'],
 		],
 	)
 	const routes = await discoverConfiguredRoutes(root)
-	assert.deepEqual(new Set(routes.map((route) => route.id)), new Set(['/', '/base', '/legacy', '/hello']))
+	assert.deepEqual(new Set(routes.map((route) => route.id)), new Set(['/', '/base', '/hello']))
 	const registry = await discoverAutoImports(root)
 	const entry = (name: string) => registry.find((item) => item.name === name)
 	assert.equal(entry('HelloBadge')?.component, true)
@@ -174,14 +171,14 @@ export default defineMeekoConfig({
 			title: 'Project',
 			meta: [
 				{ name: 'generator', content: 'meeko-module-hello' },
-				{ name: 'probe', content: 'inline' },
+				{ name: 'probe', content: 'default' },
 				{ name: 'project', content: 'yes' },
 			],
 			script: [{ children: "document.documentElement.dataset.helloHead = 'early'", key: 'hello-early' }],
 		},
 	})
 	// The editor of an untrusted workspace reads only literal strings and never runs a module.
-	assert.deepEqual(readMeekoConfigSync(root), { extends: ['./layers/base'], modules: ['./legacy'] })
+	assert.deepEqual(readMeekoConfigSync(root), { extends: ['./layers/base'], modules: ['./modules/hello', './modules/probe'] })
 	const statik = discoverAutoImportsSync(root)
 	assert.equal(
 		statik.some((item) => item.name === 'HelloBadge'),
@@ -190,14 +187,8 @@ export default defineMeekoConfig({
 	const staticSources = await resolveConfigSources(root, readMeekoConfigSync(root))
 	assert.deepEqual(
 		staticSources.map((source) => source.name),
-		['app', 'base', 'legacy'],
+		['app', 'base'],
 	)
-	// A layer folder in modules keeps working, with one deprecation warning per process.
-	const warnings: string[] = []
-	warnLegacyLayerEntries(root, config, (text) => warnings.push(text))
-	warnLegacyLayerEntries(root, config, (text) => warnings.push(text))
-	assert.equal(warnings.length, 1)
-	assert.match(warnings[0]!, /"\.\/legacy" en modules .* layers: \["\.\/legacy"\].*Meeko 2\.0/)
 })
 
 test('module definitions and entries are validated', async (context) => {
@@ -250,7 +241,7 @@ export default defineMeekoModule({ meta: { name: "dup" }, setup() {} });
 		[`modules: ["./modules/plain"]`, /debe exportar por defecto defineMeekoModule/],
 		[`modules: ["./modules/broken"]`, /broken falló en setup: .*plugin .*missing\.ts no existe/],
 		[`modules: ["./modules/dup-a", "./modules/dup-b"]`, /El módulo de Meeko dup aparece más de una vez/],
-		[`modules: [["./legacy-folder", { a: 1 }]]`, /carpeta de layer, que no admite opciones; muévala a layers/],
+		[`modules: ["legacy-folder"]`, /La entrada legacy-folder de modules es una carpeta de layer .*muévala a layers: \["legacy-folder"\]/],
 		[`modules: [42]`, /modules debe ser un array/],
 		[`modules: ["./modules/acme-theme"]`, /El módulo de Meeko @acme\/acme-theme usa meta\.configKey "theme", que es una opción del propio Meeko desde 1\.4: dé al módulo otra configKey .*migration-1.4/],
 		[`modules: ["./modules/acme-site"]`, /meta\.configKey "site", que es una opción del propio Meeko desde 1\.3/],
@@ -262,15 +253,6 @@ export default defineMeekoModule({ meta: { name: "dup" }, setup() {} });
 		await put(root, 'meeko.config.mjs', `export default { ${modules} };\n`)
 		await assert.rejects(resolveConfigSources(root), error, modules)
 	}
-	// A layer folder written without "./", as 1.1 accepted it, is still a layer.
-	await put(root, 'meeko.config.mjs', 'export default { modules: ["legacy-folder"] };\n')
-	assert.deepEqual(
-		(await resolveConfigSources(root)).map((source) => [source.kind, source.name]),
-		[
-			['app', 'app'],
-			['module', 'legacy-folder'],
-		],
-	)
 })
 
 test('app plugins run in order, provide values to the render root and collect error observers', async () => {
@@ -326,12 +308,11 @@ export default defineServerRuntime(({ production }) => {
 });
 `,
 	'meeko.config.ts': `import { defineMeekoConfig } from "@meekojs/meeko/framework";
-import hello from "./modules/hello/index.ts";
 
 export default defineMeekoConfig({
   layers: [],
-  modules: [[hello, { mark: "inline" }]],
-  hello: { greeting: "Hello from config", siteUrl: "https://hello.test" },
+  modules: ["./modules/hello"],
+  hello: { greeting: "Hello from config", mark: "config", siteUrl: "https://hello.test" },
 });
 `,
 	'app/composables/theme.ts': `import { createContext, inject } from "@meekojs/meeko";
@@ -437,9 +418,9 @@ async function assertModuleApp(origin: string, logs: () => string, browser: Awai
 	})
 	await tab.goto(`${origin}/uses-module`, { waitUntil: 'networkidle' })
 	const data = await tab.evaluate(() => ({ ...document.documentElement.dataset }))
-	assert.equal(data.helloClient, 'inline:client:undefined')
+	assert.equal(data.helloClient, 'config:client:undefined')
 	assert.equal(data.helloVite, 'from-vite-plugin')
-	assert.equal(data.helloDefine, 'inline')
+	assert.equal(data.helloDefine, 'config')
 	assert.equal(data.helloRoute, '/uses-module')
 	assert.equal(data.appSawModule, 'true')
 	await tab.locator('.hello-clicks').click()
@@ -539,7 +520,7 @@ test('module setup and server plugins never reach the client bundle', { timeout:
 		['../../modules/hello/runtime/stats.server.ts', /MEEK108: \.\.\/\.\.\/modules\/hello\/runtime\/stats\.server\.ts es un módulo de servidor/],
 		['../../modules/hello/runtime/header.ts', serverOnly('header\\.ts')],
 		['../../modules/hello/runtime/stats-handler.ts', serverOnly('stats-handler\\.ts')],
-		['../../modules/hello/index.ts', /Meeko module setup reached the client bundle: \S*index\.ts/],
+		['../../modules/hello/index.ts', serverOnly('index\\.ts')],
 	] as const) {
 		await writeFile(page, original.replace('<script lang="ts">', `<script lang="ts">\nimport * as forbidden from "${specifier}";\nconsole.log(forbidden);`))
 		await assert.rejects(buildProject(root, { adapter: 'node' }), error, specifier)

@@ -555,7 +555,7 @@ describe('Meeko language server configuration and contracts', () => {
 
 	test('module autoimports reach trusted workspaces; untrusted ones never run module code', async () => {
 		const root = await project('lsp-module-', {
-			'meeko.config.ts': 'import tools from "./modules/tools/index.ts";\nexport default { modules: [tools] };\n',
+			'meeko.config.ts': 'export default { modules: ["./modules/tools"] };\n',
 			'modules/tools/index.ts': [
 				'import { writeFileSync } from "node:fs";',
 				'import { defineMeekoModule } from "@meekojs/meeko/framework";',

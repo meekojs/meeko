@@ -70,7 +70,7 @@ test('Carpeta/Index.meeko takes the name of its folder, and the old name stays a
 test('the names of a layer and of a module directory with a prefix collapse too, and the first source still wins', async (context) => {
 	const root = await tempProject(context, 'index-names-sources')
 	await put(root, 'package.json', '{"private":true,"type":"module"}\n')
-	await put(root, 'meeko.config.mjs', 'import kit from "./modules/kit/index.mjs";\nexport default { extends: ["./base"], modules: [kit] };\n')
+	await put(root, 'meeko.config.mjs', 'export default { extends: ["./base"], modules: ["./modules/kit/index.mjs"] };\n')
 	await put(
 		root,
 		'modules/kit/index.mjs',

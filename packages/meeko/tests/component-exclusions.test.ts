@@ -17,12 +17,13 @@ test('module exclusions remove private components and their globals without bloc
 	await mkdir(join(root, 'app/pages'), { recursive: true })
 	await mkdir(join(root, 'app/utils'), { recursive: true })
 	await writeFile(join(root, 'package.json'), '{"private":true,"type":"module"}')
+	await writeFile(join(root, 'meeko.config.mjs'), `export default { modules: ['./module.mjs'] };`)
 	await writeFile(
-		join(root, 'meeko.config.mjs'),
+		join(root, 'module.mjs'),
 		`import { defineMeekoModule } from '@meekojs/meeko/framework';
-export default { modules: [defineMeekoModule({ meta: { name: 'private-components' }, setup(_options, meeko) {
+export default defineMeekoModule({ meta: { name: 'private-components' }, setup(_options, meeko) {
   meeko.addComponentsDir(new URL('./ui-components', import.meta.url), { prefix: 'Ui', exclude: ['internal/**', '**/*.private.meeko'] });
-} })] };`,
+} });`,
 	)
 	await writeFile(join(root, 'ui-components/internal/Hidden.meeko'), '<template><p>Private content</p></template>')
 	await writeFile(join(root, 'ui-components/internal/.Hidden.meeko'), '<template><p>Hidden private file</p></template>')

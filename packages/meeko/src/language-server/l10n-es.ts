@@ -149,7 +149,7 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	'its package name or its path': 'el nombre de su paquete o su ruta',
 	'[module, options]': '[módulo, opciones]',
 	'an imported module': 'un módulo importado',
-	'MEEK126: modules[{0}] uses {1}, deprecated since 1.8. Write it by its name, modules: [{2}], and pass its options under the meeko.config key that its meta.configKey declares. It keeps working in 1.x and will stop working in Meeko 2.0.': 'MEEK126: modules[{0}] usa {1}, obsoleto desde 1.8. Escríbalo por su nombre, modules: [{2}], y pase sus opciones en la clave de meeko.config que declara su meta.configKey. Sigue funcionando en 1.x y dejará de hacerlo en Meeko 2.0.',
+	'MEEK126: modules[{0}] uses {1}, retired in Meeko 2.0. Write it by its name, modules: [{2}], and pass its options under the meeko.config key that its meta.configKey declares.': 'MEEK126: modules[{0}] usa {1}, que se retiró en Meeko 2.0. Escríbalo por su nombre, modules: [{2}], y pase sus opciones en la clave de meeko.config que declara su meta.configKey.',
 	// template-values.ts
 	'The script reads `useElementRef("{0}")` and no tag has it yet.': 'El script lee `useElementRef("{0}")` y ninguna etiqueta lo tiene todavía.',
 	'Another tag already has `ref:{0}`; only a list can repeat it.': 'Otra etiqueta ya tiene `ref:{0}`; sólo una lista puede repetirlo.',

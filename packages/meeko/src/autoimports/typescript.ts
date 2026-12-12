@@ -8,7 +8,6 @@ import type { AutoImport, ImportScope } from './registry'
 import { aliasTsconfigPaths } from '../compiler/aliases'
 import { aliasesForScope, resolveProjectAliasesSync } from '../framework/aliases'
 import { readMeekoConfigSync } from '../framework/config'
-import { legacyLayerEntries } from '../framework/module-loader'
 import { autoImportCollision, discoverAutoImports, outputSpecifier } from './registry'
 import { applyAutoImports } from './transform'
 
@@ -43,7 +42,6 @@ function sourceScope(root: string, filename: string, sourceRoots?: readonly stri
 		[
 			...(config?.extends ?? []),
 			...(config?.layers ?? []),
-			...(config ? legacyLayerEntries(root, config) : []),
 		].map((entry) => resolve(root, entry))
 	for (const sourceRoot of [...configured, root].sort((a, b) => b.length - a.length)) {
 		const scope = scopeWithin(sourceRoot, filename)

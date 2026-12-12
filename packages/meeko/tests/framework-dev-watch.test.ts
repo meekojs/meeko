@@ -259,7 +259,7 @@ test('Vite watches component directories added by modules outside the project', 
 	await writeFile(join(root, 'package.json'), '{"private":true,"type":"module"}\n')
 	const definition = pathToFileURL(join(repositoryRoot, 'src', 'modules', 'define-meeko-module.ts')).href
 	await writeFile(join(root, 'module.ts'), `import { defineMeekoModule } from ${JSON.stringify(definition)};\nexport default defineMeekoModule({ meta: { name: "external" }, setup(_options, meeko) { meeko.addComponentsDir(${JSON.stringify(directory)}, { prefix: "Ui" }); } });\n`)
-	await writeFile(join(root, 'meeko.config.ts'), 'import external from "./module.ts";\nexport default { modules: [external] };\n')
+	await writeFile(join(root, 'meeko.config.ts'), 'export default { modules: ["./module.ts"] };\n')
 	server = await createServer({ root, configFile: false, logLevel: 'silent', plugins: [meeko()], server: { middlewareMode: true, hmr: false } })
 	const watcher = server.watcher as typeof server.watcher & { _readyEmitted?: boolean }
 	if (!watcher._readyEmitted) await once(watcher, 'ready')

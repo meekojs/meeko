@@ -317,9 +317,8 @@ export interface MeekoConfig {
 	/** Alias de `layers` que se mantiene: sus carpetas van antes que las de `layers`. */
 	readonly extends?: readonly string[]
 	/**
-	 * Módulos creados con `defineMeekoModule`: un módulo importado, un nombre de paquete, una ruta a
-	 * un módulo o `[módulo, opciones]`, aplicados en orden. Hasta `1.1` eran carpetas con
-	 * `app/pages`; esas carpetas siguen funcionando como layers en `1.x`, con un aviso (use `layers`).
+	 * Módulos creados con `defineMeekoModule`: el nombre de un paquete o la ruta de un módulo,
+	 * aplicados en orden. Sus opciones van en la clave que declara su `meta.configKey`.
 	 */
 	readonly modules?: readonly MeekoModuleEntry[]
 	/**

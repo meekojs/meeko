@@ -116,7 +116,8 @@ test('module component directories participate after project sources', async () 
 	const moduleDefinition = new URL('../src/modules/define-meeko-module.ts', import.meta.url).href
 	await fixture(
 		{
-			'meeko.config.ts': `import { defineMeekoModule } from ${JSON.stringify(moduleDefinition)}; export default { modules: [defineMeekoModule({ meta: { name: "ui" }, setup(_options, meeko) { meeko.addComponentsDir("module-components", { prefix: "Ui", rename: { Icon: "Glyph" } }); } })] };`,
+			'meeko.config.ts': 'export default { modules: ["./module.ts"] };',
+			'module.ts': `import { defineMeekoModule } from ${JSON.stringify(moduleDefinition)}; export default defineMeekoModule({ meta: { name: "ui" }, setup(_options, meeko) { meeko.addComponentsDir("module-components", { prefix: "Ui", rename: { Icon: "Glyph" } }); } });`,
 			'module-components/Badge.meeko': '<template><p>Badge</p></template>',
 			'module-components/Icon.meeko': '<template><i /></template>',
 		},

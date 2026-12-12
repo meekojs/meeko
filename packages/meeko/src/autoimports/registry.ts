@@ -8,7 +8,7 @@ import type { MeekoConfig } from '../framework/config'
 
 import { componentExcluded } from '../framework/component-exclusions'
 import { componentDirectories, importDirectoryOptions, loadMeekoConfig, normalizeImportDirectory, readMeekoConfigSync, resolveConfigSources } from '../framework/config'
-import { legacyLayerEntries, resolveMeekoModules } from '../framework/module-loader'
+import { resolveMeekoModules } from '../framework/module-loader'
 
 export type ImportScope = 'client' | 'server' | 'shared' | 'app'
 export interface AutoImport {
@@ -470,7 +470,7 @@ export function discoverComponentsSync(root: string): readonly DiscoveredCompone
 
 function staticComponentSources(root: string, config: MeekoConfig): readonly { root: string; name: string }[] {
 	const sources = [{ root: resolve(root), name: 'app' }]
-	for (const entry of [...(config.extends ?? []), ...(config.layers ?? []), ...legacyLayerEntries(root, config)]) {
+	for (const entry of [...(config.extends ?? []), ...(config.layers ?? [])]) {
 		const sourceRoot = resolve(root, entry)
 		const path = relative(root, sourceRoot)
 		if (path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)) throw new Error(`Una fuente de componentes configurada sale de la raíz del proyecto: ${entry}`)
@@ -538,7 +538,7 @@ export function discoverAutoImportsSync(root: string): AutoImport[] {
 	const config = readMeekoConfigSync(root)
 	addComponentImports(result, collectComponentsSync(componentDirectoriesForSources(staticComponentSources(root, config), config)))
 	const sourceRoots = [resolve(root)]
-	for (const entry of [...(config.extends ?? []), ...(config.layers ?? []), ...legacyLayerEntries(root, config)]) {
+	for (const entry of [...(config.extends ?? []), ...(config.layers ?? [])]) {
 		const sourceRoot = resolve(root, entry)
 		const path = relative(root, sourceRoot)
 		if (path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)) throw new Error(`Una fuente de autoimports configurada sale de la raíz del proyecto: ${entry}`)

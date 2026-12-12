@@ -22,7 +22,7 @@ import { mergeClassProviders, normalizeClassProviders } from './class-providers'
 import { resolveDevtoolsConfig } from './dev-devtools'
 import { portlessConfigError } from './dev-portless'
 import { validateHeaderValues } from './header-values'
-import { classifyModuleEntry, resolvedDocument, resolveMeekoModules } from './module-loader'
+import { resolvedDocument, resolveMeekoModules } from './module-loader'
 import { composeFrameworkRoutes } from './modules'
 import { validatePublicCache } from './public-cache'
 import { discoverRouteMiddleware } from './route-middleware-discovery'
@@ -679,14 +679,10 @@ export async function resolveConfigSources(projectRoot: string, config?: MeekoCo
 	const result: ConfigSource[] = [{ name: 'app', root, kind: 'app' }]
 	const names = new Set(['app'])
 	const roots = new Set([actualRoot.toLowerCase()])
-	// A string of modules that is not a module (a folder with app/pages, or a missing path) is
-	// checked as the layer it was before 1.2, with the same errors.
-	const folderModules = (config.modules ?? []).filter((entry): entry is string => typeof entry === 'string' && classifyModuleEntry(root, entry).kind !== 'module')
 	const moduleLayers = executedConfigs.has(config) ? (await resolveMeekoModules(root, config)).layers : []
 	for (const [kind, entries, linked] of [
 		['layer', config.extends, false],
 		['layer', config.layers, false],
-		['module', folderModules, false],
 		['module', moduleLayers, true],
 	] as const) {
 		for (const entry of entries ?? []) {

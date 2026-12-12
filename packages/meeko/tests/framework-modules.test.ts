@@ -133,8 +133,8 @@ test("layer pages render inside the project's shell and fall back to its error p
 		assert.deepEqual(bare.get('/help')?.layouts, [join(root, 'app', 'pages', '+layout.meeko'), join(docs, 'app', 'pages', '+layout.meeko')])
 		// The project's root app/pages/+error.meeko backs layer pages like app/error.meeko.
 		assert.equal(bare.get('/help')?.error, join(root, 'app', 'pages', '+error.meeko'))
-		// Configured layers and modules receive the same shell.
-		await file(root, 'meeko.config.mjs', `export default { extends: ["./layers/docs"], modules: ["./layers/full"] };`)
+		// Configured layers receive the same shell.
+		await file(root, 'meeko.config.mjs', `export default { extends: ["./layers/docs"], layers: ["./layers/full"] };`)
 		const configured = new Map((await discoverConfiguredRoutes(root)).map((route) => [route.id, route]))
 		assert.deepEqual(configured.get('/help')?.layouts, bare.get('/help')?.layouts)
 		assert.deepEqual(configured.get('/full')?.layouts, bare.get('/full')?.layouts)

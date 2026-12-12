@@ -10,7 +10,7 @@ import { aliasImporterScope, aliasScopeProblem, aliasTsconfigPaths, matchPathAli
 import { moduleSpecifiers } from '../compiler/import-graph'
 import { locate } from '../compiler/parser/sfc'
 import { isExecutedConfig, loadMeekoConfig, readMeekoConfigSync, resolveConfigSources } from './config'
-import { legacyLayerEntries, resolveMeekoModules } from './module-loader'
+import { resolveMeekoModules } from './module-loader'
 
 /**
  * The default path aliases: each prefix and the folder it names in the project and in each layer
@@ -253,14 +253,7 @@ export function resolveProjectAliasesSync(projectRoot: string): ProjectAliases {
 	} catch {
 		/* The editor reports the configuration problem elsewhere. */
 	}
-	const legacy = ((): string[] => {
-		try {
-			return legacyLayerEntries(root, config)
-		} catch {
-			return []
-		}
-	})()
-	const layers = [...(config.extends ?? []), ...(config.layers ?? []), ...legacy].map((entry) => resolve(root, entry))
+	const layers = [...(config.extends ?? []), ...(config.layers ?? [])].map((entry) => resolve(root, entry))
 	return buildProjectAliases(root, [root, ...layers], config.alias)
 }
 

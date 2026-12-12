@@ -467,7 +467,7 @@ export async function componentDiagnostics(project: MeekoProject, document: Text
 
 /**
  * The configuration loaded (it runs before the component compiles): its earlier failure is gone,
- * and only the deprecated entries of `modules` (MEEK126, read from the text) remain.
+ * and only the retired entries of `modules` (MEEK126, read from the text) remain.
  */
 function clearConfig(project: MeekoProject, reportConfig: ConfigDiagnosticsReporter | undefined, locate: (filename: string) => LocatedDocument | undefined): void {
 	if (!reportConfig) return
