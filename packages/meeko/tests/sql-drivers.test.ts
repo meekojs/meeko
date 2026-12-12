@@ -5,13 +5,13 @@ import test from 'node:test'
 import type { SessionRecord } from '../src/framework-server.ts'
 
 import { OneTimeTokens, SqlOneTimeTokenStore } from '../src/auth.ts'
-import { createSqlDrivers, sqlAuthSchema, SqlSessionStore } from '../src/framework-server.ts'
+import { createApiKey, createSqlDrivers, sqlAuthSchema, SqlSessionStore, verifyApiKey } from '../src/framework-server.ts'
 
 // The statements are PostgreSQL. node:sqlite runs them after a small translation (`$n` to `?n`, casts
 // removed, `GREATEST` to `MAX`, `OFFSET` with a `LIMIT`), so the tests check what each statement does,
 // not only its text. No real PostgreSQL server is involved: a real one is the only proof of the
 // dialect itself. It answers like `pg`: `bigint` columns arrive as text.
-const BIGINT_COLUMNS = new Set(['created_at', 'expires_at', 'last_seen_at', 'idle_ms', 'signed_in_at', 'window_ends_at'])
+const BIGINT_COLUMNS = new Set(['created_at', 'expires_at', 'last_seen_at', 'idle_ms', 'signed_in_at', 'window_ends_at', 'last_used_at', 'revoked_at'])
 
 function translate(text: string): string {
 	return text
@@ -73,6 +73,11 @@ test('every statement binds its values as parameters, whatever the input', async
 	await store.revokeFamily(hostile)
 	await drivers.oneTimeTokens.insert({ digest: hostile, purpose: hostile, subject: hostile, dataJson: hostile, createdAt: now, expiresAt: now + 1 }, 3)
 	await drivers.oneTimeTokens.revokeSubject(hostile, hostile)
+	await drivers.apiKeys.insert({ id: hostile, client: hostile, digest: hostile, permissions: [hostile], createdAt: now })
+	await drivers.apiKeys.find(hostile)
+	await drivers.apiKeys.list(hostile)
+	await drivers.apiKeys.touch(hostile, now)
+	await drivers.apiKeys.revoke(hostile, now)
 	assert.ok(calls.length >= 10)
 	for (const { text, params } of calls) {
 		assert.ok(!text.includes('DROP TABLE'), text)
@@ -276,4 +281,22 @@ test('a column that is not what the schema promises is an error, not a silent va
 	const broken = createSqlDrivers({ query: async () => ({ rows: [{ id: 'a', family_id: 'a', csrf_token: 'c', data_json: '{}', created_at: 'soon', expires_at: '1' }] }) })
 	await assert.rejects(broken.sessions.read('a'), /created_at/)
 	assert.equal(await drivers.sessions.read('a'), undefined)
+})
+
+test('API keys are found by digest, record their use and stop working once revoked', async () => {
+	const { drivers, database } = sessionStore()
+	const { key, record } = await createApiKey(drivers.apiKeys, { client: 'acme', permissions: ['orders:read'], expiresAt: now + 3_600_000 })
+	await createApiKey(drivers.apiKeys, { client: 'globex' })
+	const verify = () => verifyApiKey(new Headers({ 'x-api-key': key }), drivers.apiKeys)
+
+	assert.deepEqual({ ...(await verify()), lastUsedAt: undefined }, { ...record, lastUsedAt: undefined, revokedAt: undefined })
+	const [stored] = await drivers.apiKeys.list('acme')
+	assert.ok(stored!.lastUsedAt! >= now)
+	assert.equal((await drivers.apiKeys.list()).length, 2)
+	assert.ok(!JSON.stringify(database.prepare('SELECT * FROM meeko_api_keys').all()).includes(key))
+	await assert.rejects(drivers.apiKeys.insert({ ...record, id: 'other' }), /UNIQUE/)
+
+	assert.equal(await drivers.apiKeys.revoke(record.id), true)
+	assert.equal(await drivers.apiKeys.revoke(record.id), false)
+	assert.equal(await verify(), null)
 })

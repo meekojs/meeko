@@ -1,4 +1,5 @@
 import type { SqlOneTimeTokenDriver, SqlOneTimeTokenRow } from '../../auth/one-time-tokens'
+import type { ApiKeyRecord, ApiKeyStore } from '../api-key-store'
 import type { SqlRateLimitRow, SqlSessionDriver, SqlSessionRow } from './session-stores'
 
 import { encodeBase64Url } from './base64url'
@@ -80,6 +81,11 @@ export interface SqlDrivers {
 	/** Driver de `SqlOneTimeTokenStore`, de `@meekojs/meeko/auth`. */
 	readonly oneTimeTokens: SqlOneTimeTokenDriver
 	/**
+	 * Claves de API de los clientes, en la tabla `meeko_api_keys`, para `apiKeyAuth` y `createApiKey`.
+	 * @since 2.0.0
+	 */
+	readonly apiKeys: ApiKeyStore
+	/**
 	 * Borra las sesiones caducadas o inactivas, los contadores de `rateLimit` cuya ventana terminó y
 	 * los tokens caducados, y devuelve cuántas filas borró en total. Llámelo periódicamente.
 	 *
@@ -92,8 +98,8 @@ export interface SqlDrivers {
 
 /**
  * Esquema de PostgreSQL de las tablas que usan los drivers de {@link createSqlDrivers}
- * (`meeko_sessions`, `meeko_rate_limits` y `meeko_one_time_tokens`). Cópielo en una migración
- * antes de desplegar; es idempotente.
+ * (`meeko_sessions`, `meeko_rate_limits`, `meeko_one_time_tokens` y, desde `2.0`, `meeko_api_keys`).
+ * Cópielo en una migración antes de desplegar; es idempotente.
  *
  * @since 1.18.0
  * @example
@@ -136,10 +142,23 @@ CREATE TABLE IF NOT EXISTS meeko_one_time_tokens (
 );
 CREATE INDEX IF NOT EXISTS meeko_one_time_tokens_subject ON meeko_one_time_tokens (subject, purpose, created_at);
 CREATE INDEX IF NOT EXISTS meeko_one_time_tokens_expires_at ON meeko_one_time_tokens (expires_at);
+
+CREATE TABLE IF NOT EXISTS meeko_api_keys (
+  id text PRIMARY KEY,
+  client text NOT NULL,
+  digest text NOT NULL UNIQUE,
+  permissions_json text NOT NULL,
+  created_at bigint NOT NULL,
+  expires_at bigint,
+  last_used_at bigint,
+  revoked_at bigint
+);
+CREATE INDEX IF NOT EXISTS meeko_api_keys_client ON meeko_api_keys (client, created_at);
 `
 
 const SESSION_COLUMNS = 'id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at, idle_ms, user_agent, signed_in_at'
 const TOKEN_COLUMNS = 'digest, purpose, subject, data_json, created_at, expires_at'
+const API_KEY_COLUMNS = 'id, client, digest, permissions_json, created_at, expires_at, last_used_at, revoked_at'
 
 type Row = Record<string, unknown>
 
@@ -188,6 +207,22 @@ function tokenRow(row: Row | undefined): SqlOneTimeTokenRow | undefined {
 		dataJson: optionalText(row.data_json, 'data_json'),
 		createdAt: integer(row.created_at, 'created_at'),
 		expiresAt: integer(row.expires_at, 'expires_at'),
+	}
+}
+
+function apiKeyRecord(row: Row): ApiKeyRecord {
+	const permissions: unknown = JSON.parse(text(row.permissions_json, 'permissions_json'))
+	// A malformed list must not be read as a key with other permissions.
+	if (!Array.isArray(permissions) || !permissions.every((permission) => typeof permission === 'string')) throw new TypeError('SQL column permissions_json must be a JSON array of text')
+	return {
+		id: text(row.id, 'id'),
+		client: text(row.client, 'client'),
+		digest: text(row.digest, 'digest'),
+		permissions,
+		createdAt: integer(row.created_at, 'created_at'),
+		expiresAt: optionalInteger(row.expires_at, 'expires_at') ?? undefined,
+		lastUsedAt: optionalInteger(row.last_used_at, 'last_used_at') ?? undefined,
+		revokedAt: optionalInteger(row.revoked_at, 'revoked_at') ?? undefined,
 	}
 }
 
@@ -278,14 +313,38 @@ function oneTimeTokensDriver(query: SqlQuery, close: SqlDriversOptions['close'])
 	}
 }
 
+function apiKeysStore(query: SqlQuery): ApiKeyStore {
+	return {
+		async insert(record) {
+			// A repeated id or digest violates its constraint and rejects.
+			await query(`INSERT INTO meeko_api_keys (${API_KEY_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, [record.id, record.client, record.digest, JSON.stringify(record.permissions), record.createdAt, record.expiresAt ?? null, record.lastUsedAt ?? null, record.revokedAt ?? null])
+		},
+		async find(digest) {
+			const { rows } = await query(`SELECT ${API_KEY_COLUMNS} FROM meeko_api_keys WHERE digest = $1`, [digest])
+			return rows[0] === undefined ? undefined : apiKeyRecord(rows[0])
+		},
+		async list(client) {
+			const { rows } = await query(`SELECT ${API_KEY_COLUMNS} FROM meeko_api_keys WHERE ($1::text IS NULL OR client = $1) ORDER BY created_at, id`, [client ?? null])
+			return rows.map(apiKeyRecord)
+		},
+		async touch(id, at) {
+			await query('UPDATE meeko_api_keys SET last_used_at = GREATEST(COALESCE(last_used_at, 0), $2) WHERE id = $1', [id, at])
+		},
+		async revoke(id, at = Date.now()) {
+			const { rows } = await query('UPDATE meeko_api_keys SET revoked_at = $2 WHERE id = $1 AND revoked_at IS NULL RETURNING id', [id, at])
+			return rows.length === 1
+		},
+	}
+}
+
 /**
- * Crea los drivers SQL de las sesiones, los límites de intentos y los tokens de un solo uso sobre un
- * cliente mínimo `query(text, params)` de PostgreSQL, sin Redis ni ORM. Las tablas son las de
+ * Crea los drivers SQL de las sesiones, los límites de intentos, los tokens de un solo uso y las
+ * claves de API sobre un cliente mínimo `query(text, params)` de PostgreSQL, sin Redis ni ORM. Las tablas son las de
  * {@link sqlAuthSchema}. Todas las sentencias son parametrizadas y las operaciones que deben ser
  * atómicas (rotar, revocar, contar, canjear) son una sola sentencia.
  *
  * @param options El cliente `query` y, opcionalmente, `close`.
- * @returns El driver de sesiones, el de tokens y `deleteExpired`.
+ * @returns El driver de sesiones, el de tokens, el almacén de claves de API y `deleteExpired`.
  * @throws {TypeError} Si `query` no es una función.
  * @since 1.18.0
  * @example
@@ -312,6 +371,7 @@ export function createSqlDrivers(options: SqlDriversOptions): SqlDrivers {
 	return {
 		sessions,
 		oneTimeTokens,
+		apiKeys: apiKeysStore(query),
 		async deleteExpired(now = Date.now(), idleMs) {
 			if (idleMs !== undefined && (!Number.isSafeInteger(idleMs) || idleMs <= 0)) throw new RangeError('Invalid session idle timeout')
 			const expired = await query('DELETE FROM meeko_sessions WHERE expires_at <= $1 OR (COALESCE(idle_ms, $2::bigint) IS NOT NULL AND COALESCE(last_seen_at, created_at) + COALESCE(idle_ms, $2::bigint) <= $1) RETURNING id', [now, idleMs ?? null])

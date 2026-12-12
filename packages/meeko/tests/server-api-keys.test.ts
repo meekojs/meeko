@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import type { Schema } from '../src/framework-server.ts'
 
-import { apiClientFor, apiKeyAuth, createRequestContext, defineApiRoute, dispatchApiRoute, MemorySessionStore, parseApiKeys, SessionManager } from '../src/framework-server.ts'
+import { apiClientFor, apiKeyAuth, createApiKey, createRequestContext, defineApiRoute, dispatchApiRoute, MemoryApiKeyStore, MemorySessionStore, parseApiKeys, SessionManager, verifyApiKey } from '../src/framework-server.ts'
 
 const acmeKey = `acme_${'a'.repeat(32)}`
 const globexKey = `globex_${'b'.repeat(32)}`
@@ -82,4 +82,74 @@ test('apiKeyAuth lets a known client through with its name as the subject, and a
 		assert.equal(status, 401)
 		assert.equal((error as { code: string }).code, 'UNAUTHENTICATED')
 	}
+})
+
+test('createApiKey stores only the digest of a prefixed key, which verifyApiKey finds', async () => {
+	const store = new MemoryApiKeyStore()
+	const { key, record } = await createApiKey(store, { client: 'acme', prefix: 'shop', permissions: ['orders:write'] })
+
+	assert.match(key, /^shop_[\w-]{43}$/)
+	assert.ok(!JSON.stringify(await store.list()).includes(key.slice('shop_'.length)))
+	const found = await verifyApiKey(new Headers({ authorization: `Bearer ${key}` }), store)
+	assert.equal(found?.id, record.id)
+})
+
+test('createApiKey rejects names that are not safe to store or show', async () => {
+	const store = new MemoryApiKeyStore()
+	const cases = [
+		{ client: '' },
+		{ client: 'ac me' },
+		{ client: 'acme', prefix: 'Shop' },
+		{ client: 'acme', permissions: ['orders write'] },
+		{ client: 'acme', expiresAt: Date.now() - 1 },
+	]
+	for (const options of cases) await assert.rejects(createApiKey(store, options), TypeError, JSON.stringify(options))
+	assert.deepEqual(await store.list(), [])
+})
+
+test('verifyApiKey refuses a missing, unknown, revoked or expired key', async (t) => {
+	t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 })
+	const store = new MemoryApiKeyStore()
+	const revoked = await createApiKey(store, { client: 'acme' })
+	const expired = await createApiKey(store, { client: 'acme', expiresAt: 1_000_500 })
+	assert.equal(await store.revoke(revoked.record.id), true)
+	assert.equal(await store.revoke(revoked.record.id), false)
+	t.mock.timers.tick(500)
+
+	for (const key of ['', 'mk_short', `mk_${'a'.repeat(43)}`, revoked.key, expired.key]) assert.equal(await verifyApiKey(new Headers({ 'x-api-key': key }), store), null, key)
+})
+
+test('verifyApiKey refuses the record of another key that a careless store returns', async () => {
+	const store = new MemoryApiKeyStore()
+	const { record } = await createApiKey(store, { client: 'acme' })
+	store.find = () => Promise.resolve(record)
+
+	assert.equal(await verifyApiKey(new Headers({ 'x-api-key': `mk_${'a'.repeat(43)}` }), store), null)
+})
+
+test('verifyApiKey writes lastUsedAt at most once a minute', async (t) => {
+	t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 })
+	const store = new MemoryApiKeyStore()
+	const headers = new Headers({ 'x-api-key': (await createApiKey(store, { client: 'acme' })).key })
+	const lastUsed = async () => {
+		await verifyApiKey(headers, store)
+		return (await store.list('acme'))[0]!.lastUsedAt
+	}
+
+	assert.equal(await lastUsed(), 1_000_000)
+	t.mock.timers.tick(59_999)
+	assert.equal(await lastUsed(), 1_000_000)
+	t.mock.timers.tick(1)
+	assert.equal(await lastUsed(), 1_060_000)
+})
+
+test('apiKeyAuth with a store demands every permission', async () => {
+	const store = new MemoryApiKeyStore()
+	const { key, record } = await createApiKey(store, { client: 'acme', permissions: ['orders:read', 'orders:write'] })
+	const authorize = (permissions: string[], value = key) => apiKeyAuth(store, { permissions })(createRequestContext(new Request('http://localhost/', { headers: { 'x-api-key': value } }), {}, undefined as never))
+
+	assert.deepEqual(await authorize(['orders:write']), { subject: { client: 'acme', keyId: record.id, permissions: ['orders:read', 'orders:write'] } })
+	await assert.rejects(authorize(['orders:write', 'orders:delete']), { code: 'FORBIDDEN', status: 403 })
+	await assert.rejects(authorize([], 'x'.repeat(40)), { code: 'UNAUTHENTICATED', status: 401 })
+	assert.throws(() => apiKeyAuth(clients, { permissions: ['orders:read'] } as object), /ApiKeyStore/)
 })
