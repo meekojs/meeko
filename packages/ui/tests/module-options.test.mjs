@@ -12,7 +12,7 @@ import { uiDefaults } from '../dist/app/utils/defaults.js'
 import { normalizeDefaults } from '../dist/defaults.js'
 import ui from '../dist/index.js'
 import { tokenStyles, validateOptions } from '../dist/options.js'
-import { guardTailwind, importsEntry, insertTokens } from '../dist/styles.js'
+import { detectThemeNames, guardTailwind, importsEntry, insertTokens, mergedNames } from '../dist/styles.js'
 
 test('UI validates finite token and default options and keeps CSS values within declarations', () => {
 	assert.doesNotThrow(() => validateOptions({ tokens: { primary: 'var(--pill)', font: 'Inter, sans-serif', fontMono: 'ui-monospace, monospace' }, defaults: { link: { radius: 'full', variant: 'outline', color: 'neutral' } } }))
@@ -316,7 +316,7 @@ test('ui.merge.textSizes accepts the names of the sizes of the project, and reje
 	assert.doesNotThrow(() => validateOptions({ merge: {} }))
 	const errors = [
 		[{ merge: 'body' }, /ui: merge must be an object/],
-		[{ merge: { sizes: ['body'] } }, /ui: unknown option merge\.sizes; merge accepts textSizes/],
+		[{ merge: { sizes: ['body'] } }, /ui: unknown option merge\.sizes; merge accepts textSizes, trackings, fontWeights, radii/],
 		[{ merge: { textSizes: 'body' } }, /ui: merge\.textSizes must be an array of size names such as "body"/],
 		[{ merge: { textSizes: [''] } }, /ui: invalid merge\.textSizes\[0\] ""; use the name of the size, such as "body"/],
 		[{ merge: { textSizes: ['body', 'lead large'] } }, /ui: invalid merge\.textSizes\[1\] "lead large"/],
@@ -340,6 +340,52 @@ test('with ui.merge.textSizes the recipes and mergeClasses keep a size of the pr
 	assert.match((await server.transformRequest('/dist/app/utils/merge-options.js')).code, /\["body","lead"\]/)
 	const unconfigured = await import('../dist/app/theme/index.js')
 	assert.equal(unconfigured.mergeClasses('text-ui-muted', 'text-body'), 'text-body', 'without the option, a size of the project is a color')
+})
+
+test('the @theme of the sheet of the app registers its text sizes, trackings, weights and radii for Tailwind Merge without ui.merge', () => {
+	const sheets = {
+		'/app/main.css': "@import 'tailwindcss';\n@import '@meekojs/ui';\n@import './theme.css';\n/* @theme { --text-ghost: 1rem; } */\n@theme { --text-body: 1rem; --text-body--line-height: 1.5; --radius-pill: 2rem; }",
+		'/app/theme.css': "@theme inline { --text-*: initial; --text-lead: 1.25rem; --tracking-wide-xl: 0.1em; --font-weight-heavy: 850; }\n@import './cycle.css';",
+		'/app/cycle.css': "@import './main.css';\n@theme static { --text-lead: 1.25rem; --color-brand: red; }",
+	}
+	const detected = detectThemeNames('/app/main.css', (path) => sheets[path])
+	assert.deepEqual({ ...detected, files: undefined }, { textSizes: ['lead', 'body'], trackings: ['wide-xl'], fontWeights: ['heavy'], radii: ['pill'], files: undefined }, 'a modifier and a color are not names, a comment is not a theme, and a reset drops what came before')
+	assert.deepEqual(detected.files, ['/app/main.css', '/app/theme.css', '/app/cycle.css'])
+	assert.equal(
+		mergedNames(
+			undefined,
+			detectThemeNames('/app/none.css', () => undefined),
+		).code,
+		undefined,
+		'without names the module of the package stays as it is',
+	)
+	assert.equal(mergedNames({ textSizes: ['body', 'x'], radii: ['pill'] }, detected).code, 'export const projectTextSizes = ["body","x","lead"]\nexport const projectTrackings = ["wide-xl"]\nexport const projectFontWeights = ["heavy"]\nexport const projectRadii = ["pill"]\n', 'ui.merge and the sheet add up, once each')
+})
+
+test('ui.merge validates trackings, fontWeights and radii like the text sizes', () => {
+	assert.doesNotThrow(() => validateOptions({ merge: { trackings: ['wide-xl'], fontWeights: ['heavy'], radii: ['pill'] } }))
+	assert.throws(() => validateOptions({ merge: { radii: ['rounded-pill'] } }), /merge\.radii\[0\] "rounded-pill" names the class; write the name alone, "pill"/)
+	assert.throws(() => validateOptions({ merge: { fontWeights: 'heavy' } }), /merge\.fontWeights must be an array of names/)
+})
+
+test('with the names of the project the recipes keep a tracking, a weight and a radius of the project apart from the ones of Tailwind', async (context) => {
+	const root = await mkdtemp(join(tmpdir(), 'meeko-ui-theme-'))
+	context.after(() => rm(root, { recursive: true, force: true }))
+	await mkdir(join(root, 'app', 'styles'), { recursive: true })
+	await writeFile(join(root, 'app', 'styles', 'main.css'), "@import 'tailwindcss';\n@import '@meekojs/ui';\n@theme { --text-body: 1rem; --radius-pill: 2rem; --font-weight-heavy: 850; --tracking-wide-xl: 0.1em; }")
+	const vite = []
+	ui.setup({}, { rootDir: root, addComponentsDir() {}, addStylesheet() {}, addAutoImports() {}, addPlugin() {}, addVitePlugin: (plugin) => vite.push(plugin), addPublicFile() {}, addHead() {} })
+	const merge = vite.find((plugin) => plugin.name === 'meeko-ui:merge')
+	const { createServer } = await import(pathToFileURL(fileURLToPath(new URL('../../meeko/node_modules/vite/dist/node/index.js', import.meta.url))).href)
+	const server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), configFile: false, plugins: [merge], server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' })
+	context.after(() => server.close())
+	const { mergeClasses } = await server.ssrLoadModule(fileURLToPath(new URL('../dist/app/theme/index.js', import.meta.url)))
+	assert.equal(mergeClasses('text-ui-muted', 'text-body'), 'text-ui-muted text-body', 'detected from the @theme, no ui.merge')
+	assert.equal(mergeClasses('rounded-md', 'rounded-pill'), 'rounded-pill')
+	assert.equal(mergeClasses('rounded-pill', 'rounded-md'), 'rounded-md')
+	assert.equal(mergeClasses('tracking-tight', 'tracking-wide-xl'), 'tracking-wide-xl')
+	assert.equal(mergeClasses('font-sans', 'font-heavy'), 'font-sans font-heavy', 'a weight is not a family')
+	assert.equal(mergeClasses('font-bold', 'font-heavy'), 'font-heavy')
 })
 
 test('UI defaults remain isolated between providers and fall back outside a configured application', () => {

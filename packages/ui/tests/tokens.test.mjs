@@ -419,6 +419,21 @@ test("the consumer keeps Tailwind's default theme next to the one of UI", async 
 	assert.equal(rule(css, 'bg-primary-9'), 'background-color: var(--ui-color-primary-9);')
 })
 
+test('the consumer has the alpha of a tone and the colors of the series of the chart as utilities', async () => {
+	const css = await consumerCss(['@meekojs/ui'], ['bg-tone-a3', 'bg-tone-a8', 'bg-ui-chart-1', 'fill-ui-chart-3', 'stroke-ui-chart-8'])
+	// The tint of the tone (its mix with the surface, tones.css) over transparent instead of the surface: the same color, translucent.
+	assert.match(rule(css, 'bg-tone-a3'), /background-color: color-mix\(in oklab, oklch\(from var\(--ui-tone-9\) var\(--ui-tint-l, l\) calc\(c \* var\(--ui-tint-chroma\)\) h\) var\(--ui-mix-3\), transparent\);/)
+	assert.ok(rule(css, 'bg-tone-a8'))
+	assert.equal(rule(css, 'bg-ui-chart-1'), 'background-color: var(--ui-chart-1);')
+	assert.equal(rule(css, 'fill-ui-chart-3'), 'fill: var(--ui-chart-3);')
+	assert.equal(rule(css, 'stroke-ui-chart-8'), 'stroke: var(--ui-chart-8);')
+})
+
+test('a border without a color class is the border of its surface, not the color of the text', async () => {
+	const css = strip(await read('base.css'))
+	assert.match(css, /\*,\s*::before,\s*::after,\s*::backdrop \{\s*border-color: var\(--ui-border\);\s*\}/)
+})
+
 test('the consumer keeps the line height of each text-* size and the duration and easing of transition-* of Tailwind', async () => {
 	const css = await consumerCss(['@meekojs/ui'], ['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-6xl', 'text-control-sm', 'transition-colors', 'transition'])
 	for (const size of ['xs', 'sm', 'lg', '6xl']) {

@@ -17,6 +17,16 @@
 	::after {
 		box-sizing: border-box;
 	}
+	/*
+	 * Tailwind's preflight leaves every border in currentColor: here a border without a color class is the border of its surface,
+	 * which changes with the theme and with each colored surface. The pseudo-elements and the backdrop are those the preflight resets; the button of a file input has its own border.
+	 */
+	*,
+	::before,
+	::after,
+	::backdrop {
+		border-color: var(--ui-border);
+	}
 	:root {
 		background: var(--ui-surface);
 		/* The thumb of the page, as the one of the side columns of <UILayoutDocs>: the border of the page, not of a surface. */
