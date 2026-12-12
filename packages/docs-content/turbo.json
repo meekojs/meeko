@@ -17,7 +17,7 @@
 				"$TURBO_ROOT$/packages/ui/src/**",
 				"$TURBO_ROOT$/packages/ui/tsconfig.json",
 				"$TURBO_ROOT$/tsconfig.base.json",
-				"$TURBO_ROOT$/packages/docs-content/src/content/meeko.tmLanguage.json",
+				"$TURBO_ROOT$/packages/meeko/syntaxes/meeko.tmLanguage.json",
 				"$TURBO_ROOT$/*.md",
 				"$TURBO_ROOT$/packages/*/*.md"
 			]

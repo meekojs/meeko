@@ -49,6 +49,9 @@ test('package.json exports exactly the public subpaths', async () => {
 		'./devtools-ui',
 		'./devtools',
 		'./vscode',
+		'./grammar',
+		'./test-loader',
+		'./package.json',
 	])
 })
 

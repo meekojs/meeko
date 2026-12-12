@@ -23,7 +23,7 @@ El resto de carpetas (`framework`, `auth`, `language-server`, `autoimports`, `bu
 - La salida de servidor y la de navegador comparten semántica. Un cambio del compilador se prueba con el HTML inicial, la hidratación, una actualización posterior y la liberación de recursos.
 - `src/builtins/*.compiled.ts` se genera desde los `.meeko` de `src/app/components`: edita el original y ejecuta `pnpm -F @meekojs/meeko run builtins`.
 - La API pública son las subrutas de `exports`. Sigue SemVer: lo obsoleto se mantiene hasta la siguiente versión major.
-- `/eslint`, `/prettier`, `/vscode` y `/devtools` son el contrato de herramientas que viven en otros repositorios: romperlas no se ve en las pruebas de aquí.
+- `/eslint`, `/prettier`, `/vscode`, `/devtools`, `/grammar` y `/package.json` son el contrato de herramientas que viven en otros repositorios: romperlas no se ve en las pruebas de aquí.
 - Un código `MEEK` nuevo debe aparecer en el skill: véase [docs/agent-skill.md](../../docs/agent-skill.md).
 - El núcleo no añade dependencias de ejecución hacia los paquetes opcionales.
 
