@@ -77,6 +77,7 @@ import { pageTheme } from './app/components/Page/theme'
 import { pageHeaderTheme } from './app/components/PageHeader/theme'
 import { pageNavigationTheme } from './app/components/PageNavigation/theme'
 import { paginationTheme } from './app/components/Pagination/theme'
+import { postMetaTheme } from './app/components/PostMeta/theme'
 import { progressTheme } from './app/components/Progress/theme'
 import { questionnaireTheme } from './app/components/Questionnaire/theme'
 import { radioGroupTheme } from './app/components/RadioGroup/theme'
@@ -193,6 +194,7 @@ const components = {
 	kbd: { look: kbdTheme, variants: ['size'] },
 	blogArticle: { look: blogArticleTheme },
 	blogPosts: { look: blogPostsTheme, variants: ['layout'] },
+	postMeta: { look: postMetaTheme },
 	item: { look: itemTheme, variants: ['variant', 'size'] },
 	itemGroup: { look: itemGroupTheme, variants: ['layout'] },
 	layoutAuth: { look: layoutAuthTheme },

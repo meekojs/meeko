@@ -17,6 +17,8 @@ export type { TableCellValue, TableColumn, TableRowKey, UITableProps } from './a
 export type { UIThemeToggleProps } from './app/components/ThemeToggle/types'
 export type { UIBrand, UILinkTarget, UINavigationLink } from './app/types/navigation'
 export type { UIBlogArticleProps, UIBlogArticleSnippets } from './app/components/Blog/Article/types'
+export type { UIAutoFieldControl, UIAutoFieldProps } from './app/components/AutoField/types'
+export type { UIPostMetaProps } from './app/components/PostMeta/types'
 export type { UIBlogPostsLayout, UIBlogPostsProps, UIBlogPostsSnippets } from './app/components/Blog/Posts/types'
 export type { UIConversation, UIConversationsProps, UIConversationsSnippets } from './app/components/Conversations/types'
 export type { UIBlogAuthor, UIBlogImage, UIBlogPost, UIBlogTag } from './app/components/Blog/types'

@@ -105,3 +105,13 @@ export function numberAsText(source: () => Signal<null | number> | Signal<string
 		},
 	}
 }
+
+/** The controls that `<UIAutoField>` can mount, by the name of its `control` prop. */
+export type AutoFieldControl = 'checkbox' | 'date' | 'input' | 'number' | 'select' | 'switch' | 'textarea'
+
+/** The control for a value of a field: a number is a number input, a boolean a checkbox and anything else (a string, `null`) an input. */
+export function autoFieldControl(value: unknown): AutoFieldControl {
+	if (typeof value === 'number') return 'number'
+	if (typeof value === 'boolean') return 'checkbox'
+	return 'input'
+}

@@ -27,6 +27,13 @@ export interface UIToggleGroupItem<Value extends string = string> {
 	readonly icon?: UIIconName | (string & {})
 	/** No se puede pulsar, y las flechas lo saltan. */
 	readonly disabled?: boolean
+	/**
+	 * Contador de un filtro («Tienda web · 4»): una insignia atenuada, con cifras tabulares, tras el texto. El nombre
+	 * accesible del botón lo incluye («Tienda web, 4»). Con el snippet `item` el contador es cosa del snippet: ni se dibuja ni se nombra.
+	 *
+	 * @since 2.0.0
+	 */
+	readonly count?: number
 }
 
 /**
@@ -69,7 +76,7 @@ type UIToggleGroupName =
  * foco; `Espacio` e `Intro` pulsan), no un campo de formulario: no tiene `name` ni se envía. Para elegir una
  * opción en un formulario, `<UISegmentedControl>`. Cada conmutador se pinta con la receta de `<UIToggle>`
  * (`variant`, `color`, `size` y `radius`) y sin ellas es `outline` y `neutral`; pulsado toma el acento de su
- * superficie. Necesita un nombre: `label` o `labelledBy`. `ui` añade clases a sus slots: `base`, `item` e `icon`.
+ * superficie. Necesita un nombre: `label` o `labelledBy`. `ui` añade clases a sus slots: `base`, `item`, `icon` y `count`.
  *
  * @since 1.15.0
  * @example

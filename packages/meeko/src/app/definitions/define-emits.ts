@@ -100,7 +100,8 @@ import { apiDocs, jsdoc } from './compiler-docs'
 export const defineEmitsDocs = jsdoc(
 	'Macro de compilación: declara los eventos del componente. Cada clave de `T` es un evento y su valor,',
 	'la tupla de argumentos. Devuelve `emit(evento, ...args)`, que llama a la prop de callback opcional',
-	'`onEvento` que el padre pasa con `on:evento`; sin listener no hace nada.',
+	"`onEvento` que el padre pasa con `on:evento`; sin listener no hace nada. `emit.hasListener('evento')` dice si el",
+	'padre pasa ahora ese listener (`true`/`false`), para elegir entre el comportamiento nativo y el delegado.',
 	'',
 	'Una sola vez, en su propia declaración `const` de nivel superior (`MEEK045`), con argumento de tipo',
 	'(`MEEK046`) y sin argumentos en tiempo de ejecución (`MEEK047`).',
@@ -137,8 +138,14 @@ export type EmitProps<Events> = {
 	[K in keyof Events & string as `on${Capitalize<K>}`]?: ((...args: EmitArgs<Events[K]>) => void) | undefined
 }
 
-/** Function returned by `defineEmits`; it calls the parent callback if there is one. */
-export type Emit<Events> = <K extends keyof Events & string>(name: K, ...args: EmitArgs<Events[K]>) => void
+/**
+ * Function returned by `defineEmits`; it calls the parent callback if there is one. `hasListener(name)` tells whether
+ * the parent passes one now, to choose between a native behavior and a handled one.
+ */
+export interface Emit<Events> {
+	<K extends keyof Events & string>(name: K, ...args: EmitArgs<Events[K]>): void
+	hasListener: (name: keyof Events & string) => boolean
+}
 
 /** Callback props of `defineEmits` that `defineProps` also declares. */
 export type EmitConflicts<Props, Events> = Props extends unknown ? Extract<keyof Props, keyof EmitProps<Events>> : never

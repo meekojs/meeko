@@ -88,6 +88,15 @@ test('UIToggleGroup names an iconOnly item with its label', async (context) => {
 	assert.match(html, /<svg[^>]*aria-hidden="true"/)
 })
 
+test('UIToggleGroup draws the count of an item apart and says it in the name of the button', async (context) => {
+	const script = `const items = [{ value: 'w', label: 'Tienda web', count: 4 }, { value: 'p', label: 'Tienda física' }]; const value = signal('w')`
+	const html = await renderGroup(context, ['Toggle', 'ToggleGroup'], '<UIToggleGroup label="Canal" model:value="value" bind:items="items" />', { script })
+	const [web, physical] = tags(html, /^<button/)
+	assert.equal(attribute(web, 'aria-label'), 'Tienda web, 4')
+	assert.match(html, /<span class="[^"]*tabular-nums[^"]*">4<\/span>/)
+	assert.equal(attribute(physical, 'aria-label'), undefined)
+})
+
 test('ui.defaults.toggleGroup chooses the look of the items, and its variants are validated', async (context) => {
 	assert.doesNotThrow(() => validateDefaults({ toggleGroup: { variant: 'soft', color: 'primary', class: 'mine' } }))
 	assert.throws(() => validateDefaults({ toggleGroup: { size: 'nope' } }))
