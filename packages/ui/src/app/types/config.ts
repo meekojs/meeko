@@ -10,6 +10,7 @@ import type { avatarTheme } from '../components/Avatar/theme'
 import type { badgeTheme } from '../components/Badge/theme'
 import type { blogArticleTheme } from '../components/Blog/Article/theme'
 import type { blogPostsTheme } from '../components/Blog/Posts/theme'
+import type { postMetaTheme } from '../components/PostMeta/theme'
 import type { breadcrumbTheme } from '../components/Breadcrumb/theme'
 import type { bubbleGroupTheme } from '../components/Bubble/Group/theme'
 import type { bubbleTheme } from '../components/Bubble/theme'
@@ -391,6 +392,8 @@ export interface UIDefaults {
 	readonly inputOtp?: UIComponentDefaults<typeof inputOtpTheme, Pick<VariantProps<typeof inputOtpTheme>, 'size'>>
 	/** `UIBlogArticle`, desde `2.0`. */
 	readonly blogArticle?: UIComponentDefaults<typeof blogArticleTheme>
+	/** `UIPostMeta`, desde `2.0`. */
+	readonly postMeta?: UIComponentDefaults<typeof postMetaTheme>
 	/** `UIBlogPosts`, desde `2.0`: `layout` (`list` o `grid`) es su valor de base. */
 	readonly blogPosts?: UIComponentDefaults<typeof blogPostsTheme, Pick<VariantProps<typeof blogPostsTheme>, 'layout'>>
 	/**

@@ -87,3 +87,13 @@ test('UIBlogArticle: only the title and the body are required; class and ui reac
 	assert.ok(root.includes('app-article') && root.indexOf('app-article') < root.indexOf('mine'))
 	assert.ok(classes(tag(html, /my-body/)).includes('min-w-0'))
 })
+
+test('UIPostMeta: paints the author, the date and the reading time that there are, on the line of the blog, and nothing without them', async (context) => {
+	const full = await renderGroup(context, ['PostMeta'], '<UIPostMeta date="2026-12-12" bind:readingMinutes="4" bind:author="{ name: \'Ana\' }" class="mine" />')
+	assert.match(full, /<time datetime="2026-12-12"[^>]*>12 de diciembre de 2026<\/time>/)
+	assert.ok(full.includes('Ana') && full.includes('4 min de lectura'))
+	assert.ok(classes(tag(full, /^<div\b/)).includes('mine'))
+	const partial = await renderGroup(context, ['PostMeta'], '<UIPostMeta bind:readingMinutes="4" />')
+	assert.ok(partial.includes('4 min de lectura') && !partial.includes('<time'))
+	assert.equal((await renderGroup(context, ['PostMeta'], '<UIPostMeta />')).trim(), '')
+})
