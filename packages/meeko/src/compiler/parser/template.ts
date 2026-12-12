@@ -54,6 +54,21 @@ export interface TemplateNode {
 	}
 }
 
+/** The elements and component tags of a template, in source order and each one once. */
+export function* templateElements(root: TemplateNode): Generator<TemplateNode> {
+	// A conditional chain keeps its branches in the tree and also links them.
+	const seen = new Set<TemplateNode>()
+	const walk = function* (node: TemplateNode): Generator<TemplateNode> {
+		if (seen.has(node)) return
+		seen.add(node)
+		if (node.tagName !== undefined) yield node
+		for (const child of node.childNodes ?? []) yield* walk(child)
+		for (const child of node.content?.childNodes ?? []) yield* walk(child)
+		if (node.conditionalElse) yield* walk(node.conditionalElse)
+	}
+	yield* walk(root)
+}
+
 interface ParsedNode {
 	nodeName: string
 	tagName?: string

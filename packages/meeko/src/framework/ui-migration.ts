@@ -7,7 +7,7 @@ import { join, relative, sep } from 'node:path'
 import type { TemplateAttribute, TemplateNode } from '../compiler/parser/template'
 
 import { locate, MeekoCompileError, parseSfc } from '../compiler/parser/sfc'
-import { attributeValueStart, parseTemplate } from '../compiler/parser/template'
+import { attributeValueStart, parseTemplate, templateElements } from '../compiler/parser/template'
 
 /** Una modificación aplicada (o que se aplicaría con `--dry-run`) en una línea del archivo. */
 export interface UiMigrationChange {
@@ -430,20 +430,10 @@ function reportExpressionTones(migration: Migration, node: TemplateNode): void {
 }
 
 function migrateTemplate(migration: Migration, root: TemplateNode): void {
-	// A conditional chain keeps its branches in the tree and also links them: visit each tag once.
-	const seen = new Set<TemplateNode>()
-	const walk = (node: TemplateNode): void => {
-		if (seen.has(node)) return
-		seen.add(node)
-		if (node.tagName !== undefined) {
-			migrateElement(migration, node)
-			reportExpressionTones(migration, node)
-		}
-		for (const child of node.childNodes ?? []) walk(child)
-		for (const child of node.content?.childNodes ?? []) walk(child)
-		if (node.conditionalElse) walk(node.conditionalElse)
+	for (const node of templateElements(root)) {
+		migrateElement(migration, node)
+		reportExpressionTones(migration, node)
 	}
-	walk(root)
 }
 
 /**
