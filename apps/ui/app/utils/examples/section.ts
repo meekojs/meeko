@@ -25,10 +25,12 @@ export const sectionExamples = {
   <snippet name="header">
     <UIHeader data-theme="dark" bind:brand="brand" bind:items="items" />
   </snippet>
-  <UISection data-theme="dark" offsetHeader padding="lg">
-    <h1>Una landing</h1>
-  </UISection>
-  <UISection>…</UISection>
+  <UIPage>
+    <UISection data-theme="dark" offsetHeader padding="lg">
+      <h1>Una landing</h1>
+    </UISection>
+    <UISection>…</UISection>
+  </UIPage>
 </UILayoutLanding>`,
 }
 
@@ -59,9 +61,11 @@ export const sectionEnglishExamples = {
   <snippet name="header">
     <UIHeader data-theme="dark" bind:brand="brand" bind:items="items" />
   </snippet>
-  <UISection data-theme="dark" offsetHeader padding="lg">
-    <h1>A landing</h1>
-  </UISection>
-  <UISection>…</UISection>
+  <UIPage>
+    <UISection data-theme="dark" offsetHeader padding="lg">
+      <h1>A landing</h1>
+    </UISection>
+    <UISection>…</UISection>
+  </UIPage>
 </UILayoutLanding>`,
 }

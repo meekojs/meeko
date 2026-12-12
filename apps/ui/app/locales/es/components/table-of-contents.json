@@ -13,7 +13,7 @@
 		},
 		"layouts": {
 			"title": "Vistas",
-			"text": "Usa <code>layout=\"aside\"</code> (la vista por defecto) en la columna lateral y <code>layout=\"collapsible\"</code>, un <code>details</code>, en la columna de contenido: <page>UIPage</page> muestra cada uno sólo cuando corresponde, y el plegable sólo cuando el lateral se oculta."
+			"text": "Usa <code>layout=\"aside\"</code> (la vista por defecto) en la columna lateral y <code>layout=\"collapsible\"</code>, un <code>details</code>, en la columna de contenido: <docs>UILayoutDocs</docs> muestra cada uno sólo cuando corresponde, y el plegable sólo cuando el lateral se oculta."
 		},
 		"active": {
 			"title": "Entrada activa",

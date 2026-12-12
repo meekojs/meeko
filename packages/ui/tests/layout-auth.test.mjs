@@ -15,30 +15,21 @@ const decode = (value) => value.replaceAll('&amp;', '&').replaceAll('&gt;', '>')
 /** The classes of the opening tag that holds `marker`, decoded. */
 const classesOf = (html, marker) => classes(tag(html, new RegExp(marker))).map(decode)
 
-test('UILayoutAuth: one focusable main with its skip link and the zones in document order', async (context) => {
-	const html = await render(context, 'layout="split" mainId="main" mainLang="en" skipLabel="Ir al formulario"', everything)
-	assert.equal(tags(html, /^<main\b/).length, 1)
-	const main = tag(html, /^<main\b/)
-	assert.equal(attribute(main, 'id'), 'main')
-	assert.equal(attribute(main, 'lang'), 'en')
-	assert.equal(attribute(main, 'tabindex'), '-1')
-	assert.equal(attribute(tag(html, /^<a\b/), 'href'), '#main')
+test('UILayoutAuth: the zones keep the document order', async (context) => {
+	const html = await render(context, 'layout="split" skipLabel="Ir al formulario"', everything)
 	const order = ['Ir al formulario', '<nav>Top</nav>', '<b>Brand</b>', '<h1>Title</h1>', '<form>Form</form>', '<p>Terms</p>', '<q>Quote</q>'].map((text) => html.indexOf(text))
 	assert.ok(
 		order.every((at, index) => at >= 0 && (index === 0 || at > order[index - 1])),
 		`the zones keep their order: ${order}`,
 	)
-	// The header is outside the main, the footer inside it, the aside after it.
-	assert.ok(html.indexOf('<nav>Top</nav>') < html.indexOf('<main'))
-	assert.ok(html.indexOf('<p>Terms</p>') < html.indexOf('</main>') && html.indexOf('</main>') < html.indexOf('<aside'))
 })
 
 test('UILayoutAuth: without its snippets the zones are not painted', async (context) => {
 	const html = await render(context)
 	assert.equal(tags(html, /^<aside\b/).length, 0)
 	assert.ok(!html.includes('Brand') && !html.includes('Title') && !html.includes('Terms'))
-	// The root, the body, the column, the panel and the content remain: no header, brand, heading or footer.
-	assert.equal(tags(html, /^<div\b/).length, 5)
+	// The root, the body, the column, the zone of the content, the panel and the content remain: no header, brand, heading or footer.
+	assert.equal(tags(html, /^<div\b/).length, 6)
 })
 
 test('UILayoutAuth: the aside exists only in split with its snippet, on the side asideSide', async (context) => {

@@ -7,17 +7,16 @@ import { defineTheme } from '../../../utils/theme'
 
 /**
  * The look of <UILayoutDefault>. The column takes at least the height of the window, so the footer stays at the
- * bottom of a short page; `<main>` takes the rest, beside the sidebar if there is one (`body`).
+ * bottom of a short page; `main`, the zone of the page, takes the rest, beside the sidebar if there is one (`body`).
  */
 export const layoutDefaultTheme = defineTheme({
 	slots: {
 		base: 'flex min-h-dvh w-full flex-col font-sans text-ui-foreground',
 		skip: skipLink,
 		header: 'w-full shrink-0',
-		// With a sidebar, the row of the sidebar and `<main>`: the sidebar sticks under the header and a narrow screen stacks them.
+		// With a sidebar, the row of the sidebar and the page: the sidebar sticks under the header and a narrow screen stacks them.
 		body: 'flex w-full min-w-0 flex-1 max-sidebar:flex-col',
-		// It takes the focus from the skip link only to move the reading position: a ring around it says nothing.
-		main: 'w-full min-w-0 flex-1 focus:outline-none',
+		main: 'flex w-full min-w-0 flex-1 flex-col',
 		footer: 'w-full shrink-0',
 	},
 })

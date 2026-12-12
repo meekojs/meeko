@@ -90,7 +90,7 @@ export type UIFooterProps = Omit<ElementAttributes<'footer'>, 'class'> &
 			 * @since 1.16.0
 			 */
 			readonly legalLabel?: string
-			/** Ancho máximo del contenido, como en `<UIContainer>`; `"2xl"` por defecto, el de `<UIPage>`. */
+			/** Ancho máximo del contenido, como en `<UIContainer>`; `"2xl"` por defecto, el de `<UILayoutDocs>`. */
 			readonly size?: UIContainerSize
 			/**
 			 * Margen lateral del contenido, como en `<UIContainer>`; `"md"` por defecto. `"none"` deja el margen a

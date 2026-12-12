@@ -1,8 +1,4 @@
 {
-	"as": {
-		"es": "Elemento que envuelve el encabezado y el cuerpo: `article` para una entrada, `div` para un listado; `\"article\"` por defecto.",
-		"en": "Element that wraps the heading and the body: `article` for an entry, `div` for a list; `\"article\"` by default."
-	},
 	"sticky": {
 		"es": "La zona `header` se queda arriba al desplazarse; `true` por defecto.",
 		"en": "The `header` zone stays at the top while scrolling; `true` by default."
@@ -24,12 +20,8 @@
 		"en": "Width of the heading: `content` (the reading column) or `full` (over the side column too); `\"content\"` by default."
 	},
 	"mainId": {
-		"es": "`id` del `<main>`, destino del enlace para saltar; `\"contenido\"` por defecto.",
-		"en": "`id` of the `<main>`, target of the skip link; `\"contenido\"` by default."
-	},
-	"mainLang": {
-		"es": "Idioma del contenido de `<main>`, cuando no es el del documento.",
-		"en": "Language of the content of `<main>`, when it is not the document's."
+		"es": "`id` de la `<UIPage>` de cada página, destino del enlace para saltar; `\"contenido\"` por defecto.",
+		"en": "`id` of the `<UIPage>` of each page, target of the skip link; `\"contenido\"` by default."
 	},
 	"skipLabel": {
 		"es": "Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento.",

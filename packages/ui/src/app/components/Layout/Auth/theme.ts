@@ -30,8 +30,7 @@ export const layoutAuthTheme = defineTheme({
 		body: 'flex w-full min-w-0 flex-1 flex-col',
 		column: 'box-border flex min-w-0 flex-1 flex-col pt-[max(var(--ui-space-8),env(safe-area-inset-top))] pb-[max(var(--ui-space-8),env(safe-area-inset-bottom))]',
 		header: 'flex w-full shrink-0 items-center justify-between gap-(--ui-space-4) pb-(--ui-space-6)',
-		// It takes the focus from the skip link only to move the reading position: a ring around it says nothing.
-		main: 'm-auto box-border flex w-full max-w-(--ui-layout-auth-width) min-w-0 flex-col gap-(--ui-space-6) focus:outline-none',
+		main: 'm-auto box-border flex w-full max-w-(--ui-layout-auth-width) min-w-0 flex-col gap-(--ui-space-6)',
 		panel: 'flex min-w-0 flex-col gap-(--ui-space-6)',
 		brand: 'flex min-w-0 items-center',
 		heading: 'min-w-0',

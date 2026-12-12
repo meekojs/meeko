@@ -19,17 +19,21 @@ export const layoutLandingExamples = {
   <snippet name="header">
     <UIHeader data-theme="dark" bind:brand="brand" bind:items="items" />
   </snippet>
-  <UISection data-theme="dark" offsetHeader padding="xl">
-    <h1>Una landing</h1>
-  </UISection>
-  …
+  <UIPage>
+    <UISection data-theme="dark" offsetHeader padding="xl">
+      <h1>Una landing</h1>
+    </UISection>
+    …
+  </UIPage>
 </UILayoutLanding>
 
 <!-- Sin sticky, la cabecera es absolute: queda sobre el hero y se va con la página. -->
 <UILayoutLanding overlay bind:sticky="false">…</UILayoutLanding>`,
 	sections: `<UILayoutLanding>
-  <UISection>…</UISection>
-  <UISection variant="muted" width="lg">…</UISection>
+  <UIPage>
+    <UISection>…</UISection>
+    <UISection variant="muted" width="lg">…</UISection>
+  </UIPage>
 </UILayoutLanding>`,
 }
 
@@ -54,16 +58,20 @@ export const layoutLandingEnglishExamples = {
   <snippet name="header">
     <UIHeader data-theme="dark" bind:brand="brand" bind:items="items" />
   </snippet>
-  <UISection data-theme="dark" offsetHeader padding="xl">
-    <h1>A landing</h1>
-  </UISection>
-  …
+  <UIPage>
+    <UISection data-theme="dark" offsetHeader padding="xl">
+      <h1>A landing</h1>
+    </UISection>
+    …
+  </UIPage>
 </UILayoutLanding>
 
 <!-- Without sticky, the header is absolute: over the hero, gone with the page. -->
 <UILayoutLanding overlay bind:sticky="false">…</UILayoutLanding>`,
 	sections: `<UILayoutLanding>
-  <UISection>…</UISection>
-  <UISection variant="muted" width="lg">…</UISection>
+  <UIPage>
+    <UISection>…</UISection>
+    <UISection variant="muted" width="lg">…</UISection>
+  </UIPage>
 </UILayoutLanding>`,
 }

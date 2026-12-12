@@ -124,7 +124,7 @@ export const navigation = [
 		en: { title: 'Structure' },
 		items: [
 			{ label: 'Container', href: '/components/container', description: 'Anchos fluidos, gutters y pantallas hasta 4K', en: { label: 'Container', description: 'Fluid widths, gutters and screens up to 4K' } },
-			{ label: 'Page', href: '/components/page', description: 'Armazón de página con barra lateral', en: { label: 'Page', description: 'Page frame with a sidebar' } },
+			{ label: 'Page', href: '/components/page', description: 'La raíz de cada página, con su main', en: { label: 'Page', description: 'The root of each page, with its main' } },
 			{ label: 'PageHeader', href: '/components/page-header', description: 'Título, descripción y acciones de una página', en: { label: 'PageHeader', description: 'Title, description and actions of a page' } },
 			{ label: 'Section', href: '/components/section', description: 'Banda de página a sangre con ritmo vertical', en: { label: 'Section', description: 'Full-bleed page band with vertical rhythm' } },
 			{ label: 'SectionHeader', href: '/components/section-header', description: 'Antetítulo, título, descripción y acciones de una sección', en: { label: 'SectionHeader', description: 'Eyebrow, title, description and actions of a section' } },
@@ -134,6 +134,7 @@ export const navigation = [
 			{ label: 'Header', href: '/components/header', description: 'Cabecera del sitio', en: { label: 'Header', description: 'Site header' } },
 			{ label: 'Footer', href: '/components/footer', description: 'Pie del sitio', en: { label: 'Footer', description: 'Site footer' } },
 			{ label: 'LayoutDefault', href: '/components/layout-default', description: 'Armazón completo de una aplicación', en: { label: 'LayoutDefault', description: 'Complete application frame' } },
+			{ label: 'LayoutDocs', href: '/components/layout-docs', description: 'Armazón de una documentación con navegación e índice', en: { label: 'LayoutDocs', description: 'Documentation frame with navigation and table of contents' } },
 			{ label: 'LayoutDashboard', href: '/components/layout-dashboard', description: 'Armazón de un panel de administración', en: { label: 'LayoutDashboard', description: 'Admin panel frame' } },
 			{ label: 'LayoutAuth', href: '/components/layout-auth', description: 'Armazón de las pantallas de acceso', en: { label: 'LayoutAuth', description: 'Sign-in and sign-up screen frame' } },
 			{ label: 'LayoutBlog', href: '/components/layout-blog', description: 'Armazón de un blog o un artículo', en: { label: 'LayoutBlog', description: 'Blog or article frame' } },

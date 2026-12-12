@@ -15,34 +15,21 @@ const decode = (value) => value.replaceAll('&amp;', '&').replaceAll('&gt;', '>')
 /** The classes of the opening tag that holds `marker`, decoded. */
 const classesOf = (html, marker) => classes(tag(html, new RegExp(marker))).map(decode)
 
-test('UILayoutBlog: one focusable main with its skip link and the zones in reading order', async (context) => {
-	const html = await render(context, 'mainId="main" mainLang="en" skipLabel="Ir al texto"', everything)
-	assert.equal(tags(html, /^<main\b/).length, 1)
-	const main = tag(html, /^<main\b/)
-	assert.equal(attribute(main, 'id'), 'main')
-	assert.equal(attribute(main, 'lang'), 'en')
-	assert.equal(attribute(main, 'tabindex'), '-1')
-	assert.equal(attribute(tag(html, /^<a\b/), 'href'), '#main')
+test('UILayoutBlog: the zones keep the reading order', async (context) => {
+	const html = await render(context, 'skipLabel="Ir al texto"', everything)
 	const order = ['Ir al texto', '<header>Top</header>', '<h1>Title</h1>', '<p>Body</p>', '<nav>Index</nav>', '<p>Next</p>', '<footer>End</footer>'].map((text) => html.indexOf(text))
 	assert.ok(
 		order.every((at, index) => at >= 0 && (index === 0 || at > order[index - 1])),
 		`the zones keep their order: ${order}`,
 	)
-	// The aside is a landmark of the main; the heading and the body are inside the article, what comes after is not.
-	assert.ok(html.indexOf('<h1>Title</h1>') < html.indexOf('</article>') && html.indexOf('</article>') < html.indexOf('<nav>Index</nav>'))
-	assert.ok(html.indexOf('<p>Next</p>') > html.indexOf('</article>'))
 })
 
-test('UILayoutBlog: the content is an article, or a div with as="div"; without the zones their elements are not painted', async (context) => {
-	assert.equal(tags(await render(context), /^<article\b/).length, 1)
-	const list = await render(context, 'as="div"')
-	assert.equal(tags(list, /^<article\b/).length, 0)
-	assert.ok(classesOf(list, 'grid-cols-subgrid').includes('row-span-2'))
+test('UILayoutBlog: without the zones their elements are not painted', async (context) => {
 	const bare = await render(context)
 	assert.equal(tags(bare, /^<aside\b/).length, 0)
 	assert.ok(!bare.includes('Index') && !bare.includes('Title'))
-	// Only the root, the body, the content and the main's own wrappers remain: no zones of the shell, no heading, no after.
-	assert.equal(tags(bare, /^<div\b/).length, 3)
+	// The root, the zone of the content, the body, the column and the content remain: no zones of the shell, no heading, no after.
+	assert.equal(tags(bare, /^<div\b/).length, 5)
 })
 
 test('UILayoutBlog: the columns follow the aside and its side; below desktop there is one', async (context) => {

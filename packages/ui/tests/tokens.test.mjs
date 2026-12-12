@@ -328,7 +328,7 @@ test('nothing mentions the removed --meeko-ui-* variables', async () => {
 
 test('the frame of the page does not depend on how long the page is', async () => {
 	assert.match(await read('base.css'), /:root \{[^}]*scrollbar-gutter: stable/, 'a short page and a long one keep the header in place')
-	const { pageTheme: page } = await import('../dist/app/components/Page/theme.js')
+	const { layoutDocsTheme: page } = await import('../dist/app/components/Layout/Docs/theme.js')
 	const classes = page()
 	for (const slot of ['sidebar', 'aside']) assert.match(classes[slot](), /\[scrollbar-gutter:stable\]/, `the ${slot} is as wide with a long navigation as with a short one`)
 	const shadows = classes

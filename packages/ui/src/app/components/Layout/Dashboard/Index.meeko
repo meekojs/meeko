@@ -1,17 +1,18 @@
 <script lang="ts">
 	// <UILayoutDashboard>: the shell of an admin panel. The sidebar is a child of the row and the top bar is a
-	// <header> that this layout paints; the content goes in the only <main>, inside a container that sets its width.
-	// With `scroll="page"` the document scrolls and both bars stick; with "main" only <main> does.
+	// <header> that this layout paints; the <UIPage> of each page goes inside a container that sets its width.
+	// With `scroll="page"` the document scrolls and both bars stick; with "main" only the zone of the content does.
 	import type { UILayoutDashboardProps } from './types'
 
 	import { menuOnly } from '../../../theme/base/shell-bar'
 	import { uiTheme } from '../../../utils/defaults'
 	import { uiMessages } from '../../../utils/messages'
+	import { defaultMainId, warnMissingPage } from '../../../utils/skip-target'
 	import { containerTheme } from '../../Container/theme'
 	import * as MenuButton from '../../internal/MenuButton.meeko'
 	import { layoutDashboardTheme, stackedBar } from './theme'
 
-	const { scroll, width = 'full', gutter = 'md', flush, sidebarId, menuLabel, mainId = 'contenido', mainAs = 'main', mainLang, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDashboardProps>()
+	const { scroll, width = 'full', gutter = 'md', flush, sidebarId, menuLabel, mainId = defaultMainId, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDashboardProps>()
 
 	const theme = uiTheme('layoutDashboard', () => ({ class: ownClass, ui: ownUi }))
 
@@ -28,6 +29,8 @@
 	const menu = (): string => classes.menu({ class: theme.ui.menu })
 	// A flush content has no side margin: the width still applies, so a narrow one is centered.
 	const content = (): string => classes.content({ flush, class: [containerTheme({ size: width, gutter: flush ? 'none' : gutter }), theme.ui.content] })
+
+	onMounted(() => warnMissingPage(mainId))
 </script>
 
 <template>
@@ -67,17 +70,11 @@
 					<render snippet="snippets.subheader" />
 				</div>
 			</header>
-			<component
-				is="mainAs"
-				tabindex="-1"
-				bind:class="classes.main({ scroll, class: theme.ui.main })"
-				bind:id="mainId"
-				bind:lang="mainLang"
-			>
+			<div bind:class="classes.main({ scroll, class: theme.ui.main })">
 				<div bind:class="content()">
 					<render snippet="snippets.default" />
 				</div>
-			</component>
+			</div>
 		</div>
 	</div>
 </template>

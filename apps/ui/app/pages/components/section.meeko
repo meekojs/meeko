@@ -206,22 +206,27 @@
 								bind:label="t('section.demo.brand')"
 							/>
 						</snippet>
-						<UISection
-							data-theme="dark"
-							offsetHeader
-							padding="sm"
-							width="md"
+						<UIPage
+							as="div"
+							id="section-demo-offset-main"
 						>
-							<h3 class="m-0 text-xl font-semibold">{t('section.demo.heroTitle')}</h3>
-							<p class="mt-2 mb-0">{t('section.demo.heroText')}</p>
-						</UISection>
-						<UISection
-							padding="sm"
-							width="md"
-						>
-							<h3 class="m-0 text-xl font-semibold">{t('section.demo.nextTitle')}</h3>
-							<p class="mt-2 mb-0">{t('section.demo.nextText')}</p>
-						</UISection>
+							<UISection
+								data-theme="dark"
+								offsetHeader
+								padding="sm"
+								width="md"
+							>
+								<h3 class="m-0 text-xl font-semibold">{t('section.demo.heroTitle')}</h3>
+								<p class="mt-2 mb-0">{t('section.demo.heroText')}</p>
+							</UISection>
+							<UISection
+								padding="sm"
+								width="md"
+							>
+								<h3 class="m-0 text-xl font-semibold">{t('section.demo.nextTitle')}</h3>
+								<p class="mt-2 mb-0">{t('section.demo.nextText')}</p>
+							</UISection>
+						</UIPage>
 					</UILayoutLanding>
 				</div>
 			</div>

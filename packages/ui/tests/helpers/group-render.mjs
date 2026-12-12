@@ -70,8 +70,9 @@ async function compileGroup(context, components, template, script) {
 		await write(name, withAutoImports(source))
 	}
 	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
-	await write('Page', `<script lang="ts">import { signal } from "@meekojs/meeko"; ${imports}; ${script}</script><template>${template}</template>`)
-	return import(pathToFileURL(`${directory}/Page.ts`).href)
+	// Not `Page`: that is the copy of <UIPage>.
+	await write('TestPage', `<script lang="ts">import { signal } from "@meekojs/meeko"; ${imports}; ${script}</script><template>${template}</template>`)
+	return import(pathToFileURL(`${directory}/TestPage.ts`).href)
 }
 
 /** Renders in SSR the page of {@link compileGroup}, with the `defaults` of `ui.defaults` if given. */
@@ -124,3 +125,10 @@ export const attribute = (markup, name) => new RegExp(`\\s${name}="([^"]*)"`).ex
 
 /** The classes of an opening tag. */
 export const classes = (markup) => (attribute(markup, 'class') ?? '').split(' ')
+
+/** The opening tag closest before `text`: the element that wraps it, when nothing else comes before it inside. */
+export function wrapperOf(html, text) {
+	const before = [...html.slice(0, html.indexOf(text)).matchAll(/<[a-z][^>]*>/g)]
+	if (before.length === 0) throw new Error(`nothing wraps ${text}`)
+	return before.at(-1)[0]
+}

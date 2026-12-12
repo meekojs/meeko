@@ -80,16 +80,21 @@
 							>{t('layoutDashboard.demo.action')}</UIButton
 						>
 					</snippet>
-					<ul class="m-0 grid list-none gap-2 p-0">
-						<li
-							each:of="rows"
-							each:as="row"
-							each:key="row.id"
-							class="rounded-md border-(length:--ui-border-width) border-solid border-ui-border p-3 text-sm"
-						>
-							{row.label}
-						</li>
-					</ul>
+					<UIPage
+						as="div"
+						id="layout-dashboard-demo-main"
+					>
+						<ul class="m-0 grid list-none gap-2 p-0">
+							<li
+								each:of="rows"
+								each:as="row"
+								each:key="row.id"
+								class="rounded-md border-(length:--ui-border-width) border-solid border-ui-border p-3 text-sm"
+							>
+								{row.label}
+							</li>
+						</ul>
+					</UIPage>
 				</UILayoutDashboard>
 			</div>
 		</DocsPreview>

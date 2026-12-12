@@ -1,8 +1,8 @@
 {
 	"layoutDashboard": {
 		"title": "LayoutDashboard",
-		"description": "El armazón de un panel de administración: barra lateral a toda la altura, barra superior y un único main.",
-		"intro": "El armazón estándar de un panel de administración: la zona <code>sidebar</code> (una <sidebar>Sidebar</sidebar>) a toda la altura de la ventana, una barra superior sobre la columna de contenido y un único <code>main</code> enfocable con su enlace para saltar. Para una aplicación que sólo necesita zonas apiladas, está <default>LayoutDefault</default>.",
+		"description": "El armazón de un panel de administración: barra lateral a toda la altura, barra superior y contenido.",
+		"intro": "El armazón estándar de un panel de administración: la zona <code>sidebar</code> (una <sidebar>Sidebar</sidebar>) a toda la altura de la ventana, una barra superior sobre la columna de contenido y el contenido, con un enlace para saltar a él. Para una aplicación que sólo necesita zonas apiladas, está <default>LayoutDefault</default>.",
 		"demo": {
 			"label": "Principal",
 			"title": "Panel",
@@ -14,11 +14,11 @@
 		},
 		"usage": {
 			"title": "Uso",
-			"text": "El snippet <code>header</code> es el contenido de la barra superior: el <code>header</code> (landmark) lo pinta el layout, fijo arriba con <code>sticky</code>. La zona <code>sidebar</code> se pinta tal cual, para que la barra sea hija directa de la fila, y el snippet por defecto va dentro del <code>main</code>. La demostración usa <code>scroll=\"main\"</code> y una altura propia para caber en un recuadro; en una aplicación el armazón ocupa la ventana."
+			"text": "El snippet <code>header</code> es el contenido de la barra superior: el <code>header</code> (landmark) lo pinta el layout, fijo arriba con <code>sticky</code>. La zona <code>sidebar</code> se pinta tal cual, para que la barra sea hija directa de la fila, y el snippet por defecto es el contenido: la <code>UIPage</code> de cada página. La demostración usa <code>scroll=\"main\"</code> y una altura propia para caber en un recuadro; en una aplicación el armazón ocupa la ventana."
 		},
 		"scroll": {
 			"title": "Qué se desplaza",
-			"text": "Con <code>scroll=\"page\"</code> (por defecto) se desplaza el documento: la barra superior queda fija con <code>sticky</code> y la lateral ya lo es por sí misma, así que se ven fijas pero se conservan la restauración del scroll del router, los anclajes y el comportamiento del navegador móvil. Con <code>scroll=\"main\"</code> el armazón mide exactamente la ventana y sólo se desplaza el <code>main</code>, para pantallas que llenan la altura (tablas, chat); el router no devuelve entonces el scroll arriba al navegar, porque no es la ventana la que se desplaza."
+			"text": "Con <code>scroll=\"page\"</code> (por defecto) se desplaza el documento: la barra superior queda fija con <code>sticky</code> y la lateral ya lo es por sí misma, así que se ven fijas pero se conservan la restauración del scroll del router, los anclajes y el comportamiento del navegador móvil. Con <code>scroll=\"main\"</code> el armazón mide exactamente la ventana y sólo se desplaza el contenido, para pantallas que llenan la altura (tablas, chat); el router no devuelve entonces el scroll arriba al navegar, porque no es la ventana la que se desplaza."
 		},
 		"width": {
 			"title": "Ancho, márgenes y contenido a sangre",
@@ -34,7 +34,7 @@
 		},
 		"a11y": {
 			"title": "Accesibilidad",
-			"intro": "Pinta un único <code>main</code>, enfocable, con un enlace para saltar a él que es lo primero que alcanza el teclado, y el <code>header</code> de la barra superior como landmark: no pongas otro <code>main</code> ni un <code>UIHeader</code> en su zona <code>header</code>. El botón del menú se nombra con <code>menuLabel</code>. Esta página muestra el armazón dentro de otro <code>main</code> sólo como demostración."
+			"intro": "El contenido es la <code>UIPage</code> de cada página, que pinta el único <code>main</code>; el layout pone el enlace para saltar a ella, lo primero que alcanza el teclado. También pinta el <code>header</code> de la barra superior como landmark: no pongas un <code>UIHeader</code> en su zona <code>header</code>. El botón del menú se nombra con <code>menuLabel</code>. Esta página muestra el armazón dentro de otra, así que su <code>UIPage</code> lleva <code>as=\"div\"</code>."
 		}
 	}
 }

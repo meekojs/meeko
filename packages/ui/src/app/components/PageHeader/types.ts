@@ -1,6 +1,13 @@
 import type { UIThemeProps } from '../../types/theme'
-import type { UIPageLayout } from '../Page/types'
 import type { pageHeaderTheme } from './theme'
+
+/**
+ * Aspecto de `<UIPageHeader>`: `docs`, con una línea bajo la descripción; `dashboard`, compacto, para un panel; y
+ * `landing`, con el título grande de una portada.
+ *
+ * @since 2.0.0
+ */
+export type UIPageHeaderLayout = 'docs' | 'dashboard' | 'landing'
 
 /**
  * Props de `<UIPageHeader>`, el encabezado con el único `<h1>` de una página. Sus snippets son
@@ -26,7 +33,7 @@ export type UIPageHeaderProps = UIThemeProps<
 		/** Texto bajo el título. */
 		readonly description?: string
 		/** Disposición de la página, que fija el tamaño del título y el borde; `"docs"` por defecto. */
-		readonly layout?: UIPageLayout
+		readonly layout?: UIPageHeaderLayout
 		/** Clases adicionales del elemento raíz; equivale a `ui.base`. */
 		readonly class?: string
 	}

@@ -1,8 +1,8 @@
 {
 	"layoutDefault": {
 		"title": "LayoutDefault",
-		"description": "El armazón de una aplicación a todo el ancho de la ventana: cabecera, un único main y pie.",
-		"intro": "El armazón de una aplicación a todo el ancho de la ventana: <code>header</code>, un único <code>main</code> enfocable con su enlace para saltar y <code>footer</code>, que queda abajo aunque la página sea corta. A diferencia de <page>Page</page>, no tiene columnas ni ancho máximo: cada página decide el de su contenido, con <container>Container</container> por ejemplo. En un layout de la aplicación, el contenido es <code>&lt;MeekoOutlet /&gt;</code>.",
+		"description": "El armazón de una aplicación a todo el ancho de la ventana: cabecera, contenido y pie.",
+		"intro": "El armazón de una aplicación a todo el ancho de la ventana: <code>header</code>, el contenido, con un enlace para saltar a él, y <code>footer</code>, que queda abajo aunque la página sea corta. A diferencia de <docs>LayoutDocs</docs>, no tiene columnas ni ancho máximo: cada página decide el de su contenido, con <container>Container</container> por ejemplo. En un layout de la aplicación, el contenido es <code>&lt;MeekoOutlet /&gt;</code>, y cada página es una <page>Page</page>.",
 		"zones": "Las zonas <code>header</code> y <code>footer</code> son <code>div</code>, sin landmark propio: pon dentro un <header>Header</header> y un <footer>Footer</footer>, o tu propio <code>&lt;header&gt;</code> y <code>&lt;footer&gt;</code>.",
 		"theme": {
 			"title": "Personalización",
@@ -10,7 +10,7 @@
 		},
 		"a11y": {
 			"title": "Accesibilidad",
-			"intro": "Pinta un único <code>main</code>, enfocable, con un enlace para saltar a él que es lo primero que alcanza el teclado: no pongas otro <code>main</code> en las páginas. Los landmarks <code>banner</code> y <code>contentinfo</code> los aportan el <code>UIHeader</code> y el <code>UIFooter</code> que van dentro de sus zonas."
+			"intro": "El contenido es la <code>UIPage</code> de cada página, que pinta el único <code>main</code>; el layout pone el enlace para saltar a ella, lo primero que alcanza el teclado. Los landmarks <code>banner</code> y <code>contentinfo</code> los aportan el <code>UIHeader</code> y el <code>UIFooter</code> que van dentro de sus zonas."
 		}
 	}
 }

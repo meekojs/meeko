@@ -1,14 +1,14 @@
 <script lang="ts">
 	// <UILayoutBlog>: the shell of a reading page (an article, or the list of entries of a blog). It is a
-	// <UILayoutLanding> without `overlay`, which paints the header, the single <main>, the skip link and the footer; this
-	// component forwards its zones and fills the <main> with the reading column and, optionally, an aside.
+	// <UILayoutLanding> without `overlay`, which paints the header, the skip link and the footer; this component
+	// forwards its zones and fills the content with the reading column, where the <UIPage> goes, and, optionally, an aside.
 	import type { UILayoutBlogProps } from './types'
 
 	import { uiTheme } from '../../../utils/defaults'
 	import * as LayoutLanding from '../Landing/Index.meeko'
 	import { layoutBlogTheme } from './theme'
 
-	const { as = 'article', sticky = true, width = 'md', gutter = 'md', asideSide = 'end', headingSpan = 'content', ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutBlogProps>()
+	const { sticky = true, width = 'md', gutter = 'md', asideSide = 'end', headingSpan = 'content', ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutBlogProps>()
 
 	const theme = uiTheme('layoutBlog', () => ({ class: ownClass, ui: ownUi }))
 
@@ -39,10 +39,7 @@
 			<render snippet="snippets.header" />
 		</snippet>
 		<div bind:class="classes.body({ width, gutter, ...zone(), class: theme.ui.body })">
-			<component
-				is="as"
-				bind:class="classes.article({ class: theme.ui.article })"
-			>
+			<div bind:class="classes.article({ class: theme.ui.article })">
 				<div
 					if:when="snippets.heading"
 					bind:class="classes.heading({ ...zone(), class: theme.ui.heading })"
@@ -52,7 +49,7 @@
 				<div bind:class="classes.content({ ...zone(), class: theme.ui.content })">
 					<render snippet="snippets.default" />
 				</div>
-			</component>
+			</div>
 			<aside
 				if:when="snippets.aside"
 				data-pagefind-ignore

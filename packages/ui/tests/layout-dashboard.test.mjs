@@ -1,22 +1,20 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { attribute, classes, renderGroup, tag, tags } from './helpers/group-render.mjs'
+import { attribute, classes, renderGroup, tag, tags, wrapperOf } from './helpers/group-render.mjs'
 
 /** Renders <UILayoutDashboard> with `attributes` and the zones of `zones`, in SSR. */
 const render = (context, attributes = '', zones = '', defaults) => renderGroup(context, ['LayoutDashboard'], `<UILayoutDashboard ${attributes}>${zones}<p>Body</p></UILayoutDashboard>`, { defaults })
+
+/** The zone of the content, which holds the box with its width. */
+const zoneOf = (html) => wrapperOf(html, wrapperOf(html, '<p>Body</p>'))
 
 const header = '<snippet name="header"><strong>Panel</strong></snippet>'
 const sidebar = '<snippet name="sidebar"><nav>Menu</nav></snippet>'
 const subheader = '<snippet name="subheader"><nav>Tabs</nav></snippet>'
 
-test('UILayoutDashboard: one focusable main with its skip link, after the sidebar and the top bar', async (context) => {
+test('UILayoutDashboard: the content comes after the sidebar and the top bar', async (context) => {
 	const html = await render(context, 'lang="es" data-shell="app"', sidebar + header)
-	assert.equal(tags(html, /^<main\b/).length, 1)
-	const main = tag(html, /^<main\b/)
-	assert.equal(attribute(main, 'id'), 'contenido')
-	assert.equal(attribute(main, 'tabindex'), '-1')
-	assert.equal(attribute(tag(html, /^<a\b/), 'href'), '#contenido')
 	const order = ['Saltar al contenido', '<nav>Menu</nav>', '<strong>Panel</strong>', '<p>Body</p>'].map((text) => html.indexOf(text))
 	assert.ok(
 		order.every((at, index) => at >= 0 && (index === 0 || at > order[index - 1])),
@@ -25,22 +23,6 @@ test('UILayoutDashboard: one focusable main with its skip link, after the sideba
 	// The sidebar is a child of the row, without a wrapper; the other attributes reach the root.
 	assert.ok(html.indexOf('<nav>Menu</nav>') < html.indexOf('<header'))
 	assert.equal(attribute(tag(html, /^<div\b/), 'data-shell'), 'app')
-})
-
-test('UILayoutDashboard: mainId, mainLang and skipLabel', async (context) => {
-	const html = await render(context, 'mainId="main" mainLang="en" skipLabel="Ir al texto"')
-	assert.equal(attribute(tag(html, /^<main\b/), 'id'), 'main')
-	assert.equal(attribute(tag(html, /^<main\b/), 'lang'), 'en')
-	assert.equal(attribute(tag(html, /^<a\b/), 'href'), '#main')
-	assert.match(html, /<a[^>]*>\s*Ir al texto\s*<\/a>/)
-})
-
-test('UILayoutDashboard: mainAs="div" paints the content without a main landmark', async (context) => {
-	const html = await render(context, 'mainAs="div"')
-	assert.equal(tags(html, /^<main\b/).length, 0)
-	const content = tag(html, /id="contenido"/)
-	assert.match(content, /^<div\b/)
-	assert.equal(attribute(content, 'tabindex'), '-1')
 })
 
 test('UILayoutDashboard: the header snippet paints a sticky <header> and without it or a sidebarId there is none', async (context) => {
@@ -96,13 +78,13 @@ test('UILayoutDashboard: scroll chooses what scrolls', async (context) => {
 	]) {
 		const html = await render(context, attributes)
 		assert.ok(classes(tag(html, /^<div\b/)).includes(root), attributes)
-		assert.equal(classes(tag(html, /^<main\b/)).includes('overflow-y-auto'), scrolls, attributes)
+		assert.equal(classes(zoneOf(html)).includes('overflow-y-auto'), scrolls, attributes)
 		assert.equal(classes(tag(html, /^<div\b/)).includes('overflow-hidden'), scrolls, attributes)
 	}
 })
 
 test('UILayoutDashboard: width, gutter and flush shape the content', async (context) => {
-	const content = async (attributes) => classes(/<main[^>]*>\s*<div[^>]*>/.exec(await render(context, attributes))[0].replace(/^<main[^>]*>\s*/, ''))
+	const content = async (attributes) => classes(wrapperOf(await render(context, attributes), '<p>Body</p>'))
 	const spaced = await content('')
 	assert.ok(spaced.includes('pt-8') && spaced.includes('pb-12'))
 	assert.ok(spaced.includes('px-[var(--ui-container-gutter,var(--ui-container-gutter-md))]'))
@@ -120,7 +102,7 @@ test('UILayoutDashboard: class, ui and ui.defaults reach their slots, the instan
 	const html = await render(context, 'class="mine" bind:ui="{ main: \'my-main\', column: \'my-column\' }"', header, defaults)
 	const root = classes(tag(html, /^<div\b/))
 	assert.ok(root.includes('app-shell') && root.includes('mine') && root.indexOf('app-shell') < root.indexOf('mine'))
-	assert.ok(classes(tag(html, /^<main\b/)).includes('app-main') && classes(tag(html, /^<main\b/)).includes('my-main'))
+	assert.ok(classes(zoneOf(html)).includes('app-main') && classes(zoneOf(html)).includes('my-main'))
 	assert.ok(classes(tag(html, /my-column/)).includes('flex-col'))
 	assert.ok(classes(tag(html, /^<header\b/)).includes('app-header'))
 })

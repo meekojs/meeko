@@ -60,24 +60,29 @@
 							bind:label="t('layoutLanding.demo.brand')"
 						/>
 					</snippet>
-					<UISection
-						variant="accent"
-						width="lg"
+					<UIPage
+						as="div"
+						id="layout-landing-demo-main"
 					>
-						<h3 class="m-0 text-2xl font-semibold">{t('layoutLanding.demo.heroTitle')}</h3>
-						<p class="mt-2 mb-0">{t('layoutLanding.demo.heroText')}</p>
-					</UISection>
-					<UISection width="lg">
-						<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.featuresTitle')}</h3>
-						<p class="mt-2 mb-0">{t('layoutLanding.demo.featuresText')}</p>
-					</UISection>
-					<UISection
-						variant="muted"
-						width="lg"
-					>
-						<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.pricingTitle')}</h3>
-						<p class="mt-2 mb-0">{t('layoutLanding.demo.pricingText')}</p>
-					</UISection>
+						<UISection
+							variant="accent"
+							width="lg"
+						>
+							<h3 class="m-0 text-2xl font-semibold">{t('layoutLanding.demo.heroTitle')}</h3>
+							<p class="mt-2 mb-0">{t('layoutLanding.demo.heroText')}</p>
+						</UISection>
+						<UISection width="lg">
+							<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.featuresTitle')}</h3>
+							<p class="mt-2 mb-0">{t('layoutLanding.demo.featuresText')}</p>
+						</UISection>
+						<UISection
+							variant="muted"
+							width="lg"
+						>
+							<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.pricingTitle')}</h3>
+							<p class="mt-2 mb-0">{t('layoutLanding.demo.pricingText')}</p>
+						</UISection>
+					</UIPage>
 					<snippet name="footer">
 						<UIFooter bind:brand="brand" />
 					</snippet>
@@ -109,25 +114,30 @@
 								bind:label="t('layoutLanding.demo.brand')"
 							/>
 						</snippet>
-						<UISection
-							data-theme="dark"
-							offsetHeader
-							width="lg"
+						<UIPage
+							as="div"
+							id="layout-landing-overlay-main"
 						>
-							<h3 class="m-0 text-2xl font-semibold">{t('layoutLanding.demo.heroTitle')}</h3>
-							<p class="mt-2 mb-0">{t('layoutLanding.demo.heroText')}</p>
-						</UISection>
-						<UISection width="lg">
-							<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.featuresTitle')}</h3>
-							<p class="mt-2 mb-0">{t('layoutLanding.demo.featuresText')}</p>
-						</UISection>
-						<UISection
-							variant="muted"
-							width="lg"
-						>
-							<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.pricingTitle')}</h3>
-							<p class="mt-2 mb-0">{t('layoutLanding.demo.pricingText')}</p>
-						</UISection>
+							<UISection
+								data-theme="dark"
+								offsetHeader
+								width="lg"
+							>
+								<h3 class="m-0 text-2xl font-semibold">{t('layoutLanding.demo.heroTitle')}</h3>
+								<p class="mt-2 mb-0">{t('layoutLanding.demo.heroText')}</p>
+							</UISection>
+							<UISection width="lg">
+								<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.featuresTitle')}</h3>
+								<p class="mt-2 mb-0">{t('layoutLanding.demo.featuresText')}</p>
+							</UISection>
+							<UISection
+								variant="muted"
+								width="lg"
+							>
+								<h3 class="m-0 text-xl font-semibold">{t('layoutLanding.demo.pricingTitle')}</h3>
+								<p class="mt-2 mb-0">{t('layoutLanding.demo.pricingText')}</p>
+							</UISection>
+						</UIPage>
 					</UILayoutLanding>
 				</div>
 			</div>

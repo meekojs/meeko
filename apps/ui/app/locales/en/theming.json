@@ -72,7 +72,7 @@
 			"table": "UITable; also ui.cell, ui.headerCell, ui.bodyRow. Replaces --table-border, --table-background and --table-hover.",
 			"modal": "UIModal; class is ui.base, the <dialog>.",
 			"alert": "UIAlert; the variant and color props replace data-tone.",
-			"page": "UIPage.",
+			"page": "UILayoutDocs.",
 			"header": "UIHeader.",
 			"command": "UICommandPalette; the active row has aria-selected.",
 			"tooltip": "UITooltip and UIPopover.",

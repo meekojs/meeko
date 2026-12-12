@@ -53,10 +53,7 @@
 
 <template>
 	<UIApp>
-		<UIPage
-			layout="dashboard"
-			bind:skipLabel="t('a11y.skip')"
-		>
+		<UILayoutDefault bind:skipLabel="t('a11y.skip')">
 			<snippet name="header">
 				<UIHeader
 					bind:brand="brand.value"
@@ -87,8 +84,15 @@
 					</snippet>
 				</UIHeader>
 			</snippet>
-			<MeekoOutlet />
-		</UIPage>
+			<UIPage>
+				<UIContainer
+					class="pt-8 pb-12"
+					size="2xl"
+				>
+					<MeekoOutlet />
+				</UIContainer>
+			</UIPage>
+		</UILayoutDefault>
 		<UILocaleSuggestion
 			if:when="suggestion.value"
 			bind:items="locales.value"

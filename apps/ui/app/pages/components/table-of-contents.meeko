@@ -13,7 +13,7 @@
 		bind:description="t('tableOfContents.description')"
 		bind:related="[
 			{ href: '/components/navigation-tree', label: 'NavigationTree' },
-			{ href: '/components/page', label: 'Page' },
+			{ href: '/components/layout-docs', label: 'LayoutDocs' },
 			{ href: '/components/layout-blog', label: 'LayoutBlog' },
 			{ href: '/components/breadcrumb', label: 'Breadcrumb' },
 		]"
@@ -41,7 +41,7 @@
 		<p>
 			<DocsText
 				key="tableOfContents.layouts.text"
-				bind:links="{ page: '/components/page' }"
+				bind:links="{ docs: '/components/layout-docs' }"
 			/>
 		</p>
 		<DocsPreview layout="stack">

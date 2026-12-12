@@ -1,8 +1,8 @@
 {
 	"layoutDefault": {
 		"title": "LayoutDefault",
-		"description": "The frame of an application as wide as the window: header, a single main and footer.",
-		"intro": "The frame of an application as wide as the window: <code>header</code>, a single focusable <code>main</code> with its skip link and <code>footer</code>, which stays at the bottom even on a short page. Unlike <page>Page</page>, it has no columns or maximum width: each page decides the width of its content, with <container>Container</container> for example. In an application layout, the content is <code>&lt;MeekoOutlet /&gt;</code>.",
+		"description": "The frame of an application as wide as the window: header, content and footer.",
+		"intro": "The frame of an application as wide as the window: <code>header</code>, the content, with a skip link to it, and <code>footer</code>, which stays at the bottom even on a short page. Unlike <docs>LayoutDocs</docs>, it has no columns or maximum width: each page decides the width of its content, with <container>Container</container> for example. In an application layout, the content is <code>&lt;MeekoOutlet /&gt;</code>, and each page is a <page>Page</page>.",
 		"zones": "The <code>header</code> and <code>footer</code> zones are <code>div</code>, with no landmark of their own: put a <header>Header</header> and a <footer>Footer</footer> inside, or your own <code>&lt;header&gt;</code> and <code>&lt;footer&gt;</code>.",
 		"theme": {
 			"title": "Customization",
@@ -10,7 +10,7 @@
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"intro": "It paints a single focusable <code>main</code>, with a link to skip to it that is the first thing the keyboard reaches: do not put another <code>main</code> in the pages. The <code>banner</code> and <code>contentinfo</code> landmarks come from the <code>UIHeader</code> and <code>UIFooter</code> inside its zones."
+			"intro": "The content is the <code>UIPage</code> of each page, which paints the only <code>main</code>; the layout paints the link that skips to it, the first thing the keyboard reaches. The <code>banner</code> and <code>contentinfo</code> landmarks come from the <code>UIHeader</code> and <code>UIFooter</code> inside its zones."
 		}
 	}
 }

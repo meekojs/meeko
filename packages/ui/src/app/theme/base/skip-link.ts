@@ -4,7 +4,7 @@ import { focusRing } from './focus'
 const still = 'motion-reduce:transition-none motion-reduce:duration-0'
 
 /**
- * The link that skips to `<main>`, shared by <UIPage> and <UILayoutDefault>: off the screen until the keyboard
+ * The link that skips to the <UIPage> of the page, shared by every layout: off the screen until the keyboard
  * reaches it, so it never takes room; no shadow while it is hidden, or it would show above the header.
  */
 export const skipLink = [

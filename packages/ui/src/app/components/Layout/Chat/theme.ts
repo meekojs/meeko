@@ -34,7 +34,7 @@ export const layoutChatTheme = defineTheme({
 		// The zone takes the height that is left and does not scroll: the scroll box inside does. The list of that box
 		// takes the margin of the column as its side padding. It takes the focus from the skip link only to move the
 		// reading position: a ring around it says nothing.
-		main: 'flex min-h-0 min-w-0 flex-1 flex-col focus:outline-none [--ui-message-scroller-padding-inline:var(--ui-layout-chat-margin)]',
+		main: 'flex min-h-0 min-w-0 flex-1 flex-col [--ui-message-scroller-padding-inline:var(--ui-layout-chat-margin)]',
 		// Anchored at the bottom, with the side margin of the column and room for the home indicator of a phone.
 		composer: 'shrink-0 px-(--ui-layout-chat-margin) pt-2 pb-[max(var(--ui-space-4),env(safe-area-inset-bottom))]',
 	},

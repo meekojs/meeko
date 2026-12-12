@@ -13,9 +13,9 @@ import type { layoutChatTheme } from './theme'
  * La zona de mensajes no tiene scroll propio: dentro va un `<UIMessageScroller>` (que con su `maxHeight` por defecto
  * llena la zona) o un estado vacío.
  *
- * Por defecto es la página: la zona de mensajes es el único `<main>` enfocable (`#contenido`) y hay un enlace para
- * saltar a él. Con `embedded` el armazón llena a su padre y la zona es una `<section>` (con `aria-label` si se da
- * `label`), sin enlace para saltar ni `<main>`: para ponerlo dentro de un `<UILayoutDashboard scroll="main" flush>` o de
+ * Por defecto ocupa la ventana: en la zona de mensajes va una `<UIPage fill>`, que pinta el único `<main>`, y hay un
+ * enlace para saltar a ella. Con `embedded` el armazón llena a su padre y la zona es una `<section>` (con `aria-label` si se da
+ * `label`), sin enlace para saltar ni `<UIPage>`: para ponerlo dentro de un `<UILayoutDashboard scroll="main" flush>` o de
  * un panel, que ya tienen el suyo.
  *
  * `width` y `gutter` son los de `<UIContainer>` y dan el ancho de lectura de los mensajes y de la caja de envío (`md`,
@@ -32,9 +32,11 @@ import type { layoutChatTheme } from './theme'
  * <UILayoutChat sidebarId="chats">
  * 	<snippet name="sidebar"><UISidebar id="chats" bind:bar="false" bind:groups="groups" /></snippet>
  * 	<snippet name="header"><strong>Conversación</strong></snippet>
- * 	<UIMessageScroller bind:items="messages" bind:label="'Mensajes'">
- * 		<snippet name="item" params="message">…</snippet>
- * 	</UIMessageScroller>
+ * 	<UIPage fill>
+ * 		<UIMessageScroller bind:items="messages" bind:label="'Mensajes'">
+ * 			<snippet name="item" params="message">…</snippet>
+ * 		</UIMessageScroller>
+ * 	</UIPage>
  * 	<snippet name="composer"><UIComposer model="draft" on:submit="send" /></snippet>
  * </UILayoutChat>
  * ```
@@ -55,10 +57,8 @@ export type UILayoutChatProps = Omit<ElementAttributes<'div'>, 'class'> &
 			readonly menuLabel?: string
 			/** Nombre accesible de la zona de mensajes con `embedded` (la `<section>`); sin ella no tiene nombre. */
 			readonly label?: string
-			/** `id` del `<main>`, destino del enlace para saltar; `"contenido"` por defecto. Sin efecto con `embedded`. */
+			/** `id` de la `<UIPage>` de cada página, destino del enlace para saltar; `"contenido"` por defecto. Sin efecto con `embedded`. */
 			readonly mainId?: string
-			/** Idioma de la zona de mensajes, cuando no es el del documento. */
-			readonly mainLang?: string
 			/** Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento. */
 			readonly skipLabel?: string
 			/** Clases adicionales del elemento raíz; equivale a `ui.base`. */

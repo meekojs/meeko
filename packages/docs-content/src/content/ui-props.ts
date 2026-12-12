@@ -127,22 +127,26 @@ function componentFiles(root: string): Map<string, string> {
 
 /**
  * The defaults that the `<script>` of a component gives its props, as source text: in the destructuring,
- * `const { a = 'x' } = defineProps<…>()`, or in the argument, `defineProps<…>({ a: 'x' })`.
+ * `const { a = 'x' } = defineProps<…>()`, or in the argument, `defineProps<…>({ a: 'x' })`. A default that is a
+ * constant is left out: its name says nothing to the reader, and the JSDoc of the prop gives the value.
  */
 function propDefaults(ts: typeof TS, file: string): Map<string, string> {
 	const script = /<script\b[^>]*lang="ts"[^>]*>([\s\S]*?)<\/script>/.exec(readFileSync(file, 'utf8'))?.[1] ?? ''
 	const source = ts.createSourceFile(file, script, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
 	const defaults = new Map<string, string>()
 	const text = (node: TS.Expression): string => (ts.isStringLiteral(node) ? node.text : node.getText())
+	const add = (name: string, value: TS.Expression): void => {
+		if (!ts.isIdentifier(value)) defaults.set(name, text(value))
+	}
 	const visit = (node: TS.Node): void => {
 		if (ts.isCallExpression(node) && node.expression.getText() === 'defineProps') {
 			const [argument] = node.arguments
 			if (argument && ts.isObjectLiteralExpression(argument)) {
-				for (const property of argument.properties) if (ts.isPropertyAssignment(property)) defaults.set(property.name.getText(), text(property.initializer))
+				for (const property of argument.properties) if (ts.isPropertyAssignment(property)) add(property.name.getText(), property.initializer)
 			}
 			const declaration = node.parent
 			if (ts.isVariableDeclaration(declaration) && ts.isObjectBindingPattern(declaration.name)) {
-				for (const element of declaration.name.elements) if (element.initializer) defaults.set((element.propertyName ?? element.name).getText(), text(element.initializer))
+				for (const element of declaration.name.elements) if (element.initializer) add((element.propertyName ?? element.name).getText(), element.initializer)
 			}
 		}
 		ts.forEachChild(node, visit)

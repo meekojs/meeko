@@ -5,10 +5,9 @@ import type { layoutLandingTheme } from './theme'
 
 /**
  * Props de `<UILayoutLanding>`, el armazón estándar de una landing o un sitio de marketing a todo el ancho de la
- * ventana: la zona `header`, un único `<main>` a sangre (`#contenido` por defecto, enfocable, con su enlace para
- * saltar) y la zona `footer`, que queda abajo aunque la página sea corta. Las zonas son `<div>`: el landmark lo pone
- * lo que llevan dentro, como `<UIHeader>` y `<UIFooter>`, o un `<header>` y un `<footer>` propios. El `<main>` no
- * tiene ancho máximo ni relleno: cada sección decide el suyo con `<UISection>`, la banda a sangre con su relleno vertical y su
+ * ventana: la zona `header`, el contenido a sangre, con un enlace para saltar a él, y la zona `footer`, que queda abajo aunque la página sea corta. Las zonas son `<div>`: el landmark lo pone
+ * lo que llevan dentro, como `<UIHeader>` y `<UIFooter>`, o un `<header>` y un `<footer>` propios. El
+ * contenido es la `<UIPage>` de cada página, que pinta el único `<main>`. No tiene ancho máximo ni relleno: cada sección decide el suyo con `<UISection>`, la banda a sangre con su relleno vertical y su
  * `<UIContainer>` dentro.
  *
  * `sticky` (por defecto) deja la zona `header` arriba al desplazarse; la fija el propio layout, así que sirve igual
@@ -20,14 +19,14 @@ import type { layoutLandingTheme } from './theme'
  * oscuro, `<UIHeader data-theme="dark">` da el texto claro.
  *
  * Los demás atributos, como `lang` y `dir`, llegan a la raíz. `ui` añade clases a sus slots: `base`, `skip`,
- * `header`, `main` y `footer`.
+ * `header`, `main` (la zona del contenido) y `footer`.
  *
  * @since 1.16.0
  * @example
  * ```html
  * <UILayoutLanding overlay>
  * 	<snippet name="header"><UIHeader data-theme="dark" bind:brand="brand" bind:items="items" /></snippet>
- * 	<UISection offsetHeader>…</UISection>
+ * 	<UIPage><UISection offsetHeader>…</UISection></UIPage>
  * 	<snippet name="footer"><UIFooter bind:groups="groups" /></snippet>
  * </UILayoutLanding>
  * ```
@@ -44,10 +43,8 @@ export type UILayoutLandingProps = Omit<ElementAttributes<'div'>, 'class'> &
 			 * `<UIHeader data-theme="dark">` da el texto claro. Con `sticky` es fija y recupera su fondo al desplazarse.
 			 */
 			readonly overlay?: boolean
-			/** `id` del `<main>`, destino del enlace para saltar; `"contenido"` por defecto. */
+			/** `id` de la `<UIPage>` de cada página, destino del enlace para saltar; `"contenido"` por defecto. */
 			readonly mainId?: string
-			/** Idioma del contenido de `<main>`, cuando no es el del documento. */
-			readonly mainLang?: string
 			/** Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento. */
 			readonly skipLabel?: string
 			/** Clases adicionales del elemento raíz; equivale a `ui.base`. */

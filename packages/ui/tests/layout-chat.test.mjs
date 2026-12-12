@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { attribute, classes, renderGroup, tag, tags } from './helpers/group-render.mjs'
+import { attribute, classes, renderGroup, tag, tags, wrapperOf } from './helpers/group-render.mjs'
 
 /** Renders <UILayoutChat> with `attributes` and the zones of `zones`, in SSR. */
 const render = (context, attributes = '', zones = '', defaults) => renderGroup(context, ['LayoutChat'], `<UILayoutChat ${attributes}>${zones}<p>Messages</p></UILayoutChat>`, { defaults })
@@ -10,13 +10,8 @@ const header = '<snippet name="header"><strong>Chat</strong></snippet>'
 const sidebar = '<snippet name="sidebar"><nav>Chats</nav></snippet>'
 const composer = '<snippet name="composer"><form>Write</form></snippet>'
 
-test('UILayoutChat: the page has one focusable main with its skip link, in the order sidebar, header, messages, composer', async (context) => {
+test('UILayoutChat: the zones keep the order sidebar, header, messages, composer', async (context) => {
 	const html = await render(context, 'lang="es" data-shell="app"', sidebar + header + composer)
-	assert.equal(tags(html, /^<main\b/).length, 1)
-	const main = tag(html, /^<main\b/)
-	assert.equal(attribute(main, 'id'), 'contenido')
-	assert.equal(attribute(main, 'tabindex'), '-1')
-	assert.equal(attribute(tag(html, /^<a\b/), 'href'), '#contenido')
 	const root = tag(html, /^<div\b/)
 	assert.ok(classes(root).includes('h-dvh') && classes(root).includes('overflow-hidden'))
 	assert.equal(attribute(root, 'data-shell'), 'app')
@@ -30,26 +25,15 @@ test('UILayoutChat: the page has one focusable main with its skip link, in the o
 	assert.ok(!classes(tag(html, /^<header\b/)).includes('sticky'))
 })
 
-test('UILayoutChat: embedded fills its parent with a labelled section, without main or skip link', async (context) => {
+test('UILayoutChat: embedded fills its parent with a labelled section, without skip link', async (context) => {
 	const html = await render(context, 'embedded label="Chat con Ana" mainId="x"')
-	assert.equal(tags(html, /^<main\b/).length, 0)
 	assert.equal(tags(html, /^<a\b/).length, 0)
 	const section = tag(html, /^<section\b/)
 	assert.equal(attribute(section, 'aria-label'), 'Chat con Ana')
-	assert.equal(attribute(section, 'id'), undefined)
-	assert.equal(attribute(section, 'tabindex'), undefined)
 	assert.ok(classes(tag(html, /^<div\b/)).includes('h-full'))
 	assert.ok(!classes(tag(html, /^<div\b/)).includes('h-dvh'))
-	// Without a label the section has no name; mainId, mainLang and skipLabel only count on the page.
+	// Without a label the section has no name; mainId and skipLabel only count on the page.
 	assert.equal(attribute(tag(await render(context, 'embedded'), /^<section\b/), 'aria-label'), undefined)
-})
-
-test('UILayoutChat: mainId, mainLang and skipLabel', async (context) => {
-	const html = await render(context, 'mainId="main" mainLang="en" skipLabel="Ir al texto"')
-	assert.equal(attribute(tag(html, /^<main\b/), 'id'), 'main')
-	assert.equal(attribute(tag(html, /^<main\b/), 'lang'), 'en')
-	assert.equal(attribute(tag(html, /^<a\b/), 'href'), '#main')
-	assert.match(html, /<a[^>]*>\s*Ir al texto\s*<\/a>/)
 })
 
 test('UILayoutChat: sidebarId paints the button of the drawer, only for narrow screens, and the header is the same as the dashboard one', async (context) => {
@@ -81,7 +65,7 @@ test('UILayoutChat: width and gutter set the side margin of the column and the m
 	// The column computes the margin; the zone of the messages hands it to the list of <UIMessageScroller>.
 	const column = classes(tag(html, /--ui-layout-chat-margin:max/))
 	assert.ok(column.includes('[--ui-layout-chat-margin:max(var(--ui-layout-chat-gutter),calc((100%_-_var(--ui-layout-chat-width))/2))]'))
-	assert.ok(classes(tag(html, /^<main\b/)).includes('[--ui-message-scroller-padding-inline:var(--ui-layout-chat-margin)]'))
+	assert.ok(classes(wrapperOf(html, '<p>Messages</p>')).includes('[--ui-message-scroller-padding-inline:var(--ui-layout-chat-margin)]'))
 	for (const [attributes, width, gutter] of [
 		['', 'var(--ui-container-max-width,var(--ui-container-md))', 'var(--ui-container-gutter,var(--ui-container-gutter-md))'],
 		['width="xl" gutter="lg"', 'var(--ui-container-max-width,var(--ui-container-xl))', 'var(--ui-container-gutter,var(--ui-container-gutter-lg))'],
@@ -98,7 +82,7 @@ test('UILayoutChat: class, ui and ui.defaults reach their slots, the instance la
 	const html = await render(context, "class=\"mine\" bind:ui=\"{ main: 'my-main', column: 'my-column', composer: 'my-composer' }\"", header + composer, defaults)
 	const root = classes(tag(html, /^<div\b/))
 	assert.ok(root.includes('app-shell') && root.includes('mine') && root.indexOf('app-shell') < root.indexOf('mine'))
-	assert.ok(classes(tag(html, /^<main\b/)).includes('app-main') && classes(tag(html, /^<main\b/)).includes('my-main'))
+	assert.ok(classes(wrapperOf(html, '<p>Messages</p>')).includes('app-main') && classes(wrapperOf(html, '<p>Messages</p>')).includes('my-main'))
 	assert.ok(classes(tag(html, /my-column/)).includes('flex-col'))
 	assert.ok(classes(tag(html, /my-composer/)).includes('shrink-0'))
 	assert.ok(classes(tag(html, /^<header\b/)).includes('app-header'))

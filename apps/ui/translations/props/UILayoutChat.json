@@ -24,12 +24,8 @@
 		"en": "Accessible name of the messages zone with `embedded` (the `<section>`); without it, it has no name."
 	},
 	"mainId": {
-		"es": "`id` del `<main>`, destino del enlace para saltar; `\"contenido\"` por defecto. Sin efecto con `embedded`.",
-		"en": "`id` of the `<main>`, target of the skip link; `\"contenido\"` by default. No effect with `embedded`."
-	},
-	"mainLang": {
-		"es": "Idioma de la zona de mensajes, cuando no es el del documento.",
-		"en": "Language of the messages zone, when it is not the document's."
+		"es": "`id` de la `<UIPage>` de cada página, destino del enlace para saltar; `\"contenido\"` por defecto. Sin efecto con `embedded`.",
+		"en": "`id` of the `<UIPage>` of each page, target of the skip link; `\"contenido\"` by default. It has no effect with `embedded`."
 	},
 	"skipLabel": {
 		"es": "Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento.",

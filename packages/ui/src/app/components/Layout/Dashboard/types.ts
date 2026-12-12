@@ -6,7 +6,7 @@ import type { layoutDashboardTheme } from './theme'
 
 /**
  * Qué se desplaza en un `<UILayoutDashboard>`: `page` (por defecto) es el documento, con las dos barras fijas, y `main`
- * es sólo el `<main>`, con el armazón del alto exacto de la ventana.
+ * es sólo la zona del contenido, con el armazón del alto exacto de la ventana.
  *
  * @since 1.16.0
  * @example
@@ -18,23 +18,23 @@ export type UILayoutDashboardScroll = 'page' | 'main'
 
 /**
  * Props de `<UILayoutDashboard>`, el armazón estándar de un panel de administración: la zona `sidebar` (una
- * `<UISidebar>`) a toda la altura de la ventana, la barra superior (`header`) sobre la columna de contenido y un
- * único `<main>` enfocable (`#contenido` por defecto) con su enlace para saltar. La barra superior es un
+ * `<UISidebar>`) a toda la altura de la ventana, la barra superior (`header`) sobre la columna de contenido y el
+ * contenido (la `<UIPage>` de cada página, que pinta el único `<main>`) con un enlace para saltar a él. La barra superior es un
  * `<header>` que pinta el propio layout, con el contenido del snippet `header`; la zona `sidebar` se pinta tal cual,
  * para que la `<UISidebar>` sea hija directa de la fila.
  *
  * `scroll` decide qué se desplaza. Con `"page"` (por defecto) es el documento: la barra superior se queda fija
  * (`position: sticky`) y la lateral ya lo es por sí misma, y se conserva la restauración del scroll del router, los
  * anclajes y el comportamiento del navegador móvil. Con `"main"` el armazón mide exactamente la ventana y sólo se
- * desplaza `<main>`, para las pantallas que llenan la altura (tablas, chat); el router no devuelve entonces el scroll
+ * desplaza el contenido, para las pantallas que llenan la altura (tablas, chat); el router no devuelve entonces el scroll
  * arriba al navegar, porque no es la ventana la que se desplaza.
  *
  * `width` y `gutter` dan al contenido el ancho y los márgenes de `<UIContainer>` (todo el ancho, por defecto); con
- * `flush` no hay margen lateral ni relleno vertical y el contenido ocupa toda la altura, para tablas o paneles a sangre.
+ * `flush` no hay margen lateral ni relleno vertical y el contenido ocupa toda la altura, para tablas o paneles a sangre (con `<UIPage fill>`).
  * El snippet `subheader` (desde 1.18.0) pinta una segunda fila a todo el ancho bajo el título, dentro de la misma barra fija, para pestañas o una subnavegación; el botón del panel lateral se queda en la primera fila y, sin el snippet `header`, la barra existe igualmente. Con `sidebarId`, el `id` de la `<UISidebar id="…" bind:bar="false">` de la zona `sidebar`, la barra superior pinta,
  * sólo en una pantalla estrecha, el botón que abre su panel; sin el snippet `header`, la barra existe sólo entonces.
  * Los demás atributos, como `lang` y `dir`, llegan a la raíz. `ui` añade clases a sus slots: `base`, `skip`, `column`
- * (la columna de la barra superior y `<main>`), `header`, `subheader`, `menu`, `main` y `content`.
+ * (la columna de la barra superior y el contenido), `header`, `subheader`, `menu`, `main` y `content`.
  *
  * @since 1.16.0
  * @example
@@ -50,7 +50,7 @@ export type UILayoutDashboardProps = Omit<ElementAttributes<'div'>, 'class'> &
 	UIThemeProps<
 		typeof layoutDashboardTheme,
 		{
-			/** Qué se desplaza: `"page"` (por defecto) o `"main"` (sólo se desplaza `<main>`). */
+			/** Qué se desplaza: `"page"` (por defecto) o `"main"` (sólo se desplaza el contenido). */
 			readonly scroll?: UILayoutDashboardScroll
 			/** Ancho máximo del contenido, el de `<UIContainer>`; `"full"` por defecto. */
 			readonly width?: UIContainerSize
@@ -62,17 +62,8 @@ export type UILayoutDashboardProps = Omit<ElementAttributes<'div'>, 'class'> &
 			readonly sidebarId?: string
 			/** Nombre accesible del botón de `sidebarId`; por defecto, `sidebar.open` de los mensajes. */
 			readonly menuLabel?: string
-			/** `id` del `<main>`, destino del enlace para saltar; `"contenido"` por defecto. */
+			/** `id` de la `<UIPage>` de cada página, destino del enlace para saltar; `"contenido"` por defecto. */
 			readonly mainId?: string
-			/**
-			 * Etiqueta del contenido: `"main"` (por defecto) o `"div"`, para cuando el armazón se muestra dentro de otra página
-			 * que ya tiene su `<main>` (una demostración o una vista previa) y no debe haber dos landmarks.
-			 *
-			 * @since 1.18.0
-			 */
-			readonly mainAs?: 'div' | 'main'
-			/** Idioma del contenido de `<main>`, cuando no es el del documento. */
-			readonly mainLang?: string
 			/** Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento. */
 			readonly skipLabel?: string
 			/** Clases adicionales del elemento raíz; equivale a `ui.base`. */

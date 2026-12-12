@@ -1,8 +1,8 @@
 {
 	"layoutDashboard": {
 		"title": "LayoutDashboard",
-		"description": "The shell of an admin panel: a full-height sidebar, a top bar and a single main.",
-		"intro": "The standard shell of an admin panel: the <code>sidebar</code> zone (a <sidebar>Sidebar</sidebar>) at the full height of the window, a top bar over the content column and a single focusable <code>main</code> with its skip link. For an application that only needs stacked zones, there is <default>LayoutDefault</default>.",
+		"description": "The shell of an admin panel: a full-height sidebar, a top bar and the content.",
+		"intro": "The standard shell of an admin panel: the <code>sidebar</code> zone (a <sidebar>Sidebar</sidebar>) at the full height of the window, a top bar over the content column and the content, with a skip link to it. For an application that only needs stacked zones, there is <default>LayoutDefault</default>.",
 		"demo": {
 			"label": "Main",
 			"title": "Dashboard",
@@ -14,11 +14,11 @@
 		},
 		"usage": {
 			"title": "Usage",
-			"text": "The <code>header</code> snippet is the content of the top bar: the layout paints the <code>header</code> (landmark), stuck at the top with <code>sticky</code>. The <code>sidebar</code> zone is painted as it is, so the sidebar is a direct child of the row, and the default snippet goes inside the <code>main</code>. The demo uses <code>scroll=\"main\"</code> and a height of its own to fit a frame; in an application the shell takes the window."
+			"text": "The <code>header</code> snippet is the content of the top bar: the layout paints the <code>header</code> (landmark), stuck at the top with <code>sticky</code>. The <code>sidebar</code> zone is painted as it is, so the sidebar is a direct child of the row, and the default snippet is the content: the <code>UIPage</code> of each page. The demo uses <code>scroll=\"main\"</code> and a height of its own to fit a frame; in an application the shell takes the window."
 		},
 		"scroll": {
 			"title": "What scrolls",
-			"text": "With <code>scroll=\"page\"</code> (the default) the document scrolls: the top bar sticks with <code>sticky</code> and the sidebar already does by itself, so they look fixed but the scroll restoration of the router, anchors and the behavior of the mobile browser are kept. With <code>scroll=\"main\"</code> the shell is exactly as tall as the window and only the <code>main</code> scrolls, for screens that fill the height (tables, chat); the router then does not scroll back to the top on navigation, because it is not the window that scrolls."
+			"text": "With <code>scroll=\"page\"</code> (the default) the document scrolls: the top bar sticks with <code>sticky</code> and the sidebar already does by itself, so they look fixed but the scroll restoration of the router, anchors and the behavior of the mobile browser are kept. With <code>scroll=\"main\"</code> the shell is exactly as tall as the window and only the content scrolls, for screens that fill the height (tables, chat); the router then does not scroll back to the top on navigation, because it is not the window that scrolls."
 		},
 		"width": {
 			"title": "Width, margins and flush content",
@@ -34,7 +34,7 @@
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"intro": "It paints a single focusable <code>main</code>, with a link to skip to it that is the first thing the keyboard reaches, and the <code>header</code> of the top bar as a landmark: do not put another <code>main</code> or a <code>UIHeader</code> in its <code>header</code> zone. The menu button is named with <code>menuLabel</code>. This page shows the shell inside another <code>main</code> only as a demo."
+			"intro": "The content is the <code>UIPage</code> of each page, which paints the only <code>main</code>; the layout paints the link that skips to it, the first thing the keyboard reaches. It also paints the <code>header</code> of the top bar as a landmark: do not put a <code>UIHeader</code> in its <code>header</code> zone. The menu button is named with <code>menuLabel</code>. This page shows the shell inside another one, so its <code>UIPage</code> has <code>as=\"div\"</code>."
 		}
 	}
 }

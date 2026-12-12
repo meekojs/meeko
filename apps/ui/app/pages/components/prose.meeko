@@ -8,7 +8,7 @@
 	const related = [
 		{ href: '/components/code-block', label: 'CodeBlock' },
 		{ href: '/components/diff', label: 'Diff' },
-		{ href: '/components/page', label: 'Page' },
+		{ href: '/components/layout-docs', label: 'LayoutDocs' },
 		{ href: '/components/layout-blog', label: 'LayoutBlog' },
 		{ href: '/components/table-of-contents', label: 'TableOfContents' },
 	] as const
@@ -44,7 +44,7 @@
 		<p>
 			<DocsText
 				key="prose.usage.html"
-				bind:links="{ codeBlock: '/components/code-block', page: '/components/page' }"
+				bind:links="{ codeBlock: '/components/code-block', docs: '/components/layout-docs' }"
 			/>
 		</p>
 		<h2 id="accessibility">{t('prose.accessibility.title')}</h2>

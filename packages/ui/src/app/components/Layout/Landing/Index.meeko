@@ -1,7 +1,7 @@
 <script lang="ts">
 	// <UILayoutLanding>: the shell of a landing or marketing site, as wide as the window. The zones are <div>: their
-	// content (<UIHeader>, <UIFooter>) brings its own <header> and <footer>, which cannot nest. <main> has no width: each
-	// section sets its own with <UISection>.
+	// content (<UIHeader>, <UIFooter>) brings its own <header> and <footer>, which cannot nest. The zone of the content has no width:
+	// each section of the page sets its own with <UISection>.
 	// Over the page (`overlay` with `sticky`) the header is fixed and transparent until the page scrolls. The state is
 	// `data-scrolled` on the root, set from a sentinel at the top of the page that an observer watches after mounting:
 	// without JavaScript the header stays transparent, which is right at the top.
@@ -10,9 +10,10 @@
 	import { useScrolled } from '../../../composables/useScrolled'
 	import { uiTheme } from '../../../utils/defaults'
 	import { uiMessages } from '../../../utils/messages'
+	import { defaultMainId, warnMissingPage } from '../../../utils/skip-target'
 	import { layoutLandingTheme, scrollSentinel } from './theme'
 
-	const { sticky = true, overlay = false, mainId = 'contenido', mainLang, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutLandingProps>()
+	const { sticky = true, overlay = false, mainId = defaultMainId, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutLandingProps>()
 
 	const theme = uiTheme('layoutLanding', () => ({ class: ownClass, ui: ownUi }))
 
@@ -24,6 +25,8 @@
 
 	const tracksScroll = (): boolean => Boolean(snippets.header && overlay && sticky)
 	const scrolled = useScrolled(() => sentinel.value, { enabled: tracksScroll })
+
+	onMounted(() => warnMissingPage(mainId))
 </script>
 
 <template>
@@ -50,14 +53,9 @@
 		>
 			<render snippet="snippets.header" />
 		</div>
-		<main
-			tabindex="-1"
-			bind:class="classes.main({ class: theme.ui.main })"
-			bind:id="mainId"
-			bind:lang="mainLang"
-		>
+		<div bind:class="classes.main({ class: theme.ui.main })">
 			<render snippet="snippets.default" />
-		</main>
+		</div>
 		<div
 			if:when="snippets.footer"
 			bind:class="classes.footer({ class: theme.ui.footer })"

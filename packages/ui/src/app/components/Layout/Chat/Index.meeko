@@ -8,10 +8,11 @@
 	import { menuOnly } from '../../../theme/base/shell-bar'
 	import { uiTheme } from '../../../utils/defaults'
 	import { uiMessages } from '../../../utils/messages'
+	import { defaultMainId, warnMissingPage } from '../../../utils/skip-target'
 	import * as MenuButton from '../../internal/MenuButton.meeko'
 	import { layoutChatTheme } from './theme'
 
-	const { embedded = false, width = 'md', gutter = 'md', sidebarId, menuLabel, label, mainId = 'contenido', mainLang, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutChatProps>()
+	const { embedded = false, width = 'md', gutter = 'md', sidebarId, menuLabel, label, mainId = defaultMainId, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutChatProps>()
 
 	const theme = uiTheme('layoutChat', () => ({ class: ownClass, ui: ownUi }))
 
@@ -24,6 +25,10 @@
 	const hasHeader = (): boolean => Boolean(snippets.header || sidebarId)
 	const header = (): string => classes.header({ class: [snippets.header ? undefined : menuOnly, theme.ui.header] })
 	const menu = (): string => classes.menu({ class: theme.ui.menu })
+
+	onMounted(() => {
+		if (!embedded) warnMissingPage(mainId)
+	})
 </script>
 
 <template>
@@ -58,12 +63,9 @@
 					snippet="snippets.header"
 				/>
 			</header>
-			<!-- The page has its only <main>; embedded, the host already has one and this zone is a plain section. -->
+			<!-- Embedded, the host page already has its <main> and this zone is a section with a name. -->
 			<component
-				is="embedded ? 'section' : 'main'"
-				bind:tabindex="embedded ? undefined : -1"
-				bind:id="embedded ? undefined : mainId"
-				bind:lang="mainLang"
+				is="embedded ? 'section' : 'div'"
 				bind:aria-label="embedded ? label : undefined"
 				bind:class="classes.main({ class: theme.ui.main })"
 			>

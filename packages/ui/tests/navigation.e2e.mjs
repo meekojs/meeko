@@ -247,8 +247,8 @@ test('the navigation components work in a browser, with and without JavaScript',
 		const short = await context.newPage()
 		await short.setViewportSize({ width: 1440, height: 260 })
 		await short.goto(origin, { waitUntil: 'networkidle' })
-		// The sidebar is the column before <main>.
-		const sidebar = short.locator('main').locator('xpath=preceding-sibling::div[1]')
+		// The sidebar is the column before the one of <main>.
+		const sidebar = short.locator('main').locator('xpath=../preceding-sibling::div[1]')
 		await until(async () => (await sidebar.evaluate((element) => element.scrollTop)) > 0, 'the sidebar did not scroll to the current link')
 		const [panel, link] = await Promise.all([sidebar.boundingBox(), short.getByRole('navigation', { name: 'Documentación', exact: true }).getByRole('link', { name: 'Actual' }).boundingBox()])
 		assert.ok(link.y >= panel.y && link.y + link.height <= panel.y + panel.height, 'the current link is inside the panel')
@@ -256,7 +256,7 @@ test('the navigation components work in a browser, with and without JavaScript',
 		await short.close()
 	})
 
-	await t.test('UIPage: the column of the aside is there before the aside, so the text does not move when it arrives', async () => {
+	await t.test('UILayoutDocs: the column of the aside is there before the aside, so the text does not move when it arrives', async () => {
 		const html = await (await globalThis.fetch(origin + '/aside')).text()
 		// The column of the aside is a class of the body, in its opening tag.
 		const mark = html.search(/<div[^>]*class="[^"]*--ui-page-aside-width/)
@@ -292,20 +292,20 @@ test('the navigation components work in a browser, with and without JavaScript',
 			}).observe({ type: 'layout-shift', buffered: true })
 		})
 		const navigation = page.goto(`http://127.0.0.1:${slow.address().port}/aside`, { waitUntil: 'load' })
-		await page.waitForFunction(() => globalThis.document.getElementById('long-text')?.getBoundingClientRect().width > 0 && !globalThis.document.querySelector('main ~ aside'))
+		await page.waitForFunction(() => globalThis.document.getElementById('long-text')?.getBoundingClientRect().width > 0 && !globalThis.document.querySelector('div:has(> main) ~ aside'))
 		await page.evaluate(() => new Promise((done) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(done))))
 		const box = () => page.locator('#long-text').evaluate((element) => [element.getBoundingClientRect().width, element.getBoundingClientRect().height])
 		const before = await box()
 		release()
 		await navigation
-		await page.locator('main ~ aside').waitFor()
+		await page.locator('div:has(> main) ~ aside').waitFor()
 		await page.evaluate(() => new Promise((done) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(done))))
 		assert.deepEqual(await box(), before, 'the text keeps its width and its lines')
 		assert.equal(await page.evaluate(() => globalThis.shifted), 0, 'and nothing moves')
 		await page.close()
 	})
 
-	await t.test('UIPage: the mark follows an aside that appears and disappears, without a hydration mismatch', async () => {
+	await t.test('UILayoutDocs: the mark follows an aside that appears and disappears, without a hydration mismatch', async () => {
 		const page = await context.newPage()
 		const errors = []
 		page.on('pageerror', (error) => errors.push(error.message))
@@ -316,18 +316,18 @@ test('the navigation components work in a browser, with and without JavaScript',
 		await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
 		const state = () =>
 			page.evaluate(() => {
-				const body = globalThis.document.querySelector('main').parentElement
+				const body = globalThis.document.querySelector('main').parentElement.parentElement
 				return { mark: body.className.includes('--ui-page-aside-width'), aside: Boolean(body.querySelector(':scope > aside')), columns: globalThis.getComputedStyle(body).gridTemplateColumns.split(' ').length, main: Math.round(body.querySelector('main').getBoundingClientRect().width) }
 			})
 		const shown = await state()
 		assert.deepEqual([shown.mark, shown.aside, shown.columns], [true, true, 2])
 		await page.locator('#toggle-aside').click()
-		await page.waitForFunction(() => !globalThis.document.querySelector('main ~ aside'))
+		await page.waitForFunction(() => !globalThis.document.querySelector('div:has(> main) ~ aside'))
 		const hidden = await state()
 		assert.deepEqual([hidden.mark, hidden.aside, hidden.columns], [false, false, 1], 'the column goes with the aside')
 		assert.ok(hidden.main > shown.main, 'and the text takes its place')
 		await page.locator('#toggle-aside').click()
-		await page.locator('main ~ aside').waitFor()
+		await page.locator('div:has(> main) ~ aside').waitFor()
 		assert.deepEqual(await state(), shown, 'and comes back')
 		assert.deepEqual(errors, [])
 		await page.close()
@@ -335,7 +335,7 @@ test('the navigation components work in a browser, with and without JavaScript',
 
 	await t.test('UITableOfContents: follows the scroll with aria-current and, where it exists, scroll-target-group', async () => {
 		const { page, errors } = await open()
-		const toc = page.locator('main ~ aside').getByRole('navigation', { name: 'En esta página' })
+		const toc = page.locator('div:has(> main) ~ aside').getByRole('navigation', { name: 'En esta página' })
 		const current = () => toc.locator('a[aria-current="location"]').innerText()
 		await until(async () => (await toc.locator('a[aria-current="location"]').count()) === 1, 'no active entry')
 		await page.evaluate(() => globalThis.document.getElementById('tres').scrollIntoView())
@@ -357,7 +357,7 @@ test('the navigation components work in a browser, with and without JavaScript',
 		// The narrow view folds once a heading is chosen.
 		const narrow = await open({ width: 390, height: 844 })
 		const details = narrow.page.locator('details', { has: narrow.page.locator('summary', { hasText: 'En esta página' }) })
-		assert.equal(await narrow.page.locator('main ~ aside').isVisible(), false)
+		assert.equal(await narrow.page.locator('div:has(> main) ~ aside').isVisible(), false)
 		await details.locator('summary').click()
 		await details.locator('a', { hasText: 'Segunda sección' }).click()
 		assert.equal(await details.evaluate((element) => element.open), false)

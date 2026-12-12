@@ -32,7 +32,7 @@
 		},
 		"embedded": {
 			"title": "Página completa o incrustado",
-			"text": "Sin <code>embedded</code> el armazón es la página: mide la altura de la ventana (<code>h-dvh</code>), la zona de mensajes es el único <code>main</code> (<code>mainId</code>, <code>mainLang</code>) y hay un enlace para saltar a él. Con <code>embedded</code> llena a su padre (<code>h-full</code>), la zona es una <code>section</code> (con <code>label</code> como nombre accesible) y no hay <code>main</code> ni enlace para saltar: para ponerlo dentro de un <dashboard>LayoutDashboard</dashboard> con <code>scroll=\"main\"</code> y <code>flush</code>, o de cualquier panel, que ya tienen su <code>main</code>."
+			"text": "Sin <code>embedded</code> el armazón es la página: mide la altura de la ventana (<code>h-dvh</code>), en la zona de mensajes va una <code>UIPage</code> con <code>fill</code>, que pinta el único <code>main</code>, y hay un enlace para saltar a ella. Con <code>embedded</code> llena a su padre (<code>h-full</code>), la zona es una <code>section</code> (con <code>label</code> como nombre accesible) y no lleva <code>UIPage</code> ni enlace para saltar: para ponerlo dentro de un <dashboard>LayoutDashboard</dashboard> con <code>scroll=\"main\"</code> y <code>flush</code>, o de cualquier panel, que ya están en una página."
 		},
 		"width": {
 			"title": "Ancho de lectura",
@@ -48,7 +48,7 @@
 		},
 		"a11y": {
 			"title": "Accesibilidad",
-			"intro": "La página pinta un único <code>main</code>, enfocable, con un enlace para saltar a él, y el <code>header</code> de la barra superior como landmark: no pongas otro <code>main</code> ni un <code>UIHeader</code> en su zona <code>header</code>. Incrustado, la <code>section</code> es una región con nombre sólo si das <code>label</code>. La lista de mensajes es el <code>role=\"log\"</code> de <code>UIMessageScroller</code>, y la caja de envío necesita su propio nombre accesible (una etiqueta o <code>aria-label</code>). Esta página muestra el armazón incrustado dentro de otro <code>main</code>."
+			"intro": "El único <code>main</code> es el de la <code>UIPage</code>, con un enlace para saltar a él, y el layout pinta el <code>header</code> de la barra superior como landmark: no pongas un <code>UIHeader</code> en su zona <code>header</code>. Incrustado, la <code>section</code> es una región con nombre sólo si das <code>label</code>. La lista de mensajes es el <code>role=\"log\"</code> de <code>UIMessageScroller</code>, y la caja de envío necesita su propio nombre accesible (una etiqueta o <code>aria-label</code>). Esta página muestra el armazón incrustado dentro de otra."
 		}
 	}
 }

@@ -13,7 +13,7 @@ export const tableOfContentsTheme = defineTheme({
 		base: 'font-sans text-md leading-normal text-ui-muted',
 		title: 'mx-0 mt-0 mb-2 font-medium text-ui-foreground',
 		list: 'm-0 list-none p-0',
-		// The collapsible view: inside <UIPage> (its `group/page`), only below `desktop`, where Page/theme
+		// The collapsible view: inside <UILayoutDocs> (its `group/page`), only below `desktop`, where Layout/Docs/theme
 		// hides the aside with the same breakpoint.
 		collapsible: [
 			'rounded-lg border-(length:--ui-border-width) border-ui-border font-sans text-md',

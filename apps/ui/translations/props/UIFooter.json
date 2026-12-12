@@ -20,8 +20,8 @@
 		"en": "`aria-label` of the columns navigation."
 	},
 	"size": {
-		"es": "Ancho máximo del contenido, como en `<UIContainer>`; `\"2xl\"` por defecto, el de `<UIPage>`.",
-		"en": "Maximum width of the content, as in `<UIContainer>`; `\"2xl\"` by default, the one of `<UIPage>`."
+		"es": "Ancho máximo del contenido, como en `<UIContainer>`; `\"2xl\"` por defecto, el de `<UILayoutDocs>`.",
+		"en": "Maximum width of the content, as in `<UIContainer>`; `\"2xl\"` by default, the one of `<UILayoutDocs>`."
 	},
 	"gutter": {
 		"es": "Margen lateral del contenido, como en `<UIContainer>`; `\"md\"` por defecto. `\"none\"` deja el margen a las clases de `ui.inner`.",

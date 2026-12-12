@@ -91,7 +91,7 @@ export type UIHeaderProps = Omit<ElementAttributes<'header'>, 'class'> &
 			readonly menuSide?: UIDrawerSide
 			/** Se queda fija arriba al desplazarse; `true` por defecto. */
 			readonly sticky?: boolean
-			/** Ancho máximo del contenido, como en `<UIContainer>`; `"2xl"` por defecto, el de `<UIPage>`. */
+			/** Ancho máximo del contenido, como en `<UIContainer>`; `"2xl"` por defecto, el de `<UILayoutDocs>`. */
 			readonly size?: UIContainerSize
 			/**
 			 * Margen lateral del contenido, como en `<UIContainer>`; `"md"` por defecto. `"none"` deja el margen a

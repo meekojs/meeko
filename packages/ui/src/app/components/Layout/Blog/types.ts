@@ -4,9 +4,6 @@ import type { UIThemeProps } from '../../../types/theme'
 import type { UIContainerGutter, UIContainerSize } from '../../Container/types'
 import type { layoutBlogTheme } from './theme'
 
-/** Etiquetas que puede tener el contenido de `<UILayoutBlog>`: `article` para una entrada, `div` para un listado. */
-export type UILayoutBlogTag = 'article' | 'div'
-
 /** Lado de la columna lateral de `<UILayoutBlog>`. */
 export type UILayoutBlogAsideSide = 'start' | 'end'
 
@@ -15,27 +12,26 @@ export type UILayoutBlogHeadingSpan = 'content' | 'full'
 
 /**
  * Props de `<UILayoutBlog>`, el armazón de las páginas de un blog o de cualquier contenido editorial: un artículo y
- * también el listado de entradas. Es un `<UILayoutLanding>` sin `overlay` (la zona `header`, un único `<main>`
- * enfocable con su enlace para saltar y la zona `footer`, que queda abajo aunque la página sea corta) cuyo `<main>`
- * lleva una columna de lectura centrada y, si hay snippet `aside`, una columna lateral.
+ * también el listado de entradas. Es un `<UILayoutLanding>` sin `overlay` (la zona `header`, el contenido, con un
+ * enlace para saltar a él, y la zona `footer`, que queda abajo aunque la página sea corta) cuyo contenido lleva una columna de lectura centrada y, si hay snippet `aside`, una columna lateral.
  *
  * Los snippets son `header` y `footer` (las zonas del sitio, `<div>` sin landmark propio: el landmark lo pone lo que
- * llevan dentro, como `<UIHeader>` y `<UIFooter>`), `heading` (el encabezado del contenido: título, fecha, autor,
- * portada), el snippet por defecto (el cuerpo: un `<UIProse>` en un artículo, o la lista de entradas), `aside` (la
- * columna lateral: un `<UITableOfContents>`, el autor, compartir) y `after` (lo que va tras el cuerpo, fuera del
- * `<article>`: anterior y siguiente, relacionados, comentarios). El orden del documento es cabecera, encabezado,
+ * llevan dentro, como `<UIHeader>` y `<UIFooter>`), `heading` (una franja común a todas las
+ * páginas sobre la columna; el título de cada una va en su `<UIPage>`), el snippet por defecto (la `<UIPage>` de cada
+ * página, que pinta el único `<main>`: un `<article>` o la lista de entradas), `aside` (la
+ * columna lateral: un `<UITableOfContents>`, el autor, compartir) y `after` (lo que va tras el contenido:
+ * anterior y siguiente, relacionados, comentarios). El orden del documento es cabecera, encabezado,
  * cuerpo, lateral, `after` y pie, sea cual sea `asideSide`.
  *
- * `as` elige el elemento que envuelve `heading` y el cuerpo: `article` (por defecto) para una entrada y `div` para un
- * listado. `width` y `gutter` son los de `<UIContainer>` y dan el ancho de la columna de lectura (`md`, 48rem, por
+ * `width` y `gutter` son los de `<UIContainer>` y dan el ancho de la columna de lectura (`md`, 48rem, por
  * defecto) y su margen lateral. Desde el punto de ruptura `desktop`, `aside` va en una columna de
- * `--ui-page-aside-width` (la de `<UIPage>`) junto a la de lectura, a su `asideSide` (`end` por defecto), pegada bajo la
+ * `--ui-page-aside-width` (la de `<UILayoutDocs>`) junto a la de lectura, a su `asideSide` (`end` por defecto), pegada bajo la
  * cabecera con scroll propio si no cabe, y el conjunto queda centrado; por debajo de `desktop` se oculta: para
- * enseñar ahí el índice, un `<UITableOfContents layout="collapsible">` dentro de `heading`. Con
+ * enseñar ahí el índice, un `<UITableOfContents layout="collapsible">` dentro de la página. Con
  * `headingSpan="full"` el encabezado ocupa todo el ancho del conjunto (para una portada ancha), y por defecto sólo el
  * de la columna de lectura.
  *
- * `sticky`, `mainId`, `mainLang` y `skipLabel` son los de `<UILayoutLanding>`. Los demás atributos, como `lang` y
+ * `sticky`, `mainId` y `skipLabel` son los de `<UILayoutLanding>`. Los demás atributos, como `lang` y
  * `dir`, llegan a la raíz. `ui` añade clases a sus slots: `body` (la rejilla), `article`, `heading`, `content`, `aside`
  * y `after`, y los de `<UILayoutLanding>`: `base`, `skip`, `header`, `main` y `footer`.
  *
@@ -44,8 +40,12 @@ export type UILayoutBlogHeadingSpan = 'content' | 'full'
  * ```html
  * <UILayoutBlog>
  * 	<snippet name="header"><UIHeader bind:brand="brand" bind:items="items" /></snippet>
- * 	<snippet name="heading"><UIPageHeader title="Una entrada" description="Lo que cuenta." /></snippet>
- * 	<UIProse>…</UIProse>
+ * 	<UIPage>
+ * 		<article>
+ * 			<UIPageHeader title="Una entrada" description="Lo que cuenta." />
+ * 			<UIProse>…</UIProse>
+ * 		</article>
+ * 	</UIPage>
  * 	<snippet name="aside"><UITableOfContents bind:items="toc" /></snippet>
  * 	<snippet name="after"><UIPageNavigation bind:previous="previous" bind:next="next" /></snippet>
  * 	<snippet name="footer"><UIFooter bind:groups="groups" /></snippet>
@@ -57,8 +57,6 @@ export type UILayoutBlogProps = Omit<ElementAttributes<'div'>, 'class'> &
 		UIThemeProps<
 			typeof layoutBlogTheme,
 			{
-				/** Elemento que envuelve el encabezado y el cuerpo: `article` para una entrada, `div` para un listado; `"article"` por defecto. */
-				readonly as?: UILayoutBlogTag
 				/** La zona `header` se queda arriba al desplazarse; `true` por defecto. */
 				readonly sticky?: boolean
 				/** Ancho de la columna de lectura, el de `<UIContainer>`; `"md"` (48rem) por defecto. */
@@ -69,10 +67,8 @@ export type UILayoutBlogProps = Omit<ElementAttributes<'div'>, 'class'> &
 				readonly asideSide?: UILayoutBlogAsideSide
 				/** Ancho del encabezado: `content` (la columna de lectura) o `full` (también sobre la lateral); `"content"` por defecto. */
 				readonly headingSpan?: UILayoutBlogHeadingSpan
-				/** `id` del `<main>`, destino del enlace para saltar; `"contenido"` por defecto. */
+				/** `id` de la `<UIPage>` de cada página, destino del enlace para saltar; `"contenido"` por defecto. */
 				readonly mainId?: string
-				/** Idioma del contenido de `<main>`, cuando no es el del documento. */
-				readonly mainLang?: string
 				/** Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento. */
 				readonly skipLabel?: string
 				/** Clases adicionales del elemento raíz; equivale a `ui.base`. */

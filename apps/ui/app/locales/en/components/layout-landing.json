@@ -1,8 +1,8 @@
 {
 	"layoutLanding": {
 		"title": "LayoutLanding",
-		"description": "The shell of a landing or marketing site: a header, a single full-bleed main and a footer.",
-		"intro": "The standard shell of a landing or marketing site as wide as the window: the <code>header</code> zone on top, a single focusable <code>main</code> with its skip link and the <code>footer</code> zone, which stays at the bottom even on a short page. The <code>main</code> has neither a maximum width nor padding: each section sets its own with <section>Section</section>, the full-bleed band with its vertical rhythm and a <container>Container</container> inside. For an application with a sidebar, there are <default>LayoutDefault</default> and <dashboard>LayoutDashboard</dashboard>.",
+		"description": "The shell of a landing or marketing site: a header, full-bleed content and a footer.",
+		"intro": "The standard shell of a landing or marketing site as wide as the window: the <code>header</code> zone on top, the content, with a skip link to it, and the <code>footer</code> zone, which stays at the bottom even on a short page. The content has neither a maximum width nor padding: each section sets its own with <section>Section</section>, the full-bleed band with its vertical rhythm and a <container>Container</container> inside. For an application with a sidebar, there are <default>LayoutDefault</default> and <dashboard>LayoutDashboard</dashboard>.",
 		"demo": {
 			"brand": "Meeko",
 			"features": "Features",
@@ -17,7 +17,7 @@
 		},
 		"usage": {
 			"title": "Usage",
-			"text": "The <code>header</code> and <code>footer</code> zones are <code>div</code> with no landmark of their own: put a <header>Header</header> and a <footer>Footer</footer> inside, which paint their <code>header</code> and <code>footer</code>, or your own. The default snippet goes inside the <code>main</code>. The demos use a frame with its own scroll; on a site the shell takes the window."
+			"text": "The <code>header</code> and <code>footer</code> zones are <code>div</code> with no landmark of their own: put a <header>Header</header> and a <footer>Footer</footer> inside, which paint their <code>header</code> and <code>footer</code>, or your own. The default snippet is the content: the <code>UIPage</code> of each page. The demos use a frame with its own scroll; on a site the shell takes the window."
 		},
 		"sticky": {
 			"title": "Sticky header",
@@ -29,7 +29,7 @@
 		},
 		"sections": {
 			"title": "Sections",
-			"text": "The <code>main</code> is full-bleed so that a hero or a colored band reaches edge to edge. Each section is a <section>Section</section>: it paints its background edge to edge, gives the standard vertical padding and sets the width of its content with that of <container>Container</container> (<code>width</code> and <code>gutter</code>). It replaces <code>&lt;section class=\"py-16\"&gt;&lt;UIContainer&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>."
+			"text": "The content is full-bleed so that a hero or a colored band reaches edge to edge. Each section is a <section>Section</section>: it paints its background edge to edge, gives the standard vertical padding and sets the width of its content with that of <container>Container</container> (<code>width</code> and <code>gutter</code>). It replaces <code>&lt;section class=\"py-16\"&gt;&lt;UIContainer&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>."
 		},
 		"theme": {
 			"title": "Customization",
@@ -37,7 +37,7 @@
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"intro": "It paints a single focusable <code>main</code>, with a link to skip to it that is the first thing the keyboard reaches. The zones are not landmarks: the <code>header</code> and <code>footer</code> you put inside are, so do not add another <code>main</code>. A header over the hero needs contrast against it: with a dark hero, use <code>data-theme=\"dark\"</code>. This page shows the shell inside another <code>main</code> only as a demo."
+			"intro": "The content is the <code>UIPage</code> of each page, which paints the only <code>main</code>; the layout paints the link that skips to it, the first thing the keyboard reaches. The zones are not landmarks: the <code>header</code> and <code>footer</code> you put inside are. A header over the hero needs contrast against it: with a dark hero, use <code>data-theme=\"dark\"</code>. This page shows the shell inside another one, so its <code>UIPage</code> has <code>as=\"div\"</code>."
 		}
 	}
 }

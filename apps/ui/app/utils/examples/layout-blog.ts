@@ -11,10 +11,10 @@ export const layoutBlogExamples = {
 </UILayoutBlog>`,
 	article: `<!-- Una entrada: encabezado, cuerpo, índice y navegación -->
 <UILayoutBlog>
-  <snippet name="heading">
-    <UISectionHeader as="header" bind:headingLevel="1" bind:title="post.title" bind:eyebrow="post.date" />
-  </snippet>
-  <UIProse bind:html="post.html" />
+  <UIPage>
+    <UISectionHeader as="header" class="mb-10" bind:headingLevel="1" bind:title="post.title" bind:eyebrow="post.date" />
+    <UIProse bind:html="post.html" />
+  </UIPage>
   <snippet name="aside">
     <UITableOfContents bind:entries="post.toc" bind:label="'En esta página'" />
   </snippet>
@@ -23,22 +23,23 @@ export const layoutBlogExamples = {
   </snippet>
 </UILayoutBlog>`,
 	list: `<!-- El listado de entradas -->
-<UILayoutBlog as="div" width="lg">
-  <snippet name="heading">
-    <UISectionHeader as="header" bind:headingLevel="1" title="Últimas entradas" />
-  </snippet>
-  <UIItemGroup layout="divided" bind:label="'Entradas'">
-    <UIItem each:of="posts" each:as="post" each:key="post.slug" as="li" bind:href="post.href" bind:title="post.title" bind:description="post.summary" />
-  </UIItemGroup>
+<UILayoutBlog width="lg">
+  <UIPage>
+    <UISectionHeader as="header" class="mb-10" bind:headingLevel="1" title="Últimas entradas" />
+    <UIItemGroup layout="divided" bind:label="'Entradas'">
+      <UIItem each:of="posts" each:as="post" each:key="post.slug" as="li" bind:href="post.href" bind:title="post.title" bind:description="post.summary" />
+    </UIItemGroup>
+  </UIPage>
 </UILayoutBlog>`,
 	aside: `<!-- La columna lateral al principio, y un encabezado que la cubre -->
 <UILayoutBlog asideSide="start" headingSpan="full">…</UILayoutBlog>
 
-<!-- En pantallas estrechas, el índice plegable dentro del encabezado -->
-<snippet name="heading">
-  <UISectionHeader as="header" bind:headingLevel="1" bind:title="post.title" />
+<!-- En pantallas estrechas, el índice plegable bajo el título -->
+<UIPage>
+  <UISectionHeader as="header" class="mb-10" bind:headingLevel="1" bind:title="post.title" />
   <UITableOfContents layout="collapsible" class="desktop:hidden" bind:entries="post.toc" />
-</snippet>`,
+  …
+</UIPage>`,
 	width: `<!-- Más ancho de lectura y menos margen -->
 <UILayoutBlog width="lg" gutter="sm">…</UILayoutBlog>`,
 	theme: `<UILayoutBlog bind:ui="{ heading: 'mb-14', after: 'mt-24' }">…</UILayoutBlog>
@@ -60,10 +61,10 @@ export const layoutBlogEnglishExamples = {
 </UILayoutBlog>`,
 	article: `<!-- An entry: heading, body, index and navigation -->
 <UILayoutBlog>
-  <snippet name="heading">
-    <UISectionHeader as="header" bind:headingLevel="1" bind:title="post.title" bind:eyebrow="post.date" />
-  </snippet>
-  <UIProse bind:html="post.html" />
+  <UIPage>
+    <UISectionHeader as="header" class="mb-10" bind:headingLevel="1" bind:title="post.title" bind:eyebrow="post.date" />
+    <UIProse bind:html="post.html" />
+  </UIPage>
   <snippet name="aside">
     <UITableOfContents bind:entries="post.toc" bind:label="'On this page'" />
   </snippet>
@@ -72,22 +73,23 @@ export const layoutBlogEnglishExamples = {
   </snippet>
 </UILayoutBlog>`,
 	list: `<!-- The list of entries -->
-<UILayoutBlog as="div" width="lg">
-  <snippet name="heading">
-    <UISectionHeader as="header" bind:headingLevel="1" title="Latest posts" />
-  </snippet>
-  <UIItemGroup layout="divided" bind:label="'Posts'">
-    <UIItem each:of="posts" each:as="post" each:key="post.slug" as="li" bind:href="post.href" bind:title="post.title" bind:description="post.summary" />
-  </UIItemGroup>
+<UILayoutBlog width="lg">
+  <UIPage>
+    <UISectionHeader as="header" class="mb-10" bind:headingLevel="1" title="Latest posts" />
+    <UIItemGroup layout="divided" bind:label="'Posts'">
+      <UIItem each:of="posts" each:as="post" each:key="post.slug" as="li" bind:href="post.href" bind:title="post.title" bind:description="post.summary" />
+    </UIItemGroup>
+  </UIPage>
 </UILayoutBlog>`,
 	aside: `<!-- The side column at the start, and a heading that covers it -->
 <UILayoutBlog asideSide="start" headingSpan="full">…</UILayoutBlog>
 
-<!-- On narrow screens, the collapsible index inside the heading -->
-<snippet name="heading">
-  <UISectionHeader as="header" bind:headingLevel="1" bind:title="post.title" />
+<!-- On narrow screens, the collapsible index under the title -->
+<UIPage>
+  <UISectionHeader as="header" class="mb-10" bind:headingLevel="1" bind:title="post.title" />
   <UITableOfContents layout="collapsible" class="desktop:hidden" bind:entries="post.toc" />
-</snippet>`,
+  …
+</UIPage>`,
 	width: `<!-- A wider reading column and a smaller margin -->
 <UILayoutBlog width="lg" gutter="sm">…</UILayoutBlog>`,
 	theme: `<UILayoutBlog bind:ui="{ heading: 'mb-14', after: 'mt-24' }">…</UILayoutBlog>

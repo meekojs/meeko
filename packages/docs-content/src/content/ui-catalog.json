@@ -231,17 +231,22 @@
 	},
 	"UILayoutDashboard": {
 		"group": "structure",
-		"summary": "Admin panel shell: sidebar, top bar, one `<main>`",
+		"summary": "Admin panel shell: sidebar, top bar, content",
 		"since": "1.16"
 	},
 	"UILayoutDefault": {
 		"group": "structure",
-		"summary": "Full-width app shell, one `<main>`",
+		"summary": "Full-width app shell: header, optional sidebar, content, footer",
 		"since": "1.15"
+	},
+	"UILayoutDocs": {
+		"group": "structure",
+		"summary": "Documentation shell: navigation, article, table of contents",
+		"since": "2.0"
 	},
 	"UILayoutLanding": {
 		"group": "structure",
-		"summary": "Landing shell: header, full-bleed `<main>`, footer",
+		"summary": "Landing shell: header, full-bleed content, footer",
 		"since": "1.16"
 	},
 	"UILink": {
@@ -312,7 +317,7 @@
 	},
 	"UIPage": {
 		"group": "structure",
-		"summary": "Page frame with landmarks"
+		"summary": "Root of each page in `app/pages`: the only `<main>`, target of the skip link of the layouts"
 	},
 	"UIPageHeader": {
 		"group": "structure",

@@ -28,7 +28,11 @@
 		<snippet name="brand">
 			<span class="text-xl font-semibold tracking-tight">{t('layoutAuth.demo.brand')}</span>
 		</snippet>
-		<snippet name="heading">
+		<UIPage
+			as="div"
+			class="flex flex-col gap-6"
+			bind:id="idPrefix + '-main'"
+		>
 			<UISectionHeader
 				align="center"
 				size="sm"
@@ -36,69 +40,69 @@
 				bind:title="t('layoutAuth.demo.title')"
 				bind:description="t('layoutAuth.demo.description')"
 			/>
-		</snippet>
-		<form
-			class="flex flex-col gap-4"
-			novalidate
-			on:submit="send"
-		>
-			<UIFieldGroup>
-				<UIField
-					required
-					bind:id="idPrefix + '-email'"
-					bind:label="t('layoutAuth.demo.email')"
-				>
-					<snippet
-						name="default"
-						params="id, describedBy"
-					>
-						<UIInput
-							type="email"
-							name="email"
-							autocomplete="username"
-							required
-							model="email"
-							bind:id="id"
-							bind:describedBy="describedBy"
-						/>
-					</snippet>
-				</UIField>
-				<UIField
-					required
-					bind:id="idPrefix + '-password'"
-					bind:label="t('layoutAuth.demo.password')"
-				>
-					<snippet
-						name="default"
-						params="id, describedBy"
-					>
-						<UIInput
-							type="password"
-							name="password"
-							autocomplete="current-password"
-							reveal
-							required
-							model="password"
-							bind:id="id"
-							bind:describedBy="describedBy"
-						/>
-					</snippet>
-				</UIField>
-			</UIFieldGroup>
-			<UICheckbox
-				name="remember"
-				value="yes"
-				model="remember"
-				bind:label="t('layoutAuth.demo.remember')"
-			/>
-			<UIButton
-				type="submit"
-				color="primary"
-				width="full"
+			<form
+				class="flex flex-col gap-4"
+				novalidate
+				on:submit="send"
 			>
-				{t('layoutAuth.demo.submit')}
-			</UIButton>
-		</form>
+				<UIFieldGroup>
+					<UIField
+						required
+						bind:id="idPrefix + '-email'"
+						bind:label="t('layoutAuth.demo.email')"
+					>
+						<snippet
+							name="default"
+							params="id, describedBy"
+						>
+							<UIInput
+								type="email"
+								name="email"
+								autocomplete="username"
+								required
+								model="email"
+								bind:id="id"
+								bind:describedBy="describedBy"
+							/>
+						</snippet>
+					</UIField>
+					<UIField
+						required
+						bind:id="idPrefix + '-password'"
+						bind:label="t('layoutAuth.demo.password')"
+					>
+						<snippet
+							name="default"
+							params="id, describedBy"
+						>
+							<UIInput
+								type="password"
+								name="password"
+								autocomplete="current-password"
+								reveal
+								required
+								model="password"
+								bind:id="id"
+								bind:describedBy="describedBy"
+							/>
+						</snippet>
+					</UIField>
+				</UIFieldGroup>
+				<UICheckbox
+					name="remember"
+					value="yes"
+					model="remember"
+					bind:label="t('layoutAuth.demo.remember')"
+				/>
+				<UIButton
+					type="submit"
+					color="primary"
+					width="full"
+				>
+					{t('layoutAuth.demo.submit')}
+				</UIButton>
+			</form>
+		</UIPage>
 		<snippet name="footer">
 			<p class="m-0">
 				{t('layoutAuth.demo.noAccount')}

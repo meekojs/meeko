@@ -26,7 +26,7 @@ const transparentAtTop = [
 
 /**
  * The look of <UILayoutLanding>. The root is a column at least as tall as the window, so the footer stays at the
- * bottom of a short page; `<main>` takes the rest and has neither maximum width nor padding. With `overlay` the
+ * bottom of a short page; `main`, the zone of the page, takes the rest and has neither maximum width nor padding. With `overlay` the
  * header takes no room and floats over the top of the content: `absolute` and gone with the page, or `fixed` (with
  * `sticky`) and transparent until the page scrolls.
  */
@@ -35,8 +35,7 @@ export const layoutLandingTheme = defineTheme({
 		base: 'group/landing relative flex min-h-dvh w-full flex-col font-sans text-ui-foreground',
 		skip: skipLink,
 		header: 'z-(--ui-z-sticky) shrink-0',
-		// It takes the focus from the skip link only to move the reading position: a ring around it says nothing.
-		main: 'w-full min-w-0 flex-1 focus:outline-none',
+		main: 'flex w-full min-w-0 flex-1 flex-col',
 		footer: 'w-full shrink-0',
 	},
 	variants: {

@@ -12,11 +12,11 @@ import { headerTheme } from '../dist/app/components/Header/theme.js'
 import { layoutAuthTheme } from '../dist/app/components/Layout/Auth/theme.js'
 import { layoutBlogTheme } from '../dist/app/components/Layout/Blog/theme.js'
 import { layoutChatTheme } from '../dist/app/components/Layout/Chat/theme.js'
+import { layoutDocsColumnsTheme, layoutDocsTheme } from '../dist/app/components/Layout/Docs/theme.js'
 import { localeSuggestionTheme } from '../dist/app/components/LocaleSuggestion/theme.js'
 import { localeSwitcherTheme } from '../dist/app/components/LocaleSwitcher/theme.js'
 import { navigationTabsTheme } from '../dist/app/components/NavigationTabs/theme.js'
 import { navigationTreeTheme } from '../dist/app/components/NavigationTree/theme.js'
-import { pageColumnsTheme, pageTheme } from '../dist/app/components/Page/theme.js'
 import { pageHeaderTheme } from '../dist/app/components/PageHeader/theme.js'
 import { pageNavigationTheme } from '../dist/app/components/PageNavigation/theme.js'
 import { paginationTheme } from '../dist/app/components/Pagination/theme.js'
@@ -61,17 +61,6 @@ test('containerTheme center="padding" centers with a side padding instead of a m
 	assert.ok(containerTheme({ size: 'full', center: 'padding' }).includes('[--ui-container-size:var(--ui-container-max-width,100%)]'))
 	const margin = containerTheme({ size: 'sm' }).split(' ')
 	assert.ok(margin.includes('mx-auto') && !margin.includes('max-w-none') && !margin.includes(padding), 'margin is the default')
-})
-
-test('UIPage layouts dashboard and landing are marked as deprecated in the published types, and docs is not', async () => {
-	const declaration = await readFile(new URL('../dist/app/components/Page/types.d.ts', import.meta.url), 'utf8')
-	for (const [layout, replacement] of [
-		['dashboard', 'UILayoutDashboard'],
-		['landing', 'UILayoutLanding'],
-	]) {
-		assert.match(declaration, new RegExp(`@deprecated[^\\n]*${replacement}[\\s\\S]*?\\| '${layout}'`), layout)
-	}
-	assert.doesNotMatch(declaration, /@deprecated[^\n]*\n\s*\*\/\s*\| 'docs'/)
 })
 
 test('header recipes keep their slots and merge the class of the consumer', () => {
@@ -159,13 +148,12 @@ test('no recipe of the layout and navigation components keeps a color of the old
 	}
 })
 
-test('page recipes follow the layout and the columns of the body', () => {
-	has(pageTheme().base(), 'group/page', 'min-h-dvh')
-	has(pageTheme({ layout: 'landing' }).body(), 'max-w-none')
-	has(pageTheme().body({ class: 'gap-2' }), 'gap-2')
-	assert.ok(!pageTheme().body({ class: 'gap-2' }).includes('gap-12'))
-	has(pageColumnsTheme(), 'grid-cols-[minmax(0,1fr)]')
-	has(pageColumnsTheme({ sidebar: true, aside: false }), 'grid-cols-[var(--ui-page-sidebar-width)_minmax(0,1fr)]')
+test('the docs layout and the page header keep their recipes', () => {
+	has(layoutDocsTheme().base(), 'group/page', 'min-h-dvh')
+	has(layoutDocsTheme().body({ class: 'gap-2' }), 'gap-2')
+	assert.ok(!layoutDocsTheme().body({ class: 'gap-2' }).includes('gap-12'))
+	has(layoutDocsColumnsTheme(), 'grid-cols-[minmax(0,1fr)]')
+	has(layoutDocsColumnsTheme({ sidebar: true, aside: false }), 'grid-cols-[var(--ui-page-sidebar-width)_minmax(0,1fr)]')
 	has(pageHeaderTheme().title(), 'text-ui-foreground')
 	has(pageHeaderTheme({ layout: 'landing' }).title(), 'font-bold', 'tracking-display')
 	assert.ok(!pageHeaderTheme().base({ class: 'mb-0' }).includes('mb-10'))

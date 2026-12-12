@@ -51,33 +51,23 @@ const render = async (context) => {
 test('the navigation components render on the server with their semantics', { timeout: 300_000 }, async (t) => {
 	const { es, en, dashboard, landing, child } = await render(t)
 
-	await t.test('UIPage: one main, focusable, with its skip link, in every layout', () => {
-		assert.equal(count(es, /<main\b/g), 1)
+	await t.test('UILayoutDocs: the zones of its snippets around the page, with the skip link in the language of the document', () => {
 		// The wrapper of the notices is the one that hides when it is empty.
 		assert.ok(block(es, 'not-has-[*]:hidden', '</section>').includes('Aviso de la página'), 'the notices have their place under the header')
-		assert.ok(!landing.includes('not-has-[*]:hidden'), 'without the snippet there is no wrapper')
-		const main = tag(es, /<main\b/)
-		assert.equal(attribute(main, 'id'), 'contenido')
-		assert.equal(attribute(main, 'tabindex'), '-1')
-		// The skip link is the first link of the page, fixed off the screen.
-		const skip = /<a\b[^>]*class="fixed /
-		assert.equal(attribute(tag(es, skip), 'href'), '#contenido')
-		assert.ok(es.includes('Saltar al contenido'))
+		assert.ok(!dashboard.includes('not-has-[*]:hidden'), 'without the snippet there is no wrapper')
 		assert.ok(en.includes('Skip to content'), 'the skip link follows the locale of the document')
-		// The layout sets the padding of <main>: 10 and 20 for docs, 8 and 12 for a dashboard, none for a landing page.
-		assert.match(tag(es, /<main\b/), /pt-10 pb-20/)
+		// The column of the article sets the padding, not the page.
+		assert.match(es, /<div\b[^>]*pt-10 pb-20[^>]*>(?:<!--.*?-->|\s)*<main\b/)
 		const custom = tag(dashboard, /class="group\/page /)
 		assert.equal(attribute(custom, 'lang'), 'es')
-		const customMain = tag(dashboard, /<main\b/)
-		assert.equal(attribute(customMain, 'id'), 'principal')
-		assert.equal(attribute(customMain, 'lang'), 'en')
-		assert.match(customMain, /pt-8 pb-12/)
-		assert.equal(attribute(tag(dashboard, skip), 'href'), '#principal')
+		assert.equal(attribute(tag(dashboard, /<main\b/), 'lang'), 'en')
 		assert.ok(dashboard.includes('Ir al panel'))
-		assert.match(tag(landing, /<main\b/), /pt-0 pb-0/)
 		// The sidebar hides below `sidebar`, where the bar shows.
 		assert.equal(count(dashboard, /<aside\b|max-sidebar:hidden|max-sidebar:sticky/g), 0, 'a zone without its snippet paints nothing')
-		for (const html of [es, dashboard, landing]) assert.equal(count(html, /<h1\b/g), 1)
+		for (const html of [es, dashboard, landing]) {
+			assert.equal(count(html, /<main\b/g), 1)
+			assert.equal(count(html, /<h1\b/g), 1)
+		}
 	})
 
 	await t.test('UIPageHeader: title, description, breadcrumb and actions', () => {

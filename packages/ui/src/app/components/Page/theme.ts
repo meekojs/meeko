@@ -1,89 +1,24 @@
-// The look of <UIPage>. Each property is set by one part only: what changes with the
-// layout lives in each value of `layout`, and the columns of the body in one compound variant per set of zones.
 import type { ThemeVariants } from '../../utils/theme'
 
-import { sideColumn } from '../../theme/base/side-column'
-import { skipLink } from '../../theme/base/skip-link'
 import { defineTheme } from '../../utils/theme'
 
-/**
- * The look of <UIPage>. `group/page` lets what lives inside a page (the collapsible <UITableOfContents>) know
- * it. Below `desktop` the aside leaves, and below `sidebar` the sidebar gives its place to the bar.
- */
+/** The look of <UIPage>: a box as wide as the zone of the layout, which sets neither a width nor a padding. */
 export const pageTheme = defineTheme({
 	slots: {
-		base: 'group/page flex min-h-dvh flex-col font-sans text-ui-foreground',
-		skip: skipLink,
-		// Notices under the header, on the width of the page; without any, it takes no room.
-		notices: 'mx-auto box-border grid w-full max-w-(--ui-page-width) gap-2 px-(--ui-container-gutter-md) pt-3 not-has-[*]:hidden',
-		// The bar of the sidebar below `sidebar`: it covers what scrolls under it with the surface of the context, the page's.
-		// A class of surface cannot go behind a breakpoint, and the page context already lives on the nearest ancestor.
-		bar: [
-			'hidden max-sidebar:sticky max-sidebar:top-(--ui-header-height) max-sidebar:z-(--ui-z-sticky) max-sidebar:flex max-sidebar:items-center max-sidebar:gap-3',
-			'max-sidebar:min-h-(--ui-control-height-lg) max-sidebar:border-b-(length:--ui-border-width) max-sidebar:border-b-ui-border max-sidebar:bg-ui-surface max-sidebar:px-(--ui-container-gutter-md)',
-		],
-		body: 'mx-auto box-border w-full flex-1',
-		sidebar: [sideColumn, 'max-sidebar:hidden'],
 		// It takes the focus from the skip link only to move the reading position: a ring around it says nothing.
-		main: 'min-w-0 focus:outline-none',
-		aside: [sideColumn, 'max-desktop:hidden'],
+		base: 'w-full min-w-0 focus:outline-none',
 	},
 	variants: {
-		layout: {
-			docs: {
-				body: 'grid max-w-(--ui-page-width) gap-12 px-(--ui-container-gutter-md) max-desktop:gap-10',
-				main: 'pt-10 pb-20 max-sidebar:pt-6',
-			},
-			dashboard: {
-				body: 'grid max-w-(--ui-page-width) gap-8 px-(--ui-container-gutter-md)',
-				main: 'pt-8 pb-12',
-			},
-			// Each section of a landing page sets its own width, with <UIContainer> or a band.
-			landing: {
-				body: 'block max-w-none gap-12 px-0 max-desktop:gap-10',
-				main: 'pt-0 pb-0',
-			},
-		},
-	},
-	defaultVariants: {
-		layout: 'docs',
-	},
-})
-
-/**
- * The columns of the body of <UIPage>, by the zones it has; they are not props, the snippets decide them. The
- * aside comes after <main> in the document, and on a slow page it arrives much later: its column is in the
- * opening tag of the body, so the text is not laid out again when it appears.
- */
-export const pageColumnsTheme = defineTheme({
-	variants: {
-		sidebar: {
-			true: '',
-			false: '',
-		},
-		aside: {
-			true: '',
+		// The page takes the height that the layout leaves, and its content can do the same (a chat, a full-height table).
+		fill: {
+			true: { base: 'flex min-h-0 flex-1 flex-col' },
 			false: '',
 		},
 	},
-	compoundVariants: [
-		{ sidebar: false, aside: false, class: 'grid-cols-[minmax(0,1fr)]' },
-		{ sidebar: true, aside: false, class: 'grid-cols-[var(--ui-page-sidebar-width)_minmax(0,1fr)] max-sidebar:grid-cols-[minmax(0,1fr)]' },
-		{ sidebar: false, aside: true, class: 'grid-cols-[minmax(0,1fr)_var(--ui-page-aside-width)] max-desktop:grid-cols-[minmax(0,1fr)]' },
-		{
-			sidebar: true,
-			aside: true,
-			class: 'grid-cols-[var(--ui-page-sidebar-width)_minmax(0,1fr)_var(--ui-page-aside-width)] max-desktop:grid-cols-[var(--ui-page-sidebar-width)_minmax(0,1fr)] max-sidebar:grid-cols-[minmax(0,1fr)]',
-		},
-	],
 	defaultVariants: {
-		sidebar: false,
-		aside: false,
+		fill: false,
 	},
 })
 
 /** Variantes de la receta `pageTheme`, derivadas de ella. */
 export type PageThemeProps = ThemeVariants<typeof pageTheme>
-
-/** Variantes de la receta `pageColumnsTheme`, derivadas de ella. */
-export type PageColumnsThemeProps = ThemeVariants<typeof pageColumnsTheme>

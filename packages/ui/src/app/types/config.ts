@@ -54,6 +54,7 @@ import type { layoutBlogTheme } from '../components/Layout/Blog/theme'
 import type { layoutChatTheme } from '../components/Layout/Chat/theme'
 import type { layoutDashboardTheme } from '../components/Layout/Dashboard/theme'
 import type { layoutDefaultTheme } from '../components/Layout/Default/theme'
+import type { layoutDocsTheme } from '../components/Layout/Docs/theme'
 import type { layoutLandingTheme } from '../components/Layout/Landing/theme'
 import type { linkCardTheme } from '../components/LinkCard/theme'
 import type { localeSuggestionTheme } from '../components/LocaleSuggestion/theme'
@@ -406,6 +407,8 @@ export interface UIDefaults {
 	readonly layoutDashboard?: UIComponentDefaults<typeof layoutDashboardTheme>
 	/** `UILayoutDefault`, desde `1.15`. */
 	readonly layoutDefault?: UIComponentDefaults<typeof layoutDefaultTheme>
+	/** `UILayoutDocs`, desde `2.0`. */
+	readonly layoutDocs?: UIComponentDefaults<typeof layoutDocsTheme>
 	/** `UILayoutLanding`, desde `1.16`. */
 	readonly layoutLanding?: UIComponentDefaults<typeof layoutLandingTheme>
 	readonly link?: UIActionDefaults

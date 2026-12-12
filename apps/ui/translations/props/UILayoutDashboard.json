@@ -1,7 +1,7 @@
 {
 	"scroll": {
-		"es": "Qué se desplaza: `\"page\"` (por defecto) o `\"main\"` (sólo se desplaza `<main>`).",
-		"en": "What scrolls: `\"page\"` (the default) or `\"main\"` (only `<main>` scrolls)."
+		"es": "Qué se desplaza: `\"page\"` (por defecto) o `\"main\"` (sólo se desplaza el contenido).",
+		"en": "What scrolls: `\"page\"` (the default) or `\"main\"` (only the content scrolls)."
 	},
 	"width": {
 		"es": "Ancho máximo del contenido, el de `<UIContainer>`; `\"full\"` por defecto.",
@@ -24,12 +24,8 @@
 		"en": "Accessible name of the `sidebarId` button; by default, `sidebar.open` of the messages."
 	},
 	"mainId": {
-		"es": "`id` del `<main>`, destino del enlace para saltar; `\"contenido\"` por defecto.",
-		"en": "`id` of the `<main>`, target of the skip link; `\"contenido\"` by default."
-	},
-	"mainLang": {
-		"es": "Idioma del contenido de `<main>`, cuando no es el del documento.",
-		"en": "Language of the content of `<main>`, when it is not the document's."
+		"es": "`id` de la `<UIPage>` de cada página, destino del enlace para saltar; `\"contenido\"` por defecto.",
+		"en": "`id` of the `<UIPage>` of each page, target of the skip link; `\"contenido\"` by default."
 	},
 	"skipLabel": {
 		"es": "Texto del enlace para saltar al contenido; por defecto, el de `ui.messages` en el idioma del documento.",
@@ -38,9 +34,5 @@
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."
-	},
-	"mainAs": {
-		"es": "Etiqueta del contenido: `\"main\"` (por defecto) o `\"div\"`, para cuando el armazón se muestra dentro de otra página que ya tiene su `<main>` (una demostración o una vista previa) y no debe haber dos landmarks.",
-		"en": "Element of the content: `\"main\"` (by default) or `\"div\"`, for when the frame is shown inside another page that already has its `<main>` (a demo or a preview) and there must not be two landmarks."
 	}
 }

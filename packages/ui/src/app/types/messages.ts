@@ -89,7 +89,7 @@ export interface UIMessages {
 		 */
 		readonly cycle: string
 	}
-	/** `<UIPage>`. */
+	/** El enlace para saltar al contenido de los `<UILayout*>`. */
 	readonly page: {
 		/** Texto del enlace para saltar al contenido, si no se pasa `skipLabel`. */
 		readonly skip: string

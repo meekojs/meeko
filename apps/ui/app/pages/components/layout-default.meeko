@@ -8,6 +8,7 @@
 
 	const related = [
 		{ href: '/components/page', label: 'Page' },
+		{ href: '/components/layout-docs', label: 'LayoutDocs' },
 		{ href: '/components/header', label: 'Header' },
 		{ href: '/components/footer', label: 'Footer' },
 		{ href: '/components/container', label: 'Container' },
@@ -24,7 +25,7 @@
 		<p>
 			<DocsText
 				key="layoutDefault.intro"
-				bind:links="{ page: '/components/page', container: '/components/container' }"
+				bind:links="{ docs: '/components/layout-docs', page: '/components/page', container: '/components/container' }"
 			/>
 		</p>
 		<DocsCode

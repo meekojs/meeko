@@ -32,7 +32,7 @@
 		},
 		"embedded": {
 			"title": "Full page or embedded",
-			"text": "Without <code>embedded</code> the shell is the page: it is as tall as the window (<code>h-dvh</code>), the messages zone is the only <code>main</code> (<code>mainId</code>, <code>mainLang</code>) and there is a skip link to it. With <code>embedded</code> it fills its parent (<code>h-full</code>), the zone is a <code>section</code> (with <code>label</code> as its accessible name) and there is no <code>main</code> or skip link: to put it inside a <dashboard>LayoutDashboard</dashboard> with <code>scroll=\"main\"</code> and <code>flush</code>, or any panel, which already have their <code>main</code>."
+			"text": "Without <code>embedded</code> the shell is the page: it is as tall as the window (<code>h-dvh</code>), the messages zone holds a <code>UIPage</code> with <code>fill</code>, which paints the only <code>main</code>, and there is a skip link to it. With <code>embedded</code> it fills its parent (<code>h-full</code>), the zone is a <code>section</code> (with <code>label</code> as its accessible name) and there is no <code>UIPage</code> or skip link: to put it inside a <dashboard>LayoutDashboard</dashboard> with <code>scroll=\"main\"</code> and <code>flush</code>, or any panel, which are already in a page."
 		},
 		"width": {
 			"title": "Reading width",
@@ -48,7 +48,7 @@
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"intro": "The page paints a single focusable <code>main</code> with a skip link to it, and the <code>header</code> of the top bar as a landmark: do not put another <code>main</code> or a <code>UIHeader</code> in its <code>header</code> zone. Embedded, the <code>section</code> is a named region only if you give <code>label</code>. The list of messages is the <code>role=\"log\"</code> of <code>UIMessageScroller</code>, and the composer needs its own accessible name (a label or <code>aria-label</code>). This page shows the embedded shell inside another <code>main</code>."
+			"intro": "The only <code>main</code> is that of the <code>UIPage</code>, with a skip link to it, and the layout paints the <code>header</code> of the top bar as a landmark: do not put a <code>UIHeader</code> in its <code>header</code> zone. Embedded, the <code>section</code> is a named region only if you give <code>label</code>. The list of messages is the <code>role=\"log\"</code> of <code>UIMessageScroller</code>, and the composer needs its own accessible name (a label or <code>aria-label</code>). This page shows the embedded shell inside another one."
 		}
 	}
 }

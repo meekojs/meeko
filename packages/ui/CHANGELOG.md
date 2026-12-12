@@ -1,5 +1,20 @@
 # Cambios de Meeko UI
 
+## Sin publicar
+
+- **Incompatible: `UIPage` es la raíz de cada página y pinta el único `<main>`; los layouts dejan de pintarlo.** Un layout es la plantilla de `app/layouts` y `UIPage`, la raíz de cada archivo de `app/pages`. Los `UILayout*` conservan su enlace para saltar al contenido, que ahora lleva a la `UIPage` (`#contenido` por defecto); en desarrollo, la consola avisa si ese destino no existe. `UIPage` acepta `as` (`main` o `div`, para mostrar una página dentro de otra), `id`, `fill` (ocupa la altura que deja el layout: un chat, una tabla) y los atributos del elemento, y no fija ancho ni márgenes: los ponen `UIContainer` y `UISection`. El tipo nuevo es `UIPageTag`.
+
+  Para migrar:
+
+  - En cada página que va dentro de un `UILayout*`, envuelve el contenido en `<UIPage>`. Sin ella, el documento se queda sin `<main>`.
+  - `<UIPage>` y `<UIPage layout="docs">` pasan a `<UILayoutDocs>` con una `<UIPage>` dentro. `layout="dashboard"` y `layout="landing"` desaparecen: usa `UILayoutDashboard` y `UILayoutLanding`.
+  - `mainLang` desaparece de los layouts: usa `<UIPage lang="en">`. `mainAs="div"` de `UILayoutDashboard` pasa a `<UIPage as="div">`. Si cambias `mainId`, pon el mismo valor en el `id` de la `UIPage`.
+  - `UILayoutBlog` pierde `as` y el tipo `UILayoutBlogTag`: pon el `<article>` dentro de la página si es una entrada.
+  - En `ui` y `ui.defaults`, el slot `main` de los layouts es ahora la zona que rodea a la página, un `<div>`. Las claves de `ui.defaults.page` que eran de la estructura en columnas pasan a `ui.defaults.layoutDocs`.
+  - `@meekojs/ui/theme` cambia `pageColumnsTheme` por `layoutDocsColumnsTheme` y `pageTheme` sólo tiene el slot `base`. `UIPageLayout` desaparece; el de `UIPageHeader` es `UIPageHeaderLayout`.
+
+- **`UILayoutDocs`: el armazón de una documentación.** Es la estructura en columnas que tenía `UIPage`: `header`, `notices`, `bar`, `sidebar`, `aside` y `footer` alrededor de la página, con los mismos anchos y puntos de ruptura. Acepta `mainId`, `skipLabel`, `class`, `ui` y los atributos de la raíz, y se configura con `ui.defaults.layoutDocs`. Receta `layoutDocsTheme` y tipo `UILayoutDocsProps`.
+
 ## 1.18.0 — 2026-12-12
 
 - **`ui.tokens.page` fija el neutro de la página en cada tema.** `page: { light: { surface, text }, dark: { surface, text } }` escribe el fondo y el texto de los que se derivan los demás pasos neutros, sin declarar las variables a mano. `surface` y `text` siguen escribiendo un único valor para los dos temas. Tipos `UIPageTokens` y `UIPageNeutral`. Desde `1.18.0`.

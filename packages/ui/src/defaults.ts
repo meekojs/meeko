@@ -55,6 +55,7 @@ import { layoutBlogTheme } from './app/components/Layout/Blog/theme'
 import { layoutChatTheme } from './app/components/Layout/Chat/theme'
 import { layoutDashboardTheme } from './app/components/Layout/Dashboard/theme'
 import { layoutDefaultTheme } from './app/components/Layout/Default/theme'
+import { layoutDocsTheme } from './app/components/Layout/Docs/theme'
 import { layoutLandingTheme } from './app/components/Layout/Landing/theme'
 import { linkCardTheme } from './app/components/LinkCard/theme'
 import { localeSuggestionTheme } from './app/components/LocaleSuggestion/theme'
@@ -193,6 +194,7 @@ const components = {
 	layoutChat: { look: layoutChatTheme },
 	layoutDashboard: { look: layoutDashboardTheme },
 	layoutDefault: { look: layoutDefaultTheme },
+	layoutDocs: { look: layoutDocsTheme },
 	layoutLanding: { look: layoutLandingTheme },
 	link: action,
 	linkCard: { look: linkCardTheme, variants: ['variant', 'color', 'radius', 'elevation'] },

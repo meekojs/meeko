@@ -7,25 +7,29 @@ export const layoutChatExamples = {
   <snippet name="header">
     <strong>{current.title}</strong>
   </snippet>
-  <UIMessageScroller bind:items="messages.value" bind:label="'Mensajes'">
-    <snippet name="item" params="message">
-      <UIMessage bind:author="message.author" bind:align="message.own ? 'end' : 'start'">
-        <UIBubble>{message.text}</UIBubble>
-      </UIMessage>
-    </snippet>
-  </UIMessageScroller>
+  <UIPage fill>
+    <UIMessageScroller bind:items="messages.value" bind:label="'Mensajes'">
+      <snippet name="item" params="message">
+        <UIMessage bind:author="message.author" bind:align="message.own ? 'end' : 'start'">
+          <UIBubble>{message.text}</UIBubble>
+        </UIMessage>
+      </snippet>
+    </UIMessageScroller>
+  </UIPage>
   <snippet name="composer">
     <UIComposer model="draft" bind:loading="replying.value" on:submit="send" on:stop="stop" />
   </snippet>
 </UILayoutChat>`,
-	embedded: `<!-- Dentro de un panel que ya tiene su <main>: sin <main> ni enlace para saltar -->
+	embedded: `<!-- Dentro de un panel que ya tiene su UIPage: sin otra UIPage ni enlace para saltar -->
 <UILayoutDashboard scroll="main" flush sidebarId="menu">
   <snippet name="sidebar"><UISidebar id="menu" bind:bar="false" bind:groups="groups" /></snippet>
-  <UILayoutChat embedded label="Chat con Ana">
-    <snippet name="header"><strong>Ana</strong></snippet>
-    <UIMessageScroller bind:items="messages.value" bind:label="'Mensajes'">…</UIMessageScroller>
-    <snippet name="composer">…</snippet>
-  </UILayoutChat>
+  <UIPage fill>
+    <UILayoutChat embedded label="Chat con Ana">
+      <snippet name="header"><strong>Ana</strong></snippet>
+      <UIMessageScroller bind:items="messages.value" bind:label="'Mensajes'">…</UIMessageScroller>
+      <snippet name="composer">…</snippet>
+    </UILayoutChat>
+  </UIPage>
 </UILayoutDashboard>`,
 	width: `<!-- Ancho de lectura de 64rem, con un margen lateral mínimo grande -->
 <UILayoutChat width="lg" gutter="lg">…</UILayoutChat>
@@ -51,13 +55,15 @@ export const layoutChatEnglishExamples = {
   <snippet name="header">
     <strong>{current.title}</strong>
   </snippet>
-  <UIMessageScroller bind:items="messages.value" bind:label="'Messages'">
-    <snippet name="item" params="message">
-      <UIMessage bind:author="message.author" bind:align="message.own ? 'end' : 'start'">
-        <UIBubble>{message.text}</UIBubble>
-      </UIMessage>
-    </snippet>
-  </UIMessageScroller>
+  <UIPage fill>
+    <UIMessageScroller bind:items="messages.value" bind:label="'Messages'">
+      <snippet name="item" params="message">
+        <UIMessage bind:author="message.author" bind:align="message.own ? 'end' : 'start'">
+          <UIBubble>{message.text}</UIBubble>
+        </UIMessage>
+      </snippet>
+    </UIMessageScroller>
+  </UIPage>
   <snippet name="composer">
     <UIComposer model="draft" bind:loading="replying.value" on:submit="send" on:stop="stop" />
   </snippet>
@@ -65,11 +71,13 @@ export const layoutChatEnglishExamples = {
 	embedded: `<!-- Inside a panel that already has its <main>: no <main> and no skip link -->
 <UILayoutDashboard scroll="main" flush sidebarId="menu">
   <snippet name="sidebar"><UISidebar id="menu" bind:bar="false" bind:groups="groups" /></snippet>
-  <UILayoutChat embedded label="Chat with Ana">
-    <snippet name="header"><strong>Ana</strong></snippet>
-    <UIMessageScroller bind:items="messages.value" bind:label="'Messages'">…</UIMessageScroller>
-    <snippet name="composer">…</snippet>
-  </UILayoutChat>
+  <UIPage fill>
+    <UILayoutChat embedded label="Chat with Ana">
+      <snippet name="header"><strong>Ana</strong></snippet>
+      <UIMessageScroller bind:items="messages.value" bind:label="'Messages'">…</UIMessageScroller>
+      <snippet name="composer">…</snippet>
+    </UILayoutChat>
+  </UIPage>
 </UILayoutDashboard>`,
 	width: `<!-- A reading width of 64rem, with a large minimum side margin -->
 <UILayoutChat width="lg" gutter="lg">…</UILayoutChat>

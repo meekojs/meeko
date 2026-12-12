@@ -1,8 +1,8 @@
 {
 	"layoutLanding": {
 		"title": "LayoutLanding",
-		"description": "El armazón de una landing o un sitio de marketing: cabecera, un único main a sangre y pie.",
-		"intro": "El armazón estándar de una landing o un sitio de marketing a todo el ancho de la ventana: la zona <code>header</code> arriba, un único <code>main</code> enfocable con su enlace para saltar y la zona <code>footer</code>, que queda abajo aunque la página sea corta. El <code>main</code> no tiene ancho máximo ni relleno: cada sección decide el suyo con <section>Section</section>, la banda a sangre con su ritmo vertical y su <container>Container</container> dentro. Para una aplicación con barra lateral, están <default>LayoutDefault</default> y <dashboard>LayoutDashboard</dashboard>.",
+		"description": "El armazón de una landing o un sitio de marketing: cabecera, contenido a sangre y pie.",
+		"intro": "El armazón estándar de una landing o un sitio de marketing a todo el ancho de la ventana: la zona <code>header</code> arriba, el contenido, con un enlace para saltar a él, y la zona <code>footer</code>, que queda abajo aunque la página sea corta. El contenido no tiene ancho máximo ni relleno: cada sección decide el suyo con <section>Section</section>, la banda a sangre con su ritmo vertical y su <container>Container</container> dentro. Para una aplicación con barra lateral, están <default>LayoutDefault</default> y <dashboard>LayoutDashboard</dashboard>.",
 		"demo": {
 			"brand": "Meeko",
 			"features": "Funciones",
@@ -17,7 +17,7 @@
 		},
 		"usage": {
 			"title": "Uso",
-			"text": "Las zonas <code>header</code> y <code>footer</code> son <code>div</code> sin landmark propio: pon dentro un <header>Header</header> y un <footer>Footer</footer>, que pintan su <code>header</code> y su <code>footer</code>, o los tuyos. El snippet por defecto va dentro del <code>main</code>. Las demostraciones usan un recuadro con scroll propio; en un sitio el armazón ocupa la ventana."
+			"text": "Las zonas <code>header</code> y <code>footer</code> son <code>div</code> sin landmark propio: pon dentro un <header>Header</header> y un <footer>Footer</footer>, que pintan su <code>header</code> y su <code>footer</code>, o los tuyos. El snippet por defecto es el contenido: la <code>UIPage</code> de cada página. Las demostraciones usan un recuadro con scroll propio; en un sitio el armazón ocupa la ventana."
 		},
 		"sticky": {
 			"title": "Cabecera fija",
@@ -29,7 +29,7 @@
 		},
 		"sections": {
 			"title": "Secciones",
-			"text": "El <code>main</code> va a sangre para que un hero o una banda de color lleguen de borde a borde. Cada sección es un <section>Section</section>: pinta su fondo de lado a lado, da el relleno vertical estándar y pone el ancho de su contenido con el de <container>Container</container> (<code>width</code> y <code>gutter</code>). Sustituye a <code>&lt;section class=\"py-16\"&gt;&lt;UIContainer&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>."
+			"text": "El contenido va a sangre para que un hero o una banda de color lleguen de borde a borde. Cada sección es un <section>Section</section>: pinta su fondo de lado a lado, da el relleno vertical estándar y pone el ancho de su contenido con el de <container>Container</container> (<code>width</code> y <code>gutter</code>). Sustituye a <code>&lt;section class=\"py-16\"&gt;&lt;UIContainer&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>."
 		},
 		"theme": {
 			"title": "Personalización",
@@ -37,7 +37,7 @@
 		},
 		"a11y": {
 			"title": "Accesibilidad",
-			"intro": "Pinta un único <code>main</code>, enfocable, con un enlace para saltar a él que es lo primero que alcanza el teclado. Las zonas no son landmarks: lo son el <code>header</code> y el <code>footer</code> que pones dentro, así que no pongas otro <code>main</code>. Una cabecera sobre el hero necesita contraste con él: con un hero oscuro, usa <code>data-theme=\"dark\"</code>. Esta página muestra el armazón dentro de otro <code>main</code> sólo como demostración."
+			"intro": "El contenido es la <code>UIPage</code> de cada página, que pinta el único <code>main</code>; el layout pone el enlace para saltar a ella, lo primero que alcanza el teclado. Las zonas no son landmarks: lo son el <code>header</code> y el <code>footer</code> que pones dentro. Una cabecera sobre el hero necesita contraste con él: con un hero oscuro, usa <code>data-theme=\"dark\"</code>. Esta página muestra el armazón dentro de otra, así que su <code>UIPage</code> lleva <code>as=\"div\"</code>."
 		}
 	}
 }

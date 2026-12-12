@@ -5,9 +5,10 @@
 
 	import { uiTheme } from '../../../utils/defaults'
 	import { uiMessages } from '../../../utils/messages'
+	import { defaultMainId, warnMissingPage } from '../../../utils/skip-target'
 	import { belowHeader, layoutDefaultTheme } from './theme'
 
-	const { mainId = 'contenido', mainLang, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDefaultProps>()
+	const { mainId = defaultMainId, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDefaultProps>()
 
 	const theme = uiTheme('layoutDefault', () => ({ class: ownClass, ui: ownUi }))
 
@@ -16,6 +17,8 @@
 	const text = uiMessages().page
 	const classes = layoutDefaultTheme()
 	const body = (): string => classes.body({ class: [snippets.header ? belowHeader : undefined, theme.ui.body] })
+
+	onMounted(() => warnMissingPage(mainId))
 </script>
 
 <template>
@@ -40,24 +43,16 @@
 			bind:class="body()"
 		>
 			<render snippet="snippets.sidebar" />
-			<main
-				tabindex="-1"
-				bind:class="classes.main({ class: theme.ui.main })"
-				bind:id="mainId"
-				bind:lang="mainLang"
-			>
+			<div bind:class="classes.main({ class: theme.ui.main })">
 				<render snippet="snippets.default" />
-			</main>
+			</div>
 		</div>
-		<main
+		<div
 			if:when="!snippets.sidebar"
-			tabindex="-1"
 			bind:class="classes.main({ class: theme.ui.main })"
-			bind:id="mainId"
-			bind:lang="mainLang"
 		>
 			<render snippet="snippets.default" />
-		</main>
+		</div>
 		<div
 			if:when="snippets.footer"
 			bind:class="classes.footer({ class: theme.ui.footer })"

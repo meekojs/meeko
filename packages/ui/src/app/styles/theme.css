@@ -304,7 +304,7 @@
 	--breakpoint-phone: 30rem;
 	--breakpoint-compact: 40rem;
 	--breakpoint-tablet: 48rem;
-	/* Below it <UIPage> folds its sidebar into the bar above the content. */
+	/* Below it <UILayoutDocs> folds its sidebar into the bar above the content. */
 	--breakpoint-sidebar: 54rem;
 	--breakpoint-desktop: 75rem;
 	/* Of a container query (@max-card-narrow:): below this width of its header, <UICard actionsWrap="auto"> puts its actions under the title. */

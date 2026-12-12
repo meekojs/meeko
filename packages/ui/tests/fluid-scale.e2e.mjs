@@ -30,7 +30,7 @@ const measure = (page) =>
 			// Without the gutter that the base keeps for a classic scrollbar, which is not page.
 			available: globalThis.document.body.getBoundingClientRect().width,
 			overflow: globalThis.document.documentElement.scrollWidth > globalThis.innerWidth,
-			body: globalThis.document.querySelector('main').parentElement.getBoundingClientRect().width,
+			body: globalThis.document.querySelector('main').parentElement.parentElement.getBoundingClientRect().width,
 			// The bar of the site header, the first <header> of the page.
 			header: globalThis.document.querySelector('header > div').getBoundingClientRect().width,
 			prose: size(text),
