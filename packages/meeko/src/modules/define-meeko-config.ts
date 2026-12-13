@@ -171,7 +171,8 @@ export type MeekoServerConfig =
 			 * sustituye al arrancar. Usa `Deno.serve({ reusePort })`, que sólo reparte las conexiones en
 			 * Linux: en otro sistema se avisa y se sirve con un proceso. El proceso principal necesita
 			 * `--allow-run` y arranca los demás con `deno run -A --unstable-net`, es decir, con todos los
-			 * permisos aunque él tenga menos.
+			 * permisos aunque él tenga menos (y avisa si es así). `MEEKO_WORKER_PERMISSIONS`, con las
+			 * opciones separadas por espacios (`--allow-net --allow-read=.`), sustituye a `-A`.
 			 * @since 2.0.0
 			 */
 			readonly workers?: number | 'auto'
