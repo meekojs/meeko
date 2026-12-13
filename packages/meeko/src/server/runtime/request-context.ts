@@ -1,5 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks'
-
 import type { DataKey } from '../../framework'
 import type { RequestCookies, ResponseHeaders } from './cookies'
 import type { ContextServices } from './definition'
@@ -11,6 +9,7 @@ import { ResponseState } from './cookies'
 import { clientAddressOf, requestEnvironmentOf } from './env'
 import { defaultPlatform } from './platform'
 import { takeScopedRequestId } from './process-errors'
+import { requestStore, withRequestStore } from './request-store'
 import { disabledSessionError, isDisabledSession } from './sessions'
 
 /**
@@ -198,26 +197,26 @@ export function idempotencyKeyOf(request: Request): string | undefined {
  * ```
  */
 export type ServerFetch = (request: Request, context: RequestContext) => Promise<Response>
-interface ActiveRequest {
+/** The request in progress of an async flow, with the local dispatch of its application. */
+export interface ActiveRequest {
 	readonly context: RequestContext
 	readonly serverFetch?: ServerFetch
 }
-const activeRequest = new AsyncLocalStorage<ActiveRequest>()
 
 /** Binds automatic server clients to the current request across async work. */
 export function withRequestContext<T>(context: RequestContext, serverFetch: ServerFetch | undefined, run: () => T): T {
-	return activeRequest.run({ context, ...(serverFetch ? { serverFetch } : {}) }, run)
+	return withRequestStore({ active: { context, ...(serverFetch ? { serverFetch } : {}) } }, run)
 }
 
 export function currentRequest(): ActiveRequest {
-	const active = activeRequest.getStore()
+	const active = requestStore().active
 	if (!active) throw new Error('Automatic server clients require an active Meeko request context')
 	return active
 }
 
 /** The active request of this async flow, if any (no error). */
 export function activeRequestOf(): ActiveRequest | undefined {
-	return activeRequest.getStore()
+	return requestStore().active
 }
 
 /**
@@ -242,7 +241,7 @@ export function activeRequestOf(): ActiveRequest | undefined {
  * ```
  */
 export function getRequestContext<TServices = unknown, TEnv = unknown>(): RequestContext<TServices, TEnv> {
-	const active = activeRequest.getStore()
+	const active = requestStore().active
 	if (!active) throw new Error('getRequestContext() sólo funciona durante una petición: en una página, un loader, un middleware de ruta o un handler de API o RPC.')
 	return active.context as RequestContext<TServices, TEnv>
 }

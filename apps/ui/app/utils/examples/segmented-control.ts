@@ -14,7 +14,7 @@ export const segmentedControlExamples = {
     <UISegmentedControl legend="Periodo del gráfico" hideLegend size="sm" name="days" model="days" bind:options="options" />
   </form>
 </template>`,
-	ariaLabel: `<UISegmentedControl ariaLabel="Intervalo" name="range" model="range" bind:options="ranges" />`,
+	label: `<UISegmentedControl label="Intervalo" name="range" model="range" bind:options="ranges" />`,
 }
 
 export const segmentedControlEnglishExamples = {
@@ -32,5 +32,5 @@ export const segmentedControlEnglishExamples = {
     <UISegmentedControl legend="Chart period" hideLegend size="sm" name="days" model="days" bind:options="options" />
   </form>
 </template>`,
-	ariaLabel: `<UISegmentedControl ariaLabel="Range" name="range" model="range" bind:options="ranges" />`,
+	label: `<UISegmentedControl label="Range" name="range" model="range" bind:options="ranges" />`,
 }

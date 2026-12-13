@@ -39,7 +39,9 @@ export const layoutDefaultTheme = defineTheme({
 	},
 	variants: {
 		sticky: { true: '', false: '' },
-		overlay: { true: '', false: '' },
+		// The header floats over the page, so the first <UISection> reserves its height by itself (`--ui-header-offset`): only the band
+		// that opens the page, the first child of the zone or of the <main> of <UIPage>, never one nested in another box.
+		overlay: { true: { main: ['[&>:first-child:is(main,section)]:[--ui-header-offset:var(--ui-header-height)]', '[&>main:first-child>:not(section)]:[--ui-header-offset:calc(var(--ui-space-1)*0)]'] }, false: '' },
 	},
 	compoundVariants: [
 		{ sticky: true, overlay: false, class: { header: ['sticky top-0', clearOfHeader] } },

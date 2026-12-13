@@ -646,6 +646,46 @@ test('an array under another path works as the one of the top level', async () =
 	assert.throws(() => useFieldArray(form, 'items.0' as never), TypeError)
 })
 
+test('whatever reads the rows never sees one without its item, also when it runs before them', () => {
+	const form = useForm({
+		initial: {
+			groups: [
+				{ name: 'a', tags: [{ text: '1' }, { text: '2' }] },
+				{ name: 'b', tags: [] as { text: string }[] },
+			],
+		},
+		submit: () => 'ok',
+	})
+	const groups = useFieldArray(form, 'groups')
+	const seen: string[] = []
+	// It is older than the rows added later and than the arrays inside the rows, which it creates.
+	const stop = effect(() => {
+		seen.push(
+			groups.rows.value
+				.map((group) => {
+					const tags = group.array('tags').rows.value.map((tag) => tag.value.value.text)
+					return `${group.value.value.name}:${tags.join('+')}`
+				})
+				.join(' '),
+		)
+	})
+	const operations: readonly (readonly [operate: () => void, rows: string])[] = [
+		[() => groups.push({ name: 'c', tags: [{ text: '3' }] }), 'a:1+2 b: c:3'],
+		[() => groups.prepend({ name: 'z', tags: [] }), 'z: a:1+2 b: c:3'],
+		[() => groups.rows.value[2]!.array('tags').push({ text: '4' }), 'z: a:1+2 b:4 c:3'],
+		[() => groups.rows.value[0]!.remove(), 'a:1+2 b:4 c:3'],
+		// Writes from outside: rows leave, and the ones that stay hold items with fewer tags.
+		[() => (form.fields.groups.value = form.fields.groups.value.slice(1)), 'b:4 c:3'],
+		[() => form.commit({ groups: [{ name: 'd', tags: [] }] }), 'd:'],
+		[() => groups.replace([{ name: 'e', tags: [{ text: '5' }] }]), 'e:5'],
+	]
+	for (const [operate, rows] of operations) {
+		operate()
+		assert.equal(seen.at(-1), rows)
+	}
+	stop()
+})
+
 test('a row field is the same object for the same row and subpath, and its value is writable through model', () => {
 	const form = makeForm()
 	const items = useFieldArray(form, 'items')
@@ -682,7 +722,7 @@ const form = useForm({
 });
 const items = useFieldArray(form, "items");
 </script>
-<template><form><fieldset each:of="items.rows.value" each:as="row" each:key="row.key" class="row"><input class="name" model="row.field('name').value" bind="row.field('name').attrs.value"><span class="meta">{row.key}|{row.index.value}|{row.field('name').id}|{row.field('name').attrs.value.name}</span><button type="button" class="remove" on:click="row.remove">Quitar</button></fieldset><p class="values">{form.fields.items.value.map((each) => each.name).join(",")}</p><p class="count">{items.length.value}</p><button type="button" class="add" on:click="() => items.push({ name: 'tres' })">Añadir</button><button type="button" class="swap" on:click="() => items.move(1, 0)">Subir</button></form></template>`
+<template><form><fieldset each:of="items.rows.value" each:as="row" each:key="row.key" class="row"><input class="name" model="row.field('name').value" bind="row.field('name').attrs.value"><span class="meta">{row.key}|{row.index.value}|{row.field('name').id}|{row.field('name').attrs.value.name}</span><button type="button" class="remove" bind:aria-label="'Quitar ' + row.value.value.name" on:click="row.remove">Quitar</button></fieldset><p class="values">{form.fields.items.value.map((each) => each.name).join(",")}</p><p class="count">{items.length.value}</p><button type="button" class="add" on:click="() => items.push({ name: 'tres' })">Añadir</button><button type="button" class="swap" on:click="() => items.move(1, 0)">Subir</button></form></template>`
 
 async function loadPage(): Promise<{ page: ClientComponent; cleanup: () => Promise<void> }> {
 	await mkdir(resolve('.meeko'), { recursive: true })
@@ -750,6 +790,7 @@ test('each:key="row.key" renders the rows in SSR, hydrates with the same keys an
 		click(query('.add'))
 		await flush()
 		assert.equal(query('.count').textContent, '3')
+		assert.equal(all('.remove')[2]!.getAttribute('aria-label'), 'Quitar tres')
 		assert.match(metas()[2]!, /^r2\|2\|.+-items-_Rr2-name\|items\.2\.name$/)
 		click(query('.swap'))
 		await flush()

@@ -12,13 +12,15 @@ export const feedbackSaved = schema<undefined, { id: string }>();
 export const postSaved = schema<undefined, { title: string }>();
 export const slugSaved = schema<undefined, { slug: string }>();
 export const postParams = schema<{ id: string }>();
+export const orderInput = schema<{ when: string; size: "s" | "m"; address: { city: string; zip?: string }; tags: string[]; note?: string }>();
+export const paymentInput = schema<{ type: "card"; number: string } | { type: "cash"; change: number }>();
 `
 
-const api = (options: string, response = 'feedbackSaved', nested = false): string =>
+const api = (options: string, response = 'feedbackSaved', nested = false, body = 'feedbackInput'): string =>
 	[
 		'import { defineApiRoute } from "@meekojs/meeko/server";',
-		`import { feedbackInput, ${response}${response === 'postSaved' ? ', postParams' : ''} } from "../../${nested ? '../' : ''}shared/schemas/feedback.js";`,
-		`export default defineApiRoute({ ${response === 'postSaved' ? 'params: postParams, ' : ''}body: feedbackInput, response: ${response}, ${options}handler: async () => ({} as never) });`,
+		`import { ${body}, ${response}${response === 'postSaved' ? ', postParams' : ''} } from "../../${nested ? '../' : ''}shared/schemas/feedback.js";`,
+		`export default defineApiRoute({ ${response === 'postSaved' ? 'params: postParams, ' : ''}body: ${body}, response: ${response}, ${options}handler: async () => ({} as never) });`,
 		'',
 	].join('\n')
 
@@ -26,6 +28,8 @@ const routes: Record<string, string> = {
 	'server/api/feedback.post.ts': api('form: true, '),
 	'server/api/posts/[id].post.ts': api('form: true, ', 'postSaved', true),
 	'server/api/posts/new.post.ts': api('form: true, ', 'slugSaved', true),
+	'server/api/order.post.ts': api('form: true, ', 'feedbackSaved', false, 'orderInput'),
+	'server/api/payment.post.ts': api('form: true, ', 'feedbackSaved', false, 'paymentInput'),
 	'server/api/plain.post.ts': api(''),
 	'server/api/export.post.ts': ['import { defineApiRoute } from "@meekojs/meeko/server";', 'import { feedbackInput } from "../../shared/schemas/feedback.js";', 'export default defineApiRoute({ body: feedbackInput, contentType: "response", form: true, handler: async () => new Response("csv") });', ''].join('\n'),
 }
@@ -104,10 +108,35 @@ test('useForm({ action }) makes submit optional and infers its result from the r
 		[resultIs('response', 'string | undefined'), false],
 		['const formOnly = useForm({ initial, submit: () => 1 });', false],
 		[resultIs('formOnly', 'number | undefined'), false],
-		// Neither the values nor the schema output are compared with the route's `body`: a UI-only field is fine.
+		// The route's `body` does not have to know every field: a UI-only one is fine.
 		['const uiOnly = useForm({ initial: { comment: "", confirm: "" }, action: "/api/feedback" });', false],
 		['const attrs: { readonly method?: "post"; readonly action?: string; readonly enctype?: "multipart/form-data"; readonly novalidate?: true } = staticRoute.formAttrs.value;', false],
 	])
+})
+
+test("the default submit compares the form's input with the body of the route", { timeout: 240_000 }, async (context) => {
+	const root = await project(context, { 'shared/schemas/feedback.ts': schemas, ...routes, 'app/pages/index.meeko': page([]) })
+	const withInput = (type: string, initial: string, action: string): string => `useForm({ schema: null as unknown as { "~standard": { version: 1; types?: { input: ${type}; output: unknown }; validate: (value: unknown) => { value: unknown } } }, initial: ${initial}, action: "${action}" });`
+	await expectCases(root, [
+		// Without a schema, the type of `initial` is only where each field starts.
+		['useForm({ initial: { when: new Date(), size: "", address: { city: "", extra: 1 }, tags: [] }, action: "/api/order" });', false],
+		['useForm({ initial: { when: null, size: "s", address: { city: "" }, tags: [""] }, action: "/api/order" });', false],
+		['useForm({ initial: { type: "cash", change: 0 }, action: "/api/payment?x=1" });', false],
+		['useForm({ initial: { coment: "" }, action: "/api/feedback" });', true],
+		['useForm({ initial: { comment: 1 }, action: "/api/feedback" });', true],
+		['useForm({ initial: { when: "", size: "", address: { street: "" }, tags: [] }, action: "/api/order" });', true],
+		['useForm({ initial: { when: "", size: "", address: { city: "" }, tags: [1] }, action: "/api/order" });', true],
+		['useForm({ initial: { type: "cash" }, action: "/api/payment" });', true],
+		// With one, its input is what the form may send.
+		[withInput('{ comment: string; confirm: string }', '{ comment: "", confirm: "" }', '/api/feedback'), false],
+		[withInput('{ text: string }', '{ text: "" }', '/api/feedback'), true],
+		[withInput('{ comment: string | null }', '{ comment: "" }', '/api/feedback'), true],
+		[withInput('{ comment?: string }', '{ comment: "" }', '/api/feedback'), true],
+		// An own `submit` decides what travels.
+		['useForm({ initial: { coment: "" }, action: "/api/feedback", submit: () => 1 });', false],
+	])
+	await writeFile(join(root, 'app', 'pages', 'index.meeko'), page(['useForm({ schema, initial, action: "/api/order" });']))
+	await assert.rejects(checkFrameworkProject(root), /FieldsNotAcceptedByAction<"address" \| "size" \| "tags" \| "when">/, 'the error names the fields')
 })
 
 test('submit stays required without an action and for a route that answers with a Response, and a wrong result type fails', { timeout: 240_000 }, async (context) => {

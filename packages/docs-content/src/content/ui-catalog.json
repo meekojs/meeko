@@ -307,6 +307,11 @@
 		"summary": "Site nav with dropdown panels",
 		"since": "1.15"
 	},
+	"UIAccountSwitcher": {
+		"group": "navigation",
+		"summary": "Account or workspace picker: the one in use, a panel with search, loading and a create action",
+		"since": "2.0"
+	},
 	"UINavigationTabs": {
 		"group": "navigation",
 		"summary": "Tabs that are links"
@@ -497,6 +502,21 @@
 	"UIBlogArticle": {
 		"group": "structure",
 		"summary": "Whole blog entry: title, author, date, cover, body, tags",
+		"since": "2.0"
+	},
+	"UIAutoField": {
+		"group": "forms",
+		"summary": "Field with the control chosen from its useForm field",
+		"since": "2.0"
+	},
+	"UIPostMeta": {
+		"group": "structure",
+		"summary": "Line with the author, date and reading time of a blog entry",
+		"since": "2.0"
+	},
+	"UIPageFeedback": {
+		"group": "feedback",
+		"summary": "'Was this helpful?' with yes, no and an optional comment",
 		"since": "2.0"
 	}
 }

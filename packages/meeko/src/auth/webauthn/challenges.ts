@@ -1,7 +1,8 @@
 import type { RequestCookies } from '../../server/runtime/cookies'
 import type { RedisSessionClient } from '../../server/runtime/session-stores'
 
-import { decodeBase64Url, encodeBase64Url, randomBytes, sha256, timingSafeEqual, utf8 } from './bytes'
+import { timingSafeEqual } from '../../shared/timing-safe-equal'
+import { decodeBase64Url, encodeBase64Url, randomBytes, sha256, utf8 } from './bytes'
 import { challengeOf } from './client-data'
 import { WebAuthnError } from './errors'
 

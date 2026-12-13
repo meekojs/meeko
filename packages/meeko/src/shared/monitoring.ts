@@ -7,7 +7,24 @@ export const CLIENT_ERRORS_PATH = '/_meeko/errors'
 /** `<meta name>` whose content is {@link CLIENT_ERRORS_PATH} when the server reports errors. */
 export const MONITORING_META_NAME = 'meeko-monitoring'
 
-/** Largest body the endpoint reads. */
+/** Same-origin endpoint that receives the Web Vitals of a page load when the server measures. */
+export const CLIENT_VITALS_PATH = '/_meeko/vitals'
+
+/** `<meta name>` whose content is the share of page loads (0–1] that send their Web Vitals. */
+export const VITALS_META_NAME = 'meeko-vitals'
+
+/**
+ * The Web Vitals of one page load: LCP and INP in milliseconds, CLS without a unit, and the
+ * pattern of the route that loaded, never its URL.
+ */
+export interface ClientVitals {
+	readonly route: string
+	readonly lcp?: number
+	readonly inp?: number
+	readonly cls?: number
+}
+
+/** Largest body the endpoint of the errors reads. */
 export const MAX_CLIENT_ERROR_BYTES = 16 * 1024
 
 export const MAX_ERROR_NAME_LENGTH = 200

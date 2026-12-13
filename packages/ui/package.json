@@ -54,6 +54,7 @@
 	"files": [
 		"dist/",
 		"src/app/styles/",
+		"since.json",
 		"DESIGN.md",
 		"README.md",
 		"LICENSE",

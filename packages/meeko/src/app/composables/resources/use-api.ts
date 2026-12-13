@@ -1,5 +1,5 @@
 import type { AnyApiOperation, ApiRequestInput, ClientOptions, PublicServerManifest } from '../../../shared/clients'
-import type { ApiQueryContract, DataResource, DataResourceOptions, UseApi } from './engine'
+import type { ApiQueryContract, DataResource, DataResourceOptions, OptionalDataResourceOptions, UseApi } from './engine'
 
 import { requestApi } from '../../../shared/clients'
 import { apiDataKey } from '../../../shared/invalidation'
@@ -25,7 +25,7 @@ import { createResource, readerOf, stableJson } from './engine'
  * @see https://meekojs.com/docs/framework#load-o-composables
  */
 export function createUseApi<Contract extends Record<string, Record<string, AnyApiOperation>>, Manifest extends Pick<PublicServerManifest, 'api'>>(manifest: Manifest, options: ClientOptions = {}): UseApi<ApiQueryContract<Manifest, Contract>> {
-	const useApi = (path: string, input?: unknown, resource?: DataResourceOptions): DataResource<unknown> => {
+	const useApi = (path: string, input?: unknown, resource?: DataResourceOptions | OptionalDataResourceOptions): DataResource<unknown> => {
 		const endpoint = manifest.api.find((entry) => entry.pathname === path && entry.method === 'GET')
 		if (!endpoint) throw new TypeError(`useApi: no GET endpoint at ${path}`)
 		return createResource(

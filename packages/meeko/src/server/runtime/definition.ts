@@ -1,5 +1,6 @@
 import type { AuthUserResult, ExactAuthUser } from '../../shared/auth'
 import type { ServerErrorObserver } from '../errors'
+import type { McpOAuthServer } from '../mcp/oauth-server'
 import type { RequestCookies } from '../runtime/cookies'
 import type { PlatformName, ServerPlatform } from '../runtime/platform'
 import type { ProcessErrorPolicy } from '../runtime/process-errors'
@@ -235,6 +236,12 @@ export interface ServerRuntime<Services = unknown, Env = unknown, User extends A
 	 * @since 1.15.0
 	 */
 	readonly auth?: ServerAuthOptions<Services, Env, User>
+	/**
+	 * Servidor OAuth 2.1 de los clientes MCP, el que devuelve {@link mcpOAuthServer}: Meeko atiende sus
+	 * endpoints bajo `/_meeko/oauth` y publica sus metadatos en `/.well-known`.
+	 * @since 2.0.0
+	 */
+	readonly mcpOAuth?: McpOAuthServer
 	/** Se expone como `RequestContext.services` a páginas, API, RPC y canales Socket. */
 	readonly services?: ServerServices<Services, Env>
 	/** Política de Socket. */
@@ -411,9 +418,8 @@ export interface ServerRuntimeOptions<EnvSchema extends Schema = Schema> {
  * Desde `1.18`, acepta antes de la fábrica `{ env }`, un Standard Schema de las variables de entorno
  * que se valida al arrancar; la fábrica recibe su salida (véase {@link ServerRuntimeOptions.env}).
  *
- * TypeScript infiere los miembros del objeto de izquierda a derecha: escribe `services` antes de
- * `auth`, o `context.services` (y `AppServices`) pasa a `unknown` cuando un `auth.user` con
- * parámetros, como `({ session }) => …`, va primero. Un `user: () => null` no importa dónde esté.
+ * El orden de `services` y `auth` no importa: Meeko infiere los servicios aparte (véase
+ * {@link AppServices}), y los callbacks del runtime, como `auth.user`, también los reciben tipados.
  *
  * @param factory Fábrica, síncrona o asíncrona, del runtime.
  * @returns La misma fábrica.

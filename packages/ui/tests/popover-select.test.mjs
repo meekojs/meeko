@@ -272,3 +272,29 @@ test('clearable shows its button only with a selection and clear empties a singl
 	assert.equal(run({ clearable: true, disabled: true }, 'a').before, false, 'disabled')
 	assert.deepEqual(run({}, 'a').emitted, [], 'clear does nothing without clearable')
 })
+
+test('creatable ends the list with an entry that creates what was typed, and choosing it emits the text without touching the model', () => {
+	const run = (settings, typed) =>
+		createRoot((dispose) => {
+			const model = signal(null)
+			const created = []
+			const emitted = []
+			const combobox = createCombobox({ options: ['Álvaro', 'Beatriz'], searchable: true, ...settings }, model, 'id', (value) => emitted.push(value), { create: (text) => created.push(text), label: (text) => `Crear «${text}»` })
+			combobox.input({ currentTarget: { value: typed } })
+			const labels = combobox.entries.value.map((entry) => entry.label)
+			const status = combobox.status.value
+			const last = combobox.entries.value.at(-1)
+			if (last?.create) combobox.choose(last.index)
+			const result = { labels, created, emitted, model: model.value, open: combobox.open.value, status }
+			dispose()
+			return result
+		})
+	const offered = run({ creatable: true }, 'Carla')
+	assert.deepEqual(offered.labels, ['Crear «Carla»'], 'nothing matches: only the entry that creates')
+	assert.deepEqual([offered.created, offered.emitted, offered.model, offered.open], [['Carla'], [], null, false])
+	assert.deepEqual(offered.status, { state: 'empty' }, 'the entry is not a result')
+	assert.deepEqual(run({ creatable: true }, 'ál').labels, ['Álvaro', 'Crear «ál»'], 'a partial match still offers it')
+	assert.deepEqual(run({ creatable: true }, ' alvaro ').labels, ['Álvaro'], 'the very label, without accents or case, is not created twice')
+	assert.deepEqual(run({}, 'Carla').labels, [], 'off by default')
+	assert.deepEqual(run({ creatable: true, searchable: false }, 'Carla').labels, [], 'a list without search never offers it')
+})

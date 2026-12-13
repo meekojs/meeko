@@ -1,8 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
-/** Folders whose declaration files belong to every TypeScript program of a component. */
-const declarationFolders = ['app', 'server', 'shared'] as const
+/** Folders whose declaration files belong to every TypeScript program of the project. */
+export const declarationFolders = ['app', 'server', 'shared'] as const
 
 /** Lists are reused this long: the editor asks for them on every program update. */
 const cacheMs = 1000
@@ -10,7 +10,7 @@ const cache = new Map<string, { readonly at: number; readonly files: readonly st
 
 /**
  * The project's own declaration files under `app/`, `server/` and `shared/`, such as a
- * `MeekoSession` augmentation in `server/types/session.d.ts`. The generated app, server and shared
+ * `MeekoSession` augmentation in `server/types/session.d.ts`. The generated
  * projects include them through their globs; the program of a single component (in `meeko check`
  * and in the editor) only reaches the files it imports, so it adds these explicitly. Generated
  * `.d.meeko.ts` declarations and `node_modules` are left out.
@@ -40,6 +40,9 @@ export function projectDeclarationFiles(root: string): readonly string[] {
 	cache.set(root, { at: now, files })
 	return files
 }
+
+/** TypeScript copy of `server/runtime.ts` that the declaration of its services reads, relative to `.meeko`. */
+export const serverRuntimeCopy = 'types/server-runtime.ts'
 
 /**
  * `.meeko/types/services.d.ts` when `meeko check`, `meeko dev` or the editor generated it: the type

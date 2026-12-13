@@ -88,6 +88,7 @@ link({ href: '/', tone: 'danger' })
 
 // UILink keeps `href` and accepts `to`.
 link({ href: '/installation' })
+link({ href: 'https://example.com', target: '_blank', label: 'Example' })
 link({ href: 'https://example.com', target: '_blank', ariaLabel: 'Example' })
 link({ to: '/' })
 link({ to: '/users/[id]', params: { id: '7' }, 'aria-label': 'Profile', 'data-testid': 'profile' })
@@ -108,6 +109,7 @@ link({ href: '/', resolve: false })
 link({ to: '/', autocomplete: 'off' })
 
 button({ type: 'submit', name: 'intent', value: 'save', form: 'editor', loading: true, color: 'danger' })
+button({ iconOnly: true, label: 'Close' })
 button({ iconOnly: true, ariaLabel: 'Close' })
 button({ iconOnly: true, 'aria-label': 'Close' })
 // @ts-expect-error An icon-only action requires an accessible name.

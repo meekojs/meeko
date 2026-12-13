@@ -40,14 +40,32 @@ async function prerenderSource(): Promise<PrerenderSource | undefined> {
 }
 `
 
+/**
+ * The start of the `start()` of the Bun and Deno entries, up to the body of `onListening`. `env` is
+ * their environment and `forkOptions`, the source of what their workers need besides it.
+ */
+const workersSource = (env: string, forkOptions = ''): string => `/**
+ * Serves the built application, in one process or in server.workers processes that share the port
+ * (Linux). MEEKO_HOST, MEEKO_PORT (or PORT), MEEKO_WORKERS and MEEKO_PUBLIC_ORIGIN override the defaults.
+ */
+export async function start() {
+  return serveReusePortWorkers(serve, {
+    workers: meekoWorkers(${env}, nodeServer.workers),
+    // The same output again, with an IPC channel to this process.
+    fork: (workerEnv) => fork(fileURLToPath(import.meta.url), process.argv.slice(2), { env: { ...process.env, ...workerEnv }, windowsHide: true${forkOptions} }),
+    // Once, from the primary process with several.
+    onListening(url, count) {`
+
 /** Bun adapter entry; \`meeko build --adapter bun\` bundles it to .meeko/output/bun/index.js. */
-export const bunEntrySource = `import { networkInterfaces } from "node:os";
+export const bunEntrySource = `import { fork } from "node:child_process";
+import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createBunAssetReader, createBunServer } from "@meekojs/meeko/bun";
-import { listeningMessage, meekoEnv } from "@meekojs/meeko/internal";
+import { listeningMessage, meekoEnv, meekoWorkers, serveReusePortWorkers } from "@meekojs/meeko/internal";
 import { handleProcessErrors } from "@meekojs/meeko/server";
 import type { PrerenderSource, PrerenderedPage } from "@meekojs/meeko/server";
+import { nodeServer } from "virtual:meeko-server-app";
 import { createApp, load, manifest } from "./entry-server.ts";
 
 export { load, manifest };
@@ -85,20 +103,20 @@ export async function createBunApp() {
   });
 }
 
-/** Serves the built application; MEEKO_HOST, MEEKO_PORT (or PORT) and MEEKO_PUBLIC_ORIGIN override the defaults. */
-export async function start() {
+const host = meekoEnv(bun.env, "HOST") || "127.0.0.1";
+
+/** Serves the application in this process; \`listen\` says how it shares the port with the others. */
+async function serve(listen: { readonly port?: number; readonly reusePort: boolean }) {
   const app = await createBunApp();
-  const host = meekoEnv(bun.env, "HOST") || "127.0.0.1";
   const port = meekoEnv(bun.env, "PORT");
-  const server = bun.serve({ hostname: host, port: port ? Number(port) : 4173, ...createBunServer(app) });
-  // Shows localhost for loopback and the network addresses with 0.0.0.0 or ::.
-  process.stdout.write(listeningMessage(host, server.port, networkInterfaces));
-  let stopping: Promise<void> | undefined;
+  const server = bun.serve({ hostname: host, port: listen.port ?? (port ? Number(port) : 4173), ...(listen.reusePort ? { reusePort: true } : {}), ...createBunServer(app) });
+  let closing: Promise<void> | undefined;
+  const close = () => closing ??= (async () => {
+    try { await server.stop(true); }
+    finally { await app.close(); }
+  })();
   const stop = () => {
-    stopping ??= (async () => {
-      try { await server.stop(true); }
-      finally { await app.close(); }
-    })().then(() => process.exit(0), (error: unknown) => {
+    void close().then(() => process.exit(), (error: unknown) => {
       console.error("[meeko] shutdown failed", error);
       process.exit(1);
     });
@@ -107,18 +125,29 @@ export async function start() {
   process.once("SIGTERM", stop);
   // Rejections and exceptions outside a request follow processErrors of server/runtime.ts.
   handleProcessErrors(app, { close: async () => { try { await server.stop(); } finally { await app.close(); } } });
-  return server;
+  return { server, url: \`http://localhost:\${server.port}\`, close };
+}
+
+${workersSource('bun.env')}
+      // Shows localhost for loopback and the network addresses with 0.0.0.0 or ::.
+      process.stdout.write(listeningMessage(host, Number(new URL(url).port) || 80, networkInterfaces));
+      if (count > 1) process.stdout.write(\`[meeko] \${count} procesos atienden las peticiones (server.workers).\\n\`);
+    },
+  });
 }
 
 if (import.meta.main) await start();
 `
 
 /** Deno adapter entry; \`meeko build --adapter deno\` bundles it to .meeko/output/deno/main.js. */
-export const denoEntrySource = `import { resolve } from "node:path";
+export const denoEntrySource = `import { fork } from "node:child_process";
+import { resolve } from "node:path";
+import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { createDenoAssetReader, serveDeno } from "@meekojs/meeko/deno";
-import { listeningMessage, meekoEnv } from "@meekojs/meeko/internal";
+import { listeningMessage, meekoEnv, meekoWorkers, serveReusePortWorkers } from "@meekojs/meeko/internal";
 import type { PrerenderSource, PrerenderedPage } from "@meekojs/meeko/server";
+import { nodeServer } from "virtual:meeko-server-app";
 import { createApp, load, manifest } from "./entry-server.ts";
 
 export { load, manifest };
@@ -158,21 +187,31 @@ export async function createDenoApp() {
   });
 }
 
-/** Serves the built application; MEEKO_HOST, MEEKO_PORT (or PORT) and MEEKO_PUBLIC_ORIGIN override the defaults. */
-export async function start() {
-  const app = await createDenoApp();
-  const env = deno.env.toObject();
+const env = deno.env.toObject();
+const host = meekoEnv(env, "HOST") || "127.0.0.1";
+
+// Deno only accepts reusePort with --unstable-net. \`fork\` passes on a command line that starts with
+// "run" as it is, and takes any other flag for one of Node or V8.
+const workerExecArgv = ["run", "-A", "--unstable-net"];
+
+/** Serves the application in this process; \`listen\` says how it shares the port with the others. */
+async function serve(listen: { readonly port?: number; readonly reusePort: boolean }) {
   const port = meekoEnv(env, "PORT");
-  const host = meekoEnv(env, "HOST") || "127.0.0.1";
-  const server = await serveDeno(app, {
+  return serveDeno(await createDenoApp(), {
     host,
-    port: port ? Number(port) : 4173,
+    port: listen.port ?? (port ? Number(port) : 4173),
+    reusePort: listen.reusePort,
     handleSignals: true,
   });
-  // Shows localhost for loopback; the network addresses need --allow-sys=networkInterfaces, never a prompt.
-  const interfaces = () => deno.permissions.querySync({ name: "sys", kind: "networkInterfaces" }).state === "granted" ? deno.networkInterfaces() : [];
-  console.log(listeningMessage(host, Number(new URL(server.url).port) || 80, interfaces).trimEnd());
-  return server;
+}
+
+${workersSource('env', ', execArgv: workerExecArgv')}
+      // Shows localhost for loopback; the network addresses need --allow-sys=networkInterfaces, never a prompt.
+      const interfaces = () => deno.permissions.querySync({ name: "sys", kind: "networkInterfaces" }).state === "granted" ? deno.networkInterfaces() : [];
+      console.log(listeningMessage(host, Number(new URL(url).port) || 80, interfaces).trimEnd());
+      if (count > 1) console.log(\`[meeko] \${count} procesos atienden las peticiones (server.workers).\`);
+    },
+  });
 }
 
 if (import.meta.main) await start();

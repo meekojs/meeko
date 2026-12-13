@@ -19,4 +19,4 @@ Datos y render de la documentación. La fuente del texto es PostgreSQL, no el re
 
 ## Pruebas
 
-`pnpm -F meeko-docs-content exec tsx --test tests/<archivo>.test.ts`. Las que usan la base necesitan `DATABASE_URL` y trabajan en un esquema temporal (`tests/support/database.ts`). Usa siempre la base de desarrollo, nunca la de producción. `pnpm check` de la raíz no incluye este paquete: usa `pnpm -F meeko-docs-content check`.
+`pnpm -F meeko-docs-content exec tsx --test tests/<archivo>.test.ts`. Las que usan la base necesitan `DATABASE_URL` y trabajan en un esquema temporal (`tests/support/database.ts`). Usa siempre la base de desarrollo, nunca la de producción. `core-postgres.test.ts` prueba aquí, contra un PostgreSQL real, `@meekojs/meeko/postgres` y `createSqlDrivers`, y `core-analytics.test.ts`, `@meekojs/meeko/analytics/server`, porque el núcleo no depende de `pg`. `pnpm check` de la raíz no incluye este paquete: usa `pnpm -F meeko-docs-content check`.

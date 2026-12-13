@@ -35,14 +35,6 @@ export function decodeBase64Url(value: unknown, maxBytes: number): Uint8Array<Ar
 	return output
 }
 
-/** Compares two byte strings without an early exit on the first difference. The length is not secret. */
-export function timingSafeEqual(left: Uint8Array, right: Uint8Array): boolean {
-	if (left.length !== right.length) return false
-	let difference = 0
-	for (let index = 0; index < left.length; index++) difference |= left[index]! ^ right[index]!
-	return difference === 0
-}
-
 /** Concatenates byte strings into a fresh buffer that Web Crypto accepts. */
 export function concatBytes(...parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
 	const output = new Uint8Array(parts.reduce((total, part) => total + part.length, 0))

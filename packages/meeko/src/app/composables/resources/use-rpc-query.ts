@@ -1,5 +1,5 @@
 import type { ClientOptions, PublicServerManifest, RpcOperation } from '../../../shared/clients'
-import type { DataResource, DataResourceOptions, UseRpcQuery } from './engine'
+import type { DataResource, DataResourceOptions, OptionalDataResourceOptions, UseRpcQuery } from './engine'
 
 import { requestRpc } from '../../../shared/clients'
 import { createResource, readerOf, rpcEndpoint, stableJson } from './engine'
@@ -23,7 +23,7 @@ import { createResource, readerOf, rpcEndpoint, stableJson } from './engine'
  * @see https://meekojs.com/docs/framework#load-o-composables
  */
 export function createUseRpcQuery<Contract extends Record<string, RpcOperation>>(manifest: Pick<PublicServerManifest, 'rpc'>, options: ClientOptions = {}): UseRpcQuery<Contract> {
-	const useRpcQuery = (procedure: string, input?: unknown, resource?: DataResourceOptions): DataResource<unknown> => {
+	const useRpcQuery = (procedure: string, input?: unknown, resource?: DataResourceOptions | OptionalDataResourceOptions): DataResource<unknown> => {
 		const endpoint = rpcEndpoint(manifest, procedure, 'useRpcQuery')
 		return createResource(
 			{

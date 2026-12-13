@@ -186,6 +186,9 @@ test('UIMenu and UISegmentedControl in Chromium', { timeout: 240_000 }, async (t
 		assert.equal(new Set(narrow.labels.map(Math.round)).size, 1, 'no option breaks into lines')
 		assert.ok(narrow.page <= narrow.viewport, 'the page does not get wider')
 		// The focus reaches the last option and the track scrolls to show it.
+		// Playwright checks a radio by its role, also one that the track has scrolled out of sight (#172).
+		await tab.getByRole('radio', { name: 'Todo el histórico' }).check()
+		assert.equal(await tab.getByRole('radio', { name: 'Todo el histórico' }).isChecked(), true)
 		await tab.getByRole('radio', { name: 'Hoy' }).check()
 		await tab.getByRole('radio', { name: 'Hoy' }).focus()
 		await tab.keyboard.press('ArrowLeft')

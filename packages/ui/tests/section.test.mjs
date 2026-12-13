@@ -31,20 +31,20 @@ test('UISection: a <section> by default and the tag of `as`, with the other attr
 })
 
 test('UISection: padding sets the vertical space for both edges, md by default', async (context) => {
-	for (const [attributes, phone, tablet, desktop] of [
-		['', '12', '16', '20'],
-		['padding="sm"', '8', '10', '12'],
-		['padding="lg"', '16', '24', '28'],
-		['padding="xl"', '20', '28', '36'],
+	for (const [attributes, step] of [
+		['', 'md'],
+		['padding="sm"', 'sm'],
+		['padding="lg"', 'lg'],
+		['padding="xl"', 'xl'],
 	]) {
 		const { root } = await render(context, attributes)
 		const own = classes(root)
-		for (const [prefix, steps] of [
-			['', phone],
-			['tablet:', tablet],
-			['desktop:', desktop],
+		for (const [prefix, screen] of [
+			['', 'phone'],
+			['tablet:', 'tablet'],
+			['desktop:', 'desktop'],
 		])
-			assert.ok(own.includes(`${prefix}[--ui-section-padding:calc(var(--ui-space-1)*${steps})]`), `${attributes}: ${prefix}`)
+			assert.ok(own.includes(`${prefix}[--ui-section-padding:var(--ui-section-padding-${step}-${screen})]`), `${attributes}: ${prefix}`)
 		assert.ok(own.includes('pt-(--ui-section-padding)') && own.includes('pb-(--ui-section-padding)'), attributes)
 		assert.ok(own.includes('w-full'), 'the band is as wide as its parent')
 	}
@@ -106,6 +106,14 @@ test('UISection: offsetHeader adds the height of the header to the top space, al
 		assert.ok(!own.includes('pt-(--ui-section-padding)'), attributes)
 		assert.ok(own.includes('pb-(--ui-section-padding)'), 'the bottom keeps the plain space')
 	}
+})
+
+test('UISection: without offsetHeader the first band makes room for an overlay header by itself, and false never does', async (context) => {
+	const automatic = classes((await render(context)).root)
+	assert.ok(automatic.includes('pt-(--ui-section-padding)') && automatic.includes('first:pt-[calc(var(--ui-section-padding)+var(--ui-header-offset,calc(var(--ui-space-1)*0)))]'))
+	assert.ok(classes((await render(context)).container).includes('[--ui-header-offset:calc(var(--ui-space-1)*0)]'), 'a band inside it does not repeat the offset')
+	const never = classes((await render(context, 'bind:offsetHeader="false"')).root)
+	assert.ok(never.includes('pt-(--ui-section-padding)') && !never.some((value) => value.includes('--ui-header-offset')))
 })
 
 test('UISection: class, ui and ui.defaults reach their slots, the instance last', async (context) => {

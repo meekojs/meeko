@@ -14,6 +14,7 @@ import type { RouteMiddlewareDiscovery } from './route-middleware-discovery'
 
 import { createRouteManifest } from '../app/runtime/router'
 import { isMeekoModule } from '../modules/define-meeko-module'
+import { validatePwaConfig } from '../modules/pwa/options'
 import { contentSecurityPolicy } from '../server/runtime/csp'
 import { normalizeDevAllowedHost } from '../server/runtime/dev-hosts'
 import { normalizeDocumentConfig, siteOrigin } from '../shared/head'
@@ -249,6 +250,7 @@ export async function loadMeekoConfig(projectRoot: string): Promise<MeekoConfig>
 	normalizeDocumentConfig(config.document, `${file}: document`)
 	if (config.site !== undefined) siteOrigin(config.site, `${file}: site`)
 	validateSiteFiles(config, file)
+	validatePwaConfig(config.pwa, file)
 	const server = config.server as Record<string, unknown> | undefined
 	if (server !== undefined) {
 		if (!server || typeof server !== 'object' || !['node', 'cloudflare', 'deno', 'bun', 'static'].includes(server.adapter as string)) {
@@ -422,17 +424,16 @@ function validateServerHeaders(server: Record<string, unknown>, file: string, pa
 	validateHeaderValues(global, 'server.headers', file)
 }
 
-/** Why each adapter other than node has no `server.workers`. */
+/** Why an adapter has no `server.workers`. */
 const workersElsewhere: Readonly<Record<string, string>> = {
 	cloudflare: 'Cloudflare reparte las peticiones entre sus aislados por su cuenta',
-	bun: 'la salida de bun sirve en un proceso; para varios, arranque varias instancias detrás de un balanceador',
-	deno: 'la salida de deno sirve en un proceso; para varios, arranque varias instancias detrás de un balanceador',
 	static: 'el adaptador static no tiene servidor',
 }
 
-/** Checks `server.workers`: a positive integer or "auto", and only with the node adapter. */
+/** Checks `server.workers`: a positive integer or "auto", and only with an adapter that starts its own server. */
 function validateServerWorkers(adapter: string, workers: unknown, file: string): void {
-	if (adapter !== 'node') throw new TypeError(`${file}: server.workers sólo se aplica al adaptador node (meeko start): ${workersElsewhere[adapter]}`)
+	const elsewhere = workersElsewhere[adapter]
+	if (elsewhere) throw new TypeError(`${file}: server.workers sólo se aplica a los adaptadores node, bun y deno: ${elsewhere}`)
 	if (workers !== 'auto' && (!Number.isSafeInteger(workers) || (workers as number) < 1)) throw new TypeError(`${file}: server.workers debe ser un entero positivo o "auto"`)
 }
 

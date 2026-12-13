@@ -10,6 +10,7 @@ import type { DocumentConfig, DocumentHead, HeadInput } from '../shared/head'
 import type { ResolvedClassProvider } from './class-providers'
 
 import { isMeekoModule } from '../modules/define-meeko-module'
+import pwaModule from '../modules/pwa/module'
 import { meekoEnv } from '../server/runtime/env'
 import { normalizeHeadInput, resolveDocumentConfig, siteOrigin } from '../shared/head'
 import { mergeClassProviders, normalizeClassProvider } from './class-providers'
@@ -84,7 +85,7 @@ function splitSpecifier(specifier: string): { readonly name: string; readonly su
 }
 
 /** The folder of the package `name` installed for `root`, searching `node_modules` upwards. */
-function installedPackageDirectory(root: string, name: string): string | undefined {
+export function installedPackageDirectory(root: string, name: string): string | undefined {
 	for (let directory = resolve(root); ; directory = dirname(directory)) {
 		const candidate = join(directory, 'node_modules', ...name.split('/'))
 		if (isDirectory(candidate)) return candidate
@@ -207,11 +208,29 @@ function compare(left: Version, right: Version): number {
 	return 0
 }
 
-function comparatorMatches(version: Version, comparator: string): boolean {
+/** The operator and the numbers of a comparator (`^1.2`), without those it leaves open; undefined when it is not one. */
+function parseComparator(comparator: string): { readonly operator: string; readonly parts: ReadonlyArray<number | undefined> } | undefined {
 	const match = /^(>=|<=|>|<|=|\^|~)?v?(\d+|x|X|\*)(?:\.(\d+|x|X|\*))?(?:\.(\d+|x|X|\*))?(?:-[0-9A-Za-z.-]+)?$/.exec(comparator)
-	if (!match) throw new Error(`Comparador de rango de versiones no admitido: ${comparator}`)
+	if (!match) return undefined
 	const [, operator = '', ...raw] = match
-	const parts = raw.map((part) => (part === undefined || /^[xX*]$/.test(part) ? undefined : Number(part)))
+	return { operator, parts: raw.map((part) => (part === undefined || /^[xX*]$/.test(part) ? undefined : Number(part))) }
+}
+
+/** The comparators of each set of an npm range. */
+function comparatorSets(range: string): string[][] {
+	return range.split('||').map((set) =>
+		set
+			.trim()
+			.replace(/(>=|<=|>|<|=|\^|~)\s+/g, '$1')
+			.split(/\s+/)
+			.filter(Boolean),
+	)
+}
+
+function comparatorMatches(version: Version, comparator: string): boolean {
+	const parsed = parseComparator(comparator)
+	if (!parsed) throw new Error(`Comparador de rango de versiones no admitido: ${comparator}`)
+	const { operator, parts } = parsed
 	const [major, minor, patch] = parts
 	if (major === undefined) return true
 	const low: Version = [major, minor ?? 0, patch ?? 0]
@@ -245,15 +264,36 @@ export function satisfiesVersion(version: string, range: string): boolean {
 	if (!parsed) throw new Error(`Versión no válida: ${version}`)
 	const current: Version = [Number(parsed[1]), Number(parsed[2]), Number(parsed[3])]
 	// Every comparator is evaluated, so an unsupported one fails even when another decides the result.
-	const sets = range.split('||').map((set) =>
-		set
-			.trim()
-			.replace(/(>=|<=|>|<|=|\^|~)\s+/g, '$1')
-			.split(/\s+/)
-			.filter(Boolean)
-			.map((comparator) => comparatorMatches(current, comparator)),
-	)
+	const sets = comparatorSets(range).map((set) => set.map((comparator) => comparatorMatches(current, comparator)))
 	return sets.some((results) => results.every(Boolean))
+}
+
+/** Compares two `x.y.z` versions: negative when `left` is the older one. */
+export function compareVersions(left: string, right: string): number {
+	const numbers = (version: string): Version => version.split('.').map((part) => Number.parseInt(part, 10)) as unknown as Version
+	return compare(numbers(left), numbers(right))
+}
+
+/**
+ * The oldest version that an npm range declares, `1.15.0` for `^1.15`; undefined when a set has no
+ * lower bound (`*`, `<2`) or is not a range of versions (`workspace:*`, `link:…`, `latest`).
+ */
+export function minimumVersion(range: string): string | undefined {
+	let oldest: Version | undefined
+	for (const set of comparatorSets(range)) {
+		let lower: Version | undefined
+		for (const comparator of set) {
+			const parsed = parseComparator(comparator)
+			if (!parsed) return undefined
+			const [major, minor = 0, patch = 0] = parsed.parts
+			if (major === undefined || parsed.operator.startsWith('<')) continue
+			const low: Version = [major, minor, patch]
+			if (!lower || compare(low, lower) > 0) lower = low
+		}
+		if (!lower) return undefined
+		if (!oldest || compare(lower, oldest) < 0) oldest = lower
+	}
+	return oldest?.join('.')
 }
 
 // --- Resolution -----------------------------------------------------------------------------
@@ -370,6 +410,7 @@ const ownConfigKeys = Object.keys({
 	devtools: true,
 	check: true,
 	typescript: true,
+	pwa: true,
 } satisfies Record<keyof MeekoConfig, true>)
 
 /** Version of Meeko that added each key of `ownConfigKeys` after 1.2, for the message. */
@@ -384,6 +425,7 @@ const ownConfigKeySince: Readonly<Record<string, string>> = {
 	devtools: '1.8',
 	check: '1.10',
 	typescript: '1.10',
+	pwa: '2.0',
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -534,7 +576,8 @@ async function unlistedModuleForKey(root: string, key: string, listed: readonly 
 }
 
 async function runModules(root: string, config: MeekoConfig, dev: boolean): Promise<ResolvedModules> {
-	if (!config.modules?.length) {
+	const listed = config.modules ?? []
+	if (!listed.length && !config.pwa) {
 		await warnConfigKeys(root, config, [], [])
 		return emptyModules
 	}
@@ -564,13 +607,17 @@ async function runModules(root: string, config: MeekoConfig, dev: boolean): Prom
 	const ownedDirectories = new Set<string>()
 	const hooks = new Map<keyof MeekoHooks, Array<(...args: never[]) => unknown>>()
 	const version = meekoVersion()
-	for (const [index, entry] of config.modules.entries()) {
-		const { module, file } = await loadModule(root, entry, index)
+	// The module of an option of Meeko goes first, so those of the project can add to what it does.
+	const loaders: (() => Promise<{ readonly module: MeekoModule<object>; readonly file?: string }>)[] = [...(config.pwa ? [() => Promise.resolve({ module: pwaModule })] : []), ...listed.map((entry, index) => () => loadModule(root, entry, index))]
+	for (const load of loaders) {
+		const { module, file } = await load()
 		const name = module.meta.name
 		if (names.includes(name)) throw new Error(`El módulo de Meeko ${name} aparece más de una vez`)
 		names.push(name)
-		entryFiles.push(file)
-		ownedDirectories.add(dirname(file))
+		if (file !== undefined) {
+			entryFiles.push(file)
+			ownedDirectories.add(dirname(file))
+		}
 		const range = module.meta.compatibility?.meeko
 		if (range !== undefined && !satisfiesVersion(version, range)) {
 			throw new Error(`El módulo de Meeko ${name} necesita Meeko ${range}; este proyecto usa ${version}`)

@@ -30,13 +30,15 @@ export function emitPropName(name: string): string {
  * Creates the `emit` of a component instance. The prop is read on each call, so the callback
  * that the parent currently passes is the one that runs. The callback result is returned at
  * runtime so a DOM handler such as `() => emit("save")` reports an async rejection as usual.
+ * `emit.hasListener("save")` is `true` while the parent passes the callback, read on each call as well.
  */
 export function createEmit<Events, _Check extends true = true>(props: object): Emit<Events> {
+	const callback = (name: string): unknown => Reflect.get(props, emitPropName(name))
 	const emit = (name: string, ...args: readonly unknown[]): unknown => {
-		const handler: unknown = Reflect.get(props, emitPropName(name))
+		const handler = callback(name)
 		if (handler === undefined || handler === null) return undefined
 		if (typeof handler !== 'function') throw new TypeError(`Meeko emit "${name}" expected the ${emitPropName(name)} prop to be a function`)
 		return handler(...args)
 	}
-	return emit as Emit<Events>
+	return Object.assign(emit, { hasListener: (name: string): boolean => callback(name) != null }) as unknown as Emit<Events>
 }

@@ -106,7 +106,7 @@
 			...(props.pager ? { pager: { ...(props.pager.previous ? { previous: props.pager.previous } : {}), ...(props.pager.next ? { next: props.pager.next } : {}) } } : {}),
 			...(props.editUrl ? { edit: { href: props.editUrl, source: props.source ?? '' } } : {}),
 			locale: { requested: i18n.locale, content: fallback ? 'es' : i18n.locale, fallback, outdated, original: 'es', originalHref: fallback || outdated ? i18n.switchLocalePath('es') : undefined, suggested: suggestion.value },
-			locales: i18n.pageLocales().map((code) => ({ code, label: i18n.localeName(code), href: i18n.switchLocalePath(code), target: '_top' as const, current: code === i18n.locale })),
+			locales: i18n.pageLocales().map((code) => ({ code, label: i18n.localeName(code), href: i18n.switchLocalePath(code), current: code === i18n.locale })),
 			announcements: announcements.value,
 			search: { mode: 'dialog', query: '' },
 		}

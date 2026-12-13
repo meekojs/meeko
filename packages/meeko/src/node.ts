@@ -1,7 +1,7 @@
-import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+import type { IncomingHttpHeaders, IncomingMessage, Server, ServerResponse } from 'node:http'
 
 import { randomUUID } from 'node:crypto'
-import { open } from 'node:fs/promises'
+import { open, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
@@ -17,6 +17,7 @@ import { ApiError, observeServerError } from './server/errors'
 import { assetResponse, etagMatches, findAsset } from './server/runtime/assets'
 import { requestTargetUrl, setSocketAddress, trustProxyOf } from './server/runtime/env'
 import { attachNodeWebSocketServer } from './server/runtime/node-websocket'
+import { PageMemory } from './server/runtime/page-memory'
 import { handleProcessErrors } from './server/runtime/process-errors'
 
 export { serveNodeCluster } from './server/runtime/node-cluster'
@@ -47,6 +48,12 @@ export interface NodeListenerOptions {
 	 * `Host`, por ejemplo `https://example.com` tras un proxy TLS.
 	 */
 	publicOrigin?: string
+}
+
+/** Node's headers as `Request` takes them: it already joins the repeated ones, except `set-cookie`. */
+function requestHeaders(headers: IncomingHttpHeaders): Record<string, string> {
+	const cookies = headers['set-cookie']
+	return (cookies ? { ...headers, 'set-cookie': cookies.join(', ') } : headers) as Record<string, string>
 }
 
 function nodeResponseHeaders(headers: Headers): Record<string, string | string[]> {
@@ -117,15 +124,11 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 					throw new ApiError('INVALID_URL', 400)
 				}
 				const method = incoming.method ?? 'GET'
-				const headers = new Headers()
-				for (const [name, value] of Object.entries(incoming.headers)) {
-					if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value)
-				}
 				const hasBody = method !== 'GET' && method !== 'HEAD'
 				const request = setSocketAddress(
 					new Request(url, {
 						method,
-						headers,
+						headers: requestHeaders(incoming.headers),
 						...(hasBody ? { body: Readable.toWeb(incoming) as ReadableStream<Uint8Array>, duplex: 'half' as const } : {}),
 					}),
 					incoming.socket.remoteAddress,
@@ -235,14 +238,31 @@ export interface NodeAssetReaderOptions {
 	readonly root: string
 	/** Manifiesto de los archivos públicos. */
 	readonly assets: AssetManifest
+	/**
+	 * Bytes de archivos pequeños (hasta 64 KiB cada uno) que el proceso guarda en memoria tras
+	 * leerlos, los usados más recientemente. Por defecto, 8 MiB; `0` los lee del disco en cada petición.
+	 *
+	 * @since 2.0.0
+	 */
+	readonly maxMemoryBytes?: number
 }
 
 /**
+ * Largest file kept in memory, the size of one chunk of a file stream. Opening, reading and closing
+ * one this small costs more than the rest of its response.
+ */
+const maxMemoryAssetBytes = 64 * 1024
+const defaultAssetMemoryBytes = 8 * 1024 * 1024
+
+/**
  * Sirve desde el disco sólo los archivos del build listados en el manifiesto, en streaming y con
- * `ETag`, `HEAD` y `304`. Cualquier otra ruta devuelve `null` y nunca se lee.
+ * `ETag`, `HEAD` y `304`. Cualquier otra ruta devuelve `null` y nunca se lee. Desde `2.0`, los
+ * archivos de hasta 64 KiB se sirven desde memoria tras la primera lectura: son los del build, así
+ * que sustituirlos exige reiniciar el proceso, como ya exigía su manifiesto.
  *
- * @param options Carpeta y manifiesto de archivos.
+ * @param options Carpeta, manifiesto de archivos y límite de memoria.
  * @returns El lector de archivos.
+ * @throws {RangeError} Si `maxMemoryBytes` no es un entero mayor o igual que cero.
  * @example
  * ```ts
  * import { fileURLToPath } from "node:url";
@@ -257,6 +277,9 @@ export interface NodeAssetReaderOptions {
  * ```
  */
 export function createNodeAssetReader(options: NodeAssetReaderOptions): AssetReader {
+	const maxBytes = options.maxMemoryBytes ?? defaultAssetMemoryBytes
+	if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) throw new RangeError(`Invalid maxMemoryBytes: ${maxBytes}`)
+	const memory = new PageMemory<Buffer<ArrayBuffer>>({ maxEntries: Number.POSITIVE_INFINITY, maxBytes })
 	return {
 		async get(pathname, request) {
 			const record = findAsset(options.assets, pathname, request)
@@ -264,8 +287,16 @@ export function createNodeAssetReader(options: NodeAssetReaderOptions): AssetRea
 			if (request.method === 'HEAD' || etagMatches(request.headers.get('if-none-match'), record.etag)) {
 				return assetResponse(record, request, () => null)
 			}
+			const stored = memory.get(pathname, record.etag)
+			if (stored) return assetResponse(record, request, () => stored.body)
 			// Keys come from the build manifest, never from the request.
 			const file = join(options.root, ...pathname.split('/').filter(Boolean).map(decodeURIComponent))
+			if (record.size <= Math.min(maxMemoryAssetBytes, maxBytes)) {
+				const body = await readFile(file)
+				// A file replaced since the build is answered as read, never kept.
+				if (body.byteLength === record.size) memory.set(pathname, { etag: record.etag, body, bytes: body.byteLength, headers: [] })
+				return assetResponse(record, request, () => body)
+			}
 			const handle = await open(file, 'r')
 			return assetResponse(record, request, () => Readable.toWeb(handle.createReadStream()) as ReadableStream<Uint8Array>)
 		},

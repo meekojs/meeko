@@ -1,5 +1,5 @@
-// The document of the preview's iframe. The render keeps the raw HTML of the Markdown, as the site
-// does, so a draft can carry <style>, <iframe>, <script> or on* attributes: it is shown in an
+// The document of the preview's iframe. The render keeps of the raw HTML of the Markdown only its
+// allowlist, as the site does. In case something passes it, a draft is shown in an
 // <iframe sandbox srcdoc> without allow-scripts or allow-same-origin, an opaque origin that cannot
 // run anything nor reach the dashboard's document. It is dressed with the sheets of @meekojs/ui that the
 // site uses (app/utils/preview-styles.ts), on the values of the --ui-* tokens that the dashboard reads

@@ -103,15 +103,25 @@ export type UIButtonProps = ((UIButtonAnchorProps & UIToggleLinkState) | (UIButt
 		readonly loading?: boolean
 		/** Contenido sólo de icono: requiere un nombre accesible. */
 		readonly iconOnly?: boolean
-		/** Nombre accesible, necesario para iconOnly. */
+		/**
+		 * Nombre accesible, necesario para `iconOnly`; sin él, el texto del botón. Es el mismo nombre que en `<UIIconButton>`.
+		 *
+		 * @since 2.0.0
+		 */
+		readonly label?: string
+		/**
+		 * Nombre anterior de `label`; `label` gana.
+		 *
+		 * @deprecated Usa `label`; `ariaLabel` desaparece en la 3.0.
+		 */
 		readonly ariaLabel?: string
 	} & (
-		| { readonly iconOnly?: false; readonly ariaLabel?: string }
+		| { readonly iconOnly?: false }
+		| { readonly iconOnly?: boolean; readonly label: string }
 		| { readonly iconOnly?: boolean; readonly ariaLabel: string }
 		| {
-				/** Nombre accesible, alternativa a `ariaLabel`. */
+				/** Nombre accesible, alternativa a `label`. */
 				readonly 'aria-label': string
 				readonly iconOnly?: boolean
-				readonly ariaLabel?: string
 		  }
 	)

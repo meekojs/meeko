@@ -85,20 +85,27 @@ function validateMessages(messages: unknown): void {
 	}
 }
 
-/** The name of a size of the theme as its class writes it after `text-`: `body`, `2xs`, `display-lg`. */
+/** The name of a theme variable as its class writes it after its prefix: `body`, `2xs`, `display-lg`. */
 const sizeName = /^[a-z0-9][a-z0-9._-]*$/i
+
+/** The lists of `ui.merge`, and the prefix of the class each name goes after (`text-body`, `tracking-wide`). */
+const mergeLists = { textSizes: 'text-', trackings: 'tracking-', fontWeights: 'font-', radii: 'rounded-' } as const
+/** What each list holds, as the errors name it. */
+const mergeNouns = { textSizes: 'size', trackings: 'name', fontWeights: 'name', radii: 'name' } as const
 
 function validateMerge(merge: unknown): void {
 	object(merge, 'merge')
-	for (const key of Object.keys(merge)) if (key !== 'textSizes') throw new TypeError(`ui: unknown option merge.${key}; merge accepts textSizes`)
-	const { textSizes } = merge
-	if (textSizes === undefined) return
-	if (!Array.isArray(textSizes)) throw new TypeError('ui: merge.textSizes must be an array of size names such as "body"')
-	for (const [index, size] of textSizes.entries()) {
-		const name = `merge.textSizes[${index}] ${JSON.stringify(size)}`
-		// The usual slip, and a silent one: `text-body` would register `text-text-body`.
-		if (typeof size === 'string' && size.startsWith('text-')) throw new TypeError(`ui: ${name} names the class; write the size alone, ${JSON.stringify(size.slice(5))}`)
-		if (typeof size !== 'string' || !sizeName.test(size)) throw new TypeError(`ui: invalid ${name}; use the name of the size, such as "body"`)
+	for (const key of Object.keys(merge)) if (!Object.hasOwn(mergeLists, key)) throw new TypeError(`ui: unknown option merge.${key}; merge accepts ${Object.keys(mergeLists).join(', ')}`)
+	for (const [key, prefix] of Object.entries(mergeLists) as [keyof typeof mergeLists, string][]) {
+		const names = (merge as Record<string, unknown>)[key]
+		if (names === undefined) continue
+		if (!Array.isArray(names)) throw new TypeError(`ui: merge.${key} must be an array of ${mergeNouns[key] === 'size' ? 'size names' : 'names'} such as "body"`)
+		for (const [index, size] of names.entries()) {
+			const name = `merge.${key}[${index}] ${JSON.stringify(size)}`
+			// The usual slip, and a silent one: `text-body` would register `text-text-body`.
+			if (typeof size === 'string' && size.startsWith(prefix)) throw new TypeError(`ui: ${name} names the class; write the ${mergeNouns[key]} alone, ${JSON.stringify(size.slice(prefix.length))}`)
+			if (typeof size !== 'string' || !sizeName.test(size)) throw new TypeError(`ui: invalid ${name}; use the name of the ${mergeNouns[key] === 'size' ? 'size' : 'theme variable'}, such as "body"`)
+		}
 	}
 }
 

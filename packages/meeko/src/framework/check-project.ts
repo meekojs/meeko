@@ -4,11 +4,12 @@ import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
+import type { TypeScriptScope } from '../autoimports/typescript'
 import type { CompileDiagnostic } from '../compiler/parser/sfc'
 import type { MeekoAdapterName } from '../modules/define-meeko-config'
 import type { MeekoConfig } from './config'
 
-import { typeScriptScope } from '../autoimports/typescript'
+import { checkedByAnotherProject } from '../autoimports/typescript'
 import { mapRouteBlockPaths, routeBlockTypeFiles } from '../compiler/codegen/route-block-types'
 import { formatDiagnostic, hasErrors } from '../compiler/parser/sfc'
 import { tscCommand } from '../typescript-cli'
@@ -24,13 +25,16 @@ import { frameworkProjectNames, prepareFrameworkTypeDeclarations } from './type-
 
 const execute = promisify(execFile)
 
+/** The scope of the modules that each generated project checks; the tests see what the server sees. */
+const projectScopes = { app: 'client', server: 'server', shared: 'shared', tests: 'server' } as const satisfies Record<string, TypeScriptScope>
+
 /**
- * The output of the server project without the diagnostics of plain `app/` modules. Those modules
- * reach that program only because `server.d.ts` declares their exports with `typeof import(...)`, and
- * there the names only for browser code (`useHead`, `useForm`, `resolveComponent`…) do not exist. They
- * belong to the app project, which has already passed by then: only these lines are skipped here.
+ * The output of a generated project without the diagnostics of the modules that another one checks.
+ * Those modules reach the program only for their types, through `typeof import(...)` in the autoimport
+ * declarations or a `.d.ts` of the project, and there the autoimports of their own side (`useHead` in
+ * `app/`, `useDb` in `server/`) do not exist. Their own project reports their errors.
  */
-function withoutAppModules(output: string, root: string, sourceRoots: readonly string[]): string {
+function withoutOtherProjects(output: string, root: string, scope: TypeScriptScope, sourceRoots: readonly string[]): string {
 	const kept: string[] = []
 	let skipping = false
 	for (const line of output.split(/\r?\n/)) {
@@ -41,7 +45,7 @@ function withoutAppModules(output: string, root: string, sourceRoots: readonly s
 		}
 		if (!line.trim() || /^Found \d+ errors?/.test(line)) continue
 		const file = /^(.+?)\(\d+,\d+\): /.exec(line)?.[1]
-		skipping = file !== undefined && typeScriptScope(root, resolve(file), sourceRoots) === 'client' && !/\.client\.[cm]?tsx?$/.test(file)
+		skipping = file !== undefined && checkedByAnotherProject(root, resolve(file), scope, sourceRoots)
 		if (!skipping) kept.push(line)
 	}
 	return kept.join('\n')
@@ -68,8 +72,8 @@ async function checkTypeScript(root: string, routeBlocks: ReadonlyMap<string, st
 		const failure = result.reason as Error & { code?: unknown; stdout?: string; stderr?: string }
 		let output = `${failure.stdout ?? ''}${failure.stderr ?? ''}`
 		// A numeric code is tsc reporting diagnostics; anything else (it did not run) always fails.
-		if (name === 'server' && typeof failure.code === 'number') {
-			output = withoutAppModules(output, root, sourceRoots)
+		if (typeof failure.code === 'number') {
+			output = withoutOtherProjects(output, root, projectScopes[name], sourceRoots)
 			if (!output) continue
 		}
 		// Diagnostics in a `<script server>` copy point at the page, on the same line and column.

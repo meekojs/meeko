@@ -1,5 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks'
-
 import type { SocketClient, SocketContract } from '../../app/runtime/socket'
 import type { ServerPlatform } from '../runtime/platform'
 import type { SessionHandle, SessionManager } from '../runtime/sessions'
@@ -8,6 +6,7 @@ import type { Schema } from '../schema'
 import { serializeJson } from '../../core/server'
 import { ApiError, normalizeServerError, observeErrorCallback, SessionRevokedError } from '../errors'
 import { buildRequestContext, type RequestContext } from '../runtime/request-context'
+import { requestStore, withRequestStore } from '../runtime/request-store'
 import { devAllowedHosts, hasAuthenticator, isAllowedOrigin, isAuthenticated, loadWithoutActivity } from '../runtime/sessions'
 
 type SchemaMap = Readonly<Record<string, Schema>>
@@ -17,12 +16,9 @@ export { defineSocketChannel } from './definitions'
 
 type SchemaInput<T> = T extends { readonly '~standard': { readonly types?: infer U } } ? (NonNullable<U> extends { readonly input: infer I } ? I : never) : T extends Schema<infer I, unknown> ? I : never
 
-/** The hub of the application whose request or Socket handler is running. */
-const activeHub = new AsyncLocalStorage<SocketHub>()
-
 /** Binds `socket.<channel>.broadcast` of generated server clients to `hub` across async work. */
 export function withSocketHub<T>(hub: SocketHub, run: () => T): T {
-	return activeHub.run(hub, run)
+	return withRequestStore({ hub }, run)
 }
 
 /**
@@ -685,7 +681,7 @@ const ssrUnavailable = (): never => {
 export function createServerSocketRegistry<C extends Record<string, SocketContract>>(contracts: C, options: ServerSocketRegistryOptions = {}): ServerSocketRegistry<C> {
 	const resolveHub = (name: string): SocketHub => {
 		const explicit = typeof options.hub === 'function' ? options.hub() : options.hub
-		const hub = explicit ?? activeHub.getStore()
+		const hub = explicit ?? requestStore().hub
 		if (!hub) {
 			throw new Error(`socket.${name}.broadcast() requires an active Meeko request or Socket handler of an application with Socket channels; ` + "outside them, pass the application's hub with createServerSocketRegistry(contracts, { hub: () => app.socket?.hub })")
 		}

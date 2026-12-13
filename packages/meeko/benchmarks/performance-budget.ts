@@ -1,3 +1,5 @@
+import type { PairedRatio } from './http-statistics'
+
 export interface PerformanceMetric {
 	/** `requests/s` is the only unit where more is better. */
 	readonly unit: 'ms' | 'bytes' | 'requests/s'
@@ -86,12 +88,14 @@ function budgetOf(budgets: PerformanceBudgets, name: string, unit: PerformanceMe
 
 /**
  * Compara bytes siempre; los tiempos y las peticiones por segundo sólo entre el mismo motor y
- * máquina. Mediana y p95 deben empeorar más que el presupuesto: crecer o, en `requests/s`, bajar.
+ * máquina, y las segundas, además, con la misma aplicación y carga (`environment.http`). Mediana y p95 deben empeorar más que el presupuesto: crecer o, en `requests/s`, bajar.
  * Una métrica que la línea base aún no tiene se informa como `no-baseline`.
  */
 export function comparePerformance(baseline: PerformanceReport, current: PerformanceReport, budgets: PerformanceBudgets): PerformanceComparison[] {
 	if (baseline.fixture !== current.fixture) throw new TypeError('Performance fixtures differ; capture a matching baseline instead of comparing different work')
 	const sameEnvironment = ['node', 'platform', 'arch', 'cpu', 'browser'].every((key) => baseline.environment[key] === current.environment[key])
+	// `http` says which application was served and with what load: other work, other rates.
+	const sameLoad = baseline.environment.http === current.environment.http
 	const compared = Object.entries(baseline.metrics).map(([name, previous]): PerformanceComparison => {
 		const next = current.metrics[name]
 		if (!next || previous.unit !== next.unit) throw new TypeError(`Missing or changed performance metric ${name}`)
@@ -109,7 +113,7 @@ export function comparePerformance(baseline: PerformanceReport, current: Perform
 			current: next.median,
 			increasePercent: Number.isFinite(percent) ? percent : null,
 			budget,
-			status: previous.unit !== 'bytes' && !sameEnvironment ? 'different-environment' : exceeded ? 'regression' : 'within-budget',
+			status: (previous.unit !== 'bytes' && !sameEnvironment) || (previous.unit === 'requests/s' && !sameLoad) ? 'different-environment' : exceeded ? 'regression' : 'within-budget',
 		}
 	})
 	const added = Object.entries(current.metrics)
@@ -119,6 +123,36 @@ export function comparePerformance(baseline: PerformanceReport, current: Perform
 }
 
 /** The comparisons that fail the gate: regressions whose budget is not informational. */
-export function enforcedRegressions(results: readonly PerformanceComparison[]): PerformanceComparison[] {
+export function enforcedRegressions<Result extends Pick<PerformanceComparison, 'status' | 'budget'>>(results: readonly Result[]): Result[] {
 	return results.filter((result) => result.status === 'regression' && !result.budget.informational)
+}
+
+/** A scenario of benchmarks/http.ts measured on a target and, in the same rounds, on the first one. */
+export interface PairedRates {
+	readonly name: string
+	/** Requests per second of the target, median of its rounds. */
+	readonly requestsPerSecond: number
+	readonly relativeToFirst: PairedRatio
+}
+
+export interface PairedComparison {
+	readonly metric: string
+	readonly ratio: PairedRatio
+	readonly budget: PerformanceBudget
+	readonly status: 'within-budget' | 'regression'
+}
+
+/**
+ * Aplica el presupuesto de `requests/s` a dos builds medidos en rondas alternas en la misma máquina,
+ * sin línea base. Como con la mediana y el p95 de una métrica, no basta una ronda mala: la mediana del cociente
+ * cae más que el presupuesto y ninguna ronda iguala al primer build.
+ */
+export function comparePairedRates(scenarios: readonly PairedRates[], budgets: PerformanceBudgets): PairedComparison[] {
+	return scenarios.map(({ name, requestsPerSecond, relativeToFirst: ratio }) => {
+		const metric = `http.requests.${name}`
+		const budget = budgetOf(budgets, metric, 'requests/s')
+		const drop = requestsPerSecond / ratio.median - requestsPerSecond
+		const regression = (1 - ratio.median) * 100 > budget.increasePercent && drop > budget.minimumIncrease && ratio.maximum < 1
+		return { metric, ratio, budget, status: regression ? 'regression' : 'within-budget' }
+	})
 }

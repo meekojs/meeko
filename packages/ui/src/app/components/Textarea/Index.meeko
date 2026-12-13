@@ -4,11 +4,12 @@
 	import type { UITextareaProps } from './types'
 
 	import { useAutoGrow } from '../../composables/useAutoGrow'
+	import { composerRowLimits } from '../../utils/composer'
 	import { uiTheme } from '../../utils/defaults'
 	import { useFormControl } from '../../utils/form-control'
 	import { textareaTheme } from './theme'
 
-	const { variant, color, size, radius, autoGrow = false, invalid, describedBy, field, spellcheck, class: ownClass, ...rest } = defineProps<UITextareaProps>()
+	const { variant, color, size, radius, autoGrow = false, maxRows, invalid, describedBy, field, spellcheck, class: ownClass, ...rest } = defineProps<UITextareaProps>()
 
 	const theme = uiTheme('textarea', () => ({ class: ownClass }))
 
@@ -26,7 +27,9 @@
 		() => autoGrow,
 	)
 
-	const textareaClass = computed(() => textareaTheme({ variant: variant ?? theme.defaults?.variant, color: color ?? theme.defaults?.color, size: size ?? theme.defaults?.size, radius: radius ?? theme.defaults?.radius, autoGrow, class: theme.class }))
+	const textareaClass = computed(() => textareaTheme({ variant: variant ?? theme.defaults?.variant, color: color ?? theme.defaults?.color, size: size ?? theme.defaults?.size, radius: radius ?? theme.defaults?.radius, autoGrow, maxRows: autoGrow && maxRows !== undefined, class: theme.class }))
+	// With `maxRows` the area stops growing at that many lines: the variable is the number, whole and at least one.
+	const maxRowsStyle = computed(() => (autoGrow && maxRows !== undefined ? `--ui-textarea-max-rows: ${composerRowLimits(undefined, maxRows).maxRows}` : undefined))
 </script>
 
 <template>
@@ -39,6 +42,7 @@
 		bind:aria-invalid="control.ariaInvalid.value"
 		bind:aria-describedby="control.describedBy.value"
 		bind:class="textareaClass.value"
+		bind:style="maxRowsStyle.value"
 		bind="rest"
 	/>
 </template>

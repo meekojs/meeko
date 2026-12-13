@@ -1,6 +1,6 @@
 import { defineMeekoConfig } from '@meekojs/meeko/framework'
 
-const namespaces = ['common', 'overview', 'login', 'sources', 'source', 'editor', 'translations', 'moderation', 'metrics', 'monitoring', 'health', 'snapshots', 'agent'] as const
+const namespaces = ['common', 'overview', 'login', 'sources', 'source', 'editor', 'translations', 'moderation', 'metrics', 'monitoring', 'performance', 'health', 'snapshots', 'agent'] as const
 
 /** The catalogs of one language: the dashboard's namespaces and the Shell of meeko-docs. */
 function catalogs(locale: 'en' | 'es'): Record<string, string> {
@@ -29,6 +29,7 @@ export default defineMeekoConfig({
 			'/': ['overview'],
 			'/login': ['login'],
 			'/sources': ['sources'],
+			'/sources/new': ['sources'],
 			'/sources/[id]': ['source'],
 			'/sources/[id]/edit': ['editor'],
 			'/translations': ['translations'],
@@ -39,6 +40,7 @@ export default defineMeekoConfig({
 			'/metrics': ['metrics'],
 			'/errors': ['monitoring'],
 			'/errors/[id]': ['monitoring'],
+			'/performance': ['performance'],
 			'/health': ['health'],
 			'/snapshots': ['snapshots'],
 			'/agent': ['agent'],

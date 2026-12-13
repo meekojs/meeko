@@ -1,9 +1,10 @@
 import type { ReadonlySignal } from '../../../core/reactivity'
 import type { DataKey } from '../../../framework'
-import type { AnyApiOperation, ApiMutationArguments, ApiMutationInput, PublicServerManifest, RpcInputArgument, RpcOperation } from '../../../shared/clients'
+import type { AnyApiOperation, ApiMutationArguments, ApiMutationInput, ClientError, PublicServerManifest, RpcInputArgument, RpcOperation } from '../../../shared/clients'
 import type { MutationOptions, RetrySafeMutation, RetrySafeOptions } from '../../runtime/mutations'
 
 import { batch, createContext, effect, findContext, isSignal, onCleanup, provide, signal, untrack } from '../../../core/reactivity'
+import { isClientError } from '../../../shared/clients'
 import { checkDataKey, checkDataKeys, registerDataDependent } from '../../../shared/invalidation'
 /**
  * Data composables for component scripts: `useApi`, `useRpcQuery`, `useRpcMutation` and
@@ -149,6 +150,36 @@ export interface DataResourceOptions {
 	 * @since 1.10.0
 	 */
 	readonly keys?: readonly DataKey[] | ReadonlySignal<readonly DataKey[]> | (() => readonly DataKey[])
+	/**
+	 * Con `true`, un recurso esperado con `await` cuya petición responde un error no hace fallar la
+	 * página (desde `2.0`): `data` vale `null` y `error`, el `ClientError`. Sirve para un dato que sólo
+	 * algunos usuarios pueden leer (`403`) o sin el que la página sigue teniendo sentido. El error viaja
+	 * en el payload y la hidratación no repite la petición; `refresh()` sí. Sin esta opción, un `await`
+	 * que falla muestra la página de error. Sólo cuenta la respuesta del servidor: un fallo de red o del
+	 * propio código sigue lanzándose. Sin `await` no cambia nada, porque un fallo sólo actualiza `error`.
+	 * @since 2.0.0
+	 */
+	readonly optional?: false
+}
+
+/**
+ * {@link DataResourceOptions} con `optional: true`: con ellas, `data` de un recurso esperado con
+ * `await` puede ser `null`.
+ *
+ * @since 2.0.0
+ * @example
+ * ```html
+ * <script lang="ts">
+ * const audit = await useApi("/api/audit", {}, { optional: true });
+ * </script>
+ * <template>
+ *   <section if:when="audit.data.value">{audit.data.value.length} cambios</section>
+ * </template>
+ * ```
+ */
+export interface OptionalDataResourceOptions extends Omit<DataResourceOptions, 'optional'> {
+	/** Un error de la respuesta deja `data` en `null` y `error` relleno en lugar de hacer fallar la página. */
+	readonly optional: true
 }
 
 /**
@@ -296,7 +327,8 @@ type QueryOf<Queries, Path extends keyof Queries> = Extract<Queries[Path], AnyAp
  * Firma de `useApi(ruta, opciones?, recarga?)`: lee un endpoint GET por su ruta y devuelve un
  * {@link DataResource}. Sólo se llama en el nivel superior del `<script>` (`MEEK054`); con `await`,
  * la página no se renderiza hasta tener los datos. Desde `1.5`, el tercer argumento son las
- * {@link DataResourceOptions} (`keepPrevious` y, desde `1.7`, `debounceMs` y `enabled`).
+ * {@link DataResourceOptions} (`keepPrevious` y, desde `1.7`, `debounceMs` y `enabled`); con
+ * `optional: true` (desde `2.0`), un `await` cuya petición falla deja `data` en `null`.
  *
  * @typeParam Queries Operaciones GET por ruta, normalmente un {@link ApiQueryContract}.
  * @since 1.1.0
@@ -310,12 +342,16 @@ type QueryOf<Queries, Path extends keyof Queries> = Extract<Queries[Path], AnyAp
  * ```
  * @see https://meekojs.com/docs/framework#datos-en-componentes-useapi-userpcquery-y-userpcmutation
  */
-export type UseApi<Queries> = <Path extends keyof Queries & string>(path: Path, ...options: ApiQueryArguments<QueryOf<Queries, Path>>) => DataResource<QueryOf<Queries, Path>['output']>
+export type UseApi<Queries> = {
+	<Path extends keyof Queries & string>(path: Path, options: ApiQueryInput<QueryOf<Queries, Path>>, resource: OptionalDataResourceOptions): DataResource<QueryOf<Queries, Path>['output'] | null>
+	<Path extends keyof Queries & string>(path: Path, ...options: ApiQueryArguments<QueryOf<Queries, Path>>): DataResource<QueryOf<Queries, Path>['output']>
+}
 /**
  * Firma de `useRpcQuery(procedimiento, input?, recarga?)`: lee datos mediante un procedimiento RPC y
  * devuelve un {@link DataResource}. `input` puede contener señales o ser una función que las lee; un
  * cambio vuelve a pedir los datos. Sólo en el nivel superior del `<script>` (`MEEK054`). Desde `1.5`,
- * el tercer argumento son las {@link DataResourceOptions} (`keepPrevious` y, desde `1.7`, `debounceMs` y `enabled`).
+ * el tercer argumento son las {@link DataResourceOptions} (`keepPrevious` y, desde `1.7`, `debounceMs`
+ * y `enabled`); con `optional: true` (desde `2.0`), un `await` cuya petición falla deja `data` en `null`.
  *
  * @typeParam Contract Contrato `RpcContract` generado, indexado por ID de procedimiento.
  * @since 1.1.0
@@ -329,7 +365,10 @@ export type UseApi<Queries> = <Path extends keyof Queries & string>(path: Path, 
  * ```
  * @see https://meekojs.com/docs/framework#datos-en-componentes-useapi-userpcquery-y-userpcmutation
  */
-export type UseRpcQuery<Contract extends Record<string, RpcOperation>> = <Procedure extends keyof Contract & string>(procedure: Procedure, ...input: RpcQueryArguments<Contract[Procedure]['input']>) => DataResource<Contract[Procedure]['output']>
+export type UseRpcQuery<Contract extends Record<string, RpcOperation>> = {
+	<Procedure extends keyof Contract & string>(procedure: Procedure, input: RpcQueryArguments<Contract[Procedure]['input']>[0], resource: OptionalDataResourceOptions): DataResource<Contract[Procedure]['output'] | null>
+	<Procedure extends keyof Contract & string>(procedure: Procedure, ...input: RpcQueryArguments<Contract[Procedure]['input']>): DataResource<Contract[Procedure]['output']>
+}
 /**
  * Firma de `useRpcMutation(procedimiento, opciones?)`: devuelve una {@link RpcMutation} que llama
  * al procedimiento con `mutate(input)`. Con `{ retrySafe: { key } }` (desde `1.2`) devuelve además
@@ -409,6 +448,9 @@ export type UseApiMutation<Mutations> = {
 	<Path extends keyof Mutations & string, Method extends keyof Mutations[Path] & string>(path: Path, method: Method, options: MutationOptions<ApiMutationInput<MutationOf<Mutations, Path, Method>>, MutationOf<Mutations, Path, Method>['output']> & { readonly retrySafe: RetrySafeOptions }): ApiMutation<MutationOf<Mutations, Path, Method>> & RetrySafeMutation<ApiMutationInput<MutationOf<Mutations, Path, Method>>, MutationOf<Mutations, Path, Method>['output']>
 }
 
+/** The error answers of the optional resources of a render, by request key. */
+export type ResourceFailures = Readonly<Record<string, ClientError>>
+
 type ScopeEntry = { readonly status: 'pending'; readonly promise: Promise<void> } | { readonly status: 'resolved'; readonly value: unknown } | { readonly status: 'rejected'; readonly error: unknown }
 
 /**
@@ -424,8 +466,11 @@ export class ResourceScope {
 		readonly mode: 'collect' | 'read',
 		initial: Readonly<Record<string, unknown>> = {},
 		readonly signal?: AbortSignal,
+		/** Answers that failed before this render, which its optional resources show. */
+		failures: ResourceFailures = {},
 	) {
 		for (const [key, value] of Object.entries(initial)) this.#entries.set(key, { status: 'resolved', value })
+		for (const [key, error] of Object.entries(failures)) this.#entries.set(key, { status: 'rejected', error })
 	}
 
 	entry(key: string): ScopeEntry | undefined {
@@ -465,6 +510,16 @@ export class ResourceScope {
 		for (const key of this.#used) {
 			const entry = this.#entries.get(key)
 			if (entry?.status === 'resolved') result[key] = entry.value
+		}
+		return result
+	}
+
+	/** The failures that the optional resources of the last pass show, for the hydration payload. */
+	usedFailures(): ResourceFailures {
+		const result: Record<string, ClientError> = Object.create(null)
+		for (const key of this.#used) {
+			const entry = this.#entries.get(key)
+			if (entry?.status === 'rejected' && isClientError(entry.error)) result[key] = entry.error
 		}
 		return result
 	}
@@ -545,7 +600,7 @@ provideDeferredData((signal) => {
 			scope.beginPass()
 			return withResourceScope(scope, work)
 		},
-		read: (work) => withResourceScope((loaded ??= new ResourceScope('read', Object.fromEntries(scope.loadedData()))), work),
+		read: (work) => withResourceScope((loaded ??= new ResourceScope('read', Object.fromEntries(scope.loadedData()), undefined, scope.usedFailures())), work),
 		keep: () => cache?.merge(scope.loadedData()),
 	}
 })
@@ -629,12 +684,14 @@ function enabledReader(value: unknown, label: string): () => boolean {
 	throw new TypeError(`${label}: enabled must be a boolean, a signal or a function that returns one`)
 }
 
-export function createResource<T>(source: ResourceSource, options: DataResourceOptions | undefined): DataResource<T> {
+export function createResource<T>(source: ResourceSource, options: DataResourceOptions | OptionalDataResourceOptions | undefined): DataResource<T> {
 	const phase = requireSetup(source.label)
 	if (options !== undefined && (typeof options !== 'object' || options === null)) {
 		throw new TypeError(`${source.label}: the last argument must be an object such as { keepPrevious: false }`)
 	}
 	const keepPrevious = options?.keepPrevious !== false
+	const optional = options?.optional ?? false
+	if (typeof optional !== 'boolean') throw new TypeError(`${source.label}: optional must be true or false`)
 	const debounceMs = options?.debounceMs ?? 0
 	if (typeof debounceMs !== 'number' || !Number.isFinite(debounceMs) || debounceMs < 0) {
 		throw new TypeError(`${source.label}: debounceMs must be a number of milliseconds, 0 or more`)
@@ -735,6 +792,17 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 		dataKey = key
 		return view
 	}
+	/** Whether an awaited failure stays in `error` instead of failing the page. */
+	const tolerates = (failure: unknown): failure is ClientError => optional && isClientError(failure)
+	/** The view of an optional resource whose request answered an error. */
+	const failed = (failure: ClientError): LoadedResource<T> => {
+		batch(() => {
+			error.value = failure
+			pending.value = false
+			refreshing.value = false
+		})
+		return view
+	}
 	/** A disabled resource requests nothing, also on `refresh()`. */
 	const refresh = (): Promise<void> => (enabled ? load() : Promise.resolve())
 	const internals: ResourceInternals = { key: keySignal, loaded: loadedOnce }
@@ -746,7 +814,7 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 		const run = inflight ?? (ready ? Promise.resolve() : load())
 		return run.then(() => {
 			const failure = untrack(() => error.value)
-			if (failure) throw failure
+			if (failure && !tolerates(failure)) throw failure
 			return view
 		})
 	}
@@ -761,7 +829,11 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 				scope.markUsed(key)
 				return loaded(entry.value)
 			}
-			if (entry?.status === 'rejected') throw entry.error
+			if (entry?.status === 'rejected') {
+				if (!tolerates(entry.error)) throw entry.error
+				scope.markUsed(key)
+				return failed(entry.error)
+			}
 			// The application already loaded it, for a component that mounts after its page.
 			if (!entry && cache?.has(key)) return loaded(cache.get(key))
 			if (scope.mode === 'collect') {

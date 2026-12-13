@@ -41,6 +41,7 @@ export const navigation = [
 		en: { title: 'Forms' },
 		items: [
 			{ label: 'Field', href: '/components/field', description: 'Etiqueta, ayuda, error y contador de un control', en: { label: 'Field', description: 'Label, hint, error and counter of a control' } },
+			{ label: 'AutoField', href: '/components/auto-field', description: 'Un Field que monta el control de su campo de useForm', en: { label: 'AutoField', description: 'A Field that mounts the control of its useForm field' } },
 			{ label: 'FieldGroup', href: '/components/field-group', description: 'Grupo de campos con leyenda, columnas y pie', en: { label: 'FieldGroup', description: 'Group of fields with a legend, columns and a footer' } },
 			{ label: 'Input', href: '/components/input', description: 'Campo de texto, número, fecha y contraseña', en: { label: 'Input', description: 'Text, number, date and password field' } },
 			{ label: 'NumberInput', href: '/components/number-input', description: 'Campo numérico con botones para disminuir y aumentar', en: { label: 'NumberInput', description: 'Number field with buttons to decrease and increase' } },
@@ -103,6 +104,7 @@ export const navigation = [
 			{ label: 'StatusDot', href: '/components/status-dot', description: 'Punto de color que indica un estado', en: { label: 'StatusDot', description: 'A dot of color that says a status' } },
 			{ label: 'Steps', href: '/components/steps', description: 'Pasos de un proceso: numerados, línea de tiempo o lista', en: { label: 'Steps', description: 'Steps of a process: numbered, timeline or list' } },
 			{ label: 'Hint', href: '/components/hint', description: 'Ayuda contextual junto a un texto', en: { label: 'Hint', description: 'Contextual help next to a text' } },
+			{ label: 'PageFeedback', href: '/components/page-feedback', description: '«¿Te ha sido útil?» al final de una página', en: { label: 'PageFeedback', description: '“Was this helpful?” at the end of a page' } },
 		],
 	},
 	{
@@ -140,6 +142,7 @@ export const navigation = [
 			{ label: 'LayoutBlog', href: '/components/layout-blog', description: 'Armazón de un blog o un artículo', en: { label: 'LayoutBlog', description: 'Blog or article frame' } },
 			{ label: 'BlogPosts', href: '/components/blog-posts', description: 'Listado de entradas de un blog', en: { label: 'BlogPosts', description: 'List of blog entries' } },
 			{ label: 'BlogArticle', href: '/components/blog-article', description: 'Una entrada de blog, del título a las etiquetas', en: { label: 'BlogArticle', description: 'A blog entry, from its title to its tags' } },
+			{ label: 'PostMeta', href: '/components/post-meta', description: 'Autor, fecha y lectura de una entrada, en una línea', en: { label: 'PostMeta', description: 'Author, date and reading time of an entry, on one line' } },
 			{ label: 'LayoutChat', href: '/components/layout-chat', description: 'Armazón de una pantalla de conversación', en: { label: 'LayoutChat', description: 'Conversation screen frame' } },
 			{ label: 'LayoutLanding', href: '/components/layout-landing', description: 'Armazón de una página de venta, sin navegación', en: { label: 'LayoutLanding', description: 'Sales page frame, without navigation' } },
 		],
@@ -149,6 +152,7 @@ export const navigation = [
 		en: { title: 'Navigation' },
 		items: [
 			{ label: 'NavigationTree', href: '/components/navigation-tree', description: 'Árbol de navegación lateral', en: { label: 'NavigationTree', description: 'Side navigation tree' } },
+			{ label: 'AccountSwitcher', href: '/components/account-switcher', description: 'Selector de la cuenta o el espacio de trabajo en uso', en: { label: 'AccountSwitcher', description: 'Picker of the account or workspace in use' } },
 			{ label: 'NavigationTabs', href: '/components/navigation-tabs', description: 'Pestañas que enlazan rutas', en: { label: 'NavigationTabs', description: 'Tabs that link routes' } },
 			{ label: 'NavigationMenu', href: '/components/navigation-menu', description: 'Navegación principal con paneles desplegables', en: { label: 'NavigationMenu', description: 'Main navigation with dropdown panels' } },
 			{ label: 'Tabs', href: '/components/tabs', description: 'Paneles con pestañas', en: { label: 'Tabs', description: 'Tabbed panels' } },

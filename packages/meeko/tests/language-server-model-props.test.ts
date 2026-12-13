@@ -149,7 +149,7 @@ describe('language server: a model by prop and event', () => {
 		const context = await workspace.open('SpreadHandler.meeko')
 		const found = await componentDiagnostics(workspace.project, context.document, workspace.file('SpreadHandler.meeko'), () => undefined)
 		assert.deepEqual(
-			found.map((diagnostic) => diagnostic.code).filter((code) => code !== 'TS2591'),
+			found.map((diagnostic) => diagnostic.code),
 			['MEEK113'],
 		)
 	})
@@ -167,8 +167,7 @@ describe('language server: a model by prop and event', () => {
 		const codes = async (file: string): Promise<Array<string | number | undefined>> => {
 			const context = await workspace.open(file)
 			const found = await componentDiagnostics(workspace.project, context.document, workspace.file(file), () => undefined)
-			// TS2591: this temporary project has no `@types/node` for the sources of the package itself.
-			return found.map((diagnostic) => diagnostic.code).filter((code) => code !== 'TS2591')
+			return found.map((diagnostic) => diagnostic.code)
 		}
 		assert.deepEqual(await codes('Full.meeko'), [])
 		assert.deepEqual(await codes('RequiredFine.meeko'), [])

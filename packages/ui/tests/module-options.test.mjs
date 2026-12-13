@@ -12,7 +12,7 @@ import { uiDefaults } from '../dist/app/utils/defaults.js'
 import { normalizeDefaults } from '../dist/defaults.js'
 import ui from '../dist/index.js'
 import { tokenStyles, validateOptions } from '../dist/options.js'
-import { guardTailwind, importsEntry, insertTokens } from '../dist/styles.js'
+import { detectThemeNames, guardTailwind, importsEntry, insertTokens, mergedNames } from '../dist/styles.js'
 
 test('UI validates finite token and default options and keeps CSS values within declarations', () => {
 	assert.doesNotThrow(() => validateOptions({ tokens: { primary: 'var(--pill)', font: 'Inter, sans-serif', fontMono: 'ui-monospace, monospace' }, defaults: { link: { radius: 'full', variant: 'outline', color: 'neutral' } } }))
@@ -50,7 +50,7 @@ test('ui.defaults accepts class and ui for every component, and the variants of 
 		}),
 	)
 	const errors = [
-		[{ cards: {} }, /ui: unknown defaults component cards; use one of accordion, alert, aspectRatio, attachment, attachmentGroup, avatar, badge,/],
+		[{ cards: {} }, /ui: unknown defaults component cards; use one of accordion, accountSwitcher, alert, aspectRatio, attachment, attachmentGroup, avatar, badge,/],
 		[{ Card: {} }, /unknown defaults component Card/],
 		[{ card: 'soft' }, /ui: defaults\.card must be an object/],
 		[{ card: { ui: { head: 'x' } } }, /ui: unknown slot head in defaults\.card\.ui; its slots are base, header, title, description, actions, body, footer/],
@@ -115,13 +115,13 @@ test('the module loads the base unless asked not to, and serves the fonts from a
 	assert.match(stylesheets[0], /src\/app\/styles\/base\.css$/, 'first, so that its layer loses to those of the app')
 	assert.deepEqual(
 		publicFiles.map(({ path }) => path),
-		['_meeko-ui/fonts/geist-sans-variable-3626eba5.woff2', '_meeko-ui/fonts/geist-mono-variable-5d93ee62.woff2'],
+		['geist-sans-variable-3626eba5', 'geist-sans-cyrillic-ext-wght-2317fa4b', 'geist-sans-cyrillic-wght-68944396', 'geist-sans-vietnamese-wght-8fa40e5d', 'geist-sans-latin-ext-wght-824f485b', 'geist-sans-latin-wght-19f9c925', 'geist-mono-variable-5d93ee62', 'geist-mono-cyrillic-ext-wght-cd880099', 'geist-mono-cyrillic-wght-4866787f', 'geist-mono-symbols2-wght-5bb66d83', 'geist-mono-vietnamese-wght-d39b6088', 'geist-mono-latin-ext-wght-1a189eb9', 'geist-mono-latin-wght-684ad5b5'].map((name) => `_meeko-ui/fonts/${name}.woff2`),
 	)
 	for (const { options } of publicFiles) assert.equal(options.immutable, true, 'its name has the hash of its content, so it is cached for a year')
-	// Geist Mono only loads when a page shows monospaced text.
+	// Only the Latin subset of Geist is on the critical path: the rest loads when a page shows its characters.
 	assert.deepEqual(
 		heads.flatMap((head) => head.link.map(({ href }) => href)),
-		['/_meeko-ui/fonts/geist-sans-variable-3626eba5.woff2'],
+		['/_meeko-ui/fonts/geist-sans-latin-wght-19f9c925.woff2'],
 	)
 	assert.equal(heads[0].link[0].crossorigin, 'anonymous', 'a font preload without it is fetched twice')
 	// The stylesheet, the preload and the served files name the same URLs: the ones with the hash of the content.
@@ -316,7 +316,7 @@ test('ui.merge.textSizes accepts the names of the sizes of the project, and reje
 	assert.doesNotThrow(() => validateOptions({ merge: {} }))
 	const errors = [
 		[{ merge: 'body' }, /ui: merge must be an object/],
-		[{ merge: { sizes: ['body'] } }, /ui: unknown option merge\.sizes; merge accepts textSizes/],
+		[{ merge: { sizes: ['body'] } }, /ui: unknown option merge\.sizes; merge accepts textSizes, trackings, fontWeights, radii/],
 		[{ merge: { textSizes: 'body' } }, /ui: merge\.textSizes must be an array of size names such as "body"/],
 		[{ merge: { textSizes: [''] } }, /ui: invalid merge\.textSizes\[0\] ""; use the name of the size, such as "body"/],
 		[{ merge: { textSizes: ['body', 'lead large'] } }, /ui: invalid merge\.textSizes\[1\] "lead large"/],
@@ -340,6 +340,52 @@ test('with ui.merge.textSizes the recipes and mergeClasses keep a size of the pr
 	assert.match((await server.transformRequest('/dist/app/utils/merge-options.js')).code, /\["body","lead"\]/)
 	const unconfigured = await import('../dist/app/theme/index.js')
 	assert.equal(unconfigured.mergeClasses('text-ui-muted', 'text-body'), 'text-body', 'without the option, a size of the project is a color')
+})
+
+test('the @theme of the sheet of the app registers its text sizes, trackings, weights and radii for Tailwind Merge without ui.merge', () => {
+	const sheets = {
+		'/app/main.css': "@import 'tailwindcss';\n@import '@meekojs/ui';\n@import './theme.css';\n/* @theme { --text-ghost: 1rem; } */\n@theme { --text-body: 1rem; --text-body--line-height: 1.5; --radius-pill: 2rem; }",
+		'/app/theme.css': "@theme inline { --text-*: initial; --text-lead: 1.25rem; --tracking-wide-xl: 0.1em; --font-weight-heavy: 850; }\n@import './cycle.css';",
+		'/app/cycle.css': "@import './main.css';\n@theme static { --text-lead: 1.25rem; --color-brand: red; }",
+	}
+	const detected = detectThemeNames('/app/main.css', (path) => sheets[path])
+	assert.deepEqual({ ...detected, files: undefined }, { textSizes: ['lead', 'body'], trackings: ['wide-xl'], fontWeights: ['heavy'], radii: ['pill'], files: undefined }, 'a modifier and a color are not names, a comment is not a theme, and a reset drops what came before')
+	assert.deepEqual(detected.files, ['/app/main.css', '/app/theme.css', '/app/cycle.css'])
+	assert.equal(
+		mergedNames(
+			undefined,
+			detectThemeNames('/app/none.css', () => undefined),
+		).code,
+		undefined,
+		'without names the module of the package stays as it is',
+	)
+	assert.equal(mergedNames({ textSizes: ['body', 'x'], radii: ['pill'] }, detected).code, 'export const projectTextSizes = ["body","x","lead"]\nexport const projectTrackings = ["wide-xl"]\nexport const projectFontWeights = ["heavy"]\nexport const projectRadii = ["pill"]\n', 'ui.merge and the sheet add up, once each')
+})
+
+test('ui.merge validates trackings, fontWeights and radii like the text sizes', () => {
+	assert.doesNotThrow(() => validateOptions({ merge: { trackings: ['wide-xl'], fontWeights: ['heavy'], radii: ['pill'] } }))
+	assert.throws(() => validateOptions({ merge: { radii: ['rounded-pill'] } }), /merge\.radii\[0\] "rounded-pill" names the class; write the name alone, "pill"/)
+	assert.throws(() => validateOptions({ merge: { fontWeights: 'heavy' } }), /merge\.fontWeights must be an array of names/)
+})
+
+test('with the names of the project the recipes keep a tracking, a weight and a radius of the project apart from the ones of Tailwind', async (context) => {
+	const root = await mkdtemp(join(tmpdir(), 'meeko-ui-theme-'))
+	context.after(() => rm(root, { recursive: true, force: true }))
+	await mkdir(join(root, 'app', 'styles'), { recursive: true })
+	await writeFile(join(root, 'app', 'styles', 'main.css'), "@import 'tailwindcss';\n@import '@meekojs/ui';\n@theme { --text-body: 1rem; --radius-pill: 2rem; --font-weight-heavy: 850; --tracking-wide-xl: 0.1em; }")
+	const vite = []
+	ui.setup({}, { rootDir: root, addComponentsDir() {}, addStylesheet() {}, addAutoImports() {}, addPlugin() {}, addVitePlugin: (plugin) => vite.push(plugin), addPublicFile() {}, addHead() {} })
+	const merge = vite.find((plugin) => plugin.name === 'meeko-ui:merge')
+	const { createServer } = await import(pathToFileURL(fileURLToPath(new URL('../../meeko/node_modules/vite/dist/node/index.js', import.meta.url))).href)
+	const server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), configFile: false, plugins: [merge], server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' })
+	context.after(() => server.close())
+	const { mergeClasses } = await server.ssrLoadModule(fileURLToPath(new URL('../dist/app/theme/index.js', import.meta.url)))
+	assert.equal(mergeClasses('text-ui-muted', 'text-body'), 'text-ui-muted text-body', 'detected from the @theme, no ui.merge')
+	assert.equal(mergeClasses('rounded-md', 'rounded-pill'), 'rounded-pill')
+	assert.equal(mergeClasses('rounded-pill', 'rounded-md'), 'rounded-md')
+	assert.equal(mergeClasses('tracking-tight', 'tracking-wide-xl'), 'tracking-wide-xl')
+	assert.equal(mergeClasses('font-sans', 'font-heavy'), 'font-sans font-heavy', 'a weight is not a family')
+	assert.equal(mergeClasses('font-bold', 'font-heavy'), 'font-heavy')
 })
 
 test('UI defaults remain isolated between providers and fall back outside a configured application', () => {

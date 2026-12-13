@@ -6,7 +6,7 @@ import type { IdTokenRejection, OAuthErrorCode } from '../src/auth/oauth/errors'
 import type { TestAlgorithm } from './helpers/fake-oauth-provider'
 
 import { createOAuthClient, OAuthError, oidc } from '../src/auth'
-import { decodeBase64Url, timingSafeEqual } from '../src/auth/oauth/encoding'
+import { decodeBase64Url } from '../src/auth/oauth/encoding'
 import { encodeBase64Url } from '../src/server/runtime/base64url'
 import { atHash, FakeProvider, generateKey, signJwt } from './helpers/fake-oauth-provider'
 
@@ -366,7 +366,7 @@ test('an issuer with a path and a final slash is compared exactly as written', a
 	assert.equal(realm.requests[0]!.url, 'https://sso.example/realms/main/.well-known/openid-configuration')
 })
 
-test('encoding helpers: strict base64url and constant-time comparison', () => {
+test('encoding helpers: strict base64url', () => {
 	assert.deepEqual(decodeBase64Url('AQID'), new Uint8Array([1, 2, 3]))
 	assert.deepEqual(decodeBase64Url('AQ'), new Uint8Array([1]))
 	assert.equal(decodeBase64Url('AR'), undefined, 'non-zero padding bits')
@@ -378,9 +378,4 @@ test('encoding helpers: strict base64url and constant-time comparison', () => {
 		const bytes = crypto.getRandomValues(new Uint8Array(length))
 		assert.deepEqual(decodeBase64Url(encodeBase64Url(bytes)), bytes)
 	}
-	assert.equal(timingSafeEqual('abc', 'abc'), true)
-	assert.equal(timingSafeEqual('abc', 'abd'), false)
-	assert.equal(timingSafeEqual('abc', 'abcd'), false)
-	assert.equal(timingSafeEqual('', ''), true)
-	assert.equal(timingSafeEqual('ñ', 'n'), false)
 })

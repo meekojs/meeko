@@ -82,6 +82,14 @@ export type UISplitViewProps = Omit<
 			readonly detailLabel: string
 			/** Texto del botón que vuelve a la lista cuando sólo se ve un panel; por defecto, el texto `splitView.back` de los mensajes. */
 			readonly backLabel?: string
+			/**
+			 * Muestra sólo la flecha del botón que vuelve a la lista, con el texto de `backLabel` como nombre accesible y como
+			 * `title`. Sirve en una pantalla estrecha, donde el texto quita sitio a la cabecera del detalle. `false` por defecto.
+			 *
+			 * @since 2.0.0
+			 * @example `<UISplitView backLabel="Volver a los chats" backIconOnly listLabel="Chats" detailLabel="Chat abierto">…</UISplitView>`
+			 */
+			readonly backIconOnly?: boolean
 			/** Hay algo elegido: el detalle pinta `detailHeader`, `detail` y `detailFooter`. Con `false`, pinta `empty`. `true` por defecto. */
 			readonly selected?: boolean
 			/** El detalle está cargando: lleva `aria-busy` y pinta el snippet `loading` o, sin él, unos marcadores de `<UISkeleton>`. */

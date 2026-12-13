@@ -25,7 +25,7 @@ export const buildDataFile = '.meeko/build/app-data.json'
 export interface NodeServerData {
 	readonly host: string
 	readonly port: number
-	/** `server.workers`; `MEEKO_WORKERS` overrides it when the output starts. */
+	/** `server.workers`, also of the Bun and Deno outputs; `MEEKO_WORKERS` overrides it when the output starts. */
 	readonly workers: number | 'auto'
 }
 
@@ -204,6 +204,7 @@ export async function discoverAppManifest(projectRoot: string, client: ClientAss
 			api: server.api.map((endpoint) => ({ ...endpoint, file: moduleKey(root, endpoint.file) })),
 			rpc: server.rpc.map((endpoint) => ({ ...endpoint, file: moduleKey(root, endpoint.file) })),
 			socket: (server.socket ?? []).map((endpoint) => ({ ...endpoint, file: moduleKey(root, endpoint.file) })),
+			...(server.tasks ? { tasks: server.tasks.map((task) => ({ ...task, file: moduleKey(root, task.file) })) } : {}),
 		},
 		routeMiddleware,
 		serverMiddleware,
@@ -216,7 +217,7 @@ export async function discoverAppManifest(projectRoot: string, client: ClientAss
 		for (const key of [route.file, ...route.layouts, ...(route.error ? [route.error] : []), ...(route.sidecar ? [route.sidecar] : []), ...(route.middleware ?? []), ...(route.serverMiddleware ?? [])]) modules.add(key)
 	}
 	for (const key of [errorPage.file, ...errorPage.layouts]) modules.add(key)
-	for (const endpoint of [...manifest.server.api, ...manifest.server.rpc, ...(manifest.server.socket ?? [])]) modules.add(endpoint.file)
+	for (const endpoint of [...manifest.server.api, ...manifest.server.rpc, ...(manifest.server.socket ?? []), ...(manifest.server.tasks ?? [])]) modules.add(endpoint.file)
 	for (const key of [...routeMiddleware, ...serverMiddleware, ...serverHandlers.map((handler) => handler.file)]) modules.add(key)
 	const runtimeFile = findRuntimeFile(root)
 	return { manifest, modules: [...modules].sort(), ...(runtimeFile ? { runtime: moduleKey(root, runtimeFile) } : {}) }
@@ -280,7 +281,8 @@ export function moduleLoaderSource(entries: string, cache: boolean): string {
  * Source of `virtual:meeko-server-app`: the baked manifest and a static module map. `redis: false`
  * leaves the `redis` package out, as in Workers, which cannot open TCP connections. `cacheModules`
  * makes `load` keep each module it imports (see {@link moduleLoaderSource}); only the Node build
- * asks for it, the target where it was measured.
+ * asks for it. The Worker is a single module, without any `import()` left to save, and in Bun and
+ * Deno the cost of `import()` has not been measured.
  */
 export async function serverAppSource(projectRoot: string, build: BuildAppData | undefined, options: { readonly redis?: boolean; readonly cacheModules?: boolean } = {}): Promise<string> {
 	const client: ClientAssets = build?.client ?? { entry: `/${frameworkClientEntry}`, css: [], preload: [] }

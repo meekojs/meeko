@@ -1,5 +1,10 @@
 name: Build workspace with exact cache
 description: Reutiliza únicamente builds del mismo árbol Git, Node, sistema y arquitectura.
+inputs:
+  turbo-cache-key:
+    description: Clave con la que guardar la caché local de Turborepo tras construir; si está vacía, no se guarda.
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
@@ -29,3 +34,10 @@ runs:
         path: |
           packages/*/dist
           packages/docs/src/**/*.d.meeko.ts
+    # La caché de Turborepo (`.turbo`) la guarda sólo quien construye: un job que no construye la dejaría vacía y
+    # reservaría la clave. Si otro job ya la reservó, GitHub avisa y el paso termina bien.
+    - if: steps.cache.outputs.cache-hit != 'true' && inputs.turbo-cache-key != ''
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: ${{ inputs.turbo-cache-key }}
+        path: .turbo

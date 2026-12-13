@@ -4,7 +4,7 @@
 // component calls it after mounting, never while rendering.
 import type { Signal } from '@meekojs/meeko'
 
-import { computed, effect, signal, untrack } from '@meekojs/meeko'
+import { computed, signal, untrack } from '@meekojs/meeko'
 
 import type { UIDateRangeIssue, UIDateRangePreset, UIDateRangeProps, UIDateRangeValue } from '../components/DateRange/types'
 import type { LocalizedUIMessages } from './messages'
@@ -151,7 +151,7 @@ const same = (a: UIDateRangeValue | undefined, b: UIDateRangeValue | undefined):
 /**
  * What the template of `<UIDateRange>` reads and the component runs. `today` is a signal of the component:
  * the prop, or the local date once mounted. `emit` receives each complete and valid range the user leaves,
- * when it differs from the last one in place, whether the user or the parent put that one.
+ * when it differs from the last one known: the one emitted, or the one in place when the focus came in.
  */
 export function createDateRange(props: UIDateRangeProps, models: { readonly from: Signal<string>; readonly to: Signal<string> }, messages: LocalizedUIMessages, emit: (range: UIDateRangeValue) => void) {
 	const text = messages.dateRange
@@ -166,23 +166,10 @@ export function createDateRange(props: UIDateRangeProps, models: { readonly from
 	const toInvalid = computed(() => props.invalid === true || problem.value?.to === true)
 
 	const complete = (range: UIDateRangeValue): UIDateRangeValue | undefined => (isCompleteDateRange(range, limits()) ? range : undefined)
-	/** The last complete and valid range in place: the one emitted, or one the parent wrote in between. */
+	/** The last complete and valid range known: the one emitted, or the one in place when the focus came in. */
 	let settled = untrack(() => complete(current()))
-	// The range now and the one before it, whoever wrote them: the `model` of a field writes the value before
-	// its `input` event reaches the <fieldset>, so the edit needs the range that was there before.
-	let latest = untrack(current)
-	let previous = latest
-	effect(() => {
-		const range = current()
-		untrack(() => {
-			previous = latest
-			latest = range
-		})
-	})
-
-	/** Emits the range the user left if it is complete, valid and new; `before` is the one it replaced. */
-	const settle = (before: UIDateRangeValue, next: UIDateRangeValue): void => {
-		settled = complete(before) ?? settled
+	/** Emits `next` if it is complete, valid and not the one in place. */
+	const settle = (next: UIDateRangeValue): void => {
 		const done = complete(next)
 		if (done && !same(done, settled)) {
 			settled = { from: done.from, to: done.to }
@@ -202,10 +189,11 @@ export function createDateRange(props: UIDateRangeProps, models: { readonly from
 				pressed: same(target, range),
 				apply: () => {
 					if (!target) return
-					const before = current()
+					// What was there is known: the parent wrote it, or the user left it with the popover closed.
+					settled = complete(current()) ?? settled
 					models.from.value = target.from
 					models.to.value = target.to
-					settle(before, target)
+					settle(target)
 				},
 			}
 		})
@@ -218,12 +206,16 @@ export function createDateRange(props: UIDateRangeProps, models: { readonly from
 		message,
 		fromInvalid,
 		toInvalid,
-		/** The `input` of a date, once its `model` has written it: a date, or `''` while it is unfinished. */
-		edited: (): void => {
-			const now = current()
-			// The effect may have seen the edit already, or not yet.
-			settle(same(latest, now) ? previous : latest, now)
+		/**
+		 * The focus enters the group from outside: the range in place, complete or not, is the one the parent wrote or
+		 * the user left, and the one `change` compares with. A date being typed writes the model on every key but
+		 * announces only when its segment ends, so those half-typed ranges are never taken as known.
+		 */
+		begin: (): void => {
+			settled = complete(current()) ?? settled
 		},
+		/** The `change` of a date, or a range chosen in the calendar: the models already hold what was written. */
+		edited: (): void => settle(current()),
 		/** Once mounted: the local date, which the shortcuts take while the prop `today` is missing. */
 		mount: (): void => {
 			mountedToday.value = localToday()

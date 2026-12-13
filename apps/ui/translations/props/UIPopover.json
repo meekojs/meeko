@@ -46,5 +46,13 @@
 	"surface": {
 		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) en lugar de la superficie elevada: el contenido es un sólido de ese color, con el texto que más contraste le da, y lo que lleva dentro toma colores derivados de él. Va en `--ui-surface-source`, con la clase `ui-surface`.",
 		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`) instead of the raised surface: the content is a solid of that color, with the text that contrasts with it most, and what it holds takes colors derived from it. It goes in `--ui-surface-source`, with the `ui-surface` class."
+	},
+	"tooltip": {
+		"es": "Texto de un tooltip en el disparador (el botón que pinta Meeko o el del snippet `anchor`): lo envuelve con `<UITooltip>` y añade a {@link PopoverTrigger} su `aria-describedby` e `interestfor`, que el disparador propio debe llevar. No es el nombre accesible: un disparador de sólo icono necesita su `aria-label`.",
+		"en": "Text of a tooltip on the trigger (the button Meeko renders or the one of the `anchor` snippet): wraps it with `<UITooltip>` and adds its `aria-describedby` and `interestfor` to {@link PopoverTrigger}, which a custom trigger must carry. It is not the accessible name: an icon-only trigger needs its `aria-label`."
+	},
+	"tooltipPlacement": {
+		"es": "Dónde se abre el tooltip del disparador; `\"top\"` por defecto.",
+		"en": "Where the tooltip of the trigger opens; `\"top\"` by default."
 	}
 }

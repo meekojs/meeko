@@ -6,7 +6,7 @@
 - `packages/i18n`: `@meekojs/i18n`, catálogos, runtime y módulo de traducción.
 - `packages/icon`: `@meekojs/icon`, iconos de Iconify y SVG propios con `<UIIcon>`, resueltos al compilar y tipados. Las colecciones (`@iconify-json/<colección>`) son dependencias del proyecto que lo usa.
 
-Las herramientas viven en repositorios propios, fuera de este workspace, y consumen el núcleo por sus subrutas públicas (`@meekojs/meeko/eslint`, `/prettier`, `/vscode` y `/devtools`): `meekojs/eslint-plugin` (`@meekojs/eslint-plugin`), `meekojs/prettier-plugin` (`@meekojs/prettier-plugin`), `meekojs/vscode` (la extensión de VS Code) y `meekojs/devtools` (la extensión de Chrome). Este workspace usa las versiones publicadas de los plugins para su lint y su formato.
+Las herramientas viven en repositorios propios, fuera de este workspace, y consumen el núcleo por sus subrutas públicas (`@meekojs/meeko/eslint`, `/prettier`, `/vscode` y `/devtools`, más `/grammar` y `/package.json` para la extensión): `meekojs/eslint-plugin` (`@meekojs/eslint-plugin`), `meekojs/prettier-plugin` (`@meekojs/prettier-plugin`), `meekojs/vscode` (la extensión de VS Code) y `meekojs/devtools` (la extensión de Chrome). Este workspace usa las versiones publicadas de los plugins para su lint y su formato.
 
 Desde la raíz, `pnpm build` construye los paquetes en orden de dependencias y `pnpm check` comprueba sus tipos. Los tres paquetes se publican en npm junto con el núcleo y comparten su número de versión desde `1.8.0`, la primera publicada. Todos declaran `@meekojs/meeko` `>=2 <3` en `peerDependencies`.
 
@@ -14,7 +14,7 @@ Desde la raíz, `pnpm build` construye los paquetes en orden de dependencias y `
 
 Las entradas `@meekojs/meeko/i18n`, `/i18n/module` y `/prettier` conservan sus implementaciones anteriores para aplicaciones existentes. Los nuevos paquetes son la ubicación para nuevas funciones. Esta compatibilidad transitoria evita una dependencia de runtime del núcleo hacia los paquetes opcionales; se retirará con una migración explícita en una versión major.
 
-`MeekoSelect`, `MeekoPopover` y `MeekoThemeToggle` se retiraron en 2.0: usarlos es el error `MEEK121`. `@meekojs/ui` tiene `UICombobox`, `UIPopover` y `UIThemeToggle` con el mismo contrato y marcado. `UISelect` es otro componente, para elegir una sola opción sin búsqueda (un `<select>` nativo en UI 1.x; la misma lista propia desde UI 2.0), al que sólo puede pasar un `<MeekoSelect>` sin `multiple`, `searchable`, `filter` ni `max`. Activa el módulo `@meekojs/ui`; el sistema de temas y `useThemeToggle()` permanecen en core. Véase [Migración a 1.8](migration-1.8.md).
+`MeekoSelect`, `MeekoPopover` y `MeekoThemeToggle` se retiraron en 2.0: usarlos es el error `MEEK121`. `@meekojs/ui` tiene `UICombobox`, `UIPopover` y `UIThemeToggle` con el mismo contrato y marcado. `UISelect` es otro componente, para elegir una sola opción sin búsqueda (un `<select>` nativo en UI 1.x; la misma lista propia desde UI 2.0), al que sólo puede pasar un `<MeekoSelect>` sin `multiple`, `searchable`, `filter` ni `max`. Activa el módulo `@meekojs/ui`; el sistema de temas y `useThemeToggle()` permanecen en core. Véase [Migración a 1.8](https://meekojs.com/docs/migration-1.8).
 
 ## API de herramientas y tipos de módulos
 
@@ -44,4 +44,4 @@ export default defineEslint({
 
 El helper incluye las bases de JavaScript, TypeScript y Meeko. Instala `eslint`, `jiti` y `@meekojs/eslint-plugin` como dependencias de desarrollo; `jiti` permite que ESLint cargue la configuración TypeScript. El plugin incluye `@eslint/js` y la API TypeScript 6 que necesita TypeScript-ESLint. La aplicación puede seguir comprobándose con TypeScript 7.
 
-Sin la opción `perfectionist`, el helper ordena sólo los imports, en orden natural y con avisos; `true` ordena también objetos, tipos y demás, y `false` no ordena nada. `unusedImports` es opcional y está desactivada por defecto; la demo la declara para detectar imports sin usar. Sus dependencias se incluyen en el plugin; el consumidor no necesita importarlas en su configuración. Consulta la [guía de ESLint](eslint.md).
+Sin la opción `perfectionist`, el helper ordena sólo los imports, en orden natural y con avisos; `true` ordena también objetos, tipos y demás, y `false` no ordena nada. `unusedImports` es opcional y está desactivada por defecto; la demo la declara para detectar imports sin usar. Sus dependencias se incluyen en el plugin; el consumidor no necesita importarlas en su configuración. Consulta la [guía de ESLint](https://meekojs.com/docs/eslint).

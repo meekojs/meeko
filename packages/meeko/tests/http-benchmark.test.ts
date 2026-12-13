@@ -1,11 +1,15 @@
 import type { AddressInfo } from 'node:net'
 
 import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { join } from 'node:path'
 import test from 'node:test'
 
 import { runLoad } from '../benchmarks/http-load.ts'
 import { cgroupPathOf, eventsAfterExit, parseMemoryEvents, parseMemoryLimit, parseVariant } from '../benchmarks/http-memory-limit.ts'
+import { directoryFingerprint, pairedRatio, retainedPerMillion, roundOrder } from '../benchmarks/http-statistics.ts'
+import { createTempProject } from './helpers/temp-project.ts'
 
 /** A local server with one path per kind of response the load generator must tell apart. */
 async function localServer(context: { after(fn: () => Promise<void>): void }): Promise<string> {
@@ -125,3 +129,50 @@ for (const option of ['--max-semi-space-size=16', '=--max-semi-space-size=16', '
 		assert.throws(() => parseVariant(option), /--variant/)
 	})
 }
+
+test('two targets are compared round by round, so a round that slows both does not count', () => {
+	const ratio = pairedRatio([900, 450, 1100], [1000, 500, 1000])
+
+	assert.deepEqual(ratio, { median: 0.9, minimum: 0.9, maximum: 1.1 })
+})
+
+test('a round measures its targets in the opposite order of the previous one', () => {
+	assert.deepEqual(
+		[0, 1, 2].map((round) => roundOrder(3, round)),
+		[
+			[0, 1, 2],
+			[2, 1, 0],
+			[0, 1, 2],
+		],
+	)
+})
+
+for (const [name, heap, expected] of [
+	['a heap that returns to its size retains nothing', [11, 11, 11], 0],
+	['a heap that grows 2 MB each half million requests retains 4 MB per million', [11, 13, 15], 4],
+] as const) {
+	test(name, () => {
+		const checkpoints = heap.map((heapUsedMb, index) => ({ requests: index * 500_000, heapUsedMb, rssMb: 100 }))
+
+		assert.equal(retainedPerMillion(checkpoints), expected)
+	})
+}
+
+test('the fingerprint of the fixture follows its files, not its line endings nor its generated output', async (context) => {
+	const project = await createTempProject('http-fingerprint')
+	context.after(() => project.remove())
+	const write = async (folder: string, files: Record<string, string>): Promise<string> => {
+		for (const [file, text] of Object.entries(files)) {
+			const path = join(project.root, folder, file)
+			await mkdir(join(path, '..'), { recursive: true })
+			await writeFile(path, text)
+		}
+		return directoryFingerprint(join(project.root, folder))
+	}
+
+	const original = await write('original', { 'app/page.meeko': 'a\nb\n' })
+
+	assert.equal(await write('windows', { 'app/page.meeko': 'a\r\nb\r\n', '.meeko/output/index.mjs': 'built' }), original)
+	assert.notEqual(await write('edited', { 'app/page.meeko': 'a\nc\n' }), original)
+	assert.notEqual(await write('renamed', { 'app/other.meeko': 'a\nb\n' }), original)
+})

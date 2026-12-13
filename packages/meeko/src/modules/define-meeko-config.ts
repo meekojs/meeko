@@ -5,6 +5,7 @@ import type { DocumentConfig } from '../shared/head'
 import type { AttributeValuesMode } from '../shared/html-attribute-values'
 import type { ThemeConfig } from '../shared/theme'
 import type { ClassProvider, MeekoModuleEntry } from './define-meeko-module'
+import type { PwaConfig } from './pwa/options'
 
 /**
  * Archivo de cabeceras que escribe el adaptador `static` en su salida: `"_headers"` es el formato
@@ -137,8 +138,8 @@ export type MeekoServerConfig =
 			 * escribe una sola vez sus avisos, arranca otro cuando uno falla (con una espera creciente) y
 			 * los cierra de forma ordenada con `SIGINT` o `SIGTERM`. El estado en memoria es de cada
 			 * proceso: Socket necesita `socket.pubsub` (como `RedisSocketPubSub`) para llegar a los peers
-			 * de todos, y `rateLimit`, un store de sesiones que cuente, como Redis. No afecta a
-			 * `meeko dev`; sólo existe en el adaptador `node`.
+			 * de todos, y `rateLimit`, un store de sesiones que cuente, como Redis. `cache.memory` de
+			 * las páginas se comparte entre los procesos desde `2.0`. No afecta a `meeko dev`.
 			 * @since 1.18.0
 			 */
 			readonly workers?: number | 'auto'
@@ -164,10 +165,28 @@ export type MeekoServerConfig =
 	| ({
 			/** Servidor Deno en `.meeko/output/deno/`. */
 			readonly adapter: 'deno'
+			/**
+			 * Procesos que atienden las peticiones en el mismo puerto, como en el adaptador `node`: un
+			 * entero positivo o `"auto"`, uno por núcleo disponible. Por defecto, 1; `MEEKO_WORKERS` lo
+			 * sustituye al arrancar. Usa `Deno.serve({ reusePort })`, que sólo reparte las conexiones en
+			 * Linux: en otro sistema se avisa y se sirve con un proceso. El proceso principal necesita
+			 * `--allow-run` y arranca los demás con `deno run -A --unstable-net`, es decir, con todos los
+			 * permisos aunque él tenga menos.
+			 * @since 2.0.0
+			 */
+			readonly workers?: number | 'auto'
 	  } & ServerResponseConfig)
 	| ({
 			/** Servidor Bun en `.meeko/output/bun/`. */
 			readonly adapter: 'bun'
+			/**
+			 * Procesos que atienden las peticiones en el mismo puerto, como en el adaptador `node`: un
+			 * entero positivo o `"auto"`, uno por núcleo disponible. Por defecto, 1; `MEEKO_WORKERS` lo
+			 * sustituye al arrancar. Usa `Bun.serve({ reusePort })`, que sólo reparte las conexiones en
+			 * Linux: en otro sistema se avisa y se sirve con un proceso.
+			 * @since 2.0.0
+			 */
+			readonly workers?: number | 'auto'
 	  } & ServerResponseConfig)
 	| {
 			/**
@@ -548,6 +567,32 @@ export interface MeekoConfig {
 	 * @since 1.3.0
 	 */
 	readonly robots?: boolean | RobotsConfig
+	/**
+	 * Aplicación web instalable: publica el manifest y un service worker mínimo que recibe las
+	 * notificaciones de `@meekojs/meeko/push` y, con `offline`, enseña esa página sin conexión. El
+	 * worker no guarda ninguna otra respuesta, así que nunca sirve datos de un usuario ni de la API.
+	 * Se registra solo en producción; en `meeko dev`, al suscribirse con `usePushSubscription`.
+	 * @since 2.0.0
+	 * @example
+	 * ```ts
+	 * import { defineMeekoConfig } from "@meekojs/meeko/framework";
+	 *
+	 * export default defineMeekoConfig({
+	 *   pwa: {
+	 *     manifest: {
+	 *       name: "Panel de pedidos",
+	 *       theme_color: "#111827",
+	 *       icons: [
+	 *         { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+	 *         { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+	 *       ],
+	 *     },
+	 *     offline: "/sin-conexion.html",
+	 *   },
+	 * });
+	 * ```
+	 */
+	readonly pwa?: PwaConfig
 	/**
 	 * Tema claro/oscuro (y temas propios) sin parpadeo: la elección se guarda en una cookie, el
 	 * servidor escribe el tema en `<html>` desde el primer byte y un script en línea de `<head>` lo

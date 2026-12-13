@@ -49,6 +49,10 @@ const known: Readonly<Record<string, { readonly label: string; readonly descript
 		description: 'Cuentas de usuario portables: tokens de un solo uso, TOTP, códigos de recuperación, guarda de inicio de sesión, OAuth 2 / OpenID Connect y la parte del servidor de WebAuthn.',
 	},
 	'./auth/client': { label: 'Autenticación en el navegador', description: 'Passkeys en el navegador: registro e inicio de sesión con WebAuthn y las señales del gestor de passkeys.' },
+	'./postgres': { label: 'PostgreSQL', description: 'Migraciones SQL de PostgreSQL con cualquier cliente: en orden, con suma de comprobación, bloqueo consultivo y una transacción por archivo.' },
+	'./postgres/testing': { label: 'Pruebas con PostgreSQL', description: 'Esquemas temporales de PostgreSQL para pruebas, sólo en bases de desarrollo.' },
+	'./analytics': { label: 'Analítica', description: 'Vistas, eventos y respuestas de «¿Te ha sido útil?» sin cookies ni identificadores: la parte del navegador.' },
+	'./analytics/server': { label: 'Analítica en el servidor', description: 'Recepción, tablas de PostgreSQL, retención y resumen de la analítica sin cookies.' },
 	'./bun': { label: 'Bun', description: 'Adaptador de Bun: servidor con WebSocket y lectura de assets.' },
 	'./deno': { label: 'Deno', description: 'Adaptador de Deno: servidor y lectura de assets.' },
 	'./cloudflare': {

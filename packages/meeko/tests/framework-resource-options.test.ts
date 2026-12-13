@@ -140,6 +140,7 @@ test('enabled: false requests nothing, keeps the data and stops a load; true aga
 	assert.equal(calls.length, 3)
 	assert.throws(() => mount(() => useRpcQuery('search', {}, { enabled: 'yes' })), /enabled must be a boolean/)
 	assert.throws(() => mount(() => useRpcQuery('search', {}, { debounceMs: -1 })), /debounceMs must be a number/)
+	assert.throws(() => mount(() => useRpcQuery('search', {}, { optional: 'yes' as never })), /optional must be true or false/)
 	dispose()
 })
 

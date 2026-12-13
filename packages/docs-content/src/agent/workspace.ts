@@ -8,10 +8,12 @@ import type { FactChanges } from './facts'
 import type { GateCheck, Proposal } from './gate'
 import type { AgentWorkspace, DocumentInfo, HealthReport } from './tools'
 
+import { pendingGuides } from '../content/catalog'
 import { translationCodeProblems } from '../content/code-blocks'
 import { pendingEntries } from '../content/reference'
 import { referenceProblems as checkReference } from '../content/reference-check'
 import { currentOverlay, repositoryRoot, withSourceContext } from '../content/repository'
+import { pendingDocumentFiles } from '../db/documents'
 import { renderDocuments } from '../db/revisions'
 import { skillDocuments } from '../db/skill'
 import { listSources } from '../db/sources'
@@ -47,7 +49,7 @@ export async function readDocumentationState(db: Queryable): Promise<Documentati
 
 /**
  * The health of the documentation in the current source context, over the documents of the database: pending
- * reference pages, undocumented exports, written pages that break the rules of the reference (without
+ * guides and reference pages, undocumented exports, written pages that break the rules of the reference (without
  * compiling their examples, which the gate does for a proposal) and broken links, read from the
  * context's documents. What fails to be checked is reported in `unavailable` instead of failing the
  * whole report, with the kind of its error only: the model reads it, and a message may name a
@@ -68,7 +70,7 @@ export async function contextHealth(): Promise<HealthReport> {
 	const referenceProblems = await attempt('rules of the reference pages', async () => (await checkReference({ examples: false })).map((problem) => ({ file: problem.file, message: problem.message })), [])
 	const translationCode = await attempt('code blocks of the translations', async () => translationCodeProblems(currentOverlay()), [])
 	const brokenLinks = await attempt('broken links', async () => (await contextBrokenLinks()).brokenLinks.map((link) => ({ file: link.file, line: link.line, href: link.href, reason: link.reason })), [])
-	return { pendingReferences, undocumentedExports: undocumented, referenceProblems, translationCodeProblems: translationCode, brokenLinks, unavailable }
+	return { pendingGuides: pendingGuides().map((entry) => ({ label: entry.label, file: entry.source })), pendingReferences, undocumentedExports: undocumented, referenceProblems, translationCodeProblems: translationCode, brokenLinks, unavailable }
 }
 
 /** Options of {@link createWorkspace}. */
@@ -97,7 +99,7 @@ export function createWorkspace(options: WorkspaceOptions): AgentWorkspace {
 		changes: options.changes,
 		describeSymbol: async (id) => facts.get(id),
 		health: () => (health ??= withSourceContext(context, contextHealth)),
-		pendingFiles: () => (pending ??= withSourceContext(context, async () => new Set((await pendingEntries()).flatMap((entry) => (entry.file === null ? [] : [entry.file]))))),
+		pendingFiles: () => (pending ??= withSourceContext(context, pendingDocumentFiles)),
 		async translationChanges(file) {
 			const path = state.paths.get(file)
 			if (path === undefined) return `${file} is not a stored document.`

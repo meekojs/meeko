@@ -87,6 +87,66 @@ test('whitespace-only text goes at the edges, next to comments and next to a blo
 	assert.equal(html.Table, '<table><tbody><tr><td>a</td></tr></tbody></table>')
 })
 
+test('the gap between the branches of a conditional chain is not content', async () => {
+	const script = 'const kind = "other";'
+	const html = await render(
+		{
+			Broken: '<p><b if="false">x</b>\n<i else>y</i></p>',
+			SameLine: '<p><b if="true">x</b> <i else>y</i></p>',
+			Root: '<b if="false">x</b>\n<i else>y</i>\n',
+			Rows: `<p>\n<template each:of="['t', 'b', 'i']" each:as="kind">\n<b if="kind === 'b'">b</b>\n<i else-if="kind === 'i'">i</i>\n<template else>t</template>\n</template>\n</p>`,
+			Around: '<p>a\n<b if="false">x</b>\n<i else-if="kind">y</i>\n<u else>z</u>\n<s>c</s> d</p>',
+			Chains: '<p><b if="true">a</b>\n<i else>b</i>\n<b if="true">c</b>\n<i else>d</i></p>',
+			Pre: '<pre><b if="true">x</b>\n<i else>y</i></pre>',
+		},
+		script,
+	)
+	assert.equal(html.Broken, '<p><i>y</i></p>')
+	assert.equal(html.SameLine, '<p><b>x</b></p>', 'a space on the same line is a gap too')
+	assert.equal(html.Root, '<i>y</i>')
+	assert.equal(html.Rows, '<p>t<b>b</b><i>i</i></p>', 'the rows of a list stay glued, with two gaps each')
+	assert.equal(html.Around, '<p>a <i>y</i> <s>c</s> d</p>', 'the space before and after the chain stays')
+	assert.equal(html.Chains, '<p><b>a</b> <b>c</b></p>', 'and so does the one between two chains')
+	assert.equal(html.Pre, '<pre><b>x</b>\n</pre>', '<pre> keeps every space')
+})
+
+test('a chain of inline branches hydrates and switches without spaces that nobody wrote', async () => {
+	const page = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+const kind = signal(0);
+const rows = signal([0]);
+</script>
+<template>
+	<button type="button" on:click="() => { kind.value = (kind.value + 1) % 3; rows.value = [...rows.value, rows.value.length] }">next</button>
+	<p id="chain">(<b if="kind.value === 0">a</b>
+		<i else-if="kind.value === 1">b</i>
+		<u else>c</u>)</p>
+	<p id="rows"><template each:of="rows.value" each:as="row"><b if="row % 2 === 0">{row}</b>
+		<i else>{row}</i>,</template></p>
+</template>`
+	const { modules, cleanup } = await load({ Page: page })
+	const window = new Window()
+	try {
+		const root = window.document.createElement('main')
+		const rendered = modules.Page!.renderWithState({})
+		root.innerHTML = rendered.html
+		const text = (): string[] => ['#chain', '#rows'].map((selector) => root.querySelector(selector)!.textContent)
+		assert.deepEqual(text(), ['(a)', '0,'])
+		const branch = root.querySelector('#chain b')
+		const release = modules.Page!.hydrate(root as unknown as Element, {}, rendered.state)
+		assert.equal(root.querySelector('#chain b'), branch, 'hydration keeps the server nodes')
+		const button = root.querySelector('button') as unknown as HTMLButtonElement
+		button.click()
+		assert.deepEqual(text(), ['(b)', '0,1,'])
+		button.click()
+		assert.deepEqual(text(), ['(c)', '0,1,2,'])
+		release()
+	} finally {
+		await window.happyDOM.close()
+		await cleanup()
+	}
+})
+
 test('text with content condenses each run and drops the line breaks at the edges of its parent', async () => {
 	const html = await render(
 		{

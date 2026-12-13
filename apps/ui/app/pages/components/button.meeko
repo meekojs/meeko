@@ -167,7 +167,7 @@
 				iconOnly
 				variant="outline"
 				color="neutral"
-				bind:ariaLabel="t('button.demo.delete')"
+				bind:label="t('button.demo.delete')"
 			>
 				<UIIcon name="lucide:trash-2" />
 			</UIButton>

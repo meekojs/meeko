@@ -2,16 +2,16 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 
-import type { SessionRecord } from '../src/framework-server.ts'
+import type { McpOAuthGrant, SessionRecord } from '../src/framework-server.ts'
 
 import { OneTimeTokens, SqlOneTimeTokenStore } from '../src/auth.ts'
-import { createSqlDrivers, sqlAuthSchema, SqlSessionStore } from '../src/framework-server.ts'
+import { createApiKey, createSqlDrivers, sqlAuthSchema, SqlSessionStore, verifyApiKey } from '../src/framework-server.ts'
 
 // The statements are PostgreSQL. node:sqlite runs them after a small translation (`$n` to `?n`, casts
 // removed, `GREATEST` to `MAX`, `OFFSET` with a `LIMIT`), so the tests check what each statement does,
-// not only its text. No real PostgreSQL server is involved: a real one is the only proof of the
-// dialect itself. It answers like `pg`: `bigint` columns arrive as text.
-const BIGINT_COLUMNS = new Set(['created_at', 'expires_at', 'last_seen_at', 'idle_ms', 'signed_in_at', 'window_ends_at'])
+// not only its text. The proof of the dialect itself, against a real server, is in
+// packages/docs-content/tests/core-postgres.test.ts. It answers like `pg`: `bigint` columns arrive as text.
+const BIGINT_COLUMNS = new Set(['created_at', 'expires_at', 'last_seen_at', 'idle_ms', 'signed_in_at', 'window_ends_at', 'last_used_at', 'revoked_at', 'access_expires_at'])
 
 function translate(text: string): string {
 	return text
@@ -49,6 +49,11 @@ function record(id: string, overrides: Partial<SessionRecord<{ user: string }>> 
 	return { id, familyId: id, csrfToken: `csrf-${id}`, data: { user: 'ada' }, createdAt: now, expiresAt: now + 3_600_000, ...overrides }
 }
 
+/** A grant whose code is still pending. */
+function mcpGrant(overrides: Partial<McpOAuthGrant> = {}): McpOAuthGrant {
+	return { id: 'grant-1', clientId: 'client-1', userId: 'user-1', scopes: ['mcp'], resource: 'https://shop.example/api/mcp', digest: 'code', expiresAt: now + 60_000, redirectUri: 'https://claude.ai/cb', codeChallenge: 'challenge', accessDigest: undefined, accessExpiresAt: undefined, createdAt: now, ...overrides }
+}
+
 function sessionStore() {
 	const db = postgres()
 	const drivers = createSqlDrivers({ query: db.query })
@@ -73,6 +78,17 @@ test('every statement binds its values as parameters, whatever the input', async
 	await store.revokeFamily(hostile)
 	await drivers.oneTimeTokens.insert({ digest: hostile, purpose: hostile, subject: hostile, dataJson: hostile, createdAt: now, expiresAt: now + 1 }, 3)
 	await drivers.oneTimeTokens.revokeSubject(hostile, hostile)
+	await drivers.apiKeys.insert({ id: hostile, client: hostile, digest: hostile, permissions: [hostile], createdAt: now })
+	await drivers.apiKeys.find(hostile)
+	await drivers.apiKeys.list(hostile)
+	await drivers.apiKeys.touch(hostile, now)
+	await drivers.apiKeys.revoke(hostile, now)
+	await drivers.mcpOAuth.insertClient({ id: hostile, name: hostile, redirectUris: [hostile], createdAt: now }, 10)
+	await drivers.mcpOAuth.findClient(hostile)
+	await drivers.mcpOAuth.insertGrant(mcpGrant({ id: hostile, userId: hostile }))
+	await drivers.mcpOAuth.findGrant(hostile)
+	await drivers.mcpOAuth.replaceGrant(mcpGrant({ id: hostile }), hostile)
+	await drivers.mcpOAuth.deleteGrant(hostile)
 	assert.ok(calls.length >= 10)
 	for (const { text, params } of calls) {
 		assert.ok(!text.includes('DROP TABLE'), text)
@@ -276,4 +292,48 @@ test('a column that is not what the schema promises is an error, not a silent va
 	const broken = createSqlDrivers({ query: async () => ({ rows: [{ id: 'a', family_id: 'a', csrf_token: 'c', data_json: '{}', created_at: 'soon', expires_at: '1' }] }) })
 	await assert.rejects(broken.sessions.read('a'), /created_at/)
 	assert.equal(await drivers.sessions.read('a'), undefined)
+})
+
+test('API keys are found by digest, record their use and stop working once revoked', async () => {
+	const { drivers, database } = sessionStore()
+	const { key, record } = await createApiKey(drivers.apiKeys, { client: 'acme', permissions: ['orders:read'], expiresAt: now + 3_600_000 })
+	await createApiKey(drivers.apiKeys, { client: 'globex' })
+	const verify = () => verifyApiKey(new Headers({ 'x-api-key': key }), drivers.apiKeys)
+
+	assert.deepEqual({ ...(await verify()), lastUsedAt: undefined }, { ...record, lastUsedAt: undefined, revokedAt: undefined })
+	const [stored] = await drivers.apiKeys.list('acme')
+	assert.ok(stored!.lastUsedAt! >= now)
+	assert.equal((await drivers.apiKeys.list()).length, 2)
+	assert.ok(!JSON.stringify(database.prepare('SELECT * FROM meeko_api_keys').all()).includes(key))
+	await assert.rejects(drivers.apiKeys.insert({ ...record, id: 'other' }), /UNIQUE/)
+
+	assert.equal(await drivers.apiKeys.revoke(record.id), true)
+	assert.equal(await drivers.apiKeys.revoke(record.id), false)
+	assert.equal(await verify(), null)
+})
+
+test('an MCP grant is exchanged once per credential and disappears when revoked or expired', async () => {
+	const { drivers } = sessionStore()
+	const store = drivers.mcpOAuth
+	await store.insertGrant(mcpGrant())
+	assert.deepEqual(await store.findGrant('grant-1'), mcpGrant())
+
+	const renewed = mcpGrant({ digest: 'refresh', redirectUri: undefined, codeChallenge: undefined, accessDigest: 'access', accessExpiresAt: now + 1000 })
+	assert.deepEqual([await store.replaceGrant(renewed, 'code'), await store.replaceGrant(mcpGrant({ digest: 'stolen' }), 'code')], [true, false])
+	assert.deepEqual(await store.findGrant('grant-1'), renewed)
+
+	await store.insertGrant(mcpGrant({ id: 'grant-2', createdAt: now + 120_000, expiresAt: now + 180_000 }))
+	assert.equal(await store.findGrant('grant-1'), undefined, 'a new grant clears the expired ones')
+	await store.deleteGrant('grant-2')
+	assert.equal(await store.findGrant('grant-2'), undefined)
+})
+
+test('the MCP clients in use stay and the oldest idle ones make room', async () => {
+	const { drivers } = sessionStore()
+	const store = drivers.mcpOAuth
+	const client = (id: string, createdAt: number) => ({ id, name: undefined, redirectUris: ['https://claude.ai/cb'], createdAt })
+	await store.insertClient(client('busy', 1), 2)
+	await store.insertGrant(mcpGrant({ clientId: 'busy' }))
+	for (const [index, id] of ['a', 'b', 'c'].entries()) await store.insertClient(client(id, index + 2), 2)
+	assert.deepEqual(await Promise.all(['busy', 'a', 'b', 'c'].map((id) => store.findClient(id))), [client('busy', 1), undefined, client('b', 3), client('c', 4)])
 })

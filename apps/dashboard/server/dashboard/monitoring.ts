@@ -1,11 +1,11 @@
-import type { MonitoringIssue, MonitoringIssueDetail, Queryable } from 'meeko-docs-content/db'
+import type { MonitoringIssue, MonitoringIssueDetail, PerformanceHistogram, PerformanceMetric, Queryable } from 'meeko-docs-content/db'
 
 // Ingestion of the errors of the Meeko applications: the key of a project authenticates the batch,
 // and the batch is stored grouped into issues (meeko-docs-content `recordErrorReports`).
-import { ApiError } from '@meekojs/meeko/server'
-import { findMonitoringProject, listMonitoringIssues, listMonitoringProjects, monitoringIssueDetail, recordErrorReports, setMonitoringIssueStatus } from 'meeko-docs-content/db'
+import { ApiError, performancePercentile } from '@meekojs/meeko/server'
+import { findMonitoringProject, listMonitoringIssues, listMonitoringProjects, monitoringIssueDetail, performanceEnvironments, readPerformance, recordErrorReports, recordPerformance, setMonitoringIssueStatus } from 'meeko-docs-content/db'
 
-import type { ErrorBatchInput, IssueDetail, IssueList, IssueListInput, IssueStatus } from '../../shared/schemas/monitoring'
+import type { ErrorBatchInput, IssueDetail, IssueList, IssueListInput, IssueStatus, PerformanceInput, PerformanceSummary, PerformanceView, RoutePerformance } from '../../shared/schemas/monitoring'
 
 import { issuePageSize } from '../../shared/schemas/monitoring'
 import { databaseTask } from './errors'
@@ -26,6 +26,7 @@ export function ingestErrors(db: Queryable, key: string | undefined, batch: Erro
 		const project = key ? await findMonitoringProject(db, key) : undefined
 		if (!project) throw new ApiError('INVALID_KEY', 401, 'Unknown monitoring key')
 		const issues = await recordErrorReports(db, project.id, batch)
+		await recordPerformance(db, project.id, batch.environment, batch.performance ?? [])
 		return { project: project.name, issues }
 	})
 }
@@ -81,4 +82,30 @@ export async function readIssue(db: Queryable, id: number): Promise<IssueDetail>
 export async function changeIssueStatus(db: Queryable, id: number, status: IssueStatus): Promise<IssueDetail> {
 	if (!(await setMonitoringIssueStatus(db, id, status))) throw new ApiError('ISSUE_NOT_FOUND', 404, `Issue ${id} does not exist`)
 	return readIssue(db, id)
+}
+
+const summary = ({ buckets }: PerformanceHistogram): PerformanceSummary => {
+	const percentile = (quantile: number) => performancePercentile(buckets, quantile) ?? 0
+	return { samples: buckets.reduce((total, [, count]) => total + count, 0), p50: percentile(0.5), p75: percentile(0.75), p95: percentile(0.95) }
+}
+
+const metricsOf = (route: RoutePerformance) => [route.server, route.lcp, route.inp, route.cls]
+const samplesOf = (route: RoutePerformance) => Math.max(...metricsOf(route).map((metric) => metric?.samples ?? 0))
+
+/** One row per route with the summary of each of its metrics, the most measured first. */
+function routeRows(histograms: readonly PerformanceHistogram[]): RoutePerformance[] {
+	const routes = new Map<string, Partial<Record<PerformanceMetric, PerformanceSummary>>>()
+	for (const histogram of histograms) routes.set(histogram.route, { ...routes.get(histogram.route), [histogram.metric]: summary(histogram) })
+	return [...routes].map(([route, { server = null, lcp = null, inp = null, cls = null }]) => ({ route, server, lcp, inp, cls })).sort((a, b) => samplesOf(b) - samplesOf(a))
+}
+
+/** The latency and the Web Vitals of a project per route in the last days. */
+export async function readProjectPerformance(db: Queryable, input: PerformanceInput): Promise<PerformanceView> {
+	const projects = (await listMonitoringProjects(db)).map(({ name }) => name)
+	const project = projects.includes(input.project) ? input.project : (projects[0] ?? '')
+	const environments = await performanceEnvironments(db, project)
+	const environment = [input.environment, 'production'].find((name) => environments.includes(name)) ?? environments[0] ?? ''
+	const routes = environment ? routeRows(await readPerformance(db, { project, environment, days: input.days })) : []
+	const isPage = ({ route }: RoutePerformance) => route.startsWith('/')
+	return { projects, project, environments, environment, days: input.days, pages: routes.filter(isPage), endpoints: routes.filter((route) => !isPage(route)) }
 }

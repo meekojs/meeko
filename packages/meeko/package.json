@@ -73,6 +73,30 @@
 			"types": "./dist/auth-client.d.ts",
 			"default": "./dist/auth-client.js"
 		},
+		"./postgres": {
+			"types": "./dist/postgres.d.ts",
+			"default": "./dist/postgres.js"
+		},
+		"./postgres/testing": {
+			"types": "./dist/postgres-testing.d.ts",
+			"default": "./dist/postgres-testing.js"
+		},
+		"./push": {
+			"types": "./dist/push.d.ts",
+			"default": "./dist/push.js"
+		},
+		"./push/client": {
+			"types": "./dist/push-client.d.ts",
+			"default": "./dist/push-client.js"
+		},
+		"./analytics": {
+			"types": "./dist/analytics.d.ts",
+			"default": "./dist/analytics.js"
+		},
+		"./analytics/server": {
+			"types": "./dist/analytics-server.d.ts",
+			"default": "./dist/analytics-server.js"
+		},
 		"./bun": {
 			"types": "./dist/bun.d.ts",
 			"default": "./dist/bun.js"
@@ -116,7 +140,13 @@
 		"./vscode": {
 			"types": "./dist/vscode.d.ts",
 			"default": "./dist/vscode.js"
-		}
+		},
+		"./grammar": "./syntaxes/meeko.tmLanguage.json",
+		"./test-loader": {
+			"types": "./dist/test-loader.d.ts",
+			"default": "./dist/test-loader.js"
+		},
+		"./package.json": "./package.json"
 	},
 	"types": "./dist/index.d.ts",
 	"bin": {
@@ -125,6 +155,7 @@
 	},
 	"files": [
 		"dist/",
+		"syntaxes/",
 		"README.md",
 		"LICENSE",
 		"CHANGELOG.md"
@@ -135,6 +166,7 @@
 		"benchmark:check": "pnpm run example:compile && node dist/cli.js compile benchmarks/cases/TreeLeaf.meeko benchmarks/cases/TreeLeaf.generated.ts && node dist/cli.js compile benchmarks/cases/TreeBranch.meeko benchmarks/cases/TreeBranch.generated.ts && node dist/cli.js compile benchmarks/cases/Tree.meeko benchmarks/cases/Tree.generated.ts && node dist/cli.js compile benchmarks/cases/List.meeko benchmarks/cases/List.generated.ts && node dist/cli.js compile benchmarks/cases/Navigation.meeko benchmarks/cases/Navigation.generated.ts && tsc -p tsconfig.benchmark.json --noEmit",
 		"benchmark:compare": "node --import tsx benchmarks/compare.ts",
 		"benchmark:http": "pnpm run build && node --import tsx benchmarks/http.ts",
+		"benchmark:http:base": "node --import tsx benchmarks/http-against-base.ts",
 		"benchmark:measure": "pnpm run build && node --expose-gc --import tsx benchmarks/measure.ts",
 		"benchmark:scenarios": "pnpm run build && pnpm run benchmark:check && node --expose-gc --import tsx benchmarks/scenarios.ts",
 		"build": "node ../../scripts/build-package.mjs",

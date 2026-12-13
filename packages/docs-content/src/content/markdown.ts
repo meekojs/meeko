@@ -11,7 +11,7 @@ import type { RenderedDoc, TocEntry } from '../types/docs'
 import type { HtmlPolicyChange } from './html-policy'
 
 import { referenceHref } from './api-groups'
-import { catalog, pageOfSource } from './catalog'
+import { catalog, pageOfSource, publishedCatalog } from './catalog'
 import { blockLanguage, createHighlight } from './highlight'
 import { applyHtmlPolicy, isAllowedUrl } from './html-policy'
 import { originalFile } from './i18n'
@@ -324,7 +324,7 @@ export async function renderMarkdown(text: string, source: string, options: Rend
 					let rewritten = rewriteHref(href, source)
 					const hashAt = rewritten.indexOf('#')
 					if (hashAt > 0 && currentSourceContext()?.locale === 'en') {
-						const target = catalog.find((entry) => entry.href === rewritten.slice(0, hashAt))
+						const target = publishedCatalog().find((entry) => entry.href === rewritten.slice(0, hashAt))
 						if (target) {
 							const anchor = await localizedAnchor(target.source, decodeUriSafely(rewritten.slice(hashAt + 1), decodeURIComponent))
 							rewritten = rewritten.slice(0, hashAt) + (anchor ? `#${anchor}` : '')

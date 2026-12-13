@@ -5,13 +5,14 @@ import type { Database, Queryable, TranslationEntry } from 'meeko-docs-content/d
 
 import { ApiError } from '@meekojs/meeko/server'
 import { stampTranslation } from 'meeko-docs-content/content/i18n'
-import { countTranslations, createDocument, DocumentError, getSource, listTranslations, originalHash, translationDetail } from 'meeko-docs-content/db'
+import { countTranslations, getSource, listTranslations, originalHash, translationDetail } from 'meeko-docs-content/db'
 import { listSourceStatuses } from 'meeko-docs-content/status'
 
 import type { SourceRow, TranslationDetailView, TranslationList } from '../../shared/schemas/dashboard'
 
 import { agentDraftSourceIds } from './agent'
-import { readSourceRow, sourceRow } from './reads'
+import { storeDocument } from './documents'
+import { sourceRow } from './reads'
 
 /** The rows of the site's sources by id, with their divergence: the original and its translation. */
 async function rowsById(db: Queryable): Promise<Map<number, SourceRow>> {
@@ -74,14 +75,7 @@ export async function createTranslation(db: Database, originalId: number, markdo
 	if (!detail) throw new ApiError('TRANSLATION_NOT_FOUND', 404, `Source ${originalId} is not a Markdown source of the site`)
 	if (detail.translation !== null) throw new ApiError('TRANSLATION_EXISTS', 409, `${detail.file} already exists`)
 	if (!detail.file) throw new ApiError('SOURCE_NOT_EDITABLE', 409, { message: 'This page has no place for a translation', issues: [{ path: '', message: 'issues.notTranslation' }] })
-	try {
-		const created = await createDocument(db, { file: detail.file, markdown })
-		return await readSourceRow(db, created)
-	} catch (error) {
-		if (!(error instanceof DocumentError)) throw error
-		if (error.code === 'exists') throw new ApiError('TRANSLATION_EXISTS', 409, error.message)
-		throw new ApiError(error.code === 'invalid' ? 'INVALID_REVISION' : 'SOURCE_NOT_EDITABLE', error.code === 'invalid' ? 422 : 409, { message: error.message, issues: [{ path: '', message: error.message }] })
-	}
+	return storeDocument(db, { file: detail.file, markdown }, 'TRANSLATION_EXISTS')
 }
 
 /**

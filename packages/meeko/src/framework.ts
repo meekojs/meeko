@@ -11,6 +11,7 @@ export { createNavigator, createRouteManifest, matchRoute } from './app/runtime/
 export { defineMeekoConfig } from './modules/define-meeko-config'
 export type { DevAllowedHosts } from './server/runtime/dev-hosts'
 export type { RequestContext } from './server/runtime/request-context'
+export type { PwaConfig, WebManifest, WebManifestIcon } from './modules/pwa/options'
 export type { MeekoConfig, MeekoDevtoolsConfig, MeekoTypeScriptCompilerOptions, RobotsConfig, ServerHeaders, ServerResponseConfig, SitemapConfig, SitemapEntriesContext, SitemapEntry, StaticHeaderFile } from './modules/define-meeko-config'
 export { defineMeekoModule } from './modules/define-meeko-module'
 export type { ClassProvider, MeekoHookable, MeekoHooks, MeekoModule, MeekoModuleContext, MeekoModuleDefinition, MeekoModuleEntry, MeekoModuleMeta, MeekoModuleName, MeekoModuleNames, ModulePublicFileOptions, ModuleAutoImport, ModulePlugin, ModuleServerHandler, SitemapAlternate, SitemapResolvedUrl } from './modules/define-meeko-module'
@@ -68,6 +69,8 @@ export type { RouteMiddleware, RouteMiddlewareContext, RouteMiddlewareName, Rout
 export type { ServerRouteMiddleware, ServerRouteMiddlewareContext } from './server/middleware/runtime'
 export { ClientError, createApiClient, createPublicServerManifest, createRpcClient, isClientError } from './shared/clients'
 export { defineInvalidation, invalidate } from './shared/invalidation'
+export { outboundLink } from './shared/outbound'
+export type { OutboundAttributes, OutboundLink, OutboundLinkOptions } from './shared/outbound'
 export { withId } from './shared/with-id'
 export type { WithId } from './shared/with-id'
 export type { ApiClient, ApiMutationInput, ApiOperation, ClientErrorDetails, ClientOptions, PublicApiEndpoint, PublicRpcEndpoint, PublicServerManifest, RpcClient, RpcOperation, ValidationIssue } from './shared/clients'
@@ -79,7 +82,7 @@ export { createUseApi } from './app/composables/resources/use-api'
 export { createUseApiMutation } from './app/composables/resources/use-api-mutation'
 export { createUseRpcMutation } from './app/composables/resources/use-rpc-mutation'
 export { createUseRpcQuery } from './app/composables/resources/use-rpc-query'
-export type { ApiMutation, ApiMutationContract, ApiQueryContract, ApiQueryOptions, DataResource, DataResourceOptions, LoadedResource, Reactive, RpcMutation, UseApi, UseApiMutation, UseRpcMutation, UseRpcQuery } from './app/composables/resources/engine'
+export type { ApiMutation, ApiMutationContract, ApiQueryContract, ApiQueryOptions, DataResource, DataResourceOptions, LoadedResource, OptionalDataResourceOptions, Reactive, RpcMutation, UseApi, UseApiMutation, UseRpcMutation, UseRpcQuery } from './app/composables/resources/engine'
 export type { AwaitMessages, AwaitResource, MeekoAwaitSnippets } from './app/runtime/await'
 export type { MutationAttempt, MutationFailure, MutationOptions, RetrySafeMutation, RetrySafeOptions, UncertainMutation } from './app/runtime/mutations'
 export type { SocketClient, SocketContract, SocketSchema, SocketClientOptions, SocketRegistry, SocketRegistryOptions } from './app/runtime/socket'
@@ -146,7 +149,8 @@ export interface GeneratedDataKeys {}
  * dinámicos entre corchetes como `"/api/posts/[id]"`). Está vacía en el paquete: la amplían las
  * declaraciones generadas en `.meeko/types/server-contracts.d.ts` con cada ruta `POST` de
  * `server/api` que declara `form`, con el tipo de su `body`, el de su resultado y si acepta
- * archivos (`form: { files: true }`). Alimenta {@link FormAction}.
+ * archivos (`form: { files: true }`). Alimenta {@link FormAction} y, desde `2.0`, la
+ * comparación de la entrada de `useForm` con el `body` de la ruta de su `action`.
  *
  * @since 1.15.0
  * @example

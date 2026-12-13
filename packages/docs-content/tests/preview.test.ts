@@ -24,12 +24,12 @@ test('a guide renders with the draft text and reports its broken anchors', { tim
 	assert.throws(() => readRepositoryFile(guide), /is not in the documentation database/)
 })
 
-test('a preview reads the pages around the draft from the documents it is given, and fails for one they lack', { timeout: 120_000 }, async () => {
+test('a preview reads the pages around the draft from the documents it is given, and reports a link to one they lack', { timeout: 120_000 }, async () => {
 	const markdown = `${documents.get(guide)}\n[ancla](/docs/framework#solo-en-la-base)\n`
 	const issues = async (given: typeof documents) => (await renderSourcePreview({ file: guide, kind: 'guide', markdown, documents: given })).issues.map((issue) => issue.kind)
 	assert.deepEqual(await issues(documents), ['link'], 'the documents have no such section')
 	assert.deepEqual(await issues(fixtureDocuments({ 'docs/framework.md': `${documents.get('docs/framework.md')}\n## Solo en la base\n` })), [], 'the database has it')
-	await assert.rejects(renderSourcePreview({ file: guide, kind: 'guide', markdown, documents: new Map() }), /is not in the documentation database/, 'a document the database lacks is never read from disk')
+	assert.deepEqual(await issues(new Map()), ['link'], 'a guide the database lacks is never read from disk: it has no page yet')
 })
 
 test('a reference page renders with its generated sections, and an incomplete frontmatter is reported', { timeout: 120_000 }, async () => {

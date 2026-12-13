@@ -8,6 +8,7 @@ import type { SfcSection } from '../compiler/parser/sfc'
 import type { DecodedExpressionPiece, TemplateNode } from '../compiler/parser/template'
 import type { IsLeaf } from '../compiler/transforms/dynamic-tag'
 import type { ServerScript } from '../compiler/transforms/server-script'
+import type { CompilerMacro } from '../core/names'
 import type { ProjectAliases } from '../framework/aliases'
 import type { BuiltinTag } from './builtin-tags'
 
@@ -299,7 +300,7 @@ const macroDocs = {
 	defineSnippets: defineSnippetsDocs,
 	defineLayout: defineLayoutDocs,
 	useElementRef: useElementRefDocs,
-} as const
+} as const satisfies Record<CompilerMacro, string>
 
 /**
  * Documentación de la directiva `html`, para el hover de su nombre y el JSDoc de su comprobación.
@@ -434,7 +435,7 @@ export function createVirtualComponent(source: string, filename: string, options
 	const defaultsParameter = defaultKeysType ? `Partial<T> & ${resolvedDefaults}` : 'Partial<T>'
 	code += `\n${macroDocs.defineProps}\ndeclare function defineProps<T>(defaults?: ${defaultsParameter}): ${propsReturn};\n`
 	// Same contract as the compiler's `Emit`, inline so the editor does not need the package build.
-	code += 'type __MeekoEmit<T> = <K extends keyof T & string>(name: K, ...args: T[K] extends readonly unknown[] ? T[K] : never) => void;\n'
+	code += 'type __MeekoEmit<T> = { <K extends keyof T & string>(name: K, ...args: T[K] extends readonly unknown[] ? T[K] : never): void; hasListener(name: keyof T & string): boolean };\n'
 	code += `${macroDocs.defineEmits}\ndeclare function defineEmits<T extends { [K in keyof T]: readonly unknown[] }>(): __MeekoEmit<T>;\n`
 	code += `${macroDocs.defineExpose}\ndeclare function defineExpose<T>(exposed: T): T;\n`
 	// defineModel and defineSnippets use the package's Signal and Snippet like the compiled component;

@@ -9,7 +9,7 @@ import type { Signal } from '@meekojs/meeko'
 import { computed, effect, onCleanup, signal, untrack } from '@meekojs/meeko'
 
 import type { ComboboxOptionState, ComboboxSettings } from '../components/Combobox/types'
-import type { SelectEntry, SelectStatus } from '../components/Select/types'
+import type { SelectEntry, SelectGroup, SelectStatus } from '../components/Select/types'
 
 import { createTypeahead, isComposingKey, listKeyTarget, normalizeText, typeaheadIndex, typeaheadKey } from './popover'
 import { groupOptions, sameOption, selectLabel, selectValue } from './select-options'
@@ -38,8 +38,16 @@ function thenable<T>(value: unknown): value is PromiseLike<T> {
 	return value !== null && (typeof value === 'object' || typeof value === 'function') && typeof (value as { then?: unknown }).then === 'function'
 }
 
+/** What `creatable` needs from the component: the event that carries the new text and the sentence of its entry. */
+export interface ComboboxCreation {
+	/** Called with the text of the entry «Create “text”» that the user chose. */
+	readonly create: (text: string) => void
+	/** The label of that entry for a text. */
+	readonly label: (text: string) => string
+}
+
 /** What the template of `<UICombobox>` reads and the component runs. */
-export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unknown>, id: string, emit: (value: unknown) => void) {
+export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unknown>, id: string, emit: (value: unknown) => void, creation?: ComboboxCreation) {
 	const listboxId = `${id}-listbox`
 	const triggerId = computed(() => props.id ?? props.field?.id ?? `${id}-trigger`)
 	const multiple = computed(() => props.multiple === true)
@@ -70,11 +78,31 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 		return [value as T]
 	})
 	const shown = computed(() => results.value ?? props.options)
-	const groups = computed(() => groupOptions(shown.value, props, listboxId))
+	/**
+	 * With `creatable`, the text being searched when no option of the list has that very label (without accents or
+	 * case): the list ends with an entry that creates it. Not while an asynchronous search is still loading.
+	 */
+	const creatable = computed((): string | undefined => {
+		if (props.creatable !== true || props.searchable !== true || !creation || !typing.value || loading.value) return undefined
+		const text = query.value.trim()
+		if (!text) return undefined
+		const wanted = normalizeText(text)
+		const same = (option: T): boolean => normalizeText(label(option)) === wanted
+		return shown.value.some(same) || props.options.some(same) ? undefined : text
+	})
+	const found = computed(() => groupOptions(shown.value, props, listboxId))
+	const groups = computed((): SelectGroup<T>[] => {
+		const text = creatable.value
+		if (text === undefined || !creation) return found.value
+		const index = found.value.reduce((count, group) => count + group.entries.length, 0)
+		// The option is the text itself: the entry is told apart by `create`, and no option snippet draws it.
+		const entry: SelectEntry<T> = { option: text as T, index, key: 'create', id: `${listboxId}-create`, label: creation.label(text), disabled: false, create: true }
+		return [...found.value, { key: 'create', name: undefined, id: undefined, entries: [entry] }]
+	})
 	const entries = computed(() => groups.value.flatMap((group) => group.entries))
 	const atMax = computed(() => multiple.value && props.max !== undefined && selected.value.length >= props.max)
-	const isSelected = (entry: SelectEntry<T>): boolean => selected.value.some((value) => sameOption(value, entry.option, props.by))
-	const isBlocked = (entry: SelectEntry<T>): boolean => entry.disabled || (atMax.value && !isSelected(entry))
+	const isSelected = (entry: SelectEntry<T>): boolean => entry.create !== true && selected.value.some((value) => sameOption(value, entry.option, props.by))
+	const isBlocked = (entry: SelectEntry<T>): boolean => entry.disabled || (atMax.value && entry.create !== true && !isSelected(entry))
 	const stateOf = (entry: SelectEntry<T>): ComboboxOptionState => ({ selected: isSelected(entry), active: active.value === entry.index, disabled: isBlocked(entry) })
 	const selectedEntries = computed(() => selected.value.map((option, index) => ({ option, key: `${index}:${selectValue(option, props)}`, label: label(option) })))
 	const valueText = computed(() => selected.value.map(label).join(', '))
@@ -92,7 +120,8 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 	const status = computed((): SelectStatus => {
 		if (!open.value || (props.searchable !== true && props.filter === undefined)) return { state: 'off' }
 		if (loading.value) return { state: 'loading' }
-		return entries.value.length ? { state: 'results', count: entries.value.length } : { state: 'empty' }
+		const count = found.value.reduce((total, group) => total + group.entries.length, 0)
+		return count ? { state: 'results', count } : { state: 'empty' }
 	})
 	const describedBy = computed(() => props.describedBy ?? props.field?.describedBy.value)
 	/** The id of the message that says why a required control found empty is invalid. */
@@ -206,6 +235,15 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 	const choose = (index: number): void => {
 		const entry = entries.value[index]
 		if (!entry || isBlocked(entry)) return
+		if (entry.create) {
+			// The application adds the option and writes the model: the text is not a value yet.
+			creation?.create(entry.option as string)
+			typing.value = false
+			query.value = ''
+			if (multiple.value) active.value = firstEnabled()
+			else close()
+			return
+		}
 		const next = toggleSelection(selected.value, entry.option, { multiple: multiple.value, max: props.max, by: props.by })
 		if (next) write(multiple.value ? next : (next[0] ?? null))
 		if (multiple.value) {

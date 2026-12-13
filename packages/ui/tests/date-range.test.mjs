@@ -193,6 +193,25 @@ test('change only carries a complete, valid and new range the user leaves; the m
 	})
 })
 
+test('a range typed halfway and left behind is not taken as known: coming back to it emits change', () => {
+	createRoot((dispose) => {
+		const from = signal('2026-12-05')
+		const to = signal('2026-12-11')
+		const emitted = []
+		const range = createDateRange({}, { from, to }, resolveUIMessages('es'), (value) => emitted.push(value))
+		range.begin()
+		// «12» in the day of «Desde»: the first digit writes the model but is not announced, the second ends the segment.
+		from.value = '2026-12-01'
+		from.value = '2026-12-12'
+		range.edited()
+		assert.equal(emitted.length, 0, 'the range is invalid after the segment ends')
+		from.value = '2026-12-01'
+		range.edited()
+		assert.deepEqual(emitted, [{ from: '2026-12-01', to: '2026-12-11' }])
+		dispose()
+	})
+})
+
 test('without today the shortcuts wait for the mount, which reads the local date', () => {
 	createRoot((dispose) => {
 		const range = createDateRange({}, { from: signal(''), to: signal('') }, resolveUIMessages('es'), () => {})

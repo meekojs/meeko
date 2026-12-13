@@ -4,6 +4,7 @@
 import type { UIDefaults } from './app/types/config'
 
 import { accordionTheme } from './app/components/Accordion/theme'
+import { accountSwitcherTheme } from './app/components/AccountSwitcher/theme'
 import { alertTheme } from './app/components/Alert/theme'
 import { aspectRatioTheme } from './app/components/AspectRatio/theme'
 import { attachmentGroupTheme } from './app/components/Attachment/Group/theme'
@@ -74,9 +75,11 @@ import { navigationTabsTheme } from './app/components/NavigationTabs/theme'
 import { navigationTreeTheme } from './app/components/NavigationTree/theme'
 import { numberInputTheme } from './app/components/NumberInput/theme'
 import { pageTheme } from './app/components/Page/theme'
+import { pageFeedbackTheme } from './app/components/PageFeedback/theme'
 import { pageHeaderTheme } from './app/components/PageHeader/theme'
 import { pageNavigationTheme } from './app/components/PageNavigation/theme'
 import { paginationTheme } from './app/components/Pagination/theme'
+import { postMetaTheme } from './app/components/PostMeta/theme'
 import { progressTheme } from './app/components/Progress/theme'
 import { questionnaireTheme } from './app/components/Questionnaire/theme'
 import { radioGroupTheme } from './app/components/RadioGroup/theme'
@@ -146,6 +149,7 @@ const inputValues = Object.fromEntries(inputChoices.map((name) => [name, Object.
 
 const components = {
 	accordion: { look: accordionTheme, variants: ['layout'] },
+	accountSwitcher: { look: accountSwitcherTheme },
 	alert: { look: alertTheme },
 	aspectRatio: { look: aspectRatioTheme, variants: ['radius'] },
 	attachment: { look: attachmentTheme, variants: ['orientation', 'size'] },
@@ -193,6 +197,8 @@ const components = {
 	kbd: { look: kbdTheme, variants: ['size'] },
 	blogArticle: { look: blogArticleTheme },
 	blogPosts: { look: blogPostsTheme, variants: ['layout'] },
+	pageFeedback: { look: pageFeedbackTheme },
+	postMeta: { look: postMetaTheme },
 	item: { look: itemTheme, variants: ['variant', 'size'] },
 	itemGroup: { look: itemGroupTheme, variants: ['layout'] },
 	layoutAuth: { look: layoutAuthTheme },

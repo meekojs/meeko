@@ -1,0 +1,36 @@
+<script lang="ts">
+	import type { PendingGuide } from '../../../shared/schemas/dashboard'
+
+	export interface Props {
+		/** The guides of the catalog without text, each with a link to write it. */
+		guides: readonly PendingGuide[]
+	}
+
+	const props = defineProps<Props>()
+
+	const { localePath } = useI18n()
+</script>
+
+<template>
+	<ul class="dash-list">
+		<li
+			each:of="props.guides"
+			each:as="guide"
+			each:key="guide.file"
+		>
+			<a
+				lang="es"
+				bind:href="localePath('/sources/new?file=' + encodeURIComponent(guide.file))"
+			>
+				{guide.label}
+			</a>
+			<span
+				class="dash-soft"
+				lang="es"
+			>
+				{guide.section}
+			</span>
+			<code>{guide.file}</code>
+		</li>
+	</ul>
+</template>

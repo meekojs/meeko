@@ -4,10 +4,10 @@ Meeko 2.0. Fine-grained signals, no virtual DOM: the compiled template updates e
 
 ## Imports
 
-| From                       | Exports                                                                                                                                                                                                                                                                                                          |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@meekojs/meeko`           | `signal`, `computed`, `effect`, `batch`, `untrack`, `createRoot`, `onCleanup`, `onMounted`, `createContext`, `provide`, `inject`, `provideErrorHandler`, `useId`, `createId`, `serializeJson`, `trustHtml`; types `Signal`, `ReadonlySignal`, `ClassValue`, `ContextKey`, `ErrorSource`, `ComponentErrorHandler` |
-| `@meekojs/meeko/framework` | `useState`, `useStorage`, `useHead`, `useSeoMeta`, `useTheme` (+ types `StorageOptions`, `HeadInput`, `SeoMetaInput`, `ThemeState`)                                                                                                                                                                              |
+| From                       | Exports                                                                                                                                                                                                                                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@meekojs/meeko`           | `signal`, `computed`, `writableComputed`, `effect`, `batch`, `untrack`, `createRoot`, `onCleanup`, `onMounted`, `createContext`, `provide`, `inject`, `provideErrorHandler`, `useId`, `createId`, `serializeJson`, `trustHtml`; types `Signal`, `ReadonlySignal`, `ClassValue`, `ContextKey`, `ErrorSource`, `ComponentErrorHandler` |
+| `@meekojs/meeko/framework` | `useState`, `useStorage`, `useHead`, `useSeoMeta`, `useTheme` (+ types `StorageOptions`, `HeadInput`, `SeoMetaInput`, `ThemeState`)                                                                                                                                                                                                  |
 
 In a framework app (`app/`), all of these are **auto-imported** in `.meeko` files and app modules; a project export with the same name wins. Explicit imports also work.
 
@@ -58,6 +58,23 @@ const date = computed(() => new Date(iso.value))   // non-serializable values be
 - Never `async`: `computed(async …)` yields a `Promise`. Use `useApi`/`useRpcQuery` for server data.
 - Dynamic deps: only what the last run read counts.
 - Props from `defineProps` are reactive (since 1.2): `computed(() => props.cents / 100)` follows the parent.
+- `computed` runs once immediately, so what it reads must be declared above it (`MEEK154` flags a `const`/`let` read before its declaration).
+
+### writableComputed (since 2.0)
+
+`writableComputed(get, set)` is a `computed` that accepts writes: assigning `.value` calls `set`, which writes the source signals (batched into one notification). Use it to hand `model` a value composed of several signals. It is recomputed on hydration, not transferred.
+
+```ts
+const from = signal('2026-01-01')
+const to = signal('2026-01-31')
+const range = writableComputed(
+	() => ({ from: from.value, to: to.value }),
+	(next) => {
+		from.value = next.from
+		to.value = next.to
+	},
+)
+```
 
 ## effect
 

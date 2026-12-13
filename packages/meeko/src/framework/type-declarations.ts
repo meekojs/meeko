@@ -8,6 +8,7 @@ import { generateComponentRegistry, linkComponentName, linkComponentSpecifier } 
 import { discoverAutoImports, discoverComponents } from '../autoimports/registry'
 import { generateTypeScriptAutoImports } from '../autoimports/typescript'
 import { generateRouteBlockTypes, routeBlockTypesDirectory } from '../compiler/codegen/route-block-types'
+import { declarationFolders } from '../compiler/project-declarations'
 import { onceByRoot } from '../compiler/project-root'
 import { generateTypes } from '../types'
 import { frameworkTsconfigPaths, resolveProjectAliases } from './aliases'
@@ -188,7 +189,10 @@ export async function generateFrameworkTsconfigs(projectRoot: string): Promise<s
 		const file = join(generatedRoot, `tsconfig.${name}.json`)
 		const includes = name === 'tests' ? [...testsGeneratedIncludes, `../${testsDirectory}/**/*.ts`] : [...generatedIncludes[name]]
 		const excludes: string[] = []
-		for (const root of name === 'tests' ? [] : sourceRoots) {
+		for (const root of sourceRoots) {
+			// The project's own declarations, such as a `MeekoUser` of server/types, hold in every project.
+			includes.push(...declarationFolders.map((folder) => `${root}/${folder}/**/*.d.ts`))
+			if (name === 'tests') continue
 			if (name === 'app') {
 				includes.push(`${root}/app/**/*.ts`, `${root}/server/**/*.client.ts`, `${root}/shared/**/*.client.ts`)
 				excludes.push(`${root}/app/pages/**/*.route.ts`, `${root}/app/**/*.server.ts`, `${root}/app/**/*.shared.ts`)

@@ -82,6 +82,34 @@ test('the ./bun, ./deno and ./cloudflare adapters bundle for a neutral platform 
 	}
 })
 
+test('the PostgreSQL entries bundle for a neutral platform without a database client', async () => {
+	for (const [subpath, values] of [
+		['./postgres', ['migrate', 'readMigrations']],
+		['./postgres/testing', ['temporarySchema']],
+		['./analytics/server', ['analyticsInput', 'analyticsRateLimit', 'createAnalytics', 'migrateAnalytics']],
+	] as const) {
+		const result = await build({
+			entryPoints: [await entry(subpath)],
+			bundle: true,
+			format: 'esm',
+			platform: 'neutral',
+			write: false,
+			metafile: true,
+			outdir: 'out',
+			external: ['node:*'],
+			logLevel: 'silent',
+		})
+		const output = Object.values(result.metafile.outputs)[0]
+		assert.ok(output)
+		// Only readMigrations needs Node, and loads it on use.
+		assert.ok(
+			output.imports.filter((item) => item.external).every((item) => item.kind === 'dynamic-import'),
+			JSON.stringify(output.imports),
+		)
+		assert.deepEqual(Object.keys(await import(pathToFileURL(await entry(subpath)).href)).sort(), values)
+	}
+})
+
 test('the ./password entry needs only node:crypto, which Node, Bun and Deno provide', async () => {
 	const result = await build({
 		entryPoints: [await entry('./password')],
@@ -109,6 +137,8 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'ApiError',
 		'DomainError',
 		'LocalSocketPubSub',
+		'MemoryApiKeyStore',
+		'MemoryMcpOAuthStore',
 		'MemorySessionStore',
 		'RateLimitedError',
 		'RedisSessionStore',
@@ -125,6 +155,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'clientAddress',
 		'composeServerMiddleware',
 		'contentSecurityPolicy',
+		'createApiKey',
 		'createErrorReporter',
 		'createFrameworkHandler',
 		'createLocalCalls',
@@ -138,25 +169,37 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'createSocketUpgradeHandler',
 		'createSqlDrivers',
 		'defineApiRoute',
+		'defineCollection',
 		'defineInvalidation',
+		'defineMcpServer',
+		'defineMcpTool',
+		'defineOutboundRedirect',
 		'defineRpc',
 		'defineServerMiddleware',
 		'defineServerRuntime',
 		'defineSocketChannel',
+		'defineTask',
 		'dispatchApiRoute',
 		'dispatchRpc',
 		'enforceRateLimit',
 		'errorResponse',
+		'escapeHtml',
 		'executeApiRoute',
 		'executeRpc',
 		'generateOpenApi',
 		'getRequestContext',
 		'handleProcessErrors',
 		'loadSocketChannels',
+		'mcpOAuth',
+		'mcpOAuthServer',
 		'openSocketSession',
+		'outboundLink',
 		'parseApiKeys',
+		'performanceBucket',
+		'performancePercentile',
 		'sqlAuthSchema',
 		'useRequestState',
+		'verifyApiKey',
 		'withId',
 	])
 	const node = await import(pathToFileURL(await entry('./node')).href)

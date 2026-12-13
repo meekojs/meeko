@@ -16,6 +16,7 @@ import type { AttributeValuesMode } from './shared/html-attribute-values'
 import { UnexposedRefError } from './app/runtime/element-refs'
 import { discoverAutoImports } from './autoimports/registry'
 import { applyAutoImports, compileWithAutoImports } from './autoimports/transform'
+import { checkedByAnotherProject, serverOnlyAutoImports } from './autoimports/typescript'
 import { aliasCandidates } from './compiler/aliases'
 import { attributeData, closedAttributeValuesOf, plainTagName } from './compiler/attribute-values'
 import { routeBlockTypeSource } from './compiler/codegen/route-block-types'
@@ -23,7 +24,7 @@ import { pageRouteId } from './compiler/codegen/server-script'
 import { moduleSpecifiers, replaceModuleSpecifiers } from './compiler/import-graph'
 import { originalOffset } from './compiler/mapping'
 import { compileError, locate, MeekoCompileError } from './compiler/parser/sfc'
-import { generatedServicesDeclaration, projectDeclarationFiles } from './compiler/project-declarations'
+import { generatedServicesDeclaration, projectDeclarationFiles, serverRuntimeCopy } from './compiler/project-declarations'
 import { onceByRoot, projectRoot } from './compiler/project-root'
 import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/aliases'
 import { readMeekoConfigSync } from './framework/config'
@@ -177,6 +178,17 @@ function componentTarget(rootDirectory: string, filename: string): 'client' | 's
 function generatedDeclarations(rootDirectory: string, filename: string): string[] {
 	const types = join(rootDirectory, '.meeko', 'types')
 	return [join(types, 'autoimports', `${componentTarget(rootDirectory, filename)}.d.ts`), join(types, 'routes.d.ts'), join(types, 'i18n.d.ts'), join(types, 'modules.d.ts')].filter((file) => existsSync(file))
+}
+
+/**
+ * The server autoimports for a program of browser components that reaches server modules: through a
+ * `<script server>` with exports, the services of `server/runtime.ts` or a declaration of `server/`.
+ * Without them, `useDb` or `ApiError` would not exist in those modules, whose types reach the page.
+ */
+function reachedServerDeclarations(rootDirectory: string, graph: CompiledGraph, projectDeclarations: readonly string[]): string[] {
+	const file = join(rootDirectory, '.meeko', 'types', serverOnlyAutoImports)
+	const reached = [...graph.entries.values()].some((entry) => entry.server) || existsSync(join(rootDirectory, '.meeko', serverRuntimeCopy)) || projectDeclarations.some((declaration) => componentTarget(rootDirectory, declaration) === 'server')
+	return reached && existsSync(file) ? [file] : []
 }
 
 interface CompiledGraph {
@@ -400,6 +412,11 @@ function rewrittenSpan(mappings: readonly SourceMapping[], generated: number): r
 	return [span.originalStart, span.originalStart + span.originalLength]
 }
 
+/** Whether `generated` is in a copy of a condition, whose errors are those of the condition itself. */
+function inRepeatedCondition(mappings: readonly SourceMapping[], generated: number): boolean {
+	return mappings.some((entry) => entry.repeated && generated >= entry.generatedStart && generated < entry.generatedEnd)
+}
+
 /** The type error of `UntrustedHtmlMessage` that `checkTrustedHtml` reports for `html="expression"`. */
 const untrustedHtmlType = /\bMEEK107: /
 
@@ -612,6 +629,8 @@ export async function checkSources(inputs: readonly CheckInput[], options: Check
 async function typeCheckGraph(graph: CompiledGraph, roots: readonly GeneratedEntry[], options: CheckSourceOptions): Promise<Map<string, CompileDiagnostic[]>> {
 	const first = roots[0]!
 	const rootDirectory = projectRoot(first.original)
+	const target = componentTarget(rootDirectory, first.original)
+	const aliases = await projectAliasesFor(rootDirectory, options)
 	let output: string
 	try {
 		for (const entry of graph.entries.values()) {
@@ -621,8 +640,9 @@ async function typeCheckGraph(graph: CompiledGraph, roots: readonly GeneratedEnt
 		}
 		// Options such as `paths` only exist in a tsconfig, so they go into a temporary one; the
 		// command-line flags below still override every type-checking option.
-		const projectResolution = await projectResolutionOptions(rootDirectory, await projectAliasesFor(rootDirectory, options))
-		const files = [...roots.flatMap((root) => [root.generated, ...(root.server && !options.withinProject ? [root.server.file] : [])]), ...generatedDeclarations(rootDirectory, first.original), ...projectDeclarationFiles(rootDirectory), ...generatedServicesDeclaration(rootDirectory)]
+		const projectResolution = await projectResolutionOptions(rootDirectory, aliases)
+		const projectDeclarations = projectDeclarationFiles(rootDirectory)
+		const files = [...roots.flatMap((root) => [root.generated, ...(root.server && !options.withinProject ? [root.server.file] : [])]), ...generatedDeclarations(rootDirectory, first.original), ...(target === 'client' ? reachedServerDeclarations(rootDirectory, graph, projectDeclarations) : []), ...projectDeclarations, ...generatedServicesDeclaration(rootDirectory)]
 		// The generated declarations name components by their `.meeko` path (the props of each named
 		// layout in routes.d.ts), which the declaration tree resolves as in the framework tsconfigs.
 		const declarationTree = join(rootDirectory, '.meeko', 'types')
@@ -652,9 +672,14 @@ async function typeCheckGraph(graph: CompiledGraph, roots: readonly GeneratedEnt
 	// Within the project, the server TypeScript project reports errors inside `<script server>` on the
 	// page itself. A component checked alone reports those of its own block here.
 	const serverDiagnostics: CompileDiagnostic[] = []
+	// Without the generated projects (a component outside an app), no other program checks a module.
+	const projects = existsSync(join(rootDirectory, '.meeko', `tsconfig.${target === 'server' ? 'app' : 'server'}.json`))
 	const typed = parsed.filter((diagnostic) => {
-		const page = serverCopies.get(resolve(cwd, diagnostic.file))
-		if (!page) return true
+		const file = resolve(cwd, diagnostic.file)
+		const page = serverCopies.get(file)
+		const component = graph.entries.get(file)
+		if (component) return !inRepeatedCondition(component.mappings, generatedOffset(component.code, diagnostic.line, diagnostic.column))
+		if (!page) return !projects || !checkedByAnotherProject(rootDirectory, file, target, aliases.sourceRoots)
 		if (!options.withinProject && roots.includes(page)) {
 			const line = Math.max(1, diagnostic.line - page.server!.lines)
 			const offset = Math.min(page.source.length, generatedOffset(page.source, line, diagnostic.column))

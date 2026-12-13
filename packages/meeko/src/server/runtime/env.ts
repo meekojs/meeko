@@ -28,6 +28,9 @@ export function isClusterWorker(): boolean {
 	return (globalThis as { [warningSink]?: WarningSink | undefined })[warningSink] !== undefined
 }
 
+/** Set to `1` in the only worker of `server.workers` that runs `server/tasks`. */
+export const clusterTasksEnv = 'MEEKO_CLUSTER_TASKS'
+
 /** Writes a warning once per process (once per cluster with `server.workers`). */
 export function warnOnce(key: string, message: string): void {
 	if (warned.has(key)) return
@@ -265,6 +268,17 @@ export function requestTargetUrl(target: string, base: string): URL {
 	return url
 }
 
+/**
+ * The path of `request.url`, without parsing it again: the URL of a `Request` is already serialized,
+ * so it runs from the first slash after the authority to the query or the fragment.
+ */
+export function requestPathname(request: Request): string {
+	const url = request.url
+	const start = url.indexOf('/', url.indexOf('://') + 3)
+	const end = url.slice(start).search(/[?#]/)
+	return end < 0 ? url.slice(start) : url.slice(start, start + end)
+}
+
 /** The connection address recorded by the adapter, if any. */
 export function socketAddressOf(request: Request): string | undefined {
 	return requestFacts.get(request)?.address
@@ -383,4 +397,12 @@ export function addressBucket(address: string): string {
 		.slice(0, 4)
 		.map((group) => group.toString(16))
 		.join(':')}::/64`
+}
+
+/** `server.workers` of a build output, or `MEEKO_WORKERS` when it is set. */
+export function meekoWorkers(env: unknown, configured: number | 'auto'): number | 'auto' {
+	const value = envString(env, 'MEEKO_WORKERS')
+	if (value === undefined || value === 'auto') return value ?? configured
+	if (!/^[1-9]\d*$/.test(value)) throw new RangeError(`MEEKO_WORKERS must be a positive integer or "auto", not ${JSON.stringify(value)}`)
+	return Number(value)
 }

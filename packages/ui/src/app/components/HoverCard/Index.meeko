@@ -10,6 +10,7 @@
 	import type { HoverCardSnippets, UIHoverCardProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { warnDeprecatedProp } from '../../utils/deprecated'
 	import { createPopover } from '../../utils/popover'
 	import { customSurface } from '../Card/theme'
 	import { popoverTheme } from '../Popover/theme'
@@ -18,6 +19,9 @@
 	const props = defineProps<UIHoverCardProps>()
 
 	const theme = uiTheme('hoverCard', () => props)
+
+	// `triggerClass` is the old name of `ui.trigger`; both apply, the classes of `triggerClass` last.
+	warnDeprecatedProp('UIHoverCard', 'triggerClass', 'ui.trigger', props.triggerClass)
 
 	const emit = defineEmits<{ toggle: [event: PopoverToggleEvent]; close: [] }>()
 

@@ -21,6 +21,15 @@ export type ApiSuccessStatus = 200 | 201 | 202 | 204
 
 export const successStatuses: ReadonlySet<unknown> = new Set<ApiSuccessStatus>([200, 201, 202, 204])
 
+/**
+ * A route that speaks its own protocol over HTTP, such as MCP (JSON-RPC): how it answers an error of
+ * its guards or its handler. It has no contract to describe, so OpenAPI leaves it out.
+ */
+export const protocolRoute: unique symbol = Symbol.for('meeko.api.protocol-route') as never
+export interface ProtocolRoute {
+	readonly [protocolRoute]: (error: unknown, context: RequestContext) => Response
+}
+
 /** What a JSON handler returns: nothing with `204`, the response schema's value otherwise. */
 type ApiHandlerResult<R, T> = [T] extends [204] ? void | undefined : R extends Schema ? Output<R> : Response
 /** What `form.redirect` receives: the validated response, `undefined` with `204`, or the handler's `Response`. */

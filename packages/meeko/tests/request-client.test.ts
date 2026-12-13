@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { createRequestContext, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
-import { copySocketAddress, requestEnvironmentOf, setRequestEnvironment, setSocketAddress, socketAddressOf } from '../src/server/runtime/env.ts'
+import { copySocketAddress, requestEnvironmentOf, requestPathname, setRequestEnvironment, setSocketAddress, socketAddressOf } from '../src/server/runtime/env.ts'
 
 async function clientOf(headers: Record<string, string>, address?: string) {
 	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
@@ -34,4 +34,8 @@ test('a copy of a request takes the address and environment of the original, kee
 	assert.equal(socketAddressOf(own), '198.51.100.2')
 	assert.deepEqual(requestEnvironmentOf(own), { env: { MEEKO_TRUST_PROXY: '1' } })
 	assert.equal(socketAddressOf(setSocketAddress(new Request('https://app.example/'), 'not an address')), undefined)
+})
+
+test('the path of a request is the one its URL has', () => {
+	for (const url of ['http://a.test', 'http://a.test/', 'http://a.test?x=/y', 'https://a.test:8443/a/b?x=1#/c', 'http://a.test/a#b?c', 'http://a.test//evil.example/x', 'http://[::1]:3000/%C3%B1/../é']) assert.equal(requestPathname(new Request(url)), new URL(url).pathname, url)
 })

@@ -1,0 +1,16 @@
+{
+	"pageFeedback": {
+		"title": "PageFeedback",
+		"description": "“Was this helpful?” at the end of a page: yes, no and an optional comment.",
+		"intro": "Without cookies or identifiers: by default it sends the answer with <code>sendFeedback</code> of <code>@meekojs/meeko/analytics</code>, which counts how many people said yes and how many said no on each page.",
+		"usage": {
+			"title": "Usage"
+		},
+		"setup": "It needs the <code>analyticsPlugin</code> plugin in <code>app/plugins</code> and the endpoint of <code>@meekojs/meeko/analytics/server</code>. To store the answer somewhere else, pass <code>send</code>: it receives <code>helpful</code> and <code>comment</code>, and returns whether it was received.",
+		"texts": "The texts are in <code>pageFeedback</code> of <code>ui.messages</code>, by language (see <theming>Theming</theming>). With <code>comment</code> set to <code>false</code> only the question and its two buttons are left.",
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The two buttons are a group named by the question, and the confirmation or the error are announced without moving the focus. The comment is written before answering, because the answer sends both. Until the page hydrates, the buttons are disabled."
+		}
+	}
+}

@@ -11,7 +11,7 @@ import { containerGutters, containerSizes, slotScale } from '../../Container/the
 /**
  * The look of <UILayoutBlog>. The body is a centered grid of one or two columns (the reading one and the aside, of
  * `--ui-page-aside-width`) with two rows: the content and what comes after. The aside spans both, so its sticky column
- * lasts as long as the page. Below `desktop` the aside leaves and there is one column. `base`, `skip`, `header`,
+ * lasts as long as the page. Below `desktop` the aside leaves and there is one column, with the aside in a fold above the content if `asideLabel` is given. `base`, `skip`, `header`,
  * `main` and `footer` are the slots of <UILayoutDefault>, which paints them: they are here only for `ui`.
  */
 export const layoutBlogTheme = defineTheme({
@@ -25,6 +25,8 @@ export const layoutBlogTheme = defineTheme({
 		content: 'row-start-1 min-w-0',
 		aside: [sideColumn, 'row-span-2 row-start-1 max-desktop:hidden'],
 		after: 'row-start-2 mt-16 min-w-0',
+		// The aside as a fold above the reading column, only where the aside column is gone.
+		collapsible: 'mb-8 desktop:hidden',
 	},
 	variants: {
 		width: slotScale('body', containerSizes),

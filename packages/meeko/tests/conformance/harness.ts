@@ -71,7 +71,7 @@ function versionOf(command: string): string | undefined {
  * MEEKO_DENO first, then PATH, then a version installed with `mise` that is
  * not active in this directory (`mise where <tool>`).
  */
-function runtimeCommand(adapter: ConformanceAdapter): string | undefined {
+export function runtimeCommand(adapter: ConformanceAdapter): string | undefined {
 	if (adapter === 'node') return process.execPath
 	if (adapter === 'workerd') return wranglerManifest()
 	if (resolvedRuntimes.has(adapter)) return resolvedRuntimes.get(adapter)

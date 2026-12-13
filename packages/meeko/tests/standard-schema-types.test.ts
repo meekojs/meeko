@@ -26,6 +26,10 @@ const phantomAny = schema<Phantom<any>>();
 const unsafeOutput = schema<string, { meta: unknown }>();
 const recursive = schema<Recursive>();
 const bare = schema<any>();
+const dates = schema<{ range: Date[] }>();
+const transformedDate = schema<{ when: string }, { when: Date }>();
+const coercedNumber = schema<{ age: unknown }, { age: number }>();
+const coercedDate = schema<{ when: unknown }, { when: Date }>();
 const notSchema = { validate: (value: unknown) => value };
 `,
 		)
@@ -55,13 +59,18 @@ const notSchema = { validate: (value: unknown) => value };
 			assert.throws(() => standardSchemaTypes(expression, checker, () => new Error(`unsafe ${name}`)), new RegExp(`unsafe ${name}`))
 		}
 		// The error names where the erased type is, so a composed schema says which part fails.
+		// It also says what to declare instead, for the types that a schema library gives most often.
 		const where: ReadonlyArray<[string, RegExp]> = [
-			['nestedAny', /concretos: el tipo de entrada tiene any en "nested\.value"$/],
-			['unionUnknown', /el tipo de entrada tiene unknown en "variant\.bad"$/],
-			['indexedAny', /el tipo de entrada tiene any en "lookup\[string\]"$/],
-			['tupleUnknown', /el tipo de entrada tiene unknown en "\[1\]"$/],
-			['unsafeOutput', /el tipo de salida tiene unknown en "meta"$/],
-			['bare', /el tipo de entrada es any$/],
+			['nestedAny', /concretos: el tipo de entrada tiene any en "nested\.value"\. Declara su forma;.*z\.json\(\)\)$/],
+			['unionUnknown', /el tipo de entrada tiene unknown en "variant\.bad"\. Declara su forma;/],
+			['indexedAny', /el tipo de entrada tiene any en "lookup\[string\]"\. Declara su forma;/],
+			['tupleUnknown', /el tipo de entrada tiene unknown en "\[1\]"\. Declara su forma;/],
+			['unsafeOutput', /el tipo de salida tiene unknown en "meta"\. Declara su forma;/],
+			['bare', /el tipo de entrada es any\. Declara su forma;/],
+			['dates', /el tipo de entrada tiene Date en "range\[\]"\. Un Date no viaja en JSON ni en la URL: .*z\.iso\.datetime\(\)/],
+			['transformedDate', /el tipo de salida tiene Date en "when"\. Un Date no viaja/],
+			['coercedNumber', /el tipo de entrada tiene unknown en "age"\. Una conversión admite cualquier entrada: .*z\.string\(\)\.pipe\(z\.coerce\.number\(\)\)/],
+			['coercedDate', /el tipo de entrada tiene unknown en "when"\. Un Date no viaja/],
 			['notSchema', /no es un Standard Schema: le falta "~standard"$/],
 		]
 		for (const [name, message] of where) assert.throws(() => standardSchemaTypes(declarations.get(name)!, checker, schemaTypesError(`schemas.ts: ${name}`)), message, name)

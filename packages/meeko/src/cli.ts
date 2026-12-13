@@ -29,7 +29,7 @@ import { initProject } from './init'
 import { generateTypes } from './types'
 
 const usage =
-	'Uso: meeko dev [directorio]\n     meeko check [directorio]\n     meeko check <componente.meeko> [--json]\n     meeko styles [directorio]\n     meeko doctor [directorio] [--json]\n     meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n     meeko start [directorio]\n     meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n     meeko clean [directorio] [--all] [--dry-run]\n     meeko migrate ui-1.12 [directorio] [--dry-run]\n     meeko auth hash  (pide una contraseña sin mostrarla, o la lee de stdin, e imprime su hash)\n     meeko check-app <directorio>\n     meeko compile <componente.meeko> <salida.ts>\n     meeko types <componente.meeko>...\n     meeko routes <directorio>\n     meeko prerender <directorio>\n     meeko init <directorio>\n     meeko init-framework <directorio>\n     meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n     meeko <comando> --help  (la ayuda de un comando)\n     meeko --help | --version\n\n' +
+	'Uso: meeko dev [directorio]\n     meeko check [directorio]\n     meeko check <componente.meeko> [--json]\n     meeko styles [directorio]\n     meeko doctor [directorio] [--json]\n     meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n     meeko start [directorio]\n     meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n     meeko task <nombre> [directorio] [--build]\n     meeko clean [directorio] [--all] [--dry-run]\n     meeko migrate ui-1.12 [directorio] [--dry-run]\n     meeko auth hash  (pide una contraseña sin mostrarla, o la lee de stdin, e imprime su hash)\n     meeko check-app <directorio>\n     meeko compile <componente.meeko> <salida.ts>\n     meeko types <componente.meeko>...\n     meeko routes <directorio>\n     meeko prerender <directorio>\n     meeko init <directorio>\n     meeko init --deploy docker [directorio]\n     meeko init-framework <directorio> [--deploy docker]\n     meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n     meeko <comando> --help  (la ayuda de un comando)\n     meeko --help | --version\n\n' +
 	'Variables de entorno:\n' +
 	'     MEEKO_PORT, MEEKO_HOST  puerto y dirección de dev, start y preview; sustituyen a server.port y\n' +
 	'                      server.host de meeko.config.ts (por defecto, 127.0.0.1:4173; preview\n' +
@@ -40,6 +40,7 @@ const usage =
 	'     MEEKO_TRUST_PROXY  proxies de confianza para X-Forwarded-For (un número o true), o\n' +
 	'                      cloudflare para leer CF-Connecting-IP tras Cloudflare Tunnel\n' +
 	'     MEEKO_TRUSTED_PROXIES  redes (CIDR) de los proxies con cloudflare; por defecto, privadas\n' +
+	'     MEEKO_TASKS=0    no ejecuta las tareas periódicas de server/tasks en esta instancia\n' +
 	'     MEEKO_HMR_PORT   puerto del WebSocket de HMR de dev\n' +
 	'     MEEKO_ALLOWED_HOSTS  hosts de dev además de localhost (proxy, túnel, red local),\n' +
 	'                      separados por comas, o true; se suman a dev.allowedHosts\n' +
@@ -56,6 +57,7 @@ const commandHelp: Readonly<Record<string, string>> = {
 	build: 'Uso: meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n\nComprueba el proyecto como meeko check y escribe la salida de producción en\n.meeko/output/<adaptador>/. --adapter sustituye a server.adapter de meeko.config.ts.\n',
 	start: 'Uso: meeko start [directorio]\n\nSirve el build de Node de .meeko/output/node; ejecute antes meeko build.\n',
 	preview: 'Uso: meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n\nEjecuta la salida de meeko build en su runtime: Node en este proceso; Bun, Deno y wrangler dev\ncomo proceso hijo; static con un servidor de archivos.\n',
+	task: 'Uso: meeko task <nombre> [directorio] [--build]\n\nEjecuta una vez, en este proceso, la tarea server/tasks/<nombre>.ts con los servicios de\nserver/runtime.ts y el .env del proyecto, y sale con 1 si falla. Usa el código fuente, como meeko\ndev; con --build, la salida de Node de meeko build en modo producción. No arranca las demás\ntareas ni comprueba si el servidor está ejecutando la misma.\n',
 	clean: 'Uso: meeko clean [directorio] [--all] [--dry-run]\n\nBorra .meeko/ y la caché de Vite (node_modules/.vite). --all borra node_modules entero; --dry-run\nsólo mide lo que se borraría.\n',
 	migrate:
 		'Uso: meeko migrate ui-1.12 [directorio] [--dry-run]\n\nPasa los .meeko y .ts del proyecto (por defecto, el actual) al aspecto de UI de la 1.12: tone a\ncolor (accent a primary); variant primary y secondary de los botones a solid y surface, y\ncolor="neutral" en los outline, ghost y secondary sin color; shape a radius; las cards outline sin\nvariant y elevated con elevation="md"; variant a layout en UIEmpty, UIRadioGroup, UINavigationTabs y\nUITableOfContents; bind:appearance a props sueltas, y los tipos renombrados (UITone…). Sólo cambia\nesos atributos e imports, e informa con ruta:línea de lo que depende de un valor dinámico. Ejecútalo\nuna vez, al subir a la 1.12: en código ya migrado un outline sin color es intencionado. --dry-run\nsólo informa. Sale con 1 si algún archivo no se pudo analizar.\n',
@@ -65,8 +67,8 @@ const commandHelp: Readonly<Record<string, string>> = {
 	types: 'Uso: meeko types <componente.meeko>...\n\nEscribe en .meeko/types/ la declaración de cada componente y de los .meeko que importa, e imprime sus\nrutas: la de cada componente antes que las de sus imports. Con varios, los declara en un solo proceso; uno\ncon errores no detiene al resto y el código de salida es 1.\n',
 	routes: 'Uso: meeko routes <directorio>\n\nPrepara .meeko/ como meeko check (rutas, contratos, componentes, autoimports, services.d.ts y\ntsconfig.*.json), sin ejecutar TypeScript, e imprime los archivos escritos.\n',
 	prerender: 'Uso: meeko prerender <directorio>\n\nVuelve a prerenderizar las rutas render: "prerender" sobre el build de Node; ejecute antes\nmeeko build.\n',
-	init: 'Uso: meeko init <directorio>\n\nCrea un proyecto SSR independiente (un componente, su servidor de Node y Vite). El directorio\npuede no existir, estar vacío o tener sólo package.json, lockfiles, node_modules, .npmrc o .git.\n',
-	'init-framework': 'Uso: meeko init-framework <directorio>\n\nCrea una aplicación full-stack de Meeko. El directorio puede no existir, estar vacío o tener\nsólo package.json, lockfiles, node_modules, .npmrc o .git.\n',
+	init: 'Uso: meeko init <directorio>\n     meeko init --deploy docker [directorio]\n\nCrea un proyecto SSR independiente (un componente, su servidor de Node y Vite). El directorio\npuede no existir, estar vacío o tener sólo package.json, lockfiles, node_modules, .npmrc o .git.\n\nCon --deploy docker no crea ningún proyecto: añade a una aplicación de Meeko que ya existe (por\ndefecto, el directorio actual) el Dockerfile, .dockerignore, .github/workflows/ci.yml y\nserver/middleware/00-healthz.ts. Los archivos que ya existen no se tocan.\n',
+	'init-framework': 'Uso: meeko init-framework <directorio> [--deploy docker]\n\nCrea una aplicación full-stack de Meeko. El directorio puede no existir, estar vacío o tener\nsólo package.json, lockfiles, node_modules, .npmrc o .git. Con --deploy docker añade también el\nDockerfile, .dockerignore, el workflow de CI y la ruta /healthz (véase meeko init --help).\n',
 	lsp: 'Uso: meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n\nArranca el servidor de lenguaje de los componentes .meeko con el transporte indicado; lo lanza\nel editor.\n',
 }
 
@@ -168,6 +170,21 @@ if (argv[0] === 'build' || argv[0] === 'preview') {
 		index--
 	}
 }
+// `meeko init` and `meeko init-framework` accept `--deploy docker` (or `--deploy=docker`) anywhere after the command.
+let deploy: string | undefined
+if (argv[0] === 'init' || argv[0] === 'init-framework') {
+	for (let index = 1; index < argv.length; index++) {
+		const argument = argv[index]!
+		if (argument !== '--deploy' && !argument.startsWith('--deploy=')) continue
+		const value = argument === '--deploy' ? argv[index + 1] : argument.slice('--deploy='.length)
+		if (!value || value.startsWith('-')) problem ??= `Falta el destino en --deploy de ${argv[0]} (disponible: docker)`
+		else if (value !== 'docker') problem ??= `Destino desconocido en --deploy: ${value} (disponible: docker)`
+		else if (deploy !== undefined) problem ??= `--deploy aparece más de una vez en ${argv[0]}`
+		else deploy = value
+		argv.splice(index, argument === '--deploy' && value && !value.startsWith('-') ? 2 : 1)
+		index--
+	}
+}
 let doctorJson = false
 if (argv[0] === 'doctor') {
 	for (let index = 1; index < argv.length; index++) {
@@ -190,6 +207,12 @@ if (argv[0] === 'clean' || argv[0] === 'migrate') {
 		index--
 	}
 }
+let taskBuild = false
+if (argv[0] === 'task') {
+	const index = argv.indexOf('--build')
+	taskBuild = index !== -1
+	if (taskBuild) argv.splice(index, 1)
+}
 const [command, input, output] = argv
 const projectCommand = command === 'dev' || command === 'build' || command === 'start' || command === 'preview'
 const legacyCommand = command === 'compile' || command === 'check-app' || command === 'types' || command === 'init' || command === 'init-framework' || command === 'routes' || command === 'prerender'
@@ -197,16 +220,17 @@ const helpCommand = command === '--help' || command === '-h' || command === 'hel
 const versionCommand = command === '--version' || command === '-v'
 if (command !== 'lsp' && !helpCommand && !versionCommand) {
 	if (command === undefined) problem ??= 'Falta el comando'
-	else if (!projectCommand && !legacyCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor' && command !== 'migrate') problem ??= `Comando desconocido: ${command}`
+	else if (!projectCommand && !legacyCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor' && command !== 'migrate' && command !== 'task') problem ??= `Comando desconocido: ${command}`
 	if (command === 'migrate' && input !== uiMigrationName) problem ??= input === undefined ? `Falta la migración: meeko migrate ${uiMigrationName}` : `Migración desconocida: ${input} (disponible: ${uiMigrationName})`
+	if (command === 'task' && input === undefined) problem ??= 'Falta el nombre de la tarea: meeko task <nombre>'
 	if (command === 'auth' && input !== 'hash') problem ??= input === undefined ? 'Falta el subcomando de auth: meeko auth hash' : `Subcomando desconocido de auth: ${input}`
 	// `check` accepts `--json` after the component; every other option was consumed above.
 	const option = argv.slice(1).find((argument, index) => argument.startsWith('-') && !(command === 'check' && argument === '--json' && index === 1))
 	if (option !== undefined) problem ??= command === 'check' && option === '--json' ? '--json va después del componente .meeko de check' : `Opción desconocida para ${command}: ${option}`
-	if (!projectCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor' && !input) problem ??= `Falta ${command === 'compile' || command === 'types' ? 'el componente .meeko' : 'el directorio'} de ${command}`
+	if (!projectCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor' && !(command === 'init' && deploy !== undefined) && !input) problem ??= `Falta ${command === 'compile' || command === 'types' ? 'el componente .meeko' : 'el directorio'} de ${command}`
 	if (command === 'compile' && !output) problem ??= 'Falta el archivo de salida de compile'
 	// `types` takes any number of components.
-	const extra = command === 'types' ? undefined : argv[command === 'compile' || command === 'migrate' || (command === 'check' && output === '--json') ? 3 : 2]
+	const extra = command === 'types' ? undefined : argv[command === 'compile' || command === 'migrate' || command === 'task' || (command === 'check' && output === '--json') ? 3 : 2]
 	if (extra !== undefined) problem ??= `Argumento de más para ${command}: ${extra}`
 } else if ((helpCommand || versionCommand) && input !== undefined) {
 	problem = `Argumento de más para ${command}: ${input}`
@@ -256,7 +280,7 @@ if (problem !== undefined) {
 					if (linked) warnLinkedMeekoRebuilds(linked)
 					await start()
 				}
-			} else if (command === 'start') await startProject(root, true)
+			} else if (command === 'start') await startProject(root, true, { ownProcess: true })
 			// Preview runs the output in its runtime: Node in this process; Bun, Deno and wrangler dev as a child.
 			else if (command === 'preview') await previewProject(root, adapter === undefined ? undefined : assertBuildAdapter(adapter))
 			else {
@@ -271,6 +295,13 @@ if (problem !== undefined) {
 			const { hashPassword } = await import('./password')
 			const password = await promptPassword(process.stdin, process.stderr)
 			process.stdout.write(`${await hashPassword(password)}\n`)
+		} else if (command === 'task') {
+			const root = await enterProject(output ?? '.')
+			loadProjectEnv(root)
+			const { runProjectTask } = await import('./framework/run-task')
+			const startedAt = performance.now()
+			await runProjectTask(root, input!, { build: taskBuild })
+			process.stdout.write(`${input}: OK (${Math.round(performance.now() - startedAt)} ms)\n`)
 		} else if (command === 'clean') {
 			const result = await cleanProject(input ?? '.', { all: cleanAll, dryRun })
 			const report = formatCleanResult(result)
@@ -302,11 +333,21 @@ if (problem !== undefined) {
 			if (result === 'failed') process.exitCode = 1
 			else process.stdout.write(result === 'written' ? `${join(root, '.meeko', 'styles', 'main.css')}\n` : `${root}: sin hojas de estilos\n`)
 		} else if (command === 'init' || command === 'init-framework') {
-			if (!input) throw new Error('Falta el directorio de destino')
-			const target = command === 'init' ? await initProject(input) : await initFrameworkProject(input)
-			const manager = existsSync(join(target, 'pnpm-lock.yaml')) ? 'pnpm' : 'npm'
-			const prefix = target === resolve('.') ? '' : `cd ${target} && `
-			process.stdout.write(`Proyecto creado en ${target}\nSiguiente paso: ${prefix}${manager} install && ${manager} run dev\n`)
+			const { formatDockerDeployment, writeDockerDeployment } = await import('./framework/deploy-docker')
+			if (command === 'init' && deploy !== undefined) {
+				// Only the deployment files, on an application that already exists.
+				const root = input ?? '.'
+				await assertDirectory(root)
+				process.stdout.write(formatDockerDeployment(await writeDockerDeployment(root)))
+			} else {
+				if (!input) throw new Error('Falta el directorio de destino')
+				const target = command === 'init' ? await initProject(input) : await initFrameworkProject(input)
+				const manager = existsSync(join(target, 'pnpm-lock.yaml')) ? 'pnpm' : 'npm'
+				const prefix = target === resolve('.') ? '' : `cd ${target} && `
+				process.stdout.write(`Proyecto creado en ${target}\n`)
+				if (deploy !== undefined) process.stdout.write(formatDockerDeployment(await writeDockerDeployment(target)))
+				process.stdout.write(`Siguiente paso: ${prefix}${manager} install && ${manager} run dev\n`)
+			}
 		} else if (command === 'routes') {
 			if (!input) throw new Error('Falta el directorio del proyecto')
 			const root = await enterProject(input)

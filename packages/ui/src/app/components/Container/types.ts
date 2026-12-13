@@ -21,7 +21,7 @@ export type UIContainerTag = 'div' | 'section' | 'main' | 'article' | 'header' |
  * es el destino de un enlace con `#`: la página se detiene por debajo de una cabecera fija.
  *
  * @since 1.10.0
- * @example `<UIContainer as="section" id="novedades" width="2xl" gutter="lg" ariaLabel="Novedades">…</UIContainer>`
+ * @example `<UIContainer as="section" id="novedades" width="2xl" gutter="lg" label="Novedades">…</UIContainer>`
  */
 export type UIContainerProps = Omit<ElementAttributes<'div'>, 'class'> &
 	UIThemeProps<
@@ -49,7 +49,17 @@ export type UIContainerProps = Omit<ElementAttributes<'div'>, 'class'> &
 			 * @example `<UIContainer center="padding" width="md" class="overflow-y-auto">…</UIContainer>`
 			 */
 			center?: UIContainerCenter
-			/** Nombre accesible, para una región con nombre. */
+			/**
+			 * Nombre accesible, para una región con nombre.
+			 *
+			 * @since 2.0.0
+			 */
+			label?: string
+			/**
+			 * Nombre anterior de `label`; `label` gana.
+			 *
+			 * @deprecated Usa `label`; `ariaLabel` desaparece en la 3.0.
+			 */
 			ariaLabel?: string
 			/** Clases adicionales. */
 			class?: string

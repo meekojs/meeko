@@ -6,7 +6,7 @@ export const conversationsExamples = {
   on:select="(conversation) => open(conversation)"
 >
   <snippet name="filters">
-    <UISegmentedControl size="sm" model="only" ariaLabel="Mostrar" bind:options="options" />
+    <UISegmentedControl size="sm" model="only" label="Mostrar" bind:options="options" />
   </snippet>
 </UIConversations>`,
 	data: `const conversations: UIConversation[] = rows.map((row) => ({
@@ -40,7 +40,7 @@ export const conversationsEnglishExamples = {
   on:select="(conversation) => open(conversation)"
 >
   <snippet name="filters">
-    <UISegmentedControl size="sm" model="only" ariaLabel="Show" bind:options="options" />
+    <UISegmentedControl size="sm" model="only" label="Show" bind:options="options" />
   </snippet>
 </UIConversations>`,
 	data: `const conversations: UIConversation[] = rows.map((row) => ({

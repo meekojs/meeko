@@ -116,6 +116,7 @@ function manifestProblems(root: string, manifest: AppManifest): StaticAppProblem
 	for (const endpoint of manifest.server.api) problems.push({ kind: 'endpoints de API', item: `${endpoint.method.toUpperCase()} ${endpoint.pathname} (${endpoint.file.slice(1)})`, file: source(endpoint.file) })
 	for (const endpoint of manifest.server.rpc) problems.push({ kind: 'procedimientos RPC', item: `${endpoint.id} (${endpoint.file.slice(1)})`, file: source(endpoint.file) })
 	for (const endpoint of manifest.server.socket ?? []) problems.push({ kind: 'canales Socket', item: `${endpoint.name} (${endpoint.file.slice(1)})`, file: source(endpoint.file) })
+	for (const task of manifest.server.tasks ?? []) problems.push({ kind: 'tareas periódicas', item: `${task.name} (${task.file.slice(1)})`, file: source(task.file) })
 	for (const file of manifest.serverMiddleware) problems.push({ kind: 'middleware de servidor', item: file.replace(/^\//, ''), file: source(file) })
 	for (const handler of manifest.serverHandlers ?? []) problems.push({ kind: 'handlers de servidor de módulos', item: handler.route, file: source(handler.file) })
 	return problems
