@@ -16,51 +16,38 @@
 	font-size: var(--ui-prose-code-size);
 }
 
-/* Header: the account of the session sits in the bar, and on a phone in the menu of the sections. */
+/* Sidebar: the account of the session and its logout, at its foot. */
 .dash-account {
 	display: flex;
 	align-items: center;
 	gap: var(--ui-space-2);
 	margin: 0;
+	width: 100%;
 	min-width: 0;
 }
-.dash-account-menu {
-	justify-content: space-between;
-	margin-block-start: var(--ui-space-2);
-	border-top: var(--ui-border-width) solid var(--ui-color-border);
-	padding-block-start: var(--ui-space-3);
-}
 .dash-user {
-	max-width: var(--ui-table-column-min);
+	flex: 1;
+	min-width: 0;
 	overflow: hidden;
-	color: var(--ui-color-text-soft);
 	font-size: var(--ui-font-size-sm);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-@media (max-width: 80rem) {
-	.dash-account-bar .dash-user {
-		display: none;
-	}
-}
-@media (max-width: 48rem) {
-	.dash-account-bar {
-		display: none;
-	}
-}
 
-/* Login: one panel at the optical center of the page. */
-.dash-login {
-	display: grid;
-	align-content: center;
-	justify-items: center;
-	min-height: calc(100dvh - var(--ui-header-height) - var(--ui-space-24));
+/* The bar: the section at its start, and the language and the theme at its end. */
+.dash-section-name {
+	min-width: 0;
+	overflow: hidden;
+	font-weight: var(--ui-font-weight-medium);
+	font-size: var(--ui-font-size-md);
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
-.dash-login-card {
-	width: min(100%, var(--ui-floating-panel-width));
-}
-.dash-login-header {
-	margin: 0;
+.dash-preferences {
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-2);
+	margin-inline-start: auto;
 }
 
 /* The rhythm of a page: its sections, and what belongs together inside one. */

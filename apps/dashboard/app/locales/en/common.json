@@ -12,17 +12,21 @@
 		"monitoring": "Errors",
 		"health": "Health",
 		"snapshots": "Snapshots",
-		"agent": "Agent"
+		"agent": "Agent",
+		"groups": {
+			"content": "Content",
+			"operations": "Operations"
+		}
 	},
 	"a11y": {
 		"skip": "Skip to content",
 		"brand": "Meeko Dashboard, overview",
 		"sections": "Sections",
-		"session": "Signed in"
+		"session": "Signed in",
+		"openSections": "Open the sections"
 	},
 	"account": {
-		"logout": "Sign out",
-		"logoutTitle": "Sign {user} out"
+		"logout": "Sign out"
 	},
 	"locale": {
 		"label": "Language",

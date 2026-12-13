@@ -32,6 +32,7 @@
 	import type { FeedbackCommentRow, MetricsSummaryView } from '../../shared/schemas/metrics'
 	import type { Failure } from '../utils/errors'
 
+	import { maxRangeDays } from '../../shared/schemas/metrics'
 	import { describeError } from '../utils/errors'
 	import { siteLabels, sites } from '../utils/labels'
 	import { defaultRange, formatRange, localePagePath, metricsHref, metricsLocale, pageWithin, presets, rangeFailure, todayUtc } from '../utils/metrics'
@@ -66,6 +67,7 @@
 	const localeChoices: readonly (DocsLocale | null)[] = [null, 'es', 'en']
 	const localeLinks: readonly UINavigationTabsItem[] = localeChoices.map((choice) => ({ label: choice ? t(`locale.${choice}`) : t('metrics.allLanguages'), href: localePath(metricsHref(site, range, choice)), current: choice === locale }))
 	// The native GET form sends them; it remounts the page, which reads them from the address again.
+	const today = todayUtc()
 	const from = signal(range.from)
 	const to = signal(range.to)
 
@@ -269,44 +271,20 @@
 						name="lang"
 						bind:value="locale"
 					/>
-					<UIField
-						id="metrics-from"
-						bind:label="t('metrics.from')"
-					>
-						<snippet
-							name="default"
-							params="id, describedBy"
-						>
-							<UIInput
-								type="date"
-								name="from"
-								required
-								model="from"
-								bind:id="id"
-								bind:describedBy="describedBy"
-								bind:max="todayUtc()"
-							/>
-						</snippet>
-					</UIField>
-					<UIField
-						id="metrics-to"
-						bind:label="t('metrics.to')"
-					>
-						<snippet
-							name="default"
-							params="id, describedBy"
-						>
-							<UIInput
-								type="date"
-								name="to"
-								required
-								model="to"
-								bind:id="id"
-								bind:describedBy="describedBy"
-								bind:max="todayUtc()"
-							/>
-						</snippet>
-					</UIField>
+					<UIDateRange
+						fromName="from"
+						toName="to"
+						required
+						model:from="from"
+						model:to="to"
+						bind:ariaLabel="t('metrics.range')"
+						bind:fromLabel="t('metrics.from')"
+						bind:toLabel="t('metrics.to')"
+						bind:max="today"
+						bind:maxDays="maxRangeDays"
+						bind:presets="[]"
+						bind:today="today"
+					/>
 					<UIButton
 						type="submit"
 						variant="outline"
@@ -680,6 +658,10 @@
 	.metrics-range {
 		flex: 1 1 var(--ui-container-sm);
 		justify-content: flex-end;
+	}
+	/* The two dates share a row, and the whole width on a phone. */
+	.metrics-range :global(fieldset) {
+		flex: 0 1 var(--ui-container-xs);
 	}
 	.metrics-body,
 	.metrics-comments {

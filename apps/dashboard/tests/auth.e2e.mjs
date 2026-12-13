@@ -79,7 +79,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		assert.equal(new URL(page.url()).pathname, '/login')
 		await page.screenshot({ path: join(screenshots, 'login-error.png') })
 
-		// The right password comes back to the page it asked for, with the account in the header.
+		// The right password comes back to the page it asked for, with the account in the sidebar.
 		await page.getByLabel('Contraseña').fill(account.password)
 		await Promise.all([page.waitForURL(`${origin}/sources?site=ui`), page.getByRole('button', { name: 'Entrar' }).click()])
 		await hydrated()
