@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`meeko build` ya no falla sin `tests/` cuando `tsconfig.json` referencia `.meeko/tsconfig.tests.json`.** `MEEK152` pide esa referencia, pero el archivo sólo se generaba con la carpeta, así que un build en Docker con `tests` en `.dockerignore` terminaba en `Tsconfig not found`. Ahora se genera también cuando `tsconfig.json` lo referencia; `meeko check` sigue sin comprobarlo si no hay pruebas ([#324](https://github.com/meekojs/meeko/issues/324)).
+
 ## 2.0.0 — 2026-12-12
 
 Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los avisos que lo anunciaban.

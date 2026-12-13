@@ -150,7 +150,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	await prepareProject(root)
 	// `meeko build` checks the project first, which writes them; a clean project called from a
 	// script has none, and Vite fails on the references of its tsconfig.json.
-	if (!hasFrameworkTsconfigs(root)) await prepareFrameworkTypeDeclarations(root)
+	if (!(await hasFrameworkTsconfigs(root))) await prepareFrameworkTypeDeclarations(root)
 	// On a static host navigation reads each page's payload file instead of negotiating Accept. That
 	// entry has its own file: the shared one in .meeko/generated stays the server-negotiating entry.
 	const clientEntry = adapter === 'static' ? staticClientEntry : frameworkClientEntry
