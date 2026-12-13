@@ -107,8 +107,8 @@ function filesInSync(path: string): string[] {
  */
 export const builtinTagTypes: readonly string[] = ['MeekoLinkProps', 'MeekoOutletProps', 'MeekoAwaitProps', 'MeekoTeleportProps']
 
-/** Types of `@meekojs/meeko/framework` autoimported everywhere, like `href`: `RouteId`. */
-const frameworkTypes: readonly string[] = ['RouteId', 'LayoutProps']
+/** Types of `@meekojs/meeko/framework` autoimported everywhere, like `href`: `RouteId`, `LayoutProps` and `FormAction`. */
+const frameworkTypes: readonly string[] = ['RouteId', 'LayoutProps', 'FormAction']
 
 /** Types of `@meekojs/meeko` autoimported everywhere. */
 const coreTypes: readonly string[] = ['ElementAttributes']
@@ -127,7 +127,7 @@ function builtins(root: string): AutoImport[] {
 		...['useForm', 'useField', 'useFieldArray', 'useStorage', 'useHead', 'useSeoMeta', 'useTheme', 'useLayout', 'useAuth'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: false, component: false, browserCode: true })),
 		// Since 1.10: programmatic navigation and search params as state, for browser code of app/.
 		...['navigate', 'useSearchParam'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: false, component: false, browserCode: true })),
-		...['Form', 'FormAction', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: true, component: false, browserCode: true })),
+		...['Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: true, component: false, browserCode: true })),
 		{ name: 'ResolvedComponent', imported: 'ResolvedComponent', file: '@meekojs/meeko', specifier: '@meekojs/meeko', scope: 'app', typeOnly: true, component: false, browserCode: true },
 		// The definitions of server/ (contract discovery reads the call by name, not by its import).
 		...['defineApiRoute', 'defineRpc', 'defineServerMiddleware', 'defineSocketChannel', 'defineServerRuntime', 'defineMcpServer', 'defineMcpTool', 'defineTask', 'defineOutboundRedirect'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/server', specifier: '@meekojs/meeko/server', scope: 'server', typeOnly: false, component: false })),
@@ -169,7 +169,7 @@ function builtins(root: string): AutoImport[] {
  * the generated clients; the definitions of `server/` added in 2.0, from `@meekojs/meeko/server`, and
  * the others, from `@meekojs/meeko/framework`.
  */
-const yieldingBuiltins: ReadonlySet<string> = new Set(['useRoute', 'useForm', 'useField', 'useFieldArray', 'useStorage', 'useApiMutation', 'useHead', 'useSeoMeta', 'useTheme', 'useId', 'createId', 'useLayout', 'defineGroup', 'defineServerRouteMiddleware', 'createRoot', 'writableComputed', 'useNavigation', 'navigate', 'useSearchParam', 'defer', 'ClientError', 'isClientError', 'invalidate', 'withId', 'defineInvalidation', 'useAuth', 'getAuth', 'requireUser', 'Form', 'FormAction', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow', 'defineMcpServer', 'defineMcpTool', 'defineTask', 'defineOutboundRedirect', ...coreTypes, ...frameworkTypes])
+const yieldingBuiltins: ReadonlySet<string> = new Set(['useRoute', 'useForm', 'useField', 'useFieldArray', 'useStorage', 'useApiMutation', 'useHead', 'useSeoMeta', 'useTheme', 'useId', 'createId', 'useLayout', 'defineGroup', 'defineServerRouteMiddleware', 'createRoot', 'writableComputed', 'useNavigation', 'navigate', 'useSearchParam', 'defer', 'ClientError', 'isClientError', 'invalidate', 'withId', 'defineInvalidation', 'useAuth', 'getAuth', 'requireUser', 'Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow', 'defineMcpServer', 'defineMcpTool', 'defineTask', 'defineOutboundRedirect', ...coreTypes, ...frameworkTypes])
 
 /** `api`, `rpc`, `socket`… of `.meeko/generated/clients.client.ts` or `clients.server.ts`. */
 export function isGeneratedClient(file: string): boolean {
