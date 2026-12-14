@@ -245,6 +245,26 @@ export async function listRevisions(db: Queryable, sourceId: number, options: { 
 	return result.rows.map(record)
 }
 
+/** A draft with the document it belongs to. */
+export interface DraftRecord extends RevisionRecord {
+	readonly file: string
+	readonly title: string
+}
+
+/** The drafts of the current documents, newest first, without their Markdown: at most `limit`. */
+export async function listDrafts(db: Queryable, limit = 100): Promise<DraftRecord[]> {
+	if (!Number.isSafeInteger(limit) || limit < 1) throw new RangeError('The limit must be a positive integer')
+	const result = await db.query<RevisionRow & { file: string; title: string }>(
+		`SELECT ${columns
+			.split(', ')
+			.map((column) => `r.${column}`)
+			.join(', ')}, s.source_file AS file, s.title FROM docs_revisions AS r JOIN docs_sources AS s ON s.id = r.source_id
+		WHERE r.status = 'draft' AND s.source_file IS NOT NULL AND s.removed_at IS NULL ORDER BY r.created_at DESC, r.id DESC LIMIT $1`,
+		[Math.min(limit, 1000)],
+	)
+	return result.rows.map((row) => ({ ...record(row), file: row.file, title: row.title }))
+}
+
 /** A revision with its Markdown, or `null` when it does not exist. */
 export async function getRevision(db: Queryable, id: number): Promise<Revision | null> {
 	const result = await db.query<RevisionRow>(`SELECT ${columns}, markdown FROM docs_revisions WHERE id = $1`, [id])

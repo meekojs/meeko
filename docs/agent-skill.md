@@ -2,7 +2,7 @@
 
 `plugins/meeko/skills/meeko/` es el skill que enseña Meeko a los agentes de los proyectos que lo usan: si se queda atrás, escriben componentes a mano, añaden dependencias externas o inventan una API. Va en inglés.
 
-Los mismos textos se leen al día por el MCP público de `meekojs.com` ([apps/meeko/README.md](../apps/meeko/README.md), «Servidor MCP»), sin exportarlos.
+Los mismos textos se leen al día por el MCP público de `meekojs.com` ([apps/meeko/README.md](../apps/meeko/README.md), «Servidor MCP»), sin exportarlos. Se proponen cambios desde Claude Code con el MCP privado del dashboard ([apps/dashboard/README.md](../apps/dashboard/README.md), «Documentación desde Claude Code»), que los deja como borrador para revisarlos.
 
 - Los archivos escritos a mano (`SKILL.md` y `references/*.md`) viven en la base de documentación (documentos de tipo `skill`) y los mantienen el agente de documentación o una persona desde el dashboard. Los archivos de la carpeta son una exportación: no los edites a mano. El primer release los siembra en la base desde el repositorio (`docs:seed-skill`) y nunca los actualiza después.
 - `pnpm skill:build` (necesita `DATABASE_URL`) exporta la base a la carpeta antes de un release; `pnpm skill:build --check` dice si la copia del repositorio está desactualizada, y `--out <carpeta>` cambia el destino. Nunca borra archivos ni toca `references/ui-components.md`.

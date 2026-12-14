@@ -34,6 +34,8 @@
 
 - **Guardar `app/styles/main.css` en desarrollo vuelve a actualizar los estilos sin recargar la página.** Sólo se recarga cuando cambian los nombres del `@theme` que usan las recetas. Corrige [#349](https://github.com/meekojs/meeko/issues/349).
 
+- **Pulsar dos veces una acción ya no selecciona su texto.** Vale para los botones, los `<summary>`, las etiquetas de los campos, las pestañas, las opciones y los elementos de menú, también los que escribe la aplicación. El contenido, los enlaces y los campos se seleccionan como siempre. Para permitirlo en un elemento, usa la clase `select-text`. Cierra [#399](https://github.com/meekojs/meeko/issues/399).
+
 ## 2.0.0 — 2026-12-12
 
 Exige `@meekojs/meeko` `>=2 <3`. Los pasos comunes están en «Actualizar de 1.18 a 2.0», en el registro de cambios de `@meekojs/meeko`.

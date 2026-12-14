@@ -236,6 +236,26 @@ test('the moderation screen hides, features and announces, and asks first', { sk
 		assert.deepEqual((await db.query("SELECT id, reason, version FROM docs_moderation WHERE path = '/modals'")).rows, [{ id: replaced.rows[0].id, reason: 'Motivo de esta pestaña', version: 3 }])
 
 		// Small screens: the screen stacks without a horizontal scroll.
+		// The fields of a rule are whole whatever room the sidebar leaves: no option is broken into lines.
+		const rule = page.getByRole('group', { name: 'Regla' })
+		for (const width of [1920, 1440, 1280, 1024, 700, 390]) {
+			await page.setViewportSize({ width, height: 1000 })
+			const { lines, overflow } = await rule.evaluate((group) => {
+				const form = group.closest('form')
+				return {
+					// A range over a text has one box per line.
+					lines: [...group.querySelectorAll('label')].map((label) => {
+						const walker = globalThis.document.createTreeWalker(label, globalThis.NodeFilter.SHOW_TEXT, (text) => (text.data.trim() ? globalThis.NodeFilter.FILTER_ACCEPT : globalThis.NodeFilter.FILTER_SKIP))
+						const range = globalThis.document.createRange()
+						range.selectNodeContents(walker.nextNode())
+						return range.getClientRects().length
+					}),
+					overflow: form.scrollWidth > form.clientWidth,
+				}
+			})
+			assert.deepEqual({ lines, overflow }, { lines: [1, 1], overflow: false }, `the form of a rule at ${width} px`)
+		}
+
 		await page.setViewportSize({ width: 390, height: 844 })
 		assert.ok(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.document.documentElement.clientWidth), 'no horizontal scroll at 390 px')
 		await page.screenshot({ path: join(app, '.meeko', 'screenshots', 'moderation-mobile.png'), fullPage: true })

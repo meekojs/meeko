@@ -231,6 +231,8 @@ El dashboard está en producción pero fuera del despliegue automático: un push
 
 Para cambiar la cuenta de administrador: `pnpm -F meeko-dashboard exec meeko auth hash` en local (pide la contraseña sin mostrarla), editar `ADMIN_USERNAME` y `ADMIN_PASSWORD_HASH` en `/opt/voidcat/projects/meekojs/dashboard.env` del host sin pegarlos en el chat, y recrear el servicio con `sudo /opt/voidcat/scripts/deploy.sh meekojs DASHBOARD_TAG=<tag actual>`.
 
+Las claves del MCP de documentación (`apps/dashboard/README.md`, «Documentación desde Claude Code») se crean dentro del contenedor del dashboard, donde ya están `DATABASE_URL` y `MEEKO_PUBLIC_ORIGIN`: `node_modules/.bin/tsx scripts/docs-mcp-key.ts create <nombre> publish`.
+
 **Verificación**: `/healthz` responde, `/` redirige a `/login`, un login con una contraseña errónea falla y el sexto intento por usuario se rechaza por límite, un `Host` distinto de `dashboard.meekojs.com` recibe `421`, las respuestas llevan `X-Robots-Tag: noindex, nofollow`, y publicar un snapshot desde «Snapshots» termina y se ve en `meekojs.com`.
 
 ## Verificación local de las imágenes
