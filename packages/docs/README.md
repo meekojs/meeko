@@ -6,8 +6,7 @@
 - `src/app/components/Docs/` contiene el Shell, su adaptador, la navegación, la página, los bloques de código y la tabla de API, todos sobre `@meekojs/ui`.
 - `src/runtime/shell.ts` declara `DocsShellView`, el contrato del Shell (`meeko-docs/shell`).
 - `src/app/styles/docs.css` sólo dispone las guías con tokens `--ui-*`: `DocsPreview` (el marco de una demo), `.docs-actions`, `.docs-stack`, `.docs-grid`, `.docs-showcase`, `.docs-status` y `.docs-scale`. **Esta base no tiene diseño propio:** ni paleta, ni fuentes, ni tema. Los colores, tamaños y fuentes salen de [`packages/ui`](../ui/DESIGN.md), que también sirve Inter.
-- `assets/` contiene el logo derivado de la marca.
-- `scripts/assets.mjs` copia esos recursos al `public/` de la aplicación que lo ejecuta.
+- `scripts/assets.mjs` copia el logo y los iconos de `assets/brand/` (raíz del repositorio) al `public/brand/` de la aplicación que lo ejecuta.
 - `scripts/build.mjs` genera declaraciones adyacentes de los componentes externos mediante la CLI de Meeko y el rebase común del monorepo. Las declaraciones se ignoran y se actualizan sólo si cambia su contenido.
 
 `pnpm build` lo prepara después del núcleo y UI. Las aplicaciones también ejecutan su preparación antes de `dev`, `build` y `check`. `meeko.config.ts` del paquete describe las dependencias de sus plantillas durante esa generación.

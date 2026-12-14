@@ -11,7 +11,7 @@ import { initialTasks, type Task, type TaskView } from './model'
 import { renderPilotPage } from './page'
 
 const projectRoot = dirname(fileURLToPath(import.meta.url))
-const logoFile = resolve(projectRoot, '../../../../assets/brand/meeko-logo.png')
+const logoFile = resolve(projectRoot, '../../../../assets/brand/meeko-logo.svg')
 
 interface AppModule {
 	renderWithState(props: { view: TaskView; tasks: Task[] }): { html: string; state: HotState }
@@ -29,8 +29,8 @@ export async function createPilotServer(): Promise<{ server: Server; vite: ViteD
 				response.end(JSON.stringify([...initialTasks, { id: 'release', title: 'Preparar lanzamiento', detail: 'Revisar la versión y sus artefactos.', done: false }]))
 				return
 			}
-			if (request.method === 'GET' && url.pathname === '/meeko-logo.png') {
-				response.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=3600' })
+			if (request.method === 'GET' && url.pathname === '/meeko-logo.svg') {
+				response.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=3600' })
 				response.end(await readFile(logoFile))
 				return
 			}

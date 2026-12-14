@@ -170,9 +170,9 @@ browserTest('la página SSR hidrata y vuelve a crear estado al navegar', 120_000
 		const response = await fetch(url)
 		assert.equal(response.status, 200)
 		assert.match(await response.text(), /<!--mt0-->2/)
-		const logoResponse = await fetch(`${url}meeko-logo.png`)
+		const logoResponse = await fetch(`${url}meeko-logo.svg`)
 		assert.equal(logoResponse.status, 200)
-		assert.match(logoResponse.headers.get('content-type') ?? '', /^image\/png/)
+		assert.match(logoResponse.headers.get('content-type') ?? '', /^image\/svg\+xml/)
 		const page = await browser.newPage()
 		const errors: string[] = []
 		page.on('pageerror', (error) => errors.push(error.message))

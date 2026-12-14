@@ -28,7 +28,7 @@ El paquete público es `@meekojs/meeko`. El proyecto usa TypeScript 7 y ofrece u
 
 ## Brand Commitments
 
-El nombre y el logo de Meeko están dedicados a la gatita del autor. Los recursos versionados son `assets/brand/meeko-logo.png`, el original, y `assets/brand/meeko-logo.svg`, su versión vectorial.
+El nombre y el logo de Meeko están dedicados a la gatita del autor. El logo en uso es `assets/brand/meeko-logo.svg`; `assets/brand/meeko-logo.png` es el dibujo original.
 
 ## Product Principles
 
