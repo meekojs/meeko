@@ -3,11 +3,11 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"assets": "node scripts/assets.mjs",
-		"build": "node scripts/assets.mjs && meeko build .",
+		"assets": "node ../../packages/docs/scripts/assets.mjs",
+		"build": "node ../../packages/docs/scripts/assets.mjs && meeko build .",
 		"check": "pnpm -F meeko-docs-content run check && meeko check .",
 		"db:migrate": "node scripts/migrate-docs.mjs",
-		"dev": "node scripts/assets.mjs && meeko dev .",
+		"dev": "node ../../packages/docs/scripts/assets.mjs && meeko dev .",
 		"docs:agent": "node scripts/agent-docs.mjs",
 		"docs:import": "node scripts/import-docs.mjs",
 		"docs:publish": "node scripts/publish-docs.mjs",
@@ -38,7 +38,6 @@
 		"playwright-core": "catalog:",
 		"prettier": "catalog:",
 		"prettier-plugin-css-order": "catalog:",
-		"sharp": "catalog:",
 		"tailwindcss": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:"

@@ -420,6 +420,9 @@ importers:
       prettier-plugin-packagejson:
         specifier: 'catalog:'
         version: 3.1.0(prettier@3.10.1)
+      sharp:
+        specifier: 'catalog:'
+        version: 0.35.5(@types/node@24.19.2)
       turbo:
         specifier: 'catalog:'
         version: 2.11.11
@@ -561,9 +564,6 @@ importers:
       prettier-plugin-css-order:
         specifier: 'catalog:'
         version: 2.2.0(postcss@8.5.33)(prettier@3.10.1)
-      sharp:
-        specifier: 'catalog:'
-        version: 0.35.5(@types/node@24.19.2)
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5

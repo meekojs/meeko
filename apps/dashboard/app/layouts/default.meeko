@@ -33,7 +33,7 @@
 	const path = computed(() => stripLocale(route.path.value, i18n.locales))
 	const current = computed(() => sectionGroups.flatMap((group) => group.sections).find((section) => inSection(path.value, section))?.key)
 
-	const brand = computed<UISidebarProps['brand']>(() => ({ name: 'Meeko', product: 'Dashboard', href: i18n.localePath('/'), image: { src: '/brand/meeko-logo.png', width: 26, height: 26 }, ariaLabel: t('a11y.brand') }))
+	const brand = computed<UISidebarProps['brand']>(() => ({ name: 'Meeko', product: 'Dashboard', href: i18n.localePath('/'), image: { src: '/brand/meeko-logo.svg', width: 26, height: 26 }, ariaLabel: t('a11y.brand') }))
 	const groups = computed<NonNullable<UISidebarProps['groups']>>(() =>
 		user.value
 			? sectionGroups.map((group) => ({
