@@ -44,7 +44,7 @@ export interface DocsShellNavigationItem {
  * ```
  */
 export interface DocsShellView {
-	/** Disposición de `<UILayoutDocs>`: `docs` por defecto; `landing` deja el ancho a cada sección de la página. */
+	/** Armazón: `docs` (por defecto) es `<UILayoutDocs>`; `landing`, `<UILayoutDefault>`, donde cada sección de la página decide su ancho. */
 	readonly layout?: 'docs' | 'landing'
 	/** Identidad de la web y enlaces de la cabecera. */
 	readonly product: {
@@ -58,7 +58,7 @@ export interface DocsShellView {
 		readonly homeHref: string
 		/** Marca que sustituye a «Meeko» más el producto, como en la web del framework. */
 		readonly brandName?: string
-		/** Logotipo de la marca; sin él, `/brand/meeko-logo.png`. */
+		/** Logotipo de la marca; sin él, `/brand/meeko-logo.svg`. */
 		readonly logo?: { readonly src: string; readonly width: number; readonly height: number }
 		/** Enlaces principales de la cabecera. */
 		readonly links?: readonly { readonly label: string; readonly href: string; readonly rel?: string; readonly title?: string }[]

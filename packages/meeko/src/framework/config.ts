@@ -200,6 +200,7 @@ export async function loadMeekoConfig(projectRoot: string): Promise<MeekoConfig>
 	}
 	const document = config.document as Record<string, unknown> | undefined
 	if (config.viewTransitions !== undefined && typeof config.viewTransitions !== 'boolean') throw new TypeError(`${file}: viewTransitions debe ser un booleano`)
+	if (config.poweredBy !== undefined && typeof config.poweredBy !== 'boolean') throw new TypeError(`${file}: poweredBy debe ser un booleano`)
 	const check = config.check as Record<string, unknown> | undefined
 	if (check !== undefined) {
 		if (!check || typeof check !== 'object' || Array.isArray(check)) throw new TypeError(`${file}: check debe ser un objeto`)

@@ -508,7 +508,7 @@ test('theme is validated in meeko.config.ts and baked into the server and client
 		await writeFile(join(root, 'meeko.config.mjs'), 'export default { theme: { themes: ["light", "dark", "sepia"] } };\n')
 		const { manifest } = await discoverAppManifest(root, { entry: '/entry.js', css: [], preload: [] })
 		assert.deepEqual(manifest.document?.theme, resolveThemeConfig({ themes: ['light', 'dark', 'sepia'] }))
-		assert.match(await clientRoutesSource(root), /export const documentConfig = \{"theme":\{"themes":\["light","dark","sepia"\]/)
+		assert.match(await clientRoutesSource(root), /export const documentConfig = \{.*"theme":\{"themes":\["light","dark","sepia"\]/)
 		await writeFile(join(root, 'meeko.config.mjs'), 'export default { theme: { default: "sepia" } };\n')
 		await assert.rejects(loadMeekoConfig(root), /theme: default debe ser uno de los temas de themes \(light, dark\)/)
 		await writeFile(join(root, 'meeko.config.mjs'), 'export default { document: { theme: {} } };\n')

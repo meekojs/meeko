@@ -90,6 +90,7 @@ import { sectionHeaderTheme } from './app/components/SectionHeader/theme'
 import { segmentedControlTheme } from './app/components/SegmentedControl/theme'
 import { selectTheme } from './app/components/Select/theme'
 import { separatorTheme } from './app/components/Separator/theme'
+import { settingsModalTheme } from './app/components/SettingsModal/theme'
 import { sidebarTheme } from './app/components/Sidebar/theme'
 import { skeletonTheme } from './app/components/Skeleton/theme'
 import { sliderTheme } from './app/components/Slider/theme'
@@ -239,6 +240,7 @@ const components = {
 	segmentedControl: { look: segmentedControlTheme, variants: ['radius', 'size'] },
 	select: { look: selectTheme, props: inputValues },
 	separator: { look: separatorTheme },
+	settingsModal: { look: settingsModalTheme },
 	sidebar: { look: sidebarTheme },
 	skeleton: { look: skeletonTheme },
 	slider: { look: sliderTheme, variants: ['size'] },
@@ -255,7 +257,7 @@ const components = {
 	text: { look: textTheme },
 	textarea: { look: textareaTheme, variants: inputChoices },
 	textLink: { look: textLinkTheme, variants: ['color', 'underline'] },
-	themeToggle: { look: themeToggleTheme },
+	themeToggle: { look: themeToggleTheme, variants: buttonChoices },
 	toast: { look: toastTheme, noClass: true },
 	toggle: { look: toggleTheme, variants: buttonChoices },
 	toggleGroup: { look: toggleGroupTheme, variants: buttonChoices },

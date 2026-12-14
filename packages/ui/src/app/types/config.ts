@@ -89,6 +89,7 @@ import type { sectionHeaderTheme } from '../components/SectionHeader/theme'
 import type { segmentedControlTheme } from '../components/SegmentedControl/theme'
 import type { selectTheme } from '../components/Select/theme'
 import type { separatorTheme } from '../components/Separator/theme'
+import type { settingsModalTheme } from '../components/SettingsModal/theme'
 import type { sidebarTheme } from '../components/Sidebar/theme'
 import type { skeletonTheme } from '../components/Skeleton/theme'
 import type { sliderTheme } from '../components/Slider/theme'
@@ -168,7 +169,7 @@ type UIActionDefaults = UIComponentDefaults<typeof buttonTheme, Pick<VariantProp
  * reglas sin capa de la aplicación ganan a las de UI.
  *
  * Además, unas pocas variantes de apariencia general admiten un valor de base: `variant`, `color`, `size` y
- * `radius` en `button`, `link`, `iconButton`, `copyButton`, `input` y `textarea`; `size`, `variant`, `color` y `radius` en
+ * `radius` en `button`, `link`, `iconButton`, `copyButton`, `themeToggle`, `input` y `textarea`; `size`, `variant`, `color` y `radius` en
  * `avatar`; `variant`, `color` y `radius` en `badge`; `variant`, `color`, `radius`, `elevation`, `padding`,
  * `density` y `actionsWrap` en `card`; `variant`, `color`, `radius` y `elevation` en `linkCard`; `size` en
  * `segmentedControl` y `numberInput`; `size` y `radius` en `composer`; `gap` en
@@ -539,6 +540,8 @@ export interface UIDefaults {
 	readonly segmentedControl?: UIComponentDefaults<typeof segmentedControlTheme, Pick<VariantProps<typeof segmentedControlTheme>, 'radius' | 'size'>>
 	readonly select?: UIComponentDefaults<typeof selectTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
 	readonly separator?: UIComponentDefaults<typeof separatorTheme>
+	/** `UISettingsModal`, desde `2.1`. */
+	readonly settingsModal?: UIComponentDefaults<typeof settingsModalTheme>
 	readonly sidebar?: UIComponentDefaults<typeof sidebarTheme>
 	readonly skeleton?: UIComponentDefaults<typeof skeletonTheme>
 	readonly slider?: UIComponentDefaults<typeof sliderTheme, Pick<VariantProps<typeof sliderTheme>, 'size'>>
@@ -592,7 +595,11 @@ export interface UIDefaults {
 	 * @since 1.18.0
 	 */
 	readonly textLink?: UIComponentDefaults<typeof textLinkTheme, Pick<VariantProps<typeof textLinkTheme>, 'color' | 'underline'>>
-	readonly themeToggle?: UIComponentDefaults<typeof themeToggleTheme>
+	/**
+	 * `UIThemeToggle`: `class` llega al `<form>`, `ui` a sus slots, y `variant`, `color`, `size` y `radius` son sus
+	 * valores de base, desde 2.1.0.
+	 */
+	readonly themeToggle?: UIComponentDefaults<typeof themeToggleTheme, Pick<VariantProps<typeof themeToggleTheme>, UIActionChoices>>
 	/** Sólo `ui`: un `UIToast` no recibe `class`. También se aplica a los avisos de `useToast()`. */
 	readonly toast?: Omit<UIComponentDefaults<typeof toastTheme>, 'class'>
 	/**

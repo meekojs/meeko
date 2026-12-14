@@ -168,6 +168,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'createSocketHub',
 		'createSocketUpgradeHandler',
 		'createSqlDrivers',
+		'defineAccess',
 		'defineApiRoute',
 		'defineCollection',
 		'defineInvalidation',

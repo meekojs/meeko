@@ -32,7 +32,7 @@
 	// The bar exists for its content (`header` or `subheader`) or for the button of the sidebar; with only the button, a wide screen has no use for it.
 	// The `subheader` is a second row of the bar: the bar wraps and the row takes the whole width.
 	const hasHeader = (): boolean => Boolean(snippets.header || snippets.subheader || drawerId())
-	const header = (): string => classes.header({ class: [snippets.header || snippets.subheader ? undefined : menuOnly, snippets.subheader ? stackedBar : undefined, theme.ui.header] })
+	const header = (): string => classes.header({ gutter, class: [snippets.header || snippets.subheader ? undefined : menuOnly, snippets.subheader ? stackedBar : undefined, theme.ui.header] })
 	// The classes of the button of the sidebar: <MenuButton> paints the ghost icon button that <UISidebar> uses for its own drawer.
 	const menu = (): string => classes.menu({ class: theme.ui.menu })
 	// A flush content has no side margin: the width still applies, so a narrow one is centered.

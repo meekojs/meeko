@@ -90,6 +90,15 @@
 		background: var(--ui-color-selection);
 		color: var(--ui-color-text);
 	}
+	/*
+	 * The text of an action is its name, not content: a second click on it does not select it. Links are left
+	 * out: no browser selects them with a double click, and dragging over them still copies their text. Fields keep
+	 * their own selection, and `select-text` gives it back.
+	 */
+	:where(button, summary, label, [role='button'], [role='tab'], [role='option'], [role='switch'], [role='radio'], [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio']) {
+		-webkit-user-select: none;
+		user-select: none;
+	}
 	/* The line of the focus indicator, 3:1 on its surface; the halo is the one of the components, not of every element. */
 	:focus-visible {
 		outline: var(--ui-focus-ring);

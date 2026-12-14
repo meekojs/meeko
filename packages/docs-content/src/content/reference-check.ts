@@ -157,6 +157,9 @@ interface Example {
 	readonly code: string
 }
 
+/** The comment before a `ts` example of the reference that cannot compile alone: the check skips it and the site does not show it. */
+export const noCheckMarker = '<!-- no-check -->'
+
 /**
  * The `ts` fences of a page that must compile: not those marked `bad`, nor the ones that follow a
  * `<!-- no-check -->` comment.
@@ -176,7 +179,7 @@ export function pageExamples(page: WrittenPage): Example[] {
 					.slice(0, index)
 					.reverse()
 					.find((candidate) => candidate.trim())
-				fence = { marker: marker[1]!, check: /^(?:ts|typescript)$/.test(marker[2]!) && !words.includes('bad') && previous?.trim() !== '<!-- no-check -->' }
+				fence = { marker: marker[1]!, check: /^(?:ts|typescript)$/.test(marker[2]!) && !words.includes('bad') && previous?.trim() !== noCheckMarker }
 				code = []
 				start = index + 1
 			}

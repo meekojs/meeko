@@ -29,7 +29,7 @@
 		},
 		"width": {
 			"title": "Ancho, márgenes y contenido a sangre",
-			"text": "<code>width</code> y <code>gutter</code> son los de <container>Container</container> y se aplican al contenido: todo el ancho y margen <code>md</code> por defecto. Con <code>flush</code> no hay margen lateral ni relleno vertical y el contenido ocupa toda la altura disponible, para una tabla o un panel a sangre."
+			"text": "<code>width</code> y <code>gutter</code> son los de <container>Container</container> y se aplican al contenido: todo el ancho y margen <code>md</code> por defecto. La barra superior ocupa siempre todo el ancho y sigue el mismo <code>gutter</code>; con <code>none</code> conserva el margen <code>md</code>. Con <code>flush</code> no hay margen lateral ni relleno vertical y el contenido ocupa toda la altura disponible, para una tabla o un panel a sangre."
 		},
 		"sidebarId": {
 			"title": "Una barra lateral propia",

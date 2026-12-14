@@ -48,7 +48,8 @@ function fakeApp(side, path, id) {
 		provide: (key, value) => app.provided.set(key, value),
 		addHead() {},
 		resolveLink() {},
-		beforeNavigate: (handler) => {
+		beforeNavigate() {},
+		prepareRoute: (handler) => {
 			app.navigate = handler
 		},
 	}
@@ -222,4 +223,31 @@ test('with multilingual namespaces, the error of the document wins over that of 
 	own.loaders.shell.resolve({})
 	own.loaders.suggestion.resolve({})
 	await assert.rejects(started, (error) => error === ownError)
+})
+
+test('a link to another language prepares no catalog of this one', async () => {
+	const { app, requests } = await startedApp()
+	await app.navigate(new URL('https://a.test/en/docs'), '/docs')
+	assert.deepEqual(requests, [])
+})
+
+test('with a Meeko without prepareRoute, the guard of the navigation loads the catalogs', async () => {
+	const { loaders, requests } = manifestOf('es', ['common', 'shell', 'docs'])
+	const app = fakeApp('client', '/', '/')
+	delete app.prepareRoute
+	app.beforeNavigate = (handler) => {
+		app.navigate = handler
+	}
+	const started = plugin.setup(app, options())
+	await settled()
+	loaders.common.resolve({})
+	loaders.shell.resolve({})
+	await started
+	requests.length = 0
+	const navigation = app.navigate(new URL('https://a.test/docs'), '/docs')
+	await settled()
+	assert.deepEqual(requests, ['es/docs'])
+	loaders.docs.resolve({ 'docs.title': 'Guías' })
+	await navigation
+	assert.equal(app.provided.get(i18nContext).t('docs.title'), 'Guías')
 })

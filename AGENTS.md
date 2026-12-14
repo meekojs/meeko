@@ -7,16 +7,17 @@ Meeko es un monorepo pnpm con el framework, sus paquetes opcionales y sus webs. 
 1. Lee el `AGENTS.md` de cada paquete o app que vayas a tocar. Si tu herramienta no lo carga sola, ábrelo.
 2. Lee el documento del tema cuando la tarea lo toque:
 
-| Documento                                                | Cuándo                                                                                       |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md)             | Ubicar código, crear un paquete o cambiar dependencias entre piezas.                         |
-| [docs/conventions.md](docs/conventions.md)               | Añadir o actualizar una dependencia, generar estilos, usar portless o preparar una PR.       |
-| [docs/testing.md](docs/testing.md)                       | Escribir o ejecutar pruebas.                                                                 |
-| [docs/security.md](docs/security.md)                     | Tocar autenticación, rutas, RPC, entradas externas, SQL, HTML o secretos.                    |
-| [docs/agent-skill.md](docs/agent-skill.md)               | Cambiar `plugins/meeko`, los componentes de UI, un diagnóstico `MEEK`, la CLI o una versión. |
-| [docs/multi-agent.md](docs/multi-agent.md)               | Coordinar agentes, crear worktrees o usar `hc`.                                              |
-| [docs/issues-and-project.md](docs/issues-and-project.md) | Trabajar con incidencias y el tablero.                                                       |
-| [docs/releasing.md](docs/releasing.md)                   | Publicar una versión.                                                                        |
+| Documento                                                    | Cuándo                                                                                       |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md)                 | Ubicar código, crear un paquete o cambiar dependencias entre piezas.                         |
+| [docs/conventions.md](docs/conventions.md)                   | Añadir o actualizar una dependencia, generar estilos, usar portless o preparar una PR.       |
+| [docs/testing.md](docs/testing.md)                           | Escribir o ejecutar pruebas.                                                                 |
+| [docs/security.md](docs/security.md)                         | Tocar autenticación, rutas, RPC, entradas externas, SQL, HTML o secretos.                    |
+| [docs/agent-skill.md](docs/agent-skill.md)                   | Cambiar `plugins/meeko`, los componentes de UI, un diagnóstico `MEEK`, la CLI o una versión. |
+| [docs/multi-agent.md](docs/multi-agent.md)                   | Coordinar agentes, crear worktrees o usar `hc`.                                              |
+| [docs/issues-and-project.md](docs/issues-and-project.md)     | Trabajar con incidencias y el tablero.                                                       |
+| [docs/releasing.md](docs/releasing.md)                       | Publicar una versión.                                                                        |
+| [docs/technology-detection.md](docs/technology-detection.md) | Cambiar `poweredBy` o registrar Meeko en Wappalyzer, BuiltWith y similares.                  |
 
 Si cambias algo que estos archivos describen, actualízalos en el mismo commit. Cada regla vive en un solo sitio: enlázala, no la copies.
 
@@ -76,6 +77,7 @@ Cada tarea termina en una PR lista para fusionar. Haz todos sus pasos seguidos, 
 - Una rama y una PR por tarea, con commits enfocados y sólo con sus archivos. Sube con las pruebas afectadas en verde: la CI pasa el resto, y cada subida la lanza entera, así que agrupa los cambios.
 - La PR explica el problema, el resultado, las decisiones tomadas, las pruebas y lo que no se pudo comprobar, con `Closes #<n>` y capturas si el cambio es visual.
 - Está lista sin conflictos con `main` y con todos los checks en verde. Si `main` avanza, intégralo con un merge; no reescribas una rama ya subida. Si un check falla, corrige la causa; no lo relances a ciegas, no lo desactives ni debilites una prueba. Si el fallo es ajeno, arréglalo en su propia PR.
-- No fusiones: lo hace Diego, porque un push a `main` despliega las webs. Tampoco crees etiquetas de versión ni apruebes la publicación en npm sin su autorización.
+- Al abrir una PR desde la cuenta de Diego, activa su fusión automática con `gh pr merge <n> --auto --merge`: GitHub la fusiona cuando pasan los checks obligatorios, y eso despliega las webs. Si sus checks ya están en verde, la orden la fusiona en el acto: úsala sólo con la tarea terminada. No la actives en un borrador, en una PR de otra persona ni si Diego pide revisarla antes, y nunca te saltes los checks con `--admin`.
+- No crees etiquetas de versión ni apruebes la publicación en npm sin su autorización.
 
 Mantén cada cambio enfocado. Conserva cambios ajenos y excluye secretos, cachés y artefactos locales.

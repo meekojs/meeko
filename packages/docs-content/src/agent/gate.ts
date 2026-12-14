@@ -23,16 +23,18 @@ import type { SourceOverlay } from '../sources/overlay'
 
 import { referenceHref } from '../content/api-groups'
 import { pageOfSource } from '../content/catalog'
-import { codeBlockProblems } from '../content/code-blocks'
+import { addedCodeBlockProblems, codeBlockProblems } from '../content/code-blocks'
 import { readCoreVersion, readDefinedDiagnosticCodes } from '../content/core-code'
 import { originalFile, readTranslation, translationsFolder } from '../content/i18n'
 import { rawHtmlChanges } from '../content/markdown'
 import { parseFrontmatter, writtenPages } from '../content/reference'
+import { noCheckMarker } from '../content/reference-check'
 import { createSourceContext, repositoryRoot, repositoryUrl, siteOrigin, withSourceContext } from '../content/repository'
 import { createDocument, creationContext, DocumentError, planDocument } from '../db/documents'
 import { assertPublishable, createRevision, listRevisions, maxRevisionLength, publishRevision, RevisionError, updateDraft } from '../db/revisions'
 import { skillDocuments } from '../db/skill'
 import { listSources } from '../db/sources'
+import { translationDetail } from '../db/translations'
 import { diffLines } from '../diff'
 import { contextBrokenLinks } from '../health'
 import { renderSourcePreview } from '../preview'
@@ -185,10 +187,11 @@ async function previewProblems(input: { readonly file: string; readonly kind: 'g
 
 /**
  * The HTML that the policy would escape or remove from `markdown` and none of `present` already had:
- * its current text and, for a translation, its original, whose markers it must copy.
+ * its current text and, for a translation, its original, whose markers it must copy. A page of the
+ * reference may add {@link noCheckMarker}, which its rules ask for and the site leaves out on purpose.
  */
-async function htmlProblems(markdown: string, present: readonly string[]): Promise<string[]> {
-	const changes = await rawHtmlChanges(markdown)
+async function htmlProblems(kind: 'guide' | 'reference', markdown: string, present: readonly string[]): Promise<string[]> {
+	const changes = (await rawHtmlChanges(markdown)).filter((change) => kind !== 'reference' || change.html.trim() !== noCheckMarker)
 	if (!changes.length) return []
 	const before = (await Promise.all(present.map((text) => rawHtmlChanges(text)))).flat()
 	return added(changes, before, htmlKey).map((change) => `The site would not show this HTML as written (${change.reason}${change.line === null ? '' : `, line ${change.line}`}): ${clip(change.html, maxQuoteLength)}`)
@@ -364,11 +367,19 @@ function translationProblems(file: string, markdown: string, documents: SourceOv
 	return sourceHash === expected ? [] : [`The source-hash does not match the Spanish original ${original} that the database has now (${expected})`]
 }
 
-/** What a translation changes in the code blocks of the Spanish original that the database shows now. */
-function translationCodeProblems(file: string, markdown: string, documents: SourceOverlay): string[] {
+/**
+ * What a translation changes in the code blocks of the Spanish original that the database shows now.
+ * An edit of a translation answers only for what it adds ({@link addedCodeBlockProblems}), when the
+ * original that its current text was made from is known.
+ */
+async function translationCodeProblems(db: Queryable, { file, markdown, current, sourceId }: Candidate, documents: SourceOverlay): Promise<string[]> {
 	const original = originalFile(file)
 	const text = original === null || !file.startsWith(`${translationsFolder}/`) ? undefined : documents.get(original)
-	return text === undefined ? [] : codeBlockProblems(text, markdown)
+	if (text === undefined) return []
+	const problems = codeBlockProblems(text, markdown)
+	if (!problems.length || current === null || sourceId === undefined) return problems
+	const translatedFrom = (await translationDetail(db, sourceId))?.translatedFrom
+	return translatedFrom ? addedCodeBlockProblems({ original: translatedFrom.markdown, translation: current }, { original: text, translation: markdown }) : problems
 }
 
 /** A proposal on its way through {@link checkProposals}. */
@@ -380,6 +391,8 @@ interface Candidate {
 	readonly current: string | null
 	/** {@link contentHash} of `current` for an existing document. */
 	readonly baseHash?: string
+	/** The source of an existing document. */
+	readonly sourceId?: number
 	existing: boolean
 	unchanged: boolean
 }
@@ -425,8 +438,8 @@ function addSkillProblems(candidates: readonly Candidate[], current: SourceOverl
  * every other. Writes nothing.
  *
  * A problem is a short sentence. A page that already had a broken link, HTML that the policy
- * escapes or a link to a site is not blamed for it: only what the new text adds counts, so an
- * unrelated improvement is not blocked. At most {@link maxProposalsPerRun} proposals are checked.
+ * escapes, a link to a site or, in a translation, code that is not its original's is not blamed
+ * for it: only what the new text adds counts, so an unrelated improvement is not blocked. At most {@link maxProposalsPerRun} proposals are checked.
  * Last, the documents that pass are applied together, and a link of another page that they break
  * is a problem of the document it leads to.
  */
@@ -453,7 +466,7 @@ export async function checkProposals(db: Queryable, proposals: readonly Proposal
 		candidate.problems.push(...externalLinkProblems(candidate.markdown, present))
 		if (candidate.kind === 'skill') continue
 		const clean = !candidate.problems.length
-		candidate.problems.push(...translationProblems(candidate.file, candidate.markdown, documents), ...translationCodeProblems(candidate.file, candidate.markdown, documents), ...(await htmlProblems(candidate.markdown, present)))
+		candidate.problems.push(...translationProblems(candidate.file, candidate.markdown, documents), ...(await translationCodeProblems(db, candidate, documents)), ...(await htmlProblems(candidate.kind, candidate.markdown, present)))
 		// A render of a text that is already refused would only repeat the same reason.
 		if (clean && !candidate.problems.length) candidate.problems.push(...(await previewProblems({ file: candidate.file, kind: candidate.kind, markdown: candidate.markdown, current: candidate.current, documents })))
 	}
@@ -512,7 +525,7 @@ async function firstChecks(state: CheckState, proposal: Proposal, index: number)
 	if (source.origin !== 'database') return failed(`${file} is not owned by the database, so it is not edited here`)
 	const kind: 'guide' | 'reference' | 'skill' = source.kind === 'skill' ? 'skill' : source.kind === 'reference' ? 'reference' : 'guide'
 	const current = (kind === 'skill' ? skill : context.documents).get(file) ?? null
-	const base = { file, markdown, problems: [] as string[], kind, current, existing: true, ...(current === null ? {} : { baseHash: contentHash(current) }) }
+	const base = { file, markdown, problems: [] as string[], kind, current, sourceId: source.id, existing: true, ...(current === null ? {} : { baseHash: contentHash(current) }) }
 	if (current !== null && normalizeText(current) === markdown) return { ...base, unchanged: true }
 	if (base.baseHash !== undefined && proposal.baseHash !== undefined && proposal.baseHash !== base.baseHash) base.problems.push(changedWhileWorkingReason)
 	if (!markdown.trim()) base.problems.push('The text is empty')
@@ -533,12 +546,13 @@ function withReasons(note: string, problems: readonly string[]): string {
 }
 
 /**
- * Saves `markdown` as a draft of the agent: the draft the agent left before is updated instead of
- * piling up another one. A draft that a person took over (it is `human` now) is never touched.
+ * Saves `markdown` as a draft of `author`: the draft that author left before is updated instead of
+ * piling up another one, unless `newDraft`. A draft of another agent, or one that a person took over
+ * (it is `human` now), is never touched.
  */
-async function saveDraft(db: Database, sourceId: number, markdown: string, author: string, note: string): Promise<RevisionRecord> {
-	const drafts = await listRevisions(db, sourceId, { status: 'draft' })
-	const previous = drafts.find((draft) => draft.authorKind === 'agent')
+async function saveDraft(db: Database, sourceId: number, markdown: string, { author, newDraft = false }: ApplyOptions, note: string): Promise<RevisionRecord> {
+	const drafts = newDraft ? [] : await listRevisions(db, sourceId, { status: 'draft' })
+	const previous = drafts.find((draft) => draft.authorKind === 'agent' && draft.author === author)
 	if (previous) {
 		try {
 			return await updateDraft(db, previous.id, { markdown, author, authorKind: 'agent', note })
@@ -554,6 +568,10 @@ async function saveDraft(db: Database, sourceId: number, markdown: string, autho
 export interface ApplyOptions {
 	/** The author of the revisions. */
 	readonly author: string
+	/** Why every proposal waits for a person as a draft, also one that passes; by default, what passes is published. */
+	readonly hold?: string
+	/** Writes a draft of its own for each proposal instead of updating the one the author left before. */
+	readonly newDraft?: boolean
 	/** Called with each outcome once it is stored, so a caller keeps what was done before a later proposal fails. */
 	readonly onOutcome?: (outcome: ProposalOutcome) => Promise<void> | void
 	/** Once aborted, no other proposal is stored: its reason is thrown before the next one. */
@@ -563,7 +581,8 @@ export interface ApplyOptions {
 /**
  * Stores the proposals as their checks decided, in the same order. A proposal without problems is
  * published (an existing document) or created (a new one), except a file of the skill and every one
- * after the first {@link maxAutoPublishedPerRun}, which wait for a person as drafts. One with problems
+ * after the first {@link maxAutoPublishedPerRun}, which wait for a person as drafts. The new documents
+ * count first, because their text would be lost: a draft needs a document. One with problems
  * is kept as a draft of the agent with the reasons in its note, or rejected when there is nothing to
  * attach a draft to. A document is published only over the text it was checked against: one that a
  * person changed in between is kept as a draft. A proposal that fails to store, such as one that
@@ -574,9 +593,12 @@ export async function applyProposals(db: Database, proposals: readonly Proposal[
 	const ids = new Map([...(await sourcesByFile(db))].map(([file, source]) => [file, source.id] as const))
 	const outcomes: ProposalOutcome[] = []
 	let published = 0
+	let pendingNew = checks.filter((check) => !check.existing && !check.problems.length).length
 	for (const [index, proposal] of proposals.entries()) {
 		options.signal?.throwIfAborted()
-		const outcome = await applyOne(db, proposal, checks[index]!, ids, options.author, published)
+		const check = checks[index]!
+		if (!check.existing && !check.problems.length) pendingNew--
+		const outcome = await applyOne(db, proposal, check, ids, options, published + (check.existing ? pendingNew : 0) >= maxAutoPublishedPerRun)
 		if (outcome.action === 'published' || outcome.action === 'created') published++
 		outcomes.push(outcome)
 		await options.onOutcome?.(outcome)
@@ -584,14 +606,14 @@ export async function applyProposals(db: Database, proposals: readonly Proposal[
 	return outcomes
 }
 
-/** Stores one proposal; `published` documents of the run were published or created before it. */
-async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids: ReadonlyMap<string, number>, author: string, published: number): Promise<ProposalOutcome> {
+/** Stores one proposal; `overLimit` when the run leaves no room to publish it. */
+async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids: ReadonlyMap<string, number>, options: ApplyOptions, overLimit: boolean): Promise<ProposalOutcome> {
 	const { file } = check
 	const markdown = normalizeText(proposal.markdown)
 	const outcome = (action: ProposalAction, details: Partial<Pick<ProposalOutcome, 'revisionId' | 'sourceId'>> & { readonly problems?: readonly string[] } = {}): ProposalOutcome => ({ file, action, problems: details.problems ?? [], note: proposal.note, ...details })
 	if (check.unchanged) return outcome('unchanged')
 	// What passes the checks may still wait for a person: a file of the skill, or one more than a run publishes alone.
-	const held = check.problems.length ? null : isSkillFile(file) ? skillReviewReason : published >= maxAutoPublishedPerRun ? overPublishLimitReason : null
+	const held = check.problems.length ? null : options.hold !== undefined ? options.hold : isSkillFile(file) ? skillReviewReason : overLimit ? overPublishLimitReason : null
 	const problems = held === null ? check.problems : [held]
 
 	if (!check.existing) {
@@ -608,7 +630,7 @@ async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids:
 	if (sourceId === undefined) return outcome('rejected', { problems: [`${file} does not exist any more`] })
 	let revision: RevisionRecord
 	try {
-		revision = await saveDraft(db, sourceId, markdown, author, problems.length ? withReasons(proposal.note, problems) : clip(proposal.note.trim(), maxNoteLength))
+		revision = await saveDraft(db, sourceId, markdown, options, problems.length ? withReasons(proposal.note, problems) : clip(proposal.note.trim(), maxNoteLength))
 	} catch (error) {
 		if (error instanceof RevisionError) return outcome('rejected', { problems: [...problems, error.message] })
 		throw error
@@ -625,7 +647,7 @@ async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids:
 			return outcome('draft', { problems: [error.reason ?? error.message], revisionId: revision.id, sourceId })
 		}
 		try {
-			await updateDraft(db, revision.id, { markdown, author, authorKind: 'agent', note: withReasons(proposal.note, [changedWhileWorkingReason]) })
+			await updateDraft(db, revision.id, { markdown, author: options.author, authorKind: 'agent', note: withReasons(proposal.note, [changedWhileWorkingReason]) })
 		} catch (failure) {
 			// A person took the draft over meanwhile: it is theirs, and its note too.
 			if (!(failure instanceof RevisionError)) throw failure

@@ -4,7 +4,7 @@
 // one part only.
 import type { ThemeVariants } from '../../utils/theme'
 
-import { focusRingInset } from '../../theme/base/focus'
+import { focusRingInset, focusRingOpen } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
 /** A line of soft text in the list: nothing found or loading. */
@@ -26,9 +26,9 @@ export const selectRoot = {
 		/**
 		 * What the trigger adds to `inputTheme`: it is a button, whose text starts at the start, and the value takes the
 		 * free width so the chevron stays at the end. The root already dims the disabled control, so the trigger does
-		 * not dim itself a second time.
+		 * not dim itself a second time. While its list is open it shows the focus of a field.
 		 */
-		trigger: 'flex cursor-pointer items-center justify-between gap-2 text-start disabled:opacity-100',
+		trigger: ['flex cursor-pointer items-center justify-between gap-2 text-start disabled:opacity-100', focusRingOpen, 'aria-expanded:border-ui-focus'],
 		/** The value in the trigger, or the placeholder without a value: one line, cut with an ellipsis. */
 		value: 'min-w-0 flex-1 truncate',
 		/** A value of a `value` snippet: its icon and its text side by side, on the line of the trigger. */
@@ -103,11 +103,17 @@ export const selectRoot = {
 export const selectIconSizes = { xs: 'sm', sm: 'sm', md: 'md', lg: 'md', xl: 'md' } as const
 
 /**
- * What the box of the list of <UISelect> adds to the content of <UIPopover>: a list without options paints
- * nothing. Such is the one that `popovertarget` opens before the script arrives, or without it: an empty box
+ * The maximum width of the box of the list of <UISelect> and <UICombobox>: a longer option wraps. The minimum of
+ * `matchWidth` wins over it, so the list is never narrower than its trigger.
+ */
+export const selectListWidth = 'max-w-(--ui-select-list-max-width)'
+
+/**
+ * What the box of the list of <UISelect> adds to the content of <UIPopover>: its maximum width, and a list without
+ * options paints nothing. Such is the one that `popovertarget` opens before the script arrives, or without it: an empty box
  * under the trigger would look like a broken list.
  */
-export const selectPopover = 'has-[[role=listbox]:empty]:hidden'
+export const selectPopover = `${selectListWidth} has-[[role=listbox]:empty]:hidden`
 
 /**
  * Receta de `UISelect`, con los slots `base` (la raíz), `trigger` (el botón, que además toma el aspecto de campo de

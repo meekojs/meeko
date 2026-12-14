@@ -197,6 +197,7 @@ export async function discoverAppManifest(projectRoot: string, client: ClientAss
 		routes,
 		errorPage,
 		...(document ? { document } : {}),
+		poweredBy: config.poweredBy !== false,
 		...(response?.contentSecurityPolicy ? { contentSecurityPolicy: response.contentSecurityPolicy } : {}),
 		...(response?.headers ? { headers: response.headers } : {}),
 		...(publicFileHeaders.length ? { publicFileHeaders: Object.fromEntries(publicFileHeaders) } : {}),

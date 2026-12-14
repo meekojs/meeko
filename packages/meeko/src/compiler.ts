@@ -984,7 +984,7 @@ function templateRef(node: TemplateNode, context: TemplateContext, target: RefBi
 	const attribute = directives[0]
 	if (!attribute) return undefined
 	if (context.snippetDepth > 0) {
-		throw compileError(context.source, context.filename, 'MEEK052', 'ref: no se admite dentro del contenido de <snippet>, que el hijo puede renderizar cualquier número de veces', attribute.start)
+		throw compileError(context.source, context.filename, 'MEEK052', 'ref: no se admite dentro del contenido de <snippet> ni de un componente (también el de <UIPage>), que el hijo puede renderizar cualquier número de veces; saca el elemento a un componente propio que declare la ref, o ponla fuera de la etiqueta del componente', attribute.start)
 	}
 	if (directives.length > 1) {
 		throw compileError(context.source, context.filename, 'MEEK052', 'Un elemento o componente admite una sola directiva ref:', directives[1]!.start)

@@ -173,7 +173,9 @@ test('UIMenubar opens without JavaScript, and hydrated it has the keyboard, the 
 	const grid = page.getByRole('menuitemcheckbox', { name: /^Cuadrícula/ })
 	assert.equal(await grid.getAttribute('aria-checked'), 'true')
 	assert.equal(await page.getByRole('group', { name: 'Zoom' }).getByRole('menuitemradio').count(), 3)
-	await grid.click()
+	const box = await grid.boundingBox()
+	const still = { clientX: Math.round(box.x + box.width / 2), clientY: Math.round(box.y + box.height / 2) }
+	await page.mouse.click(still.clientX, still.clientY)
 	assert.equal(await modelStatus.textContent(), 'Cuadrícula: no. Reglas: no. Zoom: 100 %.')
 	assert.equal(await view.locator('[role="menu"]:popover-open').count(), 0)
 	await view.getByRole('menuitem', { name: 'Ver', exact: true }).focus()
@@ -181,6 +183,9 @@ test('UIMenubar opens without JavaScript, and hydrated it has the keyboard, the 
 	await focusedOn(page, 'Cuadrícula')
 	assert.equal(await grid.getAttribute('aria-checked'), 'false')
 	await page.keyboard.press('End')
+	await focusedOn(page, '200 %')
+	// The pointer has not moved since the click: the browser still reports what the list put under it.
+	await grid.evaluate((element, position) => element.dispatchEvent(new globalThis.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse', ...position })), still)
 	await focusedOn(page, '200 %')
 	await page.keyboard.press('Space')
 	await focusedOn(page, 'Ver')

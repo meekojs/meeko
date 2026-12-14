@@ -12,7 +12,7 @@
 	import { inputTheme } from '../Input/theme'
 	import * as Icon from '../internal/Icon.meeko'
 	import * as Popover from '../Popover/Index.meeko'
-	import { selectIconSizes } from '../Select/theme'
+	import { selectIconSizes, selectListWidth } from '../Select/theme'
 	import { comboboxTheme as look } from './theme'
 
 	const props = defineProps<UIComboboxProps<T, Multiple>>()
@@ -39,6 +39,8 @@
 	// The trigger makes room for the clear button only while it shows.
 	const classes = computed(() => look({ disabled: props.disabled === true, clearable: combobox.showClear.value, size: fieldSize.value, searchable: props.searchable === true }))
 	const triggerClass = computed(() => inputTheme({ variant: props.variant ?? theme.defaults?.variant, color: props.color ?? theme.defaults?.color, size: fieldSize.value, radius: props.radius ?? theme.defaults?.radius, class: [classes.value.trigger(), theme.ui.trigger] }))
+	// `listClass` goes on the box of the list, the content of the popover; `ui.list`, on the listbox inside it.
+	const popoverClass = computed(() => (props.listClass ? `${selectListWidth} ${props.listClass}` : selectListWidth))
 </script>
 
 <template><div
@@ -56,7 +58,7 @@
 			bind:placement="props.placement ?? 'bottom-start'"
 			bind:offset="props.offset ?? 0"
 			bind:triggerId="combobox.triggerId.value"
-			bind:class="props.listClass"
+			bind:class="popoverClass.value"
 			bind:surface="props.surface"
 			><snippet name="anchor">
 				<button

@@ -2,7 +2,7 @@
 // control whose options are the labels, which it shares with <UISegmentedControl> (../SegmentedControl/theme.ts).
 import type { ThemeVariants } from '../../utils/theme'
 
-import { choiceBox, choiceBoxBorder, choiceInput, choiceLabel, choiceRow } from '../../theme/base/choice'
+import { choiceBox, choiceBoxBorder, choiceFirstLine, choiceInput, choiceLabel, choiceRow } from '../../theme/base/choice'
 import { variants } from '../../theme/base/variants'
 import { defineTheme } from '../../utils/theme'
 
@@ -18,9 +18,9 @@ export const radioLegend = 'mb-2 p-0 text-sm/[inherit] font-medium'
 /**
  * The track of a segmented control: a filled row whose segments are the labels. Its border
  * is transparent: it keeps the height of a control of its size and draws the frame under forced colors. The inputs are
- * unseen, so the border takes the invalid color of the controls when one of them is `aria-invalid`.
+ * unseen, so the border and the focus take the invalid color of the controls when one of them is `aria-invalid`.
  */
-export const segmentTrack = 'gap-0.5 border-(length:--ui-border-width) border-solid border-transparent bg-ui-control p-0.5 has-aria-invalid:border-ui-invalid'
+export const segmentTrack = 'gap-0.5 border-(length:--ui-border-width) border-solid border-transparent bg-ui-control p-0.5 has-aria-invalid:border-ui-invalid has-aria-invalid:[--ui-focus:var(--ui-invalid)]'
 
 /** The radii of a segmented track, `none` to `full`; its segments inherit it (`segmentShape`). */
 export type SegmentRadius = keyof typeof variants.radius
@@ -89,8 +89,8 @@ export const radioGroupTheme = defineTheme({
 		layout: {
 			default: {
 				options: 'gap-2',
-				option: choiceRow,
-				input: choiceBoxBorder,
+				option: [choiceRow, choiceFirstLine.row, '[&>span]:min-w-0 [&>span]:flex-1'],
+				input: [choiceBoxBorder, choiceFirstLine.input],
 			},
 			segmented: {
 				options: ['w-fit', segmentTrack],

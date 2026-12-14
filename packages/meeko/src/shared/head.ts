@@ -2,6 +2,7 @@ import type { ReadonlySignal } from '../core/reactivity'
 import type { ThemeConfig } from './theme'
 
 import { isIdPrefix } from './id-prefix'
+import { POWERED_BY_NAME } from './powered-by'
 import { resolveThemeConfig, themeScript, themeStyle } from './theme'
 
 /**
@@ -595,10 +596,12 @@ export function mergeHeadInputs(inputs: readonly (HeadInput | undefined)[]): Hea
 
 /**
  * `document` of meeko.config.ts as the build bakes it, with the heads that modules add placed
- * before the application's own, which wins. Returns `undefined` when there is nothing to render.
+ * before the application's own, which wins. With `poweredBy`, the `generator` meta tag comes first
+ * unless one of those heads declares its own. Returns `undefined` when there is nothing to render.
  */
-export function resolveDocumentConfig(config: DocumentConfig | undefined, moduleHeads: readonly HeadInput[] = [], origin?: string, themeOption?: unknown): DocumentConfig | undefined {
+export function resolveDocumentConfig(config: DocumentConfig | undefined, moduleHeads: readonly HeadInput[] = [], origin?: string, themeOption?: unknown, poweredBy = false): DocumentConfig | undefined {
 	const heads = moduleHeads.map((head, index) => normalizeHeadInput(head, `module head ${index}`, { serializable: true }) as DocumentHead)
+	if (poweredBy && ![...heads, config?.head].some(declaresGenerator)) heads.unshift({ meta: [{ name: 'generator', content: POWERED_BY_NAME }] })
 	// The module heads join `document.head`: their title is a site title too, never templated.
 	const head = heads.length ? (mergeHeadInputs([...heads, config?.head]) as DocumentHead) : config?.head
 	const lang = config?.lang
@@ -615,6 +618,11 @@ export function resolveDocumentConfig(config: DocumentConfig | undefined, module
 		...(theme ? { theme } : {}),
 		...(idPrefix === undefined ? {} : { idPrefix }),
 	}
+}
+
+/** Whether a head has its own `generator` meta tag, also under an explicit `key`. */
+function declaresGenerator(head: HeadInput | undefined): boolean {
+	return head?.meta?.some((meta) => meta.name?.toLowerCase() === 'generator') === true
 }
 
 /** Key of the inline script and the inline style of the theme in `<head>`. */
@@ -652,11 +660,13 @@ export function mergeDocumentConfigs(base: DocumentConfig | undefined, override:
 	// The host's `seo` wins; without its own origin it keeps the one the build resolved.
 	const seo = override.seo === undefined ? base.seo : resolveSeo(override.seo, 'document.seo', typeof base.seo === 'object' ? base.seo.origin : undefined)
 	const theme = override.theme ?? base.theme
+	const idPrefix = override.idPrefix ?? base.idPrefix
 	return {
 		...(lang === undefined ? {} : { lang }),
 		head: mergeHeadInputs([base.head, override.head]) as DocumentHead,
 		...(seo === undefined ? {} : { seo }),
 		...(theme === undefined ? {} : { theme }),
+		...(idPrefix === undefined ? {} : { idPrefix }),
 	}
 }
 

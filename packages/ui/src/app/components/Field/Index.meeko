@@ -34,43 +34,45 @@
 				*
 			</span>
 		</label>
-		<render
-			snippet="snippets.default"
-			args="id.value, [error.value ? id.value + '-error' : props.description ? id.value + '-description' : undefined, props.hint ? id.value + '-hint' : undefined, props.counter !== undefined ? id.value + '-counter' : undefined].filter(Boolean).join(' ') || undefined, Boolean(error.value)"
-		/>
-		<p
-			if:when="props.description && !error.value"
-			bind:id="id.value + '-description'"
-			bind:class="classes.description({ class: theme.ui.description })"
-		>
-			{props.description}
-		</p>
-		<p
-			if:when="error.value"
-			role="alert"
-			bind:id="id.value + '-error'"
-			bind:class="classes.error({ class: theme.ui.error })"
-		>
-			{error.value}
-		</p>
-		<div
-			if:when="props.hint || props.counter !== undefined"
-			bind:class="classes.meta({ class: theme.ui.meta })"
-		>
+		<div bind:class="classes.content({ class: theme.ui.content })">
+			<render
+				snippet="snippets.default"
+				args="id.value, [error.value ? id.value + '-error' : props.description ? id.value + '-description' : undefined, props.hint ? id.value + '-hint' : undefined, props.counter !== undefined ? id.value + '-counter' : undefined].filter(Boolean).join(' ') || undefined, Boolean(error.value)"
+			/>
 			<p
-				if:when="props.hint"
-				bind:id="id.value + '-hint'"
-				bind:class="classes.hint({ class: theme.ui.hint })"
+				if:when="props.description && !error.value"
+				bind:id="id.value + '-description'"
+				bind:class="classes.description({ class: theme.ui.description })"
 			>
-				{props.hint}
+				{props.description}
 			</p>
 			<p
-				if:when="props.counter !== undefined"
-				bind:id="id.value + '-counter'"
-				bind:class="classes.counter({ class: theme.ui.counter })"
+				if:when="error.value"
+				role="alert"
+				bind:id="id.value + '-error'"
+				bind:class="classes.error({ class: theme.ui.error })"
 			>
-				{props.counter}
+				{error.value}
 			</p>
+			<div
+				if:when="props.hint || props.counter !== undefined"
+				bind:class="classes.meta({ class: theme.ui.meta })"
+			>
+				<p
+					if:when="props.hint"
+					bind:id="id.value + '-hint'"
+					bind:class="classes.hint({ class: theme.ui.hint })"
+				>
+					{props.hint}
+				</p>
+				<p
+					if:when="props.counter !== undefined"
+					bind:id="id.value + '-counter'"
+					bind:class="classes.counter({ class: theme.ui.counter })"
+				>
+					{props.counter}
+				</p>
+			</div>
 		</div>
 	</div>
 </template>

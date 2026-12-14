@@ -21,7 +21,7 @@ export async function buildPilot(): Promise<void> {
 	})
 	await mkdir(resolve(output, 'client'), { recursive: true })
 	await copyFile(resolve(root, 'style.css'), resolve(output, 'client/style.css'))
-	await copyFile(resolve(root, '../../../../assets/brand/meeko-logo.png'), resolve(output, 'client/meeko-logo.png'))
+	await copyFile(resolve(root, '../../../../assets/brand/meeko-logo.svg'), resolve(output, 'client/meeko-logo.svg'))
 	await buildVite({
 		configFile: viteConfig,
 		root,

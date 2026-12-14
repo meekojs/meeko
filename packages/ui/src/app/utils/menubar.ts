@@ -450,11 +450,21 @@ export function mountMenubar(root: HTMLElement, report: MenubarReport): () => vo
 		queueMicrotask(() => closeToTrigger(menu))
 	})
 
+	// Where the pointer was last: a list that opens or scrolls under a still one also fires `pointerover`, and that must
+	// not take the focus from the keyboard.
+	let pointerAt: string | undefined
+	const pointerMoved = (event: PointerEvent): boolean => {
+		const before = pointerAt
+		pointerAt = `${event.clientX},${event.clientY}`
+		return pointerAt !== before
+	}
+	for (const type of ['pointermove', 'pointerdown']) listen(root, type, (event) => void pointerMoved(event as PointerEvent))
+
 	// The pointer: with a list open, the neighbor opens as it is reached; inside a list the item under it takes the focus,
 	// and a submenu opens a moment after its item is reached.
 	listen(root, 'pointerover', (event) => {
 		const pointer = event as PointerEvent
-		if (pointer.pointerType === 'touch') return
+		if (pointer.pointerType === 'touch' || !pointerMoved(pointer)) return
 		const target = pointer.target as Element
 		const trigger = target.closest<HTMLButtonElement>('[data-menubar-trigger]')
 		if (trigger) {

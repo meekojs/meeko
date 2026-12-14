@@ -115,14 +115,24 @@ export function offcanvasSidebarWarning(): (collapsible: string | undefined, sho
 	}
 }
 
-/** Brings `child` into the view of `scroller` without moving the document, as `scrollIntoView` would. */
+/** Puts `child` in the middle of `scroller` without moving the document, as `scrollIntoView` would. */
+export function centerInScroller(scroller: HTMLElement, child: HTMLElement, axis: 'block' | 'inline'): void {
+	const box = scroller.getBoundingClientRect()
+	const rect = child.getBoundingClientRect()
+	if (axis === 'block') scroller.scrollTop += rect.top - box.top - (scroller.clientHeight - rect.height) / 2
+	else scroller.scrollLeft += rect.left - box.left - (scroller.clientWidth - rect.width) / 2
+}
+
+/** Brings `child` into the view of `scroller`, in its middle, unless it is already there. */
 export function revealInScroller(scroller: HTMLElement, child: HTMLElement, axis: 'block' | 'inline'): void {
 	const box = scroller.getBoundingClientRect()
 	const rect = child.getBoundingClientRect()
-	if (axis === 'block') {
-		if (rect.top < box.top || rect.bottom > box.bottom) scroller.scrollTop += rect.top - box.top - (scroller.clientHeight - rect.height) / 2
-	} else if (rect.left < box.left || rect.right > box.right) scroller.scrollLeft += rect.left - box.left - (scroller.clientWidth - rect.width) / 2
+	const hidden = axis === 'block' ? rect.top < box.top || rect.bottom > box.bottom : rect.left < box.left || rect.right > box.right
+	if (hidden) centerInScroller(scroller, child, axis)
 }
+
+/** The link of the current page: one in a closed flyout takes no room, so the button that opens it (`data-current`) stands for it. */
+const currentLinkSelector = 'a[aria-current]:not([popover] *), button[data-current]'
 
 /**
  * Brings the link with `aria-current` inside `root` into view of the box that scrolls it: `root` itself along the
@@ -130,7 +140,7 @@ export function revealInScroller(scroller: HTMLElement, child: HTMLElement, axis
  * sidebar). Nothing to do without a current link or a scroll box.
  */
 export function revealCurrentLink(root: HTMLElement | null | undefined, axis: 'block' | 'inline'): void {
-	const link = root?.querySelector<HTMLElement>('a[aria-current]')
+	const link = root?.querySelector<HTMLElement>(currentLinkSelector)
 	const scroller = axis === 'inline' ? root : link && scrollingAncestor(link)
 	if (link && scroller) revealInScroller(scroller, link, axis)
 }

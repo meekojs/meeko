@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-import { adminEnv, startDashboard, testAdmin } from './fixtures/auth.mjs'
+import { adminEnv, logout, startDashboard, testAdmin } from './fixtures/auth.mjs'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
@@ -79,12 +79,12 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		assert.equal(new URL(page.url()).pathname, '/login')
 		await page.screenshot({ path: join(screenshots, 'login-error.png') })
 
-		// The right password comes back to the page it asked for, with the account in the header.
+		// The right password comes back to the page it asked for, with the account in the sidebar.
 		await page.getByLabel('Contraseña').fill(account.password)
 		await Promise.all([page.waitForURL(`${origin}/sources?site=ui`), page.getByRole('button', { name: 'Entrar' }).click()])
 		await hydrated()
 		assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Fuentes')
-		assert.equal((await page.getByTitle('Sesión iniciada').first().textContent())?.trim(), account.username)
+		await page.getByRole('button', { name: `${account.username}. Tu cuenta` }).waitFor()
 		const cookie = (await page.context().cookies(origin)).find((item) => item.name === 'meeko-dashboard.sid')
 		assert.ok(cookie?.httpOnly, 'the session cookie is HttpOnly')
 		assert.equal(cookie.sameSite, 'Strict')
@@ -102,7 +102,8 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		assert.equal(new URL(page.url()).pathname, '/health')
 
 		// Logging out is a POST with the CSRF token; afterwards every page asks for the login again.
-		await Promise.all([page.waitForURL(/\/login$/), page.getByRole('button', { name: 'Cerrar sesión' }).click()])
+		assert.equal(await page.getByRole('button', { name: 'Cerrar sesión' }).count(), 0, 'its own button is only for a page without JavaScript')
+		await Promise.all([page.waitForURL(/\/login$/), logout(page)])
 		assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Iniciar sesión')
 		assert.equal(
 			(await page.context().cookies(origin)).some((item) => item.name === 'meeko-dashboard.sid'),
@@ -138,7 +139,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		// With an empty model the schema of the form would stop this submission with "Escribe tu usuario."
 		await Promise.all([slow.waitForURL(`${origin}/health`), slow.getByRole('button', { name: 'Entrar' }).click()])
 		await slow.getByRole('heading', { level: 1 }).waitFor()
-		await Promise.all([slow.waitForURL(/\/login$/), slow.getByRole('button', { name: 'Cerrar sesión' }).click()])
+		await Promise.all([slow.waitForURL(/\/login$/), logout(slow)])
 		await slow.close()
 
 		// Without JavaScript the native forms do the same: log in, come back, log out.

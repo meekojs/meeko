@@ -57,7 +57,8 @@ interface FakeApp {
 	provided: Map<unknown, { t(key: string): string }>
 	provide(key: unknown, value: { t(key: string): string }): void
 	addHead(): void
-	beforeNavigate(handler: (url: URL, routeId: string | null) => Promise<unknown>): void
+	beforeNavigate(): void
+	prepareRoute(handler: (url: URL, routeId: string | null) => Promise<unknown>): void
 	navigate(url: URL, routeId: string | null): Promise<unknown>
 }
 
@@ -68,7 +69,8 @@ function fakeApp(side: 'client' | 'server', id: string | null): FakeApp {
 		provided: new Map(),
 		provide: (key, value) => void app.provided.set(key, value),
 		addHead() {},
-		beforeNavigate: (handler) => {
+		beforeNavigate() {},
+		prepareRoute: (handler) => {
 			app.navigate = handler
 		},
 		navigate: () => Promise.reject(new Error('This side registers no navigation')),
