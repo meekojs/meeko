@@ -6,7 +6,7 @@
 // control keeps every state visible. Each property is set by one part only.
 import type { ThemeVariants } from '../../utils/theme'
 
-import { choiceBox, choiceBoxBorder, choiceInput, choiceLabel, choiceRow, choiceSizes, choiceText } from '../../theme/base/choice'
+import { choiceBox, choiceBoxBorder, choiceFirstLine, choiceInput, choiceLabel, choiceRow, choiceSizes, choiceText } from '../../theme/base/choice'
 import { defineTheme } from '../../utils/theme'
 
 /** The tick of a checkbox. */
@@ -29,8 +29,8 @@ export const dash = 'indeterminate:border-ui-accent indeterminate:bg-ui-accent i
  */
 export const checkboxTheme = defineTheme({
 	slots: {
-		base: [...choiceLabel, choiceRow],
-		input: [...choiceInput, choiceBox, choiceBoxBorder, tick, dash],
+		base: [...choiceLabel, choiceRow, choiceFirstLine.row],
+		input: [...choiceInput, choiceFirstLine.input, choiceBox, choiceBoxBorder, tick, dash],
 		...choiceText,
 	},
 	variants: {

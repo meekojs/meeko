@@ -5,6 +5,42 @@ import { firefox, webkit } from 'playwright-core'
 import { evaluateEach, launchChromium } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
+/** Invalid controls, alone and inside the boxes that paint their focus, and selects to open with the pointer. */
+const focusPage = `<template>
+	<main style="display: grid; gap: 16px; width: 300px; padding: 16px;">
+		<UIInput id="input" label="Campo" invalid />
+		<UITextarea id="textarea" label="Texto" invalid />
+		<UISelect id="invalid-select" label="Lista" invalid bind:options="['Uno', 'Dos']" />
+		<UICheckbox id="checkbox" label="Casilla" invalid />
+		<UISwitch id="switch" label="Interruptor" invalid />
+		<div id="group"><UIInputGroup><UIInput id="grouped" label="Agrupado" invalid /></UIInputGroup></div>
+		<UIInputOTP id="otp" label="Código" invalid />
+		<div id="segments"><UISegmentedControl legend="Vista" name="view" invalid bind:options="[{ value: 'list', label: 'Lista' }, { value: 'table', label: 'Tabla' }]" /></div>
+		<UISelect id="select" label="Válida" bind:options="['Uno', 'Dos']" />
+		<UICombobox id="combobox" label="Válido" bind:options="['Uno', 'Dos']" />
+		<div id="select-group"><UIInputGroup><UISelect id="grouped-select" label="En grupo" bind:options="['Uno', 'Dos']" /></UIInputGroup></div>
+	</main>
+</template>
+`
+
+/** Lists of 60 options with a chosen one far from the start; those of `late` arrive once its list is open. */
+const longLists = `<script lang="ts">
+	import { signal } from '@meekojs/meeko'
+	const options = Array.from({ length: 60 }, (_, index) => 'Opción ' + (index + 1))
+	const chosen = signal<string | null>('Opción 45')
+	const late = signal<string[]>([])
+	const load = () => setTimeout(() => (late.value = options), 100)
+</script>
+<template>
+	<main style="display: grid; gap: 12px; width: 300px; min-height: 200vh; align-content: start;">
+		<UISelect id="select" model="chosen" bind:options="options" />
+		<UICombobox id="combobox" model="chosen" bind:options="options" />
+		<UICombobox id="search" searchable model="chosen" bind:options="options" />
+		<div on:click="load"><UISelect id="late" model="chosen" bind:options="late.value" /></div>
+	</main>
+</template>
+`
+
 /** Firefox and WebKit run only when their Playwright builds are installed; Chrome always runs. */
 const engines = [
 	['chrome', () => launchChromium()],
@@ -53,7 +89,7 @@ for (const [name, start] of engines) {
 		const browser = await launch(name, start, t)
 		if (!browser) return
 		t.after(() => browser.close())
-		const { origin } = await createNativeApp(t)
+		const { origin } = await createNativeApp(t, { 'app/pages/long-lists.meeko': longLists, 'app/pages/focus.meeko': focusPage })
 
 		await t.test('UITabs: roles, keyboard, panels with hidden and an indicator that moves', async () => {
 			const { page, errors } = await open(browser, origin)
@@ -573,6 +609,79 @@ for (const [name, start] of engines) {
 				assert.equal(sync, 'dark')
 				await finished(page)
 			}
+			assert.deepEqual(errors, [])
+			await page.close()
+		})
+
+		await t.test('the focus of an invalid control is the color of its error, and an open select shows its own', async () => {
+			const { page, errors } = await open(browser, `${origin}/focus`)
+			/** The color of the focus line of what paints it, and the ones of the error and of the focus of the page. */
+			const line = (selector) =>
+				page.locator(selector).evaluate((element) => {
+					const probe = globalThis.document.createElement('i')
+					element.parentElement.append(probe)
+					const color = (name) => {
+						probe.style.color = `var(${name})`
+						return globalThis.getComputedStyle(probe).color
+					}
+					const colors = { invalid: color('--ui-color-danger'), focus: color('--ui-color-ring') }
+					probe.remove()
+					const { outlineColor, outlineStyle, borderTopColor } = globalThis.getComputedStyle(element)
+					return { ...colors, border: borderTopColor, line: outlineStyle === 'none' ? 'none' : outlineColor }
+				})
+			const boxes = [
+				['#input', '#input'],
+				['#textarea', '#textarea'],
+				['#invalid-select', '#invalid-select'],
+				['#checkbox', '#checkbox'],
+				['#switch', '#switch'],
+				['#grouped', '#group > *'],
+				['#otp', '[data-otp-slot][data-active=true]'],
+				['#segments input >> nth=0', '#segments label >> nth=0'],
+			]
+			await page.keyboard.press('Tab')
+			for (const [control, box] of boxes) {
+				await page.locator(control).focus()
+				const colors = await line(box)
+				assert.equal(colors.line, colors.invalid, `${control}: ${JSON.stringify(colors)}`)
+			}
+			for (const [control, box] of [
+				['#select', '#select'],
+				['#combobox', '#combobox'],
+				['#grouped-select', '#select-group > *'],
+			]) {
+				await page.mouse.click(900, 700)
+				await page.locator(control).click()
+				await page.locator(`${control}[aria-expanded=true]`).waitFor()
+				const colors = await line(box)
+				assert.deepEqual([colors.line, colors.border], [colors.focus, colors.focus], `${control} open: ${JSON.stringify(colors)}`)
+				await page.keyboard.press('Escape')
+			}
+			assert.deepEqual(errors, [])
+			await page.close()
+		})
+
+		await t.test('UISelect and UICombobox open a long list with the chosen option in its middle, also when the options arrive later', async () => {
+			const { page, errors } = await open(browser, `${origin}/long-lists`)
+			for (const id of ['select', 'combobox', 'search', 'late']) {
+				const trigger = page.locator(`#${id}`)
+				// The second opening starts from where the first one was left: at the top.
+				for (const round of ['first opening', 'reopening']) {
+					await trigger.click()
+					const option = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"] [aria-selected=true]`)
+					await option.and(page.locator('[data-active]')).waitFor()
+					await page.evaluate(() => new Promise((done) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(done))))
+					const offset = await option.evaluate((element) => {
+						const middle = (box) => (box.top + box.bottom) / 2
+						return Math.abs(middle(element.getBoundingClientRect()) - middle(element.closest('[data-meeko-popover]').getBoundingClientRect()))
+					})
+					assert.ok(offset <= 2, `${id}, ${round}: ${offset}px from the middle`)
+					await option.evaluate((element) => (element.closest('[data-meeko-popover]').scrollTop = 0))
+					await page.keyboard.press('Escape')
+					await option.waitFor({ state: 'hidden' })
+				}
+			}
+			assert.equal(await page.evaluate(() => globalThis.scrollY), 0, 'the document stays where it was')
 			assert.deepEqual(errors, [])
 			await page.close()
 		})

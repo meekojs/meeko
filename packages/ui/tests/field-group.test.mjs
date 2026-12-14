@@ -63,7 +63,7 @@ test('UIFieldGroup columns, gap, divided and hideLegend change the classes of th
 	assert.ok(classes(grid).includes('gap-6'))
 	assert.ok(classes(tags(html, /^<legend/)[0]).includes('sr-only'))
 	const divided = await page(context, '<UIFieldGroup divided><snippet name="default"><input /></snippet></UIFieldGroup>')
-	assert.ok(element(divided, 'div').classes.includes('-m-(--card-padding)'))
+	for (const name of ['-mx-(--card-padding)', 'first:-mt-(--card-padding)!', 'last:-mb-(--card-padding)!']) assert.ok(element(divided, 'div').classes.includes(name), name)
 	const rows = classes(tags(divided, /^<div/)[1])
 	for (const name of ['divide-y', 'divide-ui-border', '*:p-(--card-padding)', 'gap-0']) assert.ok(rows.includes(name), name)
 	assert.ok(!rows.includes('gap-4'), 'divided rows touch')

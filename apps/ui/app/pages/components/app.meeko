@@ -20,10 +20,13 @@
 		result.value = accepted ? t('app.demo.accepted') : t('app.demo.cancelled')
 	}
 
+	const customer = useModalParam('customer')
+
 	const contractRows = [
 		{ name: 'default', type: 'snippet', description: t('app.contract.snippet') },
 		{ name: 'useModal()', type: 'ModalManager', description: t('app.contract.useModal') },
 		{ name: 'useModalInstance()', type: 'ModalInstance', description: t('app.contract.useModalInstance') },
+		{ name: 'useModalParam()', type: 'ModalParam', description: t('app.contract.useModalParam') },
 		{ name: 'useToast()', type: 'UIToastContext', description: t('app.contract.useToast') },
 	]
 </script>
@@ -83,6 +86,43 @@
 				key="app.contract.more"
 				bind:links="{ modal: '/components/modal' }"
 			/>
+		</p>
+		<h2 id="url">{t('app.url.title')}</h2>
+		<p>
+			<DocsText key="app.url.intro" />
+		</p>
+		<DocsPreview>
+			<UIButton on:click="() => customer.show('42')">{t('app.url.open')}</UIButton>
+			<UIModal
+				size="sm"
+				model="customer.open"
+				bind:title="t('app.url.modalTitle')"
+			>
+				<UIField
+					id="app-url-name"
+					bind:label="t('app.url.name')"
+				>
+					<snippet
+						name="default"
+						params="id"
+					>
+						<UIInput bind:id="id" />
+					</snippet>
+				</UIField>
+				<snippet name="footer">
+					<UIButton on:click="() => customer.close()">{t('app.url.close')}</UIButton>
+				</snippet>
+			</UIModal>
+		</DocsPreview>
+		<DocsCode
+			bind:label="t('app.contract.example')"
+			bind:code="code.modalParam"
+		/>
+		<p>
+			<DocsText key="app.url.when" />
+		</p>
+		<p>
+			<DocsText key="app.url.unsaved" />
 		</p>
 		<h2 id="accessibility">{t('app.a11y.title')}</h2>
 		<p>

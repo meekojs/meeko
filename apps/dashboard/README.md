@@ -39,7 +39,7 @@ La base debe tener el esquema aplicado (`pnpm -F meeko-site run db:migrate`). Si
 
 ## Seguridad
 
-- **Login obligatorio.** Todas las páginas, las RPC y la API, y por tanto los procesos hijo que lanzan, exigen la sesión del administrador; solo quedan abiertos `/login`, `POST /api/auth/login`, la RPC `auth/session` (dice quién está conectado en la petición, o `null`), los recursos estáticos, `POST /api/monitoring/ingest`, que no lleva sesión ni `Origin` porque la llaman otros servidores (la autentica la clave de su proyecto; véase «Monitorización de errores»), y `/api/mcp`, que autentica `DASHBOARD_MCP_TOKEN` (véase «Errores desde Claude Code»). Véase «F5: autenticación».
+- **Login obligatorio.** Todas las páginas, las RPC y la API, y por tanto los procesos hijo que lanzan, exigen la sesión del administrador; solo quedan abiertos `/login`, `POST /api/auth/login`, la RPC `auth/session` (dice quién está conectado en la petición, o `null`), los recursos estáticos, `POST /api/monitoring/ingest`, que no lleva sesión ni `Origin` porque la llaman otros servidores (la autentica la clave de su proyecto; véase «Monitorización de errores»), `/api/mcp`, que autentica `DASHBOARD_MCP_TOKEN` (véase «Errores desde Claude Code»), y `/api/docs/mcp`, que autentica las claves de `meeko_api_keys` (véase «Documentación desde Claude Code»). Véase «F5: autenticación».
 - **`Host` permitido.** `server/middleware/10-host.ts` rechaza con `421` las peticiones cuyo `Host` no sea `127.0.0.1`, `localhost`, `[::1]` o uno de `DASHBOARD_ALLOWED_HOSTS`. Así, una web que resuelva su propio dominio al servidor (DNS rebinding) no puede leer el dashboard. Con `meeko dev` (`NODE_ENV=development`, que Vite fija si no está definido) pasa además cualquier nombre `*.localhost`, como el `dashboard.meeko.localhost` que da portless (`dev.portless` en `meeko.config.ts`): un navegador resuelve todo `*.localhost` a loopback sin consultar el DNS (RFC 6761), así que ninguna web ajena puede poseer ese nombre y el ataque de rebinding, que necesita que el dominio del atacante llegue a este servidor, no cabe; el nombre se compara entero (`localhost.evil.example` se rechaza). En producción, o con `NODE_ENV` sin definir o distinto de `development`, `x.localhost` se rechaza igual que cualquier otro nombre: hay que listarlo en `DASHBOARD_ALLOWED_HOSTS`. Los clientes que no son navegadores pueden enviar cualquier `Host` a un socket de loopback con o sin esta regla; el `Host` no autentica, y el login protege cada página.
 - **Origen y CSRF en las acciones.** Toda mutación comprueba `Origin` (Meeko 1.8 lo hace por defecto; las RPC que cambian datos, la exportación y la vista previa lo declaran además con `origin: 'required'`), y con sesión también el token CSRF (`x-meeko-csrf`, o el campo `_csrf` de un formulario nativo). Otra web no puede lanzarlas desde el navegador.
 
@@ -87,6 +87,32 @@ Con `MEEKO_MONITORING_SAMPLE` (de `0` a `1`, desde `@meekojs/meeko` 2.0), la apl
 El nombre, el mensaje, la pila y la ruta de un error son datos que envió la aplicación y, en los del navegador, cualquier visitante: cada respuesta de `list_errors` y `get_error` empieza con un `notice` que lo dice, y el encargo que se copia desde `/errors/<id>` los pone entre vallas más largas que cualquier secuencia de comillas invertidas que contengan. Revisa el cambio que proponga Claude antes de aceptarlo.
 
 Como la ingesta, no lleva sesión: la autentica el token, comparado en tiempo constante. Rechaza cualquier petición con `Origin` (viene de una página web, no de un cliente MCP) y limita a 120 por minuto e IP. `GET` y `DELETE` responden `405`, porque no hay sesión que abrir ni cerrar.
+
+## Documentación desde Claude Code (MCP)
+
+`POST /api/docs/mcp` es el servidor MCP con el que Claude Code documenta un cambio en el momento de hacerlo. Es privado y no comparte nada con el MCP público de `meekojs.com` (`apps/meeko/README.md`), que solo lee. Usa las herramientas y la compuerta del agente de mantenimiento (`meeko-docs-content/agent/remote`), así que no puede publicar nada que el agente no pudiera.
+
+Cada clave tiene un nivel, y cada nivel incluye el anterior:
+
+| Nivel     | Permisos       | Qué añade                                                                                                                             |
+| --------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `read`    | `docs:read`    | Leer documentos, borradores, símbolos, reglas de escritura, salud y estado de la publicación, y comprobar cambios (`check_changes`).  |
+| `propose` | `docs:propose` | Guardar borradores (`save_drafts`) y descartar los propios (`discard_draft`).                                                         |
+| `publish` | `docs:publish` | Publicar cambios (`publish_changes`) y volver a publicar el sitio si la última publicación falló o tuvo que esperar (`publish_site`). |
+
+1. Aplica la migración `018_api_keys` (`pnpm -F meeko-site run db:migrate`).
+2. Crea una clave: `pnpm -F meeko-dashboard run mcp:key create <nombre> [read|propose|publish]` (por defecto, `read`). Escribe una sola vez la orden `claude mcp add` con la clave; la base guarda solo su SHA-256. `mcp:key list` las enumera con su último uso y `mcp:key revoke <id>` corta una al momento.
+3. En el repositorio: «documenta este cambio».
+
+Cómo se comporta:
+
+- **Todo o nada.** Si un cambio de la petición no pasa la compuerta, no se guarda ninguno. Como mucho, 8 documentos por petición. Un original y su traducción van juntos: `check_changes` da el `source-hash` que debe declarar la traducción.
+- **Firma.** Cada revisión queda como escrita por un agente (`authorKind` `agent`) con el autor `mcp:<nombre>`, y se deshace desde el dashboard como cualquier otra. Un borrador nuevo nunca sustituye a otro.
+- **El skill pasa por una persona.** Sus archivos quedan siempre como borrador, también con una clave `publish`.
+- **El código es el desplegado.** Los símbolos y la compuerta son los de la imagen del dashboard, no los de tu rama: guarda como borrador lo que aún no esté en producción. Una página nueva no admite borrador.
+- **Proceso hijo.** El trabajo corre en `scripts/docs-worker.mjs`, una petición cada vez; `server/dashboard/worker-runner.ts` lo lleva igual que el de la vista previa y lo para tras 5 minutos sin uso. Una petición tiene 90 segundos. La publicación del sitio es el trabajo de siempre, en segundo plano: `publication_status` dice cómo terminó.
+
+Rechaza cualquier petición con `Origin` y limita a 120 por minuto e IP.
 
 ## Pantallas
 

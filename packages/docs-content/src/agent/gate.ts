@@ -546,12 +546,13 @@ function withReasons(note: string, problems: readonly string[]): string {
 }
 
 /**
- * Saves `markdown` as a draft of the agent: the draft the agent left before is updated instead of
- * piling up another one. A draft that a person took over (it is `human` now) is never touched.
+ * Saves `markdown` as a draft of `author`: the draft that author left before is updated instead of
+ * piling up another one, unless `newDraft`. A draft of another agent, or one that a person took over
+ * (it is `human` now), is never touched.
  */
-async function saveDraft(db: Database, sourceId: number, markdown: string, author: string, note: string): Promise<RevisionRecord> {
-	const drafts = await listRevisions(db, sourceId, { status: 'draft' })
-	const previous = drafts.find((draft) => draft.authorKind === 'agent')
+async function saveDraft(db: Database, sourceId: number, markdown: string, { author, newDraft = false }: ApplyOptions, note: string): Promise<RevisionRecord> {
+	const drafts = newDraft ? [] : await listRevisions(db, sourceId, { status: 'draft' })
+	const previous = drafts.find((draft) => draft.authorKind === 'agent' && draft.author === author)
 	if (previous) {
 		try {
 			return await updateDraft(db, previous.id, { markdown, author, authorKind: 'agent', note })
@@ -567,6 +568,10 @@ async function saveDraft(db: Database, sourceId: number, markdown: string, autho
 export interface ApplyOptions {
 	/** The author of the revisions. */
 	readonly author: string
+	/** Why every proposal waits for a person as a draft, also one that passes; by default, what passes is published. */
+	readonly hold?: string
+	/** Writes a draft of its own for each proposal instead of updating the one the author left before. */
+	readonly newDraft?: boolean
 	/** Called with each outcome once it is stored, so a caller keeps what was done before a later proposal fails. */
 	readonly onOutcome?: (outcome: ProposalOutcome) => Promise<void> | void
 	/** Once aborted, no other proposal is stored: its reason is thrown before the next one. */
@@ -593,7 +598,7 @@ export async function applyProposals(db: Database, proposals: readonly Proposal[
 		options.signal?.throwIfAborted()
 		const check = checks[index]!
 		if (!check.existing && !check.problems.length) pendingNew--
-		const outcome = await applyOne(db, proposal, check, ids, options.author, published + (check.existing ? pendingNew : 0) >= maxAutoPublishedPerRun)
+		const outcome = await applyOne(db, proposal, check, ids, options, published + (check.existing ? pendingNew : 0) >= maxAutoPublishedPerRun)
 		if (outcome.action === 'published' || outcome.action === 'created') published++
 		outcomes.push(outcome)
 		await options.onOutcome?.(outcome)
@@ -602,13 +607,13 @@ export async function applyProposals(db: Database, proposals: readonly Proposal[
 }
 
 /** Stores one proposal; `overLimit` when the run leaves no room to publish it. */
-async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids: ReadonlyMap<string, number>, author: string, overLimit: boolean): Promise<ProposalOutcome> {
+async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids: ReadonlyMap<string, number>, options: ApplyOptions, overLimit: boolean): Promise<ProposalOutcome> {
 	const { file } = check
 	const markdown = normalizeText(proposal.markdown)
 	const outcome = (action: ProposalAction, details: Partial<Pick<ProposalOutcome, 'revisionId' | 'sourceId'>> & { readonly problems?: readonly string[] } = {}): ProposalOutcome => ({ file, action, problems: details.problems ?? [], note: proposal.note, ...details })
 	if (check.unchanged) return outcome('unchanged')
 	// What passes the checks may still wait for a person: a file of the skill, or one more than a run publishes alone.
-	const held = check.problems.length ? null : isSkillFile(file) ? skillReviewReason : overLimit ? overPublishLimitReason : null
+	const held = check.problems.length ? null : options.hold !== undefined ? options.hold : isSkillFile(file) ? skillReviewReason : overLimit ? overPublishLimitReason : null
 	const problems = held === null ? check.problems : [held]
 
 	if (!check.existing) {
@@ -625,7 +630,7 @@ async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids:
 	if (sourceId === undefined) return outcome('rejected', { problems: [`${file} does not exist any more`] })
 	let revision: RevisionRecord
 	try {
-		revision = await saveDraft(db, sourceId, markdown, author, problems.length ? withReasons(proposal.note, problems) : clip(proposal.note.trim(), maxNoteLength))
+		revision = await saveDraft(db, sourceId, markdown, options, problems.length ? withReasons(proposal.note, problems) : clip(proposal.note.trim(), maxNoteLength))
 	} catch (error) {
 		if (error instanceof RevisionError) return outcome('rejected', { problems: [...problems, error.message] })
 		throw error
@@ -642,7 +647,7 @@ async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids:
 			return outcome('draft', { problems: [error.reason ?? error.message], revisionId: revision.id, sourceId })
 		}
 		try {
-			await updateDraft(db, revision.id, { markdown, author, authorKind: 'agent', note: withReasons(proposal.note, [changedWhileWorkingReason]) })
+			await updateDraft(db, revision.id, { markdown, author: options.author, authorKind: 'agent', note: withReasons(proposal.note, [changedWhileWorkingReason]) })
 		} catch (failure) {
 			// A person took the draft over meanwhile: it is theirs, and its note too.
 			if (!(failure instanceof RevisionError)) throw failure

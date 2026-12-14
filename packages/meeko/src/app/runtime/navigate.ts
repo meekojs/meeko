@@ -34,6 +34,7 @@ export function activateAppNavigation(app: AppNavigation): () => void {
 export interface NavigateCallOptions {
 	readonly replace?: boolean | undefined
 	readonly viewTransition?: boolean | undefined
+	readonly shallow?: boolean | undefined
 }
 
 /** The typed target of `navigate()`, as `<MeekoLink>` takes it. */
@@ -96,5 +97,6 @@ export function navigateApp(app: AppNavigation, to: string | NavigateRouteTarget
 	return app.navigate(url.href, {
 		...(options.replace === undefined ? {} : { replace: options.replace }),
 		...(options.viewTransition === undefined ? {} : { viewTransition: options.viewTransition }),
+		...(options.shallow === undefined ? {} : { shallow: options.shallow }),
 	})
 }

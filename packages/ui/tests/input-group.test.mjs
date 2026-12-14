@@ -27,11 +27,13 @@ test('the group is the field: it paints the border and the ring when the control
 	const base = slots.base()
 	const control = slots.control()
 	assert.ok(base.includes('border-ui-border-strong'))
-	assert.ok(base.includes(':focus-visible]:ring-'))
+	// The focus, or the open list of a select, which keeps it.
+	const focus = ':is(:focus-visible,[role=combobox][aria-expanded=true])'
+	assert.ok(base.includes(`${focus}]:ring-`))
 	assert.ok(base.includes('aria-invalid=true'))
 	assert.ok(base.includes(':disabled'))
 	// The inner control loses its own border, background and focus ring: the group paints them.
-	for (const entry of [':border-0', ':bg-transparent!', ':focus-visible]:outline-none', ':focus-visible]:ring-0']) assert.ok(control.includes(entry), entry)
+	for (const entry of [':border-0', ':bg-transparent!', `${focus}]:outline-none`, `${focus}]:ring-0`]) assert.ok(control.includes(entry), entry)
 })
 
 test('size is the one of the complements and radius is the one of the box', () => {

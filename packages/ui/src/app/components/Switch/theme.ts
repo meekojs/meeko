@@ -2,7 +2,7 @@
 // travels to the end when checked.
 import type { ThemeVariants } from '../../utils/theme'
 
-import { choiceInput, choiceLabel, choiceRow, choiceSizes, choiceText } from '../../theme/base/choice'
+import { choiceFirstLine, choiceInput, choiceLabel, choiceRow, choiceSizes, choiceText } from '../../theme/base/choice'
 import { defineTheme } from '../../utils/theme'
 
 /**
@@ -19,9 +19,10 @@ import { defineTheme } from '../../utils/theme'
  */
 export const switchTheme = defineTheme({
 	slots: {
-		base: [...choiceLabel, choiceRow],
+		base: [...choiceLabel, choiceRow, choiceFirstLine.row],
 		input: [
 			...choiceInput,
+			choiceFirstLine.input,
 			'h-(--ui-switch-height) w-(--ui-switch-width) rounded-full',
 			// Unlike the box, an invalid switch keeps the danger border when checked.
 			'border-(length:--ui-border-width) border-solid border-ui-border-strong checked:border-ui-accent aria-[invalid=true]:border-ui-invalid',
