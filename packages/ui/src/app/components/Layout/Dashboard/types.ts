@@ -58,7 +58,8 @@ export interface UILayoutDashboardSnippets {
  * desplaza el contenido, para las pantallas que llenan la altura (tablas, chat); esa zona lleva `data-meeko-scroll`, con
  * lo que el router la sube al navegar y le devuelve su posición al volver atrás, como a la ventana.
  *
- * `width` y `gutter` dan al contenido el ancho y los márgenes de `<UIContainer>` (todo el ancho, por defecto); con
+ * `width` y `gutter` dan al contenido el ancho y los márgenes de `<UIContainer>` (todo el ancho, por defecto); la barra
+ * superior ocupa siempre todo el ancho, con el mismo margen de `gutter` (con `"none"`, el de `"md"`). Con
  * `flush` no hay margen lateral ni relleno vertical y el contenido ocupa toda la altura, para tablas o paneles a sangre (con `<UIPage fill>`).
  * El snippet `subheader` (desde 1.18.0) pinta una segunda fila a todo el ancho bajo el título, dentro de la misma barra fija, para pestañas o una subnavegación; el botón del panel lateral se queda en la primera fila y, sin el snippet `header`, la barra existe igualmente. Con `sidebarId`, el `id` de la `<UISidebar id="…" bind:bar="false">` de la zona `sidebar`, la barra superior pinta,
  * sólo en una pantalla estrecha, el botón que abre su panel; sin el snippet `header`, la barra existe sólo entonces.
@@ -90,7 +91,7 @@ export type UILayoutDashboardProps = Omit<ElementAttributes<'div'>, 'class'> &
 			readonly scroll?: UILayoutDashboardScroll
 			/** Ancho máximo del contenido, el de `<UIContainer>`; `"full"` por defecto. */
 			readonly width?: UIContainerSize
-			/** Margen lateral del contenido, el de `<UIContainer>`; `"md"` por defecto. */
+			/** Margen lateral del contenido y de la barra superior, el de `<UIContainer>`; `"md"` por defecto. Con `"none"`, la barra conserva el de `"md"`. */
 			readonly gutter?: UIContainerGutter
 			/** Sin margen lateral ni relleno vertical, y con el contenido a toda la altura disponible; `false` por defecto. */
 			readonly flush?: boolean
