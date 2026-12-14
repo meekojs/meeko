@@ -53,17 +53,10 @@
 			<UICheckbox
 				name="confirmed"
 				value="yes"
-				describedBy="confirmed-error"
 				model="confirmed"
 				bind:label="t('checkbox.terms')"
-				bind:invalid="!confirmed.value"
+				bind:error="confirmed.value ? undefined : t('checkbox.invalid.message')"
 			/>
-			<p
-				id="confirmed-error"
-				role="alert"
-			>
-				{confirmed.value ? '' : t('checkbox.invalid.message')}
-			</p>
 		</DocsPreview>
 		<DocsCode bind:code="code.invalid" />
 		<h2 id="accessibility">{t('checkbox.a11y.title')}</h2>

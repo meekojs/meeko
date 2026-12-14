@@ -38,7 +38,7 @@ test('without the script it is a form with every question on the page, each with
 	const radios = tags(html, 'input').filter((tag) => tag.includes('type="radio"'))
 	assert.equal(radios.length, 2)
 	assert.ok(radios.every((tag) => tag.includes('name="role"') && tag.includes('required')))
-	assert.match(html, /<legend[^>]*>Rol<\/legend>/)
+	assert.match(html, /<legend[^>]*>Rol<span[^>]*aria-hidden="true"/)
 	assert.match(html, /<fieldset[^>]*aria-describedby="[^"]*-description"/, 'the help is joined to the group')
 	// A multiple question is a fieldset of checkboxes with the same name and the value of each option.
 	const boxes = tags(html, 'input').filter((tag) => tag.includes('type="checkbox"'))

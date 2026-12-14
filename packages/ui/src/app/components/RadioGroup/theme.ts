@@ -5,6 +5,7 @@ import type { ThemeVariants } from '../../utils/theme'
 import { choiceBox, choiceBoxBorder, choiceFirstLine, choiceInput, choiceLabel, choiceRow } from '../../theme/base/choice'
 import { variants } from '../../theme/base/variants'
 import { defineTheme } from '../../utils/theme'
+import { fieldError, fieldHelp } from '../Field/theme'
 
 /** The dot of a radio. */
 const dot = 'rounded-full checked:before:size-1.5 checked:before:rounded-full'
@@ -84,6 +85,8 @@ export const radioGroupTheme = defineTheme({
 		options: 'flex flex-wrap',
 		option: choiceLabel,
 		input: [...choiceInput, choiceBox, dot],
+		description: [fieldHelp, 'mt-1.5'],
+		error: [fieldError, 'mt-1.5'],
 	},
 	variants: {
 		layout: {

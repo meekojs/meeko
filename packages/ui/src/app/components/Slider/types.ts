@@ -6,7 +6,7 @@ import type { UIChoiceSize } from '../Checkbox/theme'
 import type { sliderTheme } from './theme'
 
 /**
- * Rango nativo con `model` numérico. `ui` añade clases a sus slots: `base` (el `<label>`) e `input`.
+ * Rango nativo con `model` numérico. `ui` añade clases a sus slots: `base` (el `<label>`), `header`, `label`, `value` e `input`.
  * @example `<UISlider label="Volumen" min="0" max="100" step="1" />`
  */
 export type UISliderProps = Omit<ElementAttributes<'input'>, 'type' | 'value' | 'class' | 'size'> &
@@ -15,6 +15,13 @@ export type UISliderProps = Omit<ElementAttributes<'input'>, 'type' | 'value' | 
 		{
 			/** Nombre visible del rango. */
 			label: string
+			/**
+			 * Muestra el valor junto a la etiqueta: `true` para el número o una función que le da formato
+			 * (`(value) => value + ' %'`), que también lo dice a los lectores de pantalla (`aria-valuetext`).
+			 *
+			 * @since 2.1.0
+			 */
+			showValue?: boolean | ((value: number) => string)
 			/**
 			 * Estado de validación: pone `aria-invalid="true"` en el rango, como el campo de `field` cuando es inválido.
 			 *
