@@ -112,6 +112,7 @@ export const navigation = [
 		en: { title: 'Overlays' },
 		items: [
 			{ label: 'Modal', href: '/components/modal', description: 'Diálogos, confirmaciones y pilas anidadas', en: { label: 'Modal', description: 'Dialogs, confirmations and nested stacks' } },
+			{ label: 'SettingsModal', href: '/components/settings-modal', description: 'Configuración en un modal con secciones', en: { label: 'SettingsModal', description: 'Settings in a modal with sections' } },
 			{ label: 'Drawer', href: '/components/drawer', description: 'Panel lateral', en: { label: 'Drawer', description: 'Side panel' } },
 			{ label: 'Popover', href: '/components/popover', description: 'Menús, diálogos ligeros y contenido anclado', en: { label: 'Popover', description: 'Menus, lightweight dialogs and anchored content' } },
 			{ label: 'Tooltip', href: '/components/tooltip', description: 'Texto breve al señalar un elemento', en: { label: 'Tooltip', description: 'Short text when pointing at an element' } },

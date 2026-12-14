@@ -206,6 +206,10 @@
 	--ui-modal-width-sm: 26rem;
 	--ui-modal-width-md: 34rem;
 	--ui-modal-width-lg: 48rem;
+	/* <UISettingsModal>: the same size for every section, and the column of its navigation. */
+	--ui-settings-modal-width: 60rem;
+	--ui-settings-modal-height: 44rem;
+	--ui-settings-modal-nav-width: 14rem;
 	--ui-modal-stack-offset: 12px;
 	--ui-modal-stack-scale: 0.04;
 	--ui-popover-max-height: min(20rem, 70dvh);
