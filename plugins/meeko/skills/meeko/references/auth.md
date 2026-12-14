@@ -10,7 +10,7 @@ Applies to `@meekojs/meeko` 2.1.x. Session basics (cookie, stores, `MeekoSession
 - `@meekojs/meeko/auth/client` (1.15): browser only (`registerPasskey`, `authenticateWithPasskey`, `PasskeyError`, ...). Fine in components.
 - `@meekojs/meeko/framework`: both. `ClientError`; types `AuthState`, `AuthSession`, `AuthSnapshot`, `AuthUser`.
 
-Auto-imported (do not import): `useAuth` in `app/` code; `getAuth` and `requireUser` in `<script server>`, server route middleware and `server/` (1.15); `defineApiRoute`, `defineRpc`, `defineServerRuntime`, `ApiError` in `server/`. Everything from `/auth`, `/auth/client` and `/password` must be imported. Exports of `server/utils/*.ts` (e.g. an `oauth` client) are auto-imported in server code. With the `static` adapter, `useAuth()`, `getAuth()` and `requireUser()` in `app/` fail build/check with `MEEK143`.
+Auto-imported (do not import): `useAuth` in `app/` code; `getAuth` and `requireUser` in `<script server>`, server route middleware and `server/` (1.15), and `hasPermission`, `requirePermission` in the same places (since 2.1); `defineAccess` in `shared/` (since 2.1); `defineApiRoute`, `defineRpc`, `defineServerRuntime`, `ApiError` in `server/`. Everything from `/auth`, `/auth/client` and `/password` must be imported. Exports of `server/utils/*.ts` (e.g. an `oauth` client) are auto-imported in server code. With the `static` adapter, `useAuth()`, `getAuth()` and `requireUser()` in `app/` fail build/check with `MEEK143`.
 
 ```ts
 // server/types/session.d.ts
@@ -295,6 +295,7 @@ In a component: `const auth = useAuth()`, then `auth.loggedIn.value`, `auth.user
 | `useAuth()` member                         | Meaning                                                                                                                                                                |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `user`, `loggedIn`, `pending`, `csrfToken` | read-only signals; `csrfToken` is `undefined` without a Meeko session                                                                                                  |
+| `can(permission)`                          | since 2.1: `boolean`, reactive; `true` if the user has the permission (or every one of a list). `false` without session or `auth.access`. Display only                 |
 | `logout({ redirect?, everywhere? })`       | `POST /_meeko/session/logout`, clears state, notifies other tabs, reloads (`redirect`: same-site path). `everywhere` revokes all the user's sessions (needs `subject`) |
 | `logoutOthers()`                           | closes the other sessions, keeps this one (rotates ID + CSRF), no reload; resolves the count (`undefined` with `sessions: false`)                                      |
 | `sessions()`                               | `Promise<readonly AuthSession[]>` (`id`, `createdAt`, `signedInAt`, `lastSeenAt`, `expiresAt`, `userAgent?`, `current`); browser only                                  |
@@ -324,6 +325,50 @@ export default defineRpc({
 })
 ```
 
+### Roles and permissions (since 2.1)
+
+Declare once in `shared/`, check permissions (never role names) everywhere:
+
+```ts
+// shared/utils/access.ts (defineAccess is auto-imported in shared/)
+export const access = defineAccess({
+	permissions: ['orders.read', 'orders.refund', 'users.manage'],
+	roles: { admin: '*', staff: ['orders.read', 'orders.refund'], client: ['orders.read'] }, // '*' = all, also future ones
+})
+```
+
+```ts
+// shared/types/access.d.ts: without it no permission name type-checks
+import type { access } from '../utils/access'
+declare module '@meekojs/meeko/framework' {
+	interface MeekoAccess { definition: typeof access }
+}
+```
+
+```ts
+// server/runtime.ts: access and roles need each other (startup TypeError otherwise)
+export default defineServerRuntime(() => ({
+	auth: {
+		access,
+		roles: ({ session }) => session.current?.data.role ?? null, // a role, an array (permissions add up) or null
+	},
+}))
+```
+
+| Where                                            | Write                                                 | No session                    | No permission                          |
+| ------------------------------------------------ | ----------------------------------------------------- | ----------------------------- | -------------------------------------- |
+| API, RPC, Socket channel                         | `auth: { can: 'orders.refund' }`                      | `401 UNAUTHENTICATED`         | `403 FORBIDDEN` (Socket closes `4403`) |
+| Page `<script server>` / server route middleware | `await requirePermission('users.manage', { login? })` | redirect like `requireUser()` | `403` with the nearest error page      |
+| Any server request code                          | `await hasPermission('orders.refund')`                | `false`                       | `false`                                |
+| Component                                        | `useAuth().can('orders.refund')`                      | `false`                       | `false`                                |
+
+- A list (`{ can: ['a', 'b'] }`) requires all; an empty list never passes. `auth: 'required'` is unchanged. `Permission`, `Role`, `RequiredPermissions` types come from `@meekojs/meeko/framework`; use `Role` for `MeekoSession.role`.
+- `defineAccess` throws `TypeError` on an empty, `'*'` or duplicate name, or a role granting an undeclared permission.
+- `auth: { can }` without `auth.access` fails each request with `500` (`auth: { can } needs the roles of the application…`).
+- `auth.roles` runs once per request, only when authenticated. A role not in `defineAccess` grants nothing and warns once. A role read from session data changes only when the session renews: read it from the DB or `sessions.revokeSubject(id)` after a role change.
+- The browser receives the user's permission names (page state, `GET /_meeko/session`), never the roles. `can()` only hides UI: always enforce on the server.
+- `requirePermission()` is a page guard like `requireUser()`: in API/RPC handlers it throws `MEEK073`; use `auth: { can }` there.
+
 ### In plugins and for machines (since 2.0)
 
 - `app.auth()` in a `definePlugin` callback resolves `{ loggedIn }` without waiting for hydration; do not `await` it in the plugin body (it delays hydration), read it where you need it.
@@ -336,7 +381,8 @@ export default defineRpc({
 - **Store without per-user methods.** A custom `SessionStore`/SQL driver needs `listSubject`/`revokeSubject` (and `touch` for idle). Declare `requires: [subjects, idle]` so it fails at startup.
 - **Importing `/auth` or `/password` in a component** (`MEEK109`; `/server` is `MEEK108`). Call routes through `api`/`rpc`. Only `/auth/client` is for components.
 - **Leaking the session through `auth.user`.** Return a new object with public fields only.
-- **`requireUser()` in API/RPC** (`MEEK073`). It is a page redirect; use `auth: required`, `authorize`, `getAuth()`. A guarded page does not protect the endpoints it calls.
+- **`requireUser()` in API/RPC** (`MEEK073`). It is a page redirect; use `auth: required`, `authorize`, `getAuth()`. A guarded page does not protect the endpoints it calls. Same for `requirePermission()` (since 2.1): use `auth: { can }`.
+- **Checking role names** (`user.role === 'admin'`) instead of permissions (since 2.1): declare roles in `defineAccess` and check `auth: { can }`, `requirePermission()`, `hasPermission()`, `useAuth().can()`.
 - **Redeeming a link on `GET`**, or building email links from `Host`. `GET` shows a form (`peek`), `POST` calls `consume`.
 - **Account enumeration.** Reset requests answer instantly and identically; login uses `LoginGuard` and a dummy hash. `maxAttempts` is for the second factor only.
 - **TOTP replay / full session before MFA.** Pass `lastUsedStep` with a conditional write; keep the partial session unauthenticated. Never log secrets, tokens or recovery codes.
@@ -344,4 +390,4 @@ export default defineRpc({
 - **Linking OAuth accounts by email.** Key identities on `(issuer, subject)`; email only if `emailVerified`. Log `error.code`/`reason`, never tokens.
 - **OAuth login through `api.*`.** `login` returns a redirect: use `<a href>`. The callback is a `GET` without an Origin check: `state` is the protection.
 - **WebAuthn.** `challenges.consume` first, then verify against its challenge; never change the RP ID; no `isPasskeySupported()` during SSR.
-- **Static adapter / Workers.** `useAuth()`/`getAuth()`/`requireUser()` fail with `MEEK143` under `static`; `/password` does not run on Workers (delegate hashing), `/auth` does.
+- **Static adapter / Workers.** `useAuth()`/`getAuth()`/`requireUser()` (and, since 2.1, `hasPermission()`/`requirePermission()`) fail with `MEEK143` under `static`; `/password` does not run on Workers (delegate hashing), `/auth` does.
