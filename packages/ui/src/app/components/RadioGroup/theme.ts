@@ -2,7 +2,7 @@
 // control whose options are the labels, which it shares with <UISegmentedControl> (../SegmentedControl/theme.ts).
 import type { ThemeVariants } from '../../utils/theme'
 
-import { choiceBox, choiceBoxBorder, choiceInput, choiceLabel, choiceRow } from '../../theme/base/choice'
+import { choiceBox, choiceBoxBorder, choiceFirstLine, choiceInput, choiceLabel, choiceRow } from '../../theme/base/choice'
 import { variants } from '../../theme/base/variants'
 import { defineTheme } from '../../utils/theme'
 
@@ -89,8 +89,8 @@ export const radioGroupTheme = defineTheme({
 		layout: {
 			default: {
 				options: 'gap-2',
-				option: choiceRow,
-				input: choiceBoxBorder,
+				option: [choiceRow, choiceFirstLine.row, '[&>span]:min-w-0 [&>span]:flex-1'],
+				input: [choiceBoxBorder, choiceFirstLine.input],
 			},
 			segmented: {
 				options: ['w-fit', segmentTrack],
