@@ -102,8 +102,13 @@ test(`UISettingsModal in ${engine}`, { timeout: 240_000 }, async (t) => {
 			const box = row.getBoundingClientRect()
 			return row.scrollLeft > 0 && button.left >= box.left && button.right <= box.right
 		})
-		const [row, panel] = [await nav.boundingBox(), await tab.locator('dialog[open] section').boundingBox()]
-		assert.ok(panel.y >= row.y + row.height, 'the section is under the row')
+		// The dialog slides in: both boxes are read at once, when it no longer moves.
+		const { rowBottom, panelTop } = await tab.evaluate(async () => {
+			const dialog = globalThis.document.querySelector('dialog[open]')
+			await Promise.all(dialog.getAnimations().map((animation) => animation.finished))
+			return { rowBottom: dialog.querySelector('nav').getBoundingClientRect().bottom, panelTop: dialog.querySelector('section').getBoundingClientRect().top }
+		})
+		assert.ok(panelTop >= rowBottom, 'the section is under the row')
 		assert.equal(await tab.evaluate(() => globalThis.document.querySelector('dialog[open]').scrollWidth <= globalThis.innerWidth), true)
 	})
 
