@@ -107,3 +107,9 @@ test('node, bun and deno outputs print through listeningMessage', () => {
 	// Deno reads the interfaces only with --allow-sys granted, so a deploy without it never prompts.
 	assert.match(denoEntrySource, /querySync\(\{ name: "sys", kind: "networkInterfaces" \}\)\.state === "granted"/)
 })
+
+test('the deno output starts its workers with MEEKO_WORKER_PERMISSIONS, or -A with a warning when it has fewer permissions', () => {
+	assert.match(denoEntrySource, /env\.MEEKO_WORKER_PERMISSIONS \?\? ""\)\.split\(\/\\s\+\/\)/)
+	assert.match(denoEntrySource, /\["run", \.\.\.\(workerPermissions\.length \? workerPermissions : \["-A"\]\), "--unstable-net"\]/)
+	assert.match(denoEntrySource, /permisos acotados, pero los procesos de server\.workers arrancan con -A/)
+})

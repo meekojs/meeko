@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { browserName as engine, launchBrowser as launch } from './helpers/browser.mjs'
+import { createNativeApp } from './helpers/native-app.mjs'
+
+const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
+
+const groups = `[
+	{ title: 'Tu cuenta', sections: [{ value: 'account', label: 'Cuenta' }, { value: 'security', label: 'Seguridad' }, { value: 'appearance', label: 'Apariencia' }] },
+	{ title: 'Empresa', sections: [{ value: 'company', label: 'Datos de la empresa' }, { value: 'team', label: 'Equipo y permisos' }, { value: 'billing', label: 'Facturación' }] },
+]`
+
+/** The same settings, declared in the page and opened by `useModal()` from a parameter of the URL. */
+const files = {
+	'app/pages/settings.route.ts': route,
+	'app/pages/settings.meeko': `<script lang="ts">
+	const open = signal(false)
+	const section = signal(undefined)
+	const closed = signal('')
+	const groups = ${groups}
+	const modal = useModal()
+	modal.openFromUrl('settings', (value) => ['ModalSettings', { section: value }])
+</script>
+
+<template>
+	<main>
+		<button id="open" type="button" on:click="() => (open.value = true)">Abrir</button>
+		<button id="open-billing" type="button" on:click="() => { section.value = 'billing'; open.value = true }">Facturación</button>
+		<p id="state">{section.value ?? 'none'}|{closed.value}</p>
+		<UISettingsModal title="Configuración" model="open" model:section="section" bind:groups="groups" on:close="(reason) => (closed.value = reason)">
+			<snippet name="section" params="item"><div style="height: 2000px">Contenido de {item.label}</div></snippet>
+		</UISettingsModal>
+	</main>
+</template>
+`,
+	'app/components/Modal/Settings.meeko': `<script lang="ts">
+	const props = defineProps<{ section?: string }>()
+	const section = signal(props.section)
+	const groups = ${groups}
+</script>
+
+<template>
+	<UISettingsModal title="Desde la URL" model:section="section" bind:groups="groups">
+		<snippet name="section" params="item">Contenido de {item.label}</snippet>
+	</UISettingsModal>
+</template>
+`,
+}
+
+test(`UISettingsModal in ${engine}`, { timeout: 240_000 }, async (t) => {
+	const { origin } = await createNativeApp(t, files)
+	const browser = await launch()
+	t.after(() => browser.close())
+
+	async function visit(context, { path = '/settings', ...options } = {}) {
+		const session = await browser.newContext({ viewport: { width: 1200, height: 800 }, ...options })
+		context.after(() => session.close())
+		const tab = await session.newPage()
+		await tab.goto(origin + path, { waitUntil: 'networkidle' })
+		await tab.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
+		return tab
+	}
+	const focusedText = (tab) => tab.evaluate(() => globalThis.document.activeElement?.textContent?.trim())
+
+	await t.test('it opens at the section of the model, with the focus on it, and Escape closes it', async (context) => {
+		const tab = await visit(context)
+		await tab.locator('#open-billing').click()
+		await tab.getByRole('heading', { name: 'Facturación' }).waitFor()
+		assert.equal(await focusedText(tab), 'Facturación')
+		await tab.keyboard.press('Escape')
+		await tab.getByRole('dialog').waitFor({ state: 'hidden' })
+		assert.equal(await tab.locator('#state').textContent(), 'billing|escape')
+	})
+
+	await t.test('the keyboard changes the section, which starts at its top, without resizing the dialog', async (context) => {
+		const tab = await visit(context)
+		await tab.locator('#open').click()
+		const dialog = tab.getByRole('dialog', { name: 'Configuración' })
+		const panel = dialog.locator('section')
+		await panel.waitFor()
+		const size = async () => dialog.evaluate((element) => [element.offsetWidth, element.offsetHeight])
+		const before = await size()
+		await panel.evaluate((element) => (element.scrollTop = 400))
+		await tab.keyboard.press('Tab')
+		await tab.keyboard.press('Enter')
+		await dialog.getByRole('heading', { name: 'Seguridad' }).waitFor()
+		assert.equal(await focusedText(tab), 'Seguridad', 'the focus stays in the navigation')
+		assert.equal(await panel.evaluate((element) => element.scrollTop), 0)
+		assert.deepEqual(await size(), before)
+		assert.match(await tab.locator('#state').textContent(), /^security/)
+	})
+
+	await t.test('on a phone the sections are a row over the content, with the chosen one in view', async (context) => {
+		const tab = await visit(context, { viewport: { width: 390, height: 800 } })
+		await tab.locator('#open-billing').click()
+		const nav = tab.getByRole('navigation', { name: 'Secciones de la configuración' })
+		await nav.waitFor()
+		await tab.waitForFunction(() => {
+			const row = globalThis.document.querySelector('dialog[open] nav')
+			const button = row.querySelector('button[aria-current]').getBoundingClientRect()
+			const box = row.getBoundingClientRect()
+			return row.scrollLeft > 0 && button.left >= box.left && button.right <= box.right
+		})
+		// The dialog slides in: both boxes are read at once, when it no longer moves.
+		const { rowBottom, panelTop } = await tab.evaluate(async () => {
+			const dialog = globalThis.document.querySelector('dialog[open]')
+			await Promise.all(dialog.getAnimations().map((animation) => animation.finished))
+			return { rowBottom: dialog.querySelector('nav').getBoundingClientRect().bottom, panelTop: dialog.querySelector('section').getBoundingClientRect().top }
+		})
+		assert.ok(panelTop >= rowBottom, 'the section is under the row')
+		assert.equal(await tab.evaluate(() => globalThis.document.querySelector('dialog[open]').scrollWidth <= globalThis.innerWidth), true)
+	})
+
+	await t.test('inside a modal of useModal(), a parameter of the URL opens it at a section', async (context) => {
+		const tab = await visit(context, { path: '/settings?settings=team' })
+		const dialog = tab.getByRole('dialog', { name: 'Desde la URL' })
+		await dialog.getByRole('heading', { name: 'Equipo y permisos' }).waitFor()
+		await dialog.getByRole('button', { name: 'Cerrar' }).click()
+		await dialog.waitFor({ state: 'detached' })
+		assert.equal(new URL(tab.url()).search, '')
+	})
+})

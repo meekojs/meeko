@@ -98,6 +98,25 @@ test('UILayoutDashboard: width, gutter and flush shape the content', async (cont
 	assert.ok(!flush.includes('pt-8') && !flush.includes('pb-12'))
 })
 
+test('UILayoutDashboard: the top bar takes the side margin of the content', async (context) => {
+	for (const [attributes, gutter] of [
+		['', 'md'],
+		['gutter="sm"', 'sm'],
+		['gutter="lg" width="lg"', 'lg'],
+		['gutter="lg" flush', 'lg'],
+		// Without a margin for the content, the controls of the bar still keep off the edge.
+		['gutter="none"', 'md'],
+	]) {
+		const bar = classes(tag(await render(context, attributes, header), /^<header\b/))
+		assert.ok(bar.includes(`[--ui-container-padding:var(--ui-container-gutter,var(--ui-container-gutter-${gutter}))]`), attributes)
+		assert.deepEqual(
+			bar.filter((name) => name.startsWith('px-')),
+			['px-(--ui-container-padding)'],
+			attributes,
+		)
+	}
+})
+
 test('UILayoutDashboard: class, ui and ui.defaults reach their slots, the instance last', async (context) => {
 	const defaults = { layoutDashboard: { class: 'app-shell', ui: { main: 'app-main', header: 'app-header' } } }
 	const html = await render(context, 'class="mine" bind:ui="{ main: \'my-main\', column: \'my-column\' }"', header, defaults)

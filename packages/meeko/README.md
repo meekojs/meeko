@@ -1,7 +1,7 @@
 # Meeko
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/meekojs/meeko/main/assets/brand/meeko-logo.png" alt="Carita de Meeko, una gatita de ojos azules, orejas oscuras y pelaje crema" width="200" />
+  <img src="https://raw.githubusercontent.com/meekojs/meeko/main/assets/brand/meeko-logo.svg" alt="Carita de Meeko, una gatita de ojos azules, orejas oscuras y pelaje crema" width="200" />
 </p>
 
 Este proyecto está dedicado a mi gatita Meeko. Su carita inspira el logo que lo acompaña.

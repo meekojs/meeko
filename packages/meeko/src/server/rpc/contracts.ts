@@ -1,5 +1,6 @@
 import type { DataKey } from '../../framework'
 import type { AuthorizedContext, AuthorizedSubject, AuthorizeResult } from '../contract-runtime'
+import type { AuthRequirement } from '../runtime/access'
 import type { RateLimitOptions } from '../runtime/rate-limit'
 import type { RequestContext } from '../runtime/request-context'
 import type { Input, Output, Schema } from '../schema'
@@ -68,9 +69,11 @@ export interface RpcDefinition<I extends Schema | undefined, O extends Schema | 
 	output?: O
 	/**
 	 * `"required"` responde `401 UNAUTHENTICATED` sin sesión o, desde `1.10`, cuando
-	 * `isAuthenticated` de `server/runtime.ts` devuelve `false`.
+	 * `isAuthenticated` de `server/runtime.ts` devuelve `false`. `{ can: "orders.refund" }` (desde
+	 * `2.1`) exige además ese permiso de `defineAccess`, o todos los de una lista: sin él responde
+	 * `403 FORBIDDEN`, antes de `authorize` y de leer la entrada.
 	 */
-	auth?: 'required' | 'optional'
+	auth?: AuthRequirement
 	/**
 	 * Comprobación de `Origin` en las llamadas, que son siempre `POST`. Desde `1.8`, por defecto
 	 * (sin `origin`) responden `403 INVALID_ORIGIN` si su `Origin` falta, es `null` o no es el de la

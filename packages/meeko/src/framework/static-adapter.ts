@@ -19,6 +19,7 @@ import { contentSecurityPolicy } from '../server/runtime/csp'
 import { meekoEnv, requestTargetUrl } from '../server/runtime/env'
 import { documentShell } from '../server/runtime/inline-sources'
 import { listeningMessage } from '../server/runtime/listen-address'
+import { POWERED_BY_HEADER, POWERED_BY_NAME } from '../shared/powered-by'
 import { discoverAppManifest } from './app-manifest'
 import { discoverConfiguredRouteMiddleware } from './config'
 import { contentTypes } from './content-types'
@@ -63,7 +64,7 @@ export async function staticAppProblems(projectRoot: string): Promise<StaticAppP
 }
 
 /** The calls that read the session of a request, which a static site never has. */
-const sessionCalls = /\b(useAuth|getAuth|requireUser)\s*\(/
+const sessionCalls = /\b(useAuth|getAuth|requireUser|hasPermission|requirePermission)\s*\(/
 
 /** The source files of `app/`, without `node_modules` nor hidden folders. */
 async function appSources(directory: string): Promise<string[]> {
@@ -234,9 +235,11 @@ async function writeNew(target: string, contents: string | Uint8Array, conflict:
 	await writeFile(target, contents)
 }
 
-/** Headers of every response: the CSP with the hashes of the pages' inline scripts and styles, then `headers`. */
-async function staticHeaders(output: string, config: StaticConfig | undefined): Promise<Record<string, string>> {
+/** Headers of every response: the one of `poweredBy`, the CSP with the hashes of the pages' inline scripts and styles, then `headers`. */
+async function staticHeaders(output: string, config: StaticConfig | undefined, poweredBy: boolean): Promise<Record<string, string>> {
 	const headers: Record<string, string> = {}
+	const declared = Object.keys(config?.headers ?? {}).some((name) => name.toLowerCase() === POWERED_BY_HEADER.toLowerCase())
+	if (poweredBy && !declared) headers[POWERED_BY_HEADER] = POWERED_BY_NAME
 	if (config?.contentSecurityPolicy) {
 		const hashes = new Set<string>()
 		const styleHashes = new Set<string>()
@@ -365,6 +368,8 @@ export interface StaticOutputOptions {
 	/** The Node server that rendered the pages, relative to the project. */
 	readonly nodeServer: string
 	readonly config: StaticConfig | undefined
+	/** `poweredBy` of the configuration: adds its header to those of every response. */
+	readonly poweredBy: boolean
 	/**
 	 * Whether the app has app/error.meeko, the source of 404.html. Without it the default error page
 	 * writes 404.html unless public/ already has one.
@@ -443,7 +448,7 @@ export async function writeStaticOutput(options: StaticOutputOptions): Promise<{
 	} finally {
 		await app.close()
 	}
-	const headers = await staticHeaders(output, options.config)
+	const headers = await staticHeaders(output, options.config, options.poweredBy)
 	for (const format of new Set(options.config?.headerFiles ?? [])) {
 		if (format === '_headers') {
 			await writeNew(join(output, '_headers'), netlifyHeaders(headers), 'public/_headers choca con el archivo de cabeceras de server.headerFiles')

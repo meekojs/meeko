@@ -26,6 +26,7 @@ const phantomAny = schema<Phantom<any>>();
 const unsafeOutput = schema<string, { meta: unknown }>();
 const recursive = schema<Recursive>();
 const bare = schema<any>();
+const files = schema<{ avatar: File; gallery: Blob[] }>();
 const dates = schema<{ range: Date[] }>();
 const transformedDate = schema<{ when: string }, { when: Date }>();
 const coercedNumber = schema<{ age: unknown }, { age: number }>();
@@ -74,6 +75,8 @@ const notSchema = { validate: (value: unknown) => value };
 			['notSchema', /no es un Standard Schema: le falta "~standard"$/],
 		]
 		for (const [name, message] of where) assert.throws(() => standardSchemaTypes(declarations.get(name)!, checker, schemaTypesError(`schemas.ts: ${name}`)), message, name)
+		// `File` and `Blob` are concrete by their name: their methods do not leak `TResult1`.
+		assert.doesNotThrow(() => standardSchemaTypes(declarations.get('files')!, checker, () => new Error('files rejected')))
 		const recursive = declarations.get('recursive')
 		assert.ok(recursive)
 		assert.doesNotThrow(() => standardSchemaTypes(recursive, checker, () => new Error('recursive rejected')))

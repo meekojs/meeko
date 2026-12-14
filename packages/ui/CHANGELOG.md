@@ -1,5 +1,25 @@
 # Cambios de Meeko UI
 
+## 2.1.0 — sin publicar
+
+- **La lista de `UISelect` y `UICombobox` tiene un ancho máximo.** Una opción muy larga pasa a otra línea en lugar de estirar la lista hasta el borde de la ventana. El máximo es el token nuevo `--ui-select-list-max-width` (24rem) y se cambia en una instancia con `listClass`; la lista sigue sin ser más estrecha que su disparador. Cierra [#396](https://github.com/meekojs/meeko/issues/396).
+
+- **La barra superior de `UILayoutDashboard` sigue el `gutter` del contenido.** Antes se quedaba en el margen `md`, y con `gutter="sm"` o `"lg"` no empezaba donde el contenido; también sigue `--ui-container-gutter`. Con `gutter="none"` conserva el margen `md`, para que sus controles no se peguen al borde. Corrige [#385](https://github.com/meekojs/meeko/issues/385).
+
+- **La barra de navegación sigue lo que cada página tarda de verdad y se pone roja si falla.** Avanza con el tiempo medido de cada ruta en esa pestaña, continúa con las lecturas de `useApi` y `useRpcQuery` que la página hace en el navegador y sólo se completa con la respuesta real. Un fallo de red o del servidor la pinta con el token nuevo `--ui-navigation-progress-error-color`. Conserva sus demás tokens; `--ui-navigation-progress-duration` sólo se usa con la hoja sin el módulo. Con Meeko 2.0 se comporta como antes. Cierra [#365](https://github.com/meekojs/meeko/issues/365).
+
+- **`UISettingsModal`, el modal de configuración de una aplicación.** Un `UIModal` de tamaño fijo con las secciones agrupadas a un lado y la elegida al otro; en una pantalla estrecha, la navegación pasa a una fila que se desplaza. `model:section` lo abre en una sección concreta y cada una va en su snippet `section-<value>`, que sólo se monta cuando se ve. Cierra [#361](https://github.com/meekojs/meeko/issues/361).
+
+- **`UIThemeToggle`: `variant`, `color`, `size` y `radius`, e iconos en los dos modos.** Los valores son los de `UIIconButton`, más `control`, el aspecto que ya tenía y el valor por defecto: `<UIThemeToggle icons variant="ghost" size="sm" />`. Con `mode="select"` la variante pinta el grupo, y `solid`, la elección marcada. Se fijan en toda la aplicación con `ui.defaults.themeToggle`. `icons` funciona también con `mode="select"`, donde antes no hacía nada; y un botón de sólo icono es ahora un cuadrado, 2 px más ancho. Cierra [#332](https://github.com/meekojs/meeko/issues/332).
+
+- **`UISidebar` desplaza su lista hasta el enlace activo.** Lo hace al cargar, al cambiar de página, al plegar o desplegar la barra y al abrir el cajón de las pantallas estrechas, sin mover el documento; si el enlace ya se ve, la lista no se mueve. En la barra plegada, un submenú que contiene la página actual muestra su botón. Vale también para `UILayoutDashboard` y `UILayoutChat`. Corrige [#336](https://github.com/meekojs/meeko/issues/336).
+
+- **`UIMenubar`: un puntero quieto ya no le quita el foco al teclado.** Al abrir la lista con el teclado debajo del ratón, el foco saltaba al elemento que quedaba debajo. Corrige [#344](https://github.com/meekojs/meeko/issues/344).
+
+- **Guardar `app/styles/main.css` en desarrollo vuelve a actualizar los estilos sin recargar la página.** Sólo se recarga cuando cambian los nombres del `@theme` que usan las recetas. Corrige [#349](https://github.com/meekojs/meeko/issues/349).
+
+- **Pulsar dos veces una acción ya no selecciona su texto.** Vale para los botones, los `<summary>`, las etiquetas de los campos, las pestañas, las opciones y los elementos de menú, también los que escribe la aplicación. El contenido, los enlaces y los campos se seleccionan como siempre. Para permitirlo en un elemento, usa la clase `select-text`. Cierra [#399](https://github.com/meekojs/meeko/issues/399).
+
 ## 2.0.0 — 2026-12-12
 
 Exige `@meekojs/meeko` `>=2 <3`. Los pasos comunes están en «Actualizar de 1.18 a 2.0», en el registro de cambios de `@meekojs/meeko`.

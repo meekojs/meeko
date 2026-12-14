@@ -79,7 +79,7 @@ test('UI registers a static app plugin and only aliases the consumer component r
 			addHead() {},
 		},
 	)
-	assert.equal(plugins.length, 3)
+	assert.equal(plugins.length, 4)
 	assert.match(fileURLToPath(plugins[0]).replaceAll('\\', '/'), /\/dist\/app\/plugins\/modal\.js$/)
 	await access(plugins[0])
 	assert.match(fileURLToPath(plugins[1]).replaceAll('\\', '/'), /\/dist\/app\/plugins\/toast\.js$/)
@@ -87,6 +87,8 @@ test('UI registers a static app plugin and only aliases the consumer component r
 	// Always on: it measures the gutter of the scrollbar for the locks of the page and for the app.
 	assert.match(fileURLToPath(plugins[2]).replaceAll('\\', '/'), /\/dist\/app\/plugins\/scrollbar-gutter\.js$/)
 	await access(plugins[2])
+	assert.match(fileURLToPath(plugins[3]).replaceAll('\\', '/'), /\/dist\/app\/plugins\/navigation-progress\.js$/)
+	await access(plugins[3])
 	const components = vitePlugins.find((plugin) => plugin.name === 'meeko-ui:components')
 	assert.equal(components.resolveId('virtual:meeko-ui-components'), join(root, '.meeko', 'generated', 'components.ts'))
 	assert.equal(components.resolveId('unrelated-module'), undefined)

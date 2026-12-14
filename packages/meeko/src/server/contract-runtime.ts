@@ -1,3 +1,4 @@
+import type { AuthRequirement } from './runtime/access'
 import type { RateLimitOptions } from './runtime/rate-limit'
 import type { RequestContext } from './runtime/request-context'
 import type { Output, Schema } from './schema'
@@ -5,6 +6,7 @@ import type { Output, Schema } from './schema'
 import { serializeJson } from '../core/server'
 import { ApiError, InvalidInputError, normalizeServerError, publicIssues, sentDetails, sentIssues } from './errors'
 import { setInvalidationHeader } from './invalidation'
+import { enforcePermissions, requiresUser } from './runtime/access'
 import { countRateLimit, rateLimitKey, rateLimitSettings, rateLimitSubject, retryAfterSeconds } from './runtime/rate-limit'
 import { applyResponseState, responseStateOf, sessionOf } from './runtime/request-context'
 import { isAuthenticated, isSessionOriginAllowed, type SessionManager, settleSessionOrigin } from './runtime/sessions'
@@ -137,7 +139,7 @@ export type AuthorizedContext<S = unknown, Subject = undefined> = [Subject] exte
 		}
 
 type Guarded<S> = {
-	auth?: 'required' | 'optional'
+	auth?: AuthRequirement
 	origin?: 'required' | 'none'
 	rateLimit?: RateLimitOptions<S>
 	authorize?: (context: RequestContext<S>) => AuthorizeResult | Promise<AuthorizeResult>
@@ -242,7 +244,7 @@ function withCsrfHeader(request: Request, token: string | undefined): Request {
 /** Requests in which a route asked who calls, by the response state that a page shares with its local calls. */
 const guardedRequests = new WeakSet<object>()
 
-/** Whether a route with `auth: "required"` or `authorize` decided in the request of `context`, also in a local call of a page. */
+/** Whether a route with `auth` (`"required"` or `{ can }`) or `authorize` decided in the request of `context`, also in a local call of a page. */
 export function askedWhoCalls(context: RequestContext<unknown, unknown>): boolean {
 	return guardedRequests.has(responseStateOf(context) ?? context)
 }
@@ -271,8 +273,9 @@ export async function guard<S, Subject = unknown>(definition: Guarded<S>, contex
 	// Before auth and authorize: a flood of anonymous requests is limited too. A native form counted
 	// it already, before reading its body.
 	if (definition.rateLimit && !rateLimited) await enforceRouteRateLimit(definition.rateLimit, context, sessions)
-	if (definition.auth === 'required' || definition.authorize) guardedRequests.add(responseStateOf(context) ?? context)
-	if (definition.auth === 'required' && !(await isAuthenticated(context, session, sessions))) throw new ApiError('UNAUTHENTICATED', 401)
+	if (requiresUser(definition.auth) || definition.authorize) guardedRequests.add(responseStateOf(context) ?? context)
+	if (requiresUser(definition.auth) && !(await isAuthenticated(context, session, sessions))) throw new ApiError('UNAUTHENTICATED', 401)
+	await enforcePermissions(definition.auth, context, sessions)
 	const verdict = definition.authorize ? await definition.authorize(context) : true
 	if (!verdict) throw new ApiError('FORBIDDEN', 403)
 	const subject = typeof verdict === 'object' ? verdict.subject : undefined

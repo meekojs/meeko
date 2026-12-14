@@ -37,7 +37,7 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. El detalle de cada p
 
 ## Otras carpetas
 
-- `assets/brand/`: recursos de marca.
+- `assets/brand/`: recursos de marca. `meeko-logo.svg` es la fuente de todos los logos: tras editarlo, `pnpm brand:assets` regenera los iconos PNG y las copias del paquete. `meeko-logo.png` es el dibujo original y nada lo usa.
 - `scripts/`: automatización del monorepo.
 - `deploy/`: despliegue de las webs ([deploy-meekojs.md](deploy-meekojs.md)).
 - `plugins/meeko/`: plugin con el skill para agentes ([agent-skill.md](agent-skill.md)).

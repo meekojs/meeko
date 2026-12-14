@@ -18,6 +18,10 @@
 			"title": "A group of options",
 			"intro": "In <code>mode=\"select\"</code>, each choice is a radio. The arrows, <code>Home</code> and <code>End</code> move the focus and the choice, as in a native radio group."
 		},
+		"look": {
+			"title": "Variants, size and icons",
+			"intro": "<code>icons</code> paints an icon per choice in both modes; the name is kept as the accessible label. <code>variant</code>, <code>color</code>, <code>size</code> and <code>radius</code> are those of <iconButton>IconButton</iconButton>, and <code>control</code>, the default variant, is the look of a form control. In a header, <code>variant=\"ghost\"</code> leaves the attention on the navigation. With <code>mode=\"select\"</code> the variant paints the group, and <code>solid</code>, the chosen option. To set them for the whole application, use <code>ui.defaults.themeToggle</code>."
+		},
 		"custom": {
 			"title": "Choices, texts and icons",
 			"intro": "<code>themes</code> limits and orders the choices; <code>labels</code> and <code>messages</code> replace their names and the accessible texts in a given switcher: by default they follow the language of the document and <code>ui.messages</code> (see <theming>Theming</theming>). A snippet named after each choice replaces its text, for example with an icon; in that case the name is kept as the accessible label."

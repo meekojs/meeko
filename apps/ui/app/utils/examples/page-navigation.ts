@@ -7,6 +7,7 @@ export const pageNavigationExamples = {
 :root {
   --ui-navigation-progress-height: 0.1875rem;
   --ui-navigation-progress-color: var(--ui-color-info);
+  --ui-navigation-progress-error-color: var(--ui-color-warning);
   --ui-navigation-progress-delay: 250ms;
 }
 
@@ -25,6 +26,7 @@ export const pageNavigationEnglishExamples = {
 :root {
   --ui-navigation-progress-height: 0.1875rem;
   --ui-navigation-progress-color: var(--ui-color-info);
+  --ui-navigation-progress-error-color: var(--ui-color-warning);
   --ui-navigation-progress-delay: 250ms;
 }
 

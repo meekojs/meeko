@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-import { adminEnv, sessionHeaders, startDashboard, testAdmin } from './fixtures/auth.mjs'
+import { adminEnv, logout, sessionHeaders, startDashboard, testAdmin } from './fixtures/auth.mjs'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
@@ -317,7 +317,7 @@ ${server.logs().slice(-2000)}`,
 	// The logout of an English page goes to the English login, with the session's CSRF --------------
 
 	await open('/en/health')
-	await Promise.all([page.waitForURL((address) => address.pathname === '/en/login', { timeout: 60_000 }), page.getByRole('button', { name: 'Sign out' }).click()])
+	await Promise.all([page.waitForURL((address) => address.pathname === '/en/login', { timeout: 60_000 }), logout(page, { account: 'Your account', item: 'Sign out' })])
 	await hydrated()
 	assert.equal(await page.getAttribute('html', 'lang'), 'en')
 

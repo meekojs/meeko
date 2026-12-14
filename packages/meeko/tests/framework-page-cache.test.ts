@@ -8,7 +8,7 @@ import type { ApiOperation } from '../src/framework.ts'
 import { definePage } from '../src/app/definitions/define-page.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { createServerApp, createServerClientOptions, defineApiRoute, defineServerRuntime, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
-import { createApiClient, defer } from '../src/framework.ts'
+import { createApiClient, defer, defineAccess } from '../src/framework.ts'
 import { formFlashCookies } from '../src/shared/form-flash.ts'
 import { resolveThemeConfig, themeScript, themeStyle } from '../src/shared/theme.ts'
 
@@ -201,7 +201,8 @@ test('a session request or a response that sets a cookie is never cached', async
 test('a page whose data comes from a guarded route is never cached for the next visitor when the application authenticates by itself', async () => {
 	const readUser = createApiClient<{ me: { get: ApiOperation<undefined, undefined, undefined, { user: string }> } }>({ api: [{ clientKey: 'me', pathname: '/api/me', method: 'GET' }] }, createServerClientOptions()).me.get
 	const userOf = (context: RequestContext): string | undefined => context.cookies.get('token')
-	const guards: Record<string, object> = { 'auth: "required"': { auth: 'required' }, authorize: { authorize: (context: RequestContext) => userOf(context) !== undefined } }
+	const access = defineAccess({ permissions: ['profile.read'], roles: { member: ['profile.read'] } })
+	const guards: Record<string, object> = { 'auth: "required"': { auth: 'required' }, 'auth: { can }': { auth: { can: 'profile.read' as never } }, authorize: { authorize: (context: RequestContext) => userOf(context) !== undefined } }
 	for (const [name, guard] of Object.entries(guards)) {
 		const setup = fixture({
 			cache: { etag: () => 'v1', maxAge: 60, memory: true },
@@ -217,7 +218,7 @@ test('a page whose data comes from a guarded route is never cached for the next 
 		const server = await createServerApp({
 			manifest: { ...setup.manifest, server: { ...setup.manifest.server, api: [{ kind: 'api', file: '/server/api/me.ts', pathname: '/api/me', method: 'GET', clientKey: 'me' }] } },
 			production: true,
-			runtime: defineServerRuntime(() => ({ sessions: false, isAuthenticated: (context) => userOf(context) !== undefined, onError: () => {} })),
+			runtime: defineServerRuntime(() => ({ sessions: false, isAuthenticated: (context) => userOf(context) !== undefined, auth: { access, roles: () => 'member' }, onError: () => {} })),
 			load: async (key) => setup.modules[key],
 		})
 		try {

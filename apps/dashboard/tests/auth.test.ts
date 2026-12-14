@@ -200,7 +200,7 @@ describe('login over HTTP', { skip: url ? false : 'DATABASE_URL is not set', tim
 		// The login page itself is open, in both languages, and so are the assets.
 		assert.equal((await page('/login')).status, 200)
 		assert.equal((await page('/en/login')).status, 200)
-		assert.equal((await page('/brand/meeko-logo.png')).status, 200)
+		assert.equal((await page('/brand/meeko-logo.svg')).status, 200)
 
 		// Every procedure, with an allowed Origin: 401, so a new one cannot stay open by mistake.
 		// The only exception says who is logged in, and answers about the request's own session.
@@ -263,7 +263,7 @@ describe('login over HTTP', { skip: url ? false : 'DATABASE_URL is not set', tim
 
 		const overview = await page('/', id)
 		assert.equal(overview.status, 200)
-		assert.match(await overview.text(), new RegExp(`class="dash-user"[^>]*>(?:\\s|<!--[^>]*-->)*${account.username}`))
+		assert.match(await overview.text(), new RegExp(`aria-label="${account.username}\\. Tu cuenta"`))
 		// Logged in, /login goes on to `next`, and /en/login without one to the English overview.
 		assert.equal(new URL((await page('/login?next=%2Fhealth', id)).headers.get('location')!, origin).pathname, '/health')
 		assert.equal(new URL((await page('/en/login', id)).headers.get('location')!, origin).pathname, '/en')

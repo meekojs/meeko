@@ -175,6 +175,23 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 		.waitFor()
 	assert.equal(await page.getByRole('button', { name: `Activar el #${second}` }).count(), 1)
 
+	// A page chooses the width of its content with `layoutProps`, also without reloading; the others take it all.
+	await page.setViewportSize({ width: 1920, height: 900 })
+	const contentLeavesRoom = () =>
+		page.evaluate(() => {
+			const content = globalThis.document.querySelector('main').parentElement
+			return content.clientWidth < content.parentElement.clientWidth
+		})
+	await page.goto(`${origin}/sources/new`, { waitUntil: 'networkidle' })
+	await hydrated()
+	assert.equal(await contentLeavesRoom(), true, 'the form of a new guide is narrower than the window')
+	await page.getByRole('link', { name: 'Cancelar' }).click()
+	await page.getByRole('heading', { level: 1, name: 'Fuentes' }).waitFor()
+	assert.equal(await contentLeavesRoom(), false, 'the list takes the whole width')
+	await page.goBack()
+	await page.getByRole('link', { name: 'Cancelar' }).waitFor()
+	assert.equal(await contentLeavesRoom(), true)
+
 	// Narrow screens: no page overflows sideways.
 	await page.setViewportSize({ width: 390, height: 844 })
 	for (const path of ['/', '/sources', '/snapshots']) {
@@ -182,10 +199,11 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 		assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.document.documentElement.clientWidth), true, `${path} overflows at 390 px`)
 	}
 
-	// On a phone the sections and the account are in the menu of the header.
-	await page.getByRole('button', { name: 'Menú' }).click()
-	await page.getByRole('navigation', { name: 'Menú' }).getByRole('link', { name: 'Fuentes' }).waitFor()
-	await page.getByRole('button', { name: 'Cerrar sesión' }).waitFor()
+	// On a phone the sections and the account are in the drawer that the bar opens.
+	await page.getByRole('button', { name: 'Abrir las secciones' }).click()
+	await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Fuentes' }).waitFor()
+	await page.getByRole('button', { name: 'Tu cuenta' }).click()
+	await page.getByRole('menuitem', { name: 'Cerrar sesión' }).waitFor()
 
 	// Another origin cannot start a job: no session, so `origin: 'required'` is the guard.
 	const refused = await fetch(`${origin}/_meeko/rpc/jobs/start`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://evil.example' }, body: JSON.stringify({ kind: 'import' }) })

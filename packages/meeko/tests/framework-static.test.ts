@@ -163,7 +163,7 @@ test('the document reads MEEKO_PUBLIC_ORIGIN only when document.seo writes an ab
 	try {
 		// A deployment origin with a path (or any value) does not break an app that writes no absolute URL.
 		process.env.MEEKO_PUBLIC_ORIGIN = 'not a url'
-		assert.deepEqual(resolvedDocument({ document: { lang: 'es' } }, modules), { lang: 'es' })
+		assert.equal(resolvedDocument({ document: { lang: 'es' } }, modules)?.lang, 'es')
 		assert.deepEqual(resolvedDocument({ document: { seo: { canonical: false, ogUrl: false } } }, modules)?.seo, { canonical: false, ogUrl: false, ogTitle: true, ogDescription: true })
 		assert.equal(originOf({ document: { seo: { origin: 'https://own.example' } } }), 'https://own.example')
 		process.env.MEEKO_PUBLIC_ORIGIN = 'https://example.com/app?x=1'

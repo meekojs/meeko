@@ -18,7 +18,6 @@
 				"$TURBO_ROOT$/scripts/build-package.mjs",
 				"$TURBO_ROOT$/scripts/rebase-component-declaration.mjs",
 				"$TURBO_ROOT$/packages/docs/scripts/assets.mjs",
-				"$TURBO_ROOT$/packages/docs/assets/**",
 				"$TURBO_ROOT$/assets/brand/**"
 			],
 			"outputs": ["dist/**", ".meeko/output/**", "public/brand/**", "public/fonts/**", "src/app/components/**/*.d.meeko.ts", "src/**/*.generated.ts"]

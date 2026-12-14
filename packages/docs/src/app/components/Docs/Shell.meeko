@@ -6,6 +6,8 @@
 	import type { DocsShellView } from '../../../runtime/shell'
 
 	import * as DocsAnnouncements from './Announcements.meeko'
+	import * as DocsFooter from './internal/Footer.meeko'
+	import * as DocsHeader from './internal/Header.meeko'
 	import * as DocsNavigation from './Navigation.meeko'
 	import * as DocsUntranslated from './Untranslated.meeko'
 
@@ -20,16 +22,10 @@
 	// such as ar, which declares the Spanish catalog.
 	const shellLocale = t('shell.meta.lang')
 
-	const brand = computed(() => {
-		const { name, brandName, homeHref, logo } = props.view.product
-		return { name: brandName ?? 'Meeko', ...(brandName ? { compact: true } : { product: name }), href: homeHref, image: logo ?? { src: '/brand/meeko-logo.png', width: 28, height: 28 }, ariaLabel: brandName ? t('shell.brand.site', { name: brandName }) : t('shell.brand.home', { name }) }
-	})
-	const license = computed(() => [{ label: t('shell.footer.license'), href: 'https://github.com/meekojs/meeko/blob/main/LICENSE' }])
-	// The sections of a landing page set their own width: the column of the content gives up its width and its padding.
-	const landingLayout = { body: 'block max-w-none px-0', main: 'pt-0 pb-0 max-sidebar:pt-0' }
+	const landing = computed(() => props.view.layout === 'landing')
 	const hasToc = computed(() => (props.view.toc?.length ?? 0) > 0)
 	// A filter stays while it empties the list; without one, a view with no navigation has no sidebar.
-	const hasSidebar = computed(() => props.view.layout !== 'landing' && (props.view.navigation.length > 0 || props.view.search?.mode === 'filter'))
+	const hasSidebar = computed(() => props.view.navigation.length > 0 || props.view.search?.mode === 'filter')
 	const notice = computed(() => (!props.view.locale.originalHref ? undefined : props.view.locale.fallback ? 'untranslated' : props.view.locale.outdated ? 'outdated' : undefined))
 	const suggestedLabel = computed(() => props.view.locales.find((item) => item.code === props.view.locale.suggested)?.label ?? '')
 </script>
@@ -40,33 +36,83 @@
 		bind:lang="shellLocale"
 	>
 		<UIApp>
-			<UILayoutDocs
+			<!-- The sections of a landing page set their own width, so its shell is that of a site. -->
+			<UILayoutDefault
+				if:when="landing.value"
 				bind:skipLabel="t('shell.skip')"
-				bind:ui="props.view.layout === 'landing' ? landingLayout : undefined"
 			>
 				<snippet name="header">
-					<UIHeader
-						bind:brand="brand.value"
-						bind:items="props.view.product.links"
-						bind:label="props.view.product.linksLabel ?? t('shell.nav.ecosystem')"
-						bind:menuLabel="t('shell.nav.menu')"
-					>
-						<snippet name="actions">
-							<render
-								if:when="snippets.searchResults && props.view.search?.mode === 'dialog'"
-								snippet="snippets.searchResults"
-							/>
-							<render
-								if:when="snippets.headerActions"
-								snippet="snippets.headerActions"
-							/>
-							<UILocaleSwitcher
-								bind:items="props.view.locales"
-								bind:label="t('shell.locale.label')"
-							/>
-							<UIThemeToggle icons />
+					<DocsHeader bind:view="props.view">
+						<snippet
+							if:when="snippets.searchResults"
+							name="searchResults"
+						>
+							<render snippet="snippets.searchResults" />
 						</snippet>
-					</UIHeader>
+						<snippet
+							if:when="snippets.headerActions"
+							name="actions"
+						>
+							<render snippet="snippets.headerActions" />
+						</snippet>
+					</DocsHeader>
+				</snippet>
+				<UIContainer
+					if:when="props.view.announcements.length > 0"
+					class="pt-3"
+					width="2xl"
+				>
+					<DocsAnnouncements
+						bind:items="props.view.announcements"
+						on:dismiss="(id) => emit('dismissAnnouncement', id)"
+					/>
+				</UIContainer>
+				<UIPage>
+					<UIContainer
+						if:when="notice.value"
+						class="pt-6"
+						width="2xl"
+					>
+						<DocsUntranslated
+							bind:kind="notice.value!"
+							bind:href="props.view.locale.originalHref!"
+							bind:hreflang="notice.value === 'untranslated' ? props.view.locale.content : props.view.locale.original"
+						/>
+					</UIContainer>
+					<div bind:lang="props.view.locale.fallback ? props.view.locale.content : undefined">
+						<render snippet="snippets.default" />
+					</div>
+				</UIPage>
+				<snippet name="footer">
+					<render
+						if:when="snippets.footer"
+						snippet="snippets.footer"
+					/>
+					<DocsFooter
+						if:when="!snippets.footer"
+						bind:name="props.view.product.name"
+					/>
+				</snippet>
+			</UILayoutDefault>
+			<UILayoutDocs
+				if:when="!landing.value"
+				bind:skipLabel="t('shell.skip')"
+			>
+				<snippet name="header">
+					<DocsHeader bind:view="props.view">
+						<snippet
+							if:when="snippets.searchResults"
+							name="searchResults"
+						>
+							<render snippet="snippets.searchResults" />
+						</snippet>
+						<snippet
+							if:when="snippets.headerActions"
+							name="actions"
+						>
+							<render snippet="snippets.headerActions" />
+						</snippet>
+					</DocsHeader>
 				</snippet>
 				<snippet
 					if:when="props.view.announcements.length > 0"
@@ -162,13 +208,10 @@
 						if:when="snippets.footer"
 						snippet="snippets.footer"
 					/>
-					<UIFooter
+					<DocsFooter
 						if:when="!snippets.footer"
-						bind:items="license.value"
-						bind:label="t('shell.footer.license')"
-					>
-						<snippet name="legal">{t('shell.footer.tagline', { name: props.view.product.name })}</snippet>
-					</UIFooter>
+						bind:name="props.view.product.name"
+					/>
 				</snippet>
 			</UILayoutDocs>
 			<UILocaleSuggestion

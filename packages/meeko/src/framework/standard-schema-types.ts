@@ -42,6 +42,9 @@ function libraryClass(type: ts.Type): string | undefined {
 	return symbol?.declarations?.some((declaration) => ts.isInterfaceDeclaration(declaration) && /[\\/]lib\.[\w.]+\.d\.ts$/.test(declaration.getSourceFile().fileName)) ? symbol.name : undefined
 }
 
+/** Binary classes of a multipart `body`, concrete by their name. */
+const binaryClasses: ReadonlySet<string> = new Set(['File', 'Blob'])
+
 const member = (path: string, name: string): string => (path ? `${path}.${name}` : name)
 
 /** The first erased type found in `type`, with the path to it; `undefined` when it is concrete. */
@@ -49,6 +52,10 @@ function erasure(type: ts.Type, checker: ts.TypeChecker, location: ts.Node, seen
 	if (isErased(type)) return { path, type: erasedName(type, checker) }
 	if (seen.has(type)) return undefined
 	seen.add(type)
+
+	// `File` and `Blob` travel in a multipart form and are written by their name: their methods
+	// (`arrayBuffer(): Promise<ArrayBuffer>`, `then<TResult1>`…) are not part of the schema.
+	if (type.flags & ts.TypeFlags.Object && binaryClasses.has(type.getSymbol()?.getName() ?? '')) return undefined
 
 	if (type.isUnionOrIntersection()) {
 		for (const part of type.types) {

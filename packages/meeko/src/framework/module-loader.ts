@@ -411,6 +411,7 @@ const ownConfigKeys = Object.keys({
 	check: true,
 	typescript: true,
 	pwa: true,
+	poweredBy: true,
 } satisfies Record<keyof MeekoConfig, true>)
 
 /** Version of Meeko that added each key of `ownConfigKeys` after 1.2, for the message. */
@@ -426,6 +427,7 @@ const ownConfigKeySince: Readonly<Record<string, string>> = {
 	check: '1.10',
 	typescript: '1.10',
 	pwa: '2.0',
+	poweredBy: '2.1',
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -978,12 +980,13 @@ export function resolveMeekoModules(projectRoot: string, config: MeekoConfig, op
 
 /**
  * The document of every page: `document` of the configuration after the `<head>` entries of the
- * modules, validated and deduplicated like `useHead` (the configuration's entries win).
+ * modules, validated and deduplicated like `useHead` (the configuration's entries win), with the
+ * `generator` meta tag of `poweredBy`.
  */
 export function resolvedDocument(config: MeekoConfig, modules: ResolvedModules): DocumentConfig | undefined {
 	// The origin is resolved only when `document.seo` writes an absolute URL without its own origin.
 	const origin = seoNeedsSiteOrigin(config.document?.seo) ? resolveSiteOrigin(config) : undefined
-	return resolveDocumentConfig(config.document, modules.head ? [modules.head] : [], origin, config.theme)
+	return resolveDocumentConfig(config.document, modules.head ? [modules.head] : [], origin, config.theme, config.poweredBy !== false)
 }
 
 /** Whether a `document.seo` value writes `canonical` or `og:url` from the site's origin. */
