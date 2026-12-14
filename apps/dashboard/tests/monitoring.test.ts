@@ -202,6 +202,17 @@ describe('ingestion over HTTP', { skip: url ? false : 'DATABASE_URL is not set',
 		])
 	})
 
+	test('a browser error with text that PostgreSQL cannot store does not lose the rest of its batch', async () => {
+		const project = await createMonitoringProject(db, 'unstorable')
+		const batch = v.parse(errorBatchSchema, await coreBatch([new EvalError('server failure')], [{ name: 'Error', message: 'nul \0 and half an emoji \ud83d', path: '/\0' }]))
+
+		assert.equal(await recordErrorReports(db, project.id, batch), 2)
+		assert.deepEqual((await db.query('SELECT message, last_path FROM monitoring_issues WHERE project_id = $1 ORDER BY kind', [project.id])).rows, [
+			{ message: 'nul \ufffd and half an emoji \ufffd', last_path: '/\ufffd' },
+			{ message: 'server failure', last_path: null },
+		])
+	})
+
 	test('the measures of several batches add up per route, and the screen reads their percentiles', async () => {
 		for (const times of [3, 1]) {
 			const reporter = createErrorReporter({ endpoint, key, app: 'shop' })

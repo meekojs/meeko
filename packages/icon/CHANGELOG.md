@@ -1,5 +1,9 @@
 # Cambios de Meeko Icon
 
+## 2.0.1 — 2026-12-14
+
+- Publicación coordinada con `@meekojs/meeko` 2.0.1, sin cambios funcionales en este paquete.
+
 ## 2.0.0 — 2026-12-12
 
 - **Incompatible: exige `@meekojs/meeko` `>=2 <3`.** Publicación coordinada con el núcleo, sin más cambios en este paquete.

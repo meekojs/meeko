@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
 
-import type { AppManifest, ServerApp } from '../src/framework-server.ts'
+import type { AppManifest, RequestContext, ServerApp } from '../src/framework-server.ts'
+import type { ApiOperation } from '../src/framework.ts'
 
 import { definePage } from '../src/app/definitions/define-page.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
-import { createServerApp, defineServerRuntime, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
+import { createServerApp, createServerClientOptions, defineApiRoute, defineServerRuntime, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
+import { createApiClient, defer } from '../src/framework.ts'
 import { formFlashCookies } from '../src/shared/form-flash.ts'
 import { resolveThemeConfig, themeScript, themeStyle } from '../src/shared/theme.ts'
 
@@ -191,6 +193,73 @@ test('a session request or a response that sets a cookie is never cached', async
 		} finally {
 			await loginServer.close()
 		}
+	} finally {
+		await server.close()
+	}
+})
+
+test('a page whose data comes from a guarded route is never cached for the next visitor when the application authenticates by itself', async () => {
+	const readUser = createApiClient<{ me: { get: ApiOperation<undefined, undefined, undefined, { user: string }> } }>({ api: [{ clientKey: 'me', pathname: '/api/me', method: 'GET' }] }, createServerClientOptions()).me.get
+	const userOf = (context: RequestContext): string | undefined => context.cookies.get('token')
+	const guards: Record<string, object> = { 'auth: "required"': { auth: 'required' }, authorize: { authorize: (context: RequestContext) => userOf(context) !== undefined } }
+	for (const [name, guard] of Object.entries(guards)) {
+		const setup = fixture({
+			cache: { etag: () => 'v1', maxAge: 60, memory: true },
+			load: async () => ({
+				slug: await readUser().then(
+					({ user }) => user,
+					() => 'nobody',
+				),
+				version: 1,
+			}),
+		})
+		setup.modules['/server/api/me.ts'] = { default: defineApiRoute({ ...guard, contentType: 'response', handler: ({ context }) => Response.json({ user: userOf(context) }) }) }
+		const server = await createServerApp({
+			manifest: { ...setup.manifest, server: { ...setup.manifest.server, api: [{ kind: 'api', file: '/server/api/me.ts', pathname: '/api/me', method: 'GET', clientKey: 'me' }] } },
+			production: true,
+			runtime: defineServerRuntime(() => ({ sessions: false, isAuthenticated: (context) => userOf(context) !== undefined, onError: () => {} })),
+			load: async (key) => setup.modules[key],
+		})
+		try {
+			for (const [cookie, shown] of [
+				['token=ada', 'ada'],
+				['', 'nobody'],
+				['token=bob', 'bob'],
+			] as const) {
+				const response = await get(server, '/docs/intro', { cookie })
+				assert.equal(response.headers.get('cache-control'), 'no-store', name)
+				assert.match(await response.text(), new RegExp(`<article>${shown} v1</article>`), name)
+			}
+		} finally {
+			await server.close()
+		}
+	}
+})
+
+test('a stream with deferred values is never cached when the application authenticates by itself: they may still read the user', async () => {
+	const setup = fixture({ cache: { etag: () => 'v1', maxAge: 60 }, load: ({ context }: { context: RequestContext }) => ({ slug: 'live', version: 1, user: defer(Promise.resolve(context.cookies.get('token'))) }) }, { render: 'stream' })
+	const server = await createServerApp({ manifest: setup.manifest, production: true, runtime: defineServerRuntime(() => ({ sessions: false, isAuthenticated: (context) => context.cookies.has('token') })), load: async (key) => setup.modules[key] })
+	try {
+		const response = await get(server, '/docs/live', { cookie: 'token=ada' })
+		assert.equal(response.headers.get('cache-control'), 'no-store, no-transform')
+		assert.match(await response.text(), /"value":"ada"/)
+	} finally {
+		await server.close()
+	}
+})
+
+test('a page whose deferred value failed is not cached: the next visitor gets the recovered one', async () => {
+	let down = true
+	const setup = fixture({ cache: { etag: () => 'v1', maxAge: 60, memory: true }, load: () => ({ slug: 'live', version: 1, extra: defer(down ? Promise.reject(new Error('database down')) : Promise.resolve('recovered')) }) })
+	const server = await app(setup)
+	try {
+		const failed = await get(server, '/docs/live')
+		assert.equal(failed.headers.get('cache-control'), 'no-store')
+		await failed.text()
+		down = false
+		const next = await get(server, '/docs/live')
+		assert.equal(next.headers.get('cache-control'), 'public, max-age=60')
+		assert.match(await next.text(), /"recovered"/)
 	} finally {
 		await server.close()
 	}

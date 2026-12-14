@@ -1026,6 +1026,14 @@ function pageCacheControl(cache: ResolvedPageCache): string {
 	].join(', ')
 }
 
+/**
+ * Whether the failure of an optional resource or a deferred value may be gone on the next request or belongs to one
+ * visitor, such as the rate limit that only they reached: a cached page would show it to the rest.
+ */
+function isPassingFailure({ status }: { readonly status: number }): boolean {
+	return status >= 500 || status === 408 || status === 425 || status === 429
+}
+
 /** The copy that another process of `server.workers` rendered, kept in this one's `memory` too. */
 async function sharedPage(memory: PageMemory, route: string, slot: string, etag: string): Promise<StoredPage | undefined> {
 	const page = await sharedPages()?.get(route, slot, etag)
@@ -1499,15 +1507,17 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					const headers = new Headers(stored.headers as [string, string][])
 					return finish(new Response(request.method === 'HEAD' ? null : stored.body.slice(), { status: 200, headers }), true)
 				}
+				/** Whether a deferred value that settled before the render failed in a way the next request may not. */
+				let deferredFailed = false
 				/**
 				 * The headers of the rendered response, and its copy in `cache.memory`. A response that sets
 				 * a cookie (a loader that creates a session) is not cached after all.
 				 */
-				const cacheResult = (body: string, headers: Record<string, string>, failures: ResourceFailures): Record<string, string> => {
-					// A render that read the user of its request (useAuth(), getAuth()) shows that user: a signed-in
-					// one, or one that the application's own authentication decides, is never shared by a cache.
-					if (cache && !sessionRequest && requestContext && authResponsePersonal(requestContext)) {
-						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response reads useAuth() or getAuth() for its own visitor (a signed-in user, or isAuthenticated / sessions: false), so it is sent with no-store and never cached.`)
+				const cacheResult = (body: string, headers: Record<string, string>, failures: ResourceFailures, unfinished = false): Record<string, string> => {
+					// A render that read the user of its request (useAuth(), getAuth(), a guarded route) shows that user: a
+					// signed-in one, or one that the application's own authentication decides, is never shared by a cache.
+					if (cache && !sessionRequest && requestContext && authResponsePersonal(requestContext, unfinished)) {
+						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response reads useAuth() or getAuth(), or calls a route with auth or authorize, for its own visitor (a signed-in user, or isAuthenticated / sessions: false), so it is sent with no-store and never cached.`)
 						return headers
 					}
 					if (cache && !sessionRequest && (session?.current || session?.cookieHeader || (requestContext && responseStateOf(requestContext)?.wroteCookies))) {
@@ -1515,8 +1525,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response sets a cookie or starts a session, so it is sent with no-store and never cached.`)
 						return headers
 					}
-					// A failure of the server behind an optional resource may be gone on the next request.
-					if (!caching || Object.values(failures).some((failure) => failure.status >= 500)) return headers
+					if (!caching || deferredFailed || Object.values(failures).some(isPassingFailure)) return headers
 					const cached = { ...headers, ...cacheHeaders }
 					if (memory && etag && cache.memory) {
 						const bytes = new TextEncoder().encode(body)
@@ -1611,6 +1620,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					deferredEntries = settled.map((outcome, id) => {
 						extracted.found[id]!.deferred[deferredSettle](outcome)
 						observeOutcome(outcome)
+						if (outcome.status === 'rejected' && isPassingFailure(outcome.error)) deferredFailed = true
 						return { id, path: extracted.found[id]!.path, ...publicOutcome(outcome) }
 					})
 				}
@@ -1735,7 +1745,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					// A stream keeps only the ETag: its body goes out while the deferred values settle, so it
 					// is never stored, and a proxy must still pass it through as written.
 					const streamCache = (headers: Record<string, string>): Record<string, string> => {
-						const cached = cacheResult('', headers, readData.failures)
+						const cached = cacheResult('', headers, readData.failures, deferredEntries.length > 0)
 						return cached === headers ? headers : { ...cached, 'cache-control': `${cached['cache-control']}, no-transform` }
 					}
 					if (wantsPayload(request)) {

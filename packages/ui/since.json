@@ -1,5 +1,5 @@
 {
-	"version": "2.0.0",
+	"version": "2.0.1",
 	"exports": {
 		"1.8.0": ["ComboboxFilter","ComboboxFilterContext","ComboboxModel","ComboboxOptionState","ComboboxSnippets","CommandPaletteItemState","CommandPaletteSnippets","CommandPaletteStatus","MarkdownBlockNode","MarkdownBlockParser","MarkdownSource","MarkdownSplicer","ModalContext","ModalDismissReason","ModalInstanceContext","PopoverExposed","PopoverMode","PopoverPlacement","PopoverRole","PopoverSnippets","PopoverToggleEvent","PopoverTrigger","SelectBaseProps","SelectField","SelectKey","SelectModel","SelectOptionState","SelectSnippets","TableCellValue","TableColumn","TableRowKey","TabsSnippets","TooltipSnippets","UIActionAppearance","UIAlertProps","UIAnchorAttributes","UIBadgeProps","UIBrand","UIBreadcrumbItem","UIBreadcrumbProps","UIButtonProps","UICardProps","UICheckboxProps","UICodeBlockProps","UICodeBlockVerdict","UIComboboxProps","UICommandPaletteProps","UIContainerGutter","UIContainerSize","UIContainerTag","UIDefaults","UIDensity","UIDescriptionItem","UIDescriptionListProps","UIDiffLineKind","UIDiffProps","UIDisclosureProps","UIDrawerClosedBy","UIDrawerProps","UIDrawerSide","UIEmptyProps","UIFieldProps","UIFooterGroup","UIFooterProps","UIForwardedAttributes","UIHeaderProps","UIInputProps","UILinkCardProps","UILinkProps","UILinkTarget","UILocaleItem","UILocaleSuggestionProps","UILocaleSwitcherProps","UIMarkdownEditorMode","UIMarkdownEditorProps","UIMessageOverrides","UIMessages","UINavigationLink","UINavigationTabsItem","UINavigationTabsProps","UINavigationTreeGroup","UINavigationTreeItem","UINavigationTreeProps","UIOptions","UIPageHeaderProps","UIPageNavigationProps","UIPageProps","UIPaginationProps","UIPopoverProps","UIProseProps","UIRadioGroupProps","UIRadioOption","UIRouteTarget","UISelectProps","UISkeletonProps","UISliderProps","UIStatProps","UISwitchProps","UITableOfContentsEntry","UITableOfContentsProps","UITableProps","UITabsItem","UITabsProps","UITextareaProps","UIThemeToggleProps","UIToastContext","UIToastEntry","UIToastProps","UITokens","UITooltipProps","copyText","createMarkdownSplicer","splitMarkdownSource","useModal","useModalInstance","useToast","withViewTransition"],
 		"1.10.0": ["AvatarSnippets","HintSnippets","MenuSnippets","UIAvatarProps","UIConfirmOptions","UIContainerProps","UICopyButtonProps","UIHintProps","UIIconButtonProps","UIIconName","UIMenuAction","UIMenuEntry","UIMenuItem","UIMenuLink","UIMenuProps","UIMenuSeparator","UIModalProps","UISegmentedControlProps","UISparklineProps","UIStatDirection","UIThemeProps","UIVariantSlots","useScrollLock"],
@@ -96,7 +96,8 @@
 			"1.8.0": ["by","clearLabel","clearable","color","disabled","field","filter","groupBy","id","invalid","label","listClass","max","multiple","name","offset","options","placeholder","placement","required","searchable"],
 			"1.15.0": ["surface"],
 			"1.16.0": ["radius","size","variant"],
-			"2.0.0": ["creatable","describedBy","disabledBy","labelBy"]
+			"2.0.0": ["creatable"],
+			"2.0.1": ["describedBy","disabledBy","labelBy"]
 		} },
 		"UICommandPalette": { "since": "1.8.0", "props": {
 			"1.8.0": ["childrenBy","closeLabel","hrefBy","inputId","inputLabel","inputName","label","labelBy","placeholder","results","shortcut","status","trigger","triggerClass"],

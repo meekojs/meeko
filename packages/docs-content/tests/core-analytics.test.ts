@@ -64,6 +64,9 @@ describe('the analytics of the core', { skip: skipWithoutDatabase }, () => {
 		{ title: 'an unknown kind', body: { kind: 'click', path: '/pricing' }, status: 400 },
 		{ title: 'a number as a parameter', body: { kind: 'event', name: 'resize', params: { bytes: 18_231 } }, status: 400 },
 		{ title: 'a comment that is too long', body: { kind: 'feedback', path: '/pricing', helpful: true, comment: 'x'.repeat(2001) }, status: 400 },
+		{ title: 'a comment with a NUL, which PostgreSQL cannot store', body: { kind: 'feedback', path: '/pricing', helpful: true, comment: 'a\0' }, status: 400 },
+		{ title: 'a path with a control character', body: { kind: 'view', path: '/pricing\0' }, status: 400 },
+		{ title: 'a parameter with a control character', body: { kind: 'event', name: 'resize', params: { format: '\u0001' } }, status: 400 },
 		{ title: 'a request of another site', body: { kind: 'view', path: '/pricing' }, headers: { origin: 'https://evil.example' }, status: 403 },
 		{ title: 'a bot', body: { kind: 'view', path: '/pricing' }, headers: { 'user-agent': 'Googlebot/2.1' }, status: 204 },
 		{ title: 'a parameter that looks personal', body: { kind: 'event', name: 'search', params: { q: 'ana@example.com' } }, status: 204 },
@@ -94,6 +97,32 @@ describe('the analytics of the core', { skip: skipWithoutDatabase }, () => {
 		for (const name of ['first', 'second', 'first']) await send({ kind: 'event', name })
 
 		assert.deepEqual((await summary()).events, [{ name: 'first', params: {}, total: 2 }])
+	})
+
+	test('made-up events never use up the room of the pages', async (t) => {
+		const { send, summary } = await collecting(t, { maxPerDay: 2 })
+
+		for (const name of ['first', 'second', 'third']) await send({ kind: 'event', name })
+		await send({ kind: 'view', path: '/pricing' })
+
+		const { events, pages } = await summary()
+		assert.equal(events.length, 2)
+		assert.deepEqual(
+			pages.map(({ page, views }) => [page, views]),
+			[['/pricing', 1]],
+		)
+	})
+
+	test('a month keeps its most frequent events, up to the daily limit, and every page', async (t) => {
+		const { db, analytics } = await collecting(t, { maxPerDay: 2 })
+		await db.query(`INSERT INTO meeko_analytics_days (day, kind, name, total) SELECT day::date, 'event', 'made_up_' || day::date, 1 FROM generate_series('2020-01-01'::date, '2020-01-20'::date, '1 day') AS day`)
+		await db.query(`INSERT INTO meeko_analytics_days (day, kind, name, total) VALUES ('2020-01-10', 'event', 'resize', 5), ('2020-01-11', 'event', 'resize', 5), ('2020-01-10', 'view', '/a', 1), ('2020-01-10', 'view', '/b', 1), ('2020-01-10', 'view', '/c', 1)`)
+
+		await analytics.compact()
+
+		const january = await analytics.summary({ from: '2020-01-01', to: '2020-01-31' })
+		assert.deepEqual([january.events.length, january.events[0]], [2, { name: 'resize', params: {}, total: 10 }])
+		assert.equal(january.pages.length, 3)
 	})
 
 	test('expired days become the total of their month and their comments go', async (t) => {

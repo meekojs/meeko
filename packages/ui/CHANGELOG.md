@@ -1,5 +1,9 @@
 # Cambios de Meeko UI
 
+## 2.0.1 — 2026-12-14
+
+- Publicación coordinada con `@meekojs/meeko` 2.0.1, sin cambios funcionales en este paquete.
+
 ## 2.0.0 — 2026-12-12
 
 Exige `@meekojs/meeko` `>=2 <3`. Los pasos comunes están en «Actualizar de 1.18 a 2.0», en el registro de cambios de `@meekojs/meeko`.

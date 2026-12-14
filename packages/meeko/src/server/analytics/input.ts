@@ -47,10 +47,13 @@ const isRecord = (value: unknown): value is Fields => typeof value === 'object' 
 /** A path of the application, without its query and its fragment, which may carry personal data. */
 function pathOf(value: unknown): string | undefined {
 	if (typeof value !== 'string' || !value.startsWith('/') || value.length > analyticsLimits.path) return undefined
-	return /[?#\s]/.test(value) ? undefined : value
+	return /[?#\s\p{Cc}]/u.test(value) ? undefined : value
 }
 
-const validParam = ([key, value]: [string, unknown]): boolean => key.length <= analyticsLimits.paramKey && analyticsName.test(key) && (typeof value === 'boolean' || (typeof value === 'string' && value !== '' && value.length <= analyticsLimits.paramValue))
+/** A control character other than a tab or a line break. PostgreSQL refuses a NUL, and JSON makes the rest six times longer. */
+const hasControls = (text: string): boolean => /[^\P{Cc}\t\n\r]/u.test(text)
+
+const validParam = ([key, value]: [string, unknown]): boolean => key.length <= analyticsLimits.paramKey && analyticsName.test(key) && (typeof value === 'boolean' || (typeof value === 'string' && value !== '' && value.length <= analyticsLimits.paramValue && !hasControls(value)))
 
 /** The input with only its known fields, or the name of the field that is wrong. */
 function parse(value: unknown): AnalyticsInput | string {
@@ -67,7 +70,7 @@ function parse(value: unknown): AnalyticsInput | string {
 	if (value.kind === 'view') return { kind: 'view', path }
 	const comment = value.comment ?? ''
 	if (typeof value.helpful !== 'boolean') return 'helpful'
-	if (typeof comment !== 'string' || comment.length > analyticsLimits.comment) return 'comment'
+	if (typeof comment !== 'string' || comment.length > analyticsLimits.comment || hasControls(comment)) return 'comment'
 	return { kind: 'feedback', path, helpful: value.helpful, comment: comment.trim() }
 }
 
