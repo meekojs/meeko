@@ -182,9 +182,9 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 		assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.document.documentElement.clientWidth), true, `${path} overflows at 390 px`)
 	}
 
-	// On a phone the sections and the account are in the menu of the header.
-	await page.getByRole('button', { name: 'Menú' }).click()
-	await page.getByRole('navigation', { name: 'Menú' }).getByRole('link', { name: 'Fuentes' }).waitFor()
+	// On a phone the sections and the account are in the drawer that the bar opens.
+	await page.getByRole('button', { name: 'Abrir las secciones' }).click()
+	await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Fuentes' }).waitFor()
 	await page.getByRole('button', { name: 'Cerrar sesión' }).waitFor()
 
 	// Another origin cannot start a job: no session, so `origin: 'required'` is the guard.

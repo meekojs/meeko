@@ -566,6 +566,10 @@ test('snippets report MEEK059 to MEEK062 and children no longer give MEEK049', (
 	)
 	const ref = template(`<Child><snippet name="x"><p ref:p>a</p></snippet></Child>`)
 	assertCompileError(ref, 'MEEK052', ref.indexOf('ref:p'))
+	assert.throws(
+		() => compile(ref, 'Snippets.meeko'),
+		(error: unknown) => error instanceof MeekoCompileError && error.diagnostic.message.includes('UIPage') && error.diagnostic.message.includes('componente propio'),
+	)
 	const missing = template(`<render />`)
 	assertCompileError(missing, 'MEEK062', missing.indexOf('<render'))
 	const content = template(`<render snippet="snippets.x">text</render>`)

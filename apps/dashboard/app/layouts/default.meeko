@@ -1,0 +1,90 @@
+<script lang="ts">
+	// Every screen with a session: the sections and the account in the sidebar, the language and the theme in the bar.
+	import type { UISidebarProps } from '@meekojs/ui/runtime'
+
+	import { stripLocale } from '@meekojs/i18n'
+	import { inject } from '@meekojs/meeko'
+
+	import { inSection, sectionGroups } from '../utils/sections'
+	import { sidebarCookie, sidebarKey } from '../utils/sidebar'
+
+	const sidebarId = 'dash-sections'
+
+	const route = useRoute()
+	const i18n = useI18n()
+	const { t } = i18n
+
+	// F5: who is logged in; `null` only on an error page without a session. Logging in and out loads a new
+	// document, so it is read once per document.
+	const session = await useRpcQuery('auth.session')
+	const user = computed(() => session.data.value.user)
+
+	/** What the server plugin read in this request; nothing on the browser, which hydrates the state instead. */
+	function provided(): boolean {
+		try {
+			return inject(sidebarKey)
+		} catch {
+			return false
+		}
+	}
+	const collapsed = useState<boolean>('dash:sidebar-collapsed', provided)
+
+	// Under /en the route is /en/sources: the active section compares the path without the prefix.
+	const path = computed(() => stripLocale(route.path.value, i18n.locales))
+	const current = computed(() => sectionGroups.flatMap((group) => group.sections).find((section) => inSection(path.value, section))?.key)
+
+	const brand = computed<UISidebarProps['brand']>(() => ({ name: 'Meeko', product: 'Dashboard', href: i18n.localePath('/'), image: { src: '/brand/meeko-logo.png', width: 26, height: 26 }, ariaLabel: t('a11y.brand') }))
+	const groups = computed<NonNullable<UISidebarProps['groups']>>(() =>
+		user.value
+			? sectionGroups.map((group) => ({
+					...(group.key ? { title: t(`nav.groups.${group.key}`) } : {}),
+					items: group.sections.map(({ key, href, icon }) => ({ label: t(`nav.${key}`), icon, href: i18n.localePath(href), current: key === current.value })),
+				}))
+			: [],
+	)
+</script>
+
+<template>
+	<UILayoutDashboard
+		width="2xl"
+		bind:sidebarId="sidebarId"
+		bind:menuLabel="t('a11y.openSections')"
+		bind:skipLabel="t('a11y.skip')"
+	>
+		<snippet name="sidebar">
+			<UISidebar
+				shortcut
+				model:collapsed="collapsed"
+				bind:id="sidebarId"
+				bind:bar="false"
+				bind:persist="sidebarCookie"
+				bind:brand="brand.value"
+				bind:groups="groups.value"
+				bind:label="t('a11y.sections')"
+			>
+				<snippet
+					if:when="user.value"
+					name="footer"
+					params="folded"
+				>
+					<DashAccount
+						bind:user="user.value ?? ''"
+						bind:compact="folded"
+					/>
+				</snippet>
+			</UISidebar>
+		</snippet>
+		<snippet name="header">
+			<span
+				if:when="current.value"
+				class="dash-section-name"
+			>
+				{t(`nav.${current.value!}`)}
+			</span>
+			<DashPreferences />
+		</snippet>
+		<UIPage>
+			<MeekoOutlet />
+		</UIPage>
+	</UILayoutDashboard>
+</template>

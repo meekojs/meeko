@@ -1,0 +1,27 @@
+<script lang="ts">
+	// The login: no sections, only the form on a card.
+	const { t } = useI18n()
+</script>
+
+<template>
+	<UILayoutAuth
+		variant="card"
+		align="start"
+		bind:skipLabel="t('a11y.skip')"
+	>
+		<snippet name="header">
+			<DashPreferences />
+		</snippet>
+		<snippet name="brand">
+			<img
+				src="/brand/meeko-logo.png"
+				width="44"
+				height="44"
+				alt=""
+			/>
+		</snippet>
+		<UIPage>
+			<MeekoOutlet />
+		</UIPage>
+	</UILayoutAuth>
+</template>

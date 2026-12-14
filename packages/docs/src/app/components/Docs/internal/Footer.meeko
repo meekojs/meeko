@@ -1,0 +1,19 @@
+<script lang="ts">
+	// The footer of <DocsShell> for a site without its own: the license and the name of the product.
+	import { useI18n } from '@meekojs/i18n'
+
+	const props = defineProps<{ name: string }>()
+
+	const { t } = useI18n()
+
+	const license = computed(() => [{ label: t('shell.footer.license'), href: 'https://github.com/meekojs/meeko/blob/main/LICENSE' }])
+</script>
+
+<template>
+	<UIFooter
+		bind:items="license.value"
+		bind:label="t('shell.footer.license')"
+	>
+		<snippet name="legal">{t('shell.footer.tagline', { name: props.name })}</snippet>
+	</UIFooter>
+</template>

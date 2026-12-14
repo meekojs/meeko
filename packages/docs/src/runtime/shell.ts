@@ -44,7 +44,7 @@ export interface DocsShellNavigationItem {
  * ```
  */
 export interface DocsShellView {
-	/** Disposición de `<UILayoutDocs>`: `docs` por defecto; `landing` deja el ancho a cada sección de la página. */
+	/** Armazón: `docs` (por defecto) es `<UILayoutDocs>`; `landing`, `<UILayoutDefault>`, donde cada sección de la página decide su ancho. */
 	readonly layout?: 'docs' | 'landing'
 	/** Identidad de la web y enlaces de la cabecera. */
 	readonly product: {

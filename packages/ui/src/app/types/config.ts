@@ -168,7 +168,7 @@ type UIActionDefaults = UIComponentDefaults<typeof buttonTheme, Pick<VariantProp
  * reglas sin capa de la aplicación ganan a las de UI.
  *
  * Además, unas pocas variantes de apariencia general admiten un valor de base: `variant`, `color`, `size` y
- * `radius` en `button`, `link`, `iconButton`, `copyButton`, `input` y `textarea`; `size`, `variant`, `color` y `radius` en
+ * `radius` en `button`, `link`, `iconButton`, `copyButton`, `themeToggle`, `input` y `textarea`; `size`, `variant`, `color` y `radius` en
  * `avatar`; `variant`, `color` y `radius` en `badge`; `variant`, `color`, `radius`, `elevation`, `padding`,
  * `density` y `actionsWrap` en `card`; `variant`, `color`, `radius` y `elevation` en `linkCard`; `size` en
  * `segmentedControl` y `numberInput`; `size` y `radius` en `composer`; `gap` en
@@ -592,7 +592,11 @@ export interface UIDefaults {
 	 * @since 1.18.0
 	 */
 	readonly textLink?: UIComponentDefaults<typeof textLinkTheme, Pick<VariantProps<typeof textLinkTheme>, 'color' | 'underline'>>
-	readonly themeToggle?: UIComponentDefaults<typeof themeToggleTheme>
+	/**
+	 * `UIThemeToggle`: `class` llega al `<form>`, `ui` a sus slots, y `variant`, `color`, `size` y `radius` son sus
+	 * valores de base, desde 2.1.0.
+	 */
+	readonly themeToggle?: UIComponentDefaults<typeof themeToggleTheme, Pick<VariantProps<typeof themeToggleTheme>, UIActionChoices>>
 	/** Sólo `ui`: un `UIToast` no recibe `class`. También se aplica a los avisos de `useToast()`. */
 	readonly toast?: Omit<UIComponentDefaults<typeof toastTheme>, 'class'>
 	/**
