@@ -37,10 +37,11 @@ export const inputGroupTheme = defineTheme({
 			'not-has-[:is(input,textarea,select,[role=combobox]):disabled]:hover:bg-ui-control-hover',
 			'has-[:is(input,textarea,select,[role=combobox]):disabled]:cursor-not-allowed has-[:is(input,textarea,select,[role=combobox]):disabled]:opacity-(--ui-opacity-disabled)',
 			'has-autofill:bg-ui-autofill',
-			// The focus of the control that writes: the line and the halo of a field, and its border.
-			'has-[:is(input,textarea,select,[role=combobox]):focus-visible]:outline-(length:--ui-focus-ring-width) has-[:is(input,textarea,select,[role=combobox]):focus-visible]:outline-solid has-[:is(input,textarea,select,[role=combobox]):focus-visible]:outline-ui-focus has-[:is(input,textarea,select,[role=combobox]):focus-visible]:outline-offset-(--ui-focus-ring-offset)',
-			'has-[:is(input,textarea,select,[role=combobox]):focus-visible]:ring-(length:--ui-focus-halo-spread) has-[:is(input,textarea,select,[role=combobox]):focus-visible]:ring-ui-focus/25',
-			'has-[:is(input,textarea,select,[role=combobox]):focus-visible:not([aria-invalid=true])]:border-ui-focus',
+			// The focus of the control that writes, or whose list is open: the line and the halo of a field, and its border, in the color of the error if it has one.
+			'has-[:is(input,textarea,select,[role=combobox]):is(:focus-visible,[role=combobox][aria-expanded=true])]:outline-(length:--ui-focus-ring-width) has-[:is(input,textarea,select,[role=combobox]):is(:focus-visible,[role=combobox][aria-expanded=true])]:outline-solid has-[:is(input,textarea,select,[role=combobox]):is(:focus-visible,[role=combobox][aria-expanded=true])]:outline-ui-focus has-[:is(input,textarea,select,[role=combobox]):is(:focus-visible,[role=combobox][aria-expanded=true])]:outline-offset-(--ui-focus-ring-offset)',
+			'has-[:is(input,textarea,select,[role=combobox]):is(:focus-visible,[role=combobox][aria-expanded=true])]:ring-(length:--ui-focus-halo-spread) has-[:is(input,textarea,select,[role=combobox]):is(:focus-visible,[role=combobox][aria-expanded=true])]:ring-ui-focus/25',
+			'has-[:is(input,textarea,select,[role=combobox]):is(:focus-visible,[role=combobox][aria-expanded=true]):not([aria-invalid=true])]:border-ui-focus',
+			'has-[:is(input,textarea,select,[role=combobox])[aria-invalid=true]:is(:focus-visible,[role=combobox][aria-expanded=true])]:[--ui-focus:var(--ui-invalid)]',
 			'has-[:is(input,textarea,select,[role=combobox])[aria-invalid=true]]:border-ui-invalid',
 		],
 		top: 'col-span-full flex items-center gap-1.5 px-3 pt-2 text-ui-muted',
@@ -51,7 +52,7 @@ export const inputGroupTheme = defineTheme({
 			'[&_:is(input,textarea,select,[role=combobox])]:-my-(--ui-border-width)',
 			// The control gives up what the group paints: its border, its background, its focus ring and its dimming.
 			'[&_:is(input,textarea,select,[role=combobox])]:border-0 [&_:is(input,textarea,select,[role=combobox])]:bg-transparent!',
-			'[&_:is(input,textarea,select,[role=combobox]):focus-visible]:outline-none [&_:is(input,textarea,select,[role=combobox]):focus-visible]:ring-0',
+			'[&_:is(input,textarea,select,[role=combobox]):is(:focus-visible,[role=combobox][aria-expanded=true])]:outline-none [&_:is(input,textarea,select,[role=combobox]):is(:focus-visible,[role=combobox][aria-expanded=true])]:ring-0',
 			'[&_:is(input,textarea,select,[role=combobox]):disabled]:opacity-100',
 		],
 		end: 'col-start-3 flex items-center gap-1.5 self-stretch whitespace-nowrap text-ui-muted [&>svg]:size-(--ui-icon-size) [&>svg]:flex-none',
