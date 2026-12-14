@@ -52,6 +52,46 @@ const sidebarPage = `<script server lang="ts">
 </template>
 `
 
+const submenuPages = [58, 59]
+
+// A shell whose sidebar stays mounted between pages, with more links than fit: the router marks the current one.
+const longLayout = `<script lang="ts">
+	import type { Component } from '@meekojs/meeko'
+	import { computed, signal } from '@meekojs/meeko'
+
+	const props = defineProps<{ outlet: Component<Record<string, unknown>> }>()
+
+	const badge = signal(0)
+	const link = (id: number) => ({ label: 'Página ' + id, to: '/long/[id]', params: { id: String(id) } }) as const
+	const groups = computed(() => [
+		{ items: [
+			...Array.from({ length: ${submenuPages[0]} }, (_, id) => ({ ...link(id), badge: badge.value })),
+			{ label: 'Submenú', children: [${submenuPages.map((id) => `link(${id})`).join(', ')}] },
+		] },
+	])
+</script>
+
+<template>
+	<div style="display: flex; flex-wrap: wrap;">
+		<UISidebar id="long" label="Principal" bind:groups="groups.value" />
+		<main style="flex: 1; min-height: 3000px;">
+			<MeekoLink id="far" to="/long/[id]" bind:params="{ id: '50' }">Ir a la 50</MeekoLink>
+			<button id="native" type="button" command="show-modal" commandfor="long-drawer">Abrir sin modelo</button>
+			<button id="badge" type="button" on:click="() => badge.value++">Cambiar los avisos</button>
+			<component is="props.outlet" />
+		</main>
+	</div>
+</template>
+`
+const longPage = `<script server lang="ts">
+	import { definePage } from '@meekojs/meeko/framework'
+
+	export const route = definePage({ render: 'ssr', layout: 'long' })
+</script>
+
+<template><p>Contenido</p></template>
+`
+
 const launch = () => launchBrowser()
 
 async function visit(browser, origin, path, options = {}) {
@@ -72,8 +112,35 @@ const side = (tab, index = 0) => tab.locator('[data-side]').nth(index)
 const width = (tab, index = 0) => side(tab, index).evaluate((element) => Math.round(element.getBoundingClientRect().width))
 const folded = (tab) => side(tab).getAttribute('data-state')
 
+/** Waits until `locator` is whole inside the box that scrolls it, and checks that the document did not move. */
+async function assertRevealed(tab, locator) {
+	await locator.evaluate(async (element) => {
+		let scroller = element.parentElement
+		while (scroller && globalThis.getComputedStyle(scroller).overflowY !== 'auto') scroller = scroller.parentElement
+		const shown = () => {
+			const box = scroller.getBoundingClientRect()
+			const rect = element.getBoundingClientRect()
+			return rect.height > 0 && rect.top >= box.top && rect.bottom <= box.bottom
+		}
+		const deadline = globalThis.performance.now() + 3000
+		while (!shown()) {
+			if (globalThis.performance.now() > deadline) throw new Error('the current link is out of view')
+			await new Promise((resolve) => globalThis.requestAnimationFrame(resolve))
+		}
+	})
+	assert.equal(await tab.evaluate(() => globalThis.scrollY), 0, 'the document does not move')
+}
+/** Without the pointer: Playwright scrolls the document to retry a click that a transition covers. */
+const activate = (locator) => locator.evaluate((element) => element.click())
+const currentLink = (root) => root.locator('a[aria-current]')
+const bodyScroll = (tab, value) =>
+	tab.locator('#long nav').evaluate((nav, top) => {
+		if (top !== undefined) nav.parentElement.scrollTop = top
+		return nav.parentElement.scrollTop
+	}, value)
+
 test(`UISidebar in ${browserName}`, { timeout: 240_000 }, async (t) => {
-	const { origin } = await createNativeApp(t, { 'app/pages/sidebar.meeko': sidebarPage })
+	const { origin } = await createNativeApp(t, { 'app/pages/sidebar.meeko': sidebarPage, 'app/layouts/long.meeko': longLayout, 'app/pages/long/[id].meeko': longPage })
 	const browser = await launch()
 	t.after(() => browser.close())
 
@@ -226,6 +293,54 @@ test(`UISidebar in ${browserName}`, { timeout: 240_000 }, async (t) => {
 		await tab.setViewportSize({ width: 1280, height: 900 })
 		await tab.waitForFunction(() => globalThis.document.querySelector('[data-side] dialog')?.open === false)
 		assert.equal(await tab.locator('#side').isVisible(), true, 'the panel is back')
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+
+	await t.test('the current link is in view on load, after a navigation and on the rail', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/long/40')
+		await assertRevealed(tab, currentLink(tab.locator('#long')))
+		await bodyScroll(tab, 0)
+		await activate(tab.locator('#far'))
+		await tab.waitForURL('**/long/50')
+		await assertRevealed(tab, currentLink(tab.locator('#long')))
+		await activate(side(tab).getByRole('button', { name: 'Plegar la barra lateral' }))
+		await tab.waitForFunction(() => globalThis.document.querySelector('[data-side]')?.getAttribute('data-state') === 'collapsed')
+		await assertRevealed(tab, currentLink(tab.locator('#long')))
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+
+	await t.test('on the rail, the button of the submenu that holds the current page is in view', async () => {
+		const { context, errors, tab } = await visit(browser, origin, `/long/${submenuPages[1]}`)
+		await assertRevealed(tab, currentLink(tab.locator('#long')))
+		await activate(side(tab).getByRole('button', { name: 'Plegar la barra lateral' }))
+		await assertRevealed(tab, tab.locator('#long button[data-current]'))
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+
+	await t.test('a change of the items that keeps the current page does not undo the scroll of the reader', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/long/40')
+		await assertRevealed(tab, currentLink(tab.locator('#long')))
+		await bodyScroll(tab, 0)
+		await activate(tab.locator('#badge'))
+		await tab.locator('#long a').first().getByText('1', { exact: true }).waitFor()
+		await tab.evaluate(() => new Promise((resolve) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve))))
+		assert.equal(await bodyScroll(tab), 0)
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+
+	await t.test('the drawer opens with the current link in view, also with a native command', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/long/40', { viewport: { width: 390, height: 800 } })
+		const dialog = side(tab).locator('dialog')
+		await activate(side(tab).getByRole('button', { name: 'Abrir la barra lateral' }))
+		await assertRevealed(tab, currentLink(dialog))
+		await tab.keyboard.press('Escape')
+		await dialog.waitFor({ state: 'hidden' })
+		await activate(tab.locator('#native'))
+		await assertRevealed(tab, currentLink(dialog))
 		assert.deepEqual(errors, [])
 		await context.close()
 	})

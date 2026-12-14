@@ -1,5 +1,9 @@
 # Cambios de Meeko UI
 
+## Sin publicar
+
+- **`UISidebar` desplaza su lista hasta el enlace activo.** Lo hace al cargar, al cambiar de página, al plegar o desplegar la barra y al abrir el cajón de las pantallas estrechas, sin mover el documento; si el enlace ya se ve, la lista no se mueve. En la barra plegada, un submenú que contiene la página actual muestra su botón. Vale también para `UILayoutDashboard` y `UILayoutChat`. Corrige [#336](https://github.com/meekojs/meeko/issues/336).
+
 ## 2.0.0 — 2026-12-12
 
 Exige `@meekojs/meeko` `>=2 <3`. Los pasos comunes están en «Actualizar de 1.18 a 2.0», en el registro de cambios de `@meekojs/meeko`.
