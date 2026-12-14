@@ -1,0 +1,38 @@
+{
+	"title": {
+		"es": "Título y nombre accesible del diálogo.",
+		"en": "Title and accessible name of the dialog."
+	},
+	"groups": {
+		"es": "Los grupos de secciones, en orden. Deja fuera las que el usuario no puede abrir.",
+		"en": "The groups of sections, in order. Leave out the ones the user cannot open."
+	},
+	"description": {
+		"es": "Descripción bajo el título, asociada mediante `aria-describedby`.",
+		"en": "Description under the title, associated through `aria-describedby`."
+	},
+	"navLabel": {
+		"es": "Nombre accesible de la navegación; por defecto, `settingsModal.sections` de los mensajes.",
+		"en": "Accessible name of the navigation; by default, `settingsModal.sections` of the messages."
+	},
+	"closeOnEscape": {
+		"es": "Permite descartar con Escape; `true` por defecto.",
+		"en": "Allows dismissing with Escape; `true` by default."
+	},
+	"closeOnBackdrop": {
+		"es": "Permite descartar con un clic en el fondo; `true` por defecto.",
+		"en": "Allows dismissing with a click on the backdrop; `true` by default."
+	},
+	"beforeDismiss": {
+		"es": "Se consulta antes de descartar el modal, como en `<UIModal>`: con `false`, sigue abierto. No se consulta al cambiar de sección.",
+		"en": "Checked before dismissing the modal, as in `<UIModal>`: with `false`, it stays open. It is not checked when the section changes."
+	},
+	"closeLabel": {
+		"es": "Nombre accesible del botón de cierre; usa los mensajes de UI por defecto.",
+		"en": "Accessible name of the close button; uses the UI messages by default."
+	},
+	"class": {
+		"es": "Clases adicionales del `<dialog>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<dialog>`; the same as `ui.base`."
+	}
+}

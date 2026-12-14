@@ -13,7 +13,7 @@ Datos y render de la documentación. La fuente del texto es PostgreSQL, no el re
 - Una migración aplicada no se modifica: se registra con su checksum. Cambia el esquema con una migración nueva, con el número siguiente.
 - No edites las filas a mano ni publiques un snapshot parcial: usa `publishDocumentation` o los scripts `docs:*` de `apps/meeko`.
 - Los módulos `*/shared` también los carga el navegador: sin `pg` ni módulos de Node.
-- `meeko-docs-content/snapshots` es lo único que carga el servidor del site: no metas el render en su grafo de imports.
+- `meeko-docs-content/snapshots` y `meeko-docs-content/agent-docs` son lo que carga el servidor del site: no metas el render en su grafo de imports.
 - Todas las consultas van parametrizadas y aceptan un `Database`. Un script llama a `closePool()` al terminar.
 - Los textos del catálogo y la taxonomía (`src/content/*.json`) sí son código y se editan aquí.
 

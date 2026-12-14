@@ -165,6 +165,11 @@ export interface UIMessages {
 		/** Texto sobre el enlace siguiente, si no se pasa `nextLabel`. */
 		readonly next: string
 	}
+	/** `<UISettingsModal>`, desde `2.1`. */
+	readonly settingsModal: {
+		/** Nombre accesible de la navegación de las secciones, si no se pasa `navLabel`. */
+		readonly sections: string
+	}
 	/** `<UIPageFeedback>`, desde `2.0`. */
 	readonly pageFeedback: {
 		/** La pregunta, si no se pasa `title`. */

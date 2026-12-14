@@ -1,9 +1,12 @@
 import type { DevtoolsEvent, DevtoolsForm, DevtoolsFormMode, DevtoolsFormOutcome, DevtoolsHook, DevtoolsInstance, DevtoolsProtocolVersion, DevtoolsReadSite, DevtoolsSnapshot, DevtoolsValue, DevtoolsWriteSite } from '../app/runtime/devtools'
 
-import { meekoMark } from './logo'
+import { meekoLogo } from '../shared/meeko-logo'
 
 /** Versión del protocolo que entiende este panel; el tipo obliga a revisarlo si el protocolo cambia. */
 const supportedProtocolVersion: DevtoolsProtocolVersion = 1
+
+/** The logo, inline: the panel loads no file of its own. */
+const logoUrl = `data:image/svg+xml,${encodeURIComponent(meekoLogo)}`
 
 /**
  * Opciones de montaje del panel integrado de desarrollo.
@@ -397,7 +400,7 @@ export function mountDevtoolsPanel(options: DevtoolsPanelOptions = {}): Devtools
 	const header = element(ownerDocument, 'header')
 	const brand = element(ownerDocument, 'div', undefined, 'brand')
 	const logo = element(ownerDocument, 'img')
-	logo.src = meekoMark
+	logo.src = logoUrl
 	logo.alt = ''
 	const title = element(ownerDocument, 'strong', 'Meeko DevTools')
 	brand.append(logo, title)
@@ -416,7 +419,7 @@ export function mountDevtoolsPanel(options: DevtoolsPanelOptions = {}): Devtools
 	pill.setAttribute('aria-expanded', 'false')
 	pill.setAttribute('aria-keyshortcuts', 'Alt+Shift+M')
 	const pillLogo = element(ownerDocument, 'img')
-	pillLogo.src = meekoMark
+	pillLogo.src = logoUrl
 	pillLogo.alt = ''
 	const badge = element(ownerDocument, 'span', '', 'badge')
 	badge.setAttribute('aria-hidden', 'true')

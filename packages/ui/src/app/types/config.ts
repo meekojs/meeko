@@ -89,6 +89,7 @@ import type { sectionHeaderTheme } from '../components/SectionHeader/theme'
 import type { segmentedControlTheme } from '../components/SegmentedControl/theme'
 import type { selectTheme } from '../components/Select/theme'
 import type { separatorTheme } from '../components/Separator/theme'
+import type { settingsModalTheme } from '../components/SettingsModal/theme'
 import type { sidebarTheme } from '../components/Sidebar/theme'
 import type { skeletonTheme } from '../components/Skeleton/theme'
 import type { sliderTheme } from '../components/Slider/theme'
@@ -539,6 +540,8 @@ export interface UIDefaults {
 	readonly segmentedControl?: UIComponentDefaults<typeof segmentedControlTheme, Pick<VariantProps<typeof segmentedControlTheme>, 'radius' | 'size'>>
 	readonly select?: UIComponentDefaults<typeof selectTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
 	readonly separator?: UIComponentDefaults<typeof separatorTheme>
+	/** `UISettingsModal`, desde `2.1`. */
+	readonly settingsModal?: UIComponentDefaults<typeof settingsModalTheme>
 	readonly sidebar?: UIComponentDefaults<typeof sidebarTheme>
 	readonly skeleton?: UIComponentDefaults<typeof skeletonTheme>
 	readonly slider?: UIComponentDefaults<typeof sliderTheme, Pick<VariantProps<typeof sliderTheme>, 'size'>>
