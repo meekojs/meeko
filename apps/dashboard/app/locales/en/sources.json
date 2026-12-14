@@ -20,6 +20,8 @@
 		},
 		"agentDrafts": "Agent drafts",
 		"agentDraft": "Agent draft",
+		"agentDraftStale": "Outdated",
+		"agentDraftStaleHelp": "The draft is older than the published text: publishing it as it is could bring the document back to an old version.",
 		"agentDraftHelp": "It has a draft that the agent wrote and nobody has reviewed yet.",
 		"pending": "Guides to write",
 		"pendingLead": "The catalog of the site declares them, but they have no text yet: the web leaves them out until you create them and publish a snapshot.",

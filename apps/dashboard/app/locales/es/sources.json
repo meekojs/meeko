@@ -20,6 +20,8 @@
 		},
 		"agentDrafts": "Borradores del agente",
 		"agentDraft": "Borrador del agente",
+		"agentDraftStale": "Desactualizado",
+		"agentDraftStaleHelp": "El borrador es anterior al texto publicado: publicarlo tal cual puede devolver el documento a una versión vieja.",
 		"agentDraftHelp": "Tiene un borrador que escribió el agente y aún no ha revisado una persona.",
 		"pending": "Guías por escribir",
 		"pendingLead": "El catálogo del site las declara, pero todavía no tienen texto: la web no las muestra hasta que las crees y publiques un snapshot.",

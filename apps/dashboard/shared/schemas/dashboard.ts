@@ -45,6 +45,8 @@ export const sourceSchema = v.object({
 	removed: v.number(),
 	/** The source has a draft that the documentation agent wrote and nobody has taken over yet. */
 	agentDraft: v.boolean(),
+	/** That draft is older than the published text: publishing it as it is could bring back a previous version. */
+	agentDraftStale: v.boolean(),
 })
 
 export const sourceListSchema = v.array(sourceSchema)

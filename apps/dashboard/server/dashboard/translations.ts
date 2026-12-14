@@ -10,14 +10,14 @@ import { listSourceStatuses } from 'meeko-docs-content/status'
 
 import type { SourceRow, TranslationDetailView, TranslationList } from '../../shared/schemas/dashboard'
 
-import { agentDraftSourceIds } from './agent'
+import { agentDraftSourceIds, agentDraftStaleSourceIds } from './agent'
 import { storeDocument } from './documents'
 import { sourceRow } from './reads'
 
 /** The rows of the site's sources by id, with their divergence: the original and its translation. */
 async function rowsById(db: Queryable): Promise<Map<number, SourceRow>> {
-	const [statuses, agentDrafts] = await Promise.all([listSourceStatuses(db, { site: 'site', includeRemoved: true }), agentDraftSourceIds(db)])
-	return new Map(statuses.map((status) => [status.id, sourceRow(status, agentDrafts)]))
+	const [statuses, agentDrafts, staleDrafts] = await Promise.all([listSourceStatuses(db, { site: 'site', includeRemoved: true }), agentDraftSourceIds(db), agentDraftStaleSourceIds(db)])
+	return new Map(statuses.map((status) => [status.id, sourceRow(status, agentDrafts, staleDrafts)]))
 }
 
 function rowOf(rows: ReadonlyMap<number, SourceRow>, id: number): SourceRow {

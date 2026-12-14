@@ -20,7 +20,7 @@ export const jobTones: Readonly<Record<Job['status'], 'danger' | 'primary' | 'su
 // `labels.kind.<kind>` and `labels.job.<kind>` of app/locales/<locale>/common.json.
 export const states: readonly DivergenceState[] = ['git', 'same', 'edited', 'conflict', 'missing', 'database']
 export const sites: readonly DocsSite[] = ['site', 'ui', 'i18n']
-export const kinds: readonly SourceKind[] = ['guide', 'reference', 'page']
+export const kinds: readonly SourceKind[] = ['guide', 'reference', 'page', 'skill']
 
 /** Badge tone of the status of a run of the agent. */
 export const runTones: Readonly<Record<AgentRunRow['status'], 'danger' | 'primary' | 'success'>> = { running: 'primary', completed: 'success', failed: 'danger' }
