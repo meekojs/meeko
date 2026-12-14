@@ -12,8 +12,8 @@
 		"en": "Visually hides the legend; it still names the group for assistive technologies."
 	},
 	"columns": {
-		"es": "Columnas de la rejilla de campos desde `sm`: `1` o `2`; un hijo ocupa las dos con `sm:col-span-2`. `\"1\"` por defecto.",
-		"en": "Columns of the grid of fields from `sm`: `1` or `2`; a child takes both with `sm:col-span-2`. `\"1\"` by default."
+		"es": "Columnas de la rejilla de campos: `1`, `2` (desde `sm`) o `3` (dos desde `sm` y tres desde `lg`); un hijo ocupa dos con `sm:col-span-2`. `\"1\"` por defecto, y siempre con `layout=\"horizontal\"`.",
+		"en": "Columns of the grid of fields: `1`, `2` (from `sm`) or `3` (two from `sm` and three from `lg`); a child takes two with `sm:col-span-2`. `\"1\"` by default, and always with `layout=\"horizontal\"`."
 	},
 	"gap": {
 		"es": "Separación entre la cabecera, los campos y el pie: `sm`, `md` o `lg`; `\"md\"` por defecto.",
@@ -34,5 +34,9 @@
 	"ui": {
 		"es": "Clases adicionales de cada slot: `base`, `legend`, `description`, `items`, `footer`.",
 		"en": "Additional classes of each slot: `base`, `legend`, `description`, `items`, `footer`."
+	},
+	"layout": {
+		"es": "Dónde va la etiqueta de cada `<UIField>`: encima del control (`stacked`, por defecto) o a su lado desde `sm` (`horizontal`), para una página de ajustes; se combina con `divided`. En pantallas estrechas va siempre encima.",
+		"en": "Where the label of each `<UIField>` goes: above the control (`stacked`, the default) or beside it from `sm` (`horizontal`), for a settings page; it combines with `divided`. On narrow screens it is always above."
 	}
 }

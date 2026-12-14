@@ -64,7 +64,7 @@ export async function staticAppProblems(projectRoot: string): Promise<StaticAppP
 }
 
 /** The calls that read the session of a request, which a static site never has. */
-const sessionCalls = /\b(useAuth|getAuth|requireUser)\s*\(/
+const sessionCalls = /\b(useAuth|getAuth|requireUser|hasPermission|requirePermission)\s*\(/
 
 /** The source files of `app/`, without `node_modules` nor hidden folders. */
 async function appSources(directory: string): Promise<string[]> {

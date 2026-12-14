@@ -36,8 +36,12 @@ test('framework project check type-checks tests/ only when the app has that fold
 		)
 		await writeFile(join(root, 'tsconfig.json'), '{ "files": [], "references": [{ "path": "./.meeko/tsconfig.tests.json" }] }\n')
 		assert.deepEqual(await checkFrameworkProject(root), [])
-		// Removing the folder removes the project.
+		// Without the folder, the project stays while tsconfig.json references it, with nothing to report.
 		await rm(join(root, 'tests'), { recursive: true })
+		assert.deepEqual(await checkFrameworkProject(root), [])
+		await access(projectFile)
+		// Removing the reference too removes the project.
+		await writeFile(join(root, 'tsconfig.json'), '{ "files": [], "references": [] }\n')
 		await checkFrameworkProject(root)
 		await assert.rejects(access(projectFile), { code: 'ENOENT' })
 	} finally {

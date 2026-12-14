@@ -5,7 +5,7 @@ import type { ModalContext, ModalDismissReason, ModalInstanceContext, UIConfirmO
 import type { ModalArgs, ModalInstance, ModalName, ModalResolver } from '@meekojs/ui/runtime'
 type _PrivateManager = typeof createModalManager
 
-import { useModal, useModalInstance } from '@meekojs/ui/runtime'
+import { useModal, useModalInstance, useModalParam } from '@meekojs/ui/runtime'
 // @ts-expect-error Internal helpers are not part of the public runtime.
 import { provideModal } from '@meekojs/ui/runtime'
 type _InternalTypes = [ModalArgs, ModalInstance, ModalName, ModalResolver]
@@ -59,6 +59,11 @@ void modal.confirm({ title: 'Old tone', tone: 'danger' })
 void modal.confirm({ title: 'Own surface', surface: '#7c3aed' })
 // @ts-expect-error The surface is a CSS color, a string.
 void modal.confirm({ title: 'Wrong surface', surface: 7 })
+const customer = useModalParam('customer', { beforeDismiss: () => modal.confirm({ title: 'Discard?' }) })
+customer.show('42')
+customer.open.value = false
+// @ts-expect-error The value is read here and written with show().
+customer.value.value = '43'
 modal.openFromUrl('settings', (value) => (value === 'billing' ? ['ModalUserCreate', { organizationId: 1 }] : undefined), { history: true })
 // @ts-expect-error What the URL opens is correlated like open(): the props belong to the component.
 modal.openFromUrl('settings', () => ['ModalUserCreate', { message: 'Wrong' }])

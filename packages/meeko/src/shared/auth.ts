@@ -1,4 +1,5 @@
 import type { ReadonlySignal } from '../core/reactivity'
+import type { RequiredPermissions } from './access'
 
 /**
  * Forma pública del usuario de la aplicación (desde `1.15`): lo que `auth.user` de
@@ -211,6 +212,14 @@ export interface AuthState {
 	readonly user: ReadonlySignal<AuthUser | null>
 	/** `true` si hay una sesión iniciada. */
 	readonly loggedIn: ReadonlySignal<boolean>
+	/**
+	 * Si el usuario tiene un permiso de `defineAccess`, o todos los de una lista (desde `2.1`). Es
+	 * reactivo: se actualiza con la sesión. Sin sesión, o sin `auth.access` en `server/runtime.ts`,
+	 * devuelve `false`. Sólo sirve para mostrar u ocultar: la ruta de API, el RPC o la página deben
+	 * exigir el permiso en el servidor.
+	 * @since 2.1.0
+	 */
+	can(permission: RequiredPermissions): boolean
 	/** `true` mientras `logout()`, `logoutOthers()`, `sessions()`, `revokeSession()` o `refresh()` esperan al servidor. */
 	readonly pending: ReadonlySignal<boolean>
 	/**
@@ -301,6 +310,8 @@ export const AUTH_CHANNEL = 'meeko:auth'
 export interface AuthWireSnapshot {
 	readonly loggedIn: boolean
 	readonly user: unknown
+	/** What the roles of the user grant; absent for a visitor and without `auth.access`. */
+	readonly permissions?: readonly string[]
 	readonly stale?: true
 }
 
@@ -324,7 +335,9 @@ export function readAuthSnapshot(value: unknown): AuthWireSnapshot | undefined {
 	if (user !== null && !isPlainObject(user)) return undefined
 	// A user without a session is not a state the server writes.
 	if (!value.loggedIn && user !== null) return undefined
-	return value.stale === true ? { loggedIn: value.loggedIn, user, stale: true } : { loggedIn: value.loggedIn, user }
+	const permissions = value.permissions
+	if (permissions !== undefined && (!value.loggedIn || !Array.isArray(permissions) || !permissions.every((name) => typeof name === 'string'))) return undefined
+	return { loggedIn: value.loggedIn, user, ...(permissions === undefined ? {} : { permissions }), ...(value.stale === true ? { stale: true } : {}) }
 }
 
 /**

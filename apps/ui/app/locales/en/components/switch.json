@@ -20,7 +20,7 @@
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"text": "It is an <code>input type=\"checkbox\"</code> with <code>role=\"switch\"</code>, so screen readers announce it as a switch, with its state, and it toggles with <code>Space</code>. The label and the description are read with it. If the change does not apply at once but when a form is submitted, a checkbox (<code>UICheckbox</code>) is the usual choice."
+			"text": "It is an <code>input type=\"checkbox\"</code> with <code>role=\"switch\"</code>, so screen readers announce it as a switch, with its state, and it toggles with <code>Space</code>. The label and the description are read with it. If the change does not apply at once but when a form is submitted, a checkbox (<code>UICheckbox</code>) is the usual choice. As in <code>UICheckbox</code>, <code>error</code> or the error of <code>bind:field</code> shows under the text."
 		},
 		"types": "The type <code>UISwitchProps</code> is exported from <code>@meekojs/ui/runtime</code>."
 	}

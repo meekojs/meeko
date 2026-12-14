@@ -65,6 +65,13 @@ export async function findMonitoringProject(db: Queryable, key: string): Promise
 export const maxNewIssuesPerDay = 500
 
 /**
+ * A text as `jsonb` accepts it: PostgreSQL refuses a NUL and half of a surrogate pair, and with them
+ * the whole batch. A visitor chooses the text of a browser error, and the limits of the core may cut
+ * an emoji in two.
+ */
+const storable = (value: string): string => value.replaceAll('\0', '\ufffd').replace(/\p{Surrogate}/gu, '\ufffd')
+
+/**
  * Reports with the same fingerprint as one, so a batch never updates an issue twice, in the order of
  * their fingerprint: concurrent batches lock the issues they share in the same order, so they wait
  * for each other instead of deadlocking.
@@ -123,7 +130,7 @@ export async function recordErrorReports(db: Queryable, projectId: number, batch
 		INSERT INTO monitoring_issue_days AS days (issue_id, day, occurrences)
 		SELECT issues.id, (now() AT TIME ZONE 'UTC')::date, input.count FROM issues JOIN input USING (fingerprint)
 		ON CONFLICT (issue_id, day) DO UPDATE SET occurrences = days.occurrences + excluded.occurrences`,
-		[projectId, JSON.stringify(reports), batch.environment, batch.release ?? null, batch.platform ?? null, maxNewIssuesPerDay],
+		[projectId, JSON.stringify(reports, (_key, value: unknown) => (typeof value === 'string' ? storable(value) : value)), batch.environment, batch.release ?? null, batch.platform ?? null, maxNewIssuesPerDay],
 	)
 	return rowCount ?? 0
 }

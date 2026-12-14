@@ -55,6 +55,7 @@ import type {
 	UITabsProps,
 	UIThemeToggleProps,
 	UIToastProps,
+	UITourProps,
 } from '@meekojs/ui/runtime'
 
 import type { ComponentProps as LinkProps } from '../../dist/app/components/Link/Index.d.meeko.ts'
@@ -229,6 +230,7 @@ type SameSlots = [
 	Equal<Slots<'tabs'>, UITabsProps['ui']>,
 	Equal<Slots<'themeToggle'>, UIThemeToggleProps['ui']>,
 	Equal<Slots<'toast'>, UIToastProps['ui']>,
+	Equal<Slots<'tour'>, UITourProps['ui']>,
 ]
 const sameSlots: false extends SameSlots[number] ? never : true = true
 // The variant defaults take the values of their props.

@@ -1,0 +1,45 @@
+{
+	"tour": {
+		"title": "Tour",
+		"description": "A guided tour that highlights elements of the screen, one after another.",
+		"intro": "It darkens the page, leaves the element of each step visible and puts a panel next to it that explains it. It is for introducing an application or a new feature: keep it short, three to five steps, and leave a button to see it again. If what you need is to ask for data, use <questionnaire>Questionnaire</questionnaire>; for a single clarification, <hint>Hint</hint>.",
+		"demo": {
+			"start": "Take the tour",
+			"search": "Search",
+			"create": "New project",
+			"filter": "Filter",
+			"welcomeTitle": "Welcome",
+			"welcomeText": "Three stops and you are ready.",
+			"createText": "Everything starts here: a project brings together your tasks and your team.",
+			"createTitle": "Create your first project",
+			"filterTitle": "Keep to what is yours",
+			"filterText": "Filter by person, status or date.",
+			"searchTitle": "Search for anything",
+			"searchText": "Projects, tasks and people in one place."
+		},
+		"usage": {
+			"title": "Usage",
+			"text": "<code>items</code> are the steps, in order: <code>target</code> is a CSS selector of the element to highlight, and a step without it goes in the center. <code>model</code> opens the tour. The panel goes below the element, or where <code>placement</code> says, and moves to another side if it does not fit."
+		},
+		"once": {
+			"title": "Show it only once",
+			"text": "With <code>storageKey</code> it opens by itself on the first visit and does not do it again in that browser, whether it is finished or skipped. To remember it on all the devices of a person, save it in their account from <code>close</code>, which says how it ended (<code>finish</code>, <code>skip</code> or <code>dismiss</code>) and at which step."
+		},
+		"missing": {
+			"title": "Elements that are not there",
+			"text": "When it opens it leaves out the steps whose element does not exist or is not visible, such as a collapsed sidebar on a phone, and the progress counts only the others. If none is left, it does not open. An element that appears later, when a tab changes for example, is not part of that tour."
+		},
+		"content": {
+			"title": "Your own content",
+			"text": "The <code>step</code> snippet replaces <code>description</code> and receives the step and its position: an image, a keyboard shortcut or a link."
+		},
+		"theme": {
+			"title": "Customization",
+			"intro": "<code>ui</code> adds classes to the slots <code>base</code>, <code>highlight</code>, <code>panel</code>, <code>title</code>, <code>description</code>, <code>footer</code>, <code>progress</code> and <code>actions</code>; <code>ui.defaults.tour</code> gives them to all its instances. The width of the panel is <code>--ui-tour-width</code> and the texts of the buttons, <code>tour</code> of <code>ui.messages</code>. Available since <code>2.1</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "It is a modal <code>dialog</code> named after the step: the rest of the page is inert, and so is the highlighted element. The title of each step takes the focus and is read with its text and its progress. <code>Escape</code> closes it, a click outside does not, and when it closes the focus goes back to where it was. With <code>prefers-reduced-motion</code> it changes step without animation."
+		}
+	}
+}

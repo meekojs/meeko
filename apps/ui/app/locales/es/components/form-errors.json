@@ -1,0 +1,27 @@
+{
+	"formErrors": {
+		"title": "FormErrors",
+		"description": "Resumen de los errores de un formulario, con un enlace a cada campo.",
+		"intro": "<code>UIFormErrors</code> reúne los errores de un <code>useForm</code> en un <alert>UIAlert</alert>: una línea por campo, que lleva el foco a su control, y el mensaje general del formulario. Sirve en un formulario largo, donde el campo con el error puede quedar fuera de la pantalla.",
+		"usage": {
+			"title": "Uso",
+			"text": "Pásale el formulario y ponlo al principio, encima de los campos. <code>labels</code> da el nombre de cada campo por su ruta y se escribe delante de su mensaje; sin él sale sólo el mensaje. Envía el ejemplo vacío para verlo.",
+			"name": "Nombre",
+			"email": "Correo",
+			"terms": "Acepto las condiciones",
+			"submit": "Enviar",
+			"nameError": "Escribe tu nombre.",
+			"emailError": "Escribe un correo válido.",
+			"termsError": "Debes aceptar las condiciones."
+		},
+		"when": {
+			"title": "Cuándo aparece",
+			"text": "El resumen espera al primer envío: mientras se rellena el formulario, un error de <code>validateOn</code> se ve sólo junto a su campo. El mensaje general (<code>form.error</code>) aparece siempre. Cada línea desaparece al corregir su campo y, sin ninguna, el aviso también."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "El aviso es un <code>role=\"alert\"</code>, así que un lector de pantalla lo anuncia al aparecer. Cada línea es un enlace real al <code>id</code> del campo: funciona también en la página que pinta el servidor sin JavaScript, y con él lleva el foco al control, o al primer radio de un grupo. Con <code>focusInvalid</code>, <code>useForm</code> lleva además el foco al primer campo con error. El título por defecto es el mensaje <code>formErrors.title</code> de <code>ui.messages</code>."
+		},
+		"types": "Los tipos <code>UIFormErrorsProps</code> y <code>UIErrorsForm</code> se exportan desde <code>@meekojs/ui/runtime</code> y la receta <code>formErrorsTheme</code>, desde <code>@meekojs/ui/theme</code>. Su <code>class</code> y sus slots por aplicación están en <code>ui.defaults.formErrors</code>."
+	}
+}

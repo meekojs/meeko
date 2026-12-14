@@ -64,6 +64,34 @@ test('the latency of pages, API and RPC travels added up by the pattern of the r
 	assert.doesNotMatch(JSON.stringify(sent[0]!.batch), /secret|ana|wp-login/)
 })
 
+test('a page is measured when it is read or receives a form: a made-up method never adds a route', async (t) => {
+	const { performance } = await measuresOf(
+		t,
+		measuring,
+		['GET', 'HEAD', 'POST', 'M-SEARCH', 'PROPFIND', 'MADEUP'].map((method) => new Request('http://localhost/products/1', { method })),
+	)
+
+	assert.deepEqual(
+		performance.map((report) => [report.route, samples(report)]),
+		[
+			['/products/[id]', 2],
+			['POST /products/[id]', 1],
+		],
+	)
+})
+
+test('the addresses of one IPv6 network share the limit of /_meeko/vitals', async (t) => {
+	const requests = Array.from({ length: 31 }, (_, index) => {
+		const request = beacon('/_meeko/vitals', JSON.stringify({ route: '/products/[id]', lcp: 1 }))
+		request.headers.set('x-forwarded-for', `2001:db8::${index.toString(16)}`)
+		return request
+	})
+
+	const { responses } = await measuresOf(t, { ...measuring, MEEKO_TRUST_PROXY: '1' }, requests)
+
+	assert.deepEqual([...new Set(responses.slice(0, 30).map(({ status }) => status)), responses[30]!.status], [204, 429])
+})
+
 test('without MEEKO_MONITORING_SAMPLE nothing is measured and the page does not know the Web Vitals', async (t) => {
 	const vitals = beacon('/_meeko/vitals', JSON.stringify({ route: '/products/[id]', lcp: 900 }))
 

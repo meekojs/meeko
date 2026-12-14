@@ -30,10 +30,10 @@ export const navigationTabsTheme = defineTheme({
 	variants: {
 		layout: {
 			underline: {
-				base: 'flex gap-1 border-b-(length:--ui-border-width) border-b-ui-border',
+				base: 'flex gap-1',
 				link: [
 					'min-h-(--ui-control-height-lg) rounded-t-md rounded-b-none p-(--ui-control-padding-md) transition-[color] duration-(--ui-duration-fast) ease-[ease]',
-					'[&[aria-current]]:text-ui-foreground',
+					'[&[aria-current]]:text-ui-accent-text',
 					'[&[aria-current]]:[box-shadow:inset_0_calc(var(--ui-tabs-indicator-height)*-1)_var(--ui-accent-9)]',
 					'supports-[anchor-name:--tabs-current]:[&[aria-current]]:[anchor-name:--tabs-current] supports-[anchor-name:--tabs-current]:[&[aria-current]]:[box-shadow:none]',
 				],
@@ -57,7 +57,7 @@ export const navigationTabsTheme = defineTheme({
 					'min-h-(--ui-control-height-sm) px-3 py-0',
 					segmentShape,
 					// The chosen segment of ../RadioGroup/theme.ts, for the current link.
-					'[&[aria-current]]:bg-ui-surface [&[aria-current]]:text-ui-foreground [&[aria-current]]:[box-shadow:var(--ui-shadow-sm),inset_0_0_0_var(--ui-border-width)_var(--ui-border-strong)]',
+					'[&[aria-current]]:bg-ui-accent [&[aria-current]]:text-ui-accent-foreground',
 				],
 			},
 		},

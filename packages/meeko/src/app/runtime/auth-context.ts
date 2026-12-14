@@ -1,7 +1,9 @@
 import type { ReadonlySignal } from '../../core/reactivity'
+import type { RequiredPermissions } from '../../shared/access'
 import type { AuthState, AuthWireSnapshot } from '../../shared/auth'
 
 import { isDryRender } from '../../core/reactivity'
+import { grants } from '../../shared/access'
 import { anonymousAuth, AUTH_STATE_KEY, DEFAULT_LOGIN_PATH } from '../../shared/auth'
 import { useState } from '../composables/useState'
 import { suspend } from './suspense'
@@ -68,6 +70,7 @@ export function useServerAuthState(source: ServerAuthSource): AuthState {
 	return Object.freeze({
 		user: constant(snapshot.user as AuthState['user']['value']),
 		loggedIn: constant(snapshot.loggedIn),
+		can: (permission: RequiredPermissions) => grants(snapshot.permissions, permission),
 		pending: constant(false),
 		csrfToken: constant(source.csrfToken()),
 		logout: serverOnly('logout'),

@@ -1,8 +1,10 @@
-import type { AuthSnapshot, AuthUser } from '../../shared/auth'
+import type { RequiredPermissions } from '../../shared/access'
+import type { AuthSnapshot, AuthUser, AuthWireSnapshot } from '../../shared/auth'
 
 import { currentServerAuth } from '../../app/runtime/auth-context'
+import { grants } from '../../shared/access'
 import { isSameSitePath } from '../../shared/auth'
-import { redirect } from '../runtime/page-body'
+import { PageStatusError, redirect } from '../runtime/page-body'
 import { activePage } from './usePage'
 
 /**
@@ -22,6 +24,12 @@ export interface RequireUserOptions {
 	 * defecto, `auth.loginPath` de `server/runtime.ts` o `"/login"`.
 	 */
 	readonly login?: string
+}
+
+async function requestSnapshot(caller: string): Promise<AuthWireSnapshot> {
+	const source = currentServerAuth()
+	if (!source) throw new Error(`${caller}() runs on the server while a request is served: in <script server>, a loader, a server route middleware or an API or RPC handler`)
+	return source.read()
 }
 
 /**
@@ -45,9 +53,7 @@ export interface RequireUserOptions {
  * @see https://meekojs.com/docs/framework-auth-composable#en-el-servidor-getauth-y-requireuser
  */
 export async function getAuth(): Promise<AuthSnapshot> {
-	const source = currentServerAuth()
-	if (!source) throw new Error('getAuth() runs on the server while a request is served: in <script server>, a loader, a server route middleware or an API or RPC handler')
-	const snapshot = await source.read()
+	const snapshot = await requestSnapshot('getAuth')
 	return { loggedIn: snapshot.loggedIn, user: snapshot.user as AuthSnapshot['user'] }
 }
 
@@ -83,4 +89,52 @@ export async function requireUser(options: RequireUserOptions = {}): Promise<Aut
 	// The login page itself never asks to come back to itself.
 	if (target.pathname !== page.url.pathname) target.searchParams.set('next', next)
 	return redirect(`${target.pathname}${target.search}${target.hash}`)
+}
+
+/**
+ * Dice si el usuario de la petición en curso tiene un permiso de `defineAccess`, o todos los de una
+ * lista (desde `2.1`). Sirve donde `getAuth()`: en el `<script server>` y el `load` de una página, en
+ * el middleware de ruta de servidor y en los handlers de API y RPC, para decidir qué datos devolver.
+ * Para exigirlo, use `auth: { can }` en el contrato o {@link requirePermission} en la página.
+ *
+ * @param permission El permiso, o una lista de la que hacen falta todos.
+ * @returns `false` sin sesión, sin el permiso o sin `auth.access` en `server/runtime.ts`.
+ * @throws {Error} Fuera de una petición del servidor.
+ * @since 2.1.0
+ * @example
+ * ```html
+ * <script server lang="ts">
+ * export const showRefunds = await hasPermission("orders.refund");
+ * </script>
+ * <template><a if="showRefunds" href="/refunds">Reembolsos</a></template>
+ * ```
+ */
+export async function hasPermission(permission: RequiredPermissions): Promise<boolean> {
+	return grants((await requestSnapshot('hasPermission')).permissions, permission)
+}
+
+/**
+ * Exige un permiso de `defineAccess` en una página, o todos los de una lista (desde `2.1`). Sin
+ * sesión, redirige a la página de inicio de sesión como {@link requireUser}; con sesión y sin el
+ * permiso, responde `403` con la página de error más cercana. Se llama en el código de nivel
+ * superior del `<script server>` o en un middleware de ruta de servidor.
+ *
+ * @param permission El permiso, o una lista de la que hacen falta todos.
+ * @param options La página de inicio de sesión, si no es la de `auth.loginPath`.
+ * @returns El usuario de la sesión, como `requireUser()`.
+ * @throws {Error} `MEEK073` fuera de ese código.
+ * @since 2.1.0
+ * @example
+ * ```html
+ * <script server lang="ts">
+ * await requirePermission("users.manage");
+ * </script>
+ * <template><h1>Usuarios</h1></template>
+ * ```
+ */
+export async function requirePermission(permission: RequiredPermissions, options: RequireUserOptions = {}): Promise<AuthUser> {
+	activePage('requirePermission')
+	const user = await requireUser(options)
+	if (!(await hasPermission(permission))) throw new PageStatusError('FORBIDDEN', 403)
+	return user
 }

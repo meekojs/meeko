@@ -44,6 +44,7 @@ import { emptyTheme } from './app/components/Empty/theme'
 import { fieldTheme } from './app/components/Field/theme'
 import { fieldGroupTheme } from './app/components/FieldGroup/theme'
 import { footerTheme } from './app/components/Footer/theme'
+import { formErrorsTheme } from './app/components/FormErrors/theme'
 import { headerTheme } from './app/components/Header/theme'
 import { hintTheme } from './app/components/Hint/theme'
 import { hoverCardTheme } from './app/components/HoverCard/theme'
@@ -111,6 +112,7 @@ import { themeToggleTheme } from './app/components/ThemeToggle/theme'
 import { toastTheme } from './app/components/Toast/theme'
 import { toggleTheme } from './app/components/Toggle/theme'
 import { toggleGroupTheme } from './app/components/ToggleGroup/theme'
+import { tourTheme } from './app/components/Tour/theme'
 import { traceTheme } from './app/components/Trace/theme'
 import { markdownEditorTheme } from './editor/components/MarkdownEditor/theme'
 
@@ -188,6 +190,7 @@ const components = {
 	field: { look: fieldTheme },
 	fieldGroup: { look: fieldGroupTheme, variants: ['gap'] },
 	footer: { look: footerTheme },
+	formErrors: { look: formErrorsTheme },
 	header: { look: headerTheme, props: { menuMode: ['dropdown', 'drawer'] } },
 	hint: { look: hintTheme },
 	hoverCard: { look: hoverCardTheme },
@@ -262,6 +265,7 @@ const components = {
 	toggle: { look: toggleTheme, variants: buttonChoices },
 	toggleGroup: { look: toggleGroupTheme, variants: buttonChoices },
 	tooltip: {},
+	tour: { look: tourTheme },
 	trace: { look: traceTheme },
 } satisfies { readonly [K in keyof Required<UIDefaults>]: Entry & Choices<K> }
 

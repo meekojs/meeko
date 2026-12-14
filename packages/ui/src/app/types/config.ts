@@ -42,6 +42,7 @@ import type { emptyTheme } from '../components/Empty/theme'
 import type { fieldTheme } from '../components/Field/theme'
 import type { fieldGroupTheme } from '../components/FieldGroup/theme'
 import type { footerTheme } from '../components/Footer/theme'
+import type { formErrorsTheme } from '../components/FormErrors/theme'
 import type { headerTheme } from '../components/Header/theme'
 import type { UIHeaderMenuMode } from '../components/Header/types'
 import type { hintTheme } from '../components/Hint/theme'
@@ -110,6 +111,7 @@ import type { themeToggleTheme } from '../components/ThemeToggle/theme'
 import type { toastTheme } from '../components/Toast/theme'
 import type { toggleTheme } from '../components/Toggle/theme'
 import type { toggleGroupTheme } from '../components/ToggleGroup/theme'
+import type { tourTheme } from '../components/Tour/theme'
 import type { traceTheme } from '../components/Trace/theme'
 import type { UIDensity } from './forms'
 import type { UIMessageOverrides } from './messages'
@@ -356,6 +358,12 @@ export interface UIDefaults {
 	 */
 	readonly fieldGroup?: UIComponentDefaults<typeof fieldGroupTheme, Pick<VariantProps<typeof fieldGroupTheme>, 'gap'>>
 	readonly footer?: UIComponentDefaults<typeof footerTheme>
+	/**
+	 * `UIFormErrors`: `class` llega al `<UIAlert>` y `ui`, a sus slots (`base`, `list` y `link`).
+	 *
+	 * @since 2.1.0
+	 */
+	readonly formErrors?: UIComponentDefaults<typeof formErrorsTheme>
 	/**
 	 * `UIHeader`: `class` llega a la raíz, `ui` a sus slots y `menuMode` (`dropdown` o `drawer`) es cómo se abre su menú
 	 * de pantallas estrechas; la prop de la instancia gana.
@@ -622,6 +630,8 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly trace?: UIComponentDefaults<typeof traceTheme>
+	/** `UITour`, desde `2.1`. */
+	readonly tour?: UIComponentDefaults<typeof tourTheme>
 }
 
 /**

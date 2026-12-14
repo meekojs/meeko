@@ -68,6 +68,40 @@ export function codeBlockProblems(original: string, translation: string): string
 	return problems
 }
 
+/** An original and its translation at one moment. */
+export interface TranslatedPair {
+	readonly original: string
+	readonly translation: string
+}
+
+const blockKey = ({ info, content }: CodeBlock): string => `${info}\0${content}`
+
+/** The blocks of `markdown`, numbered from 1, whose text is in none of the blocks of `others`. */
+function blocksOutside(markdown: string, ...others: readonly string[]): (CodeBlock & { readonly number: number })[] {
+	const known = new Set(others.flatMap((other) => codeBlocks(other).map(blockKey)))
+	return codeBlocks(markdown)
+		.map((block, index) => ({ ...block, number: index + 1 }))
+		.filter((block) => !known.has(blockKey(block)))
+}
+
+/**
+ * The {@link codeBlockProblems} that an edit of a translation adds to the ones it already had, so a
+ * page whose code was translated long ago can still follow its original. `before` is the translation
+ * the site shows with the original it was made from; `after`, the new text with the original of now.
+ * A block the edit writes must be one of the original, a block that changed in the original must be
+ * in the translation, and the difference in their number of blocks must not grow.
+ */
+export function addedCodeBlockProblems(before: TranslatedPair, after: TranslatedPair): string[] {
+	const problems = codeBlockProblems(after.original, after.translation)
+	if (!problems.length) return []
+	const gap = (pair: TranslatedPair): number => Math.abs(codeBlocks(pair.original).length - codeBlocks(pair.translation).length)
+	if (gap(after) > gap(before)) return problems
+	return [
+		...blocksOutside(after.translation, before.translation, after.original).map(({ number, line, content }) => `Code block ${number} (line ${line}) differs from the original, which has no block with its text: it starts with ${quote(content.split('\n')[0])}; code is not translated`),
+		...blocksOutside(after.original, before.original, after.translation).map(({ number, line, content }) => `Code block ${number} of the original (line ${line}) changed since it was translated and the translation does not have it: it starts with ${quote(content.split('\n')[0])}; copy it as it is`),
+	]
+}
+
 /** A translation whose code blocks differ from its original's. */
 export interface TranslationCodeProblem {
 	/** The translation, from the repository root. */

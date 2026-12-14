@@ -11,7 +11,7 @@ import { PreviewRunner } from '../server/dashboard/preview'
 const fixtures = fileURLToPath(new URL('./fixtures/', import.meta.url))
 const worker = `${fixtures}echo-worker.mjs`
 
-function runner(options: { readonly timeoutMs?: number; readonly maxRenders?: number; readonly maxRssBytes?: number; readonly rss?: number } = {}) {
+function runner(options: { readonly timeoutMs?: number; readonly maxRequests?: number; readonly maxRssBytes?: number; readonly rss?: number } = {}) {
 	const spawned: Record<string, string>[] = []
 	const preview = new PreviewRunner({
 		script: worker,
@@ -74,7 +74,7 @@ test('a render the worker refuses is a 422, and a crash or a timeout starts a ne
 })
 
 test('the worker is replaced after its renders or when its memory grows', async () => {
-	const counted = runner({ maxRenders: 2 })
+	const counted = runner({ maxRequests: 2 })
 	try {
 		for (const text of ['a', 'b', 'c']) await counted.preview.render(request(text))
 		assert.equal(counted.preview.started, 2)
@@ -144,5 +144,6 @@ test('without the guard a job outlives a killed dashboard, except on Windows', {
 })
 
 test('the real job and worker scripts use the guard', () => {
-	for (const script of ['content-job.mjs', 'preview-worker.mjs']) assert.match(readFileSync(new URL(`../scripts/${script}`, import.meta.url), 'utf8'), /exitWithParent\(/, script)
+	for (const script of ['content-job.mjs', 'worker.mjs']) assert.match(readFileSync(new URL(`../scripts/${script}`, import.meta.url), 'utf8'), /exitWithParent\(/, script)
+	for (const script of ['docs-worker.mjs', 'preview-worker.mjs']) assert.match(readFileSync(new URL(`../scripts/${script}`, import.meta.url), 'utf8'), /serveWorker\(/, script)
 })
