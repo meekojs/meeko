@@ -57,7 +57,7 @@ export const inputOtpTheme = defineTheme({
 			lg: { slot: 'size-(--ui-control-height-lg) text-(length:--ui-input-font-size)' },
 		},
 		invalid: {
-			true: { slot: 'border-ui-invalid data-[active=true]:border-ui-invalid data-[selected=true]:border-ui-invalid' },
+			true: { slot: 'border-ui-invalid [--ui-focus:var(--ui-invalid)]' },
 			false: {},
 		},
 		ready: {
