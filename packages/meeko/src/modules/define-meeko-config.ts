@@ -610,6 +610,22 @@ export interface MeekoConfig {
 	 * @see https://meekojs.com/docs/framework#tema-clarooscuro-sin-parpadeo
 	 */
 	readonly theme?: boolean | ThemeConfig
+	/**
+	 * Identifica la aplicación como hecha con MeekoJS, para herramientas como Wappalyzer: la cabecera
+	 * `X-Powered-By: MeekoJS` en sus respuestas (no en los archivos estáticos) y `<meta name="generator" content="MeekoJS">` en cada
+	 * documento. Nunca incluye la versión. Una cabecera o una etiqueta `generator` de la aplicación
+	 * sustituye a la de Meeko. `false` quita las dos, sin cambiar nada más: otras características del
+	 * HTML siguen delatando el framework. El adaptador `static` sólo escribe la cabecera en
+	 * `server.headerFiles`. Por defecto, `true`.
+	 * @since 2.1.0
+	 * @example
+	 * ```ts
+	 * import { defineMeekoConfig } from "@meekojs/meeko/framework";
+	 *
+	 * export default defineMeekoConfig({ poweredBy: false });
+	 * ```
+	 */
+	readonly poweredBy?: boolean
 }
 
 /**

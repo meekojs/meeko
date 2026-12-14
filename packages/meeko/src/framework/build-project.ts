@@ -261,6 +261,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 			prerenderDirectory: resolve(root, prerenderStaging),
 			nodeServer: `${nodeTarget}/index.mjs`,
 			config: config.server?.adapter === 'static' ? config.server : undefined,
+			poweredBy: config.poweredBy !== false,
 			errorPage: (await discoverErrorPage(root)) !== undefined,
 		})
 		await modules.callHook('build:done', { adapter, output })
