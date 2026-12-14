@@ -53,3 +53,15 @@ for (const [name, current, version, problems] of problemCases) {
 		assert.deepEqual(uiSinceProblems(stored, current, version), problems)
 	})
 }
+
+test('a prop that a component inherits from the types of another is dated by the release that has it', () => {
+	const inherited = [
+		release('2.0.0', {
+			'app/components/Select/types.ts': 'export interface SelectBaseProps { describedBy?: string }\nexport interface UISelectProps extends SelectBaseProps {}',
+			'app/components/Combobox/types.ts': "import type { SelectBaseProps } from '../Select/types'\nexport interface UIComboboxProps extends SelectBaseProps {}",
+			'app/components/Combobox/Index.meeko': '<script>defineProps<UIComboboxProps>()</script>',
+		}),
+	]
+	const { components } = uiSinceIndex({ exports: [], components: { UICombobox: ['describedBy', 'extra'] } }, inherited, '2.1.0')
+	assert.deepEqual(components['UICombobox']?.props, { '2.0.0': ['describedBy'], '2.1.0': ['extra'] })
+})

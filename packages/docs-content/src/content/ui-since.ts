@@ -77,23 +77,73 @@ interface ReleaseNames {
 	readonly components: ReadonlyMap<string, ReadonlySet<string>>
 }
 
+/** The module that a relative import of `from` points at, among `modules`: `./x` is `x.ts` or `x/index.ts`. */
+function resolveImport(from: string, specifier: string, modules: ReadonlyMap<string, ReadonlySet<string>>): string | undefined {
+	const parts = from.split('/').slice(0, -1)
+	for (const part of specifier.split('/')) {
+		if (part === '..') parts.pop()
+		else if (part !== '.') parts.push(part)
+	}
+	const base = parts.join('/')
+	return [`${base}.ts`, `${base}/index.ts`].find((path) => modules.has(path))
+}
+
+/** The relative modules that a source imports, with the names that it takes from each. */
+function importedNames(text: string): Array<{ specifier: string; names: string[] }> {
+	return [...text.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"](\.{1,2}\/[^'"]+)['"]/g)].map((match) => ({
+		specifier: match[2]!,
+		names: match[1]!
+			.split(',')
+			.map((name) =>
+				name
+					.trim()
+					.replace(/^type /, '')
+					.replace(/ as .*$/, ''),
+			)
+			.filter(Boolean),
+	}))
+}
+
+/** The words of the declaration of `name` in a module: from `interface Name` or `type Name` to the end of its first block. */
+function declarationWords(text: string, name: string): string[] {
+	const start = new RegExp(`(?:interface|type)\\s+${name}\\b`).exec(text)
+	if (!start) return []
+	const open = text.indexOf('{', start.index)
+	if (open < 0) return []
+	let depth = 0
+	for (let index = open; index < text.length; index++) {
+		if (text[index] === '{') depth++
+		else if (text[index] === '}' && --depth === 0) return words(text.slice(start.index, index + 1))
+	}
+	return []
+}
+
 /**
- * A prop counts as named when any source of its component says it: the component, its folder or a module that names
- * `UI<Name>Props`, where 1.8 declared them. It may date a prop too early, never too late: `meeko check` would rather
- * miss a prop than report one that the declared version has.
+ * A prop counts as named when any source of its component says it: the component, its folder, a module that names
+ * `UI<Name>Props`, where 1.8 declared them, or a declaration that those import from the types of another component,
+ * where a component inherits props (`UICombobox` from `SelectBaseProps`). It may date a prop too early, never
+ * too late: `meeko check` would rather miss a prop than report one that the declared version has.
  */
 function releaseNames(files: ReadonlyMap<string, string>): ReleaseNames {
 	const exported = new Set<string>()
 	const components = new Map<string, Set<string>>()
-	const modules = [...files].filter(([path]) => path.endsWith('.ts')).map(([path, text]) => ({ path, names: new Set(words(text)) }))
-	for (const { path, names } of modules) if (isEntry(path)) for (const name of names) exported.add(name)
+	const sources = new Map([...files].filter(([path]) => path.endsWith('.ts')))
+	const modules = new Map([...sources].map(([path, text]) => [path, new Set(words(text))] as const))
+	for (const [path, names] of modules) if (isEntry(path)) for (const name of names) exported.add(name)
 	for (const [path, text] of files) {
 		const component = componentOf(path)
 		if (component === undefined) continue
 		const folder = path.endsWith('/Index.meeko') ? path.slice(0, path.lastIndexOf('/') + 1) : undefined
 		const named = new Set(words(text))
-		for (const { path: module, names } of modules) {
-			if ((folder && module.startsWith(folder)) || names.has(`${component}Props`)) for (const name of names) named.add(name)
+		const own = [...modules.keys()].filter((module) => (folder && module.startsWith(folder)) || modules.get(module)!.has(`${component}Props`))
+		for (const module of own) {
+			for (const name of modules.get(module)!) named.add(name)
+			// The props that a component inherits are those of the declarations that it imports from the types of another component, nothing more: following whole modules would reach the shared themes and date a prop before it existed.
+			for (const { specifier, names } of importedNames(sources.get(module)!)) {
+				const target = resolveImport(module, specifier, modules)
+				if (target === undefined || !target.includes('components/')) continue
+				for (const name of names) for (const word of declarationWords(sources.get(target)!, name)) named.add(word)
+			}
 		}
 		components.set(component, named)
 	}
