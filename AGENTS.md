@@ -76,6 +76,7 @@ Cada tarea termina en una PR lista para fusionar. Haz todos sus pasos seguidos, 
 - Una rama y una PR por tarea, con commits enfocados y sólo con sus archivos. Sube con las pruebas afectadas en verde: la CI pasa el resto, y cada subida la lanza entera, así que agrupa los cambios.
 - La PR explica el problema, el resultado, las decisiones tomadas, las pruebas y lo que no se pudo comprobar, con `Closes #<n>` y capturas si el cambio es visual.
 - Está lista sin conflictos con `main` y con todos los checks en verde. Si `main` avanza, intégralo con un merge; no reescribas una rama ya subida. Si un check falla, corrige la causa; no lo relances a ciegas, no lo desactives ni debilites una prueba. Si el fallo es ajeno, arréglalo en su propia PR.
-- No fusiones: lo hace Diego, porque un push a `main` despliega las webs. Tampoco crees etiquetas de versión ni apruebes la publicación en npm sin su autorización.
+- Al abrir una PR desde la cuenta de Diego, activa su fusión automática con `gh pr merge <n> --auto --merge`: GitHub la fusiona cuando pasan los checks obligatorios, y eso despliega las webs. Si sus checks ya están en verde, la orden la fusiona en el acto: úsala sólo con la tarea terminada. No la actives en un borrador, en una PR de otra persona ni si Diego pide revisarla antes, y nunca te saltes los checks con `--admin`.
+- No crees etiquetas de versión ni apruebes la publicación en npm sin su autorización.
 
 Mantén cada cambio enfocado. Conserva cambios ajenos y excluye secretos, cachés y artefactos locales.
