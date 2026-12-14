@@ -14,7 +14,7 @@ function app(side = 'client') {
 test('toast messages support both locales and partial overrides', () => {
 	assert.equal(resolveUIMessages('en').feedback.close, 'Dismiss notification')
 	assert.equal(resolveUIMessages('es').feedback.loading, 'Cargando')
-	assert.deepEqual(resolveUIMessages('en', { messages: { en: { feedback: { close: 'Close' } } } }).feedback, { close: 'Close', empty: 'No results.', loading: 'Loading' })
+	assert.deepEqual(resolveUIMessages('en', { messages: { en: { feedback: { close: 'Close' } } } }).feedback, { close: 'Close', empty: 'No results.', loading: 'Loading', failed: 'The content could not be loaded.', retry: 'Try again' })
 })
 
 test('toast state is isolated per app, IDs never repeat and host disposal clears entries', async () => {
