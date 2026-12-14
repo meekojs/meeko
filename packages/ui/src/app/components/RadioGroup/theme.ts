@@ -18,11 +18,11 @@ export const radioLegend = 'mb-2 p-0 text-sm/[inherit] font-medium'
 /**
  * The track of a segmented control: a filled row whose segments are the labels. Its border
  * is transparent: it keeps the height of a control of its size and draws the frame under forced colors. The inputs are
- * unseen, so the border takes the invalid color of the controls when one of them is `aria-invalid`.
+ * unseen, so the border and the focus take the invalid color of the controls when one of them is `aria-invalid`.
  * Its fill is the one of a control, a little towards the surface: a chosen segment has no frame, so its fill alone must
  * be 3:1 on the track, also in a soft surface inside another one.
  */
-export const segmentTrack = 'gap-0.5 border-(length:--ui-border-width) border-solid border-transparent bg-[color-mix(in_oklab,var(--ui-control)_90%,var(--ui-surface))] p-0.5 has-aria-invalid:border-ui-invalid'
+export const segmentTrack = 'gap-0.5 border-(length:--ui-border-width) border-solid border-transparent bg-[color-mix(in_oklab,var(--ui-control)_90%,var(--ui-surface))] p-0.5 has-aria-invalid:border-ui-invalid has-aria-invalid:[--ui-focus:var(--ui-invalid)]'
 
 /** The radii of a segmented track, `none` to `full`; its segments inherit it (`segmentShape`). */
 export type SegmentRadius = keyof typeof variants.radius
