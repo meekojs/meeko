@@ -29,6 +29,12 @@ const files: Record<string, string> = {
 	'public/offline.html': '<!doctype html><title>Sin conexión</title><h1>sin conexión</h1>\n',
 }
 
+/** The scope of the worker, with a promise that settles when its first notification is shown. */
+interface ShownWorker {
+	readonly registration: ServiceWorkerRegistration
+	shown: Promise<void>
+}
+
 // Chromium only: it is the engine whose protocol delivers a push message without a push service.
 test('an application with pwa installs its worker, shows a push, works offline and uninstalls', { timeout: 180_000 }, async () => {
 	const project = await createTempProject('pwa-e2e')
@@ -74,6 +80,19 @@ test('an application with pwa installs its worker, shows a push, works offline a
 		const cached = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (name) => (await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname)))).flat())
 		assert.deepEqual(cached, ['/offline.html'])
 
+		const serviceWorker = context.serviceWorkers()[0]!
+		await serviceWorker.evaluate(() => {
+			const scope = globalThis as unknown as ShownWorker
+			const show = scope.registration.showNotification.bind(scope.registration)
+			scope.shown = new Promise((resolve, reject) => {
+				scope.registration.showNotification = (...message) => {
+					const showing = show(...message)
+					showing.then(resolve, reject)
+					return showing
+				}
+			})
+		})
+
 		const protocol = await context.newCDPSession(page)
 		const registrationId = new Promise<string>((done) => {
 			protocol.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
@@ -82,14 +101,11 @@ test('an application with pwa installs its worker, shows a push, works offline a
 		})
 		await protocol.send('ServiceWorker.enable')
 		await protocol.send('ServiceWorker.deliverPushMessage', { origin, registrationId: await registrationId, data: JSON.stringify({ title: 'Mensaje nuevo', body: 'Hola', url: '/panel' }) })
+		// Chrome drops a notification that it is still showing when something lists them: the list is read once it is shown.
+		await serviceWorker.evaluate(() => (globalThis as unknown as ShownWorker).shown)
 		const notification = await page.evaluate(async () => {
-			const registration = await navigator.serviceWorker.ready
-			for (let attempt = 0; attempt < 100; attempt++) {
-				const [shown] = await registration.getNotifications()
-				if (shown) return { title: shown.title, body: shown.body, data: shown.data as unknown }
-				await new Promise((done) => setTimeout(done, 50))
-			}
-			return undefined
+			const [shown] = await (await navigator.serviceWorker.ready).getNotifications()
+			return shown && { title: shown.title, body: shown.body, data: shown.data as unknown }
 		})
 		assert.deepEqual(notification, { title: 'Mensaje nuevo', body: 'Hola', data: { url: '/panel' } })
 
