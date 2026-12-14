@@ -4,6 +4,10 @@
 
 - **Navegar a una página nueva ya no espera a su catálogo antes de pedir el código y los datos.** Los tres se piden a la vez, y la precarga de un enlace incluye el catálogo de su ruta. Necesita el `app.prepareRoute` de `@meekojs/meeko` 2.1; con la 2.0 el módulo funciona igual que antes ([#338](https://github.com/meekojs/meeko/issues/338)).
 
+## 2.0.1 — 2026-12-14
+
+- Publicación coordinada con `@meekojs/meeko` 2.0.1, sin cambios funcionales en este paquete.
+
 ## 2.0.0 — 2026-12-12
 
 - **Incompatible: exige `@meekojs/meeko` `>=2 <3`.** Publicación coordinada con el núcleo, sin más cambios en este paquete.

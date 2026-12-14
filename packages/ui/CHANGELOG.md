@@ -46,6 +46,10 @@
 
 - **Los controles segmentados y las pestañas pierden los bordes y ganan color.** En `UISegmentedControl`, `UIRadioGroup` y `UINavigationTabs` con `layout="segmented"`, y `UIThemeToggle mode="select"` con su variante por defecto, la opción elegida se rellena con el acento de la superficie, sin marco ni sombra. `UITabs` y `UINavigationTabs` ya no llevan la línea gris bajo la fila, y la pestaña elegida toma el color del acento, como su indicador. Para otro aspecto, usa las clases de `ui`.
 
+## 2.0.1 — 2026-12-14
+
+- Publicación coordinada con `@meekojs/meeko` 2.0.1, sin cambios funcionales en este paquete.
+
 ## 2.0.0 — 2026-12-12
 
 Exige `@meekojs/meeko` `>=2 <3`. Los pasos comunes están en «Actualizar de 1.18 a 2.0», en el registro de cambios de `@meekojs/meeko`.
