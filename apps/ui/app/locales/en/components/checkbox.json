@@ -13,7 +13,7 @@
 		"notAccepted": "Terms not accepted.",
 		"invalid": {
 			"title": "Validation",
-			"text": "<code>invalid</code> marks the checkbox with <code>aria-invalid</code>, and <code>describedBy</code> ties the error message. For a native requirement, use <code>required</code>.",
+			"text": "<code>error</code> shows the message under the text and marks the checkbox with <code>aria-invalid</code>. With <code>bind:field</code> the error of <code>useForm</code> shows by itself. <code>describedBy</code> says the message is already somewhere else: then the checkbox only links it, and <code>invalid</code> marks it. For a native requirement, use <code>required</code>, which adds the asterisk.",
 			"message": "You must accept the terms."
 		},
 		"a11y": {

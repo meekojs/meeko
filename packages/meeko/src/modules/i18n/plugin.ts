@@ -55,12 +55,16 @@ export default definePlugin<Options>(async (app, options) => {
 		),
 	)
 	app.addHead(() => ({ htmlAttrs: { lang: locale, dir: options.directions[locale] ?? 'ltr' } }))
-	if (app.side === 'client')
-		app.beforeNavigate(async (url, routeId) => {
-			if (localeOf(url.pathname, options.locales, options.defaultLocale) !== locale) {
-				window.location.assign(url.href)
-				return false
-			}
-			await load(routeId)
+	if (app.side === 'client') {
+		const otherLocale = (url: URL): boolean => localeOf(url.pathname, options.locales, options.defaultLocale) !== locale
+		app.beforeNavigate((url) => {
+			if (!otherLocale(url)) return
+			window.location.assign(url.href)
+			return false
 		})
+		// A link to another language loads a document: there is nothing to prepare here.
+		app.prepareRoute(async (url, routeId) => {
+			if (!otherLocale(url)) await load(routeId)
+		})
+	}
 })

@@ -11,6 +11,7 @@ import { computed, effect, onCleanup, signal, untrack } from '@meekojs/meeko'
 import type { ComboboxOptionState, ComboboxSettings } from '../components/Combobox/types'
 import type { SelectEntry, SelectGroup, SelectStatus } from '../components/Select/types'
 
+import { centerInScroller, scrollingAncestor } from './navigation'
 import { createTypeahead, isComposingKey, listKeyTarget, normalizeText, typeaheadIndex, typeaheadKey } from './popover'
 import { groupOptions, sameOption, selectLabel, selectValue } from './select-options'
 
@@ -148,6 +149,11 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 		return -1
 	}
 	const selectedIndex = (): number => entries.value.findIndex((entry) => isSelected(entry) && !entry.disabled)
+	/** The active option of a list that has none yet: the chosen one, or the first. */
+	const initialIndex = (): number => {
+		const chosen = selectedIndex()
+		return chosen >= 0 ? chosen : firstEnabled()
+	}
 
 	// The list closes: no active option, no search. It opens: the chosen option, or the first.
 	effect(() => {
@@ -158,18 +164,16 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 				if (active.value !== -1) active.value = -1
 				if (typing.value) typing.value = false
 				if (query.value) query.value = ''
-			} else if (active.value < 0) {
-				const chosen = selectedIndex()
-				active.value = chosen >= 0 ? chosen : firstEnabled()
-			}
+			} else if (active.value < 0) active.value = initialIndex()
 		})
 	})
-	// A search moves the active option to the first result.
+	// A search moves the active option to the first result; options that arrive with the list open get theirs.
 	effect(() => {
 		const list = entries.value
 		untrack(() => {
 			if (!open.value) return
 			if (typing.value || active.value >= list.length) active.value = firstEnabled()
+			else if (active.value < 0) active.value = initialIndex()
 		})
 	})
 	// The search: nothing with an empty query, the default filter, or the component's own, perhaps async.
@@ -428,14 +432,33 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 			if (option && typeof option.scrollIntoView === 'function') option.scrollIntoView({ block: 'nearest' })
 			return option !== null
 		}
+		/** The first active option of an open list goes to its middle, with its neighbours in view; only the list scrolls. */
+		const center = (): void => {
+			const option = activeId.value === undefined ? null : document.getElementById(activeId.value)
+			const scroller = option && scrollingAncestor(option)
+			// A list that fits has no scroll: an ancestor outside of it, such as a modal, stays where it is.
+			if (option && scroller && root.contains(scroller)) centerInScroller(scroller, option, 'block')
+		}
+		let frame = 0
+		let centered = false
 		const stop = effect(() => {
 			const current = activeId.value
-			if (current === undefined) return
-			// On the first opening the options are not in the DOM yet: they arrive with the same update.
+			if (current === undefined) {
+				centered = false
+				return
+			}
+			if (!centered) {
+				centered = true
+				// In a frame, once the list is shown and has its options.
+				frame = requestAnimationFrame(center)
+				return
+			}
+			// The results of a search are not in the DOM yet: they arrive with the same update.
 			if (!reveal(current)) queueMicrotask(() => reveal(current))
 		})
 		return () => {
 			stop()
+			cancelAnimationFrame(frame)
 			document.removeEventListener('pointerdown', outside, true)
 			root.removeEventListener('focusout', focusout)
 			form?.removeEventListener('reset', reset)

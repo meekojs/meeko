@@ -89,7 +89,7 @@
 				brandName: 'Meeko',
 				repository,
 				homeHref: localePath(href('/')),
-				logo: { src: '/brand/meeko-logo.webp', width: 24, height: 24 },
+				logo: { src: '/brand/meeko-logo.svg', width: 24, height: 24 },
 				linksLabel: t('a11y.primaryNav'),
 				links: [
 					{ label: t('nav.guide'), href: localePath(href('/docs')) },

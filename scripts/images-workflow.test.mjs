@@ -78,7 +78,7 @@ test('the image workflow runs when the build context of an image changes', () =>
 	for (const path of ['apps/**', 'packages/**', 'deploy/**', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.base.json', '.github/workflows/images.yml']) {
 		assert.ok(paths.includes(path), `${path} starts the build`)
 	}
-	// What the builds of the image read outside their own folder: the shared scripts and the logo of the site.
+	// What the builds of the image read outside their own folder: the shared scripts and the logo of the sites.
 	const shared = [
 		['packages/meeko/package.json', 'scripts/build-package.mjs'],
 		['packages/ui/scripts/copy-components.mjs', 'scripts/copy-components.mjs'],
@@ -88,7 +88,7 @@ test('the image workflow runs when the build context of an image changes', () =>
 		assert.ok(read(consumer).includes(script), `${consumer} uses ${script}`)
 		assert.ok(paths.includes(script), `${script} starts the build`)
 	}
-	assert.match(read('apps/meeko/scripts/assets.mjs'), /'assets', 'brand', 'meeko-logo\.png'/)
+	assert.match(read('packages/docs/scripts/assets.mjs'), /assets\/brand\//)
 	assert.ok(paths.includes('assets/brand/**'), 'the logo starts the build')
 })
 

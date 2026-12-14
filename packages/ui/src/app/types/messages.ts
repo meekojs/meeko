@@ -153,6 +153,11 @@ export interface UIMessages {
 		/** Texto sobre el enlace siguiente, si no se pasa `nextLabel`. */
 		readonly next: string
 	}
+	/** `<UISettingsModal>`, desde `2.1`. */
+	readonly settingsModal: {
+		/** Nombre accesible de la navegación de las secciones, si no se pasa `navLabel`. */
+		readonly sections: string
+	}
 	/** `<UIPageFeedback>`, desde `2.0`. */
 	readonly pageFeedback: {
 		/** La pregunta, si no se pasa `title`. */
@@ -450,6 +455,15 @@ export interface UIMessages {
 		readonly show: string
 		/** Nombre accesible del botón con la contraseña a la vista, si no se pasa `hideLabel`. */
 		readonly hide: string
+	}
+	/**
+	 * `<UIFormErrors>`.
+	 *
+	 * @since 2.1.0
+	 */
+	readonly formErrors: {
+		/** Título del aviso, si no se pasa `title`. */
+		readonly title: string
 	}
 	/**
 	 * `<UINumberInput>`.

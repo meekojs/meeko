@@ -7,6 +7,7 @@
 	const code = locale === 'en' ? englishExamples : examples
 
 	const period = signal('week')
+	const billing = signal('')
 	const periods = [
 		{ value: 'day', label: t('radioGroup.periods.day') },
 		{ value: 'week', label: t('radioGroup.periods.week') },
@@ -60,6 +61,22 @@
 				bind:links="{ segmentedControl: '/components/segmented-control' }"
 			/>
 		</p>
+		<h2 id="messages">{t('radioGroup.messages.title')}</h2>
+		<p>
+			<DocsText key="radioGroup.messages.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIRadioGroup
+				name="billing"
+				required
+				model="billing"
+				bind:legend="t('radioGroup.messages.legend')"
+				bind:description="t('radioGroup.messages.help')"
+				bind:error="billing.value ? undefined : t('radioGroup.messages.message')"
+				bind:options="periods"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.messages" />
 		<h2 id="accessibility">{t('radioGroup.a11y.title')}</h2>
 		<p>
 			<DocsText key="radioGroup.a11y.text" />

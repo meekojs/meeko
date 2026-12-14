@@ -240,9 +240,10 @@ function closeAll(): void {
 	}
 }
 
-async function boot(modules: Record<string, ClientComponent>, url: string, options: { document?: string } = {}) {
+async function boot(modules: Record<string, ClientComponent>, url: string, options: { document?: string; config?: DocumentConfig } = {}) {
 	const { mountClientApp } = await runtime()
-	const server = await serve(modules)
+	const config = options.config ?? documentConfig
+	const server = await serve(modules, { config })
 	const browser = new HappyWindow({ url })
 	browser.document.write(options.document ?? (await (await server(page(url))).text()))
 	const ssrHead = browser.document.head.innerHTML
@@ -251,7 +252,7 @@ async function boot(modules: Record<string, ClientComponent>, url: string, optio
 	const app = await mountClientApp({
 		routes,
 		errorPage: appError,
-		document: documentConfig,
+		document: config,
 		root: browser.document.getElementById('app') as unknown as Element,
 		payload: browser.document.getElementById('meeko-payload')!.textContent!,
 		loadPage: async (file) => modules[file]!,
@@ -358,6 +359,22 @@ test('hydration adopts the SSR head without duplicates and useHead updates it re
 		assert.ok(document.querySelector('.badge'))
 		assert.deepEqual(metas(document, 'meta[name="robots"]'), ['noindex'])
 		assert.equal(document.title, '2 items · Site')
+		assert.deepEqual(errors, [])
+	} finally {
+		closeAll()
+		await cleanup()
+	}
+})
+
+test('the generator of poweredBy survives hydration and navigation once', { timeout: 30_000 }, async () => {
+	const { modules, cleanup } = await loadModules()
+	try {
+		const { resolveDocumentConfig } = await runtime()
+		const config = resolveDocumentConfig(documentConfig, [], undefined, undefined, true)!
+		const { app, document, ssrHead, errors } = await boot(modules, 'https://example.test/og', { config })
+		assert.equal(document.head.innerHTML, ssrHead, 'hydration leaves the SSR head as it is')
+		assert.equal(await app.navigate('/plain'), true)
+		assert.deepEqual(metas(document, 'meta[name="generator"]'), ['MeekoJS'])
 		assert.deepEqual(errors, [])
 	} finally {
 		closeAll()
@@ -728,7 +745,7 @@ test('document config is validated and baked into the server and client manifest
 		await writeFile(join(root, 'app', 'pages', 'index.meeko'), '<template><h1>Inicio</h1></template>\n')
 		await writeFile(join(root, 'meeko.config.mjs'), 'export default { document: { lang: "es", head: { titleTemplate: "%s · Meeko", script: [{ children: "1" }] } } };\n')
 		const { manifest } = await discoverAppManifest(root, { entry: '/entry.js', css: [], preload: [] })
-		assert.deepEqual(manifest.document, { lang: 'es', head: { titleTemplate: '%s · Meeko', script: [{ children: '1' }] } })
+		assert.deepEqual(manifest.document, { lang: 'es', head: { titleTemplate: '%s · Meeko', meta: [{ name: 'generator', content: 'MeekoJS' }], script: [{ children: '1' }] } })
 		assert.match(await clientRoutesSource(root), /export const documentConfig = \{"lang":"es"/)
 		await writeFile(join(root, 'meeko.config.mjs'), 'export default { document: { head: { titleTemplate: (title) => title } } };\n')
 		await assert.rejects(loadMeekoConfig(root), /document\.head: titleTemplate must be a string/)

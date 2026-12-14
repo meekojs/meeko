@@ -7,7 +7,7 @@ import { focusRing } from './focus'
 export const buttonBase = [
 	'meeko-ui-component m-0 box-border inline-flex cursor-pointer items-center justify-center gap-1.5',
 	'border-(length:--ui-border-width) border-transparent bg-transparent font-sans font-control tracking-snug',
-	'indent-0 text-center whitespace-nowrap normal-case no-underline [text-shadow:none] [word-spacing:normal]',
+	'indent-0 text-center select-none whitespace-nowrap normal-case no-underline [text-shadow:none] [word-spacing:normal]',
 	'transition-[background-color,border-color,color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none',
 	focusRing,
 	'disabled:cursor-not-allowed disabled:opacity-(--ui-opacity-disabled)',

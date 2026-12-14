@@ -1,0 +1,146 @@
+<script lang="ts">
+	import type { UISettingsGroup } from '@meekojs/ui/runtime'
+
+	import { settingsModalEnglishExamples, settingsModalExamples } from '../../utils/examples/settings-modal'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? settingsModalEnglishExamples : settingsModalExamples
+
+	const related = [
+		{ href: '/components/modal', label: 'Modal' },
+		{ href: '/components/tabs', label: 'Tabs' },
+		{ href: '/components/sidebar', label: 'Sidebar' },
+	] as const
+
+	const open = signal(false)
+	const section = signal<string | undefined>(undefined)
+	const name = signal('Ana Pérez')
+	const twoFactor = signal(true)
+	const groups: UISettingsGroup[] = [
+		{
+			title: t('settingsModal.demo.account'),
+			sections: [
+				{ value: 'profile', label: t('settingsModal.demo.profile'), description: t('settingsModal.demo.profileText'), icon: 'person' },
+				{ value: 'security', label: t('settingsModal.demo.security'), description: t('settingsModal.demo.securityText'), icon: 'eye' },
+				{ value: 'appearance', label: t('settingsModal.demo.appearance'), description: t('settingsModal.demo.appearanceText'), icon: 'themeDark' },
+			],
+		},
+		{
+			title: t('settingsModal.demo.workspace'),
+			sections: [
+				{ value: 'billing', label: t('settingsModal.demo.billing'), description: t('settingsModal.demo.billingText'), icon: 'calendar' },
+				{ value: 'language', label: t('settingsModal.demo.language'), icon: 'globe' },
+			],
+		},
+	]
+
+	function openAt(value?: string): void {
+		if (value) section.value = value
+		open.value = true
+	}
+</script>
+
+<template>
+	<ComponentPage
+		component="UISettingsModal"
+		bind:title="t('settingsModal.title')"
+		bind:description="t('settingsModal.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="settingsModal.intro"
+				bind:links="{ modal: '/components/modal', tabs: '/components/tabs' }"
+			/>
+		</p>
+		<h2 id="usage">{t('settingsModal.usage.title')}</h2>
+		<p>
+			<DocsText key="settingsModal.usage.text" />
+		</p>
+		<DocsPreview>
+			<UIButton on:click="() => openAt()">{t('settingsModal.demo.open')}</UIButton>
+			<UIButton
+				variant="surface"
+				color="neutral"
+				on:click="() => openAt('billing')"
+			>
+				{t('settingsModal.demo.openBilling')}
+			</UIButton>
+		</DocsPreview>
+		<UISettingsModal
+			model="open"
+			model:section="section"
+			bind:title="t('settingsModal.demo.title')"
+			bind:groups="groups"
+		>
+			<snippet name="section-profile">
+				<UIField
+					id="settings-name"
+					bind:label="t('settingsModal.demo.name')"
+				>
+					<snippet
+						name="default"
+						params="id, describedBy"
+					>
+						<UIInput
+							model="name"
+							bind:id="id"
+							bind:describedBy="describedBy"
+						/>
+					</snippet>
+				</UIField>
+			</snippet>
+			<snippet name="section-security">
+				<UISwitch
+					model="twoFactor"
+					bind:label="t('settingsModal.demo.twoFactor')"
+				/>
+			</snippet>
+			<snippet name="section-appearance">
+				<UIThemeToggle mode="select" />
+			</snippet>
+			<snippet
+				name="section"
+				params="item"
+			>
+				<p>{t('settingsModal.demo.common', { name: item.label })}</p>
+			</snippet>
+		</UISettingsModal>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="section">{t('settingsModal.section.title')}</h2>
+		<p>
+			<DocsText key="settingsModal.section.text" />
+		</p>
+		<DocsCode
+			lang="ts"
+			bind:code="code.section"
+		/>
+		<h2 id="url">{t('settingsModal.url.title')}</h2>
+		<p>
+			<DocsText key="settingsModal.url.text" />
+		</p>
+		<DocsCode
+			label="app/components/Modal/Settings.meeko"
+			bind:code="code.modal"
+		/>
+		<DocsCode
+			lang="ts"
+			bind:code="code.url"
+		/>
+		<h2 id="icons">{t('settingsModal.icons.title')}</h2>
+		<p>
+			<DocsText key="settingsModal.icons.text" />
+		</p>
+		<DocsCode bind:code="code.icons" />
+		<h2 id="theme">{t('settingsModal.theme.title')}</h2>
+		<p>
+			<DocsText key="settingsModal.theme.intro" />
+		</p>
+		<h2 id="accessibility">{t('settingsModal.a11y.title')}</h2>
+		<p>
+			<DocsText key="settingsModal.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>

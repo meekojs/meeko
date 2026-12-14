@@ -7,7 +7,7 @@
 	import { useFormControl } from '../../utils/form-control'
 	import { checkboxTheme } from './theme'
 
-	const { label, description, hideLabel, indeterminate, size, invalid, describedBy, field, class: ownClass, ui: ownUi, ...rest } = defineProps<UICheckboxProps>()
+	const { label, description, hideLabel, indeterminate, size, invalid, error, describedBy, field, class: ownClass, ui: ownUi, ...rest } = defineProps<UICheckboxProps>()
 
 	const theme = uiTheme('checkbox', () => ({ class: ownClass, ui: ownUi }))
 
@@ -17,11 +17,14 @@
 
 	// With `field` (useForm's form.field('x')), its signal replaces the model, and its id, name, aria-invalid and
 	// aria-describedby fill in whatever the props do not give (utils/form-control.ts).
-	const control = useFormControl(model, () => ({ field, invalid, describedBy, alsoDescribedBy: description ? id + '-description' : undefined }), rest)
+	const control = useFormControl(model, () => ({ field, invalid, error, describedBy, messageId: id + '-error', messageOutside: hideLabel, alsoDescribedBy: description ? id + '-description' : undefined }), rest)
+
+	// The message goes inside the <label>, next to the text: while there is one, the name of the control is only its label.
+	const ownName = computed(() => (control.message.value && !hideLabel ? id + '-label' : undefined))
 
 	// A hidden label with no description leaves the wrapper of the text empty: without a box of its own, the gap of the row
 	// does not leave a space beside the control.
-	const bareLabel = computed(() => hideLabel === true && !description)
+	const bareLabel = computed(() => hideLabel === true && !description && !control.message.value)
 
 	// The mixed state: the prop sets it, and a click resolves it, as in the native control, which clears it when it toggles.
 	// Only the DOM property draws it, so it is written once mounted; the HTML already says it with `aria-checked`.
@@ -62,18 +65,34 @@
 			bind:name="control.name.value"
 			bind:aria-invalid="control.ariaInvalid.value"
 			bind:aria-describedby="control.describedBy.value"
+			bind:aria-labelledby="ownName.value"
 			bind:aria-label="hideLabel ? label : undefined"
 			bind:class="classes.input({ class: theme.ui.input })"
 			bind="rest"
 		/>
 		<span bind:class="classes.content({ class: [theme.ui.content, bareLabel.value ? 'contents' : undefined] })">
-			<span if:when="!hideLabel">{label}</span>
+			<span if:when="!hideLabel"
+				><span bind:id="id + '-label'">{label}</span
+				><span
+					if:when="rest.required"
+					aria-hidden="true"
+				>
+					&nbsp;*</span></span
+			>
 			<span
 				if:when="description"
 				bind:id="id + '-description'"
 				bind:class="classes.description({ class: theme.ui.description })"
 			>
 				{description}
+			</span>
+			<span
+				if:when="control.message.value"
+				role="alert"
+				bind:id="control.messageId.value"
+				bind:class="classes.error({ class: theme.ui.error })"
+			>
+				{control.message.value}
 			</span>
 		</span>
 	</label>

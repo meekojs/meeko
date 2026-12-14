@@ -9,6 +9,7 @@ import type { ComponentErrorHandler } from './component-errors'
 import type { DeferredInternals } from './deferred'
 import type { NavigationTrace } from './devtools-activity'
 import type { BrowserLayoutWriter, LayoutSlot } from './layout'
+import type { LoadEnd } from './load-observer'
 import type { LiveRoute, NavigationState, RouteState } from './navigation'
 import type { PropsSource } from './props'
 import type { Component, DomScope } from './renderer'
@@ -318,6 +319,19 @@ function renderedUrl(rendered: string | undefined, browserUrl: URL): URL {
 
 /** A navigation to a route, or without `match` to a URL that renders the application error page. */
 type RenderContext = UnmatchedNavigationContext & { readonly match?: RouteMatch }
+
+/** What a navigation that commits leaves for its load observers: the failure behind a 5xx error page. */
+interface NavigationOutcome {
+	failure?: { readonly error: unknown }
+}
+
+/** The data of a navigation while it loads: its stream, its trace and its outcome. */
+interface NavigationStream {
+	control?: AbortController
+	committed?: boolean
+	readonly data?: (phase: 'ready' | 'cancel' | 'error') => void
+	readonly outcome: NavigationOutcome
+}
 
 /** Props of `+error.meeko`, with the same public messages as the server error page. */
 function errorPageProps(error: unknown): { status: number; message: string } {
@@ -709,13 +723,13 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	}
 	auth.hydrated()
 	let stableUrl = browser.location.href
-	/** A fragment-only change of the committed URL (history, a fragment link or `navigate("#x")`) updates `useRoute().url`. */
-	const syncFragment = (url: URL): void => {
+	/** A change of the committed URL that renders nothing (a fragment, or a shallow navigation) updates `useRoute().url`. */
+	const syncUrl = (url: URL): void => {
 		if (disposed) return
 		viewTransitions.skip()
 		const committed = committedRoute.current()
 		const href = url.pathname + url.search
-		if (committed.url.split('#')[0] !== href || committed.url === href + url.hash) return
+		if (committed.url === href + url.hash) return
 		try {
 			committedRoute.set({ ...committed, url: href + url.hash })
 		} catch (error) {
@@ -737,7 +751,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			reportNavigationError(browser, error, observeNavigationError)
 		}
 	}
-	syncFragment(initialUrl)
+	syncUrl(initialUrl)
 	const recoverCommitFailure = (error: unknown): never => {
 		// A failed outlet update or hydration can leave live scopes attached to a
 		// partially replaced tree. Recreate the last committed route with SSR.
@@ -777,11 +791,16 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			if (!signal.aborted) receiver.end()
 		})()
 	}
-	const renderRoute = async (context: RenderContext, initialLoad: boolean, trace?: NavigationTrace): Promise<void | boolean> => {
+	/** A failure that the navigation shows as an error page: reported, and what its load ends with. */
+	const reportErrorPage = (error: unknown, outcome: NavigationOutcome): void => {
+		outcome.failure = { error }
+		reportNavigationError(browser, error, observeNavigationError)
+	}
+	const renderRoute = async (context: RenderContext, initialLoad: boolean, prepared: Promise<void> | undefined, outcome: NavigationOutcome, trace?: NavigationTrace): Promise<void | boolean> => {
 		const source = context.match?.route.render === 'client' || !options.serverData || options.loadRoute ? 'client' : options.serverData === 'static' ? 'static' : 'server'
-		const stream: { control?: AbortController; committed?: boolean; data?: (phase: 'ready' | 'cancel' | 'error') => void } = { ...(trace ? { data: trace.data(source) } : {}) }
+		const stream: NavigationStream = { outcome, ...(trace ? { data: trace.data(source) } : {}) }
 		try {
-			const result = await renderRouteData(context, initialLoad, stream)
+			const result = await renderRouteData(context, initialLoad, prepared, stream)
 			stream.data?.(context.signal.aborted || disposed || result === false ? 'cancel' : 'ready')
 			return result
 		} catch (error) {
@@ -805,7 +824,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			})
 		} else browser.location.assign(target.href)
 	}
-	const renderRouteData = async (context: RenderContext, initialLoad: boolean, stream: { control?: AbortController; committed?: boolean; data?: (phase: 'ready' | 'cancel' | 'error') => void }): Promise<void | boolean> => {
+	const renderRouteData = async (context: RenderContext, initialLoad: boolean, prepared: Promise<void> | undefined, stream: NavigationStream): Promise<void | boolean> => {
 		const match = context.match
 		// The server guarded the first load of a client page, except a static shell's, which no server rendered for this URL.
 		if (match && hasRouteMiddleware(match.route, options) && (!initialLoad || payload.shell)) {
@@ -908,7 +927,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				routeError
 					? (error) => {
 							const failure = errorPageProps(error)
-							if (failure.status >= 500) reportNavigationError(browser, error, observeNavigationError)
+							if (failure.status >= 500) reportErrorPage(error, stream.outcome)
 							loaderDraft = undefined
 							props = failure
 							head = {}
@@ -992,6 +1011,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			const sidecar = route.sidecar && options.loadRoute ? await options.loadRoute(route.sidecar) : undefined
 			await runSidecar(sidecar)
 		}
+		await prepared
 		if (context.signal.aborted || disposed) return
 		const target = routeSnapshot(context.url, route?.id ?? null, routeParams, routeSearch, true)
 		const retained = Math.min(context.retainedLayouts, layouts.length)
@@ -1036,7 +1056,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			const routeError = errorPage === undefined ? (route?.error ?? appError?.file) : undefined
 			if (!routeError) throw error
 			const failure = errorPageProps(error)
-			if (failure.status >= 500) reportNavigationError(browser, error, observeNavigationError)
+			if (failure.status >= 500) reportErrorPage(error, stream.outcome)
 			loaderDraft = undefined
 			props = failure
 			head = {}
@@ -1344,20 +1364,34 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		// Only a click passes its link: a programmatic navigation or a history traversal marks no link.
 		markNavigation(true, clickedLink)
 		clickedLink = undefined
+		const outcome: NavigationOutcome = {}
+		let endLoad: LoadEnd | undefined
 		try {
 			if (!initialLoad && !(await plugins.beforeNavigate(context.url, context.match?.route.id ?? null))) {
 				trace?.finish('cancel')
 				return false
 			}
-			const result = await renderRoute(context, initialLoad, trace)
-			trace?.finish(context.signal.aborted || disposed || result === false ? 'cancel' : 'commit')
+			endLoad = plugins.startLoad?.({ kind: 'navigation', key: context.match?.route.id ?? '404', refreshing: false })
+			// Requested with the code and the data of the page, not before them; the first load's is part of `setup`.
+			const prepared = initialLoad ? undefined : plugins.prepareRoute(context.url, context.match?.route.id ?? null)
+			// A navigation that ends without rendering never awaits it.
+			prepared?.catch(() => {})
+			const result = await renderRoute(context, initialLoad, prepared, outcome, trace)
+			const cancelled = context.signal.aborted || disposed || result === false
+			trace?.finish(cancelled ? 'cancel' : 'commit')
+			if (cancelled) endLoad?.('cancel')
+			else if (outcome.failure) endLoad?.('error', outcome.failure.error)
+			else endLoad?.('done')
 			return result
 		} catch (error) {
 			if (recoverMissingChunk(error, context)) {
 				trace?.finish('cancel')
+				endLoad?.('cancel')
 				return false
 			}
 			trace?.finish(context.signal.aborted ? 'cancel' : 'error')
+			if (context.signal.aborted) endLoad?.('cancel')
+			else endLoad?.('error', error)
 			throw error
 		} finally {
 			if (token === navigationCount) {
@@ -1368,7 +1402,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			}
 		}
 	}
-	const navigator = createAppNavigator(options.routes, run, browser, observeNavigationError, appError ? { layouts: appError.layouts, hydrated: Boolean(payload.error), render: run } : undefined, syncFragment, shellRoute?.layouts)
+	const navigator = createAppNavigator(options.routes, run, browser, observeNavigationError, appError ? { layouts: appError.layouts, hydrated: Boolean(payload.error), render: run } : undefined, syncUrl, shellRoute?.layouts)
 	ready = navigator.navigate
 	resolveReady(ready)
 	/** El `<a href>` más cercano de un evento, que puede ser el propio destino o uno de sus ancestros. */
@@ -1469,6 +1503,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		prefetched.add(route.id)
 		// A failed import is retried by the next intent, and reported by the navigation that needs it.
 		const failed = (): void => void prefetched.delete(route.id)
+		plugins.prepareRoute(link.url, route.id).catch(failed)
 		for (const file of [route.file, ...route.layouts]) {
 			try {
 				options.loadPage(file).catch(failed)

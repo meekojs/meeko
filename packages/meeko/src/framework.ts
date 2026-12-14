@@ -18,6 +18,7 @@ export type { ClassProvider, MeekoHookable, MeekoHooks, MeekoModule, MeekoModule
 export { sitemapXml } from './framework/sitemap-xml'
 export { definePlugin } from './app/definitions/define-plugin'
 export type { MeekoPlugin, PluginApp, PluginErrorHandler, PluginErrorInfo, PluginRegistration } from './app/definitions/define-plugin'
+export type { AppLoad, LoadObserver, LoadResult } from './app/runtime/load-observer'
 export type { LinkResolveInput, LinkResolver } from './shared/link'
 export type { ErrorPageRecord, NamedLayoutRecord, NavigationContext, Navigator, RouteMatch, RouteRecord } from './app/runtime/router'
 export { defineGroup } from './shared/definitions/define-group'
@@ -56,7 +57,7 @@ export type { DocumentConfig, DocumentHead, DocumentSeo, HeadInput, HeadLink, He
 export type { StorageArea, StorageOptions } from './app/composables/useStorage'
 export { useAuth } from './app/composables/use-auth'
 export type { AuthLogoutOptions, AuthRevokeSessionOptions, AuthSession, AuthSnapshot, AuthState, AuthUser } from './app/composables/use-auth'
-export { getAuth, requireUser } from './server/composables/auth'
+export { getAuth, hasPermission, requirePermission, requireUser } from './server/composables/auth'
 export type { RequireUserOptions } from './server/composables/auth'
 export { useTheme } from './app/composables/use-theme'
 export { useThemeToggle } from './app/composables/use-theme-toggle'
@@ -72,6 +73,8 @@ export { defineInvalidation, invalidate } from './shared/invalidation'
 export { outboundLink } from './shared/outbound'
 export type { OutboundAttributes, OutboundLink, OutboundLinkOptions } from './shared/outbound'
 export { withId } from './shared/with-id'
+export { defineAccess } from './shared/access'
+export type { Access, AccessDefinition, MeekoAccess, Permission, RequiredPermissions, Role } from './shared/access'
 export type { WithId } from './shared/with-id'
 export type { ApiClient, ApiMutationInput, ApiOperation, ClientErrorDetails, ClientOptions, PublicApiEndpoint, PublicRpcEndpoint, PublicServerManifest, RpcClient, RpcOperation, ValidationIssue } from './shared/clients'
 export { createBrowserClientOptions } from './app/runtime/browser-clients'
@@ -595,6 +598,16 @@ export interface NavigateOptions {
 	readonly replace?: boolean
 	/** Activa o desactiva la View Transition de esta navegación; sin ella, la de `viewTransitions` en `meeko.config.ts`. */
 	readonly viewTransition?: boolean
+	/**
+	 * `true` cambia la query o el fragmento de la URL sin volver a cargar la página: sigue montada, con su estado y su
+	 * posición, y no se ejecutan el middleware ni los datos. `useRoute().url` y `useSearchParam` leen la URL nueva, y
+	 * atrás y adelante entre estas entradas tampoco recargan. Es para lo que la página ya sabe mostrar, como un modal
+	 * abierto. Rechaza con un `TypeError` si la URL es de otra ruta.
+	 *
+	 * @since 2.1.0
+	 * @example `await navigate("?cliente=42", { shallow: true })`
+	 */
+	readonly shallow?: boolean
 }
 
 /**

@@ -121,7 +121,7 @@ test('the static adapter writes a site for any static host, with 404.html, sitem
 	assert.equal(await read('robots.txt'), 'User-agent: *\nDisallow: /private/\n\nSitemap: https://example.com/sitemap.xml\n')
 	// The route preload script is the same in every page and in 404.html: one hash allows it everywhere.
 	const csp = `default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; script-src 'self' ${[sha256('window.boot = 1'), sha256(ROUTE_PRELOAD_SCRIPT)].sort().join(' ')}`
-	assert.equal(await read('_headers'), `# Generado por meeko build --adapter static.\n/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n`)
+	assert.equal(await read('_headers'), `# Generado por meeko build --adapter static.\n/*\n  X-Powered-By: MeekoJS\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n`)
 	assert.match(await read('_meeko/headers.conf'), new RegExp(`add_header Content-Security-Policy "${csp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" always;\nadd_header X-Content-Type-Options "nosniff" always;\n$`))
 	// The client of a static build reads each page's payload file.
 	const bundles = await Promise.all(output.filter((file) => file.endsWith('.js')).map(read))

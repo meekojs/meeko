@@ -6,7 +6,7 @@
 // control keeps every state visible. Each property is set by one part only.
 import type { ThemeVariants } from '../../utils/theme'
 
-import { choiceBox, choiceBoxBorder, choiceInput, choiceLabel, choiceRow, choiceSizes, choiceText } from '../../theme/base/choice'
+import { choiceBox, choiceBoxBorder, choiceFirstLine, choiceInput, choiceLabel, choiceRow, choiceSizes, choiceText } from '../../theme/base/choice'
 import { defineTheme } from '../../utils/theme'
 
 /** The tick of a checkbox. */
@@ -16,7 +16,7 @@ export const tick = 'rounded-xs checked:before:size-3 checked:before:[clip-path:
 export const dash = 'indeterminate:border-ui-accent indeterminate:bg-ui-accent indeterminate:before:size-3 indeterminate:before:bg-ui-accent-foreground indeterminate:before:[clip-path:inset(42%_12%)]'
 
 /**
- * Receta de `UICheckbox`, con los slots `base` (el `<label>`), `input`, `content` y `description`, y la variante
+ * Receta de `UICheckbox`, con los slots `base` (el `<label>`), `input`, `content`, `description` y `error`, y la variante
  * `size` (de `xs` a `xl`; `md` por defecto): la fila mide lo que un control de ese tamaño y la casilla y su marca
  * crecen con ella. La casilla marcada, o con una raya (`indeterminate`), lleva el acento de su superficie (el color primario en la página) y una inválida, el borde de peligro.
  *
@@ -29,8 +29,8 @@ export const dash = 'indeterminate:border-ui-accent indeterminate:bg-ui-accent i
  */
 export const checkboxTheme = defineTheme({
 	slots: {
-		base: [...choiceLabel, choiceRow],
-		input: [...choiceInput, choiceBox, choiceBoxBorder, tick, dash],
+		base: [...choiceLabel, choiceRow, choiceFirstLine.row],
+		input: [...choiceInput, choiceFirstLine.input, choiceBox, choiceBoxBorder, tick, dash],
 		...choiceText,
 	},
 	variants: {

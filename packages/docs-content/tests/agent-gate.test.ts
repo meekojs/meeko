@@ -144,6 +144,19 @@ describe('the gate of the documentation agent', { skip: skipWithoutDatabase, tim
 		assert.match(outcomes[0]!.problems.join('\n'), /Code block 1 .* differs from the original/)
 	})
 
+	test('an edit of a translation is published although its code was already translated, also when the original changed first', async () => {
+		const code = (comment: string) => `\`\`\`ts\nconst a = 1 // ${comment}\n\`\`\``
+		const entry = guide('docs/tooling.md', `# Propiedades\n\nTexto de las propiedades del componente.\n\n${code('uno')}\n`)
+		const english = translation(entry, `# Props\n\nText of the props of the component.\n\n${code('one')}\n`)
+		await insertDocuments(database.db, entry, english)
+		const changed = `${entry.markdown!}\nUna frase nueva.\n`
+		await publishAsPerson(entry, changed)
+
+		const { outcomes } = await run({ file: english.file!, markdown: translation({ ...entry, markdown: changed }, `# Props\n\nText of the props of the component.\n\n${code('one')}\n\nA new sentence.\n`).markdown!, note: 'Follows the original' })
+
+		assert.deepEqual([outcomes[0]!.action, outcomes[0]!.problems], ['published', []])
+	})
+
 	test('a translation is stamped against the original that the same run proposes', async () => {
 		const entry = guide('docs/component-template.md', '# Plantillas\n\nTexto de las plantillas del componente en español.\n')
 		const english = translation(entry, '# Templates\n\nText of the templates of the component in English.\n')
@@ -182,6 +195,14 @@ describe('the gate of the documentation agent', { skip: skipWithoutDatabase, tim
 		const created = (await getSource(database.db, outcomes[0]!.sourceId!))!
 		assert.deepEqual([created.origin, created.markdown], ['database', page])
 		assert.equal((await renderDocuments(database.db)).documents.has('docs/guia-nueva.md'), false)
+	})
+
+	test('a new page of the reference may mark an example that does not compile alone', async () => {
+		const body = '## Uso\n\n<!-- no-check -->\n\n```ts\nuntrack(read)\n```\n'
+
+		const { outcomes } = await run({ file: 'docs/reference/reactivity/untrack.md', markdown: referencePage({ slug: 'untrack', group: 'reactivity', symbol: '@meekojs/meeko#untrack', body }), note: 'Documents untrack' })
+
+		assert.deepEqual([outcomes[0]!.action, outcomes[0]!.problems], ['created', []])
 	})
 
 	test('a page that already had a broken link is not blocked from an unrelated improvement, but a new broken link is', async () => {
@@ -265,6 +286,20 @@ describe('the gate of the documentation agent', { skip: skipWithoutDatabase, tim
 		)
 		assert.deepEqual(outcomes.at(-1)!.problems, [overPublishLimitReason])
 		assert.equal(await currentText(entries.at(-1)!), entries.at(-1)!.markdown)
+	})
+
+	test('a new document takes its place in the limit before the edits, whose drafts are not lost', async () => {
+		const files = ['architecture', 'benchmarks', 'contributing', 'devtools', 'editors', 'eslint', 'performance', 'roadmap'].slice(0, maxAutoPublishedPerRun)
+		const entries = files.map((name) => guide(`docs/${name}.md`, `# ${name}\n\nTexto de la página con la longitud necesaria para el cálculo.\n`))
+		await insertDocuments(database.db, ...entries)
+		const page = { file: 'docs/reference/reactivity/batch.md', markdown: referencePage({ slug: 'batch', group: 'reactivity', symbol: '@meekojs/meeko#batch' }), note: 'Documents batch' }
+
+		const { outcomes } = await run(...entries.map((entry) => propose(entry, `${entry.markdown!}\nUna frase más.\n`)), page)
+
+		assert.deepEqual(
+			outcomes.map((outcome) => outcome.action),
+			[...Array.from({ length: maxAutoPublishedPerRun - 1 }, () => 'published'), 'draft', 'created'],
+		)
 	})
 
 	test(`an edit that replaces more than ${maxChangedLineRatio * 100}% of the lines of a document is left as a draft`, async () => {

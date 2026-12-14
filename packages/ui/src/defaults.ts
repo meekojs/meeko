@@ -44,6 +44,7 @@ import { emptyTheme } from './app/components/Empty/theme'
 import { fieldTheme } from './app/components/Field/theme'
 import { fieldGroupTheme } from './app/components/FieldGroup/theme'
 import { footerTheme } from './app/components/Footer/theme'
+import { formErrorsTheme } from './app/components/FormErrors/theme'
 import { headerTheme } from './app/components/Header/theme'
 import { hintTheme } from './app/components/Hint/theme'
 import { hoverCardTheme } from './app/components/HoverCard/theme'
@@ -90,6 +91,7 @@ import { sectionHeaderTheme } from './app/components/SectionHeader/theme'
 import { segmentedControlTheme } from './app/components/SegmentedControl/theme'
 import { selectTheme } from './app/components/Select/theme'
 import { separatorTheme } from './app/components/Separator/theme'
+import { settingsModalTheme } from './app/components/SettingsModal/theme'
 import { sidebarTheme } from './app/components/Sidebar/theme'
 import { skeletonTheme } from './app/components/Skeleton/theme'
 import { sliderTheme } from './app/components/Slider/theme'
@@ -187,6 +189,7 @@ const components = {
 	field: { look: fieldTheme },
 	fieldGroup: { look: fieldGroupTheme, variants: ['gap'] },
 	footer: { look: footerTheme },
+	formErrors: { look: formErrorsTheme },
 	header: { look: headerTheme, props: { menuMode: ['dropdown', 'drawer'] } },
 	hint: { look: hintTheme },
 	hoverCard: { look: hoverCardTheme },
@@ -239,6 +242,7 @@ const components = {
 	segmentedControl: { look: segmentedControlTheme, variants: ['radius', 'size'] },
 	select: { look: selectTheme, props: inputValues },
 	separator: { look: separatorTheme },
+	settingsModal: { look: settingsModalTheme },
 	sidebar: { look: sidebarTheme },
 	skeleton: { look: skeletonTheme },
 	slider: { look: sliderTheme, variants: ['size'] },
@@ -255,7 +259,7 @@ const components = {
 	text: { look: textTheme },
 	textarea: { look: textareaTheme, variants: inputChoices },
 	textLink: { look: textLinkTheme, variants: ['color', 'underline'] },
-	themeToggle: { look: themeToggleTheme },
+	themeToggle: { look: themeToggleTheme, variants: buttonChoices },
 	toast: { look: toastTheme, noClass: true },
 	toggle: { look: toggleTheme, variants: buttonChoices },
 	toggleGroup: { look: toggleGroupTheme, variants: buttonChoices },

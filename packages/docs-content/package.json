@@ -19,7 +19,8 @@
 		"./monitoring/shared": "./src/monitoring/shared.ts",
 		"./types": "./src/types/index.ts",
 		"./content/*": "./src/content/*.ts",
-		"./agent/*": "./src/agent/*.ts"
+		"./agent/*": "./src/agent/*.ts",
+		"./agent-docs": "./src/agent-docs/index.ts"
 	},
 	"scripts": {
 		"check": "tsc -p tsconfig.json --noEmit",

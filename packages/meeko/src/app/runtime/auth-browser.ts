@@ -1,7 +1,9 @@
 import type { ReadonlySignal, Signal } from '../../core/reactivity'
+import type { RequiredPermissions } from '../../shared/access'
 import type { AuthLogoutOptions, AuthRevokeSessionOptions, AuthSession, AuthState, AuthWireSnapshot } from '../../shared/auth'
 
 import { batch, isDryRender, signal, untrack } from '../../core/reactivity'
+import { grants } from '../../shared/access'
 import { anonymousAuth, AUTH_CHANNEL, AUTH_DEVICE_REVOKE_ENDPOINT, AUTH_DEVICES_ENDPOINT, AUTH_LOGOUT_ENDPOINT, AUTH_SESSION_ENDPOINT, isPlainObject, isSameSitePath, readAuthSessions, readAuthSnapshot } from '../../shared/auth'
 import { ClientError } from '../../shared/clients'
 import { currentBrowser } from '../composables/useStorage'
@@ -35,7 +37,8 @@ type ChangeSource = 'local' | 'remote'
 
 function sameIdentity(a: AuthWireSnapshot | undefined, b: AuthWireSnapshot | undefined): boolean {
 	if (!a || !b) return a === b
-	return a.loggedIn === b.loggedIn && JSON.stringify(a.user) === JSON.stringify(b.user)
+	// Permissions come in the order of `defineAccess`: losing one is a change, as another user is.
+	return a.loggedIn === b.loggedIn && JSON.stringify([a.user, a.permissions]) === JSON.stringify([b.user, b.permissions])
 }
 
 function readonlyView<T>(read: () => T): ReadonlySignal<T> {
@@ -95,6 +98,7 @@ export class BrowserAuth {
 		this.state = Object.freeze({
 			user: readonlyView(() => current().user as AuthState['user']['value']),
 			loggedIn: readonlyView(() => current().loggedIn),
+			can: (permission: RequiredPermissions) => grants(current().permissions, permission),
 			pending: readonlyView(() => this.pendingCount.value > 0),
 			csrfToken: readonlyView(() => this.token.value),
 			logout: (options?: AuthLogoutOptions) => this.logout(options),
@@ -415,7 +419,7 @@ export class BrowserAuth {
 	/** `undefined` when nothing is known yet: the first snapshot is no change of user. */
 	private apply(next: AuthWireSnapshot, source: ChangeSource, announce = true): void {
 		const previous = untrack(() => this.snapshot.value)
-		const clean: AuthWireSnapshot = { loggedIn: next.loggedIn, user: next.user }
+		const clean: AuthWireSnapshot = { loggedIn: next.loggedIn, user: next.user, ...(next.permissions ? { permissions: next.permissions } : {}) }
 		this.settled = true
 		if (this.hydrating) {
 			this.held = { state: clean, source }

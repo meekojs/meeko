@@ -7,7 +7,7 @@
 		"status": "Volume: {volume}",
 		"a11y": {
 			"title": "Accessibility",
-			"text": "<code>label</code> is required and gives the slider its accessible name. The arrows change the value by one <code>step</code>, <code>Home</code> and <code>End</code> go to the ends and <code>Page Up</code> and <code>Page Down</code> take bigger jumps. Show the current value in the text of the page if it matters, because the control does not print it: the example announces it with a <code>role=\"status\"</code> region."
+			"text": "<code>label</code> is required and gives the slider its accessible name. The arrows change the value by one <code>step</code>, <code>Home</code> and <code>End</code> go to the ends and <code>Page Up</code> and <code>Page Down</code> take bigger jumps. With <code>showValue</code> the value shows at the other end of the label; a function formats it (<code>(value) =&gt; value + ' %'</code>) and screen readers say that same text (<code>aria-valuetext</code>). Without one the browser announces the number."
 		},
 		"types": "The type <code>UISliderProps</code> is exported from <code>@meekojs/ui/runtime</code>."
 	}

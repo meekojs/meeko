@@ -19,6 +19,13 @@
 			"title": "Segmented layout",
 			"text": "<code>layout=\"segmented\"</code> paints it as a compact switcher and wraps into several lines when it does not fit. For a compact single-line switcher, use <segmentedControl>UISegmentedControl</segmentedControl>. Its <code>size</code> takes an application value in <code>ui.defaults.segmentedControl</code>."
 		},
+		"messages": {
+			"title": "Help and error",
+			"text": "<code>description</code> is help under the options and <code>error</code>, the validation message, which marks the group invalid. With <code>bind:field</code> the error of <code>useForm</code> shows by itself, except with an <code>aria-describedby</code> of your own, which says the message is already somewhere else.",
+			"help": "You can change it later.",
+			"message": "Choose a period.",
+			"legend": "Billing period"
+		},
 		"a11y": {
 			"title": "Accessibility",
 			"text": "The <code>legend</code> names the group and is required. The radios share <code>name</code>, so a single arrow moves the selection and <code>Tab</code> enters and leaves the group; an option with <code>disabled</code> is skipped. With <code>required</code>, the browser demands a choice on submit. With <code>useForm</code>, <code>bind:field</code> brings the name, the value and the ARIA attributes."

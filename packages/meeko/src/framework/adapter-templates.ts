@@ -192,7 +192,13 @@ const host = meekoEnv(env, "HOST") || "127.0.0.1";
 
 // Deno only accepts reusePort with --unstable-net. \`fork\` passes on a command line that starts with
 // "run" as it is, and takes any other flag for one of Node or V8.
-const workerExecArgv = ["run", "-A", "--unstable-net"];
+// MEEKO_WORKER_PERMISSIONS (flags separated by spaces, as "--allow-net --allow-read=.") replaces -A for
+// the children; with the default they get every permission, even if this process has fewer.
+const workerPermissions = (env.MEEKO_WORKER_PERMISSIONS ?? "").split(/\\s+/).filter(Boolean);
+const workerExecArgv = ["run", ...(workerPermissions.length ? workerPermissions : ["-A"]), "--unstable-net"];
+if (!workerPermissions.length && ["run", "read", "write", "net", "env", "sys", "ffi"].some((name) => deno.permissions.querySync({ name } as Deno.PermissionDescriptor).state !== "granted")) {
+  console.warn("[meeko] Este proceso tiene permisos acotados, pero los procesos de server.workers arrancan con -A; usa MEEKO_WORKER_PERMISSIONS para acotarlos.");
+}
 
 /** Serves the application in this process; \`listen\` says how it shares the port with the others. */
 async function serve(listen: { readonly port?: number; readonly reusePort: boolean }) {

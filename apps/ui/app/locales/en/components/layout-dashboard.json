@@ -29,7 +29,7 @@
 		},
 		"width": {
 			"title": "Width, margins and flush content",
-			"text": "<code>width</code> and <code>gutter</code> are those of <container>Container</container> and apply to the content: full width and an <code>md</code> margin by default. With <code>flush</code> there is no side margin or vertical padding and the content takes the whole available height, for a table or a panel at the edges."
+			"text": "<code>width</code> and <code>gutter</code> are those of <container>Container</container> and apply to the content: full width and an <code>md</code> margin by default. The top bar always takes the full width and follows the same <code>gutter</code>; with <code>none</code> it keeps the <code>md</code> margin. With <code>flush</code> there is no side margin or vertical padding and the content takes the whole available height, for a table or a panel at the edges."
 		},
 		"sidebarId": {
 			"title": "A sidebar of your own",

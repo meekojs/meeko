@@ -3,12 +3,14 @@ import type { AuthSnapshot, AuthWireSnapshot } from '../../shared/auth'
 import type { HeadInput } from '../../shared/head'
 import type { LinkResolver } from '../../shared/link'
 import type { ErrorSource } from '../runtime/component-errors'
+import type { LoadObserver, LoadStart } from '../runtime/load-observer'
 import type { RouteState } from '../runtime/navigation'
 
 import { provide } from '../../core/reactivity'
 import { anonymousAuth } from '../../shared/auth'
 import { linkResolverKey } from '../../shared/link'
 import { useHead } from '../composables/use-head'
+import { combineLoadObservers, loadStartKey } from '../runtime/load-observer'
 
 /** Brand of the objects `definePlugin` returns; `Symbol.for` so two copies of Meeko agree. */
 const pluginBrand: unique symbol = Symbol.for('meeko.app-plugin') as never
@@ -127,6 +129,40 @@ export interface PluginApp {
 	/** Runs before a client navigation; return false after taking over navigation. */
 	beforeNavigate(handler: (url: URL, routeId: string | null) => boolean | void | Promise<boolean | void>): void
 	/**
+	 * Registra la carga de lo que una ruta necesita antes de pintarse, como los textos de su idioma.
+	 * Sólo se llama en el navegador: al precargar un enlace y en cada navegación que `beforeNavigate`
+	 * deja pasar, a la vez que se piden el código y los datos de la página. La navegación espera a que
+	 * termine antes de pintar, y falla si `handler` falla; un fallo al precargar se ignora.
+	 *
+	 * Puede llamarse varias veces para la misma ruta, también para una que no se llega a visitar: no
+	 * cambies en él lo que la página actual muestra. Para cancelar una navegación usa `beforeNavigate`.
+	 *
+	 * @since 2.1.0
+	 * @example
+	 * ```ts
+	 * app.prepareRoute(async (url, routeId) => {
+	 *   if (routeId === "/map") await import("../map/tiles");
+	 * });
+	 * ```
+	 */
+	prepareRoute(handler: RoutePreparation): void
+	/**
+	 * Observa lo que la aplicación carga en el navegador: cada navegación que `beforeNavigate` deja
+	 * pasar y cada petición de `useApi` y `useRpcQuery`, para medirlas o mostrar su progreso. No
+	 * observa las escrituras, las precargas ni `api.*` y `rpc.*`, y en el servidor no se llama nunca.
+	 * Véase {@link LoadObserver}.
+	 *
+	 * @since 2.1.0
+	 * @example
+	 * ```ts
+	 * app.observeLoads((load) => {
+	 *   const start = performance.now();
+	 *   return (result) => console.log(load.kind, load.key, result, performance.now() - start);
+	 * });
+	 * ```
+	 */
+	observeLoads(observer: LoadObserver): void
+	/**
 	 * Registra un resolvedor del `href` de cada `<MeekoLink>` de la aplicación (desde 1.8.0), por
 	 * ejemplo para añadir el prefijo del idioma. Varios resolvedores se encadenan en el orden de
 	 * registro: cada uno recibe el `href` del anterior. Un enlace con `bind:resolve="false"` no pasa
@@ -224,11 +260,18 @@ function isPlugin(value: unknown): value is MeekoPlugin<unknown> {
 	return typeof value === 'object' && value !== null && (value as Record<symbol, unknown>)[pluginBrand] === true && typeof (value as { setup?: unknown }).setup === 'function'
 }
 
+/** A handler of `app.prepareRoute`. */
+type RoutePreparation = (url: URL, routeId: string | null) => void | Promise<void>
+
 /** What the plugins of one application start published. */
 export interface PluginState {
 	/** Publishes the plugins' values in the active root; call it in every render root of the app. */
 	apply(): void
 	beforeNavigate(url: URL, routeId: string | null): Promise<boolean>
+	/** Runs every `app.prepareRoute` handler at once; rejects with the first failure. */
+	prepareRoute(url: URL, routeId: string | null): Promise<void>
+	/** Announces a load to the observers of `app.observeLoads`; absent without any. */
+	readonly startLoad?: LoadStart | undefined
 	/** Error observers the plugins registered, in registration order. */
 	readonly errorHandlers: readonly PluginErrorHandler[]
 	/** The composed resolver of `app.resolveLink`, for links built outside a component, such as `navigate()`. */
@@ -241,6 +284,7 @@ export const emptyPluginState: PluginState = Object.freeze({
 	async beforeNavigate() {
 		return true
 	},
+	async prepareRoute() {},
 	errorHandlers: Object.freeze([]),
 })
 
@@ -253,6 +297,8 @@ export async function runPlugins(registrations: readonly PluginRegistration[] | 
 	const provided: Array<readonly [ContextKey<unknown>, unknown]> = []
 	const headInputs: Array<() => HeadInput> = []
 	const navigationHandlers: Array<(url: URL, routeId: string | null) => boolean | void | Promise<boolean | void>> = []
+	const routePreparations: RoutePreparation[] = []
+	const loadObservers: LoadObserver[] = []
 	const errorHandlers: PluginErrorHandler[] = []
 	const linkResolvers: LinkResolver[] = []
 	for (const [index, registration] of registrations.entries()) {
@@ -277,6 +323,14 @@ export async function runPlugins(registrations: readonly PluginRegistration[] | 
 				if (typeof handler !== 'function') throw new TypeError(`${name}: beforeNavigate requires a function`)
 				navigationHandlers.push(handler)
 			},
+			prepareRoute(handler: RoutePreparation): void {
+				if (typeof handler !== 'function') throw new TypeError(`${name}: prepareRoute requires a function`)
+				routePreparations.push(handler)
+			},
+			observeLoads(observer: LoadObserver): void {
+				if (typeof observer !== 'function') throw new TypeError(`${name}: observeLoads requires a function`)
+				if (context.side === 'client') loadObservers.push(observer)
+			},
 			resolveLink(resolver: LinkResolver): void {
 				if (typeof resolver !== 'function') throw new TypeError(`${name}: resolveLink requires a function`)
 				linkResolvers.push(resolver)
@@ -290,16 +344,22 @@ export async function runPlugins(registrations: readonly PluginRegistration[] | 
 	}
 	// One function for every link: each resolver gets the href of the one before it.
 	const resolveLink: LinkResolver | undefined = linkResolvers.length === 0 ? undefined : linkResolvers.length === 1 ? linkResolvers[0] : (link) => linkResolvers.reduce((href, resolver) => resolver({ ...link, href }), link.href)
+	const startLoad = combineLoadObservers(loadObservers)
 	return {
 		apply() {
 			for (const [key, value] of provided) provide(key, value)
 			if (resolveLink) provide(linkResolverKey, resolveLink)
+			if (startLoad) provide(loadStartKey, startLoad)
 			for (const input of headInputs) useHead(input)
 		},
 		async beforeNavigate(url, routeId) {
 			for (const handler of navigationHandlers) if ((await handler(url, routeId)) === false) return false
 			return true
 		},
+		async prepareRoute(url, routeId) {
+			await Promise.all(routePreparations.map(async (handler) => handler(url, routeId)))
+		},
+		startLoad,
 		errorHandlers,
 		resolveLink,
 	}

@@ -32,6 +32,7 @@ export function createUseApi<Contract extends Record<string, Record<string, AnyA
 			{
 				label: `useApi("${path}")`,
 				dataKey: apiDataKey(path),
+				loadKey: `GET ${path}`,
 				read: readerOf(input),
 				key: (value) => `GET ${path} ${stableJson(value ?? {})}`,
 				fetch: (value, signal) => requestApi(endpoint, { ...(value as ApiRequestInput | undefined), ...(signal ? { signal } : {}) }, options),

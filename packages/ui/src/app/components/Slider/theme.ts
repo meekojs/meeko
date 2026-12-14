@@ -7,7 +7,7 @@ import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
 /**
- * Receta de `UISlider`, con los slots `base` (el `<label>`) e `input` (el rango), y la variante `size` (de `xs` a
+ * Receta de `UISlider`, con los slots `base` (el `<label>`), `header` (la fila de la etiqueta), `label`, `value` e `input` (el rango), y la variante `size` (de `xs` a
  * `xl`; `md` por defecto): la altura de un control de ese tamaño y el grosor de la pista y el pulgar. La parte
  * llena de la pista y el borde del pulgar llevan el acento de su superficie (el color primario en la página).
  *
@@ -21,10 +21,15 @@ import { defineTheme } from '../../utils/theme'
 export const sliderTheme = defineTheme({
 	slots: {
 		base: [
-			'flex min-h-(--ui-control-height-md) flex-col items-stretch gap-2',
+			'flex min-h-(--ui-control-height-md) flex-col items-stretch gap-1.5',
 			'font-sans text-md leading-normal font-regular text-ui-foreground',
 			'has-disabled:cursor-not-allowed has-disabled:opacity-(--ui-opacity-disabled)',
 		],
+		/** The label and, with `showValue`, the value at the other end. */
+		header: 'flex items-baseline justify-between gap-3',
+		/** The label of a <UIField>. */
+		label: 'font-medium',
+		value: 'flex-none text-ui-muted tabular-nums',
 		input: [
 			'm-0 min-h-(--ui-control-height-md) w-full shrink-0 pointer-coarse:min-h-(--ui-control-height-lg)',
 			'cursor-pointer appearance-none bg-transparent accent-ui-accent disabled:cursor-[inherit] forced-colors:appearance-auto',
@@ -48,7 +53,7 @@ export const sliderTheme = defineTheme({
 		size: {
 			xs: { base: 'min-h-(--ui-control-height-xs) text-control-xs', input: 'min-h-(--ui-control-height-xs) [--ui-slider-track:calc(var(--ui-space-1)*0.5)] [--ui-slider-thumb:calc(var(--ui-space-1)*3)]' },
 			sm: { base: 'min-h-(--ui-control-height-sm) text-control-sm', input: 'min-h-(--ui-control-height-sm) [--ui-slider-track:calc(var(--ui-space-1)*0.75)] [--ui-slider-thumb:calc(var(--ui-space-1)*3.5)]' },
-			md: { base: '', input: '' },
+			md: { base: '', header: 'text-sm/[inherit]', input: '' },
 			lg: { base: 'min-h-(--ui-control-height-lg) text-control-lg', input: 'min-h-(--ui-control-height-lg) [--ui-slider-track:calc(var(--ui-space-1)*1.25)] [--ui-slider-thumb:calc(var(--ui-space-1)*5)]' },
 			xl: { base: 'min-h-(--ui-control-height-xl) text-control-xl', input: 'min-h-(--ui-control-height-xl) [--ui-slider-track:calc(var(--ui-space-1)*1.5)] [--ui-slider-thumb:calc(var(--ui-space-1)*6)]' },
 		},

@@ -119,7 +119,7 @@ test('every form control draws its border from --ui-color-control-border, not fr
 	assert.match(await recipe('checkbox'), /const choiceBoxBorder = '[^']*border-solid border-ui-border-strong /)
 	assert.match(await recipe('switch'), /'border-\(length:--ui-border-width\) border-solid border-ui-border-strong checked:border-ui-accent aria-\[invalid=true\]:border-ui-invalid'/)
 	// A segmented group is the exception: its track is filled, not framed, and its border only keeps its size.
-	assert.match(await recipe('radio-group'), /const segmentTrack = '[^']*border-solid border-transparent bg-ui-control /)
+	assert.match(await recipe('radio-group'), /const segmentTrack = '[^']*border-solid border-transparent bg-\[color-mix\(in_oklab,var\(--ui-control\)/)
 	// The track of a slider, in WebKit and Blink and in Firefox.
 	const slider = await recipe('slider')
 	assert.match(slider, /\[&::-webkit-slider-runnable-track\]:\[background:[^\]]*var\(--ui-border-strong\)/)
@@ -630,7 +630,7 @@ test('each new family of component tokens is declared and falls back to the glob
 		'--ui-progress-': ['height', 'radius', 'track', 'color', 'indeterminate-width', 'duration'],
 		'--ui-meter-': ['height', 'radius', 'track', 'optimum-color', 'suboptimum-color', 'even-less-good-color'],
 		'--ui-file-': ['color', 'gap', 'button-height', 'button-padding', 'button-radius', 'button-bg', 'button-bg-hover', 'button-border', 'button-color'],
-		'--ui-navigation-progress-': ['height', 'color', 'delay', 'duration'],
+		'--ui-navigation-progress-': ['height', 'color', 'error-color', 'delay', 'duration'],
 	}
 	for (const [prefix, names] of Object.entries(families))
 		for (const name of names) {
@@ -652,12 +652,15 @@ test('native <progress>, <meter> and file inputs get the tokens at zero specific
 	assert.match(await read('base.css'), /prefers-reduced-motion: reduce\) \{[^]*:where\(progress:indeterminate\) \{[^}]*animation: none/)
 })
 
-test('the navigation progress bar shows only while <html> has data-navigating, after its delay, and respects reduced motion', async () => {
+test('the navigation progress bar shows only while the router navigates, after its delay, and respects reduced motion', async () => {
 	const css = await read('navigation.css')
-	assert.match(css, /:root\[data-navigating\]::before \{[^}]*animation: ui-navigation-progress var\(--ui-navigation-progress-duration\) [^}]*var\(--ui-navigation-progress-delay\) forwards;/)
+	// Without the module the sheet follows the router by itself; with it, the script moves the bar.
+	assert.match(css, /:root\[data-navigating\]:not\(\[data-meeko-ui-navigation-progress\]\)::before \{[^}]*animation: ui-navigation-progress var\(--ui-navigation-progress-duration\) [^}]*var\(--ui-navigation-progress-delay\) forwards;/)
 	// Each declaration on its own: Prettier orders the properties of a rule.
 	assert.match(css, /:root::before \{[^}]*block-size: var\(--ui-navigation-progress-height\);/)
-	assert.match(css, /:root::before \{[^}]*background: var\(--ui-navigation-progress-color\);/)
+	assert.match(css, /:root::before \{[^}]*background-color: var\(--ui-navigation-progress-color\);/)
+	assert.match(css, /\[data-meeko-ui-navigation-progress='loading'\]::before \{[^}]*var\(--ui-navigation-progress-delay\) forwards;/)
+	assert.match(css, /\[data-meeko-ui-navigation-progress='error'\]::before \{[^}]*background-color: var\(--ui-navigation-progress-error-color\);/)
 	// Invisible when idle: its base state is hidden, so the delay shows nothing.
 	assert.match(css, /:root::before \{[^}]*opacity: var\(--ui-opacity-hidden\);/)
 	assert.match(css, /prefers-reduced-motion: reduce\) \{[^]*animation-name: ui-navigation-progress-still;/)

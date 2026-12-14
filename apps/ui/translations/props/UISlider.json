@@ -12,8 +12,8 @@
 		"en": "Additional classes of the `<label>`; the same as `ui.base`."
 	},
 	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `input`.",
-		"en": "Additional classes of each slot: `base`, `input`."
+		"es": "Clases adicionales de cada slot: `base`, `header`, `label`, `value`, `input`.",
+		"en": "Additional classes of each slot: `base`, `header`, `label`, `value`, `input`."
 	},
 	"atributos": {
 		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
@@ -30,5 +30,9 @@
 	"size": {
 		"es": "Altura de la fila y del rango, y grosor de la pista y el pulgar, de `xs` a `xl`, sobre los tokens `--ui-control-*`; `\"md\"` por defecto.",
 		"en": "Height of the row and of the range, and thickness of the track and the thumb, from `xs` to `xl`, on the `--ui-control-*` tokens; `\"md\"` by default."
+	},
+	"showValue": {
+		"es": "Muestra el valor junto a la etiqueta: `true` para el número o una función que le da formato (`(value) => value + ' %'`), que también lo dice a los lectores de pantalla (`aria-valuetext`).",
+		"en": "Shows the value next to the label: `true` for the number or a function that formats it (`(value) => value + ' %'`), which also says it to screen readers (`aria-valuetext`)."
 	}
 }

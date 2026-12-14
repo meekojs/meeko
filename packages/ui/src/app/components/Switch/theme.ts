@@ -2,11 +2,11 @@
 // travels to the end when checked.
 import type { ThemeVariants } from '../../utils/theme'
 
-import { choiceInput, choiceLabel, choiceRow, choiceSizes, choiceText } from '../../theme/base/choice'
+import { choiceFirstLine, choiceInput, choiceLabel, choiceRow, choiceSizes, choiceText } from '../../theme/base/choice'
 import { defineTheme } from '../../utils/theme'
 
 /**
- * Receta de `UISwitch`, con los slots `base` (el `<label>`), `input` (la pista), `content` y `description`, y la
+ * Receta de `UISwitch`, con los slots `base` (el `<label>`), `input` (la pista), `content`, `description` y `error`, y la
  * variante `size` (de `xs` a `xl`; `md` por defecto), que da a la fila la altura de un control y escala la pista y el
  * pulgar. Activado, la pista lleva el acento de su superficie (el color primario en la página); inválido, el borde de peligro, también activado.
  *
@@ -19,9 +19,10 @@ import { defineTheme } from '../../utils/theme'
  */
 export const switchTheme = defineTheme({
 	slots: {
-		base: [...choiceLabel, choiceRow],
+		base: [...choiceLabel, choiceRow, choiceFirstLine.row],
 		input: [
 			...choiceInput,
+			choiceFirstLine.input,
 			'h-(--ui-switch-height) w-(--ui-switch-width) rounded-full',
 			// Unlike the box, an invalid switch keeps the danger border when checked.
 			'border-(length:--ui-border-width) border-solid border-ui-border-strong checked:border-ui-accent aria-[invalid=true]:border-ui-invalid',

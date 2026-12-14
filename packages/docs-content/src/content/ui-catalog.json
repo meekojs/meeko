@@ -302,6 +302,11 @@
 		"group": "feedback",
 		"summary": "Dialog, via `useModal().open(name, props)` / `.confirm()`"
 	},
+	"UISettingsModal": {
+		"group": "feedback",
+		"summary": "Settings dialog: grouped section navigation beside the chosen section, a scrolling row on phones",
+		"since": "2.1"
+	},
 	"UINavigationMenu": {
 		"group": "navigation",
 		"summary": "Site nav with dropdown panels",
@@ -508,6 +513,11 @@
 		"group": "forms",
 		"summary": "Field with the control chosen from its useForm field",
 		"since": "2.0"
+	},
+	"UIFormErrors": {
+		"group": "forms",
+		"summary": "Summary of the errors of a useForm after a failed submit, with a link to each field",
+		"since": "2.1"
 	},
 	"UIPostMeta": {
 		"group": "structure",

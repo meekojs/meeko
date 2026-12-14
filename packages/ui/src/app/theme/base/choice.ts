@@ -1,3 +1,4 @@
+import { fieldError } from '../../components/Field/theme'
 import { focusRing } from './focus'
 
 /** The label: the whole row takes the click, and dims when its input is disabled. */
@@ -36,8 +37,21 @@ export const choiceBox = 'inline-grid place-content-center bg-ui-control group-h
 /** The border of a visible box: the checked colour wins over the invalid one. */
 export const choiceBoxBorder = 'size-4 border-(length:--ui-border-width) border-solid border-ui-border-strong checked:border-ui-accent aria-[invalid=true]:not-checked:border-ui-invalid'
 
-/** The text next to the input, and its description in soft text. */
+/**
+ * Puts the input of a choice next to the first line of its text, and not at the middle of a text of several lines. `row` is the
+ * label, which still centers a single line in its minimum height: only a flex container that can wrap has `align-content`, and
+ * a `text` without a basis never wraps. `input` moves from the start of the row to the center of a line, whatever its
+ * size; without a text (a hidden label, whose box is `contents`) it stays in place.
+ */
+export const choiceFirstLine = {
+	row: 'flex-wrap content-center items-start',
+	input: '[font:inherit] [translate:0_calc(0.5lh-50%)] has-[+.contents]:[translate:none]',
+	text: 'min-w-0 flex-1',
+} as const
+
+/** The text next to the input, its description in soft text and its error. */
 export const choiceText = {
-	content: 'grid gap-0.5',
+	content: ['grid gap-0.5', choiceFirstLine.text],
 	description: 'text-sm/[inherit] text-ui-muted',
+	error: fieldError,
 }

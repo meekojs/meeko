@@ -4,7 +4,7 @@
 
 ## Cómo está hecho
 
-- `app/layouts/docs.meeko` y `app/layouts/default.meeko` pintan `SiteShell`, el adaptador del snapshot sobre `<DocsShell>` de `meeko-docs`: el primero para las páginas del snapshot, que le pasan sus datos con `layoutProps`, y el segundo, con `layout: 'landing'`, para la portada, `/docs` y el error.
+- `app/layouts/docs.meeko` y `app/layouts/default.meeko` pintan `SiteShell`, el adaptador del snapshot sobre `<DocsShell>` de `meeko-docs`: el primero para las páginas del snapshot, que le pasan sus datos con `layoutProps`, y el segundo, con `layout: 'landing'`, para la portada, `/docs` y el error, sobre `<UILayoutDefault>`. Cada banda de la portada es una `<UISection>`.
 - El HTML del snapshot se viste con `<UIProse>`, que también gestiona sus botones de copiar. La búsqueda es `<UICommandPalette>`, en `SiteSearch`, y el pie, `<UIFooter>`, en `SiteFooter`.
 - Lo que queda de CSS en una página o un componente es disposición y sólo lee `--ui-*`.
 

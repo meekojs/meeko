@@ -2,10 +2,10 @@
 	"fieldGroup": {
 		"title": "FieldGroup",
 		"description": "A group of form fields, with a legend, columns and a final row.",
-		"intro": "It gathers the fields of a form, each one wrapped in <field>UIField</field>, and gives them spacing, one or two columns and a final row of actions. With a legend the root is a <code>fieldset</code> that names the group; without one, a <code>div</code> that only lays out. It paints no surface of its own: the box is the one of the <card>UICard</card> or the panel that contains it. It knows nothing about the controls inside, so it works the same with <code>useForm</code>.",
+		"intro": "It gathers the fields of a form, each one wrapped in <field>UIField</field>, and gives them spacing, one, two or three columns and a final row of actions. With a legend the root is a <code>fieldset</code> that names the group; without one, a <code>div</code> that only lays out. It paints no surface of its own: the box is the one of the <card>UICard</card> or the panel that contains it. It knows nothing about the controls inside, so it works the same with <code>useForm</code>.",
 		"usage": {
 			"title": "Usage",
-			"text": "<code>legend</code> and <code>description</code> are the header; the fields are the default content, and the <code>footer</code> snippet is the row of actions at the end. With <code>columns=\"2\"</code> the fields are split into two columns from the <code>sm</code> breakpoint; a field that must take both carries <code>class=\"sm:col-span-2\"</code>.",
+			"text": "<code>legend</code> and <code>description</code> are the header; the fields are the default content, and the <code>footer</code> snippet is the row of actions at the end. With <code>columns=\"2\"</code> the fields are split into two columns from the <code>sm</code> breakpoint, and with <code>columns=\"3\"</code>, into three from <code>lg</code>; a field that must take both carries <code>class=\"sm:col-span-2\"</code>.",
 			"legend": "Contact details",
 			"description": "The fields marked with an asterisk are required.",
 			"name": "Name",
@@ -33,6 +33,13 @@
 			"notificationsText": "A notice on every new comment.",
 			"digest": "Weekly digest",
 			"digestText": "An email with the activity of the week."
+		},
+		"horizontal": {
+			"title": "Label beside the control",
+			"text": "With <code>layout=\"horizontal\"</code> each field takes two columns from <code>sm</code>: the label on one side and the control, its hint and its error on the other. It is the usual layout of a settings page, and it combines with <code>divided</code>. On narrow screens the label goes back above.",
+			"name": "Public name",
+			"nameText": "It shows on your profile and your comments.",
+			"email": "Contact email"
 		},
 		"disabled": {
 			"title": "Disabling the group",
