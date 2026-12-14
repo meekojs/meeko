@@ -1,0 +1,216 @@
+<script lang="ts">
+	// <UITour>: a tour that highlights elements of the page, one after another. The dialog, its stack and its exit are those
+	// of utils/modal-dialog; the steps that can be shown and the place of the panel are in utils/tour.ts.
+	import { computed, effect, onMounted, signal, untrack, useId } from '@meekojs/meeko'
+
+	import type { TourBox } from '../../utils/tour'
+	import type { UITourCloseReason, UITourProps, UITourSnippets } from './types'
+
+	import { uiTheme } from '../../utils/defaults'
+	import { fillMessage, uiMessages } from '../../utils/messages'
+	import { mountModalDialog } from '../../utils/modal-dialog'
+	import { rememberTour, tourHighlight, tourPanel, tourPosition, tourSeen, tourSteps, tourTarget } from '../../utils/tour'
+	import * as Button from '../Button/Index.meeko'
+	import { tourTheme } from './theme'
+
+	const props = defineProps<UITourProps>()
+
+	const theme = uiTheme('tour', () => props)
+
+	const emit = defineEmits<{ close: [reason: UITourCloseReason, step: number] }>()
+
+	const open = defineModel<boolean>({ default: false })
+
+	const step = defineModel<number>('step', { default: 0 })
+
+	const snippets = defineSnippets<UITourSnippets>()
+
+	const dialog = useElementRef('dialog')
+
+	const panel = useElementRef('panel')
+
+	const title = useElementRef('title')
+
+	const id = useId()
+	const text = uiMessages().tour
+	const classes = tourTheme()
+
+	const mounted = signal(false)
+	/** The steps of this opening. They stay while it closes, so that its exit does not show an empty panel. */
+	let shown: readonly number[] = []
+	const steps = computed(() => {
+		if (mounted.value && open.value) shown = tourSteps(props.items)
+		return shown
+	})
+	const position = computed(() => tourPosition(steps.value, step.value))
+	const index = computed(() => steps.value[position.value] ?? -1)
+	const item = computed(() => props.items[index.value])
+	const isLast = computed(() => position.value === steps.value.length - 1)
+
+	const highlight = signal<TourBox>({ x: 0, y: 0, width: 0, height: 0 })
+	const corner = signal<Pick<TourBox, 'x' | 'y'>>({ x: 0, y: 0 })
+	/** The panel is going from one step to another: only then its place is animated. */
+	const moving = signal(false)
+	const highlightStyle = computed(() => `left: ${highlight.value.x}px; top: ${highlight.value.y}px; width: ${highlight.value.width}px; height: ${highlight.value.height}px`)
+	const panelStyle = computed(() => `left: ${corner.value.x}px; top: ${corner.value.y}px`)
+
+	let controller: ReturnType<typeof mountModalDialog> | undefined
+
+	function finish(reason: UITourCloseReason): void {
+		const last = index.value
+		if (props.storageKey) rememberTour(props.storageKey)
+		open.value = false
+		emit('close', reason, last)
+		// After the exit, which still shows the step it ended on: the next opening starts over.
+		void controller?.close().then(() => {
+			if (!open.value) step.value = 0
+		})
+	}
+
+	function go(offset: number): void {
+		const next = steps.value[position.value + offset]
+		if (next === undefined) finish('finish')
+		else step.value = next
+	}
+
+	function place(): void {
+		if (!panel.value) return
+		const view = { width: globalThis.innerWidth, height: globalThis.innerHeight }
+		highlight.value = tourHighlight(tourTarget(item.value)?.getBoundingClientRect(), view)
+		corner.value = tourPanel(highlight.value, { width: panel.value.offsetWidth, height: panel.value.offsetHeight }, view, item.value?.placement)
+	}
+
+	/** Follows the target of the step on screen, until the next one. */
+	function follow(): () => void {
+		const target = tourTarget(item.value)
+		const settle = () => {
+			moving.value = false
+			place()
+		}
+		const sizes = new ResizeObserver(place)
+		// Instant: the place of the panel is measured right after, and what travels is the highlight.
+		target?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+		place()
+		title.value?.focus({ preventScroll: true })
+		for (const element of [target, panel.value, document.body]) if (element) sizes.observe(element)
+		globalThis.addEventListener('resize', settle)
+		// In the capture phase: the scroll of an inner container does not bubble.
+		globalThis.addEventListener('scroll', settle, { capture: true, passive: true })
+		return () => {
+			sizes.disconnect()
+			globalThis.removeEventListener('resize', settle)
+			globalThis.removeEventListener('scroll', settle, { capture: true })
+		}
+	}
+
+	onMounted(() => {
+		if (!dialog.value) return
+		mounted.value = true
+		const key = untrack(() => props.storageKey)
+		if (key && !tourSeen(key)) open.value = true
+		let previous = -1
+		let unfollow: (() => void) | undefined
+		let frame = 0
+		const stop = effect(() => {
+			const current = open.value ? index.value : -1
+			if (open.value && current < 0) open.value = false
+			if (current === previous) return
+			// The first place of an opening is not animated: there is nowhere to come from.
+			moving.value = previous >= 0 && current >= 0
+			previous = current
+			unfollow?.()
+			unfollow = undefined
+			globalThis.cancelAnimationFrame(frame)
+			// The step is on the page, and the dialog open, in the next frame, before it is painted.
+			if (current >= 0) frame = globalThis.requestAnimationFrame(() => (unfollow = untrack(follow)))
+		})
+		controller = mountModalDialog(dialog.value, open, { closeOnBackdrop: false }, () => finish('dismiss'))
+		return () => {
+			stop()
+			unfollow?.()
+			globalThis.cancelAnimationFrame(frame)
+			controller?.dispose()
+			controller = undefined
+		}
+	})
+</script>
+
+<template>
+	<dialog
+		ref:dialog
+		closedby="closerequest"
+		bind:aria-labelledby="id + '-title'"
+		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+	>
+		<div
+			if:when="item.value"
+			aria-hidden="true"
+			bind:data-moving="moving.value ? '' : undefined"
+			bind:class="classes.highlight({ class: theme.ui.highlight })"
+			bind:style="highlightStyle.value"
+		/>
+		<div
+			ref:panel
+			if:when="item.value"
+			bind:data-moving="moving.value ? '' : undefined"
+			bind:class="classes.panel({ class: theme.ui.panel })"
+			bind:style="panelStyle.value"
+		>
+			<h2
+				ref:title
+				tabindex="-1"
+				bind:id="id + '-title'"
+				bind:aria-describedby="id + '-progress ' + id + '-content'"
+				bind:class="classes.title({ class: theme.ui.title })"
+				>{item.value?.title}</h2
+			>
+			<div
+				if:when="snippets.step || item.value?.description"
+				bind:id="id + '-content'"
+				bind:class="classes.description({ class: theme.ui.description })"
+			>
+				<render
+					if:when="snippets.step && item.value"
+					snippet="snippets.step"
+					args="item.value, index.value"
+				/>
+				<template if:when="!snippets.step">{item.value?.description}</template>
+			</div>
+			<div bind:class="classes.footer({ class: theme.ui.footer })">
+				<p
+					if:when="steps.value.length > 1"
+					bind:id="id + '-progress'"
+					bind:class="classes.progress({ class: theme.ui.progress })"
+				>
+					{fillMessage(text.progress, { current: String(position.value + 1), total: String(steps.value.length) })}
+				</p>
+				<div bind:class="classes.actions({ class: theme.ui.actions })">
+					<Button
+						if:when="!isLast.value"
+						variant="ghost"
+						color="neutral"
+						size="sm"
+						on:click="() => finish('skip')"
+					>
+						{text.skip}
+					</Button>
+					<Button
+						if:when="position.value > 0"
+						variant="outline"
+						color="neutral"
+						size="sm"
+						on:click="() => go(-1)"
+					>
+						{text.previous}
+					</Button>
+					<Button
+						size="sm"
+						on:click="() => go(1)"
+					>
+						{isLast.value ? text.finish : text.next}
+					</Button>
+				</div>
+			</div>
+		</div>
+	</dialog>
+</template>

@@ -110,6 +110,7 @@ export type { UISidebarAccount, UISidebarAccounts, UISidebarAction, UISidebarCol
 export type { UISplitViewColumns, UISplitViewPadding, UISplitViewProps, UISplitViewSnippets } from './app/components/SplitView/types'
 export type { AttachmentSnippets, UIAttachmentOrientation, UIAttachmentProps, UIAttachmentSize, UIAttachmentState } from './app/components/Attachment/types'
 export type { UIAttachmentGroupProps } from './app/components/Attachment/Group/types'
+export type { UITourCloseReason, UITourItem, UITourProps, UITourSnippets } from './app/components/Tour/types'
 export type { TraceSnippets, UITraceItem, UITraceItemBase, UITraceProps, UITraceStatus } from './app/components/Trace/types'
 export type { UISkeletonProps } from './app/components/Skeleton/types'
 export type { UISparklineColor, UISparklineProps } from './app/components/Sparkline/types'

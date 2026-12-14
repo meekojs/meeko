@@ -111,6 +111,7 @@ import { themeToggleTheme } from './app/components/ThemeToggle/theme'
 import { toastTheme } from './app/components/Toast/theme'
 import { toggleTheme } from './app/components/Toggle/theme'
 import { toggleGroupTheme } from './app/components/ToggleGroup/theme'
+import { tourTheme } from './app/components/Tour/theme'
 import { traceTheme } from './app/components/Trace/theme'
 import { markdownEditorTheme } from './editor/components/MarkdownEditor/theme'
 
@@ -262,6 +263,7 @@ const components = {
 	toggle: { look: toggleTheme, variants: buttonChoices },
 	toggleGroup: { look: toggleGroupTheme, variants: buttonChoices },
 	tooltip: {},
+	tour: { look: tourTheme },
 	trace: { look: traceTheme },
 } satisfies { readonly [K in keyof Required<UIDefaults>]: Entry & Choices<K> }
 

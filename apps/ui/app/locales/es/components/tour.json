@@ -1,0 +1,45 @@
+{
+	"tour": {
+		"title": "Tour",
+		"description": "Un recorrido guiado que resalta, uno tras otro, elementos de la pantalla.",
+		"intro": "Oscurece la página, deja visible el elemento de cada paso y pone a su lado un panel que lo explica. Sirve para presentar una aplicación o una función nueva: hazlo corto, de tres a cinco pasos, y deja un botón para volver a verlo. Si lo que necesitas es preguntar datos, usa <questionnaire>Questionnaire</questionnaire>; para una aclaración suelta, <hint>Hint</hint>.",
+		"demo": {
+			"start": "Ver el recorrido",
+			"search": "Buscar",
+			"create": "Nuevo proyecto",
+			"filter": "Filtrar",
+			"welcomeTitle": "Te damos la bienvenida",
+			"welcomeText": "Tres paradas y empiezas.",
+			"createText": "Todo empieza aquí: un proyecto reúne tus tareas y a tu equipo.",
+			"createTitle": "Crea tu primer proyecto",
+			"filterTitle": "Quédate con lo tuyo",
+			"filterText": "Filtra por persona, estado o fecha.",
+			"searchTitle": "Busca lo que sea",
+			"searchText": "Proyectos, tareas y personas en un mismo sitio."
+		},
+		"usage": {
+			"title": "Uso",
+			"text": "<code>items</code> son los pasos, en orden: <code>target</code> es un selector CSS del elemento que se resalta, y un paso sin él va en el centro. <code>model</code> abre el recorrido. El panel va debajo del elemento, o donde diga <code>placement</code>, y pasa a otro lado si no cabe."
+		},
+		"once": {
+			"title": "Mostrarlo una sola vez",
+			"text": "Con <code>storageKey</code> se abre solo en la primera visita y no vuelve a hacerlo en ese navegador, se termine o se omita. Para recordarlo en todos los dispositivos de una persona, guárdalo en su cuenta desde <code>close</code>, que dice cómo terminó (<code>finish</code>, <code>skip</code> o <code>dismiss</code>) y en qué paso."
+		},
+		"missing": {
+			"title": "Elementos que no están",
+			"text": "Al abrirse deja fuera los pasos cuyo elemento no existe o no se ve, como una barra lateral plegada en el móvil, y el progreso cuenta sólo los demás. Si no queda ninguno, no se abre. Un elemento que aparece después, al cambiar de pestaña por ejemplo, no entra en ese recorrido."
+		},
+		"content": {
+			"title": "Contenido propio",
+			"text": "El snippet <code>step</code> sustituye a <code>description</code> y recibe el paso y su posición: una imagen, un atajo de teclado o un enlace."
+		},
+		"theme": {
+			"title": "Personalización",
+			"intro": "<code>ui</code> añade clases a los slots <code>base</code>, <code>highlight</code>, <code>panel</code>, <code>title</code>, <code>description</code>, <code>footer</code>, <code>progress</code> y <code>actions</code>; <code>ui.defaults.tour</code> las da a todas sus instancias. El ancho del panel es <code>--ui-tour-width</code> y los textos de los botones, <code>tour</code> de <code>ui.messages</code>. Disponible desde <code>2.1</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"intro": "Es un <code>dialog</code> modal con el nombre del paso: el resto de la página queda inerte, también el elemento resaltado. El título de cada paso recibe el foco y se lee con su texto y su progreso. <code>Escape</code> lo cierra, un clic fuera no, y al cerrarse el foco vuelve a donde estaba. Con <code>prefers-reduced-motion</code> cambia de paso sin animación."
+		}
+	}
+}
