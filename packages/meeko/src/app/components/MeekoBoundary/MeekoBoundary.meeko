@@ -1,0 +1,69 @@
+<script lang="ts">
+	// <MeekoBoundary>, Meeko's own tag for content that loads by itself. `pnpm run builtins` compiles this
+	// file into boundary.compiled.ts, which the package ships as @meekojs/meeko/builtins/boundary and which
+	// only the components that use the tag import; edit this file, not that one.
+	import type { BoundaryMessages, MeekoBoundarySnippets } from '../../runtime/boundary'
+
+	import { focusZone, provideBoundary } from '../../runtime/boundary'
+
+	interface Props {
+		/** Milisegundos que espera antes de pintar `pending`, para que una carga rápida no parpadee. */
+		delay?: number
+		/** Textos del aviso de error por defecto, sin el snippet `error`. */
+		messages?: BoundaryMessages
+		/** Clases del contenedor. */
+		class?: string
+		/** `id` del contenedor. */
+		id?: string
+	}
+
+	const props = defineProps<Props>()
+
+	const snippets = defineSnippets<MeekoBoundarySnippets>()
+
+	const box = useElementRef('box')
+
+	const content = useElementRef('content')
+
+	const boundary = provideBoundary({ content: () => content.value, delay: () => props.delay })
+
+	function retry(): void {
+		// The button leaves with the notice: the zone takes its focus.
+		focusZone(box.value)
+		boundary.retry()
+	}
+</script>
+
+<!-- The content stays in its own element, hidden while another state takes its place: what loads inside is already mounted there. -->
+<template><div
+		ref:box
+		bind:id="props.id"
+		bind:class="props.class"
+		bind:data-meeko-boundary="boundary.error.value ? 'error' : boundary.pending.value ? 'pending' : 'ready'"
+		bind:aria-busy="boundary.pending.value ? 'true' : undefined"
+		><div
+			ref:content
+			bind:hidden="boundary.covered.value"
+			><render
+				snippet="snippets.default"
+				args="boundary.ready.value" /></div
+		><render
+			if:when="boundary.loading.value"
+			snippet="snippets.pending"
+		/><template if:when="boundary.error.value"
+			><render
+				if:when="snippets.error"
+				snippet="snippets.error"
+				args="boundary.error.value!, retry"
+			/><p
+				if:when="!snippets.error"
+				role="alert"
+				>{props.messages?.error ?? 'No se pudo cargar el contenido.'}
+				<button
+					type="button"
+					on:click="retry"
+					>{props.messages?.retry ?? 'Reintentar'}</button
+				></p
+			></template
+		></div
+	></template>

@@ -14,6 +14,7 @@ import { batch, bindingEffect, createContext, createRoot, currentEffectOwner, ef
 import { attributeValue, rawHtml, serializeJson } from '../../core/server'
 import { documentHtmlIndex } from '../../shared/document-html'
 import { describeMarker, isRegionStart, itemStart, REGION_END, regionHtml, regionKindOf, regionStart, WAITING_MARKER } from '../../shared/hydration-markers'
+import { currentBoundary, inheritBoundary } from './boundary'
 import { sameChannels } from './channels'
 import { componentErrorReporter } from './component-errors'
 import { closeTag, dynamicTagName } from './dynamic-tag'
@@ -577,7 +578,8 @@ function acceptsReactiveProps(component: object): boolean {
  *
  * A child that awaits data it does not have, because it mounts after its page, leaves its region
  * empty: the binding loads the data in dry passes, then renders and hydrates it. Releasing the
- * binding first cancels the load; a failure goes to the nearest error handler.
+ * binding first cancels the load; a failure goes to the nearest error handler. The nearest loading
+ * boundary follows it, and can load it again after a failure.
  */
 export function bindComponent<Props extends object>(scope: DomScope, id: number, input: ComponentModule<Props> | (() => ComponentModule<Props>), read: () => Props, location: string, expose?: (value: unknown, hydrated?: boolean) => void): () => void {
 	// The child hydrates first; its props still update before the child reacts on its own.
@@ -604,6 +606,8 @@ export function bindComponent<Props extends object>(scope: DomScope, id: number,
 	let source: PropsSource<Props> | undefined
 	/** Cancels the deferred mount in progress. */
 	let loading: AbortController | undefined
+	/** What the loading boundary around this child knows about its deferred mounts. */
+	const task = currentBoundary()?.task()
 	const publish = (): void => expose?.(release.exposed ?? null, true)
 	// The child's setup reads its props and other signals: none of them belongs to the observer that mounts it.
 	const hydrateChild = (target: ComponentModule<Props>, targetProps: Props, targetState: Record<string, unknown> | undefined): ComponentRelease => {
@@ -619,6 +623,7 @@ export function bindComponent<Props extends object>(scope: DomScope, id: number,
 	const defer = (target: ComponentModule<Props>, targetProps: Props, targetState: Record<string, unknown> | undefined, attempt = 1): void => {
 		const control = new AbortController()
 		loading = control
+		task?.start()
 		const render = (): string => withIdBase(at, () => target.renderToString(targetProps, targetState))
 		loadDeferred(owner, render, control.signal)
 			.then((data) => {
@@ -643,6 +648,7 @@ export function bindComponent<Props extends object>(scope: DomScope, id: number,
 						throw error
 					}
 					data.keep()
+					task?.end()
 					publish()
 				} finally {
 					restore()
@@ -651,6 +657,7 @@ export function bindComponent<Props extends object>(scope: DomScope, id: number,
 			.catch((error: unknown) => {
 				if (control.signal.aborted) return
 				if (loading === control) loading = undefined
+				task?.fail(error, () => defer(target, targetProps, targetState))
 				report(error)
 			})
 	}
@@ -688,6 +695,7 @@ export function bindComponent<Props extends object>(scope: DomScope, id: number,
 			// The new component or props replace a deferred mount that has not finished.
 			loading?.abort()
 			loading = undefined
+			task?.end()
 			const mounted = release !== unmounted
 			const previousState = release.snapshot?.()
 			const state = nextComponent === component ? previousState : undefined
@@ -740,6 +748,7 @@ export function bindComponent<Props extends object>(scope: DomScope, id: number,
 	return () => {
 		loading?.abort()
 		loading = undefined
+		task?.end()
 		stop()
 		source = undefined
 		try {
@@ -1495,14 +1504,16 @@ function sameArguments(first: readonly unknown[], second: readonly unknown[]): b
 /**
  * Hydrates snippet content in the parent's reactive root, where the snippet was written, while its
  * nodes stay in the child's region. The child releases it with its region; the parent's root
- * releases its effects too if it goes first.
+ * releases its effects too if it goes first. What it loads is reported to the boundary of the child.
  */
 function hydrateSnippet(data: SnippetData, inner: DomScope, args: Signal<readonly unknown[]>): () => void {
 	if (!data.hydrate) throw new Error('Meeko snippet cannot hydrate: it was created for SSR only')
 	const hydrate = data.hydrate
+	const boundary = currentBoundary()
 	const restore = switchOwner(data.owner)
 	try {
 		return createRoot((dispose) => {
+			if (boundary) inheritBoundary(boundary)
 			const cleanup = hydrate(args, inner)
 			let released = false
 			return () => {

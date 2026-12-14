@@ -1,4 +1,5 @@
 import type { AwaitMessages, AwaitResource } from './app/runtime/await'
+import type { BoundaryMessages } from './app/runtime/boundary'
 import type { ElementAttributes } from './app/runtime/dynamic-tag'
 import type { RouteRecord } from './app/runtime/router'
 import type { MeekoTeleportProps as TeleportProps } from './app/runtime/teleport'
@@ -84,6 +85,8 @@ export { createUseRpcMutation } from './app/composables/resources/use-rpc-mutati
 export { createUseRpcQuery } from './app/composables/resources/use-rpc-query'
 export type { ApiMutation, ApiMutationContract, ApiQueryContract, ApiQueryOptions, DataResource, DataResourceOptions, LoadedResource, OptionalDataResourceOptions, Reactive, RpcMutation, UseApi, UseApiMutation, UseRpcMutation, UseRpcQuery } from './app/composables/resources/engine'
 export type { AwaitMessages, AwaitResource, MeekoAwaitSnippets } from './app/runtime/await'
+export { provideBoundary, useBoundary } from './app/runtime/boundary'
+export type { BoundaryMessages, BoundaryOptions, LoadingBoundary, MeekoBoundarySnippets, ProvidedBoundary } from './app/runtime/boundary'
 export type { MutationAttempt, MutationFailure, MutationOptions, RetrySafeMutation, RetrySafeOptions, UncertainMutation } from './app/runtime/mutations'
 export type { SocketClient, SocketContract, SocketSchema, SocketClientOptions, SocketRegistry, SocketRegistryOptions } from './app/runtime/socket'
 export type { MeekoTeleportTarget } from './app/runtime/teleport'
@@ -463,6 +466,38 @@ export interface MeekoAwaitProps {
 	readonly reserve?: boolean | string
 	/** Textos del aviso de error por defecto, sin el snippet `error`. */
 	readonly messages?: AwaitMessages
+	/** Clases del contenedor, un `<div>`. */
+	readonly class?: string
+	/** `id` del contenedor. */
+	readonly id?: string
+}
+
+/**
+ * Props de la etiqueta propia `<MeekoBoundary>`, una zona que espera a lo que carga su contenido sin que
+ * haya que nombrarlo: los componentes con `await useApi(…)` que se montan tarde, los `useApi` y
+ * `useRpcQuery` sin `await` y lo que se registre con `useBoundary()`. Admite los snippets de
+ * {@link MeekoBoundarySnippets}. Para esperar sólo a unos datos concretos, use `<MeekoAwait for>`. Se
+ * autoimporta en `app/` y en los componentes, como `MeekoLinkProps`.
+ *
+ * @since 2.1.0
+ * @example
+ * ```html
+ * <template>
+ *   <div if:when="showDetail.value">
+ *     <MeekoBoundary>
+ *       <snippet name="pending"><DetailSkeleton /></snippet>
+ *       <OrderDetail bind:id="orderId.value" />
+ *     </MeekoBoundary>
+ *   </div>
+ * </template>
+ * ```
+ * @see https://meekojs.com/docs/framework#meekoboundary
+ */
+export interface MeekoBoundaryProps {
+	/** Milisegundos que espera antes de pintar `pending`, para que una carga rápida no parpadee; 0 por defecto. */
+	readonly delay?: number
+	/** Textos del aviso de error por defecto, sin el snippet `error`. */
+	readonly messages?: BoundaryMessages
 	/** Clases del contenedor, un `<div>`. */
 	readonly class?: string
 	/** `id` del contenedor. */
