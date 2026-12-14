@@ -1,6 +1,8 @@
 # Cambios de Meeko UI
 
-## Sin publicar
+## 2.1.0 — sin publicar
+
+- **`UIThemeToggle`: `variant`, `color`, `size` y `radius`, e iconos en los dos modos.** Los valores son los de `UIIconButton`, más `control`, el aspecto que ya tenía y el valor por defecto: `<UIThemeToggle icons variant="ghost" size="sm" />`. Con `mode="select"` la variante pinta el grupo, y `solid`, la elección marcada. Se fijan en toda la aplicación con `ui.defaults.themeToggle`. `icons` funciona también con `mode="select"`, donde antes no hacía nada; y un botón de sólo icono es ahora un cuadrado, 2 px más ancho. Cierra [#332](https://github.com/meekojs/meeko/issues/332).
 
 - **`UISidebar` desplaza su lista hasta el enlace activo.** Lo hace al cargar, al cambiar de página, al plegar o desplegar la barra y al abrir el cajón de las pantallas estrechas, sin mover el documento; si el enlace ya se ve, la lista no se mueve. En la barra plegada, un submenú que contiene la página actual muestra su botón. Vale también para `UILayoutDashboard` y `UILayoutChat`. Corrige [#336](https://github.com/meekojs/meeko/issues/336).
 

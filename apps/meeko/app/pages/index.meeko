@@ -80,600 +80,572 @@
 </script>
 
 <template>
-	<section
-		class="hero"
-		aria-labelledby="hero-title"
+	<UISection
+		class="pt-16"
+		headingId="hero-title"
+		padding="none"
+		width="2xl"
+		bind:offsetHeader="false"
 	>
-		<UIContainer width="2xl">
-			<div class="hero-copy">
-				<UIPageHeader
-					layout="landing"
-					headingId="hero-title"
-					bind:description="t('home.hero.lead')"
-				>
-					<snippet name="title">
-						<span class="line">
-							<I18nT key="home.hero.title">
-								<snippet
-									name="code"
-									params="text"
-								>
-									<code>{text}</code>
-								</snippet>
-							</I18nT>
-						</span>
-						<span class="line tone-soft">{t('home.hero.titleLine2')}</span>
-					</snippet>
-				</UIPageHeader>
-			</div>
-			<div class="hero-copy-details">
-				<div class="hero-actions">
-					<UILink href="#inicio-rápido">{t('home.hero.start')}</UILink>
-					<UIButton
-						variant="outline"
-						color="neutral"
-						class="copy-command"
-						on:click="copyCommand"
-					>
-						<span
-							class="prompt"
-							aria-hidden="true"
-						>
-							$
-						</span>
-						<code>{command}</code>
-						<UIBadge bind:color="copied.value === 'done' ? 'success' : copied.value === 'error' ? 'danger' : 'neutral'">{copied.value === 'done' ? t('actions.copied') : copied.value === 'error' ? t('actions.copyFailed') : t('actions.copy')}</UIBadge>
-					</UIButton>
-				</div>
-				<p class="meta">
-					<span>v{version}</span>
-					<span>{t('footer.license')}</span>
-					<span>
-						{t('home.hero.requires')}
-						<code>npm</code>
+		<div class="hero-copy">
+			<UIPageHeader
+				layout="landing"
+				headingId="hero-title"
+				bind:description="t('home.hero.lead')"
+			>
+				<snippet name="title">
+					<span class="line">
+						<I18nT key="home.hero.title">
+							<snippet
+								name="code"
+								params="text"
+							>
+								<code>{text}</code>
+							</snippet>
+						</I18nT>
 					</span>
-				</p>
+					<span class="line tone-soft">{t('home.hero.titleLine2')}</span>
+				</snippet>
+			</UIPageHeader>
+		</div>
+		<div class="hero-copy-details">
+			<div class="hero-actions">
+				<UILink href="#inicio-rápido">{t('home.hero.start')}</UILink>
+				<UIButton
+					variant="outline"
+					color="neutral"
+					class="copy-command"
+					on:click="copyCommand"
+				>
+					<span
+						class="prompt"
+						aria-hidden="true"
+					>
+						$
+					</span>
+					<code>{command}</code>
+					<UIBadge bind:color="copied.value === 'done' ? 'success' : copied.value === 'error' ? 'danger' : 'neutral'">{copied.value === 'done' ? t('actions.copied') : copied.value === 'error' ? t('actions.copyFailed') : t('actions.copy')}</UIBadge>
+				</UIButton>
 			</div>
-			<div class="hero-demo">
-				<LiveDemo bind:source="demo" />
-			</div>
-		</UIContainer>
-	</section>
+			<p class="meta">
+				<span>v{version}</span>
+				<span>{t('footer.license')}</span>
+				<span>
+					{t('home.hero.requires')}
+					<code>npm</code>
+				</span>
+			</p>
+		</div>
+		<div class="hero-demo">
+			<LiveDemo bind:source="demo" />
+		</div>
+	</UISection>
 
-	<section
-		class="chapter chapter-flow"
-		aria-labelledby="flow-title"
+	<UISection
+		headingId="flow-title"
+		padding="lg"
+		width="2xl"
 	>
-		<UIContainer width="2xl">
-			<h2
-				id="flow-title"
-				class="chapter-title"
-			>
-				{t('home.flow.title')}
-				<span class="tone-soft">{t('home.flow.titleSoft')}</span>
-			</h2>
-			<div class="split">
-				<ul class="facts">
-					<li>
-						<h3>
-							<I18nT key="home.flow.typedTitle">
-								<snippet
-									name="code"
-									params="text"
-								>
-									<code>{text}</code>
-								</snippet>
-							</I18nT>
-						</h3>
-						<p>
-							<I18nT key="home.flow.typedBody">
-								<snippet
-									name="code"
-									params="text"
-								>
-									<code>{text}</code>
-								</snippet>
-							</I18nT>
-						</p>
-						<a bind:href="api">
-							{t('home.flow.typedLink')}
-							<svg
-								class="arrow"
-								viewBox="0 0 16 16"
-								aria-hidden="true"
+		<h2
+			id="flow-title"
+			class="chapter-title"
+		>
+			{t('home.flow.title')}
+			<span class="tone-soft">{t('home.flow.titleSoft')}</span>
+		</h2>
+		<div class="split">
+			<ul class="facts">
+				<li>
+					<h3>
+						<I18nT key="home.flow.typedTitle">
+							<snippet
+								name="code"
+								params="text"
 							>
-								<path d="M3 8h9.5M8.5 4l4 4-4 4" />
-							</svg>
-						</a>
-					</li>
-					<li>
-						<h3>{t('home.flow.signalsTitle')}</h3>
-						<p>
-							<code>signal</code>,
-							<code>computed</code>
-							{t('home.flow.signalsAnd')}
-							<code>effect</code>
-							{t('home.flow.signalsBody')}
-						</p>
-						<a bind:href="reactivity">
-							{t('home.flow.signalsLink')}
-							<svg
-								class="arrow"
-								viewBox="0 0 16 16"
-								aria-hidden="true"
+								<code>{text}</code>
+							</snippet>
+						</I18nT>
+					</h3>
+					<p>
+						<I18nT key="home.flow.typedBody">
+							<snippet
+								name="code"
+								params="text"
 							>
-								<path d="M3 8h9.5M8.5 4l4 4-4 4" />
-							</svg>
-						</a>
-					</li>
-					<li>
-						<h3>{t('home.flow.ssrTitle')}</h3>
-						<p>{t('home.flow.ssrBody')}</p>
-						<a bind:href="renderModes">
-							{t('home.flow.ssrLink')}
-							<svg
-								class="arrow"
-								viewBox="0 0 16 16"
-								aria-hidden="true"
-							>
-								<path d="M3 8h9.5M8.5 4l4 4-4 4" />
-							</svg>
-						</a>
+								<code>{text}</code>
+							</snippet>
+						</I18nT>
+					</p>
+					<MoreLink
+						bind:href="api"
+						bind:label="t('home.flow.typedLink')"
+					/>
+				</li>
+				<li>
+					<h3>{t('home.flow.signalsTitle')}</h3>
+					<p>
+						<code>signal</code>,
+						<code>computed</code>
+						{t('home.flow.signalsAnd')}
+						<code>effect</code>
+						{t('home.flow.signalsBody')}
+					</p>
+					<MoreLink
+						bind:href="reactivity"
+						bind:label="t('home.flow.signalsLink')"
+					/>
+				</li>
+				<li>
+					<h3>{t('home.flow.ssrTitle')}</h3>
+					<p>{t('home.flow.ssrBody')}</p>
+					<MoreLink
+						bind:href="renderModes"
+						bind:label="t('home.flow.ssrLink')"
+					/>
+				</li>
+			</ul>
+			<figure class="figure">
+				<svg
+					class="iso fig-flow"
+					viewBox="-101.1 -18.2 400.9 247.7"
+					role="img"
+					bind:aria-label="t('home.flow.figure')"
+				>
+					<path
+						class="l d"
+						d="M28.6 58.5L67.5 81M132.5 118.5L176.7 144"
+					/>
+					<path
+						class="l f"
+						d="M-72.7 37.8L-15.6 70.8L-15.6 75L-72.7 42Z"
+					/>
+					<path
+						class="l f"
+						d="M57.2 28.8L-15.6 70.8L-15.6 75L57.2 33Z"
+					/>
+					<path
+						class="l f"
+						d="M0 -4.2L57.2 28.8L-15.6 70.8L-72.7 37.8Z"
+					/>
+					<path
+						class="l s"
+						d="M-1.3 5.5L32.5 25.1M-7.8 9.3L15.6 22.8M-14.3 13L15.6 30.3M-44.2 30.3L-26 40.8M-50.7 34L-24.7 49"
+					/>
+					<path
+						class="l"
+						d="M-26 19.8L13 42.3M-32.5 23.5L-11.7 35.6"
+					/>
+					<circle
+						class="a"
+						cx="29.9"
+						cy="31"
+						r="2.6"
+					/>
+					<path
+						class="l f"
+						d="M44.2 55.5L96.1 85.5L96.1 130.5L44.2 100.5Z"
+					/>
+					<path
+						class="l f"
+						d="M153.3 52.5L96.1 85.5L96.1 130.5L153.3 97.5Z"
+					/>
+					<path
+						class="l f"
+						d="M101.3 22.5L153.3 52.5L96.1 85.5L44.2 55.5Z"
+					/>
+					<path
+						class="l s"
+						d="M145.5 91.5L103.9 115.5M145.5 82.5L103.9 106.5M145.5 73.5L103.9 97.5M145.5 64.5L103.9 88.5"
+					/>
+					<circle
+						class="a"
+						cx="65"
+						cy="79.5"
+						r="2.6"
+					/>
+					<path
+						class="l f"
+						d="M135.1 123L150.7 132L150.7 141L135.1 132Z"
+					/>
+					<path
+						class="l f"
+						d="M171.5 120L150.7 132L150.7 141L171.5 129Z"
+					/>
+					<path
+						class="l f"
+						d="M155.9 111L171.5 120L150.7 132L135.1 123Z"
+					/>
+					<path
+						class="l f"
+						d="M145.5 163.8L213 202.8L213 207L145.5 168Z"
+					/>
+					<path
+						class="l f"
+						d="M285.8 160.8L213 202.8L213 207L285.8 165Z"
+					/>
+					<path
+						class="l f"
+						d="M218.2 121.8L285.8 160.8L213 202.8L145.5 163.8Z"
+					/>
+					<path
+						class="l s"
+						d="M229.9 128.5L157.2 170.5"
+					/>
+					<path
+						class="l f"
+						d="M205.2 152.7L236.4 170.7L236.4 174.3L205.2 156.3Z"
+					/>
+					<path
+						class="l f"
+						d="M262.4 155.7L236.4 170.7L236.4 174.3L262.4 159.3Z"
+					/>
+					<path
+						class="l f"
+						d="M231.2 137.7L262.4 155.7L236.4 170.7L205.2 152.7Z"
+					/>
+					<circle
+						class="a"
+						cx="233.8"
+						cy="154.2"
+						r="2.6"
+					/>
+					<circle
+						class="a"
+						cx="215.6"
+						cy="183.3"
+						r="2.6"
+					/>
+					<path
+						class="l s"
+						d="M200.1 165.3L228.6 181.8M184.5 174.3L202.6 184.8"
+					/>
+					<path
+						class="a d"
+						d="M98.7 54L98.7 30L233.8 93L233.8 153"
+					/>
+					<text
+						x="-44.2"
+						y="84.5"
+						text-anchor="middle"
+					>
+						COUNTER.MEEKO
+					</text>
+					<text
+						x="70.1"
+						y="141.5"
+						text-anchor="middle"
+					>
+						SSR · HTML
+					</text>
+					<text
+						x="179.3"
+						y="213.5"
+						text-anchor="middle"
+					>
+						{t('home.flow.figureHydrate')}
+					</text>
+					<text
+						x="207.7"
+						y="46.5"
+						text-anchor="middle"
+					>
+						{t('home.flow.figureState')}
+					</text>
+				</svg>
+				<figcaption class="fig-label">
+					<b>FIG. 02</b>
+					<span>{t('home.flow.caption')}</span>
+				</figcaption>
+			</figure>
+		</div>
+	</UISection>
+
+	<UISection
+		divided
+		headingId="deploy-title"
+		padding="lg"
+		width="2xl"
+	>
+		<h2
+			id="deploy-title"
+			class="chapter-title"
+		>
+			{t('home.deploy.title')}
+			<span class="tone-soft">{t('home.deploy.titleSoft')}</span>
+		</h2>
+		<div class="split reverse">
+			<figure class="figure">
+				<svg
+					class="iso fig-deploy"
+					viewBox="-166.8 -54.6 492.9 296.8"
+					role="img"
+					bind:aria-label="t('home.deploy.figure')"
+				>
+					<path
+						class="l d s"
+						d="M-89.7 40.6L172.2 191.8L109.1 228.2L-152.8 77Z"
+					/>
+					<path
+						class="a"
+						d="M-29.1 44.8L-42.4 52.5L146.7 161.7M-42.4 52.5L-63 64.4M20.6 88.9L0 100.8M83.7 125.3L63 137.2M146.7 161.7L126.1 173.6"
+					/>
+					<path
+						class="l f"
+						d="M-53.3 -2.8L-4.8 25.2L-4.8 58.8L-53.3 30.8Z"
+					/>
+					<path
+						class="l f"
+						d="M48.5 -5.6L-4.8 25.2L-4.8 58.8L48.5 28Z"
+					/>
+					<path
+						class="l f"
+						d="M0 -33.6L48.5 -5.6L-4.8 25.2L-53.3 -2.8Z"
+					/>
+					<path
+						class="l s"
+						d="M38.8 11.2L4.8 30.8M38.8 19.6L14.5 33.6"
+					/>
+					<circle
+						class="a"
+						cx="-2.4"
+						cy="-4.2"
+						r="2.6"
+					/>
+					<path
+						class="l f"
+						d="M-135.8 74.5L-87.3 102.5L-87.3 106.4L-135.8 78.4Z"
+					/>
+					<path
+						class="l f"
+						d="M-38.8 74.5L-87.3 102.5L-87.3 106.4L-38.8 78.4Z"
+					/>
+					<path
+						class="l f"
+						d="M-87.3 46.5L-38.8 74.5L-87.3 102.5L-135.8 74.5Z"
+					/>
+					<path
+						class="l f"
+						d="M-106.7 60.5L-87.3 71.7L-87.3 85.7L-106.7 74.5Z"
+					/>
+					<path
+						class="l f"
+						d="M-67.9 60.5L-87.3 71.7L-87.3 85.7L-67.9 74.5Z"
+					/>
+					<path
+						class="l f"
+						d="M-87.3 49.3L-67.9 60.5L-87.3 71.7L-106.7 60.5Z"
+					/>
+					<path
+						class="l f"
+						d="M-72.7 110.9L-24.2 138.9L-24.2 142.8L-72.7 114.8Z"
+					/>
+					<path
+						class="l f"
+						d="M24.2 110.9L-24.2 138.9L-24.2 142.8L24.2 114.8Z"
+					/>
+					<path
+						class="l f"
+						d="M-24.2 82.9L24.2 110.9L-24.2 138.9L-72.7 110.9Z"
+					/>
+					<path
+						class="l f"
+						d="M-43.6 96.9L-24.2 108.1L-24.2 122.1L-43.6 110.9Z"
+					/>
+					<path
+						class="l f"
+						d="M-4.8 96.9L-24.2 108.1L-24.2 122.1L-4.8 110.9Z"
+					/>
+					<path
+						class="l f"
+						d="M-24.2 85.7L-4.8 96.9L-24.2 108.1L-43.6 96.9Z"
+					/>
+					<path
+						class="l f"
+						d="M-9.7 147.3L38.8 175.3L38.8 179.2L-9.7 151.2Z"
+					/>
+					<path
+						class="l f"
+						d="M87.3 147.3L38.8 175.3L38.8 179.2L87.3 151.2Z"
+					/>
+					<path
+						class="l f"
+						d="M38.8 119.3L87.3 147.3L38.8 175.3L-9.7 147.3Z"
+					/>
+					<path
+						class="l f"
+						d="M19.4 133.3L38.8 144.5L38.8 158.5L19.4 147.3Z"
+					/>
+					<path
+						class="l f"
+						d="M58.2 133.3L38.8 144.5L38.8 158.5L58.2 147.3Z"
+					/>
+					<path
+						class="l f"
+						d="M38.8 122.1L58.2 133.3L38.8 144.5L19.4 133.3Z"
+					/>
+					<path
+						class="l f"
+						d="M53.3 183.7L101.8 211.7L101.8 215.6L53.3 187.6Z"
+					/>
+					<path
+						class="l f"
+						d="M150.3 183.7L101.8 211.7L101.8 215.6L150.3 187.6Z"
+					/>
+					<path
+						class="l f"
+						d="M101.8 155.7L150.3 183.7L101.8 211.7L53.3 183.7Z"
+					/>
+					<path
+						class="l f"
+						d="M82.4 169.7L101.8 180.9L101.8 194.9L82.4 183.7Z"
+					/>
+					<path
+						class="l f"
+						d="M121.2 169.7L101.8 180.9L101.8 194.9L121.2 183.7Z"
+					/>
+					<path
+						class="l f"
+						d="M101.8 158.5L121.2 169.7L101.8 180.9L82.4 169.7Z"
+					/>
+					<text
+						x="-111.5"
+						y="116.4"
+						text-anchor="middle"
+					>
+						NODE
+					</text>
+					<text
+						x="-48.5"
+						y="152.8"
+						text-anchor="middle"
+					>
+						BUN
+					</text>
+					<text
+						x="14.5"
+						y="189.2"
+						text-anchor="middle"
+					>
+						DENO
+					</text>
+					<text
+						x="77.6"
+						y="225.6"
+						text-anchor="middle"
+					>
+						WORKERS
+					</text>
+					<text
+						x="14.2"
+						y="-42"
+						text-anchor="middle"
+					>
+						MEEKO BUILD --ADAPTER
+					</text>
+					<text
+						x="180.2"
+						y="187.8"
+						text-anchor="start"
+					>
+						{t('home.deploy.figureSuite')}
+					</text>
+				</svg>
+				<figcaption class="fig-label">
+					<b>FIG. 03</b>
+					<span>{t('home.deploy.caption')}</span>
+				</figcaption>
+			</figure>
+			<ul class="facts">
+				<li>
+					<h3>{t('home.deploy.fullstackTitle')}</h3>
+					<p>{t('home.deploy.fullstackBody')}</p>
+					<MoreLink
+						bind:href="framework"
+						bind:label="t('home.deploy.fullstackLink')"
+					/>
+				</li>
+				<li>
+					<h3>{t('home.deploy.platformsTitle')}</h3>
+					<p>{t('home.deploy.platformsBody')}</p>
+					<MoreLink
+						bind:href="stability"
+						bind:label="t('home.deploy.platformsLink')"
+					/>
+				</li>
+			</ul>
+		</div>
+	</UISection>
+
+	<UISection
+		divided
+		headingId="showcase-title"
+		padding="lg"
+		width="2xl"
+	>
+		<h2
+			id="showcase-title"
+			class="chapter-title"
+		>
+			{t('home.showcase.title')}
+			<span class="tone-soft">{t('home.showcase.subtitle')}</span>
+		</h2>
+		<p class="showcase-lead">{t('home.showcase.lead')}</p>
+		<div class="showcase-grid">
+			<UICodeBlock
+				lang="meeko"
+				bind:label="t('home.showcase.file')"
+				bind:code="exampleCode"
+			/>
+			<div class="showcase-result">
+				<p class="showcase-result-label">{t('home.showcase.result')}</p>
+				<UIButton
+					variant="outline"
+					color="neutral"
+					on:click="() => (showcasePending.value = !showcasePending.value)"
+				>
+					{showcasePending.value ? t('home.showcase.all') : t('home.showcase.pending')}
+				</UIButton>
+				<ul>
+					<li
+						each:of="showcasePending.value ? showcaseTasks.filter((task) => !task.done) : showcaseTasks"
+						each:as="task"
+						each:key="task.id"
+					>
+						{task.title}{task.done ? ' ✓' : ''}
 					</li>
 				</ul>
-				<figure class="figure">
-					<svg
-						class="iso fig-flow"
-						viewBox="-101.1 -18.2 400.9 247.7"
-						role="img"
-						bind:aria-label="t('home.flow.figure')"
-					>
-						<path
-							class="l d"
-							d="M28.6 58.5L67.5 81M132.5 118.5L176.7 144"
-						/>
-						<path
-							class="l f"
-							d="M-72.7 37.8L-15.6 70.8L-15.6 75L-72.7 42Z"
-						/>
-						<path
-							class="l f"
-							d="M57.2 28.8L-15.6 70.8L-15.6 75L57.2 33Z"
-						/>
-						<path
-							class="l f"
-							d="M0 -4.2L57.2 28.8L-15.6 70.8L-72.7 37.8Z"
-						/>
-						<path
-							class="l s"
-							d="M-1.3 5.5L32.5 25.1M-7.8 9.3L15.6 22.8M-14.3 13L15.6 30.3M-44.2 30.3L-26 40.8M-50.7 34L-24.7 49"
-						/>
-						<path
-							class="l"
-							d="M-26 19.8L13 42.3M-32.5 23.5L-11.7 35.6"
-						/>
-						<circle
-							class="a"
-							cx="29.9"
-							cy="31"
-							r="2.6"
-						/>
-						<path
-							class="l f"
-							d="M44.2 55.5L96.1 85.5L96.1 130.5L44.2 100.5Z"
-						/>
-						<path
-							class="l f"
-							d="M153.3 52.5L96.1 85.5L96.1 130.5L153.3 97.5Z"
-						/>
-						<path
-							class="l f"
-							d="M101.3 22.5L153.3 52.5L96.1 85.5L44.2 55.5Z"
-						/>
-						<path
-							class="l s"
-							d="M145.5 91.5L103.9 115.5M145.5 82.5L103.9 106.5M145.5 73.5L103.9 97.5M145.5 64.5L103.9 88.5"
-						/>
-						<circle
-							class="a"
-							cx="65"
-							cy="79.5"
-							r="2.6"
-						/>
-						<path
-							class="l f"
-							d="M135.1 123L150.7 132L150.7 141L135.1 132Z"
-						/>
-						<path
-							class="l f"
-							d="M171.5 120L150.7 132L150.7 141L171.5 129Z"
-						/>
-						<path
-							class="l f"
-							d="M155.9 111L171.5 120L150.7 132L135.1 123Z"
-						/>
-						<path
-							class="l f"
-							d="M145.5 163.8L213 202.8L213 207L145.5 168Z"
-						/>
-						<path
-							class="l f"
-							d="M285.8 160.8L213 202.8L213 207L285.8 165Z"
-						/>
-						<path
-							class="l f"
-							d="M218.2 121.8L285.8 160.8L213 202.8L145.5 163.8Z"
-						/>
-						<path
-							class="l s"
-							d="M229.9 128.5L157.2 170.5"
-						/>
-						<path
-							class="l f"
-							d="M205.2 152.7L236.4 170.7L236.4 174.3L205.2 156.3Z"
-						/>
-						<path
-							class="l f"
-							d="M262.4 155.7L236.4 170.7L236.4 174.3L262.4 159.3Z"
-						/>
-						<path
-							class="l f"
-							d="M231.2 137.7L262.4 155.7L236.4 170.7L205.2 152.7Z"
-						/>
-						<circle
-							class="a"
-							cx="233.8"
-							cy="154.2"
-							r="2.6"
-						/>
-						<circle
-							class="a"
-							cx="215.6"
-							cy="183.3"
-							r="2.6"
-						/>
-						<path
-							class="l s"
-							d="M200.1 165.3L228.6 181.8M184.5 174.3L202.6 184.8"
-						/>
-						<path
-							class="a d"
-							d="M98.7 54L98.7 30L233.8 93L233.8 153"
-						/>
-						<text
-							x="-44.2"
-							y="84.5"
-							text-anchor="middle"
-						>
-							COUNTER.MEEKO
-						</text>
-						<text
-							x="70.1"
-							y="141.5"
-							text-anchor="middle"
-						>
-							SSR · HTML
-						</text>
-						<text
-							x="179.3"
-							y="213.5"
-							text-anchor="middle"
-						>
-							{t('home.flow.figureHydrate')}
-						</text>
-						<text
-							x="207.7"
-							y="46.5"
-							text-anchor="middle"
-						>
-							{t('home.flow.figureState')}
-						</text>
-					</svg>
-					<figcaption class="fig-label">
-						<b>FIG. 02</b>
-						<span>{t('home.flow.caption')}</span>
-					</figcaption>
-				</figure>
+				<p>{t('home.showcase.note')}</p>
 			</div>
-		</UIContainer>
-	</section>
+		</div>
+	</UISection>
 
-	<section
-		class="chapter chapter-deploy"
-		aria-labelledby="deploy-title"
+	<UISection
+		divided
+		headingId="tools-title"
+		padding="lg"
+		width="2xl"
 	>
-		<UIContainer width="2xl">
-			<h2
-				id="deploy-title"
-				class="chapter-title"
-			>
-				{t('home.deploy.title')}
-				<span class="tone-soft">{t('home.deploy.titleSoft')}</span>
-			</h2>
-			<div class="split reverse">
-				<figure class="figure">
-					<svg
-						class="iso fig-deploy"
-						viewBox="-166.8 -54.6 492.9 296.8"
-						role="img"
-						bind:aria-label="t('home.deploy.figure')"
-					>
-						<path
-							class="l d s"
-							d="M-89.7 40.6L172.2 191.8L109.1 228.2L-152.8 77Z"
-						/>
-						<path
-							class="a"
-							d="M-29.1 44.8L-42.4 52.5L146.7 161.7M-42.4 52.5L-63 64.4M20.6 88.9L0 100.8M83.7 125.3L63 137.2M146.7 161.7L126.1 173.6"
-						/>
-						<path
-							class="l f"
-							d="M-53.3 -2.8L-4.8 25.2L-4.8 58.8L-53.3 30.8Z"
-						/>
-						<path
-							class="l f"
-							d="M48.5 -5.6L-4.8 25.2L-4.8 58.8L48.5 28Z"
-						/>
-						<path
-							class="l f"
-							d="M0 -33.6L48.5 -5.6L-4.8 25.2L-53.3 -2.8Z"
-						/>
-						<path
-							class="l s"
-							d="M38.8 11.2L4.8 30.8M38.8 19.6L14.5 33.6"
-						/>
-						<circle
-							class="a"
-							cx="-2.4"
-							cy="-4.2"
-							r="2.6"
-						/>
-						<path
-							class="l f"
-							d="M-135.8 74.5L-87.3 102.5L-87.3 106.4L-135.8 78.4Z"
-						/>
-						<path
-							class="l f"
-							d="M-38.8 74.5L-87.3 102.5L-87.3 106.4L-38.8 78.4Z"
-						/>
-						<path
-							class="l f"
-							d="M-87.3 46.5L-38.8 74.5L-87.3 102.5L-135.8 74.5Z"
-						/>
-						<path
-							class="l f"
-							d="M-106.7 60.5L-87.3 71.7L-87.3 85.7L-106.7 74.5Z"
-						/>
-						<path
-							class="l f"
-							d="M-67.9 60.5L-87.3 71.7L-87.3 85.7L-67.9 74.5Z"
-						/>
-						<path
-							class="l f"
-							d="M-87.3 49.3L-67.9 60.5L-87.3 71.7L-106.7 60.5Z"
-						/>
-						<path
-							class="l f"
-							d="M-72.7 110.9L-24.2 138.9L-24.2 142.8L-72.7 114.8Z"
-						/>
-						<path
-							class="l f"
-							d="M24.2 110.9L-24.2 138.9L-24.2 142.8L24.2 114.8Z"
-						/>
-						<path
-							class="l f"
-							d="M-24.2 82.9L24.2 110.9L-24.2 138.9L-72.7 110.9Z"
-						/>
-						<path
-							class="l f"
-							d="M-43.6 96.9L-24.2 108.1L-24.2 122.1L-43.6 110.9Z"
-						/>
-						<path
-							class="l f"
-							d="M-4.8 96.9L-24.2 108.1L-24.2 122.1L-4.8 110.9Z"
-						/>
-						<path
-							class="l f"
-							d="M-24.2 85.7L-4.8 96.9L-24.2 108.1L-43.6 96.9Z"
-						/>
-						<path
-							class="l f"
-							d="M-9.7 147.3L38.8 175.3L38.8 179.2L-9.7 151.2Z"
-						/>
-						<path
-							class="l f"
-							d="M87.3 147.3L38.8 175.3L38.8 179.2L87.3 151.2Z"
-						/>
-						<path
-							class="l f"
-							d="M38.8 119.3L87.3 147.3L38.8 175.3L-9.7 147.3Z"
-						/>
-						<path
-							class="l f"
-							d="M19.4 133.3L38.8 144.5L38.8 158.5L19.4 147.3Z"
-						/>
-						<path
-							class="l f"
-							d="M58.2 133.3L38.8 144.5L38.8 158.5L58.2 147.3Z"
-						/>
-						<path
-							class="l f"
-							d="M38.8 122.1L58.2 133.3L38.8 144.5L19.4 133.3Z"
-						/>
-						<path
-							class="l f"
-							d="M53.3 183.7L101.8 211.7L101.8 215.6L53.3 187.6Z"
-						/>
-						<path
-							class="l f"
-							d="M150.3 183.7L101.8 211.7L101.8 215.6L150.3 187.6Z"
-						/>
-						<path
-							class="l f"
-							d="M101.8 155.7L150.3 183.7L101.8 211.7L53.3 183.7Z"
-						/>
-						<path
-							class="l f"
-							d="M82.4 169.7L101.8 180.9L101.8 194.9L82.4 183.7Z"
-						/>
-						<path
-							class="l f"
-							d="M121.2 169.7L101.8 180.9L101.8 194.9L121.2 183.7Z"
-						/>
-						<path
-							class="l f"
-							d="M101.8 158.5L121.2 169.7L101.8 180.9L82.4 169.7Z"
-						/>
-						<text
-							x="-111.5"
-							y="116.4"
-							text-anchor="middle"
-						>
-							NODE
-						</text>
-						<text
-							x="-48.5"
-							y="152.8"
-							text-anchor="middle"
-						>
-							BUN
-						</text>
-						<text
-							x="14.5"
-							y="189.2"
-							text-anchor="middle"
-						>
-							DENO
-						</text>
-						<text
-							x="77.6"
-							y="225.6"
-							text-anchor="middle"
-						>
-							WORKERS
-						</text>
-						<text
-							x="14.2"
-							y="-42"
-							text-anchor="middle"
-						>
-							MEEKO BUILD --ADAPTER
-						</text>
-						<text
-							x="180.2"
-							y="187.8"
-							text-anchor="start"
-						>
-							{t('home.deploy.figureSuite')}
-						</text>
-					</svg>
-					<figcaption class="fig-label">
-						<b>FIG. 03</b>
-						<span>{t('home.deploy.caption')}</span>
-					</figcaption>
-				</figure>
-				<ul class="facts">
-					<li>
-						<h3>{t('home.deploy.fullstackTitle')}</h3>
-						<p>{t('home.deploy.fullstackBody')}</p>
-						<a bind:href="framework">
-							{t('home.deploy.fullstackLink')}
-							<svg
-								class="arrow"
-								viewBox="0 0 16 16"
-								aria-hidden="true"
-							>
-								<path d="M3 8h9.5M8.5 4l4 4-4 4" />
-							</svg>
-						</a>
-					</li>
-					<li>
-						<h3>{t('home.deploy.platformsTitle')}</h3>
-						<p>{t('home.deploy.platformsBody')}</p>
-						<a bind:href="stability">
-							{t('home.deploy.platformsLink')}
-							<svg
-								class="arrow"
-								viewBox="0 0 16 16"
-								aria-hidden="true"
-							>
-								<path d="M3 8h9.5M8.5 4l4 4-4 4" />
-							</svg>
-						</a>
-					</li>
-				</ul>
-			</div>
-		</UIContainer>
-	</section>
-
-	<section
-		class="chapter chapter-showcase"
-		aria-labelledby="showcase-title"
-	>
-		<UIContainer width="2xl">
-			<h2
-				id="showcase-title"
-				class="chapter-title"
-			>
-				{t('home.showcase.title')}
-				<span class="tone-soft">{t('home.showcase.subtitle')}</span>
-			</h2>
-			<p class="showcase-lead">{t('home.showcase.lead')}</p>
-			<div class="showcase-grid">
-				<UICodeBlock
-					lang="meeko"
-					bind:label="t('home.showcase.file')"
-					bind:code="exampleCode"
-				/>
-				<div class="showcase-result">
-					<p class="showcase-result-label">{t('home.showcase.result')}</p>
-					<button
-						type="button"
-						on:click="() => (showcasePending.value = !showcasePending.value)"
-					>
-						{showcasePending.value ? t('home.showcase.all') : t('home.showcase.pending')}
-					</button>
-					<ul>
-						<li
-							each:of="showcasePending.value ? showcaseTasks.filter((task) => !task.done) : showcaseTasks"
-							each:as="task"
-							each:key="task.id"
-						>
-							{task.title}{task.done ? ' ✓' : ''}
-						</li>
-					</ul>
-					<p>{t('home.showcase.note')}</p>
+		<h2
+			id="tools-title"
+			class="chapter-title"
+		>
+			{t('home.tools.title')}
+			<span class="tone-soft">{t('home.tools.titleSoft')}</span>
+		</h2>
+		<figure
+			class="editor-frame"
+			aria-labelledby="editor-caption"
+		>
+			<div class="editor-window">
+				<div class="editor-tabs">
+					<span class="editor-tab">Counter.meeko</span>
+					<span class="editor-path">examples / counter</span>
 				</div>
-			</div>
-		</UIContainer>
-	</section>
-
-	<section
-		class="chapter chapter-tools"
-		aria-labelledby="tools-title"
-	>
-		<UIContainer width="2xl">
-			<h2
-				id="tools-title"
-				class="chapter-title"
-			>
-				{t('home.tools.title')}
-				<span class="tone-soft">{t('home.tools.titleSoft')}</span>
-			</h2>
-			<figure
-				class="editor-frame"
-				aria-labelledby="editor-caption"
-			>
-				<div class="editor-window">
-					<div class="editor-tabs">
-						<span class="editor-tab">Counter.meeko</span>
-						<span class="editor-path">examples / counter</span>
-					</div>
-					<div class="editor-body">
-						<pre
-							class="shiki editor-code"
-							bind:aria-label="t('home.tools.editorCode')"
-						><code><span
+				<div class="editor-body">
+					<pre
+						class="shiki editor-code"
+						bind:aria-label="t('home.tools.editorCode')"
+					><code><span
 								each:of="editorLines"
 								each:as="line"
 								each:key="line.number"
@@ -689,138 +661,125 @@
 									if:when="line.count"
 									class="live"
 								>count = 3</span></span></code></pre>
-						<div
-							class="hover-card"
-							role="note"
-							bind:aria-label="t('home.tools.hover')"
-						>
-							<p class="hover-sig"><code>const count: Signal&lt;number&gt;</code></p>
-							<p class="hover-value">
-								<span>{t('home.tools.instances')}</span>
-								<code>count = 3</code>
-							</p>
-							<p class="hover-action">{t('home.tools.editValue')}</p>
-						</div>
-					</div>
-					<div class="editor-status">
-						<span class="live-dot" />
-						Meeko live
-						<span class="status-note">{t('home.tools.connected')}</span>
+					<div
+						class="hover-card"
+						role="note"
+						bind:aria-label="t('home.tools.hover')"
+					>
+						<p class="hover-sig"><code>const count: Signal&lt;number&gt;</code></p>
+						<p class="hover-value">
+							<span>{t('home.tools.instances')}</span>
+							<code>count = 3</code>
+						</p>
+						<p class="hover-action">{t('home.tools.editValue')}</p>
 					</div>
 				</div>
-				<figcaption
-					id="editor-caption"
-					class="fig-label"
-				>
-					<b>FIG. 04</b>
-					<span>{t('home.tools.caption')}</span>
-				</figcaption>
-			</figure>
-			<div class="tools-row">
-				<div class="fact">
-					<h3>{t('home.tools.editorTitle')}</h3>
-					<p>
-						<I18nT key="home.tools.editorBody">
-							<snippet
-								name="code"
-								params="text"
-							>
-								<code>{text}</code>
-							</snippet>
-						</I18nT>
-					</p>
-					<a bind:href="editors">
-						{t('home.tools.editorLink')}
-						<svg
-							class="arrow"
-							viewBox="0 0 16 16"
-							aria-hidden="true"
-						>
-							<path d="M3 8h9.5M8.5 4l4 4-4 4" />
-						</svg>
-					</a>
-				</div>
-				<div class="fact">
-					<h3>{t('home.tools.devtoolsTitle')}</h3>
-					<p>{t('home.tools.devtoolsBody')}</p>
-					<a bind:href="devtools">
-						{t('home.tools.devtoolsLink')}
-						<svg
-							class="arrow"
-							viewBox="0 0 16 16"
-							aria-hidden="true"
-						>
-							<path d="M3 8h9.5M8.5 4l4 4-4 4" />
-						</svg>
-					</a>
-				</div>
-				<div class="tools-cat">
-					<CatFigure
-						label="FIG. 05"
-						note="HOVER · COUNT = 3"
-						bind:caption="t('home.tools.catCaption')"
-					/>
+				<div class="editor-status">
+					<span class="live-dot" />
+					Meeko live
+					<span class="status-note">{t('home.tools.connected')}</span>
 				</div>
 			</div>
-		</UIContainer>
-	</section>
-
-	<section
-		class="chapter chapter-start"
-		aria-labelledby="inicio-rápido"
-	>
-		<UIContainer width="2xl">
-			<h2
-				id="inicio-rápido"
-				class="chapter-title"
+			<figcaption
+				id="editor-caption"
+				class="fig-label"
 			>
-				{t('home.start.title')}
-				<span class="tone-soft">{t('home.start.titleSoft')}</span>
-			</h2>
-			<div class="start">
-				<UIProse bind:html="quickStart" />
-				<div class="start-text">
-					<dl class="scripts">
-						<div>
-							<dt><code>dev</code></dt>
-							<dd>{t('home.start.dev')}</dd>
-						</div>
-						<div>
-							<dt><code>check</code></dt>
-							<dd>{t('home.start.check')}</dd>
-						</div>
-						<div>
-							<dt><code>build</code></dt>
-							<dd>
-								<I18nT key="home.start.build">
-									<snippet
-										name="code"
-										params="text"
-									>
-										<code>{text}</code>
-									</snippet>
-								</I18nT>
-							</dd>
-						</div>
-						<div>
-							<dt><code>start</code></dt>
-							<dd>{t('home.start.start')}</dd>
-						</div>
-					</dl>
-					<p class="start-links">
-						<UILink bind:href="quickStartPage">{t('home.start.full')}</UILink>
-						<UILink
-							variant="outline"
-							color="neutral"
-							bind:href="framework"
+				<b>FIG. 04</b>
+				<span>{t('home.tools.caption')}</span>
+			</figcaption>
+		</figure>
+		<div class="tools-row">
+			<div class="fact">
+				<h3>{t('home.tools.editorTitle')}</h3>
+				<p>
+					<I18nT key="home.tools.editorBody">
+						<snippet
+							name="code"
+							params="text"
 						>
-							{t('home.start.guide')}
-						</UILink>
-					</p>
-				</div>
+							<code>{text}</code>
+						</snippet>
+					</I18nT>
+				</p>
+				<MoreLink
+					bind:href="editors"
+					bind:label="t('home.tools.editorLink')"
+				/>
 			</div>
-		</UIContainer>
-	</section>
+			<div class="fact">
+				<h3>{t('home.tools.devtoolsTitle')}</h3>
+				<p>{t('home.tools.devtoolsBody')}</p>
+				<MoreLink
+					bind:href="devtools"
+					bind:label="t('home.tools.devtoolsLink')"
+				/>
+			</div>
+			<div class="tools-cat">
+				<CatFigure
+					label="FIG. 05"
+					note="HOVER · COUNT = 3"
+					bind:caption="t('home.tools.catCaption')"
+				/>
+			</div>
+		</div>
+	</UISection>
+
+	<UISection
+		divided
+		headingId="inicio-rápido"
+		padding="lg"
+		width="2xl"
+	>
+		<h2
+			id="inicio-rápido"
+			class="chapter-title"
+		>
+			{t('home.start.title')}
+			<span class="tone-soft">{t('home.start.titleSoft')}</span>
+		</h2>
+		<div class="start">
+			<UIProse bind:html="quickStart" />
+			<div class="start-text">
+				<dl class="scripts">
+					<div>
+						<dt><code>dev</code></dt>
+						<dd>{t('home.start.dev')}</dd>
+					</div>
+					<div>
+						<dt><code>check</code></dt>
+						<dd>{t('home.start.check')}</dd>
+					</div>
+					<div>
+						<dt><code>build</code></dt>
+						<dd>
+							<I18nT key="home.start.build">
+								<snippet
+									name="code"
+									params="text"
+								>
+									<code>{text}</code>
+								</snippet>
+							</I18nT>
+						</dd>
+					</div>
+					<div>
+						<dt><code>start</code></dt>
+						<dd>{t('home.start.start')}</dd>
+					</div>
+				</dl>
+				<p class="start-links">
+					<UILink bind:href="quickStartPage">{t('home.start.full')}</UILink>
+					<UILink
+						variant="outline"
+						color="neutral"
+						bind:href="framework"
+					>
+						{t('home.start.guide')}
+					</UILink>
+				</p>
+			</div>
+		</div>
+	</UISection>
 </template>
 
 <style scoped>
@@ -839,9 +798,6 @@
 		}
 	}
 
-	.hero {
-		padding-block-start: var(--ui-space-16);
-	}
 	.hero-copy-details,
 	.hero-copy {
 		max-width: var(--ui-container-lg);
@@ -908,10 +864,6 @@
 	}
 
 	/* Chapters: a two-tone statement, then the facts beside a technical figure. */
-	.chapter {
-		border-block-start: var(--ui-border-width) solid var(--ui-color-border);
-		padding-block: var(--ui-space-24) var(--ui-space-20);
-	}
 	.chapter-title {
 		margin: 0;
 		max-width: var(--ui-container-md);
@@ -923,15 +875,9 @@
 		text-wrap: balance;
 	}
 	@media (max-width: 48rem) {
-		.chapter {
-			padding-block: var(--ui-space-16) var(--ui-space-12);
-		}
 		.chapter-title {
 			font-size: var(--ui-font-size-3xl);
 		}
-	}
-	.chapter-flow {
-		border-block-start: 0;
 	}
 	.split {
 		display: grid;
@@ -972,36 +918,6 @@
 		color: var(--ui-color-text-soft);
 		font-size: var(--ui-font-size-md);
 		line-height: var(--ui-line-height-normal);
-	}
-	.facts a,
-	.fact a {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--ui-space-1-5);
-		border-radius: var(--ui-radius-xs);
-		color: var(--ui-color-primary-text);
-		font-weight: var(--ui-font-weight-medium);
-		font-size: var(--ui-font-size-md);
-		text-decoration: none;
-	}
-	.facts a:hover,
-	.fact a:hover {
-		text-decoration: underline;
-	}
-	.arrow {
-		flex: none;
-		transition: transform var(--ui-duration-base) var(--ui-ease-out);
-		fill: none;
-		stroke: currentColor;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-		stroke-width: var(--ui-icon-stroke-width);
-		width: var(--ui-icon-size);
-		height: var(--ui-icon-size);
-	}
-	.facts a:hover .arrow,
-	.fact a:hover .arrow {
-		transform: translateX(3px);
 	}
 	.figure {
 		display: grid;
@@ -1183,18 +1099,6 @@
 		margin: 0 0 var(--ui-space-4);
 		color: var(--ui-color-text-soft);
 		font-size: var(--ui-font-size-sm);
-	}
-	.showcase-result button {
-		cursor: pointer;
-		border: var(--ui-border-width) solid var(--ui-color-border);
-		border-radius: var(--ui-radius-md);
-		background: var(--ui-color-surface);
-		padding: var(--ui-space-2) var(--ui-space-3);
-		color: var(--ui-color-text);
-	}
-	.showcase-result button:focus-visible {
-		outline: var(--ui-focus-ring);
-		outline-offset: var(--ui-focus-ring-offset);
 	}
 	.showcase-result ul {
 		padding-inline-start: var(--ui-space-5);

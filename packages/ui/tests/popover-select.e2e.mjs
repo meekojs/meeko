@@ -440,7 +440,7 @@ test('UIThemeToggle cycles with the keyboard, moves a radio group with the arrow
 	assert.equal(await page.evaluate(() => globalThis.themeToggleMarker), 'retained', 'no navigation with JavaScript')
 
 	// 2. Select mode: one radio in the tab order; the arrows, Home and End move the focus and the choice.
-	assert.equal(await page.getByRole('radiogroup', { name: 'Tema', exact: true }).count(), 1)
+	assert.equal(await page.locator('#theme-select').getByRole('radiogroup', { name: 'Tema', exact: true }).count(), 1)
 	assert.equal(await checked(), 'Claro', 'both toggles share the preference')
 	assert.deepEqual(await radios.evaluateAll((elements) => elements.map((element) => element.tabIndex)), [0, -1, -1])
 	await page.locator('#theme-select [role=radio][aria-checked=true]').focus()
@@ -460,6 +460,14 @@ test('UIThemeToggle cycles with the keyboard, moves a radio group with the arrow
 	await page.waitForFunction(() => globalThis.document.documentElement.dataset.themeChoice === 'light')
 	assert.deepEqual(await radios.evaluateAll((elements) => elements.map((element) => element.tabIndex)), [0, -1, -1])
 	assert.equal(await cycle.getAttribute('aria-label'), 'Tema: claro. Cambiar a oscuro')
+	// Icons: each radio keeps its name, a square button is as wide as it is tall, and the icons do not change the keyboard.
+	assert.deepEqual(await page.locator('#theme-icons [role=radio]').evaluateAll((elements) => elements.map((element) => [element.getAttribute('aria-label'), element.innerText, element.querySelectorAll('svg').length])), [
+		['Claro', '', 1],
+		['Oscuro', '', 1],
+		['Sistema', '', 1],
+	])
+	const square = await page.locator('#theme-ghost button').boundingBox()
+	assert.equal(square.width, square.height)
 	await page.screenshot({ path: output + '/theme-toggle.png' })
 	assert.deepEqual(errors, [])
 

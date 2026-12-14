@@ -9,6 +9,11 @@ export default defineMeekoConfig({
 <!-- app/app.meeko -->
 <UIThemeToggle />`,
 	themeToggleSelect: `<UIThemeToggle mode="select" />`,
+	themeToggleLook: `<UIThemeToggle icons variant="ghost" />
+<UIThemeToggle icons variant="soft" color="primary" radius="full" />
+<UIThemeToggle mode="select" icons size="sm" />
+<UIThemeToggle mode="select" icons variant="soft" radius="full" />
+<UIThemeToggle mode="select" variant="solid" color="primary" />`,
 	themeToggleCustom: `<UIThemeToggle
   bind:themes="['light', 'dark']"
   bind:labels="{ light: 'Light', dark: 'Dark' }"
@@ -33,6 +38,11 @@ export default defineMeekoConfig({
 <!-- app/app.meeko -->
 <UIThemeToggle />`,
 	themeToggleSelect: `<UIThemeToggle mode="select" />`,
+	themeToggleLook: `<UIThemeToggle icons variant="ghost" />
+<UIThemeToggle icons variant="soft" color="primary" radius="full" />
+<UIThemeToggle mode="select" icons size="sm" />
+<UIThemeToggle mode="select" icons variant="soft" radius="full" />
+<UIThemeToggle mode="select" variant="solid" color="primary" />`,
 	themeToggleCustom: `<UIThemeToggle
   bind:themes="['light', 'dark']"
   bind:labels="{ light: 'Light', dark: 'Dark' }"
