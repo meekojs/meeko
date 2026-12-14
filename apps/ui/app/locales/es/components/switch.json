@@ -20,7 +20,7 @@
 		},
 		"a11y": {
 			"title": "Accesibilidad",
-			"text": "Es un <code>input type=\"checkbox\"</code> con <code>role=\"switch\"</code>, así que los lectores de pantalla lo anuncian como interruptor, con su estado, y se activa con <code>Espacio</code>. La etiqueta y la descripción se leen con él. Si el cambio no se aplica al instante sino al enviar un formulario, una casilla (<code>UICheckbox</code>) es la opción habitual."
+			"text": "Es un <code>input type=\"checkbox\"</code> con <code>role=\"switch\"</code>, así que los lectores de pantalla lo anuncian como interruptor, con su estado, y se activa con <code>Espacio</code>. La etiqueta y la descripción se leen con él. Si el cambio no se aplica al instante sino al enviar un formulario, una casilla (<code>UICheckbox</code>) es la opción habitual. Como en <code>UICheckbox</code>, <code>error</code> o el error de <code>bind:field</code> se muestra bajo el texto."
 		},
 		"types": "El tipo <code>UISwitchProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
 	}
