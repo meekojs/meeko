@@ -5,6 +5,7 @@ import type { Schema } from '../schema'
 
 import { serializeJson } from '../../core/server'
 import { ApiError, normalizeServerError, observeErrorCallback, SessionRevokedError } from '../errors'
+import { enforcePermissions, requiresUser } from '../runtime/access'
 import { buildRequestContext, type RequestContext } from '../runtime/request-context'
 import { requestStore, withRequestStore } from '../runtime/request-store'
 import { devAllowedHosts, hasAuthenticator, isAllowedOrigin, isAuthenticated, loadWithoutActivity } from '../runtime/sessions'
@@ -355,10 +356,11 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 		const session = await options.sessions.load(request)
 		// Without the application's own check, a missing session is refused before any service runs.
 		const ownCheck = hasAuthenticator(options.sessions)
-		if (definition.auth === 'required' && !ownCheck && !(await isAuthenticated(undefined, session, options.sessions))) throw new ApiError('UNAUTHENTICATED', 401)
+		if (requiresUser(definition.auth) && !ownCheck && !(await isAuthenticated(undefined, session, options.sessions))) throw new ApiError('UNAUTHENTICATED', 401)
 		const services = typeof options.services === 'function' ? await (options.services as (request: Request) => TServices | Promise<TServices>)(request) : options.services
 		const context = socketContext(request, services, session)
-		if (definition.auth === 'required' && ownCheck && !(await isAuthenticated(context, session, options.sessions))) throw new ApiError('UNAUTHENTICATED', 401)
+		if (requiresUser(definition.auth) && ownCheck && !(await isAuthenticated(context, session, options.sessions))) throw new ApiError('UNAUTHENTICATED', 401)
+		await enforcePermissions(definition.auth, context, options.sessions)
 		if (definition.authorize && !(await definition.authorize({ context, ...(roomId === undefined ? {} : { roomId }) }))) throw new ApiError('FORBIDDEN', 403)
 		return { definition, services, session }
 	}
@@ -389,6 +391,7 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 			let deliverySession: SessionHandle = session
 			let deliverySessionAt = Date.now()
 			let reloading: Promise<SessionHandle> | undefined
+			let delivered: { readonly session: SessionHandle; readonly permitted: Promise<void> } | undefined
 			const remember = (fresh: SessionHandle): SessionHandle => {
 				deliverySession = fresh
 				deliverySessionAt = Date.now()
@@ -414,8 +417,11 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 				const checked = await validate(schema, payload)
 				const fresh = await sessionForDelivery()
 				// The application's own check ran at the handshake; deliveries only follow Meeko sessions.
-				if (definition.auth === 'required' && !hasAuthenticator(options.sessions) && !fresh.current) failAndClose(new ApiError('UNAUTHENTICATED', 401), 1008, 'Session expired')
+				if (requiresUser(definition.auth) && !hasAuthenticator(options.sessions) && !fresh.current) failAndClose(new ApiError('UNAUTHENTICATED', 401), 1008, 'Session expired')
 				const sendContext = socketContext(request, services, fresh)
+				// Read once for each session read, so a burst of deliveries does not ask for the roles each time.
+				if (delivered?.session !== fresh) delivered = { session: fresh, permitted: enforcePermissions(definition.auth, sendContext, options.sessions) }
+				await delivered.permitted
 				if (definition.authorize && !(await definition.authorize({ context: sendContext, ...scope }))) throw new ApiError('FORBIDDEN', 403)
 				if (definition.authorizeSend && !(await definition.authorizeSend({ event, payload: checked, context: sendContext, ...scope }))) {
 					if (broadcast) return
@@ -555,7 +561,8 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 					// the browser sends is activity, like an HTTP request: it records `lastSeenAt`.
 					const fresh = remember(await options.sessions.load(request))
 					const eventContext = socketContext(request, services, fresh)
-					if (definition.auth === 'required' && !(await isAuthenticated(eventContext, fresh, options.sessions))) failAndClose(new ApiError('UNAUTHENTICATED', 401), 1008, 'Session expired')
+					if (requiresUser(definition.auth) && !(await isAuthenticated(eventContext, fresh, options.sessions))) failAndClose(new ApiError('UNAUTHENTICATED', 401), 1008, 'Session expired')
+					await enforcePermissions(definition.auth, eventContext, options.sessions)
 					if (definition.authorize && !(await definition.authorize({ context: eventContext, ...(roomId === undefined ? {} : { roomId }) }))) throw new ApiError('FORBIDDEN', 403)
 					if (definition.authorizeEvent && !(await definition.authorizeEvent({ event, payload, context: eventContext, ...(roomId === undefined ? {} : { roomId }) }))) throw new ApiError('FORBIDDEN', 403)
 					const handler = definition.handlers?.[event]

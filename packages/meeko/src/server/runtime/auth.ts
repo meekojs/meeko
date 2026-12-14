@@ -4,8 +4,9 @@
  * the endpoints under `/_meeko/session`. Server code only: the browser bundle
  * never imports it.
  */
-import type { AuthLogoutScope, AuthSnapshot, AuthWireSnapshot } from '../../shared/auth'
+import type { AuthLogoutScope, AuthWireSnapshot } from '../../shared/auth'
 import type { ServerErrorObserver } from '../errors'
+import type { ResolvedAccess } from './access'
 import type { ServerAuthOptions } from './definition'
 import type { RequestContext } from './request-context'
 import type { SessionHandle, SessionManager } from './sessions'
@@ -16,6 +17,7 @@ import { anonymousAuth, AUTH_DEVICE_REVOKE_ENDPOINT, AUTH_DEVICES_ENDPOINT, AUTH
 import { errorResponse, finish, guard } from '../contract-runtime'
 import { ApiError, normalizeServerError, reportServerError } from '../errors'
 import { sameOriginPath } from '../forms/index'
+import { registerAccess, requestPermissions, resolveAccess, then } from './access'
 import { boundedText } from './body'
 import { warnOnce } from './env'
 import { activeRequestOf, responseStateOf, sessionOf } from './request-context'
@@ -33,9 +35,13 @@ export interface ResolvedServerAuth {
 	/** The scopes besides `current` that `logout` declares it applies. */
 	readonly logoutScopes: readonly ('others' | 'all')[]
 	readonly loginPath: string
+	/** `access` and `roles`: what each role may do, and the roles of a request. */
+	readonly access?: ResolvedAccess | undefined
 	/** The application renders for `meeko build` (prerendered pages, static shells): no request has a user. */
 	readonly build: boolean
 }
+
+const authFields: ReadonlySet<string> = new Set<keyof ServerAuthOptions>(['user', 'access', 'roles', 'logout', 'logoutScopes', 'loginPath'])
 
 /**
  * Checks `auth` of `server/runtime.ts`: an object whose `user` and `logout` are functions and whose
@@ -47,7 +53,7 @@ export function resolveServerAuth(value: unknown, build = false): ResolvedServer
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new TypeError('server/runtime.ts: auth must be an object, such as { user: (context) => ({ name }) }')
 	const options = value as ServerAuthOptions
 	for (const key of Object.keys(options)) {
-		if (key !== 'user' && key !== 'logout' && key !== 'logoutScopes' && key !== 'loginPath') throw new TypeError(`server/runtime.ts: auth has an unknown field ${key}; use user, logout, logoutScopes or loginPath`)
+		if (!authFields.has(key)) throw new TypeError(`server/runtime.ts: auth has an unknown field ${key}; use ${[...authFields].join(', ')}`)
 	}
 	if (options.user !== undefined && typeof options.user !== 'function') throw new TypeError('server/runtime.ts: auth.user must be a function of the request context that returns the public user or null')
 	if (options.logout !== undefined && typeof options.logout !== 'function') throw new TypeError('server/runtime.ts: auth.logout must be a function of the request context')
@@ -59,6 +65,7 @@ export function resolveServerAuth(value: unknown, build = false): ResolvedServer
 		logout: options.logout as LogoutHook | undefined,
 		logoutScopes: [...new Set(options.logoutScopes ?? [])],
 		loginPath: options.loginPath ?? DEFAULT_LOGIN_PATH,
+		access: resolveAccess(options.access, options.roles),
 		build,
 	}
 }
@@ -68,16 +75,13 @@ const configurations = new WeakMap<SessionManager<unknown>, ResolvedServerAuth>(
 /** @internal Gives the requests of `sessions` the application's `auth`. */
 export function registerServerAuth(sessions: SessionManager<unknown>, auth: ResolvedServerAuth): void {
 	configurations.set(sessions, auth)
+	if (auth.access) registerAccess(sessions, auth.access)
 }
 
 /** The manager of a handle, which a host's own request context also carries. */
 function managerOf(session: SessionHandle<unknown> | undefined): SessionManager<unknown> | undefined {
 	const manager = (session as unknown as { readonly manager?: SessionManager<unknown> } | undefined)?.manager
 	return typeof manager === 'object' && manager !== null ? manager : undefined
-}
-
-function then<T, R>(value: PromiseLike<T> | T, next: (value: T) => R | PromiseLike<R>): R | PromiseLike<R> {
-	return typeof (value as PromiseLike<T> | null)?.then === 'function' ? (value as PromiseLike<T>).then(next) : next(value as T)
 }
 
 /** The projection is read to this depth and node count: a bound of the walk, not a limit of what a projection may hold. */
@@ -276,7 +280,8 @@ export function authResponsePersonal(context: RequestContext<unknown, unknown>):
  * What a request knows of its user. `loggedIn` follows the rule of `auth: "required"`: the
  * application's `isAuthenticated` if it declares one, else the Meeko session. With `auth.user`,
  * `loggedIn` is `user !== null`, and the projection only runs for an authenticated request (with
- * `sessions: false` and no `isAuthenticated`, for every request: it is the only judge).
+ * `sessions: false` and no `isAuthenticated`, for every request: it is the only judge). With
+ * `auth.access`, a signed-in state also has the permissions of its roles.
  */
 function computeAuth(context: RequestContext<unknown, unknown>): AuthWireSnapshot | PromiseLike<AuthWireSnapshot> {
 	const session = sessionOf(context)
@@ -289,12 +294,14 @@ function computeAuth(context: RequestContext<unknown, unknown>): AuthWireSnapsho
 	}
 	const project = options?.user
 	const disabled = isDisabledSession(session)
+	const access = options?.access
+	const signedIn = (user: unknown): AuthWireSnapshot | PromiseLike<AuthWireSnapshot> => (access ? then(requestPermissions(context, access), (permissions) => ({ loggedIn: true, user, permissions })) : { loggedIn: true, user })
 	const decide = (authenticated: boolean): AuthWireSnapshot | PromiseLike<AuthWireSnapshot> => {
-		if (!project) return { loggedIn: authenticated, user: null }
 		if (!authenticated) return anonymousAuth
+		if (!project) return signedIn(null)
 		return then(project(context), (value) => {
 			const user = publicUser(value, context)
-			return user === null ? anonymousAuth : { loggedIn: true, user }
+			return user === null ? anonymousAuth : signedIn(user)
 		})
 	}
 	if (manager && hasAuthenticator(manager)) return isAuthenticated(context, session, manager).then(decide)
@@ -303,7 +310,7 @@ function computeAuth(context: RequestContext<unknown, unknown>): AuthWireSnapsho
 	throw new Error('useAuth() and getAuth() have no way to know the user: server/runtime.ts disables Meeko sessions (sessions: false) and declares neither isAuthenticated nor auth.user. Declare auth.user (the public user, or null), or isAuthenticated.')
 }
 
-// `useAuth()`, `getAuth()` and `requireUser()` of the request that the server is serving.
+// `useAuth()`, `getAuth()`, `requireUser()` and `hasPermission()` of the request that the server is serving.
 provideServerAuth({
 	current: () => {
 		const active = activeRequestOf()
@@ -369,7 +376,7 @@ function crossSiteRead(request: Request, host: AuthEndpointHost): boolean {
 }
 
 /**
- * `GET /_meeko/session`: `{ loggedIn, user }` of the request, never cached (`no-store`, `Vary:
+ * `GET /_meeko/session`: `{ loggedIn, user, permissions? }` of the request, never cached (`no-store`, `Vary:
  * Cookie`). Another site cannot read it (no CORS), and a request the browser marks cross-site or
  * same-site is refused, so the size of the answer cannot tell another site whether its visitor is
  * signed in here. Like any request that loads the session, it records activity for the idle
@@ -382,8 +389,7 @@ async function sessionEndpoint(request: Request, host: AuthEndpointHost): Promis
 	try {
 		context = await host.createContext(request)
 		const snapshot = await requestAuth(context).load()
-		const body: AuthSnapshot = { loggedIn: snapshot.loggedIn, user: snapshot.user as AuthSnapshot['user'] }
-		const response = finish(json(200, body, { vary: 'Cookie', 'cross-origin-resource-policy': 'same-origin' }, request.method === 'HEAD'), context)
+		const response = finish(json(200, snapshot, { vary: 'Cookie', 'cross-origin-resource-policy': 'same-origin' }, request.method === 'HEAD'), context)
 		// The CSRF token of this request's session, also when it has none: a tab whose session ended elsewhere drops its own.
 		if (!isDisabledSession(sessionOf(context)) && !response.headers.has('x-meeko-csrf-token')) response.headers.set('x-meeko-csrf-token', '')
 		return response

@@ -127,12 +127,13 @@ export function redirect(url: string | URL, status: 301 | 302 | 303 | 307 | 308 
 	throw new Response(null, { status, headers: { location: String(url), 'cache-control': 'no-store' } })
 }
 
-/** Read by the server like `ApiError`: a 404 rendered with the nearest error page. */
-class PageNotFoundError extends Error {
-	readonly code = 'NOT_FOUND'
-	readonly status = 404
-	constructor() {
-		super('NOT_FOUND')
+/** Read by the server like `ApiError`: its status, rendered with the nearest error page. */
+export class PageStatusError extends Error {
+	constructor(
+		readonly code: string,
+		readonly status: number,
+	) {
+		super(code)
 		this.name = 'ApiError'
 	}
 }
@@ -156,7 +157,7 @@ class PageNotFoundError extends Error {
  */
 export function notFound(): never {
 	activePage('notFound')
-	throw new PageNotFoundError()
+	throw new PageStatusError('NOT_FOUND', 404)
 }
 
 interface BodyContext {

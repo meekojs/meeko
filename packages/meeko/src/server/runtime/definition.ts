@@ -1,6 +1,8 @@
+import type { Access } from '../../shared/access'
 import type { AuthUserResult, ExactAuthUser } from '../../shared/auth'
 import type { ServerErrorObserver } from '../errors'
 import type { McpOAuthServer } from '../mcp/oauth-server'
+import type { RequestRoles } from '../runtime/access'
 import type { RequestCookies } from '../runtime/cookies'
 import type { PlatformName, ServerPlatform } from '../runtime/platform'
 import type { ProcessErrorPolicy } from '../runtime/process-errors'
@@ -113,6 +115,7 @@ export interface ServerServicesContext<Env = unknown> {
  * - `user` decide qué llega al navegador. Sin ella, `useAuth().user` es siempre `null` y sólo
  *   `loggedIn` sale del servidor: los datos de la sesión pueden tener secretos. Con ella, `loggedIn`
  *   es `user !== null`.
+ * - `access` y `roles` (desde `2.1`) dan permisos a cada usuario según sus roles.
  * - `logout` cierra la sesión de un proveedor propio en `POST /_meeko/session/logout`; `logoutScopes`
  *   declara si también sabe cerrar las demás sesiones del usuario.
  * - `loginPath` es la página adonde `requireUser()` envía una petición sin sesión.
@@ -151,6 +154,24 @@ export interface ServerAuthOptions<Services = unknown, Env = unknown, User exten
 	 * En ejecución, el servidor rechaza la sesión misma y avisa de campos con nombre de secreto.
 	 */
 	readonly user?: (context: RequestContext<Services, Env>) => (User & ExactAuthUser<User>) | Promise<User & ExactAuthUser<User>>
+	/**
+	 * Roles y permisos de la aplicación (desde `2.1`), lo que devuelve `defineAccess`. Con él funcionan
+	 * `auth: { can }` en API, RPC y Socket, `requirePermission()`, `hasPermission()` y
+	 * `useAuth().can()`. Necesita {@link ServerAuthOptions.roles}.
+	 * @since 2.1.0
+	 */
+	readonly access?: Access
+	/**
+	 * Roles del usuario de la petición (desde `2.1`): un nombre, varios (sus permisos se suman) o
+	 * `null`. Sólo se llama con una petición autenticada, una vez por petición; un visitante sin
+	 * sesión nunca tiene permisos. Un rol que `access` no declara no concede nada y deja un aviso.
+	 * Leerlo de `session.current.data` es lo más rápido, pero un cambio de rol no llega a las sesiones
+	 * abiertas hasta que se renuevan: para aplicarlo al momento, léalo de la base de datos o cierre
+	 * las sesiones del usuario con `SessionManager.revokeSubject`. Al navegador llegan los nombres de
+	 * sus permisos, no los roles.
+	 * @since 2.1.0
+	 */
+	readonly roles?: (context: RequestContext<Services, Env>) => RequestRoles | Promise<RequestRoles>
 	/**
 	 * Cierra la sesión de un proveedor propio en `POST /_meeko/session/logout`, tras comprobar Origin
 	 * (y el token CSRF, con sesiones de Meeko). Con `sessions: false` es obligatoria para que
