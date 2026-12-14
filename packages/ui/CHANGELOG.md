@@ -8,6 +8,8 @@
 
 - **`UIMenubar`: un puntero quieto ya no le quita el foco al teclado.** Al abrir la lista con el teclado debajo del ratón, el foco saltaba al elemento que quedaba debajo. Corrige [#344](https://github.com/meekojs/meeko/issues/344).
 
+- **Guardar `app/styles/main.css` en desarrollo vuelve a actualizar los estilos sin recargar la página.** Sólo se recarga cuando cambian los nombres del `@theme` que usan las recetas. Corrige [#349](https://github.com/meekojs/meeko/issues/349).
+
 ## 2.0.0 — 2026-12-12
 
 Exige `@meekojs/meeko` `>=2 <3`. Los pasos comunes están en «Actualizar de 1.18 a 2.0», en el registro de cambios de `@meekojs/meeko`.

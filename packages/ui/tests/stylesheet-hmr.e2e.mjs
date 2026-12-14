@@ -138,6 +138,9 @@ for (const tokens of [undefined, { primary: 'rgb(10, 120, 30)' }]) {
 		assert.equal(await computed(tab, '#action', 'backgroundColor'), expected.button, 'the first paint has the stylesheet of @meekojs/ui')
 		assert.equal(await computed(tab, '.theme-mark', 'color'), expected.theme, 'the first paint has the stylesheet of the theme module')
 
+		await tab.evaluate(() => (globalThis.meekoSamePage = true))
+		const keptPage = async () => assert.equal(await tab.evaluate(() => globalThis.meekoSamePage), true, 'the page was updated in place, not reloaded')
+
 		const settle = async (selector, property, value) => {
 			await tab.waitForFunction(([selector, property, value]) => globalThis.getComputedStyle(globalThis.document.querySelector(selector))[property] === value, [selector, property, value], { timeout: 20_000 })
 			// A link that Vite replaced may still be loading: the old one goes once the new one loads. The app's
@@ -182,6 +185,7 @@ for (const tokens of [undefined, { primary: 'rgb(10, 120, 30)' }]) {
 				await settle('body', 'outlineColor', color)
 				await styled(`app stylesheet #${round}`)
 			}
+			await keptPage()
 		})
 
 		await t.test('editing the <style> of a component', async () => {
@@ -205,6 +209,7 @@ for (const tokens of [undefined, { primary: 'rgb(10, 120, 30)' }]) {
 			await settle('body', 'outlineColor', color)
 			await settle('.note', 'color', 'rgb(5, 60, 70)')
 			await styled('quick edits')
+			await keptPage()
 		})
 
 		await t.test('editing a module stylesheet still hot-updates it', async () => {
@@ -216,6 +221,12 @@ for (const tokens of [undefined, { primary: 'rgb(10, 120, 30)' }]) {
 			await settle('.theme-mark', 'color', expected.theme)
 			await tab.evaluate(() => globalThis.meekoUnstyled.splice(0))
 			await styled('module stylesheet')
+		})
+
+		await t.test('a new name in the @theme reloads the page, whose recipes must know it', async () => {
+			const reloaded = tab.waitForEvent('framenavigated', { timeout: 20_000 })
+			await writeFile(join(root, 'app/styles/main.css'), `${appStyles('rgb(9, 60, 70)')}\n@theme { --text-hero: 4rem; }\n`)
+			await reloaded
 		})
 
 		await t.test('a reload after the edits keeps every stylesheet', async () => {
