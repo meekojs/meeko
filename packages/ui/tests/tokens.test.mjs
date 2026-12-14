@@ -630,7 +630,7 @@ test('each new family of component tokens is declared and falls back to the glob
 		'--ui-progress-': ['height', 'radius', 'track', 'color', 'indeterminate-width', 'duration'],
 		'--ui-meter-': ['height', 'radius', 'track', 'optimum-color', 'suboptimum-color', 'even-less-good-color'],
 		'--ui-file-': ['color', 'gap', 'button-height', 'button-padding', 'button-radius', 'button-bg', 'button-bg-hover', 'button-border', 'button-color'],
-		'--ui-navigation-progress-': ['height', 'color', 'delay', 'duration'],
+		'--ui-navigation-progress-': ['height', 'color', 'error-color', 'delay', 'duration'],
 	}
 	for (const [prefix, names] of Object.entries(families))
 		for (const name of names) {
@@ -652,12 +652,15 @@ test('native <progress>, <meter> and file inputs get the tokens at zero specific
 	assert.match(await read('base.css'), /prefers-reduced-motion: reduce\) \{[^]*:where\(progress:indeterminate\) \{[^}]*animation: none/)
 })
 
-test('the navigation progress bar shows only while <html> has data-navigating, after its delay, and respects reduced motion', async () => {
+test('the navigation progress bar shows only while the router navigates, after its delay, and respects reduced motion', async () => {
 	const css = await read('navigation.css')
-	assert.match(css, /:root\[data-navigating\]::before \{[^}]*animation: ui-navigation-progress var\(--ui-navigation-progress-duration\) [^}]*var\(--ui-navigation-progress-delay\) forwards;/)
+	// Without the module the sheet follows the router by itself; with it, the script moves the bar.
+	assert.match(css, /:root\[data-navigating\]:not\(\[data-meeko-ui-navigation-progress\]\)::before \{[^}]*animation: ui-navigation-progress var\(--ui-navigation-progress-duration\) [^}]*var\(--ui-navigation-progress-delay\) forwards;/)
 	// Each declaration on its own: Prettier orders the properties of a rule.
 	assert.match(css, /:root::before \{[^}]*block-size: var\(--ui-navigation-progress-height\);/)
-	assert.match(css, /:root::before \{[^}]*background: var\(--ui-navigation-progress-color\);/)
+	assert.match(css, /:root::before \{[^}]*background-color: var\(--ui-navigation-progress-color\);/)
+	assert.match(css, /\[data-meeko-ui-navigation-progress='loading'\]::before \{[^}]*var\(--ui-navigation-progress-delay\) forwards;/)
+	assert.match(css, /\[data-meeko-ui-navigation-progress='error'\]::before \{[^}]*background-color: var\(--ui-navigation-progress-error-color\);/)
 	// Invisible when idle: its base state is hidden, so the delay shows nothing.
 	assert.match(css, /:root::before \{[^}]*opacity: var\(--ui-opacity-hidden\);/)
 	assert.match(css, /prefers-reduced-motion: reduce\) \{[^]*animation-name: ui-navigation-progress-still;/)

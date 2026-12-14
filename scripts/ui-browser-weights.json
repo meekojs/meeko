@@ -39,6 +39,7 @@
 	"packages/ui/tests/model-props.e2e.mjs": 19,
 	"packages/ui/tests/native-components.e2e.mjs": 40,
 	"packages/ui/tests/navigation-menu.e2e.mjs": 42,
+	"packages/ui/tests/navigation-progress.e2e.mjs": 20,
 	"packages/ui/tests/navigation.e2e.mjs": 53,
 	"packages/ui/tests/otp-resizable-carousel.e2e.mjs": 39,
 	"packages/ui/tests/popover-select.e2e.mjs": 186,

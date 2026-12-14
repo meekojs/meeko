@@ -169,6 +169,8 @@ export default defineMeekoModule<UIOptions>({
 		meeko.addPlugin(plugin('toast'))
 		// The width of the gutter of the scrollbar, `--ui-scrollbar-gutter`, for the locks of the page and for the app.
 		meeko.addPlugin(plugin('scrollbar-gutter'))
+		// The progress of each navigation, with the times of this tab, for the bar at the top of the page.
+		meeko.addPlugin(plugin('navigation-progress'))
 		// The one compilation of the app's sheet, with the classes of UI and those of the app. Loaded only when
 		// Vite resolves its configuration; it steps aside if the app already registers @tailwindcss/vite.
 		meeko.addVitePlugin(tailwindPlugins())
