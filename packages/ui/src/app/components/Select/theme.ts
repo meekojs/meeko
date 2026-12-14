@@ -103,11 +103,17 @@ export const selectRoot = {
 export const selectIconSizes = { xs: 'sm', sm: 'sm', md: 'md', lg: 'md', xl: 'md' } as const
 
 /**
- * What the box of the list of <UISelect> adds to the content of <UIPopover>: a list without options paints
- * nothing. Such is the one that `popovertarget` opens before the script arrives, or without it: an empty box
+ * The maximum width of the box of the list of <UISelect> and <UICombobox>: a longer option wraps. The minimum of
+ * `matchWidth` wins over it, so the list is never narrower than its trigger.
+ */
+export const selectListWidth = 'max-w-(--ui-select-list-max-width)'
+
+/**
+ * What the box of the list of <UISelect> adds to the content of <UIPopover>: its maximum width, and a list without
+ * options paints nothing. Such is the one that `popovertarget` opens before the script arrives, or without it: an empty box
  * under the trigger would look like a broken list.
  */
-export const selectPopover = 'has-[[role=listbox]:empty]:hidden'
+export const selectPopover = `${selectListWidth} has-[[role=listbox]:empty]:hidden`
 
 /**
  * Receta de `UISelect`, con los slots `base` (la raíz), `trigger` (el botón, que además toma el aspecto de campo de
