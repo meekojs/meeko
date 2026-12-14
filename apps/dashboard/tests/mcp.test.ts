@@ -60,7 +60,7 @@ test('the MCP server shows the Meeko logo served by its own dashboard', async ()
 	const icons = client.getServerVersion()?.icons
 	await client.close()
 
-	assert.deepEqual(icons, [{ src: 'http://127.0.0.1/brand/meeko-logo.png', mimeType: 'image/png' }])
+	assert.deepEqual(icons, [{ src: 'http://127.0.0.1/brand/favicon-64.png', mimeType: 'image/png' }])
 })
 
 for (const { title, digest, headers, status } of [

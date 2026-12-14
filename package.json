@@ -9,6 +9,7 @@
 		"agents:sync": "node scripts/sync-agents.mjs",
 		"benchmark": "pnpm -F @meekojs/meeko run benchmark",
 		"benchmark:scenarios": "pnpm -F @meekojs/meeko run benchmark:scenarios",
+		"brand:assets": "node scripts/brand-assets.mjs",
 		"build": "turbo run build",
 		"build:apps": "turbo run build --filter=./apps/*",
 		"build:packages": "turbo run build --filter=./packages/*",
@@ -66,6 +67,7 @@
 		"prettier": "catalog:",
 		"prettier-plugin-css-order": "catalog:",
 		"prettier-plugin-packagejson": "catalog:",
+		"sharp": "catalog:",
 		"turbo": "catalog:",
 		"typescript": "catalog:typescript6"
 	},

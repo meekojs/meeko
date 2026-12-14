@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { codeBlockProblems, codeBlocks, translationCodeProblems } from '../src/content/code-blocks'
+import { addedCodeBlockProblems, codeBlockProblems, codeBlocks, translationCodeProblems } from '../src/content/code-blocks'
 
 const fence = '```'
 const block = (code: string, info = 'ts') => `${fence}${info}\n${code}\n${fence}`
@@ -27,6 +27,30 @@ describe('codeBlockProblems', () => {
 	for (const { name, original, translation, problems } of cases) {
 		test(name, () => {
 			const found = codeBlockProblems(original, translation)
+
+			assert.equal(found.length, problems.length, found.join('\n'))
+			for (const [index, pattern] of problems.entries()) assert.match(found[index]!, pattern)
+		})
+	}
+})
+
+describe('addedCodeBlockProblems', () => {
+	const original = page(block('say("Hola")'), block('b()'))
+	const translated = page(block('say("Hello")'), block('b()'))
+	const newBlock = page(block('say("Hola")'), block('b()'), block('c()'))
+	const cases: ReadonlyArray<{ name: string; before?: string; after: { original: string; translation: string }; problems: readonly RegExp[] }> = [
+		{ name: 'code that was already translated does not count against an edit of the prose', after: { original, translation: `${translated}\nMore.\n` }, problems: [] },
+		{ name: 'a block that the edit translates is reported', after: { original, translation: page(block('say("Hello")'), block('b() // two')) }, problems: [/^Code block 2 \(line \d+\) differs from the original/] },
+		{ name: 'a block that changed in the original must reach the translation', after: { original: page(block('say("Hola", 1)'), block('b()')), translation: translated }, problems: [/^Code block 1 of the original .* changed since it was translated/] },
+		{ name: 'a new block of the original that the translation copies passes', after: { original: newBlock, translation: page(block('say("Hello")'), block('b()'), block('c()')) }, problems: [] },
+		{ name: 'a new block of the original that the translation lacks is reported', after: { original: newBlock, translation: translated }, problems: [/has 2 code blocks and the original 3/] },
+		{ name: 'a translation that already lacked a block may be edited', before: page(block('b()')), after: { original, translation: `${page(block('b()'))}\nMore.\n` }, problems: [] },
+		{ name: 'a translation that drops a block is reported', after: { original, translation: page(block('b()')) }, problems: [/has 1 code blocks and the original 2/] },
+	]
+
+	for (const { name, before = translated, after, problems } of cases) {
+		test(name, () => {
+			const found = addedCodeBlockProblems({ original, translation: before }, after)
 
 			assert.equal(found.length, problems.length, found.join('\n'))
 			for (const [index, pattern] of problems.entries()) assert.match(found[index]!, pattern)

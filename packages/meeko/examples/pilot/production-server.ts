@@ -19,7 +19,7 @@ interface AppModule {
 const contentTypes: Record<string, string> = {
 	'/client.js': 'text/javascript; charset=utf-8',
 	'/style.css': 'text/css; charset=utf-8',
-	'/meeko-logo.png': 'image/png',
+	'/meeko-logo.svg': 'image/svg+xml',
 }
 
 /** Sirve los artefactos compilados sin middleware ni transformaciones de Vite. */

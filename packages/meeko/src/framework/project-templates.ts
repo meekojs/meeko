@@ -178,7 +178,7 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
 
 /** Standalone fallback shared by SSR and browser navigation. */
 export const defaultErrorPageSource = `<script lang="ts">
-	import logo from "./meeko-logo.webp?no-inline"
+	import logo from "./meeko-logo.svg?no-inline"
 
 	const props = defineProps<{ status: number; message: string }>()
 </script>
