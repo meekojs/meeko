@@ -598,6 +598,16 @@ export interface NavigateOptions {
 	readonly replace?: boolean
 	/** Activa o desactiva la View Transition de esta navegación; sin ella, la de `viewTransitions` en `meeko.config.ts`. */
 	readonly viewTransition?: boolean
+	/**
+	 * `true` cambia la query o el fragmento de la URL sin volver a cargar la página: sigue montada, con su estado y su
+	 * posición, y no se ejecutan el middleware ni los datos. `useRoute().url` y `useSearchParam` leen la URL nueva, y
+	 * atrás y adelante entre estas entradas tampoco recargan. Es para lo que la página ya sabe mostrar, como un modal
+	 * abierto. Rechaza con un `TypeError` si la URL es de otra ruta.
+	 *
+	 * @since 2.1.0
+	 * @example `await navigate("?cliente=42", { shallow: true })`
+	 */
+	readonly shallow?: boolean
 }
 
 /**
