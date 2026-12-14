@@ -25,7 +25,7 @@ export const settingsModalTheme = defineTheme({
 		close: '',
 		body: 'flex flex-1 overflow-hidden p-0 max-compact:flex-col max-phone:p-0',
 		nav: [
-			'flex w-(--ui-settings-modal-nav-width) flex-none flex-col gap-4 overflow-y-auto overscroll-contain border-e-(length:--ui-border-width) border-e-ui-border p-3 [scrollbar-width:thin]',
+			'flex w-(--ui-settings-modal-nav-width) flex-none flex-col gap-4 overflow-y-auto overscroll-contain border-e-(length:--ui-border-width) border-e-ui-border bg-ui-panel p-3 [scrollbar-width:thin]',
 			'max-compact:w-auto max-compact:flex-row max-compact:gap-1 max-compact:overflow-x-auto max-compact:border-e-0 max-compact:p-2 max-compact:[scrollbar-width:none]',
 			scrollFadeX,
 		],
