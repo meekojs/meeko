@@ -142,15 +142,24 @@ export default definePlugin<Options>(async (app, options) => {
 			: []
 		return { htmlAttrs, ...(link.length ? { link } : {}), ...(meta.length ? { meta } : {}) }
 	})
-	if (app.side === 'client')
+	if (app.side === 'client') {
+		const targetLocale = (url: URL): string => localeOf(url.pathname, options.locales, options.defaultLocale)
+		// Meeko 2.0 has no `prepareRoute`: there, the navigation waits for the catalogs in its guard.
+		const preparesRoutes = typeof app.prepareRoute === 'function'
 		app.beforeNavigate(async (url, routeId) => {
-			const target = localeOf(url.pathname, options.locales, options.defaultLocale)
+			const target = targetLocale(url)
 			if (target !== locale) {
 				// Following a link to another language is an explicit choice: remember it, then load that document.
 				if (options.cookie) document.cookie = localeCookie(options.cookie, target, location.hostname)
 				window.location.assign(url.href)
 				return false
 			}
-			await load(routeId)
+			if (!preparesRoutes) await load(routeId)
 		})
+		// A link to another language loads a document: there is nothing to prepare here.
+		if (preparesRoutes)
+			app.prepareRoute(async (url, routeId) => {
+				if (targetLocale(url) === locale) await load(routeId)
+			})
+	}
 })

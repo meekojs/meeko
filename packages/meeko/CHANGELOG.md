@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`app.prepareRoute` en los plugins: carga lo que una ruta necesita antes de pintarse.** Se ejecuta al precargar un enlace y, en la navegación, a la vez que se piden el código y los datos de la página; `beforeNavigate` sigue siendo la guarda que puede cancelarla. `@meekojs/meeko/i18n` lo usa para sus catálogos, que antes retrasaban una ida y vuelta la primera visita a cada página ([#338](https://github.com/meekojs/meeko/issues/338)).
+
 ## 2.0.0 — 2026-12-12
 
 Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los avisos que lo anunciaban.
