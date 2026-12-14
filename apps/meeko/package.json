@@ -28,7 +28,8 @@
 		"@meekojs/ui": "workspace:*",
 		"meeko-docs": "workspace:*",
 		"meeko-docs-content": "workspace:*",
-		"pg": "catalog:"
+		"pg": "catalog:",
+		"valibot": "catalog:"
 	},
 	"devDependencies": {
 		"@meekojs/prettier-plugin": "catalog:",
