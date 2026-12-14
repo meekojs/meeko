@@ -158,6 +158,19 @@ export interface UIMessages {
 		/** Nombre accesible de la navegación de las secciones, si no se pasa `navLabel`. */
 		readonly sections: string
 	}
+	/** `<UITour>`, desde `2.1`. */
+	readonly tour: {
+		/** Texto del progreso; `{current}` es el número del paso y `{total}`, cuántos hay. */
+		readonly progress: string
+		/** Botón que vuelve al paso anterior. */
+		readonly previous: string
+		/** Botón que avanza al paso siguiente. */
+		readonly next: string
+		/** Botón que cierra el recorrido sin terminarlo. */
+		readonly skip: string
+		/** Botón del último paso. */
+		readonly finish: string
+	}
 	/** `<UIPageFeedback>`, desde `2.0`. */
 	readonly pageFeedback: {
 		/** La pregunta, si no se pasa `title`. */

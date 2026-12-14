@@ -111,6 +111,7 @@ import type { themeToggleTheme } from '../components/ThemeToggle/theme'
 import type { toastTheme } from '../components/Toast/theme'
 import type { toggleTheme } from '../components/Toggle/theme'
 import type { toggleGroupTheme } from '../components/ToggleGroup/theme'
+import type { tourTheme } from '../components/Tour/theme'
 import type { traceTheme } from '../components/Trace/theme'
 import type { UIDensity } from './forms'
 import type { UIMessageOverrides } from './messages'
@@ -629,6 +630,8 @@ export interface UIDefaults {
 	 * @since 1.15.0
 	 */
 	readonly trace?: UIComponentDefaults<typeof traceTheme>
+	/** `UITour`, desde `2.1`. */
+	readonly tour?: UIComponentDefaults<typeof tourTheme>
 }
 
 /**

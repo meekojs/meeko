@@ -233,6 +233,7 @@ Un componente con algo propio que personalizar lo lee de una familia `--ui-<comp
 | `--ui-carousel-*`            | `Carousel`: `gap` entre diapositivas y `vertical-height` del visor de un carrusel vertical.                                                     |
 | `--ui-message-scroller-*`    | `MessageScroller`: `gap` entre mensajes y `padding` de la lista.                                                                                |
 | `--ui-questionnaire-*`       | `Questionnaire`: `gap` entre el progreso, la pregunta y los botones.                                                                            |
+| `--ui-tour-width`            | `Tour`: el ancho del panel de cada paso.                                                                                                        |
 | `--ui-hover-card-*`          | `HoverCard`: `width` y los retrasos de apertura y de cierre (`open-delay`, `close-delay`).                                                      |
 | `--ui-input-otp-*`           | `InputOTP`: `caret-duration`, lo que tarda en parpadear el cursor de la casilla activa.                                                         |
 | `--ui-skeleton-*`            | `Skeleton`: `circle-size` y `rect-height`, el lado de `shape="circle"` y el alto de `shape="rect"`.                                             |

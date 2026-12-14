@@ -117,6 +117,7 @@ export const navigation = [
 			{ label: 'Drawer', href: '/components/drawer', description: 'Panel lateral', en: { label: 'Drawer', description: 'Side panel' } },
 			{ label: 'Popover', href: '/components/popover', description: 'Menús, diálogos ligeros y contenido anclado', en: { label: 'Popover', description: 'Menus, lightweight dialogs and anchored content' } },
 			{ label: 'Tooltip', href: '/components/tooltip', description: 'Texto breve al señalar un elemento', en: { label: 'Tooltip', description: 'Short text when pointing at an element' } },
+			{ label: 'Tour', href: '/components/tour', description: 'Recorrido guiado por los elementos de la pantalla', en: { label: 'Tour', description: 'Guided tour of the elements of the screen' } },
 			{ label: 'HoverCard', href: '/components/hover-card', description: 'Vista previa interactiva al señalar un enlace', en: { label: 'HoverCard', description: 'Interactive preview when pointing at a link' } },
 			{ label: 'ContextMenu', href: '/components/context-menu', description: 'Menú que se abre con el clic derecho sobre una zona', en: { label: 'ContextMenu', description: 'Menu that opens with a right click on an area' } },
 			{ label: 'CommandPalette', href: '/components/command-palette', description: 'Búsqueda de órdenes con el teclado', en: { label: 'CommandPalette', description: 'Keyboard command search' } },

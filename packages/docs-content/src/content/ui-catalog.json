@@ -307,6 +307,11 @@
 		"summary": "Settings dialog: grouped section navigation beside the chosen section, a scrolling row on phones",
 		"since": "2.1"
 	},
+	"UITour": {
+		"group": "feedback",
+		"summary": "Guided tour for onboarding: highlights elements of the page one by one with an anchored panel, skips the hidden ones, `storageKey` shows it once",
+		"since": "2.1"
+	},
 	"UINavigationMenu": {
 		"group": "navigation",
 		"summary": "Site nav with dropdown panels",

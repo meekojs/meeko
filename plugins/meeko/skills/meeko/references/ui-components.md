@@ -2,7 +2,7 @@
 
 # `@meekojs/ui` component catalog
 
-**Check this catalog before writing a custom component or adding an external UI dependency.** 117 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
+**Check this catalog before writing a custom component or adding an external UI dependency.** 118 components, auto-registered with the `UI` prefix (no imports); the ones of a separate module, such as `@meekojs/ui/editor`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.
 
 Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `prop: {a, b?, …}[]` an array of objects with those keys (`?` optional, `…` more), `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field('x')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).
 
@@ -130,6 +130,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UISettingsModal` (2.1): Settings dialog: grouped section navigation beside the chosen section, a scrolling row on phones. Props: `title*`, `groups*: {title?, sections}[]`, `description`, `navLabel`, `closeOnEscape`, `closeOnBackdrop`, `beforeDismiss`, `closeLabel`. Models: `model`, `model:section`. S: `section(section)`, `icon(section)`, `section-<value>`. E: `close(reason)`.
 - `UIToast`: Notice, via `useToast().add({ text, color, duration })`. Props: `text*`, `actions`, `variant: soft|surface|outline|solid`, `color`, `surface`, `duration`, `closeLabel`. S: `actions`. E: `dismiss`.
 - `UITooltip`: Tooltip. Props: `text`, `placement`, `offset`, `openDelay`, `closeDelay`, `surface`, `triggerClass`, `triggerId`. Models: `model`. S: `default`, `trigger`, `anchor(trigger)`. E: `close`.
+- `UITour` (2.1): Guided tour for onboarding: highlights elements of the page one by one with an anchored panel, skips the hidden ones, `storageKey` shows it once. Props: `items*: {target?, title, description?, placement?}[]`, `storageKey`. Models: `model`, `model:step`. S: `step(item, index)`. E: `close(reason, step)`.
 
 ## Conversation and AI interfaces
 

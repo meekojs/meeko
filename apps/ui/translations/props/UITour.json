@@ -1,0 +1,14 @@
+{
+	"items": {
+		"es": "Los pasos, en orden.",
+		"en": "The steps, in order."
+	},
+	"storageKey": {
+		"es": "Clave de `localStorage` donde se anota que ya se vio: con ella, el recorrido se abre solo la primera vez y no vuelve a hacerlo en ese navegador, se termine o se omita. Para recordarlo por cuenta, guárdalo en `close` y abre con `model`.",
+		"en": "`localStorage` key that records that it was already seen: with it, the tour opens by itself the first time and does not do it again in that browser, whether it is finished or skipped. To remember it per account, save it in `close` and open it with `model`."
+	},
+	"class": {
+		"es": "Clases adicionales del `<dialog>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<dialog>`; the same as `ui.base`."
+	}
+}

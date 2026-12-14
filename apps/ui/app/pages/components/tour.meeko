@@ -1,0 +1,95 @@
+<script lang="ts">
+	import type { UITourItem } from '@meekojs/ui/runtime'
+
+	import { tourEnglishExamples, tourExamples } from '../../utils/examples/tour'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? tourEnglishExamples : tourExamples
+
+	const related = [
+		{ href: '/components/questionnaire', label: 'Questionnaire' },
+		{ href: '/components/hint', label: 'Hint' },
+		{ href: '/components/steps', label: 'Steps' },
+	] as const
+
+	const open = signal(false)
+	const items: readonly UITourItem[] = [
+		{ title: t('tour.demo.welcomeTitle'), description: t('tour.demo.welcomeText') },
+		{ target: '#tour-create', title: t('tour.demo.createTitle'), description: t('tour.demo.createText') },
+		{ target: '#tour-filter', title: t('tour.demo.filterTitle'), description: t('tour.demo.filterText'), placement: 'top' },
+		{ target: '#tour-search', title: t('tour.demo.searchTitle'), description: t('tour.demo.searchText'), placement: 'right' },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		component="UITour"
+		bind:title="t('tour.title')"
+		bind:description="t('tour.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="tour.intro"
+				bind:links="{ questionnaire: '/components/questionnaire', hint: '/components/hint' }"
+			/>
+		</p>
+		<h2 id="usage">{t('tour.usage.title')}</h2>
+		<p>
+			<DocsText key="tour.usage.text" />
+		</p>
+		<DocsPreview>
+			<UIButton id="tour-create">{t('tour.demo.create')}</UIButton>
+			<UIButton
+				id="tour-filter"
+				variant="outline"
+				color="neutral"
+			>
+				{t('tour.demo.filter')}
+			</UIButton>
+			<UIButton
+				id="tour-search"
+				variant="outline"
+				color="neutral"
+			>
+				{t('tour.demo.search')}
+			</UIButton>
+			<UIButton
+				variant="ghost"
+				on:click="() => (open.value = true)"
+			>
+				{t('tour.demo.start')}
+			</UIButton>
+		</DocsPreview>
+		<UITour
+			model="open"
+			bind:items="items"
+		/>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="once">{t('tour.once.title')}</h2>
+		<p>
+			<DocsText key="tour.once.text" />
+		</p>
+		<DocsCode bind:code="code.once" />
+		<DocsCode bind:code="code.account" />
+		<h2 id="missing">{t('tour.missing.title')}</h2>
+		<p>
+			<DocsText key="tour.missing.text" />
+		</p>
+		<h2 id="content">{t('tour.content.title')}</h2>
+		<p>
+			<DocsText key="tour.content.text" />
+		</p>
+		<DocsCode bind:code="code.content" />
+		<h2 id="theme">{t('tour.theme.title')}</h2>
+		<p>
+			<DocsText key="tour.theme.intro" />
+		</p>
+		<h2 id="accessibility">{t('tour.a11y.title')}</h2>
+		<p>
+			<DocsText key="tour.a11y.intro" />
+		</p>
+	</ComponentPage>
+</template>
