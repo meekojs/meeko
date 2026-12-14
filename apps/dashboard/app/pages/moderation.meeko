@@ -479,7 +479,7 @@
 				bind:title="t('moderation.pages')"
 				bind:description="t('moderation.known', { count: pageCount.value, site: siteLabels[site] })"
 			>
-				<div class="dash-tight">
+				<div class="dash-tight moderation-rules">
 					<form
 						class="moderation-rule"
 						novalidate
@@ -952,11 +952,32 @@
 </template>
 
 <style scoped>
+	/* The form is laid out by the room of its card, which the sidebar narrows, and not by the window. */
+	.moderation-rules {
+		container-type: inline-size;
+	}
 	.moderation-rule {
 		display: grid;
-		grid-template-columns: minmax(var(--ui-floating-panel-width), 2fr) minmax(var(--ui-table-column-min), 1fr) auto minmax(var(--ui-table-column-min), 2fr) auto;
+		grid-template-columns: minmax(0, 1fr);
 		align-items: end;
 		gap: var(--ui-space-3) var(--ui-space-4);
+	}
+	@container (min-width: 36rem) {
+		.moderation-rule {
+			grid-template-columns: minmax(0, 1fr) max-content;
+		}
+		.moderation-rule-page {
+			grid-column: 1 / -1;
+		}
+	}
+	/* One row, where every field fits whole. */
+	@container (min-width: 76rem) {
+		.moderation-rule {
+			grid-template-columns: minmax(var(--ui-floating-panel-width), 2fr) minmax(var(--ui-table-column-min), 1fr) max-content minmax(var(--ui-table-column-min), 2fr) max-content;
+		}
+		.moderation-rule-page {
+			grid-column: auto;
+		}
 	}
 	.moderation-announcement-row {
 		display: grid;
@@ -983,16 +1004,7 @@
 	.moderation-preview-frame :global(.moderation-preview-skeleton > span) {
 		animation: none;
 	}
-	@media (max-width: 75rem) {
-		.moderation-rule {
-			grid-template-columns: minmax(0, 1fr) auto;
-		}
-		.moderation-rule-page {
-			grid-column: 1 / -1;
-		}
-	}
 	@media (max-width: 40rem) {
-		.moderation-rule,
 		.moderation-announcement-row {
 			grid-template-columns: minmax(0, 1fr);
 		}
