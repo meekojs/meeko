@@ -343,6 +343,33 @@ test('UISelect documents keyboard and mouse choice, search, multiple with max, n
 	assert.deepEqual(errors, [])
 })
 
+test('a long option wraps at the maximum width of the list, which is never narrower than its trigger', { timeout: 120_000 }, async (context) => {
+	const { browser, origin, output } = await startDemo(context)
+	for (const name of ['select', 'combobox']) {
+		const { errors, page } = await open(browser, origin, `/components/${name}`)
+		const trigger = page.locator('[data-meeko-select-trigger]').first()
+		const list = page.locator('#' + (await trigger.getAttribute('aria-controls')))
+		const root = page.locator('[data-meeko-select]').first()
+		const maximum = await page.evaluate(() => Number.parseFloat(globalThis.getComputedStyle(globalThis.document.documentElement).fontSize) * 24)
+		await root.evaluate((element) => (element.style.width = '160px'))
+		await trigger.click()
+		const option = list.getByRole('option').first()
+		await option.waitFor()
+		const line = (await rect(option)).bottom - (await rect(option)).top
+		await option.evaluate((element) => element.prepend('Una opción con un nombre muy largo '.repeat(8)))
+		const long = await rect(list, true)
+		const wrapped = await rect(option)
+		assert.equal(long.width, maximum, `${name}: the list stops at its maximum`)
+		assert.ok(wrapped.bottom - wrapped.top > line && wrapped.right <= long.right, `${name}: the text wraps inside the list`)
+		await page.screenshot({ path: `${output}/${name}-long-option.png` })
+		// A trigger wider than the maximum: the list keeps up with it.
+		await root.evaluate((element) => (element.style.width = '600px'))
+		assert.equal((await rect(list, true)).width, (await rect(trigger)).width, `${name}: as wide as its trigger`)
+		assert.deepEqual(errors, [])
+		await page.close()
+	}
+})
+
 test('a closed UISelect or UICombobox sends no options in its HTML and builds them when it opens with the keyboard', { timeout: 120_000 }, async (context) => {
 	const { browser, origin } = await startDemo(context)
 	// The SSR of a closed list: the listbox that aria-controls names, empty. A page with long lists sent and

@@ -4,6 +4,9 @@
 >
 	import { attempt } from '../../utils/errors'
 
+	// A form of one column: its lines are easier to read in a narrower one.
+	export const layoutProps = { width: 'lg' } as const
+
 	const { search } = usePage()
 
 	export const pending = await attempt(() => rpc.guides.pending())

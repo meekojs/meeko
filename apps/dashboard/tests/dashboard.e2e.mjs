@@ -175,6 +175,23 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 		.waitFor()
 	assert.equal(await page.getByRole('button', { name: `Activar el #${second}` }).count(), 1)
 
+	// A page chooses the width of its content with `layoutProps`, also without reloading; the others take it all.
+	await page.setViewportSize({ width: 1920, height: 900 })
+	const contentLeavesRoom = () =>
+		page.evaluate(() => {
+			const content = globalThis.document.querySelector('main').parentElement
+			return content.clientWidth < content.parentElement.clientWidth
+		})
+	await page.goto(`${origin}/sources/new`, { waitUntil: 'networkidle' })
+	await hydrated()
+	assert.equal(await contentLeavesRoom(), true, 'the form of a new guide is narrower than the window')
+	await page.getByRole('link', { name: 'Cancelar' }).click()
+	await page.getByRole('heading', { level: 1, name: 'Fuentes' }).waitFor()
+	assert.equal(await contentLeavesRoom(), false, 'the list takes the whole width')
+	await page.goBack()
+	await page.getByRole('link', { name: 'Cancelar' }).waitFor()
+	assert.equal(await contentLeavesRoom(), true)
+
 	// Narrow screens: no page overflows sideways.
 	await page.setViewportSize({ width: 390, height: 844 })
 	for (const path of ['/', '/sources', '/snapshots']) {
