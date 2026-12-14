@@ -677,6 +677,17 @@ for (const [name, settings, initial, change] of [
 		)
 	})
 
+test('a click on an option is cancelled, so a <label> around the select does not forward it to the trigger and open the list again', () => {
+	mounted({ options: colors }, 'Rojo', ({ select, model }) => {
+		select.openList()
+		let prevented = false
+		select.optionClick({ preventDefault: () => (prevented = true), target: { closest: () => ({ getAttribute: () => '2' }) } })
+		assert.equal(prevented, true)
+		assert.equal(model.value, 'Azul')
+		assert.equal(select.open.value, false)
+	})
+})
+
 test('a reset of the form goes back to the value the select was mounted with, and a choice gives the focus back to the trigger', () => {
 	mounted({ options: colors, name: 'color', required: true }, 'Rojo', ({ select, model, emitted }) => {
 		const { root, focused, fire, count } = fakeRoot()
