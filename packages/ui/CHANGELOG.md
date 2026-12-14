@@ -4,6 +4,8 @@
 
 - **`UIFieldGroup` alinea los controles de cada fila.** Con una etiqueta de varias líneas junto a otra de una, los dos controles empiezan a la misma altura y la etiqueta corta queda pegada al suyo; vale para cualquier número de columnas. `UIField` agrupa el control y sus mensajes en un elemento propio, con el slot nuevo `content` en `ui`: un estilo tuyo que busque el control como hijo directo del campo tiene que bajar un nivel. Corrige [#403](https://github.com/meekojs/meeko/issues/403).
 
+- **`UICheckbox`, `UISwitch` y `UIRadioGroup` alinean su control con la primera línea del texto.** Con una etiqueta de varias líneas o una descripción, antes quedaba centrado respecto a todo el bloque.
+
 - **`UIFieldGroup`: espaciado de la leyenda y de `divided`.** Una leyenda sin `description` guarda con los campos la separación de `gap`, y las filas de `divided` llegan al borde superior e inferior de la `UICard`. Corrige [#401](https://github.com/meekojs/meeko/issues/401).
 
 - **La barra superior de `UILayoutDashboard` sigue el `gutter` del contenido.** Antes se quedaba en el margen `md`, y con `gutter="sm"` o `"lg"` no empezaba donde el contenido; también sigue `--ui-container-gutter`. Con `gutter="none"` conserva el margen `md`, para que sus controles no se peguen al borde. Corrige [#385](https://github.com/meekojs/meeko/issues/385).
