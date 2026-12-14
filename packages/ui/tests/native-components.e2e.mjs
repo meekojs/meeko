@@ -23,6 +23,24 @@ const focusPage = `<template>
 </template>
 `
 
+/** Lists of 60 options with a chosen one far from the start; those of `late` arrive once its list is open. */
+const longLists = `<script lang="ts">
+	import { signal } from '@meekojs/meeko'
+	const options = Array.from({ length: 60 }, (_, index) => 'Opción ' + (index + 1))
+	const chosen = signal<string | null>('Opción 45')
+	const late = signal<string[]>([])
+	const load = () => setTimeout(() => (late.value = options), 100)
+</script>
+<template>
+	<main style="display: grid; gap: 12px; width: 300px; min-height: 200vh; align-content: start;">
+		<UISelect id="select" model="chosen" bind:options="options" />
+		<UICombobox id="combobox" model="chosen" bind:options="options" />
+		<UICombobox id="search" searchable model="chosen" bind:options="options" />
+		<div on:click="load"><UISelect id="late" model="chosen" bind:options="late.value" /></div>
+	</main>
+</template>
+`
+
 /** Firefox and WebKit run only when their Playwright builds are installed; Chrome always runs. */
 const engines = [
 	['chrome', () => launchChromium()],
@@ -71,7 +89,7 @@ for (const [name, start] of engines) {
 		const browser = await launch(name, start, t)
 		if (!browser) return
 		t.after(() => browser.close())
-		const { origin } = await createNativeApp(t, { 'app/pages/focus.meeko': focusPage })
+		const { origin } = await createNativeApp(t, { 'app/pages/long-lists.meeko': longLists, 'app/pages/focus.meeko': focusPage })
 
 		await t.test('UITabs: roles, keyboard, panels with hidden and an indicator that moves', async () => {
 			const { page, errors } = await open(browser, origin)
@@ -640,6 +658,59 @@ for (const [name, start] of engines) {
 				await page.keyboard.press('Escape')
 			}
 			assert.deepEqual(errors, [])
+			await page.close()
+		})
+
+		await t.test('UISelect and UICombobox open a long list with the chosen option in its middle, also when the options arrive later', async () => {
+			const { page, errors } = await open(browser, `${origin}/long-lists`)
+			for (const id of ['select', 'combobox', 'search', 'late']) {
+				const trigger = page.locator(`#${id}`)
+				// The second opening starts from where the first one was left: at the top.
+				for (const round of ['first opening', 'reopening']) {
+					await trigger.click()
+					const option = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"] [aria-selected=true]`)
+					await option.and(page.locator('[data-active]')).waitFor()
+					await page.evaluate(() => new Promise((done) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(done))))
+					const offset = await option.evaluate((element) => {
+						const middle = (box) => (box.top + box.bottom) / 2
+						return Math.abs(middle(element.getBoundingClientRect()) - middle(element.closest('[data-meeko-popover]').getBoundingClientRect()))
+					})
+					assert.ok(offset <= 2, `${id}, ${round}: ${offset}px from the middle`)
+					await option.evaluate((element) => (element.closest('[data-meeko-popover]').scrollTop = 0))
+					await page.keyboard.press('Escape')
+					await option.waitFor({ state: 'hidden' })
+				}
+			}
+			assert.equal(await page.evaluate(() => globalThis.scrollY), 0, 'the document stays where it was')
+			assert.deepEqual(errors, [])
+			await page.close()
+		})
+
+		await t.test('a double click selects the text of the content, not that of an action', async () => {
+			const { page } = await open(browser, origin)
+			await page.evaluate(() => {
+				const actions = ['<button>Guardar</button>', '<details><summary>Detalles</summary></details>', '<label>Nombre</label>', '<div role="tab">General</div>', '<div role="menuitem">Copiar</div>']
+				const contents = ['<p>Contenido</p>', '<label><textarea>Escrito</textarea></label>']
+				const box = (id, items) => `<div id="${id}">${items.map((item) => `<div>${item}</div>`).join('')}</div>`
+				globalThis.document.body.innerHTML = box('actions', actions) + box('contents', contents)
+			})
+			/** What a double click on the text of each case leaves selected, also inside a field. */
+			const selections = async (id) => {
+				const found = []
+				for (const target of await page.locator(`#${id} :not(:has(*))`).all()) {
+					await page.evaluate(() => globalThis.getSelection().removeAllRanges())
+					await target.dblclick({ position: { x: 16, y: 10 } })
+					found.push(
+						await page.evaluate(() => {
+							const field = globalThis.document.activeElement
+							return (field?.localName === 'textarea' ? field.value.slice(field.selectionStart, field.selectionEnd) : globalThis.getSelection().toString()).trim()
+						}),
+					)
+				}
+				return found
+			}
+			assert.deepEqual(await selections('actions'), ['', '', '', '', ''])
+			assert.deepEqual(await selections('contents'), ['Contenido', 'Escrito'])
 			await page.close()
 		})
 	})
