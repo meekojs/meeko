@@ -10,8 +10,11 @@ import { isDialogEntry, pushDialogEntry } from '../utils/dialog-entry'
 
 const modalKey = createContext<ModalContext>('@meekojs/ui/modal')
 const instanceKey = createContext<ModalInstanceContext>('@meekojs/ui/modal.instance')
-/** Un `UIModal` ya hizo suya la instancia: los `UIModal` de su contenido son declarativos y no la heredan. */
-const claimedKey = createContext<boolean>('@meekojs/ui/modal.claimed')
+/**
+ * Un `UIModal` o un `UIDrawer` ya hizo suya la instancia: los de su contenido son declarativos y no la heredan. La marca va con la
+ * instancia, no con el diálogo: el contenido de un snippet se monta en quien lo escribe, que no desciende de él.
+ */
+const claimKey = createContext<{ taken: boolean }>('@meekojs/ui/modal.claimed')
 
 const duplicateHost = 'Only one UIApp modal host can be mounted per provider'
 
@@ -316,13 +319,13 @@ export function provideModalInstance(id: number): ModalInstanceContext {
 	const manager = inject(managerKey)
 	const instance: ModalInstanceContext = { id, close: (result) => manager.close(id, result), dismiss: () => manager.dismiss(id) }
 	provide(instanceKey, instance)
-	provide(claimedKey, false)
+	provide(claimKey, { taken: false })
 	return instance
 }
 
 /**
- * La instancia que le toca a un `UIModal`, o `undefined` si es declarativo: sin instancia, o con la de un
- * `UIModal` ancestro que ya la reclamó (`claimModalInstance`). `useModalInstance` la sigue viendo entera.
+ * La instancia que le toca a un `UIModal` o un `UIDrawer`, o `undefined` si es declarativo: sin instancia, o con la de un
+ * diálogo ancestro que ya la reclamó (`claimModalInstance`). `useModalInstance` la sigue viendo entera.
  */
 export function optionalModalInstance(): ModalInstanceContext | undefined {
 	try {
@@ -335,15 +338,20 @@ export function optionalModalInstance(): ModalInstanceContext | undefined {
 
 function isClaimed(): boolean {
 	try {
-		return inject(claimedKey)
+		return inject(claimKey).taken
 	} catch {
 		return false
 	}
 }
 
-/** Tras leer su instancia, el `UIModal` la marca como tomada para que ningún `UIModal` de su contenido la herede. */
+/** Tras leer su instancia, el diálogo la marca como tomada para que ninguno de su contenido la herede. */
 export function claimModalInstance(): void {
-	provide(claimedKey, true)
+	const claim = inject(claimKey)
+	claim.taken = true
+	// The render before the mount claims it too, and leaves it to the dialog that hydrates.
+	onCleanup(() => {
+		claim.taken = false
+	})
 }
 
 /** Captura durante setup el registro privado que aplaza el desmontaje hasta terminar la salida. */

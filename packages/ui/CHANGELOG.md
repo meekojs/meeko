@@ -2,6 +2,10 @@
 
 ## 2.1.0 — sin publicar
 
+- **`UIDrawer` también se abre con `useModal()`.** Un componente de `app/components/Modal/` puede tener un `UIDrawer` como raíz: `useModal().open()` lo abre, `useModalInstance()` lo cierra con su resultado y descartarlo resuelve `undefined` ([#366](https://github.com/meekojs/meeko/issues/366)).
+
+- **Corregido: un diálogo declarativo dentro de otro abierto con `useModal()` se abría solo** y, al cerrarlo, cerraba también el de fuera ([#366](https://github.com/meekojs/meeko/issues/366)).
+
 - **`UICheckbox`, `UISwitch` y `UIRadioGroup` muestran su error.** Con `bind:field` el mensaje de `useForm` aparece debajo del control, enlazado con `aria-describedby`, y la prop nueva `error` lo da sin `useForm`. `UIRadioGroup` admite además `description`, y los tres llevan el asterisco de `required`. Si ya escribías ese mensaje a mano, quítalo o pasa `describedBy` (`aria-describedby` en `UIRadioGroup`), que indica que está en otro sitio: de lo contrario se verá dos veces.
 
 - **`UITour`, un recorrido guiado por los elementos de la pantalla.** Oscurece la página, resalta el elemento de cada paso (`target`, un selector) y ancla a él un panel con su explicación y los botones para avanzar, volver y omitir. Deja fuera los pasos cuyo elemento no se ve, `storageKey` lo abre solo en la primera visita y `close` dice cómo terminó y en qué paso. Cierra [#405](https://github.com/meekojs/meeko/issues/405).
