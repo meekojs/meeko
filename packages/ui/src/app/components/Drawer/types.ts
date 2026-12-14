@@ -34,6 +34,8 @@ export type UIDrawerSide = 'start' | 'end'
  * `triggerLabel` ni `trigger`, no pinta botón: ábrelo con el modelo. `ui` añade clases a sus slots:
  * `base` (el `<dialog>`), `trigger`, `panel`, `heading`, `title`, `close`, `body` y `footer`.
  *
+ * Como raíz de un componente `Modal…` abierto con `useModal().open()`, se abre solo y `useModalInstance()` lo cierra.
+ *
  * @since 1.8.0
  * @example
  * ```html

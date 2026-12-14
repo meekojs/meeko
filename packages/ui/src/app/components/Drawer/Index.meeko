@@ -5,6 +5,7 @@
 	import type { UIDrawerProps } from './types'
 
 	import { useDialogContent } from '../../composables/useDialogContent'
+	import { claimModalInstance, modalExitRegistration, optionalModalInstance } from '../../composables/useModal'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
@@ -36,6 +37,14 @@
 	const content = useDialogContent(open, props, body)
 	const boundary = content.boundary
 
+	const instance = optionalModalInstance()
+	const registerExit = modalExitRegistration()
+	if (instance) {
+		// The instance belongs to this drawer: a dialog in its content is declarative and must not open or dismiss it.
+		claimModalInstance()
+		open.value = true
+	}
+
 	const dialogId = (): string => props.id ?? generated
 
 	/** Through the model, which plays the exit; a `snippets.trigger` may have opened it without the model. */
@@ -66,7 +75,11 @@
 		// The `close` event comes in a task of its own: if the drawer was opened again in between (the shortcut of the
 		// sidebar right after Escape), it belongs to the closing before, and the new opening stays.
 		if (!dialog.value?.open) open.value = false
-		emit('close')
+		try {
+			emit('close')
+		} finally {
+			if (!open.value) instance?.dismiss()
+		}
 	}
 
 	onMounted(() => {
@@ -85,7 +98,11 @@
 		}
 		controller = mountModalDialog(dialog.value, open, options, () => (open.value = false))
 		content.announce(dialog.value, () => emit('ready'))
-		return controller.dispose
+		const unregister = registerExit?.(controller.close)
+		return () => {
+			unregister?.()
+			controller?.dispose()
+		}
 	})
 
 	const classes = (): ReturnType<typeof drawerTheme> => drawerTheme({ side: props.side })
