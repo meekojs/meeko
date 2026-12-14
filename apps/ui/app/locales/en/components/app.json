@@ -23,11 +23,22 @@
 			"snippet": "Required. Content of the application, usually MeekoOutlet.",
 			"useModal": "Opens Modal* components with typed props, and confirm() asks for a decision.",
 			"useModalInstance": "Inside a modal opened with useModal(): closes it with a result or dismisses it.",
+			"useModalParam": "Keeps in a URL parameter whether a modal is open, and with what.",
 			"useToast": "Adds, removes or clears the toasts that the host paints.",
 			"modal": "<code>useModal()</code> opens components whose name starts with <code>Modal</code>, with the props of your application's component registry. <code>useModalInstance()</code> closes the current instance with a result or dismisses it.",
 			"toast": "<code>useToast()</code> adds toasts to the host that <code>UIApp</code> paints; the component and its options are in <toast>Toast</toast>.",
 			"example": "Inside a component",
 			"more": "See the <modal>Modal</modal> guide for the confirmation component, the sizes and the protected closes."
+		},
+		"url": {
+			"title": "A modal in the URL",
+			"intro": "<code>useModalParam('customer')</code> binds a <code>UIModal</code> or a <code>UIDrawer</code> to a parameter: <code>?customer=42</code> opens it, a reload keeps it and Back closes it. The page does not load again and keeps what was typed in it.",
+			"open": "View customer",
+			"modalTitle": "Customer",
+			"name": "Name",
+			"close": "Close",
+			"when": "Use it for what has an identity of its own, such as a record or a settings section, and not for a confirmation: reloading the page must not ask again. The value comes from the URL, so the server validates it and checks the permissions. Do not put personal data or the text of a form in it.",
+			"unsaved": "If the modal has a form, pass the same function to the <code>beforeDismiss</code> of the component, which asks on Escape, the backdrop and the close button, and to the one of <code>useModalParam</code>, which asks on Back. <code>close()</code> does not ask."
 		},
 		"a11y": {
 			"title": "Accessibility",

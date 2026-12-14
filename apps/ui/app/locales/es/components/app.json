@@ -23,11 +23,22 @@
 			"snippet": "Obligatorio. Contenido de la aplicación, normalmente MeekoOutlet.",
 			"useModal": "Abre componentes Modal* con props tipadas, y confirm() pide una decisión.",
 			"useModalInstance": "Dentro de un modal abierto con useModal(): lo cierra con un resultado o lo descarta.",
+			"useModalParam": "Guarda en un parámetro de la URL si un modal está abierto y con qué.",
 			"useToast": "Añade, quita o vacía los avisos que pinta el anfitrión.",
 			"modal": "<code>useModal()</code> abre componentes cuyo nombre empieza por <code>Modal</code>, con las props del registro de componentes de tu aplicación. <code>useModalInstance()</code> cierra la instancia actual con un resultado o la descarta.",
 			"toast": "<code>useToast()</code> añade avisos al anfitrión que pinta <code>UIApp</code>; el componente y sus opciones están en <toast>Toast</toast>.",
 			"example": "Dentro de un componente",
 			"more": "Consulta la guía de <modal>Modal</modal> para el componente de confirmación, los tamaños y los cierres protegidos."
+		},
+		"url": {
+			"title": "Un modal en la URL",
+			"intro": "<code>useModalParam('customer')</code> enlaza un <code>UIModal</code> o un <code>UIDrawer</code> con un parámetro: <code>?customer=42</code> lo abre, recargar lo conserva y «Atrás» lo cierra. La página no se vuelve a cargar y conserva lo que haya escrito en ella.",
+			"open": "Ver cliente",
+			"modalTitle": "Cliente",
+			"name": "Nombre",
+			"close": "Cerrar",
+			"when": "Úsalo con lo que tiene identidad propia, como un registro o una sección de ajustes, y no con una confirmación: recargar la página no debe volver a preguntar. El valor llega de la URL, así que el servidor lo valida y comprueba los permisos. No pongas en él datos personales ni lo escrito en un formulario.",
+			"unsaved": "Si el modal tiene un formulario, pasa la misma función al <code>beforeDismiss</code> del componente, que pregunta con Escape, el fondo y el botón de cierre, y al de <code>useModalParam</code>, que pregunta con «Atrás». <code>close()</code> no pregunta."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

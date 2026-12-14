@@ -6,6 +6,8 @@ import { navigate, useRoute } from '@meekojs/meeko/framework'
 
 import type { ModalArgs, ModalConfirmInstance, ModalContext, ModalInstance, ModalInstanceContext, ModalName, ModalResolver, UIConfirmOptions } from '../components/Modal/types'
 
+import { isDialogEntry, pushDialogEntry } from '../utils/dialog-entry'
+
 const modalKey = createContext<ModalContext>('@meekojs/ui/modal')
 const instanceKey = createContext<ModalInstanceContext>('@meekojs/ui/modal.instance')
 /** Un `UIModal` ya hizo suya la instancia: los `UIModal` de su contenido son declarativos y no la heredan. */
@@ -186,73 +188,40 @@ export function createModalManager(load: ModalResolver, options: ModalManagerOpt
 	return manager
 }
 
-/** El miembro de `history.state` que marca la entrada que un modal abierto desde la URL añade al historial. */
-const URL_ENTRY = 'meekoModal'
-
-/** El elemento que se desplaza en lugar del documento en un layout de altura de ventana (`data-meeko-scroll`). */
-const SCROLL_CONTAINER = '[data-meeko-scroll]'
-
-/** Lee dónde está la página y devuelve la función que la deja ahí. */
-function scrollSnapshot(): () => void {
-	const container = document.querySelector(SCROLL_CONTAINER)
-	const { scrollX, scrollY } = window
-	const inner = { left: container?.scrollLeft ?? 0, top: container?.scrollTop ?? 0 }
-	return () => {
-		window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' })
-		container?.scrollTo({ ...inner, behavior: 'instant' })
-	}
-}
-
-function isOwnEntry(id: number): boolean {
-	return (history.state as Record<string, unknown> | null)?.[URL_ENTRY] === id
-}
-
 /**
  * Añade una entrada al historial mientras el modal `id` está abierto: «Atrás» lo cierra, y cerrarlo de otro modo
- * (Escape, el fondo, `close`) retira la entrada. Es una entrada de la misma URL, que el router de Meeko trata como
- * una entrada de la aplicación: no vuelve a cargar la página, pero sí la lleva arriba al volver a una entrada que
- * nunca se desplazó, así que se devuelve a su sitio.
+ * (Escape, el fondo, `close`) la retira.
  */
-function closeWithBack(manager: ReturnType<typeof createModalManager>, id: number, result: Promise<unknown>): void {
-	const state: unknown = history.state
-	history.pushState({ ...(typeof state === 'object' && state !== null ? state : {}), [URL_ENTRY]: id }, '', location.href)
-	// El navegador y el router llevan la página arriba al volver a esta entrada, que nunca se desplazó: se guarda dónde estaba
-	// mientras el modal está abierto y se devuelve a su sitio al cerrarlo.
-	let restore = scrollSnapshot()
-	const onScroll = (): void => {
-		if (isOwnEntry(id)) restore = scrollSnapshot()
-	}
+async function closeWithBack(manager: ReturnType<typeof createModalManager>, id: number, result: Promise<unknown>): Promise<void> {
+	await pushDialogEntry(id)
 	const onPop = (): void => {
-		if (isOwnEntry(id)) return
+		if (isDialogEntry(id)) return
 		stop()
 		manager.dismiss(id)
-		requestAnimationFrame(restore)
 	}
-	const stop = (): void => {
-		removeEventListener('popstate', onPop)
-		removeEventListener('scroll', onScroll, true)
-	}
+	const stop = (): void => removeEventListener('popstate', onPop)
 	addEventListener('popstate', onPop)
-	addEventListener('scroll', onScroll, { capture: true, passive: true })
 	const release = (): void => {
 		// Cerrado desde el modal: la entrada sigue ahí, encima de la de la página, y se retira al volver.
-		if (isOwnEntry(id)) history.back()
+		if (isDialogEntry(id)) history.back()
 		else stop()
 	}
 	void result.then(release, release)
 }
 
 function modalContext(manager: ReturnType<typeof createModalManager>, client: () => boolean): ModalContext {
+	const assertOpenable = (): void => {
+		if (!client()) throw new Error('Modals can only be opened in the browser')
+		if (!manager.hosted) throw new Error('Mount UIApp before opening a modal')
+	}
 	return {
 		instances: manager.instances,
-		open: <R = unknown>(...request: ModalArgs) => {
-			if (!client()) return Promise.reject<R | undefined>(new Error('Modals can only be opened in the browser'))
-			if (!manager.hosted) return Promise.reject<R | undefined>(new Error('Mount UIApp before opening a modal'))
+		open: async <R = unknown>(...request: ModalArgs) => {
+			assertOpenable()
 			return manager.open<R>(...request)
 		},
-		confirm: (options: UIConfirmOptions) => {
-			if (!client()) return Promise.reject<boolean>(new Error('Modals can only be opened in the browser'))
-			if (!manager.hosted) return Promise.reject<boolean>(new Error('Mount UIApp before opening a modal'))
+		confirm: async (options: UIConfirmOptions) => {
+			assertOpenable()
 			return manager.confirm(options)
 		},
 		openFromUrl(param, resolve, options = {}) {
@@ -272,7 +241,9 @@ function modalContext(manager: ReturnType<typeof createModalManager>, client: ()
 				// historial se añade después, para que el router no sustituya la de «Atrás» en lugar de la de la página.
 				const clean = new URL(location.href)
 				clean.searchParams.delete(param)
-				navigate(clean.pathname + clean.search + clean.hash, { replace: true, viewTransition: false }).then(() => options.history === true && closeWithBack(manager, id, result), report)
+				navigate(clean.href, { replace: true, shallow: true })
+					.then(() => (options.history ? closeWithBack(manager, id, result) : undefined))
+					.catch(report)
 			})
 		},
 		dismiss: manager.dismiss,

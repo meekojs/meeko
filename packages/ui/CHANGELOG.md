@@ -2,6 +2,8 @@
 
 ## 2.1.0 — sin publicar
 
+- **`useModalParam('cliente')`: un modal en la URL.** `?cliente=42` abre el `UIModal` o el `UIDrawer`, recargar lo conserva y «Atrás» lo cierra, con la página montada y sin pedir otra vez sus datos. `beforeDismiss` puede impedir el cierre con «Atrás». Necesita `@meekojs/meeko` 2.1. `useModal().openFromUrl()` usa la misma navegación: quitar el parámetro ya no vuelve a cargar la página ([#421](https://github.com/meekojs/meeko/issues/421)).
+
 - **La lista de `UISelect` y `UICombobox` tiene un ancho máximo.** Una opción muy larga pasa a otra línea en lugar de estirar la lista hasta el borde de la ventana. El máximo es el token nuevo `--ui-select-list-max-width` (24rem) y se cambia en una instancia con `listClass`; la lista sigue sin ser más estrecha que su disparador. Cierra [#396](https://github.com/meekojs/meeko/issues/396).
 
 - **La barra superior de `UILayoutDashboard` sigue el `gutter` del contenido.** Antes se quedaba en el margen `md`, y con `gutter="sm"` o `"lg"` no empezaba donde el contenido; también sigue `--ui-container-gutter`. Con `gutter="none"` conserva el margen `md`, para que sus controles no se peguen al borde. Corrige [#385](https://github.com/meekojs/meeko/issues/385).
