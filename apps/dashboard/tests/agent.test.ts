@@ -9,7 +9,7 @@ import * as v from 'valibot'
 
 import type { IsolatedDatabase } from './support/database'
 
-import { agentDraftSourceIds, assertAgentCanStart, hasAgentKey, readAgentRun, readAgentRuns } from '../server/dashboard/agent'
+import { agentDraftSourceIds, agentDraftStaleSourceIds, assertAgentCanStart, hasAgentKey, readAgentRun, readAgentRuns } from '../server/dashboard/agent'
 import { readOverview, readSources } from '../server/dashboard/reads'
 import { saveDraft } from '../server/dashboard/revisions'
 import { createDashboard } from '../server/dashboard/services'
@@ -124,6 +124,29 @@ describe('the documentation agent in the dashboard', { skip: skipWithoutDatabase
 		await saveDraft(db, { sourceId: ids.doctor, revisionId: draft.id, markdown: `${doctor.markdown}\nRevisada por Ana.\n`, author: 'Ana' })
 		assert.equal((await agentDraftSourceIds(db)).size, 0, 'saving the draft takes it over')
 		assert.equal((await readOverview(db, { content: null, health: null, agent: null })).agentDrafts, 0)
+	})
+
+	test('the drafts of a skill file are listed and counted, and one older than the published text is marked outdated', async () => {
+		// A skill file is a source of kind `skill`, which the lists leave out unless it is asked for.
+		await db.query("UPDATE docs_sources SET kind = 'skill' WHERE id = $1", [ids.testing])
+		try {
+			await createRevision(db, { sourceId: ids.testing, markdown: `${testing.markdown}\nPropuesta para el skill.\n`, author: 'docs-agent', authorKind: 'agent' })
+			const rows = await readSources(db)
+			assert.deepEqual(rows.find((row) => row.id === ids.testing)?.agentDraft, true, 'the skill draft is in the list without a filter')
+			assert.deepEqual(
+				(await readSources(db, { kind: 'skill' })).map((row) => row.id),
+				[ids.testing],
+			)
+			assert.equal((await readOverview(db, { content: null, health: null, agent: null })).agentDrafts, 1)
+			assert.equal((await agentDraftStaleSourceIds(db)).size, 0, 'nothing is published after the draft')
+			// A text published after the draft was written makes the draft outdated.
+			await db.query("INSERT INTO docs_revisions (source_id, markdown, author, status, published_at) VALUES ($1, $2, 'Ana', 'published', now() + interval '1 minute')", [ids.testing, `${testing.markdown}\nPublicado después.\n`])
+			assert.deepEqual([...(await agentDraftStaleSourceIds(db))], [ids.testing])
+			assert.equal((await readSources(db, { kind: 'skill' }))[0]?.agentDraftStale, true)
+		} finally {
+			await db.query('DELETE FROM docs_revisions WHERE source_id = $1', [ids.testing])
+			await db.query("UPDATE docs_sources SET kind = 'guide' WHERE id = $1", [ids.testing])
+		}
 	})
 
 	test('a run is refused without the key and while another is going, before any process is spawned', async () => {

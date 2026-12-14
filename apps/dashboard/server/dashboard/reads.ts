@@ -10,7 +10,7 @@ import { listSourceStatuses } from 'meeko-docs-content/status'
 
 import type { DocsLocale, DocsSite, Jobs, Overview, SiteSummary, SnapshotRow, SourceDetail, SourceKind, SourceRow } from '../../shared/schemas/dashboard'
 
-import { agentDraftSourceIds } from './agent'
+import { agentDraftSourceIds, agentDraftStaleSourceIds } from './agent'
 import { activeSince, gitHashOf, revisionRow } from './revisions'
 
 /** The webs in the order of the dashboard. */
@@ -19,7 +19,7 @@ export const sites: readonly DocsSite[] = ['site', 'ui', 'i18n']
 const iso = (date: Date | null): string | null => (date ? date.toISOString() : null)
 
 /** A source as the pages list it; `agentDrafts` holds the ids of the sources with a draft of the agent ({@link agentDraftSourceIds}). */
-export function sourceRow(source: SourceStatus, agentDrafts: ReadonlySet<number> = new Set()): SourceRow {
+export function sourceRow(source: SourceStatus, agentDrafts: ReadonlySet<number> = new Set(), staleDrafts: ReadonlySet<number> = new Set()): SourceRow {
 	return {
 		id: source.id,
 		site: source.site,
@@ -38,6 +38,7 @@ export function sourceRow(source: SourceStatus, agentDrafts: ReadonlySet<number>
 		added: source.added,
 		removed: source.removed,
 		agentDraft: agentDrafts.has(source.id),
+		agentDraftStale: agentDrafts.has(source.id) && staleDrafts.has(source.id),
 	}
 }
 
@@ -51,13 +52,12 @@ export function snapshotRow(snapshot: SnapshotSummary): SnapshotRow {
  */
 export function summarize(rows: readonly SourceRow[]): SiteSummary[] {
 	return sites.map((site) => {
-		const own = rows.filter((row) => row.site === site && row.locale === 'es')
+		const own = rows.filter((row) => row.site === site && row.locale === 'es' && row.kind !== 'skill')
 		const current = own.filter((row) => row.removedAt === null)
 		const kinds: Record<Exclude<SourceKind, 'skill'>, number> = { guide: 0, reference: 0, page: 0 }
 		const states: SiteSummary['states'] = { git: 0, same: 0, edited: 0, conflict: 0, missing: 0, database: 0 }
 		for (const row of current) {
-			// The files of the agent skill are no page of any web: the lists do not return them, and they are not counted.
-			if (row.kind !== 'skill') kinds[row.kind]++
+			kinds[row.kind as Exclude<SourceKind, 'skill'>]++
 			if (row.state) states[row.state]++
 		}
 		const lastImportedAt = own.reduce<string | null>((latest, row) => (latest === null || row.importedAt > latest ? row.importedAt : latest), null)
@@ -65,10 +65,19 @@ export function summarize(rows: readonly SourceRow[]): SiteSummary[] {
 	})
 }
 
-/** Every source, removed ones included, with its divergence. */
+/**
+ * Every source, removed ones included, with its divergence. Without `kind` it also returns the files of the agent
+ * skill, which no web lists but whose drafts wait for review like any other; `summarize` leaves them out.
+ */
 export async function readSources(db: Queryable, filter: { readonly site?: DocsSite | undefined; readonly locale?: DocsLocale | undefined; readonly kind?: SourceKind | undefined; readonly includeRemoved?: boolean | undefined } = {}): Promise<SourceRow[]> {
-	const [rows, agentDrafts] = await Promise.all([listSourceStatuses(db, { ...(filter.site ? { site: filter.site } : {}), ...(filter.locale ? { locale: filter.locale } : {}), ...(filter.kind ? { kind: filter.kind } : {}), includeRemoved: filter.includeRemoved ?? true }), agentDraftSourceIds(db)])
-	return rows.map((row) => sourceRow(row, agentDrafts))
+	const options = { ...(filter.site ? { site: filter.site } : {}), ...(filter.locale ? { locale: filter.locale } : {}), includeRemoved: filter.includeRemoved ?? true }
+	const [rows, skill, agentDrafts, staleDrafts] = await Promise.all([
+		listSourceStatuses(db, { ...options, ...(filter.kind ? { kind: filter.kind } : {}) }),
+		filter.kind === undefined ? listSourceStatuses(db, { ...options, kind: 'skill' }) : [],
+		agentDraftSourceIds(db),
+		agentDraftStaleSourceIds(db),
+	])
+	return [...rows, ...skill].map((row) => sourceRow(row, agentDrafts, staleDrafts))
 }
 
 export async function readSnapshots(db: Queryable): Promise<SnapshotRow[]> {
@@ -85,7 +94,8 @@ export async function readOverview(db: Queryable, jobs: Jobs): Promise<Overview>
 export async function readSourceRow(db: Queryable, source: SourceRecord): Promise<SourceRow> {
 	const [status] = (await listSourceStatuses(db, { site: source.site, locale: source.locale, kind: source.kind, includeRemoved: true })).filter((candidate) => candidate.id === source.id)
 	if (!status) throw new ApiError('SOURCE_NOT_FOUND', 404, `Documentation source ${source.id} does not exist`)
-	return sourceRow(status, await agentDraftSourceIds(db))
+	const [agentDrafts, staleDrafts] = await Promise.all([agentDraftSourceIds(db), agentDraftStaleSourceIds(db)])
+	return sourceRow(status, agentDrafts, staleDrafts)
 }
 
 /** A source with its revisions and the diff from Git (from its base text, for a source of the database) to its published revision. */

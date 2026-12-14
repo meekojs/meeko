@@ -122,6 +122,15 @@ export async function agentDraftSourceIds(db: Queryable): Promise<ReadonlySet<nu
 	return new Set(result.rows.map((row) => Number(row.source_id)))
 }
 
+/**
+ * The ids of the drafts of the agent that are older than the published text of their source: publishing one as it
+ * is could put the document back to a previous version. A subset of {@link agentDraftSourceIds}.
+ */
+export async function agentDraftStaleSourceIds(db: Queryable): Promise<ReadonlySet<number>> {
+	const result = await db.query<{ source_id: string }>("SELECT DISTINCT r.source_id FROM docs_revisions AS r JOIN docs_sources AS s ON s.id = r.source_id JOIN docs_revisions AS p ON p.source_id = r.source_id AND p.status = 'published' WHERE r.status = 'draft' AND r.author_kind = 'agent' AND s.removed_at IS NULL AND p.published_at > r.created_at")
+	return new Set(result.rows.map((row) => Number(row.source_id)))
+}
+
 /** Whether a run is going in any process (the dashboard's, a release step, a terminal) and is not abandoned. */
 async function runIsGoing(db: Queryable): Promise<boolean> {
 	const result = await db.query("SELECT 1 FROM docs_agent_runs WHERE status = 'running' AND started_at > now() - make_interval(mins => $1) LIMIT 1", [staleRunMinutes])
