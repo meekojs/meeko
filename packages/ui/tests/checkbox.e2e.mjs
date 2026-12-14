@@ -16,6 +16,13 @@ const page = `<script lang="ts">
 		<UICheckbox label="Todo" model="all" bind:indeterminate="mixed.value" />
 		<UICheckbox label="Fila" hideLabel />
 		<button id="mix" type="button" on:click="() => (mixed.value = !mixed.value)">Alternar mixto</button>
+		<div id="choices" style="width: 260px">
+			<UICheckbox label="Corta" />
+			<UISwitch label="Corto" />
+			<UICheckbox label="Una etiqueta que ocupa varias líneas en este ancho" description="Con una descripción debajo que también ocupa varias." />
+			<UISwitch label="Un interruptor que ocupa varias líneas en este ancho" description="Con una descripción debajo que también ocupa varias." />
+			<UIRadioGroup legend="Plan" bind:options="[{ value: 'a', label: 'Una opción que ocupa varias líneas en un ancho tan pequeño' }]" />
+		</div>
 	</main>
 </template>
 `
@@ -54,5 +61,24 @@ test(`UICheckbox indeterminate in ${browserName}`, { timeout: 240_000 }, async (
 		assert.equal(await row.count(), 1)
 		const look = await row.evaluate((input) => ({ ariaLabel: input.getAttribute('aria-label'), text: input.closest('label').textContent.trim(), wrapper: globalThis.getComputedStyle(input.nextElementSibling).display }))
 		assert.deepEqual(look, { ariaLabel: 'Fila', text: '', wrapper: 'contents' })
+	})
+
+	await t.test('a checkbox, a switch and a radio sit next to the first line of their text, short or long', async () => {
+		const rows = await tab.locator('#choices label').evaluateAll((labels) =>
+			labels.map((label) => {
+				const middle = ({ top, height }) => top + height / 2
+				const input = label.querySelector('input')
+				const range = globalThis.document.createRange()
+				range.selectNodeContents(input.nextElementSibling)
+				const lines = range.getClientRects()
+				return { text: label.textContent.trim().slice(0, 20), offset: middle(input.getBoundingClientRect()) - middle([...lines].find((line) => line.height < 30)), row: label.getBoundingClientRect().height, beside: input.getBoundingClientRect().right <= lines[0].left }
+			}),
+		)
+		assert.equal(rows.length, 5)
+		for (const { text, offset, beside } of rows) {
+			assert.ok(Math.abs(offset) <= 1.5, `${text}: ${offset}`)
+			assert.ok(beside, `${text}: the text does not wrap under its input`)
+		}
+		assert.ok(rows[2].row > rows[0].row * 1.5, 'the long text takes several lines')
 	})
 })
