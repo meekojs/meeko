@@ -271,14 +271,17 @@
 									>
 										{t('sources.agentDraft')}
 									</UIBadge>
-									<UIBadge
+									<span
 										if:when="row.agentDraftStale"
-										color="warning"
-										variant="outline"
 										bind:title="t('sources.agentDraftStaleHelp')"
 									>
-										{t('sources.agentDraftStale')}
-									</UIBadge>
+										<UIBadge
+											color="warning"
+											variant="outline"
+										>
+											{t('sources.agentDraftStale')}
+										</UIBadge>
+									</span>
 								</span>
 							</span>
 							<span if:when="column.key === 'site'">{siteLabels[row.site]}</span>
