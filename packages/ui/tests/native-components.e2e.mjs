@@ -5,6 +5,24 @@ import { firefox, webkit } from 'playwright-core'
 import { evaluateEach, launchChromium } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
+/** Lists of 60 options with a chosen one far from the start; those of `late` arrive once its list is open. */
+const longLists = `<script lang="ts">
+	import { signal } from '@meekojs/meeko'
+	const options = Array.from({ length: 60 }, (_, index) => 'Opción ' + (index + 1))
+	const chosen = signal<string | null>('Opción 45')
+	const late = signal<string[]>([])
+	const load = () => setTimeout(() => (late.value = options), 100)
+</script>
+<template>
+	<main style="display: grid; gap: 12px; width: 300px; min-height: 200vh; align-content: start;">
+		<UISelect id="select" model="chosen" bind:options="options" />
+		<UICombobox id="combobox" model="chosen" bind:options="options" />
+		<UICombobox id="search" searchable model="chosen" bind:options="options" />
+		<div on:click="load"><UISelect id="late" model="chosen" bind:options="late.value" /></div>
+	</main>
+</template>
+`
+
 /** Firefox and WebKit run only when their Playwright builds are installed; Chrome always runs. */
 const engines = [
 	['chrome', () => launchChromium()],
@@ -53,7 +71,7 @@ for (const [name, start] of engines) {
 		const browser = await launch(name, start, t)
 		if (!browser) return
 		t.after(() => browser.close())
-		const { origin } = await createNativeApp(t)
+		const { origin } = await createNativeApp(t, { 'app/pages/long-lists.meeko': longLists })
 
 		await t.test('UITabs: roles, keyboard, panels with hidden and an indicator that moves', async () => {
 			const { page, errors } = await open(browser, origin)
@@ -573,6 +591,31 @@ for (const [name, start] of engines) {
 				assert.equal(sync, 'dark')
 				await finished(page)
 			}
+			assert.deepEqual(errors, [])
+			await page.close()
+		})
+
+		await t.test('UISelect and UICombobox open a long list with the chosen option in its middle, also when the options arrive later', async () => {
+			const { page, errors } = await open(browser, `${origin}/long-lists`)
+			for (const id of ['select', 'combobox', 'search', 'late']) {
+				const trigger = page.locator(`#${id}`)
+				// The second opening starts from where the first one was left: at the top.
+				for (const round of ['first opening', 'reopening']) {
+					await trigger.click()
+					const option = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"] [aria-selected=true]`)
+					await option.and(page.locator('[data-active]')).waitFor()
+					await page.evaluate(() => new Promise((done) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(done))))
+					const offset = await option.evaluate((element) => {
+						const middle = (box) => (box.top + box.bottom) / 2
+						return Math.abs(middle(element.getBoundingClientRect()) - middle(element.closest('[data-meeko-popover]').getBoundingClientRect()))
+					})
+					assert.ok(offset <= 2, `${id}, ${round}: ${offset}px from the middle`)
+					await option.evaluate((element) => (element.closest('[data-meeko-popover]').scrollTop = 0))
+					await page.keyboard.press('Escape')
+					await option.waitFor({ state: 'hidden' })
+				}
+			}
+			assert.equal(await page.evaluate(() => globalThis.scrollY), 0, 'the document stays where it was')
 			assert.deepEqual(errors, [])
 			await page.close()
 		})

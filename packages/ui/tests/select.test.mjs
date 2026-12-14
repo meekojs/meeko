@@ -560,6 +560,9 @@ test('multiple: each option toggles in an array, the list stays open, and max bl
 	})
 })
 
+// The frame in which a mounted list scrolls to its active option: there is nothing to scroll here.
+Object.assign(globalThis, { requestAnimationFrame: () => 1, cancelAnimationFrame: () => {} })
+
 /** The root of a mounted select: what `mount` reads of the DOM, with a form that can be reset. */
 function fakeRoot() {
 	const listeners = new Map()
