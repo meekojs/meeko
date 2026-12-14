@@ -62,10 +62,10 @@ test('poweredBy only admits a boolean', { timeout: 30_000 }, async (context) => 
 	await assert.rejects(loadMeekoConfig(await project(context, '{ poweredBy: "MeekoJS 2" }')), /poweredBy debe ser un booleano/)
 })
 
-/** An application that answers every request with `answer`. */
+/** An application that answers `/` with `answer`, and `/file.txt` with a static file. */
 async function answering(context: Context, poweredBy: boolean | undefined, answer: () => Response, headers?: Record<string, string>): Promise<ServerApp> {
-	const manifest = { version: 1 as const, routes: [], errorPage: { file: '/error.meeko', layouts: [] }, server: { api: [], rpc: [] }, routeMiddleware: [], serverMiddleware: [], client, poweredBy, headers }
-	const app = await createServerApp({ manifest, production: false, load: async () => ({}), assets: { get: async () => answer() } })
+	const manifest = { version: 1 as const, routes: [], errorPage: { file: '/error.meeko', layouts: [] }, server: { api: [], rpc: [] }, routeMiddleware: [], serverMiddleware: [], serverHandlers: [{ route: '/', file: '/handler.ts' }], client, poweredBy, headers }
+	const app = await createServerApp({ manifest, production: false, load: async () => ({ default: answer }), assets: { get: async (path) => (path === '/file.txt' ? new Response('x') : undefined) } })
 	context.after(() => app.close())
 	return app
 }
@@ -85,6 +85,11 @@ for (const { name, poweredBy, answer, headers, expected } of [
 		assert.equal(response.status, answer().status)
 	})
 }
+
+test('a static file has no X-Powered-By header', async (context) => {
+	const app = await answering(context, true, () => new Response('x'))
+	assert.equal((await app.fetch(new Request('http://localhost/file.txt'))).headers.get('x-powered-by'), null)
+})
 
 test('the document configuration of a host keeps its idPrefix and the one of the build', () => {
 	const baked = { head: { meta: [{ name: 'generator', content: 'MeekoJS' }] } }

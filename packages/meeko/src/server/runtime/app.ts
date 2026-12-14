@@ -166,7 +166,7 @@ export interface AppManifest {
 	readonly publicFileHeaders?: Readonly<Record<string, Readonly<Record<string, string>>>> | undefined
 	/**
 	 * `poweredBy` de `meeko.config.ts`, fijado en el build: añade `X-Powered-By: MeekoJS` a las
-	 * respuestas que no traen esa cabecera. Un manifiesto sin este campo no la añade.
+	 * respuestas que no traen esa cabecera, salvo a los archivos estáticos. Un manifiesto sin este campo no la añade.
 	 * @since 2.1.0
 	 */
 	readonly poweredBy?: boolean | undefined
@@ -879,17 +879,22 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		}
 		const app: InternalServerApp = {
 			fetch(request, platform = basePlatform) {
+				// A static file says nothing about the framework, so it does not pay for the header.
+				let poweredBy = manifest.poweredBy === true
 				return run(platform, async () => {
 					// clientAddress(request) in server middleware applies this platform's MEEKO_TRUST_PROXY.
 					const normalized = setRequestEnvironment(withPublicOrigin(request), platform.env)
 					if (options.assets) {
 						const asset = await options.assets.get(requestPathname(normalized), normalized)
-						if (asset) return asset
+						if (asset) {
+							poweredBy = false
+							return asset
+						}
 					}
 					return performanceMonitor ? performanceMonitor.measure(normalized, () => decorated(normalized)) : decorated(normalized)
 				}).then((response) => {
 					const answer = respond(requestPathname(request), response)
-					return manifest.poweredBy ? withPoweredBy(answer) : answer
+					return poweredBy ? withPoweredBy(answer) : answer
 				})
 			},
 			[renderPage]: (request) => renderForBuild(renderOnly, request, 200),

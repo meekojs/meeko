@@ -6,12 +6,12 @@ Nada de esto se ha enviado: abrir una PR en un repositorio ajeno o rellenar un f
 
 ## Señales
 
-| Señal                                            | Dónde                                                                | Con `poweredBy: false` |
-| ------------------------------------------------ | -------------------------------------------------------------------- | ---------------------- |
-| `X-Powered-By: MeekoJS`                          | Respuestas de la aplicación; en `static`, según `server.headerFiles` | No                     |
-| `<meta name="generator" content="MeekoJS">`      | Todos los documentos                                                 | No                     |
-| `<script id="meeko-payload">`                    | Documentos que hidratan                                              | Sí                     |
-| Rutas `/_meeko/…` (RPC, sesión, Socket, errores) | Peticiones del navegador, sólo si la aplicación usa esas funciones   | Sí                     |
+| Señal                                            | Dónde                                                                                           | Con `poweredBy: false` |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ---------------------- |
+| `X-Powered-By: MeekoJS`                          | Respuestas de la aplicación, no los archivos estáticos; en `static`, según `server.headerFiles` | No                     |
+| `<meta name="generator" content="MeekoJS">`      | Todos los documentos                                                                            | No                     |
+| `<script id="meeko-payload">`                    | Documentos que hidratan                                                                         | Sí                     |
+| Rutas `/_meeko/…` (RPC, sesión, Socket, errores) | Peticiones del navegador, sólo si la aplicación usa esas funciones                              | Sí                     |
 
 Decisiones:
 

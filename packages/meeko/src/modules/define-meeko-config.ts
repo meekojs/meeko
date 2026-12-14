@@ -612,7 +612,7 @@ export interface MeekoConfig {
 	readonly theme?: boolean | ThemeConfig
 	/**
 	 * Identifica la aplicación como hecha con MeekoJS, para herramientas como Wappalyzer: la cabecera
-	 * `X-Powered-By: MeekoJS` en sus respuestas y `<meta name="generator" content="MeekoJS">` en cada
+	 * `X-Powered-By: MeekoJS` en sus respuestas (no en los archivos estáticos) y `<meta name="generator" content="MeekoJS">` en cada
 	 * documento. Nunca incluye la versión. Una cabecera o una etiqueta `generator` de la aplicación
 	 * sustituye a la de Meeko. `false` quita las dos, sin cambiar nada más: otras características del
 	 * HTML siguen delatando el framework. El adaptador `static` sólo escribe la cabecera en
