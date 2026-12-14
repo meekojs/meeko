@@ -8,7 +8,8 @@
 	import { inSection, sectionGroups } from '../utils/sections'
 	import { sidebarCookie, sidebarKey } from '../utils/sidebar'
 
-	const sidebarId = 'dash-sections'
+	const logoutForm = 'dash-logout'
+	const logoutIcon = 'M6.25 13.25h-2.5a1 1 0 0 1-1-1v-8.5a1 1 0 0 1 1-1h2.5M10.5 11l3-3-3-3M13.5 8H6.25'
 
 	const route = useRoute()
 	const i18n = useI18n()
@@ -18,6 +19,12 @@
 	// document, so it is read once per document.
 	const session = await useRpcQuery('auth.session')
 	const user = computed(() => session.data.value.user)
+
+	/** Submits the form of <DashLogout>: a snippet admits no `ref:`, so it is found by its `id`. */
+	function logout(): void {
+		const form = document.getElementById(logoutForm)
+		if (form instanceof HTMLFormElement) form.requestSubmit()
+	}
 
 	/** What the server plugin read in this request; nothing on the browser, which hydrates the state instead. */
 	function provided(): boolean {
@@ -33,46 +40,30 @@
 	const path = computed(() => stripLocale(route.path.value, i18n.locales))
 	const current = computed(() => sectionGroups.flatMap((group) => group.sections).find((section) => inSection(path.value, section))?.key)
 
-	const brand = computed<UISidebarProps['brand']>(() => ({ name: 'Meeko', product: 'Dashboard', href: i18n.localePath('/'), image: { src: '/brand/meeko-logo.svg', width: 26, height: 26 }, ariaLabel: t('a11y.brand') }))
-	const groups = computed<NonNullable<UISidebarProps['groups']>>(() =>
-		user.value
-			? sectionGroups.map((group) => ({
-					...(group.key ? { title: t(`nav.groups.${group.key}`) } : {}),
-					items: group.sections.map(({ key, href, icon }) => ({ label: t(`nav.${key}`), icon, href: i18n.localePath(href), current: key === current.value })),
-				}))
-			: [],
-	)
+	const sidebar = computed<UISidebarProps>(() => ({
+		shortcut: true,
+		persist: sidebarCookie,
+		label: t('a11y.sections'),
+		brand: { name: 'Meeko', product: 'Dashboard', href: i18n.localePath('/'), image: { src: '/brand/meeko-logo.svg', width: 26, height: 26 }, ariaLabel: t('a11y.brand') },
+		...(user.value
+			? {
+					groups: sectionGroups.map((group) => ({
+						...(group.key ? { title: t(`nav.groups.${group.key}`) } : {}),
+						items: group.sections.map(({ key, href, icon }) => ({ label: t(`nav.${key}`), icon, href: i18n.localePath(href), current: key === current.value })),
+					})),
+					user: { name: user.value, menu: [{ label: t('account.logout'), icon: logoutIcon, onSelect: logout }] },
+				}
+			: {}),
+	}))
 </script>
 
 <template>
 	<UILayoutDashboard
-		bind:sidebarId="sidebarId"
+		model:collapsed="collapsed"
+		bind:sidebar="sidebar.value"
 		bind:menuLabel="t('a11y.openSections')"
 		bind:skipLabel="t('a11y.skip')"
 	>
-		<snippet name="sidebar">
-			<UISidebar
-				shortcut
-				model:collapsed="collapsed"
-				bind:id="sidebarId"
-				bind:bar="false"
-				bind:persist="sidebarCookie"
-				bind:brand="brand.value"
-				bind:groups="groups.value"
-				bind:label="t('a11y.sections')"
-			>
-				<snippet
-					if:when="user.value"
-					name="footer"
-					params="folded"
-				>
-					<DashAccount
-						bind:user="user.value ?? ''"
-						bind:compact="folded"
-					/>
-				</snippet>
-			</UISidebar>
-		</snippet>
 		<snippet name="header">
 			<span
 				if:when="current.value"
@@ -81,6 +72,10 @@
 				{t(`nav.${current.value!}`)}
 			</span>
 			<DashPreferences />
+			<DashLogout
+				if:when="user.value"
+				bind:id="logoutForm"
+			/>
 		</snippet>
 		<UIPage>
 			<MeekoOutlet />

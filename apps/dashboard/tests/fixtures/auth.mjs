@@ -69,6 +69,12 @@ export async function startDashboard(env) {
 	return { origin, logs: () => logs, stop }
 }
 
+/** Opens the menu of the account, at the foot of the sidebar, and chooses the logout. */
+export async function logout(page, { account = 'Tu cuenta', item = 'Cerrar sesión' } = {}) {
+	await page.getByRole('button', { name: account }).click()
+	await page.getByRole('menuitem', { name: item }).click()
+}
+
 /**
  * The headers that let a `fetch` of the test act with the session of a logged-in Playwright `page`:
  * its Origin, its session cookie and its CSRF token (from the meta of the page it shows).
