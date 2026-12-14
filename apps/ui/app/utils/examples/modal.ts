@@ -12,6 +12,15 @@ export const modalExamples = {
     </snippet>
   </UIModal>
 </template>`,
+	modalLazy: `<!-- app/components/ProjectForm.meeko carga sus datos:
+     const project = await useApi('/api/projects/[id]', { params: { id: props.id } }) -->
+<UIModal title="Editar proyecto" model="opened" lazy on:ready="focusFirstField">
+  <ProjectForm bind:id="projectId" />
+  <snippet name="loading"><UISkeleton bind:lines="4" /></snippet>
+  <snippet name="footer" params="ready">
+    <UIButton bind:disabled="!ready" on:click="save">Guardar</UIButton>
+  </snippet>
+</UIModal>`,
 	modalOpen: `const modal = useModal()
 
 // Invoca esta función desde una acción del usuario.
@@ -64,6 +73,15 @@ export const modalEnglishExamples = {
     </snippet>
   </UIModal>
 </template>`,
+	modalLazy: `<!-- app/components/ProjectForm.meeko loads its data:
+     const project = await useApi('/api/projects/[id]', { params: { id: props.id } }) -->
+<UIModal title="Edit project" model="opened" lazy on:ready="focusFirstField">
+  <ProjectForm bind:id="projectId" />
+  <snippet name="loading"><UISkeleton bind:lines="4" /></snippet>
+  <snippet name="footer" params="ready">
+    <UIButton bind:disabled="!ready" on:click="save">Save</UIButton>
+  </snippet>
+</UIModal>`,
 	modalOpen: `const modal = useModal()
 
 // Call this function from a user action.

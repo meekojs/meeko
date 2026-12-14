@@ -29,6 +29,11 @@
 			"title": "Modal declarativo",
 			"intro": "Controla la visibilidad mediante una señal booleana y <code>model</code>. El ejemplo de arriba también permite probar un diálogo cuyo cierre exige una acción explícita."
 		},
+		"loading": {
+			"title": "Contenido que carga",
+			"intro": "Con <code>lazy</code>, el contenido se monta la primera vez que se abre el diálogo y se conserva al cerrarlo. El diálogo aparece al instante, con su título y su pie, y el cuerpo espera a los componentes que cargan datos con <code>await</code>.",
+			"states": "Mientras carga se pinta un <code>UISkeleton</code> o el snippet <code>loading</code>, y si falla, un aviso con «Reintentar» o el snippet <code>error(error, retry)</code>. Los snippets <code>default</code> y <code>footer</code> reciben <code>ready</code>, que es <code>false</code> también durante una recarga, y el evento <code>ready</code> avisa cuando el diálogo está abierto y su contenido, listo. Con <code>loadingDelay</code>, una carga rápida no parpadea. Si lo abres con <code>useModal().open()</code>, pon el <code>await</code> en un componente de dentro del <code>UIModal</code>: en el mismo componente, el diálogo no aparece hasta que llegan los datos."
+		},
 		"programmatic": {
 			"title": "Abrir y esperar un resultado",
 			"intro": "Necesitas <app>UIApp</app> en la raíz. Los componentes del registro cuyo nombre empieza por <code>Modal</code> se pueden abrir con props tipadas. Un error de carga rechaza la promesa; descartar el diálogo resuelve <code>undefined</code>."

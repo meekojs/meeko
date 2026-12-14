@@ -38,5 +38,13 @@
 	"beforeDismiss": {
 		"es": "Se consulta antes de cerrar el panel con Escape, un clic fuera o el botón de cierre; si devuelve `false` (o una promesa que resuelve `false`) el panel sigue abierto. Recibe el motivo (`escape`, `backdrop` o `button`; nunca `native`). Cambiar `model` desde fuera, seguir un enlace con `closeOnNavigate` o un cierre nativo no pasan por aquí.",
 		"en": "Checked before closing the panel with Escape, a click outside or the close button; if it returns `false` (or a promise that resolves to `false`) the panel stays open. It receives the reason (`escape`, `backdrop` or `button`; never `native`). Changing `model` from outside, following a link with `closeOnNavigate` or a native close do not go through here."
+	},
+	"lazy": {
+		"es": "Monta el contenido la primera vez que se abre, en lugar de con la página, y lo conserva al cerrar. Lo que carga (`await useApi(…)` en un componente del contenido) se pide entonces, con el snippet `loading` mientras llega. Sin ella, el contenido va en el HTML del servidor.",
+		"en": "Mounts the content the first time it opens, instead of with the page, and keeps it when it closes. What it loads (`await useApi(…)` in a component of the content) is requested then, with the `loading` snippet until it arrives. Without it, the content is in the server HTML."
+	},
+	"loadingDelay": {
+		"es": "Milisegundos que espera antes de pintar `loading`, para que una carga rápida no parpadee; 0 por defecto.",
+		"en": "Milliseconds to wait before rendering `loading`, so that a fast load does not flash; 0 by default."
 	}
 }

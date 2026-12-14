@@ -29,6 +29,11 @@
 			"title": "Declarative modal",
 			"intro": "Control the visibility with a boolean signal and <code>model</code>. The example above also lets you try a dialog whose close requires an explicit action."
 		},
+		"loading": {
+			"title": "Content that loads",
+			"intro": "With <code>lazy</code>, the content mounts the first time the dialog opens and stays when it closes. The dialog appears at once, with its title and footer, and the body waits for the components that load data with <code>await</code>.",
+			"states": "While it loads, a <code>UISkeleton</code> or the <code>loading</code> snippet is shown and, if it fails, a notice with “Try again” or the <code>error(error, retry)</code> snippet. The <code>default</code> and <code>footer</code> snippets receive <code>ready</code>, which is <code>false</code> during a reload too, and the <code>ready</code> event fires when the dialog is open and its content is ready. With <code>loadingDelay</code>, a fast load does not flash. If you open it with <code>useModal().open()</code>, put the <code>await</code> in a component inside the <code>UIModal</code>: in the same component, the dialog does not appear until the data arrives."
+		},
 		"programmatic": {
 			"title": "Open and wait for a result",
 			"intro": "You need <app>UIApp</app> at the root. Registry components whose name starts with <code>Modal</code> can be opened with typed props. A loading error rejects the promise; dismissing the dialog resolves <code>undefined</code>."

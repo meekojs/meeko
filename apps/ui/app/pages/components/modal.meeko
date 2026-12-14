@@ -111,6 +111,14 @@
 			<DocsText key="modal.declarative.intro" />
 		</p>
 		<DocsCode bind:code="code.modal" />
+		<h2 id="loading">{t('modal.loading.title')}</h2>
+		<p>
+			<DocsText key="modal.loading.intro" />
+		</p>
+		<DocsCode bind:code="code.modalLazy" />
+		<p>
+			<DocsText key="modal.loading.states" />
+		</p>
 		<h2 id="programmatic">{t('modal.programmatic.title')}</h2>
 		<p>
 			<DocsText
