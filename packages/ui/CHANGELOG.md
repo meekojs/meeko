@@ -16,6 +16,8 @@
 
 - **`UIMenubar`: un puntero quieto ya no le quita el foco al teclado.** Al abrir la lista con el teclado debajo del ratón, el foco saltaba al elemento que quedaba debajo. Corrige [#344](https://github.com/meekojs/meeko/issues/344).
 
+- **`UISelect` y `UICombobox` abren con la opción elegida en el centro de la lista.** Antes quedaba pegada al borde inferior, sin ver las siguientes. Si las opciones llegan con la lista ya abierta, la elegida también queda activa y a la vista. Corrige [#406](https://github.com/meekojs/meeko/issues/406).
+
 - **Guardar `app/styles/main.css` en desarrollo vuelve a actualizar los estilos sin recargar la página.** Sólo se recarga cuando cambian los nombres del `@theme` que usan las recetas. Corrige [#349](https://github.com/meekojs/meeko/issues/349).
 
 ## 2.0.0 — 2026-12-12
