@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
+import type { PluginRegistration } from '../src/app/definitions/define-plugin.ts'
 import type { ClientComponent, ClientRoute } from '../src/app/runtime/client.ts'
 import type * as client_tsTypes from '../src/app/runtime/client.ts'
 import type { RouteRecord } from '../src/app/runtime/router.ts'
@@ -185,7 +186,7 @@ const sidecars: Record<string, ClientRoute> = {
 	'client.route.ts': { render: 'client' } as ClientRoute,
 }
 
-async function boot(modules: Record<string, ClientComponent>, url: string, serverData = true) {
+async function boot(modules: Record<string, ClientComponent>, url: string, serverData = true, plugins: readonly PluginRegistration[] = []) {
 	const { createFrameworkHandler, mountClientApp } = await runtime()
 	const server = createFrameworkHandler({ routes, loadPage: async (file) => modules[file]!, loadRoute: async (file) => sidecars[file]! as never })
 	const browser = new HappyWindow({ url })
@@ -202,6 +203,7 @@ async function boot(modules: Record<string, ClientComponent>, url: string, serve
 		loadClientRoute: async (file) => sidecars[file]!,
 		...(serverData ? { serverData: true, fetch: ((input: RequestInfo | URL, init?: RequestInit) => server(new Request(input, init))) as typeof fetch } : {}),
 		onNavigationError: () => {},
+		plugins,
 		browser: browser as unknown as Window,
 	})
 	return { app, browser, root, html: visible(document), payload: JSON.parse(payload) as Record<string, unknown>, response }
@@ -417,6 +419,41 @@ test('render: client routes load awaited data in the browser before the commit',
 		app.dispose()
 		browser.happyDOM.abort()
 	} finally {
+		await cleanup()
+	}
+})
+
+test('app.observeLoads follows each navigation and each request of the browser to its end', async () => {
+	const data = installDataServer()
+	const { modules, cleanup } = await loadPages()
+	try {
+		const { definePlugin } = await import('../src/app/definitions/define-plugin.ts')
+		const log: string[] = []
+		const observer = definePlugin((plugin) =>
+			plugin.observeLoads((load) => {
+				const name = `${load.key}${load.refreshing ? ' (refreshing)' : ''}`
+				log.push(`start ${name}`)
+				return (result) => log.push(`${result} ${name}`)
+			}),
+		)
+		const { app, browser, root } = await boot(modules, 'https://example.test/', true, [{ plugin: observer }])
+		await flush()
+		assert.deepEqual(log.splice(0), [], 'hydration loads nothing')
+		// The server loads the awaited data: the browser requests the page, then what it did not wait for.
+		await app.navigate('/notes')
+		await flush()
+		assert.deepEqual(log.splice(0).sort(), ['done /notes', 'done GET /api/notes', 'start /notes', 'start GET /api/notes'])
+		root.querySelector('.refresh')!.dispatchEvent(new browser.Event('click', { bubbles: true }) as never)
+		await flush()
+		assert.deepEqual(log.splice(0), ['start GET /api/notes (refreshing)', 'done GET /api/notes (refreshing)'])
+		// A page whose data fails ends with an error, although its error page commits.
+		await app.navigate('/spa-broken')
+		await flush()
+		assert.deepEqual(log.splice(0), ['start /spa-broken', 'start GET /api/notes', 'error GET /api/notes', 'error /spa-broken'])
+		app.dispose()
+		browser.happyDOM.abort()
+	} finally {
+		data.gate = undefined
 		await cleanup()
 	}
 })
