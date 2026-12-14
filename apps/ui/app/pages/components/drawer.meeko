@@ -50,7 +50,10 @@
 			<DocsText key="drawer.native" />
 		</p>
 		<p>
-			<DocsText key="drawer.snippets" />
+			<DocsText
+				key="drawer.snippets"
+				bind:links="{ modal: '/components/modal' }"
+			/>
 		</p>
 		<h2 id="accessibility">{t('drawer.a11y.title')}</h2>
 		<p>
