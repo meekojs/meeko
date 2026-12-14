@@ -59,7 +59,7 @@
 			"1.15.0": ["align"]
 		} },
 		"UIButton": { "since": "1.8.0", "props": {
-			"1.8.0": ["aria-label","ariaLabel","disabled","download","href","iconOnly","label","loading","params","rel","resolve","search","size","target","to","type","variant"],
+			"1.8.0": ["aria-label","ariaLabel","disabled","download","form","href","iconOnly","label","loading","name","params","rel","resolve","search","size","target","to","type","value","variant"],
 			"1.10.0": ["color","pressed"],
 			"1.12.0": ["elevation","radius","width"]
 		} },
@@ -95,10 +95,9 @@
 		} },
 		"UICombobox": { "since": "1.8.0", "props": {
 			"1.8.0": ["by","clearLabel","clearable","color","disabled","field","filter","groupBy","id","invalid","label","listClass","max","multiple","name","offset","options","placeholder","placement","required","searchable"],
-			"1.15.0": ["surface"],
+			"1.15.0": ["describedBy","disabledBy","labelBy","surface"],
 			"1.16.0": ["radius","size","variant"],
-			"2.0.0": ["creatable"],
-			"2.1.0": ["describedBy","disabledBy","labelBy"]
+			"2.0.0": ["creatable"]
 		} },
 		"UICommandPalette": { "since": "1.8.0", "props": {
 			"1.8.0": ["childrenBy","closeLabel","hrefBy","inputId","inputLabel","inputName","label","labelBy","placeholder","results","shortcut","status","trigger","triggerClass"],
@@ -181,7 +180,7 @@
 			"1.15.0": ["closeDelay","label","offset","openDelay","placement","surface","triggerClass","triggerId"]
 		} },
 		"UIIconButton": { "since": "1.10.0", "props": {
-			"1.10.0": ["aria-label","color","disabled","download","href","icon","label","loading","params","placement","pressed","rel","resolve","search","size","target","to","tooltip","type","variant"],
+			"1.10.0": ["aria-label","color","disabled","download","form","href","icon","label","loading","name","params","placement","pressed","rel","resolve","search","size","target","to","tooltip","type","value","variant"],
 			"1.12.0": ["elevation","radius"]
 		} },
 		"UIInput": { "since": "1.8.0", "props": {
