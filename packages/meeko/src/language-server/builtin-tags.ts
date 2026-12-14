@@ -329,6 +329,99 @@ export const builtinTags: readonly BuiltinTag[] = [
 		},
 	},
 	{
+		name: 'MeekoBoundary',
+		propsType: 'MeekoBoundaryProps',
+		props: [
+			{
+				name: 'delay',
+				attributes: ['delay', 'bind:delay'],
+				type: 'number',
+				optional: true,
+				get documentation() {
+					return t('Milliseconds to wait before rendering `pending`, so a fast load does not flash; 0 by default.')
+				},
+				insert: 'bind:delay="$1"',
+				get detail() {
+					return t('Milliseconds before the pending snippet appears')
+				},
+			},
+			{
+				name: 'messages',
+				attributes: ['bind:messages'],
+				type: 'BoundaryMessages',
+				optional: true,
+				get documentation() {
+					return t('Texts of the default error notice (`error` and `retry`), without the `error` snippet, so you can translate them.')
+				},
+				insert: 'bind:messages="{ $1 }"',
+				get detail() {
+					return t('Texts of the default error notice: error and retry')
+				},
+			},
+			{
+				name: 'class',
+				attributes: ['class', 'bind:class'],
+				type: 'string',
+				optional: true,
+				get documentation() {
+					return t('Classes of the container, a `<div>`.')
+				},
+				insert: 'class="$1"',
+				get detail() {
+					return t('Classes of the container <div>')
+				},
+			},
+			{
+				name: 'id',
+				attributes: ['id', 'bind:id'],
+				type: 'string',
+				optional: true,
+				get documentation() {
+					return t('`id` of the container.')
+				},
+				insert: 'id="$1"',
+				get detail() {
+					return t('id of the container <div>')
+				},
+			},
+		],
+		snippets: [
+			{
+				name: 'default',
+				parameters: 'ready: boolean',
+				optional: false,
+				get documentation() {
+					return t('The content; `ready` is `false` while something inside loads or reloads.')
+				},
+			},
+			{
+				name: 'pending',
+				parameters: '',
+				optional: true,
+				get documentation() {
+					return t('The first load: a skeleton with the height of the content.')
+				},
+			},
+			{
+				name: 'error',
+				parameters: 'error: Error, retry: () => void',
+				optional: true,
+				get documentation() {
+					return t('A component inside that could not load: `error` and `retry`, which loads it again. Without it, a notice with `role="alert"` and a button.')
+				},
+			},
+		],
+		component: true,
+		module: builtinComponentModules.MeekoBoundary!.specifier,
+		get summary() {
+			return t('Zone that waits for what its content loads, without naming it: components with `await useApi()` that mount late, `useApi` and `useRpcQuery` without `await` and what `useBoundary()` registers. It renders `pending` on the first load and `error` (with `retry`) if a component fails.')
+		},
+		guide: 'https://meekojs.com/docs/framework#meekoboundary',
+		get completion() {
+			return t('Waits for whatever its content loads: <MeekoBoundary>')
+		},
+	},
+	{
 		name: 'MeekoTeleport',
 		propsType: 'MeekoTeleportProps',
 		props: [

@@ -25,7 +25,7 @@ export const compilerMacros = ['defineProps', 'defineEmits', 'defineModel', 'def
  * builtinComponents.includes("MeekoLink"); // true
  * ```
  */
-export const builtinComponents = ['MeekoLink', 'MeekoOutlet', 'MeekoAwait', 'MeekoTeleport'] as const
+export const builtinComponents = ['MeekoLink', 'MeekoOutlet', 'MeekoAwait', 'MeekoBoundary', 'MeekoTeleport'] as const
 
 /** Nombre de una macro del compilador. */
 export type CompilerMacro = (typeof compilerMacros)[number]

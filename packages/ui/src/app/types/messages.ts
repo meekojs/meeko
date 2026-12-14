@@ -20,6 +20,18 @@ export interface UIMessages {
 		readonly empty: string
 		/** Nombre accesible de carga. */
 		readonly loading: string
+		/**
+		 * Aviso de un `<UIModal>` o un `<UIDrawer>` cuyo contenido no se pudo cargar, si no se pasa el snippet `error`.
+		 *
+		 * @since 2.1.0
+		 */
+		readonly failed: string
+		/**
+		 * Botón de ese aviso, que vuelve a cargar el contenido.
+		 *
+		 * @since 2.1.0
+		 */
+		readonly retry: string
 	}
 	/** `<UIModal>`. */
 	readonly modal: {

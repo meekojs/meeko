@@ -27,6 +27,12 @@
 					]
 				},
 				{
+					"name": "<MeekoBoundary>",
+					"symbols": [
+						"syntax:meekoboundary"
+					]
+				},
+				{
 					"name": "<MeekoTeleport>",
 					"symbols": [
 						"syntax:meekoteleport"
@@ -262,6 +268,18 @@
 					"name": "useStorage",
 					"symbols": [
 						"@meekojs/meeko/framework#useStorage"
+					]
+				},
+				{
+					"name": "useBoundary",
+					"symbols": [
+						"@meekojs/meeko/framework#useBoundary"
+					]
+				},
+				{
+					"name": "provideBoundary",
+					"symbols": [
+						"@meekojs/meeko/framework#provideBoundary"
 					]
 				},
 				{

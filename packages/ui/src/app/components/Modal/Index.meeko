@@ -3,12 +3,14 @@
 
 	import type { ModalDismissReason, UIModalProps } from './types'
 
+	import { useDialogContent } from '../../composables/useDialogContent'
 	import { claimModalInstance, modalExitRegistration, optionalModalInstance } from '../../composables/useModal'
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
 	import { mountModalDialog } from '../../utils/modal-dialog'
 	import { customSurface } from '../Card/theme'
-	import { modalHeadingAlone, modalHeadingClosable, modalTheme } from './theme'
+	import * as DialogStatus from '../internal/DialogStatus.meeko'
+	import { dialogCovered, modalHeadingAlone, modalHeadingClosable, modalTheme } from './theme'
 
 	const props = defineProps<UIModalProps>()
 
@@ -16,13 +18,19 @@
 
 	const emit = defineEmits<{
 		close: [reason: ModalDismissReason]
+		ready: []
 	}>()
 
 	const open = defineModel<boolean>({ default: false })
 
-	const snippets = defineSnippets<{ default?: []; footer?: [] }>()
+	const snippets = defineSnippets<{ default?: [ready: boolean]; footer?: [ready: boolean]; loading?: []; error?: [error: Error, retry: () => void] }>()
 
 	const dialog = useElementRef('dialog')
+
+	const body = useElementRef('body')
+
+	const content = useDialogContent(open, props, body)
+	const boundary = content.boundary
 
 	const id = useId()
 	const text = uiMessages().modal
@@ -55,6 +63,7 @@
 	onMounted(() => {
 		if (!dialog.value) return
 		controller = mountModalDialog(dialog.value, open, props, dismiss)
+		content.announce(dialog.value, () => emit('ready'))
 		const unregister = registerExit?.(controller.close)
 		return () => {
 			unregister?.()
@@ -90,16 +99,30 @@
 			</div>
 		</div>
 		<div
+			ref:body
 			if:when="snippets.default"
-			bind:class="classes.value.body({ class: theme.ui.body })"
+			bind:aria-busy="boundary.pending.value ? 'true' : undefined"
+			bind:class="classes.value.body({ class: [boundary.covered.value ? dialogCovered : undefined, theme.ui.body] })"
 		>
-			<render snippet="snippets.default" />
+			<render
+				if:when="content.mounted.value"
+				snippet="snippets.default"
+				args="boundary.ready.value"
+			/>
+			<DialogStatus
+				bind:content="content"
+				bind:loading="snippets.loading"
+				bind:error="snippets.error"
+			/>
 		</div>
 		<footer
 			if:when="snippets.footer"
 			bind:class="classes.value.footer({ class: theme.ui.footer })"
 		>
-			<render snippet="snippets.footer" />
+			<render
+				snippet="snippets.footer"
+				args="boundary.ready.value"
+			/>
 		</footer>
 		<button
 			if:when="props.closeButton !== false"

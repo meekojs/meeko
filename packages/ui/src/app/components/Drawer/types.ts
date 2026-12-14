@@ -29,10 +29,10 @@ export type UIDrawerSide = 'start' | 'end'
 /**
  * Props de `<UIDrawer>`, un panel lateral sobre un `<dialog>` modal nativo: abre con `command`
  * (también sin JavaScript en los navegadores que lo admiten), atrapa el foco y lo devuelve al cerrar.
- * Su modelo es `open`, y sus snippets son `default`, `footer` y `trigger`, que recibe el `id` del panel
- * para usar `commandfor`. Sin `triggerLabel` ni `trigger`, no pinta botón: ábrelo con el modelo. `ui`
- * añade clases a sus slots: `base` (el `<dialog>`), `trigger`, `panel`, `heading`, `title`, `close`,
- * `body` y `footer`.
+ * Su modelo es `open`, y sus snippets son `default` y `footer`, que reciben `ready` (`false` mientras el contenido
+ * carga), `loading`, `error` y `trigger`, que recibe el `id` del panel para usar `commandfor`. Sin
+ * `triggerLabel` ni `trigger`, no pinta botón: ábrelo con el modelo. `ui` añade clases a sus slots:
+ * `base` (el `<dialog>`), `trigger`, `panel`, `heading`, `title`, `close`, `body` y `footer`.
  *
  * @since 1.8.0
  * @example
@@ -77,6 +77,21 @@ export type UIDrawerProps = UIThemeProps<
 		 * @example `<UIDrawer title="Menú" surface="#7c3aed">…</UIDrawer>`
 		 */
 		readonly surface?: string
+		/**
+		 * Monta el contenido la primera vez que se abre, en lugar de con la página, y lo conserva al cerrar. Lo que
+		 * carga (`await useApi(…)` en un componente del contenido) se pide entonces, con el snippet `loading` mientras
+		 * llega. Sin ella, el contenido va en el HTML del servidor.
+		 *
+		 * @since 2.1.0
+		 * @example `<UIDrawer model="open" title="Editar" lazy><EditForm bind:id="id" /></UIDrawer>`
+		 */
+		readonly lazy?: boolean
+		/**
+		 * Milisegundos que espera antes de pintar `loading`, para que una carga rápida no parpadee; 0 por defecto.
+		 *
+		 * @since 2.1.0
+		 */
+		readonly loadingDelay?: number
 		/** Clases adicionales del `<dialog>`; equivale a `ui.base`. */
 		readonly class?: string
 	}

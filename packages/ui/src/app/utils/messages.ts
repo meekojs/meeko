@@ -17,7 +17,7 @@ export const uiMessagesKey = createContext<UIMessagesConfig>('@meekojs/ui/messag
 const i18nKey = Symbol.for('meeko.i18n') as ContextKey<{ readonly locale: string }>
 
 const spanish: UIMessages = {
-	feedback: { close: 'Cerrar aviso', empty: 'No hay resultados.', loading: 'Cargando' },
+	feedback: { close: 'Cerrar aviso', empty: 'No hay resultados.', loading: 'Cargando', failed: 'No se pudo cargar el contenido.', retry: 'Reintentar' },
 	modal: { close: 'Cerrar modal', confirm: 'Confirmar', cancel: 'Cancelar' },
 	table: { empty: 'No hay datos.' },
 	select: { empty: 'Sin resultados', clear: 'Quitar selección', required: 'Elige una opción', loading: 'Cargando…', resultOne: '1 resultado', resultOther: '{count} resultados', create: 'Crear «{text}»' },
@@ -240,7 +240,7 @@ const spanish: UIMessages = {
 }
 
 const english: UIMessages = {
-	feedback: { close: 'Dismiss notification', empty: 'No results.', loading: 'Loading' },
+	feedback: { close: 'Dismiss notification', empty: 'No results.', loading: 'Loading', failed: 'The content could not be loaded.', retry: 'Try again' },
 	modal: { close: 'Close modal', confirm: 'Confirm', cancel: 'Cancel' },
 	table: { empty: 'No data.' },
 	select: { empty: 'No results', clear: 'Clear selection', required: 'Choose an option', loading: 'Loading…', resultOne: '1 result', resultOther: '{count} results', create: 'Create “{text}”' },

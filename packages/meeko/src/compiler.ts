@@ -449,13 +449,14 @@ export interface BuiltinComponentModule {
 }
 
 /**
- * Meeko's own components that live in a module of their own (`<MeekoAwait>` since 1.5): a compiled component imports
+ * Meeko's own components that live in a module of their own (`<MeekoAwait>` since 1.5, `<MeekoBoundary>` since 2.1): a compiled component imports
  * that module only when its template uses the tag, so an application that never writes them does
  * not carry their code. Sources live under `app/components`; generated modules keep the public
  * `builtins` paths.
  */
 export const builtinComponentModules: Readonly<Record<string, BuiltinComponentModule>> = {
 	MeekoAwait: { source: 'src/app/components/MeekoAwait/MeekoAwait.meeko', specifier: '@meekojs/meeko/builtins/await', alias: '__meeko_MeekoAwait' },
+	MeekoBoundary: { source: 'src/app/components/MeekoBoundary/MeekoBoundary.meeko', specifier: '@meekojs/meeko/builtins/boundary', alias: '__meeko_MeekoBoundary' },
 }
 
 /**
@@ -466,7 +467,7 @@ export const linkComponentModule: BuiltinComponentModule = { source: 'src/app/co
 
 /**
  * Meeko's own tags (`MeekoLink` and `MeekoOutlet` since 1.2, `MeekoTeleport` and `MeekoAwait`
- * since 1.5), which a project may already use as the names of its components.
+ * since 1.5, `MeekoBoundary` since 2.1), which a project may already use as the names of its components.
  */
 const builtinTags: readonly string[] = builtinComponents
 
@@ -893,7 +894,7 @@ export interface CompileOptions {
 	scopeAttribute?: 'all' | 'matched'
 	/**
 	 * Nombres que el proyecto autoimporta. Un componente llamado `MeekoLink`, `MeekoOutlet`,
-	 * `MeekoAwait` o `MeekoTeleport` tiene prioridad sobre la etiqueta propia de Meeko, con el aviso MEEK106.
+	 * `MeekoAwait`, `MeekoBoundary` o `MeekoTeleport` tiene prioridad sobre la etiqueta propia de Meeko, con el aviso MEEK106.
 	 */
 	projectComponents?: Iterable<string>
 	/**

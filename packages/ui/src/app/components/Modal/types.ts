@@ -162,6 +162,21 @@ export type UIModalProps = UIThemeProps<
 		 * @example `<UIModal title="Aviso" surface="#7c3aed" model="open">…</UIModal>`
 		 */
 		surface?: string
+		/**
+		 * Monta el contenido la primera vez que se abre, en lugar de con la página, y lo conserva al cerrar. Lo que
+		 * carga (`await useApi(…)` en un componente del contenido) se pide entonces, con el snippet `loading` mientras
+		 * llega. Sin ella, el contenido va en el HTML del servidor.
+		 *
+		 * @since 2.1.0
+		 * @example `<UIModal model="open" title="Editar" lazy><EditForm bind:id="id" /></UIModal>`
+		 */
+		lazy?: boolean
+		/**
+		 * Milisegundos que espera antes de pintar `loading`, para que una carga rápida no parpadee; 0 por defecto.
+		 *
+		 * @since 2.1.0
+		 */
+		loadingDelay?: number
 		/** Clases adicionales del `<dialog>`; equivale a `ui.base`. */
 		class?: string
 	}

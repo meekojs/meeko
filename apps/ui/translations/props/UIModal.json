@@ -38,5 +38,13 @@
 	"beforeDismiss": {
 		"es": "Se consulta antes de descartar el modal con Escape, un clic en el fondo o el botón de cierre; si devuelve `false` (o una promesa que resuelve `false`) el modal sigue abierto y no se emite `close`. Recibe el motivo (`escape`, `backdrop` o `button`; nunca `native`). Mientras una promesa está pendiente, otras peticiones de cierre se ignoran. Cambiar `model` desde fuera, `useModal().dismiss()` o un cierre nativo (`<form method=\"dialog\">`) no pasan por aquí.",
 		"en": "Checked before dismissing the modal with Escape, a click on the backdrop or the close button; if it returns `false` (or a promise that resolves to `false`) the modal stays open and no `close` is emitted. It receives the reason (`escape`, `backdrop` or `button`; never `native`). While a promise is pending, other close requests are ignored. Changing `model` from outside, `useModal().dismiss()` or a native close (`<form method=\"dialog\">`) do not go through here."
+	},
+	"lazy": {
+		"es": "Monta el contenido la primera vez que se abre, en lugar de con la página, y lo conserva al cerrar. Lo que carga (`await useApi(…)` en un componente del contenido) se pide entonces, con el snippet `loading` mientras llega. Sin ella, el contenido va en el HTML del servidor.",
+		"en": "Mounts the content the first time it opens, instead of with the page, and keeps it when it closes. What it loads (`await useApi(…)` in a component of the content) is requested then, with the `loading` snippet until it arrives. Without it, the content is in the server HTML."
+	},
+	"loadingDelay": {
+		"es": "Milisegundos que espera antes de pintar `loading`, para que una carga rápida no parpadee; 0 por defecto.",
+		"en": "Milliseconds to wait before rendering `loading`, so that a fast load does not flash; 0 by default."
 	}
 }

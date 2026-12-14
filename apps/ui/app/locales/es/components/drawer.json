@@ -4,7 +4,7 @@
 		"description": "Panel lateral modal para filtros, navegación o formularios breves, sobre el dialog nativo.",
 		"intro": "Un panel lateral que se abre desde el borde de la pantalla. Es útil para filtros, la navegación de una página en móvil o un formulario corto, cuando <modal>Modal</modal> sería demasiado central y un <popover>Popover</popover>, demasiado pequeño. Con <code>side</code> se elige el borde.",
 		"native": "Es un <code>dialog</code> modal con <code>command</code>, <code>commandfor</code> y <code>closedby</code>: abre, cierra y devuelve el foco sin JavaScript en los navegadores que los admiten; donde no, lo hace al hidratar. Al seguir un enlace de dentro se cierra al instante, porque la navegación ya es la transición.",
-		"snippets": "Admite los snippets <code>default</code>, <code>footer</code> y <code>trigger(id)</code>, y el evento <code>close</code>. El tipo <code>UIDrawerProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
+		"snippets": "Admite los snippets <code>default(ready)</code>, <code>footer(ready)</code>, <code>loading</code>, <code>error(error, retry)</code> y <code>trigger(id)</code>, y los eventos <code>close</code> y <code>ready</code>. Con <code>lazy</code>, el contenido se monta la primera vez que se abre y el panel espera a lo que carga. El tipo <code>UIDrawerProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
 		"demoTitle": "Filtros",
 		"trigger": "Abrir filtros",
 		"drafts": "Incluir borradores",

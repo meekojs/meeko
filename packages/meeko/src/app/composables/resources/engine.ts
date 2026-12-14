@@ -6,6 +6,7 @@ import type { MutationOptions, RetrySafeMutation, RetrySafeOptions } from '../..
 import { batch, createContext, effect, findContext, isSignal, onCleanup, provide, signal, untrack } from '../../../core/reactivity'
 import { isClientError } from '../../../shared/clients'
 import { checkDataKey, checkDataKeys, registerDataDependent } from '../../../shared/invalidation'
+import { currentBoundary } from '../../runtime/boundary'
 /**
  * Data composables for component scripts: `useApi`, `useRpcQuery`, `useRpcMutation` and
  * `useApiMutation`.
@@ -888,6 +889,7 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 			released = true
 			cancel()
 		})
+		currentBoundary()?.trackPending(() => pending.value)
 		let first = true
 		effect(() => {
 			const next = source.read()

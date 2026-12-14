@@ -120,7 +120,7 @@ test('the props that are arrays of objects have their shape, and no other prop d
 
 test('the reference lists the snippets and events of each component, also those a named type declares', () => {
 	const names = (component: string, kind: 'events' | 'snippets') => members[component]![kind].map((entry) => (entry.params.length ? `${entry.name}(${entry.params.join(', ')})` : entry.name))
-	assert.deepEqual(names('UIDrawer', 'snippets'), ['default', 'footer', 'trigger(id)'], 'written inline')
+	assert.deepEqual(names('UIDrawer', 'snippets'), ['default(ready)', 'footer(ready)', 'loading', 'error(error, retry)', 'trigger(id)'], 'written inline')
 	assert.deepEqual(names('UIPagination', 'events'), ['loadMore', 'change(page)'])
 	assert.ok(names('UITooltip', 'snippets').includes('anchor(trigger)'), 'TooltipSnippets, a type of its types.ts')
 	assert.ok(names('UITable', 'snippets').includes('cell-<key>(row, value)'), 'one per key of the row, from a mapped type')
