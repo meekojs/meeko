@@ -18,6 +18,7 @@ export type { ClassProvider, MeekoHookable, MeekoHooks, MeekoModule, MeekoModule
 export { sitemapXml } from './framework/sitemap-xml'
 export { definePlugin } from './app/definitions/define-plugin'
 export type { MeekoPlugin, PluginApp, PluginErrorHandler, PluginErrorInfo, PluginRegistration } from './app/definitions/define-plugin'
+export type { AppLoad, LoadObserver, LoadResult } from './app/runtime/load-observer'
 export type { LinkResolveInput, LinkResolver } from './shared/link'
 export type { ErrorPageRecord, NamedLayoutRecord, NavigationContext, Navigator, RouteMatch, RouteRecord } from './app/runtime/router'
 export { defineGroup } from './shared/definitions/define-group'

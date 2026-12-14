@@ -179,7 +179,7 @@ test('configured UI installs only a static defaults plugin and puts its tokens i
 			addHead() {},
 		},
 	)
-	assert.equal(plugins.length, 4)
+	assert.equal(plugins.length, 5)
 	assert.deepEqual(plugins[0].options, { link: { radius: 'full' } })
 	assert.match(String(plugins[0].src), /app\/plugins\/config\.js$/)
 	const tokens = vite.find((plugin) => plugin.name === 'meeko-ui:tokens')

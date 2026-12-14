@@ -459,12 +459,13 @@
 	--ui-file-button-border: var(--ui-color-border);
 	--ui-file-button-color: var(--ui-color-text);
 	/*
-	 * The bar at the top of the page while the router navigates (`data-navigating` on <html>). It waits for the
-	 * delay, so a fast navigation never shows it, and then crawls towards the end for the duration. A height of 0
-	 * turns it off.
+	 * The bar at the top of the page while the router navigates. It waits for the delay, so a fast navigation never
+	 * shows it, and turns to the error color if the page or one of its requests fails. The duration is only for the
+	 * sheet without the module: with it, the bar follows what each load takes. A height of 0 turns it off.
 	 */
 	--ui-navigation-progress-height: 0.125rem;
 	--ui-navigation-progress-color: var(--ui-color-primary);
+	--ui-navigation-progress-error-color: var(--ui-color-danger);
 	--ui-navigation-progress-delay: var(--ui-duration-fast);
 	--ui-navigation-progress-duration: 8s;
 	--ui-z-progress: 40;

@@ -2,6 +2,8 @@
 
 ## 2.1.0 — sin publicar
 
+- **La barra de navegación sigue lo que cada página tarda de verdad y se pone roja si falla.** Avanza con el tiempo medido de cada ruta en esa pestaña, continúa con las lecturas de `useApi` y `useRpcQuery` que la página hace en el navegador y sólo se completa con la respuesta real. Un fallo de red o del servidor la pinta con el token nuevo `--ui-navigation-progress-error-color`. Conserva sus demás tokens; `--ui-navigation-progress-duration` sólo se usa con la hoja sin el módulo. Con Meeko 2.0 se comporta como antes. Cierra [#365](https://github.com/meekojs/meeko/issues/365).
+
 - **`UISettingsModal`, el modal de configuración de una aplicación.** Un `UIModal` de tamaño fijo con las secciones agrupadas a un lado y la elegida al otro; en una pantalla estrecha, la navegación pasa a una fila que se desplaza. `model:section` lo abre en una sección concreta y cada una va en su snippet `section-<value>`, que sólo se monta cuando se ve. Cierra [#361](https://github.com/meekojs/meeko/issues/361).
 
 - **`UIThemeToggle`: `variant`, `color`, `size` y `radius`, e iconos en los dos modos.** Los valores son los de `UIIconButton`, más `control`, el aspecto que ya tenía y el valor por defecto: `<UIThemeToggle icons variant="ghost" size="sm" />`. Con `mode="select"` la variante pinta el grupo, y `solid`, la elección marcada. Se fijan en toda la aplicación con `ui.defaults.themeToggle`. `icons` funciona también con `mode="select"`, donde antes no hacía nada; y un botón de sólo icono es ahora un cuadrado, 2 px más ancho. Cierra [#332](https://github.com/meekojs/meeko/issues/332).
