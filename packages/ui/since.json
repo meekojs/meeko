@@ -147,7 +147,8 @@
 		"UIDrawer": { "since": "1.8.0", "props": {
 			"1.8.0": ["closeLabel","closeOnNavigate","closedBy","id","side","title","triggerLabel"],
 			"1.15.0": ["surface"],
-			"1.16.0": ["beforeDismiss"]
+			"1.16.0": ["beforeDismiss"],
+			"unreleased": ["lazy","loadingDelay"]
 		} },
 		"UIEmpty": { "since": "1.8.0", "props": {
 			"1.8.0": ["description","title"],
@@ -266,7 +267,8 @@
 		"UIModal": { "since": "1.8.0", "props": {
 			"1.8.0": ["closeButton","closeLabel","closeOnBackdrop","closeOnEscape","description","size","title"],
 			"1.15.0": ["surface"],
-			"1.16.0": ["beforeDismiss"]
+			"1.16.0": ["beforeDismiss"],
+			"unreleased": ["lazy","loadingDelay"]
 		} },
 		"UINavigationMenu": { "since": "1.15.0", "props": {
 			"1.15.0": ["closeDelay","current","items","label","openOnHover"],

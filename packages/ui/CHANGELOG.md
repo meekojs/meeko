@@ -2,6 +2,8 @@
 
 ## 2.1.0 — sin publicar
 
+- **`UIModal` y `UIDrawer` esperan a su contenido.** Con la prop nueva `lazy`, el contenido se monta la primera vez que se abre el diálogo, en lugar de con la página, y se conserva al cerrarlo. El diálogo se abre al instante y, mientras sus componentes cargan datos con `await useApi(…)`, pinta un `UISkeleton` o el snippet `loading`; si fallan, un aviso con «Reintentar» o el snippet `error(error, retry)`. Los snippets `default` y `footer` reciben `ready`, por ejemplo para desactivar «Guardar», y el evento `ready` avisa cuando está abierto y listo. `loadingDelay` evita que una carga rápida parpadee. Sin `lazy`, el HTML del servidor no cambia. Textos nuevos en los mensajes: `feedback.failed` y `feedback.retry`. Necesita `@meekojs/meeko` 2.1 ([#355](https://github.com/meekojs/meeko/issues/355)).
+
 - **`UIThemeToggle`: `variant`, `color`, `size` y `radius`, e iconos en los dos modos.** Los valores son los de `UIIconButton`, más `control`, el aspecto que ya tenía y el valor por defecto: `<UIThemeToggle icons variant="ghost" size="sm" />`. Con `mode="select"` la variante pinta el grupo, y `solid`, la elección marcada. Se fijan en toda la aplicación con `ui.defaults.themeToggle`. `icons` funciona también con `mode="select"`, donde antes no hacía nada; y un botón de sólo icono es ahora un cuadrado, 2 px más ancho. Cierra [#332](https://github.com/meekojs/meeko/issues/332).
 
 - **`UIMenubar`: un puntero quieto ya no le quita el foco al teclado.** Al abrir la lista con el teclado debajo del ratón, el foco saltaba al elemento que quedaba debajo. Corrige [#344](https://github.com/meekojs/meeko/issues/344).

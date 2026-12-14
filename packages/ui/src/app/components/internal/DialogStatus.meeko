@@ -1,0 +1,55 @@
+<script lang="ts">
+	// What takes the place of the content of a <UIModal> or a <UIDrawer> while it loads or when it failed.
+	import type { Snippet } from '@meekojs/meeko'
+
+	import type { DialogContent } from '../../composables/useDialogContent'
+
+	import { uiMessages } from '../../utils/messages'
+	import * as Alert from '../Alert/Index.meeko'
+	import * as Button from '../Button/Index.meeko'
+	import * as Skeleton from '../Skeleton/Index.meeko'
+
+	const props = defineProps<{ content: DialogContent; loading?: Snippet<[]>; error?: Snippet<[error: Error, retry: () => void]> }>()
+
+	const text = uiMessages().feedback
+	const boundary = props.content.boundary
+</script>
+
+<!-- `data-meeko-ui-dialog-status` is what the body keeps in sight while it hides its content (Modal/theme, dialogCovered). -->
+<template>
+	<div
+		if:when="boundary.loading.value"
+		data-meeko-ui-dialog-status
+		bind:role="props.loading ? 'status' : undefined"
+	>
+		<render
+			if:when="props.loading"
+			snippet="props.loading"
+		/>
+		<Skeleton if:when="!props.loading" />
+	</div>
+	<div
+		if:when="boundary.error.value"
+		data-meeko-ui-dialog-status
+	>
+		<render
+			if:when="props.error"
+			snippet="props.error"
+			args="boundary.error.value!, props.content.retry"
+		/>
+		<Alert
+			if:when="!props.error"
+			color="danger"
+			bind:title="text.failed"
+		>
+			<snippet name="actions">
+				<Button
+					size="sm"
+					variant="outline"
+					on:click="props.content.retry"
+					>{text.retry}</Button
+				>
+			</snippet>
+		</Alert>
+	</div>
+</template>

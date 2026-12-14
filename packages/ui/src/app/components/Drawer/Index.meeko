@@ -4,6 +4,7 @@
 	// handlers take over from the native close. The platform traps the focus and gives the focus back.
 	import type { UIDrawerProps } from './types'
 
+	import { useDialogContent } from '../../composables/useDialogContent'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
@@ -11,22 +12,29 @@
 	import { followsLink } from '../../utils/navigation'
 	import { buttonTheme } from '../Button/theme'
 	import { customSurface } from '../Card/theme'
+	import * as DialogStatus from '../internal/DialogStatus.meeko'
 	import * as Icon from '../internal/Icon.meeko'
+	import { dialogCovered } from '../Modal/theme'
 	import { drawerTheme } from './theme'
 
 	const props = defineProps<UIDrawerProps>({ side: 'start', closedBy: 'any', closeOnNavigate: true })
 
 	const theme = uiTheme('drawer', () => props)
 
-	const emit = defineEmits<{ close: [] }>()
+	const emit = defineEmits<{ close: []; ready: [] }>()
 
 	const open = defineModel<boolean>({ default: false })
 
-	const snippets = defineSnippets<{ default: []; footer?: []; trigger?: [id: string] }>()
+	const snippets = defineSnippets<{ default: [ready: boolean]; footer?: [ready: boolean]; loading?: []; error?: [error: Error, retry: () => void]; trigger?: [id: string] }>()
 
 	const generated = useId()
 	const text = uiMessages().drawer
 	const dialog = useElementRef('dialog')
+
+	const body = useElementRef('body')
+
+	const content = useDialogContent(open, props, body)
+	const boundary = content.boundary
 
 	const dialogId = (): string => props.id ?? generated
 
@@ -76,6 +84,7 @@
 			},
 		}
 		controller = mountModalDialog(dialog.value, open, options, () => (open.value = false))
+		content.announce(dialog.value, () => emit('ready'))
 		return controller.dispose
 	})
 
@@ -120,12 +129,30 @@
 					>{props.title}</h2
 				>
 			</div>
-			<div bind:class="classes().body({ class: theme.ui.body })"><render snippet="snippets.default" /></div>
+			<div
+				ref:body
+				bind:aria-busy="boundary.pending.value ? 'true' : undefined"
+				bind:class="classes().body({ class: [boundary.covered.value ? dialogCovered : undefined, theme.ui.body] })"
+			>
+				<render
+					if:when="content.mounted.value"
+					snippet="snippets.default"
+					args="boundary.ready.value"
+				/>
+				<DialogStatus
+					bind:content="content"
+					bind:loading="snippets.loading"
+					bind:error="snippets.error"
+				/>
+			</div>
 			<footer
 				if:when="snippets.footer"
 				bind:class="classes().footer({ class: theme.ui.footer })"
 			>
-				<render snippet="snippets.footer" />
+				<render
+					snippet="snippets.footer"
+					args="boundary.ready.value"
+				/>
 			</footer>
 			<button
 				type="button"
