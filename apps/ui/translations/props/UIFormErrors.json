@@ -1,0 +1,26 @@
+{
+	"form": {
+		"es": "El formulario de `useForm`.",
+		"en": "The `useForm` form."
+	},
+	"title": {
+		"es": "Título del aviso cuando hay campos por revisar; por defecto, el mensaje `formErrors.title`.",
+		"en": "Title of the alert when there are fields to review; by default, the `formErrors.title` message."
+	},
+	"labels": {
+		"es": "Nombre de cada campo por su ruta, que se escribe delante de su mensaje; sin él, sólo el mensaje.",
+		"en": "Name of each field by its path, written before its message; without it, only the message."
+	},
+	"class": {
+		"es": "Clases adicionales del aviso; equivale a `ui.base`.",
+		"en": "Additional classes of the alert; the same as `ui.base`."
+	},
+	"atributos": {
+		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
+		"en": "The other attributes, such as `lang` or `dir`, reach the root."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `list`, `link`.",
+		"en": "Additional classes of each slot: `base`, `list`, `link`."
+	}
+}

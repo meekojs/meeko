@@ -44,6 +44,7 @@ import { emptyTheme } from './app/components/Empty/theme'
 import { fieldTheme } from './app/components/Field/theme'
 import { fieldGroupTheme } from './app/components/FieldGroup/theme'
 import { footerTheme } from './app/components/Footer/theme'
+import { formErrorsTheme } from './app/components/FormErrors/theme'
 import { headerTheme } from './app/components/Header/theme'
 import { hintTheme } from './app/components/Hint/theme'
 import { hoverCardTheme } from './app/components/HoverCard/theme'
@@ -188,6 +189,7 @@ const components = {
 	field: { look: fieldTheme },
 	fieldGroup: { look: fieldGroupTheme, variants: ['gap'] },
 	footer: { look: footerTheme },
+	formErrors: { look: formErrorsTheme },
 	header: { look: headerTheme, props: { menuMode: ['dropdown', 'drawer'] } },
 	hint: { look: hintTheme },
 	hoverCard: { look: hoverCardTheme },

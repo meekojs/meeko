@@ -9,7 +9,7 @@
 		"1.16.0": ["CodeSnippets","CodeThemeProps","ComposerExposed","ComposerSnippets","ComposerSubmitOn","ComposerSubmitState","ComposerThemeProps","FieldGroupSnippets","FieldGroupThemeProps","LayoutAuthThemeProps","LayoutBlogThemeProps","LayoutChatThemeProps","LayoutDashboardThemeProps","LayoutLandingThemeProps","NumberInputThemeProps","ProgressThemeProps","SectionHeaderSnippets","SectionHeaderThemeProps","SectionThemeProps","SplitViewThemeProps","StatusDotThemeProps","StepsSnippets","StepsThemeProps","TextLinkSnippets","TextLinkThemeProps","TextSnippets","TextThemeProps","UICodeColor","UICodeProps","UICodeSize","UICodeVariant","UIComposerProps","UIComposerRadius","UIComposerSize","UIFieldGroupColumns","UIFieldGroupGap","UIFieldGroupProps","UIFooterItem","UIHeaderItem","UIItemColor","UILayoutAuthAlign","UILayoutAuthAsideSide","UILayoutAuthLayout","UILayoutAuthProps","UILayoutAuthVariant","UILayoutBlogAsideSide","UILayoutBlogProps","UILayoutChatProps","UILayoutDashboardProps","UILayoutDashboardScroll","UILayoutLandingProps","UINumberInputProps","UIProgressColor","UIProgressProps","UIProgressSize","UIProgressVariant","UISectionHeaderProps","UISectionPadding","UISectionProps","UISectionTag","UISectionVariant","UISidebarLeaf","UISidebarSubmenu","UISplitViewColumns","UISplitViewPadding","UISplitViewProps","UISplitViewSnippets","UIStatusDotColor","UIStatusDotProps","UIStatusDotSize","UIStepsColor","UIStepsItem","UIStepsOrientation","UIStepsProps","UIStepsSize","UIStepsStatus","UIStepsVariant","UITextAlign","UITextColor","UITextFont","UITextLinkAnchorProps","UITextLinkColor","UITextLinkProps","UITextLinkRouteProps","UITextLinkSize","UITextLinkUnderline","UITextLinkWeight","UITextProps","UITextSize","UITextTag","UITextWeight","UITextWrap","codeTheme","composerTheme","fieldGroupTheme","layoutAuthTheme","layoutBlogTheme","layoutChatTheme","layoutDashboardTheme","layoutLandingTheme","numberInputTheme","progressTheme","sectionHeaderTheme","sectionTheme","splitViewTheme","statusDotTheme","stepsStatusTheme","stepsTheme","textLinkTheme","textTheme"],
 		"1.18.0": ["DateFieldIssue","DateFieldSnippets","DateFieldThemeProps","DateSegmentKind","NumberInputModel","UIContainerCenter","UIDateFieldProps","UIHeaderMenuMode","UIMergeOptions","UINumberInputModelAs","UIOptionalRouteTarget","UIProgressThreshold","UseScrolledOptions","dateFieldTheme","useScrolled"],
 		"2.0.0": ["BlogArticleThemeProps","BlogPostsThemeProps","LayoutDocsColumnsThemeProps","LayoutDocsThemeProps","ModalUrlOptions","PageFeedbackThemeProps","PostMetaThemeProps","UIAccount","UIAccountSwitcherProps","UIAutoFieldControl","UIAutoFieldProps","UIBlogArticleProps","UIBlogArticleSnippets","UIBlogAuthor","UIBlogImage","UIBlogPost","UIBlogPostsLayout","UIBlogPostsProps","UIBlogPostsSnippets","UIBlogTag","UIConversation","UIConversationsProps","UIConversationsSnippets","UILayoutChatSnippets","UILayoutDashboardSnippets","UILayoutDocsProps","UILayoutLandingSnippets","UIPageFeedbackProps","UIPageHeaderLayout","UIPageTag","UIPostMetaProps","UISidebarAccount","UISidebarAccounts","UISidebarUser","accountSwitcherTheme","blogArticleTheme","blogPostsTheme","conversationsTheme","layoutDocsColumnsTheme","layoutDocsTheme","pageFeedbackTheme","postMetaTheme"],
-		"unreleased": ["UISettingsGroup","UISettingsModalProps","UISettingsModalSnippets","UISettingsSection","settingsModalTheme"]
+		"unreleased": ["UIErrorsForm","UIFieldGroupLayout","UIFormErrorsProps","UISettingsGroup","UISettingsModalProps","UISettingsModalSnippets","UISettingsSection","formErrorsTheme","settingsModalTheme"]
 	},
 	"components": {
 		"UIAccordion": { "since": "1.15.0", "props": {
@@ -83,7 +83,7 @@
 			"1.16.0": ["emptyText","loading"]
 		} },
 		"UICheckbox": { "since": "1.8.0", "props": {
-			"1.8.0": ["describedBy","description","invalid","label"],
+			"1.8.0": ["describedBy","description","error","invalid","label"],
 			"1.10.0": ["field","hideLabel","size"],
 			"1.16.0": ["indeterminate"]
 		} },
@@ -158,11 +158,15 @@
 			"1.8.0": ["counter","description","error","field","hint","id","label","required"]
 		} },
 		"UIFieldGroup": { "since": "1.16.0", "props": {
-			"1.16.0": ["columns","description","disabled","divided","gap","hideLegend","legend"]
+			"1.16.0": ["columns","description","disabled","divided","gap","hideLegend","legend"],
+			"unreleased": ["layout"]
 		} },
 		"UIFooter": { "since": "1.8.0", "props": {
 			"1.8.0": ["brand","description","groups","gutter","items","label","size","width"],
 			"1.16.0": ["legalLabel"]
+		} },
+		"UIFormErrors": { "since": "unreleased", "props": {
+			"unreleased": ["form","labels","title"]
 		} },
 		"UIHeader": { "since": "1.8.0", "props": {
 			"1.8.0": ["brand","current","gutter","items","label","menuLabel","size","sticky","width"],
@@ -322,7 +326,7 @@
 			"1.15.0": ["headingLevel","items","label","summary"]
 		} },
 		"UIRadioGroup": { "since": "1.8.0", "props": {
-			"1.8.0": ["invalid","legend","name","options","required"],
+			"1.8.0": ["description","error","invalid","legend","name","options","required"],
 			"1.10.0": ["field"],
 			"1.12.0": ["layout","radius"]
 		} },
@@ -364,7 +368,8 @@
 		} },
 		"UISlider": { "since": "1.8.0", "props": {
 			"1.8.0": ["describedBy","invalid","label"],
-			"1.10.0": ["field","size"]
+			"1.10.0": ["field","size"],
+			"unreleased": ["showValue"]
 		} },
 		"UISparkline": { "since": "1.10.0", "props": {
 			"1.10.0": ["area","color","format","label","max","min","values"]
@@ -388,7 +393,7 @@
 			"1.16.0": ["color","current","items","orientation","size","variant"]
 		} },
 		"UISwitch": { "since": "1.8.0", "props": {
-			"1.8.0": ["describedBy","description","invalid","label"],
+			"1.8.0": ["describedBy","description","error","invalid","label"],
 			"1.10.0": ["field","hideLabel","size"]
 		} },
 		"UITable": { "since": "1.8.0", "props": {
