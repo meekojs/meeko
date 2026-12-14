@@ -8,8 +8,8 @@
 		"en": "Maximum width of the content, the one of `<UIContainer>`; `\"full\"` by default."
 	},
 	"gutter": {
-		"es": "Margen lateral del contenido, el de `<UIContainer>`; `\"md\"` por defecto.",
-		"en": "Side margin of the content, the one of `<UIContainer>`; `\"md\"` by default."
+		"es": "Margen lateral del contenido y de la barra superior, el de `<UIContainer>`; `\"md\"` por defecto. Con `\"none\"`, la barra conserva el de `\"md\"`.",
+		"en": "Side margin of the content and of the top bar, the one of `<UIContainer>`; `\"md\"` by default. With `\"none\"`, the bar keeps the one of `\"md\"`."
 	},
 	"flush": {
 		"es": "Sin margen lateral ni relleno vertical, y con el contenido a toda la altura disponible; `false` por defecto.",

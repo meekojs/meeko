@@ -2,6 +2,8 @@
 
 ## 2.1.0 — sin publicar
 
+- **La barra superior de `UILayoutDashboard` sigue el `gutter` del contenido.** Antes se quedaba en el margen `md`, y con `gutter="sm"` o `"lg"` no empezaba donde el contenido; también sigue `--ui-container-gutter`. Con `gutter="none"` conserva el margen `md`, para que sus controles no se peguen al borde. Corrige [#385](https://github.com/meekojs/meeko/issues/385).
+
 - **La barra de navegación sigue lo que cada página tarda de verdad y se pone roja si falla.** Avanza con el tiempo medido de cada ruta en esa pestaña, continúa con las lecturas de `useApi` y `useRpcQuery` que la página hace en el navegador y sólo se completa con la respuesta real. Un fallo de red o del servidor la pinta con el token nuevo `--ui-navigation-progress-error-color`. Conserva sus demás tokens; `--ui-navigation-progress-duration` sólo se usa con la hoja sin el módulo. Con Meeko 2.0 se comporta como antes. Cierra [#365](https://github.com/meekojs/meeko/issues/365).
 
 - **`UISettingsModal`, el modal de configuración de una aplicación.** Un `UIModal` de tamaño fijo con las secciones agrupadas a un lado y la elegida al otro; en una pantalla estrecha, la navegación pasa a una fila que se desplaza. `model:section` lo abre en una sección concreta y cada una va en su snippet `section-<value>`, que sólo se monta cuando se ve. Cierra [#361](https://github.com/meekojs/meeko/issues/361).
