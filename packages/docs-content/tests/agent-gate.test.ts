@@ -197,6 +197,14 @@ describe('the gate of the documentation agent', { skip: skipWithoutDatabase, tim
 		assert.equal((await renderDocuments(database.db)).documents.has('docs/guia-nueva.md'), false)
 	})
 
+	test('a new page of the reference may mark an example that does not compile alone', async () => {
+		const body = '## Uso\n\n<!-- no-check -->\n\n```ts\nuntrack(read)\n```\n'
+
+		const { outcomes } = await run({ file: 'docs/reference/reactivity/untrack.md', markdown: referencePage({ slug: 'untrack', group: 'reactivity', symbol: '@meekojs/meeko#untrack', body }), note: 'Documents untrack' })
+
+		assert.deepEqual([outcomes[0]!.action, outcomes[0]!.problems], ['created', []])
+	})
+
 	test('a page that already had a broken link is not blocked from an unrelated improvement, but a new broken link is', async () => {
 		const entry = guide('docs/language-reactivity.md', '# Reactividad\n\nHay un [enlace roto](/docs/no-existe) desde antes, y texto suficiente para el cálculo.\n')
 		await insertDocuments(database.db, entry)

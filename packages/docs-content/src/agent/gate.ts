@@ -28,6 +28,7 @@ import { readCoreVersion, readDefinedDiagnosticCodes } from '../content/core-cod
 import { originalFile, readTranslation, translationsFolder } from '../content/i18n'
 import { rawHtmlChanges } from '../content/markdown'
 import { parseFrontmatter, writtenPages } from '../content/reference'
+import { noCheckMarker } from '../content/reference-check'
 import { createSourceContext, repositoryRoot, repositoryUrl, siteOrigin, withSourceContext } from '../content/repository'
 import { createDocument, creationContext, DocumentError, planDocument } from '../db/documents'
 import { assertPublishable, createRevision, listRevisions, maxRevisionLength, publishRevision, RevisionError, updateDraft } from '../db/revisions'
@@ -186,10 +187,11 @@ async function previewProblems(input: { readonly file: string; readonly kind: 'g
 
 /**
  * The HTML that the policy would escape or remove from `markdown` and none of `present` already had:
- * its current text and, for a translation, its original, whose markers it must copy.
+ * its current text and, for a translation, its original, whose markers it must copy. A page of the
+ * reference may add {@link noCheckMarker}, which its rules ask for and the site leaves out on purpose.
  */
-async function htmlProblems(markdown: string, present: readonly string[]): Promise<string[]> {
-	const changes = await rawHtmlChanges(markdown)
+async function htmlProblems(kind: 'guide' | 'reference', markdown: string, present: readonly string[]): Promise<string[]> {
+	const changes = (await rawHtmlChanges(markdown)).filter((change) => kind !== 'reference' || change.html.trim() !== noCheckMarker)
 	if (!changes.length) return []
 	const before = (await Promise.all(present.map((text) => rawHtmlChanges(text)))).flat()
 	return added(changes, before, htmlKey).map((change) => `The site would not show this HTML as written (${change.reason}${change.line === null ? '' : `, line ${change.line}`}): ${clip(change.html, maxQuoteLength)}`)
@@ -464,7 +466,7 @@ export async function checkProposals(db: Queryable, proposals: readonly Proposal
 		candidate.problems.push(...externalLinkProblems(candidate.markdown, present))
 		if (candidate.kind === 'skill') continue
 		const clean = !candidate.problems.length
-		candidate.problems.push(...translationProblems(candidate.file, candidate.markdown, documents), ...(await translationCodeProblems(db, candidate, documents)), ...(await htmlProblems(candidate.markdown, present)))
+		candidate.problems.push(...translationProblems(candidate.file, candidate.markdown, documents), ...(await translationCodeProblems(db, candidate, documents)), ...(await htmlProblems(candidate.kind, candidate.markdown, present)))
 		// A render of a text that is already refused would only repeat the same reason.
 		if (clean && !candidate.problems.length) candidate.problems.push(...(await previewProblems({ file: candidate.file, kind: candidate.kind, markdown: candidate.markdown, current: candidate.current, documents })))
 	}
