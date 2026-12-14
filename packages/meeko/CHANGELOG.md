@@ -7,6 +7,7 @@
 - **Un host propio conserva `document.idPrefix`.** Al combinar el `document` del build con el de `createServerApp({ document: { config } })` se perdía el prefijo de los IDs.
 - **`meeko dev` arranca antes con una librería de componentes enlazada.** Las declaraciones que `generateTypesInDev` escribe junto a cada componente sólo se generan de nuevo si cambia el componente, los autoimports, los alias o el propio Meeko. Antes se compilaban todas en cada arranque. Cada declaración anota en su segunda línea de qué se generó; una editada a mano o borrada se vuelve a generar. Cierra [#337](https://github.com/meekojs/meeko/issues/337).
 - **`app.prepareRoute` en los plugins: carga lo que una ruta necesita antes de pintarse.** Se ejecuta al precargar un enlace y, en la navegación, a la vez que se piden el código y los datos de la página; `beforeNavigate` sigue siendo la guarda que puede cancelarla. `@meekojs/meeko/i18n` lo usa para sus catálogos, que antes retrasaban una ida y vuelta la primera visita a cada página ([#338](https://github.com/meekojs/meeko/issues/338)).
+- **`meeko dev` conserva la recarga en caliente con puertos a partir del 32768.** El puerto del WebSocket de HMR, que se deriva del de la aplicación, podía caer por debajo del 1024 y el sistema lo rechazaba. Corrige [#368](https://github.com/meekojs/meeko/issues/368).
 
 ## 2.0.0 — 2026-12-12
 

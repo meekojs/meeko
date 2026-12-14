@@ -37,6 +37,13 @@ test('an explicit port is kept even when in use; only its HMR port moves', async
 	assert.deepEqual(await resolveDevPorts({ host: '127.0.0.1', port: 5000, hmrPort: 6000, free: async () => false }), { port: 5000, hmrPort: 6000 })
 })
 
+test('the derived HMR port is never a privileged one', () => {
+	for (let port = 0; port <= 65535; port++) {
+		const derived = hmrPortFor(port)
+		assert.ok(derived >= 1024 && derived <= 65535 && derived !== port, `${port} derives ${derived}`)
+	}
+})
+
 test('the port probe sees a listening server', async () => {
 	const server = createServer()
 	server.listen(0, '127.0.0.1')
