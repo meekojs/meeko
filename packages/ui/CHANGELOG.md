@@ -1,5 +1,9 @@
 # Cambios de Meeko UI
 
+## 2.1.0 — sin publicar
+
+- **`UIThemeToggle`: `variant`, `color`, `size` y `radius`, e iconos en los dos modos.** Los valores son los de `UIIconButton`, más `control`, el aspecto que ya tenía y el valor por defecto: `<UIThemeToggle icons variant="ghost" size="sm" />`. Con `mode="select"` la variante pinta el grupo, y `solid`, la elección marcada. Se fijan en toda la aplicación con `ui.defaults.themeToggle`. `icons` funciona también con `mode="select"`, donde antes no hacía nada; y un botón de sólo icono es ahora un cuadrado, 2 px más ancho. Cierra [#332](https://github.com/meekojs/meeko/issues/332).
+
 ## 2.0.0 — 2026-12-12
 
 Exige `@meekojs/meeko` `>=2 <3`. Los pasos comunes están en «Actualizar de 1.18 a 2.0», en el registro de cambios de `@meekojs/meeko`.

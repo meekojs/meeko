@@ -255,7 +255,7 @@ const components = {
 	text: { look: textTheme },
 	textarea: { look: textareaTheme, variants: inputChoices },
 	textLink: { look: textLinkTheme, variants: ['color', 'underline'] },
-	themeToggle: { look: themeToggleTheme },
+	themeToggle: { look: themeToggleTheme, variants: buttonChoices },
 	toast: { look: toastTheme, noClass: true },
 	toggle: { look: toggleTheme, variants: buttonChoices },
 	toggleGroup: { look: toggleGroupTheme, variants: buttonChoices },

@@ -18,6 +18,10 @@
 			"title": "Un grupo de opciones",
 			"intro": "En <code>mode=\"select\"</code>, cada elección es un radio. Las flechas, <code>Inicio</code> y <code>Fin</code> mueven el foco y la elección, como en un grupo de radios nativo."
 		},
+		"look": {
+			"title": "Variantes, tamaño e iconos",
+			"intro": "<code>icons</code> pinta un icono por elección en los dos modos; el nombre se conserva como etiqueta accesible. <code>variant</code>, <code>color</code>, <code>size</code> y <code>radius</code> son los de <iconButton>IconButton</iconButton>, y <code>control</code>, la variante por defecto, es el aspecto de un control de formulario. En una cabecera, <code>variant=\"ghost\"</code> deja el protagonismo a la navegación. Con <code>mode=\"select\"</code> la variante pinta el grupo, y <code>solid</code>, la elección marcada. Para fijarlas en toda la aplicación, usa <code>ui.defaults.themeToggle</code>."
+		},
 		"custom": {
 			"title": "Elecciones, textos e iconos",
 			"intro": "<code>themes</code> limita y ordena las elecciones; <code>labels</code> y <code>messages</code> sustituyen sus nombres y los textos accesibles en un selector concreto: por defecto siguen el idioma del documento y <code>ui.messages</code> (véase <theming>Temas</theming>). Un snippet con el nombre de cada elección sustituye su texto, por ejemplo por un icono; en ese caso el nombre se conserva como etiqueta accesible."
