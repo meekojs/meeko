@@ -23,6 +23,19 @@ Applies to `@meekojs/meeko` 2.0.x with `@meekojs/ui`. How to lay out a form or a
 - A form that people link to, return to or leave half done needs a URL: use a page.
 - A modal or drawer with a form passes `beforeDismiss`, so a click outside does not lose what was typed.
 
+**A modal in the URL.** Ask whether someone would send its link or expect it after a reload:
+
+| Modal                                        | In the URL                         |
+| -------------------------------------------- | ---------------------------------- |
+| View or edit a record, a section of settings | Yes: `?customer=42`                |
+| Create something                             | Only if other screens link to it   |
+| Confirmation, notice, picker                 | Never: a reload must not reopen it |
+
+- Use `useModalParam('customer')` (2.1): Back closes it and the page stays mounted. Do not use `useSearchParam` for it: writing it mounts the page again and loses what was typed.
+- With a form, pass the same `beforeDismiss` to the component and to `useModalParam`, which asks on Back.
+- Only an identifier goes in the URL, never personal data or the text of the form. The server checks the permissions of the record, and one that does not exist shows an error, not an empty modal.
+- Content that is large or important on its own is a page (`/customers/42`), not a parameter.
+
 ## Form layout
 
 - **One column by default.** It is read and completed in one direction. Use two only for short values that belong together: postal code and city, start and end date, first and last name. `UIFieldGroup columns="2"` does it and goes back to one column on a phone.
