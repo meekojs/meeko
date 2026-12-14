@@ -11,6 +11,7 @@
 - **`app.prepareRoute` en los plugins: carga lo que una ruta necesita antes de pintarse.** Se ejecuta al precargar un enlace y, en la navegación, a la vez que se piden el código y los datos de la página; `beforeNavigate` sigue siendo la guarda que puede cancelarla. `@meekojs/meeko/i18n` lo usa para sus catálogos, que antes retrasaban una ida y vuelta la primera visita a cada página ([#338](https://github.com/meekojs/meeko/issues/338)).
 - **`meeko dev` conserva la recarga en caliente con puertos a partir del 32768.** El puerto del WebSocket de HMR, que se deriva del de la aplicación, podía caer por debajo del 1024 y el sistema lo rechazaba. Corrige [#368](https://github.com/meekojs/meeko/issues/368).
 - **El logo de DevTools y de la página de error por defecto es un SVG.** Se ve nítido a cualquier tamaño y el paquete deja de llevar dos imágenes en base64. `.meeko/generated/meeko-logo.webp` pasa a ser `meeko-logo.svg`. Cierra [#370](https://github.com/meekojs/meeko/issues/370).
+- **`meeko build` ya no falla sin `tests/` cuando `tsconfig.json` referencia `.meeko/tsconfig.tests.json`.** `MEEK152` pide esa referencia, pero el archivo sólo se generaba con la carpeta, así que un build en Docker con `tests` en `.dockerignore` terminaba en `Tsconfig not found`. Ahora se genera también cuando `tsconfig.json` lo referencia; `meeko check` sigue sin comprobarlo si no hay pruebas ([#324](https://github.com/meekojs/meeko/issues/324)).
 
 ## 2.0.0 — 2026-12-12
 
