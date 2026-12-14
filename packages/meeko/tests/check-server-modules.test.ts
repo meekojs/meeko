@@ -78,3 +78,19 @@ test('a MeekoUser declared in server/types types every project: app, shared and 
 	await writeProjectFiles(root, { 'app/composables/useBrand.ts': 'export function useBrand(): number | undefined { return useAuth().user.value?.brand }\n' })
 	assert.match(await failure(root), /useBrand\.ts.*TS2322/s)
 })
+
+test('a MeekoAccess declared in shared/types only admits the permissions and roles of defineAccess', { timeout: 240_000 }, async (context) => {
+	const menu = (permission: string): string => `export function useCanRefund(): boolean { return useAuth().can('${permission}') }\n`
+	const root = await appWithServerUtils(context, {
+		'shared/utils/access.ts': "export const access = defineAccess({ permissions: ['orders.read', 'orders.refund'], roles: { admin: '*', client: ['orders.read'] } })\n",
+		'shared/types/access.d.ts': 'import type { access } from "../utils/access"\ndeclare module "@meekojs/meeko/framework" { interface MeekoAccess { definition: typeof access } }\n',
+		'server/types/session.d.ts': 'import type { Role } from "@meekojs/meeko/framework"\ndeclare module "@meekojs/meeko/server" { interface MeekoSession { role: Role } }\n',
+		'server/runtime.ts': 'export default defineServerRuntime(() => ({ auth: { access, roles: ({ session }) => session.current?.data.role } }))\n',
+		'server/api/refund.post.ts': "export default defineApiRoute({ auth: { can: ['orders.read', 'orders.refund'] }, status: 204, handler: async () => {} })\n",
+		'app/composables/useCanRefund.ts': menu('orders.refund'),
+		[page]: `<script server lang="ts">\n\tawait requirePermission('orders.read')\n\texport const refunds = await hasPermission('orders.refund')\n</script>\n\n<template>\n\t<p if="refunds">{String(useCanRefund())}</p>\n</template>\n`,
+	})
+	assert.deepEqual(await checkFrameworkProject(root), [])
+	await writeProjectFiles(root, { 'app/composables/useCanRefund.ts': menu('orders.refun') })
+	assert.match(await failure(root), /useCanRefund\.ts.*TS2345/s)
+})

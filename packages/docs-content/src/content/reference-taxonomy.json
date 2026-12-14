@@ -209,6 +209,14 @@
 					]
 				},
 				{
+					"name": "defineAccess",
+					"symbols": [
+						"@meekojs/meeko/framework#defineAccess",
+						"@meekojs/meeko/framework#hasPermission",
+						"@meekojs/meeko/framework#requirePermission"
+					]
+				},
+				{
 					"name": "useId",
 					"symbols": [
 						"@meekojs/meeko#useId"

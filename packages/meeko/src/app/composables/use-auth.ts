@@ -7,7 +7,7 @@ export type { AuthLogoutOptions, AuthRevokeSessionOptions, AuthSession, AuthSnap
 
 /**
  * Devuelve la sesión del usuario (desde `1.15`): `user`, la proyección pública que declara
- * `auth.user` en `server/runtime.ts` (o `null`), `loggedIn`, `pending`, `csrfToken` y las acciones
+ * `auth.user` en `server/runtime.ts` (o `null`), `loggedIn`, `can(permission)` (desde `2.1`), `pending`, `csrfToken` y las acciones
  * `logout(options?)`, `refresh()`, `logoutOthers()`, `sessions()` y `revokeSession(id)`. Se autoimporta en los `.meeko` y se llama mientras se ejecuta
  * el script de un componente; el estado es uno por aplicación.
  *
