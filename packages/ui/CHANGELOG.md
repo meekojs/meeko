@@ -42,6 +42,8 @@
 
 - **Pulsar dos veces una acción ya no selecciona su texto.** Vale para los botones, los `<summary>`, las etiquetas de los campos, las pestañas, las opciones y los elementos de menú, también los que escribe la aplicación. El contenido, los enlaces y los campos se seleccionan como siempre. Para permitirlo en un elemento, usa la clase `select-text`. Cierra [#399](https://github.com/meekojs/meeko/issues/399).
 
+- **Los controles segmentados y las pestañas pierden los bordes y ganan color.** En `UISegmentedControl`, `UIRadioGroup` y `UINavigationTabs` con `layout="segmented"`, y `UIThemeToggle mode="select"` con su variante por defecto, la opción elegida se rellena con el acento de la superficie, sin marco ni sombra. `UITabs` y `UINavigationTabs` ya no llevan la línea gris bajo la fila, y la pestaña elegida toma el color del acento, como su indicador. Para otro aspecto, usa las clases de `ui`.
+
 ## 2.0.0 — 2026-12-12
 
 Exige `@meekojs/meeko` `>=2 <3`. Los pasos comunes están en «Actualizar de 1.18 a 2.0», en el registro de cambios de `@meekojs/meeko`.

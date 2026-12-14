@@ -1,4 +1,4 @@
-// The look of <UITabs>: a row of tabs over a line, with an indicator under the chosen one, and its panels.
+// The look of <UITabs>: a row of tabs without a line, the chosen one in the accent over its indicator, and its panels.
 // The ring is inside, since the row clips its overflow. What stays in view-transitions.css: the pseudo-elements of the
 // View Transition that moves the indicator, which belong to the document. Each property is set by one part only.
 import type { ThemeVariants } from '../../utils/theme'
@@ -20,12 +20,12 @@ import { defineTheme } from '../../utils/theme'
 export const tabsTheme = defineTheme({
 	slots: {
 		base: 'font-sans text-md text-ui-foreground',
-		list: ['flex gap-1 overflow-x-auto [scrollbar-width:none] [box-shadow:inset_0_calc(var(--ui-border-width)*-1)_var(--ui-border)]', scrollFadeX],
+		list: ['flex gap-1 overflow-x-auto [scrollbar-width:none]', scrollFadeX],
 		tab: [
 			'relative m-0 min-h-(--ui-control-height-lg) flex-none cursor-pointer p-(--ui-control-padding-md)',
 			'rounded-t-sm rounded-b-none [border:0] bg-transparent',
 			'font-sans text-control-md leading-tight font-control tracking-snug',
-			'text-ui-muted enabled:hover:text-ui-foreground aria-selected:text-ui-foreground',
+			'text-ui-muted [&:hover:not(:disabled,[aria-selected=true])]:text-ui-foreground aria-selected:text-ui-accent-text',
 			'disabled:cursor-not-allowed disabled:opacity-(--ui-opacity-disabled)',
 			'transition-[color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
 			focusRingInset,

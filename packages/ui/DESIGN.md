@@ -188,6 +188,8 @@ Con `pointer: coarse` los altos crecen solos, y los inputs usan `--ui-input-font
 | Seleccionado  | `--ui-selected`, o `bg-ui-accent-soft` si es el acento de la vista. Nunca cambia el peso: un texto más grueso es más ancho y mueve el diseño. La elegida de `UISelect` lleva una marca.                                                    |
 | Fila activa   | `--ui-active` y `--ui-option-active-ring`, con `--ui-focus` y 3:1 o más, igual en `UISelect`, `UICombobox` y `UICommandPalette`.                                                                                                           |
 
+Un segmento elegido se rellena con `bg-ui-accent`, sin marco. Una pestaña elegida lleva el texto `text-ui-accent-text` y su indicador, sin línea bajo la fila.
+
 ## Comportamiento
 
 Lo que un componente hace igual que los demás. Una regla nueva se escribe aquí antes de aplicarla en un segundo componente.
