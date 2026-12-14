@@ -96,8 +96,7 @@
 			"1.8.0": ["by","clearLabel","clearable","color","disabled","field","filter","groupBy","id","invalid","label","listClass","max","multiple","name","offset","options","placeholder","placement","required","searchable"],
 			"1.15.0": ["surface"],
 			"1.16.0": ["radius","size","variant"],
-			"2.0.0": ["creatable"],
-			"2.0.1": ["describedBy","disabledBy","labelBy"]
+			"2.0.0": ["creatable","describedBy","disabledBy","labelBy"]
 		} },
 		"UICommandPalette": { "since": "1.8.0", "props": {
 			"1.8.0": ["childrenBy","closeLabel","hrefBy","inputId","inputLabel","inputName","label","labelBy","placeholder","results","shortcut","status","trigger","triggerClass"],
