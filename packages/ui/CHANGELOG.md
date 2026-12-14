@@ -2,6 +2,10 @@
 
 ## 2.1.0 — sin publicar
 
+- **`UIFieldGroup` alinea los controles de cada fila.** Con una etiqueta de varias líneas junto a otra de una, los dos controles empiezan a la misma altura y la etiqueta corta queda pegada al suyo; vale para cualquier número de columnas. `UIField` agrupa el control y sus mensajes en un elemento propio, con el slot nuevo `content` en `ui`: un estilo tuyo que busque el control como hijo directo del campo tiene que bajar un nivel. Corrige [#403](https://github.com/meekojs/meeko/issues/403).
+
+- **`UIFieldGroup`: espaciado de la leyenda y de `divided`.** Una leyenda sin `description` guarda con los campos la separación de `gap`, y las filas de `divided` llegan al borde superior e inferior de la `UICard`. Corrige [#401](https://github.com/meekojs/meeko/issues/401).
+
 - **La barra superior de `UILayoutDashboard` sigue el `gutter` del contenido.** Antes se quedaba en el margen `md`, y con `gutter="sm"` o `"lg"` no empezaba donde el contenido; también sigue `--ui-container-gutter`. Con `gutter="none"` conserva el margen `md`, para que sus controles no se peguen al borde. Corrige [#385](https://github.com/meekojs/meeko/issues/385).
 
 - **La barra de navegación sigue lo que cada página tarda de verdad y se pone roja si falla.** Avanza con el tiempo medido de cada ruta en esa pestaña, continúa con las lecturas de `useApi` y `useRpcQuery` que la página hace en el navegador y sólo se completa con la respuesta real. Un fallo de red o del servidor la pinta con el token nuevo `--ui-navigation-progress-error-color`. Conserva sus demás tokens; `--ui-navigation-progress-duration` sólo se usa con la hoja sin el módulo. Con Meeko 2.0 se comporta como antes. Cierra [#365](https://github.com/meekojs/meeko/issues/365).
