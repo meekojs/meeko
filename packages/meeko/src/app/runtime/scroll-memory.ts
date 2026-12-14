@@ -39,10 +39,12 @@ export interface ScrollMemory {
 	keep(): unknown
 	/** After a traversal has painted its page, goes back to the entry's position. `false` if it has none, as one never scrolled. */
 	arrive(): boolean
+	/** After a traversal between entries of the page on screen, which did not change: it stays where the reader has it. */
+	stay(): void
 	dispose(): void
 }
 
-const inert: ScrollMemory = { note() {}, leave: () => null, keep: () => null, arrive: () => false, dispose() {} }
+const inert: ScrollMemory = { note() {}, leave: () => null, keep: () => null, arrive: () => false, stay() {}, dispose() {} }
 
 function isPosition(value: unknown): value is Position {
 	return Array.isArray(value) && (value.length === 2 || value.length === 4) && value.every((part) => typeof part === 'number' && Number.isFinite(part))
@@ -59,8 +61,8 @@ function readStored(browser: Window): Map<string, Position> {
 	return entries
 }
 
-/** Whether a state can carry the name of its entry: only `null` or a plain object keep their meaning when spread. */
-function acceptsEntry(state: unknown): state is Record<string, unknown> | null | undefined {
+/** Whether a state can carry members of Meeko, such as the name of its entry: only `null` or a plain object keep their meaning when spread. */
+export function acceptsEntry(state: unknown): state is Record<string, unknown> | null | undefined {
 	if (state === null || state === undefined) return true
 	if (typeof state !== 'object') return false
 	const prototype: unknown = Object.getPrototypeOf(state)
@@ -228,6 +230,12 @@ export function createScrollMemory(browser: Window, navigating: () => boolean): 
 			const target = current === undefined ? undefined : entries.get(current)
 			if (target) restore(target)
 			return Boolean(target)
+		},
+		stay() {
+			remember()
+			cancel()
+			current = known()
+			note()
 		},
 		dispose() {
 			cancel()

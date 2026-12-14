@@ -15,6 +15,29 @@ async function confirm() {
   // boolean | undefined: descartar devuelve undefined.
   return accepted
 }`,
+	modalParam: `<script lang="ts">
+  const props = defineProps<{ customers: { id: string; name: string }[] }>()
+  const modal = useModal()
+  const dirty = signal(false)
+  const canClose = () => !dirty.value || modal.confirm({ title: '¿Descartar los cambios?' })
+
+  const customer = useModalParam('customer', { beforeDismiss: canClose })
+</script>
+
+<template>
+  <UIButton
+    each:of="props.customers"
+    each:as="item"
+    each:key="item.id"
+    on:click="() => customer.show(item.id)"
+  >
+    {item.name}
+  </UIButton>
+
+  <UIModal model="customer.open" title="Cliente" bind:beforeDismiss="canClose">
+    <CustomerForm if="customer.value.value" bind:id="customer.value.value" on:saved="() => customer.close()" />
+  </UIModal>
+</template>`,
 	toast: `<script lang="ts">
   const toast = useToast()
 </script>
@@ -43,6 +66,29 @@ async function confirm() {
   // boolean | undefined: dismissing returns undefined.
   return accepted
 }`,
+	modalParam: `<script lang="ts">
+  const props = defineProps<{ customers: { id: string; name: string }[] }>()
+  const modal = useModal()
+  const dirty = signal(false)
+  const canClose = () => !dirty.value || modal.confirm({ title: 'Discard the changes?' })
+
+  const customer = useModalParam('customer', { beforeDismiss: canClose })
+</script>
+
+<template>
+  <UIButton
+    each:of="props.customers"
+    each:as="item"
+    each:key="item.id"
+    on:click="() => customer.show(item.id)"
+  >
+    {item.name}
+  </UIButton>
+
+  <UIModal model="customer.open" title="Customer" bind:beforeDismiss="canClose">
+    <CustomerForm if="customer.value.value" bind:id="customer.value.value" on:saved="() => customer.close()" />
+  </UIModal>
+</template>`,
 	toast: `<script lang="ts">
   const toast = useToast()
 </script>

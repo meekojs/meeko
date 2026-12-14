@@ -2,7 +2,7 @@
 
 ## 2.1.0 — sin publicar
 
-- **Los controles segmentados y las pestañas pierden los bordes y ganan color.** En `UISegmentedControl`, `UIRadioGroup` y `UINavigationTabs` con `layout="segmented"`, y `UIThemeToggle mode="select"` con su variante por defecto, la opción elegida se rellena con el acento de la superficie, sin marco ni sombra. `UITabs` y `UINavigationTabs` ya no llevan la línea gris bajo la fila, y la pestaña elegida toma el color del acento, como su indicador. Para otro aspecto, usa las clases de `ui`.
+- **`useModalParam('cliente')`: un modal en la URL.** `?cliente=42` abre el `UIModal` o el `UIDrawer`, recargar lo conserva y «Atrás» lo cierra, con la página montada y sin pedir otra vez sus datos. `beforeDismiss` puede impedir el cierre con «Atrás». Necesita `@meekojs/meeko` 2.1. `useModal().openFromUrl()` usa la misma navegación: quitar el parámetro ya no vuelve a cargar la página ([#421](https://github.com/meekojs/meeko/issues/421)).
 
 - **`UIFieldGroup` alinea los controles de cada fila.** Con una etiqueta de varias líneas junto a otra de una, los dos controles empiezan a la misma altura y la etiqueta corta queda pegada al suyo; vale para cualquier número de columnas. `UIField` agrupa el control y sus mensajes en un elemento propio, con el slot nuevo `content` en `ui`: un estilo tuyo que busque el control como hijo directo del campo tiene que bajar un nivel. Corrige [#403](https://github.com/meekojs/meeko/issues/403).
 
@@ -31,6 +31,8 @@
 - **Guardar `app/styles/main.css` en desarrollo vuelve a actualizar los estilos sin recargar la página.** Sólo se recarga cuando cambian los nombres del `@theme` que usan las recetas. Corrige [#349](https://github.com/meekojs/meeko/issues/349).
 
 - **Pulsar dos veces una acción ya no selecciona su texto.** Vale para los botones, los `<summary>`, las etiquetas de los campos, las pestañas, las opciones y los elementos de menú, también los que escribe la aplicación. El contenido, los enlaces y los campos se seleccionan como siempre. Para permitirlo en un elemento, usa la clase `select-text`. Cierra [#399](https://github.com/meekojs/meeko/issues/399).
+
+- **Los controles segmentados y las pestañas pierden los bordes y ganan color.** En `UISegmentedControl`, `UIRadioGroup` y `UINavigationTabs` con `layout="segmented"`, y `UIThemeToggle mode="select"` con su variante por defecto, la opción elegida se rellena con el acento de la superficie, sin marco ni sombra. `UITabs` y `UINavigationTabs` ya no llevan la línea gris bajo la fila, y la pestaña elegida toma el color del acento, como su indicador. Para otro aspecto, usa las clases de `ui`.
 
 ## 2.0.0 — 2026-12-12
 

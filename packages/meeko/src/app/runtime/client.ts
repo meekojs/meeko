@@ -723,13 +723,13 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	}
 	auth.hydrated()
 	let stableUrl = browser.location.href
-	/** A fragment-only change of the committed URL (history, a fragment link or `navigate("#x")`) updates `useRoute().url`. */
-	const syncFragment = (url: URL): void => {
+	/** A change of the committed URL that renders nothing (a fragment, or a shallow navigation) updates `useRoute().url`. */
+	const syncUrl = (url: URL): void => {
 		if (disposed) return
 		viewTransitions.skip()
 		const committed = committedRoute.current()
 		const href = url.pathname + url.search
-		if (committed.url.split('#')[0] !== href || committed.url === href + url.hash) return
+		if (committed.url === href + url.hash) return
 		try {
 			committedRoute.set({ ...committed, url: href + url.hash })
 		} catch (error) {
@@ -751,7 +751,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			reportNavigationError(browser, error, observeNavigationError)
 		}
 	}
-	syncFragment(initialUrl)
+	syncUrl(initialUrl)
 	const recoverCommitFailure = (error: unknown): never => {
 		// A failed outlet update or hydration can leave live scopes attached to a
 		// partially replaced tree. Recreate the last committed route with SSR.
@@ -1402,7 +1402,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			}
 		}
 	}
-	const navigator = createAppNavigator(options.routes, run, browser, observeNavigationError, appError ? { layouts: appError.layouts, hydrated: Boolean(payload.error), render: run } : undefined, syncFragment, shellRoute?.layouts)
+	const navigator = createAppNavigator(options.routes, run, browser, observeNavigationError, appError ? { layouts: appError.layouts, hydrated: Boolean(payload.error), render: run } : undefined, syncUrl, shellRoute?.layouts)
 	ready = navigator.navigate
 	resolveReady(ready)
 	/** El `<a href>` más cercano de un evento, que puede ser el propio destino o uno de sus ancestros. */
