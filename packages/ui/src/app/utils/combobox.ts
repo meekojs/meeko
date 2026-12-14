@@ -368,7 +368,9 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 	}
 	/** A press on the list keeps the focus on the trigger or the input, as `aria-activedescendant` needs. */
 	const keepFocus = (event: Event): void => event.preventDefault()
+	/** The click is cancelled: inside a `<label>` the browser would forward it to the first control, and the list would open again. */
 	const optionClick = (event: Event): void => {
+		event.preventDefault?.()
 		const index = optionOf(event)
 		if (index !== undefined) choose(index)
 	}
