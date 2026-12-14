@@ -14,7 +14,7 @@ import type { SessionHandle, SessionManager } from './sessions'
 import { provideServerAuth } from '../../app/runtime/auth-context'
 import { serializeJson } from '../../core/server'
 import { anonymousAuth, AUTH_DEVICE_REVOKE_ENDPOINT, AUTH_DEVICES_ENDPOINT, AUTH_LOGOUT_ENDPOINT, AUTH_SESSION_ENDPOINT, DEFAULT_LOGIN_PATH, isPlainObject, isSameSitePath } from '../../shared/auth'
-import { errorResponse, finish, guard } from '../contract-runtime'
+import { askedWhoCalls, errorResponse, finish, guard } from '../contract-runtime'
 import { ApiError, normalizeServerError, reportServerError } from '../errors'
 import { sameOriginPath } from '../forms/index'
 import { registerAccess, requestPermissions, resolveAccess, then } from './access'
@@ -187,6 +187,13 @@ function publicUser(value: unknown, context: RequestContext<unknown, unknown>): 
 	return user
 }
 
+/** Whether the application decides who calls, instead of the Meeko session: only it knows which cookie tells its users apart. */
+function hasOwnAuthentication(context: RequestContext<unknown, unknown>): boolean {
+	const session = sessionOf(context)
+	const manager = managerOf(session)
+	return isDisabledSession(session) || (manager !== undefined && hasAuthenticator(manager))
+}
+
 /**
  * The state of one request. With the Meeko session and no `auth.user` it is known at once; the
  * application's `isAuthenticated` and an asynchronous `auth.user` make it a promise. A failure is
@@ -253,10 +260,7 @@ class RequestAuth {
 		if (!this.used) return false
 		const state = this.state
 		if (!state || !('value' in state)) return true
-		if (state.value.loggedIn) return true
-		const session = sessionOf(this.context)
-		const manager = managerOf(session)
-		return isDisabledSession(session) || (manager !== undefined && hasAuthenticator(manager))
+		return state.value.loggedIn || hasOwnAuthentication(this.context)
 	}
 }
 
@@ -271,9 +275,13 @@ export function requestAuth(context: RequestContext<unknown, unknown>): RequestA
 	return auth
 }
 
-/** Whether the response of `context` shows its visitor's user and must never be shared by a cache. */
-export function authResponsePersonal(context: RequestContext<unknown, unknown>): boolean {
-	return requests.get(responseStateOf(context) ?? context)?.personal() ?? false
+/**
+ * Whether the response of `context` shows its visitor's user and must never be shared by a cache: it
+ * read the user, or a guarded route that it called answered for a user whose cookie Meeko does not
+ * know. `unfinished` is for a stream, whose deferred values may still do it after the headers.
+ */
+export function authResponsePersonal(context: RequestContext<unknown, unknown>, unfinished = false): boolean {
+	return (requests.get(responseStateOf(context) ?? context)?.personal() ?? false) || ((unfinished || askedWhoCalls(context)) && hasOwnAuthentication(context))
 }
 
 /**

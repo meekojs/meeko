@@ -8,7 +8,7 @@ import { ApiError, InvalidInputError, normalizeServerError, publicIssues, sentDe
 import { setInvalidationHeader } from './invalidation'
 import { enforcePermissions, requiresUser } from './runtime/access'
 import { countRateLimit, rateLimitKey, rateLimitSettings, rateLimitSubject, retryAfterSeconds } from './runtime/rate-limit'
-import { applyResponseState, sessionOf } from './runtime/request-context'
+import { applyResponseState, responseStateOf, sessionOf } from './runtime/request-context'
 import { isAuthenticated, isSessionOriginAllowed, type SessionManager, settleSessionOrigin } from './runtime/sessions'
 
 export async function validate<S extends Schema>(schema: S, value: unknown, label: string): Promise<Output<S>> {
@@ -241,6 +241,14 @@ function withCsrfHeader(request: Request, token: string | undefined): Request {
 	return new Request(request.url, { method: request.method, headers })
 }
 
+/** Requests in which a route asked who calls, by the response state that a page shares with its local calls. */
+const guardedRequests = new WeakSet<object>()
+
+/** Whether a route with `auth` (`"required"` or `{ can }`) or `authorize` decided in the request of `context`, also in a local call of a page. */
+export function askedWhoCalls(context: RequestContext<unknown, unknown>): boolean {
+	return guardedRequests.has(responseStateOf(context) ?? context)
+}
+
 /**
  * Runs the guards of a route and returns its context with `auth.subject`: what `authorize`
  * returned in `{ subject }`, or `undefined`. It is the same context object, so `getRequestContext()`
@@ -265,6 +273,7 @@ export async function guard<S, Subject = unknown>(definition: Guarded<S>, contex
 	// Before auth and authorize: a flood of anonymous requests is limited too. A native form counted
 	// it already, before reading its body.
 	if (definition.rateLimit && !rateLimited) await enforceRouteRateLimit(definition.rateLimit, context, sessions)
+	if (requiresUser(definition.auth) || definition.authorize) guardedRequests.add(responseStateOf(context) ?? context)
 	if (requiresUser(definition.auth) && !(await isAuthenticated(context, session, sessions))) throw new ApiError('UNAUTHENTICATED', 401)
 	await enforcePermissions(definition.auth, context, sessions)
 	const verdict = definition.authorize ? await definition.authorize(context) : true

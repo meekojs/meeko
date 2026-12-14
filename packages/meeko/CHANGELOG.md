@@ -13,6 +13,15 @@
 - **El logo de DevTools y de la página de error por defecto es un SVG.** Se ve nítido a cualquier tamaño y el paquete deja de llevar dos imágenes en base64. `.meeko/generated/meeko-logo.webp` pasa a ser `meeko-logo.svg`. Cierra [#370](https://github.com/meekojs/meeko/issues/370).
 - **`meeko build` ya no falla sin `tests/` cuando `tsconfig.json` referencia `.meeko/tsconfig.tests.json`.** `MEEK152` pide esa referencia, pero el archivo sólo se generaba con la carpeta, así que un build en Docker con `tests` en `.dockerignore` terminaba en `Tsconfig not found`. Ahora se genera también cuando `tsconfig.json` lo referencia; `meeko check` sigue sin comprobarlo si no hay pruebas ([#324](https://github.com/meekojs/meeko/issues/324)).
 
+### Seguridad
+
+- **Una página con `cache` ya no guarda lo que depende de la autenticación propia de la aplicación.** Con `isAuthenticated` o `sessions: false`, una página que llamaba a una ruta con `auth` o `authorize` podía quedar guardada con los datos del primer visitante y mostrarse a otros, también desde una CDN. Afecta de la 1.7 a la 2.0: si es tu caso, actualiza y purga la CDN. Tampoco se guarda en esas aplicaciones un stream con `defer()`. En desarrollo, un aviso dice por qué una página no se guarda.
+- **Una página no se guarda si un recurso opcional o un valor diferido falla con 408, 425, 429 o 5xx.** En un stream, el fallo de un valor diferido puede llegar después de las cabeceras.
+- **`/_meeko/errors` limita por red /64 a los clientes IPv6**, como ya hacía `rateLimit`.
+- **`mcpOAuthServer` valida el `client_id` y la dirección de vuelta antes de consultar el almacén.** Un carácter que PostgreSQL rechaza respondía `500`; ahora es un error del cliente.
+- **`createAnalytics` rechaza los caracteres de control y separa el tope diario de eventos del de páginas.** Un evento inventado ya no le quita el sitio a una página, y el total de un mes guarda como mucho `maxPerDay` eventos, los más frecuentes.
+- **Las métricas de rendimiento sólo miden las páginas con `GET`, `HEAD` y `POST`.** Un método inventado por el cliente ya no añade una ruta.
+
 ## 2.0.0 — 2026-12-12
 
 Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los avisos que lo anunciaban.

@@ -1,5 +1,5 @@
 import { readBounded } from '../contract-runtime'
-import { clientAddressOf } from './env'
+import { addressBucket, clientAddressOf } from './env'
 import { MemoryRateCounter } from './rate-limit'
 
 const RATE_WINDOW_MS = 60_000
@@ -8,7 +8,7 @@ const RATE_WINDOW_MS = 60_000
 export interface BeaconOptions {
 	/** Name of its rate counter. */
 	readonly name: string
-	/** Beacons per minute that one client address may send. */
+	/** Beacons per minute that one client address may send, or one /64 network of IPv6. */
 	readonly perMinute: number
 	/** Largest body it reads. */
 	readonly maxBytes: number
@@ -53,7 +53,8 @@ export function createBeaconEndpoint(options: BeaconOptions, env: unknown, recei
 	return async (request) => {
 		if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } })
 		if (!sameOrigin(request)) return empty(403)
-		if (counter.hit(`${options.name}:${clientAddressOf(request, env) ?? 'unknown'}`, RATE_WINDOW_MS).count > options.perMinute) return empty(429)
+		const address = clientAddressOf(request, env)
+		if (counter.hit(`${options.name}:${address === undefined ? 'unknown' : addressBucket(address)}`, RATE_WINDOW_MS).count > options.perMinute) return empty(429)
 		const raw = await limitedBody(request, options.maxBytes)
 		if (raw === undefined) return empty(413)
 		let body: unknown

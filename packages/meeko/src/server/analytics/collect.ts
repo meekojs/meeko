@@ -56,8 +56,10 @@ export interface AnalyticsOptions {
 	 */
 	readonly retentionDays?: number
 	/**
-	 * Páginas, eventos y combinaciones de parámetros distintos que se anotan en un día. Pasado el tope
-	 * sólo suman los que ya están: cualquiera puede enviar datos inventados.
+	 * Combinaciones distintas de evento y parámetros que se anotan en un día y, aparte, de página y
+	 * respuesta. Pasado el tope sólo suman las que ya están: cualquiera puede enviar datos inventados, y
+	 * así un evento inventado no quita el sitio a una página. El total de un mes guarda como mucho este
+	 * número de eventos, los más frecuentes.
 	 *
 	 * @defaultValue `2000`
 	 */
@@ -150,13 +152,14 @@ export function createAnalytics(db: AnalyticsDatabase, options: AnalyticsOptions
 	let failing = false
 	let compactedOn = ''
 
+	// Events apart from pages: a visitor makes up events, but not the pages of the application.
 	const add = async (kind: 'view' | 'event' | 'helpful' | 'unhelpful', name: string, params = ''): Promise<void> => {
 		await db.query(
 			`WITH today AS (SELECT (now() AT TIME ZONE 'UTC')::date AS day)
 			INSERT INTO meeko_analytics_days AS days (day, kind, name, params, total)
 			SELECT day, $1, $2, $3, 1 FROM today
 			WHERE EXISTS (SELECT 1 FROM meeko_analytics_days AS known WHERE known.day = today.day AND known.kind = $1 AND known.name = $2 AND known.params = $3)
-				OR (SELECT count(*) FROM meeko_analytics_days AS stored WHERE stored.day = today.day) < $4
+				OR (SELECT count(*) FROM meeko_analytics_days AS stored WHERE stored.day = today.day AND (stored.kind = 'event') = ($1 = 'event')) < $4
 			ON CONFLICT (day, kind, name, params) DO UPDATE SET total = days.total + 1`,
 			[kind, name, params, maxPerDay],
 		)
@@ -172,14 +175,21 @@ export function createAnalytics(db: AnalyticsDatabase, options: AnalyticsOptions
 	}
 
 	const compact = async (): Promise<void> => {
-		// Whole months, so a month is either in the days or in the months, never in both.
+		// Whole months, so a month is either in the days or in the months, never in both. The months are
+		// kept for good, so the made-up events of each day must not add up in them.
 		const expired = "date_trunc('month', (now() AT TIME ZONE 'UTC')::date - $1::integer)::date"
 		await db.query(
-			`WITH moved AS (DELETE FROM meeko_analytics_days WHERE day < ${expired} RETURNING *)
+			`WITH moved AS (
+				DELETE FROM meeko_analytics_days WHERE day < ${expired} RETURNING *
+			), totals AS (
+				SELECT date_trunc('month', day)::date AS month, kind, name, params, sum(total) AS total FROM moved GROUP BY 1, 2, 3, 4
+			), ranked AS (
+				SELECT *, row_number() OVER (PARTITION BY month, kind ORDER BY total DESC, name, params) AS place FROM totals
+			)
 			INSERT INTO meeko_analytics_months AS months (month, kind, name, params, total)
-			SELECT date_trunc('month', day)::date, kind, name, params, sum(total) FROM moved GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4
+			SELECT month, kind, name, params, total FROM ranked WHERE kind <> 'event' OR place <= $2 ORDER BY month, kind, name, params
 			ON CONFLICT (month, kind, name, params) DO UPDATE SET total = months.total + excluded.total`,
-			[retentionDays],
+			[retentionDays, maxPerDay],
 		)
 		await db.query(`DELETE FROM meeko_analytics_comments WHERE day < ${expired}`, [retentionDays])
 	}
