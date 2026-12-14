@@ -1,6 +1,6 @@
 # Meeko design: forms and screens
 
-Applies to `@meekojs/meeko` 2.0.x with `@meekojs/ui`. How to lay out a form or a screen so that it is easy to use. These are defaults: follow them unless the user, the project's design system or an existing screen says otherwise, and keep the screens of one app consistent. Component props are in ui-components.md; the form API is in forms.md.
+Applies to `@meekojs/meeko` 2.1.x with `@meekojs/ui`. How to lay out a form or a screen so that it is easy to use. These are defaults: follow them unless the user, the project's design system or an existing screen says otherwise, and keep the screens of one app consistent. Component props are in ui-components.md; the form API is in forms.md.
 
 ## Before you write a screen
 

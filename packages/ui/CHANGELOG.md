@@ -1,6 +1,8 @@
 # Cambios de Meeko UI
 
-## 2.1.0 — sin publicar
+## 2.1.0 — 2026-12-14
+
+- **Exige `@meekojs/meeko` `>=2.1 <3`.** `UIModal` y `UIDrawer` usan `provideBoundary`, que el núcleo tiene desde la 2.1: actualiza los dos paquetes a la vez ([#364](https://github.com/meekojs/meeko/issues/364)).
 
 - **`UICheckbox`, `UISwitch` y `UIRadioGroup` muestran su error.** Con `bind:field` el mensaje de `useForm` aparece debajo del control, enlazado con `aria-describedby`, y la prop nueva `error` lo da sin `useForm`. `UIRadioGroup` admite además `description`, y los tres llevan el asterisco de `required`. Si ya escribías ese mensaje a mano, quítalo o pasa `describedBy` (`aria-describedby` en `UIRadioGroup`), que indica que está en otro sitio: de lo contrario se verá dos veces.
 

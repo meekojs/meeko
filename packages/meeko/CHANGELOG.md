@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## 2.1.0 — sin publicar
+## 2.1.0 — 2026-12-14
 
 - **`navigate(url, { shallow: true })` cambia la query sin volver a cargar la página.** Sigue montada, con su estado y su posición, y no se ejecutan el middleware ni los datos; atrás y adelante entre esas entradas tampoco recargan. `useRoute().url` y `useSearchParam` leen la URL nueva ([#421](https://github.com/meekojs/meeko/issues/421)).
 - **Roles y permisos con `defineAccess`.** Se declaran una vez en `shared/` y se pasan a `auth.access` de `server/runtime.ts`, con `auth.roles` para decir qué roles tiene cada petición. `auth: { can: "orders.refund" }` los exige en API, RPC y Socket (`401` sin sesión, `403` sin el permiso); `requirePermission()` y `hasPermission()`, en páginas y middleware de servidor, y `useAuth().can()` muestra u oculta en los componentes. Con `MeekoAccess` declarada en `shared/types`, un permiso que no existe no compila. Un rol sin declarar no concede nada. Al navegador llegan los nombres de los permisos del usuario, no sus roles. `auth: "required"` no cambia ([#381](https://github.com/meekojs/meeko/issues/381)).
