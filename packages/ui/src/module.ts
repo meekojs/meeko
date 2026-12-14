@@ -121,6 +121,8 @@ export default defineMeekoModule<UIOptions>({
 		// of `ui.merge` plus the ones the @theme of the app's sheet declares, read when the module loads.
 		const mergeOptions = new Set([new URL('app/utils/merge-options.ts', source), new URL('app/utils/merge-options.js', import.meta.url)].map((file) => fileURLToPath(file).replaceAll('\\', '/')))
 		const projectNames = () => mergedNames(options.merge, detectThemeNames(appStyles))
+		/** The names that the recipes in use were compiled with. */
+		let servedNames: string | undefined
 		meeko.addVitePlugin({
 			name: 'meeko-ui:merge',
 			enforce: 'pre',
@@ -128,11 +130,15 @@ export default defineMeekoModule<UIOptions>({
 				if (!mergeOptions.has(id.replace(/[?#].*$/, ''))) return
 				const { files, code } = projectNames()
 				for (const file of files) this.addWatchFile?.(file)
+				servedNames = code
 				return code === undefined ? undefined : { code, map: null }
 			},
-			// The names come from the sheet: when it changes the recipes must compile again, and a module already in the page cannot.
+			// The names come from the sheet: when they change the recipes must compile again, and a module already in the page
+			// cannot. Any other edit of the sheet is left to the hot update of its styles.
 			handleHotUpdate(context: { file: string; server: { moduleGraph: { getModulesByFile(file: string): Set<unknown> | undefined; invalidateModule(module: unknown): void }; ws: { send(payload: { type: 'full-reload' }): void } } }) {
-				if (!extname(context.file).startsWith('.css') || !projectNames().files.includes(sheetPath(context.file))) return
+				if (!extname(context.file).startsWith('.css')) return
+				const { files, code } = projectNames()
+				if (code === servedNames || !files.includes(sheetPath(context.file))) return
 				const { moduleGraph, ws } = context.server
 				const reload = [...mergeOptions].flatMap((file) => [...(moduleGraph.getModulesByFile(file) ?? [])])
 				if (!reload.length) return
