@@ -777,11 +777,11 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			if (!signal.aborted) receiver.end()
 		})()
 	}
-	const renderRoute = async (context: RenderContext, initialLoad: boolean, trace?: NavigationTrace): Promise<void | boolean> => {
+	const renderRoute = async (context: RenderContext, initialLoad: boolean, prepared: Promise<void> | undefined, trace?: NavigationTrace): Promise<void | boolean> => {
 		const source = context.match?.route.render === 'client' || !options.serverData || options.loadRoute ? 'client' : options.serverData === 'static' ? 'static' : 'server'
 		const stream: { control?: AbortController; committed?: boolean; data?: (phase: 'ready' | 'cancel' | 'error') => void } = { ...(trace ? { data: trace.data(source) } : {}) }
 		try {
-			const result = await renderRouteData(context, initialLoad, stream)
+			const result = await renderRouteData(context, initialLoad, prepared, stream)
 			stream.data?.(context.signal.aborted || disposed || result === false ? 'cancel' : 'ready')
 			return result
 		} catch (error) {
@@ -805,7 +805,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			})
 		} else browser.location.assign(target.href)
 	}
-	const renderRouteData = async (context: RenderContext, initialLoad: boolean, stream: { control?: AbortController; committed?: boolean; data?: (phase: 'ready' | 'cancel' | 'error') => void }): Promise<void | boolean> => {
+	const renderRouteData = async (context: RenderContext, initialLoad: boolean, prepared: Promise<void> | undefined, stream: { control?: AbortController; committed?: boolean; data?: (phase: 'ready' | 'cancel' | 'error') => void }): Promise<void | boolean> => {
 		const match = context.match
 		// The server guarded the first load of a client page, except a static shell's, which no server rendered for this URL.
 		if (match && hasRouteMiddleware(match.route, options) && (!initialLoad || payload.shell)) {
@@ -992,6 +992,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			const sidecar = route.sidecar && options.loadRoute ? await options.loadRoute(route.sidecar) : undefined
 			await runSidecar(sidecar)
 		}
+		await prepared
 		if (context.signal.aborted || disposed) return
 		const target = routeSnapshot(context.url, route?.id ?? null, routeParams, routeSearch, true)
 		const retained = Math.min(context.retainedLayouts, layouts.length)
@@ -1349,7 +1350,11 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				trace?.finish('cancel')
 				return false
 			}
-			const result = await renderRoute(context, initialLoad, trace)
+			// Requested with the code and the data of the page, not before them; the first load's is part of `setup`.
+			const prepared = initialLoad ? undefined : plugins.prepareRoute(context.url, context.match?.route.id ?? null)
+			// A navigation that ends without rendering never awaits it.
+			prepared?.catch(() => {})
+			const result = await renderRoute(context, initialLoad, prepared, trace)
 			trace?.finish(context.signal.aborted || disposed || result === false ? 'cancel' : 'commit')
 			return result
 		} catch (error) {
@@ -1469,6 +1474,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		prefetched.add(route.id)
 		// A failed import is retried by the next intent, and reported by the navigation that needs it.
 		const failed = (): void => void prefetched.delete(route.id)
+		plugins.prepareRoute(link.url, route.id).catch(failed)
 		for (const file of [route.file, ...route.layouts]) {
 			try {
 				options.loadPage(file).catch(failed)

@@ -3,6 +3,7 @@
 ## 2.1.0 — sin publicar
 
 - **`meeko dev` arranca antes con una librería de componentes enlazada.** Las declaraciones que `generateTypesInDev` escribe junto a cada componente sólo se generan de nuevo si cambia el componente, los autoimports, los alias o el propio Meeko. Antes se compilaban todas en cada arranque. Cada declaración anota en su segunda línea de qué se generó; una editada a mano o borrada se vuelve a generar. Cierra [#337](https://github.com/meekojs/meeko/issues/337).
+- **`app.prepareRoute` en los plugins: carga lo que una ruta necesita antes de pintarse.** Se ejecuta al precargar un enlace y, en la navegación, a la vez que se piden el código y los datos de la página; `beforeNavigate` sigue siendo la guarda que puede cancelarla. `@meekojs/meeko/i18n` lo usa para sus catálogos, que antes retrasaban una ida y vuelta la primera visita a cada página ([#338](https://github.com/meekojs/meeko/issues/338)).
 
 ## 2.0.0 — 2026-12-12
 

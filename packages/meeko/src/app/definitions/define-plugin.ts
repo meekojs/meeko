@@ -127,6 +127,24 @@ export interface PluginApp {
 	/** Runs before a client navigation; return false after taking over navigation. */
 	beforeNavigate(handler: (url: URL, routeId: string | null) => boolean | void | Promise<boolean | void>): void
 	/**
+	 * Registra la carga de lo que una ruta necesita antes de pintarse, como los textos de su idioma.
+	 * Sólo se llama en el navegador: al precargar un enlace y en cada navegación que `beforeNavigate`
+	 * deja pasar, a la vez que se piden el código y los datos de la página. La navegación espera a que
+	 * termine antes de pintar, y falla si `handler` falla; un fallo al precargar se ignora.
+	 *
+	 * Puede llamarse varias veces para la misma ruta, también para una que no se llega a visitar: no
+	 * cambies en él lo que la página actual muestra. Para cancelar una navegación usa `beforeNavigate`.
+	 *
+	 * @since 2.1.0
+	 * @example
+	 * ```ts
+	 * app.prepareRoute(async (url, routeId) => {
+	 *   if (routeId === "/map") await import("../map/tiles");
+	 * });
+	 * ```
+	 */
+	prepareRoute(handler: RoutePreparation): void
+	/**
 	 * Registra un resolvedor del `href` de cada `<MeekoLink>` de la aplicación (desde 1.8.0), por
 	 * ejemplo para añadir el prefijo del idioma. Varios resolvedores se encadenan en el orden de
 	 * registro: cada uno recibe el `href` del anterior. Un enlace con `bind:resolve="false"` no pasa
@@ -224,11 +242,16 @@ function isPlugin(value: unknown): value is MeekoPlugin<unknown> {
 	return typeof value === 'object' && value !== null && (value as Record<symbol, unknown>)[pluginBrand] === true && typeof (value as { setup?: unknown }).setup === 'function'
 }
 
+/** A handler of `app.prepareRoute`. */
+type RoutePreparation = (url: URL, routeId: string | null) => void | Promise<void>
+
 /** What the plugins of one application start published. */
 export interface PluginState {
 	/** Publishes the plugins' values in the active root; call it in every render root of the app. */
 	apply(): void
 	beforeNavigate(url: URL, routeId: string | null): Promise<boolean>
+	/** Runs every `app.prepareRoute` handler at once; rejects with the first failure. */
+	prepareRoute(url: URL, routeId: string | null): Promise<void>
 	/** Error observers the plugins registered, in registration order. */
 	readonly errorHandlers: readonly PluginErrorHandler[]
 	/** The composed resolver of `app.resolveLink`, for links built outside a component, such as `navigate()`. */
@@ -241,6 +264,7 @@ export const emptyPluginState: PluginState = Object.freeze({
 	async beforeNavigate() {
 		return true
 	},
+	async prepareRoute() {},
 	errorHandlers: Object.freeze([]),
 })
 
@@ -253,6 +277,7 @@ export async function runPlugins(registrations: readonly PluginRegistration[] | 
 	const provided: Array<readonly [ContextKey<unknown>, unknown]> = []
 	const headInputs: Array<() => HeadInput> = []
 	const navigationHandlers: Array<(url: URL, routeId: string | null) => boolean | void | Promise<boolean | void>> = []
+	const routePreparations: RoutePreparation[] = []
 	const errorHandlers: PluginErrorHandler[] = []
 	const linkResolvers: LinkResolver[] = []
 	for (const [index, registration] of registrations.entries()) {
@@ -277,6 +302,10 @@ export async function runPlugins(registrations: readonly PluginRegistration[] | 
 				if (typeof handler !== 'function') throw new TypeError(`${name}: beforeNavigate requires a function`)
 				navigationHandlers.push(handler)
 			},
+			prepareRoute(handler: RoutePreparation): void {
+				if (typeof handler !== 'function') throw new TypeError(`${name}: prepareRoute requires a function`)
+				routePreparations.push(handler)
+			},
 			resolveLink(resolver: LinkResolver): void {
 				if (typeof resolver !== 'function') throw new TypeError(`${name}: resolveLink requires a function`)
 				linkResolvers.push(resolver)
@@ -299,6 +328,9 @@ export async function runPlugins(registrations: readonly PluginRegistration[] | 
 		async beforeNavigate(url, routeId) {
 			for (const handler of navigationHandlers) if ((await handler(url, routeId)) === false) return false
 			return true
+		},
+		async prepareRoute(url, routeId) {
+			await Promise.all(routePreparations.map(async (handler) => handler(url, routeId)))
 		},
 		errorHandlers,
 		resolveLink,
