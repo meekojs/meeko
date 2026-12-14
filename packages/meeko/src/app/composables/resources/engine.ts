@@ -18,6 +18,7 @@ import { currentBoundary } from '../../runtime/boundary'
  * the data again.
  */
 import { setupPhase, whenMounted } from '../../runtime/lifecycle'
+import { loadStartKey } from '../../runtime/load-observer'
 import { awaitSync, canSuspendLate, provideDeferredData, suspend, suspendLate } from '../../runtime/suspense'
 
 /**
@@ -657,6 +658,8 @@ export interface ResourceSource {
 	readonly label: string
 	/** The key by convention: the procedure ID, or the static segments of an API path. */
 	readonly dataKey: string
+	/** What it loads, without values, for the observers of `app.observeLoads`. */
+	readonly loadKey: string
 	readonly read: () => unknown
 	readonly key: (input: unknown) => string
 	readonly fetch: (input: unknown, signal: AbortSignal | undefined) => Promise<unknown>
@@ -713,6 +716,23 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 	/** `key` for readers outside: `<MeekoAwait>` follows it. */
 	const keySignal = signal(key)
 	const cache = findContext(cacheKey)
+	const startLoad = findContext(loadStartKey)
+	/** The request of the source, announced to the load observers of the application. */
+	const request = (value: unknown, signal: AbortSignal | undefined): Promise<unknown> => {
+		if (!startLoad) return source.fetch(value, signal)
+		const end = startLoad({ kind: 'data', key: source.loadKey, refreshing: untrack(() => loadedOnce.value) })
+		return source.fetch(value, signal).then(
+			(result) => {
+				end(signal?.aborted ? 'cancel' : 'done')
+				return result
+			},
+			(failure: unknown) => {
+				if (signal?.aborted) end('cancel')
+				else end('error', failure)
+				throw failure
+			},
+		)
+	}
 	let awaited = false
 	let started = false
 	let released = false
@@ -752,8 +772,7 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 			pending.value = true
 			refreshing.value = untrack(() => loadedOnce.value)
 		})
-		const run = source
-			.fetch(input, current.signal)
+		const run = request(input, current.signal)
 			.then(
 				(value) => {
 					if (id !== generation || released) return
@@ -839,7 +858,7 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 			if (!entry && cache?.has(key)) return loaded(cache.get(key))
 			if (scope.mode === 'collect') {
 				const fetchInput = input
-				suspend(entry?.status === 'pending' ? entry.promise : scope.load(key, (signal) => source.fetch(fetchInput, signal)), describe)
+				suspend(entry?.status === 'pending' ? entry.promise : scope.load(key, (signal) => request(fetchInput, signal)), describe)
 			}
 			// A region that appears after the page, such as an if: that an onMounted shows, loads it then.
 			if (canSuspendLate()) suspendLate(describe)

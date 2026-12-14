@@ -66,7 +66,7 @@ async function assertServedHtml(base: string, production: boolean): Promise<void
 		assert.equal(client.status, 200)
 		assert.match(client.headers.get('content-type') ?? '', /text\/javascript/)
 		assert.equal((await fetch(`${base}/style.css`)).status, 200)
-		assert.equal((await fetch(`${base}/meeko-logo.png`)).status, 200)
+		assert.equal((await fetch(`${base}/meeko-logo.svg`)).status, 200)
 	}
 	const completedResponse = await fetch(`${base}/completed`)
 	assert.equal(completedResponse.status, 200)

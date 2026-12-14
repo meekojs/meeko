@@ -8,12 +8,13 @@
 	const tokens = [
 		{ name: '--ui-navigation-progress-height', type: t('pageNavigation.progress.length'), default: '0.125rem', description: t('pageNavigation.progress.height') },
 		{ name: '--ui-navigation-progress-color', type: t('pageNavigation.progress.color'), default: '--ui-color-primary', description: t('pageNavigation.progress.colorText') },
+		{ name: '--ui-navigation-progress-error-color', type: t('pageNavigation.progress.color'), default: '--ui-color-danger', description: t('pageNavigation.progress.errorColor') },
 		{ name: '--ui-navigation-progress-delay', type: t('pageNavigation.progress.time'), default: '--ui-duration-fast (120 ms)', description: t('pageNavigation.progress.delay') },
 		{ name: '--ui-navigation-progress-duration', type: t('pageNavigation.progress.time'), default: '8s', description: t('pageNavigation.progress.duration') },
 		{ name: '--ui-z-progress', type: t('pageNavigation.progress.number'), default: '40', description: t('pageNavigation.progress.layer') },
 	]
 
-	// Simula una navegación lenta: el router pone y quita este atributo en las navegaciones del cliente.
+	// Simula una navegación lenta: sin una navegación real que medir, la hoja sigue el atributo del router.
 	function simulateNavigation() {
 		const root = document.documentElement
 		root.setAttribute('data-navigating', '')
@@ -58,6 +59,9 @@
 		<h2 id="progress">{t('pageNavigation.progress.title')}</h2>
 		<p>
 			<DocsText key="pageNavigation.progress.intro" />
+		</p>
+		<p>
+			<DocsText key="pageNavigation.progress.error" />
 		</p>
 		<DocsPreview id="navigation-progress">
 			<UIButton

@@ -18,8 +18,8 @@ import { bearerKey, changeIssueStatus, readIssue, readIssues } from './monitorin
 export const mcpTokenEnv = 'DASHBOARD_MCP_TOKEN'
 /** A shorter token is refused at startup: it could be guessed. */
 const minTokenLength = 32
-/** The logo the dashboard already serves (the favicon of meeko.config.ts), shown by MCP clients. */
-const logoPath = '/brand/meeko-logo.png'
+/** The PNG favicon of meeko.config.ts, shown by MCP clients: not all of them accept SVG. */
+const logoPath = '/brand/favicon-64.png'
 
 const digest = (text: string) => createHash('sha256').update(text).digest()
 

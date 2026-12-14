@@ -1,0 +1,50 @@
+{
+	"settingsModal": {
+		"title": "SettingsModal",
+		"description": "The settings of an application in a modal, with its sections at the side.",
+		"intro": "A wide <modal>Modal</modal> with the grouped sections on one side and the chosen one on the other. It is for settings that open from any screen and are checked without losing your place; if each section is long or needs its own URL, use pages. For a few sibling views inside a page, see <tabs>Tabs</tabs>.",
+		"demo": {
+			"open": "Open the settings",
+			"openBilling": "Go to billing",
+			"title": "Settings",
+			"account": "Your account",
+			"workspace": "Workspace",
+			"profile": "Profile",
+			"profileText": "Your name and how others see you.",
+			"name": "Name",
+			"security": "Security",
+			"securityText": "How you sign in to your account.",
+			"twoFactor": "Two-step verification",
+			"appearance": "Appearance",
+			"appearanceText": "The theme on this device.",
+			"billing": "Billing",
+			"billingText": "Your plan and your invoices.",
+			"language": "Language and region",
+			"common": "The settings of “{name}” go here."
+		},
+		"usage": {
+			"title": "Usage",
+			"text": "<code>groups</code> are the groups of sections, in order, and each section has its content in the <code>section-&lt;value&gt;</code> snippet; <code>section</code> gets the ones without their own. Leave out of <code>groups</code> the sections the person cannot open, and check the permission on the server too. Only the section on screen is mounted, and none until the modal opens: save each one on its own, because what was typed and not saved is lost when the section changes."
+		},
+		"section": {
+			"title": "Open at a section",
+			"text": "<code>model:section</code> is the chosen section: change it before opening the modal to go straight to one. Without it, or with one that is not in <code>groups</code> (an old link, a permission that was removed), the first one shows."
+		},
+		"url": {
+			"title": "Open from the URL",
+			"text": "Inside a <code>Modal…</code> component it also works with <code>useModal()</code>, and <code>openFromUrl</code> opens it from a parameter of the URL, for example on the way back from a payment."
+		},
+		"icons": {
+			"title": "Icons",
+			"text": "<code>icon</code> is an SVG stroke of 16 by 16 or the name of an icon of the package. For those of a collection, paint them with the <code>icon</code> snippet and <code>UIIcon</code>."
+		},
+		"theme": {
+			"title": "Customization",
+			"intro": "<code>ui</code> adds classes to the slots of the modal (<code>base</code>, <code>heading</code>, <code>title</code>, <code>description</code>, <code>close</code> and <code>body</code>), of the navigation (<code>nav</code>, <code>group</code>, <code>groupTitle</code>, <code>list</code>, <code>item</code>, <code>link</code>, <code>icon</code> and <code>label</code>) and of the section (<code>panel</code>, <code>panelHeading</code>, <code>panelTitle</code> and <code>panelDescription</code>); <code>ui.defaults.settingsModal</code> gives them to every instance. The size comes from <code>--ui-settings-modal-width</code>, <code>--ui-settings-modal-height</code> and <code>--ui-settings-modal-nav-width</code>. Available since <code>2.1</code>."
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"intro": "The navigation is a named <code>nav</code> (<code>navLabel</code>) with a list per group; the chosen section carries <code>aria-current=\"page\"</code> and takes the focus when the modal opens. <code>Tab</code> walks it and <code>Enter</code> or <code>Space</code> chooses. Escape, the backdrop and the close button work as in Modal. On a narrow screen the sections become a row that scrolls, with the chosen one always in view."
+		}
+	}
+}

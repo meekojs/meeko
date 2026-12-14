@@ -16,7 +16,8 @@
 		},
 		"progress": {
 			"title": "Navigation progress bar",
-			"intro": "While the router navigates, <code>&lt;html&gt;</code> has <code>data-navigating</code>, and the stylesheet of UI paints a thin bar at the top, with CSS only. It waits for <code>--ui-navigation-progress-delay</code> (120 ms), so a fast navigation never shows it; it moves towards the end during <code>--ui-navigation-progress-duration</code> and, when it ends, fills up and fades. With <code>prefers-reduced-motion</code> it appears whole, without moving. It comes with the module: there is nothing to turn on.",
+			"intro": "It comes with the module: there is nothing to turn on. While the router navigates, a thin bar at the top moves with what that route took the last times in this tab, and completes only with the real answer. It then goes on with what the page reads in the browser (<code>useApi</code> and <code>useRpcQuery</code> without <code>await</code>); reads that only refresh data do not move it. It waits for <code>--ui-navigation-progress-delay</code> (120 ms), so a fast navigation never shows it. With <code>prefers-reduced-motion</code> it appears whole, without moving.",
+			"error": "If the navigation, the network or the server (5xx) fails, it takes <code>--ui-navigation-progress-error-color</code> for a moment before it leaves; a 4xx answer to a read does not change it. Color alone is not a message: show the <code>error</code> of each read in the page, and report a failed navigation from <code>app.onError</code>, in a plugin.",
 			"simulate": "Simulate a slow navigation",
 			"adjust": "Adjust it with its tokens, and remove it with a height of <code>0</code>:",
 			"tokens": "Tokens of the navigation bar",
@@ -26,8 +27,9 @@
 			"number": "number",
 			"height": "Height of the bar; 0 removes it.",
 			"colorText": "Color of the bar.",
+			"errorColor": "Color when the page or one of its reads fails.",
 			"delay": "Wait before it shows.",
-			"duration": "How long it takes to get near the end.",
+			"duration": "How long it takes to get near the end when the sheet is used without the module.",
 			"layer": "Layer, above the sticky header and the floating panels."
 		},
 		"a11y": {

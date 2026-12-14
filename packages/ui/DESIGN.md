@@ -222,7 +222,7 @@ Un componente con algo propio que personalizar lo lee de una familia `--ui-<comp
 | `--ui-progress-*`            | `<progress>`: `height`, `radius`, `track`, `color`, y el ancho y la vuelta de la barra indeterminada.                                           |
 | `--ui-meter-*`               | `<meter>`: `height`, `radius`, `track` y el color de cada región (`optimum`, `suboptimum`, `even-less-good`).                                   |
 | `--ui-file-*`                | `<input type="file">`: el texto y el botón, con el aspecto de un `UIButton` secundario `sm`.                                                    |
-| `--ui-navigation-progress-*` | La barra de una navegación del router: `height` (0 la quita), `color`, `delay` y `duration`.                                                    |
+| `--ui-navigation-progress-*` | La barra de una navegación del router: `height` (0 la quita), `color`, `error-color`, `delay` y `duration`, sólo para la hoja sin el módulo.    |
 | `--ui-navigation-menu-*`     | `NavigationMenu`: `column-width`, el ancho de cada columna del panel.                                                                           |
 | `--ui-sidebar-*`             | `Sidebar`: `width` del panel, `width-icon` de su carril de iconos y `top`, donde empieza bajo una cabecera.                                     |
 | `--ui-split-view-*`          | `SplitView`: `list-min-width` y `detail-min-width`, los anchos mínimos de la lista y del detalle cuando van uno junto al otro, desde `lg`.      |

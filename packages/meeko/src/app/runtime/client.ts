@@ -9,6 +9,7 @@ import type { ComponentErrorHandler } from './component-errors'
 import type { DeferredInternals } from './deferred'
 import type { NavigationTrace } from './devtools-activity'
 import type { BrowserLayoutWriter, LayoutSlot } from './layout'
+import type { LoadEnd } from './load-observer'
 import type { LiveRoute, NavigationState, RouteState } from './navigation'
 import type { PropsSource } from './props'
 import type { Component, DomScope } from './renderer'
@@ -318,6 +319,19 @@ function renderedUrl(rendered: string | undefined, browserUrl: URL): URL {
 
 /** A navigation to a route, or without `match` to a URL that renders the application error page. */
 type RenderContext = UnmatchedNavigationContext & { readonly match?: RouteMatch }
+
+/** What a navigation that commits leaves for its load observers: the failure behind a 5xx error page. */
+interface NavigationOutcome {
+	failure?: { readonly error: unknown }
+}
+
+/** The data of a navigation while it loads: its stream, its trace and its outcome. */
+interface NavigationStream {
+	control?: AbortController
+	committed?: boolean
+	readonly data?: (phase: 'ready' | 'cancel' | 'error') => void
+	readonly outcome: NavigationOutcome
+}
 
 /** Props of `+error.meeko`, with the same public messages as the server error page. */
 function errorPageProps(error: unknown): { status: number; message: string } {
@@ -777,9 +791,14 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			if (!signal.aborted) receiver.end()
 		})()
 	}
-	const renderRoute = async (context: RenderContext, initialLoad: boolean, prepared: Promise<void> | undefined, trace?: NavigationTrace): Promise<void | boolean> => {
+	/** A failure that the navigation shows as an error page: reported, and what its load ends with. */
+	const reportErrorPage = (error: unknown, outcome: NavigationOutcome): void => {
+		outcome.failure = { error }
+		reportNavigationError(browser, error, observeNavigationError)
+	}
+	const renderRoute = async (context: RenderContext, initialLoad: boolean, prepared: Promise<void> | undefined, outcome: NavigationOutcome, trace?: NavigationTrace): Promise<void | boolean> => {
 		const source = context.match?.route.render === 'client' || !options.serverData || options.loadRoute ? 'client' : options.serverData === 'static' ? 'static' : 'server'
-		const stream: { control?: AbortController; committed?: boolean; data?: (phase: 'ready' | 'cancel' | 'error') => void } = { ...(trace ? { data: trace.data(source) } : {}) }
+		const stream: NavigationStream = { outcome, ...(trace ? { data: trace.data(source) } : {}) }
 		try {
 			const result = await renderRouteData(context, initialLoad, prepared, stream)
 			stream.data?.(context.signal.aborted || disposed || result === false ? 'cancel' : 'ready')
@@ -805,7 +824,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			})
 		} else browser.location.assign(target.href)
 	}
-	const renderRouteData = async (context: RenderContext, initialLoad: boolean, prepared: Promise<void> | undefined, stream: { control?: AbortController; committed?: boolean; data?: (phase: 'ready' | 'cancel' | 'error') => void }): Promise<void | boolean> => {
+	const renderRouteData = async (context: RenderContext, initialLoad: boolean, prepared: Promise<void> | undefined, stream: NavigationStream): Promise<void | boolean> => {
 		const match = context.match
 		// The server guarded the first load of a client page, except a static shell's, which no server rendered for this URL.
 		if (match && hasRouteMiddleware(match.route, options) && (!initialLoad || payload.shell)) {
@@ -908,7 +927,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				routeError
 					? (error) => {
 							const failure = errorPageProps(error)
-							if (failure.status >= 500) reportNavigationError(browser, error, observeNavigationError)
+							if (failure.status >= 500) reportErrorPage(error, stream.outcome)
 							loaderDraft = undefined
 							props = failure
 							head = {}
@@ -1037,7 +1056,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			const routeError = errorPage === undefined ? (route?.error ?? appError?.file) : undefined
 			if (!routeError) throw error
 			const failure = errorPageProps(error)
-			if (failure.status >= 500) reportNavigationError(browser, error, observeNavigationError)
+			if (failure.status >= 500) reportErrorPage(error, stream.outcome)
 			loaderDraft = undefined
 			props = failure
 			head = {}
@@ -1345,24 +1364,34 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		// Only a click passes its link: a programmatic navigation or a history traversal marks no link.
 		markNavigation(true, clickedLink)
 		clickedLink = undefined
+		const outcome: NavigationOutcome = {}
+		let endLoad: LoadEnd | undefined
 		try {
 			if (!initialLoad && !(await plugins.beforeNavigate(context.url, context.match?.route.id ?? null))) {
 				trace?.finish('cancel')
 				return false
 			}
+			endLoad = plugins.startLoad?.({ kind: 'navigation', key: context.match?.route.id ?? '404', refreshing: false })
 			// Requested with the code and the data of the page, not before them; the first load's is part of `setup`.
 			const prepared = initialLoad ? undefined : plugins.prepareRoute(context.url, context.match?.route.id ?? null)
 			// A navigation that ends without rendering never awaits it.
 			prepared?.catch(() => {})
-			const result = await renderRoute(context, initialLoad, prepared, trace)
-			trace?.finish(context.signal.aborted || disposed || result === false ? 'cancel' : 'commit')
+			const result = await renderRoute(context, initialLoad, prepared, outcome, trace)
+			const cancelled = context.signal.aborted || disposed || result === false
+			trace?.finish(cancelled ? 'cancel' : 'commit')
+			if (cancelled) endLoad?.('cancel')
+			else if (outcome.failure) endLoad?.('error', outcome.failure.error)
+			else endLoad?.('done')
 			return result
 		} catch (error) {
 			if (recoverMissingChunk(error, context)) {
 				trace?.finish('cancel')
+				endLoad?.('cancel')
 				return false
 			}
 			trace?.finish(context.signal.aborted ? 'cancel' : 'error')
+			if (context.signal.aborted) endLoad?.('cancel')
+			else endLoad?.('error', error)
 			throw error
 		} finally {
 			if (token === navigationCount) {

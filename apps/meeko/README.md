@@ -90,6 +90,20 @@ El snapshot se construye con `scripts/sync-docs.mjs` y `publishDocumentation` de
 
 La búsqueda consulta el texto del mismo snapshot activo. Los fragmentos que devuelve son texto plano y el cliente los escapa antes de mostrarlos. `/llms.txt`, `/llms-full.txt`, `/sitemap.xml` y `/robots.txt` también salen del servidor Node. `pnpm run test` comprueba la taxonomía contra el código; las reglas de las páginas escritas (símbolos, secciones, ejemplos que compilan) las revisa el informe de salud del dashboard y la compuerta del agente, porque las páginas están en la base.
 
+## Servidor MCP
+
+`POST /api/mcp` (`server/api/mcp.post.ts`, con `defineMcpServer`) deja que un agente consulte la documentación publicada desde cualquier proyecto. Es público y de solo lectura: no ve borradores ni páginas ocultas por moderación. Se añade a Claude Code una vez:
+
+```bash
+claude mcp add --scope user --transport http meeko-docs https://meekojs.com/api/mcp
+```
+
+- `search_docs` busca en las páginas del snapshot activo y en las secciones de las guías para agentes; `read_doc` lee una página como Markdown (el texto de `/llms-full.txt`), y `read_guide`, una guía para agentes: los documentos `skill` publicados en la base y `ui-components`, el catálogo generado que se incluye al construir la web.
+- Un documento largo llega por partes (`offset`) o por secciones (`section`; en `ui-components`, también el nombre de un componente).
+- Con `version`, la respuesta avisa si el proyecto usa otra versión de Meeko.
+- Los límites son los de `defineMcpServer` (120 peticiones por minuto y dirección; rechaza las que traen `Origin`) y un cuerpo de 16 KiB.
+- Cada entrada lleva su JSON Schema al lado en `server/content/mcp.ts`; una prueba comprueba que declaran los mismos campos.
+
 ## Dominio y redirección de `www`
 
 La web se publica en `https://meekojs.com`; las demás, en `https://ui.meekojs.com` (`apps/ui`), `https://i18n.meekojs.com` (`apps/i18n`) y, cuando tenga login, `https://dashboard.meekojs.com` (`apps/dashboard`). Las URL canónicas y `og:url` salen de `site` en `meeko.config.ts`; el sitemap, `robots.txt` y los enlaces absolutos de `llms.txt`, de `siteOrigin` en `meeko-docs-content`. Cambiar de dominio exige tocar los dos y volver a ejecutar `docs:sync`.

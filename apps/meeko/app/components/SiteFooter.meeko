@@ -3,7 +3,7 @@
 
 	// The links in the language of the document: /docs/api in Spanish, /en/docs/api in English.
 	const doc = (slug: string): string => localePath(href('/docs/[slug]', { params: { slug } }))
-	const brand = { name: 'Meeko', href: localePath(href('/')), image: { src: '/brand/meeko-logo.webp', width: 24, height: 24 }, ariaLabel: t('a11y.home') }
+	const brand = { name: 'Meeko', href: localePath(href('/')), image: { src: '/brand/meeko-logo.svg', width: 24, height: 24 }, ariaLabel: t('a11y.home') }
 	const groups = [
 		{
 			title: locale === 'en' ? 'Ecosystem' : 'Ecosistema',

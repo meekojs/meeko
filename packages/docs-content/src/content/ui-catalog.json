@@ -302,6 +302,11 @@
 		"group": "feedback",
 		"summary": "Dialog, via `useModal().open(name, props)` / `.confirm()`"
 	},
+	"UISettingsModal": {
+		"group": "feedback",
+		"summary": "Settings dialog: grouped section navigation beside the chosen section, a scrolling row on phones",
+		"since": "2.1"
+	},
 	"UINavigationMenu": {
 		"group": "navigation",
 		"summary": "Site nav with dropdown panels",
