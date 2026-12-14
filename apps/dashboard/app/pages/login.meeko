@@ -4,7 +4,11 @@
 >
 	// The only page without a session (app/middleware/10-auth.server.ts lets it through, and sends a
 	// logged-in browser on to `next`). It renders the form for the native submission too.
+	import { definePage } from '@meekojs/meeko/framework'
+
 	import { safeNext } from '../../server/dashboard/auth'
+
+	export const route = definePage({ layout: 'auth', render: 'ssr' })
 
 	const { context, search } = usePage()
 	const { config } = context.services.auth
@@ -55,109 +59,93 @@
 </script>
 
 <template>
-	<div class="dash-login">
-		<UICard
-			elevation="md"
-			padding="lg"
-			class="dash-login-card"
-			bind:aria-label="t('login.title')"
+	<div class="dash-form">
+		<UIPageHeader
+			layout="dashboard"
+			bind:title="t('login.title')"
+			bind:description="t('login.lead')"
+		/>
+		<UIAlert
+			if:when="!configured"
+			color="warning"
+			role="status"
+			bind:description="t('login.errors.LOGIN_NOT_CONFIGURED')"
+		/>
+		<UIAlert
+			if:when="form.error.value"
+			color="danger"
+			bind:description="form.error.value ?? ''"
+		/>
+		<form
+			class="dash-form"
+			method="post"
+			action="/api/auth/login"
+			novalidate
+			bind:aria-busy="form.pending.value ? 'true' : undefined"
+			on:submit="form.submit"
 		>
-			<div class="dash-form">
-				<img
-					src="/brand/meeko-logo.png"
-					width="44"
-					height="44"
-					alt=""
-				/>
-				<UIPageHeader
-					layout="dashboard"
-					class="dash-login-header"
-					bind:title="t('login.title')"
-					bind:description="t('login.lead')"
-				/>
-				<UIAlert
-					if:when="!configured"
-					color="warning"
-					role="status"
-					bind:description="t('login.errors.LOGIN_NOT_CONFIGURED')"
-				/>
-				<UIAlert
-					if:when="form.error.value"
-					color="danger"
-					bind:description="form.error.value ?? ''"
-				/>
-				<form
-					class="dash-form"
-					method="post"
-					action="/api/auth/login"
-					novalidate
-					bind:aria-busy="form.pending.value ? 'true' : undefined"
-					on:submit="form.submit"
+			<input
+				type="hidden"
+				name="return"
+				bind:value="back"
+			/>
+			<input
+				type="hidden"
+				name="next"
+				bind:value="form.fields.next.value"
+			/>
+			<UIField
+				id="login-username"
+				bind:label="t('login.username')"
+				bind:error="fieldError(form.errors.value.username)"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
 				>
-					<input
-						type="hidden"
-						name="return"
-						bind:value="back"
+					<UIInput
+						name="username"
+						type="text"
+						autocomplete="username"
+						autocapitalize="none"
+						required
+						model="form.fields.username"
+						bind:spellcheck="false"
+						bind:id="id"
+						bind:describedBy="describedBy"
+						bind:invalid="Boolean(form.errors.value.username)"
 					/>
-					<input
-						type="hidden"
-						name="next"
-						bind:value="form.fields.next.value"
+				</snippet>
+			</UIField>
+			<UIField
+				id="login-password"
+				bind:label="t('login.password')"
+				bind:error="fieldError(form.errors.value.password)"
+			>
+				<snippet
+					name="default"
+					params="id, describedBy"
+				>
+					<UIInput
+						name="password"
+						type="password"
+						autocomplete="current-password"
+						required
+						model="form.fields.password"
+						bind:id="id"
+						bind:describedBy="describedBy"
+						bind:invalid="Boolean(form.errors.value.password)"
 					/>
-					<UIField
-						id="login-username"
-						bind:label="t('login.username')"
-						bind:error="fieldError(form.errors.value.username)"
-					>
-						<snippet
-							name="default"
-							params="id, describedBy"
-						>
-							<UIInput
-								name="username"
-								type="text"
-								autocomplete="username"
-								autocapitalize="none"
-								required
-								model="form.fields.username"
-								bind:spellcheck="false"
-								bind:id="id"
-								bind:describedBy="describedBy"
-								bind:invalid="Boolean(form.errors.value.username)"
-							/>
-						</snippet>
-					</UIField>
-					<UIField
-						id="login-password"
-						bind:label="t('login.password')"
-						bind:error="fieldError(form.errors.value.password)"
-					>
-						<snippet
-							name="default"
-							params="id, describedBy"
-						>
-							<UIInput
-								name="password"
-								type="password"
-								autocomplete="current-password"
-								required
-								model="form.fields.password"
-								bind:id="id"
-								bind:describedBy="describedBy"
-								bind:invalid="Boolean(form.errors.value.password)"
-							/>
-						</snippet>
-					</UIField>
-					<UIButton
-						type="submit"
-						size="lg"
-						bind:loading="form.pending.value"
-					>
-						{form.pending.value ? t('login.submitting') : t('login.submit')}
-					</UIButton>
-				</form>
-				<p class="dash-meta">{t('login.lifetime', lifetime)}</p>
-			</div>
-		</UICard>
+				</snippet>
+			</UIField>
+			<UIButton
+				type="submit"
+				size="lg"
+				bind:loading="form.pending.value"
+			>
+				{form.pending.value ? t('login.submitting') : t('login.submit')}
+			</UIButton>
+		</form>
+		<p class="dash-meta">{t('login.lifetime', lifetime)}</p>
 	</div>
 </template>

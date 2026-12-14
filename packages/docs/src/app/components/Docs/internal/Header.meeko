@@ -1,0 +1,42 @@
+<script lang="ts">
+	// The header of <DocsShell>, the same over its two layouts.
+	import { useI18n } from '@meekojs/i18n'
+
+	import type { DocsShellView } from '../../../../runtime/shell'
+
+	const props = defineProps<{ view: DocsShellView }>()
+
+	const snippets = defineSnippets<{ actions?: []; searchResults?: [] }>()
+
+	const { t } = useI18n()
+
+	const brand = computed(() => {
+		const { name, brandName, homeHref, logo } = props.view.product
+		return { name: brandName ?? 'Meeko', ...(brandName ? { compact: true } : { product: name }), href: homeHref, image: logo ?? { src: '/brand/meeko-logo.png', width: 28, height: 28 }, ariaLabel: brandName ? t('shell.brand.site', { name: brandName }) : t('shell.brand.home', { name }) }
+	})
+</script>
+
+<template>
+	<UIHeader
+		bind:brand="brand.value"
+		bind:items="props.view.product.links"
+		bind:label="props.view.product.linksLabel ?? t('shell.nav.ecosystem')"
+		bind:menuLabel="t('shell.nav.menu')"
+	>
+		<snippet name="actions">
+			<render
+				if:when="snippets.searchResults && props.view.search?.mode === 'dialog'"
+				snippet="snippets.searchResults"
+			/>
+			<render
+				if:when="snippets.actions"
+				snippet="snippets.actions"
+			/>
+			<UILocaleSwitcher
+				bind:items="props.view.locales"
+				bind:label="t('shell.locale.label')"
+			/>
+			<UIThemeToggle icons />
+		</snippet>
+	</UIHeader>
+</template>

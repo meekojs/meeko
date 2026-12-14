@@ -60,7 +60,6 @@ function spanishInterface() {
 
 // The frame of <UILayoutDocs>: the bar of the drawer, and the body with the sidebar, the column of <main> and the aside.
 const bar = 'div:has(+ div > div > main)'
-const sidebar = 'div:has(+ div > main)'
 
 /**
  * The interface text of the page in the browser: its visible text and its accessible names, without
@@ -359,7 +358,7 @@ test('the English site: language, hreflang, interface, selector, links, fallback
 		await drawer.waitFor({ state: 'hidden' })
 		// The home page has no sidebar and no bar, and it is still one <main> and one <h1>.
 		await page.goto(base + '/en', { waitUntil: 'networkidle' })
-		assert.equal(await page.locator(`${bar}, ${sidebar}`).count(), 0)
+		assert.equal(await page.locator('.docs-navigation').count(), 0, 'no navigation of the guides, in a sidebar or in a drawer')
 		assert.equal(await page.locator('main#contenido').count(), 1)
 		assert.equal(await page.locator('h1').count(), 1)
 		assert.deepEqual(problems, [])

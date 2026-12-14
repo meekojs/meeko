@@ -133,19 +133,24 @@ async function assertAdopted(page, label) {
 	assert.ok(result.length > 1000, `${label}: the HTML of the server is there`)
 }
 
-/** What the article of the page shows is what a navigation payload of `path` says. */
+/**
+ * The article of the page ends up showing what a navigation payload of `path` says. Through the history the address
+ * changes before the content arrives, so it waits for the article and not only for the address.
+ */
 async function assertArticleOf(page, path, label) {
 	await page.waitForFunction((target) => globalThis.location.pathname === target, path)
 	const same = await page.evaluate(
-		async ({ path, selector }) => {
+		async ({ path, selector, timeout }) => {
 			const response = await fetch(path, { headers: { accept: 'application/meeko+json' } })
 			const payload = await response.json()
 			const holder = globalThis.document.createElement('template')
 			holder.innerHTML = payload.props.data.doc.html
-			const shown = globalThis.document.querySelector(selector)
-			return holder.innerHTML === shown.innerHTML ? true : { expected: holder.innerHTML.length, shown: shown.innerHTML.length }
+			const shown = () => globalThis.document.querySelector(selector)?.innerHTML
+			const deadline = globalThis.performance.now() + timeout
+			while (shown() !== holder.innerHTML && globalThis.performance.now() < deadline) await new Promise((resolve) => globalThis.requestAnimationFrame(resolve))
+			return shown() === holder.innerHTML ? true : { expected: holder.innerHTML.length, shown: shown()?.length }
 		},
-		{ path, selector: article },
+		{ path, selector: article, timeout: 5000 },
 	)
 	assert.equal(same, true, `${label}: the article of ${path}`)
 }

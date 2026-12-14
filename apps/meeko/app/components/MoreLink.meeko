@@ -1,0 +1,24 @@
+<script lang="ts">
+	// The link that closes a fact of the home page: where to read more, with an arrow.
+	const props = defineProps<{ href: string; label: string }>()
+</script>
+
+<template>
+	<UITextLink
+		size="md"
+		weight="medium"
+		underline="hover"
+		bind:href="props.href"
+	>
+		{props.label}
+		<snippet name="end">
+			<svg
+				class="line-icon"
+				viewBox="0 0 16 16"
+				aria-hidden="true"
+			>
+				<path d="M3 8h9.5M8.5 4l4 4-4 4" />
+			</svg>
+		</snippet>
+	</UITextLink>
+</template>
