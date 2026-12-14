@@ -3,8 +3,35 @@
 ## 2.1.0 — sin publicar
 
 - **`UIDrawer` también se abre con `useModal()`.** Un componente de `app/components/Modal/` puede tener un `UIDrawer` como raíz: `useModal().open()` lo abre, `useModalInstance()` lo cierra con su resultado y descartarlo resuelve `undefined` ([#366](https://github.com/meekojs/meeko/issues/366)).
+
 - **Corregido: un diálogo declarativo dentro de otro abierto con `useModal()` se abría solo** y, al cerrarlo, cerraba también el de fuera ([#366](https://github.com/meekojs/meeko/issues/366)).
+
+- **`UICheckbox`, `UISwitch` y `UIRadioGroup` muestran su error.** Con `bind:field` el mensaje de `useForm` aparece debajo del control, enlazado con `aria-describedby`, y la prop nueva `error` lo da sin `useForm`. `UIRadioGroup` admite además `description`, y los tres llevan el asterisco de `required`. Si ya escribías ese mensaje a mano, quítalo o pasa `describedBy` (`aria-describedby` en `UIRadioGroup`), que indica que está en otro sitio: de lo contrario se verá dos veces.
+
+- **`UITour`, un recorrido guiado por los elementos de la pantalla.** Oscurece la página, resalta el elemento de cada paso (`target`, un selector) y ancla a él un panel con su explicación y los botones para avanzar, volver y omitir. Deja fuera los pasos cuyo elemento no se ve, `storageKey` lo abre solo en la primera visita y `close` dice cómo terminó y en qué paso. Cierra [#405](https://github.com/meekojs/meeko/issues/405).
+
+- **`UIFormErrors`, el resumen de errores de un formulario.** Tras un envío fallido reúne los mensajes de un `useForm` en un aviso con un enlace a cada campo, que le da el foco, y los quita al corregirlos. Su título es el mensaje nuevo `formErrors.title` y sus valores por aplicación están en `ui.defaults.formErrors`.
+
+- **`UIFieldGroup`: tres columnas y etiqueta al lado.** `columns="3"` reparte los campos en tres columnas desde `lg`, y `layout="horizontal"` pone cada etiqueta junto a su control desde `sm`, también con `divided`.
+
+- **`UISlider` muestra su valor.** `showValue` lo pinta al otro extremo de la etiqueta, con el formato de la función que reciba. La etiqueta tiene ahora el peso y la separación de la de `UIField`.
+
+- **`UIInputGroup` mide lo mismo que un `UIInput`.** Antes su borde le añadía dos píxeles y quedaba más alto que el campo de al lado.
+
+- **`useModalParam('cliente')`: un modal en la URL.** `?cliente=42` abre el `UIModal` o el `UIDrawer`, recargar lo conserva y «Atrás» lo cierra, con la página montada y sin pedir otra vez sus datos. `beforeDismiss` puede impedir el cierre con «Atrás». Necesita `@meekojs/meeko` 2.1. `useModal().openFromUrl()` usa la misma navegación: quitar el parámetro ya no vuelve a cargar la página ([#421](https://github.com/meekojs/meeko/issues/421)).
+
+- **`UIFieldGroup` alinea los controles de cada fila.** Con una etiqueta de varias líneas junto a otra de una, los dos controles empiezan a la misma altura y la etiqueta corta queda pegada al suyo; vale para cualquier número de columnas. `UIField` agrupa el control y sus mensajes en un elemento propio, con el slot nuevo `content` en `ui`: un estilo tuyo que busque el control como hijo directo del campo tiene que bajar un nivel. Corrige [#403](https://github.com/meekojs/meeko/issues/403).
+
+- **`UICheckbox`, `UISwitch` y `UIRadioGroup` alinean su control con la primera línea del texto.** Con una etiqueta de varias líneas o una descripción, antes quedaba centrado respecto a todo el bloque.
+
+- **`UIFieldGroup`: espaciado de la leyenda y de `divided`.** Una leyenda sin `description` guarda con los campos la separación de `gap`, y las filas de `divided` llegan al borde superior e inferior de la `UICard`. Corrige [#401](https://github.com/meekojs/meeko/issues/401).
+
+- **La lista de `UISelect` y `UICombobox` tiene un ancho máximo.** Una opción muy larga pasa a otra línea en lugar de estirar la lista hasta el borde de la ventana. El máximo es el token nuevo `--ui-select-list-max-width` (24rem) y se cambia en una instancia con `listClass`; la lista sigue sin ser más estrecha que su disparador. Cierra [#396](https://github.com/meekojs/meeko/issues/396).
+
+- **La barra superior de `UILayoutDashboard` sigue el `gutter` del contenido.** Antes se quedaba en el margen `md`, y con `gutter="sm"` o `"lg"` no empezaba donde el contenido; también sigue `--ui-container-gutter`. Con `gutter="none"` conserva el margen `md`, para que sus controles no se peguen al borde. Corrige [#385](https://github.com/meekojs/meeko/issues/385).
+
 - **`UIModal` y `UIDrawer` esperan a su contenido.** Con la prop nueva `lazy`, el contenido se monta la primera vez que se abre el diálogo, en lugar de con la página, y se conserva al cerrarlo. El diálogo se abre al instante y, mientras sus componentes cargan datos con `await useApi(…)`, pinta un `UISkeleton` o el snippet `loading`; si fallan, un aviso con «Reintentar» o el snippet `error(error, retry)`. Los snippets `default` y `footer` reciben `ready`, por ejemplo para desactivar «Guardar», y el evento `ready` avisa cuando está abierto y listo. `loadingDelay` evita que una carga rápida parpadee. Sin `lazy`, el HTML del servidor no cambia. Textos nuevos en los mensajes: `feedback.failed` y `feedback.retry`. Necesita `@meekojs/meeko` 2.1 ([#355](https://github.com/meekojs/meeko/issues/355)).
+
 - **La barra de navegación sigue lo que cada página tarda de verdad y se pone roja si falla.** Avanza con el tiempo medido de cada ruta en esa pestaña, continúa con las lecturas de `useApi` y `useRpcQuery` que la página hace en el navegador y sólo se completa con la respuesta real. Un fallo de red o del servidor la pinta con el token nuevo `--ui-navigation-progress-error-color`. Conserva sus demás tokens; `--ui-navigation-progress-duration` sólo se usa con la hoja sin el módulo. Con Meeko 2.0 se comporta como antes. Cierra [#365](https://github.com/meekojs/meeko/issues/365).
 
 - **`UISettingsModal`, el modal de configuración de una aplicación.** Un `UIModal` de tamaño fijo con las secciones agrupadas a un lado y la elegida al otro; en una pantalla estrecha, la navegación pasa a una fila que se desplaza. `model:section` lo abre en una sección concreta y cada una va en su snippet `section-<value>`, que sólo se monta cuando se ve. Cierra [#361](https://github.com/meekojs/meeko/issues/361).
@@ -13,9 +40,21 @@
 
 - **`UISidebar` desplaza su lista hasta el enlace activo.** Lo hace al cargar, al cambiar de página, al plegar o desplegar la barra y al abrir el cajón de las pantallas estrechas, sin mover el documento; si el enlace ya se ve, la lista no se mueve. En la barra plegada, un submenú que contiene la página actual muestra su botón. Vale también para `UILayoutDashboard` y `UILayoutChat`. Corrige [#336](https://github.com/meekojs/meeko/issues/336).
 
+- **El foco de un control con error es del color del error.** El borde, la línea y el halo usan `--ui-invalid` en todos los controles de formulario. Además, `UISelect` y `UICombobox` muestran su foco mientras la lista está abierta, también si se abrió con el ratón. Corrige [#415](https://github.com/meekojs/meeko/issues/415).
+
 - **`UIMenubar`: un puntero quieto ya no le quita el foco al teclado.** Al abrir la lista con el teclado debajo del ratón, el foco saltaba al elemento que quedaba debajo. Corrige [#344](https://github.com/meekojs/meeko/issues/344).
 
+- **`UISelect` y `UICombobox` abren con la opción elegida en el centro de la lista.** Antes quedaba pegada al borde inferior, sin ver las siguientes. Si las opciones llegan con la lista ya abierta, la elegida también queda activa y a la vista. Corrige [#406](https://github.com/meekojs/meeko/issues/406).
+
 - **Guardar `app/styles/main.css` en desarrollo vuelve a actualizar los estilos sin recargar la página.** Sólo se recarga cuando cambian los nombres del `@theme` que usan las recetas. Corrige [#349](https://github.com/meekojs/meeko/issues/349).
+
+- **Pulsar dos veces una acción ya no selecciona su texto.** Vale para los botones, los `<summary>`, las etiquetas de los campos, las pestañas, las opciones y los elementos de menú, también los que escribe la aplicación. El contenido, los enlaces y los campos se seleccionan como siempre. Para permitirlo en un elemento, usa la clase `select-text`. Cierra [#399](https://github.com/meekojs/meeko/issues/399).
+
+- **Los controles segmentados y las pestañas pierden los bordes y ganan color.** En `UISegmentedControl`, `UIRadioGroup` y `UINavigationTabs` con `layout="segmented"`, y `UIThemeToggle mode="select"` con su variante por defecto, la opción elegida se rellena con el acento de la superficie, sin marco ni sombra. `UITabs` y `UINavigationTabs` ya no llevan la línea gris bajo la fila, y la pestaña elegida toma el color del acento, como su indicador. Para otro aspecto, usa las clases de `ui`.
+
+## 2.0.1 — 2026-12-14
+
+- Publicación coordinada con `@meekojs/meeko` 2.0.1, sin cambios funcionales en este paquete.
 
 ## 2.0.0 — 2026-12-12
 

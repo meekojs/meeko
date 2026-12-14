@@ -16,22 +16,15 @@
 	font-size: var(--ui-prose-code-size);
 }
 
-/* Sidebar: the account of the session and its logout, at its foot. */
-.dash-account {
-	display: flex;
-	align-items: center;
-	gap: var(--ui-space-2);
+/* The logout is in the menu of the account; without JavaScript, which that menu needs, its form shows a button. */
+.dash-logout {
+	display: none;
 	margin: 0;
-	width: 100%;
-	min-width: 0;
 }
-.dash-user {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	font-size: var(--ui-font-size-sm);
-	text-overflow: ellipsis;
-	white-space: nowrap;
+@media (scripting: none) {
+	.dash-logout {
+		display: block;
+	}
 }
 
 /* The bar: the section at its start, and the language and the theme at its end. */

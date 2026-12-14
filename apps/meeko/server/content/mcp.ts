@@ -130,7 +130,7 @@ export const mcpTools = {
 	}),
 	read_guide: defineMcpTool({
 		title: 'Read a guide for agents',
-		description: 'The terse guides for agents that write Meeko code. SKILL has the core rules and says which guide covers each area (components, reactivity, framework-routing, framework-server, forms, auth, tooling…); ui-components is the catalog of every UI* component of @meekojs/ui.',
+		description: 'The terse guides for agents that write Meeko code. SKILL has the core rules and says which guide covers each area (components, reactivity, framework-routing, framework-server, forms, auth, tooling…); design says how to lay out forms and screens: read it before you create one; ui-components is the catalog of every UI* component of @meekojs/ui.',
 		input: readGuideInput,
 		annotations,
 		handler: async ({ input }) => {

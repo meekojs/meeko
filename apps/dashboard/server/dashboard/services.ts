@@ -5,6 +5,7 @@ import { createDatabase } from 'meeko-docs-content/db'
 import { join } from 'node:path'
 
 import { hasAgentKey } from './agent'
+import { DocsRunner } from './docs-mcp'
 import { JobRunner } from './jobs'
 import { PreviewRunner } from './preview'
 
@@ -27,6 +28,8 @@ export interface Dashboard {
 	readonly agentConfigured: boolean
 	/** The worker that renders the preview of a draft. */
 	readonly preview: PreviewRunner
+	/** The worker of the documentation MCP server. */
+	readonly docs: DocsRunner
 	close(): Promise<void>
 }
 
@@ -36,7 +39,7 @@ const schemaName = /^[a-z_][a-z0-9_]*$/
  * Creates the dashboard's services from `env`. The pool opens on first use, so a missing or wrong
  * `DATABASE_URL` is an error state of the pages, not a server that cannot start.
  */
-export function createDashboard(env: DashboardEnv, options: { readonly jobs?: JobRunner; readonly preview?: PreviewRunner; readonly root?: string } = {}): Dashboard {
+export function createDashboard(env: DashboardEnv, options: { readonly jobs?: JobRunner; readonly preview?: PreviewRunner; readonly docs?: DocsRunner; readonly root?: string } = {}): Dashboard {
 	const schema = env.DASHBOARD_DATABASE_SCHEMA?.trim() || undefined
 	if (schema !== undefined && !schemaName.test(schema)) throw new TypeError(`DASHBOARD_DATABASE_SCHEMA is not a schema name: ${schema}`)
 	let pool: Database | undefined
@@ -46,6 +49,7 @@ export function createDashboard(env: DashboardEnv, options: { readonly jobs?: Jo
 	const root = options.root ?? process.cwd()
 	const jobs = options.jobs ?? new JobRunner({ script: join(root, 'scripts', 'content-job.mjs'), cwd: root, env: { ...process.env, ...env } })
 	const preview = options.preview ?? new PreviewRunner({ script: join(root, 'scripts', 'preview-worker.mjs'), cwd: root, env: { ...process.env, ...env } })
+	const docs = options.docs ?? new DocsRunner({ script: join(root, 'scripts', 'docs-worker.mjs'), cwd: root, env: { ...process.env, ...env } })
 	return {
 		database() {
 			const connectionString = env.DATABASE_URL?.trim()
@@ -61,8 +65,9 @@ export function createDashboard(env: DashboardEnv, options: { readonly jobs?: Jo
 		// The key is read from the same environment that the child process receives.
 		agentConfigured: hasAgentKey({ ...process.env, ...env }),
 		preview,
+		docs,
 		async close() {
-			await Promise.all([jobs.close(), preview.close()])
+			await Promise.all([jobs.close(), preview.close(), docs.close()])
 			const current = pool
 			pool = undefined
 			await current?.end()

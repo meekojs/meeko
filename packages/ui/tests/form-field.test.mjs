@@ -15,7 +15,7 @@ import { prepareFrameworkTypes } from '../../meeko/dist/framework/check-project.
 import { createRoot, provide } from '../../meeko/dist/index.js'
 import { readComponent, relink } from './helpers/ui-source.mjs'
 
-const components = ['Field', 'Input', 'Textarea', 'Checkbox', 'Switch', 'RadioGroup', 'SegmentedControl', 'Slider', 'InputOTP']
+const components = ['Field', 'Input', 'Textarea', 'Checkbox', 'Switch', 'RadioGroup', 'SegmentedControl', 'Slider', 'InputOTP', 'Alert', 'FormErrors']
 
 const script = `
 import { signal } from "@meekojs/meeko"
@@ -104,6 +104,14 @@ test('SSR: <UIField> and <UIInput> with bind:field take the id, the name, the va
 	assert.equal(attribute(explicit, 'aria-describedby'), 'own-help')
 	assert.equal(attribute(explicit, 'aria-invalid'), 'true')
 	assert.equal(attribute(explicit, 'value'), 'ana@example.com')
+})
+
+test('SSR: after a native submission <UIFormErrors> links each message to the id of its control', async (context) => {
+	const html = await render(context, `<section id="summary"><UIFormErrors bind:form="form" bind:labels="{ email: 'Correo' }" /></section><section id="field"><UIInput bind:field="form.field('email')" /></section>`)
+	const links = [...section(html, 'summary').matchAll(/<a[^>]*href="#([^"]*)"[^>]*>\s*([^<]*?)\s*<\/a>/g)].map(([, id, text]) => ({ id, text }))
+	assert.equal(links.length, flash.issues.length)
+	assert.deepEqual(links[0], { id: attribute(tag(section(html, 'field'), /<input/), 'id'), text: 'Correo: Revisa email.' })
+	assert.equal(links[1].text, 'Revisa bio.', 'without a label, only the message')
 })
 
 test('SSR: <UIField> with `id` and `error` keeps them over the field', async (context) => {
@@ -254,6 +262,7 @@ test('meeko check: every form component takes `form.field` of its type (`<UINumb
 		`<UINumberInput model="count" />`,
 		`<UINumberInput modelAs="string" model="countText" />`,
 		`<UIAutoField bind:field="form.field('email')" label="Correo" type="email" />`,
+		`<UIFormErrors bind:form="form" bind:labels="{ email: 'Correo' }" />`,
 		`<UIAutoField bind:field="form.field('plan')" label="Plan" control="select" bind:options="['free', 'pro']" />`,
 	]
 	const invalid = [`<UIInput bind:field="form.field('volume')" />`, `<UIField label="Sin control" />`, `<UICheckbox label="Acepto" bind:field="form.field('email')" />`, `<UIInputOTP bind:field="form.field('volume')" />`, `<UINumberInput modelAs="string" bind:field="form.field('age')" />`, `<UINumberInput bind:field="form.field('quantity')" />`, `<UINumberInput modelAs="string" model="count" />`, `<UINumberInput model="countText" />`, `<UIAutoField label="Sin campo" />`, `<UIAutoField bind:field="form.field('email')" label="Correo" control="slider" />`]

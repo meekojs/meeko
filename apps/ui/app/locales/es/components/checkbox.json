@@ -13,7 +13,7 @@
 		"notAccepted": "Condiciones sin aceptar.",
 		"invalid": {
 			"title": "Validación",
-			"text": "<code>invalid</code> marca la casilla con <code>aria-invalid</code>, y <code>describedBy</code> enlaza el mensaje de error. Para un obligatorio nativo, usa <code>required</code>.",
+			"text": "<code>error</code> muestra el mensaje bajo el texto y marca la casilla con <code>aria-invalid</code>. Con <code>bind:field</code> el error de <code>useForm</code> sale solo. <code>describedBy</code> indica que el mensaje ya está en otro sitio: entonces la casilla sólo lo enlaza, y <code>invalid</code> la marca. Para un obligatorio nativo, usa <code>required</code>, que añade el asterisco.",
 			"message": "Debes aceptar las condiciones."
 		},
 		"a11y": {

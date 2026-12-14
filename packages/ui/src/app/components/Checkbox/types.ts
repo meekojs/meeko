@@ -19,6 +19,13 @@ export interface UIChoiceOwnProps {
 	hideLabel?: boolean
 	/** Estado de validación. */
 	invalid?: boolean
+	/**
+	 * Mensaje de validación, debajo del texto; marca el control como inválido. Sin él se muestra el de `field`, salvo con
+	 * `describedBy` o `hideLabel`, que indican que el mensaje ya está en otro sitio (un `<UIField>`, por ejemplo).
+	 *
+	 * @since 2.1.0
+	 */
+	error?: string
 	/** Identificadores de ayuda adicionales. */
 	describedBy?: string
 	/**
@@ -52,7 +59,8 @@ interface UICheckboxOwnProps extends UIChoiceOwnProps {
 }
 
 /**
- * Casilla nativa con modelo booleano. `ui` añade clases a sus slots: `base`, `input`, `content` y `description`.
+ * Casilla nativa con modelo booleano. `ui` añade clases a sus slots: `base`, `input`, `content`,
+ * `description` y `error`.
  * @example `<UICheckbox label="Aceptar" name="accepted" />`
  * @example `<UICheckbox label="Seleccionar todo" bind:indeterminate="someChosen.value" model="allChosen" />`
  * @example `<UICheckbox label="Seleccionar fila" hideLabel model="chosen" />`

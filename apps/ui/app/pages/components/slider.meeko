@@ -26,6 +26,7 @@
 		<DocsPreview layout="stack">
 			<UISlider
 				name="volume"
+				showValue
 				model="volume"
 				bind:label="t('slider.label')"
 				bind:min="0"

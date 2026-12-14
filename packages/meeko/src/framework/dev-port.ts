@@ -6,13 +6,20 @@ export const defaultDevPort = 4173
 export const devPortAttempts = 20
 /** Host of Vite's HMR WebSocket server in `meeko dev`. */
 export const devHmrHost = '127.0.0.1'
+/** First port that a process without privileges can listen on. */
+const firstUserPort = 1024
+const lastPort = 65535
+/** Distance from the HTTP port to its HMR port. */
+const hmrPortOffset = 32768
 
 /**
  * Port of Vite's HMR WebSocket for an app on `port`: derived from it, so that concurrent
- * projects do not share Vite's default 24678.
+ * projects do not share Vite's default 24678. Past the last port it goes on from the first one
+ * that needs no privileges.
  */
 export function hmrPortFor(port: number): number {
-	return ((port + 32767) % 65535) + 1
+	const derived = port + hmrPortOffset
+	return derived <= lastPort ? derived : derived - lastPort - 1 + firstUserPort
 }
 
 /** Whether a TCP server could listen on `port` of `host` now. Other errors (an unknown host) reject. */
@@ -73,7 +80,7 @@ export async function resolveDevPorts(request: DevPortRequest): Promise<DevPorts
 		// The HMR port is an internal detail: another process holding it (often the other `meeko dev`
 		// on this port, which listening then reports) does not stop the app.
 		const derived = hmrPortFor(request.port)
-		const last = Math.min(65535, derived + (request.attempts ?? devPortAttempts))
+		const last = Math.min(lastPort, derived + (request.attempts ?? devPortAttempts))
 		for (let candidate = derived + 1; hmrPort === undefined && candidate <= last; candidate++) {
 			if (await free(candidate, devHmrHost)) hmrPort = candidate
 		}
@@ -81,7 +88,7 @@ export async function resolveDevPorts(request: DevPortRequest): Promise<DevPorts
 	}
 	const first = request.first ?? defaultDevPort
 	const attempts = request.attempts ?? devPortAttempts
-	for (let port = first; port < first + attempts && port <= 65535; port++) {
+	for (let port = first; port < first + attempts && port <= lastPort; port++) {
 		if (!(await free(port, request.host))) continue
 		const hmrPort = await hmrFor(port)
 		if (hmrPort === undefined) continue

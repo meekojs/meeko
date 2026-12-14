@@ -7,18 +7,18 @@
 	import { useFormControl } from '../../utils/form-control'
 	import { radioGroupTheme } from './theme'
 
-	const { legend, options, name, required, invalid, field, layout = 'default', radius, class: ownClass, ui: ownUi, ...rest } = defineProps<UIRadioGroupProps>()
+	const { legend, options, name, required, invalid, description, error, field, layout = 'default', radius, class: ownClass, ui: ownUi, ...rest } = defineProps<UIRadioGroupProps>()
 
 	const theme = uiTheme('radioGroup', () => ({ class: ownClass, ui: ownUi }))
 
 	const model = defineModel<string>({ default: '' })
 
+	const id = useId()
+
 	// With `field` (useForm's form.field('x')), its signal replaces the model, its name is the radios' unless `name`
 	// is given, and its invalid and describedBy go to the radios and the <fieldset>; `invalid` marks the radios the same way
 	// without a field. The `id` of the control is the <fieldset>'s: it comes through `rest`, not from the field.
-	const control = useFormControl(model, () => ({ field, invalid }), rest)
-
-	const id = useId()
+	const control = useFormControl(model, () => ({ field, invalid, error, messageId: id + '-error', alsoDescribedBy: description ? id + '-description' : undefined }), rest)
 
 	const classes = radioGroupTheme({ layout, radius: radius ?? theme.defaults?.radius })
 </script>
@@ -29,7 +29,12 @@
 		bind:aria-describedby="control.describedBy.value"
 		bind="rest"
 	>
-		<legend bind:class="classes.legend({ class: theme.ui.legend })">{legend}</legend>
+		<legend bind:class="classes.legend({ class: theme.ui.legend })"
+			>{legend
+			}<span
+				if:when="required"
+				aria-hidden="true">&nbsp;*</span></legend
+		>
 		<div bind:class="classes.options({ class: theme.ui.options })">
 			<label
 				each:of="options"
@@ -51,5 +56,20 @@
 				<span>{option.label}</span>
 			</label>
 		</div>
+		<p
+			if:when="description"
+			bind:id="id + '-description'"
+			bind:class="classes.description({ class: theme.ui.description })"
+		>
+			{description}
+		</p>
+		<p
+			if:when="control.message.value"
+			role="alert"
+			bind:id="control.messageId.value"
+			bind:class="classes.error({ class: theme.ui.error })"
+		>
+			{control.message.value}
+		</p>
 	</fieldset>
 </template>

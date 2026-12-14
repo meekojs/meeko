@@ -353,11 +353,8 @@ function measure(only) {
 			const checked = label.querySelector('input').checked
 			add(`segment:${checked ? 'checked' : 'unchecked'}-text`, resolve(globalThis.getComputedStyle(label).color, backdrop), backdrop, 4.5)
 			if (checked) {
-				// The checked segment is told apart from the others by its fill and by its frame (when there is one).
-				const frames = globalThis.getComputedStyle(label).boxShadow.match(/(?:rgba?|oklab|oklch|color|lab|lch)\([^)]*\)/g) ?? []
-				const fill = ratio(backdrop, trackBackdrop)
-				const edge = Math.max(0, ...frames.map((color) => ratio(resolve(color, trackBackdrop), trackBackdrop)))
-				results.push({ surface, check: 'segment:indicator', ratio: Math.max(fill, edge), min: 3 })
+				// The checked segment has no frame: its fill alone tells it apart from the others.
+				add('segment:indicator', backdrop, trackBackdrop, 3)
 			}
 		}
 		for (const probe of ['checkbox', 'switch']) {
@@ -404,7 +401,7 @@ const exceptions = [
 		id: 'amber',
 		theme: 'light',
 		surface: /./,
-		check: /^(?:checkbox:fill|switch:fill|explicit:warning-solid:edge)$/,
+		check: /^(?:checkbox:fill|switch:fill|segment:indicator|explicit:warning-solid:edge)$/,
 		floor: 1.3,
 		why: 'The vivid amber of warning (palette.css, a decision): its solid and a checked control are about 1.6:1 on a light background, in exchange for tints that look yellow.',
 	},

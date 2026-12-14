@@ -1,3 +1,4 @@
+import type { AuthRequirement } from '../runtime/access'
 import type { RequestContext } from '../runtime/request-context'
 import type { Schema } from '../schema'
 
@@ -26,9 +27,11 @@ export interface SocketChannelDefinition<C extends SchemaMap, S extends SchemaMa
 	serverToClient: S
 	/**
 	 * `"required"` rechaza el handshake sin sesión con `401`. Desde `1.10`, con `isAuthenticated` en
-	 * `server/runtime.ts`, decide éste en el handshake y en cada evento entrante.
+	 * `server/runtime.ts`, decide éste en el handshake y en cada evento entrante. `{ can: "orders.read" }` (desde `2.1`)
+	 * exige además ese permiso de `defineAccess`, o todos los de una lista, en el handshake, en cada
+	 * evento entrante y en cada entrega: sin él responde `403`.
 	 */
-	auth?: 'required' | 'optional'
+	auth?: AuthRequirement
 	/** Autoriza el handshake y cada entrega; `false` responde `403`. */
 	authorize?: (args: { context: RequestContext<TServices>; roomId?: string }) => boolean | Promise<boolean>
 	/** Autoriza cada evento entrante. */

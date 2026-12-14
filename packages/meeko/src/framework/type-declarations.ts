@@ -22,14 +22,12 @@ import { generateRoutes } from './generate'
 import { generateModuleTypes } from './module-types'
 import { generatePageContracts } from './page-contracts-generate'
 import { generateServicesTypes, servicesDeclaration } from './services-types'
+import { needsTestsProject, testsDirectory } from './tests-reference'
 
 export const projectNames = ['app', 'server', 'shared'] as const
 
-/** The folder of the app's own tests; with it, `.meeko/tsconfig.tests.json` type-checks them. */
-export const testsDirectory = 'tests'
-
 /**
- * The generated TypeScript projects of `projectRoot`: the three of `projectNames`, plus `tests`
+ * The TypeScript projects to check in `projectRoot`: the three of `projectNames`, plus `tests`
  * when the app has a `tests/` folder.
  */
 export function frameworkProjectNames(projectRoot: string): Array<(typeof projectNames)[number] | 'tests'> {
@@ -184,8 +182,8 @@ export async function generateFrameworkTsconfigs(projectRoot: string): Promise<s
 	const aliases = await resolveProjectAliases(projectRoot, config)
 	await mkdir(generatedRoot, { recursive: true })
 	const configs: string[] = []
-	const names = frameworkProjectNames(projectRoot)
-	for (const name of names) {
+	const withTests = await needsTestsProject(projectRoot)
+	for (const name of withTests ? ([...projectNames, 'tests'] as const) : projectNames) {
 		const file = join(generatedRoot, `tsconfig.${name}.json`)
 		const includes = name === 'tests' ? [...testsGeneratedIncludes, `../${testsDirectory}/**/*.ts`] : [...generatedIncludes[name]]
 		const excludes: string[] = []
@@ -220,8 +218,8 @@ export async function generateFrameworkTsconfigs(projectRoot: string): Promise<s
 		await writeIfChanged(file, source)
 		configs.push(file)
 	}
-	// A `tests/` folder that was removed leaves no project behind to check.
-	if (!names.includes('tests'))
+	// A `tests/` folder that was removed, and its reference with it, leaves no project behind.
+	if (!withTests)
 		await unlink(join(generatedRoot, 'tsconfig.tests.json')).catch((error: NodeJS.ErrnoException) => {
 			if (error.code !== 'ENOENT') throw error
 		})
@@ -263,6 +261,7 @@ export async function prepareFrameworkTypeDeclarations(projectRoot: string, opti
 }
 
 /** Whether the project has the `.meeko/tsconfig.*.json` that Vite resolves from its `tsconfig.json`. */
-export function hasFrameworkTsconfigs(projectRoot: string): boolean {
-	return projectNames.every((name) => existsSync(join(resolve(projectRoot), '.meeko', `tsconfig.${name}.json`)))
+export async function hasFrameworkTsconfigs(projectRoot: string): Promise<boolean> {
+	const exists = (name: string): boolean => existsSync(join(resolve(projectRoot), '.meeko', `tsconfig.${name}.json`))
+	return projectNames.every(exists) && (exists('tests') || !(await needsTestsProject(projectRoot)))
 }

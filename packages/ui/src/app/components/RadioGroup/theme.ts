@@ -2,9 +2,10 @@
 // control whose options are the labels, which it shares with <UISegmentedControl> (../SegmentedControl/theme.ts).
 import type { ThemeVariants } from '../../utils/theme'
 
-import { choiceBox, choiceBoxBorder, choiceInput, choiceLabel, choiceRow } from '../../theme/base/choice'
+import { choiceBox, choiceBoxBorder, choiceFirstLine, choiceInput, choiceLabel, choiceRow } from '../../theme/base/choice'
 import { variants } from '../../theme/base/variants'
 import { defineTheme } from '../../utils/theme'
+import { fieldError, fieldHelp } from '../Field/theme'
 
 /** The dot of a radio. */
 const dot = 'rounded-full checked:before:size-1.5 checked:before:rounded-full'
@@ -18,9 +19,11 @@ export const radioLegend = 'mb-2 p-0 text-sm/[inherit] font-medium'
 /**
  * The track of a segmented control: a filled row whose segments are the labels. Its border
  * is transparent: it keeps the height of a control of its size and draws the frame under forced colors. The inputs are
- * unseen, so the border takes the invalid color of the controls when one of them is `aria-invalid`.
+ * unseen, so the border and the focus take the invalid color of the controls when one of them is `aria-invalid`.
+ * Its fill is the one of a control, a little towards the surface: a chosen segment has no frame, so its fill alone must
+ * be 3:1 on the track, also in a soft surface inside another one.
  */
-export const segmentTrack = 'gap-0.5 border-(length:--ui-border-width) border-solid border-transparent bg-ui-control p-0.5 has-aria-invalid:border-ui-invalid'
+export const segmentTrack = 'gap-0.5 border-(length:--ui-border-width) border-solid border-transparent bg-[color-mix(in_oklab,var(--ui-control)_90%,var(--ui-surface))] p-0.5 has-aria-invalid:border-ui-invalid has-aria-invalid:[--ui-focus:var(--ui-invalid)]'
 
 /** The radii of a segmented track, `none` to `full`; its segments inherit it (`segmentShape`). */
 export type SegmentRadius = keyof typeof variants.radius
@@ -41,18 +44,18 @@ export const segmentRadiusLayout = <const Layout extends string, Slot extends st
  * What a segment is whatever marks it as chosen (a checked radio, the current link): muted text on the track, and the
  * radius of the track, which it inherits so that a track with another radius keeps its segments in shape.
  */
-export const segmentShape = 'rounded-[inherit] text-ui-muted transition-[background-color,color,box-shadow] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0'
+export const segmentShape = 'rounded-[inherit] text-ui-muted transition-[background-color,color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0'
 
 /** A segment: the label of a radio, with the weight of a control and raised when checked. Its height and its text come from its size. */
 export const segment = [
 	'relative font-control',
 	segmentShape,
 	'[&:hover:not(:has(:disabled,:checked))]:text-ui-foreground',
-	// Checked, it is raised from the track: the surface, the text at full strength, a frame of the strong border (3:1 on the track) and a short shadow. Its
-	// weight never changes (a heavier label would move its neighbours). The classes are written whole, here and in
-	// <UINavigationTabs>: Tailwind reads the source and would not see one built from its state. Under forced colors,
-	// which drop the fill and the shadow, an outline tells it.
-	'has-checked:bg-ui-surface has-checked:text-ui-foreground has-checked:[box-shadow:var(--ui-shadow-sm),inset_0_0_0_var(--ui-border-width)_var(--ui-border-strong)]',
+	// Checked, it is filled with the accent, like a checkbox or a switch, and has no frame: the fill alone is 3:1 on the
+	// track. Its weight never changes (a heavier label would move its neighbours). The classes are written whole, here and
+	// in <UINavigationTabs>: Tailwind reads the source and would not see one built from its state. Under forced colors,
+	// which drop the fill, an outline tells it.
+	'has-checked:bg-ui-accent has-checked:text-ui-accent-foreground',
 	'forced-colors:has-checked:outline-(length:--ui-border-width) forced-colors:has-checked:outline-solid forced-colors:has-checked:-outline-offset-(--ui-border-width)',
 	// The line of `focusRing` (theme/base/focus.ts), on the label that holds the focused input, without the halo: the
 	// segments are side by side and a halo would cover the next one.
@@ -84,13 +87,15 @@ export const radioGroupTheme = defineTheme({
 		options: 'flex flex-wrap',
 		option: choiceLabel,
 		input: [...choiceInput, choiceBox, dot],
+		description: [fieldHelp, 'mt-1.5'],
+		error: [fieldError, 'mt-1.5'],
 	},
 	variants: {
 		layout: {
 			default: {
 				options: 'gap-2',
-				option: choiceRow,
-				input: choiceBoxBorder,
+				option: [choiceRow, choiceFirstLine.row, '[&>span]:min-w-0 [&>span]:flex-1'],
+				input: [choiceBoxBorder, choiceFirstLine.input],
 			},
 			segmented: {
 				options: ['w-fit', segmentTrack],

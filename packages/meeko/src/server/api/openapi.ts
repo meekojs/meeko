@@ -4,6 +4,7 @@ import type { Schema } from '../schema'
 import type { ApiRouteDefinition, ApiSuccessStatus } from './contracts'
 
 import { serializeJson } from '../../core/server'
+import { requiresUser } from '../runtime/access'
 import { protocolRoute } from './contracts'
 
 /**
@@ -149,7 +150,7 @@ export async function generateOpenApi(options: OpenApiOptions): Promise<Record<s
 		}
 		if (parameters.length) operation.parameters = parameters
 		if (definition.body) operation.requestBody = { required: true, content: { 'application/json': { schema: ref(definition.body, `${endpoint.file} body`) } } }
-		if (definition.auth === 'required') operation.security = [{ sessionCookie: [] }]
+		if (requiresUser(definition.auth)) operation.security = [{ sessionCookie: [] }]
 		const path = publicPath(endpoint.pathname)
 		const item = ensurePath(path)
 		const method = endpoint.method.toLowerCase()
@@ -165,7 +166,7 @@ export async function generateOpenApi(options: OpenApiOptions): Promise<Record<s
 			// A procedure without input is called without a body; one without output answers `null`.
 			...(definition.input ? { requestBody: { required: true, content: { 'application/json': { schema: ref(definition.input, `${endpoint.file} input`) } } } } : {}),
 			responses: { '200': { description: 'OK', content: { 'application/json': { schema: definition.output ? ref(definition.output, `${endpoint.file} output`) : { type: 'null' } } } } },
-			...(definition.auth === 'required' ? { security: [{ sessionCookie: [] }] } : {}),
+			...(requiresUser(definition.auth) ? { security: [{ sessionCookie: [] }] } : {}),
 		}
 	}
 	return {

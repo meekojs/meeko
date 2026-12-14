@@ -7,7 +7,7 @@
 		"status": "Volumen: {volume}",
 		"a11y": {
 			"title": "Accesibilidad",
-			"text": "<code>label</code> es obligatoria y da el nombre accesible al deslizador. Las flechas cambian el valor un <code>step</code>, <code>Inicio</code> y <code>Fin</code> van a los extremos y <code>Re Pág</code> y <code>Av Pág</code> dan saltos mayores. Muestra el valor actual en el texto de la página si importa, porque el control no lo imprime: el ejemplo lo anuncia con una región <code>role=\"status\"</code>."
+			"text": "<code>label</code> es obligatoria y da el nombre accesible al deslizador. Las flechas cambian el valor un <code>step</code>, <code>Inicio</code> y <code>Fin</code> van a los extremos y <code>Re Pág</code> y <code>Av Pág</code> dan saltos mayores. Con <code>showValue</code> el valor se ve al otro extremo de la etiqueta; una función le da formato (<code>(value) =&gt; value + ' %'</code>) y los lectores de pantalla dicen ese mismo texto (<code>aria-valuetext</code>). Sin ella el navegador anuncia el número."
 		},
 		"types": "El tipo <code>UISliderProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
 	}

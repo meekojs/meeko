@@ -390,6 +390,37 @@ test('useSearchParam follows history navigation and pushes with history: "push";
 	browser.happyDOM.abort()
 })
 
+test('a shallow navigation changes the URL without loading the page, and so does the history between its entries', async () => {
+	const f = fixture()
+	let tab: Signal<string> | undefined
+	let mounts = 0
+	f.modules['home.meeko'] = page(
+		() => '<p id="home">Home</p>',
+		() => {
+			mounts++
+			tab = useSearchParam('tab', 'profile')
+		},
+	)
+	const { app, browser } = await boot(f, 'https://example.test/')
+	f.loads.length = 0
+	const state = () => [browser.location.search, tab!.value, mounts, f.loads.length]
+	assert.equal(await navigate('/?tab=activity', { shallow: true }), true)
+	assert.deepEqual(state(), ['?tab=activity', 'activity', 1, 0])
+	browser.history.back()
+	await new Promise((done) => setTimeout(done, 20))
+	assert.deepEqual(state(), ['', 'profile', 1, 0])
+	await assert.rejects(navigate('/users/1', { shallow: true }), /only changes the query or the fragment/)
+	// A navigation that renders ends the page: its entries no longer share what is on screen.
+	await navigate('/?tab=activity', { shallow: true })
+	await navigate('/?tab=other', { replace: true })
+	assert.deepEqual([mounts, f.loads.length], [2, 1])
+	browser.history.back()
+	await new Promise((done) => setTimeout(done, 50))
+	assert.deepEqual(state(), ['', 'profile', 3, 2])
+	app.dispose()
+	browser.happyDOM.abort()
+})
+
 test('useSearchParam rejects an asynchronous schema and a value it cannot write', async () => {
 	const f = fixture()
 	const asynchronous: PageSchema<unknown, string> = { '~standard': { version: 1, validate: async (value) => ({ value: String(value) }) } }

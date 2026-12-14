@@ -263,7 +263,7 @@ describe('login over HTTP', { skip: url ? false : 'DATABASE_URL is not set', tim
 
 		const overview = await page('/', id)
 		assert.equal(overview.status, 200)
-		assert.match(await overview.text(), new RegExp(`class="dash-user"[^>]*>(?:\\s|<!--[^>]*-->)*${account.username}`))
+		assert.match(await overview.text(), new RegExp(`aria-label="${account.username}\\. Tu cuenta"`))
 		// Logged in, /login goes on to `next`, and /en/login without one to the English overview.
 		assert.equal(new URL((await page('/login?next=%2Fhealth', id)).headers.get('location')!, origin).pathname, '/health')
 		assert.equal(new URL((await page('/en/login', id)).headers.get('location')!, origin).pathname, '/en')
