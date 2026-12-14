@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Every screen with a session: the sections and the account in the sidebar, the language and the theme in the bar.
-	import type { UISidebarProps } from '@meekojs/ui/runtime'
+	import type { UILayoutDashboardProps, UISidebarProps } from '@meekojs/ui/runtime'
 
 	import { stripLocale } from '@meekojs/i18n'
 	import { inject } from '@meekojs/meeko'
@@ -10,6 +10,9 @@
 
 	const logoutForm = 'dash-logout'
 	const logoutIcon = 'M6.25 13.25h-2.5a1 1 0 0 1-1-1v-8.5a1 1 0 0 1 1-1h2.5M10.5 11l3-3-3-3M13.5 8H6.25'
+
+	/** `width`: the widest that the content gets. A page chooses its own with `layoutProps`. */
+	const { width = 'full' } = defineProps<{ width?: UILayoutDashboardProps['width'] }>()
 
 	const route = useRoute()
 	const i18n = useI18n()
@@ -60,6 +63,7 @@
 <template>
 	<UILayoutDashboard
 		model:collapsed="collapsed"
+		bind:width="width"
 		bind:sidebar="sidebar.value"
 		bind:menuLabel="t('a11y.openSections')"
 		bind:skipLabel="t('a11y.skip')"
