@@ -65,7 +65,7 @@ test('poweredBy only admits a boolean', { timeout: 30_000 }, async (context) => 
 /** An application that answers `/` with `answer`, and `/file.txt` with a static file. */
 async function answering(context: Context, poweredBy: boolean | undefined, answer: () => Response, headers?: Record<string, string>): Promise<ServerApp> {
 	const manifest = { version: 1 as const, routes: [], errorPage: { file: '/error.meeko', layouts: [] }, server: { api: [], rpc: [] }, routeMiddleware: [], serverMiddleware: [], serverHandlers: [{ route: '/', file: '/handler.ts' }], client, poweredBy, headers }
-	const app = await createServerApp({ manifest, production: false, load: async () => ({ default: answer }), assets: { get: async (path) => (path === '/file.txt' ? new Response('x') : undefined) } })
+	const app = await createServerApp({ manifest, production: false, load: async () => ({ default: answer }), assets: { get: async (path) => (path === '/file.txt' ? new Response('x') : null) } })
 	context.after(() => app.close())
 	return app
 }
