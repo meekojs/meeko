@@ -39,6 +39,7 @@ The skill is a plain folder: `skills/meeko/` with `SKILL.md` and `references/`. 
 | `references/framework-routing.md`   | Pages, `definePage`, render modes, data, layouts, middleware, navigation            |
 | `references/framework-server.md`    | `meeko.config.ts`, API, RPC, sessions, WebSockets, adapters, deploy                 |
 | `references/forms.md`               | `useForm`, `useField`, `useFieldArray`, nested paths, forms without JavaScript      |
+| `references/design.md`              | How to design forms and screens: layout, labels, widths, actions, states            |
 | `references/auth.md`                | Sessions per user, `useAuth`, one-time tokens, TOTP, OAuth/OIDC, passkeys           |
 | `references/tooling.md`             | CLI, MEEK diagnostics, Vite, UI/i18n/icon packages, lint, tests, migrations         |
 | `references/ui-components.md`       | Generated catalog of every `@meekojs/ui` component: props, models, snippets, events |
