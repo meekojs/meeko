@@ -216,6 +216,52 @@
 			</UICard>
 		</DocsPreview>
 		<DocsCode bind:code="code.rows" />
+		<h2 id="horizontal">{t('fieldGroup.horizontal.title')}</h2>
+		<p>
+			<DocsText key="fieldGroup.horizontal.text" />
+		</p>
+		<DocsPreview>
+			<UICard class="w-full">
+				<UIFieldGroup
+					divided
+					layout="horizontal"
+				>
+					<UIField
+						id="settings-name"
+						bind:label="t('fieldGroup.horizontal.name')"
+						bind:hint="t('fieldGroup.horizontal.nameText')"
+					>
+						<snippet
+							name="default"
+							params="id, describedBy"
+						>
+							<UIInput
+								name="settings-name"
+								bind:id="id"
+								bind:describedBy="describedBy"
+							/>
+						</snippet>
+					</UIField>
+					<UIField
+						id="settings-email"
+						bind:label="t('fieldGroup.horizontal.email')"
+					>
+						<snippet
+							name="default"
+							params="id, describedBy"
+						>
+							<UIInput
+								name="settings-email"
+								type="email"
+								bind:id="id"
+								bind:describedBy="describedBy"
+							/>
+						</snippet>
+					</UIField>
+				</UIFieldGroup>
+			</UICard>
+		</DocsPreview>
+		<DocsCode bind:code="code.horizontal" />
 		<h2 id="disabled">{t('fieldGroup.disabled.title')}</h2>
 		<p>
 			<DocsText key="fieldGroup.disabled.text" />

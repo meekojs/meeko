@@ -2,10 +2,10 @@
 	"fieldGroup": {
 		"title": "FieldGroup",
 		"description": "Un grupo de campos de formulario, con leyenda, columnas y fila final.",
-		"intro": "Reúne los campos de un formulario, cada uno envuelto en <field>UIField</field>, y les da separación, una o dos columnas y una fila final de acciones. Con leyenda la raíz es un <code>fieldset</code> que nombra el grupo; sin ella, un <code>div</code> de maquetación. No pinta ninguna superficie: la caja la pone la <card>UICard</card> o el panel que lo contiene. No sabe nada de los controles de dentro, así que funciona igual con <code>useForm</code>.",
+		"intro": "Reúne los campos de un formulario, cada uno envuelto en <field>UIField</field>, y les da separación, una, dos o tres columnas y una fila final de acciones. Con leyenda la raíz es un <code>fieldset</code> que nombra el grupo; sin ella, un <code>div</code> de maquetación. No pinta ninguna superficie: la caja la pone la <card>UICard</card> o el panel que lo contiene. No sabe nada de los controles de dentro, así que funciona igual con <code>useForm</code>.",
 		"usage": {
 			"title": "Uso",
-			"text": "<code>legend</code> y <code>description</code> son la cabecera; los campos son el contenido por defecto, y el snippet <code>footer</code> es la fila de acciones del final. Con <code>columns=\"2\"</code> los campos se reparten en dos columnas desde el breakpoint <code>sm</code>; un campo que deba ocupar las dos lleva <code>class=\"sm:col-span-2\"</code>.",
+			"text": "<code>legend</code> y <code>description</code> son la cabecera; los campos son el contenido por defecto, y el snippet <code>footer</code> es la fila de acciones del final. Con <code>columns=\"2\"</code> los campos se reparten en dos columnas desde el breakpoint <code>sm</code>, y con <code>columns=\"3\"</code>, en tres desde <code>lg</code>; un campo que deba ocupar las dos lleva <code>class=\"sm:col-span-2\"</code>.",
 			"legend": "Datos de contacto",
 			"description": "Los campos marcados con asterisco son obligatorios.",
 			"name": "Nombre",
@@ -33,6 +33,13 @@
 			"notificationsText": "Un aviso en cada comentario nuevo.",
 			"digest": "Resumen semanal",
 			"digestText": "Un correo con la actividad de la semana."
+		},
+		"horizontal": {
+			"title": "Etiqueta al lado",
+			"text": "Con <code>layout=\"horizontal\"</code> cada campo ocupa dos columnas desde <code>sm</code>: la etiqueta a un lado y, al otro, el control con su ayuda y su error. Es la disposición habitual de una página de ajustes, y se combina con <code>divided</code>. En pantallas estrechas la etiqueta vuelve a ir encima.",
+			"name": "Nombre público",
+			"nameText": "Se ve en tu perfil y en tus comentarios.",
+			"email": "Correo de contacto"
 		},
 		"disabled": {
 			"title": "Desactivar el grupo",
