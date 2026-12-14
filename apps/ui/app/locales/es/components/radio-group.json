@@ -19,6 +19,13 @@
 			"title": "Diseño segmentado",
 			"text": "<code>layout=\"segmented\"</code> lo pinta como un conmutador compacto y se parte en varias líneas cuando no cabe. Para un conmutador compacto de una sola línea, usa <segmentedControl>UISegmentedControl</segmentedControl>. Su <code>size</code> admite un valor por aplicación en <code>ui.defaults.segmentedControl</code>."
 		},
+		"messages": {
+			"title": "Ayuda y error",
+			"text": "<code>description</code> es una ayuda bajo las opciones y <code>error</code>, el mensaje de validación, que marca el grupo como inválido. Con <code>bind:field</code> el error de <code>useForm</code> sale solo, salvo con un <code>aria-describedby</code> propio, que indica que el mensaje ya está en otro sitio.",
+			"help": "Puedes cambiarlo más tarde.",
+			"message": "Elige un periodo.",
+			"legend": "Periodo de facturación"
+		},
 		"a11y": {
 			"title": "Accesibilidad",
 			"text": "La <code>legend</code> da nombre al grupo y es obligatoria. Los radios comparten <code>name</code>, así que una sola flecha mueve la selección y <code>Tab</code> entra y sale del grupo; una opción con <code>disabled</code> se salta. Con <code>required</code>, el navegador exige una elección al enviar. Con <code>useForm</code>, <code>bind:field</code> aporta el nombre, el valor y los atributos ARIA."

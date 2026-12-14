@@ -470,6 +470,15 @@ export interface UIMessages {
 		readonly hide: string
 	}
 	/**
+	 * `<UIFormErrors>`.
+	 *
+	 * @since 2.1.0
+	 */
+	readonly formErrors: {
+		/** Título del aviso, si no se pasa `title`. */
+		readonly title: string
+	}
+	/**
 	 * `<UINumberInput>`.
 	 *
 	 * @since 1.16.0

@@ -519,6 +519,11 @@
 		"summary": "Field with the control chosen from its useForm field",
 		"since": "2.0"
 	},
+	"UIFormErrors": {
+		"group": "forms",
+		"summary": "Summary of the errors of a useForm after a failed submit, with a link to each field",
+		"since": "2.1"
+	},
 	"UIPostMeta": {
 		"group": "structure",
 		"summary": "Line with the author, date and reading time of a blog entry",

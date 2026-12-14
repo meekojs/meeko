@@ -1,0 +1,96 @@
+<script lang="ts">
+	import { formErrorsEnglishExamples as englishExamples, formErrorsExamples as examples } from '../../utils/examples/form-errors'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+
+	const labels = { name: t('formErrors.usage.name'), email: t('formErrors.usage.email') }
+
+	const form = useForm({
+		initial: { name: '', email: '', terms: false },
+		// The example has no server: an empty field is reported here as a schema would.
+		submit: () => undefined,
+	})
+
+	async function send(event: SubmitEvent) {
+		await form.submit(event)
+		const { name, email, terms } = form.fields
+		form.setErrors({
+			...(name.value.trim() ? {} : { name: t('formErrors.usage.nameError') }),
+			...(email.value.includes('@') ? {} : { email: t('formErrors.usage.emailError') }),
+			...(terms.value ? {} : { terms: t('formErrors.usage.termsError') }),
+		})
+	}
+</script>
+
+<template>
+	<ComponentPage
+		component="UIFormErrors"
+		bind:title="t('formErrors.title')"
+		bind:description="t('formErrors.description')"
+		bind:related="[
+			{ href: '/components/auto-field', label: 'AutoField' },
+			{ href: '/components/field', label: 'Field' },
+			{ href: '/components/alert', label: 'Alert' },
+		]"
+	>
+		<p>
+			<DocsText
+				key="formErrors.intro"
+				bind:links="{ alert: '/components/alert' }"
+			/>
+		</p>
+		<h2 id="usage">{t('formErrors.usage.title')}</h2>
+		<p>
+			<DocsText key="formErrors.usage.text" />
+		</p>
+		<DocsPreview>
+			<form
+				novalidate
+				class="grid w-full gap-4"
+				on:submit="send"
+			>
+				<UIFormErrors
+					bind:form="form"
+					bind:labels="labels"
+				/>
+				<UIAutoField
+					required
+					bind:label="labels.name"
+					bind:field="form.field('name')"
+				/>
+				<UIAutoField
+					required
+					bind:label="labels.email"
+					bind:field="form.field('email')"
+				/>
+				<UICheckbox
+					required
+					bind:label="t('formErrors.usage.terms')"
+					bind:field="form.field('terms')"
+				/>
+				<UIButton
+					type="submit"
+					color="primary"
+					class="justify-self-start"
+				>
+					{t('formErrors.usage.submit')}
+				</UIButton>
+			</form>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="when">{t('formErrors.when.title')}</h2>
+		<p>
+			<DocsText key="formErrors.when.text" />
+		</p>
+		<h2 id="accessibility">{t('formErrors.a11y.title')}</h2>
+		<p>
+			<DocsText key="formErrors.a11y.text" />
+		</p>
+		<p>
+			<DocsText key="formErrors.types" />
+		</p>
+	</ComponentPage>
+</template>

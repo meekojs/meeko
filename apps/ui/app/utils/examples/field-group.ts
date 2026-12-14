@@ -36,6 +36,20 @@ export const fieldGroupExamples = {
   <snippet name="legend">Datos del equipo <UIBadge variant="soft" color="primary">Nuevo</UIBadge></snippet>
   <UIField id="team" label="Nombre">…</UIField>
 </UIFieldGroup>`,
+	horizontal: `<UICard>
+  <UIFieldGroup divided layout="horizontal">
+    <UIField id="name" label="Nombre público" hint="Se ve en tu perfil y en tus comentarios.">
+      <snippet name="default" params="id, describedBy">
+        <UIInput name="name" bind:id="id" bind:describedBy="describedBy" />
+      </snippet>
+    </UIField>
+    <UIField id="email" label="Correo de contacto">
+      <snippet name="default" params="id, describedBy">
+        <UIInput type="email" name="email" bind:id="id" bind:describedBy="describedBy" />
+      </snippet>
+    </UIField>
+  </UIFieldGroup>
+</UICard>`,
 	rows: `<UICard>
   <UIFieldGroup divided>
     <UISwitch model="notifications" label="Notificaciones"
@@ -100,6 +114,20 @@ export const fieldGroupEnglishExamples = {
   <snippet name="legend">Team details <UIBadge variant="soft" color="primary">New</UIBadge></snippet>
   <UIField id="team" label="Name">…</UIField>
 </UIFieldGroup>`,
+	horizontal: `<UICard>
+  <UIFieldGroup divided layout="horizontal">
+    <UIField id="name" label="Public name" hint="It shows on your profile and your comments.">
+      <snippet name="default" params="id, describedBy">
+        <UIInput name="name" bind:id="id" bind:describedBy="describedBy" />
+      </snippet>
+    </UIField>
+    <UIField id="email" label="Contact email">
+      <snippet name="default" params="id, describedBy">
+        <UIInput type="email" name="email" bind:id="id" bind:describedBy="describedBy" />
+      </snippet>
+    </UIField>
+  </UIFieldGroup>
+</UICard>`,
 	rows: `<UICard>
   <UIFieldGroup divided>
     <UISwitch model="notifications" label="Notifications"

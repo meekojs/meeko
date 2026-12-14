@@ -24,8 +24,8 @@
 		"en": "Additional classes of the root element (`<label>`); the same as `ui.base`."
 	},
 	"ui": {
-		"es": "Clases adicionales de cada slot: `content`, `description`, `base`, `input`.",
-		"en": "Additional classes of each slot: `content`, `description`, `base`, `input`."
+		"es": "Clases adicionales de cada slot: `content`, `description`, `error`, `base`, `input`.",
+		"en": "Additional classes of each slot: `content`, `description`, `error`, `base`, `input`."
 	},
 	"atributos": {
 		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
@@ -42,5 +42,9 @@
 	"size": {
 		"es": "Tamaño de la fila, la casilla o la pista, de `xs` a `xl`, sobre los tokens `--ui-control-*`; `\"md\"` por defecto.",
 		"en": "Size of the row, the box or the track, from `xs` to `xl`, on the `--ui-control-*` tokens; `\"md\"` by default."
+	},
+	"error": {
+		"es": "Mensaje de validación, debajo del texto; marca el control como inválido. Sin él se muestra el de `field`, salvo con `describedBy` o `hideLabel`, que indican que el mensaje ya está en otro sitio (un `<UIField>`, por ejemplo).",
+		"en": "Validation message, under the text; it marks the control invalid. Without it the one of `field` shows, except with `describedBy` or `hideLabel`, which say the message is already somewhere else (a `<UIField>`, for example)."
 	}
 }

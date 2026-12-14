@@ -12,8 +12,8 @@
 		"en": "Options in reading order."
 	},
 	"required": {
-		"es": "Selección obligatoria.",
-		"en": "Required selection."
+		"es": "Selección obligatoria; la leyenda lleva un asterisco.",
+		"en": "Required selection; the legend carries an asterisk."
 	},
 	"field": {
 		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `name` de los radios (salvo con `name`), su `aria-invalid` y el `aria-describedby` del `<fieldset>`.",
@@ -28,8 +28,8 @@
 		"en": "Additional classes of the `<fieldset>`; the same as `ui.base`."
 	},
 	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `legend`, `options`, `option`, `input`.",
-		"en": "Additional classes of each slot: `base`, `legend`, `options`, `option`, `input`."
+		"es": "Clases adicionales de cada slot: `base`, `legend`, `options`, `option`, `input`, `description`, `error`.",
+		"en": "Additional classes of each slot: `base`, `legend`, `options`, `option`, `input`, `description`, `error`."
 	},
 	"atributos": {
 		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
@@ -42,5 +42,13 @@
 	"radius": {
 		"es": "Radio de la pista con `layout=\"segmented\"`, de `none` a `full`, que heredan los segmentos; `\"lg\"` por defecto.",
 		"en": "Radius of the track with `layout=\"segmented\"`, from `none` to `full`, which the segments inherit; `\"lg\"` by default."
+	},
+	"description": {
+		"es": "Ayuda del grupo, debajo de las opciones.",
+		"en": "Help of the group, under the options."
+	},
+	"error": {
+		"es": "Mensaje de validación, al final del grupo; marca el grupo como inválido. Sin él se muestra el de `field`, salvo con `aria-describedby`, que indica que el mensaje ya está en otro sitio.",
+		"en": "Validation message, at the end of the group; it marks the group invalid. Without it the one of `field` shows, except with `aria-describedby`, which says the message is already somewhere else."
 	}
 }

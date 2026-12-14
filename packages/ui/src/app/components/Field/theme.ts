@@ -6,7 +6,10 @@ import type { ThemeVariants } from '../../utils/theme'
 import { defineTheme } from '../../utils/theme'
 
 /** A line of help under the control, in muted text. */
-const help = 'm-0 text-sm/[inherit] text-ui-muted'
+export const fieldHelp = 'm-0 text-sm/[inherit] text-ui-muted'
+
+/** The message of a field with an error, which the controls that paint their own share. */
+export const fieldError = 'tone-danger m-0 text-sm/[inherit] text-tone-11'
 
 /**
  * Receta de `UIField`, con los slots `base`, `label`, `content` (el control y sus mensajes), `description`, `error`,
@@ -23,15 +26,16 @@ export const fieldTheme = defineTheme({
 	slots: {
 		// content-start: stretched by a grid row taller than the field, label and control stay together at the top.
 		// meeko-ui-field-rows: the fields of a <UIFieldGroup>, a grid that gives two rows to each child.
-		base: ['grid grid-cols-1 content-start gap-1.5 font-sans text-ui-foreground', '[.meeko-ui-field-rows>&]:grid-rows-subgrid'],
-		label: 'text-sm/[inherit] font-medium [.meeko-ui-field-rows>*>&]:self-end',
+		// meeko-ui-field-beside: those of a horizontal one, with the label beside the control, level with its text.
+		base: ['grid grid-cols-1 content-start gap-1.5 font-sans text-ui-foreground', '[.meeko-ui-field-rows>&]:grid-rows-subgrid', 'sm:[.meeko-ui-field-beside>&]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:[.meeko-ui-field-beside>&]:gap-x-8'],
+		label: ['text-sm/[inherit] font-medium', '[.meeko-ui-field-rows>*>&]:self-end', 'sm:[.meeko-ui-field-beside>*>&]:pt-[calc((var(--ui-control-height-md)-1lh)/2)]'],
 		content: 'grid min-w-0 grid-cols-1 content-start gap-1.5',
-		description: help,
-		error: 'tone-danger m-0 text-sm/[inherit] text-tone-11',
+		description: fieldHelp,
+		error: fieldError,
 		// The hint and the counter share a row, one at each end; a counter without a hint stays at the start.
 		meta: 'flex justify-between gap-3',
-		hint: help,
-		counter: [help, 'flex-none tabular-nums'],
+		hint: fieldHelp,
+		counter: [fieldHelp, 'flex-none tabular-nums'],
 	},
 })
 

@@ -2,7 +2,17 @@
 
 ## 2.1.0 — sin publicar
 
+- **`UICheckbox`, `UISwitch` y `UIRadioGroup` muestran su error.** Con `bind:field` el mensaje de `useForm` aparece debajo del control, enlazado con `aria-describedby`, y la prop nueva `error` lo da sin `useForm`. `UIRadioGroup` admite además `description`, y los tres llevan el asterisco de `required`. Si ya escribías ese mensaje a mano, quítalo o pasa `describedBy` (`aria-describedby` en `UIRadioGroup`), que indica que está en otro sitio: de lo contrario se verá dos veces.
+
 - **`UITour`, un recorrido guiado por los elementos de la pantalla.** Oscurece la página, resalta el elemento de cada paso (`target`, un selector) y ancla a él un panel con su explicación y los botones para avanzar, volver y omitir. Deja fuera los pasos cuyo elemento no se ve, `storageKey` lo abre solo en la primera visita y `close` dice cómo terminó y en qué paso. Cierra [#405](https://github.com/meekojs/meeko/issues/405).
+
+- **`UIFormErrors`, el resumen de errores de un formulario.** Tras un envío fallido reúne los mensajes de un `useForm` en un aviso con un enlace a cada campo, que le da el foco, y los quita al corregirlos. Su título es el mensaje nuevo `formErrors.title` y sus valores por aplicación están en `ui.defaults.formErrors`.
+
+- **`UIFieldGroup`: tres columnas y etiqueta al lado.** `columns="3"` reparte los campos en tres columnas desde `lg`, y `layout="horizontal"` pone cada etiqueta junto a su control desde `sm`, también con `divided`.
+
+- **`UISlider` muestra su valor.** `showValue` lo pinta al otro extremo de la etiqueta, con el formato de la función que reciba. La etiqueta tiene ahora el peso y la separación de la de `UIField`.
+
+- **`UIInputGroup` mide lo mismo que un `UIInput`.** Antes su borde le añadía dos píxeles y quedaba más alto que el campo de al lado.
 
 - **`useModalParam('cliente')`: un modal en la URL.** `?cliente=42` abre el `UIModal` o el `UIDrawer`, recargar lo conserva y «Atrás» lo cierra, con la página montada y sin pedir otra vez sus datos. `beforeDismiss` puede impedir el cierre con «Atrás». Necesita `@meekojs/meeko` 2.1. `useModal().openFromUrl()` usa la misma navegación: quitar el parámetro ya no vuelve a cargar la página ([#421](https://github.com/meekojs/meeko/issues/421)).
 

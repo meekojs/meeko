@@ -7,7 +7,7 @@
 	import { useFormControl } from '../../utils/form-control'
 	import { sliderTheme } from './theme'
 
-	const { label, size, invalid, describedBy, field, class: ownClass, style, ui: ownUi, ...rest } = defineProps<UISliderProps>()
+	const { label, showValue, size, invalid, describedBy, field, class: ownClass, style, ui: ownUi, ...rest } = defineProps<UISliderProps>()
 
 	const theme = uiTheme('slider', () => ({ class: ownClass, ui: ownUi }))
 
@@ -36,18 +36,31 @@
 		return max > min ? Math.min(100, Math.max(0, ((control.value.value.value - min) / (max - min)) * 100)) : 0
 	})
 
+	/** The value as the label shows it and, with a format, as the control says it. */
+	const shown = computed(() => (typeof showValue === 'function' ? showValue(control.value.value.value) : String(control.value.value.value)))
+
 	const classes = sliderTheme({ size: size ?? theme.defaults?.size })
 </script>
 
 <template>
 	<label bind:class="classes.base({ class: [theme.ui.base, theme.class] })">
-		<span>{label}</span>
+		<span bind:class="classes.header({ class: theme.ui.header })">
+			<span bind:class="classes.label({ class: theme.ui.label })">{label}</span>
+			<span
+				if:when="showValue"
+				aria-hidden="true"
+				bind:class="classes.value({ class: theme.ui.value })"
+			>
+				{shown.value}
+			</span>
+		</span>
 		<input
 			type="range"
 			model="control.value.value"
 			bind:id="control.id.value"
 			bind:name="control.name.value"
 			bind:aria-invalid="control.ariaInvalid.value"
+			bind:aria-valuetext="typeof showValue === 'function' ? shown.value : undefined"
 			bind:aria-describedby="control.describedBy.value"
 			bind:class="classes.input({ class: theme.ui.input })"
 			bind:style="[style, '--slider-fill: ' + fill.value + '%'].filter(Boolean).join('; ')"

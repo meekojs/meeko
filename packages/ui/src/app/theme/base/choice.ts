@@ -1,3 +1,4 @@
+import { fieldError } from '../../components/Field/theme'
 import { focusRing } from './focus'
 
 /** The label: the whole row takes the click, and dims when its input is disabled. */
@@ -48,8 +49,9 @@ export const choiceFirstLine = {
 	text: 'min-w-0 flex-1',
 } as const
 
-/** The text next to the input, and its description in soft text. */
+/** The text next to the input, its description in soft text and its error. */
 export const choiceText = {
 	content: ['grid gap-0.5', choiceFirstLine.text],
 	description: 'text-sm/[inherit] text-ui-muted',
+	error: fieldError,
 }

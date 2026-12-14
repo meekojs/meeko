@@ -10,10 +10,16 @@ export interface FormControlOptions<Field> {
 	readonly alsoDescribedBy?: string | undefined
 	/** `describedBy` of the control, which wins over the `aria-describedby` attribute and over the field. */
 	readonly describedBy?: string | undefined
+	/** The message of the control, which wins over the field's and marks the control as invalid. */
+	readonly error?: string | undefined
 	/** `form.field('x')` of `useForm`: its signal replaces the model, and its id, name, invalid and describedBy fill in what the props do not give. */
 	readonly field?: UIFormField<Field> | undefined
 	/** `invalid` of the control: `true` marks it, whatever the field says. */
 	readonly invalid?: boolean | undefined
+	/** The id of the message, for a control that paints its own; a field gives it its `<id>-error`. Without it there is no message. */
+	readonly messageId?: string | undefined
+	/** The message of the field is painted by something else, such as the `<UIField>` around a control with its label hidden. */
+	readonly messageOutside?: boolean | undefined
 }
 
 /** The attributes of the control that a form field can fill in; the ones left over of the props (`rest`). Typed as the element does: any value, `null` and `undefined` mean none. */
@@ -36,6 +42,10 @@ export interface FormControl<Model, Field> {
 	readonly id: ReadonlySignal<string | undefined>
 	/** Whether the control is invalid, by its own prop or by its field. */
 	readonly invalid: ReadonlySignal<boolean>
+	/** The message to paint: `error`, or the field's unless something else describes the control. */
+	readonly message: ReadonlySignal<string | undefined>
+	/** The `id` of the message. */
+	readonly messageId: ReadonlySignal<string | undefined>
 	/** The `name` of the control: the attribute, or the field's. */
 	readonly name: ReadonlySignal<string | undefined>
 	/** The signal that holds the value: the field's if there is a field, the model otherwise. A template binds `value.value`. */
@@ -55,17 +65,31 @@ export interface FormControl<Model, Field> {
  */
 export function useFormControl<Model, Field = Model>(model: Signal<Model>, own: () => FormControlOptions<Field>, rest: FormControlAttributes): FormControl<Model, Field> {
 	const invalid = computed(() => {
-		const { field, invalid: marked } = own()
-		return marked === true || field?.invalid.value === true
+		const { error, field, invalid: marked } = own()
+		return marked === true || Boolean(error) || field?.invalid.value === true
+	})
+	const messageId = computed(() => {
+		const { field, messageId: id } = own()
+		return id === undefined ? undefined : field ? `${field.id}-error` : id
+	})
+	// A control with a `describedBy` of its own already has its message somewhere: painting the field's would repeat it.
+	const message = computed(() => {
+		const { describedBy, error, field, messageOutside } = own()
+		if (messageId.value === undefined) return undefined
+		const outside = messageOutside === true || (describedBy ?? text(rest['aria-describedby'])) !== undefined
+		return error || (outside ? undefined : field?.error.value) || undefined
 	})
 	return {
 		ariaInvalid: computed(() => (invalid.value ? 'true' : undefined)),
 		describedBy: computed(() => {
 			const { alsoDescribedBy, describedBy, field } = own()
-			return [describedBy ?? text(rest['aria-describedby']) ?? field?.describedBy.value, alsoDescribedBy].filter(Boolean).join(' ') || undefined
+			const ids = [describedBy ?? text(rest['aria-describedby']) ?? field?.describedBy.value, message.value ? messageId.value : undefined, alsoDescribedBy]
+			return [...new Set(ids.filter(Boolean))].join(' ') || undefined
 		}),
 		id: computed(() => text(rest.id) ?? own().field?.id),
 		invalid,
+		message,
+		messageId,
 		name: computed(() => text(rest.name) ?? own().field?.name),
 		value: computed(() => own().field?.value ?? model),
 	}
