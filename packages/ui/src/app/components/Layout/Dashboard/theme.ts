@@ -7,9 +7,13 @@ import { clearOfHeader, windowShell } from '../../../theme/base/page-scroll'
 import { menuOnly, shellBar } from '../../../theme/base/shell-bar'
 import { skipLink } from '../../../theme/base/skip-link'
 import { defineTheme } from '../../../utils/theme'
+import { containerGutters, slotScale } from '../../Container/theme'
 
 /** With a subheader the bar wraps: the title row and the subheader are lines of the same bar, with room around them. */
 export const stackedBar = 'flex-wrap content-center gap-y-2 py-2'
+
+/** The side margins of the top bar: those of the content, except that `none` keeps the controls of the bar off the edge. */
+const barGutters = { ...containerGutters, none: containerGutters.md }
 
 /**
  * The look of <UILayoutDashboard>. The root is a row (a column below the `sidebar` breakpoint, so the strip of a
@@ -37,6 +41,8 @@ export const layoutDashboardTheme = defineTheme({
 			// `relative`, so that what is positioned in the page scrolls with it.
 			main: { base: windowShell, column: 'min-h-0', main: 'relative min-h-0 overflow-y-auto overscroll-contain' },
 		},
+		// The bar starts and ends where the content does.
+		gutter: slotScale('header', barGutters, 'px-(--ui-container-padding)'),
 		// The content takes the whole height of `main`, and the page puts no padding around it.
 		flush: {
 			false: { content: 'pt-8 pb-12' },
@@ -49,6 +55,7 @@ export const layoutDashboardTheme = defineTheme({
 	],
 	defaultVariants: {
 		scroll: 'page',
+		gutter: 'md',
 		flush: false,
 	},
 })
