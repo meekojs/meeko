@@ -62,6 +62,17 @@ test(`useModal().openFromUrl in ${engine}`, { timeout: 240_000 }, async (t) => {
 	/** The page is put back in the frame after Back, before it is painted: with reduced motion the dialog is gone earlier. */
 	const settlesAt = (tab, top) => tab.waitForFunction((expected) => globalThis.scrollY === expected, top, { timeout: 5_000 })
 
+	/** Scrolls and waits for the `scroll` event, which the browser sends in the next frame and is how the modal learns the position. */
+	const scrollTo = (tab, top) =>
+		tab.evaluate(
+			(target) =>
+				new Promise((done) => {
+					globalThis.addEventListener('scroll', () => done(), { once: true })
+					globalThis.scrollTo(0, target)
+				}),
+			top,
+		)
+
 	await t.test('the parameter opens its modal once loaded and leaves the URL, with the rest of it, so that a reload does not open it again', async () => {
 		const { context, errors, tab } = await visit('/plain?ajustes=facturacion&otro=1#final')
 		await tab.getByRole('dialog', { name: 'Facturación' }).waitFor()
@@ -92,7 +103,7 @@ test(`useModal().openFromUrl in ${engine}`, { timeout: 240_000 }, async (t) => {
 			globalThis.document.documentElement.dataset.same = 'yes'
 		})
 		assert.equal(await tab.evaluate(() => globalThis.history.state?.meekoModal), 1, 'the open modal has its own entry')
-		await tab.evaluate(() => globalThis.scrollTo(0, 500))
+		await scrollTo(tab, 500)
 		assert.equal(await tab.evaluate(() => globalThis.scrollY), 500, 'the page scrolls behind the modal')
 		await tab.goBack()
 		await tab.locator('dialog[open]').waitFor({ state: 'detached' })
@@ -104,7 +115,7 @@ test(`useModal().openFromUrl in ${engine}`, { timeout: 240_000 }, async (t) => {
 		const second = await visit('/back?ajustes=facturacion')
 		await second.tab.getByRole('dialog', { name: 'Facturación' }).waitFor()
 		await second.tab.waitForFunction(() => globalThis.history.state?.meekoModal !== undefined)
-		await second.tab.evaluate(() => globalThis.scrollTo(0, 300))
+		await scrollTo(second.tab, 300)
 		await second.tab.getByRole('button', { name: 'Aceptar' }).click()
 		await second.tab.locator('dialog[open]').waitFor({ state: 'detached' })
 		await second.tab.waitForFunction(() => globalThis.history.state?.meekoModal === undefined)
