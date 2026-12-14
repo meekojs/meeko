@@ -24,6 +24,7 @@ import type { SessionDefaults } from './zero-config'
 import { escapeHtml } from '../../core/server'
 import { mergeDocumentConfigs, normalizeDocumentConfig } from '../../shared/head'
 import { CLIENT_ERRORS_PATH, MONITORING_META_NAME, VITALS_META_NAME } from '../../shared/monitoring'
+import { POWERED_BY_HEADER, POWERED_BY_NAME } from '../../shared/powered-by'
 import { errorResponse } from '../contract-runtime'
 import { observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
@@ -163,6 +164,12 @@ export interface AppManifest {
 	 * @since 1.8.0
 	 */
 	readonly publicFileHeaders?: Readonly<Record<string, Readonly<Record<string, string>>>> | undefined
+	/**
+	 * `poweredBy` de `meeko.config.ts`, fijado en el build: añade `X-Powered-By: MeekoJS` a las
+	 * respuestas que no traen esa cabecera. Un manifiesto sin este campo no la añade.
+	 * @since 2.1.0
+	 */
+	readonly poweredBy?: boolean | undefined
 	/**
 	 * Identificador del build, distinto en cada `meeko build`. Entra en el `ETag` de las páginas con
 	 * `cache`, así que un despliegue nuevo invalida las copias del navegador. Sin él, cada proceso
@@ -544,6 +551,23 @@ function responseHeaders(policy: ContentSecurityPolicy | undefined, configured: 
 	}
 }
 
+/**
+ * Adds the header of `poweredBy` to a response without one. It writes on the response itself, since
+ * rebuilding each one would cost every request; only one with immutable headers (`Response.redirect`,
+ * `fetch`) is copied.
+ */
+function withPoweredBy(response: Response): Response {
+	if (response.status < 200 || response.headers.has(POWERED_BY_HEADER)) return response
+	try {
+		response.headers.set(POWERED_BY_HEADER, POWERED_BY_NAME)
+		return response
+	} catch {
+		const headers = new Headers(response.headers)
+		headers.set(POWERED_BY_HEADER, POWERED_BY_NAME)
+		return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+	}
+}
+
 async function loadDefault<T>(load: AppModuleLoader, key: string, label: string): Promise<T> {
 	const module = (await load(key)) as { default?: unknown } | undefined
 	if (typeof module?.default !== 'function') throw new Error(`${key}: ${label} requires a default function export`)
@@ -863,7 +887,10 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 						if (asset) return asset
 					}
 					return performanceMonitor ? performanceMonitor.measure(normalized, () => decorated(normalized)) : decorated(normalized)
-				}).then((response) => respond(requestPathname(request), response))
+				}).then((response) => {
+					const answer = respond(requestPathname(request), response)
+					return manifest.poweredBy ? withPoweredBy(answer) : answer
+				})
 			},
 			[renderPage]: (request) => renderForBuild(renderOnly, request, 200),
 			[renderNotFound]: (request) => renderForBuild(notFoundOnly, request, 404),
