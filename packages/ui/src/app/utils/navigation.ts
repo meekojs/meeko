@@ -124,13 +124,16 @@ export function revealInScroller(scroller: HTMLElement, child: HTMLElement, axis
 	} else if (rect.left < box.left || rect.right > box.right) scroller.scrollLeft += rect.left - box.left - (scroller.clientWidth - rect.width) / 2
 }
 
+/** The link of the current page: one in a closed flyout takes no room, so the button that opens it (`data-current`) stands for it. */
+const currentLinkSelector = 'a[aria-current]:not([popover] *), button[data-current]'
+
 /**
  * Brings the link with `aria-current` inside `root` into view of the box that scrolls it: `root` itself along the
  * `inline` axis (a row of tabs), or the closest ancestor with a vertical scroll along `block` (a navigation in a
  * sidebar). Nothing to do without a current link or a scroll box.
  */
 export function revealCurrentLink(root: HTMLElement | null | undefined, axis: 'block' | 'inline'): void {
-	const link = root?.querySelector<HTMLElement>('a[aria-current]')
+	const link = root?.querySelector<HTMLElement>(currentLinkSelector)
 	const scroller = axis === 'inline' ? root : link && scrollingAncestor(link)
 	if (link && scroller) revealInScroller(scroller, link, axis)
 }

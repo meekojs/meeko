@@ -449,7 +449,7 @@ test('the current link is brought into its scroll box on mount and each time wha
 	})
 	// A row of 100px that shows [0, 100) and whose current link is at [150, 190): it scrolls until the link is centred.
 	const link = { getBoundingClientRect: () => ({ left: 150 - root.scrollLeft, right: 190 - root.scrollLeft, width: 40, top: 0, bottom: 20 }) }
-	const root = { scrollLeft: 0, clientWidth: 100, getBoundingClientRect: () => ({ left: 0, right: 100, top: 0, bottom: 20 }), querySelector: (selector) => (selector === 'a[aria-current]' ? link : null) }
+	const root = { scrollLeft: 0, clientWidth: 100, getBoundingClientRect: () => ({ left: 0, right: 100, top: 0, bottom: 20 }), querySelector: (selector) => (selector.startsWith('a[aria-current]') ? link : null) }
 	const page = signal('/a')
 	const stop = createRoot(() =>
 		revealCurrentOnChange(

@@ -5,13 +5,15 @@
 	// `command` opens without JavaScript. The folded state may live in a cookie (`persist`) that the server reads.
 	// With `bar` false the bar of that drawer leaves the row, and the app opens it from its own header.
 	import { computed, effect, onMounted, useId } from '@meekojs/meeko'
+	import { useRoute } from '@meekojs/meeko/framework'
 
+	import type { ActiveCheck } from '../../utils/navigation'
 	import type { UISidebarProps, UISidebarSnippets } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
-	import { closeWhenWide, offcanvasSidebarWarning } from '../../utils/navigation'
+	import { closeWhenWide, isCurrentItem, offcanvasSidebarWarning, revealCurrentLink, revealCurrentOnChange } from '../../utils/navigation'
 	import { buttonTheme } from '../Button/theme'
 	import { customSurface } from '../Card/theme'
 	import * as Drawer from '../Drawer/Index.meeko'
@@ -36,6 +38,8 @@
 	const text = uiMessages().sidebar
 
 	const panelId = (): string => props.id ?? generated
+	const drawerId = (): string => panelId() + '-drawer'
+	const drawerNavId = (): string => drawerId() + '-nav'
 	/** Folded for what it looks like: a sidebar that does not fold is never folded, whatever its model says. */
 	const folded = computed(() => collapsed.value && props.collapsible !== 'none')
 	const rail = computed(() => folded.value && props.collapsible === 'icon')
@@ -61,6 +65,42 @@
 		const element = panel.value
 		return element ? getComputedStyle(element).display !== 'none' : false
 	}
+
+	// The current link is brought into view in the panel when the page changes or the rail swaps its items. What is watched
+	// is the place of the link, not `groups`: a badge that changes must not undo the scroll of the reader.
+	const nav = useElementRef('nav')
+
+	const route = useRoute() as unknown as { readonly isActive?: ActiveCheck }
+	const currentPlace = computed(() =>
+		panelGroups.value
+			.flatMap((group) => group.items)
+			.flatMap((item) => item.children ?? [item])
+			.findIndex((item) => isCurrentItem(item, props.current, route)),
+	)
+
+	onMounted(() =>
+		revealCurrentOnChange(
+			() => nav.value,
+			'block',
+			() => void [currentPlace.value, rail.value],
+		),
+	)
+
+	// The drawer may open with a native `command`, without its model: `toggle` is fired either way. The timer lets WebKit
+	// scroll first to what `showModal()` focuses, which it does in a task of its own and would undo this.
+	onMounted(() => {
+		const drawer = document.getElementById(drawerId())
+		let timer: ReturnType<typeof setTimeout> | undefined
+		const reveal = (): void => {
+			clearTimeout(timer)
+			timer = setTimeout(() => revealCurrentLink(document.getElementById(drawerNavId()), 'block'))
+		}
+		drawer?.addEventListener('toggle', reveal)
+		return () => {
+			clearTimeout(timer)
+			drawer?.removeEventListener('toggle', reveal)
+		}
+	})
 
 	function toggle(): void {
 		if (props.collapsible !== 'none') collapsed.value = !collapsed.value
@@ -202,6 +242,7 @@
 			</div>
 			<div bind:class="classes.value.body({ class: theme.ui.body })">
 				<nav
+					ref:nav
 					bind:aria-label="label.value"
 					bind:class="classes.value.nav({ class: theme.ui.nav })"
 				>
@@ -265,7 +306,7 @@
 		<div bind:class="classes.value.bar({ class: theme.ui.bar })">
 			<Drawer
 				model="open"
-				bind:id="panelId() + '-drawer'"
+				bind:id="drawerId()"
 				bind:title="props.title ?? label.value"
 				bind:side="props.side"
 				bind:surface="props.surface"
@@ -333,6 +374,7 @@
 					/>
 				</div>
 				<nav
+					bind:id="drawerNavId()"
 					bind:aria-label="label.value"
 					bind:class="drawerClasses.nav({ class: ['p-0', theme.ui.nav] })"
 				>

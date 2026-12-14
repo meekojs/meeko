@@ -7,16 +7,17 @@ Meeko es un monorepo pnpm con el framework, sus paquetes opcionales y sus webs. 
 1. Lee el `AGENTS.md` de cada paquete o app que vayas a tocar. Si tu herramienta no lo carga sola, ábrelo.
 2. Lee el documento del tema cuando la tarea lo toque:
 
-| Documento                                                | Cuándo                                                                                       |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md)             | Ubicar código, crear un paquete o cambiar dependencias entre piezas.                         |
-| [docs/conventions.md](docs/conventions.md)               | Añadir o actualizar una dependencia, generar estilos, usar portless o preparar una PR.       |
-| [docs/testing.md](docs/testing.md)                       | Escribir o ejecutar pruebas.                                                                 |
-| [docs/security.md](docs/security.md)                     | Tocar autenticación, rutas, RPC, entradas externas, SQL, HTML o secretos.                    |
-| [docs/agent-skill.md](docs/agent-skill.md)               | Cambiar `plugins/meeko`, los componentes de UI, un diagnóstico `MEEK`, la CLI o una versión. |
-| [docs/multi-agent.md](docs/multi-agent.md)               | Coordinar agentes, crear worktrees o usar `hc`.                                              |
-| [docs/issues-and-project.md](docs/issues-and-project.md) | Trabajar con incidencias y el tablero.                                                       |
-| [docs/releasing.md](docs/releasing.md)                   | Publicar una versión.                                                                        |
+| Documento                                                    | Cuándo                                                                                       |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md)                 | Ubicar código, crear un paquete o cambiar dependencias entre piezas.                         |
+| [docs/conventions.md](docs/conventions.md)                   | Añadir o actualizar una dependencia, generar estilos, usar portless o preparar una PR.       |
+| [docs/testing.md](docs/testing.md)                           | Escribir o ejecutar pruebas.                                                                 |
+| [docs/security.md](docs/security.md)                         | Tocar autenticación, rutas, RPC, entradas externas, SQL, HTML o secretos.                    |
+| [docs/agent-skill.md](docs/agent-skill.md)                   | Cambiar `plugins/meeko`, los componentes de UI, un diagnóstico `MEEK`, la CLI o una versión. |
+| [docs/multi-agent.md](docs/multi-agent.md)                   | Coordinar agentes, crear worktrees o usar `hc`.                                              |
+| [docs/issues-and-project.md](docs/issues-and-project.md)     | Trabajar con incidencias y el tablero.                                                       |
+| [docs/releasing.md](docs/releasing.md)                       | Publicar una versión.                                                                        |
+| [docs/technology-detection.md](docs/technology-detection.md) | Cambiar `poweredBy` o registrar Meeko en Wappalyzer, BuiltWith y similares.                  |
 
 Si cambias algo que estos archivos describen, actualízalos en el mismo commit. Cada regla vive en un solo sitio: enlázala, no la copies.
 
