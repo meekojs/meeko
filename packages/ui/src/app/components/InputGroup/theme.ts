@@ -47,6 +47,8 @@ export const inputGroupTheme = defineTheme({
 		start: 'col-start-1 flex items-center gap-1.5 self-stretch whitespace-nowrap text-ui-muted [&>svg]:size-(--ui-icon-size) [&>svg]:flex-none',
 		control: [
 			'col-start-2 flex min-w-0 self-stretch',
+			// The border of the group is inside its height: the control overlaps it and the group is as tall as a lone field.
+			'[&_:is(input,textarea,select,[role=combobox])]:-my-(--ui-border-width)',
 			// The control gives up what the group paints: its border, its background, its focus ring and its dimming.
 			'[&_:is(input,textarea,select,[role=combobox])]:border-0 [&_:is(input,textarea,select,[role=combobox])]:bg-transparent!',
 			'[&_:is(input,textarea,select,[role=combobox]):focus-visible]:outline-none [&_:is(input,textarea,select,[role=combobox]):focus-visible]:ring-0',
