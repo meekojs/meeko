@@ -2,6 +2,8 @@
 
 ## 2.1.0 — sin publicar
 
+- **`useModalParam('cliente')`: un modal en la URL.** `?cliente=42` abre el `UIModal` o el `UIDrawer`, recargar lo conserva y «Atrás» lo cierra, con la página montada y sin pedir otra vez sus datos. `beforeDismiss` puede impedir el cierre con «Atrás». Necesita `@meekojs/meeko` 2.1. `useModal().openFromUrl()` usa la misma navegación: quitar el parámetro ya no vuelve a cargar la página ([#421](https://github.com/meekojs/meeko/issues/421)).
+
 - **`UIFieldGroup` alinea los controles de cada fila.** Con una etiqueta de varias líneas junto a otra de una, los dos controles empiezan a la misma altura y la etiqueta corta queda pegada al suyo; vale para cualquier número de columnas. `UIField` agrupa el control y sus mensajes en un elemento propio, con el slot nuevo `content` en `ui`: un estilo tuyo que busque el control como hijo directo del campo tiene que bajar un nivel. Corrige [#403](https://github.com/meekojs/meeko/issues/403).
 
 - **`UICheckbox`, `UISwitch` y `UIRadioGroup` alinean su control con la primera línea del texto.** Con una etiqueta de varias líneas o una descripción, antes quedaba centrado respecto a todo el bloque.
@@ -20,7 +22,11 @@
 
 - **`UISidebar` desplaza su lista hasta el enlace activo.** Lo hace al cargar, al cambiar de página, al plegar o desplegar la barra y al abrir el cajón de las pantallas estrechas, sin mover el documento; si el enlace ya se ve, la lista no se mueve. En la barra plegada, un submenú que contiene la página actual muestra su botón. Vale también para `UILayoutDashboard` y `UILayoutChat`. Corrige [#336](https://github.com/meekojs/meeko/issues/336).
 
+- **El foco de un control con error es del color del error.** El borde, la línea y el halo usan `--ui-invalid` en todos los controles de formulario. Además, `UISelect` y `UICombobox` muestran su foco mientras la lista está abierta, también si se abrió con el ratón. Corrige [#415](https://github.com/meekojs/meeko/issues/415).
+
 - **`UIMenubar`: un puntero quieto ya no le quita el foco al teclado.** Al abrir la lista con el teclado debajo del ratón, el foco saltaba al elemento que quedaba debajo. Corrige [#344](https://github.com/meekojs/meeko/issues/344).
+
+- **`UISelect` y `UICombobox` abren con la opción elegida en el centro de la lista.** Antes quedaba pegada al borde inferior, sin ver las siguientes. Si las opciones llegan con la lista ya abierta, la elegida también queda activa y a la vista. Corrige [#406](https://github.com/meekojs/meeko/issues/406).
 
 - **Guardar `app/styles/main.css` en desarrollo vuelve a actualizar los estilos sin recargar la página.** Sólo se recarga cuando cambian los nombres del `@theme` que usan las recetas. Corrige [#349](https://github.com/meekojs/meeko/issues/349).
 
