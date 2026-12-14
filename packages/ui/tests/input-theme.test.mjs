@@ -303,13 +303,13 @@ test('the controls paint with the colors of their context, and none of the utili
 	for (const name of ['checked:bg-ui-accent', 'checked:before:bg-ui-accent-foreground', 'checked:border-ui-accent', 'border-ui-border-strong']) assert.ok(checkbox.includes(name), name)
 	const track = switchTheme().input().split(' ')
 	for (const name of ['checked:bg-ui-accent', 'checked:border-ui-accent', 'checked:before:bg-ui-accent-foreground', 'before:bg-ui-muted', 'bg-ui-control']) assert.ok(track.includes(name), name)
-	// The checked segment is raised from its track: the surface, the text at full strength and a frame, and an outline
-	// under forced colors. The others are muted, and all of them take the radius of the track.
+	// The checked segment is filled with the accent, without a frame, and has an outline under forced colors. The others
+	// are muted, and all of them take the radius of the track.
 	const segment = radioGroupTheme({ layout: 'segmented' }).option().split(' ')
-	for (const name of ['text-ui-muted', 'rounded-[inherit]', 'has-checked:bg-ui-surface', 'has-checked:text-ui-foreground', 'forced-colors:has-checked:outline-solid', 'has-focus-visible:outline-ui-focus']) assert.ok(segment.includes(name), name)
+	for (const name of ['text-ui-muted', 'rounded-[inherit]', 'has-checked:bg-ui-accent', 'has-checked:text-ui-accent-foreground', 'forced-colors:has-checked:outline-solid', 'has-focus-visible:outline-ui-focus']) assert.ok(segment.includes(name), name)
 	assert.ok(!segmentedControlTheme().option().split(' ').includes('text-ui-foreground'))
 	const segments = radioGroupTheme({ layout: 'segmented' }).options().split(' ')
-	for (const name of ['bg-ui-control', 'border-transparent']) assert.ok(segments.includes(name), name)
+	for (const name of ['border-transparent', 'has-aria-invalid:border-ui-invalid']) assert.ok(segments.includes(name), name)
 	const range = sliderTheme().input()
 	for (const name of ['accent-ui-accent', '[&::-webkit-slider-thumb]:bg-ui-accent-foreground', '[&::-moz-range-progress]:bg-ui-accent', '[&::-moz-range-track]:bg-ui-border-strong', 'focus-visible:outline-ui-focus', 'focus-visible:ring-ui-focus/25']) assert.ok(range.includes(name), name)
 	assert.ok(range.includes('var(--ui-accent-9)_var(--slider-fill,0%),var(--ui-border-strong)'), 'the filled part of the track')

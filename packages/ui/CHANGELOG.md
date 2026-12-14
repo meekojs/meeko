@@ -2,6 +2,8 @@
 
 ## 2.1.0 — sin publicar
 
+- **Los controles segmentados y las pestañas pierden los bordes y ganan color.** En `UISegmentedControl`, `UIRadioGroup` y `UINavigationTabs` con `layout="segmented"`, y `UIThemeToggle mode="select"` con su variante por defecto, la opción elegida se rellena con el acento de la superficie, sin marco ni sombra. `UITabs` y `UINavigationTabs` ya no llevan la línea gris bajo la fila, y la pestaña elegida toma el color del acento, como su indicador. Para otro aspecto, usa las clases de `ui`.
+
 - **`UIFieldGroup` alinea los controles de cada fila.** Con una etiqueta de varias líneas junto a otra de una, los dos controles empiezan a la misma altura y la etiqueta corta queda pegada al suyo; vale para cualquier número de columnas. `UIField` agrupa el control y sus mensajes en un elemento propio, con el slot nuevo `content` en `ui`: un estilo tuyo que busque el control como hijo directo del campo tiene que bajar un nivel. Corrige [#403](https://github.com/meekojs/meeko/issues/403).
 
 - **`UICheckbox`, `UISwitch` y `UIRadioGroup` alinean su control con la primera línea del texto.** Con una etiqueta de varias líneas o una descripción, antes quedaba centrado respecto a todo el bloque.

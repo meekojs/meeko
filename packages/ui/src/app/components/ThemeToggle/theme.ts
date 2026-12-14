@@ -13,7 +13,7 @@ import { defineTheme } from '../../utils/theme'
 
 /**
  * A treatment of the catalog for the button of `cycle`, and the track of `select` that goes with it. The chosen
- * radio is the same in all of them but `solid`.
+ * radio is the same in all of them but `solid`, which shares its own with `control`.
  */
 const treatment = <const Variant extends 'ghost' | 'outline' | 'soft' | 'solid' | 'subtle' | 'surface'>(variant: Variant, group: string) =>
 	[
@@ -78,7 +78,7 @@ export const themeToggleTheme = defineTheme({
 	},
 	compoundVariants: [
 		{ mode: 'cycle', variant: 'control', class: { button: 'border-tone-6 bg-tone-3 text-tone-12 hover:bg-tone-4' } },
-		{ mode: 'select', variant: 'control', class: { button: 'text-tone-12', group: 'border-tone-6' } },
+		{ mode: 'select', variant: 'control', class: { button: 'text-tone-11', group: 'border-transparent bg-tone-3' } },
 		...treatment('solid', 'border-tone-6'),
 		...treatment('soft', 'border-transparent bg-tone-3'),
 		...treatment('surface', 'border-tone-6 bg-tone-2'),
@@ -87,8 +87,10 @@ export const themeToggleTheme = defineTheme({
 		...treatment('ghost', 'border-transparent'),
 		{ mode: 'cycle', ...controlBorder, class: { button: controlBorder.class } },
 		{ mode: 'cycle', ...outlineFocusBorder, class: { button: outlineFocusBorder.class } },
-		{ mode: 'select', variant: ['control', 'soft', 'surface', 'outline', 'subtle', 'ghost'], class: { button: 'aria-checked:border-tone-8 aria-checked:bg-tone-5 aria-checked:text-tone-12' } },
-		{ mode: 'select', variant: 'solid', class: { button: 'aria-checked:bg-tone-9 aria-checked:text-tone-contrast aria-checked:hover:bg-tone-10 aria-checked:hover:text-tone-contrast-hover' } },
+		{ mode: 'select', variant: ['soft', 'surface', 'outline', 'subtle', 'ghost'], class: { button: 'aria-checked:border-tone-8 aria-checked:bg-tone-5 aria-checked:text-tone-12' } },
+		{ mode: 'select', variant: ['control', 'solid'], class: { button: 'aria-checked:bg-tone-9 aria-checked:text-tone-contrast aria-checked:hover:bg-tone-10 aria-checked:hover:text-tone-contrast-hover' } },
+		// By default it is a segmented control (../RadioGroup/theme.ts): no frame, and the chosen radio takes the accent instead of the gray of its tone.
+		{ mode: 'select', variant: 'control', color: 'neutral', class: { button: 'aria-checked:bg-ui-accent aria-checked:text-ui-accent-foreground aria-checked:hover:bg-ui-accent-hover aria-checked:hover:text-(color:--ui-accent-contrast-hover)' } },
 
 		{ mode: 'cycle', size: 'xs', class: { button: 'min-h-(--ui-control-height-xs)' } },
 		{ mode: 'cycle', size: 'sm', class: { button: 'min-h-(--ui-control-height-sm)' } },
