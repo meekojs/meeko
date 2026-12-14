@@ -4,7 +4,7 @@
 // one part only.
 import type { ThemeVariants } from '../../utils/theme'
 
-import { focusRingInset } from '../../theme/base/focus'
+import { focusRingInset, focusRingOpen } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
 /** A line of soft text in the list: nothing found or loading. */
@@ -26,9 +26,9 @@ export const selectRoot = {
 		/**
 		 * What the trigger adds to `inputTheme`: it is a button, whose text starts at the start, and the value takes the
 		 * free width so the chevron stays at the end. The root already dims the disabled control, so the trigger does
-		 * not dim itself a second time.
+		 * not dim itself a second time. While its list is open it shows the focus of a field.
 		 */
-		trigger: 'flex cursor-pointer items-center justify-between gap-2 text-start disabled:opacity-100',
+		trigger: ['flex cursor-pointer items-center justify-between gap-2 text-start disabled:opacity-100', focusRingOpen, 'aria-expanded:border-ui-focus'],
 		/** The value in the trigger, or the placeholder without a value: one line, cut with an ellipsis. */
 		value: 'min-w-0 flex-1 truncate',
 		/** A value of a `value` snippet: its icon and its text side by side, on the line of the trigger. */
