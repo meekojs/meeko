@@ -185,7 +185,8 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 	// On a phone the sections and the account are in the drawer that the bar opens.
 	await page.getByRole('button', { name: 'Abrir las secciones' }).click()
 	await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Fuentes' }).waitFor()
-	await page.getByRole('button', { name: 'Cerrar sesión' }).waitFor()
+	await page.getByRole('button', { name: 'Tu cuenta' }).click()
+	await page.getByRole('menuitem', { name: 'Cerrar sesión' }).waitFor()
 
 	// Another origin cannot start a job: no session, so `origin: 'required'` is the guard.
 	const refused = await fetch(`${origin}/_meeko/rpc/jobs/start`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://evil.example' }, body: JSON.stringify({ kind: 'import' }) })
