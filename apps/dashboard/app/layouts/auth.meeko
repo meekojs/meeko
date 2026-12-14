@@ -14,7 +14,7 @@
 		</snippet>
 		<snippet name="brand">
 			<img
-				src="/brand/meeko-logo.png"
+				src="/brand/meeko-logo.svg"
 				width="44"
 				height="44"
 				alt=""

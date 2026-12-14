@@ -1,7 +1,7 @@
 # Meeko
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/meekojs/meeko/main/assets/brand/meeko-logo.png" alt="Carita de Meeko, una gatita de ojos azules, orejas oscuras y pelaje crema" width="160" />
+  <img src="https://raw.githubusercontent.com/meekojs/meeko/main/assets/brand/meeko-logo.svg" alt="Carita de Meeko, una gatita de ojos azules, orejas oscuras y pelaje crema" width="160" />
 </p>
 
 **Meeko** es un motor de componentes `.meeko` tipados para TypeScript y un framework full-stack con SSR, hidratación y señales. Este repositorio es un workspace de pnpm con el paquete npm, sus paquetes de UI, i18n e iconos y los sitios de documentación. Las herramientas viven en repositorios propios: [`meekojs/eslint-plugin`](https://github.com/meekojs/eslint-plugin) (`@meekojs/eslint-plugin`), [`meekojs/prettier-plugin`](https://github.com/meekojs/prettier-plugin) (`@meekojs/prettier-plugin`), [`meekojs/vscode`](https://github.com/meekojs/vscode) (extensión de VS Code) y [`meekojs/devtools`](https://github.com/meekojs/devtools) (extensión de Chrome).

@@ -10,7 +10,12 @@ export function docsSiteDefaults(site: 'ui' | 'i18n', description: string) {
 			head: {
 				title: `Meeko ${site === 'ui' ? 'UI' : 'i18n'}`,
 				meta: [{ name: 'description', content: description }],
-				link: [{ rel: 'icon', type: 'image/png', href: '/brand/meeko-logo.png' }],
+				link: [
+					// An icon replaces the previous one unless it has a key of its own.
+					{ key: 'icon-fallback', rel: 'icon', type: 'image/png', sizes: '64x64', href: '/brand/favicon-64.png' },
+					{ rel: 'icon', type: 'image/svg+xml', href: '/brand/meeko-logo.svg' },
+					{ rel: 'apple-touch-icon', href: '/brand/apple-touch-icon.png' },
+				],
 			},
 		},
 	}

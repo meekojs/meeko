@@ -46,13 +46,23 @@ test('locale catalog order, shell fallback and i18n overrides stay explicit', ()
 	assert.equal(i18n.i18n!.catalogs.en.shell, 'node_modules/meeko-docs/locales/en/shell.json')
 })
 
+test('the PNG icon is kept next to the SVG one', () => {
+	const icons = docsSiteDefaults('ui', 'Icons').document.head.link.filter(({ rel }) => rel === 'icon')
+	assert.deepEqual(
+		icons.map(({ href }) => href),
+		['/brand/favicon-64.png', '/brand/meeko-logo.svg'],
+	)
+	// Without a key of its own the second icon would replace the first.
+	assert.equal(new Set(icons.map((icon) => ('key' in icon ? icon.key : 'icon'))).size, icons.length)
+})
+
 test('defaults return independent objects and caller overrides remain local', () => {
 	const first = docsSiteDefaults('ui', 'First')
 	const second = docsSiteDefaults('i18n', 'Second')
 	first.document.head.meta[0]!.content = 'Changed'
 	first.document.head.link[0]!.href = '/other.png'
 	assert.equal(second.document.head.meta[0]!.content, 'Second')
-	assert.equal(second.document.head.link[0]!.href, '/brand/meeko-logo.png')
+	assert.equal(second.document.head.link[0]!.href, '/brand/favicon-64.png')
 	assert.equal(ui.document.head.meta[0]!.content, 'Componentes tipados, temas y documentación para construir interfaces con Meeko.')
 	assert.equal(i18n.document.head.meta[0]!.content, 'Traducciones tipadas, catálogos, plurales y formatos para aplicaciones Meeko.')
 	const locale = docsLocaleDefaults()
