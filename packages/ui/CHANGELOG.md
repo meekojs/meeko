@@ -12,6 +12,8 @@
 
 - **`UIInputGroup` mide lo mismo que un `UIInput`.** Antes su borde le añadía dos píxeles y quedaba más alto que el campo de al lado.
 
+- **`useModalParam('cliente')`: un modal en la URL.** `?cliente=42` abre el `UIModal` o el `UIDrawer`, recargar lo conserva y «Atrás» lo cierra, con la página montada y sin pedir otra vez sus datos. `beforeDismiss` puede impedir el cierre con «Atrás». Necesita `@meekojs/meeko` 2.1. `useModal().openFromUrl()` usa la misma navegación: quitar el parámetro ya no vuelve a cargar la página ([#421](https://github.com/meekojs/meeko/issues/421)).
+
 - **`UIFieldGroup` alinea los controles de cada fila.** Con una etiqueta de varias líneas junto a otra de una, los dos controles empiezan a la misma altura y la etiqueta corta queda pegada al suyo; vale para cualquier número de columnas. `UIField` agrupa el control y sus mensajes en un elemento propio, con el slot nuevo `content` en `ui`: un estilo tuyo que busque el control como hijo directo del campo tiene que bajar un nivel. Corrige [#403](https://github.com/meekojs/meeko/issues/403).
 
 - **`UICheckbox`, `UISwitch` y `UIRadioGroup` alinean su control con la primera línea del texto.** Con una etiqueta de varias líneas o una descripción, antes quedaba centrado respecto a todo el bloque.

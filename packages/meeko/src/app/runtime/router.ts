@@ -1,7 +1,7 @@
 import type { PageRender } from '../definitions/define-page'
 
 import { observeCallback } from '../../core/error-observer'
-import { createScrollMemory, scrollContainer, scrollPage } from './scroll-memory'
+import { acceptsEntry, createScrollMemory, scrollContainer, scrollPage } from './scroll-memory'
 
 /**
  * Una ruta del manifiesto que comparten el renderizador del servidor y el navegador. Lo produce
@@ -358,6 +358,14 @@ export interface NavigationContext {
 	readonly retainedLayouts: number
 }
 
+/** Opciones de {@link Navigator.navigate}. */
+export interface NavigatorOptions {
+	replace?: boolean
+	viewTransition?: boolean
+	/** Cambia la query o el fragmento de la URL sin renderizar: la página sigue montada, también con atrás y adelante. */
+	shallow?: boolean
+}
+
 /**
  * Navegador de bajo nivel que devuelve {@link createNavigator}.
  *
@@ -374,7 +382,7 @@ export interface Navigator {
 	 * Navega a `to` dentro del mismo origen. Devuelve `false` si la URL no tiene ruta o la navegación
 	 * se canceló, y rechaza si falla el render o la URL es de otro origen.
 	 */
-	navigate(to: string, options?: { replace?: boolean; viewTransition?: boolean }): Promise<boolean>
+	navigate(to: string, options?: NavigatorOptions): Promise<boolean>
 	/** Aborta la navegación pendiente y deja de escuchar `popstate`; después, `navigate` lanza. */
 	dispose(): void
 }
@@ -444,6 +452,25 @@ export interface UnmatchedNavigation {
 	render(context: UnmatchedNavigationContext): Promise<void | boolean> | void | boolean
 }
 
+/**
+ * The member of `history.state` that says which page on screen an entry belongs to. The entries that a
+ * shallow navigation links share its value, so going from one to another renders nothing.
+ */
+const PAGE = 'meekoPage'
+
+/** The {@link PAGE} of a history state, if it has one. */
+function pageOf(state: unknown): string | undefined {
+	const value = (state as Record<string, unknown> | null | undefined)?.[PAGE]
+	return typeof value === 'string' ? value : undefined
+}
+
+/** A history state with its {@link PAGE} replaced, or without it. A state that is not a plain object is the application's. */
+function withPage(state: unknown, page: string | undefined): unknown {
+	if (!acceptsEntry(state) || pageOf(state) === page) return state
+	const { [PAGE]: _previous, ...rest } = state ?? {}
+	return page === undefined ? rest : { ...rest, [PAGE]: page }
+}
+
 /** Whether two URLs name the same document and differ at most in their fragment. */
 export function sameDocument(first: URL, second: URL): boolean {
 	return first.origin === second.origin && first.pathname === second.pathname && first.search === second.search
@@ -479,17 +506,40 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 	const initial = matchRoute(routes, browser.location.pathname)
 	let currentLayouts: readonly string[] | undefined = hydratedLayouts ?? (initial && !unmatched?.hydrated ? initial.route.layouts : unmatched?.layouts)
 	let currentUrl = browser.location.href
+	// A reload keeps the state of the entry, so the entries of the page are still its own.
+	let currentPage = pageOf(browser.history.state)
 	let pending: AbortController | undefined
 	let disposed = false
 	const memory = createScrollMemory(browser, () => pending !== undefined)
 	/** Writes the URL back on an entry that stays where it was, with whatever other code keeps in its state. */
 	const restoreUrl = (): void => browser.history.replaceState(browser.history.state ?? null, '', currentUrl)
-	const go = async (to: string, options: { replace?: boolean; viewTransition?: boolean }, traversal: boolean): Promise<boolean> => {
+	/** Changes the URL of the page on screen and renders nothing. The entry it leaves becomes one of the page too. */
+	const goShallow = (url: URL, replace: boolean): void => {
+		if (url.pathname !== new URL(currentUrl).pathname) throw new TypeError('A shallow navigation only changes the query or the fragment of the page')
+		pending?.abort()
+		pending = undefined
+		const { history } = browser
+		currentPage ??= Math.random().toString(36).slice(2, 10)
+		if (replace) history.replaceState(withPage(memory.keep(), currentPage), '', url)
+		else {
+			const left = withPage(history.state, currentPage)
+			if (left !== history.state) history.replaceState(left, '', browser.location.href)
+			history.pushState(withPage(memory.leave(), currentPage), '', url)
+		}
+		memory.stay()
+		currentUrl = url.href
+		onSameDocument?.(url)
+	}
+	const go = async (to: string, options: NavigatorOptions, traversal: boolean): Promise<boolean> => {
 		if (disposed) throw new Error('Navigator disposed')
 		// In a traversal the entry has already changed, and a browser may have moved the page on its own.
 		if (!traversal) memory.note()
 		const url = new URL(to, browser.location.href)
 		if (url.origin !== browser.location.origin) throw new TypeError('External navigation is not a Meeko route')
+		if (options.shallow) {
+			goShallow(url, options.replace === true)
+			return true
+		}
 		// Only the fragment changes: the page stays as it is, like a fragment link in a document.
 		if (url.hash && !options.replace && sameDocument(url, new URL(currentUrl))) {
 			pending?.abort()
@@ -574,7 +624,8 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 		try {
 			// A traversal is already on its entry, with its URL and its state.
 			if (!traversal) {
-				if (options.replace) browser.history.replaceState(memory.keep(), '', url)
+				// Another render is another page: the entries of the previous one are no longer on screen.
+				if (options.replace) browser.history.replaceState(withPage(memory.keep(), undefined), '', url)
 				else browser.history.pushState(memory.leave(), '', url)
 			}
 		} catch (error) {
@@ -588,19 +639,28 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 		}
 		currentLayouts = layouts
 		currentUrl = url.href
+		currentPage = pageOf(browser.history.state)
 		pending = undefined
 		// Here if the renderer did not ask for it with the DOM, as a host of `createNavigator`.
 		settleScroll()
 		memory.note()
 		return true
 	}
-	const navigate = (to: string, options: { replace?: boolean; viewTransition?: boolean } = {}): Promise<boolean> => go(to, options, false)
+	const navigate = (to: string, options: NavigatorOptions = {}): Promise<boolean> => go(to, options, false)
 	const onPop = () => {
 		let url: URL | undefined
 		try {
 			url = new URL(browser.location.href)
 		} catch {
 			url = undefined
+		}
+		if (url && currentPage !== undefined && pageOf(browser.history.state) === currentPage) {
+			pending?.abort()
+			pending = undefined
+			memory.stay()
+			currentUrl = url.href
+			onSameDocument?.(url)
+			return
 		}
 		if (url && sameDocument(url, new URL(currentUrl))) {
 			currentUrl = url.href

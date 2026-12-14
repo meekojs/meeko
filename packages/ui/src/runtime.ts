@@ -1,4 +1,6 @@
 export { useModal, useModalInstance } from './app/composables/useModal'
+export { useModalParam } from './app/composables/useModalParam'
+export type { ModalParam, ModalParamOptions } from './app/composables/useModalParam'
 export { copyText } from './app/utils/clipboard'
 export { withViewTransition } from './app/utils/view-transition'
 export type { UIActionAppearance, UIAnchorAttributes, UIForwardedAttributes, UIOptionalRouteTarget, UIRouteTarget } from './app/types/action'
