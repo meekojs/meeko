@@ -576,5 +576,33 @@ for (const [name, start] of engines) {
 			assert.deepEqual(errors, [])
 			await page.close()
 		})
+
+		await t.test('a double click selects the text of the content, not that of an action', async () => {
+			const { page } = await open(browser, origin)
+			await page.evaluate(() => {
+				const actions = ['<button>Guardar</button>', '<details><summary>Detalles</summary></details>', '<label>Nombre</label>', '<div role="tab">General</div>', '<div role="menuitem">Copiar</div>']
+				const contents = ['<p>Contenido</p>', '<label><textarea>Escrito</textarea></label>']
+				const box = (id, items) => `<div id="${id}">${items.map((item) => `<div>${item}</div>`).join('')}</div>`
+				globalThis.document.body.innerHTML = box('actions', actions) + box('contents', contents)
+			})
+			/** What a double click on the text of each case leaves selected, also inside a field. */
+			const selections = async (id) => {
+				const found = []
+				for (const target of await page.locator(`#${id} :not(:has(*))`).all()) {
+					await page.evaluate(() => globalThis.getSelection().removeAllRanges())
+					await target.dblclick({ position: { x: 16, y: 10 } })
+					found.push(
+						await page.evaluate(() => {
+							const field = globalThis.document.activeElement
+							return (field?.localName === 'textarea' ? field.value.slice(field.selectionStart, field.selectionEnd) : globalThis.getSelection().toString()).trim()
+						}),
+					)
+				}
+				return found
+			}
+			assert.deepEqual(await selections('actions'), ['', '', '', '', ''])
+			assert.deepEqual(await selections('contents'), ['Contenido', 'Escrito'])
+			await page.close()
+		})
 	})
 }
