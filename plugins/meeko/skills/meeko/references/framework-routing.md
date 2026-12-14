@@ -147,10 +147,19 @@ cannot hold top-level code; a page with both a `<script server>` route and a sid
 | `layoutProps`      | object, or `({ data, params, … }) => object`                    | Typed against the layout's props; JSON-serializable.                        |
 | `middleware`       | `['auth', …]` literal array, or `false`                         | Named middleware; `false` drops inherited ones (not globals).               |
 | `cache`            | `{ etag, maxAge?, staleWhileRevalidate?, memory? }`             | `'ssr'`/`'stream'` only; `memory` requires `etag`; prod + sessionless only. |
+| `headers`          | `{ frameAncestors?, contentSecurityPolicy? }` (since 1.18)      | Security headers of this page; not with the `static` adapter (`MEEK143`).   |
 | `sitemapEntries`   | `[{ params, lastmod?, changefreq?, priority? }]` or fn          | Not with `'client'`.                                                        |
 
 Route options are evaluated once per module and **cannot read variables declared by top-level code**
 (`MEEK076`); move shared constants to an imported module.
+
+`headers` (since 1.18): `frameAncestors: 'none' | 'self' | string[]` decides who can frame this page (with `X-Frame-Options` when it can be expressed); `contentSecurityPolicy` adds sources to `server.contentSecurityPolicy` on this page, never replaces it, and cannot declare `frame-ancestors`. They apply to its documents, its error page and its prerendered HTML.
+
+```ts
+export const route = definePage({
+	headers: { frameAncestors: 'none', contentSecurityPolicy: { 'form-action': ['https://pay.example'] } },
+})
+```
 
 ## Render modes
 

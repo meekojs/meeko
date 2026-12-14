@@ -61,6 +61,17 @@ export default defineMeekoConfig({
 - `dev.portless` (since 1.12): `true` (name from `package.json`) or `{ name: 'ui.meeko' }` publishes `meeko dev` at `https://<name>.localhost` via [portless](https://portless.sh), no script wrapping. `portless` is not a Meeko dependency (project `node_modules/.bin` or `PATH`; install with `pnpm add -D portless`) and its proxy must be running (`portless proxy start`); if missing or failing, `meeko dev` warns and keeps its own port. `PORTLESS=0` disables it. `dev.allowedHosts` (since 1.10; hosts, `.suffix` or full origins, `true` = any) opens `meeko dev` to a tunnel/LAN host for both Vite and the dev-only Origin checks.
 - `css.classProviders` (since 1.12): `{ name, vscode?: string[], languages?: string[] }[]`, a **literal** array (read without running the config). It tells the editor which tools generate classes (Tailwind, UnoCSS) so it does not duplicate them; it never changes the build. `@meekojs/ui` declares Tailwind itself, so only a project using Tailwind without UI needs it. A module declares the same with `meeko.addClassProvider({...})`. Invalid shapes stop `dev`/`build`/`check`.
 - `typescript.compilerOptions` (since 1.10) loosens/tightens the generated tsconfigs: only `target`, `lib` (replaces the whole list), `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, `noUnusedParameters`, `useUnknownInCatchVariables`. Changing `module`, `moduleResolution`, `paths`, `types` or `strict` is a config error. Defaults are strict with `ES2022`.
+- `poweredBy` (since 2.1, default `true`): adds `X-Powered-By: MeekoJS` to responses (not static files) and `<meta name="generator" content="MeekoJS">` to every document, never the version. An app/module/handler header or `generator` tag wins. `poweredBy: false` removes both and nothing else. The `static` adapter writes the header only in `server.headerFiles`. A module must not use `meta.configKey: 'poweredBy'`.
+- App plugins (`app/plugins/*.ts`, `.client.ts`, `.server.ts`; `export default definePlugin((app) => { ... })`): `app.observeLoads(observer)` (since 2.1, browser only; never called on the server) is called at the start of every navigation that `beforeNavigate` lets through and every `useApi`/`useRpcQuery` request with `{ kind: 'navigation' | 'data', key, refreshing }` (`key` is the route ID or `GET /api/orders/[id]` / `RPC orders.list`, no params or payloads). Return a function to get `(result: 'done' | 'error' | 'cancel', error?)` once at the end. Writes, prefetches and direct `api.*`/`rpc.*` calls are not observed; a throwing observer is logged and does not affect the load. Types `AppLoad`, `LoadObserver`, `LoadResult` from `@meekojs/meeko/framework`.
+  ```ts
+  // app/plugins/timing.client.ts
+  export default definePlugin((app) => {
+  	app.observeLoads((load) => {
+  		const start = performance.now()
+  		return (result) => console.log(load.kind, load.key, result, performance.now() - start)
+  	})
+  })
+  ```
 - There is no `runtimeConfig`. Read secrets on the server from `env` in `server/runtime.ts` or from `process.env` in server code.
 - CSP is added only in production builds: a nonce on SSR pages and hashes on prerendered or cached pages. API and RPC JSON responses always get `default-src 'none'`.
 

@@ -208,7 +208,8 @@ There is no `<slot>` (it would be a literal HTML element) and no `children` prop
   and only `snippet`/`args` (`MEEK062`). Rendering an absent optional snippet renders nothing.
 - Snippet content runs in the **parent's** scope; child data reaches it only via `args` → `params`.
 - Hyphenated names allowed (`name="cell-email"`), read in the child as `snippets['cell-email']`.
-- No `ref:` inside snippet/component content (`MEEK052`).
+- No `ref:` inside snippet/component content, `<UIPage>` content included (`MEEK052`): put the `ref:` on the
+  component tag, on an element outside it, or move the element into its own component that declares the `ref:`.
 
 ## Exposing and refs: `defineExpose`, `ref:`, `useElementRef`
 
