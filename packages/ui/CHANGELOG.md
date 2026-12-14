@@ -1,6 +1,8 @@
 # Cambios de Meeko UI
 
-## 2.1.0 — sin publicar
+## 2.1.0 — 2026-12-14
+
+- **Exige `@meekojs/meeko` `>=2.1 <3`.** `UIModal` y `UIDrawer` usan `provideBoundary`, que el núcleo tiene desde la 2.1: actualiza los dos paquetes a la vez ([#364](https://github.com/meekojs/meeko/issues/364)).
 
 - **`UIDrawer` también se abre con `useModal()`.** Un componente de `app/components/Modal/` puede tener un `UIDrawer` como raíz: `useModal().open()` lo abre, `useModalInstance()` lo cierra con su resultado y descartarlo resuelve `undefined` ([#366](https://github.com/meekojs/meeko/issues/366)).
 

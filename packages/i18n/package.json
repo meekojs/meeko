@@ -1,6 +1,6 @@
 {
 	"name": "@meekojs/i18n",
-	"version": "2.0.1",
+	"version": "2.1.0",
 	"description": "Typed localization and catalogs for Meeko.",
 	"keywords": [
 		"meeko",

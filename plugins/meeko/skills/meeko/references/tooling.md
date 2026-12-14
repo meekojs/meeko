@@ -1,4 +1,4 @@
-# Meeko tooling reference (core 2.0.x)
+# Meeko tooling reference (core 2.1.x)
 
 CLI, diagnostics, Vite, ecosystem packages, testing and upgrade notes for projects that
 depend on `@meekojs/meeko`. Everything here is public API; run commands from **the
