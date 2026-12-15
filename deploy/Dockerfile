@@ -24,6 +24,12 @@ ARG NODE_BUILD=node:24-bookworm
 ARG NODE_RUNTIME=node:24-bookworm-slim
 
 # ---------------------------------------------------------------------------------------------------
+# Sólo `packageManager` del package.json raíz: así un cambio en sus scripts no invalida la instalación.
+FROM ${NODE_BUILD} AS package-manager
+COPY package.json /tmp/package.json
+RUN node -p "JSON.stringify({ private: true, packageManager: require('/tmp/package.json').packageManager })" > /package.json
+
+# ---------------------------------------------------------------------------------------------------
 # El workspace instalado y los paquetes que consumen las webs construidos.
 FROM ${NODE_BUILD} AS workspace
 ENV PNPM_HOME=/pnpm \
@@ -33,11 +39,15 @@ ENV PNPM_HOME=/pnpm \
 	NODE_OPTIONS=--max-old-space-size=8192
 WORKDIR /repo
 # pnpm sale de `packageManager` del package.json raíz (pnpm@12.14.0): una sola fuente.
-COPY package.json ./
+COPY --from=package-manager /package.json ./
 RUN corepack enable && corepack prepare --activate && pnpm --version
+# Las dependencias, sólo con el lockfile: cambiar un manifiesto o el código no las vuelve a descargar.
+# El almacén se queda en esta capa, que es la que se guarda en la caché del registro, en vez de en un
+# montaje de caché, que un runner nuevo empieza vacío.
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm fetch --store-dir /pnpm/store
 COPY . .
-RUN --mount=type=cache,id=meekojs-pnpm-store,target=/pnpm/store \
-	pnpm install --frozen-lockfile --store-dir /pnpm/store
+RUN pnpm install --frozen-lockfile --prefer-offline --store-dir /pnpm/store
 # El núcleo, UI, i18n, icon y la base documental, en orden topológico. Cada módulo que carga una app
 # debe estar aquí: `meeko build` lo lee de su dist (scripts/deploy-dockerfile.test.mjs lo comprueba).
 RUN pnpm -r --filter @meekojs/meeko --filter @meekojs/ui --filter @meekojs/i18n --filter @meekojs/icon --filter meeko-docs run build
