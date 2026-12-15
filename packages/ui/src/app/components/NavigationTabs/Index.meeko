@@ -3,6 +3,7 @@
 	// positioning; where that is missing, the link marks itself. A narrow screen scrolls the row sideways.
 	import type { UINavigationTabsItem, UINavigationTabsProps } from './types'
 
+	import { useCurrentPlace } from '../../composables/useCurrentPlace'
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
 	import { isCurrentLink, itemKey, linkTarget, revealCurrentOnChange } from '../../utils/navigation'
@@ -19,11 +20,17 @@
 	const text = uiMessages().navigationTabs
 	const root = useElementRef('root')
 
+	// The place of the current link, which a route with `to` changes without touching the props.
+	const currentPlace = useCurrentPlace(
+		() => props.items,
+		() => props.current,
+	)
+
 	onMounted(() =>
 		revealCurrentOnChange(
 			() => root.value,
 			'inline',
-			() => void [props.current, props.items],
+			() => void currentPlace.value,
 		),
 	)
 

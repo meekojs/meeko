@@ -31,6 +31,10 @@
 			"title": "Accessibility",
 			"intro": "The card is supplementary: <strong>nothing essential can live only in it</strong>. Someone using a screen reader, a switch or a touch device may never see it, so everything it holds (the profile, the links, the actions) must also be at the destination of the link or elsewhere on the page. That is why the trigger carries no <code>aria-describedby</code> or <code>aria-haspopup</code> and the card has no role: the link is announced as it is. With the keyboard, focus opens the card, <kbd>Tab</kbd> enters it without closing it, <kbd>Esc</kbd> closes it and returns the focus to the trigger, and leaving it with <kbd>Tab</kbd> closes it. If it needs a name, use <code>label</code>. For a short text that describes, use <tooltip>UITooltip</tooltip>.",
 			"touch": "On a touch device a tap does not open the card: the trigger stays the link or the button, and that is what is activated. Unlike <code>UITooltip</code>, it is always the script that opens it and never the browser's Interest Invokers (<code>interestfor</code>), which would open it on a tap and close it when the pointer leaves although the keyboard focus was still inside."
+		},
+		"loading": {
+			"title": "Content that loads",
+			"intro": "With <code>lazy</code>, the card mounts its content the first time it opens and keeps it afterwards. It waits for the components inside that load data with <code>await</code>: while it arrives a <code>UISkeleton</code> or the <code>loading</code> snippet is rendered, and if it fails, a notice with “Retry” or the <code>error(error, retry)</code> snippet. <code>loadingDelay</code> keeps a fast load from flashing. The <code>loading</code> and <code>error</code> snippets turn the wait on even without <code>lazy</code>; with none of the three, nothing changes and the content is in the server HTML."
 		}
 	}
 }

@@ -58,5 +58,9 @@
 	"label": {
 		"es": "Nombre accesible de la región que desplaza la tabla cuando no hay `caption`: la región lleva `role=\"region\"` y este `aria-label`. Con `caption` (o el snippet `caption`), éste nombra la región y `label` no se usa.",
 		"en": "Accessible name of the region that scrolls the table when there is no `caption`: the region carries `role=\"region\"` and this `aria-label`. With `caption` (or the `caption` snippet), that one names the region and `label` is not used."
+	},
+	"rowLabel": {
+		"es": "Nombre accesible del botón de una fila que se pulsa (`on:rowClick`); por defecto, el texto de la celda que lo contiene. Sin `on:rowClick` no se usa.",
+		"en": "Accessible name of the button of a pressable row (`on:rowClick`); by default, the text of the cell that holds it. Without `on:rowClick` it is not used."
 	}
 }

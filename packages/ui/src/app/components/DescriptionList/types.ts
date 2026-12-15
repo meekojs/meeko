@@ -27,8 +27,12 @@ export type UIDescriptionListProps = UIThemeProps<
 	{
 		/** Datos en orden de lectura. */
 		items: readonly UIDescriptionItem[]
-		/** Columnas en espacios amplios; una en móvil. */
-		columns?: 1 | 2 | 3
+		/**
+		 * Columnas en espacios amplios; una en móvil. Acepta número o cadena, como `columns` de `<UIFieldGroup>`.
+		 *
+		 * @since 2.2.0 Acepta también la cadena.
+		 */
+		columns?: 1 | 2 | 3 | '1' | '2' | '3'
 		/** Clases adicionales del elemento raíz; equivale a `ui.base`. */
 		class?: string
 	}

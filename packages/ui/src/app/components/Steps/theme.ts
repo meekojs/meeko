@@ -17,7 +17,7 @@ const { color } = appearance({ color: true }, { slot: 'base' }).variants
 
 /**
  * Receta de `UISteps`, con los slots `base` (el `<ol>`), `item`, `connector`, `indicator`, `icon`, `dot`, `numeral`,
- * `content`, `date`, `title`, `description` y `aside`. Sin variantes es una lista numerada `primary` de tamaño `md`,
+ * `content` (el texto, con el snippet `content` al final), `date`, `title`, `description` y `aside`. Sin variantes es una lista numerada `primary` de tamaño `md`,
  * horizontal desde `md`. El estado de cada paso pinta su indicador y su conector con {@link stepsStatusTheme}.
  *
  * @example
@@ -34,7 +34,7 @@ export const stepsTheme = defineTheme({
 			// Half of what the indicator is shorter than a line of the title: the indicator and the first line share their center.
 			'[--steps-offset:max(var(--ui-space-1)*0,calc((var(--ui-space-5)_-_var(--steps-indicator))/2))]',
 		],
-		item: 'relative flex min-w-0 gap-3 pb-6 last:pb-0',
+		item: 'relative flex min-w-0 flex-wrap gap-3 pb-6 last:pb-0',
 		connector: ['absolute w-0.5 rounded-full', 'start-[calc(var(--steps-indicator)/2_-_var(--ui-space-0-5)/2)] top-[calc(var(--steps-offset)_+_var(--steps-indicator)_+_var(--ui-space-1))] bottom-1'],
 		indicator: ['relative mt-(--steps-offset) inline-flex size-(--steps-indicator) shrink-0 items-center justify-center', 'rounded-full border-(length:--ui-border-width) border-solid leading-none font-medium tabular-nums'],
 		icon: 'size-[calc(var(--steps-indicator)*0.5)] shrink-0',
@@ -44,8 +44,8 @@ export const stepsTheme = defineTheme({
 		date: 'text-xs leading-4 text-ui-muted',
 		title: 'text-sm leading-5 font-medium text-ui-foreground',
 		description: 'text-ui-muted',
-		/** What each step carries at its end: the snippet `aside`, in the third column of `list`. */
-		aside: 'ms-auto flex shrink-0 flex-wrap items-center gap-2',
+		/** What each step carries at its end: the snippet `aside`, in the third column of `list`. It goes to the next line when it does not fit. */
+		aside: 'ms-auto flex max-w-full min-w-0 flex-wrap items-center gap-2',
 	},
 	variants: {
 		color,

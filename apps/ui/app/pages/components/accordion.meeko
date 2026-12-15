@@ -132,6 +132,11 @@
 			</UIDisclosure>
 		</DocsPreview>
 		<DocsCode bind:code="code.byHand" />
+		<h2 id="loading">{t('accordion.loading.title')}</h2>
+		<p>
+			<DocsText key="accordion.loading.intro" />
+		</p>
+		<DocsCode bind:code="code.loading" />
 		<h2 id="accessibility">{t('accordion.a11y.title')}</h2>
 		<p>
 			<DocsText key="accordion.a11y.text" />

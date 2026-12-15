@@ -31,6 +31,14 @@
 		"a11y": {
 			"title": "Accesibilidad",
 			"text": "Sigue el patrón de pestañas de ARIA: sólo la pestaña elegida entra en el orden de Tab y las flechas, <kbd>Inicio</kbd> y <kbd>Fin</kbd> mueven entre pestañas. Cada pestaña controla su panel con <code>aria-controls</code>. Nombra la lista con <code>label</code> o con <code>labelledBy</code> si un título visible ya lo hace."
+		},
+		"loading": {
+			"title": "Contenido que carga",
+			"intro": "Con <code>lazy</code>, cada panel monta su contenido la primera vez que se visita y lo conserva después. Espera a los componentes de dentro que cargan datos con <code>await</code>: mientras llegan se pinta un <code>UISkeleton</code> o el snippet <code>loading</code>, y si fallan, un aviso con «Reintentar» o el snippet <code>error(error, retry)</code>. <code>loadingDelay</code> evita que una carga rápida parpadee. Los snippets <code>loading</code> y <code>error</code> activan la espera aunque no uses <code>lazy</code>; sin ninguno de los tres, nada cambia y el contenido va en el HTML del servidor. Cada panel espera por separado. Un formulario con <code>useForm</code> dentro de un panel no se sustituye por el estado de carga al enviarse: basta su <code>submitting</code>, y así no pierde el foco ni lo escrito."
+		},
+		"shown": {
+			"title": "Cuándo es visible un panel",
+			"text": "<code>on:change</code> avisa de la pestaña que elige el lector; <code>on:shown</code>, de que el panel nuevo ya es visible (sin <code>hidden</code>) y puede recibir el foco, también cuando el modelo cambia desde código, por ejemplo al validar un paso de un formulario. Si el modelo cambia varias veces seguidas, avisa sólo de la pestaña que queda visible, y no lo hace en el primer render."
 		}
 	}
 }

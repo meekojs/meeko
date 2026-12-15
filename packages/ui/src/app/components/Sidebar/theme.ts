@@ -35,7 +35,7 @@ export const sidebarTheme = defineTheme({
 		// of <UILayoutDefault>), and as wide as its state says. Below `sidebar` it is only the bar of the drawer.
 		base: [
 			'group/sidebar ui-surface-neutral relative flex shrink-0 self-start overflow-x-clip bg-ui-surface font-sans text-md text-ui-foreground',
-			'sticky top-(--ui-sidebar-top) h-[calc(100dvh-var(--ui-sidebar-top))]',
+			'sticky top-(--ui-sidebar-top) h-[calc(var(--ui-viewport-height)-var(--ui-sidebar-top))]',
 			'transition-[width,visibility] duration-(--ui-duration-slow) ease-(--ui-ease-out)',
 			still,
 			'max-sidebar:static max-sidebar:block max-sidebar:h-auto max-sidebar:w-full max-sidebar:overflow-visible max-sidebar:border-0 max-sidebar:bg-transparent',

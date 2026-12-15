@@ -1,18 +1,22 @@
-import { defineApiRoute } from '@meekojs/meeko/server'
+import type { RequestContext } from '@meekojs/meeko/server'
 
-import { handleMcp, mcpTokenDigest } from '../dashboard/mcp'
+import { defineMcpServer } from '@meekojs/meeko/server'
 
-/** Requests per minute and client IP: an agent fixing errors calls a few tools at a time. */
-const mcpLimit = 120
+import type { ErrorsServices } from '../dashboard/errors-mcp'
 
-// The same variable as server/runtime.ts, which refuses to start with a short token.
-const token = mcpTokenDigest(process.env)
+import { errorsMcpJsonSchema } from '../../shared/schemas/errors-mcp'
+import { authorizeErrors, errorsTools } from '../dashboard/errors-mcp'
+import { mcpIcons } from '../dashboard/mcp-shared'
 
-// `POST /api/mcp`: the MCP server for Claude Code (README, «Errores desde Claude Code»). Like the
-// ingestion, it has no session and no `Origin`: the token of DASHBOARD_MCP_TOKEN is the proof.
-export default defineApiRoute({
-	origin: 'none',
-	contentType: 'response',
-	rateLimit: { limit: mcpLimit, window: '1m' },
-	handler: ({ context }) => handleMcp(context.request, token, () => context.services.dashboard.database()),
+// `POST /api/mcp`: the MCP server of the errors for Claude Code (README, «Errores desde Claude
+// Code»). Like the one of the documentation, it has no session: its keys live in `meeko_api_keys`.
+// `defineMcpServer` limits the requests per address and refuses those of a web page.
+export default defineMcpServer({
+	name: 'meeko-dashboard',
+	title: 'Meeko errors',
+	version: '1.0.0',
+	icons: mcpIcons,
+	authorize: (context: RequestContext<ErrorsServices>) => authorizeErrors(context, context.services.dashboard.database()),
+	toJsonSchema: errorsMcpJsonSchema,
+	tools: errorsTools,
 })

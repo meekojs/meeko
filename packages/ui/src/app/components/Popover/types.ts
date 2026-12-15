@@ -39,7 +39,8 @@ export type PopoverRole = 'menu' | 'dialog' | 'tooltip'
  * Atributos del disparador propio de `<UIPopover>`, el parámetro `trigger` del snippet `anchor`.
  * Cada clave es el nombre del atributo, así que el objeto sirve tal cual para `bind="trigger"`, en un
  * elemento o en un componente propio como `<AppButton bind="trigger">` que declare esas props y las
- * ponga en su botón. `<UIPopover>` encuentra el elemento por su `id` al montarse y le añade el
+ * ponga en su botón; `<UIButton bind="trigger">` y `<UIIconButton bind="trigger">` ya lo hacen, y conservan el
+ * anclaje, `aria-expanded`, el foco de vuelta y el funcionamiento sin JavaScript. `<UIPopover>` encuentra el elemento por su `id` al montarse y le añade el
  * teclado y el anclaje.
  * @since 1.8.0
  * @example
@@ -105,6 +106,36 @@ export interface PopoverSnippets {
 	trigger?: []
 	/** Un disparador propio, en lugar del botón: recibe sus atributos en {@link PopoverTrigger}. */
 	anchor?: [trigger: PopoverTrigger]
+	/**
+	 * Lo que se pinta en lugar del contenido mientras carga (un componente de dentro con `await useApi(…)`); sin él, un
+	 * esqueleto. El estado de carga se activa con `lazy` o con este snippet o `error`.
+	 *
+	 * @since 2.2.0
+	 */
+	loading?: []
+	/**
+	 * Lo que se pinta cuando el contenido no se pudo cargar, con el error y `retry`, que vuelve a cargarlo; sin él, un aviso
+	 * con «Reintentar».
+	 *
+	 * @since 2.2.0
+	 */
+	error?: [error: Error, retry: () => void]
+}
+
+/**
+ * Las clases adicionales por slot de `<UIPopover>` y de `<UITooltip>`, la prop `ui`.
+ *
+ * @since 2.2.0
+ * @example
+ * ```ts
+ * const ui: PopoverSlots = { base: 'max-w-sm', trigger: 'w-full justify-between' }
+ * ```
+ */
+export type PopoverSlots = {
+	/** El contenido, el elemento con `popover`. */
+	readonly base?: string | undefined
+	/** El `<button>` disparador que pinta Meeko. */
+	readonly trigger?: string | undefined
 }
 
 /**
@@ -142,14 +173,42 @@ export interface UIPopoverProps {
 	 * @example `<UIPopover surface="#7c3aed"><snippet name="trigger">Plan</snippet>Contenido</UIPopover>`
 	 */
 	readonly surface?: string
-	/** Clases del contenido, el elemento con `popover`. */
+	/** Clases del contenido, el elemento con `popover`; equivale a `ui.base`. */
 	readonly class?: string
-	/** Clases del `<button>` disparador que pinta Meeko. */
+	/**
+	 * Clases adicionales por slot: `base`, el contenido (el elemento con `popover`), y `trigger`, el `<button>` disparador
+	 * que pinta Meeko. Un disparador propio (el snippet `anchor`) lleva sus propias clases.
+	 *
+	 * @since 2.2.0
+	 * @example `<UIPopover bind:ui="{ trigger: 'w-full justify-between' }"><snippet name="trigger">Filtros</snippet>…</UIPopover>`
+	 */
+	readonly ui?: PopoverSlots
+	/**
+	 * Nombre anterior de `ui.trigger`: clases del `<button>` disparador que pinta Meeko, que se suman a las de `ui.trigger`.
+	 *
+	 * @deprecated Usa `ui.trigger`; `triggerClass` desaparece en la 3.0.
+	 */
 	readonly triggerClass?: string
 	/** `id` del disparador; por defecto, uno de `useId`. Con un disparador propio, el `id` que lleva. */
 	readonly triggerId?: string
 	/** Con `true`, el contenido mide al menos lo que el disparador (`anchor-size(width)`). */
 	readonly matchWidth?: boolean
+	/**
+	 * Monta el contenido la primera vez que se abre, en lugar de con la página, y lo conserva al cerrar. Lo que carga
+	 * (`await useApi(…)` en un componente del contenido) se pide entonces, con el snippet `loading` mientras llega. Sin
+	 * ella, el contenido va en el HTML del servidor. Un popover que se abre sin JavaScript (`popovertarget`) no monta su
+	 * contenido hasta hidratar.
+	 *
+	 * @since 2.2.0
+	 * @example `<UIPopover lazy role="dialog" label="Avisos"><snippet name="trigger">Avisos</snippet><Notices /></UIPopover>`
+	 */
+	readonly lazy?: boolean
+	/**
+	 * Milisegundos que espera antes de pintar `loading`, para que una carga rápida no parpadee; 0 por defecto.
+	 *
+	 * @since 2.2.0
+	 */
+	readonly loadingDelay?: number
 	/**
 	 * Con `mode="hint"`, milisegundos que el puntero espera sobre el disparador antes de abrir; `300` por defecto.
 	 *

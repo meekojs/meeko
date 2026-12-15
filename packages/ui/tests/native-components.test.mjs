@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 import { checkSource } from '../../meeko/dist/check.js'
 import { commandKeyTarget, commandRows, commandShortcut } from '../dist/app/utils/command-palette.js'
-import { builtinMessages, commandPaletteStatusText } from '../dist/app/utils/messages.js'
+import { builtinMessages, commandPaletteCountText, commandPaletteStatusText } from '../dist/app/utils/messages.js'
 import { createTabs, selectedTab, tabsKeyTarget } from '../dist/app/utils/tabs.js'
 import { withViewTransition } from '../dist/app/utils/view-transition.js'
 
@@ -144,7 +144,13 @@ test('tabs: choosing writes the model and the event, once, and never a disabled 
 		]
 		const model = signal('a')
 		const emitted = []
-		const tabs = createTabs({ items }, model, 'id', (value) => emitted.push(value))
+		const tabs = createTabs(
+			{ items },
+			model,
+			'id',
+			(value) => emitted.push(value),
+			() => {},
+		)
 		assert.equal(tabs.selected.value, 'a')
 		assert.equal(tabs.tabId(items[1]), 'id-tab-1')
 		assert.equal(tabs.panelId(items[1]), 'id-panel-1')
@@ -204,6 +210,16 @@ test('command palette: the arrows wrap around, and the shortcuts respect what th
 	assert.equal(commandShortcut(key('/'), false), true)
 	assert.equal(commandShortcut(key('/'), true), false, '/ is text inside a field')
 	assert.equal(commandShortcut(key('/', { altKey: true }), false), false)
+})
+
+test('command palette: the count of results is announced in singular and plural, in every language', () => {
+	assert.deepEqual(
+		['es', 'en'].map((locale) => [commandPaletteCountText(builtinMessages[locale].commandPalette, 1), commandPaletteCountText(builtinMessages[locale].commandPalette, 3)]),
+		[
+			['1 resultado', '3 resultados'],
+			['1 result', '3 results'],
+		],
+	)
 })
 
 test('command palette: each status has its notice, and the query is inserted literally', () => {

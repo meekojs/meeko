@@ -64,6 +64,15 @@ export const dataTableExamples = {
     bind:rows="rows.value" bind:columns="columns" bind:total="total.value" bind:loading="loading.value"
     model:sort="sort" model:filter="filter" model:page="page" />
 </template>`,
+	rowClick: `<UIDataTable
+  rowKey="id"
+  selectable
+  bind:rows="people"
+  bind:columns="columns"
+  bind:rowLabel="(person) => person.name"
+  bind:ui="{ bodyRow: 'text-sm' }"
+  on:rowClick="(person) => open(person)"
+/>`,
 }
 
 /** Los mismos ejemplos, en inglés. */
@@ -132,4 +141,13 @@ export const dataTableEnglishExamples = {
     bind:rows="rows.value" bind:columns="columns" bind:total="total.value" bind:loading="loading.value"
     model:sort="sort" model:filter="filter" model:page="page" />
 </template>`,
+	rowClick: `<UIDataTable
+  rowKey="id"
+  selectable
+  bind:rows="people"
+  bind:columns="columns"
+  bind:rowLabel="(person) => person.name"
+  bind:ui="{ bodyRow: 'text-sm' }"
+  on:rowClick="(person) => open(person)"
+/>`,
 }

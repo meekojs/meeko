@@ -13,6 +13,7 @@ import type { FactChanges } from './facts'
 import type { GateCheck, Proposal } from './gate'
 
 import { originalFile, readTranslation, translationFile, translationsFolder } from '../content/i18n'
+import { parseFrontmatter } from '../content/reference'
 import { contentHash, normalizeSourcePath, normalizeText } from '../sources/overlay'
 import { isInSkillFolder, isSkillFile, skillFileProblem, skillFolder } from '../sources/skill'
 import { maxProposalsPerRun } from './gate'
@@ -55,6 +56,9 @@ export const maxNoteChars = 1_000
 export const maxSummaryChars = 4_000
 export const maxSuggestionChars = 600
 export const maxSuggestions = 20
+
+/** Items of what a run did not get to, at most. */
+export const maxRemainingItems = 20
 
 /** A document of the site as the agent sees it. */
 export interface DocumentInfo {
@@ -115,6 +119,8 @@ export interface AgentWorkspace {
 export interface FinishReport {
 	readonly summary: string
 	readonly suggestions: readonly string[]
+	/** What the run did not get to, for the next one. */
+	readonly remaining: readonly string[]
 }
 
 /** What the tools accumulate during a run. */
@@ -452,6 +458,15 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 	 * loaded, also after several edits, so the gate can tell whether a person changed it meanwhile.
 	 */
 	const propose = (file: string, markdown: string, note: string): void => {
+		if (!markdown.trim()) throw new ToolInputError('The document cannot be empty')
+		// A draft whose frontmatter does not parse cannot be stored, and its text would be lost.
+		if (file.startsWith('docs/reference/') || file.startsWith(`${translationsFolder}/reference/`)) {
+			try {
+				parseFrontmatter(markdown, file)
+			} catch (error) {
+				throw new ToolInputError(error instanceof Error ? error.message : `${file}: its frontmatter cannot be read`)
+			}
+		}
 		const previous = state.proposals.get(file)
 		const notes = previous && previous.note !== note && !previous.note.includes(note) ? `${previous.note}; ${note}` : note
 		const loaded = workspace.documents.get(file)
@@ -615,22 +630,21 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 				await assertProposable(file)
 				const isNew = current(file) === undefined
 				const text = normalizeText(markdown)
-				if (!text.trim()) throw new ToolInputError('The document cannot be empty')
 				propose(file, text, plainText(note.trim()))
 				return reply(`${isNew ? 'Created' : 'Rewrote'} ${file} as a proposal of ${text.split('\n').length} lines.`, [file])
 			},
 		),
-		tool('check_proposals', 'Run the checks of the publication gate over every proposal of this run (render, frontmatter, links, external sites, HTML, size, replaced lines, source-hash) and list the problems of each. Call it before finish and fix what it reports: an existing document with problems is kept as a draft for a person instead of being published, but a NEW document with problems is not saved at all and its text is lost, so it must pass before you finish. A skill file that passes is still kept as a draft for review.', {}, async () => {
+		tool('check_proposals', 'Run the checks of the publication gate over every proposal of this run (render, frontmatter, links, external sites, HTML, size, replaced lines, source-hash) and list the problems of each. Call it before finish and fix what it reports: a document with problems is kept as a draft instead of being published, and readers of a NEW one see nothing until it passes. A skill file that passes is still kept as a draft for review.', {}, async () => {
 			if (!state.proposals.size) return 'Nothing is proposed yet.'
 			if (!workspace.checkProposals) return 'The gate is not available in this run; the proposals are checked when the run ends.'
 			const checks = await workspace.checkProposals([...state.proposals.values()])
 			const passes = (file: string): string => `${file}: passes${isSkillFile(file) ? "; a file of the skill is kept as a draft for a person's review" : ''}`
-			const fails = (check: (typeof checks)[number]): string => `${check.file}${check.existing ? '' : ' (a new document: it is NOT saved while it has problems, fix it before finish)'}:\n${check.problems.map((problem) => `  - ${problem}`).join('\n')}`
+			const fails = (check: (typeof checks)[number]): string => `${check.file}${check.existing ? '' : ' (a new document: the site does not have it until it passes)'}:\n${check.problems.map((problem) => `  - ${problem}`).join('\n')}`
 			return bounded(plainText(checks.map((check) => (check.unchanged ? `${check.file}: unchanged (the same text the site shows)` : check.problems.length ? fails(check) : passes(check.file))).join('\n')))
 		}),
 		tool(
 			'finish',
-			'End the run. Call it once, when the work of the run is done or a limit is near. summary says what you proposed and why; suggestions lists what needs a person because you may not do it: deleting or renaming a page, adding a guide to the catalog, fixing code or JSDoc, or anything you could not verify.',
+			'End the run. Call it once, when the work of the run is done or a limit is near. summary says what you proposed and why; suggestions lists what needs a person because you may not do it: deleting or renaming a page, adding a guide to the catalog, fixing code or JSDoc, or anything you could not verify; remaining lists what you planned and did not get to, which the next run reads first.',
 			{
 				summary: text('What the run proposed and why, in a few sentences.', { min: 1, max: maxSummaryChars }),
 				suggestions: {
@@ -638,9 +652,15 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 					json: { type: 'array', maxItems: maxSuggestions, items: { type: 'string', minLength: 1, maxLength: maxSuggestionChars }, description: 'Work for a person, one item each.' },
 					required: false,
 				},
+				remaining: {
+					schema: v.optional(v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(maxSuggestionChars))), v.maxLength(maxRemainingItems))),
+					json: { type: 'array', maxItems: maxRemainingItems, items: { type: 'string', minLength: 1, maxLength: maxSuggestionChars }, description: 'Work for your next run, one item each, with the file and what it lacks. Leave it out when nothing is left.' },
+					required: false,
+				},
 			},
-			async ({ summary, suggestions }) => {
-				state.finish = { summary: plainText(summary.trim()), suggestions: (suggestions ?? []).map((item) => plainText(item.trim())).filter(Boolean) }
+			async ({ summary, suggestions, remaining }) => {
+				const items = (list: readonly string[] | undefined): string[] => (list ?? []).map((item) => plainText(item.trim())).filter(Boolean)
+				state.finish = { summary: plainText(summary.trim()), suggestions: items(suggestions), remaining: items(remaining) }
 				return 'The run is finished. Do not call more tools.'
 			},
 		),

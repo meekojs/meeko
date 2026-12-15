@@ -24,7 +24,7 @@
 		},
 		"usage": {
 			"title": "Uso",
-			"text": "<code>groups</code> son los grupos de secciones, en orden, y cada sección tiene su contenido en el snippet <code>section-&lt;value&gt;</code>; <code>section</code> recibe las que no tienen el suyo. Deja fuera de <code>groups</code> las secciones que la persona no puede abrir, y comprueba el permiso también en el servidor. Sólo se monta la sección que se ve, y ninguna hasta que el modal se abre: guarda cada una por separado, porque lo escrito sin guardar se pierde al cambiar de sección."
+			"text": "<code>groups</code> son los grupos de secciones, en orden, y cada sección tiene su contenido en el snippet <code>section-&lt;value&gt;</code>; <code>section</code> recibe las que no tienen el suyo. Deja fuera de <code>groups</code> las secciones que la persona no puede abrir, y comprueba el permiso también en el servidor. Sólo se monta la sección que se ve, y ninguna hasta que el modal se abre: guarda cada una por separado, porque lo escrito sin guardar se pierde al cambiar de sección. <code>beforeSectionChange</code> recibe la sección elegida y la actual, y con <code>false</code> no cambia: úsalo para preguntar si hay cambios sin guardar."
 		},
 		"section": {
 			"title": "Abrir en una sección",

@@ -51,6 +51,20 @@ export interface AccordionSnippets {
 	item: [item: UIAccordionItem]
 	/** El título de cada sección, dentro de su `<summary>`; sin él, su `title`. Sólo contenido en línea: nada interactivo. */
 	title?: [item: UIAccordionItem]
+	/**
+	 * Lo que se pinta en una sección mientras su contenido carga (un componente de dentro con `await useApi(…)`); sin él,
+	 * un esqueleto. Cada sección espera por separado. El estado de carga se activa con `lazy` o con este snippet o `error`.
+	 *
+	 * @since 2.2.0
+	 */
+	loading?: []
+	/**
+	 * Lo que se pinta en una sección cuando su contenido no se pudo cargar, con el error y `retry`, que vuelve a cargarlo;
+	 * sin él, un aviso con «Reintentar».
+	 *
+	 * @since 2.2.0
+	 */
+	error?: [error: Error, retry: () => void]
 }
 
 /**
@@ -93,6 +107,21 @@ export type UIAccordionProps<Multiple extends boolean = false> = Omit<ElementAtt
 			 * sección donde está el acordeón.
 			 */
 			readonly headingLevel?: 2 | 3 | 4 | 5 | 6
+			/**
+			 * Monta el contenido de cada sección la primera vez que se abre, en lugar de con la página, y lo conserva al
+			 * cerrarla. Lo que carga (`await useApi(…)` en un componente de la sección) se pide entonces, con el snippet
+			 * `loading` mientras llega. Sin ella, todas las secciones van en el HTML del servidor.
+			 *
+			 * @since 2.2.0
+			 * @example `<UIAccordion lazy bind:items="items"><snippet name="item" params="item"><Answers bind:id="item.value" /></snippet></UIAccordion>`
+			 */
+			readonly lazy?: boolean
+			/**
+			 * Milisegundos que espera antes de pintar `loading`, para que una carga rápida no parpadee; 0 por defecto.
+			 *
+			 * @since 2.2.0
+			 */
+			readonly loadingDelay?: number
 			/** Clases adicionales del elemento raíz; equivale a `ui.base`. */
 			readonly class?: string
 		}

@@ -9,7 +9,7 @@ import { defineTheme } from '../../utils/theme'
 import { dash, tick } from '../Checkbox/theme'
 
 /**
- * Receta de `UIDataTable`, con los slots `base`, `toolbar`, `filter`, `tools`, `table` (el contenedor de la tabla),
+ * Receta de `UIDataTable`, con los slots `base`, `toolbar`, `filter`, `tools`, `table` (el contenedor de la tabla), `bodyRow` (cada fila del cuerpo), `rowButton` (el botón de una fila que se pulsa),
  * `sortButton`, `sortIcon`, `selectLabel`, `select` (la casilla de una fila), `columns` (las casillas del menú de
  * columnas), `column`, `footer`, `selection` y `pagination`. Sin variantes: la densidad y la distribución son las de
  * `UITable`.
@@ -33,6 +33,9 @@ export const dataTableTheme = defineTheme({
 		// What the app adds with the `toolbar` snippet, and the menu of columns, at the end of the row.
 		tools: 'ms-auto flex flex-wrap items-center gap-2',
 		// The frame of the table: its container clips what scrolls, and it brings the radius and the border.
+		// The classes of the rows of the body of the table (`ui.bodyRow` of <UITable>) and of the button of a pressable row.
+		bodyRow: '',
+		rowButton: '',
 		table: 'rounded-lg border-(length:--ui-border-width) border-solid border-ui-border',
 		// The header of a sortable column is a button that looks like its text: the arrow says the state, the `aria-sort` of the <th> tells it, and `data-sort` of the button styles it.
 		sortButton: [

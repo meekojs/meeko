@@ -72,7 +72,7 @@ export interface UISettingsModalSnippets<Value extends string = string> {
  * El modelo por defecto lo abre y lo cierra, y `model:section` es el `value` de la sección elegida: cámbialo para abrir el
  * modal en una concreta. Sin él, o con uno que no está en `groups` (un enlace viejo, un permiso retirado), se ve la primera.
  * Sólo se monta la sección que se ve, y ninguna hasta que el modal se abre: lo que el usuario escribió sin guardar se
- * pierde al cambiar de sección. El evento `close` recibe el motivo, como en `<UIModal>`. `ui` añade clases a sus slots:
+ * pierde al cambiar de sección. `beforeSectionChange` puede preguntar antes y `keepMounted` conserva las visitadas. El evento `close` recibe el motivo, como en `<UIModal>`. `ui` añade clases a sus slots:
  * los de `<UIModal>` (`base`, `heading`, `title`, `description`, `close` y `body`), los de la navegación (`nav`, `group`,
  * `groupTitle`, `list`, `item`, `link`, `icon` y `label`) y los de la sección (`panel`, `panelHeading`, `panelTitle` y
  * `panelDescription`).
@@ -101,8 +101,23 @@ export type UISettingsModalProps<Value extends string = string> = UIThemeProps<
 		readonly closeOnEscape?: boolean
 		/** Permite descartar con un clic en el fondo; `true` por defecto. */
 		readonly closeOnBackdrop?: boolean
-		/** Se consulta antes de descartar el modal, como en `<UIModal>`: con `false`, sigue abierto. No se consulta al cambiar de sección. */
+		/** Se consulta antes de descartar el modal, como en `<UIModal>`: con `false`, sigue abierto. Para el cambio de sección está `beforeSectionChange`. */
 		readonly beforeDismiss?: UIModalProps['beforeDismiss']
+		/**
+		 * Se consulta cuando el usuario elige otra sección, con su `value` y el de la actual: con `false`, o una promesa de
+		 * `false`, sigue en la que está, por ejemplo porque tiene cambios sin guardar. Escribir tú el modelo `section` no la consulta.
+		 *
+		 * @since 2.2.0
+		 * @example `<UISettingsModal title="Configuración" model="open" bind:groups="groups" bind:beforeSectionChange="() => !dirty.value || confirmDiscard()" />`
+		 */
+		readonly beforeSectionChange?: (next: Value, current: Value) => boolean | Promise<boolean>
+		/**
+		 * Conserva montadas las secciones ya visitadas, ocultas, también al cerrar el modal: lo escrito sin guardar sigue ahí al
+		 * volver. Cada una se monta la primera vez que se ve.
+		 *
+		 * @since 2.2.0
+		 */
+		readonly keepMounted?: boolean
 		/** Nombre accesible del botón de cierre; usa los mensajes de UI por defecto. */
 		readonly closeLabel?: string
 		/** Clases adicionales del `<dialog>`; equivale a `ui.base`. */

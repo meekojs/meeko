@@ -21,6 +21,12 @@
 		"a11y": {
 			"title": "Accesibilidad",
 			"text": "Un aviso <code>danger</code> se anuncia al aparecer con <code>role=\"alert\"</code>; el resto se lee como una nota. Usa <code>status</code> cuando el aviso aparece tras una acción y <code>none</code> cuando ya está dentro de una región viva, para que no se anuncie dos veces. El botón de cierre tiene nombre accesible en el idioma del documento."
+		},
+		"banner": {
+			"title": "Franja de página",
+			"text": "Con <code>layout=\"banner\"</code> el aviso es una franja de lado a lado, con sólo el borde inferior, y su contenido (icono, texto y cierre) queda alineado con el ancho de la página en un contenedor propio, el slot <code>container</code>. Sirve para los avisos fijos de un panel: entorno de pruebas, cuenta en pausa o un pago pendiente.",
+			"bannerTitle": "Servidor de pruebas",
+			"bannerText": "Lo que cambies aquí no llega a producción."
 		}
 	}
 }

@@ -7,9 +7,12 @@
 // `autoimport:useApi`), `diagnostic:<code>`, or `ui:<Component>`.
 import { createHash } from 'node:crypto'
 
+import type { SourceOverlay } from '../sources/overlay'
+
 import { apiConfigKeys, apiIndex, apiSymbolInfo, apiSymbolMarkdown } from '../content/api'
 import { diagnosticTexts } from '../content/core-code'
 import { autoImportNames, cliCommands } from '../content/reference'
+import { createSourceContext, withSourceContext } from '../content/repository'
 import { documentedComponents, uiPropTables } from '../content/ui-props'
 
 /** What changed between two sets of facts, each list sorted. */
@@ -79,6 +82,11 @@ function hash(text: string): string {
 export async function codeFacts(texts?: ReadonlyMap<string, string>): Promise<Record<string, string>> {
 	// fromEntries defines own properties, so no id can reach the prototype.
 	return Object.fromEntries([...(texts ?? (await codeFactTexts()))].map(([id, text]) => [id, hash(text)]))
+}
+
+/** The fingerprint of the code of this process, read in a context of its own over `documents`, as a run reads it. */
+export function currentCodeFacts(documents: SourceOverlay): Promise<Record<string, string>> {
+	return withSourceContext(createSourceContext(documents, 'es'), () => codeFacts())
 }
 
 /** The facts added, removed and changed from `previous` to `current`. */

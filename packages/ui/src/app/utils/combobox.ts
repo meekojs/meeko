@@ -10,6 +10,7 @@ import { computed, effect, onCleanup, signal, untrack } from '@meekojs/meeko'
 
 import type { ComboboxOptionState, ComboboxSettings } from '../components/Combobox/types'
 import type { SelectEntry, SelectGroup, SelectStatus } from '../components/Select/types'
+import type { FieldDescription } from './field-context'
 
 import { centerInScroller, scrollingAncestor } from './navigation'
 import { createTypeahead, isComposingKey, listKeyTarget, normalizeText, typeaheadIndex, typeaheadKey } from './popover'
@@ -48,7 +49,7 @@ export interface ComboboxCreation {
 }
 
 /** What the template of `<UICombobox>` reads and the component runs. */
-export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unknown>, id: string, emit: (value: unknown) => void, creation?: ComboboxCreation) {
+export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unknown>, id: string, emit: (value: unknown) => void, creation?: ComboboxCreation, describedByField?: FieldDescription) {
 	const listboxId = `${id}-listbox`
 	const triggerId = computed(() => props.id ?? props.field?.id ?? `${id}-trigger`)
 	const multiple = computed(() => props.multiple === true)
@@ -124,7 +125,8 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 		const count = found.value.reduce((total, group) => total + group.entries.length, 0)
 		return count ? { state: 'results', count } : { state: 'empty' }
 	})
-	const describedBy = computed(() => props.describedBy ?? props.field?.describedBy.value)
+	// The ids the application gives, or else those of the field and of the <UIField> around the control (when it is the control of that field).
+	const describedBy = computed(() => (props.describedBy !== undefined ? props.describedBy : [...new Set([props.field?.describedBy.value, describedByField?.(triggerId.value)].flatMap((ids) => ids?.split(' ') ?? []).filter(Boolean))].join(' ') || undefined))
 	/** The id of the message that says why a required control found empty is invalid. */
 	const requiredId = `${id}-required`
 	/** Whether the application already shows an error for this control: a <UIField> names its own in `describedBy` (`<id>-error`), and the field of useForm carries its message. */
@@ -353,6 +355,15 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 		if (open.value) close()
 		else openList()
 	}
+	/** The arrow of a searchable combobox, for the pointer only: it opens or closes the list, and the input keeps (or takes) the focus. */
+	const arrowClick = (): void => {
+		if (props.disabled) return
+		if (open.value) close()
+		else {
+			rootElement?.querySelector<HTMLElement>('[data-meeko-select-trigger]')?.focus()
+			openList()
+		}
+	}
 	const inputClick = (): void => {
 		if (!open.value) openList()
 	}
@@ -500,6 +511,7 @@ export function createCombobox<T>(props: ComboboxSettings<T>, model: Signal<unkn
 		keydown,
 		keyup,
 		triggerClick,
+		arrowClick,
 		inputClick,
 		input,
 		keepFocus,

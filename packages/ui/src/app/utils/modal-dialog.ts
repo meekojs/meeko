@@ -104,10 +104,20 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 		const rect = element.getBoundingClientRect()
 		return event.target === element && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)
 	}
-	function openElement() {
+	function stack() {
 		// Guardar el orden en el DOM también conserva la pila tras recargas del helper por HMR.
 		const order = Math.max(0, ...orderedDialogs(element.ownerDocument).map((dialog) => Number(dialog.getAttribute(orderAttribute)))) + 1
 		element.setAttribute(orderAttribute, String(order))
+	}
+	/** Opened without the model, by a native `command`: the model follows, so that everything that closes it finds it open. */
+	const follow = () => {
+		if (!element.open || open.value || closing) return
+		stack()
+		syncBackdrop(element.ownerDocument)
+		open.value = true
+	}
+	function openElement() {
+		stack()
 		try {
 			element.showModal()
 		} catch (error) {
@@ -140,7 +150,7 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 	}
 	// `closedby` no distingue Esc de un clic fuera: el motivo sale del último `pointerdown`.
 	const cancel = (event: Event) => {
-		// Opened without the model, by a `commandfor` of the application: there is no model to close it with.
+		follow()
 		if (!open.value) return
 		event.preventDefault()
 		const reason = pointerOutside ? 'backdrop' : 'escape'
@@ -169,6 +179,8 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 		})
 	}
 	const pointerdown = (event: PointerEvent) => {
+		// Here too: a browser without `closedby` may not fire `toggle` on a dialog either.
+		follow()
 		pointerOutside = outside(event)
 	}
 	// El clic fuera sin `closedby="any"`: un navegador sin `closedby` o un modal que sólo admite ese cierre.
@@ -176,6 +188,7 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 		if (!closing && open.value && pointerOutside && outside(event) && options.closeOnBackdrop !== false) void request('backdrop')
 		pointerOutside = false
 	}
+	element.addEventListener('toggle', follow)
 	element.addEventListener('cancel', cancel)
 	element.addEventListener('close', close)
 	element.addEventListener('pointerdown', pointerdown)
@@ -205,6 +218,7 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 		request,
 		dispose() {
 			stop()
+			element.removeEventListener('toggle', follow)
 			element.removeEventListener('cancel', cancel)
 			element.removeEventListener('close', close)
 			element.removeEventListener('pointerdown', pointerdown)

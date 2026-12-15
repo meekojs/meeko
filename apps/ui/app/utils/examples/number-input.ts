@@ -23,6 +23,11 @@ export const numberInputExamples = {
 	appearance: `<!-- variant, color, size y radius son los de UIInput -->
 <UINumberInput variant="soft" aria-label="Cantidad" />
 <UINumberInput size="lg" radius="full" aria-label="Cantidad" />`,
+	split: `<UIField id="units" label="Unidades" width="xs">
+  <snippet name="default" params="id">
+    <UINumberInput name="units" buttons="split" model="units" bind:min="1" bind:max="10" bind:id="id" />
+  </snippet>
+</UIField>`,
 	states: `<UIField id="guests" label="Invitados" required bind:error="guestsError.value">
   <snippet name="default" params="id, describedBy">
     <UINumberInput name="guests" required model="guests" bind:min="1"
@@ -73,6 +78,11 @@ export const numberInputEnglishExamples = {
 	appearance: `<!-- variant, color, size and radius are those of UIInput -->
 <UINumberInput variant="soft" aria-label="Quantity" />
 <UINumberInput size="lg" radius="full" aria-label="Quantity" />`,
+	split: `<UIField id="units" label="Units" width="xs">
+  <snippet name="default" params="id">
+    <UINumberInput name="units" buttons="split" model="units" bind:min="1" bind:max="10" bind:id="id" />
+  </snippet>
+</UIField>`,
 	states: `<UIField id="guests" label="Guests" required bind:error="guestsError.value">
   <snippet name="default" params="id, describedBy">
     <UINumberInput name="guests" required model="guests" bind:min="1"

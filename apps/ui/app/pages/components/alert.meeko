@@ -68,6 +68,19 @@
 			</UIButton>
 		</DocsPreview>
 		<DocsCode bind:code="code.alert" />
+		<h2 id="banner">{t('alert.banner.title')}</h2>
+		<p>
+			<DocsText key="alert.banner.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIAlert
+				layout="banner"
+				color="info"
+				bind:title="t('alert.banner.bannerTitle')"
+				bind:description="t('alert.banner.bannerText')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.banner" />
 		<p>
 			<DocsText key="alert.snippets" />
 		</p>

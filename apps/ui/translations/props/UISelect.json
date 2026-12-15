@@ -122,5 +122,9 @@
 	"radius": {
 		"es": "Radio del contorno del disparador, de `none` a `full`; `\"md\"` por defecto.",
 		"en": "Radius of the trigger's outline, from `none` to `full`; `\"md\"` by default."
+	},
+	"emptyText": {
+		"es": "Texto de la caja cuando no hay opciones, como `emptyText` de `<UITable>`; sin él, `select.noOptions` de `ui.messages` («No hay opciones» en español).",
+		"en": "Text of the box when there are no options, like `emptyText` of `<UITable>`; without it, `select.noOptions` of `ui.messages` («No options» in English)."
 	}
 }

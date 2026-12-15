@@ -63,6 +63,12 @@
 			"buildText": "Entregamos por iteraciones cortas, con algo que probar en cada una.",
 			"support": "Acompañamiento",
 			"supportText": "Seguimos después del lanzamiento: soporte, mejoras y medición."
+		},
+		"content": {
+			"title": "Contenido propio",
+			"text": "El snippet <code>content</code> recibe el paso y su posición, como <code>aside</code>, y se pinta dentro de la columna del texto, bajo el título y la descripción: insignias, fechas previstas y reales o una nota larga. El snippet <code>aside</code> se encoge y pasa a la línea siguiente si no cabe.",
+			"label": "Entregas",
+			"badge": "Previsto"
 		}
 	}
 }

@@ -12,8 +12,8 @@
 		"en": "Visually hides the legend; it still names the group for assistive technologies."
 	},
 	"columns": {
-		"es": "Columnas de la rejilla de campos: `1`, `2` (desde `sm`) o `3` (dos desde `sm` y tres desde `lg`); un hijo ocupa dos con `sm:col-span-2`. `\"1\"` por defecto, y siempre con `layout=\"horizontal\"`.",
-		"en": "Columns of the grid of fields: `1`, `2` (from `sm`) or `3` (two from `sm` and three from `lg`); a child takes two with `sm:col-span-2`. `\"1\"` by default, and always with `layout=\"horizontal\"`."
+		"es": "Columnas de la rejilla de campos: `1`, `2` (desde `sm`) o `3` (dos desde `sm` y tres desde `lg`); un hijo ocupa dos con `sm:col-span-2`. Acepta número o cadena, como `columns` de `<UIDescriptionList>`; `\"1\"` por defecto, y siempre con `layout=\"horizontal\"`.",
+		"en": "Columns of the grid of fields: `1`, `2` (from `sm`) or `3` (two from `sm` and three from `lg`); a child takes two with `sm:col-span-2`. It accepts a number or a string, like `columns` of `<UIDescriptionList>`; `\"1\"` by default, and always with `layout=\"horizontal\"`."
 	},
 	"gap": {
 		"es": "Separación entre la cabecera, los campos y el pie: `sm`, `md` o `lg`; `\"md\"` por defecto.",

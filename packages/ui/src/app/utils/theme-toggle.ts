@@ -12,6 +12,8 @@ import { builtinMessages, canonicalLocale, themeCycleLabel } from './messages'
 /** What the toggle receives besides its snippets. */
 export interface ThemeToggleOptions {
 	readonly mode?: string | undefined
+	/** What the cycle button paints: the `"current"` theme (by default) or the `"next"` one, the one a press moves to. */
+	readonly shows?: 'current' | 'next' | undefined
 	readonly themes?: readonly string[] | undefined
 	readonly labels?: Readonly<Record<string, string | undefined>> | undefined
 	readonly messages?: ThemeToggleMessages | undefined
@@ -28,7 +30,8 @@ export interface ThemeToggleItem {
 	/**
 	 * Tokens of `data-meeko-theme-icon` (cycle mode): the choice and, in a list without `"system"`,
 	 * `system-light` or `system-dark` on the themes of `system`, which the style of `<head>` that
-	 * `theme` adds shows in that mode.
+	 * `theme` adds shows in that mode. With `shows: "next"` they are the tokens of the choice before it, so the
+	 * choice that a press moves to is the one painted.
 	 */
 	readonly icon: string
 }
@@ -79,11 +82,10 @@ function themeToggleList(toggle: Pick<ThemeToggleState<string, string>, 'choices
 	}
 	if (!list.length) throw new TypeError('<UIThemeToggle>: themes must name at least one theme')
 	const system = toggle.system && !list.includes('system') ? toggle.system : undefined
-	return list.map((name): ThemeToggleItem => ({
-		name,
-		label: labelOf(options, name),
-		icon: [name, ...(system?.light === name ? ['system-light'] : []), ...(system?.dark === name ? ['system-dark'] : [])].join(' '),
-	}))
+	const tokens = list.map((name) => [name, ...(system?.light === name ? ['system-light'] : []), ...(system?.dark === name ? ['system-dark'] : [])].join(' '))
+	// An icon shows while the theme of the choice before it is the current one: its press moves to this choice.
+	const shown = (index: number): string => tokens[options.shows === 'next' ? (index - 1 + list.length) % list.length : index]!
+	return list.map((name, index): ThemeToggleItem => ({ name, label: labelOf(options, name), icon: shown(index) }))
 }
 
 /** What `<UIThemeToggle>` says about the current theme; see {@link ThemeToggleStatus}. */

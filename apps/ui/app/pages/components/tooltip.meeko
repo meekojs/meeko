@@ -53,6 +53,11 @@
 				bind:links="{ popover: '/components/popover' }"
 			/>
 		</p>
+		<h2 id="classes">{t('tooltip.classes.title')}</h2>
+		<p>
+			<DocsText key="tooltip.classes.text" />
+		</p>
+		<DocsCode bind:code="code.tooltipUi" />
 		<h2 id="accessibility">{t('tooltip.a11y.title')}</h2>
 		<p>
 			<DocsText

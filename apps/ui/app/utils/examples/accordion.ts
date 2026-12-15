@@ -39,6 +39,17 @@ export const accordionExamples = {
 	byHand: `<!-- Los <UIDisclosure> con el mismo name forman un grupo exclusivo, sin JavaScript -->
 <UIDisclosure name="faq" summary="Envíos"><p>…</p></UIDisclosure>
 <UIDisclosure name="faq" summary="Devoluciones"><p>…</p></UIDisclosure>`,
+	loading: `<!-- Cada sección espera por separado; app/components/ReturnsPolicy.meeko carga con await useApi(...) -->
+<UIAccordion model:open="open" lazy bind:loadingDelay="150" bind:items="items">
+  <snippet name="loading"><UISkeleton bind:lines="3" /></snippet>
+  <snippet name="error" params="error, retry">
+    <p>No se pudo cargar: {error.message}</p>
+    <UIButton on:click="retry">Reintentar</UIButton>
+  </snippet>
+  <snippet name="item" params="item">
+    <ReturnsPolicy bind:section="item.value" />
+  </snippet>
+</UIAccordion>`,
 }
 
 /** The same examples, in English. */
@@ -82,4 +93,15 @@ export const accordionEnglishExamples = {
 	byHand: `<!-- <UIDisclosure> with the same name form an exclusive group, without JavaScript -->
 <UIDisclosure name="faq" summary="Shipping"><p>…</p></UIDisclosure>
 <UIDisclosure name="faq" summary="Returns"><p>…</p></UIDisclosure>`,
+	loading: `<!-- Each section waits on its own; app/components/ReturnsPolicy.meeko loads with await useApi(...) -->
+<UIAccordion model:open="open" lazy bind:loadingDelay="150" bind:items="items">
+  <snippet name="loading"><UISkeleton bind:lines="3" /></snippet>
+  <snippet name="error" params="error, retry">
+    <p>It could not be loaded: {error.message}</p>
+    <UIButton on:click="retry">Retry</UIButton>
+  </snippet>
+  <snippet name="item" params="item">
+    <ReturnsPolicy bind:section="item.value" />
+  </snippet>
+</UIAccordion>`,
 }

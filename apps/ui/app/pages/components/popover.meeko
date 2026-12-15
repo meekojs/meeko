@@ -152,6 +152,39 @@
 			<DocsText key="popover.anchor.intro" />
 		</p>
 		<DocsCode bind:code="code.popoverAnchor" />
+		<p>
+			<DocsText key="popover.anchor.button" />
+		</p>
+		<DocsPreview>
+			<UIPopover
+				role="dialog"
+				bind:label="t('popover.anchor.label')"
+			>
+				<snippet
+					name="anchor"
+					params="trigger"
+				>
+					<UIButton
+						variant="outline"
+						bind="trigger"
+					>
+						{t('popover.anchor.label')}
+					</UIButton>
+				</snippet>
+				<p>{t('popover.anchor.body')}</p>
+			</UIPopover>
+		</DocsPreview>
+		<DocsCode bind:code="code.popoverOwnTrigger" />
+		<h2 id="loading">{t('popover.loading.title')}</h2>
+		<p>
+			<DocsText key="popover.loading.intro" />
+		</p>
+		<DocsCode bind:code="code.popoverLoading" />
+		<h2 id="classes">{t('popover.classes.title')}</h2>
+		<p>
+			<DocsText key="popover.classes.text" />
+		</p>
+		<DocsCode bind:code="code.popoverUi" />
 		<h2 id="accessibility">{t('popover.a11y.title')}</h2>
 		<p>
 			<DocsText key="popover.a11y.intro" />

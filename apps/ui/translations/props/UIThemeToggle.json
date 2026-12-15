@@ -42,5 +42,9 @@
 	"id": {
 		"es": "`id` del elemento raíz, el `<form>`.",
 		"en": "`id` of the root element, the `<form>`."
+	},
+	"shows": {
+		"es": "Qué pinta el botón de `mode=\"cycle\"`: el tema `\"current\"` (por defecto) o el `\"next\"`, al que pasa al pulsarlo (un sol en el tema oscuro). El nombre accesible dice siempre los dos, el actual y el siguiente. `mode=\"select\"` pinta todas las elecciones y lo ignora.",
+		"en": "What the button of `mode=\"cycle\"` paints: the `\"current\"` theme (the default) or the `\"next\"` one, which a press moves to (a sun in the dark theme). The accessible name always says both, the current and the next. `mode=\"select\"` paints every choice and ignores it."
 	}
 }

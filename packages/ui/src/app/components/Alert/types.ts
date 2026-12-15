@@ -32,6 +32,15 @@ export type UIAlertProps = Omit<ElementAttributes<'section'>, 'title' | 'role' |
 			 * @example `<UIAlert surface="#7c3aed" title="Novedad" />`
 			 */
 			surface?: string
+			/**
+			 * Disposición: `box`, una caja con borde y esquinas redondeadas, o `banner`, una franja de lado a lado con sólo el
+			 * borde inferior, cuyo contenido (icono, texto y cierre) va en un contenedor del ancho de la página (`ui.container`);
+			 * `"box"` por defecto.
+			 *
+			 * @since 2.2.0
+			 * @example `<UIAlert layout="banner" color="info" title="Servidor de pruebas" />`
+			 */
+			layout?: 'banner' | 'box'
 			/** Título visible. */
 			title?: string
 			/** Contenido breve del aviso. */

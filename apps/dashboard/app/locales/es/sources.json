@@ -42,6 +42,27 @@
 			"noneHint": "Una guía nueva se declara primero en el catálogo del código (packages/docs-content/src/content/catalog.ts).",
 			"back": "Volver a Fuentes",
 			"others": "Otras guías por escribir"
+		},
+		"emptyAgent": "El agente no tiene borradores pendientes en las fuentes.",
+		"draft": {
+			"title": "Página nueva del agente",
+			"description": "El agente la escribió, pero no pudo publicarla. Corrígela y créala, o descártala: mientras siga aquí, el agente la retoma en su siguiente ejecución.",
+			"why": "Por qué espera",
+			"file": "Archivo",
+			"since": "Espera desde",
+			"savedAt": "Último guardado",
+			"problems": "Lo que impidió publicarla",
+			"label": "Texto de la página (Markdown)",
+			"hint": "Al crearla se guarda en la base de datos y aparece en la web con el siguiente snapshot. Después se edita como cualquier fuente, con su vista previa.",
+			"submit": "Crear página",
+			"failed": "No se creó la página",
+			"leave": "Hay cambios sin guardar en el borrador. ¿Salir de todos modos?",
+			"discard": "Descartar",
+			"discarding": "Descartando…",
+			"discardTitle": "Descartar el borrador",
+			"discardText": "Su texto se borra y no se puede recuperar. El agente puede volver a proponer la página.",
+			"notDiscarded": "No se descartó el borrador",
+			"note": "Motivo del agente"
 		}
 	}
 }

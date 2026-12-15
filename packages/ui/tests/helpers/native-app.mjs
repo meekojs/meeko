@@ -15,6 +15,16 @@ const showcase = `<script lang="ts">
 	const tab = signal<'account' | 'team' | 'billing' | 'audit'>('team')
 	const tabs = [{ value: 'account', label: 'Cuenta' }, { value: 'team', label: 'Equipo' }, { value: 'billing', label: 'Facturación', disabled: true }, { value: 'audit', label: 'Auditoría' }] as const
 	const second = signal('one')
+	const step = signal<'one' | 'two' | 'three'>('one')
+	const shown = signal<string[]>([])
+	/** What a form by steps does when a step shows up: focuses its field, and records whether the panel was already visible and took the focus. */
+	function onShown(value: string) {
+		const field = document.getElementById('step-' + value)
+		const panel = field?.closest('[role=tabpanel]') as HTMLElement | null
+		const visible = panel !== null && !panel.hidden
+		field?.focus()
+		shown.value = [...shown.value, value + ':' + visible + ':' + (document.activeElement === field)]
+	}
 	const changes = signal<string[]>([])
 
 	interface Result { title: string; url: string; excerpt: string; sections?: Result[] }
@@ -76,6 +86,14 @@ const showcase = `<script lang="ts">
 			</UITabs>
 			<p id="tab-value">{tab.value}|{changes.value.join()}</p>
 			<button id="tab-external" type="button" on:click="() => (tab.value = 'audit')">Auditoría desde fuera</button>
+		</section>
+		<section id="tabs-steps">
+			<UITabs model="step" label="Pasos" bind:items="[{ value: 'one', label: 'Paso 1' }, { value: 'two', label: 'Paso 2' }, { value: 'three', label: 'Paso 3' }]" on:shown="onShown">
+				<snippet name="panel" params="item"><input bind:id="'step-' + item.value" bind:aria-label="'Campo ' + item.label" /></snippet>
+			</UITabs>
+			<p id="shown-log">{shown.value.join()}</p>
+			<button id="go-two" type="button" on:click="() => (step.value = 'two')">Al paso 2</button>
+			<button id="go-quick" type="button" on:click="() => { step.value = 'three'; step.value = 'two' }">Tres y de vuelta al dos</button>
 		</section>
 		<section id="tabs-two">
 			<UITabs labelledBy="tab-title" model="second" bind:items="[{ value: 'one', label: 'Uno' }, { value: 'two', label: 'Dos' }]">

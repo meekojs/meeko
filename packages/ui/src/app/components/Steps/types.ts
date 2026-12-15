@@ -48,6 +48,13 @@ export interface UIStepsItem {
 export interface StepsSnippets {
 	/** Contenido al final de cada paso (por ejemplo, un `<UIBadge>`); en `list`, la tercera columna desde `sm`. Recibe el paso y su posición. */
 	aside?: [item: UIStepsItem, index: number]
+	/**
+	 * Contenido propio bajo el título y la descripción de cada paso, dentro de la columna del texto (insignias, fechas, una nota
+	 * larga). Recibe el paso y su posición, como `aside`.
+	 *
+	 * @since 2.2.0
+	 */
+	content?: [item: UIStepsItem, index: number]
 }
 
 /**

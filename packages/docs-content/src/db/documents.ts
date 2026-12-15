@@ -11,6 +11,7 @@ import { pendingEntries } from '../content/reference'
 import { createSourceContext, isDocument, withSourceContext } from '../content/repository'
 import { firstHeading, referenceTitle, translationTitle } from '../sources/discover'
 import { contentHash, normalizeSourcePath, normalizeText } from '../sources/overlay'
+import { deleteDocumentDraft } from './document-drafts'
 import { transaction } from './pool'
 import { assertPublishable, maxRevisionLength, renderDocuments } from './revisions'
 import { getSource } from './sources'
@@ -188,7 +189,8 @@ function titleOf(derive: () => string, file: string): string {
  * Creates a source of the database (`origin` `database`) whose base text is `input.markdown`, as
  * {@link planDocument} allows: the site shows it from the next snapshot. A removed source that held
  * the same page is restored with the new text instead of inserted, and the revision it had
- * published is archived so the text shown is the new one. Throws {@link DocumentError}.
+ * published is archived so the text shown is the new one. The draft kept for that file, if any, is
+ * deleted with it. Throws {@link DocumentError}.
  */
 export async function createDocument(db: Database, input: NewDocument): Promise<SourceRecord> {
 	const plan = await planDocument(db, input)
@@ -205,6 +207,7 @@ export async function createDocument(db: Database, input: NewDocument): Promise<
 				id = plan.removedId
 				await client.query("UPDATE docs_revisions SET status = 'archived', archived_at = clock_timestamp() WHERE source_id = $1 AND status = 'published'", [id])
 			}
+			await deleteDocumentDraft(client, plan.file)
 			return (await getSource(client, id))!
 		})
 	} catch (error) {

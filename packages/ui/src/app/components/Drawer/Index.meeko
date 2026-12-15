@@ -4,8 +4,9 @@
 	// handlers take over from the native close. The platform traps the focus and gives the focus back.
 	import type { UIDrawerProps } from './types'
 
-	import { useDialogContent } from '../../composables/useDialogContent'
 	import { claimModalInstance, modalExitRegistration, optionalModalInstance } from '../../composables/useModal'
+	import { useOverlayContent } from '../../composables/useOverlayContent'
+	import { contentCovered } from '../../theme/base/covered'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
@@ -13,9 +14,8 @@
 	import { followsLink } from '../../utils/navigation'
 	import { buttonTheme } from '../Button/theme'
 	import { customSurface } from '../Card/theme'
-	import * as DialogStatus from '../internal/DialogStatus.meeko'
+	import * as ContentStatus from '../internal/ContentStatus.meeko'
 	import * as Icon from '../internal/Icon.meeko'
-	import { dialogCovered } from '../Modal/theme'
 	import { drawerTheme } from './theme'
 
 	const props = defineProps<UIDrawerProps>({ side: 'start', closedBy: 'any', closeOnNavigate: true })
@@ -34,7 +34,7 @@
 
 	const body = useElementRef('body')
 
-	const content = useDialogContent(open, props, body)
+	const content = useOverlayContent(open, props, body)
 	const boundary = content.boundary
 
 	const instance = optionalModalInstance()
@@ -149,14 +149,14 @@
 			<div
 				ref:body
 				bind:aria-busy="boundary.pending.value ? 'true' : undefined"
-				bind:class="classes().body({ class: [boundary.covered.value ? dialogCovered : undefined, theme.ui.body] })"
+				bind:class="classes().body({ class: [boundary.covered.value ? contentCovered : undefined, theme.ui.body] })"
 			>
 				<render
 					if:when="content.mounted.value"
 					snippet="snippets.default"
 					args="boundary.ready.value"
 				/>
-				<DialogStatus
+				<ContentStatus
 					bind:content="content"
 					bind:loading="snippets.loading"
 					bind:error="snippets.error"

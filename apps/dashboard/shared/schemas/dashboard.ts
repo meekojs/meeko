@@ -24,6 +24,9 @@ export const translationStatusSchema = v.picklist(['translated', 'outdated', 'mi
 const id = v.pipe(v.number(), v.integer(), v.minValue(1))
 const date = v.string()
 
+/** Days that a draft of the documentation agent may wait for a person before the dashboard warns about it. */
+export const agentDraftReviewDays = 3
+
 export const sourceSchema = v.object({
 	id: v.number(),
 	site: siteSchema,
@@ -45,6 +48,10 @@ export const sourceSchema = v.object({
 	removed: v.number(),
 	/** The source has a draft that the documentation agent wrote and nobody has taken over yet. */
 	agentDraft: v.boolean(),
+	/** Since when that draft waits: the agent saving it again does not change it. */
+	agentDraftSince: v.nullable(date),
+	/** It has waited longer than {@link agentDraftReviewDays}. */
+	agentDraftOverdue: v.boolean(),
 	/** That draft is older than the published text: publishing it as it is could bring back a previous version. */
 	agentDraftStale: v.boolean(),
 })
@@ -156,8 +163,10 @@ export const overviewSchema = v.object({
 	translations: translationCountsSchema,
 	activeSnapshot: v.nullable(snapshotSchema),
 	snapshots: v.number(),
-	/** Sources with a draft of the documentation agent waiting for a person. */
+	/** Drafts of the documentation agent waiting for a person: the sources that have one and the pages that do not exist yet. */
 	agentDrafts: v.number(),
+	/** Those that have waited longer than {@link agentDraftReviewDays}. */
+	agentDraftsOverdue: v.number(),
 	jobs: jobsSchema,
 })
 
@@ -471,10 +480,36 @@ export const createTranslationInput = v.object({ id, markdown: markdownSchema })
 /** Creates a pending guide of the catalog ({@link pendingGuideSchema}) in the database. */
 export const createGuideInput = v.object({ file: v.pipe(v.string(), v.maxLength(200)), markdown: markdownSchema })
 
+/** The path of a document from the repository root. */
+const documentFile = v.pipe(v.string(), v.minLength(1), v.maxLength(400))
+
+/** A page that the documentation agent wrote, could not publish and does not exist yet. */
+export const documentDraftRowSchema = v.object({
+	file: v.string(),
+	/** Why the agent wrote it. */
+	note: v.string(),
+	/** What stopped it, in English: the gate writes it. */
+	problems: v.array(v.string()),
+	since: date,
+	savedAt: date,
+	/** It has waited longer than {@link agentDraftReviewDays}. */
+	overdue: v.boolean(),
+})
+export const documentDraftsSchema = v.array(documentDraftRowSchema)
+export const documentDraftSchema = v.object({ ...documentDraftRowSchema.entries, markdown: v.string() })
+
+export const documentDraftInput = v.object({ file: documentFile })
+export const createFromDraftInput = v.object({ file: documentFile, markdown: markdownSchema })
+/** `savedAt` is the one that was read: a draft that the agent saved again since is not discarded. */
+export const discardDraftInput = v.object({ file: documentFile, savedAt: v.pipe(v.string(), v.isoTimestamp()) })
+export const discardedDraftSchema = v.object({ file: v.string() })
+
 /** Writes the hash of the original as `source-hash` of a translation's Markdown. */
 export const stampInput = v.object({ sourceId: id, markdown: v.pipe(v.string(), v.maxLength(1_000_000)) })
 export const stampSchema = v.object({ markdown: v.string(), sourceHash: v.string() })
 
+export type DocumentDraftRow = v.InferOutput<typeof documentDraftRowSchema>
+export type DocumentDraftView = v.InferOutput<typeof documentDraftSchema>
 export type PendingGuide = v.InferOutput<typeof pendingGuideSchema>
 export type DocsLocale = v.InferOutput<typeof localeSchema>
 export type TranslationStatus = v.InferOutput<typeof translationStatusSchema>
@@ -538,6 +573,8 @@ export const agentOutcomeSchema = v.object({
 	note: v.string(),
 	revisionId: v.nullable(v.number()),
 	sourceId: v.nullable(v.number()),
+	/** For a draft, whether the next run takes it up again instead of leaving it to a person. */
+	resumes: v.boolean(),
 })
 
 export const agentRunDetailSchema = v.object({
@@ -545,6 +582,8 @@ export const agentRunDetailSchema = v.object({
 	outcomes: v.array(agentOutcomeSchema),
 	/** Ideas for a person: what the agent saw but cannot do. */
 	suggestions: v.array(v.string()),
+	/** What the run did not get to, which the next one reads first. */
+	remaining: v.array(v.string()),
 	/** How many code facts differ from the last completed run, or `null` without a baseline. */
 	changedFacts: v.nullable(v.number()),
 })

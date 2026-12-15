@@ -50,5 +50,9 @@
 	"disabled": {
 		"es": "Deshabilita el control.",
 		"en": "Disables the control."
+	},
+	"width": {
+		"es": "Ancho del control, no el de la etiqueta ni el de la ayuda: `full` (el de su contenedor, por defecto), `md`, `sm` o `xs`, o `auto`, que estrecha los de un dato corto (un número, una fecha o una hora) y deja enteros los demás. `ui.defaults.field.width` cambia el valor de base.",
+		"en": "Width of the control, not of the label or the help: `full` (that of its container, by default), `md`, `sm` or `xs`, or `auto`, which narrows those of a short value (a number, a date or a time) and leaves the others whole. `ui.defaults.field.width` changes the base value."
 	}
 }

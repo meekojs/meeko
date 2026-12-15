@@ -2,6 +2,60 @@
 
 ## Sin publicar
 
+- **`UIFileInput`, un campo de archivos nativo.** Se elige o se suelta un archivo, con `accept`, `multiple` y `max` comprobados también al soltar. `select` entrega lo aceptado y `reject`, lo que no, con su motivo; `compact` lo deja en un cuadro con su icono. No sube nada: `loading` y `error` muestran lo que haga la aplicación ([#453](https://github.com/meekojs/meeko/issues/453)).
+
+- **Un control dentro de `UIField` se enlaza solo con su descripción, su error y su contador.** Ya no hace falta pasarle `describedBy`; si lo escribes, gana el tuyo ([#404](https://github.com/meekojs/meeko/issues/404)).
+
+- **`UIField` y `UIAutoField` admiten `width`**: `xs`, `sm`, `md`, `full` (por defecto) o `auto`, que estrecha los números y las fechas. También en `ui.defaults.field` ([#418](https://github.com/meekojs/meeko/issues/418)).
+
+- **`UIRadioGroup` admite `description` por opción, el snippet `option` y `layout="cards"`**, con cada opción en una tarjeta ([#454](https://github.com/meekojs/meeko/issues/454)).
+
+- **`UINumberInput buttons="split"`** pone un botón a cada lado del número ([#456](https://github.com/meekojs/meeko/issues/456)).
+
+- **`UICombobox searchable` lleva la flecha de `UISelect`.** Si la colocabas tú con clases, quítala ([#452](https://github.com/meekojs/meeko/issues/452)).
+
+- **`UISelect emptyText`**: el texto de una lista sin opciones, con un valor por defecto en el idioma de la aplicación ([#376](https://github.com/meekojs/meeko/issues/376)).
+
+- **`columns` y `perView` aceptan también texto** (`columns="2"`) en `UIFieldGroup`, `UIDescriptionList` y `UICarousel` ([#459](https://github.com/meekojs/meeko/issues/459)).
+
+- **`UITable` y `UIDataTable`: filas que se pulsan con `on:rowClick`.** Cada fila lleva un solo botón, con su foco y su nombre (`rowLabel`), y los controles de las demás celdas siguen funcionando. `UIDataTable` admite además `ui.bodyRow` ([#457](https://github.com/meekojs/meeko/issues/457)).
+
+- **`UICarousel`: `model:index` y el snippet `indicator`.** El modelo da y cambia la diapositiva, y el snippet pinta una miniatura en lugar del punto ([#455](https://github.com/meekojs/meeko/issues/455)).
+
+- **`UIAlert layout="banner"`**: una franja de lado a lado con el contenido en el ancho de la página ([#371](https://github.com/meekojs/meeko/issues/371)).
+
+- **`UISteps`: snippet `content`** bajo la descripción de cada paso. `aside` pasa a la línea siguiente si no cabe ([#384](https://github.com/meekojs/meeko/issues/384)).
+
+- **`UICommandPalette` muestra una ✕ en lugar de `Esc` con puntero táctil y en pantallas estrechas**, y anuncia cuántos resultados hay ([#387](https://github.com/meekojs/meeko/issues/387)).
+
+- **`UIThemeToggle shows="next"`** pinta el tema al que cambia, no el actual ([#460](https://github.com/meekojs/meeko/issues/460)).
+
+- **`UILayoutDashboard align="start"`** alinea el contenido con la barra lateral en pantallas anchas ([#443](https://github.com/meekojs/meeko/issues/443)).
+
+- **`--ui-viewport-height`**: la altura que ocupan los layouts de pantalla completa, `100dvh` por defecto. Cámbiala para ponerlos dentro de un marco ([#310](https://github.com/meekojs/meeko/issues/310)).
+
+- **`UITabs`, `UIPopover`, `UIHoverCard`, `UIDisclosure` y `UIAccordion` esperan a su contenido**, como `UIModal`: `lazy` lo monta la primera vez que se abre, y los snippets `loading` y `error` ocupan su sitio mientras carga o si falla ([#359](https://github.com/meekojs/meeko/issues/359)).
+
+- **`UITabs` emite `shown`** cuando el panel nuevo ya se ve y admite el foco ([#461](https://github.com/meekojs/meeko/issues/461)).
+
+- **`UIPopover` y `UITooltip` admiten `ui`**, con los slots `base` y `trigger`. `triggerClass` queda obsoleta: usa `ui.trigger` ([#315](https://github.com/meekojs/meeko/issues/315)).
+
+- **Un `UIButton` o un `UIIconButton` puede abrir un `UIPopover`** con `bind="trigger"` en el snippet `anchor`, sin el error de tipos `MEEK113` ([#458](https://github.com/meekojs/meeko/issues/458)).
+
+- **`UISectionHeader`: snippet `title`** para un título con marcado; la prop pasa a ser opcional ([#465](https://github.com/meekojs/meeko/issues/465)).
+
+- **`UISettingsModal beforeSectionChange`** pregunta antes de cambiar de sección, por ejemplo si hay cambios sin guardar ([#466](https://github.com/meekojs/meeko/issues/466)).
+
+- **`UISettingsModal keepMounted`** conserva las secciones visitadas con lo que se escribió en ellas ([#474](https://github.com/meekojs/meeko/issues/474)).
+
+- **`UIHeader`: `ui.menuHeading`, `ui.menuTitle`, `ui.menuClose` y `ui.menuBody`** dan clases a las partes del cajón del menú ([#463](https://github.com/meekojs/meeko/issues/463)).
+
+- **Corregido: el cajón de `UIHeader` se abría dos veces** y el navegador avisaba en la consola ([#463](https://github.com/meekojs/meeko/issues/463)).
+
+- **Corregido: un cajón abierto con un `command` nativo no se cerraba al tocar fuera** donde el navegador no admite `closedby`, por ejemplo el de `UISidebar` desde el botón de `UILayoutDashboard`. Su modelo `open` sigue ahora también a esa apertura ([#470](https://github.com/meekojs/meeko/issues/470)).
+
+- **Corregido: `UIHeader`, `UINavigationTabs` y `UINavigationTree` no llevaban a la vista el enlace activo** al navegar si los enlaces usan `to` ([#342](https://github.com/meekojs/meeko/issues/342)).
+
 - **Corregido: la barra lateral saltaba al enlace activo al hidratar.** `UISidebar` y la columna lateral de `UILayoutDocs` se pintan ya con ese enlace a la vista, con `scroll-initial-target` (Chrome y Edge 133 o posterior). En Firefox y Safari, que aún no lo tienen, la lista se desplaza al hidratar, como antes. Corrige [#467](https://github.com/meekojs/meeko/issues/467).
 
 ## 2.1.0 — 2026-12-14

@@ -63,6 +63,12 @@
 			"buildText": "We deliver in short iterations, with something to try in each one.",
 			"support": "Support",
 			"supportText": "We keep going after launch: support, improvements and measurement."
+		},
+		"content": {
+			"title": "Content of your own",
+			"text": "The <code>content</code> snippet gets the step and its position, like <code>aside</code>, and is painted inside the column of the text, under the title and the description: badges, planned and actual dates or a long note. The <code>aside</code> snippet shrinks and goes to the next line when it does not fit.",
+			"label": "Deliveries",
+			"badge": "Planned"
 		}
 	}
 }

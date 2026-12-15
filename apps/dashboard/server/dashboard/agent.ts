@@ -9,6 +9,8 @@ import { getAgentRun, latestAgentRunRequest, listAgentRuns, requestAgentRun, sta
 
 import type { AgentAction, AgentList, AgentOutcomeCounts, AgentRunDetail, AgentRunRequestView, AgentRunRow } from '../../shared/schemas/dashboard'
 
+import { agentDraftReviewDays } from '../../shared/schemas/dashboard'
+
 /** Runs the history lists. */
 export const listedRuns = 30
 
@@ -90,16 +92,16 @@ export async function requestRun(db: Queryable, requestedBy: string): Promise<Ag
 const text = (value: unknown): string => (typeof value === 'string' ? value : '')
 const id = (value: unknown): number | null => (typeof value === 'number' && Number.isSafeInteger(value) ? value : null)
 
-/** The outcomes and suggestions of a stored report, which is JSON: only what has the right shape is kept. */
-function readReport(run: AgentRun): Pick<AgentRunDetail, 'changedFacts' | 'outcomes' | 'suggestions'> {
+/** The outcomes, the suggestions and what remains of a stored report, which is JSON: only what has the right shape is kept. */
+function readReport(run: AgentRun): Pick<AgentRunDetail, 'changedFacts' | 'outcomes' | 'remaining' | 'suggestions'> {
 	const report = run.report
 	const outcomes = (Array.isArray(report.outcomes) ? report.outcomes : []).flatMap((outcome) => {
 		const action = actions.find((candidate) => candidate === outcome?.action)
 		if (!action) return []
-		return [{ file: text(outcome.file), action, problems: (Array.isArray(outcome.problems) ? outcome.problems : []).map(text), note: text(outcome.note), revisionId: id(outcome.revisionId), sourceId: id(outcome.sourceId) }]
+		return [{ file: text(outcome.file), action, problems: (Array.isArray(outcome.problems) ? outcome.problems : []).map(text), note: text(outcome.note), revisionId: id(outcome.revisionId), sourceId: id(outcome.sourceId), resumes: outcome.resumes === true }]
 	})
-	const suggestions = (Array.isArray(report.suggestions) ? report.suggestions : []).map(text).filter(Boolean)
-	return { changedFacts: id(report.changedFacts), outcomes, suggestions }
+	const texts = (value: unknown): string[] => (Array.isArray(value) ? value : []).map(text).filter(Boolean)
+	return { changedFacts: id(report.changedFacts), outcomes, suggestions: texts(report.suggestions), remaining: texts(report.remaining) }
 }
 
 /** One run with its report, or `404 AGENT_RUN_NOT_FOUND`. */
@@ -112,19 +114,22 @@ export async function readAgentRun(db: Queryable, runId: number, now = Date.now(
 	return { ...runRow(run, counts, now), ...report }
 }
 
+/** Whether a draft of the agent written at `since` has waited for a person longer than {@link agentDraftReviewDays}. */
+export const agentDraftIsOverdue = (since: Date, now = Date.now()): boolean => now - since.getTime() > agentDraftReviewDays * 24 * 60 * 60_000
+
 /**
- * The ids of the current sources that have a draft the agent wrote and nobody has taken over: a
- * person who saves that draft takes it over (its `author_kind` becomes `human`), so it leaves
- * the list. Could move to meeko-docs-content/db next to `listRevisions`.
+ * The current sources that have a draft the agent wrote and nobody has taken over, by id, with since
+ * when the oldest one waits: a person who saves that draft takes it over (its `author_kind` becomes
+ * `human`), so it leaves the list. Could move to meeko-docs-content/db next to `listRevisions`.
  */
-export async function agentDraftSourceIds(db: Queryable): Promise<ReadonlySet<number>> {
-	const result = await db.query<{ source_id: string }>("SELECT DISTINCT r.source_id FROM docs_revisions AS r JOIN docs_sources AS s ON s.id = r.source_id WHERE r.status = 'draft' AND r.author_kind = 'agent' AND s.removed_at IS NULL")
-	return new Set(result.rows.map((row) => Number(row.source_id)))
+export async function agentDraftSources(db: Queryable): Promise<ReadonlyMap<number, Date>> {
+	const result = await db.query<{ source_id: string; since: Date }>("SELECT r.source_id, min(r.created_at) AS since FROM docs_revisions AS r JOIN docs_sources AS s ON s.id = r.source_id WHERE r.status = 'draft' AND r.author_kind = 'agent' AND s.removed_at IS NULL GROUP BY r.source_id")
+	return new Map(result.rows.map((row) => [Number(row.source_id), row.since]))
 }
 
 /**
  * The ids of the drafts of the agent that are older than the published text of their source: publishing one as it
- * is could put the document back to a previous version. A subset of {@link agentDraftSourceIds}.
+ * is could put the document back to a previous version. A subset of {@link agentDraftSources}.
  */
 export async function agentDraftStaleSourceIds(db: Queryable): Promise<ReadonlySet<number>> {
 	const result = await db.query<{ source_id: string }>("SELECT DISTINCT r.source_id FROM docs_revisions AS r JOIN docs_sources AS s ON s.id = r.source_id JOIN docs_revisions AS p ON p.source_id = r.source_id AND p.status = 'published' WHERE r.status = 'draft' AND r.author_kind = 'agent' AND s.removed_at IS NULL AND p.published_at > r.created_at")

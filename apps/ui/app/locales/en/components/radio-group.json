@@ -15,6 +15,15 @@
 		"legend": "Period",
 		"legendSegmented": "Period, segmented",
 		"status": "Chosen period: {period}.",
+		"cards": {
+			"title": "Description and cards",
+			"text": "Each option takes a <code>description</code>, tied to its radio. <code>layout=\"cards\"</code> puts each one in a card that is pressed as a whole and highlights the chosen one. The <code>option</code> snippet paints the content your way.",
+			"legend": "Delivery",
+			"standard": "Standard",
+			"standardText": "Three to five days. Free.",
+			"express": "Express",
+			"expressText": "Tomorrow before 12:00."
+		},
 		"segmented": {
 			"title": "Segmented layout",
 			"text": "<code>layout=\"segmented\"</code> paints it as a compact switcher and wraps into several lines when it does not fit. For a compact single-line switcher, use <segmentedControl>UISegmentedControl</segmentedControl>. Its <code>size</code> takes an application value in <code>ui.defaults.segmentedControl</code>."

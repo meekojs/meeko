@@ -96,11 +96,26 @@ for (const [name, element, attributes] of accessibleNames) {
 	})
 }
 
-test('UIHoverCard classes its trigger with ui.trigger, and with triggerClass as before', async (context) => {
-	const html = await renderGroup(context, ['HoverCard', 'Popover'], '<UIHoverCard bind:ui="{ trigger: \'ui-slot\' }" triggerClass="old-prop"><snippet name="trigger">@ana</snippet>Perfil</UIHoverCard>')
-	const trigger = tag(html, /^<button/)
-	assert.deepEqual(
-		['ui-slot', 'old-prop'].filter((name) => attribute(trigger, 'class').split(' ').includes(name)),
-		['ui-slot', 'old-prop'],
-	)
-})
+// [component, template with `ui` and the old `triggerClass`]: every component with a trigger of its own classes it with `ui.trigger`.
+const classedTriggers = [
+	['HoverCard', ['HoverCard', 'Popover'], '<UIHoverCard bind:ui="{ trigger: \'ui-slot\', base: \'ui-base\' }" triggerClass="old-prop"><snippet name="trigger">@ana</snippet>Perfil</UIHoverCard>'],
+	['Popover', ['Popover'], '<UIPopover bind:ui="{ trigger: \'ui-slot\', base: \'ui-base\' }" triggerClass="old-prop"><snippet name="trigger">Abrir</snippet>Contenido</UIPopover>'],
+	['Tooltip', ['Tooltip', 'Popover'], '<UITooltip text="Ayuda" bind:ui="{ trigger: \'ui-slot\', base: \'ui-base\' }" triggerClass="old-prop"><snippet name="trigger">?</snippet></UITooltip>'],
+]
+
+for (const [name, components, template] of classedTriggers) {
+	test(`UI${name} classes its trigger with ui.trigger, and with triggerClass as before`, async (context) => {
+		const html = await renderGroup(context, components, template)
+		const trigger = tag(html, /^<button/)
+		assert.deepEqual(
+			['ui-slot', 'old-prop'].filter((value) => attribute(trigger, 'class').split(' ').includes(value)),
+			['ui-slot', 'old-prop'],
+		)
+		// `base` is the content: the element with `popover`, the one that `class` already reaches.
+		assert.ok(
+			attribute(tag(html, /data-meeko-popover[ =>]/), 'class')
+				.split(' ')
+				.includes('ui-base'),
+		)
+	})
+}

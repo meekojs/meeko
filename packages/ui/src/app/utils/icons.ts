@@ -53,6 +53,8 @@ export const icons = {
 	themeDark: 'M13.5 9.7A5.6 5.6 0 0 1 6.3 2.5a5.6 5.6 0 1 0 7.2 7.2Z',
 	themeLight: 'M8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6ZM8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1',
 	themeSystem: 'M3.2 2.8h9.6a1.4 1.4 0 0 1 1.4 1.4v5.6a1.4 1.4 0 0 1-1.4 1.4H3.2a1.4 1.4 0 0 1-1.4-1.4V4.2a1.4 1.4 0 0 1 1.4-1.4ZM5.5 13.8h5M8 11.2v2.6',
+	/** Una flecha que sale de una bandeja: <UIFileInput>, que elige archivos para subir. */
+	upload: 'M8 10.5v-8M4.75 5.5 8 2.25l3.25 3.25M3 13.25h10',
 } as const
 
 /** The `d` of a `<path>` on the grid of 16 by 16: it starts with a moveto, `M` or `m`. */

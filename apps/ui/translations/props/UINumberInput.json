@@ -62,5 +62,9 @@
 	"ui": {
 		"es": "Clases adicionales de cada slot: `base`, `input`, `stepper`, `button`.",
 		"en": "Additional classes of each slot: `base`, `input`, `stepper`, `button`."
+	},
+	"buttons": {
+		"es": "Dónde van los botones: juntos al final del campo (`end`, por defecto) o uno a cada lado del número, centrado (`split`), como la cantidad de un carrito.",
+		"en": "Where the buttons go: together at the end of the field (`end`, the default) or one at each side of the number, which is centered (`split`), like the quantity of a cart."
 	}
 }

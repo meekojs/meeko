@@ -6,7 +6,7 @@
 		"types": "The types <code>UISectionHeaderProps</code> and <code>SectionHeaderSnippets</code> are exported from <code>@meekojs/ui/runtime</code>, and the <code>sectionHeaderTheme</code> recipe, from <code>@meekojs/ui/theme</code>.",
 		"usage": {
 			"title": "Usage",
-			"text": "<code>title</code>, <code>eyebrow</code> and <code>description</code> are props; the <code>eyebrow</code> and <code>description</code> snippets replace them with content with markup. <code>leading</code> goes before the text (a back button, a mark), <code>meta</code> under the description and <code>actions</code>, after it: in a column on a narrow screen and in a row from <code>sm</code>. <code>headingId</code> gives the title an <code>id</code> to name the section with <code>aria-labelledby</code>."
+			"text": "<code>title</code>, <code>eyebrow</code> and <code>description</code> are props; the <code>title</code>, <code>eyebrow</code> and <code>description</code> snippets replace them with content with markup. <code>leading</code> goes before the text (a back button, a mark), <code>meta</code> under the description and <code>actions</code>, after it: in a column on a narrow screen and in a row from <code>sm</code>. <code>headingId</code> gives the title an <code>id</code> to name the section with <code>aria-labelledby</code>."
 		},
 		"size": {
 			"title": "Scale",

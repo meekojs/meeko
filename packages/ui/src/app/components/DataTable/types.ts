@@ -7,7 +7,7 @@ import type { dataTableTheme } from './theme'
  * El valor con que una columna se ordena: un número, un texto, una fecha o un booleano; `null` y `undefined` van siempre
  * al final.
  *
- * @since 1.15.0
+ * @since 1.15.0 `on:rowClick` y `ui.bodyRow`, desde 2.2.0.
  * @example
  * ```ts
  * const value: DataTableSortValue = new Date('2026-12-04')
@@ -89,13 +89,14 @@ export type DataTableRowId = string | number
  * (el texto), `model:selected` (los ids de `rowKey`), `model:page` (desde 1) y `model:hidden` (las claves de las columnas
  * ocultas). Con `manual`, la tabla no ordena, filtra ni pagina nada: pinta `rows` tal cual, usa `total` para el recuento y
  * deja que quien la usa reaccione a los modelos, por ejemplo con una consulta al servidor. `ui` añade clases a sus slots:
- * `base`, `toolbar`, `filter`, `tools`, `table`, `sortButton`, `sortIcon`, `selectLabel`, `select`, `columns`, `column`,
+ * `base`, `toolbar`, `filter`, `tools`, `table`, `bodyRow`, `rowButton`, `sortButton`, `sortIcon`, `selectLabel`, `select`, `columns`, `column`,
  * `footer`, `selection` y `pagination`.
  *
  * Sus snippets son los de `<UITable>` con las claves de la fila: `cell-<clave>` y `header-<clave>` pintan la celda o el
  * texto de la cabecera de una columna (el valor tiene el tipo de su propiedad), `cell` y `header` los de cualquier
  * columna, `actions` pinta una última columna con las acciones de cada fila, `toolbar` añade controles a la barra,
  * `empty` y `caption` son los de `<UITable>` y `loading` sustituye a las filas esqueleto que se pintan sin filas mientras `loading`.
+ * Con `on:rowClick` cada fila se pulsa, como en `<UITable>`: un botón en la celda del encabezado de fila, estirado sobre ella.
  *
  * @since 1.15.0
  * @example
@@ -167,7 +168,12 @@ export type UIDataTableProps<T extends object> = UIThemeProps<
 		 * filas esqueleto (o el snippet `loading`) y un `role="status"` con el texto de carga, sólo para lectores de pantalla.
 		 */
 		loading?: boolean
-		/** El nombre de una fila en el de su casilla («Seleccionar Ana»); por defecto, el texto de su primera columna visible. */
+		/**
+		 * El nombre de una fila: el de su casilla («Seleccionar Ana») y el de su botón con `on:rowClick` («Ver Ana»,
+		 * si lo escribes así); por defecto, el texto de su primera columna visible.
+		 *
+		 * @since 2.2.0 también nombra el botón de la fila.
+		 */
 		rowLabel?: (row: T) => string
 		/** Cabecera, sólo para lectores de pantalla, de la columna del snippet `actions`. */
 		actionsLabel?: string
