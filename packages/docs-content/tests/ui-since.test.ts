@@ -65,3 +65,22 @@ test('a prop that a component inherits from the types of another is dated by the
 	const { components } = uiSinceIndex({ exports: [], components: { UICombobox: ['describedBy', 'extra'] } }, inherited, '2.1.0')
 	assert.deepEqual(components['UICombobox']?.props, { '2.0.0': ['describedBy'], '2.1.0': ['extra'] })
 })
+
+test('an event, a model, a snippet and a field of a prop are dated by the release that names them, wherever the type of the field lives', () => {
+	const tabs = 'app/components/Tabs/Index.meeko'
+	const history = [
+		release('1.0.0', { [tabs]: '<script>defineProps<{ items: UITab[] }>(); defineEmits<{ change: [] }>()</script>', 'app/types/tab.ts': 'export interface UITab { label: string }', 'app/utils/badge.ts': 'export const badge = 1' }),
+		release('1.1.0', { [tabs]: '<script>defineProps<{ items: UITab[] }>(); defineEmits<{ change: []; shown: [] }>(); defineModel(); defineSnippets<{ tab: [] }>()</script>', 'app/types/tab.ts': 'export interface UITab { label: string; badge?: string }' }),
+	]
+	const members = [
+		{ name: 'model', word: 'defineModel' },
+		{ name: 'on:change', word: 'change' },
+		{ name: 'on:shown', word: 'shown' },
+		{ name: 'snippet:tab', word: 'tab' },
+		{ name: 'items.label', word: 'label', types: ['UITab'] },
+		{ name: 'items.badge', word: 'badge', types: ['UITab'] },
+		{ name: 'items.icon', word: 'icon', types: ['UITab'] },
+	]
+	const { components } = uiSinceIndex({ exports: [], components: { UITabs: ['items'] }, members: { UITabs: members } }, history, '1.2.0')
+	assert.deepEqual(components['UITabs']?.members, { '1.0.0': ['items.label', 'on:change'], '1.1.0': ['items.badge', 'model', 'on:shown', 'snippet:tab'], '1.2.0': ['items.icon'] })
+})

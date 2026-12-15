@@ -60,6 +60,15 @@ export interface UIPropTables {
 	readonly required: Readonly<Record<string, readonly string[]>>
 	/** The short shape of the props that are arrays of objects, by component and prop: `{title, description?, …}[]`. */
 	readonly shapes: Readonly<Record<string, Readonly<Record<string, string>>>>
+	/** The fields of the objects that the props take, by component: `items.badge`, with the types of UI that declare each one. */
+	readonly fields: Readonly<Record<string, readonly UIPropField[]>>
+}
+
+/** A field of an object that a prop takes, written from the prop: `groups.items.badge`. */
+export interface UIPropField {
+	readonly path: string
+	/** The interfaces and type aliases of the sources that declare it; none for an object written in place. */
+	readonly types: readonly string[]
 }
 
 /** The components that have no props, so no table: `<UIApp>` only hosts the modals. */
@@ -255,6 +264,39 @@ function arrayShape(ts: typeof TS, checker: TS.TypeChecker, type: TS.Type): stri
 	return `{${named.join(', ')}${keys.length > maxShapeKeys ? ', …' : ''}}[]`
 }
 
+/** The most objects inside objects that {@link propFields} follows from a prop: `groups.items.badge`. */
+const maxFieldDepth = 3
+
+/**
+ * The fields that the sources of UI declare for the object, or the array of objects, that a prop takes, also those
+ * of only some of the alternatives of a union. A type inside itself, such as a tree of items, is followed once.
+ */
+function propFields(ts: typeof TS, checker: TS.TypeChecker, own: (declaration: TS.Declaration) => boolean, type: TS.Type, path: string, outer: readonly TS.Symbol[] = []): UIPropField[] {
+	const alternatives = (value: TS.Type): TS.Type[] => {
+		const present = checker.getNonNullableType(value)
+		if (present.isUnion()) return present.types.flatMap(alternatives)
+		return checker.isArrayType(present) ? alternatives(checker.getTypeArguments(present as TS.TypeReference)[0]!) : [present]
+	}
+	const fields = new Map<string, Set<string>>()
+	for (const object of alternatives(type)) {
+		if (!(object.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection)) || checker.getSignaturesOfType(object, ts.SignatureKind.Call).length) continue
+		for (const property of checker.getPropertiesOfType(object)) {
+			const declarations = (property.getDeclarations() ?? []).filter((declaration) => own(declaration) && ts.isPropertySignature(declaration))
+			if (!declarations.length || outer.includes(property)) continue
+			const name = `${path}.${property.name}`
+			const types = fields.get(name) ?? new Set<string>()
+			fields.set(name, types)
+			for (const { parent } of declarations) {
+				const declared = ts.isInterfaceDeclaration(parent) ? parent : ts.findAncestor(parent, ts.isTypeAliasDeclaration)
+				if (declared) types.add(declared.name.text)
+			}
+			if (outer.length + 1 >= maxFieldDepth) continue
+			for (const field of propFields(ts, checker, own, checker.getTypeOfSymbol(property), name, [...outer, property])) fields.set(field.path, new Set([...(fields.get(field.path) ?? []), ...field.types]))
+		}
+	}
+	return [...fields].map(([path, types]) => ({ path, types: [...types] }))
+}
+
 /**
  * A type as the table writes it: a union of literals spelled out (`docs | dashboard | landing`), and any other
  * type as its declaration writes it (`UIBrand`, `readonly UINavigationLink[]`), without the `undefined` of an
@@ -277,7 +319,7 @@ export function isUISource(fileName: string, root: string): boolean {
 }
 
 /** The rows of each component as its sources give them, in Spanish. */
-function sourceRows(components: readonly string[], undeclared: string[], members: Record<string, UIComponentMembers>, required: Record<string, string[]>, shapes: Record<string, Record<string, string>>): Record<string, SourceRow[]> {
+function sourceRows(components: readonly string[], undeclared: string[], members: Record<string, UIComponentMembers>, required: Record<string, string[]>, shapes: Record<string, Record<string, string>>, fields: Record<string, UIPropField[]>): Record<string, SourceRow[]> {
 	const ts = createRequire(import.meta.url)('@typescript/typescript6') as typeof TS
 	// With `/`, as TypeScript names the files it asks the host for: the scripts of the components are found by that name.
 	const root = repositoryRoot().replaceAll('\\', '/')
@@ -313,6 +355,7 @@ function sourceRows(components: readonly string[], undeclared: string[], members
 	const runtime = exportsOf(entry)
 	const own = (declaration: TS.Declaration): boolean => isUISource(declaration.getSourceFile().fileName, root)
 	const tables: Record<string, SourceRow[]> = {}
+	const objects: Array<{ component: string; name: string; type: TS.Type }> = []
 	for (const component of components) {
 		const file = files.get(component)
 		if (!file) throw new Error(`${component}: no Index.meeko in ${uiFolder}/src/app/components`)
@@ -356,6 +399,7 @@ function sourceRows(components: readonly string[], undeclared: string[], members
 			if (isRequired) requiredProps.push(property.name)
 			const shape = arrayShape(ts, checker, propertyType)
 			if (shape) componentShapes[property.name] = shape
+			objects.push({ component, name: property.name, type: propertyType })
 			rows.push({
 				kind: 'prop',
 				required: isRequired,
@@ -372,6 +416,8 @@ function sourceRows(components: readonly string[], undeclared: string[], members
 		if (attributes) rows.push({ kind: 'attributes' })
 		tables[component] = rows
 	}
+	// After every table: resolving the types of the fields would change the order in which TypeScript lists some props.
+	for (const { component, name, type } of objects) (fields[component] ??= []).push(...propFields(ts, checker, own, type, name))
 	return tables
 }
 
@@ -386,7 +432,8 @@ export function uiPropTables(components: readonly string[], translations: UIProp
 	const members: Record<string, UIComponentMembers> = {}
 	const required: Record<string, string[]> = {}
 	const shapes: Record<string, Record<string, string>> = {}
-	const sources = sourceRows(components, undeclared, members, required, shapes)
+	const fields: Record<string, UIPropField[]> = {}
+	const sources = sourceRows(components, undeclared, members, required, shapes, fields)
 	const missing: string[] = []
 	const outdated: string[] = []
 	const tables = { es: {}, en: {} } as Record<UIPropLocale, Record<string, UIPropRow[]>>
@@ -406,7 +453,7 @@ export function uiPropTables(components: readonly string[], translations: UIProp
 			})
 		}
 	}
-	return { tables, missing, outdated, undeclared, members, required, shapes }
+	return { tables, missing, outdated, undeclared, members, required, shapes, fields }
 }
 
 /** A string as a single-quoted TypeScript literal. */

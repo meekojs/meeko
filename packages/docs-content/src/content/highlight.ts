@@ -35,7 +35,7 @@ const aliases: Readonly<Record<string, string>> = {
  * The `.meeko` grammar of the VS Code extension, the same file the editor uses, registered as
  * `meeko` for whole components and as `meeko-template` for template fragments.
  */
-function meekoLanguages(text: string): LanguageRegistration[] {
+export function meekoLanguages(text: string): LanguageRegistration[] {
 	const grammar = JSON.parse(text) as Omit<LanguageRegistration, 'name'> & {
 		repository: Record<string, { patterns?: unknown[] }>
 	}
