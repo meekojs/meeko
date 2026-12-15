@@ -20,12 +20,12 @@
 
 	const theme = uiTheme('carousel', () => ({ class: ownClass, ui: ownUi }))
 
+	/** The slide it is on, from 0: written by the carousel when it scrolls, and read to scroll to the slide that someone else sets. */
+	const index = defineModel<number>('index', { default: 0 })
+
 	const snippets = defineSnippets<CarouselSnippets<Item>>()
 
 	const text = uiMessages().carousel
-
-	/** The slide it is on, from 0: written by the carousel when it scrolls, and read to scroll to the slide that someone else sets. */
-	const index = defineModel<number>('index', { default: 0 })
 
 	const viewport = useElementRef('viewport')
 
