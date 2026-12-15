@@ -52,6 +52,8 @@
 
 - **Corregido: `UIHeader`, `UINavigationTabs` y `UINavigationTree` no llevaban a la vista el enlace activo** al navegar si los enlaces usan `to` ([#342](https://github.com/meekojs/meeko/issues/342)).
 
+- **Corregido: la barra lateral saltaba al enlace activo al hidratar.** `UISidebar` y la columna lateral de `UILayoutDocs` se pintan ya con ese enlace a la vista, con `scroll-initial-target` (Chrome y Edge 133 o posterior). En Firefox y Safari, que aún no lo tienen, la lista se desplaza al hidratar, como antes. Corrige [#467](https://github.com/meekojs/meeko/issues/467).
+
 ## 2.1.0 — 2026-12-14
 
 - **Exige `@meekojs/meeko` `>=2.1 <3`.** `UIModal` y `UIDrawer` usan `provideBoundary`, que el núcleo tiene desde la 2.1: actualiza los dos paquetes a la vez ([#364](https://github.com/meekojs/meeko/issues/364)).

@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import test from 'node:test'
-import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { routeKey } from '../../meeko/dist/app/runtime/navigation.js'
-import { compile } from '../../meeko/dist/compiler.js'
-import { createRoot, provide } from '../../meeko/dist/index.js'
 import { alertTheme } from '../dist/app/components/Alert/theme.js'
 import { commandPaletteTheme } from '../dist/app/components/CommandPalette/theme.js'
 import { drawerTheme } from '../dist/app/components/Drawer/theme.js'
@@ -18,43 +13,12 @@ import { modalTheme } from '../dist/app/components/Modal/theme.js'
 import { popoverTheme } from '../dist/app/components/Popover/theme.js'
 import { tableTheme } from '../dist/app/components/Table/theme.js'
 import { toastTheme } from '../dist/app/components/Toast/theme.js'
-import { readComponent, relink } from './helpers/ui-source.mjs'
+import { renderGroup } from './helpers/group-render.mjs'
 
-const components = ['Alert', 'Empty', 'Popover', 'Tooltip', 'Menu', 'Icon']
+const components = ['Alert', 'Empty', 'Popover', 'Tooltip', 'Menu']
 
-/** Compiles the real components and a page that uses them, and renders it in SSR. */
-async function render(context, template) {
-	const parent = fileURLToPath(new URL('../.meeko/', import.meta.url))
-	await mkdir(parent, { recursive: true })
-	const directory = await mkdtemp(parent + 'feedback-surfaces-')
-	context.after(() => rm(directory, { recursive: true, force: true }))
-	const runtime = (path) => JSON.stringify(new URL(`../../meeko/dist/${path}`, import.meta.url).href)
-	const write = async (file, source) => {
-		const code = compile(source, `${directory}/${file}.meeko`)
-			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
-			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
-		await writeFile(`${directory}/${file}.ts`, code)
-	}
-	for (const name of components) {
-		const source = await readComponent(name)
-		// useId is an auto-import of the app; this compilation has no app, so it imports it.
-		await write(name, source.includes('useId') && !/import \{[^}]*useId/.test(source) ? source.replace(/(<script[^>]*>)/, '$1\nimport { useId } from "@meekojs/meeko"') : source)
-	}
-	const imports = components
-		.filter((name) => name !== 'Icon')
-		.map((name) => `import * as UI${name} from "./${name}.meeko"`)
-		.join('; ')
-	await write('Page', `<script lang="ts">${imports}</script><template>${template}</template>`)
-	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
-	return createRoot(() => {
-		provide(routeKey, {})
-		return page
-			.renderToString({})
-			.replace(/<!--.*?-->/g, '')
-			.replace(/ data-meeko="\d+"/g, '')
-	})
-}
+/** Renders in SSR a page that uses the real components. */
+const render = (context, template) => renderGroup(context, components, template)
 
 const decode = (value) => value.replaceAll('&amp;', '&').replaceAll('&gt;', '>').replaceAll('&lt;', '<').split(' ')
 const classes = (value) => value.split(' ')

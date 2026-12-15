@@ -144,7 +144,13 @@ test('tabs: choosing writes the model and the event, once, and never a disabled 
 		]
 		const model = signal('a')
 		const emitted = []
-		const tabs = createTabs({ items }, model, 'id', (value) => emitted.push(value))
+		const tabs = createTabs(
+			{ items },
+			model,
+			'id',
+			(value) => emitted.push(value),
+			() => {},
+		)
 		assert.equal(tabs.selected.value, 'a')
 		assert.equal(tabs.tabId(items[1]), 'id-tab-1')
 		assert.equal(tabs.panelId(items[1]), 'id-panel-1')

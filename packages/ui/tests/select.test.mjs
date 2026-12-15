@@ -16,43 +16,18 @@ import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { builtinMessages, selectStatusText } from '../dist/app/utils/messages.js'
 import { createSelect } from '../dist/app/utils/select.js'
 import { validateDefaults } from '../dist/defaults.js'
-import { readComponent, relink } from './helpers/ui-source.mjs'
+import { renderGroup } from './helpers/group-render.mjs'
 
 const components = ['Popover', 'Select', 'Combobox']
 
 const script = `
-import { signal } from "@meekojs/meeko"
 const people = [{ id: 1, name: 'Ana', team: 'Diseño' }, { id: 2, name: 'Bea', team: 'Ingeniería', disabled: true }, { id: 3, name: 'Carla', team: 'Diseño' }]
 const field = { id: 'field-id', name: 'field-name', value: signal('b'), invalid: signal(true), describedBy: signal('field-error') }
 `
 
-/** Compiles the real components and a page that uses them, and renders it in SSR, with `ui.defaults` if given. */
-async function render(context, template, defaults) {
-	const parent = fileURLToPath(new URL('../.meeko/', import.meta.url))
-	await mkdir(parent, { recursive: true })
-	const directory = await mkdtemp(parent + 'select-render-')
-	context.after(() => rm(directory, { recursive: true, force: true }))
-	const runtime = (path) => JSON.stringify(new URL(`../../meeko/dist/${path}`, import.meta.url).href)
-	const write = async (file, source) => {
-		const code = compile(source, `${directory}/${file}.meeko`)
-			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
-			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
-		await writeFile(`${directory}/${file}.ts`, code)
-	}
-	await write('Icon', await readComponent('Icon'))
-	for (const name of components) await write(name, await readComponent(name))
-	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
-	await write('Page', `<script lang="ts">${imports};${script}</script><template>${template}</template>`)
-	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
-	return createRoot(() => {
-		if (defaults) provide(uiDefaultsKey, defaults)
-		return page.renderToString({})
-	})
-}
+/** Renders in SSR a page that uses the real components, with `ui.defaults` if given. */
+const render = (context, template, defaults) => renderGroup(context, components, template, { defaults, script })
 
-/** Without the hydration comments and the `data-meeko` index of the elements, which are not part of what these tests check. */
-const withoutComments = (html) => html.replace(/<!--.*?-->/g, '').replace(/ data-meeko="\d+"/g, '')
 /** The opening tags of the elements whose attributes match. */
 const tags = (html, pattern) => [...html.matchAll(/<[a-z][^>]*>/g)].map(([value]) => value).filter((value) => pattern.test(value))
 const tag = (html, pattern) => {
@@ -65,8 +40,7 @@ const classes = (markup) => (attribute(markup, 'class') ?? '').replaceAll('&amp;
 
 test('SSR: the trigger is a button with the combobox pattern, and a closed list sends no options', async (context) => {
 	const html = await render(context, `<UISelect id="plan" name="plan" placeholder="Elige un plan" bind:options="['Personal', 'Equipo']" />`)
-	const plain = withoutComments(html)
-	const trigger = tag(plain, /data-meeko-select-trigger/)
+	const trigger = tag(html, /data-meeko-select-trigger/)
 	assert.match(trigger, /^<button /)
 	assert.equal(attribute(trigger, 'type'), 'button')
 	assert.equal(attribute(trigger, 'id'), 'plan', 'the id that a <label for> names')
@@ -74,12 +48,12 @@ test('SSR: the trigger is a button with the combobox pattern, and a closed list 
 	assert.equal(attribute(trigger, 'aria-haspopup'), 'listbox')
 	assert.equal(attribute(trigger, 'aria-expanded'), 'false')
 	assert.equal(attribute(trigger, 'aria-activedescendant'), undefined)
-	assert.doesNotMatch(plain, /<select|<option|selectedcontent/, 'no native select')
+	assert.doesNotMatch(html, /<select|<option|selectedcontent/, 'no native select')
 	// The list: a listbox named by its trigger, inside the popover that the trigger opens without a script.
-	const list = tag(plain, /role="listbox"/)
+	const list = tag(html, /role="listbox"/)
 	assert.equal(attribute(trigger, 'aria-controls'), attribute(list, 'id'))
 	assert.equal(attribute(list, 'aria-labelledby'), 'plan')
-	const popover = tag(plain, /data-meeko-popover[\s>=]/)
+	const popover = tag(html, /data-meeko-popover[\s>=]/)
 	assert.equal(attribute(popover, 'popover'), 'auto')
 	assert.equal(attribute(trigger, 'popovertarget'), attribute(popover, 'id'), 'the declarative popover')
 	assert.ok(classes(popover).includes('min-w-[anchor-size(width)]'), 'at least as wide as its trigger')
@@ -88,35 +62,32 @@ test('SSR: the trigger is a button with the combobox pattern, and a closed list 
 		classes(popover).some((name) => name.startsWith('motion-reduce:')),
 		'reduced motion',
 	)
-	// Only the hydration markers of the `if` that holds the options.
-	assert.match(html, new RegExp(`<div[^>]*\\bid="${attribute(list, 'id')}"[^>]*>(?:<!--[^>]*-->)*</div>`), 'the listbox is there, empty')
-	assert.equal((plain.match(/role="option"/g) ?? []).length, 0)
+	assert.match(html, new RegExp(`<div[^>]*\\bid="${attribute(list, 'id')}"[^>]*></div>`), 'the listbox is there, empty')
+	assert.equal((html.match(/role="option"/g) ?? []).length, 0)
 	// Without a value: the placeholder in the trigger, an empty value in the form, no clear button.
-	assert.match(plain, /<span[^>]*data-meeko-select-placeholder[^>]*>Elige un plan<\/span>/)
-	assert.doesNotMatch(plain, /data-meeko-select-value/)
+	assert.match(html, /<span[^>]*data-meeko-select-placeholder[^>]*>Elige un plan<\/span>/)
+	assert.doesNotMatch(html, /data-meeko-select-value/)
 	assert.deepEqual(
-		tags(plain, /type="hidden"/).map((input) => [attribute(input, 'name'), attribute(input, 'value')]),
+		tags(html, /type="hidden"/).map((input) => [attribute(input, 'name'), attribute(input, 'value')]),
 		[['plan', '']],
 	)
-	assert.doesNotMatch(plain, /data-meeko-select-clear|data-meeko-select-validity/)
+	assert.doesNotMatch(html, /data-meeko-select-clear|data-meeko-select-validity/)
 	// The chevron is decoration.
-	assert.match(plain, /<svg[^>]*aria-hidden="true"[^>]*>/)
+	assert.match(html, /<svg[^>]*aria-hidden="true"[^>]*>/)
 })
 
 test('SSR: the value, the form value by `by`, required, disabled, label, clearable and the field of useForm', async (context) => {
-	const html = withoutComments(
-		await render(
-			context,
-			[
-				`<section id="chosen"><UISelect name="person" by="id" labelBy="name" clearable required describedBy="help" bind:modelValue="people[2]" bind:options="people" /></section>`,
-				`<section id="outside"><UISelect name="plan" modelValue="Antiguo" bind:options="['Personal']" /></section>`,
-				`<section id="blank"><UISelect name="plan" required label="Plan" modelValue="" bind:options="['Personal']" /></section>`,
-				`<section id="empty-option"><UISelect name="plan" modelValue="" bind:options="['', 'Personal']" /></section>`,
-				`<section id="disabled"><UISelect name="plan" disabled required clearable modelValue="Personal" bind:options="['Personal']" /></section>`,
-				`<section id="nameless"><UISelect modelValue="Personal" invalid bind:options="['Personal']" /></section>`,
-				`<section id="field"><UISelect bind:field="field" bind:options="['a', 'b']" /></section>`,
-			].join(''),
-		),
+	const html = await render(
+		context,
+		[
+			`<section id="chosen"><UISelect name="person" by="id" labelBy="name" clearable required describedBy="help" bind:modelValue="people[2]" bind:options="people" /></section>`,
+			`<section id="outside"><UISelect name="plan" modelValue="Antiguo" bind:options="['Personal']" /></section>`,
+			`<section id="blank"><UISelect name="plan" required label="Plan" modelValue="" bind:options="['Personal']" /></section>`,
+			`<section id="empty-option"><UISelect name="plan" modelValue="" bind:options="['', 'Personal']" /></section>`,
+			`<section id="disabled"><UISelect name="plan" disabled required clearable modelValue="Personal" bind:options="['Personal']" /></section>`,
+			`<section id="nameless"><UISelect modelValue="Personal" invalid bind:options="['Personal']" /></section>`,
+			`<section id="field"><UISelect bind:field="field" bind:options="['a', 'b']" /></section>`,
+		].join(''),
 	)
 	const section = (id) => new RegExp(`<section id="${id}">(.*?)</section>`, 's').exec(html)[1]
 	const hidden = (part) => tags(part, /type="hidden"/).map((input) => [attribute(input, 'name'), attribute(input, 'value'), /\sdisabled/.test(input)])
@@ -173,21 +144,21 @@ test('SSR: the value, the form value by `by`, required, disabled, label, clearab
 })
 
 test('SSR: the value snippet paints the trigger in every browser, and placement, offset and listClass reach the popover', async (context) => {
-	const html = withoutComments(await render(context, `<UISelect by="id" labelBy="name" placement="top-end" listClass="my-list" bind:modelValue="people[0]" bind:options="people"><snippet name="value" params="person"><b>{person.name.toUpperCase()}</b> <i>{person.team}</i></snippet><snippet name="option" params="person, state"><b>{person.name}</b></snippet></UISelect>`))
+	const html = await render(context, `<UISelect by="id" labelBy="name" placement="top-end" listClass="my-list" bind:modelValue="people[0]" bind:options="people"><snippet name="value" params="person"><b>{person.name.toUpperCase()}</b> <i>{person.team}</i></snippet><snippet name="option" params="person, state"><b>{person.name}</b></snippet></UISelect>`)
 	assert.match(html, /<span[^>]*data-meeko-select-value[^>]*><span[^>]*><b>ANA<\/b> <i>Diseño<\/i><\/span><\/span>/)
 	const popover = tag(html, /data-meeko-popover[\s>=]/)
 	assert.ok(classes(popover).includes('[position-area:top_span-left]'))
 	assert.ok(classes(popover).includes('my-list'))
 	assert.equal((html.match(/role="option"/g) ?? []).length, 0, 'the option snippet waits for the list to open')
 	// With only an option snippet, the trigger shows the label of the option, not its rich content.
-	const labelled = withoutComments(await render(context, `<UISelect by="id" labelBy="name" bind:modelValue="people[2]" bind:options="people"><snippet name="option" params="person"><b>{person.name}</b> <i>{person.team}</i></snippet></UISelect>`))
+	const labelled = await render(context, `<UISelect by="id" labelBy="name" bind:modelValue="people[2]" bind:options="people"><snippet name="option" params="person"><b>{person.name}</b> <i>{person.team}</i></snippet></UISelect>`)
 	assert.match(labelled, /<span[^>]*data-meeko-select-value[^>]*>Carla<\/span>/)
 })
 
 test('the trigger is a field, and class, ui and ui.defaults reach every part', async (context) => {
 	const defaults = { select: { class: 'app-select', ui: { trigger: 'app-trigger', chevron: 'app-chevron' } } }
 	validateDefaults(defaults)
-	const html = withoutComments(await render(context, `<UISelect class="mine" clearable modelValue="a" bind:options="['a']" bind:ui="{ trigger: 'bg-red-500 my-trigger', value: 'my-value', chevron: 'my-chevron', list: 'my-listbox', clear: 'my-clear' }" /><UISelect placeholder="x" bind:options="['a']" bind:ui="{ placeholder: 'my-placeholder' }" />`, defaults))
+	const html = await render(context, `<UISelect class="mine" clearable modelValue="a" bind:options="['a']" bind:ui="{ trigger: 'bg-red-500 my-trigger', value: 'my-value', chevron: 'my-chevron', list: 'my-listbox', clear: 'my-clear' }" /><UISelect placeholder="x" bind:options="['a']" bind:ui="{ placeholder: 'my-placeholder' }" />`, defaults)
 	const root = classes(tag(html, /data-meeko-select[\s>=]/))
 	for (const name of ['font-sans', 'relative', 'app-select', 'mine']) assert.ok(root.includes(name), name)
 	const trigger = classes(tag(html, /data-meeko-select-trigger/))
@@ -535,7 +506,7 @@ test('the search props of <UICombobox> do nothing here, also without the types',
 })
 
 test('SSR: a multiple select names every value in the trigger, marks its list multiselectable and sends one input per value', async (context) => {
-	const html = withoutComments(await render(context, `<UISelect multiple name="colors" bind:modelValue="['Rojo', 'Azul']" bind:options="['Rojo', 'Verde', 'Azul']" />`))
+	const html = await render(context, `<UISelect multiple name="colors" bind:modelValue="['Rojo', 'Azul']" bind:options="['Rojo', 'Verde', 'Azul']" />`)
 	assert.match(html, /data-meeko-select-value[^>]*>Rojo, Azul</)
 	assert.equal(attribute(tag(html, /role="listbox"/), 'aria-multiselectable'), 'true')
 	assert.deepEqual(
@@ -824,7 +795,7 @@ test('the status text says the count in the singular or the plural, loading and 
 })
 
 test('SSR: a searchable combobox has a polite status region of its own, outside the listbox, and a plain select has none', async (context) => {
-	const html = withoutComments(await render(context, `<section id="search"><UICombobox searchable bind:options="['a', 'b']" /></section><section id="plain"><UISelect bind:options="['a']" /></section>`))
+	const html = await render(context, `<section id="search"><UICombobox searchable bind:options="['a', 'b']" /></section><section id="plain"><UISelect bind:options="['a']" /></section>`)
 	const status = tag(html, /data-meeko-select-status/)
 	assert.equal(attribute(status, 'role'), 'status')
 	assert.equal(attribute(status, 'aria-live'), 'polite')
@@ -844,7 +815,7 @@ test('size, variant, color and radius paint the trigger as UIInput does, and the
 		['UISelect', ''],
 		['UICombobox', ''],
 	]) {
-		const html = withoutComments(await render(context, `<${tagName} size="sm" variant="soft" color="primary" radius="full" clearable modelValue="a" bind:options="['a']"${extra} />`))
+		const html = await render(context, `<${tagName} size="sm" variant="soft" color="primary" radius="full" clearable modelValue="a" bind:options="['a']"${extra} />`)
 		const trigger = classes(tag(html, /data-meeko-select-trigger/))
 		for (const name of pieces) assert.ok(trigger.includes(name), `${tagName} ${name}`)
 		assert.ok(trigger.includes('pe-(--ui-control-height-sm)'), `${tagName} room for the clear button of its size`)
@@ -866,7 +837,7 @@ test('ui.defaults.select and ui.defaults.combobox give size, variant, color and 
 	const defaults = { select: { size: 'lg', variant: 'ghost', color: 'danger', radius: 'none' }, combobox: { size: 'xs' } }
 	validateDefaults(defaults)
 	assert.throws(() => validateDefaults({ select: { size: 'huge' } }), /invalid defaults\.select\.size; use one of xs, sm, md, lg, xl/)
-	const html = withoutComments(await render(context, `<UISelect bind:options="['a']" /><UISelect size="sm" bind:options="['a']" /><UICombobox bind:options="['a']" />`, defaults))
+	const html = await render(context, `<UISelect bind:options="['a']" /><UISelect size="sm" bind:options="['a']" /><UICombobox bind:options="['a']" />`, defaults)
 	const [first, second, third] = tags(html, /data-meeko-select-trigger/).map(classes)
 	assert.ok(first.includes('min-h-(--ui-control-height-lg)') && first.includes('rounded-none'), 'the default of the application')
 	assert.ok(second.includes('min-h-(--ui-control-height-sm)'), 'the prop of the instance')

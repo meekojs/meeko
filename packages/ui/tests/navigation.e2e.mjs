@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import test from 'node:test'
 
-import { launchBrowser, skipUnlessChromium } from './helpers/browser.mjs'
+import { isChromium, launchBrowser, skipUnlessChromium } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 import { createNavigationApp, serveNavigationApp } from './helpers/navigation-app.mjs'
 
@@ -244,8 +244,9 @@ test('the navigation components work in a browser, with and without JavaScript',
 		assert.ok(long[1] <= 240)
 		assert.deepEqual(errors, [])
 		await page.close()
-		// In a sidebar too short for the list, the current link is brought into view on load.
-		const short = await context.newPage()
+		// In a sidebar too short for the list, the current link is brought into view on load; in Chromium, without a script.
+		const shortContext = isChromium ? await browser.newContext({ javaScriptEnabled: false }) : context
+		const short = await shortContext.newPage()
 		await short.setViewportSize({ width: 1440, height: 260 })
 		await short.goto(origin, { waitUntil: 'networkidle' })
 		// The sidebar is the column before the one of <main>.
