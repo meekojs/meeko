@@ -432,8 +432,8 @@ export interface UIDefaults {
 	readonly layoutBlog?: UIComponentDefaults<typeof layoutBlogTheme>
 	/** `UILayoutChat`, desde `1.16`. */
 	readonly layoutChat?: UIComponentDefaults<typeof layoutChatTheme>
-	/** `UILayoutDashboard`, desde `1.16`. */
-	readonly layoutDashboard?: UIComponentDefaults<typeof layoutDashboardTheme>
+	/** `UILayoutDashboard`, desde `1.16`; `align` (`center` o `start`), desde `2.2`. */
+	readonly layoutDashboard?: UIComponentDefaults<typeof layoutDashboardTheme, Pick<VariantProps<typeof layoutDashboardTheme>, 'align'>>
 	/** `UILayoutDefault`, desde `1.15`. */
 	readonly layoutDefault?: UIComponentDefaults<typeof layoutDefaultTheme>
 	/** `UILayoutDocs`, desde `2.0`. */

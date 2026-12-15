@@ -23,7 +23,7 @@ for (const [name, components] of Object.entries(layouts)) {
 
 	test(`UILayout${name}: the shell is at least as tall as the window`, async (context) => {
 		// A chat is exactly that tall: its messages scroll, not the document.
-		assert.ok(classes(tag(await render(context), /^<div\b/)).includes(name === 'Chat' ? 'h-dvh' : 'min-h-dvh'))
+		assert.ok(classes(tag(await render(context), /^<div\b/)).includes(name === 'Chat' ? 'h-(--ui-viewport-height)' : 'min-h-(--ui-viewport-height)'))
 	})
 
 	test(`UILayout${name}: mainId and skipLabel change the skip link`, async (context) => {

@@ -10,6 +10,9 @@
 			bind:items="locales.value"
 			bind:label="t('locale.label')"
 		/>
-		<UIThemeToggle icons />
+		<UIThemeToggle
+			icons
+			variant="ghost"
+		/>
 	</div>
 </template>

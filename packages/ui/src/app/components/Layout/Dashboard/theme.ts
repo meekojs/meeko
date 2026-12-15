@@ -12,6 +12,9 @@ import { containerGutters, slotScale } from '../../Container/theme'
 /** With a subheader the bar wraps: the title row and the subheader are lines of the same bar, with room around them. */
 export const stackedBar = 'flex-wrap content-center gap-y-2 py-2'
 
+/** A content narrower than the page that starts at the start of the column instead of being centered: it is a container without its automatic side margins. */
+export const alignStart = 'mx-0'
+
 /** The side margins of the top bar: those of the content, except that `none` keeps the controls of the bar off the edge. */
 const barGutters = { ...containerGutters, none: containerGutters.md }
 
@@ -37,12 +40,17 @@ export const layoutDashboardTheme = defineTheme({
 	},
 	variants: {
 		scroll: {
-			page: { base: 'min-h-dvh' },
+			page: { base: 'min-h-(--ui-viewport-height)' },
 			// `relative`, so that what is positioned in the page scrolls with it.
 			main: { base: windowShell, column: 'min-h-0', main: 'relative min-h-0 overflow-y-auto overscroll-contain' },
 		},
 		// The bar starts and ends where the content does.
 		gutter: slotScale('header', barGutters, 'px-(--ui-container-padding)'),
+		// A content with a `width` is centered; `start` leaves it at the start of the column, so the title does not move between pages of different width.
+		align: {
+			center: '',
+			start: { content: alignStart },
+		},
 		// The content takes the whole height of `main`, and the page puts no padding around it.
 		flush: {
 			false: { content: 'pt-8 pb-12' },
@@ -55,6 +63,7 @@ export const layoutDashboardTheme = defineTheme({
 	],
 	defaultVariants: {
 		scroll: 'page',
+		align: 'center',
 		gutter: 'md',
 		flush: false,
 	},

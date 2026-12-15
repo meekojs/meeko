@@ -191,3 +191,25 @@ test('ui.defaults.carousel accepts class, ui and orientation, and is validated',
 	assert.throws(() => validateDefaults({ carousel: { orientation: 'diagonal' } }), /orientation/)
 	assert.throws(() => validateDefaults({ carousel: { ui: { nope: 'x' } } }), /nope/)
 })
+
+test('the snippet indicator replaces the dot of each indicator with the item, its position and whether it is the one in view', { timeout: 30_000 }, async (context) => {
+	const html = await render(context, 'indicators', `${content}<snippet name="indicator" params="item, index, active"><i bind:data-thumb="item">{index}{active ? '*' : ''}</i></snippet>`)
+	const indicators = tagsWith(html, 'button', 'aria-label="Ir a la diapositiva')
+	assert.equal(indicators.length, 3)
+	assert.deepEqual(
+		[...html.matchAll(/<i data-thumb="([^"]*)"[^>]*>([^<]*)<\/i>/g)].map((match) => `${match[1]}:${match[2]}`),
+		['Uno:0*', 'Dos:1', 'Tres:2'],
+	)
+	assert.ok(
+		indicators.every((tag) => tag.includes('size-auto') && !tag.includes('size-2 ')),
+		'it is not a dot any more',
+	)
+	assert.ok(
+		tagsWith(await render(context, 'indicators'), 'button', 'aria-label="Ir a la diapositiva').every((tag) => tag.includes('size-2')),
+		'without the snippet it is a dot',
+	)
+})
+
+test('perView takes a number or a string', { timeout: 30_000 }, async (context) => {
+	for (const attributes of ['bind:perView="3"', 'perView="3"']) assert.ok(tagsWith(await render(context, attributes), 'div', 'data-carousel-viewport')[0].includes('tablet:[&>*]:basis-[calc((100%_-_2_*_var(--ui-carousel-gap))_/_3)]'), attributes)
+})

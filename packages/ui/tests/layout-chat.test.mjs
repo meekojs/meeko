@@ -13,7 +13,7 @@ const composer = '<snippet name="composer"><form>Write</form></snippet>'
 test('UILayoutChat: the zones keep the order sidebar, header, messages, composer', async (context) => {
 	const html = await render(context, 'lang="es" data-shell="app"', sidebar + header + composer)
 	const root = tag(html, /^<div\b/)
-	assert.ok(classes(root).includes('h-dvh') && classes(root).includes('overflow-hidden'))
+	assert.ok(classes(root).includes('h-(--ui-viewport-height)') && classes(root).includes('overflow-hidden'))
 	assert.equal(attribute(root, 'data-shell'), 'app')
 	const order = ['Saltar al contenido', '<nav>Chats</nav>', '<strong>Chat</strong>', '<p>Messages</p>', '<form>Write</form>'].map((text) => html.indexOf(text))
 	assert.ok(
@@ -31,7 +31,7 @@ test('UILayoutChat: embedded fills its parent with a labelled section, without s
 	const section = tag(html, /^<section\b/)
 	assert.equal(attribute(section, 'aria-label'), 'Chat con Ana')
 	assert.ok(classes(tag(html, /^<div\b/)).includes('h-full'))
-	assert.ok(!classes(tag(html, /^<div\b/)).includes('h-dvh'))
+	assert.ok(!classes(tag(html, /^<div\b/)).includes('h-(--ui-viewport-height)'))
 	// Without a label the section has no name; mainId and skipLabel only count on the page.
 	assert.equal(attribute(tag(await render(context, 'embedded'), /^<section\b/), 'aria-label'), undefined)
 })

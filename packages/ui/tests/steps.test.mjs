@@ -182,3 +182,18 @@ test('ui.defaults.steps gives variant, orientation, size, color, class and ui, t
 	assert.throws(() => validateDefaults({ steps: { variant: 'bars' } }), /invalid defaults\.steps\.variant/)
 	assert.throws(() => validateDefaults({ steps: { ui: { rail: 'x' } } }), /unknown slot rail in defaults\.steps\.ui/)
 })
+
+test('the snippet content goes inside the column of the text, below the description, with the step and its position', async (context) => {
+	const html = await page(context, `<UISteps variant="timeline" bind:items="${plain}"><snippet name="content" params="step, index"><p class="note">{step.title}#{index}</p></snippet><snippet name="aside" params="step"><b>{step.title}</b></snippet></UISteps>`)
+	const [first] = itemsOf(html)
+	const column = first.slice(first.indexOf('<div'), first.indexOf('</div>'))
+	assert.match(column, /Datos básicos[\s\S]*<p class="note">Datos#0<\/p>/, 'the content comes after the description, in the column')
+	assert.ok(!column.includes('<b>'), 'the aside is outside the column')
+	assert.deepEqual(
+		[...html.matchAll(/class="note">([^<]*)</g)].map((match) => match[1]),
+		['Datos#0', 'Pago#1', 'Envío#2'],
+	)
+	assert.doesNotMatch(await page(context, `<UISteps bind:items="${plain}" />`), /class="note"/)
+	const theme = (slot) => stepsTheme({ variant: 'timeline' })[slot]().split(' ')
+	assert.ok(theme('item').includes('flex-wrap') && theme('aside').includes('min-w-0') && !theme('aside').includes('shrink-0'), 'the aside goes to the next line when it does not fit')
+})

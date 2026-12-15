@@ -76,8 +76,8 @@
 		"en": "A load is in progress (with `manual`): the table announces itself busy (`aria-busy`), carries `data-loading`, dims its rows without moving the layout, and the pagination ignores clicks. If there are also no rows, it does not say it is empty: it paints skeleton rows (or the `loading` snippet) and a `role=\"status\"` with the loading text, for screen readers only."
 	},
 	"rowLabel": {
-		"es": "El nombre de una fila en el de su casilla («Seleccionar Ana»); por defecto, el texto de su primera columna visible.",
-		"en": "The name of a row in the one of its checkbox (\"Select Ana\"); by default, the text of its first visible column."
+		"es": "El nombre de una fila: el de su casilla («Seleccionar Ana») y el de su botón con `on:rowClick` («Ver Ana», si lo escribes así); por defecto, el texto de su primera columna visible.",
+		"en": "The name of a row: the one of its checkbox (\"Select Ana\") and of its button with `on:rowClick` (\"Open Ana\", if you write it so); by default, the text of its first visible column."
 	},
 	"actionsLabel": {
 		"es": "Cabecera, sólo para lectores de pantalla, de la columna del snippet `actions`.",

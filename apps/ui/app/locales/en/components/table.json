@@ -46,6 +46,13 @@
 			"empty": "Empty table",
 			"statusPerProject": "Status per project",
 			"projectName": "Project name"
+		},
+		"rowClick": {
+			"title": "A row that opens",
+			"text": "With <code>on:rowClick</code> every row is pressed: a single button, without text, in the cell of the row header (<code>rowHeader</code>, or the first one) stretches over the whole row and is its only focusable control, so it works with the mouse, a finger and the keyboard. The links and buttons of the other cells stay above it and do not trigger the row. <code>rowLabel</code> gives the accessible name of the button; by default, the text of its cell. Without <code>on:rowClick</code> the HTML does not change.",
+			"opened": "Opened: {name}",
+			"none": "none",
+			"label": "Open {name}"
 		}
 	}
 }

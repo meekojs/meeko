@@ -37,6 +37,20 @@ export const carouselExamples = {
     <section>Tercera</section>
   </snippet>
 </UICarousel>`,
+	index: `<script lang="ts">
+  const current = signal(0)
+</script>
+
+<template>
+  <UICarousel model:index="current" bind:items="photos" indicators label="Fotos">
+    <snippet name="item" params="photo"><img bind:src="photo.src" bind:alt="photo.alt" /></snippet>
+    <snippet name="indicator" params="photo, index, active">
+      <img bind:src="photo.thumb" alt="" class="h-10 w-14 object-cover" />
+    </snippet>
+  </UICarousel>
+  <p>{current.value + 1} / {photos.length}</p>
+  <UIButton on:click="() => (current.value = photos.length - 1)">Ir a la última</UIButton>
+</template>`,
 }
 
 /** The same examples, in English. */
@@ -78,4 +92,18 @@ export const carouselEnglishExamples = {
     <section>Third</section>
   </snippet>
 </UICarousel>`,
+	index: `<script lang="ts">
+  const current = signal(0)
+</script>
+
+<template>
+  <UICarousel model:index="current" bind:items="photos" indicators label="Photos">
+    <snippet name="item" params="photo"><img bind:src="photo.src" bind:alt="photo.alt" /></snippet>
+    <snippet name="indicator" params="photo, index, active">
+      <img bind:src="photo.thumb" alt="" class="h-10 w-14 object-cover" />
+    </snippet>
+  </UICarousel>
+  <p>{current.value + 1} / {photos.length}</p>
+  <UIButton on:click="() => (current.value = photos.length - 1)">Go to the last one</UIButton>
+</template>`,
 }

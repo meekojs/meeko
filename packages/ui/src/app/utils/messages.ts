@@ -94,6 +94,8 @@ const spanish: UIMessages = {
 		loading: 'Buscando…',
 		empty: 'Sin resultados para «{query}».',
 		unavailable: 'La búsqueda no está disponible ahora mismo.',
+		resultOne: '1 resultado',
+		resultOther: '{count} resultados',
 	},
 	hint: { label: 'Más información' },
 	menu: { trigger: 'Más acciones' },
@@ -325,6 +327,8 @@ const english: UIMessages = {
 		loading: 'Searching…',
 		empty: 'No results for “{query}”.',
 		unavailable: 'Search is not available right now.',
+		resultOne: '1 result',
+		resultOther: '{count} results',
 	},
 	hint: { label: 'More information' },
 	menu: { trigger: 'More actions' },
@@ -620,6 +624,11 @@ export function selectStatusText(text: UIMessages['select'], status: SelectStatu
 	if (status.state === 'loading') return text.loading
 	if (status.state === 'empty') return text.empty
 	return status.count === 1 ? text.resultOne : fillMessage(text.resultOther, { count: String(status.count) })
+}
+
+/** What `<UICommandPalette>` announces, to screen readers only, when it has results: how many (singular or plural). */
+export function commandPaletteCountText(text: UIMessages['commandPalette'], count: number): string {
+	return count === 1 ? text.resultOne : fillMessage(text.resultOther, { count: String(count) })
 }
 
 /** `{current}` and `{next}` of the `cycle` text of `<UIThemeToggle>`. */

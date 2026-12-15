@@ -39,7 +39,7 @@
 	// What it paints does not depend on the theme; what it says does, one primitive per binding, so
 	// the end of hydration rewrites only the values that change. The same choices keep their list.
 	let painted: readonly ThemeToggleItem[] | undefined
-	const items = computed(() => (painted = themeToggleItems(toggle, { themes: props.themes, labels: props.labels, text }, painted)))
+	const items = computed(() => (painted = themeToggleItems(toggle, { shows: props.shows, themes: props.themes, labels: props.labels, text }, painted)))
 	const status = computed(() => themeToggleStatus(toggle, items.value, { labels: props.labels, messages: props.messages, text, locale }))
 	const next = computed(() => status.value.next)
 	const label = computed(() => status.value.label)

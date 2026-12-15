@@ -12,6 +12,7 @@ import { headerTheme } from '../dist/app/components/Header/theme.js'
 import { layoutAuthTheme } from '../dist/app/components/Layout/Auth/theme.js'
 import { layoutBlogTheme } from '../dist/app/components/Layout/Blog/theme.js'
 import { layoutChatTheme } from '../dist/app/components/Layout/Chat/theme.js'
+import { layoutDashboardTheme } from '../dist/app/components/Layout/Dashboard/theme.js'
 import { layoutDocsColumnsTheme, layoutDocsTheme } from '../dist/app/components/Layout/Docs/theme.js'
 import { localeSuggestionTheme } from '../dist/app/components/LocaleSuggestion/theme.js'
 import { localeSwitcherTheme } from '../dist/app/components/LocaleSwitcher/theme.js'
@@ -150,7 +151,7 @@ test('no recipe of the layout and navigation components keeps a color of the old
 })
 
 test('the docs layout and the page header keep their recipes', () => {
-	has(layoutDocsTheme().base(), 'group/page', 'min-h-dvh')
+	has(layoutDocsTheme().base(), 'group/page', 'min-h-(--ui-viewport-height)')
 	has(layoutDocsTheme().body({ class: 'gap-2' }), 'gap-2')
 	assert.ok(!layoutDocsTheme().body({ class: 'gap-2' }).includes('gap-12'))
 	has(layoutDocsColumnsTheme(), 'grid-cols-[minmax(0,1fr)]')
@@ -176,4 +177,17 @@ test('locale and theme toggle recipes keep their base and merge the class of the
 	has(themeToggleTheme({ mode: 'select', variant: 'solid' }).button(), 'aria-checked:bg-tone-9')
 	has(themeToggleTheme({ mode: 'select' }).button(), 'aria-checked:bg-ui-accent')
 	has(themeToggleTheme({ mode: 'select', color: 'success' }).button(), 'aria-checked:bg-tone-9')
+})
+
+test('every layout that measures the window reads --ui-viewport-height, which is 100dvh unless a frame sets it', async () => {
+	for (const [name, classes] of [
+		['docs', layoutDocsTheme().base()],
+		['dashboard', layoutDashboardTheme().base()],
+		['dashboard with scroll="main"', layoutDashboardTheme({ scroll: 'main' }).base()],
+		['chat', layoutChatTheme().base()],
+	]) {
+		assert.match(classes, /\b(?:min-)?h-\(--ui-viewport-height\)/, name)
+		assert.doesNotMatch(classes, /dvh|svh/, name)
+	}
+	assert.match(await readFile(new URL('../src/app/styles/tokens.css', import.meta.url), 'utf8'), /--ui-viewport-height:\s*100dvh;/)
 })

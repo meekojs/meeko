@@ -46,6 +46,13 @@
 			"empty": "Tabla vacía",
 			"statusPerProject": "Estado por proyecto",
 			"projectName": "Nombre del proyecto"
+		},
+		"rowClick": {
+			"title": "Fila que se abre",
+			"text": "Con <code>on:rowClick</code> cada fila se pulsa: un único botón, sin texto, en la celda del encabezado de fila (<code>rowHeader</code>, o la primera) se estira sobre toda la fila y es su único control enfocable, así que funciona con el ratón, el dedo y el teclado. Los enlaces y botones de las demás celdas quedan por encima y no la activan. <code>rowLabel</code> da el nombre accesible del botón; por defecto, el texto de su celda. Sin <code>on:rowClick</code> el HTML no cambia.",
+			"opened": "Abierto: {name}",
+			"none": "ninguno",
+			"label": "Ver {name}"
 		}
 	}
 }

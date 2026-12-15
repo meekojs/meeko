@@ -70,14 +70,13 @@
 			<DocsText key="layoutDashboard.usage.text" />
 		</p>
 		<DocsPreview layout="stack">
-			<!-- The demo is bound to a frame: `scroll="main"` and `class="h-full"` replace the height of the window with the one of the frame. -->
+			<!-- The demo is bound to a frame: `--ui-viewport-height` replaces the height of the window with the one of the frame. -->
 			<div
 				id="layout-dashboard-demo-frame"
-				class="h-96 w-full overflow-hidden rounded-lg border-(length:--ui-border-width) border-solid border-ui-border"
+				class="h-96 w-full [--ui-viewport-height:24rem] overflow-hidden rounded-lg border-(length:--ui-border-width) border-solid border-ui-border"
 			>
 				<UILayoutDashboard
 					scroll="main"
-					class="h-full"
 					mainId="layout-dashboard-demo-main"
 					bind:sidebar="sidebar.value"
 				>
@@ -126,6 +125,11 @@
 			/>
 		</p>
 		<DocsCode bind:code="code.width" />
+		<h2 id="align">{t('layoutDashboard.align.title')}</h2>
+		<p>
+			<DocsText key="layoutDashboard.align.text" />
+		</p>
+		<DocsCode bind:code="code.align" />
 		<h2 id="sidebar-id">{t('layoutDashboard.sidebarId.title')}</h2>
 		<p>
 			<DocsText key="layoutDashboard.sidebarId.text" />

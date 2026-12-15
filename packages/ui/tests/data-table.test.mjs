@@ -257,3 +257,14 @@ test('UIDataTable: ui.defaults and the recipe', async (context) => {
 	assert.ok(dataTableTheme().select().includes('indeterminate:bg-ui-accent'))
 	assert.equal(typeof defaults.dataTable.class, 'string')
 })
+
+test('UIDataTable passes on:rowClick, rowLabel and ui.bodyRow to its rows, and keeps its markup without a listener', async (context) => {
+	const render = (attributes) => renderComponent(context, 'DataTable', `<Component rowKey="id" bind:rows="rows" bind:columns="columns" ${attributes} />`, { script, also: ['Table'] })
+	assert.doesNotMatch(await render(''), /data-row-button/)
+	const html = await render('on:rowClick="() => {}" bind:rowLabel="(row) => `Ver ${row.name}`" bind:ui="{ bodyRow: \'my-row\' }" bind:pageSize="2"')
+	assert.deepEqual(
+		[...html.matchAll(/<button[^>]*data-row-button[^>]*aria-label="([^"]*)"/g)].map((match) => match[1]),
+		['Ver Ana', 'Ver Álvaro'],
+	)
+	assert.equal(tags(body(html), /^<tr\b/).filter((row) => classes(row).includes('my-row')).length, 2)
+})

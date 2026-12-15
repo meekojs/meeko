@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { validateDefaults } from '../dist/defaults.js'
 import { attribute, classes, renderGroup, tag, tags, wrapperOf } from './helpers/group-render.mjs'
 
 /** Renders <UILayoutDashboard> with `attributes` and the zones of `zones`, in SSR. */
@@ -73,8 +74,8 @@ test('UILayoutDashboard: the subheader snippet is a full-width row under the tit
 
 test('UILayoutDashboard: scroll chooses what scrolls', async (context) => {
 	for (const [attributes, root, scrolls] of [
-		['', 'min-h-dvh', false],
-		['scroll="main"', 'h-dvh', true],
+		['', 'min-h-(--ui-viewport-height)', false],
+		['scroll="main"', 'h-(--ui-viewport-height)', true],
 	]) {
 		const html = await render(context, attributes)
 		assert.ok(classes(tag(html, /^<div\b/)).includes(root), attributes)
@@ -146,4 +147,20 @@ test('UILayoutDashboard: only with scroll="main" is the zone of the content the 
 	const main = await render(context, 'scroll="main"')
 	assert.equal(attribute(zoneOf(main), 'data-meeko-scroll'), '')
 	assert.deepEqual([marked(main), marked(await render(context))], [1, 0])
+})
+
+test('UILayoutDashboard: align="start" keeps a content with a width at the start of the column; center, the default, centers it, and ui.defaults sets it', async (context) => {
+	const zone = async (attributes, defaults) => classes(wrapperOf(await render(context, attributes, '', defaults), '<p>Body</p>'))
+	const centered = await zone('width="lg"')
+	assert.ok(centered.includes('mx-auto') && !centered.includes('mx-0'))
+	for (const [attributes, defaults] of [
+		['width="lg" align="start"', undefined],
+		['width="lg"', { layoutDashboard: { align: 'start' } }],
+	]) {
+		const start = await zone(attributes, defaults)
+		assert.ok(start.includes('mx-0') && !start.includes('mx-auto'), attributes)
+		assert.ok(start.includes('max-w-(--ui-container-size)'), 'the width still applies')
+	}
+	assert.ok((await zone('width="lg" align="center"', { layoutDashboard: { align: 'start' } })).includes('mx-auto'), 'the instance wins')
+	assert.throws(() => validateDefaults({ layoutDashboard: { align: 'end' } }), /invalid defaults\.layoutDashboard\.align/)
 })

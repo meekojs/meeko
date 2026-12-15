@@ -57,6 +57,12 @@ export const layoutDashboardExamples = {
     <UIDataTable … />
   </UIPage>
 </UILayoutDashboard>`,
+	align: `<UILayoutDashboard width="lg" align="start">
+  <UIPage>…</UIPage>
+</UILayoutDashboard>
+
+// meeko.config.ts
+ui: { defaults: { layoutDashboard: { align: 'start' } } }`,
 }
 
 export const layoutDashboardEnglishExamples = {
@@ -118,4 +124,10 @@ export const layoutDashboardEnglishExamples = {
     <UIDataTable … />
   </UIPage>
 </UILayoutDashboard>`,
+	align: `<UILayoutDashboard width="lg" align="start">
+  <UIPage>…</UIPage>
+</UILayoutDashboard>
+
+// meeko.config.ts
+ui: { defaults: { layoutDashboard: { align: 'start' } } }`,
 }

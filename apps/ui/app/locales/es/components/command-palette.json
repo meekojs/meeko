@@ -7,7 +7,7 @@
 		"snippets": "Admite los snippets <code>item(item, state)</code>, <code>trigger(modifier)</code> y <code>status(status, query)</code>, y los eventos <code>open</code>, <code>close</code> y <code>choose</code>. El tipo <code>UICommandPaletteProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
 		"a11y": {
 			"title": "Foco, teclado y accesibilidad",
-			"intro": "El foco se queda en el campo de búsqueda mientras las flechas mueven la opción activa; <kbd>Intro</kbd> elige la opción y <kbd>Esc</kbd> cierra la paleta. El diálogo y la lista se nombran con <code>label</code> y el campo con <code>inputLabel</code>; el estado (<code>ready</code>, <code>empty</code> y los demás) se anuncia para que quien usa un lector de pantalla sepa si hay resultados. Si la búsqueda es asíncrona, actualiza <code>status</code> mientras carga."
+			"intro": "El foco se queda en el campo de búsqueda mientras las flechas mueven la opción activa; <kbd>Intro</kbd> elige la opción y <kbd>Esc</kbd> cierra la paleta. El diálogo y la lista se nombran con <code>label</code> y el campo con <code>inputLabel</code>; el estado (<code>ready</code>, <code>empty</code> y los demás) se anuncia para que quien usa un lector de pantalla sepa si hay resultados. Si la búsqueda es asíncrona, actualiza <code>status</code> mientras carga. Con un puntero táctil o en una pantalla estrecha el botón de cierre es una ✕ en lugar de <kbd>Esc</kbd>, y con resultados un aviso, sólo para lectores de pantalla, dice cuántos hay («3 resultados»); sus textos están en <code>commandPalette</code> de <code>ui.messages</code>."
 		}
 	}
 }

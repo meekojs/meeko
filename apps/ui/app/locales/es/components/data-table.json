@@ -51,6 +51,13 @@
 			"filterDirectory": "Buscar en el directorio",
 			"loading": "Cargando…",
 			"total": "{count} personas en el servidor"
+		},
+		"rowClick": {
+			"title": "Fila que se abre",
+			"text": "Con <code>on:rowClick</code> cada fila lleva un botón sin texto en la celda de su encabezado (<code>rowHeader</code>), estirado sobre toda la fila, como en <table>UITable</table>; <code>rowLabel</code> nombra ese botón y la casilla de la fila, y <code>ui.bodyRow</code> añade clases a cada fila del cuerpo. Funciona junto con la selección y el orden.",
+			"opened": "Abierto: {name}",
+			"none": "ninguno",
+			"label": "Ver {name}"
 		}
 	}
 }

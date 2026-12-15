@@ -109,6 +109,18 @@ test('UIAlert takes color="auto" and surface, which replaces the tone, the surfa
 	)
 })
 
+test('UIAlert layout="banner" is a strip with only its bottom border and a container, as wide as the page, around its content; "box" has no container', async (context) => {
+	const html = await render(context, '<UIAlert layout="banner" color="info" title="A" dismiss /><UIAlert title="B" />')
+	const [banner, box] = classesOf(html, 'section')
+	for (const name of ['rounded-none', 'border-x-0', 'border-t-0', 'p-0']) assert.ok(banner.includes(name), name)
+	assert.ok(!box.includes('rounded-none') && box.includes('p-4'), 'the box keeps its corners and padding')
+	const [first, second] = html.split('</section>')
+	const container = /<section[^>]*>\s*<div class="([^"]*)">/.exec(first)
+	assert.ok(container?.[1].includes('max-w-(--ui-container-size)') && container[1].includes('px-(--ui-container-padding)'), 'the content is inside the container of the page width')
+	assert.ok(first.indexOf('<button') > container.index, 'the close button is in the container too')
+	assert.doesNotMatch(second, /max-w-\(--ui-container-size\)/, 'a box has no container')
+})
+
 test('UIEmpty is a neutral surface as a panel, paints nothing inline, and takes surface in both', async (context) => {
 	const html = await render(context, '<UIEmpty title="A" layout="panel" /><UIEmpty title="B" /><UIEmpty title="C" surface="oklch(70% 0.1 200)" />')
 	const [panel, inline, custom] = classesOf(html, 'div')

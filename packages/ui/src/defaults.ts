@@ -210,7 +210,7 @@ const components = {
 	layoutAuth: { look: layoutAuthTheme },
 	layoutBlog: { look: layoutBlogTheme },
 	layoutChat: { look: layoutChatTheme },
-	layoutDashboard: { look: layoutDashboardTheme },
+	layoutDashboard: { look: layoutDashboardTheme, variants: ['align'] },
 	layoutDefault: { look: layoutDefaultTheme },
 	layoutDocs: { look: layoutDocsTheme },
 	layoutLanding: { look: layoutLandingTheme },

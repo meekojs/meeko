@@ -51,6 +51,13 @@
 			"filterDirectory": "Search the directory",
 			"loading": "Loading…",
 			"total": "{count} people on the server"
+		},
+		"rowClick": {
+			"title": "A row that opens",
+			"text": "With <code>on:rowClick</code> every row carries a button without text in the cell of its header (<code>rowHeader</code>), stretched over the whole row, as in <table>UITable</table>; <code>rowLabel</code> names that button and the checkbox of the row, and <code>ui.bodyRow</code> adds classes to every row of the body. It works together with selection and sorting.",
+			"opened": "Opened: {name}",
+			"none": "none",
+			"label": "Open {name}"
 		}
 	}
 }

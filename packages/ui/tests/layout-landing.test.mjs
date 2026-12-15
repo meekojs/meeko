@@ -19,7 +19,7 @@ test('UILayoutLanding: the content goes before the footer, without a width or a 
 	// The root is a column at least as tall as the window.
 	const root = tag(html, /^<div\b/)
 	assert.equal(attribute(root, 'data-shell'), 'site')
-	assert.ok(classes(root).includes('min-h-dvh') && classes(root).includes('flex-col') && classes(root).includes('relative'))
+	assert.ok(classes(root).includes('min-h-(--ui-viewport-height)') && classes(root).includes('flex-col') && classes(root).includes('relative'))
 	assert.ok(!classes(wrapperOf(html, '<p>Body</p>')).some((value) => /^(max-w|p[xytb]?-)/.test(value)))
 })
 

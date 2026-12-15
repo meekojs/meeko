@@ -358,6 +358,18 @@ export interface UIMessages {
 		readonly empty: string
 		/** Aviso si la búsqueda falla. */
 		readonly unavailable: string
+		/**
+		 * Anuncio, sólo para lectores de pantalla, de un único resultado.
+		 *
+		 * @since 2.2.0
+		 */
+		readonly resultOne: string
+		/**
+		 * Anuncio, sólo para lectores de pantalla, de varios resultados: `{count}` es su número.
+		 *
+		 * @since 2.2.0
+		 */
+		readonly resultOther: string
 	}
 	/**
 	 * `<UIHint>`.

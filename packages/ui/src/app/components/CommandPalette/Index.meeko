@@ -9,8 +9,10 @@
 	import { createCommandPalette } from '../../utils/command-palette'
 	import { uiTheme } from '../../utils/defaults'
 	import { warnDeprecatedProp } from '../../utils/deprecated'
-	import { commandPaletteStatusText, uiMessages } from '../../utils/messages'
+	import { commandPaletteCountText, commandPaletteStatusText, uiMessages } from '../../utils/messages'
+	import { icons } from '../../utils/icons'
 	import { customSurface } from '../Card/theme'
+	import * as Icon from '../internal/Icon.meeko'
 	import { commandPaletteTheme } from './theme'
 
 	const props = defineProps<UICommandPaletteProps<T>>()
@@ -97,14 +99,12 @@
 				bind:aria-expanded="palette.showing.value ? 'true' : 'false'"
 				bind:aria-controls="palette.listId"
 				bind:aria-activedescendant="palette.activeId.value"
-				bind:class="classes.input({ class: theme.ui.input })"
-			/><button
+				bind:class="classes.input({ class: theme.ui.input })" /><button
 				type="button"
 				bind:class="classes.close({ class: theme.ui.close })"
 				bind:aria-label="props.closeLabel ?? text.close"
 				on:click="palette.hide"
-				><kbd aria-hidden="true">Esc</kbd></button
-			></div
+				><kbd aria-hidden="true">Esc</kbd><Icon bind:path="icons.close" /></button></div
 		><div
 			role="status"
 			bind:class="classes.status({ class: theme.ui.status })"
@@ -113,6 +113,10 @@
 				snippet="snippets.status"
 				args="palette.status.value, query.value.trim()"
 			/><template if:when="!snippets.status && palette.status.value !== 'ready'">{commandPaletteStatusText(text, palette.status.value, query.value.trim())}</template></div
+		><div
+			role="status"
+			class="sr-only"
+			>{palette.showing.value ? commandPaletteCountText(text, palette.rows.value.length) : ''}</div
 		><ul
 			role="listbox"
 			bind:class="classes.list({ class: theme.ui.list })"

@@ -33,6 +33,7 @@
 	const environment = [{ name: t('table.demo.environment'), value: t('table.demo.development') }]
 	const layouts = ['native', 'grid'] as const
 	const layout = signal<(typeof layouts)[number] | null>('native')
+	const opened = signal('')
 	const projects = signal<Project[]>([
 		{ id: 1, name: t('table.demo.mainSite'), category: t('table.demo.website'), status: published },
 		{ id: 2, name: t('table.demo.portal'), category: t('table.demo.application'), status: t('table.demo.inDevelopment') },
@@ -150,6 +151,27 @@
 			</snippet>
 		</UITable>
 		<DocsCode bind:code="code.tableColumnSnippets" />
+		<h2 id="row-click">{t('table.rowClick.title')}</h2>
+		<p>
+			<DocsText key="table.rowClick.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UITable
+				rowKey="id"
+				bind:caption="t('table.demo.statusPerProject')"
+				bind:columns="columns"
+				bind:rows="projects.value"
+				bind:rowLabel="(row) => t('table.rowClick.label', { name: row.name })"
+				on:rowClick="(row) => (opened.value = row.name)"
+			/>
+			<p
+				class="docs-status"
+				role="status"
+			>
+				{t('table.rowClick.opened', { name: opened.value || t('table.rowClick.none') })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.rowClick" />
 		<h2 id="accessibility">{t('table.accessibility.title')}</h2>
 		<p>
 			<DocsText

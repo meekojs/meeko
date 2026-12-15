@@ -10,10 +10,16 @@ import { defineTheme } from '../../utils/theme'
 /** The line under a row; the last row of the body, and the foot, have none. */
 const rowLine = '[border-bottom:var(--ui-border-width)_solid_var(--ui-border)]'
 
+/** The ring of the focus of the button of a row, drawn inside it: the row is its whole box and the container of the table clips what goes out. */
+const rowFocus = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-visible:outline-solid focus-visible:outline-ui-focus focus-visible:-outline-offset-(--ui-focus-ring-width) focus-visible:inset-ring-(length:--ui-focus-halo-spread-inset) focus-visible:inset-ring-ui-focus/25'
+
+/** What a cell holds that can be pressed or typed in: it goes over the stretched button of its row, so a press on it is not a press on the row. */
+const aboveRowButton = '[&_:is(a,button,input,select,textarea,label,summary,[tabindex]):not([data-row-button])]:relative [&_:is(a,button,input,select,textarea,label,summary,[tabindex]):not([data-row-button])]:z-10'
+
 /**
- * Receta de `UITable`: `layout`, `density`, `hideCaption`, `numeric`, `nowrap`, `edge` y `rowHeader`, con los slots `base`
- * (el contenedor que desplaza), `table`, `caption`, `section`, `row`, `bodyRow`, `headerCell`, `cell`, `empty` y
- * `footerCell`. Sin ellas es una tabla nativa de densidad `normal`.
+ * Receta de `UITable`: `layout`, `density`, `hideCaption`, `numeric`, `nowrap`, `edge`, `rowHeader` y `clickable`, con los slots `base`
+ * (el contenedor que desplaza), `table`, `caption`, `section`, `row`, `bodyRow`, `rowButton` (el botón de una fila que se
+ * pulsa, sólo con `clickable`), `headerCell`, `cell`, `empty` y `footerCell`. Sin ellas es una tabla nativa de densidad `normal`.
  *
  * @example
  * ```ts
@@ -43,6 +49,8 @@ export const tableTheme = defineTheme({
 		row: '',
 		// A selected row (`aria-selected`, from `rowSelected`) takes the soft accent, the one of a chosen item.
 		bodyRow: 'hover:bg-ui-hover aria-selected:bg-ui-accent-soft aria-selected:hover:bg-ui-accent-soft',
+		// The one control of a pressable row (`rowClick`): an empty button in a cell that covers the row, so the row is one target. Out of the flow, it adds no line to its cell.
+		rowButton: ['absolute inset-0 m-0 size-full cursor-pointer border-0 bg-transparent p-0', rowFocus],
 		headerCell: ['align-middle font-medium whitespace-nowrap text-ui-muted', rowLine],
 		cell: ['align-middle [tr:last-child>&]:[border-bottom:0]', rowLine],
 		// The one cell that says the table has no rows.
@@ -90,6 +98,11 @@ export const tableTheme = defineTheme({
 			true: { headerCell: 'w-px', cell: 'w-px', footerCell: 'w-px' },
 			false: '',
 		},
+		/** A row that is pressed (`rowClick`): it is the box the button stretches over, and what its cells hold goes over the button. */
+		clickable: {
+			true: { bodyRow: ['relative cursor-pointer', aboveRowButton] },
+			false: '',
+		},
 		/** A header of a row, in the body: it keeps the color of the text. */
 		rowHeader: {
 			true: { cell: 'font-medium text-ui-foreground' },
@@ -104,6 +117,7 @@ export const tableTheme = defineTheme({
 		nowrap: false,
 		edge: false,
 		rowHeader: false,
+		clickable: false,
 	},
 })
 
