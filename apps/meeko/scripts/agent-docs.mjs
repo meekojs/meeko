@@ -1,13 +1,15 @@
 // Runs the documentation agent once: it reads the code and the documents of the database, proposes
 // edits through the Claude API, and the gate publishes what passes its checks and keeps the rest as
-// drafts. Needs DATABASE_URL and ANTHROPIC_API_KEY (DOCS_AGENT_MODEL picks another model).
+// drafts. It first takes up what the last run left unfinished. Needs DATABASE_URL and ANTHROPIC_API_KEY (DOCS_AGENT_MODEL picks another model).
 //
 //   pnpm -F meeko-site run docs:agent [--dry-run] [--no-publish] [--trigger <name>] [--if-configured] [--requests]
 //
 // --dry-run only reports what the gate would decide; --no-publish stores the revisions without
 // rendering a snapshot; --if-configured exits 0 without a key, so a release step can always call it.
 // A run that is not a dry run serves the run requested from the dashboard, if there is one (its
-// trigger is then `request`); --requests runs only to serve one, and does nothing without it.
+// trigger is then `request`); --requests runs only to serve one, and does nothing without it. The
+// request of a release (scripts/request-agent-run.mjs) runs with `--requests` within its own budget,
+// once the code of this process is the one of that release.
 // A SIGTERM or SIGINT (a container that stops, Ctrl+C) interrupts the run: it is recorded as failed
 // instead of staying `running` and blocking the next run until it is taken for dead.
 import { withContent } from './content.mjs'
@@ -59,6 +61,7 @@ if (!options) {
 		}
 		const { runDocsAgent } = await load('meeko-docs-content/agent/run')
 		const { runWithRequest } = await load('meeko-docs-content/agent/requests')
+		const { limitsWithin, requestedFor } = await load('meeko-docs-content/agent/release')
 		const interruption = new AbortController()
 		const interrupt = (signal) => {
 			if (interruption.signal.aborted) return
@@ -70,14 +73,21 @@ if (!options) {
 		process.once('SIGTERM', interrupt)
 		process.once('SIGINT', interrupt)
 		try {
-			const run = (trigger) => runDocsAgent({ trigger, dryRun: options.dryRun, publish: options.publish, onEvent: report, signal: interruption.signal })
+			const run = (trigger, tokenBudget = null) => runDocsAgent({ trigger, dryRun: options.dryRun, publish: options.publish, onEvent: report, signal: interruption.signal, ...(tokenBudget === null ? {} : limitsWithin(tokenBudget)) })
+			const accepts = async (request) => {
+				const { database, renderDocuments } = await load('meeko-docs-content/db')
+				const { currentCodeFacts } = await load('meeko-docs-content/agent/facts')
+				const accepted = requestedFor(request, await currentCodeFacts((await renderDocuments(database())).documents))
+				if (!accepted) console.log(`Request ${request.id} is for the code of another release: it waits for it.`)
+				return accepted
+			}
 			// A dry run stores nothing, so it never takes the place of a requested run.
-			const served = options.dryRun ? { request: null, result: await run(options.trigger) } : await runWithRequest({ trigger: options.trigger, onlyRequested: options.requests, run })
+			const served = options.dryRun ? { request: null, result: await run(options.trigger) } : await runWithRequest({ trigger: options.trigger, onlyRequested: options.requests, run, accepts })
 			if (!served) {
-				console.log('No run of the documentation agent is requested from the dashboard; nothing to do.')
+				console.log('No run of the documentation agent is requested; nothing to do.')
 				return
 			}
-			if (served.request) console.log(`Served request ${served.request.id} of the dashboard.`)
+			if (served.request) console.log(`Served request ${served.request.id} of ${clean(served.request.requestedBy)}.`)
 			summarize(served.result)
 		} catch (error) {
 			if (error?.name === 'AgentRunBusyError') {
@@ -115,11 +125,12 @@ function summarize(result) {
 	if (result.dryRun) {
 		for (const check of result.checks) console.log(`  ${clean(check.file)}: ${check.unchanged ? 'unchanged' : check.problems.length ? `would be a draft${problems(check.problems)}` : 'would pass'}`)
 	} else {
-		for (const outcome of result.outcomes) console.log(`  ${clean(outcome.file)}: ${outcome.action}${problems(outcome.problems)}`)
+		for (const outcome of result.outcomes) console.log(`  ${clean(outcome.file)}: ${outcome.action}${outcome.resumes ? ' (the next run continues it)' : ''}${problems(outcome.problems)}`)
 	}
 	const { usage } = result
 	console.log(`Tokens: ${usage.inputTokens} input, ${usage.cacheReadTokens} read from cache, ${usage.cacheWriteTokens} written to cache, ${usage.outputTokens} output, in ${usage.requests} requests (${result.turns} turns, ended by ${result.stoppedBy}${result.limit && result.stoppedBy !== result.limit ? ` after the limit of ${result.limit}` : ''})`)
 	console.log(result.snapshotId === null ? 'No snapshot published.' : `Snapshot ${result.snapshotId} published.`)
 	console.log(`\nSummary: ${clean(result.summary)}`)
+	if (result.remaining.length) console.log(`Left for the next run:\n${result.remaining.map((item) => `  - ${clean(item)}`).join('\n')}`)
 	if (result.suggestions.length) console.log(`Suggestions for a person:\n${result.suggestions.map((item) => `  - ${clean(item)}`).join('\n')}`)
 }

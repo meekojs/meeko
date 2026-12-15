@@ -37,6 +37,11 @@ export interface RevisionRecord {
 	 * the published revision after the active snapshot is a change the site does not show yet.
 	 */
 	readonly archivedAt: Date | null
+	/**
+	 * For a draft that the agent takes up again in its next run, the {@link contentHash} of the text
+	 * the site showed when it was written; `null` for one that waits for a person.
+	 */
+	readonly resumeHash: string | null
 }
 
 /** A revision with its Markdown. */
@@ -59,6 +64,8 @@ export interface NewRevision {
 	 * always written from the base text of the row.
 	 */
 	readonly baseHash?: string
+	/** The {@link RevisionRecord.resumeHash} of the draft; none by default. */
+	readonly resumeHash?: string
 }
 
 /** Input of {@link updateDraft}. */
@@ -75,6 +82,8 @@ export interface DraftUpdate {
 	 * someone saved it meanwhile: {@link RevisionError} `changed`, and nothing is written.
 	 */
 	readonly expectedHash?: string
+	/** The {@link RevisionRecord.resumeHash} of the draft; saving it without one leaves it for a person. */
+	readonly resumeHash?: string
 }
 
 /**
@@ -137,10 +146,11 @@ interface RevisionRow {
 	created_at: Date
 	published_at: Date | null
 	archived_at: Date | null
+	resume_hash: string | null
 	markdown?: string
 }
 
-const columns = 'id, source_id, author, author_kind, status, note, base_hash, created_at, published_at, archived_at'
+const columns = 'id, source_id, author, author_kind, status, note, base_hash, created_at, published_at, archived_at, resume_hash'
 
 function record(row: RevisionRow): RevisionRecord {
 	return {
@@ -154,6 +164,7 @@ function record(row: RevisionRow): RevisionRecord {
 		createdAt: row.created_at,
 		publishedAt: row.published_at,
 		archivedAt: row.archived_at,
+		resumeHash: row.resume_hash,
 	}
 }
 
@@ -205,13 +216,14 @@ export async function createRevision(db: Database, input: NewRevision): Promise<
 	if (input.baseHash !== undefined && !hashPattern.test(input.baseHash)) throw new RevisionError('invalid', 'The base hash must be a SHA-256 in hexadecimal')
 	const source = await editableSource(db, input.sourceId)
 	const { markdown, author } = checkedText(input, source)
-	const result = await db.query<RevisionRow>(`INSERT INTO docs_revisions (source_id, markdown, author, author_kind, note, base_hash) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${columns}, markdown`, [
+	const result = await db.query<RevisionRow>(`INSERT INTO docs_revisions (source_id, markdown, author, author_kind, note, base_hash, resume_hash) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${columns}, markdown`, [
 		source.id,
 		markdown,
 		author,
 		input.authorKind ?? 'human',
 		input.note?.trim() || null,
 		source.origin === 'database' ? source.baseHash : (input.baseHash ?? source.baseHash),
+		input.resumeHash ?? null,
 	])
 	return revision(result.rows[0]!)
 }
@@ -232,7 +244,7 @@ export async function updateDraft(db: Database, id: number, input: DraftUpdate):
 		const source = await editableSource(client, Number(row.source_id))
 		const { markdown, author } = checkedText(input, source)
 		const note = input.note === undefined ? row.note : input.note?.trim() || null
-		const result = await client.query<RevisionRow>(`UPDATE docs_revisions SET markdown = $2, author = $3, author_kind = $4, note = $5 WHERE id = $1 RETURNING ${columns}, markdown`, [id, markdown, author, input.authorKind ?? 'human', note])
+		const result = await client.query<RevisionRow>(`UPDATE docs_revisions SET markdown = $2, author = $3, author_kind = $4, note = $5, resume_hash = $6 WHERE id = $1 RETURNING ${columns}, markdown`, [id, markdown, author, input.authorKind ?? 'human', note, input.resumeHash ?? null])
 		return revision(result.rows[0]!)
 	})
 }
@@ -263,6 +275,33 @@ export async function listDrafts(db: Queryable, limit = 100): Promise<DraftRecor
 		[Math.min(limit, 1000)],
 	)
 	return result.rows.map((row) => ({ ...record(row), file: row.file, title: row.title }))
+}
+
+/** A draft of the agent that its next run takes up again. */
+export interface ResumableDraft {
+	readonly file: string
+	readonly markdown: string
+	readonly note: string
+	/** {@link contentHash} of the text it was made from, which the site still shows. */
+	readonly baseHash: string
+}
+
+/**
+ * The drafts that `author`, an agent, left to continue, oldest first: at most `limit`. One whose
+ * document shows another text since is left out, because a person has to compare the two.
+ */
+export async function listResumableDrafts(db: Queryable, author: string, limit: number): Promise<ResumableDraft[]> {
+	const result = await db.query<{ file: string; markdown: string; note: string | null; resume_hash: string; shown: string | null }>(
+		`SELECT s.source_file AS file, d.markdown, d.note, d.resume_hash, COALESCE(p.markdown, s.base_markdown) AS shown
+		FROM docs_revisions AS d JOIN docs_sources AS s ON s.id = d.source_id LEFT JOIN docs_revisions AS p ON p.source_id = s.id AND p.status = 'published'
+		WHERE d.status = 'draft' AND d.author_kind = 'agent' AND d.author = $1 AND d.resume_hash IS NOT NULL AND s.source_file IS NOT NULL AND s.removed_at IS NULL
+		ORDER BY d.created_at, d.id`,
+		[author],
+	)
+	return result.rows
+		.filter((row) => contentHash(row.shown ?? '') === row.resume_hash)
+		.slice(0, limit)
+		.map((row) => ({ file: row.file, markdown: row.markdown, note: row.note ?? '', baseHash: row.resume_hash }))
 }
 
 /** A revision with its Markdown, or `null` when it does not exist. */

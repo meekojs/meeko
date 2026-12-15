@@ -8,7 +8,7 @@
 		"check": "pnpm run assets && meeko check .",
 		"dev": "node ../../packages/docs/scripts/assets.mjs && meeko dev .",
 		"lint": "eslint .",
-		"mcp:key": "tsx scripts/docs-mcp-key.ts",
+		"mcp:key": "tsx scripts/mcp-key.ts",
 		"monitoring:project": "tsx scripts/monitoring-project.ts",
 		"start": "meeko start .",
 		"test": "tsx --test --test-concurrency=1 tests/*.test.ts",
@@ -18,13 +18,12 @@
 		"@meekojs/i18n": "workspace:*",
 		"@meekojs/meeko": "workspace:*",
 		"@meekojs/ui": "workspace:*",
-		"@modelcontextprotocol/sdk": "catalog:",
 		"meeko-docs": "workspace:*",
 		"meeko-docs-content": "workspace:*",
-		"valibot": "catalog:",
-		"zod": "catalog:"
+		"valibot": "catalog:"
 	},
 	"devDependencies": {
+		"@modelcontextprotocol/sdk": "catalog:",
 		"@types/node": "catalog:",
 		"playwright-core": "catalog:",
 		"tailwindcss": "catalog:",

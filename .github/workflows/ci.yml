@@ -45,7 +45,7 @@ jobs:
     outputs:
       # Tipos y lint, y los contratos de soporte de pruebas: todo lo que no sea prosa.
       checks: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.code == 'true' }}
-      # Pruebas pesadas de core-tests (navegador, empaquetado, conformidad Node).
+      # Pruebas pesadas de core-tests y core-browser (navegador, empaquetado, conformidad Node).
       core: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.core == 'true' }}
       # Cambios sólo de documentación: core-tests ejecuta únicamente las pruebas que leen esos archivos.
       prose: ${{ github.event_name != 'pull_request' || steps.filter.outputs.prose == 'true' }}
@@ -157,7 +157,7 @@ jobs:
     # Sin cambios que pruebe, no arranca; con sólo prosa, ejecuta únicamente las pruebas de documentación.
     if: needs.changes.outputs.core == 'true' || needs.changes.outputs.prose == 'true'
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -188,41 +188,56 @@ jobs:
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
           pnpm run conformance:node 2>&1 | Tee-Object -FilePath .meeko/ci-logs/conformance-node.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - if: needs.changes.outputs.core == 'true'
-        run: node packages/meeko/node_modules/playwright-core/cli.js install chromium firefox webkit
+      - name: Diagnostic logs on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: meeko-test-logs
+          path: .meeko/ci-logs/
+          if-no-files-found: ignore
+
+  # Navegadores y consumidores del paquete instalado. Aparte de core-tests porque juntos eran el job más largo.
+  core-browser:
+    needs: changes
+    if: needs.changes.outputs.core == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          build: 'true'
+      - run: node packages/meeko/node_modules/playwright-core/cli.js install chromium firefox webkit
       - name: i18n public site E2E
-        if: needs.changes.outputs.core == 'true'
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
           pnpm -F meeko-i18n-site run build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:MEEKO_CHROME_PATH = node -p "require('./apps/i18n/node_modules/playwright-core').chromium.executablePath()"
           pnpm -F meeko-i18n-site run test:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/i18n-site-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Core browser E2E
-        if: needs.changes.outputs.core == 'true'
         shell: pwsh
         run: |
           $env:MEEKO_E2E_ARTIFACTS = Join-Path $PWD '.meeko/ci-logs/browser-artifacts'
           pnpm -F @meekojs/meeko run e2e:prepared 2>&1 | Tee-Object -FilePath .meeko/ci-logs/browser-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Pilot multimotor E2E
-        if: needs.changes.outputs.core == 'true'
         shell: pwsh
         run: |
           $env:MEEKO_E2E_ARTIFACTS = Join-Path $PWD '.meeko/ci-logs/browser-artifacts'
           pnpm run pilot:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/pilot-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - if: needs.changes.outputs.core == 'true'
-        run: pnpm run package:smoke
+      - run: pnpm run package:smoke
       - name: Installed workspace packages consumer
-        if: needs.changes.outputs.core == 'true'
         shell: pwsh
         run: |
           pnpm run package:workspace-smoke 2>&1 | Tee-Object -FilePath .meeko/ci-logs/workspace-consumer.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Pack public artifact
-        if: needs.changes.outputs.core == 'true'
         shell: pwsh
         working-directory: packages/meeko
         run: |
@@ -230,7 +245,6 @@ jobs:
           pnpm pack --pack-destination .meeko/ci-artifacts
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Full-stack tarball consumer and browser
-        if: needs.changes.outputs.core == 'true'
         shell: pwsh
         env:
           MEEKO_BROWSER_CHANNEL: chromium
@@ -242,7 +256,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: meeko-test-logs
+          name: meeko-browser-logs
           path: .meeko/ci-logs/
           if-no-files-found: ignore
       - name: Inspected tarball
@@ -294,7 +308,7 @@ jobs:
         run: pnpm run test:scripts
 
   verify:
-    name: Verify package (${{ matrix.shard }}/3)
+    name: Verify package (${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.verify == 'true'
     runs-on: windows-latest
@@ -302,10 +316,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     env:
       NODE_OPTIONS: --max-old-space-size=8192
-      MEEKO_TEST_SHARD: ${{ matrix.shard }}/3
+      MEEKO_TEST_SHARD: ${{ matrix.shard }}/4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -328,7 +342,7 @@ jobs:
           if-no-files-found: ignore
 
   ui-browser:
-    name: UI browser E2E (${{ matrix.shard }}/3)
+    name: UI browser E2E (${{ matrix.shard }}/5)
     needs: changes
     if: needs.changes.outputs.ui_browser == 'true'
     runs-on: windows-latest
@@ -336,7 +350,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     env:
       NODE_OPTIONS: --max-old-space-size=8192
     steps:
@@ -352,10 +366,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
           $env:MEEKO_CHROME_PATH = node -p "require('./packages/ui/node_modules/playwright-core').chromium.executablePath()"
-          # By duration, not by position: scripts/ui-browser-shards.mjs keeps the three shards level. It also builds
+          # By duration, not by position: scripts/ui-browser-shards.mjs keeps the shards level. It also builds
           # the sites (apps/ui, apps/i18n) that the files of this shard read: only markdown-editor.e2e.mjs does.
           # The durations of each file feed `node scripts/ui-browser-shards.mjs --update-weights` (docs/ci-performance.md).
-          node scripts/ui-browser-shards.mjs ${{ matrix.shard }}/3 --durations .meeko/ci-logs/ui-durations-${{ matrix.shard }}.json 2>&1 | Tee-Object -FilePath .meeko/ci-logs/ui-e2e.log
+          node scripts/ui-browser-shards.mjs ${{ matrix.shard }}/5 --durations .meeko/ci-logs/ui-durations-${{ matrix.shard }}.json 2>&1 | Tee-Object -FilePath .meeko/ci-logs/ui-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Diagnostic log on failure
         if: failure()
@@ -396,7 +410,7 @@ jobs:
   # mientras que `failure` y `cancelled` fallan. `changes` debe terminar en `success`: si falla, el resto
   # queda omitido y sin esta comprobación `test` daría verde sin haber probado nada.
   test:
-    needs: [changes, core-tests, checks, test-support, verify, ui-browser, changelog]
+    needs: [changes, core-tests, core-browser, checks, test-support, verify, ui-browser, changelog]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -407,13 +421,14 @@ jobs:
           CHECKS: ${{ needs.checks.result }}
           TEST_SUPPORT: ${{ needs.test-support.result }}
           CORE: ${{ needs.core-tests.result }}
+          CORE_BROWSER: ${{ needs.core-browser.result }}
           VERIFY: ${{ needs.verify.result }}
           UI_BROWSER: ${{ needs.ui-browser.result }}
           CHANGELOG: ${{ needs.changelog.result }}
         run: |
           failed=0
           test "$CHANGES" = success || { echo "::error::changes ended as $CHANGES"; failed=1; }
-          for job in CHECKS TEST_SUPPORT CORE VERIFY UI_BROWSER CHANGELOG; do
+          for job in CHECKS TEST_SUPPORT CORE CORE_BROWSER VERIFY UI_BROWSER CHANGELOG; do
             result="${!job}"
             case "$result" in
               success | skipped) ;;

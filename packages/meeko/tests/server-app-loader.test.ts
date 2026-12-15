@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
-import { join } from 'node:path'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
-import { moduleLoaderSource } from '../src/framework/app-manifest.ts'
+import { buildDataFile, moduleLoaderSource } from '../src/framework/app-manifest.ts'
 import { buildProject } from '../src/framework/project.ts'
+import { meeko } from '../src/vite.ts'
 import { writeStaticApp } from './helpers/static-app.ts'
 import { tempProject } from './helpers/temp-project.ts'
 
@@ -78,6 +80,27 @@ test('the uncached loader imports on every call, as hot module replacement needs
 
 	assert.deepEqual(calls, ['/a', '/a'])
 })
+
+for (const { adapter, output } of [
+	{ adapter: 'node', output: 'cached' },
+	{ adapter: 'bun', output: 'cached' },
+	{ adapter: 'deno', output: 'cached' },
+	// A single module: it has no `import()` left to save.
+	{ adapter: 'cloudflare', output: 'uncached' },
+]) {
+	test(`the ${adapter} build asks for the ${output} loader`, async (context) => {
+		const root = await tempProject(context, 'server-app-loader')
+		await writeStaticApp(root, '{}')
+		await mkdir(dirname(join(root, buildDataFile)), { recursive: true })
+		await writeFile(join(root, buildDataFile), JSON.stringify({ client: { entry: '/client.js', css: [], preload: [] } }))
+		const plugin = meeko()
+		;(plugin.configResolved as (config: unknown) => void)({ command: 'build', root, build: { ssr: `.meeko/generated/entry-${adapter}.ts` }, ssr: { target: adapter === 'cloudflare' ? 'webworker' : 'node' } })
+
+		const source = await (plugin.load as (id: string, options: { ssr: boolean }) => Promise<string>).call({ addWatchFile: () => {} }, '\0virtual:meeko-server-app', { ssr: true })
+
+		assert.equal(source.includes('const loaded = new Map();'), output === 'cached')
+	})
+}
 
 test('the Node build bakes the cached loader: two loads of a route module are one import', { timeout: 240_000 }, async (context) => {
 	const root = await tempProject(context, 'server-app-loader')

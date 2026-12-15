@@ -10,6 +10,8 @@ import { setUnsaved } from '../utils/unsaved'
 export interface UseNewDocumentOptions {
 	/** The Markdown the form starts with: creating asks for a different text. */
 	readonly start: string
+	/** The starting text may be created as it is, such as a draft that somebody reviewed. */
+	readonly acceptStart?: boolean
 	/** The question before leaving with a text that has not been created. */
 	readonly leave: string
 	/** Stores the document and says which source it is. */
@@ -19,7 +21,7 @@ export interface UseNewDocumentOptions {
 }
 
 /**
- * The form that writes a document that does not exist yet, such as a translation or a pending guide:
+ * The form that writes a document that does not exist yet, such as a translation, a pending guide or a draft of the agent:
  * its text, its size, the creation and the question before leaving with it unsaved. Once created it
  * opens the editor of the new source.
  */
@@ -34,7 +36,7 @@ export function useNewDocument(options: UseNewDocumentOptions) {
 	const dirty = computed(() => changed.value && !created.value)
 	const bytes = computed(() => encodedBytes(text.value))
 	const tooLarge = computed(() => bytes.value > maxMarkdownBytes)
-	const canCreate = computed(() => changed.value && !tooLarge.value && !creating.value)
+	const canCreate = computed(() => (changed.value || options.acceptStart === true) && !tooLarge.value && !creating.value)
 
 	// A reload or a closed tab asks here; a navigation of the app, in the plugin.
 	const leave = (event: BeforeUnloadEvent) => {

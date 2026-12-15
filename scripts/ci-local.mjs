@@ -82,6 +82,11 @@ export const jobs = [
 			{ name: 'dashboard: check', command: pnpm('-F', 'meeko-dashboard', 'run', 'check') },
 			{ name: 'dashboard: test', command: pnpm('-F', 'meeko-dashboard', 'run', 'test') },
 			{ name: 'conformidad del adaptador Node', command: pnpm('run', 'conformance:node') },
+		],
+	},
+	{
+		id: 'core-browser',
+		steps: [
 			{ name: 'build del sitio i18n', command: pnpm('-F', 'meeko-i18n-site', 'run', 'build'), once: 'i18n-site-build' },
 			{ name: 'E2E del sitio i18n', command: pnpm('-F', 'meeko-i18n-site', 'run', 'test:e2e'), env: i18nChrome, timeout: 45 },
 			{ name: 'E2E de navegador del núcleo', command: pnpm('-F', '@meekojs/meeko', 'run', 'e2e:prepared'), timeout: 60 },
@@ -102,7 +107,7 @@ export const jobs = [
 		id: 'verify',
 		steps: [
 			{
-				name: 'verify:prepared (los tres shards)',
+				name: 'verify:prepared (todos los shards)',
 				command: pnpm('run', 'verify:prepared'),
 				timeout: 90,
 			},

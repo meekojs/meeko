@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, describe, test } from 'node:test'
 
-import type { ClaudeClient, ClaudeRequest, ClaudeResponse, ContentBlock } from '../src/agent/client'
+import type { ClaudeClient, ClaudeResponse, ContentBlock } from '../src/agent/client'
 import type { GateCheck, Proposal, ProposalOutcome } from '../src/agent/gate'
 import type { DocsAgentEvent, DocsAgentGate, DocsAgentOptions } from '../src/agent/run'
 import type { TestDatabase } from './support/database'
@@ -18,34 +18,11 @@ import { AgentRunBusyError, finishAgentRun, getAgentRun, lastCompletedFacts, sta
 import { seedSkillDocuments } from '../src/db/skill'
 import { contentHash } from '../src/sources/overlay'
 import { skillSourceFile } from '../src/sources/skill'
+import { call, scriptedClient } from './support/agent'
 import { createTestDatabase, guide, insertDocuments, skipWithoutDatabase } from './support/database'
 import { createSkillRepository, resetSkillDocuments } from './support/skill'
 
 const text = '# Diagnóstico\n\n`meeko doctor` revisa el proyecto.\n'
-
-/** A response of the model that calls one tool. */
-function call(name: string, input: unknown, id = `toolu_${name}`): ClaudeResponse {
-	const content: ContentBlock[] = [
-		{ type: 'thinking', thinking: 'Next step.', signature: 'sig' },
-		{ type: 'tool_use', id, name, input },
-	]
-	return { id: 'msg', model: 'claude-test', content, stopReason: 'tool_use', usage: { inputTokens: 100, outputTokens: 10, cacheReadTokens: 50, cacheWriteTokens: 5 } }
-}
-
-/** A model that answers with `script` in order (the last one repeats) and records each request. */
-function scriptedClient(script: ReadonlyArray<ClaudeResponse | Error>): ClaudeClient & { readonly requests: ClaudeRequest[] } {
-	const requests: ClaudeRequest[] = []
-	return {
-		model: 'claude-test',
-		requests,
-		async messages(request) {
-			requests.push(structuredClone(request))
-			const next = script[Math.min(requests.length - 1, script.length - 1)]!
-			if (next instanceof Error) throw next
-			return next
-		},
-	}
-}
 
 /** A gate that records what it receives and keeps every proposal as a draft. */
 function fakeGate(): DocsAgentGate & { readonly checked: Proposal[][]; readonly applied: Proposal[][] } {
@@ -62,6 +39,9 @@ function fakeGate(): DocsAgentGate & { readonly checked: Proposal[][]; readonly 
 			applied.push([...proposals])
 			assert.equal(options.author, agentAuthor)
 			return proposals.map((proposal, index): ProposalOutcome => ({ file: proposal.file, action: 'draft', problems: checks[index]!.problems, revisionId: index + 1, note: proposal.note }))
+		},
+		async keepProposals() {
+			return []
 		},
 	}
 }

@@ -37,6 +37,8 @@ export interface AgentRunReport {
 	readonly outcomes?: readonly ProposalOutcome[]
 	/** Ideas that need a person: what the agent saw but cannot do. */
 	readonly suggestions?: readonly string[]
+	/** What it did not get to, as the agent told it or as the run before it left it: the next run starts there. */
+	readonly remaining?: readonly string[]
 	/** How many code facts differ from the last completed run. */
 	readonly changedFacts?: number
 }
@@ -181,6 +183,29 @@ export async function updateAgentRunReport(db: Queryable, id: number, report: Ag
 export async function lastCompletedFacts(db: Queryable): Promise<Readonly<Record<string, string>> | null> {
 	const result = await db.query<{ facts: Record<string, string> }>("SELECT facts FROM docs_agent_runs WHERE status = 'completed' AND facts IS NOT NULL ORDER BY id DESC LIMIT 1")
 	return result.rows[0]?.facts ?? null
+}
+
+/** What each run started by `trigger` in the last `hours` spent: `null` for one that is going or died without saying it. */
+export async function usageSince(db: Queryable, trigger: string, hours: number): Promise<ReadonlyArray<AgentRunUsage | null>> {
+	const result = await db.query<{ usage: Partial<AgentRunUsage> | null }>('SELECT usage FROM docs_agent_runs WHERE trigger = $1 AND started_at > now() - make_interval(hours => $2)', [trigger, hours])
+	return result.rows.map(({ usage }) => (usage && Object.keys(usage).length ? { ...emptyUsage, ...usage } : null))
+}
+
+/** Runs that {@link reportsSinceFacts} reads at most: more than a month of daily ones. */
+const maxRecentReports = 50
+
+/**
+ * The report of the run whose facts are the baseline ({@link lastCompletedFacts}), and those of the
+ * runs that ended after it, newest first: what was already done about the changes since then.
+ */
+export async function reportsSinceFacts(db: Queryable): Promise<{ readonly baseline: AgentRunReport | null; readonly since: readonly AgentRunReport[] }> {
+	const result = await db.query<{ report: AgentRunReport | null; baseline: boolean }>(
+		`WITH baseline AS (SELECT max(id) AS id FROM docs_agent_runs WHERE status = 'completed' AND facts IS NOT NULL)
+		SELECT r.report, r.id IS NOT DISTINCT FROM b.id AS baseline FROM docs_agent_runs AS r CROSS JOIN baseline AS b
+		WHERE r.status <> 'running' AND r.id >= COALESCE(b.id, 0) ORDER BY r.id DESC LIMIT $1`,
+		[maxRecentReports],
+	)
+	return { baseline: result.rows.find((row) => row.baseline)?.report ?? null, since: result.rows.filter((row) => !row.baseline).map((row) => row.report ?? {}) }
 }
 
 /** The runs, newest first, without their report: 20 by default and 100 at most. */

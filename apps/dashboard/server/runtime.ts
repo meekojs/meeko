@@ -3,7 +3,7 @@ import { defineServerRuntime } from '@meekojs/meeko/server'
 import { dashboardSessionSchemaProblem } from 'meeko-docs-content/db'
 
 import { assertProductionAuth, authConfig } from './dashboard/auth'
-import { mcpTokenDigest } from './dashboard/mcp'
+import { retiredTokenWarning } from './dashboard/errors-mcp'
 import { createDashboard } from './dashboard/services'
 import { createDashboardSessions } from './dashboard/sessions'
 
@@ -19,8 +19,8 @@ const schemaCheckMs = 15_000
 export default defineServerRuntime(async ({ env, production, prerendering, root }) => {
 	const serving = production && !prerendering
 	const auth = authConfig(env)
-	// A short MCP token stops the start instead of failing every request of Claude Code.
-	mcpTokenDigest(env)
+	const retiredToken = retiredTokenWarning(env)
+	if (retiredToken) console.warn(`[dashboard] ${retiredToken}`)
 	if (serving) assertProductionAuth(auth, env)
 	const dashboard = createDashboard(env, root === undefined ? {} : { root })
 	// Without DATABASE_URL (development only) the sessions live in memory; the pages say why the

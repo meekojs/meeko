@@ -10,7 +10,8 @@ import { listSourceStatuses } from 'meeko-docs-content/status'
 
 import type { DocsLocale, DocsSite, Jobs, Overview, SiteSummary, SnapshotRow, SourceDetail, SourceKind, SourceRow } from '../../shared/schemas/dashboard'
 
-import { agentDraftSourceIds, agentDraftStaleSourceIds } from './agent'
+import { agentDraftIsOverdue, agentDraftSources, agentDraftStaleSourceIds } from './agent'
+import { readDocumentDrafts } from './document-drafts'
 import { activeSince, gitHashOf, revisionRow } from './revisions'
 
 /** The webs in the order of the dashboard. */
@@ -18,8 +19,9 @@ export const sites: readonly DocsSite[] = ['site', 'ui', 'i18n']
 
 const iso = (date: Date | null): string | null => (date ? date.toISOString() : null)
 
-/** A source as the pages list it; `agentDrafts` holds the ids of the sources with a draft of the agent ({@link agentDraftSourceIds}). */
-export function sourceRow(source: SourceStatus, agentDrafts: ReadonlySet<number> = new Set(), staleDrafts: ReadonlySet<number> = new Set()): SourceRow {
+/** A source as the pages list it; `agentDrafts` holds the sources with a draft of the agent ({@link agentDraftSources}). */
+export function sourceRow(source: SourceStatus, agentDrafts: ReadonlyMap<number, Date> = new Map(), staleDrafts: ReadonlySet<number> = new Set()): SourceRow {
+	const draftSince = agentDrafts.get(source.id)
 	return {
 		id: source.id,
 		site: source.site,
@@ -37,8 +39,10 @@ export function sourceRow(source: SourceStatus, agentDrafts: ReadonlySet<number>
 		importStale: source.importStale,
 		added: source.added,
 		removed: source.removed,
-		agentDraft: agentDrafts.has(source.id),
-		agentDraftStale: agentDrafts.has(source.id) && staleDrafts.has(source.id),
+		agentDraft: draftSince !== undefined,
+		agentDraftSince: iso(draftSince ?? null),
+		agentDraftOverdue: draftSince !== undefined && agentDraftIsOverdue(draftSince),
+		agentDraftStale: draftSince !== undefined && staleDrafts.has(source.id),
 	}
 }
 
@@ -74,7 +78,7 @@ export async function readSources(db: Queryable, filter: { readonly site?: DocsS
 	const [rows, skill, agentDrafts, staleDrafts] = await Promise.all([
 		listSourceStatuses(db, { ...options, ...(filter.kind ? { kind: filter.kind } : {}) }),
 		filter.kind === undefined ? listSourceStatuses(db, { ...options, kind: 'skill' }) : [],
-		agentDraftSourceIds(db),
+		agentDraftSources(db),
 		agentDraftStaleSourceIds(db),
 	])
 	return [...rows, ...skill].map((row) => sourceRow(row, agentDrafts, staleDrafts))
@@ -86,15 +90,17 @@ export async function readSnapshots(db: Queryable): Promise<SnapshotRow[]> {
 
 /** The overview: each web's counts, the translations into English and the active snapshot. */
 export async function readOverview(db: Queryable, jobs: Jobs): Promise<Overview> {
-	const [rows, snapshots, translations] = await Promise.all([readSources(db), readSnapshots(db), listTranslations(db, { locale: 'en' })])
-	return { sites: summarize(rows), translations: countTranslations(translations), activeSnapshot: snapshots.find((snapshot) => snapshot.active) ?? null, snapshots: snapshots.length, agentDrafts: rows.filter((row) => row.agentDraft).length, jobs }
+	const [rows, snapshots, translations, newPages] = await Promise.all([readSources(db), readSnapshots(db), listTranslations(db, { locale: 'en' }), readDocumentDrafts(db)])
+	const agentDrafts = rows.filter((row) => row.agentDraft).length + newPages.length
+	const agentDraftsOverdue = rows.filter((row) => row.agentDraftOverdue).length + newPages.filter((draft) => draft.overdue).length
+	return { sites: summarize(rows), translations: countTranslations(translations), activeSnapshot: snapshots.find((snapshot) => snapshot.active) ?? null, snapshots: snapshots.length, agentDrafts, agentDraftsOverdue, jobs }
 }
 
 /** One source with its divergence, as the tables list it. */
 export async function readSourceRow(db: Queryable, source: SourceRecord): Promise<SourceRow> {
 	const [status] = (await listSourceStatuses(db, { site: source.site, locale: source.locale, kind: source.kind, includeRemoved: true })).filter((candidate) => candidate.id === source.id)
 	if (!status) throw new ApiError('SOURCE_NOT_FOUND', 404, `Documentation source ${source.id} does not exist`)
-	const [agentDrafts, staleDrafts] = await Promise.all([agentDraftSourceIds(db), agentDraftStaleSourceIds(db)])
+	const [agentDrafts, staleDrafts] = await Promise.all([agentDraftSources(db), agentDraftStaleSourceIds(db)])
 	return sourceRow(status, agentDrafts, staleDrafts)
 }
 

@@ -1,0 +1,40 @@
+<script lang="ts">
+	import type { DocumentDraftRow } from '../../../shared/schemas/dashboard'
+
+	export interface Props {
+		/** The pages that the agent wrote and do not exist yet, each with a link to review it. */
+		drafts: ReadonlyArray<Pick<DocumentDraftRow, 'file' | 'note' | 'overdue' | 'since'>>
+	}
+
+	const props = defineProps<Props>()
+
+	const { t, localePath } = useI18n()
+	const format = useFormat()
+</script>
+
+<template>
+	<ul class="dash-list">
+		<li
+			each:of="props.drafts"
+			each:as="draft"
+			each:key="draft.file"
+		>
+			<a bind:href="localePath('/sources/draft?file=' + encodeURIComponent(draft.file))">
+				<code>{draft.file}</code>
+			</a>
+			<UIBadge
+				if:when="draft.overdue"
+				color="warning"
+			>
+				{t('agentDrafts.since', { date: format.date(draft.since) })}
+			</UIBadge>
+			<span
+				if:when="!draft.overdue"
+				class="dash-soft"
+			>
+				{t('agentDrafts.since', { date: format.date(draft.since) })}
+			</span>
+			<span class="dash-soft">{draft.note}</span>
+		</li>
+	</ul>
+</template>

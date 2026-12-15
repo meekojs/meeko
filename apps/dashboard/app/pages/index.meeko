@@ -12,6 +12,7 @@
 
 	import type { DivergenceState, SiteSummary, TranslationStatus } from '../../shared/schemas/dashboard'
 
+	import { agentDraftReviewDays } from '../../shared/schemas/dashboard'
 	import { siteLabels, states, translationTones } from '../utils/labels'
 
 	const { t, localePath } = useI18n()
@@ -27,6 +28,7 @@
 	const lastJob = data?.jobs.content ?? null
 	const savedSnapshots = data?.snapshots ?? 0
 	const agentDrafts = data?.agentDrafts ?? 0
+	const agentDraftsOverdue = data?.agentDraftsOverdue ?? 0
 	const translationCounts = data?.translations ?? { translated: 0, outdated: 0, missing: 0, total: 0 }
 	const translated = computed(() => (translationCounts.total ? translationCounts.translated / translationCounts.total : 0))
 
@@ -76,6 +78,23 @@
 			if:when="overview.ok"
 			class="dash-stack"
 		>
+			<UIAlert
+				if:when="agentDraftsOverdue > 0"
+				color="warning"
+				bind:title="t('agentDrafts.overdue', { count: agentDraftsOverdue, days: agentDraftReviewDays })"
+				bind:description="t('agentDrafts.overdueText')"
+			>
+				<snippet name="actions">
+					<UILink
+						size="sm"
+						variant="outline"
+						color="neutral"
+						bind:href="localePath('/sources?agent=1')"
+					>
+						{t('agentDrafts.show')}
+					</UILink>
+				</snippet>
+			</UIAlert>
 			<UICard bind:aria-label="t('overview.publication')">
 				<div class="dash-stats">
 					<UIStat bind:label="t('overview.activeSnapshot')">
@@ -107,15 +126,18 @@
 						bind:label="t('overview.savedSnapshots')"
 						bind:value="format.number(savedSnapshots)"
 					/>
-					<UIStat
-						if:when="agentDrafts > 0"
-						bind:label="t('overview.agentDrafts')"
-					>
+					<UIStat bind:label="t('overview.agentDrafts')">
 						<snippet name="value">
-							<a bind:href="localePath('/sources?agent=1')">{t('overview.agentDraftsValue', { count: agentDrafts })}</a>
+							<a
+								if:when="agentDrafts > 0"
+								bind:href="localePath('/sources?agent=1')"
+							>
+								{t('overview.agentDraftsValue', { count: agentDrafts })}
+							</a>
+							<span if:when="agentDrafts === 0">0</span>
 						</snippet>
 						<snippet name="detail">
-							<span>{t('overview.agentDraftsDetail')}</span>
+							<span>{agentDrafts > 0 ? t('overview.agentDraftsDetail') : t('overview.agentDraftsNone')}</span>
 						</snippet>
 					</UIStat>
 				</div>
