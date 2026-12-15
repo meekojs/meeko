@@ -1,6 +1,6 @@
 # The agent skill (`plugins/meeko/skills/meeko`)
 
-The skill teaches Meeko to coding agents that write code in other projects: `SKILL.md` and the `references/*.md` files, in English. They are documents of kind `skill` in `list_documents` (file `plugins/meeko/skills/meeko/<file>`); read and edit them with the same tools as any document. A person exports them to the repository before a release.
+The skill teaches Meeko to coding agents that write code in other projects: `SKILL.md` and the `references/*.md` files, in English. They are documents of kind `skill` in `list_documents` (file `plugins/meeko/skills/meeko/<file>`); read and edit them with the same tools as any document. The plugin ships only `SKILL.md`, which a person exports before a release: one page with the rules that fail silently. Agents read every file, `SKILL.md` included, with `read_guide` of the public MCP server as soon as it is published, so a detail goes in its reference and not in `SKILL.md`.
 
 ## What goes in a skill file
 
@@ -28,6 +28,6 @@ The gate never publishes a skill file: every edit, even one that passes every ch
 
 ## Off limits
 
-- `references/ui-components.md` is generated from the code (`pnpm skill:catalog`) and is not a document: never edit or propose it. Read it with read_code when you need the props of a component.
+- The catalog of `@meekojs/ui` (`packages/docs-content/src/content/ui-components.md`, the guide `ui-components`) is generated from the code (`pnpm skill:catalog`) and is not a document: never edit or propose it. Read it with read_code when you need the props of a component.
 - You cannot create a new skill file or delete one: suggest it in finish.
 - Documents under `docs/` and the skill are independent: a skill file is not a translation and links no page of the site.

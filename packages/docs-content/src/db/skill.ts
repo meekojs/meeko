@@ -1,10 +1,10 @@
 // The skill for agents (`plugins/meeko/skills/meeko`) as documents of the database. Its hand-written
 // files are sources of kind `skill` (see `sources/skill.ts`): the first release stores them from the
 // repository ({@link seedSkillDocuments}) and, from then on, the database is their only source, so the
-// documentation agent and the dashboard maintain them and the files in Git are an export
-// ({@link exportSkill}).
+// documentation agent and the dashboard maintain them. The plugin ships only `SKILL.md`, an export
+// ({@link exportSkill}); agents read the references through the public MCP server.
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 
 import type { SourceOverlay } from '../sources/overlay'
 import type { Database, Queryable } from './pool'
@@ -88,7 +88,7 @@ export async function seedSkillDocuments(db: Database = database(), options: See
 
 /** Options of {@link exportSkill}. */
 export interface ExportSkillOptions {
-	/** The folder that receives the files (`SKILL.md`, `references/…`); the skill folder of the repository by default. */
+	/** The folder that receives `SKILL.md`; the skill folder of the repository by default. */
 	readonly outDir?: string
 	/** Only compare: write nothing and report the files that differ. */
 	readonly check?: boolean
@@ -106,45 +106,32 @@ export interface ExportSkillResult {
 	readonly differing: readonly string[]
 }
 
-/**
- * Where the skill file `file` goes inside `outDir`. {@link skillRelativeFile} only accepts `SKILL.md`
- * and `references/<name>.md` (no `..`, no generated catalog), so the path cannot leave `outDir`; what
- * is left to refuse is a symbolic link in the way, which would carry the write somewhere else.
- */
-function exportTarget(outDir: string, file: string): { readonly relative: string; readonly target: string } {
-	const relative = skillRelativeFile(file)
-	if (relative === null) throw new RangeError(`${file} is not a hand-written file of the skill; it is not exported`)
-	const target = resolve(outDir, ...relative.split('/'))
-	for (const path of [dirname(target), target]) if (path !== outDir && existsSync(path) && lstatSync(path).isSymbolicLink()) throw new RangeError(`${path} is a symbolic link; the export does not follow it`)
-	return { relative, target }
-}
+/** The only file of the skill that the plugin ships: the references stay in the database and are read through the public MCP server. */
+const shippedFile = 'SKILL.md'
 
 /**
- * Writes every skill document of the database, as it is shown now (its published revision or its
- * base text), to `outDir`: only the hand-written files of the skill, never the generated catalog and
- * never anything else, and it deletes nothing. Each file ends with exactly one newline. With `check`
- * it writes nothing and lists the files that differ. Throws {@link RangeError} for a document whose
- * file is not a skill file or would land outside `outDir`.
+ * Writes `SKILL.md` of the database, as it is shown now (its published revision or its base text), to
+ * `outDir`: never another document, and it deletes nothing. The file ends with exactly one newline.
+ * With `check` it writes nothing and tells whether the file differs. Throws {@link RangeError} when
+ * the database does not hold it or a symbolic link is in its place, which would carry the write
+ * somewhere else.
  */
 export async function exportSkill(db: Queryable = database(), options: ExportSkillOptions = {}): Promise<ExportSkillResult> {
 	const outDir = resolve(options.outDir ?? defaultFolder())
-	const documents = await skillDocuments(db)
-	// Every path is validated before anything is written.
-	const planned = [...documents].map(([file, markdown]) => ({ ...exportTarget(outDir, file), text: skillText(markdown) }))
-	const written: string[] = []
-	const unchanged: string[] = []
-	const differing: string[] = []
-	for (const { relative, target, text } of planned) {
-		const current = existsSync(target) ? normalizeText(readFileSync(target, 'utf8')) : null
-		if (current === text) unchanged.push(relative)
-		else if (options.check) differing.push(relative)
-		else {
-			mkdirSync(dirname(target), { recursive: true })
-			writeFileSync(target, text)
-			written.push(relative)
-		}
+	const markdown = (await skillDocuments(db)).get(skillSourceFile(shippedFile))
+	if (markdown === undefined) throw new RangeError(`${shippedFile} is not in the database; seed the skill first`)
+	const text = skillText(markdown)
+	const target = join(outDir, shippedFile)
+	// `lstat` and not `exists`, which is false for a link whose target is missing.
+	const stats = lstatSync(target, { throwIfNoEntry: false })
+	if (stats?.isSymbolicLink()) throw new RangeError(`${target} is a symbolic link; the export does not follow it`)
+	const unchanged = stats !== undefined && normalizeText(readFileSync(target, 'utf8')) === text
+	const write = !unchanged && !options.check
+	if (write) {
+		mkdirSync(outDir, { recursive: true })
+		writeFileSync(target, text)
 	}
-	return { outDir, written, unchanged, differing }
+	return { outDir, written: write ? [shippedFile] : [], unchanged: unchanged ? [shippedFile] : [], differing: !unchanged && options.check ? [shippedFile] : [] }
 }
 
 /** Options of {@link bumpSkillVersion}. */

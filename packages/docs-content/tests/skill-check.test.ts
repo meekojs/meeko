@@ -7,7 +7,7 @@ import { after, before, describe, test } from 'node:test'
 
 import type { SkillRepository } from './support/skill'
 
-import { lostDiagnosticCodes, skillFrontmatter, skillProblems, withDeclaredVersion, withPluginVersion } from '../src/agent/skill-check'
+import { definedDiagnosticCodes, lostDiagnosticCodes, mentionedDiagnosticCodes, skillFrontmatter, skillProblems, withDeclaredVersion, withPluginVersion } from '../src/agent/skill-check'
 import { diagnosticTexts, readCoreVersion, readDefinedDiagnosticCodes } from '../src/content/core-code'
 import { isSkillFile, skillFileProblem, skillPath, skillRelativeFile, skillText, skillTitle } from '../src/sources/skill'
 import { coreVersion, createSkillRepository, diagnosticCodes, skillFiles } from './support/skill'
@@ -52,6 +52,16 @@ describe('the rules of a skill file', () => {
 			assert.deepEqual(lostDiagnosticCodes(new Set(diagnosticCodes), before, after), lost)
 		})
 	}
+
+	test('only the codes a source writes as a string are diagnostics', () => {
+		const source = ["throw compileError(source, file, 'MEEK138', message)", '// MEEK005 is retired', 'const marker = `/*__MEEK_SOURCE_${token}__*/`', "code: 'MEEK_PAGE_PROPS'"]
+		assert.deepEqual([...definedDiagnosticCodes(source)].sort(), ['MEEK138', 'MEEK_PAGE_PROPS'])
+	})
+
+	test('a range in the skill mentions each code in it', () => {
+		const mentioned = mentionedDiagnosticCodes(['`MEEK054`-`MEEK056`, `MEEK146`–`MEEK148` and `MEEK_CHECK`'])
+		assert.deepEqual([...mentioned].sort(), ['MEEK054', 'MEEK055', 'MEEK056', 'MEEK146', 'MEEK147', 'MEEK148', 'MEEK_CHECK'])
+	})
 })
 
 describe('the core package as the documentation reads it', () => {

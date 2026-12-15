@@ -1,8 +1,8 @@
-// The files of the agent skill as documents of the database: seeding them once, exporting them back
+// The files of the agent skill as documents of the database: seeding them once, exporting `SKILL.md`
 // to disk, and the parts of the system that must never see them (the site, the translations, the
 // import). Isolated schemas that the test drops. Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test'
@@ -17,7 +17,7 @@ import { bumpSkillVersion, exportSkill, seedSkillDocuments, skillDocuments } fro
 import { getSource, importSources, listSources } from '../src/db/sources'
 import { countTranslations, listTranslations } from '../src/db/translations'
 import { renderSourcePreview } from '../src/preview'
-import { skillFolder, skillSourceFile } from '../src/sources/skill'
+import { skillSourceFile } from '../src/sources/skill'
 import { createTestDatabase, fixtureSources, guide, insertDocuments, skipWithoutDatabase } from './support/database'
 import { createSkillRepository, generatedCatalog, resetSkillDocuments, skillFiles } from './support/skill'
 
@@ -85,30 +85,19 @@ describe('the skill as documents of the database', { skip: skipWithoutDatabase, 
 		assert.equal((await skillDocuments(db)).get(forms.file!), edited, 'and the published revision is what is shown')
 	})
 
-	test('exporting writes what the database shows, byte for byte, and stays stable through a second seed', async () => {
+	test('exporting writes only SKILL.md, as the database shows it, and stays stable', async () => {
 		await seedSkillDocuments(db, { folder: repository.folder })
-		const forms = (await getSource(db, { site: 'site', locale: 'en', path: '/skill/references/forms' }))!
-		await publishRevision(db, (await createRevision(db, { sourceId: forms.id, markdown: '# Meeko forms\n\nApplies to `@meekojs/meeko` 1.15.x. Edited', author: 'ana' })).id, { skillRoot: repository.root })
+		const skill = (await getSource(db, { site: 'site', locale: 'en', path: '/skill/SKILL' }))!
+		const edited = `${skillFiles['SKILL.md']!.trimEnd()}\n\nEdited`
+		await publishRevision(db, (await createRevision(db, { sourceId: skill.id, markdown: edited, author: 'ana' })).id, { skillRoot: repository.root })
+		const out = emptyFolder()
 
-		const first = emptyFolder()
-		const result = await exportSkill(db, { outDir: first })
+		const result = await exportSkill(db, { outDir: out })
 
-		assert.deepEqual([result.written, result.unchanged, result.differing], [['SKILL.md', 'references/forms.md', 'references/tooling.md'], [], []])
-		assert.equal(read(first, 'SKILL.md'), skillFiles['SKILL.md'])
-		assert.equal(read(first, 'references/forms.md'), '# Meeko forms\n\nApplies to `@meekojs/meeko` 1.15.x. Edited\n', 'one newline at the end')
-		assert.equal(existsSync(join(first, 'references/ui-components.md')), false, 'the generated catalog is never written')
-
-		// Export → seed → export: another database seeded from the export gives the same files.
-		const other = await createTestDatabase()
-		try {
-			await seedSkillDocuments(other.db, { folder: first })
-			const second = emptyFolder()
-			await exportSkill(other.db, { outDir: second })
-			for (const relative of Object.keys(skillFiles)) assert.equal(read(second, relative), read(first, relative), relative)
-		} finally {
-			await other.drop()
-		}
-		assert.deepEqual((await exportSkill(db, { outDir: first })).written, [], 'exporting again changes nothing')
+		assert.deepEqual([result.written, result.unchanged, result.differing], [['SKILL.md'], [], []])
+		assert.equal(read(out, 'SKILL.md'), `${edited}\n`, 'one newline at the end')
+		assert.deepEqual(readdirSync(out), ['SKILL.md'], 'the references are read through the MCP server')
+		assert.deepEqual((await exportSkill(db, { outDir: out })).written, [], 'exporting again changes nothing')
 	})
 
 	describe('raising the version that the files declare', () => {
@@ -147,53 +136,29 @@ describe('the skill as documents of the database', { skip: skipWithoutDatabase, 
 		})
 	})
 
-	test('--check lists the files that differ and writes nothing', async () => {
+	test('--check says that the file differs and writes nothing', async () => {
 		await seedSkillDocuments(db, { folder: repository.folder })
 		const out = emptyFolder()
-		await exportSkill(db, { outDir: out })
-		const tooling = (await getSource(db, { site: 'site', locale: 'en', path: '/skill/references/tooling' }))!
-		await publishRevision(db, (await createRevision(db, { sourceId: tooling.id, markdown: '# Tooling (core 1.15.x)\n\nNew.\n', author: 'ana' })).id, { skillRoot: repository.root })
-		rmSync(join(out, 'references/forms.md'))
 
-		const checked = await exportSkill(db, { outDir: out, check: true })
-
-		assert.deepEqual([checked.written, checked.differing, checked.unchanged], [[], ['references/forms.md', 'references/tooling.md'], ['SKILL.md']])
-		assert.equal(existsSync(join(out, 'references/forms.md')), false, 'a missing file stays missing')
-		assert.match(read(out, 'references/tooling.md'), /\| `MEEK001` \|/, 'a different file is not rewritten')
+		assert.deepEqual((await exportSkill(db, { outDir: out, check: true })).differing, ['SKILL.md'])
+		assert.deepEqual(readdirSync(out), [], 'a missing file stays missing')
+		writeFileSync(join(out, 'SKILL.md'), 'Old\n')
+		assert.deepEqual((await exportSkill(db, { outDir: out, check: true })).differing, ['SKILL.md'])
+		assert.equal(read(out, 'SKILL.md'), 'Old\n', 'a different file is not rewritten')
 		await exportSkill(db, { outDir: out })
 		assert.deepEqual((await exportSkill(db, { outDir: out, check: true })).differing, [])
 	})
 
-	describe('the files an export refuses', () => {
-		/** Inserts a skill document straight into the table, as a hand-edited database could hold it. */
-		const insertRaw = (file: string, path: string): Promise<unknown> => db.query("INSERT INTO docs_sources (site, locale, path, kind, title, source_file, base_markdown, base_hash, origin) VALUES ('site', 'en', $1, 'skill', 'Raw', $2, '# Raw\n', $3, 'database')", [path, file, 'a'.repeat(64)])
+	test('an export without the document, or over a symbolic link, is refused', async () => {
+		const out = emptyFolder()
+		await assert.rejects(exportSkill(db, { outDir: out }), /not in the database/)
 
-		for (const { name, file, error } of [
-			{ name: 'the generated catalog', file: `${skillFolder}/references/ui-components.md`, error: /not a hand-written file of the skill/ },
-			{ name: 'a file outside the skill folder', file: 'docs/guia.md', error: /not a hand-written file of the skill/ },
-			{ name: 'a file in another skill folder', file: 'plugins/other/skills/other/SKILL.md', error: /not a hand-written file of the skill/ },
-			{ name: 'a nested reference', file: `${skillFolder}/references/deep/file.md`, error: /not a hand-written file of the skill/ },
-			{ name: 'a file with an unusual name', file: `${skillFolder}/references/.hidden.md`, error: /not a hand-written file of the skill/ },
-		]) {
-			test(`${name} is not exported, and nothing else is written either`, async () => {
-				await seedSkillDocuments(db, { folder: repository.folder })
-				await insertRaw(file, `/skill/raw-${name.length}`)
-				const out = emptyFolder()
+		await seedSkillDocuments(db, { folder: repository.folder })
+		const elsewhere = join(emptyFolder(), 'other.md')
+		symlinkSync(elsewhere, join(out, 'SKILL.md'))
 
-				await assert.rejects(exportSkill(db, { outDir: out }), error)
-				assert.equal(existsSync(join(out, 'SKILL.md')), false, 'it validates every path before it writes one')
-			})
-		}
-
-		test('a symbolic link in the way is not followed', async () => {
-			await seedSkillDocuments(db, { folder: repository.folder })
-			const out = emptyFolder()
-			const elsewhere = emptyFolder()
-			symlinkSync(elsewhere, join(out, 'references'))
-
-			await assert.rejects(exportSkill(db, { outDir: out }), /symbolic link/)
-			assert.equal(existsSync(join(elsewhere, 'forms.md')), false)
-		})
+		await assert.rejects(exportSkill(db, { outDir: out }), /symbolic link/)
+		assert.equal(existsSync(elsewhere), false)
 	})
 
 	describe('what must not see a skill document', () => {

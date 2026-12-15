@@ -9,14 +9,14 @@ import { documentedComponents, readUIPropTranslations, uiComponentNames, uiMembe
 import { uiExportNames } from './ui-since'
 
 /*
- * The catalog of the components of `@meekojs/ui` that the agent skill of Meeko ships
- * (plugins/meeko/skills/meeko/references/ui-components.md). Props, models, snippets and events are the ones
+ * The catalog of the components of `@meekojs/ui` that the public MCP server gives to agents as the guide
+ * `ui-components` (apps/meeko/server/content/mcp.ts). Props, models, snippets and events are the ones
  * ui-props.ts reads from the sources; only the group, the one-line purpose and the version that added a component
  * are written by hand, in ui-catalog.json, and the generation fails when that file and the components disagree.
  */
 
 /** Where scripts/ui-catalog.ts writes the catalog, from the repository root. */
-export const uiCatalogPath = 'plugins/meeko/skills/meeko/references/ui-components.md'
+export const uiCatalogPath = 'packages/docs-content/src/content/ui-components.md'
 
 /** The hand-written part of the catalog, one entry per component, from the repository root. */
 export const uiCatalogMetadataPath = 'packages/docs-content/src/content/ui-catalog.json'
@@ -179,7 +179,7 @@ export function readUICatalogMetadata(): Record<string, UICatalogMetadata> {
 
 /** What `pnpm skill:catalog` writes from the sources of `@meekojs/ui`. */
 export interface UIReferences {
-	/** The catalog of components of the agent skill, as Markdown. */
+	/** The catalog of components for agents, as Markdown. */
 	readonly catalog: string
 	/** The public symbols whose versions packages/ui/since.json has. */
 	readonly symbols: UISymbols

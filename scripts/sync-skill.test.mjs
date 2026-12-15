@@ -39,7 +39,6 @@ describe('sync-skill.sh', { skip: !hasShell && 'necesita sh' }, () => {
 		assert.equal(result.status, 0, result.stderr)
 		for (const target of [fresh, stale]) {
 			assert.equal(readFileSync(join(target, 'SKILL.md'), 'utf8'), readFileSync(join(skillSource, 'SKILL.md'), 'utf8'))
-			assert.ok(existsSync(join(target, 'references')))
 		}
 		assert.equal(existsSync(join(stale, 'retirado.md')), false)
 	})

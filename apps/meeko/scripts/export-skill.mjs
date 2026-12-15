@@ -1,13 +1,12 @@
-// Write the skill documents of the database (the published revision of each, or its base text) to
-// plugins/meeko/skills/meeko, so the repository and the plugin carry what the agent and the
-// dashboard maintain. It writes only SKILL.md and references/<name>.md, never the generated
-// ui-components.md, and deletes nothing.
+// Write the SKILL.md of the database (its published revision, or its base text) to
+// plugins/meeko/skills/meeko, so the plugin carries what the agent and the dashboard maintain. The
+// references are not exported: agents read them through the public MCP server. It deletes nothing.
 //
 //   pnpm skill:build [--check] [--out <dir>]
 //
-// Without --check it lists the files it changed: review their diff before committing it, since
-// coding agents of other projects follow the skill. --check writes nothing, lists the files that
-// differ from the database and exits 1 if there are any;
+// Without --check it says whether the file changed: review its diff before committing it, since
+// coding agents of other projects follow the skill. --check writes nothing and exits 1 if the file
+// differs from the database;
 // --out writes to <dir> instead of the skill folder (pnpm runs the script in apps/meeko, so give an
 // absolute path). Needs DATABASE_URL.
 import { resolve } from 'node:path'
