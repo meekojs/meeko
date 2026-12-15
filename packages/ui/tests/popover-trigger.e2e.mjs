@@ -253,8 +253,10 @@ for (const [engine, launch] of Object.entries(engines)) {
 				assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
 				assert.equal(await trigger.getAttribute('aria-haspopup'), 'dialog')
 				assert.equal(await trigger.getAttribute('aria-controls'), await popover.getAttribute('id'))
+				/** The state follows the `toggle` event, which comes in a task after the popover is on screen. */
+				const expanded = (value) => trigger.and(tab.locator(`[aria-expanded="${value}"]`)).waitFor()
 				await until(popover, true, () => trigger.click())
-				assert.equal(await trigger.getAttribute('aria-expanded'), 'true')
+				await expanded(true)
 				await tab.waitForFunction((selector) => globalThis.document.activeElement?.matches(selector), inside)
 				// Anchored under its trigger, once it has slid in.
 				await popover.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
@@ -264,7 +266,7 @@ for (const [engine, launch] of Object.entries(engines)) {
 				await tab.keyboard.press('Escape')
 				await until(popover, false, async () => {})
 				await tab.waitForFunction((name) => globalThis.document.activeElement?.getAttribute('aria-label') === name || globalThis.document.activeElement?.textContent?.trim() === name, label)
-				assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+				await expanded(false)
 				assert.deepEqual(errors, [])
 				await context.close()
 

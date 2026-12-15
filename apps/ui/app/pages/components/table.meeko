@@ -158,7 +158,7 @@
 		<DocsPreview layout="stack">
 			<UITable
 				rowKey="id"
-				bind:caption="t('table.demo.statusPerProject')"
+				bind:caption="t('table.rowClick.title')"
 				bind:columns="columns"
 				bind:rows="projects.value"
 				bind:rowLabel="(row) => t('table.rowClick.label', { name: row.name })"
