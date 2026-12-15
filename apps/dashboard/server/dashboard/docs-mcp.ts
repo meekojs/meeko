@@ -1,12 +1,11 @@
 // The documentation MCP server: Claude Code, with the change it has just made at hand, documents it
 // with the tools and the publication gate of the maintainer agent. Each key has its permissions, kept
 // in `meeko_api_keys`; the work runs in a worker process (scripts/docs-worker.mjs).
-import type { McpToolArguments, RequestContext, StoredApiKeySubject } from '@meekojs/meeko/server'
+import type { McpToolArguments, StoredApiKeySubject } from '@meekojs/meeko/server'
 import type { RemoteReadTool, RemoteReply, RemoteRequest } from 'meeko-docs-content/agent/remote'
-import type { Queryable } from 'meeko-docs-content/db'
 import type * as v from 'valibot'
 
-import { ApiError, apiKeyAuth, createSqlDrivers, defineMcpTool } from '@meekojs/meeko/server'
+import { ApiError, defineMcpTool } from '@meekojs/meeko/server'
 
 import type { JobRunner } from './jobs'
 import type { Dashboard } from './services'
@@ -36,14 +35,6 @@ export class DocsRunner extends WorkerRunner<{ readonly request: RemoteRequest }
 	constructor(options: WorkerRunnerOptions) {
 		super({ timeoutMs, ...options }, { code: 'DOCS', waiting: maxWaiting })
 	}
-}
-
-/** The keys of the MCP server, in the documentation database. */
-export const docsKeys = (db: Queryable) => createSqlDrivers({ query: (text, params) => db.query(text, params as unknown[]) }).apiKeys
-
-/** The key of the request, with `docs:read` at least. */
-export function authorizeDocs(context: RequestContext<unknown>, db: Queryable): Promise<{ readonly subject: StoredApiKeySubject }> {
-	return databaseTask(() => apiKeyAuth(docsKeys(db), { permissions: [docsPermissions.read] })(context))
 }
 
 /** Who signs the revisions and the snapshots of a key. */

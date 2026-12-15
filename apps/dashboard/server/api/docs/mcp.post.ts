@@ -5,7 +5,8 @@ import { defineMcpServer } from '@meekojs/meeko/server'
 import type { DocsServices } from '../../dashboard/docs-mcp'
 
 import { docsMcpJsonSchema } from '../../../shared/schemas/docs-mcp'
-import { authorizeDocs, docsInstructions, docsTools } from '../../dashboard/docs-mcp'
+import { docsInstructions, docsPermissions, docsTools } from '../../dashboard/docs-mcp'
+import { authorizeKey, mcpIcons } from '../../dashboard/mcp-shared'
 
 // `POST /api/docs/mcp`: the documentation MCP server for Claude Code (README, «Documentación desde
 // Claude Code»). It has no session: each key of `meeko_api_keys` says what it may do.
@@ -15,8 +16,8 @@ export default defineMcpServer({
 	title: 'Meeko documentation (maintenance)',
 	version: '1.0.0',
 	instructions: docsInstructions,
-	icons: [{ src: 'https://meekojs.com/brand/favicon-64.png', mimeType: 'image/png', sizes: ['64x64'] }],
-	authorize: (context: RequestContext<DocsServices>) => authorizeDocs(context, context.services.dashboard.database()),
+	icons: mcpIcons,
+	authorize: (context: RequestContext<DocsServices>) => authorizeKey(context, context.services.dashboard.database(), docsPermissions.read),
 	toJsonSchema: docsMcpJsonSchema,
 	tools: docsTools,
 })
