@@ -55,6 +55,21 @@ const files = {
 	</main>
 </template>
 `,
+	'app/pages/kept.route.ts': route,
+	'app/pages/kept.meeko': `<script lang="ts">
+	const open = signal(true)
+	const groups = ${groups}
+</script>
+
+<template>
+	<main>
+		<button id="open" type="button" on:click="() => (open.value = true)">Abrir</button>
+		<UISettingsModal title="Configuración" model="open" keepMounted bind:groups="groups">
+			<snippet name="section" params="item"><input bind:aria-label="'Nota de ' + item.label" /></snippet>
+		</UISettingsModal>
+	</main>
+</template>
+`,
 	'app/components/Modal/Settings.meeko': `<script lang="ts">
 	const props = defineProps<{ section?: string }>()
 	const section = signal(props.section)
@@ -83,6 +98,23 @@ test(`UISettingsModal in ${engine}`, { timeout: 240_000 }, async (t) => {
 		return tab
 	}
 	const focusedText = (tab) => tab.evaluate(() => globalThis.document.activeElement?.textContent?.trim())
+
+	await t.test('keepMounted keeps what was written in a visited section, hidden, also after closing the modal', async (context) => {
+		const tab = await visit(context, { path: '/kept' })
+		const note = tab.getByRole('textbox')
+		const choose = (label) => tab.getByRole('button', { name: label, exact: true }).click()
+		await note.fill('sin guardar')
+
+		await choose('Seguridad')
+
+		assert.equal(await note.getAttribute('aria-label'), 'Nota de Seguridad', 'only the chosen section is in the accessibility tree')
+		assert.equal(await tab.locator('input').count(), 2, 'a section that was never visited is not mounted')
+		await tab.keyboard.press('Escape')
+		await tab.getByRole('dialog').waitFor({ state: 'hidden' })
+		await tab.locator('#open').click()
+		await choose('Cuenta')
+		assert.equal(await note.inputValue(), 'sin guardar')
+	})
 
 	await t.test('it opens at the section of the model, with the focus on it, and Escape closes it', async (context) => {
 		const tab = await visit(context)

@@ -7,7 +7,7 @@
 	import { computed, useId } from '@meekojs/meeko'
 
 	import type { ModalDismissReason } from '../Modal/types'
-	import type { UISettingsModalProps, UISettingsModalSnippets } from './types'
+	import type { UISettingsModalProps, UISettingsModalSnippets, UISettingsSection } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
@@ -39,14 +39,21 @@
 	const active = computed(() => sections.value.find((item) => item.value === section.value) ?? sections.value[0])
 
 	let opened = false
+	const visited = new Set<Value>()
 	/**
-	 * The section to mount: none until the dialog opens for the first time. Derived, not written by an effect: the content is
-	 * there before the dialog takes the focus. A keyed list of one, so that each section mounts its own panel, at its top.
+	 * The sections to mount: none until the dialog opens for the first time, and then the active one, with `keepMounted`
+	 * beside those already visited. Derived, not written by an effect: the content is there before the dialog takes the
+	 * focus. A keyed list, so that each section mounts its own panel, at its top.
 	 */
-	const shown = computed(() => {
+	const mounted = computed(() => {
 		opened ||= open.value
-		return opened && active.value ? [active.value] : []
+		if (!opened || !active.value) return []
+		if (!props.keepMounted) return [active.value]
+		visited.add(active.value.value)
+		return sections.value.filter((item) => visited.has(item.value))
 	})
+	/** The title of a panel: by its place, because a `value` may not be a valid `id`. */
+	const titleId = (item: UISettingsSection<Value>): string => `${id}-section-${sections.value.indexOf(item)}`
 
 	let asking = false
 	/** The section that the user chose: `beforeSectionChange` is asked first, and a choice made while it answers is ignored. */
@@ -107,15 +114,16 @@
 			</snippet>
 		</SettingsNav>
 		<section
-			each:of="shown.value"
+			each:of="mounted.value"
 			each:as="item"
 			each:key="item.value"
-			bind:aria-labelledby="id + '-section'"
+			bind:hidden="item.value !== active.value?.value"
+			bind:aria-labelledby="titleId(item)"
 			bind:class="classes.panel({ class: theme.ui.panel })"
 		>
 			<div bind:class="classes.panelHeading({ class: theme.ui.panelHeading })">
 				<h3
-					bind:id="id + '-section'"
+					bind:id="titleId(item)"
 					bind:class="classes.panelTitle({ class: theme.ui.panelTitle })"
 					>{item.label}</h3
 				>

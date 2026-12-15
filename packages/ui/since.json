@@ -587,7 +587,7 @@
 		} },
 		"UISettingsModal": { "since": "2.1.0", "props": {
 			"2.1.0": ["beforeDismiss","closeLabel","closeOnBackdrop","closeOnEscape","description","groups","navLabel","title"],
-			"unreleased": ["beforeSectionChange"]
+			"unreleased": ["beforeSectionChange","keepMounted"]
 		}, "members": {
 			"2.1.0": ["groups.sections","groups.sections.description","groups.sections.icon","groups.sections.label","groups.sections.value","groups.title","model","model:section","on:close","snippet:icon","snippet:section"]
 		} },

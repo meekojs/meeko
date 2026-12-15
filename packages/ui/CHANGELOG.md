@@ -46,6 +46,8 @@
 
 - **`UISettingsModal beforeSectionChange`** pregunta antes de cambiar de sección, por ejemplo si hay cambios sin guardar ([#466](https://github.com/meekojs/meeko/issues/466)).
 
+- **`UISettingsModal keepMounted`** conserva las secciones visitadas con lo que se escribió en ellas ([#474](https://github.com/meekojs/meeko/issues/474)).
+
 - **`UIHeader`: `ui.menuHeading`, `ui.menuTitle`, `ui.menuClose` y `ui.menuBody`** dan clases a las partes del cajón del menú ([#463](https://github.com/meekojs/meeko/issues/463)).
 
 - **Corregido: el cajón de `UIHeader` se abría dos veces** y el navegador avisaba en la consola ([#463](https://github.com/meekojs/meeko/issues/463)).
