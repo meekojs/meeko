@@ -1,0 +1,220 @@
+<script
+	server
+	lang="ts"
+>
+	import { attempt } from '../../utils/errors'
+
+	export const layoutProps = { width: 'lg' } as const
+
+	const { search } = usePage()
+	// The page of the address: /sources/draft?file=docs/reference/forms/x.md.
+	const file = typeof search.file === 'string' ? search.file : ''
+	if (!file) notFound()
+	export const draft = await attempt(() => rpc.drafts.get({ file }))
+	if (!draft.ok && draft.failure.code === 'DOCUMENT_DRAFT_NOT_FOUND') notFound()
+</script>
+
+<script lang="ts">
+	import type { Failure } from '../../utils/errors'
+
+	import { maxMarkdownBytes } from '../../../shared/schemas/dashboard'
+	import { describeError } from '../../utils/errors'
+	import { setUnsaved } from '../../utils/unsaved'
+
+	const { t, localePath } = useI18n()
+	const format = useFormat()
+
+	const data = draft.ok ? draft.data : null
+	const { text, creating, failure, bytes, canCreate, submit } = useNewDocument({
+		start: data?.markdown ?? '',
+		acceptStart: true,
+		leave: t('sources.draft.leave'),
+		create: (markdown) => rpc.drafts.create({ file: data!.file, markdown }),
+		editorPath: (id) => localePath(`/sources/${id}/edit`),
+	})
+	const size = computed(() => t('sources.create.bytes', { size: format.number(Math.round(bytes.value / 1000)), limit: format.number(maxMarkdownBytes / 1000) }))
+	const backHref = localePath('/sources?agent=1')
+	const facts = data
+		? [
+				{ label: t('sources.draft.file'), value: data.file, code: true },
+				{ label: t('sources.draft.since'), value: format.date(data.since) },
+				{ label: t('sources.draft.savedAt'), value: format.date(data.savedAt) },
+			]
+		: []
+
+	// Discarding asks first: the text is not kept anywhere else.
+	const confirming = signal(false)
+	const discarding = signal(false)
+	const discardFailure = signal<Failure | null>(null)
+
+	function ask() {
+		discardFailure.value = null
+		confirming.value = true
+	}
+
+	async function discard() {
+		discarding.value = true
+		discardFailure.value = null
+		try {
+			await rpc.drafts.discard({ file: data!.file, savedAt: data!.savedAt })
+			text.value = data!.markdown
+			setUnsaved(null)
+			window.location.assign(backHref)
+		} catch (error) {
+			discardFailure.value = describeError(error)
+			discarding.value = false
+		}
+	}
+</script>
+
+<template>
+	<DashPage
+		bind:title="t('sources.draft.title')"
+		bind:description="t('sources.draft.description')"
+	>
+		<DashFailure
+			if:when="!draft.ok"
+			bind:failure="draft.failure"
+		/>
+		<div
+			if:when="data"
+			class="dash-stack"
+		>
+			<UICard bind:title="t('sources.draft.why')">
+				<div class="dash-tight">
+					<UIDescriptionList
+						bind:columns="3"
+						bind:items="facts"
+					/>
+					<p
+						if:when="data?.note"
+						class="draft-text"
+					>
+						<strong>{t('sources.draft.note')}:</strong>
+						{data?.note}
+					</p>
+					<UIAlert
+						if:when="data?.problems.length"
+						color="warning"
+						bind:title="t('sources.draft.problems')"
+					>
+						<ul class="draft-problems">
+							<li
+								each:of="data?.problems ?? []"
+								each:as="problem"
+								each:key="index + problem"
+								lang="en"
+							>
+								{problem}
+							</li>
+						</ul>
+					</UIAlert>
+				</div>
+			</UICard>
+			<form
+				class="dash-form"
+				bind:aria-busy="creating.value ? 'true' : undefined"
+				on:submit="submit"
+			>
+				<UIField
+					id="draft-text"
+					bind:label="t('sources.draft.label')"
+					bind:hint="t('sources.draft.hint')"
+				>
+					<snippet
+						name="default"
+						params="id, describedBy"
+					>
+						<UITextarea
+							class="dash-code"
+							model="text"
+							bind:lang="data?.file.startsWith('docs/en/') ? 'en' : 'es'"
+							bind:rows="24"
+							bind:spellcheck="false"
+							bind:id="id"
+							bind:describedBy="describedBy"
+						/>
+					</snippet>
+				</UIField>
+				<p
+					class="dash-meta"
+					role="status"
+					aria-live="polite"
+				>
+					{size.value}
+				</p>
+				<DashFailure
+					if:when="failure.value"
+					bind:title="t('sources.draft.failed')"
+					bind:failure="failure.value!"
+				/>
+				<div class="dash-actions">
+					<UIButton
+						type="submit"
+						bind:disabled="!canCreate.value"
+					>
+						{creating.value ? t('sources.create.creating') : t('sources.draft.submit')}
+					</UIButton>
+					<UIButton
+						variant="outline"
+						color="danger"
+						bind:disabled="creating.value"
+						on:click="ask"
+					>
+						{t('sources.draft.discard')}
+					</UIButton>
+					<UILink
+						variant="ghost"
+						color="neutral"
+						bind:href="backHref"
+					>
+						{t('sources.create.back')}
+					</UILink>
+				</div>
+			</form>
+		</div>
+		<UIModal
+			model="confirming"
+			bind:title="t('sources.draft.discardTitle')"
+			bind:description="t('sources.draft.discardText')"
+		>
+			<div class="dash-tight">
+				<code>{data?.file}</code>
+				<DashFailure
+					if:when="discardFailure.value"
+					bind:title="t('sources.draft.notDiscarded')"
+					bind:failure="discardFailure.value!"
+				/>
+			</div>
+			<snippet name="footer">
+				<UIButton
+					variant="ghost"
+					color="neutral"
+					on:click="() => (confirming.value = false)"
+				>
+					{t('actions.cancel')}
+				</UIButton>
+				<UIButton
+					color="danger"
+					bind:disabled="discarding.value"
+					on:click="discard"
+				>
+					{discarding.value ? t('sources.draft.discarding') : t('sources.draft.discard')}
+				</UIButton>
+			</snippet>
+		</UIModal>
+	</DashPage>
+</template>
+
+<style scoped>
+	.draft-text {
+		margin: 0;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.draft-problems {
+		margin: 0;
+		padding-inline-start: var(--ui-space-5);
+		overflow-wrap: anywhere;
+	}
+</style>

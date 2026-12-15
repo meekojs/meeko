@@ -97,7 +97,12 @@
 			"suggestions": "Suggestions for a person",
 			"suggestionsLead": "What the agent saw but cannot do itself.",
 			"noSuggestions": "No suggestions.",
-			"running": "This run is still going: reload to see its result."
+			"running": "This run is still going: reload to see its result.",
+			"resumes": "Continues",
+			"resumesHelp": "The next run of the agent takes it up where it was left.",
+			"remaining": "What is left for the next run",
+			"remainingLead": "What the agent did not get to: the next run starts there.",
+			"noRemaining": "Nothing was left pending."
 		}
 	}
 }

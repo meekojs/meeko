@@ -26,6 +26,8 @@ const row = (id: number, kind: SourceRow['kind']): SourceRow => ({
 	added: 0,
 	removed: 0,
 	agentDraft: kind === 'skill',
+	agentDraftSince: kind === 'skill' ? '2026-12-10T10:00:00.000Z' : null,
+	agentDraftOverdue: false,
 	agentDraftStale: false,
 })
 

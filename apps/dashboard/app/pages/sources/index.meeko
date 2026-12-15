@@ -7,7 +7,7 @@
 	const { search } = usePage()
 	const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? ''
 
-	export const [sources, pending] = await Promise.all([attempt(() => rpc.sources.list({})), attempt(() => rpc.guides.pending())])
+	export const [sources, pending, drafts] = await Promise.all([attempt(() => rpc.sources.list({})), attempt(() => rpc.guides.pending()), attempt(() => rpc.drafts.list())])
 	// Filters arrive in the address, such as the links of the overview: /sources?site=ui&state=edited.
 	export const initial = { site: first(search.site), kind: first(search.kind), state: first(search.state), lang: first(search.lang), q: first(search.q), removed: first(search.removed) === '1', agent: first(search.agent) === '1' }
 </script>
@@ -17,6 +17,7 @@
 
 	import type { DivergenceState, DocsLocale, DocsSite, SourceKind, SourceRow } from '../../../shared/schemas/dashboard'
 
+	import { agentDraftReviewDays } from '../../../shared/schemas/dashboard'
 	import { kinds, siteLabels, sites, states } from '../../utils/labels'
 
 	const i18n = useI18n()
@@ -47,6 +48,8 @@
 	const agentDrafts = signal(initial.agent)
 
 	const all: readonly SourceRow[] = sources.ok ? sources.data : []
+	const newPages = drafts.ok ? drafts.data : []
+	const overdue = all.filter((row) => row.agentDraftOverdue).length + newPages.filter((draft) => draft.overdue).length
 
 	const normalize = (text: string) =>
 		text
@@ -62,6 +65,12 @@
 	})
 
 	const filtered = computed(() => Boolean(chosen(site.value) || chosen(kind.value) || chosen(state.value) || chosen(locale.value) || query.value.trim() || includeRemoved.value || agentDrafts.value))
+
+	/** Leaves only the drafts of the agent in the table, which the lists above can push out of the window. */
+	function showAgentDrafts() {
+		agentDrafts.value = true
+		document.getElementById('sources-list')?.scrollIntoView()
+	}
 
 	function clear() {
 		site.value = 'all'
@@ -109,6 +118,35 @@
 			if:when="sources.ok"
 			class="dash-stack"
 		>
+			<UIAlert
+				if:when="overdue > 0"
+				color="warning"
+				bind:title="t('agentDrafts.overdue', { count: overdue, days: agentDraftReviewDays })"
+				bind:description="t('agentDrafts.overdueText')"
+			>
+				<snippet name="actions">
+					<UIButton
+						size="sm"
+						variant="outline"
+						color="neutral"
+						on:click="showAgentDrafts"
+					>
+						{t('agentDrafts.show')}
+					</UIButton>
+				</snippet>
+			</UIAlert>
+			<DashFailure
+				if:when="!drafts.ok"
+				bind:title="t('agentDrafts.newPages')"
+				bind:failure="drafts.failure"
+			/>
+			<UICard
+				if:when="newPages.length"
+				bind:title="t('agentDrafts.newPages')"
+				bind:description="t('agentDrafts.newPagesLead')"
+			>
+				<DashAgentPages bind:drafts="newPages" />
+			</UICard>
 			<UICard
 				if:when="pending.ok && pending.data.length"
 				bind:title="t('sources.pending')"
@@ -230,7 +268,10 @@
 				</UIButton>
 			</form>
 
-			<div class="dash-tight">
+			<div
+				id="sources-list"
+				class="dash-tight"
+			>
 				<p
 					class="dash-meta"
 					role="status"
@@ -245,7 +286,7 @@
 						bind:caption="t('sources.caption')"
 						bind:columns="columns"
 						bind:rows="rows.value"
-						bind:emptyText="all.length ? t('sources.emptyFiltered') : t('sources.empty')"
+						bind:emptyText="agentDrafts.value && !all.some((row) => row.agentDraft) ? t('sources.emptyAgent') : all.length ? t('sources.emptyFiltered') : t('sources.empty')"
 					>
 						<snippet
 							name="cell"
@@ -271,6 +312,18 @@
 									>
 										{t('sources.agentDraft')}
 									</UIBadge>
+									<UIBadge
+										if:when="row.agentDraftOverdue"
+										color="warning"
+									>
+										{t('agentDrafts.since', { date: format.date(row.agentDraftSince) })}
+									</UIBadge>
+									<span
+										if:when="!row.agentDraftOverdue"
+										class="dash-soft"
+									>
+										{t('agentDrafts.since', { date: format.date(row.agentDraftSince) })}
+									</span>
 									<span
 										if:when="row.agentDraftStale"
 										bind:title="t('sources.agentDraftStaleHelp')"

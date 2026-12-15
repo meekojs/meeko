@@ -97,7 +97,12 @@
 			"suggestions": "Sugerencias para una persona",
 			"suggestionsLead": "Lo que el agente vio pero no puede hacer él.",
 			"noSuggestions": "Ninguna sugerencia.",
-			"running": "Esta ejecución sigue en curso: recarga para ver su resultado."
+			"running": "Esta ejecución sigue en curso: recarga para ver su resultado.",
+			"resumes": "Continúa",
+			"resumesHelp": "La siguiente ejecución del agente lo retoma donde quedó.",
+			"remaining": "Qué queda para la próxima ejecución",
+			"remainingLead": "Lo que el agente no alcanzó a hacer: la siguiente ejecución empieza por ahí.",
+			"noRemaining": "No quedó nada pendiente."
 		}
 	}
 }
