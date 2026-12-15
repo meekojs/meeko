@@ -85,6 +85,25 @@ test('top-level code is detected by its exports or its request API calls', () =>
 	assert.equal(analyze(page('import { redirect } from "./nav.js";\nexport const route = { load: () => redirect() };')).body, false)
 })
 
+test('code that runs is top-level code, without exports or request APIs, unless it prepares the route options', () => {
+	const guard = 'import { requireAccount } from "#server/account";\n'
+	for (const [server, body] of [
+		[guard + 'await requireAccount();', true],
+		[guard + 'requireAccount();', true],
+		[guard + 'const account = await requireAccount();', true],
+		[guard + 'if (process.env.PRIVATE) await requireAccount();', true],
+		[guard + 'await requireAccount();\nexport const route = definePage({ render: "ssr" });', true],
+		['const cache = new Map();', false],
+		['const later = async () => await fetch("/");', false],
+		['const db = await open();\nexport const route = definePage({ load: () => db.all() });', false],
+		['await connect();\nexport const route = definePage({ load: () => all() });', false],
+		['const title = await read();\nexport const route = definePage({ head: { title } });', false],
+		['await connect();\nexport const route = definePage({ render: "client" });', false],
+	] as const) {
+		assert.equal(analyze(page(server)).body, body, server)
+	}
+})
+
 test('export const layoutProps stays out of the page data and reaches only the layout', () => {
 	const source = page('const { params } = usePage();\nexport const doc = { id: params.id };\nconst nav = ["a"];\nexport const layoutProps = { nav };')
 	const script = analyze(source)

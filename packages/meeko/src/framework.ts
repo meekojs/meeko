@@ -59,6 +59,8 @@ export type { DocumentConfig, DocumentHead, DocumentSeo, HeadInput, HeadLink, He
 export type { StorageArea, StorageOptions } from './app/composables/useStorage'
 export { useAuth } from './app/composables/use-auth'
 export type { AuthLogoutOptions, AuthRevokeSessionOptions, AuthSession, AuthSnapshot, AuthState, AuthUser } from './app/composables/use-auth'
+export { sessionDeviceLabel } from './shared/session-device'
+export type { SessionDeviceLabel } from './shared/session-device'
 export { getAuth, hasPermission, requirePermission, requireUser } from './server/composables/auth'
 export type { RequireUserOptions } from './server/composables/auth'
 export { useTheme } from './app/composables/use-theme'

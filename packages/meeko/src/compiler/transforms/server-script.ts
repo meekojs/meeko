@@ -41,7 +41,7 @@ export interface ServerScript {
 	/**
 	 * The block has top-level server code: statements that run per request and
 	 * whose exports become the page's data. Without it the block only declares
-	 * `export const route = definePage({ ... })`, as before 1.1.
+	 * `export const route = definePage({ ... })`, and what those options need, as before 1.1.
 	 */
 	readonly body: boolean
 	readonly statements: readonly ServerStatement[]
@@ -199,6 +199,36 @@ function optionProperty(object: ts.ObjectLiteralExpression, name: string): ts.Ob
 	})
 }
 
+/**
+ * Whether a top-level statement does something, instead of only declaring: an expression, an `if`, a loop or a
+ * declaration that awaits, such as `await requireAccount()`. A directive (`'use strict'`) does not.
+ */
+function runsCode(statement: ts.Statement): boolean {
+	if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isEnumDeclaration(statement) || ts.isEmptyStatement(statement)) return false
+	if (ts.isVariableStatement(statement)) return awaits(statement)
+	return !(ts.isExpressionStatement(statement) && ts.isStringLiteral(statement.expression))
+}
+
+/** Whether `node` awaits outside any function inside it. */
+function awaits(node: ts.Node): boolean {
+	if (ts.isAwaitExpression(node) || (ts.isVariableDeclarationList(node) && (node.flags & ts.NodeFlags.AwaitUsing) === ts.NodeFlags.AwaitUsing)) return true
+	return !ts.isFunctionLike(node) && ts.forEachChild(node, (child) => awaits(child) || undefined) === true
+}
+
+/** Whether the options of a page run the block once per module: a loader, a page of the browser, or options that read what the block declares. */
+function usesModuleCode(initializer: ts.Expression | undefined, names: ReadonlySet<string>): boolean {
+	if (!initializer) return false
+	const options = optionsObject(initializer)
+	const render = options && optionProperty(options, 'render')
+	if (options && optionProperty(options, 'load')) return true
+	if (render && ts.isPropertyAssignment(render) && ts.isStringLiteralLike(render.initializer) && render.initializer.text === 'client') return true
+	let reads = false
+	visitReferences(initializer, (identifier) => {
+		reads ||= names.has(identifier.text)
+	})
+	return reads
+}
+
 const emptyScript: ServerScript = { body: false, statements: [], exports: [], implicit: [], usePageImports: [] }
 
 /**
@@ -277,6 +307,7 @@ export function analyzeServerScript(source: string, filename: string, section: S
 	let route: { statement: ts.VariableStatement; declaration: ts.VariableDeclaration } | undefined
 	let unsupportedExport: ts.Statement | undefined
 	let body = false
+	let running = false
 	const bodyNames = new Set<string>()
 	for (const statement of file.statements) {
 		const start = at(statement)
@@ -320,10 +351,14 @@ export function analyzeServerScript(source: string, filename: string, section: S
 		}
 		// Other export forms were allowed beside route options; they only fail once the block has top-level code.
 		if (exported || ts.isExportAssignment(statement) || ts.isExportDeclaration(statement)) unsupportedExport ??= statement
+		else running ||= runsCode(statement)
 		statements.push({ kind: 'body', start, end })
 		if (ts.isVariableStatement(statement)) for (const declaration of statement.declarationList.declarations) bindingNames(declaration.name, bodyNames)
 		if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isEnumDeclaration(statement)) && statement.name) bodyNames.add(statement.name.text)
 	}
+
+	// A guard such as `await requireAccount()` runs per request too, unless the code prepares the options of the page.
+	if (running && !unsupportedExport && !usesModuleCode(route?.declaration.initializer, bodyNames)) body = true
 
 	// A request API called outside any function runs per request: the block has top-level code.
 	const references: Array<{ identifier: ts.Identifier; nested: boolean; inRoute: boolean }> = []
