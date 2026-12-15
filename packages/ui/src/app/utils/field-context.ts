@@ -11,10 +11,10 @@ export interface FieldContext {
 const fieldKey = createContext<FieldContext>('@meekojs/ui/field')
 
 /**
- * The fields of the page, in the browser only. In SSR the control finds its field through the context of the component tree;
- * when the page hydrates, the content that a field receives is hydrated in the root of the page that wrote it, out of the
- * tree of the field, so the control finds its field here, by the id they share. In the server a page has no registry: requests
- * would share it.
+ * The fields of the page, in the browser only. Up to Meeko 2.1 the content that a field receives hydrates in the root of the
+ * page that wrote it, out of the tree of the field (meeko#468), so `inject` finds the field in SSR and not when the page
+ * hydrates: the control looks for it here, by the id they share. It goes away when the peer range starts at 2.2. The server
+ * keeps no registry: requests would share it.
  */
 const mounted = new Set<FieldContext>()
 

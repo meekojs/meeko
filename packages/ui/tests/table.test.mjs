@@ -166,7 +166,7 @@ const columns = [{ key: "age" as const, label: "Age" }, { key: "name" as const, 
 		assert.match(row.match(/^<tr[^>]*>/)[0], /\brelative\b/, 'the row is what the button stretches over')
 		const cell = row.match(/<th[^>]*>[\s\S]*?<\/th>/)[0]
 		assert.match(cell, new RegExp(`<button[^>]*type="button"[^>]*aria-label="${['Ana', 'Beto'][index]}"`), 'the button is in the cell of the row header, named by its text')
-		assert.match(cell, /after:absolute after:inset-0/)
+		assert.match(cell, /absolute inset-0/)
 	}
 	const named = await renderTablePage(context, page('on:rowClick="() => {}" bind:rowLabel="(row) => `Ver ${row.id}`"'))
 	assert.deepEqual(

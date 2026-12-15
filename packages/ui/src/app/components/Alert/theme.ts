@@ -27,7 +27,7 @@ export const messageSurfaces = <const S extends string>(slots: readonly S[]) =>
 	] as const
 
 /**
- * Receta de `UIAlert`: `variant`, `color` y `layout`, con los slots `base`, `container` (sólo en `banner`), `icon`, `content`, `title`,
+ * Receta de `UIAlert`: `variant`, `color` y `layout`, con los slots `base`, `container` (la caja interior de `banner`; en `box` no pinta ninguna), `icon`, `content`, `title`,
  * `description`, `actions` y `dismiss`. Sin ellas es un aviso `soft` y `neutral`, una superficie neutra con su borde; con
  * otro color, el fondo suave de su escala con el borde del paso 7. Con fondo (`soft`, `surface`, `solid`) es una
  * superficie: su contenido toma sus colores.
@@ -48,8 +48,8 @@ export const alertTheme = defineTheme({
 			'inline-flex w-(--ui-icon-size) h-[calc(var(--ui-font-size-md)*var(--ui-line-height-normal))] shrink-0',
 			'[&>svg]:size-full [&>svg]:fill-none [&>svg]:stroke-current [&>svg]:[stroke-linecap:round] [&>svg]:[stroke-linejoin:round] [&>svg]:[stroke-width:var(--ui-icon-stroke-width)]',
 		],
-		/** The inner box of a `banner`, as wide as the page: the background stays on the root, from side to side. */
-		container: 'mx-auto box-border flex w-full min-w-0 max-w-(--ui-container-size) items-start gap-3 px-(--ui-container-padding) py-4',
+		/** The inner box of a `banner`, as wide as the page: the background stays on the root, from side to side. In a `box` it has no box of its own. */
+		container: '',
 		content: 'min-w-0 flex-1',
 		title: 'm-0 font-semibold',
 		description: 'm-0 text-inherit',
@@ -60,8 +60,8 @@ export const alertTheme = defineTheme({
 		...messageSelection.variants,
 		// `banner` is a strip from side to side: only the bottom border, no corners and no padding of its own (the container has it).
 		layout: {
-			box: '',
-			banner: { base: 'rounded-none border-x-0 border-t-0 p-0', container: `${containerSizes.xl} ${containerGutters.md}` },
+			box: { container: 'contents' },
+			banner: { base: 'rounded-none border-x-0 border-t-0 p-0', container: `mx-auto box-border flex w-full min-w-0 max-w-(--ui-container-size) items-start gap-3 px-(--ui-container-padding) py-4 ${containerSizes.xl} ${containerGutters.md}` },
 		},
 	},
 	compoundVariants: [...messageSurfaces(['icon', 'content', 'dismiss']), ...messageCompounds('ui-surface-neutral border-ui-border bg-ui-surface text-ui-foreground')],

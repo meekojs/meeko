@@ -45,10 +45,7 @@
 		bind:role="role ?? (color === 'danger' ? 'alert' : 'note')"
 		bind="rest"
 	>
-		<div
-			if="layout === 'banner'"
-			bind:class="classes.value.container({ class: theme.ui.container })"
-		>
+		<div bind:class="classes.value.container({ class: theme.ui.container })">
 			<span
 				if:when="icon || snippets.icon"
 				aria-hidden="true"
@@ -97,54 +94,5 @@
 				<Icon bind:path="icons.close" />
 			</button>
 		</div>
-		<template else>
-			<span
-				if:when="icon || snippets.icon"
-				aria-hidden="true"
-				bind:class="classes.value.icon({ class: theme.ui.icon })"
-			>
-				<render
-					if:when="snippets.icon"
-					snippet="snippets.icon"
-				/>
-				<render
-					if:when="!snippets.icon && icon"
-					snippet="icon"
-				/>
-			</span>
-			<div bind:class="classes.value.content({ class: theme.ui.content })">
-				<p
-					if:when="title"
-					bind:class="classes.value.title({ class: theme.ui.title })"
-				>
-					{title}
-				</p>
-				<p
-					if:when="description"
-					bind:class="classes.value.description({ class: theme.ui.description })"
-				>
-					{description}
-				</p>
-				<render
-					if:when="snippets.default"
-					snippet="snippets.default"
-				/>
-				<div
-					if:when="snippets.actions"
-					bind:class="classes.value.actions({ class: theme.ui.actions })"
-				>
-					<render snippet="snippets.actions" />
-				</div>
-			</div>
-			<button
-				if:when="dismiss"
-				type="button"
-				bind:class="classes.value.dismiss({ class: theme.ui.dismiss })"
-				bind:aria-label="closeLabel ?? text.close"
-				on:click="dismissAlert"
-			>
-				<Icon bind:path="icons.close" />
-			</button>
-		</template>
 	</section>
 </template>
