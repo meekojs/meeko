@@ -10,6 +10,7 @@
 - **Corregido: la gramática TextMate perdía el coloreado tras `as Tipo`** al final del valor de un atributo ([#448](https://github.com/meekojs/meeko/issues/448)).
 - **Corregido: el plugin de Prettier partía en tres líneas una interpolación dentro de `<caption>`** ([#449](https://github.com/meekojs/meeko/issues/449)).
 - **Corregido: al hidratar, `inject` dentro de un `<snippet>` no veía el `provide` del componente que lo pinta**, aunque en SSR sí, y la página podía fallar con `Hydration mismatch` ([#468](https://github.com/meekojs/meeko/issues/468)).
+- **Corregido: un `<script server>` con sólo `await requireAccount()` se ejecutaba una vez, al cargar el módulo, y no en cada petición.** Ahora cualquier sentencia de nivel superior que no sea una declaración, y todo `await`, corre por petición, como ya lo hacía con `usePage()` o un `export`. Un bloque que prepara un `load`, las opciones de ruta o una página `render: "client"` sigue igual ([#476](https://github.com/meekojs/meeko/issues/476)).
 
 ## 2.1.0 — 2026-12-14
 
