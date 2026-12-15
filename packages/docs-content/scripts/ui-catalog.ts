@@ -1,5 +1,5 @@
-// Writes what is generated from the sources of @meekojs/ui: the catalog of components of the agent skill
-// (plugins/meeko/skills/meeko/references/ui-components.md, see src/content/ui-catalog.ts) and the version that added
+// Writes what is generated from the sources of @meekojs/ui: the catalog of components for agents
+// (src/content/ui-components.md, see src/content/ui-catalog.ts) and the version that added
 // each symbol (packages/ui/since.json, see src/content/ui-since.ts), which needs the tags of the repository.
 //
 //   pnpm skill:catalog                  writes both files

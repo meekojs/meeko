@@ -8,7 +8,7 @@ import { docsLocales, localizedPath, splitLocalePath } from 'meeko-docs-content/
 import { isHiddenPath } from 'meeko-docs-content/moderation'
 import * as v from 'valibot'
 
-import uiCatalog from '../../../../plugins/meeko/skills/meeko/references/ui-components.md?raw'
+import uiCatalog from '../../../../packages/docs-content/src/content/ui-components.md?raw'
 import { searchPages, siteModeration } from './db'
 
 /** The guide that is not a document: the catalog of `@meekojs/ui`, generated from the code of this build. */

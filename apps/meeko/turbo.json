@@ -3,7 +3,7 @@
 	"tasks": {
 		"build": {
 			// The catalog of @meekojs/ui that the MCP server serves (server/content/mcp.ts).
-			"inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/plugins/meeko/skills/meeko/references/ui-components.md"]
+			"inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/docs-content/src/content/ui-components.md"]
 		},
 		"test": {
 			// The reference tests read the documentation and highlight its code with the TextMate
