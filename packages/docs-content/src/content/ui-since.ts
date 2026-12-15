@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { repositoryRoot } from './repository'
 
 /*
- * The version of `@meekojs/ui` that added each component, prop and named export: packages/ui/since.json, which the
+ * The version of `@meekojs/ui` that added each component, prop, event, model, snippet, field of a prop and named export: packages/ui/since.json, which the
  * package publishes and `meeko check` compares with the version that an app declares (MEEK153). Nothing in it is
  * written by hand: the symbols are those of the sources today, and their version is the first `v*` tag of the
  * repository whose sources of UI name them.
@@ -28,7 +28,16 @@ export interface UISinceIndex {
 	readonly version: string
 	/** Named exports of the entries of the package: functions, constants and types. */
 	readonly exports: NamesByVersion
-	readonly components: Readonly<Record<string, { readonly since: string; readonly props: NamesByVersion }>>
+	readonly components: Readonly<Record<string, { readonly since: string; readonly props: NamesByVersion; readonly members?: NamesByVersion }>>
+}
+
+/** An event, a model, a snippet or a field of a prop: what the index calls it and how the sources of a release name it. */
+export interface UISymbolMember {
+	/** `on:select`, `model`, `model:open`, `snippet:row` or `items.badge`. */
+	readonly name: string
+	readonly word: string
+	/** The types that declare a field, which may live outside the component. */
+	readonly types?: readonly string[]
 }
 
 /** The public symbols of the sources, without versions. */
@@ -36,6 +45,8 @@ export interface UISymbols {
 	readonly exports: readonly string[]
 	/** The props of each component. */
 	readonly components: Readonly<Record<string, readonly string[]>>
+	/** The events, models, snippets and fields of the props of each component. */
+	readonly members?: Readonly<Record<string, readonly UISymbolMember[]>>
 }
 
 /** The sources of UI in one release, by their path from packages/ui/src. */
@@ -75,6 +86,10 @@ function componentOf(path: string): string | undefined {
 interface ReleaseNames {
 	readonly exports: ReadonlySet<string>
 	readonly components: ReadonlyMap<string, ReadonlySet<string>>
+	/** The words of the declaration of a type in any module; `undefined` when the release does not declare it. */
+	readonly typeWords: (name: string) => ReadonlySet<string> | undefined
+	/** Whether any module says a word. */
+	readonly says: (word: string) => boolean
 }
 
 /** The module that a relative import of `from` points at, among `modules`: `./x` is `x.ts` or `x/index.ts`. */
@@ -147,7 +162,28 @@ function releaseNames(files: ReadonlyMap<string, string>): ReleaseNames {
 		}
 		components.set(component, named)
 	}
-	return { exports: exported, components }
+	const declared = new Map<string, ReadonlySet<string> | undefined>()
+	const typeWords = (name: string): ReadonlySet<string> | undefined => {
+		if (!declared.has(name)) {
+			const found = [...sources.values()].flatMap((text) => declarationWords(text, name))
+			declared.set(name, found.length ? new Set(found) : undefined)
+		}
+		return declared.get(name)
+	}
+	return { exports: exported, components, typeWords, says: (word) => [...modules.values()].some((names) => names.has(word)) }
+}
+
+/**
+ * Whether a release has a member of a component. A field is looked for in the types that declare it today and, when
+ * the release has none of them, in every module: as with the props, it may date too early, never too late.
+ */
+function namesMember(release: ReleaseNames, component: string, { word, types = [] }: UISymbolMember): boolean {
+	const named = release.components.get(component)
+	if (!named) return false
+	if (named.has(word)) return true
+	if (!types.length) return false
+	const declared = types.map(release.typeWords)
+	return declared.some((names) => names?.has(word)) || (declared.includes(undefined) && release.says(word))
 }
 
 function byVersion(names: readonly string[], versionOf: (name: string) => string, order: readonly string[]): NamesByVersion {
@@ -171,12 +207,22 @@ export function uiSinceIndex(symbols: UISymbols, releases: readonly UIRelease[],
 		components: Object.fromEntries(
 			Object.entries(symbols.components)
 				.sort(([left], [right]) => (left < right ? -1 : 1))
-				.map(([component, props]) => [component, { since: first((names) => names.components.has(component)), props: byVersion(props, (prop) => first((names) => names.components.get(component)?.has(prop) === true), order) }]),
+				.map(([component, props]) => {
+					const members = new Map(symbols.members?.[component]?.map((member) => [member.name, member]))
+					return [
+						component,
+						{
+							since: first((names) => names.components.has(component)),
+							props: byVersion(props, (prop) => first((names) => names.components.get(component)?.has(prop) === true), order),
+							...(members.size ? { members: byVersion([...members.keys()], (name) => first((names) => namesMember(names, component, members.get(name)!)), order) } : {}),
+						},
+					]
+				}),
 		),
 	}
 }
 
-/** The names of an index or of the symbols as one list: `useToast`, `<UIButton>`, `<UIButton size>`. */
+/** The names of an index or of the symbols as one list: `useToast`, `<UIButton>`, `<UIButton size>`, `<UITabs on:change>`. */
 const symbolNames = (exports: readonly string[], components: readonly (readonly [string, readonly string[]])[]): string[] => [...exports, ...components.flatMap(([component, props]) => [`<${component}>`, ...props.map((prop) => `<${component} ${prop}>`)])]
 
 /**
@@ -187,10 +233,15 @@ export function uiSinceProblems(index: UISinceIndex, symbols: UISymbols, version
 	const indexed = new Set(
 		symbolNames(
 			Object.values(index.exports).flat(),
-			Object.entries(index.components).map(([component, { props }]) => [component, Object.values(props).flat()]),
+			Object.entries(index.components).map(([component, { props, members = {} }]) => [component, [...Object.values(props), ...Object.values(members)].flat()]),
 		),
 	)
-	const current = new Set(symbolNames(symbols.exports, Object.entries(symbols.components)))
+	const current = new Set(
+		symbolNames(
+			symbols.exports,
+			Object.entries(symbols.components).map(([component, props]) => [component, [...props, ...(symbols.members?.[component] ?? []).map(({ name }) => name)]]),
+		),
+	)
 	const missing = [...current].filter((name) => !indexed.has(name))
 	const gone = [...indexed].filter((name) => !current.has(name))
 	return [...(index.version === version ? [] : [`it is of ${index.version} and the package is ${version}`]), ...(missing.length ? [`it has no ${missing.join(', ')}`] : []), ...(gone.length ? [`it still has ${gone.join(', ')}`] : [])]
@@ -202,7 +253,7 @@ export function uiSinceText(index: UISinceIndex): string {
 		const lines = Object.entries(names).map(([version, list]) => `${indent}\t${JSON.stringify(version)}: ${JSON.stringify(list)}`)
 		return lines.length ? `{\n${lines.join(',\n')}\n${indent}}` : '{}'
 	}
-	const components = Object.entries(index.components).map(([name, { since, props }]) => `\t\t${JSON.stringify(name)}: { "since": ${JSON.stringify(since)}, "props": ${versions(props, '\t\t')} }`)
+	const components = Object.entries(index.components).map(([name, { since, props, members }]) => `\t\t${JSON.stringify(name)}: { "since": ${JSON.stringify(since)}, "props": ${versions(props, '\t\t')}${members ? `, "members": ${versions(members, '\t\t')}` : ''} }`)
 	return `{\n\t"version": ${JSON.stringify(index.version)},\n\t"exports": ${versions(index.exports, '\t')},\n\t"components": {\n${components.join(',\n')}\n\t}\n}\n`
 }
 

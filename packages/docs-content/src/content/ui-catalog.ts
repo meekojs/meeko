@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { UIComponentMembers, UIPropRow } from './ui-props'
-import type { UISymbols } from './ui-since'
+import type { UIComponentMember, UIComponentMembers, UIPropField, UIPropRow } from './ui-props'
+import type { UISymbolMember, UISymbols } from './ui-since'
 
 import { repositoryRoot } from './repository'
 import { documentedComponents, readUIPropTranslations, uiComponentNames, uiMemberSignature, uiPropTables } from './ui-props'
@@ -104,6 +104,18 @@ export function uiComponentApi(rows: readonly UIPropRow[], required: readonly st
 	}
 }
 
+/** The models, events, snippets and fields of the props of a component, as packages/ui/since.json names them. */
+export function uiSymbolMembers(rows: readonly UIPropRow[], members: UIComponentMembers | undefined, fields: readonly UIPropField[]): UISymbolMember[] {
+	// An index signature, `panel-<id>`, names no member that a template writes.
+	const named = (prefix: string, list: readonly UIComponentMember[]): UISymbolMember[] => list.filter(({ name }) => /^[\w$-]+$/.test(name)).map(({ name }) => ({ name: `${prefix}:${name}`, word: name }))
+	return [
+		...rows.filter(isModel).map(({ name }) => ({ name, word: name === 'model' ? 'defineModel' : name.slice('model:'.length) })),
+		...named('on', members?.events ?? []),
+		...named('snippet', members?.snippets ?? []),
+		...fields.map(({ path, types }) => ({ name: path, word: path.slice(path.lastIndexOf('.') + 1), types })),
+	]
+}
+
 /** The disagreements between the components of `@meekojs/ui` and the metadata of the catalog, one sentence each. */
 export function uiCatalogProblems(components: readonly string[], metadata: Readonly<Record<string, UICatalogMetadata>>): string[] {
 	const groups = new Set<string>(uiCatalogGroups.map((group) => group.id))
@@ -192,8 +204,9 @@ export async function generateUIReferences(): Promise<UIReferences> {
 	// Before the slow part: a component without metadata is known from the names alone.
 	assertUICatalogMetadata(names, metadata)
 	const documented = documentedComponents()
-	const { tables, members, required, shapes } = await uiPropTables(documented, readUIPropTranslations())
+	const { tables, members, required, shapes, fields } = await uiPropTables(documented, readUIPropTranslations())
 	const apis = Object.fromEntries(documented.map((name) => [name, uiComponentApi(tables.en[name] ?? [], required[name] ?? [], members[name], shapes[name])]))
 	const props = Object.fromEntries(names.map((name) => [name, (tables.en[name] ?? []).filter(isOwnProp).map((row) => row.name)]))
-	return { catalog: uiCatalogMarkdown(names, apis, metadata), symbols: { exports: uiExportNames(), components: props } }
+	const symbolMembers = Object.fromEntries(documented.map((name) => [name, uiSymbolMembers(tables.en[name] ?? [], members[name], fields[name] ?? [])]))
+	return { catalog: uiCatalogMarkdown(names, apis, metadata), symbols: { exports: uiExportNames(), components: props, members: symbolMembers } }
 }
