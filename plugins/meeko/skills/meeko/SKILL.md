@@ -16,18 +16,19 @@ This page only has the rules that fail silently. The API is in the guides of the
 - `read_guide({ name })`: a guide of the table, whole or one `section`.
 - `search_docs({ query })`: a symbol, an option, a component or a `MEEK` code; `read_doc({ path })` reads a page it finds.
 
-| Task                                                                                            | Guide                               |
-| ----------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Component structure, props, emits, models, snippets, every template directive                   | `components`                        |
-| Signals, `computed`, `effect`, lifecycle, context, `useState`/`useStorage`/`useHead`            | `reactivity`                        |
-| Styles, built-in tags (`MeekoLink`, `MeekoAwait`, `MeekoTeleport`), lazy and dynamic components | `components-advanced`               |
-| Pages, `definePage`, data loading, layouts, middleware, navigation, auto-imports                | `framework-routing`                 |
-| `meeko.config.ts`, API, RPC, sockets, sessions, adapters, tasks, PostgreSQL, PWA, plugins       | `framework-server`                  |
-| Forms                                                                                           | `forms`                             |
-| Create or redesign a screen or a form                                                           | `design`                            |
-| Sign-in, roles, tokens, TOTP, OAuth, passkeys                                                   | `auth`                              |
-| CLI, diagnostics, Vite, UI/i18n/icon packages, lint, tests, migrations                          | `tooling`                           |
-| Before writing a UI component or adding a UI dependency                                         | `ui-components` (section: its name) |
+| Task                                                                                                | Guide                               |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Component structure, props, emits, models, snippets, every template directive                       | `components`                        |
+| Signals, `computed`, `effect`, lifecycle, context, `useState`/`useStorage`/`useHead`                | `reactivity`                        |
+| Styles, built-in tags (`MeekoLink`, `MeekoAwait`, `MeekoTeleport`), lazy and dynamic components     | `components-advanced`               |
+| Pages, `definePage`, data loading, layouts, middleware, navigation, auto-imports                    | `framework-routing`                 |
+| `meeko.config.ts`, API, RPC, sockets, sessions, adapters, tasks, PostgreSQL, PWA, plugins           | `framework-server`                  |
+| Forms                                                                                               | `forms`                             |
+| Create or redesign a screen or a form                                                               | `design`                            |
+| Sign-in, roles, tokens, TOTP, OAuth, passkeys                                                       | `auth`                              |
+| CLI, diagnostics, Vite, UI/i18n/icon packages, lint, tests, migrations                              | `tooling`                           |
+| Install `@meekojs/ui`: the module, `tailwindcss` and its two `@import`, or components have no style | `tooling` (section: `@meekojs/ui`)  |
+| Before writing a UI component or adding a UI dependency                                             | `ui-components` (section: its name) |
 
 If the server is not configured: `claude mcp add --scope user --transport http meeko-docs https://meekojs.com/api/mcp`. If it does not answer, follow this page, the `.d.ts` files in `node_modules/@meekojs/meeko/dist/`, the files of the project and `meeko check`, and say that you could not read the guides.
 
@@ -63,8 +64,9 @@ If the server is not configured: `claude mcp add --scope user --transport http m
 
 1. `meeko.config.ts` + `app/pages` is a Framework app; `@meekojs/meeko/vite` in `vite.config.*` is engine-only.
 2. Read the guide of the area and mirror the files of the project.
-3. After every change run `npx meeko check .`, and `npx meeko build .` before you say a Framework change is done. Fix every `MEEK` diagnostic: look its code up with `search_docs`.
-4. Never edit the generated `.meeko/` and `dist/` folders.
+3. `meeko dev` keeps sessions in memory; `meeko start` and `meeko preview` refuse to run without a persistent store (`framework-server`, "Sessions and auth").
+4. After every change run `npx meeko check .`, and `npx meeko build .` before you say a Framework change is done. Fix every `MEEK` diagnostic: look its code up with `search_docs`. It does not see a missing UI setup or style: look at the page too.
+5. Never edit the generated `.meeko/` and `dist/` folders.
 
 ## Common mistakes from other frameworks
 
@@ -72,7 +74,7 @@ If the server is not configured: `claude mcp add --scope user --transport http m
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `@click="f"`, `onClick={f}`, `on:click={f}`             | `on:click="f"`                                                                                                                      |
 | `:href="url"`, `href={url}`, `href="{url}"`             | `bind:href="url"`                                                                                                                   |
-| `v-if`, `{#if}`, `cond && <X/>`                         | `if:when="cond"`                                                                                                                    |
+| `v-if`, `{#if}`, `cond && <X/>`                         | `if="cond"`                                                                                                                         |
 | `v-for`, `{#each}`, `.map()`                            | `each:of="list" each:as="item" each:key="item.id"`                                                                                  |
 | `v-model="x"`, `bind:value={x}`                         | `model="x"` (the signal)                                                                                                            |
 | `<slot />`, `children`                                  | `defineSnippets` + `<render snippet="snippets.default" />`                                                                          |
