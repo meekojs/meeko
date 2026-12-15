@@ -9,6 +9,7 @@
 		"db:migrate": "node scripts/migrate-docs.mjs",
 		"dev": "node ../../packages/docs/scripts/assets.mjs && meeko dev .",
 		"docs:agent": "node scripts/agent-docs.mjs",
+		"docs:agent-request": "node scripts/request-agent-run.mjs",
 		"docs:import": "node scripts/import-docs.mjs",
 		"docs:publish": "node scripts/publish-docs.mjs",
 		"docs:seed-skill": "node scripts/seed-skill.mjs",

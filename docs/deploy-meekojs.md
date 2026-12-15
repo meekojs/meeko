@@ -93,11 +93,11 @@ El digest es el que `deliver.sh` ya recibe (`<nombre>@<digest>`). Comprobarlo en
 
 Ninguno de la base ni de la API de Claude está en GitHub. Viven en el servidor, de root y fuera de git:
 
-| Archivo                                       | Contenido                                                    |
-| --------------------------------------------- | ------------------------------------------------------------ |
-| `/opt/voidcat/projects/meekojs/.env`          | Credenciales de la base (el propietario y el rol de la app). |
-| `/opt/voidcat/projects/meekojs/dashboard.env` | `ADMIN_USERNAME` y `ADMIN_PASSWORD_HASH` del dashboard.      |
-| `/opt/voidcat/projects/meekojs/agent.env`     | `ANTHROPIC_API_KEY` y, opcional, `DOCS_AGENT_MODEL`.         |
+| Archivo                                       | Contenido                                                                                             |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/opt/voidcat/projects/meekojs/.env`          | Credenciales de la base (el propietario y el rol de la app) y, opcional, `DOCS_AGENT_RELEASE_TOKENS`. |
+| `/opt/voidcat/projects/meekojs/dashboard.env` | `ADMIN_USERNAME` y `ADMIN_PASSWORD_HASH` del dashboard.                                               |
+| `/opt/voidcat/projects/meekojs/agent.env`     | `ANTHROPIC_API_KEY` y, opcional, `DOCS_AGENT_MODEL`.                                                  |
 
 En GitHub solo hay, en el environment `production`:
 
@@ -140,18 +140,27 @@ ssh voidcat-local 'sudo /opt/voidcat/scripts/compose.sh meekojs logs --since 10m
 
 - El release se ejecuta dentro del job `deploy` (pushes a `main` y `action=deploy` manual). Una ejecución directa contra la base de producción requiere confirmación.
 
-`deploy/release.sh` aplica `db:migrate` → `docs:import` → `docs:seed-skill` → `docs:sync`, cada uno con un límite de 15 min. Es idempotente: no repite migraciones, la importación no toca revisiones y el snapshot nuevo solo se activa si el render termina. Corre antes del deploy porque las migraciones son aditivas y las webs en marcha siguen funcionando con ellas.
+`deploy/release.sh` aplica `db:migrate` → `docs:import` → `docs:seed-skill` → `docs:sync`, cada uno con un límite de 15 min, y después `docs:agent-request` si `DOCS_AGENT_RELEASE_TOKENS` está definida (abajo, «Ejecución tras una entrega»). Es idempotente: no repite migraciones, la importación no toca revisiones y el snapshot nuevo solo se activa si el render termina. Corre antes del deploy porque las migraciones son aditivas y las webs en marcha siguen funcionando con ellas.
 
 **La base es la única fuente del texto.** Las guías, la referencia y sus traducciones viven en `docs_sources` y `docs_revisions`; el repositorio ya no tiene `docs/**` (solo quedan los documentos operativos, como este). `docs:import` trae lo que sigue viniendo de Git (el CHANGELOG del paquete y las páginas de `apps/ui` y `apps/i18n`) y nunca toca un documento de la base. `docs:seed-skill` guarda como documentos de la base (`kind = skill`) los archivos escritos a mano de `plugins/meeko/skills/meeko` que aún no tengan uno y nunca actualiza uno existente: desde el primer release el texto del skill vive en la base y el repositorio es su exportación (`pnpm skill:build`). `docs:sync` renderiza los documentos de la base con el JSDoc, el catálogo y la taxonomía del código; si falta un documento que el snapshot activo muestra, la publicación falla y ese snapshot no cambia; una guía del catálogo que aún no se ha escrito se omite hasta que se crea en el dashboard («Fuentes»). Las migraciones `011` y `012` hacen la transición solas en el primer release: adoptan las fuentes de `docs/` que seguían con origen `repository` y sustituyen el bloque generado de la guía de componentes por su marcador.
 
 **La copia de seguridad de la base es la única copia del texto.** Antes del primer release de esta versión, comprueba que la copia diaria cubre la base `meekojs` y que la última restauración de prueba terminó bien.
 
-**Agente de mantenimiento.** `docs:agent` (`apps/meeko/scripts/agent-docs.mjs`) revisa con la API de Claude lo que el código cambió desde su última ejecución, publica como revisiones del agente lo que pasa la compuerta y deja el resto como borrador para el dashboard. Nunca borra una página. No está en `release.sh` ni corre con cada push, para no retrasar el deploy y para que su gasto en la API no dependa del número de pushes: lo lanza el job `docs-agent` de `.github/workflows/deliver.yml`, que corre cada día a las 09:30 UTC (sobre `main`) y no ejecuta nada más. Ese job llama a la orden `docs-agent` del servidor, que usa la imagen `content` de la release en curso. El contenedor se une a dos redes: `voidcat-data`, que es interna y solo llega a la base, y `meekojs_egress`, una red propia con salida a Internet por la que llega a la API de Claude (`deliver.sh` la crea si falta; Docker no permite mezclar la red `bridge` por defecto con una red definida por el usuario).
+**Agente de mantenimiento.** `docs:agent` (`apps/meeko/scripts/agent-docs.mjs`) revisa con la API de Claude lo que el código cambió desde su última ejecución, publica como revisiones del agente lo que pasa la compuerta y deja el resto como borrador para el dashboard. Nunca borra una página. No corre en `release.sh` ni con cada push, para no retrasar el deploy y para que su gasto en la API no dependa del número de pushes: lo lanza el job `docs-agent` de `.github/workflows/deliver.yml`, que corre cada día a las 09:30 UTC (sobre `main`) y no ejecuta nada más. Ese job llama a la orden `docs-agent` del servidor, que usa la imagen `content` de la release en curso. El contenedor se une a dos redes: `voidcat-data`, que es interna y solo llega a la base, y `meekojs_egress`, una red propia con salida a Internet por la que llega a la API de Claude (`deliver.sh` la crea si falta; Docker no permite mezclar la red `bridge` por defecto con una red definida por el usuario).
 
 - La clave está en `agent.env` del servidor. Sin ella, el script termina bien sin hacer nada.
 - Para lanzarlo fuera de hora: `gh workflow run deliver.yml --ref main -f action=docs-agent`, o **Run workflow** con `action=docs-agent` en GitHub.
 - Para cambiar la frecuencia, edita el `cron` de `deliver.yml`.
 - **Ejecuciones pedidas desde el dashboard.** El dashboard de producción no tiene la clave: su botón «Solicitar ejecución» guarda una petición en `docs_agent_run_requests` (una abierta como mucho), y la siguiente ejecución que no sea de prueba la sirve (su origen pasa a `request`): la diaria, una lanzada a mano o la del temporizador del servidor (abajo). Una petición cuyo trabajo muere queda `failed` tras `staleRunMinutes`.
+- **Lo que un límite no deja terminar sigue en la ejecución siguiente.** Una ejecución que llega a su tope de turnos, tokens o publicaciones, que falla o que se interrumpe deja sus textos como borradores y la siguiente los retoma; una página que todavía no existe espera en `docs_document_drafts` y se revisa en el dashboard, en «Fuentes». El resumen del registro y `/agent/<id>` dicen qué queda.
+
+**Ejecución tras una entrega.** Desactivada por defecto, porque gasta en la API. Con `DOCS_AGENT_RELEASE_TOKENS` en el entorno del release, `docs:agent-request` compara la API pública del código (exportaciones, componentes, CLI; no el texto de los diagnósticos) con la que el agente revisó por última vez y, si cambió, deja una petición en la misma cola que el dashboard. La sirve el temporizador de abajo, con origen `release`, cuando la imagen `content` en uso es ya la de esa entrega.
+
+- El valor es el tope de gasto **por día** (24 h móviles) de las ejecuciones lanzadas por entregas, en tokens equivalentes de entrada: un token de salida cuenta como 5 y uno leído de la caché, como una fracción. Con `1500000` y un modelo de 4 USD por millón de tokens de entrada, son como mucho unos 6 USD al día. Un valor demasiado pequeño para una ejecución útil es un error: el release lo avisa y sigue.
+- El mismo código se pide una sola vez, y no se pide nada si ya hay una petición abierta, si el tope del día está gastado o si el agente aún no ha completado ninguna ejecución.
+- La ejecución diaria que encuentre la petición la sirve con sus límites de siempre.
+
+Para activarla: añade `DOCS_AGENT_RELEASE_TOKENS=<tokens>` a `/opt/voidcat/projects/meekojs/.env`, comprueba que `deliver.sh` (repositorio `voidcat-infra`) la pasa al contenedor del release y que el temporizador de abajo está instalado. Sin el temporizador, la petición espera a la ejecución diaria. Para desactivarla, quita la variable.
 
 **Temporizador de las peticiones.** `deploy/systemd/meekojs-agent-requests.timer` ejecuta en el servidor, cada cinco minutos, la orden `docs-agent requests`, que pasa `--requests` al script: sin petición pendiente termina en menos de un segundo y no llama a la API. Es un temporizador del servidor y no un `cron` de `deliver.yml` porque así no gasta minutos de Actions ni abre una conexión de Tailscale en cada consulta, y la clave no sale de donde está. Se instala una vez, a mano:
 
