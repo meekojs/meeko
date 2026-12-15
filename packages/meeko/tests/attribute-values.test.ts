@@ -150,7 +150,8 @@ test('meeko check accepts clsx-style values in bind:class and rejects functions,
 	try {
 		for (const item of cases) {
 			const source = `${script}<template>${item.template}</template>`
-			const diagnostics = await checkSource(source, join(root, `${item.name}.meeko`))
+			// MEEK155 also warns about a signal without `.value`; this test is about the type error at the expression.
+			const diagnostics = (await checkSource(source, join(root, `${item.name}.meeko`))).filter((diagnostic) => diagnostic.code !== 'MEEK155')
 			const messages = JSON.stringify(diagnostics)
 			if (!item.at) {
 				assert.deepEqual(diagnostics, [], `${item.name}: ${messages}`)
