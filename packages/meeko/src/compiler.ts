@@ -54,6 +54,7 @@ import { propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-
 import { scopeCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
 import { earlyReads } from './compiler/transforms/setup-order'
+import { signalWithoutValueHints } from './compiler/transforms/signal-without-value'
 import { setupTypeQuery, setupValueNames, transferredStates } from './compiler/transforms/transferred-state'
 import { condenseTemplateText, condenseWhitespace } from './compiler/transforms/whitespace'
 import { builtinComponents } from './core/names'
@@ -3458,6 +3459,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		...layoutShiftHints(source, filename, script.content, script.contentStart, parsed),
 		// MEEK139: a block element inside an element that only admits phrasing content.
 		...contentModelHints(source, filename, parsed),
+		// MEEK155: a signal bound without `.value` in an HTML attribute or an `if:when`.
+		...signalWithoutValueHints(source, filename, script.content, script.contentStart, parsed),
 	]
 	return { code, css, mappings, ...(warnings.length ? { warnings } : {}) }
 }

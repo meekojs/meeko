@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`MEEK155`: una señal sin `.value` en un atributo o en `if`.** `bind:value="name"` con `const name = signal(…)` pintaba `[object Object]` y `if="flag"` era siempre verdadero; lo mismo con un campo de `useForm` (`bind:value="form.fields.next"`). Es un aviso y sólo salta con certeza: la expresión es exactamente la señal o el campo, declarados con `const` en el script, y no hay una fila de `each:of` ni un parámetro de `<snippet>` con ese nombre. No mira el `bind:` de los componentes, que pueden recibir la señal ([#357](https://github.com/meekojs/meeko/issues/357)).
+
 ## 2.1.0 — 2026-12-14
 
 - **`navigate(url, { shallow: true })` cambia la query sin volver a cargar la página.** Sigue montada, con su estado y su posición, y no se ejecutan el middleware ni los datos; atrás y adelante entre esas entradas tampoco recargan. `useRoute().url` y `useSearchParam` leen la URL nueva ([#421](https://github.com/meekojs/meeko/issues/421)).
