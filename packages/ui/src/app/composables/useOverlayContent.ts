@@ -9,6 +9,8 @@ import { useContentBoundary } from './useContentBoundary'
 
 /** What a `<dialog>` or a popover that waits for its content shares: the boundary and the native opening. */
 export interface OverlayContent extends ContentBoundary {
+	/** Whether the overlay is open, by its model or by a native control. */
+	readonly visible: ReadonlySignal<boolean>
 	/**
 	 * Follows the native state of the overlay and calls `ready`, if given, whenever it is open and its content is ready. Call
 	 * it after mounting the overlay.
@@ -28,6 +30,7 @@ export function useOverlayContent(open: Signal<boolean>, options: ContentOptions
 	const content = useContentBoundary(() => visible.value, options, body, watch)
 	return {
 		...content,
+		visible,
 		announce(overlay, ready) {
 			if (!watch && !ready) return
 			// Before it opens, so that the native focus finds the content.

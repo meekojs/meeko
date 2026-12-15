@@ -1,11 +1,27 @@
 <script lang="ts">
+	// A modal of `useModal()`. A component that awaits its data has no <UIModal> yet: this is its loading boundary, so that
+	// <ModalLoader> shows the backdrop meanwhile. A failure rejects the opening: there is nothing to show.
+	import { effect, onMounted, untrack } from '@meekojs/meeko'
+	import { provideBoundary } from '@meekojs/meeko/framework'
+
 	import type { ModalInstance } from '../../Modal/types'
 
-	import { provideModalInstance } from '../../../composables/useModal'
+	import { provideModalInstance, useModalManager } from '../../../composables/useModal'
 
 	const props = defineProps<{ instance: ModalInstance }>()
 
-	provideModalInstance(props.instance.id)
+	const { id } = props.instance
+	const manager = useModalManager()
+	const boundary = provideBoundary()
+	provideModalInstance(id)
+
+	onMounted(() =>
+		effect(() => {
+			const error = boundary.error.value
+			if (error) return untrack(() => manager.fail(id, error))
+			return boundary.loading.value ? untrack(() => manager.waitFor(id)) : undefined
+		}),
+	)
 </script>
 
 <template>

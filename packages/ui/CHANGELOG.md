@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- **`UIModal` carga sobre el fondo y entra cuando está listo.** Si el contenido espera datos al abrirlo, se ve el fondo con un indicador en el centro, y después el modal con su animación. `useModal().open()` hace lo mismo mientras llega el código o los datos del componente, y ahora se rechaza si esos datos fallan. Con el snippet `loading` se abre al instante, como antes ([#482](https://github.com/meekojs/meeko/issues/482)).
+
+- **`UIModal`, `UIDrawer` y `UICommandPalette` no cambian mientras se cierran**, aunque la aplicación reinicie el formulario o quite su contenido en ese momento ([#482](https://github.com/meekojs/meeko/issues/482)).
+
 - **`UIFileInput`, un campo de archivos nativo.** Se elige o se suelta un archivo, con `accept`, `multiple` y `max` comprobados también al soltar. `select` entrega lo aceptado y `reject`, lo que no, con su motivo; `compact` lo deja en un cuadro con su icono. No sube nada: `loading` y `error` muestran lo que haga la aplicación ([#453](https://github.com/meekojs/meeko/issues/453)).
 
 - **Un control dentro de `UIField` se enlaza solo con su descripción, su error y su contador.** Ya no hace falta pasarle `describedBy`; si lo escribes, gana el tuyo ([#404](https://github.com/meekojs/meeko/issues/404)).

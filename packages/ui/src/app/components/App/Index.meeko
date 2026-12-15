@@ -10,6 +10,7 @@
 	import { toastHost as toastHostClass } from '../Toast/theme'
 	import * as ConfirmInstance from './internal/ConfirmInstance.meeko'
 	import * as ModalInstance from './internal/ModalInstance.meeko'
+	import * as ModalLoader from './internal/ModalLoader.meeko'
 
 	const props = defineProps<UIAppProps>()
 
@@ -52,6 +53,7 @@
 		each:key="entry.id"
 		bind:instance="entry"
 	/>
+	<ModalLoader />
 	<div
 		ref:toastHost
 		popover="manual"
