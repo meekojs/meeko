@@ -210,7 +210,7 @@ test('UIChart renders bars on the server: an image with a summary, axes, grid, l
 	assert.match(html, /<details[^>]*><summary[^>]*>Ver datos/)
 	assert.doesNotMatch(tag(html, /^<details/), /\sopen/)
 	assert.match(html, /<th role="columnheader"[^>]*>\s*<span>Categoría<\/span>/)
-	assert.match(html, /<th role="rowheader"[^>]*>\s*<span>Feb<\/span><\/th><td[^>]*>\s*<span>30<\/span><\/td><td[^>]*>\s*<span>12<\/span>/)
+	assert.match(html, /<th role="rowheader"[^>]*>\s*<span>Feb<\/span>\s*<\/th><td[^>]*>\s*<span>30<\/span>\s*<\/td><td[^>]*>\s*<span>12<\/span>/)
 })
 
 test('UIChart writes its numbers with its own locale, which can differ from the one of the app', async (context) => {
