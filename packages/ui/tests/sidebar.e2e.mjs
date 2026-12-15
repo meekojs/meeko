@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { browserName, launchBrowser } from './helpers/browser.mjs'
+import { browserName, launchBrowser, skipUnlessChromium } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 // The page reads the cookie of `persist` in the request, as the guide of the sidebar says, so that its HTML has the state right.
@@ -132,6 +132,8 @@ async function assertRevealed(tab, locator) {
 }
 /** Without the pointer: Playwright scrolls the document to retry a click that a transition covers. */
 const activate = (locator) => locator.evaluate((element) => element.click())
+/** Two frames: what a change scrolls is scrolled by then. */
+const nextFrames = (tab) => tab.evaluate(() => new Promise((resolve) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve))))
 const currentLink = (root) => root.locator('a[aria-current]')
 const bodyScroll = (tab, value) =>
 	tab.locator('#long nav').evaluate((nav, top) => {
@@ -311,6 +313,29 @@ test(`UISidebar in ${browserName}`, { timeout: 240_000 }, async (t) => {
 		await context.close()
 	})
 
+	await t.test('the first paint already has the current link in view, with no script', { skip: skipUnlessChromium('scroll-initial-target') }, async () => {
+		const { context, tab } = await visit(browser, origin, '/long/40', { javaScriptEnabled: false })
+		await assertRevealed(tab, currentLink(tab.locator('#long')))
+		await context.close()
+	})
+
+	for (const [from, to] of [
+		[5, 8],
+		[40, 43],
+	])
+		await t.test(`going from ${from} to ${to}, which is already in view, does not move the list`, async () => {
+			const { context, errors, tab } = await visit(browser, origin, `/long/${from}`)
+			await assertRevealed(tab, currentLink(tab.locator('#long')))
+			const before = await bodyScroll(tab)
+			await activate(tab.locator('#long').getByRole('link', { name: `Página ${to}` }))
+			await tab.waitForURL(`**/long/${to}`)
+			await tab.locator(`#long a[aria-current][href$="/${to}"]`).waitFor()
+			await nextFrames(tab)
+			assert.equal(await bodyScroll(tab), before)
+			assert.deepEqual(errors, [])
+			await context.close()
+		})
+
 	await t.test('on the rail, the button of the submenu that holds the current page is in view', async () => {
 		const { context, errors, tab } = await visit(browser, origin, `/long/${submenuPages[1]}`)
 		await assertRevealed(tab, currentLink(tab.locator('#long')))
@@ -326,7 +351,7 @@ test(`UISidebar in ${browserName}`, { timeout: 240_000 }, async (t) => {
 		await bodyScroll(tab, 0)
 		await activate(tab.locator('#badge'))
 		await tab.locator('#long a').first().getByText('1', { exact: true }).waitFor()
-		await tab.evaluate(() => new Promise((resolve) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve))))
+		await nextFrames(tab)
 		assert.equal(await bodyScroll(tab), 0)
 		assert.deepEqual(errors, [])
 		await context.close()
