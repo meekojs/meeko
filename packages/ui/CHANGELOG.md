@@ -1,5 +1,39 @@
 # Cambios de Meeko UI
 
+## Sin publicar
+
+- **`UIFileInput`, un campo de archivos nativo.** Se elige o se suelta un archivo, con `accept`, `multiple` y `max` comprobados también al soltar. `select` entrega lo aceptado y `reject`, lo que no, con su motivo; `compact` lo deja en un cuadro con su icono. No sube nada: `loading` y `error` muestran lo que haga la aplicación ([#453](https://github.com/meekojs/meeko/issues/453)).
+
+- **Un control dentro de `UIField` se enlaza solo con su descripción, su error y su contador.** Ya no hace falta pasarle `describedBy`; si lo escribes, gana el tuyo ([#404](https://github.com/meekojs/meeko/issues/404)).
+
+- **`UIField` y `UIAutoField` admiten `width`**: `xs`, `sm`, `md`, `full` (por defecto) o `auto`, que estrecha los números y las fechas. También en `ui.defaults.field` ([#418](https://github.com/meekojs/meeko/issues/418)).
+
+- **`UIRadioGroup` admite `description` por opción, el snippet `option` y `layout="cards"`**, con cada opción en una tarjeta ([#454](https://github.com/meekojs/meeko/issues/454)).
+
+- **`UINumberInput buttons="split"`** pone un botón a cada lado del número ([#456](https://github.com/meekojs/meeko/issues/456)).
+
+- **`UICombobox searchable` lleva la flecha de `UISelect`.** Si la colocabas tú con clases, quítala ([#452](https://github.com/meekojs/meeko/issues/452)).
+
+- **`UISelect emptyText`**: el texto de una lista sin opciones, con un valor por defecto en el idioma de la aplicación ([#376](https://github.com/meekojs/meeko/issues/376)).
+
+- **`columns` y `perView` aceptan también texto** (`columns="2"`) en `UIFieldGroup`, `UIDescriptionList` y `UICarousel` ([#459](https://github.com/meekojs/meeko/issues/459)).
+
+- **`UITable` y `UIDataTable`: filas que se pulsan con `on:rowClick`.** Cada fila lleva un solo botón, con su foco y su nombre (`rowLabel`), y los controles de las demás celdas siguen funcionando. `UIDataTable` admite además `ui.bodyRow` ([#457](https://github.com/meekojs/meeko/issues/457)).
+
+- **`UICarousel`: `model:index` y el snippet `indicator`.** El modelo da y cambia la diapositiva, y el snippet pinta una miniatura en lugar del punto ([#455](https://github.com/meekojs/meeko/issues/455)).
+
+- **`UIAlert layout="banner"`**: una franja de lado a lado con el contenido en el ancho de la página ([#371](https://github.com/meekojs/meeko/issues/371)).
+
+- **`UISteps`: snippet `content`** bajo la descripción de cada paso. `aside` pasa a la línea siguiente si no cabe ([#384](https://github.com/meekojs/meeko/issues/384)).
+
+- **`UICommandPalette` muestra una ✕ en lugar de `Esc` con puntero táctil y en pantallas estrechas**, y anuncia cuántos resultados hay ([#387](https://github.com/meekojs/meeko/issues/387)).
+
+- **`UIThemeToggle shows="next"`** pinta el tema al que cambia, no el actual ([#460](https://github.com/meekojs/meeko/issues/460)).
+
+- **`UILayoutDashboard align="start"`** alinea el contenido con la barra lateral en pantallas anchas ([#443](https://github.com/meekojs/meeko/issues/443)).
+
+- **`--ui-viewport-height`**: la altura que ocupan los layouts de pantalla completa, `100dvh` por defecto. Cámbiala para ponerlos dentro de un marco ([#310](https://github.com/meekojs/meeko/issues/310)).
+
 ## 2.1.0 — 2026-12-14
 
 - **Exige `@meekojs/meeko` `>=2.1 <3`.** `UIModal` y `UIDrawer` usan `provideBoundary`, que el núcleo tiene desde la 2.1: actualiza los dos paquetes a la vez ([#364](https://github.com/meekojs/meeko/issues/364)).
