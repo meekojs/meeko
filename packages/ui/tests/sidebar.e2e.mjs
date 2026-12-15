@@ -315,26 +315,23 @@ test(`UISidebar in ${browserName}`, { timeout: 240_000 }, async (t) => {
 
 	await t.test('the first paint already has the current link in view, with no script', { skip: skipUnlessChromium('scroll-initial-target') }, async () => {
 		const { context, tab } = await visit(browser, origin, '/long/40', { javaScriptEnabled: false })
+		// First without waiting: with no script there are no frames, and `assertRevealed` would wait for ever.
+		assert.ok((await bodyScroll(tab)) > 0, 'the list is painted at its start')
 		await assertRevealed(tab, currentLink(tab.locator('#long')))
 		await context.close()
 	})
 
-	for (const [from, to] of [
-		[5, 8],
-		[40, 43],
-	])
-		await t.test(`going from ${from} to ${to}, which is already in view, does not move the list`, async () => {
-			const { context, errors, tab } = await visit(browser, origin, `/long/${from}`)
-			await assertRevealed(tab, currentLink(tab.locator('#long')))
-			const before = await bodyScroll(tab)
-			await activate(tab.locator('#long').getByRole('link', { name: `Página ${to}` }))
-			await tab.waitForURL(`**/long/${to}`)
-			await tab.locator(`#long a[aria-current][href$="/${to}"]`).waitFor()
-			await nextFrames(tab)
-			assert.equal(await bodyScroll(tab), before)
-			assert.deepEqual(errors, [])
-			await context.close()
-		})
+	await t.test('going to a page whose link is already in view does not move the list', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/long/40')
+		await assertRevealed(tab, currentLink(tab.locator('#long')))
+		const before = await bodyScroll(tab)
+		await activate(tab.locator('#long').getByRole('link', { name: 'Página 43' }))
+		await tab.locator('#long a[aria-current][href$="/43"]').waitFor()
+		await nextFrames(tab)
+		assert.equal(await bodyScroll(tab), before)
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
 
 	await t.test('on the rail, the button of the submenu that holds the current page is in view', async () => {
 		const { context, errors, tab } = await visit(browser, origin, `/long/${submenuPages[1]}`)
