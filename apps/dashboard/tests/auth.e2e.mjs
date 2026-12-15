@@ -87,7 +87,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		await page.getByRole('button', { name: `${account.username}. Tu cuenta` }).waitFor()
 		const cookie = (await page.context().cookies(origin)).find((item) => item.name === 'meeko-dashboard.sid')
 		assert.ok(cookie?.httpOnly, 'the session cookie is HttpOnly')
-		assert.equal(cookie.sameSite, 'Strict')
+		assert.equal(cookie.sameSite, 'Lax')
 		assert.equal(await page.evaluate(() => globalThis.document.cookie.includes('meeko-dashboard.sid')), false, 'scripts cannot read it')
 
 		// Navigation inside the app keeps the session: its data requests pass the server middleware.

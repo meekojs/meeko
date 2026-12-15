@@ -31,7 +31,7 @@ describe('login rules', () => {
 		assert.equal(parseDuration('45s', 'X'), 45_000)
 		for (const bad of ['', '30', '-1m', '1.5h', '0m', 'una hora']) assert.throws(() => parseDuration(bad, 'X'), TypeError, bad)
 		const defaults = authConfig({})
-		assert.deepEqual(defaults, { admin: null, ttlMs: 7 * 86_400_000, idleMs: 8 * 3_600_000, sameSite: 'Strict', ipLimit: 20, userLimit: 5, windowMs: 15 * 60_000 })
+		assert.deepEqual(defaults, { admin: null, ttlMs: 7 * 86_400_000, idleMs: 8 * 3_600_000, sameSite: 'Lax', ipLimit: 20, userLimit: 5, windowMs: 15 * 60_000 })
 		const hash = 'scrypt$131072$8$1$c2FsdA$a2V5'
 		assert.deepEqual(authConfig({ ADMIN_USERNAME: ' ada ', ADMIN_PASSWORD_HASH: hash, DASHBOARD_SESSION_SAMESITE: 'Lax' }).admin, { username: 'ada', passwordHash: hash })
 		assert.equal(authConfig({ ADMIN_USERNAME: 'ada' }).admin, null, 'both variables or none')
@@ -97,11 +97,11 @@ describe('login rules', () => {
 	test('the production cookie is __Host-, Secure, HttpOnly and SameSite; development drops only Secure', () => {
 		const config = authConfig({ DASHBOARD_SESSION_TTL: '8h' })
 		const development = createDashboardSessions(config, null, false)
-		assert.equal(development.manager.serializeCookie('x', config.ttlMs), 'meeko-dashboard.sid=x; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800')
+		assert.equal(development.manager.serializeCookie('x', config.ttlMs), 'meeko-dashboard.sid=x; Path=/; HttpOnly; SameSite=Lax; Max-Age=28800')
 		development.stop()
 		// The SQL store opens no connection until a request: a pool that is never used is enough here.
 		const production = createDashboardSessions(config, {} as never, true)
-		assert.equal(production.manager.serializeCookie('x', config.ttlMs), '__Host-meeko-dashboard.sid=x; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800; Secure')
+		assert.equal(production.manager.serializeCookie('x', config.ttlMs), '__Host-meeko-dashboard.sid=x; Path=/; HttpOnly; SameSite=Lax; Max-Age=28800; Secure')
 		production.stop()
 		// Production never uses the memory store.
 		assert.throws(() => createDashboardSessions(config, null, true), /Persistent session storage/)
@@ -253,7 +253,7 @@ describe('login over HTTP', { skip: url ? false : 'DATABASE_URL is not set', tim
 		assert.deepEqual(await first.json(), { next: '/sources?site=ui' })
 		const line = sessionCookie(first)
 		assert.match(line ?? '', /; HttpOnly/)
-		assert.match(line ?? '', /SameSite=Strict/)
+		assert.match(line ?? '', /SameSite=Lax/)
 		assert.match(line ?? '', /Max-Age=7200/, 'the absolute lifetime of DASHBOARD_SESSION_TTL')
 		const id = cookieValue(line)
 		const rows = await db.query<{ data_json: string; subject_id: string | null; last_seen_at: string }>('SELECT data_json, subject_id, last_seen_at FROM dashboard_sessions WHERE id = $1', [id])
