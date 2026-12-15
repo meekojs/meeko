@@ -201,6 +201,12 @@
 					]
 				},
 				{
+					"name": "useLeaveGuard",
+					"symbols": [
+						"@meekojs/meeko/framework#useLeaveGuard"
+					]
+				},
+				{
 					"name": "useForm",
 					"symbols": [
 						"@meekojs/meeko/framework#useForm"

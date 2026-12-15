@@ -30,10 +30,19 @@ export interface SearchParamOptions<T> {
 	 * añade otra, para que el botón atrás vuelva al valor anterior.
 	 */
 	readonly history?: 'replace' | 'push' | undefined
+	/**
+	 * `true` escribe la URL sin volver a cargar la página, como `navigate(url, { shallow: true })`:
+	 * sigue montada y no se ejecutan el middleware ni los datos. Es para lo que la página ya sabe
+	 * mostrar, como una pestaña; un filtro que cambia los datos necesita la navegación completa.
+	 *
+	 * @since 2.2.0
+	 * @example `const tab = useSearchParam("tab", "perfil", { shallow: true })`
+	 */
+	readonly shallow?: boolean | undefined
 }
 
 /** The search writes of each application that have not committed yet: the next write builds on them. */
-const pendingUrls = new WeakMap<AppNavigation, string>()
+const pendingWrites = new WeakMap<AppNavigation, { readonly url: string; readonly shallow: boolean }>()
 
 /** The values of the parameter in a URL as `URLSearchParams` gives them. */
 function serialize(label: string, value: unknown): string[] {
@@ -57,14 +66,14 @@ function sameValues(first: readonly string[], second: readonly string[]): boolea
  *   por la URL. En SSR es el de la petición y la hidratación lee lo mismo, sin desajustes.
  * - **Escribir.** Navega a la misma URL con el parámetro cambiado, conservando los demás y el
  *   fragmento, por el router del cliente: se ejecutan el middleware de ruta y los datos de la
- *   página, como en cualquier navegación. El valor nuevo se lee al momento; si la navegación falla
+ *   página, como en cualquier navegación, salvo con `shallow: true`. El valor nuevo se lee al momento; si la navegación falla
  *   o se cancela, vuelve al de la URL. El valor igual a `initial`, `null` y `undefined` quitan el
  *   parámetro. Por defecto sustituye la entrada del historial (`history: "push"` añade otra).
  * - **SSR.** Es de sólo lectura: escribir lanza un error.
  *
  * @param name Nombre del parámetro, como `"tab"`.
  * @param initial Valor por defecto, sin el parámetro o con uno inválido.
- * @param options `history`; sin `schema`, el valor es el texto de la URL.
+ * @param options `history` y `shallow`; sin `schema`, el valor es el texto de la URL.
  * @returns La señal del parámetro.
  * @throws {Error} Fuera de una aplicación de Meeko, como `useRoute()`.
  * @since 1.10.0
@@ -87,7 +96,7 @@ export function useSearchParam(name: string, initial: string, options?: SearchPa
  *
  * @param name Nombre del parámetro, como `"page"`.
  * @param initial Valor por defecto, sin el parámetro o con uno que no cumple `schema`.
- * @param options `schema` (Standard Schema síncrono) y `history`.
+ * @param options `schema` (Standard Schema síncrono), `history` y `shallow`.
  * @returns La señal del parámetro.
  * @throws {Error} Fuera de una aplicación de Meeko, como `useRoute()`.
  * @throws {TypeError} Si `schema` valida de forma asíncrona.
@@ -140,7 +149,8 @@ export function useSearchParam<T>(name: string, initial: T, options: SearchParam
 		if (!appNavigationAvailable()) throw new Error(`${label}: la URL sólo se puede escribir en el navegador; en el servidor el valor es de sólo lectura.`)
 		const app = currentAppNavigation(label)
 		// Writes in a row build on each other: `page` and then `q` keep both.
-		const url = new URL(pendingUrls.get(app) ?? untrack(() => route.url.value), 'http://meeko.local')
+		const previous = pendingWrites.get(app)
+		const url = new URL(previous?.url ?? untrack(() => route.url.value), 'http://meeko.local')
 		const kept = sameValues(values, fallback) ? [] : values
 		// One value keeps the place of the parameter in the query; a list goes at the end.
 		if (kept.length === 1) url.searchParams.set(name, kept[0]!)
@@ -151,11 +161,14 @@ export function useSearchParam<T>(name: string, initial: T, options: SearchParam
 		const target = url.pathname + url.search + url.hash
 		const pending = { value: next }
 		written.value = pending
-		pendingUrls.set(app, target)
-		void navigateApp(app, target, { replace: options.history !== 'push', viewTransition: false })
+		// The URL carries a write whose data is still loading: a shallow write would abort that load.
+		const shallow = options.shallow === true && previous?.shallow !== false
+		const entry = { url: target, shallow }
+		pendingWrites.set(app, entry)
+		void navigateApp(app, target, { replace: options.history !== 'push', viewTransition: false, shallow })
 			.catch((error: unknown) => app.report(error))
 			.finally(() => {
-				if (pendingUrls.get(app) === target) pendingUrls.delete(app)
+				if (pendingWrites.get(app) === entry) pendingWrites.delete(app)
 				if (untrack(() => written.value) === pending) written.value = undefined
 			})
 	}
