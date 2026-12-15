@@ -138,11 +138,21 @@ const currentLinkSelector = 'a[aria-current]:not([popover] *), button[data-curre
  * Brings the link with `aria-current` inside `root` into view of the box that scrolls it: `root` itself along the
  * `inline` axis (a row of tabs), or the closest ancestor with a vertical scroll along `block` (a navigation in a
  * sidebar). Nothing to do without a current link or a scroll box.
+ *
+ * Along `block` it also holds the scroll. The styles may have put it on the current link (`initialScrollToCurrent`), and
+ * until something sets it the browser would move the list again on each change of the current link or of its height.
  */
 export function revealCurrentLink(root: HTMLElement | null | undefined, axis: 'block' | 'inline'): void {
 	const link = root?.querySelector<HTMLElement>(currentLinkSelector)
 	const scroller = axis === 'inline' ? root : link && scrollingAncestor(link)
 	if (link && scroller) revealInScroller(scroller, link, axis)
+	if (axis === 'block' && root) holdScroll(root)
+}
+
+/** Sets the scroll of the box around `element` to what it already is, which ends its `scroll-initial-target`. */
+function holdScroll(element: HTMLElement): void {
+	const scroller = closestScrollBox(element)
+	if (scroller) scroller.scrollTop += 0
 }
 
 /**
@@ -160,10 +170,15 @@ export function revealCurrentOnChange(root: () => HTMLElement | null | undefined
 
 /** The closest ancestor that scrolls vertically, the sidebar or the drawer that holds a navigation. */
 export function scrollingAncestor(element: Element): HTMLElement | undefined {
+	return closestScrollBox(element, (box) => box.scrollHeight > box.clientHeight)
+}
+
+/** The closest ancestor that is a vertical scroll box and that `accepts` takes; the document does not count. */
+function closestScrollBox(element: Element, accepts: (box: HTMLElement) => boolean = () => true): HTMLElement | undefined {
 	for (let parent = element.parentElement; parent; parent = parent.parentElement) {
 		if (parent === document.body || parent === document.documentElement) return undefined
 		const { overflowY } = getComputedStyle(parent)
-		if ((overflowY === 'auto' || overflowY === 'scroll') && parent.scrollHeight > parent.clientHeight) return parent
+		if ((overflowY === 'auto' || overflowY === 'scroll') && accepts(parent)) return parent
 	}
 	return undefined
 }
