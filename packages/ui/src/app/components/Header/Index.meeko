@@ -3,7 +3,7 @@
 	// Escape and on a click outside without JavaScript, and it floats, so it never moves the page. With
 	// `menuMode="drawer"` it is a <UIDrawer> instead: a modal dialog that keeps the focus inside, with a title and a
 	// close button, which a native `command` opens without JavaScript too.
-	import { onMounted, signal } from '@meekojs/meeko'
+	import { computed, onMounted, signal } from '@meekojs/meeko'
 
 	import type { UIHeaderItem, UIHeaderProps } from './types'
 
@@ -47,10 +47,15 @@
 		if (followsLink(event)) panel.value?.hidePopover()
 	}
 
-	/** The drawer opens natively by `command`; the model follows, and opens it where the browser has no `command`. */
-	function openDrawer(): void {
-		if (drawer()) open.value = true
+	/** Until the script loads the drawer opens natively, by `command`. From then on the model opens it, alone: the command would open it again. */
+	function openDrawer(event: MouseEvent): void {
+		if (!drawer()) return
+		event.preventDefault()
+		open.value = true
 	}
+
+	/** The slots of the panel of `menuMode="drawer"`, in the names of <UIDrawer>. */
+	const drawerUi = computed(() => ({ heading: theme.ui.menuHeading, title: theme.ui.menuTitle, close: theme.ui.menuClose, body: theme.ui.menuBody }))
 
 	// The links of the bar scroll sideways when they do not fit: the current one is brought into view.
 	onMounted(() =>
@@ -180,6 +185,7 @@
 			bind:closeLabel="text.close"
 			bind:surface="surface"
 			bind:class="theme.ui.menu"
+			bind:ui="drawerUi.value"
 		>
 			<HeaderMenu
 				bind:items="items"

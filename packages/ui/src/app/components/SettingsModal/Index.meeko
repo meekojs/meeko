@@ -48,6 +48,23 @@
 		return opened && active.value ? [active.value] : []
 	})
 
+	let asking = false
+	/** The section that the user chose: `beforeSectionChange` is asked first, and a choice made while it answers is ignored. */
+	async function choose(next: Value): Promise<void> {
+		const current = active.value?.value
+		if (asking || next === current) return
+		if (props.beforeSectionChange && current !== undefined) {
+			asking = true
+			try {
+				// The modal may have been dismissed while the answer was awaited.
+				if ((await props.beforeSectionChange(next, current)) === false || !open.value) return
+			} finally {
+				asking = false
+			}
+		}
+		section.value = next
+	}
+
 	const modalUi = computed(() => ({
 		base: classes.base({ class: [theme.ui.base, theme.class] }),
 		heading: classes.heading({ class: theme.ui.heading }),
@@ -76,7 +93,7 @@
 			bind:label="props.navLabel ?? text.sections"
 			bind:open="open.value"
 			bind:ui="theme.ui"
-			on:choose="(value) => (section.value = value)"
+			on:choose="choose"
 		>
 			<snippet
 				if:when="snippets.icon"

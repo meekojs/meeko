@@ -34,6 +34,27 @@ const files = {
 	</main>
 </template>
 `,
+	'app/pages/guarded.route.ts': route,
+	'app/pages/guarded.meeko': `<script lang="ts">
+	const open = signal(true)
+	const section = signal('account')
+	const asked = signal('')
+	const groups = ${groups}
+	// From "account" only "team" is allowed, after a while.
+	const guard = (next: string, current: string) => {
+		asked.value += current + '>' + next + ' '
+		return current !== 'account' || (next === 'team' ? new Promise<boolean>((resolve) => setTimeout(resolve, 50, true)) : Promise.resolve(false))
+	}
+</script>
+
+<template>
+	<main>
+		<UISettingsModal title="Configuración" model="open" model:section="section" bind:groups="groups" bind:beforeSectionChange="guard">
+			<snippet name="section" params="item"><p id="asked">{asked.value}</p></snippet>
+		</UISettingsModal>
+	</main>
+</template>
+`,
 	'app/components/Modal/Settings.meeko': `<script lang="ts">
 	const props = defineProps<{ section?: string }>()
 	const section = signal(props.section)
@@ -110,6 +131,16 @@ test(`UISettingsModal in ${engine}`, { timeout: 240_000 }, async (t) => {
 		})
 		assert.ok(panelTop >= rowBottom, 'the section is under the row')
 		assert.equal(await tab.evaluate(() => globalThis.document.querySelector('dialog[open]').scrollWidth <= globalThis.innerWidth), true)
+	})
+
+	await t.test('beforeSectionChange keeps the section when it answers false, and changes it when its promise says so', async (context) => {
+		const tab = await visit(context, { path: '/guarded' })
+		const dialog = tab.getByRole('dialog', { name: 'Configuración' })
+		await dialog.getByRole('button', { name: 'Seguridad' }).click()
+		await tab.waitForFunction(() => globalThis.document.querySelector('#asked').textContent.trim() === 'account>security')
+		assert.equal(await dialog.getByRole('heading', { name: 'Cuenta' }).count(), 1)
+		await dialog.getByRole('button', { name: 'Equipo y permisos' }).click()
+		await dialog.getByRole('heading', { name: 'Equipo y permisos' }).waitFor()
 	})
 
 	await t.test('inside a modal of useModal(), a parameter of the URL opens it at a section', async (context) => {

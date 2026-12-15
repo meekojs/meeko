@@ -4,7 +4,7 @@ import type { UIThemeProps } from '../../types/theme'
 import type { sectionHeaderTheme } from './theme'
 
 /**
- * Snippets de `<UISectionHeader>`: `eyebrow` y `description` sustituyen a sus props por contenido con marcado;
+ * Snippets de `<UISectionHeader>`: `eyebrow`, `title` y `description` sustituyen a sus props por contenido con marcado;
  * `leading` va antes del texto, `meta` bajo la descripción y `actions`, después del texto.
  *
  * @since 1.16.0
@@ -19,6 +19,12 @@ import type { sectionHeaderTheme } from './theme'
 export interface SectionHeaderSnippets {
 	/** Antetítulo con marcado (un `<UIBadge>`, un `<UIMarker>`); sustituye a `eyebrow`. */
 	eyebrow?: []
+	/**
+	 * Contenido del encabezado con marcado (un texto editable, una palabra destacada), dentro de su `<h2>`; sustituye a `title`.
+	 *
+	 * @since 2.2.0
+	 */
+	title?: []
 	/** Descripción con marcado (un enlace, un énfasis); sustituye a `description`. */
 	description?: []
 	/** Lo que va antes del texto: un botón de volver, una marca o un estado. */
@@ -53,8 +59,8 @@ export type UISectionHeaderProps = Omit<ElementAttributes<'div'>, 'class' | 'tit
 	UIThemeProps<
 		typeof sectionHeaderTheme,
 		{
-			/** Texto del encabezado. */
-			readonly title: string
+			/** Texto del encabezado. El snippet `title` lo sustituye; da siempre uno de los dos. */
+			readonly title?: string
 			/** Antetítulo breve sobre el título. El snippet `eyebrow` lo sustituye. */
 			readonly eyebrow?: string
 			/** Texto de apoyo bajo el título, en texto atenuado y con la medida de lectura. El snippet `description` lo sustituye. */

@@ -56,7 +56,11 @@
 				bind:id="headingId"
 				bind:class="classes.value.title({ class: theme.ui.title })"
 			>
-				{title}
+				<render
+					if:when="snippets.title"
+					snippet="snippets.title"
+				/>
+				<template if:when="!snippets.title">{title}</template>
 			</component>
 			<template if:when="!split.value">
 				<div
