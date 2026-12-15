@@ -424,6 +424,10 @@ function mcpOAuthStore(query: SqlQuery): McpOAuthStore {
 		async deleteGrant(id) {
 			await query('DELETE FROM meeko_mcp_grants WHERE id = $1', [id])
 		},
+		async findGrantsByUser(userId) {
+			const { rows } = await query(`SELECT ${MCP_GRANT_COLUMNS} FROM meeko_mcp_grants WHERE user_id = $1 ORDER BY created_at DESC, id DESC`, [userId])
+			return rows.map(mcpGrant)
+		},
 	}
 }
 

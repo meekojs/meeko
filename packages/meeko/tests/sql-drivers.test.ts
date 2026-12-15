@@ -322,6 +322,19 @@ test('an MCP grant is exchanged once per credential and disappears when revoked 
 	assert.deepEqual([await store.replaceGrant(renewed, 'code'), await store.replaceGrant(mcpGrant({ digest: 'stolen' }), 'code')], [true, false])
 	assert.deepEqual(await store.findGrant('grant-1'), renewed)
 
+	await store.insertGrant(mcpGrant({ id: 'grant-3', userId: 'someone-else', createdAt: now + 1, expiresAt: now + 500_000 }))
+	await store.insertGrant(mcpGrant({ id: 'grant-4', createdAt: now + 2, expiresAt: now + 500_000 }))
+	assert.deepEqual(
+		(await store.findGrantsByUser!(mcpGrant().userId)).map((grant) => grant.id),
+		['grant-4', 'grant-1'],
+	)
+	assert.deepEqual(
+		(await store.findGrantsByUser!('someone-else')).map((grant) => grant.id),
+		['grant-3'],
+	)
+	assert.deepEqual(await store.findGrantsByUser!('nobody'), [])
+	await store.deleteGrant('grant-3')
+	await store.deleteGrant('grant-4')
 	await store.insertGrant(mcpGrant({ id: 'grant-2', createdAt: now + 120_000, expiresAt: now + 180_000 }))
 	assert.equal(await store.findGrant('grant-1'), undefined, 'a new grant clears the expired ones')
 	await store.deleteGrant('grant-2')

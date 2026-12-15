@@ -48,7 +48,7 @@ export type { McpContent, McpIcon, McpServerOptions, McpTool, McpToolAnnotations
 export { mcpOAuth } from './server/mcp/oauth'
 export type { McpAccessToken, McpOAuth, McpOAuthOptions } from './server/mcp/oauth'
 export { mcpOAuthServer } from './server/mcp/oauth-server'
-export type { McpOAuthRateLimit, McpOAuthServer, McpOAuthServerOptions } from './server/mcp/oauth-server'
+export type { McpOAuthGrantSummary, McpOAuthRateLimit, McpOAuthServer, McpOAuthServerOptions } from './server/mcp/oauth-server'
 export type { McpConsent, McpConsentRenderer } from './server/mcp/oauth-consent'
 export { MemoryMcpOAuthStore } from './server/mcp/oauth-store'
 export type { McpOAuthClient, McpOAuthGrant, McpOAuthStore } from './server/mcp/oauth-store'
