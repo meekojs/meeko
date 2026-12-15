@@ -18,6 +18,11 @@
 			"title": "Look and sizes",
 			"text": "The field is the one of <input>UIInput</input>: <code>variant</code>, <code>color</code>, <code>size</code> and <code>radius</code> are its own, and a <code>UINumberInput</code> measures the same as a <code>UIInput</code> of the same size. <code>size</code> also gives the side of the buttons. The defaults come from <code>ui.defaults.input</code> and from <code>ui.defaults.numberInput</code> (<code>size</code>)."
 		},
+		"split": {
+			"title": "Buttons on the sides",
+			"text": "<code>buttons=\"split\"</code> puts a button on each side of the number, easier to hit with a finger for a quantity of a few units. The keyboard and the validation do not change.",
+			"label": "Units"
+		},
 		"states": {
 			"title": "States",
 			"text": "<code>invalid</code> paints the error border and sets <code>aria-invalid</code>; the message is shown by <code>UIField</code> with <code>error</code>. An empty field has no number (the model is <code>null</code>). <code>readonly</code> and <code>disabled</code> disable both buttons, and <code>disabled</code> dims the field.",

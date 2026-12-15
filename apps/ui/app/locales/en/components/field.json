@@ -7,7 +7,7 @@
 		"usage": {
 			"title": "A complete field",
 			"intro": "The example validates a name locally. It does not send information or store data on a server.",
-			"alert": "UIField passes <code>id</code> and <code>describedBy</code> to its snippet. You must pass them to the control, together with <code>invalid</code> and <code>required</code> when they apply. They are not propagated automatically."
+			"alert": "A Meeko control inside takes the description, hint, counter and error of the field by itself. Pass it the <code>id</code> of the snippet, and <code>invalid</code> and <code>required</code> when they apply. A native control also needs <code>bind:aria-describedby=\"describedBy\"</code>."
 		},
 		"demo": {
 			"name": "Name",
@@ -26,13 +26,19 @@
 			"description": "One sentence about you.",
 			"hint": "Shown on your profile."
 		},
+		"width": {
+			"title": "Width",
+			"text": "The control is as wide as its container. A short value reads better in a short field: <code>width</code> narrows it with <code>xs</code>, <code>sm</code> or <code>md</code>, and <code>auto</code> narrows only numbers, dates and times. The label and the help keep their width, and <code>ui.defaults.field.width</code> changes the value of the whole application.",
+			"label": "Postal code",
+			"auto": "Quantity, with auto"
+		},
 		"useForm": {
 			"title": "With useForm",
 			"text": "With <code>useForm</code>, pass <code>bind:field=\"form.field('email')\"</code> to <code>UIField</code> and to the control: the field brings the id and the error message, and the control also brings the name, the value and the error state. If you give <code>id</code> or <code>error</code> by hand, they win over those of the field."
 		},
 		"a11y": {
 			"title": "Accessibility",
-			"text": "The label is always a <code>label</code> tied to the control by <code>id</code>, so a click on it focuses the control and screen readers read it when entering. The description, hint and error are tied with <code>aria-describedby</code>; for that to work, the control must receive the <code>id</code> and <code>describedBy</code> of the snippet. Mark the control as <code>invalid</code> when there is an error, so it is announced as invalid, and as <code>required</code> when it is mandatory: <code>required</code> on the field is only the visual indication."
+			"text": "The label is always a <code>label</code> tied to the control by <code>id</code>, so a click on it focuses the control and screen readers read it when entering. The description, hint and error are tied with <code>aria-describedby</code>; a Meeko control does it by itself when it receives the <code>id</code> of the snippet, and a native one also needs its <code>describedBy</code>. Mark the control as <code>invalid</code> when there is an error, so it is announced as invalid, and as <code>required</code> when it is mandatory: <code>required</code> on the field is only the visual indication."
 		}
 	}
 }
