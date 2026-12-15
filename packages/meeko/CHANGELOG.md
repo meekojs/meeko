@@ -3,6 +3,7 @@
 ## Sin publicar
 
 - **`MEEK155`: una señal sin `.value` en un atributo o en `if`.** `bind:value="name"` con `const name = signal(…)` pintaba `[object Object]` y `if="flag"` era siempre verdadero; lo mismo con un campo de `useForm` (`bind:value="form.fields.next"`). Es un aviso y sólo salta con certeza: la expresión es exactamente la señal o el campo, declarados con `const` en el script, y no hay una fila de `each:of` ni un parámetro de `<snippet>` con ese nombre. No mira el `bind:` de los componentes, que pueden recibir la señal ([#357](https://github.com/meekojs/meeko/issues/357)).
+- **Los builds de Bun y Deno cargan cada módulo de ruta una sola vez**, como ya hacía el de Node. En ellos, repetir el `import()` de un módulo ya cargado costaba unos 5 µs, y una página con layout hacía siete por petición ([#212](https://github.com/meekojs/meeko/issues/212)).
 
 ## 2.1.0 — 2026-12-14
 

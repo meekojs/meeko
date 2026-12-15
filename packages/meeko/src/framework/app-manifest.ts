@@ -281,9 +281,9 @@ export function moduleLoaderSource(entries: string, cache: boolean): string {
 /**
  * Source of `virtual:meeko-server-app`: the baked manifest and a static module map. `redis: false`
  * leaves the `redis` package out, as in Workers, which cannot open TCP connections. `cacheModules`
- * makes `load` keep each module it imports (see {@link moduleLoaderSource}); only the Node build
- * asks for it. The Worker is a single module, without any `import()` left to save, and in Bun and
- * Deno the cost of `import()` has not been measured.
+ * makes `load` keep each module it imports (see {@link moduleLoaderSource}); the Node, Bun and Deno
+ * builds ask for it, because an `import()` of a loaded module costs each of them several
+ * microseconds. The Worker is a single module, without any `import()` left to save.
  */
 export async function serverAppSource(projectRoot: string, build: BuildAppData | undefined, options: { readonly redis?: boolean; readonly cacheModules?: boolean } = {}): Promise<string> {
 	const client: ClientAssets = build?.client ?? { entry: `/${frameworkClientEntry}`, css: [], preload: [] }
