@@ -3,6 +3,13 @@
 ## Sin publicar
 
 - **`MEEK155`: una señal sin `.value` en un atributo o en `if`.** `bind:value="name"` con `const name = signal(…)` pintaba `[object Object]` y `if="flag"` era siempre verdadero; lo mismo con un campo de `useForm` (`bind:value="form.fields.next"`). Es un aviso y sólo salta con certeza: la expresión es exactamente la señal o el campo, declarados con `const` en el script, y no hay una fila de `each:of` ni un parámetro de `<snippet>` con ese nombre. No mira el `bind:` de los componentes, que pueden recibir la señal ([#357](https://github.com/meekojs/meeko/issues/357)).
+- **`useLeaveGuard`: pregunta antes de salir de una página con cambios sin guardar.** `useLeaveGuard(() => form.dirty.value, () => modal.confirm({ … }))` frena los enlaces, `navigate()` y atrás y adelante; si se rechaza, la página y su URL siguen como estaban. Al recargar o cerrar la pestaña avisa el navegador. Sin el segundo argumento usa `window.confirm`. Se quita al desmontar el componente y no hace nada en SSR ([#451](https://github.com/meekojs/meeko/issues/451)).
+- **`useSearchParam(name, initial, { shallow: true })` escribe la URL sin volver a cargar la página**, como `navigate` con `shallow`. Es para una pestaña o un panel que la página ya sabe mostrar; un filtro que cambia los datos necesita la navegación completa ([#427](https://github.com/meekojs/meeko/issues/427)).
+- **`MEEK153` avisa también de eventos, modelos, snippets y campos de objetos** de `@meekojs/ui` más nuevos que la versión que admite `package.json`. Los campos se comprueban en los objetos escritos en la plantilla, como `bind:items="[{ label, badge }]"` ([#311](https://github.com/meekojs/meeko/issues/311)).
+- **Corregido: `meeko build` y `meeko dev` usaban el `tsconfig.json` de una carpeta superior** y fallaban con `Tsconfig not found`, por ejemplo en un worktree dentro de su repositorio ([#446](https://github.com/meekojs/meeko/issues/446)).
+- **Corregido: la gramática TextMate perdía el coloreado tras `as Tipo`** al final del valor de un atributo ([#448](https://github.com/meekojs/meeko/issues/448)).
+- **Corregido: el plugin de Prettier partía en tres líneas una interpolación dentro de `<caption>`** ([#449](https://github.com/meekojs/meeko/issues/449)).
+- **Corregido: al hidratar, `inject` dentro de un `<snippet>` no veía el `provide` del componente que lo pinta**, aunque en SSR sí, y la página podía fallar con `Hydration mismatch` ([#468](https://github.com/meekojs/meeko/issues/468)).
 
 ## 2.1.0 — 2026-12-14
 

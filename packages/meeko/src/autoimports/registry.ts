@@ -129,6 +129,8 @@ function builtins(root: string): AutoImport[] {
 		{ name: 'useBoundary', imported: 'useBoundary', file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: false, component: false, browserCode: true },
 		// Since 1.10: programmatic navigation and search params as state, for browser code of app/.
 		...['navigate', 'useSearchParam'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: false, component: false, browserCode: true })),
+		// Since 2.2: asks before leaving a page with unsaved changes; in SSR it does nothing.
+		{ name: 'useLeaveGuard', imported: 'useLeaveGuard', file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: false, component: false, browserCode: true },
 		...['Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: true, component: false, browserCode: true })),
 		{ name: 'ResolvedComponent', imported: 'ResolvedComponent', file: '@meekojs/meeko', specifier: '@meekojs/meeko', scope: 'app', typeOnly: true, component: false, browserCode: true },
 		// The definitions of server/ (contract discovery reads the call by name, not by its import).
@@ -174,7 +176,7 @@ function builtins(root: string): AutoImport[] {
  * the generated clients; the definitions of `server/` added in 2.0, from `@meekojs/meeko/server`, and
  * the others, from `@meekojs/meeko/framework`.
  */
-const yieldingBuiltins: ReadonlySet<string> = new Set(['useRoute', 'useForm', 'useField', 'useFieldArray', 'useStorage', 'useApiMutation', 'useHead', 'useSeoMeta', 'useTheme', 'useId', 'createId', 'useLayout', 'defineGroup', 'defineServerRouteMiddleware', 'createRoot', 'writableComputed', 'useNavigation', 'navigate', 'useSearchParam', 'useBoundary', 'defer', 'ClientError', 'isClientError', 'invalidate', 'withId', 'defineInvalidation', 'useAuth', 'getAuth', 'requireUser', 'hasPermission', 'requirePermission', 'defineAccess', 'Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow', 'defineMcpServer', 'defineMcpTool', 'defineTask', 'defineOutboundRedirect', ...coreTypes, ...frameworkTypes])
+const yieldingBuiltins: ReadonlySet<string> = new Set(['useRoute', 'useForm', 'useField', 'useFieldArray', 'useStorage', 'useApiMutation', 'useHead', 'useSeoMeta', 'useTheme', 'useId', 'createId', 'useLayout', 'defineGroup', 'defineServerRouteMiddleware', 'createRoot', 'writableComputed', 'useNavigation', 'navigate', 'useSearchParam', 'useLeaveGuard', 'useBoundary', 'defer', 'ClientError', 'isClientError', 'invalidate', 'withId', 'defineInvalidation', 'useAuth', 'getAuth', 'requireUser', 'hasPermission', 'requirePermission', 'defineAccess', 'Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow', 'defineMcpServer', 'defineMcpTool', 'defineTask', 'defineOutboundRedirect', ...coreTypes, ...frameworkTypes])
 
 /** `api`, `rpc`, `socket`… of `.meeko/generated/clients.client.ts` or `clients.server.ts`. */
 export function isGeneratedClient(file: string): boolean {

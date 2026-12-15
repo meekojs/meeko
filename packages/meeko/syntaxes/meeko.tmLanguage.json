@@ -269,16 +269,13 @@
 			"patterns": [{ "include": "#awaitForAttribute" }, { "include": "#expressionAttribute" }, { "name": "string.quoted.double.html", "begin": "\"", "end": "\"" }, { "name": "string.quoted.single.html", "begin": "'", "end": "'" }, { "name": "entity.other.attribute-name.directive.meeko", "match": "\\bref:[A-Za-z_$][\\w$]*" }, { "name": "entity.other.attribute-name.html", "match": "\\b[\\w:-]+\\b" }]
 		},
 		"awaitForAttribute": {
-			"begin": "(?<![\\w:-])(for)(\\s*=\\s*)([\"'])",
-			"end": "\\3",
+			"begin": "(?<![\\w:-])(for)(\\s*=\\s*)(?=[\"'])",
+			"end": "(?<=[\"'])",
 			"beginCaptures": {
 				"1": { "name": "entity.other.attribute-name.directive.meeko" },
-				"2": { "name": "keyword.operator.assignment.meeko" },
-				"3": { "name": "punctuation.definition.string.begin.html" }
+				"2": { "name": "keyword.operator.assignment.meeko" }
 			},
-			"endCaptures": { "0": { "name": "punctuation.definition.string.end.html" } },
-			"contentName": "meta.embedded.inline.typescript",
-			"patterns": [{ "include": "source.ts" }]
+			"patterns": [{ "include": "#typescriptValue" }]
 		},
 		"componentTag": {
 			"begin": "(</?)([A-Z][\\w$]*)(?=[\\s/>])",
@@ -301,16 +298,13 @@
 			"patterns": [{ "include": "#renderAttribute" }, { "include": "#expressionAttribute" }, { "name": "string.quoted.double.html", "begin": "\"", "end": "\"" }, { "name": "string.quoted.single.html", "begin": "'", "end": "'" }, { "name": "entity.other.attribute-name.html", "match": "\\b[\\w:-]+\\b" }]
 		},
 		"renderAttribute": {
-			"begin": "(?<![\\w:-])(snippet|args)(\\s*=\\s*)([\"'])",
-			"end": "\\3",
+			"begin": "(?<![\\w:-])(snippet|args)(\\s*=\\s*)(?=[\"'])",
+			"end": "(?<=[\"'])",
 			"beginCaptures": {
 				"1": { "name": "entity.other.attribute-name.directive.meeko" },
-				"2": { "name": "keyword.operator.assignment.meeko" },
-				"3": { "name": "punctuation.definition.string.begin.html" }
+				"2": { "name": "keyword.operator.assignment.meeko" }
 			},
-			"endCaptures": { "0": { "name": "punctuation.definition.string.end.html" } },
-			"contentName": "meta.embedded.inline.typescript",
-			"patterns": [{ "include": "source.ts" }]
+			"patterns": [{ "include": "#typescriptValue" }]
 		},
 		"customElementTag": {
 			"comment": "A custom element (a hyphen in the name, except the reserved SVG and MathML ones): html, model, model:name and is are plain HTML attributes, as in the compiler.",
@@ -324,16 +318,13 @@
 			"patterns": [{ "include": "#customElementExpressionAttribute" }, { "name": "string.quoted.double.html", "begin": "\"", "end": "\"" }, { "name": "string.quoted.single.html", "begin": "'", "end": "'" }, { "name": "entity.other.attribute-name.directive.meeko", "match": "\\bref:[A-Za-z_$][\\w$]*" }, { "name": "entity.other.attribute-name.html", "match": "\\b[\\w:-]+\\b" }]
 		},
 		"customElementExpressionAttribute": {
-			"begin": "(?<![\\w:-])(on:[\\w-]+(?::[\\w-]+)?|(?:bind|if|each):[\\w-]+|if|else-if)(\\s*=\\s*)([\"'])",
-			"end": "\\3",
+			"begin": "(?<![\\w:-])(on:[\\w-]+(?::[\\w-]+)?|(?:bind|if|each):[\\w-]+|if|else-if)(\\s*=\\s*)(?=[\"'])",
+			"end": "(?<=[\"'])",
 			"beginCaptures": {
 				"1": { "name": "entity.other.attribute-name.directive.meeko", "patterns": [{ "include": "#directiveName" }] },
-				"2": { "name": "keyword.operator.assignment.meeko" },
-				"3": { "name": "punctuation.definition.string.begin.html" }
+				"2": { "name": "keyword.operator.assignment.meeko" }
 			},
-			"endCaptures": { "0": { "name": "punctuation.definition.string.end.html" } },
-			"contentName": "meta.embedded.inline.typescript",
-			"patterns": [{ "include": "source.ts" }]
+			"patterns": [{ "include": "#typescriptValue" }]
 		},
 		"closingTag": {
 			"comment": "Closing tags that are not components: the HTML grammar marks </snippet>, </component> and custom elements as unrecognized (red).",
@@ -370,28 +361,43 @@
 			"patterns": [{ "include": "#expressionAttribute" }, { "include": "#htmlAttribute" }, { "name": "string.quoted.double.html", "begin": "\"", "end": "\"" }, { "name": "string.quoted.single.html", "begin": "'", "end": "'" }, { "name": "entity.other.attribute-name.directive.meeko", "match": "\\bref:[A-Za-z_$][\\w$]*" }, { "name": "entity.other.attribute-name.html", "match": "\\b[\\w:-]+\\b" }]
 		},
 		"htmlAttribute": {
-			"begin": "(?<![\\w:-])(html)(\\s*=\\s*)([\"'])",
-			"end": "\\3",
+			"begin": "(?<![\\w:-])(html)(\\s*=\\s*)(?=[\"'])",
+			"end": "(?<=[\"'])",
 			"beginCaptures": {
 				"1": { "name": "entity.other.attribute-name.directive.meeko" },
-				"2": { "name": "keyword.operator.assignment.meeko" },
-				"3": { "name": "punctuation.definition.string.begin.html" }
+				"2": { "name": "keyword.operator.assignment.meeko" }
 			},
-			"endCaptures": { "0": { "name": "punctuation.definition.string.end.html" } },
-			"contentName": "meta.embedded.inline.typescript",
-			"patterns": [{ "include": "source.ts" }]
+			"patterns": [{ "include": "#typescriptValue" }]
 		},
 		"expressionAttribute": {
-			"begin": "(?<![\\w:-])(on:[\\w-]+(?::[\\w-]+)?|(?:bind|if|each|model):[\\w-]+|if|else-if|model|bind|is)(\\s*=\\s*)([\"'])",
-			"end": "\\3",
+			"begin": "(?<![\\w:-])(on:[\\w-]+(?::[\\w-]+)?|(?:bind|if|each|model):[\\w-]+|if|else-if|model|bind|is)(\\s*=\\s*)(?=[\"'])",
+			"end": "(?<=[\"'])",
 			"beginCaptures": {
 				"1": { "name": "entity.other.attribute-name.directive.meeko", "patterns": [{ "include": "#directiveName" }] },
-				"2": { "name": "keyword.operator.assignment.meeko" },
-				"3": { "name": "punctuation.definition.string.begin.html" }
+				"2": { "name": "keyword.operator.assignment.meeko" }
 			},
-			"endCaptures": { "0": { "name": "punctuation.definition.string.end.html" } },
-			"contentName": "meta.embedded.inline.typescript",
-			"patterns": [{ "include": "source.ts" }]
+			"patterns": [{ "include": "#typescriptValue" }]
+		},
+		"typescriptValue": {
+			"comment": "The quoted value of an expression attribute. The text up to the closing quote is tokenized as a capture, so no TypeScript rule can read past it: after `as Type`, the quote would open a string literal type.",
+			"patterns": [
+				{
+					"begin": "\"",
+					"end": "\"",
+					"beginCaptures": { "0": { "name": "punctuation.definition.string.begin.html" } },
+					"endCaptures": { "0": { "name": "punctuation.definition.string.end.html" } },
+					"contentName": "meta.embedded.inline.typescript",
+					"patterns": [{ "match": "[^\"]+(?=\")", "captures": { "0": { "patterns": [{ "include": "source.ts" }] } } }, { "include": "source.ts" }]
+				},
+				{
+					"begin": "'",
+					"end": "'",
+					"beginCaptures": { "0": { "name": "punctuation.definition.string.begin.html" } },
+					"endCaptures": { "0": { "name": "punctuation.definition.string.end.html" } },
+					"contentName": "meta.embedded.inline.typescript",
+					"patterns": [{ "match": "[^']+(?=')", "captures": { "0": { "patterns": [{ "include": "source.ts" }] } } }, { "include": "source.ts" }]
+				}
+			]
 		},
 		"interpolation": {
 			"begin": "(\\{)",

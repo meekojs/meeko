@@ -127,6 +127,11 @@ function createOwner(parent: Owner | undefined): Owner {
 	return { firstObserver: undefined, lastObserver: undefined, children: undefined, parent, context: undefined }
 }
 
+function descendsFrom(owner: Owner | undefined, ancestor: Owner | undefined): boolean {
+	for (let current = owner; current; current = current.parent) if (current === ancestor) return true
+	return false
+}
+
 /** Adds `observer` at the end of the observers of its owner. */
 function linkObserver(owner: Owner, observer: EffectObserver): void {
 	observer.linked = true
@@ -1114,8 +1119,17 @@ export function untrack<T>(fn: () => T): T {
  * @see https://meekojs.com/docs/api#reactividad
  */
 export function createRoot<T>(fn: (dispose: () => void) => T): T {
+	return createRootWithContext(activeOwner, fn)
+}
+
+/**
+ * `createRoot` that looks its contexts up from `context` (an owner, from `currentEffectOwner`), if
+ * that one descends from the active root: the active root still releases it. The content of a
+ * `<snippet>` belongs to the component that wrote it and sees what the one that renders it provides.
+ */
+export function createRootWithContext<T>(context: object | undefined, fn: (dispose: () => void) => T): T {
 	const parent = activeOwner
-	const owner = createOwner(parent)
+	const owner = createOwner(descendsFrom(context as Owner | undefined, parent) ? (context as Owner) : parent)
 	activeOwner = owner
 	const dispose = () => {
 		const failures = releaseOwner(owner)
