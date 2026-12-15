@@ -13,7 +13,7 @@ export interface AuthEnv {
 	readonly DASHBOARD_SESSION_TTL?: string | undefined
 	/** A session without requests for this long ends (`8h` by default). */
 	readonly DASHBOARD_SESSION_IDLE?: string | undefined
-	/** `Strict` (default) or `Lax`. */
+	/** `Lax` (default) or `Strict`. */
 	readonly DASHBOARD_SESSION_SAMESITE?: string | undefined
 	/** Login attempts per client IP and window (`20` by default). */
 	readonly DASHBOARD_LOGIN_IP_LIMIT?: string | undefined
@@ -79,7 +79,7 @@ export function authConfig(env: AuthEnv): AuthConfig {
 	if (username.length > 200) throw new TypeError('ADMIN_USERNAME has more than 200 characters')
 	const ttlMs = parseDuration(env.DASHBOARD_SESSION_TTL?.trim() || '7d', 'DASHBOARD_SESSION_TTL')
 	const idleMs = parseDuration(env.DASHBOARD_SESSION_IDLE?.trim() || '8h', 'DASHBOARD_SESSION_IDLE')
-	const sameSite = env.DASHBOARD_SESSION_SAMESITE?.trim() || 'Strict'
+	const sameSite = env.DASHBOARD_SESSION_SAMESITE?.trim() || 'Lax'
 	if (sameSite !== 'Strict' && sameSite !== 'Lax') throw new TypeError(`DASHBOARD_SESSION_SAMESITE must be Strict or Lax: ${sameSite}`)
 	return {
 		admin: username && passwordHash ? { username, passwordHash } : null,
