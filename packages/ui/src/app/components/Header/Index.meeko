@@ -56,7 +56,12 @@
 	}
 
 	/** The slots of the panel of `menuMode="drawer"`, in the names of <UIDrawer>. */
-	const drawerUi = computed(() => ({ heading: theme.ui.menuHeading, title: theme.ui.menuTitle, close: theme.ui.menuClose, body: theme.ui.menuBody }))
+	const drawerUi = computed(() => ({
+		heading: classes.menuHeading({ class: theme.ui.menuHeading }),
+		title: classes.menuTitle({ class: theme.ui.menuTitle }),
+		close: classes.menuClose({ class: theme.ui.menuClose }),
+		body: classes.menuBody({ class: theme.ui.menuBody }),
+	}))
 
 	// The links of the bar scroll sideways when they do not fit: the current one is brought into view, also when a route with `to` changes it.
 	const currentPlace = useCurrentPlace(
