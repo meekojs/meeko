@@ -2,17 +2,14 @@
 // the template reads: the keyboard of a combobox that only selects, the form and the reset. The browser part
 // (hydration, the popover, the focus) is in popover-select.e2e.mjs and native-components.e2e.mjs.
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
-import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { compile } from '../../meeko/dist/compiler.js'
-import { createRoot, provide, signal } from '../../meeko/dist/index.js'
+import { createRoot, signal } from '../../meeko/dist/index.js'
 import { comboboxTheme } from '../dist/app/components/Combobox/theme.js'
 import { inputControlTheme, inputTheme } from '../dist/app/components/Input/theme.js'
 import { selectTheme } from '../dist/app/components/Select/theme.js'
 import { createCombobox } from '../dist/app/utils/combobox.js'
-import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { builtinMessages, selectStatusText } from '../dist/app/utils/messages.js'
 import { createSelect } from '../dist/app/utils/select.js'
 import { validateDefaults } from '../dist/defaults.js'
