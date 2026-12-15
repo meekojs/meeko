@@ -73,3 +73,16 @@ for (const [props, invalid, describedBy] of [
 		assert.equal(/<fieldset[^>]*\saria-describedby="([^"]*)"/.exec(html)?.[1], describedBy)
 		assert.doesNotMatch(html, /\s(?:invalid|describedby)=/i, 'they are props, not attributes to forward')
 	})
+
+// The description of an option is what its radio is described by; the snippet `option` draws the text of each one; `cards` lays them out as cards.
+test('SSR: UIRadioGroup describes a radio by the description of its option, and draws the snippet and the cards', async (context) => {
+	const options = "[{ value: 'home', label: 'A domicilio', description: 'De 2 a 3 días' }, { value: 'shop', label: 'En tienda' }]"
+	const html = await renderComponent(context, 'RadioGroup', `<Component legend="Entrega" model="delivery" layout="cards" bind:options="${options}"><snippet name="option" params="option"><b>{option.label}!</b></snippet></Component>`, { script: "const delivery = signal('home')" })
+	const [home, shop] = radios(html)
+	const described = /\saria-describedby="([^"]*)"/.exec(home)?.[1]
+	assert.ok(described, 'the radio names its description')
+	assert.match(html, new RegExp(`<span[^>]*id="${described}"[^>]*>\\s*De 2 a 3 días\\s*</span>`))
+	assert.doesNotMatch(shop, /aria-describedby/, 'an option without description has nothing to name')
+	assert.match(html, /<b[^>]*>A domicilio!<\/b>/)
+	assert.match(html, /<div[^>]*class="[^"]*grid-cols-\[repeat\(auto-fit/, 'the options are a grid of cards')
+})

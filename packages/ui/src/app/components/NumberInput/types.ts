@@ -73,6 +73,13 @@ export type UINumberInputProps<As extends UINumberInputModelAs = 'number'> = Omi
 			size?: UIInputSize
 			/** Radio del contorno, de `none` a `full`; `"md"` por defecto. */
 			radius?: UIInputRadius
+			/**
+			 * Dónde van los botones: juntos al final del campo (`end`, por defecto) o uno a cada lado del número, centrado
+			 * (`split`), como la cantidad de un carrito.
+			 *
+			 * @since 2.2.0
+			 */
+			buttons?: 'end' | 'split'
 			/** Marca el campo como inválido. */
 			invalid?: boolean
 			/** Identificadores de los mensajes de ayuda. */

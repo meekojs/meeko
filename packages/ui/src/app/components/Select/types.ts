@@ -214,6 +214,14 @@ export interface UISelectProps<T, Multiple extends boolean = false> extends Sele
 	 * @since 1.16.0
 	 */
 	readonly max?: number
+	/**
+	 * Texto de la caja cuando no hay opciones, como `emptyText` de `<UITable>`; sin él, `select.noOptions` de `ui.messages`
+	 * («No hay opciones» en español).
+	 *
+	 * @since 2.2.0
+	 * @example `<UISelect model="number" bind:options="numbers.value" emptyText="Elige primero una oferta" />`
+	 */
+	readonly emptyText?: string
 	/** No existe aquí: usa `<UICombobox searchable>`. */
 	readonly searchable?: OnlyInCombobox<'searchable'>
 	/** No existe aquí: usa `<UICombobox filter>`. */

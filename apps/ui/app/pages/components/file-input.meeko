@@ -1,0 +1,125 @@
+<script lang="ts">
+	import { fileInputEnglishExamples, fileInputExamples } from '../../utils/examples/file-input'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? fileInputEnglishExamples : fileInputExamples
+	const related = [
+		{ href: '/components/attachment', label: 'Attachment' },
+		{ href: '/components/field', label: 'Field' },
+		{ href: '/components/input', label: 'Input' },
+		{ href: '/components/spinner', label: 'Spinner' },
+	] as const
+
+	const chosen = signal<string[]>([])
+	const rejected = signal(0)
+	const photos = signal<string[]>([])
+	const uploading = signal(false)
+
+	function take(files: File[]) {
+		chosen.value = files.map((file) => file.name)
+		rejected.value = 0
+	}
+	function reject(files: { reason: string }[]) {
+		rejected.value = files.length
+	}
+	function addPhoto(files: File[]) {
+		photos.value = [...photos.value, ...files.map((file) => file.name)]
+	}
+	function upload() {
+		uploading.value = true
+		setTimeout(() => {
+			uploading.value = false
+		}, 1500)
+	}
+</script>
+
+<template>
+	<ComponentPage
+		component="UIFileInput"
+		bind:title="t('fileInput.title')"
+		bind:description="t('fileInput.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="fileInput.intro"
+				bind:links="{ attachment: '/components/attachment' }"
+			/>
+		</p>
+		<h2 id="usage">{t('fileInput.usage.title')}</h2>
+		<p>
+			<DocsText key="fileInput.usage.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIFileInput
+				accept="image/*"
+				multiple
+				bind:label="t('fileInput.usage.label')"
+				bind:description="t('fileInput.usage.description')"
+				bind:max="3"
+				on:select="take"
+				on:reject="reject"
+			/>
+			<p
+				class="docs-status"
+				role="status"
+			>
+				{chosen.value.length ? t('fileInput.usage.chosen', { files: chosen.value.join(', ') }) : t('fileInput.usage.none')}
+				<template if:when="rejected.value">{t('fileInput.usage.rejected', { count: String(rejected.value) })}</template>
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.usage" />
+		<h2 id="compact">{t('fileInput.compact.title')}</h2>
+		<p>
+			<DocsText key="fileInput.compact.text" />
+		</p>
+		<DocsPreview>
+			<UIFileInput
+				compact
+				accept="image/*"
+				multiple
+				bind:label="t('fileInput.compact.label')"
+				on:select="addPhoto"
+			/>
+			<UIAttachment
+				each:of="photos.value"
+				each:as="photo"
+				each:key="photo"
+				size="sm"
+				bind:name="photo"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.compact" />
+		<h2 id="states">{t('fileInput.states.title')}</h2>
+		<p>
+			<DocsText key="fileInput.states.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIFileInput
+				bind:loading="uploading.value"
+				bind:label="t('fileInput.states.label')"
+				on:select="upload"
+			/>
+			<UIField
+				id="file-error"
+				bind:label="t('fileInput.states.field')"
+				bind:error="t('fileInput.states.error')"
+			>
+				<snippet name="default">
+					<UIFileInput id="file-error" />
+				</snippet>
+			</UIField>
+			<UIFileInput
+				disabled
+				bind:label="t('fileInput.states.disabled')"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.states" />
+		<h2 id="accessibility">{t('fileInput.a11y.title')}</h2>
+		<p>
+			<DocsText key="fileInput.a11y.text" />
+		</p>
+	</ComponentPage>
+</template>

@@ -1,0 +1,33 @@
+{
+	"fileInput": {
+		"title": "FileInput",
+		"description": "Zona para elegir o soltar archivos, sobre un campo de archivo nativo.",
+		"intro": "Un control para elegir archivos: una zona punteada que es la etiqueta de un <code>input type=\"file\"</code> nativo puesto encima. Es el control del navegador, así que se usa con el teclado, se envía con <code>name</code> en un formulario y, sin JavaScript, sigue siendo un campo de archivo. No sube nada: eso es de la aplicación. Para mostrar el archivo ya elegido, <attachment>Attachment</attachment>.",
+		"usage": {
+			"title": "Uso",
+			"text": "<code>on:select</code> entrega los archivos que se eligen o se sueltan. <code>accept</code> y <code>max</code> valen igual para los dos casos, que el navegador no filtra por sí solo: lo que sobra no llega a <code>on:select</code>, sale por <code>on:reject</code> (con el archivo y el motivo, <code>type</code> o <code>max</code>) y se anuncia a los lectores de pantalla. Sin <code>multiple</code> se toma un solo archivo. Sin <code>name</code> el campo se vacía tras entregarlos, para poder elegir otra vez el mismo; con <code>name</code> los conserva para el formulario.",
+			"label": "Subir fotos",
+			"description": "PNG o JPG, hasta 3 a la vez",
+			"chosen": "Elegidos: {files}.",
+			"none": "Nada elegido todavía.",
+			"rejected": "{count} archivo(s) no admitido(s)."
+		},
+		"compact": {
+			"title": "Forma compacta",
+			"text": "Con <code>compact</code> es un cuadrado con sólo el icono, del tamaño de <code>--ui-file-input-compact-size</code>, para una rejilla de miniaturas junto a los archivos ya elegidos. Su <code>label</code> deja de verse, pero sigue siendo su nombre accesible.",
+			"label": "Añadir fotos"
+		},
+		"states": {
+			"title": "Estados",
+			"text": "<code>loading</code> muestra un indicador, marca el control como ocupado y no admite más archivos mientras dura la subida. <code>error</code> pinta el borde de inválido y muestra el mensaje debajo, enlazado con <code>aria-describedby</code>; dentro de <code>UIField</code>, el campo lo hace por él. <code>disabled</code> lo atenúa.",
+			"label": "Subir informe",
+			"field": "Informe",
+			"error": "El archivo pesa demasiado.",
+			"disabled": "Subida desactivada"
+		},
+		"a11y": {
+			"title": "Accesibilidad",
+			"text": "La zona es la etiqueta del <code>input</code>, así que su texto es el nombre del control y Tab, Enter y Espacio funcionan como en un campo de archivo. Al arrastrar archivos encima, la zona cambia de texto y toma el color de acento. Los archivos que se dejan fuera se anuncian en una región <code>role=\"status\"</code>."
+		}
+	}
+}

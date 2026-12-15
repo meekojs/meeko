@@ -13,7 +13,9 @@ export const fieldError = 'tone-danger m-0 text-sm/[inherit] text-tone-11'
 
 /**
  * Receta de `UIField`, con los slots `base`, `label`, `content` (el control y sus mensajes), `description`, `error`,
- * `meta` (la fila de la ayuda y el contador), `hint` y `counter`. No tiene variantes.
+ * `meta` (la fila de la ayuda y el contador), `hint` y `counter`, y la variante `width` (el ancho del control, no el
+ * de la etiqueta ni el de la ayuda): `full` (por defecto), `md`, `sm`, `xs` o `auto`, que estrecha los controles de un
+ * dato corto (número, fecha, hora) y deja los demás enteros.
  *
  * @example
  * ```ts
@@ -37,7 +39,22 @@ export const fieldTheme = defineTheme({
 		hint: fieldHelp,
 		counter: [fieldHelp, 'flex-none tabular-nums'],
 	},
+	variants: {
+		// Tailwind reads each class whole from the source, so they are written out. A control is any child of `content`
+		// but the messages: the description and the error (`<p>`) and the row of the hint and the counter.
+		width: {
+			auto: { content: '[&>:is(input[type=number],input[type=date],input[type=time],input[type=month],input[type=week],input[type=datetime-local],:has(input[type=number]),:has([data-meeko-date-field]))]:max-w-(--ui-field-width-sm)' },
+			xs: { content: '[&>:not(p,[data-meeko-field-meta])]:max-w-(--ui-field-width-xs)' },
+			sm: { content: '[&>:not(p,[data-meeko-field-meta])]:max-w-(--ui-field-width-sm)' },
+			md: { content: '[&>:not(p,[data-meeko-field-meta])]:max-w-(--ui-field-width-md)' },
+			full: {},
+		},
+	},
+	defaultVariants: { width: 'full' },
 })
 
-/** Variantes de la receta de `UIField`, derivadas de `fieldTheme`: ninguna. */
+/** Variantes de la receta de `UIField`, derivadas de `fieldTheme`: `width`. */
 export type FieldThemeProps = ThemeVariants<typeof fieldTheme>
+
+/** El ancho del control de un campo: `auto` (según el dato), `xs`, `sm`, `md` o `full` (el de su contenedor). */
+export type UIFieldWidth = NonNullable<FieldThemeProps['width']>

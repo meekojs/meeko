@@ -7,6 +7,7 @@
 
 	import { createCombobox } from '../../utils/combobox'
 	import { uiTheme } from '../../utils/defaults'
+	import { useFieldDescription } from '../../utils/field-context'
 	import { icons } from '../../utils/icons'
 	import { fillMessage, selectStatusText, uiMessages } from '../../utils/messages'
 	import { inputTheme } from '../Input/theme'
@@ -30,7 +31,7 @@
 	const text = uiMessages().select
 
 	// The IDs of the trigger, the list and each option come from useId: the same in SSR and hydration.
-	const combobox = createCombobox<T>(props as ComboboxSettings<T>, model, useId(), (value) => emit('change', value as ComboboxModel<T, Multiple>), { create: (value) => emit('create', value), label: (value) => fillMessage(text.create, { text: value }) })
+	const combobox = createCombobox<T>(props as ComboboxSettings<T>, model, useId(), (value) => emit('change', value as ComboboxModel<T, Multiple>), { create: (value) => emit('create', value), label: (value) => fillMessage(text.create, { text: value }) }, useFieldDescription())
 	onMounted(() => combobox.mount(root.value))
 
 	// The look of the field, as <UIInput> resolves it: the prop of the instance, then `ui.defaults`, then the recipe.
@@ -111,22 +112,43 @@
 							args="entry.option"
 						/><template if:when="!snippets.value">{entry.label}</template></span
 					></span
-				><input
+				><span
 					if:when="props.searchable"
-					type="text"
-					role="combobox"
-					autocomplete="off"
-					aria-autocomplete="list"
-					aria-haspopup="listbox"
-					data-meeko-select-trigger
-					bind:class="triggerClass.value"
-					bind:placeholder="props.placeholder"
-					bind:value="combobox.inputText.value"
-					bind="combobox.triggerAttributes.value"
-					on:input="combobox.input"
-					on:click="combobox.inputClick"
-					on:keydown="combobox.keydown"
-				/></snippet
+					bind:class="classes.value.field({ class: theme.ui.field })"
+					><input
+						type="text"
+						role="combobox"
+						autocomplete="off"
+						aria-autocomplete="list"
+						aria-haspopup="listbox"
+						data-meeko-select-trigger
+						bind:class="triggerClass.value"
+						bind:placeholder="props.placeholder"
+						bind:value="combobox.inputText.value"
+						bind="combobox.triggerAttributes.value"
+						on:input="combobox.input"
+						on:click="combobox.inputClick"
+						on:keydown="combobox.keydown" /><button
+						if:when="combobox.showClear.value"
+						type="button"
+						data-meeko-select-clear
+						bind:class="classes.value.clear({ class: theme.ui.clear })"
+						bind:aria-label="props.clearLabel ?? text.clear"
+						on:click="combobox.clear"
+						><Icon
+							bind:size="iconSize.value"
+							bind:path="icons.close" /></button
+					><span
+						aria-hidden="true"
+						data-meeko-select-arrow
+						bind:class="classes.value.arrow({ class: theme.ui.arrow })"
+						on:mousedown="combobox.keepFocus"
+						on:click="combobox.arrowClick"
+						><Icon
+							bind:size="iconSize.value"
+							bind:path="icons.chevronDown"
+							bind:class="classes.value.arrowIcon({ class: theme.ui.arrowIcon })" /></span
+				></span></snippet
 			><div
 				role="listbox"
 				data-meeko-select-list
@@ -200,7 +222,7 @@
 			class="sr-only"
 			>{selectStatusText(text, combobox.status.value)}</div
 		><button
-			if:when="combobox.showClear.value"
+			if:when="combobox.showClear.value && !props.searchable"
 			type="button"
 			data-meeko-select-clear
 			bind:class="classes.value.clear({ class: theme.ui.clear })"

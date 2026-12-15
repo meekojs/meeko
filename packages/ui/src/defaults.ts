@@ -43,6 +43,7 @@ import { drawerTheme } from './app/components/Drawer/theme'
 import { emptyTheme } from './app/components/Empty/theme'
 import { fieldTheme } from './app/components/Field/theme'
 import { fieldGroupTheme } from './app/components/FieldGroup/theme'
+import { fileInputTheme } from './app/components/FileInput/theme'
 import { footerTheme } from './app/components/Footer/theme'
 import { formErrorsTheme } from './app/components/FormErrors/theme'
 import { headerTheme } from './app/components/Header/theme'
@@ -187,8 +188,9 @@ const components = {
 	disclosure: { look: disclosureTheme },
 	drawer: { look: drawerTheme },
 	empty: { look: emptyTheme },
-	field: { look: fieldTheme },
+	field: { look: fieldTheme, variants: ['width'] },
 	fieldGroup: { look: fieldGroupTheme, variants: ['gap'] },
+	fileInput: { look: fileInputTheme },
 	footer: { look: footerTheme },
 	formErrors: { look: formErrorsTheme },
 	header: { look: headerTheme, props: { menuMode: ['dropdown', 'drawer'] } },

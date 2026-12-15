@@ -59,6 +59,12 @@ export interface UIMessages {
 	readonly select: {
 		/** `<UICombobox>`: mensaje sin opciones, si no se pasa el snippet `empty`. */
 		readonly empty: string
+		/**
+		 * `<UISelect>`: texto de la lista sin opciones, si no se pasa `emptyText`.
+		 *
+		 * @since 2.2.0
+		 */
+		readonly noOptions: string
 		/** `aria-label` del botón de `clearable`, si no se pasa `clearLabel`. */
 		readonly clear: string
 		/**
@@ -793,6 +799,25 @@ export interface UIMessages {
 		readonly read: string
 		/** No se pudo enviar. */
 		readonly failed: string
+	}
+	/**
+	 * `<UIFileInput>`.
+	 *
+	 * @since 2.2.0
+	 */
+	readonly fileInput: {
+		/** Texto de la zona de un `<UIFileInput>` de un solo archivo, si no se pasa `label`. */
+		readonly chooseOne: string
+		/** Texto de la zona de un `<UIFileInput multiple>`, si no se pasa `label`. */
+		readonly chooseMany: string
+		/** Texto de la zona mientras se arrastran archivos sobre ella. */
+		readonly drop: string
+		/** Texto de la zona mientras `loading` está activo. */
+		readonly loading: string
+		/** Aviso, sólo para lectores de pantalla, de un archivo que el control dejó fuera. */
+		readonly rejectedOne: string
+		/** Aviso, sólo para lectores de pantalla, de varios archivos que el control dejó fuera; `{count}` es su número. */
+		readonly rejectedOther: string
 	}
 	/**
 	 * `<UIAttachment>`.

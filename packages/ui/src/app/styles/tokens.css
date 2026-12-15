@@ -217,6 +217,12 @@
 	--ui-popover-max-height: min(20rem, 70dvh);
 	/* <UISelect> and <UICombobox>: how wide a long option makes the list; a wider trigger still sets its width. */
 	--ui-select-list-max-width: 24rem;
+	/* <UIField> with `width`: how wide its control gets, a code or a quantity, a short text and a line of text. */
+	--ui-field-width-xs: 7rem;
+	--ui-field-width-sm: 12rem;
+	--ui-field-width-md: 20rem;
+	/* <UIRadioGroup layout="cards">: the narrowest a card gets before the grid drops a column. */
+	--ui-choice-card-width: 14rem;
 	--ui-navigation-menu-column-width: 17rem;
 	--ui-table-column-min: 10rem;
 	--ui-header-height: 3.5rem;
@@ -452,6 +458,8 @@
 	--ui-meter-optimum-color: var(--ui-color-success);
 	--ui-meter-suboptimum-color: var(--ui-color-warning);
 	--ui-meter-even-less-good-color: var(--ui-color-danger);
+	/* <UIFileInput>: the side of its compact form, a square for a grid of thumbnails. */
+	--ui-file-input-compact-size: 6rem;
 	/* <input type="file">: the name of the chosen files, and the button that chooses them, which looks like a secondary <UIButton> */
 	--ui-file-color: var(--ui-color-text-soft);
 	--ui-file-gap: var(--ui-space-3);

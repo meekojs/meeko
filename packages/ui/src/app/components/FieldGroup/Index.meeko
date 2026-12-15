@@ -5,7 +5,7 @@
 	// container: it knows nothing of the controls inside it. Its look is FieldGroup/theme.
 	import { computed, useId } from '@meekojs/meeko'
 
-	import type { FieldGroupSnippets, UIFieldGroupProps } from './types'
+	import type { FieldGroupSnippets, UIFieldGroupColumns, UIFieldGroupProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
 	import { fieldGroupTheme } from './theme'
@@ -22,7 +22,7 @@
 	const isFieldset = computed(() => legend !== undefined || Boolean(snippets.legend) || disabled === true)
 	const hasLegend = computed(() => legend !== undefined || Boolean(snippets.legend))
 
-	const classes = computed(() => fieldGroupTheme({ columns: layout === 'horizontal' ? '1' : columns, layout, gap: gap ?? theme.defaults?.gap, divided: divided === true, hideLegend: hideLegend === true }))
+	const classes = computed(() => fieldGroupTheme({ columns: layout === 'horizontal' || columns === undefined ? '1' : (String(columns) as UIFieldGroupColumns), layout, gap: gap ?? theme.defaults?.gap, divided: divided === true, hideLegend: hideLegend === true }))
 </script>
 
 <template>

@@ -94,3 +94,14 @@ test('ui and class add classes to the slots and ui.defaults.fieldGroup is valida
 	assert.ok(classes(tags(applied, /^<div/)[0]).includes('gap-3'))
 	assert.throws(() => validateDefaults({ fieldGroup: { columns: '2' } }), /unknown option defaults\.fieldGroup\.columns/)
 })
+
+// `columns` is the number or the text of it, as in <UIDescriptionList>.
+for (const [columns, expected] of [
+	['columns="2"', 'sm:grid-cols-2'],
+	['bind:columns="2"', 'sm:grid-cols-2'],
+	['bind:columns="3"', 'lg:grid-cols-3'],
+])
+	test(`UIFieldGroup with ${columns} lays its fields out in ${expected}`, async (context) => {
+		const html = await page(context, `<UIFieldGroup ${columns}><snippet name="default"><input /></snippet></UIFieldGroup>`)
+		assert.ok(classes(tags(html, /^<div/)[1]).includes(expected), expected)
+	})

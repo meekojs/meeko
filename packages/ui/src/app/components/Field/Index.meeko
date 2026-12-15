@@ -4,6 +4,7 @@
 	import type { UIFieldProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { provideFieldContext } from '../../utils/field-context'
 	import { fieldTheme } from './theme'
 
 	const props = defineProps<UIFieldProps>()
@@ -12,19 +13,25 @@
 	const id = computed(() => props.id ?? props.field?.id ?? '')
 	const error = computed(() => props.error ?? props.field?.error.value)
 
+	// What describes the control: the error, or else the description, then the hint and the counter.
+	const describedBy = computed(() => [error.value ? id.value + '-error' : props.description ? id.value + '-description' : undefined, props.hint ? id.value + '-hint' : undefined, props.counter !== undefined ? id.value + '-counter' : undefined].filter(Boolean).join(' ') || undefined)
+
+	// The controls inside take it by themselves, unless they get a `describedBy` of their own (utils/form-control.ts).
+	provideFieldContext({ id: () => id.value, describedBy: () => describedBy.value })
+
 	const theme = uiTheme('field', () => props)
 
 	const snippets = defineSnippets<{ default: [id: string, describedBy: string | undefined, invalid: boolean] }>()
 
-	const classes = fieldTheme()
+	const classes = computed(() => fieldTheme({ width: props.width ?? theme.defaults?.width }))
 </script>
 
 <template>
-	<div bind:class="classes.base({ class: [theme.ui.base, theme.class] })">
+	<div bind:class="classes.value.base({ class: [theme.ui.base, theme.class] })">
 		<label
 			bind:id="id.value + '-label'"
 			bind:for="id.value"
-			bind:class="classes.label({ class: theme.ui.label })"
+			bind:class="classes.value.label({ class: theme.ui.label })"
 		>
 			{props.label}
 			<span
@@ -34,15 +41,15 @@
 				*
 			</span>
 		</label>
-		<div bind:class="classes.content({ class: theme.ui.content })">
+		<div bind:class="classes.value.content({ class: theme.ui.content })">
 			<render
 				snippet="snippets.default"
-				args="id.value, [error.value ? id.value + '-error' : props.description ? id.value + '-description' : undefined, props.hint ? id.value + '-hint' : undefined, props.counter !== undefined ? id.value + '-counter' : undefined].filter(Boolean).join(' ') || undefined, Boolean(error.value)"
+				args="id.value, describedBy.value, Boolean(error.value)"
 			/>
 			<p
 				if:when="props.description && !error.value"
 				bind:id="id.value + '-description'"
-				bind:class="classes.description({ class: theme.ui.description })"
+				bind:class="classes.value.description({ class: theme.ui.description })"
 			>
 				{props.description}
 			</p>
@@ -50,25 +57,26 @@
 				if:when="error.value"
 				role="alert"
 				bind:id="id.value + '-error'"
-				bind:class="classes.error({ class: theme.ui.error })"
+				bind:class="classes.value.error({ class: theme.ui.error })"
 			>
 				{error.value}
 			</p>
 			<div
 				if:when="props.hint || props.counter !== undefined"
-				bind:class="classes.meta({ class: theme.ui.meta })"
+				data-meeko-field-meta
+				bind:class="classes.value.meta({ class: theme.ui.meta })"
 			>
 				<p
 					if:when="props.hint"
 					bind:id="id.value + '-hint'"
-					bind:class="classes.hint({ class: theme.ui.hint })"
+					bind:class="classes.value.hint({ class: theme.ui.hint })"
 				>
 					{props.hint}
 				</p>
 				<p
 					if:when="props.counter !== undefined"
 					bind:id="id.value + '-counter'"
-					bind:class="classes.counter({ class: theme.ui.counter })"
+					bind:class="classes.value.counter({ class: theme.ui.counter })"
 				>
 					{props.counter}
 				</p>

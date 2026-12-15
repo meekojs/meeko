@@ -17,7 +17,7 @@
 	import * as Switch from '../Switch/Index.meeko'
 	import * as Textarea from '../Textarea/Index.meeko'
 
-	const { field, control, label, description, hint, counter, error, required, type, placeholder, options, disabled, class: ownClass, ui: ownUi } = defineProps<UIAutoFieldProps>()
+	const { field, control, label, description, hint, counter, error, required, width, type, placeholder, options, disabled, class: ownClass, ui: ownUi } = defineProps<UIAutoFieldProps>()
 
 	// The control of a field that gives no `control`: by its first value, which never changes the control afterwards.
 	const initial = untrack(() => autoFieldControl(field.value.value))
@@ -38,6 +38,7 @@
 		bind:counter="counter"
 		bind:error="error"
 		bind:required="required"
+		bind:width="width"
 		bind:class="ownClass"
 		bind:ui="ownUi"
 	>

@@ -206,8 +206,8 @@ test('the trigger is a field, and class, ui and ui.defaults reach every part', a
 	assert.ok(classes(tag(html, /role="listbox"/)).includes('my-listbox'))
 	assert.ok(classes(tag(html, /data-meeko-select-clear/)).includes('my-clear'))
 	// The slots of the recipe, the ones `ui` and `ui.defaults` accept.
-	assert.deepEqual(Object.keys(selectTheme()), ['base', 'trigger', 'value', 'valueItem', 'placeholder', 'chevron', 'list', 'group', 'groupLabel', 'option', 'indicator', 'clear', 'error'])
-	assert.throws(() => validateDefaults({ select: { ui: { arrow: 'x' } } }), /unknown slot arrow in defaults\.select\.ui; its slots are base, trigger, value, valueItem, placeholder, chevron, list, group, groupLabel, option, indicator, clear, error/)
+	assert.deepEqual(Object.keys(selectTheme()), ['base', 'trigger', 'value', 'valueItem', 'placeholder', 'chevron', 'list', 'group', 'groupLabel', 'option', 'indicator', 'clear', 'error', 'empty'])
+	assert.throws(() => validateDefaults({ select: { ui: { arrow: 'x' } } }), /unknown slot arrow in defaults\.select\.ui; its slots are base, trigger, value, valueItem, placeholder, chevron, list, group, groupLabel, option, indicator, clear, error, empty/)
 	// An option of both lists: the row of <UICombobox>, with the mark of the chosen one at its end.
 	const option = selectTheme().option().split(' ')
 	for (const name of comboboxTheme().option().split(' ')) assert.ok(option.includes(name), name)

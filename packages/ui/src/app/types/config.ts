@@ -41,6 +41,7 @@ import type { drawerTheme } from '../components/Drawer/theme'
 import type { emptyTheme } from '../components/Empty/theme'
 import type { fieldTheme } from '../components/Field/theme'
 import type { fieldGroupTheme } from '../components/FieldGroup/theme'
+import type { fileInputTheme } from '../components/FileInput/theme'
 import type { footerTheme } from '../components/Footer/theme'
 import type { formErrorsTheme } from '../components/FormErrors/theme'
 import type { headerTheme } from '../components/Header/theme'
@@ -175,7 +176,7 @@ type UIActionDefaults = UIComponentDefaults<typeof buttonTheme, Pick<VariantProp
  * `avatar`; `variant`, `color` y `radius` en `badge`; `variant`, `color`, `radius`, `elevation`, `padding`,
  * `density` y `actionsWrap` en `card`; `variant`, `color`, `radius` y `elevation` en `linkCard`; `size` en
  * `segmentedControl` y `numberInput`; `size` y `radius` en `composer`; `gap` en
- * `fieldGroup`; `variant`, `color` y `size` en `code`; `color` y `underline` en `textLink`; `color`, `size` y `variant` en `progress`; `color` y `size` en `statusDot`;
+ * `fieldGroup`; `width` en `field`; `variant`, `color` y `size` en `code`; `color` y `underline` en `textLink`; `color`, `size` y `variant` en `progress`; `color` y `size` en `statusDot`;
  * `variant`, `orientation`, `size` y `color` en `steps`, y `density` en `table`. La prop explícita de la instancia gana siempre. Los mensajes
  * (`alert`, `toast`) toman `variant` y `color` sólo por instancia.
  *
@@ -349,7 +350,7 @@ export interface UIDefaults {
 	readonly disclosure?: UIComponentDefaults<typeof disclosureTheme>
 	readonly drawer?: UIComponentDefaults<typeof drawerTheme>
 	readonly empty?: UIComponentDefaults<typeof emptyTheme>
-	readonly field?: UIComponentDefaults<typeof fieldTheme>
+	readonly field?: UIComponentDefaults<typeof fieldTheme, Pick<VariantProps<typeof fieldTheme>, 'width'>>
 	/**
 	 * `UIFieldGroup`: `class` llega al elemento raíz, `ui` a sus slots (`base`, `legend`, `description`, `items` y
 	 * `footer`) y `gap` es su valor de base.
@@ -357,6 +358,7 @@ export interface UIDefaults {
 	 * @since 1.18.0
 	 */
 	readonly fieldGroup?: UIComponentDefaults<typeof fieldGroupTheme, Pick<VariantProps<typeof fieldGroupTheme>, 'gap'>>
+	readonly fileInput?: UIComponentDefaults<typeof fileInputTheme>
 	readonly footer?: UIComponentDefaults<typeof footerTheme>
 	/**
 	 * `UIFormErrors`: `class` llega al `<UIAlert>` y `ui`, a sus slots (`base`, `list` y `link`).

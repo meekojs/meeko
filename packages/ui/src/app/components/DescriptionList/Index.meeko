@@ -12,7 +12,7 @@
 </script>
 
 <template>
-	<dl bind:class="classes.base({ columns: props.columns ?? 1, class: [theme.ui.base, theme.class] })">
+	<dl bind:class="classes.base({ columns: Number(props.columns ?? 1) as 1 | 2 | 3, class: [theme.ui.base, theme.class] })">
 		<div
 			each:of="props.items"
 			each:as="item"

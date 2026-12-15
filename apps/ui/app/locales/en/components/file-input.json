@@ -1,0 +1,33 @@
+{
+	"fileInput": {
+		"title": "FileInput",
+		"description": "Zone to choose or drop files, over a native file field.",
+		"intro": "A control to choose files: a dashed zone that is the label of a native <code>input type=\"file\"</code> laid over it. It is the browser's control, so it works with the keyboard, submits with <code>name</code> in a form and, without JavaScript, is still a file field. It uploads nothing: that is the application's. To show a file already chosen, <attachment>Attachment</attachment>.",
+		"usage": {
+			"title": "Usage",
+			"text": "<code>on:select</code> hands out the files that are chosen or dropped. <code>accept</code> and <code>max</code> apply to both alike, since the browser does not filter a drop by itself: what is left out never reaches <code>on:select</code>, goes out by <code>on:reject</code> (with the file and the reason, <code>type</code> or <code>max</code>) and is announced to screen readers. Without <code>multiple</code> a single file is taken. Without <code>name</code> the field is emptied after handing them out, so the same file can be chosen again; with <code>name</code> it keeps them for the form.",
+			"label": "Upload photos",
+			"description": "PNG or JPG, up to 3 at a time",
+			"chosen": "Chosen: {files}.",
+			"none": "Nothing chosen yet.",
+			"rejected": "{count} file(s) not accepted."
+		},
+		"compact": {
+			"title": "Compact form",
+			"text": "With <code>compact</code> it is a square with only the icon, as wide as <code>--ui-file-input-compact-size</code>, for a grid of thumbnails next to the files already chosen. Its <code>label</code> is no longer seen, but it is still its accessible name.",
+			"label": "Add photos"
+		},
+		"states": {
+			"title": "States",
+			"text": "<code>loading</code> shows an indicator, marks the control as busy and takes no more files while the upload lasts. <code>error</code> paints the invalid border and shows the message below, linked with <code>aria-describedby</code>; inside <code>UIField</code>, the field does it for it. <code>disabled</code> dims it.",
+			"label": "Upload report",
+			"field": "Report",
+			"error": "The file is too large.",
+			"disabled": "Upload disabled"
+		},
+		"a11y": {
+			"title": "Accessibility",
+			"text": "The zone is the label of the <code>input</code>, so its text is the name of the control and Tab, Enter and Space work as in a file field. While files are dragged over it, the zone changes its text and takes the accent color. The files that are left out are announced in a <code>role=\"status\"</code> region."
+		}
+	}
+}

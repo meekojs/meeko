@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { useId } from '@meekojs/meeko'
 
-	import type { UIRadioGroupProps } from './types'
+	import type { RadioGroupSnippets, UIRadioGroupProps, UIRadioOption } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
 	import { useFormControl } from '../../utils/form-control'
@@ -13,7 +13,13 @@
 
 	const model = defineModel<string>({ default: '' })
 
+	const snippets = defineSnippets<RadioGroupSnippets>()
+
 	const id = useId()
+
+	// The description of an option, which the radio of that option names in `aria-describedby`; the segmented track has no room for it.
+	const optionDescriptionId = (index: number): string => `${id}-option-${index}-description`
+	const describes = (option: UIRadioOption): boolean => Boolean(option.description) && layout !== 'segmented'
 
 	// With `field` (useForm's form.field('x')), its signal replaces the model, its name is the radios' unless `name`
 	// is given, and its invalid and describedBy go to the radios and the <fieldset>; `invalid` marks the radios the same way
@@ -39,6 +45,7 @@
 			<label
 				each:of="options"
 				each:as="option"
+				each:index="index"
 				each:key="option.value"
 				bind:class="classes.option({ class: theme.ui.option })"
 			>
@@ -47,13 +54,28 @@
 					model="control.value.value"
 					bind:name="name ?? control.name.value ?? id"
 					bind:aria-invalid="control.ariaInvalid.value"
+					bind:aria-describedby="describes(option) ? optionDescriptionId(index) : undefined"
 					bind:form="rest.form"
 					bind:value="option.value"
 					bind:disabled="option.disabled"
 					bind:required="required"
 					bind:class="classes.input({ class: theme.ui.input })"
 				/>
-				<span>{option.label}</span>
+				<span bind:class="classes.content({ class: theme.ui.content })">
+					<template if:when="!snippets.option">{option.label}</template>
+					<render
+						if:when="snippets.option"
+						snippet="snippets.option"
+						args="option"
+					/>
+					<span
+						if:when="describes(option)"
+						bind:id="optionDescriptionId(index)"
+						bind:class="classes.optionDescription({ class: theme.ui.optionDescription })"
+					>
+						{option.description}
+					</span>
+				</span>
 			</label>
 		</div>
 		<p
