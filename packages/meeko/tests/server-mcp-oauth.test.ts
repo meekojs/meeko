@@ -89,7 +89,7 @@ async function setup(overrides: Partial<McpOAuthServerOptions<User>> = {}) {
 		return [response.status, ((await response.json()) as Json).result?.content[0].text as string | undefined]
 	}
 	const connect = async (): Promise<Json> => (await redeem(await authorize())).body
-	return { answer, authorize, call, clientId: clientId as string, connect, cookie, errors, fetch, fields, open, redeem, register, renew, send, store, users }
+	return { oauth, answer, authorize, call, clientId: clientId as string, connect, cookie, errors, fetch, fields, open, redeem, register, renew, send, store, users }
 }
 
 const invalidGrant = { error: 'invalid_grant', error_description: 'The code or token is invalid, expired or already used' }
@@ -375,4 +375,64 @@ test('mcpOAuthServer and server/runtime.ts refuse a wrong configuration', async 
 	const options: McpOAuthServerOptions<User> = { resource, store: new MemoryMcpOAuthStore(), findUser: () => null, canUseMcp: () => true }
 	for (const change of [{ resource: 'http://shop.example/mcp' }, { resource: '/mcp' }, { canUseMcp: undefined }, { findUser: undefined }, { store: undefined }, { accessTtl: 'soon' }, { accessTtl: '2d', refreshTtl: '1d' }, { scopes: { 'a"b': 'x' } }]) assert.throws(() => mcpOAuthServer({ ...options, ...change } as never), /mcpOAuth/, JSON.stringify(change))
 	await assert.rejects(createServerApp({ manifest, production: false, load: async () => ({}), runtime: (() => ({ mcpOAuth: { authorize: () => true } })) as never }), /mcpOAuth must be what mcpOAuthServer/)
+})
+
+test('a desktop client may come back to its loopback address on another port, and only that', async () => {
+	const flow = await setup()
+	const { client_id: desktop } = (await (await flow.register({ redirect_uris: ['http://127.0.0.1:53682/cb', 'https://claude.ai/fixed'] })).json()) as Json
+	const open = (redirect: string, clientId = desktop) => flow.open({ client_id: clientId, redirect_uri: redirect })
+	for (const uri of ['http://127.0.0.1:53682/cb', 'http://127.0.0.1:60001/cb', 'http://127.0.0.1/cb']) assert.equal((await open(uri)).status, 200, uri)
+	for (const uri of ['http://127.0.0.1:60001/other', 'http://127.0.0.1:60001/cb?x=1', 'http://localhost:60001/cb', 'http://[::1]:60001/cb', 'https://127.0.0.1:60001/cb', 'https://claude.ai:8443/fixed', 'https://evil.example/cb']) assert.equal((await open(uri)).status, 400, uri)
+	// A fixed address of a site keeps being compared as text.
+	assert.equal((await open('https://claude.ai/fixed')).status, 200)
+	// The port is free only for a client that registered a loopback address.
+	assert.equal((await flow.open({ redirect_uri: 'http://127.0.0.1:60001/cb' })).status, 400)
+})
+
+test('the endpoints for programs answer a browser: preflight, and CORS on every answer', async () => {
+	const flow = await setup()
+	for (const path of ['token', 'register', 'revoke']) {
+		const preflight = await flow.fetch(`/_meeko/oauth/${path}`, { method: 'OPTIONS', headers: { origin: 'https://app.example', 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' } })
+		assert.deepEqual([preflight.status, preflight.headers.get('access-control-allow-origin'), preflight.headers.get('access-control-allow-methods'), preflight.headers.get('access-control-allow-headers')], [204, '*', 'POST, OPTIONS', 'content-type'], path)
+		assert.equal((await flow.fetch(`/_meeko/oauth/${path}`, { method: 'GET' })).headers.get('access-control-allow-origin'), '*', path)
+	}
+	const registered = await flow.register()
+	assert.equal(registered.headers.get('access-control-allow-origin'), '*')
+	const response = await flow.fetch('/_meeko/oauth/token', { ...form({ grant_type: 'nope' }), headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://app.example' } })
+	assert.deepEqual([response.status, response.headers.get('access-control-allow-origin')], [400, '*'])
+	// The page with the form is not for other sites.
+	assert.equal((await flow.open()).headers.get('access-control-allow-origin'), null)
+})
+
+test('a user lists and disconnects their own accesses, and nobody else can', async () => {
+	const flow = await setup()
+	assert.deepEqual(await flow.oauth.listGrants('ada'), [])
+	const tokens = await flow.connect()
+	const other = await flow.connect()
+	const grants = await flow.oauth.listGrants('ada')
+	assert.equal(grants.length, 2)
+	assert.deepEqual([grants[0]!.clientId, grants[0]!.clientName, grants[0]!.redirectHost, grants[0]!.scopes], [flow.clientId, 'Claude', 'claude.ai', ['mcp']])
+	assert.ok(!JSON.stringify(grants).includes('digest') && !JSON.stringify(grants).includes(tokens.access_token as string))
+	assert.deepEqual(await flow.oauth.listGrants('grace'), [])
+	const id = grants[1]!.id
+	assert.equal(await flow.oauth.revokeGrant('grace', id), false)
+	assert.equal(await flow.oauth.revokeGrant('ada', 'unknown'), false)
+	assert.equal((await flow.call(tokens.access_token as string))[0] + (await flow.call(other.access_token as string))[0], 400)
+	assert.equal(await flow.oauth.revokeGrant('ada', id), true)
+	assert.equal(await flow.oauth.revokeGrant('ada', id), false)
+	assert.equal((await flow.oauth.listGrants('ada')).length, 1)
+	const statuses = [(await flow.call(tokens.access_token as string))[0], (await flow.call(other.access_token as string))[0]].sort()
+	assert.deepEqual(statuses, [200, 401])
+	const [remaining] = await flow.oauth.listGrants('ada')
+	assert.equal(await flow.oauth.revokeGrant('ada', remaining!.id), true)
+	assert.deepEqual(await flow.oauth.listGrants('ada'), [])
+})
+
+test('listing the accesses needs a store that can find them by user', async () => {
+	resetEnvWarnings()
+	const memory = new MemoryMcpOAuthStore()
+	const store = { insertClient: memory.insertClient.bind(memory), findClient: memory.findClient.bind(memory), insertGrant: memory.insertGrant.bind(memory), findGrant: memory.findGrant.bind(memory), replaceGrant: memory.replaceGrant.bind(memory), deleteGrant: memory.deleteGrant.bind(memory) }
+	const oauth = mcpOAuthServer<User>({ resource, store, findUser: () => null, canUseMcp: () => true })
+	await assert.rejects(async () => oauth.listGrants('ada'), TypeError)
+	await assert.rejects(async () => oauth.revokeGrant('ada', 'x'), TypeError)
 })

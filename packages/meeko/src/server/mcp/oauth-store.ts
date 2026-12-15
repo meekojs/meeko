@@ -19,7 +19,7 @@ export interface McpOAuthClient {
 	readonly id: string
 	/** Nombre que declara el cliente. Nadie lo comprueba: enséñalo siempre junto al host de destino. */
 	readonly name?: string | undefined
-	/** Direcciones a las que puede volver la autorización, que se comparan carácter a carácter. */
+	/** Direcciones a las que puede volver la autorización, que se comparan carácter a carácter, salvo el puerto de una de loopback (`http://127.0.0.1:…`), que puede variar. */
 	readonly redirectUris: readonly string[]
 	/** Registro, en milisegundos desde la época. */
 	readonly createdAt: number
@@ -93,6 +93,13 @@ export interface McpOAuthStore {
 	replaceGrant(grant: McpOAuthGrant, previousDigest: string): Promise<boolean>
 	/** Borra el acceso `id`: todos sus tokens dejan de valer. */
 	deleteGrant(id: string): Promise<void>
+	/**
+	 * Devuelve los accesos del usuario `userId`, los más recientes primero. Opcional para no romper los
+	 * almacenes propios anteriores a `2.1.0`; sin él, `listGrants` y `revokeGrant` de {@link McpOAuthServer} fallan.
+	 *
+	 * @since 2.1.0
+	 */
+	findGrantsByUser?(userId: string): Promise<readonly McpOAuthGrant[]>
 }
 
 /**
@@ -137,5 +144,8 @@ export class MemoryMcpOAuthStore implements McpOAuthStore {
 	deleteGrant(id: string): Promise<void> {
 		this.grants.delete(id)
 		return Promise.resolve()
+	}
+	findGrantsByUser(userId: string): Promise<readonly McpOAuthGrant[]> {
+		return Promise.resolve([...this.grants.values()].filter((grant) => grant.userId === userId).sort((a, b) => b.createdAt - a.createdAt))
 	}
 }

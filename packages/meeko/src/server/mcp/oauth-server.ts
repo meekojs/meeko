@@ -59,6 +59,9 @@ const notInUrl = /[\p{Cc}\s]/u
 const disguises = /\p{C}/gu
 
 const noStore = { 'cache-control': 'no-store', pragma: 'no-cache' } as const
+/** The endpoints for programs take no cookie, only what the body carries, so any origin may call them from a browser. */
+const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'retry-after' } as const
+const preflight = { ...cors, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } as const
 /** For the person's pages: the form may only go to this site and, after it, to the client's redirect. */
 const pagePolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'"
 
@@ -138,7 +141,7 @@ export interface McpOAuthServerOptions<User> {
 	readonly scopes?: Readonly<Record<string, string>>
 	/**
 	 * Hosts a los que puede volver una autorización, sin subdominios implícitos. `localhost`, `127.0.0.1` y
-	 * `[::1]` admiten `http` y cualquier puerto; los demás exigen `https`. Por defecto, los de Claude y
+	 * `[::1]` admiten `http` y cualquier puerto, también uno distinto del registrado (RFC 8252); los demás exigen `https`. Por defecto, los de Claude y
 	 * ChatGPT (`claude.ai`, `claude.com` y `chatgpt.com`) y esos tres.
 	 */
 	readonly redirectHosts?: readonly string[]
@@ -171,6 +174,50 @@ export interface McpOAuthServerOptions<User> {
 export interface McpOAuthServer<User = unknown> {
 	/** `authorize` de `defineMcpServer`: exige un token vigente de un usuario que aún puede usar el servidor. */
 	readonly authorize: (context: RequestContext) => Promise<{ readonly subject: User }>
+	/**
+	 * Los accesos vigentes del usuario `userId`, los más recientes primero, para enseñarlos en su pantalla
+	 * de cuenta. No lleva ningún secreto.
+	 *
+	 * @throws {TypeError} Si el almacén no implementa `findGrantsByUser`.
+	 * @since 2.1.0
+	 */
+	readonly listGrants: (userId: string) => Promise<readonly McpOAuthGrantSummary[]>
+	/**
+	 * Desconecta el acceso `id` del usuario `userId`: sus tokens dejan de valer al momento. Devuelve
+	 * `false`, sin borrar nada, si no existe o es de otro usuario.
+	 *
+	 * @throws {TypeError} Si el almacén no implementa `findGrantsByUser`.
+	 * @since 2.1.0
+	 */
+	readonly revokeGrant: (userId: string, id: string) => Promise<boolean>
+}
+
+/**
+ * Un acceso de un usuario a su servidor MCP, tal como lo devuelve `listGrants`.
+ *
+ * @since 2.1.0
+ * @example
+ * ```ts
+ * import type { McpOAuthGrantSummary } from "@meekojs/meeko/server";
+ *
+ * const label = (grant: McpOAuthGrantSummary) => grant.clientName ?? grant.clientId;
+ * ```
+ */
+export interface McpOAuthGrantSummary {
+	/** ID del acceso, el que recibe `revokeGrant`. */
+	readonly id: string
+	/** Cliente que lo recibió. */
+	readonly clientId: string
+	/** Nombre que declaró el cliente al registrarse, que nadie comprueba: enséñalo junto a `redirectHost`. */
+	readonly clientName?: string | undefined
+	/** Host al que vuelve la autorización, si el cliente sigue registrado. */
+	readonly redirectHost?: string | undefined
+	/** Scopes concedidos. */
+	readonly scopes: readonly string[]
+	/** Consentimiento, en milisegundos desde la época. */
+	readonly createdAt: number
+	/** Cuándo caduca si no se usa, en milisegundos desde la época. */
+	readonly expiresAt: number
 }
 
 /** An error of RFC 6749, RFC 7591 or RFC 8707, with its code. */
@@ -210,6 +257,14 @@ async function readFields(request: Request): Promise<URLSearchParams> {
 	const text = await boundedText(request, maxBodyBytes)
 	if (text === undefined) throw new OAuthError('invalid_request', 'The body is too large', 413)
 	return new URLSearchParams(text)
+}
+
+/** Whether both are `http` addresses of the same loopback host and path, which may differ only in the port. */
+function sameLoopback(registered: string, requested: string): boolean {
+	if (!URL.canParse(registered) || !URL.canParse(requested)) return false
+	const [a, b] = [new URL(registered), new URL(requested)]
+	if (a.protocol !== 'http:' || b.protocol !== 'http:' || !loopbackHosts.has(a.hostname) || a.hostname !== b.hostname) return false
+	return registered.replace(a.host, a.hostname) === requested.replace(b.host, b.hostname) && a.pathname + a.search === b.pathname + b.search
 }
 
 function json(status: number, value: unknown, headers: Record<string, string> = noStore): Response {
@@ -359,7 +414,8 @@ export function mcpOAuthServer<User>(options: McpOAuthServerOptions<User>): McpO
 		if (!client) throw new PageError(400, 'No conocemos esta aplicación', 'Quita la conexión en la aplicación y vuelve a añadirla.')
 		const redirectUri = single(params, 'redirect_uri')
 		// Compared as text, never as a URL or a prefix. The host is checked again: the list may have changed.
-		if (redirectUri === undefined || !client.redirectUris.includes(redirectUri) || !allowedRedirect(redirectUri)) throw new PageError(400, 'La dirección de vuelta no es válida', 'La aplicación pide volver a una dirección que no ha registrado. No se ha concedido ningún acceso.')
+		// Except the port of a loopback address, which a desktop client picks anew each time (RFC 8252, 7.3).
+		if (redirectUri === undefined || !client.redirectUris.some((registered) => registered === redirectUri || sameLoopback(registered, redirectUri)) || !allowedRedirect(redirectUri)) throw new PageError(400, 'La dirección de vuelta no es válida', 'La aplicación pide volver a una dirección que no ha registrado. No se ha concedido ningún acceso.')
 		return { client, redirectUri }
 	}
 
@@ -511,9 +567,10 @@ export function mcpOAuthServer<User>(options: McpOAuthServerOptions<User>): McpO
 	}
 
 	/** An endpoint for programs: `POST`, counted before its body is read, with the errors of RFC 6749. */
-	const programEndpoint = async (name: 'token' | 'register' | 'revoke', run: (context: RequestContext) => Promise<Response>, context: RequestContext, host: McpOAuthHost): Promise<Response> => {
+	const programAttempt = async (name: 'token' | 'register' | 'revoke', run: (context: RequestContext) => Promise<Response>, context: RequestContext, host: McpOAuthHost): Promise<Response> => {
 		const { request } = context
-		if (request.method !== 'POST') return json(405, { error: 'invalid_request', error_description: 'Use POST' }, { allow: 'POST', ...noStore })
+		if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...preflight, vary: 'origin' } })
+		if (request.method !== 'POST') return json(405, { error: 'invalid_request', error_description: 'Use POST' }, { allow: 'POST, OPTIONS', ...noStore })
 		try {
 			await enforceRouteRateLimit(limits[name], context, host.sessions)
 			return await run(context)
@@ -527,6 +584,13 @@ export function mcpOAuthServer<User>(options: McpOAuthServerOptions<User>): McpO
 		}
 	}
 
+	const programEndpoint = async (...args: Parameters<typeof programAttempt>): Promise<Response> => {
+		const response = await programAttempt(...args)
+		// Every answer, errors and limits included: a browser hides the body of one without it.
+		if (!response.headers.has('access-control-allow-origin')) for (const [name, value] of Object.entries(cors)) response.headers.set(name, value)
+		return response
+	}
+
 	const endpoints: Readonly<Record<string, (context: RequestContext, host: McpOAuthHost) => Promise<Response>>> = {
 		[paths.authorize]: authorizeEndpoint,
 		[paths.token]: (context, host) => programEndpoint('token', tokenEndpoint, context, host),
@@ -535,8 +599,31 @@ export function mcpOAuthServer<User>(options: McpOAuthServerOptions<User>): McpO
 	}
 	const published = JSON.stringify(metadata)
 
+	const userGrants = (userId: string): Promise<readonly McpOAuthGrant[]> => {
+		if (typeof store.findGrantsByUser !== 'function') throw new TypeError('The store of mcpOAuthServer needs findGrantsByUser to list and revoke the grants of a user')
+		return store.findGrantsByUser(userId)
+	}
+
 	const server: McpOAuthServer<User> & { readonly [mcpOAuthEndpoints]: McpOAuthEndpoints } = {
 		authorize: protectedResource.authorize,
+		listGrants: async (userId) => {
+			const now = Date.now()
+			const live = (await userGrants(userId)).filter((grant) => grant.userId === userId && grant.resource === resource && grant.expiresAt > now)
+			return Promise.all(
+				live.map(async (grant) => {
+					const client = await store.findClient(grant.clientId)
+					const redirectHost = client?.redirectUris[0] !== undefined && URL.canParse(client.redirectUris[0]) ? new URL(client.redirectUris[0]).host : undefined
+					return { id: grant.id, clientId: grant.clientId, clientName: client?.name, redirectHost, scopes: grant.scopes, createdAt: grant.createdAt, expiresAt: grant.expiresAt }
+				}),
+			)
+		},
+		revokeGrant: async (userId, id) => {
+			// Looked up among the user's own, so an ID of someone else is the same as one that does not exist.
+			const grant = (await userGrants(userId)).find((candidate) => candidate.id === id && candidate.userId === userId && candidate.resource === resource)
+			if (!grant) return false
+			await store.deleteGrant(grant.id)
+			return true
+		},
 		[mcpOAuthEndpoints]: async (request, host, next) => {
 			const { pathname } = new URL(request.url)
 			const endpoint = Object.hasOwn(endpoints, pathname) ? endpoints[pathname] : undefined
