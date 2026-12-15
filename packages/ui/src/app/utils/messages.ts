@@ -20,7 +20,7 @@ const spanish: UIMessages = {
 	feedback: { close: 'Cerrar aviso', empty: 'No hay resultados.', loading: 'Cargando', failed: 'No se pudo cargar el contenido.', retry: 'Reintentar' },
 	modal: { close: 'Cerrar modal', confirm: 'Confirmar', cancel: 'Cancelar' },
 	table: { empty: 'No hay datos.' },
-	select: { empty: 'Sin resultados', clear: 'Quitar selección', required: 'Elige una opción', loading: 'Cargando…', resultOne: '1 resultado', resultOther: '{count} resultados', create: 'Crear «{text}»' },
+	select: { empty: 'Sin resultados', noOptions: 'No hay opciones', clear: 'Quitar selección', required: 'Elige una opción', loading: 'Cargando…', resultOne: '1 resultado', resultOther: '{count} resultados', create: 'Crear «{text}»' },
 	themeToggle: {
 		labels: { light: 'Claro', dark: 'Oscuro', system: 'Sistema' },
 		unknown: 'Cambiar tema',
@@ -94,6 +94,8 @@ const spanish: UIMessages = {
 		loading: 'Buscando…',
 		empty: 'Sin resultados para «{query}».',
 		unavailable: 'La búsqueda no está disponible ahora mismo.',
+		resultOne: '1 resultado',
+		resultOther: '{count} resultados',
 	},
 	hint: { label: 'Más información' },
 	menu: { trigger: 'Más acciones' },
@@ -195,6 +197,14 @@ const spanish: UIMessages = {
 		unreadOther: '{count} mensajes sin leer',
 	},
 	splitView: { back: 'Volver' },
+	fileInput: {
+		chooseOne: 'Elige un archivo o suéltalo aquí',
+		chooseMany: 'Elige archivos o suéltalos aquí',
+		drop: 'Suelta para elegir',
+		loading: 'Subiendo…',
+		rejectedOne: '1 archivo no admitido',
+		rejectedOther: '{count} archivos no admitidos',
+	},
 	attachment: {
 		remove: 'Quitar {name}',
 		retry: 'Reintentar {name}',
@@ -243,7 +253,7 @@ const english: UIMessages = {
 	feedback: { close: 'Dismiss notification', empty: 'No results.', loading: 'Loading', failed: 'The content could not be loaded.', retry: 'Try again' },
 	modal: { close: 'Close modal', confirm: 'Confirm', cancel: 'Cancel' },
 	table: { empty: 'No data.' },
-	select: { empty: 'No results', clear: 'Clear selection', required: 'Choose an option', loading: 'Loading…', resultOne: '1 result', resultOther: '{count} results', create: 'Create “{text}”' },
+	select: { empty: 'No results', noOptions: 'No options', clear: 'Clear selection', required: 'Choose an option', loading: 'Loading…', resultOne: '1 result', resultOther: '{count} results', create: 'Create “{text}”' },
 	themeToggle: {
 		labels: { light: 'Light', dark: 'Dark', system: 'System' },
 		unknown: 'Change theme',
@@ -317,6 +327,8 @@ const english: UIMessages = {
 		loading: 'Searching…',
 		empty: 'No results for “{query}”.',
 		unavailable: 'Search is not available right now.',
+		resultOne: '1 result',
+		resultOther: '{count} results',
 	},
 	hint: { label: 'More information' },
 	menu: { trigger: 'More actions' },
@@ -418,6 +430,14 @@ const english: UIMessages = {
 		unreadOther: '{count} unread messages',
 	},
 	splitView: { back: 'Back' },
+	fileInput: {
+		chooseOne: 'Choose a file or drop it here',
+		chooseMany: 'Choose files or drop them here',
+		drop: 'Drop to choose',
+		loading: 'Uploading…',
+		rejectedOne: '1 file not accepted',
+		rejectedOther: '{count} files not accepted',
+	},
 	attachment: {
 		remove: 'Remove {name}',
 		retry: 'Retry {name}',
@@ -539,6 +559,7 @@ function merge(messages: UIMessages, layer: UIMessageOverrides | undefined): UIM
 		splitView: { ...messages.splitView, ...layer.splitView },
 		bubble: { ...messages.bubble, ...layer.bubble },
 		message: { ...messages.message, ...layer.message },
+		fileInput: { ...messages.fileInput, ...layer.fileInput },
 		attachment: { ...messages.attachment, ...layer.attachment },
 		trace: { ...messages.trace, ...layer.trace },
 		steps: { ...messages.steps, ...layer.steps },
@@ -603,6 +624,11 @@ export function selectStatusText(text: UIMessages['select'], status: SelectStatu
 	if (status.state === 'loading') return text.loading
 	if (status.state === 'empty') return text.empty
 	return status.count === 1 ? text.resultOne : fillMessage(text.resultOther, { count: String(status.count) })
+}
+
+/** What `<UICommandPalette>` announces, to screen readers only, when it has results: how many (singular or plural). */
+export function commandPaletteCountText(text: UIMessages['commandPalette'], count: number): string {
+	return count === 1 ? text.resultOne : fillMessage(text.resultOther, { count: String(count) })
 }
 
 /** `{current}` and `{next}` of the `cycle` text of `<UIThemeToggle>`. */

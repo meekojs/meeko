@@ -11,6 +11,8 @@
 
 	const theme = uiTheme('table', () => props)
 
+	const emit = defineEmits<{ rowClick: [row: T] }>()
+
 	// `cell-<clave>` y `header-<clave>` salen de las claves de T: `value` tiene el tipo de esa columna.
 	const snippets = defineSnippets<
 		{ [K in Extract<keyof T, string> as `cell-${K}`]?: [row: T, value: T[K]] } & {
@@ -47,6 +49,12 @@
 
 	/** The variants that the whole table shares. */
 	const variants = () => ({ layout: props.layout, density: props.density ?? theme.defaults?.density ?? 'normal', hideCaption: Boolean(props.hideCaption) })
+	/** A row is pressed when the parent listens to `rowClick`: without it the markup is the one of a table without rows that open. */
+	const pressable = () => emit.hasListener('rowClick')
+	/** The cell that holds the button of the row: the one of the row header, or the first one. */
+	const hostKey = () => (props.columns.find((column) => column.rowHeader) ?? props.columns[0])?.key
+	/** The name of the button of a row: `rowLabel`, or the text of the cell that holds it. */
+	const rowName = (row: T): string => props.rowLabel?.(row) ?? cellText(row, (props.columns.find((column) => column.key === hostKey()) ?? props.columns[0])!)
 	// The columns of the grid layout: each one as wide as its `minWidth`, or --ui-table-column-min, and sharing the rest.
 	// A cell of an edge (`rowStart`, `rowEnd`) is as wide as its content.
 	const edgeStart = () => Boolean(snippets.headerStart || snippets.rowStart)
@@ -158,7 +166,7 @@
 					each:key="keyOf(row)"
 					role="row"
 					bind:aria-selected="props.rowSelected ? String(props.rowSelected(row)) : undefined"
-					bind:class="classes.bodyRow({ ...variants(), class: theme.ui.bodyRow })"
+					bind:class="classes.bodyRow({ ...variants(), clickable: pressable(), class: theme.ui.bodyRow })"
 				>
 					<td
 						if:when="snippets.rowStart"
@@ -190,6 +198,14 @@
 							args="row, column, row[column.key], _index"
 						/>
 						<span if:when="!columnCell(column) && !snippets.cell">{cellText(row, column)}</span>
+						<button
+							if:when="pressable() && column.key === hostKey()"
+							type="button"
+							data-row-button
+							bind:aria-label="rowName(row)"
+							bind:class="classes.rowButton({ ...variants(), clickable: true, class: theme.ui.rowButton })"
+							on:click="() => emit('rowClick', row)"
+						/>
 					</component>
 					<td
 						if:when="snippets.rowEnd"

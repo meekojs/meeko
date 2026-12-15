@@ -164,6 +164,11 @@
 		"summary": "Group of `UIField`s, a `<fieldset>` when it has `legend` or `disabled`",
 		"since": "1.16"
 	},
+	"UIFileInput": {
+		"group": "forms",
+		"summary": "Zone to choose or drop files, over a native file input",
+		"since": "2.2"
+	},
 	"UIFooter": {
 		"group": "structure",
 		"summary": "Site footer"

@@ -36,7 +36,10 @@
 				bind:items="props.view.locales"
 				bind:label="t('shell.locale.label')"
 			/>
-			<UIThemeToggle icons />
+			<UIThemeToggle
+				icons
+				variant="ghost"
+			/>
 		</snippet>
 	</UIHeader>
 </template>

@@ -8,6 +8,11 @@
 
 	const period = signal('week')
 	const billing = signal('')
+	const delivery = signal('standard')
+	const deliveries = [
+		{ value: 'standard', label: t('radioGroup.cards.standard'), description: t('radioGroup.cards.standardText') },
+		{ value: 'express', label: t('radioGroup.cards.express'), description: t('radioGroup.cards.expressText') },
+	]
 	const periods = [
 		{ value: 'day', label: t('radioGroup.periods.day') },
 		{ value: 'week', label: t('radioGroup.periods.week') },
@@ -54,6 +59,20 @@
 			</p>
 		</DocsPreview>
 		<DocsCode bind:code="code.radio" />
+		<h2 id="cards">{t('radioGroup.cards.title')}</h2>
+		<p>
+			<DocsText key="radioGroup.cards.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIRadioGroup
+				name="delivery"
+				layout="cards"
+				model="delivery"
+				bind:legend="t('radioGroup.cards.legend')"
+				bind:options="deliveries"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.cards" />
 		<h2 id="segmented">{t('radioGroup.segmented.title')}</h2>
 		<p>
 			<DocsText

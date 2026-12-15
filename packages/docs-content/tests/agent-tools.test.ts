@@ -12,6 +12,7 @@ import type { AgentWorkspace, DocumentInfo } from '../src/agent/tools'
 import { maxProposalsPerRun } from '../src/agent/gate'
 import { createAgentTools, maxSearchMatches, maxToolResultChars } from '../src/agent/tools'
 import { contentHash } from '../src/sources/overlay'
+import { referencePage } from './support/database'
 
 const marker = 'needle-4c1d'
 
@@ -167,25 +168,28 @@ describe('document tools', () => {
 		assert.match(read.content, new RegExp(`source-hash for its English translation \\(the hash of this text\\): ${contentHash(agent.state.proposals.get('docs/guia.md')!.markdown)}`))
 	})
 
-	for (const { name, file, error } of [
+	const signalPage = { file: 'docs/reference/reactivity/signal.md', markdown: referencePage({ slug: 'signal', group: 'reactivity', symbol: '@meekojs/meeko#signal' }) }
+	for (const { name, file, markdown = '# Text\n', error } of [
 		{ name: 'the translation of an existing document', file: 'docs/en/otra.md', error: null },
-		{ name: 'a reference page the taxonomy waits for', file: 'docs/reference/reactivity/signal.md', error: null },
+		{ name: 'a reference page the taxonomy waits for', ...signalPage, error: null },
+		{ name: 'a reference page without frontmatter, which could not be stored', ...signalPage, markdown: '# Text\n', error: /must start with a frontmatter/ },
+		{ name: 'an empty document', file: 'docs/en/otra.md', markdown: ' \n', error: /cannot be empty/ },
 		{ name: 'a new guide', file: 'docs/nueva.md', error: /cannot be created/ },
 		{ name: 'a translation without an original', file: 'docs/en/nada.md', error: /not the translation of an existing document/ },
 		{ name: 'a reference page nobody waits for', file: 'docs/reference/reactivity/otra.md', error: /cannot be created/ },
 	]) {
 		test(`write_document of ${name}`, async () => {
 			const agent = tools()
-			const result = await agent.run('write_document', { file, markdown: '# Text\n', note: 'New page' })
+			const result = await agent.run('write_document', { file, markdown, note: 'New page' })
 			assert.equal(result.isError, error !== null, result.content)
 			if (error) assert.match(result.content, error)
-			else assert.deepEqual(agent.state.proposals.get(file), { file, markdown: '# Text\n', note: 'New page' }, 'a new document has no base hash')
+			else assert.deepEqual(agent.state.proposals.get(file), { file, markdown, note: 'New page' }, 'a new document has no base hash')
 		})
 	}
 
 	for (const { name, existing, expected } of [
 		{ name: 'an existing document with problems', existing: true, expected: /^docs\/en\/otra\.md:\n {2}- Broken link$/ },
-		{ name: 'a new document with problems, which is lost unless it is fixed', existing: false, expected: /^docs\/en\/otra\.md \(a new document: it is NOT saved while it has problems, fix it before finish\):\n {2}- Broken link$/ },
+		{ name: 'a new document with problems, which the site does not show', existing: false, expected: /^docs\/en\/otra\.md \(a new document: the site does not have it until it passes\):\n {2}- Broken link$/ },
 	]) {
 		test(`check_proposals reports ${name}`, async () => {
 			const agent = tools({ checkProposals: async (proposals) => proposals.map((proposal) => ({ file: proposal.file, problems: ['Broken link'], existing })) })
@@ -265,9 +269,9 @@ describe('document tools', () => {
 		assert.match((await agent.run('read_document', { file: 42 })).content, /Invalid input for read_document/)
 	})
 
-	test('finish records the summary and the suggestions without control characters', async () => {
+	test('finish records the summary, the suggestions and what remains without control characters', async () => {
 		const agent = tools()
-		await agent.run('finish', { summary: 'Actualicé la guía.\u001b[2J', suggestions: ['Borrar docs/otra.md'] })
-		assert.deepEqual(agent.state.finish, { summary: 'Actualicé la guía.[2J', suggestions: ['Borrar docs/otra.md'] })
+		await agent.run('finish', { summary: 'Actualicé la guía.\u001b[2J', suggestions: ['Borrar docs/otra.md'], remaining: ['docs/en/otra.md\u001b'] })
+		assert.deepEqual(agent.state.finish, { summary: 'Actualicé la guía.[2J', suggestions: ['Borrar docs/otra.md'], remaining: ['docs/en/otra.md'] })
 	})
 })

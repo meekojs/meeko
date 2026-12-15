@@ -23,6 +23,20 @@ export interface HoverCardSnippets {
 	trigger?: []
 	/** Un disparador propio, en lugar del botón: debe poder recibir el foco y funcionar sin la tarjeta. */
 	anchor?: [trigger: PopoverTrigger]
+	/**
+	 * Lo que se pinta en lugar del contenido mientras carga (un componente de dentro con `await useApi(…)`); sin él, un
+	 * esqueleto. El estado de carga se activa con `lazy` o con este snippet o `error`.
+	 *
+	 * @since 2.2.0
+	 */
+	loading?: []
+	/**
+	 * Lo que se pinta cuando el contenido no se pudo cargar, con el error y `retry`, que vuelve a cargarlo; sin él, un aviso
+	 * con «Reintentar».
+	 *
+	 * @since 2.2.0
+	 */
+	error?: [error: Error, retry: () => void]
 }
 
 /**
@@ -81,5 +95,20 @@ export type UIHoverCardProps = UIThemeProps<
 		triggerClass?: string
 		/** `id` del disparador; por defecto, uno de `useId`. Con el snippet `anchor`, el `id` que lleva. */
 		triggerId?: string
+		/**
+		 * Monta el contenido la primera vez que se abre, en lugar de con la página, y lo conserva al cerrar: una tarjeta de
+		 * perfil no pide sus datos hasta que alguien la mira. Lo que carga (`await useApi(…)` en un componente del
+		 * contenido) se pide entonces, con el snippet `loading` mientras llega.
+		 *
+		 * @since 2.2.0
+		 * @example `<UIHoverCard lazy><snippet name="anchor" params="trigger"><a href="/ana" bind="trigger">@ana</a></snippet><ProfileCard /></UIHoverCard>`
+		 */
+		lazy?: boolean
+		/**
+		 * Milisegundos que espera antes de pintar `loading`, para que una carga rápida no parpadee; 0 por defecto.
+		 *
+		 * @since 2.2.0
+		 */
+		loadingDelay?: number
 	}
 >

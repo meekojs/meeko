@@ -12,10 +12,14 @@
 # 4. docs:sync    renderiza los documentos de la base con el JSDoc, el catálogo y la taxonomía del
 #                 código, y activa el snapshot nuevo en una transacción; si falla, sigue activo el
 #                 anterior.
+# 5. docs:agent-request
+#                 solo con DOCS_AGENT_RELEASE_TOKENS: si la API pública cambió desde la última revisión
+#                 del agente de mantenimiento, deja pedida una ejecución con ese tope de gasto al día.
+#                 Un fallo aquí solo se avisa: el contenido ya está publicado.
 #
 # El texto de las guías, de la referencia y del skill vive solo en la base: este release no lo trae
 # de Git. El agente de mantenimiento (docs:agent) no corre aquí, para no retrasar el deploy:
-# lo lanza el job `docs-agent` de .github/workflows/deliver.yml.
+# lo lanzan el job `docs-agent` de .github/workflows/deliver.yml y el temporizador de las peticiones.
 #
 # Repetirlo es seguro: no aplica migraciones ya aplicadas, la importación y la siembra del skill son
 # idempotentes y el snapshot nuevo tiene el mismo contenido (la base conserva los 5 últimos). Es el
@@ -38,4 +42,7 @@ step db:migrate apps/meeko/scripts/migrate-docs.mjs
 step docs:import apps/meeko/scripts/import-docs.mjs
 step docs:seed-skill apps/meeko/scripts/seed-skill.mjs
 step docs:sync apps/meeko/scripts/sync-docs.mjs
+if [ -n "${DOCS_AGENT_RELEASE_TOKENS:-}" ]; then
+	step docs:agent-request apps/meeko/scripts/request-agent-run.mjs || echo "[release] docs:agent-request failed; the daily run of the agent covers this release" >&2
+fi
 echo "[release] done"

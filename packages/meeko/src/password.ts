@@ -1,4 +1,4 @@
-import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
+import { randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto'
 
 // `@meekojs/meeko/password` needs `node:crypto`: Web Crypto has no memory-hard password hash, so
 // this entry is separate from the portable `./server`. Node, Bun and Deno provide `node:crypto`.
@@ -185,4 +185,54 @@ export function needsRehash(hash: string): boolean {
 	const parsed = parse(hash)
 	if (!parsed) return true
 	return parsed.cost < defaults.cost || parsed.blockSize < defaults.blockSize || parsed.parallelization < defaults.parallelization || parsed.salt.length < defaults.saltBytes || parsed.key.length < defaults.keyBytes
+}
+
+/** Letters and digits that nobody mistakes when reading or dictating them: without `0`, `O`, `o`, `1`, `l` or `I`. */
+const readableAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+
+/** The characters that keep a temporary password out of reach of guessing (58 bits), and a length that still makes sense to copy. */
+const temporaryPasswordLength = { min: 10, max: 128 } as const
+
+/**
+ * Opciones de {@link generateTemporaryPassword}.
+ *
+ * @since 2.2.0
+ * @example
+ * ```ts
+ * import type { TemporaryPasswordOptions } from "@meekojs/meeko/password";
+ *
+ * // Como "k7QmxR-p9fWnT": más corta de dictar.
+ * const options: TemporaryPasswordOptions = { groups: 2, groupLength: 6 };
+ * ```
+ */
+export interface TemporaryPasswordOptions {
+	/** Grupos separados por guiones; 4 por defecto. */
+	readonly groups?: number
+	/** Caracteres de cada grupo; 4 por defecto. */
+	readonly groupLength?: number
+}
+
+/**
+ * Genera una contraseña al azar y fácil de leer, como `k7Qm-xR2p-9fWn-Tb4H`, para entregársela a otra
+ * persona al crear o recuperar su cuenta. No usa caracteres que se confundan (`0`, `O`, `1`, `l`, `I`).
+ * Con los valores por defecto tiene 92 bits de azar. Guarda sólo su hash y pide cambiarla al entrar.
+ *
+ * @throws `RangeError` si una opción no es un entero positivo o la contraseña no tiene entre 10 y 128 caracteres sin contar los guiones.
+ * @since 2.2.0
+ * @example
+ * ```ts
+ * import { generateTemporaryPassword, hashPassword } from "@meekojs/meeko/password";
+ *
+ * const password = generateTemporaryPassword();
+ * await db.insert(users).values({ email, passwordHash: await hashPassword(password), mustChangePassword: true });
+ * ```
+ * @see https://meekojs.com/docs/framework#autenticación
+ */
+export function generateTemporaryPassword(options: TemporaryPasswordOptions = {}): string {
+	const { groups = 4, groupLength = 4 } = options
+	const { min, max } = temporaryPasswordLength
+	const length = groups * groupLength
+	if (!Number.isInteger(groups) || !Number.isInteger(groupLength) || groups < 1 || length < min || length > max) throw new RangeError(`A temporary password needs whole groups with between ${min} and ${max} characters in total`)
+	const group = () => Array.from({ length: groupLength }, () => readableAlphabet[randomInt(readableAlphabet.length)]).join('')
+	return Array.from({ length: groups }, group).join('-')
 }

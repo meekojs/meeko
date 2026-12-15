@@ -38,5 +38,13 @@
 	"ui": {
 		"es": "Clases adicionales de cada slot: `base`, `trigger`.",
 		"en": "Additional classes of each slot: `base`, `trigger`."
+	},
+	"lazy": {
+		"es": "Monta el contenido la primera vez que se abre, en lugar de con la página, y lo conserva al cerrar: una tarjeta de perfil no pide sus datos hasta que alguien la mira. Lo que carga (`await useApi(…)` en un componente del contenido) se pide entonces, con el snippet `loading` mientras llega.",
+		"en": "Mounts the content the first time it opens, instead of with the page, and keeps it when it closes: a profile card does not request its data until someone looks at it. What it loads (`await useApi(…)` in a component of the content) is requested then, with the `loading` snippet until it arrives."
+	},
+	"loadingDelay": {
+		"es": "Milisegundos que espera antes de pintar `loading`, para que una carga rápida no parpadee; 0 por defecto.",
+		"en": "Milliseconds to wait before rendering `loading`, so that a fast load does not flash; 0 by default."
 	}
 }

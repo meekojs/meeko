@@ -42,6 +42,10 @@
 		"a11y": {
 			"title": "Accesibilidad",
 			"intro": "El contenido es la <code>UIPage</code> de cada página, que pinta el único <code>main</code>; el layout pone el enlace para saltar a ella, lo primero que alcanza el teclado. También pinta el <code>header</code> de la barra superior como landmark: no pongas un <code>UIHeader</code> en su zona <code>header</code>. El botón del menú se nombra con <code>menuLabel</code>. Esta página muestra el armazón dentro de otra, así que su <code>UIPage</code> lleva <code>as=\"div\"</code>."
+		},
+		"align": {
+			"title": "Alinear al inicio",
+			"text": "Con <code>width</code> el contenido se centra. <code>align=\"start\"</code> lo deja al inicio de la columna, así que el título no se desplaza cuando se pasa de una página <code>full</code> a una <code>lg</code> con <code>layoutProps</code>. Su valor por defecto, <code>\"center\"</code>, se cambia en <code>ui.defaults.layoutDashboard</code>."
 		}
 	}
 }

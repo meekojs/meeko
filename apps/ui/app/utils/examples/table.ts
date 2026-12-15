@@ -27,6 +27,14 @@ export const tableExamples = {
   </snippet>
   <!-- name="cell-email" no compila: Project no tiene email. -->
 </UITable>`,
+	rowClick: `<UITable
+  rowKey="id"
+  caption="Pedidos"
+  bind:rows="orders"
+  bind:columns="columns"
+  bind:rowLabel="(row) => \`Ver \${row.id}\`"
+  on:rowClick="(row) => open(row)"
+/>`,
 }
 
 /** Los mismos ejemplos, en inglés. */
@@ -58,4 +66,12 @@ export const tableEnglishExamples = {
   </snippet>
   <!-- name="cell-email" does not compile: Project has no email. -->
 </UITable>`,
+	rowClick: `<UITable
+  rowKey="id"
+  caption="Orders"
+  bind:rows="orders"
+  bind:columns="columns"
+  bind:rowLabel="(row) => \`Open \${row.id}\`"
+  on:rowClick="(row) => open(row)"
+/>`,
 }

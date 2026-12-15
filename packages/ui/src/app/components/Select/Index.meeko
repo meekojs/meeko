@@ -7,6 +7,7 @@
 	import type { SelectModel, SelectSettings, SelectSnippets, UISelectProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
+	import { useFieldDescription } from '../../utils/field-context'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
 	import { createSelect } from '../../utils/select'
@@ -30,7 +31,7 @@
 	const text = uiMessages().select
 
 	// The IDs of the trigger, the list and each option come from useId: the same in SSR and hydration.
-	const select = createSelect<T>(props as SelectSettings<T>, model, useId(), (value) => emit('change', value as SelectModel<T, Multiple>))
+	const select = createSelect<T>(props as SelectSettings<T>, model, useId(), (value) => emit('change', value as SelectModel<T, Multiple>), useFieldDescription())
 	onMounted(() => select.mount(root.value))
 
 	// The look of the field, as <UIInput> resolves it: the prop of the instance, then `ui.defaults`, then the recipe.
@@ -141,7 +142,16 @@
 								if:when="select.isSelected(entry)"
 								size="sm"
 								bind:path="icons.check"
-								bind:class="classes.value.indicator({ class: theme.ui.indicator })" /></div></div></template></div></Popover
+								bind:class="classes.value.indicator({ class: theme.ui.indicator })" /></div></div
+					><div
+						if:when="!select.entries.value.length"
+						role="presentation"
+						data-meeko-select-empty
+						bind:class="classes.value.empty({ class: theme.ui.empty })"
+						>{props.emptyText ?? text.noOptions}</div
+					></template
+				></div
+			></Popover
 		><button
 			if:when="select.showClear.value"
 			type="button"

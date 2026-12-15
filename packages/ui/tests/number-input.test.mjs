@@ -150,3 +150,20 @@ test('ui.defaults.numberInput gives class, ui and size, and is validated', () =>
 	assert.doesNotThrow(() => validateDefaults({ numberInput: { class: 'mine', size: 'lg', ui: { button: 'mine' } } }))
 	assert.throws(() => validateDefaults({ numberInput: { variant: 'soft' } }), /unknown option defaults\.numberInput\.variant/)
 })
+
+// `buttons="split"` puts one button at each side of the number, which is centered between them; the default keeps both at the end.
+for (const [props, split] of [
+	['', false],
+	['buttons="split"', true],
+])
+	test(`SSR: <UINumberInput ${props}> ${split ? 'splits' : 'groups'} its buttons`, async (context) => {
+		const html = await page(context, `<Component model="quantity" ${props} />`)
+		const [input] = tags(html, /<input/)
+		const stepper = tags(html, /<span/).find((tag) => classes(tag).includes('absolute'))
+		assert.equal(classes(input).includes('text-center'), split)
+		assert.equal(classes(stepper).includes('justify-between'), split)
+		assert.equal(
+			classes(input).some((name) => name.startsWith('pe-[calc(var(--number-input-step)*2')),
+			!split,
+		)
+	})

@@ -26,3 +26,30 @@ test('SSR: the base of UIField has a column that can shrink and packs its rows a
 	const classes = /^<[^>]*\sclass="([^"]*)"/.exec(html.trim())?.[1].split(/\s+/) ?? []
 	for (const name of ['grid', 'grid-cols-1', 'content-start']) assert.ok(classes.includes(name), `${name} in ${classes.join(' ')}`)
 })
+
+// The control inside a UIField takes what describes it by itself, as it takes the id and the error from `field`.
+for (const [name, params, control, expected] of [
+	['a control that asks for nothing', '', '<Input id="mail" />', 'mail-error mail-hint'],
+	['a describedBy of its own, which wins', '', '<Input id="mail" describedBy="own" />', 'own'],
+	['the describedBy that the snippet hands out, without repeating ids', 'id, describedBy', '<Input bind:id="id" bind:describedBy="describedBy" />', 'mail-error mail-hint'],
+	['a control nested in the field with another id as none of its own', '', '<Input id="other" />', undefined],
+	['a select', '', '<Select id="mail" bind:options="[]" />', 'mail-error mail-hint'],
+])
+	test(`SSR: UIField describes ${name}`, async (context) => {
+		const html = await renderComponent(context, 'Field', `<Component id="mail" label="Correo" hint="Ayuda" error="Falta"><snippet name="default" params="${params}">${control}</snippet></Component>`, { also: ['Input', 'Select'] })
+		assert.equal(attribute(/<(?:input|button)[^>]*>/.exec(html)[0], 'aria-describedby'), expected)
+	})
+
+// `width` limits the control, not the label or the help: it is a class of the box that holds the control and its messages.
+for (const [width, expected] of [
+	[undefined, undefined],
+	['full', undefined],
+	['xs', 'max-w-(--ui-field-width-xs)'],
+	['md', 'max-w-(--ui-field-width-md)'],
+	['auto', 'max-w-(--ui-field-width-sm)'],
+])
+	test(`SSR: UIField with width ${width ?? 'unset'} ${expected ? 'limits' : 'does not limit'} its control`, async (context) => {
+		const html = await renderComponent(context, 'Field', `<Component id="n" label="Edad" ${width ? `width="${width}"` : ''}><snippet name="default"><input /></snippet></Component>`)
+		const content = [...html.matchAll(/class="([^"]*)"/g)].map(([, value]) => value).find((value) => value.includes('min-w-0') && value.includes('content-start')) ?? ''
+		assert.equal(expected ? content.includes(expected) : !content.includes('max-w-'), true, `${expected ?? 'no max-w'} in ${content}`)
+	})

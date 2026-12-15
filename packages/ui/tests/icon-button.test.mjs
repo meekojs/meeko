@@ -1,46 +1,16 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import test from 'node:test'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
-import { routeKey } from '../../meeko/dist/app/runtime/navigation.js'
-import { compile } from '../../meeko/dist/compiler.js'
-import { createRoot, provide } from '../../meeko/dist/index.js'
-import { uiDefaultsKey } from '../dist/app/utils/defaults.js'
 import { icons } from '../dist/app/utils/icons.js'
 import { validateDefaults } from '../dist/defaults.js'
-import { readComponent, relink } from './helpers/ui-source.mjs'
+import { renderGroup } from './helpers/group-render.mjs'
 
 const components = ['Popover', 'Tooltip', 'IconButton', 'Hint', 'Button']
-const i18nKey = Symbol.for('meeko.i18n')
 
-/** Compiles the real components and a page with `template`, and renders it in SSR with the given contexts. */
-async function render(context, template, { defaults, locale } = {}) {
-	const parent = fileURLToPath(new URL('../.meeko/', import.meta.url))
-	await mkdir(parent, { recursive: true })
-	const directory = await mkdtemp(parent + 'icon-button-')
-	context.after(() => rm(directory, { recursive: true, force: true }))
-	const runtime = (path) => JSON.stringify(new URL(`../../meeko/dist/${path}`, import.meta.url).href)
-	const write = async (file, source) => {
-		const code = compile(source, `${directory}/${file}.meeko`)
-			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
-			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
-		await writeFile(`${directory}/${file}.ts`, code)
-	}
-	await write('Icon', await readComponent('Icon'))
-	for (const name of components) await write(name, await readComponent(name))
-	const imports = components.map((name) => `import * as UI${name} from "./${name}.meeko"`).join('; ')
-	await write('Page', `<script lang="ts">${imports}</script><template>${template}</template>`)
-	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
-	return createRoot(() => {
-		provide(routeKey, {})
-		if (defaults) provide(uiDefaultsKey, defaults)
-		if (locale) provide(i18nKey, { locale })
-		return page.renderToString({}).replace(/<!--.*?-->/g, '')
-	})
-}
+/** Renders in SSR a page that uses the real components, with the given contexts. */
+const render = (context, template, options) => renderGroup(context, components, template, options)
 
 /** The opening tag of the first element that matches `pattern`, and its attributes. */
 function element(html, pattern) {

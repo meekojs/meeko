@@ -7,10 +7,10 @@ import { describe, test } from 'node:test'
 import type { AgentRunRequestStore } from '../src/agent/requests'
 import type { AgentRunRequest, AgentRunRequestResult } from '../src/db/agent-run-requests'
 
-import { requestTrigger, runWithRequest } from '../src/agent/requests'
+import { releaseTrigger, requestTrigger, runWithRequest } from '../src/agent/requests'
 import { AgentRunBusyError } from '../src/db/agent-runs'
 
-const pending: AgentRunRequest = { id: 7, requestedBy: 'ana', requestedAt: new Date('2026-12-10T10:00:00Z'), status: 'pending', startedAt: null, finishedAt: null, runId: null, error: null }
+const pending: AgentRunRequest = { id: 7, requestedBy: 'ana', requestedAt: new Date('2026-12-10T10:00:00Z'), status: 'pending', startedAt: null, finishedAt: null, runId: null, error: null, tokenBudget: null, factsHash: null }
 
 /** A queue with `waiting` as its pending request, which records what is done with it. */
 function fakeStore(waiting: AgentRunRequest | null): AgentRunRequestStore & { readonly finished: Array<[number, AgentRunRequestResult]>; readonly released: number[] } {
@@ -37,10 +37,13 @@ function fakeStore(waiting: AgentRunRequest | null): AgentRunRequestStore & { re
 /** An agent that records the triggers of its runs and ends as `outcome` says. */
 function fakeAgent(outcome: Error | number) {
 	const triggers: string[] = []
+	const budgets: Array<number | null> = []
 	return {
 		triggers,
-		run: async (trigger: string) => {
+		budgets,
+		run: async (trigger: string, tokenBudget: number | null) => {
 			triggers.push(trigger)
+			budgets.push(tokenBudget)
 			if (outcome instanceof Error) throw outcome
 			return { runId: outcome }
 		},
@@ -65,6 +68,22 @@ describe('a run of the agent and the requests of the dashboard', () => {
 			const agent = fakeAgent(42)
 			const served = await runWithRequest({ store: fakeStore(null), trigger: 'schedule', run: agent.run, onlyRequested })
 			assert.deepEqual([served !== null, served?.request ?? null, agent.triggers], [ran, null, triggers])
+		})
+	}
+
+	const release: AgentRunRequest = { ...pending, requestedBy: releaseTrigger, tokenBudget: 500_000, factsHash: 'a'.repeat(64) }
+	const served = { finished: [[7, { status: 'completed', runId: 42 }]], released: [] }
+	const releases = [
+		{ name: 'the request of a release starts a run of its own with its budget', onlyRequested: true, accepted: true, triggers: [releaseTrigger], budgets: [500_000], ...served },
+		{ name: 'a daily run serves the request of a release with its own trigger and limits', onlyRequested: false, accepted: true, triggers: ['schedule'], budgets: [null], ...served },
+		{ name: 'the request of a release waits while its code is not the one in use', onlyRequested: true, accepted: false, triggers: [], budgets: [], finished: [], released: [7] },
+	]
+	for (const { name, onlyRequested, accepted, ...expected } of releases) {
+		test(name, async () => {
+			const store = fakeStore(release)
+			const agent = fakeAgent(42)
+			await runWithRequest({ store, trigger: 'schedule', run: agent.run, onlyRequested, accepts: async () => accepted })
+			assert.deepEqual({ triggers: agent.triggers, budgets: agent.budgets, finished: store.finished, released: store.released }, expected)
 		})
 	}
 

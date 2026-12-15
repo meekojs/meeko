@@ -9,8 +9,9 @@ export type { UICarouselOrientation }
 export type UICarouselPerView = 1 | 2 | 3
 
 /**
- * Snippets de `<UICarousel>`: `item` pinta cada elemento de `items` dentro de su diapositiva, y `default` es el
- * contenido de un carrusel sin `items`, donde cada hijo directo es una diapositiva.
+ * Snippets de `<UICarousel>`: `item` pinta cada elemento de `items` dentro de su diapositiva, `default` es el
+ * contenido de un carrusel sin `items`, donde cada hijo directo es una diapositiva, e `indicator` sustituye el punto
+ * de cada indicador por contenido propio (una miniatura, un número).
  *
  * @since 1.15.0
  * @example
@@ -25,6 +26,14 @@ export interface CarouselSnippets<Item = unknown> {
 	item?: [item: Item, index: number]
 	/** Las diapositivas escritas a mano, un elemento por diapositiva. */
 	default?: []
+	/**
+	 * El contenido de cada indicador, en lugar del punto: recibe el elemento de `items` (sin `items`, `undefined`), la
+	 * posición de la diapositiva y si es la que se ve. El indicador sigue siendo un botón con su nombre accesible; el
+	 * contenido es decorativo, así que una imagen lleva `alt=""`. Sólo se pinta con `indicators`.
+	 *
+	 * @since 2.2.0
+	 */
+	indicator?: [item: Item, index: number, active: boolean]
 }
 
 /**
@@ -38,10 +47,13 @@ export interface CarouselSnippets<Item = unknown> {
  * por defecto, que reciben su `role` y sus etiquetas al hidratar. `perView` fija cuántas caben (dos y tres bajan a una y a dos
  * en pantallas estrechas) y `orientation="vertical"` apila las diapositivas en una caja de la altura de
  * `--ui-carousel-vertical-height`. `loop` no duplica nodos: al llegar a un extremo, el botón vuelve al otro recorriendo
- * todas las diapositivas. `ui` añade clases a sus slots: `base`, `viewport`, `slide`, `controls`, `button`,
+ * todas las diapositivas. La diapositiva en la que está va en el modelo `index` (`model:index`, desde 0): asignarlo desplaza
+ * hasta ella (sin animación si se pide menos movimiento, y al hidratar) y desplazarse, con el dedo, la rueda, los botones o los
+ * indicadores, lo actualiza; un valor fuera de rango se queda en el extremo. Sólo cuenta las posiciones en las que puede detenerse:
+ * con `perView` 3, las últimas diapositivas comparten parada. El snippet `indicator` pinta una miniatura en lugar del punto. `ui` añade clases a sus slots: `base`, `viewport`, `slide`, `controls`, `button`,
  * `indicators` e `indicator`; `slide` sólo llega a las diapositivas de `items`.
  *
- * @since 1.15.0
+ * @since 1.15.0 `model:index` y el snippet `indicator`, desde 2.2.0.
  * @example `<UICarousel bind:items="photos" label="Fotos"><snippet name="item" params="photo"><img bind:src="photo" alt="" /></snippet></UICarousel>`
  * @example `<UICarousel bind:perView="3" indicators loop bind:items="products" label="Productos"><snippet name="item" params="product">{product.name}</snippet></UICarousel>`
  */
@@ -83,6 +95,8 @@ export type UICarouselProps<Item = unknown> = Omit<ElementAttributes<'div'>, 'cl
 		/**
 		 * Cuántas diapositivas caben a la vez: `1` (por defecto), `2` o `3`. Con `2` y `3`, una pantalla estrecha
 		 * muestra una, y una media, dos.
+		 *
+		 * @since 2.2.0 también acepta la cadena (`perView="3"`).
 		 */
-		perView?: UICarouselPerView
+		perView?: UICarouselPerView | `${UICarouselPerView}`
 	}

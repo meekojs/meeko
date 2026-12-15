@@ -3,14 +3,15 @@
 
 	import type { ModalDismissReason, UIModalProps } from './types'
 
-	import { useDialogContent } from '../../composables/useDialogContent'
 	import { claimModalInstance, modalExitRegistration, optionalModalInstance } from '../../composables/useModal'
+	import { useOverlayContent } from '../../composables/useOverlayContent'
+	import { contentCovered } from '../../theme/base/covered'
 	import { uiTheme } from '../../utils/defaults'
 	import { uiMessages } from '../../utils/messages'
 	import { mountModalDialog } from '../../utils/modal-dialog'
 	import { customSurface } from '../Card/theme'
-	import * as DialogStatus from '../internal/DialogStatus.meeko'
-	import { dialogCovered, modalHeadingAlone, modalHeadingClosable, modalTheme } from './theme'
+	import * as ContentStatus from '../internal/ContentStatus.meeko'
+	import { modalHeadingAlone, modalHeadingClosable, modalTheme } from './theme'
 
 	const props = defineProps<UIModalProps>()
 
@@ -29,7 +30,7 @@
 
 	const body = useElementRef('body')
 
-	const content = useDialogContent(open, props, body)
+	const content = useOverlayContent(open, props, body)
 	const boundary = content.boundary
 
 	const id = useId()
@@ -102,14 +103,14 @@
 			ref:body
 			if:when="snippets.default"
 			bind:aria-busy="boundary.pending.value ? 'true' : undefined"
-			bind:class="classes.value.body({ class: [boundary.covered.value ? dialogCovered : undefined, theme.ui.body] })"
+			bind:class="classes.value.body({ class: [boundary.covered.value ? contentCovered : undefined, theme.ui.body] })"
 		>
 			<render
 				if:when="content.mounted.value"
 				snippet="snippets.default"
 				args="boundary.ready.value"
 			/>
-			<DialogStatus
+			<ContentStatus
 				bind:content="content"
 				bind:loading="snippets.loading"
 				bind:error="snippets.error"

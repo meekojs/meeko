@@ -19,8 +19,8 @@ const kbd = [
 const icon = 'size-(--ui-command-icon-size) flex-none fill-none stroke-current [stroke-linecap:round] [stroke-width:var(--ui-command-icon-stroke)]'
 
 /**
- * Receta de `UICommandPalette`, con los slots `trigger`, `base` (el `<dialog>`), `field`, `icon`, `input`, `close`,
- * `status`, `list` y `row`. El diálogo es el de `UIModal`, más alto y más ancho.
+ * Receta de `UICommandPalette`, con los slots `trigger`, `base` (el `<dialog>`), `field`, `icon`, `input`, `close`
+ * (`Esc`, o una ✕ con puntero táctil o en móvil), `status`, `list` y `row`. El diálogo es el de `UIModal`, más alto y más ancho.
  *
  * @example
  * ```ts
@@ -64,7 +64,15 @@ export const commandPaletteTheme = defineTheme({
 			'font-sans text-lg leading-normal font-regular text-ui-foreground caret-ui-accent placeholder:text-ui-placeholder',
 			'[&::-webkit-search-cancel-button]:hidden',
 		],
-		close: ['flex-none cursor-pointer rounded-sm [border:0] bg-transparent p-0', ...kbd, 'hover:[&_kbd]:text-ui-foreground', focusRing],
+		// A keyboard has the Esc key; a finger or a phone has no such key, so the close button is a cross there (the two are in the markup, so nothing flickers on hydration).
+		close: [
+			'inline-flex flex-none cursor-pointer items-center justify-center rounded-sm [border:0] bg-transparent p-0',
+			...kbd,
+			'hover:[&_kbd]:text-ui-foreground [&>svg]:hidden',
+			'pointer-coarse:size-(--ui-control-height-lg) pointer-coarse:[&>kbd]:hidden pointer-coarse:[&>svg]:block',
+			'max-compact:size-(--ui-control-height-lg) max-compact:[&>kbd]:hidden max-compact:[&>svg]:block',
+			focusRing,
+		],
 		status: 'flex-none text-sm leading-relaxed text-ui-muted not-empty:p-4',
 		list: 'm-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-1.5',
 		/** A row: indented under its parent, and with the keyboard ring when it is the active one. */

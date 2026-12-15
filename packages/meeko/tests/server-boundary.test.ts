@@ -128,7 +128,7 @@ test('the ./password entry needs only node:crypto, which Node, Bun and Deno prov
 	assert.deepEqual(external, ['node:crypto'])
 	assert.equal(Object.keys(result.metafile.inputs).length, 1, 'the entry imports nothing else from Meeko')
 	const password = await import(pathToFileURL(await entry('./password')).href)
-	assert.deepEqual(Object.keys(password).sort(), ['hashPassword', 'needsRehash', 'verifyPassword'])
+	assert.deepEqual(Object.keys(password).sort(), ['generateTemporaryPassword', 'hashPassword', 'needsRehash', 'verifyPassword'])
 })
 
 test('server, node, bun, deno, cloudflare and build subpaths expose exactly their documented runtime values', async () => {

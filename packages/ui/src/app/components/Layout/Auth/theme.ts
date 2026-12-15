@@ -26,7 +26,7 @@ const cardPanel = [cardTheme({ padding: 'lg' }).base(), 'ui-surface-raised p-(--
  */
 export const layoutAuthTheme = defineTheme({
 	slots: {
-		base: 'relative flex min-h-dvh w-full flex-col font-sans text-ui-foreground',
+		base: 'relative flex min-h-(--ui-viewport-height) w-full flex-col font-sans text-ui-foreground',
 		skip: skipLink,
 		body: 'flex w-full min-w-0 flex-1 flex-col',
 		column: 'box-border flex min-w-0 flex-1 flex-col px-(--ui-container-padding) pt-[max(var(--ui-space-8),env(safe-area-inset-top))] pb-[max(var(--ui-space-8),env(safe-area-inset-bottom))]',
@@ -37,7 +37,7 @@ export const layoutAuthTheme = defineTheme({
 		heading: 'min-w-0',
 		content: 'min-w-0',
 		footer: 'text-sm/normal text-ui-muted',
-		aside: 'flex min-w-0 flex-col overflow-y-auto self-start max-desktop:hidden desktop:sticky desktop:top-0 desktop:h-dvh [&>*]:flex-1',
+		aside: 'flex min-w-0 flex-col overflow-y-auto self-start max-desktop:hidden desktop:sticky desktop:top-0 desktop:h-(--ui-viewport-height) [&>*]:flex-1',
 	},
 	variants: {
 		width: slotScale('main', containerSizes, 'max-w-(--ui-container-size)'),

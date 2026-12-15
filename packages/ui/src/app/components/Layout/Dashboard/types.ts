@@ -91,6 +91,15 @@ export type UILayoutDashboardProps = Omit<ElementAttributes<'div'>, 'class'> &
 			readonly scroll?: UILayoutDashboardScroll
 			/** Ancho máximo del contenido, el de `<UIContainer>`; `"full"` por defecto. */
 			readonly width?: UIContainerSize
+			/**
+			 * Dónde queda un contenido más estrecho que la página (`width`): `"center"` (por defecto) lo centra y `"start"` lo
+			 * deja al inicio de la columna, para que el título no se desplace entre páginas de distinto ancho. También en
+			 * `ui.defaults.layoutDashboard` y en `layoutProps` de una página.
+			 *
+			 * @since 2.2.0
+			 * @example `<UILayoutDashboard width="lg" align="start">…</UILayoutDashboard>`
+			 */
+			readonly align?: 'center' | 'start'
 			/** Margen lateral del contenido y de la barra superior, el de `<UIContainer>`; `"md"` por defecto. Con `"none"`, la barra conserva el de `"md"`. */
 			readonly gutter?: UIContainerGutter
 			/** Sin margen lateral ni relleno vertical, y con el contenido a toda la altura disponible; `false` por defecto. */

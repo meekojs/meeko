@@ -4,7 +4,13 @@ import type { tableTheme } from './theme'
 
 /**
  * Props de una tabla semántica. `ui` añade clases a sus slots: `base` (el contenedor que la desplaza), `table`,
- * `caption`, `section`, `row`, `bodyRow`, `headerCell`, `cell`, `footerCell` y `empty`.
+ * `caption`, `section`, `row`, `bodyRow`, `rowButton`, `headerCell`, `cell`, `footerCell` y `empty`.
+ *
+ * Con `on:rowClick` cada fila se pulsa: un `<button type="button">` sin texto en la celda del encabezado de fila (`rowHeader`, o la
+ * primera) se estira sobre toda la fila y es su único control enfocable; los enlaces y botones de las demás celdas quedan por encima y
+ * no la activan. Sin `on:rowClick` el HTML no cambia.
+ *
+ * @since 2.2.0 `on:rowClick` y `rowLabel`.
  *
  * @example const props: UITableProps<{ id: number }> = { rows: [], columns: [{ key: 'id', label: 'ID', numeric: true }], rowKey: 'id' }
  */
@@ -57,6 +63,14 @@ export type UITableProps<T extends object> = Omit<
 			 */
 			columnSort?: (column: TableColumn<T>) => 'ascending' | 'descending' | 'none' | undefined
 			/**
+			 * Nombre accesible del botón de una fila que se pulsa (`on:rowClick`); por defecto, el texto de la celda que lo
+			 * contiene. Sin `on:rowClick` no se usa.
+			 *
+			 * @since 2.2.0
+			 * @example `<UITable bind:rowLabel="(row) => `Ver ${row.id}`" on:rowClick="(row) => open(row)" … />`
+			 */
+			rowLabel?: (row: T) => string
+			/**
 			 * Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la tabla es un
 			 * sólido de ese color, con el texto que más contraste le da. Sustituye a la superficie neutra. Va en
 			 * `--ui-surface-source`, con la clase `ui-surface`.
@@ -69,8 +83,8 @@ export type UITableProps<T extends object> = Omit<
 			class?: string
 		}
 	>,
-	// Each column decides them, and the table the one of its edges.
-	'numeric' | 'rowHeader' | 'nowrap' | 'edge'
+	// Each column decides them, the table the one of its edges, and a listener of `rowClick` whether its rows are pressed.
+	'numeric' | 'rowHeader' | 'nowrap' | 'edge' | 'clickable'
 >
 
 /** Valor de presentación de una celda; null y undefined se muestran vacíos. */

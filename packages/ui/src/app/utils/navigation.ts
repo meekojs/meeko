@@ -42,7 +42,7 @@ export function isCurrentLink(item: CurrentCandidate, current: string | undefine
 export type ActiveCheck = (to: string, options?: { readonly params?: unknown; readonly prefix?: boolean }) => 'page' | 'true' | false
 
 /** What a link needs to be checked against the active route. */
-interface RouteCandidate extends CurrentCandidate {
+export interface RouteCandidate extends CurrentCandidate {
 	readonly params?: unknown
 	readonly match?: 'exact' | 'prefix' | undefined
 }

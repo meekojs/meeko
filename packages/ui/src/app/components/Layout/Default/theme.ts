@@ -29,7 +29,7 @@ const transparentAtTop = [
  */
 export const layoutDefaultTheme = defineTheme({
 	slots: {
-		base: 'group/site relative flex min-h-dvh w-full flex-col font-sans text-ui-foreground',
+		base: 'group/site relative flex min-h-(--ui-viewport-height) w-full flex-col font-sans text-ui-foreground',
 		skip: skipLink,
 		header: 'z-(--ui-z-sticky) w-full shrink-0',
 		// With a sidebar, the row of the sidebar and the page: the sidebar sticks under the header and a narrow screen stacks them.

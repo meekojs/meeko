@@ -7,6 +7,7 @@ import type { Database } from '../db/pool'
 import type { ClaudeClient, ContentBlock, MessageParam } from './client'
 import type { FactChanges } from './facts'
 import type { ApplyOptions, GateCheck, Proposal, ProposalOutcome } from './gate'
+import type { PendingWork } from './pending'
 
 import { createSourceContext, withSourceContext } from '../content/repository'
 import { finishAgentRun, lastCompletedFacts, staleRunMinutes, startAgentRun, updateAgentRunReport } from '../db/agent-runs'
@@ -15,7 +16,8 @@ import { publishDocumentation } from '../publish'
 import { isSkillFile } from '../sources/skill'
 import { createClaudeClient, isToolUse, requestTimeoutMs, responseText } from './client'
 import { changedFactCount, codeFacts, codeFactTexts, diffFacts } from './facts'
-import { applyProposals, checkProposals } from './gate'
+import { applyProposals, checkProposals, keepProposals } from './gate'
+import { readPendingWork } from './pending'
 import { cutOffNotice, finishReminder, limitNotice, runBrief, systemPrompt } from './prompt'
 import { createAgentTools, maxSummaryChars, plainText, toolResult } from './tools'
 import { createWorkspace, readDocumentationState } from './workspace'
@@ -74,6 +76,8 @@ export const runDeadlineMinutes = maxRunMinutes + requestTimeoutMs / 60_000
 export interface DocsAgentGate {
 	checkProposals(db: Database, proposals: readonly Proposal[]): Promise<GateCheck[]>
 	applyProposals(db: Database, proposals: readonly Proposal[], checks: readonly GateCheck[], options: ApplyOptions): Promise<ProposalOutcome[]>
+	/** Keeps as drafts, without checking them, the proposals of a run that ends before the gate stored them. */
+	keepProposals(db: Database, proposals: readonly Proposal[], options: Pick<ApplyOptions, 'author'>): Promise<ProposalOutcome[]>
 }
 
 /** Why the loop stopped: the model called `finish`, ended without it, or a limit of the run. */
@@ -122,6 +126,8 @@ export interface DocsAgentRunResult {
 	readonly model: string
 	readonly summary: string
 	readonly suggestions: readonly string[]
+	/** What the run did not get to, for the next one. */
+	readonly remaining: readonly string[]
 	/** What the gate did with each proposal; empty in a dry run. */
 	readonly outcomes: readonly ProposalOutcome[]
 	/** The checks of the gate, which is all a dry run gives. */
@@ -156,11 +162,15 @@ export class DocsAgentInterruptedError extends Error {
  * ended it with `finish` before any limit: a run cut by a limit, or ended only because a limit told
  * the model to, leaves the changes for the next one too. The report of the run records each outcome
  * of the gate as it is stored, so a run that fails or dies meanwhile still says what it published.
+ *
+ * A run goes on where the last one stopped ({@link readPendingWork}): the drafts it left to continue
+ * are proposals from the start, so they reach the gate also when the model does nothing with them. A
+ * run that fails or is interrupted keeps its proposals for the next one. A dry run stores neither.
  */
 export async function runDocsAgent(options: DocsAgentOptions): Promise<DocsAgentRunResult> {
 	const db = options.db ?? database()
 	const client = options.client ?? createClaudeClient()
-	const gate = options.gate ?? { checkProposals, applyProposals }
+	const gate = options.gate ?? { checkProposals, applyProposals, keepProposals }
 	const emit = (event: DocsAgentEvent): void => options.onEvent?.(event)
 	const { signal } = options
 	const interrupted = (): void => {
@@ -170,6 +180,8 @@ export async function runDocsAgent(options: DocsAgentOptions): Promise<DocsAgent
 	const run = await startAgentRun(db, { trigger: options.trigger, model: client.model })
 	const usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, requests: 0 }
 	let report: AgentRunReport = {}
+	let proposed: ReadonlyMap<string, Proposal> = new Map()
+	let resumed: ReadonlyMap<string, Proposal> = new Map()
 	try {
 		const state = await readDocumentationState(db)
 		const context = createSourceContext(state.documents, 'es')
@@ -178,16 +190,22 @@ export async function runDocsAgent(options: DocsAgentOptions): Promise<DocsAgent
 		const previous = await lastCompletedFacts(db)
 		const changes: FactChanges | null = previous ? diffFacts(previous, facts) : null
 		const changedFacts = changes ? changedFactCount(changes) : null
-		report = changedFacts === null ? {} : { changedFacts }
+		const pending = await readPendingWork(db, agentAuthor)
+		// Until the model says what remains, it is what the last run left.
+		report = { ...(changedFacts === null ? {} : { changedFacts }), ...(options.dryRun ? {} : { remaining: pending.remaining }) }
 		emit({ type: 'start', runId: run.id, model: client.model, changedFacts })
 
 		const tools = createAgentTools(createWorkspace({ db, state, context, facts: texts, changes, ...(options.root ? { root: options.root } : {}), checkProposals: (proposals) => gate.checkProposals(db, proposals) }))
-		const loop = await converse({ client, tools, trigger: options.trigger, changes, usage, emit, maxTurns: options.maxTurns ?? maxTurns, maxOutputTokens: options.maxOutputTokens ?? maxRunOutputTokens, maxInputTokens: options.maxInputTokens ?? maxRunInputTokens, interrupted, ...(signal ? { signal } : {}) })
+		for (const proposal of pending.proposals) tools.state.proposals.set(proposal.file, proposal)
+		proposed = tools.state.proposals
+		resumed = new Map(tools.state.proposals)
+		const loop = await converse({ client, tools, trigger: options.trigger, changes, pending, usage, emit, maxTurns: options.maxTurns ?? maxTurns, maxOutputTokens: options.maxOutputTokens ?? maxRunOutputTokens, maxInputTokens: options.maxInputTokens ?? maxRunInputTokens, interrupted, ...(signal ? { signal } : {}) })
 		const finish = tools.state.finish
 		const summary = finish?.summary ?? (loop.lastText ? plainText(loop.lastText).slice(0, maxSummaryChars) : 'The agent ended without a summary.')
 		const suggestions = finish?.suggestions ?? []
 		const proposals = [...tools.state.proposals.values()]
-		report = { ...report, suggestions }
+		const remaining = finish?.remaining ?? pending.remaining
+		report = { ...report, suggestions, ...(options.dryRun ? {} : { remaining }) }
 
 		emit({ type: 'gate', proposals: proposals.length, dryRun: options.dryRun === true })
 		interrupted()
@@ -206,7 +224,7 @@ export async function runDocsAgent(options: DocsAgentOptions): Promise<DocsAgent
 					// Only progress: the report in memory is still stored when the run ends.
 				}
 			}
-			outcomes = proposals.length ? await gate.applyProposals(db, proposals, checks, { author: agentAuthor, onOutcome: record, ...(signal ? { signal } : {}) }) : []
+			outcomes = proposals.length ? await gate.applyProposals(db, proposals, checks, { author: agentAuthor, onOutcome: record, unfinished: !finish || loop.limit !== null, ...(signal ? { signal } : {}) }) : []
 			report = { ...report, outcomes }
 			// A skill file is not shown by the site, so publishing one needs no snapshot.
 			const shown = outcomes.filter((outcome) => (outcome.action === 'published' || outcome.action === 'created') && !isSkillFile(outcome.file)).length
@@ -227,10 +245,20 @@ export async function runDocsAgent(options: DocsAgentOptions): Promise<DocsAgent
 			...(keepFacts ? { facts } : {}),
 			...(snapshotId === null ? {} : { snapshotId }),
 		})
-		return { runId: run.id, model: client.model, summary, suggestions, outcomes, checks, changedFacts, usage, snapshotId, turns: loop.turns, stoppedBy: loop.stoppedBy, limit: loop.limit, dryRun: options.dryRun === true }
+		return { runId: run.id, model: client.model, summary, suggestions, remaining, outcomes, checks, changedFacts, usage, snapshotId, turns: loop.turns, stoppedBy: loop.stoppedBy, limit: loop.limit, dryRun: options.dryRun === true }
 	} catch (error) {
 		// Whatever failed after the signal, such as the request it aborted, failed because of it.
 		const failure = signal?.aborted && !(error instanceof DocsAgentInterruptedError) ? new DocsAgentInterruptedError('The run was interrupted', { cause: error }) : error
+		if (!options.dryRun) {
+			const stored = new Set(report.outcomes?.map((outcome) => outcome.file))
+			// A proposal that the run only took up again is still the draft it was.
+			const unstored = [...proposed.values()].filter((proposal) => !stored.has(proposal.file) && resumed.get(proposal.file) !== proposal)
+			try {
+				if (unstored.length) report = { ...report, outcomes: [...(report.outcomes ?? []), ...(await gate.keepProposals(db, unstored, { author: agentAuthor }))] }
+			} catch {
+				// The original error matters more, such as a database that is gone.
+			}
+		}
 		const reason = signal?.aborted && signal.reason instanceof Error ? ` (${signal.reason.message})` : ''
 		try {
 			await finishAgentRun(db, run.id, { status: 'failed', error: `${messageOf(failure)}${reason}`, report, usage })
@@ -247,6 +275,7 @@ interface Conversation {
 	readonly tools: ReturnType<typeof createAgentTools>
 	readonly trigger: string
 	readonly changes: FactChanges | null
+	readonly pending: PendingWork
 	readonly usage: { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; requests: number }
 	readonly emit: (event: DocsAgentEvent) => void
 	readonly maxTurns: number
@@ -280,7 +309,7 @@ async function converse(input: Conversation): Promise<ConversationEnd> {
 	const { client, tools, usage, emit } = input
 	if (!Number.isSafeInteger(input.maxTurns) || input.maxTurns < 1) throw new RangeError('maxTurns must be a positive integer')
 	const system = systemPrompt()
-	const messages: MessageParam[] = [{ role: 'user', content: runBrief({ trigger: input.trigger, changes: input.changes }) }]
+	const messages: MessageParam[] = [{ role: 'user', content: runBrief({ trigger: input.trigger, changes: input.changes, pending: input.pending }) }]
 	let reminded = false
 	let limit: DocsAgentLimit | null = null
 	const deadline = Date.now() + maxRunMinutes * 60_000

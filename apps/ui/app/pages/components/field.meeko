@@ -115,6 +115,40 @@
 			</UIField>
 		</DocsPreview>
 		<DocsCode bind:code="code.meta" />
+		<h2 id="width">{t('field.width.title')}</h2>
+		<p>
+			<DocsText key="field.width.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="postal-code"
+				width="xs"
+				bind:label="t('field.width.label')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UIInput
+						inputmode="numeric"
+						bind:id="id"
+					/>
+				</snippet>
+			</UIField>
+			<UIField
+				id="width-auto"
+				width="auto"
+				bind:label="t('field.width.auto')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UINumberInput bind:id="id" />
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.width" />
 		<h2 id="use-form">{t('field.useForm.title')}</h2>
 		<p>
 			<DocsText key="field.useForm.text" />

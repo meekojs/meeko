@@ -13,7 +13,7 @@ import { defineTheme } from '../../../utils/theme'
  */
 export const layoutLandingTheme = defineTheme({
 	slots: {
-		base: 'relative flex min-h-dvh w-full flex-col font-sans text-ui-foreground',
+		base: 'relative flex min-h-(--ui-viewport-height) w-full flex-col font-sans text-ui-foreground',
 		skip: skipLink,
 		main: 'flex w-full min-w-0 flex-1 flex-col',
 		action: [

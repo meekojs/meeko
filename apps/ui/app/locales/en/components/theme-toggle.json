@@ -32,6 +32,10 @@
 		"a11y": {
 			"title": "Accessibility",
 			"text": "It works without JavaScript because it is a real form. The <code>cycle</code> mode is a button whose name states the current theme and the next one; the <code>select</code> mode is a radio group with the native keyboard. When you replace the text with an icon, the name is kept as the accessible label."
+		},
+		"shows": {
+			"title": "Show the next one",
+			"text": "In cycle mode the button paints the current theme. With <code>shows=\"next\"</code> (<code>\"current\"</code> by default) it paints the one it will switch to, which is the usual choice when there are only two themes and the button acts as a switch: a sun in the dark theme. The accessible name always says both themes, the current and the next one."
 		}
 	}
 }

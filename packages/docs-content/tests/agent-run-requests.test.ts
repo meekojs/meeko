@@ -33,6 +33,15 @@ describe('requests of a run of the documentation agent', { skip: skipWithoutData
 		assert.equal((await requestAgentRun(database.db, { requestedBy: 'luis' })).created, false, 'a running request is open too')
 	})
 
+	test('a person who asks for a run takes over the waiting request of a release, without its budget', async () => {
+		const factsHash = 'a'.repeat(64)
+		const { request: release } = await requestAgentRun(database.db, { requestedBy: 'release', release: { tokenBudget: 500_000, factsHash } })
+
+		const { request, created } = await requestAgentRun(database.db, { requestedBy: 'ana' })
+
+		assert.deepEqual([request.id, request.requestedBy, request.tokenBudget, request.factsHash, created], [release.id, 'ana', null, factsHash, false])
+	})
+
 	test('a request is taken once, ended with its run, and then another can be requested', async () => {
 		const { request } = await requestAgentRun(database.db, { requestedBy: 'ana' })
 		const taken = await claimAgentRunRequest(database.db)

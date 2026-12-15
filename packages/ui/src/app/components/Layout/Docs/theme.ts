@@ -12,7 +12,7 @@ import { defineTheme } from '../../../utils/theme'
  */
 export const layoutDocsTheme = defineTheme({
 	slots: {
-		base: 'group/page flex min-h-dvh flex-col font-sans text-ui-foreground',
+		base: 'group/page flex min-h-(--ui-viewport-height) flex-col font-sans text-ui-foreground',
 		skip: skipLink,
 		// Notices under the header, on the width of the page; without any, it takes no room.
 		notices: 'mx-auto box-border grid w-full max-w-(--ui-page-width) gap-2 px-(--ui-container-gutter-md) pt-3 not-has-[*]:hidden',

@@ -3,6 +3,8 @@
 // module loads the render; the tests compare them.
 import * as v from 'valibot'
 
+import { jsonSchemaOf, objectSchema } from './mcp-json-schema'
+
 /** Documents of one request: what a run of the agent publishes at most without review. */
 export const maxChanges = 8
 const maxEdits = 40
@@ -43,29 +45,28 @@ export const changesInput = v.strictObject({
 	),
 })
 
-const object = (properties: Record<string, object>, required: readonly string[] = []) => ({ type: 'object', additionalProperties: false, required, properties })
 const fileProperty = { type: 'string', ...path, description: 'The document, such as docs/api.md, docs/en/api.md or plugins/meeko/skills/meeko/references/forms.md.' }
 const localeProperty = { enum: locales, description: 'Only this language: es are the originals, en the translations.' }
 const lineProperty = { type: 'integer', minimum: 1 }
 const idProperty = { type: 'integer', minimum: 1, description: 'The revision id, as list_drafts gives it.' }
 
 const jsonSchemas = new Map<unknown, object>([
-	[listDocumentsInput, object({ locale: localeProperty, kind: { enum: kinds } })],
-	[readDocumentInput, object({ file: fileProperty, from_line: lineProperty, to_line: lineProperty }, ['file'])],
-	[searchDocumentsInput, object({ query: { type: 'string', ...query, description: 'A literal text, such as useForm.' }, locale: localeProperty }, ['query'])],
-	[describeSymbolInput, object({ id: { type: 'string', ...path, description: 'A fact id: @meekojs/meeko#signal, cli:dev, diagnostic:MEEK138, config:server, ui:UIButton…' } }, ['id'])],
-	[translationDiffInput, object({ file: fileProperty }, ['file'])],
-	[guideInput, object({ name: { enum: docsGuides } }, ['name'])],
-	[draftInput, object({ id: idProperty }, ['id'])],
+	[listDocumentsInput, objectSchema({ locale: localeProperty, kind: { enum: kinds } })],
+	[readDocumentInput, objectSchema({ file: fileProperty, from_line: lineProperty, to_line: lineProperty }, ['file'])],
+	[searchDocumentsInput, objectSchema({ query: { type: 'string', ...query, description: 'A literal text, such as useForm.' }, locale: localeProperty }, ['query'])],
+	[describeSymbolInput, objectSchema({ id: { type: 'string', ...path, description: 'A fact id: @meekojs/meeko#signal, cli:dev, diagnostic:MEEK138, config:server, ui:UIButton…' } }, ['id'])],
+	[translationDiffInput, objectSchema({ file: fileProperty }, ['file'])],
+	[guideInput, objectSchema({ name: { enum: docsGuides } }, ['name'])],
+	[draftInput, objectSchema({ id: idProperty }, ['id'])],
 	[
 		changesInput,
-		object(
+		objectSchema(
 			{
 				changes: {
 					type: 'array',
 					minItems: 1,
 					maxItems: maxChanges,
-					items: object(
+					items: objectSchema(
 						{
 							file: fileProperty,
 							note: { type: 'string', ...note, description: 'Why, in one line: it becomes the note of the revision.' },
@@ -74,7 +75,7 @@ const jsonSchemas = new Map<unknown, object>([
 								minItems: 1,
 								maxItems: maxEdits,
 								description: 'Exact replacements, applied in order. Prefer them for a document that exists.',
-								items: object({ old_text: { type: 'string', minLength: 1, ...text, description: 'Text that appears once, without the line numbers of read_document.' }, new_text: { type: 'string', ...text } }, ['old_text', 'new_text']),
+								items: objectSchema({ old_text: { type: 'string', minLength: 1, ...text, description: 'Text that appears once, without the line numbers of read_document.' }, new_text: { type: 'string', ...text } }, ['old_text', 'new_text']),
 							},
 							markdown: { type: 'string', minLength: 1, ...text, description: 'The whole text, frontmatter included, instead of edits: for a new document or a rewrite.' },
 							base_hash: { type: 'string', pattern: hashPattern, description: 'The base_hash of read_document; required with markdown when the document exists.' },
@@ -88,9 +89,5 @@ const jsonSchemas = new Map<unknown, object>([
 	],
 ])
 
-/** `toJsonSchema` of the MCP server: the schema written next to each input. */
-export function docsMcpJsonSchema(schema: unknown): object {
-	const json = jsonSchemas.get(schema)
-	if (!json) throw new TypeError('An input of the documentation MCP server has no JSON Schema')
-	return json
-}
+/** `toJsonSchema` of the MCP server. */
+export const docsMcpJsonSchema = jsonSchemaOf(jsonSchemas)

@@ -42,6 +42,27 @@
 			"noneHint": "A new guide is first declared in the catalog of the code (packages/docs-content/src/content/catalog.ts).",
 			"back": "Back to Sources",
 			"others": "Other guides to write"
+		},
+		"emptyAgent": "The agent has no pending drafts in the sources.",
+		"draft": {
+			"title": "New page by the agent",
+			"description": "The agent wrote it but could not publish it. Fix it and create it, or discard it: while it stays here, the agent takes it up again in its next run.",
+			"why": "Why it waits",
+			"file": "File",
+			"since": "Waiting since",
+			"savedAt": "Last saved",
+			"problems": "What stopped it from being published",
+			"label": "Text of the page (Markdown)",
+			"hint": "Creating it stores it in the database, and the site shows it with the next snapshot. After that it is edited like any source, with its preview.",
+			"submit": "Create page",
+			"failed": "The page was not created",
+			"leave": "The draft has unsaved changes. Leave anyway?",
+			"discard": "Discard",
+			"discarding": "Discarding…",
+			"discardTitle": "Discard the draft",
+			"discardText": "Its text is deleted and cannot be recovered. The agent may propose the page again.",
+			"notDiscarded": "The draft was not discarded",
+			"note": "Reason of the agent"
 		}
 	}
 }

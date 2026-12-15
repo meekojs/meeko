@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 import test from 'node:test'
 
 import { PromptCancelled, promptPassword } from '../src/password-prompt.ts'
-import { hashPassword, needsRehash, verifyPassword } from '../src/password.ts'
+import { generateTemporaryPassword, hashPassword, needsRehash, verifyPassword } from '../src/password.ts'
 
 // A hash in the format that apps wrote by hand before 1.2: scrypt N=2^17, r=8, p=1, a 32-byte salt
 // and a 64-byte key. Generated once with node:crypto for the password below.
@@ -151,4 +151,16 @@ test('the terminal prompt reads twice in raw mode without echo, with Backspace, 
 	await assert.rejects(promptPassword(pipe('\n') as never, output), { message: 'La contraseña está vacía' })
 	assert.equal(await promptPassword(pipe('secret\n') as never, output), 'secret')
 	await assert.rejects(promptPassword(pipe(`${'ñ'.repeat(2049)}\n`) as never, output), { message: 'La contraseña supera 4096 bytes' })
+})
+
+test('generateTemporaryPassword gives groups of characters that nobody mistakes, different each time', () => {
+	const passwords = Array.from({ length: 200 }, () => generateTemporaryPassword())
+
+	for (const password of passwords) assert.match(password, /^[A-HJ-NP-Za-km-np-z2-9]{4}(?:-[A-HJ-NP-Za-km-np-z2-9]{4}){3}$/)
+	assert.equal(new Set(passwords).size, passwords.length)
+	assert.match(generateTemporaryPassword({ groups: 2, groupLength: 6 }), /^\w{6}-\w{6}$/)
+})
+
+test('generateTemporaryPassword refuses a password that is too short, too long or has no whole groups', () => {
+	for (const options of [{ groups: 2 }, { groups: 0 }, { groups: -4, groupLength: -4 }, { groupLength: 2.5 }, { groups: 1000 }, { groups: NaN }]) assert.throws(() => generateTemporaryPassword(options), RangeError, JSON.stringify(options))
 })

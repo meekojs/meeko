@@ -4,8 +4,8 @@
 		"en": "Data in reading order."
 	},
 	"columns": {
-		"es": "Columnas en espacios amplios; una en móvil.",
-		"en": "Columns in wide spaces; one on mobile."
+		"es": "Columnas en espacios amplios; una en móvil. Acepta número o cadena, como `columns` de `<UIFieldGroup>`.",
+		"en": "Columns in wide spaces; one on mobile. It accepts a number or a string, like `columns` of `<UIFieldGroup>`."
 	},
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",

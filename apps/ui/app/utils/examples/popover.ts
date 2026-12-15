@@ -35,6 +35,27 @@ export const popoverExamples = {
   <button role="menuitem">Perfil</button>
   <button role="menuitem">Cerrar sesión</button>
 </UIPopover>`,
+	popoverOwnTrigger: `<UIPopover role="dialog" label="Más información">
+  <snippet name="anchor" params="trigger">
+    <UIButton variant="outline" bind="trigger">Más información</UIButton>
+  </snippet>
+  <p>Con <code>bind="trigger"</code> el botón lleva el anclaje, <code>aria-expanded</code> y el foco de vuelta.</p>
+</UIPopover>`,
+	popoverLoading: `<!-- app/components/ProjectSummary.meeko carga sus datos con await useApi(...) -->
+<UIPopover role="dialog" label="Resumen del proyecto" lazy bind:loadingDelay="150">
+  <snippet name="trigger">Resumen</snippet>
+  <snippet name="loading"><UISkeleton bind:lines="3" /></snippet>
+  <snippet name="error" params="error, retry">
+    <p>No se pudo cargar: {error.message}</p>
+    <UIButton on:click="retry">Reintentar</UIButton>
+  </snippet>
+  <ProjectSummary bind:id="projectId" />
+</UIPopover>`,
+	popoverUi: `<!-- ui.base va al contenido y ui.trigger, al botón que pinta Meeko (triggerClass está obsoleta) -->
+<UIPopover bind:ui="{ base: 'w-80', trigger: 'font-semibold' }">
+  <snippet name="trigger">Filtrar</snippet>
+  ...
+</UIPopover>`,
 }
 
 export const popoverEnglishExamples = {
@@ -73,5 +94,26 @@ export const popoverEnglishExamples = {
   </snippet>
   <button role="menuitem">Profile</button>
   <button role="menuitem">Sign out</button>
+</UIPopover>`,
+	popoverOwnTrigger: `<UIPopover role="dialog" label="More information">
+  <snippet name="anchor" params="trigger">
+    <UIButton variant="outline" bind="trigger">More information</UIButton>
+  </snippet>
+  <p>With <code>bind="trigger"</code> the button carries the anchor, <code>aria-expanded</code> and the focus return.</p>
+</UIPopover>`,
+	popoverLoading: `<!-- app/components/ProjectSummary.meeko loads its data with await useApi(...) -->
+<UIPopover role="dialog" label="Project summary" lazy bind:loadingDelay="150">
+  <snippet name="trigger">Summary</snippet>
+  <snippet name="loading"><UISkeleton bind:lines="3" /></snippet>
+  <snippet name="error" params="error, retry">
+    <p>It could not be loaded: {error.message}</p>
+    <UIButton on:click="retry">Retry</UIButton>
+  </snippet>
+  <ProjectSummary bind:id="projectId" />
+</UIPopover>`,
+	popoverUi: `<!-- ui.base goes to the content and ui.trigger to the button Meeko paints (triggerClass is deprecated) -->
+<UIPopover bind:ui="{ base: 'w-80', trigger: 'font-semibold' }">
+  <snippet name="trigger">Filter</snippet>
+  ...
 </UIPopover>`,
 }

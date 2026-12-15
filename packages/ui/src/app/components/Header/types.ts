@@ -44,7 +44,8 @@ export type UIHeaderMenuMode = 'dropdown' | 'drawer'
  * acciones. En una pantalla estrecha los enlaces pasan a un menú nativo con `popover`, sin JavaScript
  * y sin mover la página, o, con `menuMode="drawer"`, a un panel modal. Sus snippets son `brand`, `nav`, `actions`, `menu` e `icon` (el icono de un
  * enlace, con el enlace y si se pinta en el menú). `ui` añade clases a sus slots: `base`, `bar`, `nav`,
- * `link` (cada enlace de la barra y del menú), `actions`, `toggle`, `menu` y `menuNav`. Desde `1.16`, los
+ * `link` (cada enlace de la barra y del menú), `actions`, `toggle`, `menu` y `menuNav`, y, con `menuMode="drawer"`,
+ * los del panel: `menuHeading`, `menuTitle`, `menuClose` y `menuBody`. Desde `1.16`, los
  * demás atributos (`id`, `data-*`, `aria-*`…) llegan al `<header>`: `data-theme="dark"` hace de la barra y de
  * su menú una isla del tema oscuro.
  *
@@ -74,7 +75,8 @@ export type UIHeaderProps = Omit<ElementAttributes<'header'>, 'class'> &
 			 * Cómo se abre el menú de las pantallas estrechas: `"dropdown"` (por defecto) es un desplegable bajo la barra,
 			 * que no retiene el foco ni lleva botón de cerrar; `"drawer"` lo abre en un `<UIDrawer>` modal que retiene el foco,
 			 * con título (`menuLabel`), botón de cerrar (texto `header.close` de `ui.messages`) y cierre con Escape o al
-			 * pulsar fuera; `menuSide` elige el lado. En un panel, las clases de `ui.menu` van al `<dialog>`, y `ui.menuNav` y
+			 * pulsar fuera; `menuSide` elige el lado. En un panel, las clases de `ui.menu` van al `<dialog>`, `ui.menuHeading`, `ui.menuTitle`,
+			 * `ui.menuClose` y `ui.menuBody`, a sus partes, y `ui.menuNav` y
 			 * `ui.link` se aplican como en el desplegable. Admite `ui.defaults.header.menuMode`.
 			 *
 			 * @since 1.18.0

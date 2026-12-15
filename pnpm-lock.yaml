@@ -375,9 +375,6 @@ catalogs:
     ws:
       specifier: 8.23.0
       version: 8.23.0
-    zod:
-      specifier: ^4.6.7
-      version: 4.6.7
   typescript6:
     typescript:
       specifier: npm:@typescript/typescript6@6.0.2
@@ -441,9 +438,6 @@ importers:
       '@meekojs/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@modelcontextprotocol/sdk':
-        specifier: 'catalog:'
-        version: 1.32.2(supports-color@10.2.2)(zod@4.6.7)
       meeko-docs:
         specifier: workspace:*
         version: link:../../packages/docs
@@ -453,10 +447,10 @@ importers:
       valibot:
         specifier: 'catalog:'
         version: 1.5.0(typescript@7.0.2)
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
     devDependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: 'catalog:'
+        version: 1.32.2(supports-color@10.2.2)(zod@4.6.7)
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2

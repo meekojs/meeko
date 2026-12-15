@@ -104,7 +104,8 @@
 		"AGENT_RUN_NOT_FOUND": "Esa ejecución del agente no existe.",
 		"GUIDE_NOT_PENDING": "Esa guía ya no está pendiente: alguien la creó o el catálogo no la declara. Búscala en Fuentes.",
 		"TRANSLATION_EXISTS": "Esa página ya tiene traducción: recarga la página para editarla.",
-		"ISSUE_NOT_FOUND": "Ese error ya no existe: puede que se haya borrado su proyecto."
+		"ISSUE_NOT_FOUND": "Ese error ya no existe: puede que se haya borrado su proyecto.",
+		"DOCUMENT_DRAFT_NOT_FOUND": "Ese borrador ya no existe: alguien creó la página o lo descartó. Búscala en Fuentes."
 	},
 	"validation": {
 		"username": "Escribe tu usuario.",
@@ -202,7 +203,7 @@
 		"actionHelp": {
 			"published": "La revisión pasó las comprobaciones y se publicó.",
 			"created": "Es una página nueva y se creó ya publicada.",
-			"draft": "No pasó alguna comprobación: queda como borrador para que una persona lo revise.",
+			"draft": "No pasó alguna comprobación o superó el límite de la ejecución: su texto queda como borrador.",
 			"rejected": "No se guardó: la página no se puede crear o el texto no es válido.",
 			"unchanged": "Es el mismo texto que ya muestra el site: no hay nada que guardar."
 		}
@@ -249,5 +250,20 @@
 		"gitMissing": "Git ya no tiene este archivo.",
 		"previewOnly": "Solo las guías y la referencia del site tienen vista previa.",
 		"notTranslation": "Solo una traducción con su original importado se puede marcar como traducida."
+	},
+	"agentDrafts": {
+		"overdue": {
+			"plural": "count",
+			"forms": {
+				"one": "{count} borrador del agente lleva más de {days} días sin revisar",
+				"other": "{count} borradores del agente llevan más de {days} días sin revisar"
+			}
+		},
+		"overdueText": "La web no muestra su texto hasta que alguien lo publique o el agente lo termine.",
+		"show": "Ver los borradores",
+		"since": "Desde {date}",
+		"review": "Revisar el borrador",
+		"newPages": "Páginas nuevas del agente",
+		"newPagesLead": "El agente las escribió, pero no pudo publicarlas y todavía no existen. Revísalas para crearlas o descartarlas."
 	}
 }

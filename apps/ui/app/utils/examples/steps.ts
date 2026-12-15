@@ -49,6 +49,11 @@ export const stepsExamples = {
     <UIBadge color="success" radius="sm">Fase {index + 1}</UIBadge>
   </snippet>
 </UISteps>`,
+	content: `<UISteps variant="timeline" aria-label="Entregas" bind:items="steps">
+  <snippet name="content" params="step, index">
+    <p>{notes[index]}</p>
+  </snippet>
+</UISteps>`,
 }
 
 /** The copyable examples of the steps page, in English. */
@@ -100,6 +105,11 @@ export const stepsEnglishExamples = {
 	list: `<UISteps variant="list" bind:items="process">
   <snippet name="aside" params="item, index">
     <UIBadge color="success" radius="sm">Phase {index + 1}</UIBadge>
+  </snippet>
+</UISteps>`,
+	content: `<UISteps variant="timeline" aria-label="Deliveries" bind:items="steps">
+  <snippet name="content" params="step, index">
+    <p>{notes[index]}</p>
   </snippet>
 </UISteps>`,
 }

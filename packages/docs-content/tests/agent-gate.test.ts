@@ -10,13 +10,14 @@ import type { SourceEntry } from '../src/sources/discover'
 import type { TestDatabase } from './support/database'
 
 import { applyProposals, changedWhileWorkingReason, checkProposals, maxAutoPublishedPerRun, maxChangedLineRatio, maxProposalsPerRun, overPublishLimitReason } from '../src/agent/gate'
-import { createRevision, getRevision, listRevisions, publishRevision, renderDocuments } from '../src/db/revisions'
+import { getDocumentDraft } from '../src/db/document-drafts'
+import { createRevision, getRevision, listResumableDrafts, listRevisions, publishRevision, renderDocuments } from '../src/db/revisions'
 import { getSource } from '../src/db/sources'
 import { contentHash } from '../src/sources/overlay'
 import { createTestDatabase, guide, insertDocuments, reference, referencePage, skipWithoutDatabase, translation } from './support/database'
 
 const author = 'docs-agent'
-const timeout = 180_000
+const timeout = 240_000
 
 describe('the gate of the documentation agent', { skip: skipWithoutDatabase, timeout }, () => {
 	let database: TestDatabase
@@ -197,6 +198,21 @@ describe('the gate of the documentation agent', { skip: skipWithoutDatabase, tim
 		assert.equal((await renderDocuments(database.db)).documents.has('docs/guia-nueva.md'), false)
 	})
 
+	test('a new page that does not pass is kept as a draft, and creating it removes the draft', async () => {
+		const file = 'docs/reference/reactivity/provide.md'
+		const page = referencePage({ slug: 'provide', group: 'reactivity', symbol: '@meekojs/meeko#provide' })
+		const broken = { file, markdown: `${page}\nMira [la guía](/docs/no-existe).\n`, note: 'Documents provide' }
+
+		const { outcomes: kept } = await run(broken)
+		const draft = await getDocumentDraft(database.db, file)
+		const { outcomes: created } = await run({ ...broken, markdown: page })
+
+		assert.deepEqual([kept[0]!.action, kept[0]!.resumes], ['draft', true])
+		assert.deepEqual([draft?.markdown, draft?.author, draft?.note, draft?.problems], [broken.markdown, author, broken.note, kept[0]!.problems])
+		assert.equal(created[0]!.action, 'created')
+		assert.equal(await getDocumentDraft(database.db, file), null)
+	})
+
 	test('a new page of the reference may mark an example that does not compile alone', async () => {
 		const body = '## Uso\n\n<!-- no-check -->\n\n```ts\nuntrack(read)\n```\n'
 
@@ -286,6 +302,15 @@ describe('the gate of the documentation agent', { skip: skipWithoutDatabase, tim
 		)
 		assert.deepEqual(outcomes.at(-1)!.problems, [overPublishLimitReason])
 		assert.equal(await currentText(entries.at(-1)!), entries.at(-1)!.markdown)
+
+		const waiting = () => listResumableDrafts(database.db, author, 10)
+		assert.deepEqual(
+			(await waiting()).map((draft) => draft.file),
+			[entries.at(-1)!.file],
+			'the next run continues it',
+		)
+		await publishAsPerson(entries.at(-1)!, `${entries.at(-1)!.markdown!}\nLo que escribió una persona.\n`)
+		assert.deepEqual(await waiting(), [], 'unless a person published another text since')
 	})
 
 	test('a new document takes its place in the limit before the edits, whose drafts are not lost', async () => {

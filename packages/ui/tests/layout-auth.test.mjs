@@ -49,17 +49,17 @@ test('UILayoutAuth: the aside exists only in split with its snippet, on the side
 		assert.equal(column.includes(formColumn ?? 'none'), present, `${attributes}: form column`)
 		if (present) {
 			const aside = classesOf(html, '<aside|max-desktop:hidden')
-			for (const name of [asideColumn, 'desktop:sticky', 'desktop:top-0', 'desktop:h-dvh', 'max-desktop:hidden']) assert.ok(aside.includes(name), `${attributes}: ${name}`)
+			for (const name of [asideColumn, 'desktop:sticky', 'desktop:top-0', 'desktop:h-(--ui-viewport-height)', 'max-desktop:hidden']) assert.ok(aside.includes(name), `${attributes}: ${name}`)
 		}
 	}
 })
 
 test('UILayoutAuth: variant card puts the panel on the card recipe, the page on the muted surface and the footer outside', async (context) => {
 	const plain = await render(context, '', everything)
-	assert.ok(!classesOf(plain, 'min-h-dvh').includes('ui-surface-neutral'))
+	assert.ok(!classesOf(plain, 'min-h-\\(--ui-viewport-height\\)').includes('ui-surface-neutral'))
 	assert.ok(!classesOf(plain, 'gap-\\(--ui-space-6\\)').includes('ui-surface-raised'))
 	const html = await render(context, 'variant="card"', everything)
-	assert.ok(classesOf(html, 'min-h-dvh').includes('ui-surface-neutral'))
+	assert.ok(classesOf(html, 'min-h-\\(--ui-viewport-height\\)').includes('ui-surface-neutral'))
 	const panel = classesOf(html, 'ui-surface-raised')
 	for (const name of ['p-(--card-padding)', '[--card-padding:var(--ui-space-6)]', 'border-ui-border', 'bg-ui-surface']) assert.ok(panel.includes(name), name)
 	// The brand, the heading and the form are inside the panel; the footer is not.

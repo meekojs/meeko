@@ -38,14 +38,25 @@
 		},
 		"anchor": {
 			"title": "Your own trigger",
-			"intro": "The <code>anchor</code> snippet replaces the button that UI renders. It receives the attributes of the trigger to apply them with <code>bind=\"trigger\"</code>; UIPopover finds it by its <code>id</code> and adds the keyboard handling and the anchoring."
+			"intro": "The <code>anchor</code> snippet replaces the button that UI renders. It receives the attributes of the trigger to apply them with <code>bind=\"trigger\"</code>; UIPopover finds it by its <code>id</code> and adds the keyboard handling and the anchoring.",
+			"button": "For a UI button, hand it the attributes with <code>bind=\"trigger\"</code>: <code>UIButton</code> and <code>UIIconButton</code> apply them, and the popover keeps the anchoring, <code>aria-expanded</code>, the focus return and working without JavaScript.",
+			"label": "More information",
+			"body": "The button is a UI one and the popover anchors it just the same."
 		},
 		"a11y": {
 			"title": "Focus, keyboard and accessibility",
 			"intro": "The content is a native <code>popover</code>: <kbd>Esc</kbd> or a click outside close it and the focus returns to the trigger. Choose <code>role</code> according to what it contains: <code>menu</code> for actions, <code>dialog</code> for controls (and then give it a <code>label</code>) and <code>mode=\"hint\"</code> for supplementary information. Do not put in a popover what the user needs to complete a task that demands attention: that is a modal."
 		},
 		"api": {
-			"snippets": "It accepts the <code>default</code>, <code>trigger</code> and <code>anchor</code> snippets. The <code>toggle</code> event receives an object with <code>open</code> every time the content opens or closes. With a <code>ref:</code>, the component exposes <code>show()</code>, <code>hide()</code> and <code>toggle()</code>. The <code>UIPopoverProps</code>, <code>PopoverPlacement</code> and <code>PopoverTrigger</code> types are exported from <code>@meekojs/ui/runtime</code>."
+			"snippets": "It accepts the <code>default</code>, <code>trigger</code> and <code>anchor</code> snippets, plus <code>loading</code> and <code>error(error, retry)</code> for the content that loads. The <code>toggle</code> event receives an object with <code>open</code> every time the content opens or closes. With a <code>ref:</code>, the component exposes <code>show()</code>, <code>hide()</code> and <code>toggle()</code>. The <code>UIPopoverProps</code>, <code>PopoverPlacement</code> and <code>PopoverTrigger</code> types are exported from <code>@meekojs/ui/runtime</code>."
+		},
+		"loading": {
+			"title": "Content that loads",
+			"intro": "With <code>lazy</code>, the popover mounts its content the first time it opens and keeps it afterwards. It waits for the components inside that load data with <code>await</code>: while it arrives a <code>UISkeleton</code> or the <code>loading</code> snippet is rendered, and if it fails, a notice with “Retry” or the <code>error(error, retry)</code> snippet. <code>loadingDelay</code> keeps a fast load from flashing. The <code>loading</code> and <code>error</code> snippets turn the wait on even without <code>lazy</code>; with none of the three, nothing changes and the content is in the server HTML. The internal popovers of Meeko (menus, lists) are not affected."
+		},
+		"classes": {
+			"title": "Classes",
+			"text": "<code>ui.base</code> adds classes to the content and <code>ui.trigger</code>, to the button that Meeko paints. <code>triggerClass</code> still works, but it is deprecated: it is added to <code>ui.trigger</code> and warns in development."
 		}
 	}
 }

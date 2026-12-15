@@ -147,3 +147,30 @@ test('the scroll container takes no minimum width from the table, so a grid trac
 	assert.ok(base.split(/\s+/).includes('min-w-0'), base)
 	assert.ok(base.split(/\s+/).includes('overflow-x-auto'), base)
 })
+
+test('on:rowClick puts one button in the cell of the row header, named by rowLabel or the text of the cell; without it the markup does not change', async (context) => {
+	const page = (attributes) => `<script lang="ts">
+import * as UITable from "./Table.meeko";
+const rows = [{ id: 1, name: "Ana", age: 20 }, { id: 2, name: "Beto", age: 30 }];
+const columns = [{ key: "age" as const, label: "Age" }, { key: "name" as const, label: "Name", rowHeader: true }];
+</script>
+<template><UITable bind:rows="rows" bind:columns="columns" rowKey="id" ${attributes} /></template>`
+	const plain = await renderTablePage(context, page(''))
+	assert.doesNotMatch(plain, /<button/)
+	assert.doesNotMatch(plain, /cursor-pointer/)
+	const pressable = await renderTablePage(context, page('on:rowClick="() => {}"'))
+	const rows = [...pressable.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((match) => match[0]).slice(1)
+	assert.equal(rows.length, 2)
+	for (const [index, row] of rows.entries()) {
+		assert.equal(row.match(/<button/g)?.length, 1, 'one control per row')
+		assert.match(row.match(/^<tr[^>]*>/)[0], /\brelative\b/, 'the row is what the button stretches over')
+		const cell = row.match(/<th[^>]*>[\s\S]*?<\/th>/)[0]
+		assert.match(cell, new RegExp(`<button[^>]*type="button"[^>]*aria-label="${['Ana', 'Beto'][index]}"`), 'the button is in the cell of the row header, named by its text')
+		assert.match(cell, /absolute inset-0/)
+	}
+	const named = await renderTablePage(context, page('on:rowClick="() => {}" bind:rowLabel="(row) => `Ver ${row.id}`"'))
+	assert.deepEqual(
+		[...named.matchAll(/<button[^>]*aria-label="([^"]*)"/g)].map((match) => match[1]),
+		['Ver 1', 'Ver 2'],
+	)
+})

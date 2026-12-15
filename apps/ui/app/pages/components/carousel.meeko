@@ -13,6 +13,7 @@
 	] as const
 
 	const slides = Array.from({ length: 8 }, (_, index) => t('carousel.demo.slide', { number: String(index + 1) }))
+	const current = signal(0)
 </script>
 
 <template>
@@ -120,6 +121,45 @@
 			</UICarousel>
 		</DocsPreview>
 		<DocsCode bind:code="code.byHand" />
+		<h2 id="index">{t('carousel.index.title')}</h2>
+		<p>
+			<DocsText key="carousel.index.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UICarousel
+				indicators
+				model:index="current"
+				bind:items="slides"
+				bind:label="t('carousel.demo.label')"
+			>
+				<snippet
+					name="item"
+					params="item"
+				>
+					<div class="grid h-24 place-items-center rounded-md border border-ui-border">{item}</div>
+				</snippet>
+				<snippet
+					name="indicator"
+					params="_item, index"
+				>
+					<span class="block px-2 py-1 text-sm">{index + 1}</span>
+				</snippet>
+			</UICarousel>
+			<p
+				class="docs-status"
+				role="status"
+			>
+				{t('carousel.index.counter', { current: String(current.value + 1), total: String(slides.length) })}
+			</p>
+			<UIButton
+				variant="outline"
+				color="neutral"
+				on:click="() => (current.value = slides.length - 1)"
+			>
+				{t('carousel.index.last')}
+			</UIButton>
+		</DocsPreview>
+		<DocsCode bind:code="code.index" />
 		<h2 id="accessibility">{t('carousel.a11y.title')}</h2>
 		<p>
 			<DocsText key="carousel.a11y.text" />

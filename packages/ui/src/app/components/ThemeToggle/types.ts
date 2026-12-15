@@ -48,6 +48,17 @@ export interface UIThemeToggleProps extends UIVariantSlots<typeof themeToggleThe
 	 * @since 2.1.0
 	 */
 	readonly radius?: ThemeToggleThemeProps['radius']
+	/**
+	 * Qué pinta el botón de `mode="cycle"`: el tema `"current"` (por defecto) o el `"next"`, al que pasa al pulsarlo (un sol
+	 * en el tema oscuro). El nombre accesible dice siempre los dos, el actual y el siguiente. `mode="select"` pinta todas las elecciones y lo ignora.
+	 *
+	 * @since 2.2.0
+	 * @example
+	 * ```html
+	 * <UIThemeToggle icons shows="next" />
+	 * ```
+	 */
+	readonly shows?: 'current' | 'next'
 	/** Elecciones y su orden; por defecto, los temas de la configuración y `"system"` si está activo. */
 	readonly themes?: readonly ThemeChoice[]
 	/** Nombres de cada elección; por defecto, los de `themeToggle.labels` en `ui.messages` y el nombre de los demás temas. */

@@ -9,6 +9,12 @@ import { focusRing } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
 /**
+ * The indicator when the app draws it (the snippet `indicator`: a thumbnail, a number) instead of a dot: no size of its own,
+ * and the current one is ringed.
+ */
+export const customIndicator = 'size-auto min-w-0 overflow-hidden rounded-md bg-transparent opacity-70 after:hidden aria-[current=true]:bg-transparent aria-[current=true]:opacity-100 aria-[current=true]:ring-2 aria-[current=true]:ring-ui-accent'
+
+/**
  * Receta de `UICarousel`, con los slots `base`, `viewport`, `slide`, `controls`, `button`, `indicators` e `indicator`,
  * y las variantes `orientation` (`horizontal` o `vertical`) y `perView` (`1`, `2` o `3` diapositivas a la vez a ancho
  * completo; `2` y `3` bajan a una y a dos en pantallas estrechas). La separación es `--ui-carousel-gap` y la altura de

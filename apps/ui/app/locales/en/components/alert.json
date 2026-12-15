@@ -21,6 +21,12 @@
 		"a11y": {
 			"title": "Accessibility",
 			"text": "A <code>danger</code> notice is announced when it appears with <code>role=\"alert\"</code>; the rest are read as a note. Use <code>status</code> when the notice appears after an action and <code>none</code> when it is already inside a live region, so it is not announced twice. The close button has an accessible name in the language of the document."
+		},
+		"banner": {
+			"title": "Page strip",
+			"text": "With <code>layout=\"banner\"</code> the alert is a strip from side to side, with only its bottom border, and its content (icon, text and close button) lines up with the width of the page in a container of its own, the <code>container</code> slot. It suits the fixed notices of a panel: a test environment, a paused account or a pending payment.",
+			"bannerTitle": "Test server",
+			"bannerText": "What you change here does not reach production."
 		}
 	}
 }

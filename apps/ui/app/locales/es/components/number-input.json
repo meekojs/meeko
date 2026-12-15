@@ -18,6 +18,11 @@
 			"title": "Aspecto y tamaños",
 			"text": "El campo es el de <input>UIInput</input>: <code>variant</code>, <code>color</code>, <code>size</code> y <code>radius</code> son los suyos, y un <code>UINumberInput</code> mide lo mismo que un <code>UIInput</code> del mismo tamaño. <code>size</code> da también el lado de los botones. Los valores por defecto salen de <code>ui.defaults.input</code> y de <code>ui.defaults.numberInput</code> (<code>size</code>)."
 		},
+		"split": {
+			"title": "Botones a los lados",
+			"text": "<code>buttons=\"split\"</code> pone un botón a cada lado del número, más fáciles de acertar con el dedo en una cantidad de pocas unidades. El teclado y la validación no cambian.",
+			"label": "Unidades"
+		},
 		"states": {
 			"title": "Estados",
 			"text": "<code>invalid</code> pinta el borde de error y pone <code>aria-invalid</code>; el mensaje lo muestra <code>UIField</code> con <code>error</code>. Un campo vacío no tiene número (el modelo es <code>null</code>). <code>readonly</code> y <code>disabled</code> desactivan los dos botones, y <code>disabled</code> atenúa el campo.",

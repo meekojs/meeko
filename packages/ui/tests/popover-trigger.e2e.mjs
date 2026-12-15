@@ -85,10 +85,27 @@ const withTooltip = `<template>
 </template>
 `
 
+/** A popover anchored to a button of the package, which takes the attributes of the `anchor` snippet like any other element. */
+const ownTrigger = `<template>
+	<main style="padding: 96px 48px; display: flex; gap: 48px;">
+		<UIPopover role="dialog" label="Avisos" class="icon-content">
+			<snippet name="anchor" params="trigger"><UIIconButton label="Avisos" icon="info" bind="trigger" /></snippet>
+			<button id="icon-inside" type="button">Dentro</button>
+		</UIPopover>
+		<UIPopover role="dialog" label="Filtros" class="button-content">
+			<snippet name="anchor" params="trigger"><UIButton bind="trigger">Filtrar</UIButton></snippet>
+			<button id="button-inside" type="button">Dentro</button>
+		</UIPopover>
+	</main>
+</template>
+`
+
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
 const pages = {
 	'app/pages/tips.meeko': tips,
 	'app/pages/tips.route.ts': route,
+	'app/pages/own-trigger.meeko': ownTrigger,
+	'app/pages/own-trigger.route.ts': route,
 	'app/pages/with-tooltip.meeko': withTooltip,
 	'app/pages/with-tooltip.route.ts': route,
 	'app/pages/open-auto.meeko': startsOpen('auto'),
@@ -223,6 +240,43 @@ for (const [engine, launch] of Object.entries(engines)) {
 			assert.deepEqual(errors, [])
 			await context.close()
 		})
+
+		// [name of the trigger, its content, the button inside it]: a UIIconButton and a UIButton are anchors like a <button>.
+		for (const [label, content, inside] of [
+			['Avisos', '.icon-content', '#icon-inside'],
+			['Filtrar', '.button-content', '#button-inside'],
+		]) {
+			await t.test(`a popover anchored to the button "${label}" keeps its ARIA state, its place and the focus, and opens without JavaScript`, async () => {
+				const { context, errors, tab } = await visit(browser, origin, '/own-trigger')
+				const trigger = tab.getByRole('button', { name: label, exact: true })
+				const popover = tab.locator(content)
+				assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+				assert.equal(await trigger.getAttribute('aria-haspopup'), 'dialog')
+				assert.equal(await trigger.getAttribute('aria-controls'), await popover.getAttribute('id'))
+				/** The state follows the `toggle` event, which comes in a task after the popover is on screen. */
+				const expanded = (value) => trigger.and(tab.locator(`[aria-expanded="${value}"]`)).waitFor()
+				await until(popover, true, () => trigger.click())
+				await expanded(true)
+				await tab.waitForFunction((selector) => globalThis.document.activeElement?.matches(selector), inside)
+				// Anchored under its trigger, once it has slid in.
+				await popover.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+				const box = await trigger.boundingBox()
+				const opened = await popover.boundingBox()
+				assert.ok(Math.abs(opened.y - (box.y + box.height)) <= 1 && Math.abs(opened.x - box.x) <= 1, JSON.stringify({ box, opened }))
+				await tab.keyboard.press('Escape')
+				await until(popover, false, async () => {})
+				await tab.waitForFunction((name) => globalThis.document.activeElement?.getAttribute('aria-label') === name || globalThis.document.activeElement?.textContent?.trim() === name, label)
+				await expanded(false)
+				assert.deepEqual(errors, [])
+				await context.close()
+
+				const noScript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } })
+				const bare = await noScript.newPage()
+				await bare.goto(origin + '/own-trigger')
+				await until(bare.locator(content), true, () => bare.getByRole('button', { name: label, exact: true }).click())
+				await noScript.close()
+			})
+		}
 
 		for (const mode of ['auto', 'manual']) {
 			await t.test(`mode="${mode}": a model that starts open leaves the keyboard on its trigger`, async () => {
