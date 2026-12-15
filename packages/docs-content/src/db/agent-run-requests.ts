@@ -1,6 +1,7 @@
 // The runs of the agent that a person requested from the dashboard (`docs_agent_run_requests`): the
 // dashboard of production has no key of the Claude API, so it only stores a request, and the job
-// that has the key takes it (`docs:agent`). There is at most one open request.
+// that has the key takes it (`docs:agent`). A release that changed the public API requests one too,
+// with a budget (`agent/release`). There is at most one open request.
 import type { Queryable } from './pool'
 
 import { maxRunErrorLength, safeText, staleRunMinutes } from './agent-runs'
@@ -12,7 +13,7 @@ export type AgentRunRequestStatus = 'completed' | 'failed' | 'pending' | 'runnin
 /** A row of `docs_agent_run_requests`. */
 export interface AgentRunRequest {
 	readonly id: number
-	/** The user of the session that requested it. */
+	/** The user of the session that requested it, or `release`. */
 	readonly requestedBy: string
 	readonly requestedAt: Date
 	readonly status: AgentRunRequestStatus
@@ -23,6 +24,10 @@ export interface AgentRunRequest {
 	readonly runId: number | null
 	/** Why it failed, without secrets, or `null`. */
 	readonly error: string | null
+	/** For the request of a release, what its run may spend in tokens weighted by their price; `null` for the one of a person. */
+	readonly tokenBudget: number | null
+	/** For the request of a release, the hash of the code facts it was made for; `null` for the one of a person. */
+	readonly factsHash: string | null
 }
 
 interface RequestRow {
@@ -34,9 +39,11 @@ interface RequestRow {
 	finished_at: Date | null
 	run_id: string | null
 	error: string | null
+	token_budget: number | null
+	facts_hash: string | null
 }
 
-const columns = 'id, requested_by, requested_at, status, started_at, finished_at, run_id, error'
+const columns = 'id, requested_by, requested_at, status, started_at, finished_at, run_id, error, token_budget, facts_hash'
 
 /** Why a request whose job never ended is marked failed. */
 const abandonedError = 'abandoned: the job that took the request did not finish in time'
@@ -51,6 +58,8 @@ function request(row: RequestRow): AgentRunRequest {
 		finishedAt: row.finished_at,
 		runId: row.run_id === null ? null : Number(row.run_id),
 		error: row.error,
+		tokenBudget: row.token_budget,
+		factsHash: row.facts_hash,
 	}
 }
 
@@ -62,17 +71,28 @@ async function openRequest(db: Queryable): Promise<AgentRunRequest | null> {
 
 /**
  * Requests a run of the agent for `requestedBy`, the user of the session. Idempotent: while a
- * request waits or runs, that one is given back with `created: false` and nothing is stored.
+ * request waits or runs, that one is given back with `created: false` and nothing is stored, except
+ * that a person takes over the waiting request of a release, whose run then has no budget of its own.
  */
-export async function requestAgentRun(db: Queryable, input: { readonly requestedBy: string }): Promise<{ readonly request: AgentRunRequest; readonly created: boolean }> {
+export async function requestAgentRun(db: Queryable, input: { readonly requestedBy: string; readonly release?: { readonly tokenBudget: number; readonly factsHash: string } }): Promise<{ readonly request: AgentRunRequest; readonly created: boolean }> {
 	const requestedBy = input.requestedBy.trim()
 	if (!requestedBy || requestedBy.length > 200) throw new TypeError('The user of a request has 1 to 200 characters')
 	// The unique index of the open request answers a concurrent one: nothing is inserted, and it is read below.
-	const inserted = await db.query<RequestRow>(`INSERT INTO docs_agent_run_requests (requested_by) VALUES ($1) ON CONFLICT DO NOTHING RETURNING ${columns}`, [requestedBy])
+	const inserted = await db.query<RequestRow>(`INSERT INTO docs_agent_run_requests (requested_by, token_budget, facts_hash) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING ${columns}`, [requestedBy, input.release?.tokenBudget ?? null, input.release?.factsHash ?? null])
 	if (inserted.rows[0]) return { request: request(inserted.rows[0]), created: true }
+	if (!input.release) {
+		// The hash stays: the release was already requested.
+		const taken = await db.query<RequestRow>(`UPDATE docs_agent_run_requests SET requested_by = $1, token_budget = NULL WHERE status = 'pending' AND token_budget IS NOT NULL RETURNING ${columns}`, [requestedBy])
+		if (taken.rows[0]) return { request: request(taken.rows[0]), created: false }
+	}
 	const open = await openRequest(db)
 	if (!open) throw new Error('The open request of the documentation agent ended while it was requested again; request it once more')
 	return { request: open, created: false }
+}
+
+/** Whether a release already requested a run for the code with that hash of facts, however it ended. */
+export async function wasReleaseRequested(db: Queryable, factsHash: string): Promise<boolean> {
+	return (await db.query('SELECT 1 FROM docs_agent_run_requests WHERE facts_hash = $1 LIMIT 1', [factsHash])).rows.length > 0
 }
 
 /**

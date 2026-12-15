@@ -44,8 +44,8 @@
 		"agentDraftsValue": {
 			"plural": "count",
 			"forms": {
-				"one": "{count} source with a draft",
-				"other": "{count} sources with a draft"
+				"one": "{count} draft",
+				"other": "{count} drafts"
 			}
 		},
 		"agentDraftsDetail": "Written by the agent and waiting for review.",

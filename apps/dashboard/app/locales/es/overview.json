@@ -44,8 +44,8 @@
 		"agentDraftsValue": {
 			"plural": "count",
 			"forms": {
-				"one": "{count} fuente con borrador",
-				"other": "{count} fuentes con borrador"
+				"one": "{count} borrador",
+				"other": "{count} borradores"
 			}
 		},
 		"agentDraftsDetail": "Escritos por el agente y pendientes de revisar.",

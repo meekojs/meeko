@@ -14,6 +14,8 @@ import { exitWithParent } from './parent-guard.mjs'
 exitWithParent()
 
 const marker = '@@dashboard-result '
+/** How long an interrupted run of the agent may take to store its proposals before the process exits anyway. */
+const interruptGraceMs = 8_000
 const app = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const kind = process.argv[2]
 if (!['import', 'publish', 'health', 'agent'].includes(kind)) {
@@ -55,14 +57,14 @@ function countOutcomes(outcomes) {
 /**
  * What the gate would do with each proposal of a dry run, in the actions it would take
  * (`applyProposals`): a document that exists is published or, with problems, left as a draft; one
- * that does not exist is created or, with problems, rejected.
+ * that does not exist is created or, with problems, kept as a draft, unless its file may not be created.
  */
 function countChecks(checks) {
 	const counts = { published: 0, created: 0, draft: 0, rejected: 0, unchanged: 0 }
 	for (const check of checks) {
 		if (check.unchanged) counts.unchanged++
 		else if (check.existing) counts[check.problems.length ? 'draft' : 'published']++
-		else counts[check.problems.length ? 'rejected' : 'created']++
+		else counts[!check.problems.length ? 'created' : check.creatable ? 'draft' : 'rejected']++
 	}
 	return counts
 }
@@ -101,22 +103,20 @@ try {
 		console.log(`Running the documentation agent${dryRun ? ' (dry run: nothing is stored but the record of the run)' : ''}…`)
 		db = await openDatabase()
 		const { runDocsAgent } = await load('meeko-docs-content/agent/run')
-		const { finishAgentRun } = await load('meeko-docs-content/db')
-		// The dashboard stops a run that exceeds its time or when it closes (SIGTERM): record it as failed
-		// at once, because a run left `running` blocks the next one until it is taken for dead.
-		let runId = null
+		// The dashboard stops a run that exceeds its time or when it closes (SIGTERM): the run keeps its
+		// proposals for the next one and records itself as failed, because one left `running` blocks the next.
+		const interruption = new AbortController()
 		process.once('SIGTERM', () => {
-			void (runId === null ? Promise.resolve() : finishAgentRun(db, runId, { status: 'failed', error: 'interrupted: the dashboard stopped the job' })).catch(() => {}).finally(() => process.exit(143))
+			interruption.abort(new Error('the dashboard stopped the job'))
+			setTimeout(() => process.exit(143), interruptGraceMs).unref()
 		})
 		try {
 			const run = await runDocsAgent({
 				db,
 				trigger: 'dashboard',
 				dryRun,
-				onEvent: (event) => {
-					if (event.type === 'start') runId = event.runId
-					reportAgentEvent(event)
-				},
+				signal: interruption.signal,
+				onEvent: reportAgentEvent,
 			})
 			reportProposals(run)
 			const { usage } = run

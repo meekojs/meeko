@@ -219,7 +219,8 @@ describe('login over HTTP', { skip: url ? false : 'DATABASE_URL is not set', tim
 		}
 		// These prove who calls with a key of their own instead of the session, and refuse this request as follows.
 		const ownKey = new Map([
-			['POST /api/mcp', 404], // It does not exist without DASHBOARD_MCP_TOKEN.
+			['POST /api/mcp', 403], // The MCP servers refuse any `Origin`, like the one of this request, before they look at the key.
+			['POST /api/docs/mcp', 403],
 			['GET /api/mcp', 405],
 			['DELETE /api/mcp', 405],
 			['POST /api/monitoring/ingest', 400], // The body is checked before the key of the project.

@@ -54,9 +54,9 @@
 		return outcomes.length ? [{ action, outcomes }] : []
 	})
 
-	/** Where a proposal leads: the draft in the editor, or the source with its revisions. */
-	const outcomeHref = (action: AgentAction, sourceId: number | null, revisionId: number | null) => {
-		if (sourceId === null) return null
+	/** Where a proposal leads: the draft in the editor, the one of a page that does not exist yet, or the source with its revisions. */
+	const outcomeHref = (action: AgentAction, file: string, sourceId: number | null, revisionId: number | null) => {
+		if (sourceId === null) return action === 'draft' ? localePath(`/sources/draft?file=${encodeURIComponent(file)}`) : null
 		return action === 'draft' && revisionId !== null ? localePath(`/sources/${sourceId}/edit?revision=${revisionId}`) : localePath(`/sources/${sourceId}`)
 	}
 </script>
@@ -173,14 +173,25 @@
 								<div class="dash-row">
 									<code>{outcome.file}</code>
 									<span class="dash-actions">
+										<span
+											if:when="outcome.resumes"
+											bind:title="t('agent.detail.resumesHelp')"
+										>
+											<UIBadge
+												color="info"
+												variant="outline"
+											>
+												{t('agent.detail.resumes')}
+											</UIBadge>
+										</span>
 										<UILink
-											if:when="outcomeHref(outcome.action, outcome.sourceId, outcome.revisionId)"
+											if:when="outcomeHref(outcome.action, outcome.file, outcome.sourceId, outcome.revisionId)"
 											size="sm"
 											variant="outline"
 											color="neutral"
-											bind:href="outcomeHref(outcome.action, outcome.sourceId, outcome.revisionId) ?? ''"
+											bind:href="outcomeHref(outcome.action, outcome.file, outcome.sourceId, outcome.revisionId) ?? ''"
 										>
-											{outcome.action === 'draft' && outcome.revisionId !== null ? t('agent.detail.seeRevision', { id: outcome.revisionId }) : t('agent.detail.seeSource')}
+											{outcome.sourceId === null ? t('agentDrafts.review') : outcome.action === 'draft' && outcome.revisionId !== null ? t('agent.detail.seeRevision', { id: outcome.revisionId }) : t('agent.detail.seeSource')}
 											<span class="meeko-ui-sr-only">{outcome.file}</span>
 										</UILink>
 									</span>
@@ -213,6 +224,29 @@
 					</div>
 				</UICard>
 			</section>
+
+			<UICard
+				bind:title="t('agent.detail.remaining')"
+				bind:description="t('agent.detail.remainingLead')"
+			>
+				<UIEmpty
+					if:when="!data?.remaining.length"
+					bind:title="t('agent.detail.noRemaining')"
+				/>
+				<ul
+					if:when="data?.remaining.length"
+					class="dash-list"
+				>
+					<li
+						each:of="data?.remaining ?? []"
+						each:as="item"
+						each:key="index + item"
+						class="agent-text"
+					>
+						{item}
+					</li>
+				</ul>
+			</UICard>
 
 			<UICard
 				bind:title="t('agent.detail.suggestions')"

@@ -30,8 +30,9 @@ import { rawHtmlChanges } from '../content/markdown'
 import { parseFrontmatter, writtenPages } from '../content/reference'
 import { noCheckMarker } from '../content/reference-check'
 import { createSourceContext, repositoryRoot, repositoryUrl, siteOrigin, withSourceContext } from '../content/repository'
+import { saveDocumentDraft } from '../db/document-drafts'
 import { createDocument, creationContext, DocumentError, planDocument } from '../db/documents'
-import { assertPublishable, createRevision, listRevisions, maxRevisionLength, publishRevision, RevisionError, updateDraft } from '../db/revisions'
+import { archiveRevision, assertPublishable, createRevision, listRevisions, maxRevisionLength, publishRevision, RevisionError, updateDraft } from '../db/revisions'
 import { skillDocuments } from '../db/skill'
 import { listSources } from '../db/sources'
 import { translationDetail } from '../db/translations'
@@ -62,7 +63,8 @@ export interface Proposal {
  *
  * - `published`: a revision of the agent, now the published text of its document.
  * - `created`: a new document of the database (the site shows it from the next snapshot).
- * - `draft`: a revision left as a draft for a person, with the reason in its note.
+ * - `draft`: the text waits, with the reason: as a draft revision of its document, or on its own when
+ *   the document does not exist yet (`docs_document_drafts`).
  * - `rejected`: nothing was stored.
  * - `unchanged`: the proposal is the text the site already shows.
  */
@@ -77,6 +79,8 @@ export interface ProposalOutcome {
 	readonly revisionId?: number
 	readonly sourceId?: number
 	readonly note: string
+	/** For a `draft`, whether the next run takes it up again instead of leaving it to a person. */
+	readonly resumes?: boolean
 }
 
 /** What {@link checkProposals} decided about a proposal. */
@@ -87,6 +91,8 @@ export interface GateCheck {
 	readonly problems: readonly string[]
 	/** `true` for a document of the database that exists; `false` for one to create or one that is not allowed. */
 	readonly existing: boolean
+	/** A document that does not exist but may be created: with problems, its text is kept as a draft. */
+	readonly creatable?: boolean
 	/** The proposal is the text the site already shows: nothing to store. */
 	readonly unchanged?: boolean
 	/** {@link contentHash} of the text an existing document had when it was checked: it is published only over that text. */
@@ -113,6 +119,9 @@ export const overPublishLimitReason = 'Over the number of documents a run publis
 
 /** Why a proposal made on a text that changed during the run is kept as a draft. */
 export const changedWhileWorkingReason = 'The document changed while the agent was working; its edit was made on an older text'
+
+/** Why a proposal that a run could not take to the gate, because it failed or was interrupted, is kept as a draft. */
+export const unfinishedReason = 'The run ended before its checks; the next one continues it'
 
 /** Frontmatter keys of a reference page that an unattended edit never changes: they decide where the page is and what it documents. */
 const guardedKeys = ['title', 'group', 'symbols', 'since'] as const
@@ -394,6 +403,8 @@ interface Candidate {
 	/** The source of an existing document. */
 	readonly sourceId?: number
 	existing: boolean
+	/** A document to create whose text may be kept as a draft, also with problems. */
+	readonly creatable?: boolean
 	unchanged: boolean
 }
 
@@ -475,7 +486,7 @@ export async function checkProposals(db: Queryable, proposals: readonly Proposal
 	const passing = candidates.filter((candidate) => !candidate.problems.length && !candidate.unchanged && candidate.kind !== null && candidate.kind !== 'skill')
 	const existing = passing.filter((candidate) => candidate.existing)
 	if (existing.length) await addInboundLinkProblems(existing, passing, context.documents)
-	return candidates.map(({ file, problems, existing, unchanged, baseHash }) => ({ file, problems, existing, ...(unchanged ? { unchanged } : {}), ...(baseHash === undefined ? {} : { baseHash }) }))
+	return candidates.map(({ file, problems, existing, creatable, unchanged, baseHash }) => ({ file, problems, existing, ...(creatable ? { creatable } : {}), ...(unchanged ? { unchanged } : {}), ...(baseHash === undefined ? {} : { baseHash }) }))
 }
 
 /** The current sources of the site and of the skill, by file. */
@@ -517,9 +528,10 @@ async function firstChecks(state: CheckState, proposal: Proposal, index: number)
 		if (isInSkillFolder(file)) return failed('A new file of the skill cannot be created by the agent: propose its content in finish for a person to add')
 		try {
 			const plan = await planDocument(db, { file, markdown }, context)
-			return { file, markdown, problems: [], kind: plan.kind, current: null, existing: false, unchanged: false }
+			return { file, markdown, problems: [], kind: plan.kind, current: null, existing: false, creatable: true, unchanged: false }
 		} catch (error) {
-			return failed(publicMessage(error, root))
+			// `invalid` is about the text, which can be fixed; any other reason is about the file.
+			return { ...failed(publicMessage(error, root)), creatable: error instanceof DocumentError && error.code === 'invalid' && markdown.trim() !== '' }
 		}
 	}
 	if (source.origin !== 'database') return failed(`${file} is not owned by the database, so it is not edited here`)
@@ -539,29 +551,43 @@ async function firstChecks(state: CheckState, proposal: Proposal, index: number)
 	return { ...base, unchanged: false }
 }
 
+/** What separates the note of a proposal from the reasons its draft was not published. */
+const reasonsHeading = 'Not published automatically:'
+
+/** The note of a proposal without the reasons that {@link withReasons} added to the one of its draft. */
+export function withoutReasons(note: string): string {
+	const index = note.indexOf(reasonsHeading)
+	return (index < 0 ? note : note.slice(0, index)).trim()
+}
+
 /** A note followed by the reasons the text was not published, within the length a note holds. */
 function withReasons(note: string, problems: readonly string[]): string {
-	const reasons = `Not published automatically:\n${problems.map((problem) => `- ${problem}`).join('\n')}`
+	const reasons = `${reasonsHeading}\n${problems.map((problem) => `- ${problem}`).join('\n')}`
 	return clip(note.trim() ? `${note.trim()}\n\n${reasons}` : reasons, maxNoteLength)
+}
+
+/** The draft that `author`, an agent, left for a document, if it is still its own. */
+async function ownDraft(db: Queryable, sourceId: number, author: string): Promise<RevisionRecord | undefined> {
+	return (await listRevisions(db, sourceId, { status: 'draft' })).find((draft) => draft.authorKind === 'agent' && draft.author === author)
 }
 
 /**
  * Saves `markdown` as a draft of `author`: the draft that author left before is updated instead of
  * piling up another one, unless `newDraft`. A draft of another agent, or one that a person took over
- * (it is `human` now), is never touched.
+ * (it is `human` now), is never touched. With `resumeHash`, the next run takes it up again.
  */
-async function saveDraft(db: Database, sourceId: number, markdown: string, { author, newDraft = false }: ApplyOptions, note: string): Promise<RevisionRecord> {
-	const drafts = newDraft ? [] : await listRevisions(db, sourceId, { status: 'draft' })
-	const previous = drafts.find((draft) => draft.authorKind === 'agent' && draft.author === author)
+async function saveDraft(db: Database, sourceId: number, markdown: string, { author, newDraft = false }: Pick<ApplyOptions, 'author' | 'newDraft'>, note: string, resumeHash?: string): Promise<RevisionRecord> {
+	const previous = newDraft ? undefined : await ownDraft(db, sourceId, author)
+	const draft = { markdown, author, authorKind: 'agent', note, ...(resumeHash === undefined ? {} : { resumeHash }) } as const
 	if (previous) {
 		try {
-			return await updateDraft(db, previous.id, { markdown, author, authorKind: 'agent', note })
+			return await updateDraft(db, previous.id, draft)
 		} catch (error) {
 			// Published or archived meanwhile: it is not a draft any more, so a new one is written.
 			if (!(error instanceof RevisionError) || (error.code !== 'not-draft' && error.code !== 'not-found')) throw error
 		}
 	}
-	return createRevision(db, { sourceId, markdown, author, authorKind: 'agent', note })
+	return createRevision(db, { sourceId, ...draft })
 }
 
 /** Options of {@link applyProposals}. */
@@ -572,6 +598,8 @@ export interface ApplyOptions {
 	readonly hold?: string
 	/** Writes a draft of its own for each proposal instead of updating the one the author left before. */
 	readonly newDraft?: boolean
+	/** The run was cut before the model finished: what does not pass is continued by the next one, not left to a person. */
+	readonly unfinished?: boolean
 	/** Called with each outcome once it is stored, so a caller keeps what was done before a later proposal fails. */
 	readonly onOutcome?: (outcome: ProposalOutcome) => Promise<void> | void
 	/** Once aborted, no other proposal is stored: its reason is thrown before the next one. */
@@ -581,12 +609,16 @@ export interface ApplyOptions {
 /**
  * Stores the proposals as their checks decided, in the same order. A proposal without problems is
  * published (an existing document) or created (a new one), except a file of the skill and every one
- * after the first {@link maxAutoPublishedPerRun}, which wait for a person as drafts. The new documents
- * count first, because their text would be lost: a draft needs a document. One with problems
- * is kept as a draft of the agent with the reasons in its note, or rejected when there is nothing to
- * attach a draft to. A document is published only over the text it was checked against: one that a
+ * after the first {@link maxAutoPublishedPerRun}, which are kept as drafts. The new documents count
+ * first: readers have nothing in their place. One with problems is kept as a draft of the agent with
+ * the reasons, also when its document does not exist yet, and rejected only when its file may not be
+ * written at all. A document is published only over the text it was checked against: one that a
  * person changed in between is kept as a draft. A proposal that fails to store, such as one that
  * finds the documentation being published, does not stop the others.
+ *
+ * The next run of the agent takes up again the drafts that need no person ({@link ProposalOutcome.resumes}):
+ * every new document, what was over the limit or found the documentation being published and, after an
+ * `unfinished` run, what did not pass. The others wait for a person.
  */
 export async function applyProposals(db: Database, proposals: readonly Proposal[], checks: readonly GateCheck[], options: ApplyOptions): Promise<ProposalOutcome[]> {
 	if (proposals.length !== checks.length) throw new TypeError('Every proposal needs its check')
@@ -610,48 +642,93 @@ export async function applyProposals(db: Database, proposals: readonly Proposal[
 async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids: ReadonlyMap<string, number>, options: ApplyOptions, overLimit: boolean): Promise<ProposalOutcome> {
 	const { file } = check
 	const markdown = normalizeText(proposal.markdown)
-	const outcome = (action: ProposalAction, details: Partial<Pick<ProposalOutcome, 'revisionId' | 'sourceId'>> & { readonly problems?: readonly string[] } = {}): ProposalOutcome => ({ file, action, problems: details.problems ?? [], note: proposal.note, ...details })
-	if (check.unchanged) return outcome('unchanged')
+	const outcome = (action: ProposalAction, details: Partial<Pick<ProposalOutcome, 'resumes' | 'revisionId' | 'sourceId'>> & { readonly problems?: readonly string[] } = {}): ProposalOutcome => ({ file, action, problems: details.problems ?? [], note: proposal.note, ...details })
+	if (check.unchanged) {
+		// The agent went back to the text of the site: what it had left to continue is not wanted any more.
+		const sourceId = ids.get(file)
+		const previous = sourceId === undefined ? undefined : await ownDraft(db, sourceId, options.author)
+		if (previous?.resumeHash) await archiveRevision(db, previous.id)
+		return outcome('unchanged')
+	}
 	// What passes the checks may still wait for a person: a file of the skill, or one more than a run publishes alone.
 	const held = check.problems.length ? null : options.hold !== undefined ? options.hold : isSkillFile(file) ? skillReviewReason : overLimit ? overPublishLimitReason : null
 	const problems = held === null ? check.problems : [held]
 
 	if (!check.existing) {
-		if (problems.length) return outcome('rejected', { problems })
+		const keep = async (reasons: readonly string[]): Promise<ProposalOutcome> => {
+			await saveDocumentDraft(db, { file, markdown, author: options.author, note: clip(proposal.note.trim(), maxNoteLength), problems: reasons })
+			return outcome('draft', { problems: reasons, resumes: true })
+		}
+		if (problems.length) return check.creatable ? keep(problems) : outcome('rejected', { problems })
 		try {
 			return outcome('created', { sourceId: (await createDocument(db, { file, markdown })).id })
 		} catch (error) {
-			if (error instanceof DocumentError) return outcome('rejected', { problems: [error.message] })
-			throw error
+			if (!(error instanceof DocumentError)) throw error
+			if (error.code !== 'exists') return outcome('rejected', { problems: [error.message] })
+			// Someone wrote the page after the check: the text of the agent waits next to it.
+			const created = (await sourcesByFile(db)).get(file)
+			if (!created) return keep([error.message])
+			const draft = await saveDraft(db, created.id, markdown, options, withReasons(proposal.note, [error.message]))
+			return outcome('draft', { problems: [error.message], revisionId: draft.id, sourceId: created.id })
 		}
 	}
 
 	const sourceId = ids.get(file)
 	if (sourceId === undefined) return outcome('rejected', { problems: [`${file} does not exist any more`] })
+	// A draft made from a text that the site no longer shows needs a person, who compares the two.
+	const current = check.baseHash !== undefined && (proposal.baseHash === undefined || proposal.baseHash === check.baseHash)
+	const resumes = current && (held === null ? options.unfinished === true && check.problems.length > 0 : held === overPublishLimitReason)
 	let revision: RevisionRecord
 	try {
-		revision = await saveDraft(db, sourceId, markdown, options, problems.length ? withReasons(proposal.note, problems) : clip(proposal.note.trim(), maxNoteLength))
+		revision = await saveDraft(db, sourceId, markdown, options, problems.length ? withReasons(proposal.note, problems) : clip(proposal.note.trim(), maxNoteLength), resumes ? check.baseHash : undefined)
 	} catch (error) {
 		if (error instanceof RevisionError) return outcome('rejected', { problems: [...problems, error.message] })
 		throw error
 	}
-	if (problems.length) return outcome('draft', { problems, revisionId: revision.id, sourceId })
+	if (problems.length) return outcome('draft', { problems, revisionId: revision.id, sourceId, ...(resumes ? { resumes } : {}) })
 	try {
 		// The text it replaces must be the one it was checked against, read again under the lock of the publication.
 		await publishRevision(db, revision.id, check.baseHash === undefined ? {} : { expectedHash: check.baseHash })
 		return outcome('published', { revisionId: revision.id, sourceId })
 	} catch (error) {
 		if (!(error instanceof RevisionError)) throw error
-		if (error.code !== 'changed') {
-			// `busy`: a publication of the documentation is rendering; `rejected`: the render would refuse it.
-			return outcome('draft', { problems: [error.reason ?? error.message], revisionId: revision.id, sourceId })
-		}
+		// `busy`: a publication of the documentation is rendering, so the next run tries again; `rejected`: the render would refuse it.
+		const reason = error.code === 'changed' ? changedWhileWorkingReason : (error.reason ?? error.message)
+		const retried = error.code === 'busy' && current
 		try {
-			await updateDraft(db, revision.id, { markdown, author: options.author, authorKind: 'agent', note: withReasons(proposal.note, [changedWhileWorkingReason]) })
+			await updateDraft(db, revision.id, { markdown, author: options.author, authorKind: 'agent', note: withReasons(proposal.note, [reason]), ...(retried ? { resumeHash: check.baseHash! } : {}) })
 		} catch (failure) {
 			// A person took the draft over meanwhile: it is theirs, and its note too.
 			if (!(failure instanceof RevisionError)) throw failure
 		}
-		return outcome('draft', { problems: [changedWhileWorkingReason], revisionId: revision.id, sourceId })
+		return outcome('draft', { problems: [reason], revisionId: revision.id, sourceId, ...(retried ? { resumes: true } : {}) })
 	}
+}
+
+/**
+ * Keeps the proposals of a run that failed or was interrupted before the gate stored them: each one
+ * becomes a draft that the next run takes up again and checks. It renders nothing, so it fits in the
+ * seconds that a process has to stop.
+ */
+export async function keepProposals(db: Database, proposals: readonly Proposal[], options: Pick<ApplyOptions, 'author'>): Promise<ProposalOutcome[]> {
+	const sources = await sourcesByFile(db)
+	const outcomes: ProposalOutcome[] = []
+	for (const { file, markdown, note, baseHash } of proposals) {
+		if (contentHash(markdown) === baseHash) continue
+		const source = sources.get(file)
+		const outcome = { file, action: 'draft', problems: [unfinishedReason], note, resumes: true } as const
+		if (source) {
+			try {
+				const draft = await saveDraft(db, source.id, markdown, options, withReasons(note, [unfinishedReason]), baseHash)
+				outcomes.push({ ...outcome, resumes: baseHash !== undefined, revisionId: draft.id, sourceId: source.id })
+			} catch (error) {
+				if (!(error instanceof RevisionError)) throw error
+				outcomes.push({ file, action: 'rejected', problems: [error.message], note })
+			}
+		} else {
+			await saveDocumentDraft(db, { file, markdown, author: options.author, note: clip(note.trim(), maxNoteLength), problems: [unfinishedReason] })
+			outcomes.push(outcome)
+		}
+	}
+	return outcomes
 }

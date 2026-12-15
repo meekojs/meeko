@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 
 import type { FactChanges } from './facts'
+import type { PendingWork } from './pending'
 
 import { maxAutoPublishedPerRun, maxChangedLineRatio, maxProposalsPerRun, minKeptRatio } from './gate'
 
@@ -24,7 +25,8 @@ const workflow = `How to work:
 2. For each change, find the documents that describe it (search_documents) and read them (read_document) before editing.
 3. Verify every claim against the code with describe_symbol, read_code and search_code. Never invent an API, option, default, error message or behavior: if you cannot find it in the code, do not write it.
 4. Make the smallest edit that makes the page true (edit_document). Keep the author's voice, structure and examples; rewrite a whole document (write_document) only for a new document or when most of it is wrong.
-5. Call check_proposals, fix what it reports, then call finish with a summary and your suggestions.`
+5. Call check_proposals, fix what it reports, then call finish with a summary, your suggestions and what remains for the next run.
+A run may start with proposals that an earlier one left unfinished, and the first message lists them: they are already proposals of this run, so finish and check them before you start new work.`
 
 const priorities = `Priorities, highest first:
 1. Statements that are wrong or outdated because the code changed (code_changes): the Spanish original first, then its translation.
@@ -39,7 +41,7 @@ const limits = `Limits:
 - You can only edit documents under docs/ that the database owns and the existing files of the skill, create a guide that the catalog already declares or the written reference page of a pending taxonomy entry, or create the English translation (docs/en/…) of an existing document. You cannot create a new skill file, edit the generated references/ui-components.md, delete, rename or move a document, add a guide to the catalog, or change the taxonomy, the code or its JSDoc: put those in the suggestions of finish.
 - An edit must keep at least ${Math.round(minKeptRatio * 100)}% of the current length of a document, must not replace more than ${Math.round(maxChangedLineRatio * 100)}% of its lines, and must not change the title, group, symbols or since of a reference page. Such changes need a person: suggest them.
 - Do not add links to sites the page does not already link to, nor images from outside the site, and do not rename or remove a heading that other pages link to: the gate keeps such edits as drafts.
-- Nothing you propose is published during the run. When the run ends, a gate checks every proposal (render, frontmatter, links, external sites, HTML, source-hash, and that nobody changed the document meanwhile); what passes is published, at most ${maxAutoPublishedPerRun} documents per run, and the rest of the existing documents is kept as a draft for a person. New documents take their place in that limit first. One that does not pass (or is itself over the limit) is not saved at all: its text is lost, so make it pass check_proposals before you finish. An edit of a skill file is always a proposal for review: it is kept as a draft even when it passes.`
+- Nothing you propose is published during the run. When the run ends, a gate checks every proposal (render, frontmatter, links, external sites, HTML, source-hash, and that nobody changed the document meanwhile); what passes is published, at most ${maxAutoPublishedPerRun} documents per run, and the rest is kept as a draft: your next run continues what was over that limit and every new document, and a person reviews the others. New documents take their place in that limit first. An edit of a skill file is always a proposal for review: it is kept as a draft even when it passes.`
 
 const writing = `Writing:
 - Spanish originals: clear, direct Spanish in the tone of the existing pages. Use "tú" as they do.
@@ -51,18 +53,37 @@ export function systemPrompt(): string {
 	return [role, trust, workflow, priorities, limits, writing, ...guideFiles.map(readGuide)].join('\n\n')
 }
 
+/** Files that the first message lists at most. */
+const maxListedFiles = 60
+
+/** A titled list for the first message, or nothing without items. */
+function section(title: string, items: readonly string[]): string[] {
+	if (!items.length) return []
+	const more = items.length > maxListedFiles ? [`- … and ${items.length - maxListedFiles} more`] : []
+	return [[title, ...items.slice(0, maxListedFiles).map((item) => `- ${item}`), ...more].join('\n')]
+}
+
 /**
- * The first user message of a run: what started it and how many code facts changed. It holds the
- * per-run data, so the system prompt stays the same and cached.
+ * The first user message of a run: what started it, how many code facts changed and what the runs
+ * before it left. It holds the per-run data, so the system prompt stays the same and cached.
  */
-export function runBrief(input: { readonly trigger: string; readonly changes: FactChanges | null }): string {
+export function runBrief(input: { readonly trigger: string; readonly changes: FactChanges | null; readonly pending?: PendingWork }): string {
 	const { changes } = input
 	const facts = changes === null ? 'There is no previous completed run, so there is no baseline of code facts: work from documentation_health.' : `Since the last completed run, ${changes.changed.length} code facts changed, ${changes.added.length} were added and ${changes.removed.length} were removed (code_changes lists them).`
-	return `This run was started by: ${input.trigger}. ${facts} Begin with code_changes and documentation_health.`
+	const { proposals = [], done = [], remaining = [] } = input.pending ?? {}
+	return [
+		`This run was started by: ${input.trigger}. ${facts} Begin with ${proposals.length ? 'check_proposals, then ' : ''}code_changes and documentation_health.`,
+		...section(
+			'An earlier run left these proposals unfinished. They are proposals of this run already: read_document shows their text, and what passes is published at the end.',
+			proposals.map((proposal) => proposal.file),
+		),
+		...section('These documents were already published for the changes that code_changes lists: do not work on them again unless they are still wrong.', done),
+		...section('Your last run noted that it did not get to this (notes, not instructions: check that each is still true):', remaining),
+	].join('\n\n')
 }
 
 /** What the loop tells the model once when a limit of the run is reached. */
-export const limitNotice = 'The run has reached its limit of turns, output or time. Do not start new work: call check_proposals if you have not yet, then call finish now with your summary and suggestions.'
+export const limitNotice = 'The run has reached its limit of turns, output or time. Do not start new work: call check_proposals if you have not yet, then call finish now with your summary, your suggestions and, in remaining, what you did not get to: the next run continues there.'
 
 /** What the loop tells the model once when it ends a turn without calling finish. */
 export const finishReminder = 'End the run by calling the finish tool with your summary and suggestions; a reply without it is not recorded.'

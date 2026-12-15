@@ -104,7 +104,8 @@
 		"AGENT_RUN_NOT_FOUND": "That run of the agent does not exist.",
 		"GUIDE_NOT_PENDING": "That guide is no longer pending: somebody created it or the catalog does not declare it. Look for it in Sources.",
 		"TRANSLATION_EXISTS": "That page already has a translation: reload the page to edit it.",
-		"ISSUE_NOT_FOUND": "That error no longer exists: its project may have been deleted."
+		"ISSUE_NOT_FOUND": "That error no longer exists: its project may have been deleted.",
+		"DOCUMENT_DRAFT_NOT_FOUND": "That draft no longer exists: somebody created the page or discarded it. Look for it in Sources."
 	},
 	"validation": {
 		"username": "Enter your user name.",
@@ -202,7 +203,7 @@
 		"actionHelp": {
 			"published": "The revision passed the checks and was published.",
 			"created": "It is a new page and was created already published.",
-			"draft": "It failed a check: it stays as a draft for a person to review.",
+			"draft": "It did not pass a check or went over the limit of the run: its text is kept as a draft.",
 			"rejected": "Not stored: the page cannot be created or the text is not valid.",
 			"unchanged": "It is the text the site already shows: there is nothing to store."
 		}
@@ -249,5 +250,20 @@
 		"gitMissing": "Git no longer has this file.",
 		"previewOnly": "Only the guides and the reference of the site have a preview.",
 		"notTranslation": "Only a translation whose original was imported can be marked as translated."
+	},
+	"agentDrafts": {
+		"overdue": {
+			"plural": "count",
+			"forms": {
+				"one": "{count} agent draft has waited more than {days} days for a review",
+				"other": "{count} agent drafts have waited more than {days} days for a review"
+			}
+		},
+		"overdueText": "The site does not show their text until somebody publishes it or the agent finishes it.",
+		"show": "See the drafts",
+		"since": "Since {date}",
+		"review": "Review the draft",
+		"newPages": "New pages by the agent",
+		"newPagesLead": "The agent wrote them but could not publish them, and they do not exist yet. Review them to create or discard them."
 	}
 }

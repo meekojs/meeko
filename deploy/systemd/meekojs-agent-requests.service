@@ -1,4 +1,5 @@
-# Sirve la ejecución del agente de documentación pedida desde el dashboard, si hay una. La lanza
+# Sirve la ejecución del agente de documentación pedida desde el dashboard o por una entrega que cambió
+# la API pública, si hay una. La lanza
 # meekojs-agent-requests.timer; la instalación está en docs/deploy-meekojs.md («Ejecuciones pedidas
 # desde el dashboard»).
 #
