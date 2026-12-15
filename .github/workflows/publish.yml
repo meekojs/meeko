@@ -289,7 +289,7 @@ jobs:
           set -euo pipefail
           export TITLE="Aprobar la publicación de $GITHUB_REF_NAME en npm"
           # Al reejecutar el workflow, la incidencia ya existe.
-          open=$(gh issue list --state open --author app/github-actions --limit 100 --json title --jq '[.[] | select(.title == env.TITLE)] | length')
+          open=$(gh issue list --state open --author 'github-actions[bot]' --limit 100 --json title --jq '[.[] | select(.title == env.TITLE)] | length')
           if [[ $open != 0 ]]; then exit 0; fi
           body=$(printf '%s\n\n%s\n\n%s' \
             "Los gates de \`$GITHUB_REF_NAME\` están en verde y la publicación en npm espera tu aprobación." \
@@ -347,7 +347,7 @@ jobs:
         run: |
           set -euo pipefail
           export TITLE="Aprobar la publicación de $GITHUB_REF_NAME en npm"
-          gh issue list --state open --author app/github-actions --limit 100 --json number,title --jq '.[] | select(.title == env.TITLE) | .number' |
+          gh issue list --state open --author 'github-actions[bot]' --limit 100 --json number,title --jq '.[] | select(.title == env.TITLE) | .number' |
             while read -r number; do gh issue close "$number" --comment "Publicada en npm."; done
 
   # Ensayo de `publish` sin etiqueta: los mismos tarballs y las mismas órdenes de npm con
