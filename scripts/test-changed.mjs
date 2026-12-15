@@ -81,7 +81,7 @@ export function parseRunner(script) {
 
 /** Paquetes con pruebas: `packages/*` y `apps/*` con runner legible, más `scripts/` como paquete raíz. */
 export function discoverPackages(root) {
-	const packages = [{ name: '(scripts)', dir: '.', testDirectory: 'scripts', runner: ['node', '--test'] }]
+	const packages = [{ name: '(scripts)', dir: '.', testDirectory: 'scripts', runner: ['node', '--test'], builds: false }]
 	for (const group of ['packages', 'apps']) {
 		if (!existsSync(join(root, group))) continue
 		for (const entry of readdirSync(join(root, group), { withFileTypes: true })) {
@@ -89,7 +89,7 @@ export function discoverPackages(root) {
 			if (!entry.isDirectory() || !existsSync(manifest)) continue
 			const metadata = JSON.parse(readFileSync(manifest, 'utf8'))
 			const runner = RUNNER_OVERRIDES[metadata.name] ?? (metadata.scripts?.test ? parseRunner(metadata.scripts.test) : undefined)
-			packages.push({ name: metadata.name ?? entry.name, dir: `${group}/${entry.name}`, testDirectory: `${group}/${entry.name}/tests`, runner })
+			packages.push({ name: metadata.name ?? entry.name, dir: `${group}/${entry.name}`, testDirectory: `${group}/${entry.name}/tests`, runner, builds: Boolean(metadata.scripts?.build) })
 		}
 	}
 	return packages
@@ -280,7 +280,7 @@ function describe(runs, skipped, unmatched, capped, root, withBuild) {
 	const lines = ['Pruebas a ejecutar:']
 	if (!runs.size) lines.push('  (ninguna)')
 	for (const [pkg, map] of runs) {
-		const build = pkg.dir !== '.' && needsBuild(root, [...map.keys()])
+		const build = pkg.builds && needsBuild(root, [...map.keys()])
 		lines.push(`  ${pkg.dir === '.' ? 'scripts' : pkg.dir} [${pkg.runner.join(' ')}]${build && withBuild ? ' (construye dist antes)' : ''}`)
 		for (const [test, reasons] of map) lines.push(`    ${relative(pkg.dir === '.' ? '' : pkg.dir, test) || test}  <- ${[...reasons][0]}${reasons.size > 1 ? ` (+${reasons.size - 1})` : ''}`)
 	}
@@ -322,7 +322,7 @@ export async function main(argv = process.argv.slice(2), root = resolve(dirname(
 		const cwd = join(root, pkg.dir)
 		const files = [...map.keys()].map((test) => relative(cwd, join(root, test)))
 		const label = pkg.dir === '.' ? 'scripts' : pkg.dir
-		if (options.build && pkg.dir !== '.' && needsBuild(root, [...map.keys()])) {
+		if (options.build && pkg.builds && needsBuild(root, [...map.keys()])) {
 			console.log(`\n> ${label}: pnpm -F ${pkg.name} build`)
 			if (run('pnpm', ['-F', pkg.name, 'build'], root, options.timeout) !== 0) {
 				failures.push(`${label} (build)`)
