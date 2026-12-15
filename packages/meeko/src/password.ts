@@ -197,6 +197,13 @@ const temporaryPasswordLength = { min: 10, max: 128 } as const
  * Opciones de {@link generateTemporaryPassword}.
  *
  * @since 2.2.0
+ * @example
+ * ```ts
+ * import type { TemporaryPasswordOptions } from "@meekojs/meeko/password";
+ *
+ * // Como "k7QmxR-p9fWnT": más corta de dictar.
+ * const options: TemporaryPasswordOptions = { groups: 2, groupLength: 6 };
+ * ```
  */
 export interface TemporaryPasswordOptions {
 	/** Grupos separados por guiones; 4 por defecto. */

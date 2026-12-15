@@ -2,6 +2,12 @@
  * Navegador y sistema de un `User-Agent`, por su nombre comercial. Falta la parte que no se reconoce.
  *
  * @since 2.2.0
+ * @example
+ * ```ts
+ * import type { SessionDeviceLabel } from "@meekojs/meeko/framework";
+ *
+ * const device: SessionDeviceLabel = { browser: "Chrome", system: "Windows" };
+ * ```
  */
 export interface SessionDeviceLabel {
 	/** Como `Chrome`, `Safari` o `Samsung Internet`. */
