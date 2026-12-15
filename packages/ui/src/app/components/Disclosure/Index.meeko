@@ -6,16 +6,17 @@
 	import { chevron } from '../../theme/base/chevron'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
+	import * as ContentBody from '../internal/ContentBody.meeko'
 	import * as Icon from '../internal/Icon.meeko'
 	import { disclosureTheme } from './theme'
 
-	const { summary, name, ui: ownUi, class: ownClass } = defineProps<UIDisclosureProps>()
+	const { summary, name, lazy, loadingDelay, ui: ownUi, class: ownClass } = defineProps<UIDisclosureProps>()
 
 	const theme = uiTheme('disclosure', () => ({ class: ownClass, ui: ownUi }))
 
 	const model = defineModel<boolean>('open', { default: false })
 
-	const snippets = defineSnippets<{ default: [] }>()
+	const snippets = defineSnippets<{ default: []; loading?: []; error?: [error: Error, retry: () => void] }>()
 
 	const classes = disclosureTheme()
 
@@ -40,6 +41,14 @@
 				bind:path="icons.chevron"
 			/>
 		</summary>
-		<div bind:class="classes.body({ class: theme.ui.body })"><render snippet="snippets.default" /></div>
+		<ContentBody
+			bind:class="classes.body({ class: theme.ui.body })"
+			bind:visible="model.value"
+			bind:lazy="lazy"
+			bind:loadingDelay="loadingDelay"
+			bind:loading="snippets.loading"
+			bind:error="snippets.error"
+			><render snippet="snippets.default"
+		/></ContentBody>
 	</details>
 </template>

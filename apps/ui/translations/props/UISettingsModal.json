@@ -24,8 +24,8 @@
 		"en": "Allows dismissing with a click on the backdrop; `true` by default."
 	},
 	"beforeDismiss": {
-		"es": "Se consulta antes de descartar el modal, como en `<UIModal>`: con `false`, sigue abierto. No se consulta al cambiar de sección.",
-		"en": "Checked before dismissing the modal, as in `<UIModal>`: with `false`, it stays open. It is not checked when the section changes."
+		"es": "Se consulta antes de descartar el modal, como en `<UIModal>`: con `false`, sigue abierto. Para el cambio de sección está `beforeSectionChange`.",
+		"en": "Checked before dismissing the modal, as in `<UIModal>`: with `false`, it stays open. For a change of section there is `beforeSectionChange`."
 	},
 	"closeLabel": {
 		"es": "Nombre accesible del botón de cierre; usa los mensajes de UI por defecto.",
@@ -34,5 +34,13 @@
 	"class": {
 		"es": "Clases adicionales del `<dialog>`; equivale a `ui.base`.",
 		"en": "Additional classes of the `<dialog>`; the same as `ui.base`."
+	},
+	"beforeSectionChange": {
+		"es": "Se consulta cuando el usuario elige otra sección, con su `value` y el de la actual: con `false`, o una promesa de `false`, sigue en la que está, por ejemplo porque tiene cambios sin guardar. Escribir tú el modelo `section` no la consulta.",
+		"en": "Checked when the user chooses another section, with its `value` and that of the current one: with `false`, or a promise of `false`, it stays where it is, for example because it has unsaved changes. Writing the `section` model yourself does not check it."
+	},
+	"keepMounted": {
+		"es": "Conserva montadas las secciones ya visitadas, ocultas, también al cerrar el modal: lo escrito sin guardar sigue ahí al volver. Cada una se monta la primera vez que se ve.",
+		"en": "Keeps the sections already visited mounted, hidden, also when the modal closes: what was written and not saved is still there on return. Each one is mounted the first time it is seen."
 	}
 }

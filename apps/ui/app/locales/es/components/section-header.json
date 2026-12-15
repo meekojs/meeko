@@ -6,7 +6,7 @@
 		"types": "Los tipos <code>UISectionHeaderProps</code> y <code>SectionHeaderSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>sectionHeaderTheme</code>, desde <code>@meekojs/ui/theme</code>.",
 		"usage": {
 			"title": "Uso",
-			"text": "<code>title</code>, <code>eyebrow</code> y <code>description</code> son props; los snippets <code>eyebrow</code> y <code>description</code> las sustituyen por contenido con marcado. <code>leading</code> va antes del texto (un botón de volver, una marca), <code>meta</code> bajo la descripción y <code>actions</code>, después: en columna en una pantalla estrecha y en fila desde <code>sm</code>. <code>headingId</code> da un <code>id</code> al título para nombrar la sección con <code>aria-labelledby</code>."
+			"text": "<code>title</code>, <code>eyebrow</code> y <code>description</code> son props; los snippets <code>title</code>, <code>eyebrow</code> y <code>description</code> las sustituyen por contenido con marcado. <code>leading</code> va antes del texto (un botón de volver, una marca), <code>meta</code> bajo la descripción y <code>actions</code>, después: en columna en una pantalla estrecha y en fila desde <code>sm</code>. <code>headingId</code> da un <code>id</code> al título para nombrar la sección con <code>aria-labelledby</code>."
 		},
 		"size": {
 			"title": "Escala",

@@ -1,25 +1,26 @@
 <script lang="ts">
-	// What takes the place of the content of a <UIModal> or a <UIDrawer> while it loads or when it failed.
+	// What takes the place of the content of a <UIModal>, a <UIDrawer>, a <UIPopover>, a <UIHoverCard>, a <UIDisclosure>, a
+	// <UIAccordion> or a <UITabs> while it loads or when it failed.
 	import type { Snippet } from '@meekojs/meeko'
 
-	import type { DialogContent } from '../../composables/useDialogContent'
+	import type { ContentBoundary } from '../../composables/useContentBoundary'
 
 	import { uiMessages } from '../../utils/messages'
 	import * as Alert from '../Alert/Index.meeko'
 	import * as Button from '../Button/Index.meeko'
 	import * as Skeleton from '../Skeleton/Index.meeko'
 
-	const props = defineProps<{ content: DialogContent; loading?: Snippet<[]>; error?: Snippet<[error: Error, retry: () => void]> }>()
+	const props = defineProps<{ content: ContentBoundary; loading?: Snippet<[]>; error?: Snippet<[error: Error, retry: () => void]> }>()
 
 	const text = uiMessages().feedback
 	const boundary = props.content.boundary
 </script>
 
-<!-- `data-meeko-ui-dialog-status` is what the body keeps in sight while it hides its content (Modal/theme, dialogCovered). -->
+<!-- `data-meeko-ui-content-status` is what the body keeps in sight while it hides its content (theme/base/covered). -->
 <template>
 	<div
 		if:when="boundary.loading.value"
-		data-meeko-ui-dialog-status
+		data-meeko-ui-content-status
 		bind:role="props.loading ? 'status' : undefined"
 	>
 		<render
@@ -30,7 +31,7 @@
 	</div>
 	<div
 		if:when="boundary.error.value"
-		data-meeko-ui-dialog-status
+		data-meeko-ui-content-status
 	>
 		<render
 			if:when="props.error"

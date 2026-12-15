@@ -21,7 +21,7 @@ test('UILayoutDefault: the content goes between the header and the footer and ta
 	assert.equal(tags(html, /^<header\b/).length, 1)
 	assert.equal(tags(html, /^<footer\b/).length, 1)
 	assert.ok(classes(wrapperOf(html, '<p>Body</p>')).includes('flex-1'))
-	assert.ok(classes(tag(html, /min-h-dvh/)).includes('flex-col'))
+	assert.ok(classes(tag(html, /min-h-\(--ui-viewport-height\)/)).includes('flex-col'))
 })
 
 test('UILayoutDefault: without the header and footer snippets their zones are not painted', async (context) => {
@@ -31,7 +31,7 @@ test('UILayoutDefault: without the header and footer snippets their zones are no
 })
 
 test('UILayoutDefault: the other attributes reach the root', async (context) => {
-	const root = tag(await render(context, 'lang="es" data-shell="app"'), /min-h-dvh/)
+	const root = tag(await render(context, 'lang="es" data-shell="app"'), /min-h-\(--ui-viewport-height\)/)
 	assert.equal(attribute(root, 'lang'), 'es')
 	assert.equal(attribute(root, 'data-shell'), 'app')
 })
@@ -39,7 +39,7 @@ test('UILayoutDefault: the other attributes reach the root', async (context) => 
 test('UILayoutDefault: class, ui and ui.defaults reach their slots, the instance last', async (context) => {
 	const defaults = { layoutDefault: { class: 'app-shell', ui: { main: 'app-main', header: 'app-header' } } }
 	const html = await render(context, 'class="mine" bind:ui="{ main: \'my-main\', footer: \'my-footer\' }"', header + footer, defaults)
-	const root = classes(tag(html, /min-h-dvh/))
+	const root = classes(tag(html, /min-h-\(--ui-viewport-height\)/))
 	assert.ok(root.includes('app-shell') && root.includes('mine'))
 	assert.ok(root.indexOf('app-shell') < root.indexOf('mine'), 'the class of the instance comes after the one of ui.defaults')
 	const main = classes(wrapperOf(html, '<p>Body</p>'))

@@ -42,6 +42,10 @@
 		"a11y": {
 			"title": "Accessibility",
 			"intro": "The content is the <code>UIPage</code> of each page, which paints the only <code>main</code>; the layout paints the link that skips to it, the first thing the keyboard reaches. It also paints the <code>header</code> of the top bar as a landmark: do not put a <code>UIHeader</code> in its <code>header</code> zone. The menu button is named with <code>menuLabel</code>. This page shows the shell inside another one, so its <code>UIPage</code> has <code>as=\"div\"</code>."
+		},
+		"align": {
+			"title": "Align to the start",
+			"text": "With <code>width</code> the content is centered. <code>align=\"start\"</code> leaves it at the start of the column, so the title does not move when you go from a <code>full</code> page to a <code>lg</code> one with <code>layoutProps</code>. Its default, <code>\"center\"</code>, is changed in <code>ui.defaults.layoutDashboard</code>."
 		}
 	}
 }

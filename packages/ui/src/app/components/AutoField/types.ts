@@ -10,7 +10,7 @@ export type { AutoFieldControl as UIAutoFieldControl }
  * `checkbox`. Con otro valor (una lista, una fecha) hay que decir `control`. Reúne la etiqueta, la ayuda, el error y el
  * control en una sola etiqueta; para un control propio o con más opciones que éstas, `<UIField>` con su snippet. Con
  * `checkbox` y `switch` la etiqueta del campo va encima y la del control queda como su nombre accesible. `label`,
- * `description`, `hint`, `counter`, `error`, `required` y `class` son los de `<UIField>`; el `error` del campo sale solo.
+ * `description`, `hint`, `counter`, `error`, `required`, `width` y `class` son los de `<UIField>`; el `error` del campo sale solo.
  *
  * @since 2.0.0
  * @example
@@ -20,7 +20,7 @@ export type { AutoFieldControl as UIAutoFieldControl }
  * <UIAutoField bind:field="form.field('plan')" label="Plan" control="select" bind:options="plans" />
  * ```
  */
-export type UIAutoFieldProps = Pick<UIFieldProps, 'label' | 'description' | 'hint' | 'counter' | 'error' | 'required' | 'class' | 'ui'> & {
+export type UIAutoFieldProps = Pick<UIFieldProps, 'label' | 'description' | 'hint' | 'counter' | 'error' | 'required' | 'width' | 'class' | 'ui'> & {
 	/** El campo de `useForm` (`form.field('x')`): da el `id`, el `name`, el valor y el error. */
 	readonly field: UIFormField<unknown>
 	/** El control; sin él, el que corresponde al tipo del valor inicial del campo (`input` si no es un número ni un booleano). */

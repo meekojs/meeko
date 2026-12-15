@@ -19,6 +19,10 @@
 		"a11y": {
 			"title": "Accesibilidad",
 			"intro": "El tooltip se abre al pasar el puntero, tras <code>delay</code>, o al enfocar el disparador, y nunca recibe el foco; <kbd>Esc</kbd> lo cierra. El disparador lo referencia con <code>aria-describedby</code>, así que el lector de pantalla lo lee como descripción. Escribe en él información complementaria, nunca la única explicación de una acción, porque en táctil puede no verse. Para una ayuda que se abre también al pulsar, junto a un texto, usa <hint>Hint</hint>."
+		},
+		"classes": {
+			"title": "Clases",
+			"text": "<code>ui.base</code> añade clases al texto que se abre y <code>ui.trigger</code>, al botón que pinta Meeko. <code>triggerClass</code> está obsoleta: se suma a <code>ui.trigger</code> y avisa en desarrollo."
 		}
 	}
 }

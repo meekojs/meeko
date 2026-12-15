@@ -38,6 +38,12 @@
 			"first": "First",
 			"second": "Second",
 			"third": "Third"
+		},
+		"index": {
+			"title": "Current slide",
+			"text": "The position is in the <code>index</code> model (<code>model:index</code>, from 0): the carousel updates it as it scrolls by finger, buttons or indicators, and assigning it scrolls to that slide, without animation if less motion is asked for. The <code>indicator</code> snippet replaces the dot of each indicator with your own content, such as a thumbnail, and gets the item, its position and whether it is the one in view.",
+			"counter": "{current} / {total}",
+			"last": "Go to the last one"
 		}
 	}
 }

@@ -6,7 +6,7 @@
 	// that are `group`s named «3 de 8». The slides are `items` with the `item` snippet or, without `items`, the children of
 	// the viewport, which get their role and name when the script mounts. There is no autoplay. The arithmetic is in
 	// ../../utils/carousel.ts.
-	import { computed, onMounted, signal } from '@meekojs/meeko'
+	import { computed, effect, onMounted, signal, untrack } from '@meekojs/meeko'
 
 	import type { CarouselSnippets, UICarouselProps } from './types'
 
@@ -14,11 +14,14 @@
 	import { uiTheme } from '../../utils/defaults'
 	import { fillMessage, uiMessages } from '../../utils/messages'
 	import * as IconButton from '../IconButton/Index.meeko'
-	import { carouselTheme } from './theme'
+	import { carouselTheme, customIndicator } from './theme'
 
 	const { items, by, label, labelledBy, orientation, perView, loop, indicators, buttons = true, ui: ownUi, class: ownClass, ...rest } = defineProps<UICarouselProps<Item>>()
 
 	const theme = uiTheme('carousel', () => ({ class: ownClass, ui: ownUi }))
+
+	/** The slide it is on, from 0: written by the carousel when it scrolls, and read to scroll to the slide that someone else sets. */
+	const index = defineModel<number>('index', { default: 0 })
 
 	const snippets = defineSnippets<CarouselSnippets<Item>>()
 
@@ -35,6 +38,8 @@
 	let positions: number[] = []
 	let max = 0
 	let target: { readonly position: number; readonly until: number } | undefined
+	/** Whether the first scroll to the initial `index` is done: until then, a measure does not write the model. */
+	let synced = false
 
 	const layout = computed(() => orientation ?? theme.defaults?.orientation ?? 'horizontal')
 	const classes = computed(() => carouselTheme({ orientation: layout.value, perView: String(perView ?? 1) as '1' | '2' | '3' }))
@@ -52,6 +57,9 @@
 	const total = computed(() => (items === undefined ? measured.value : items.length))
 	/** The indicators: the stops, once measured; before, one per slide. */
 	const dots = computed(() => (ready.value ? state.value.stops : Array.from({ length: items?.length ?? 0 }, (_, index) => index)))
+
+	/** The element of `items` of a slide; without `items` the slides are written by hand and there is none. */
+	const itemAt = (slide: number): Item => (items as readonly Item[] | undefined)?.[slide] as Item
 
 	const slideLabel = (index: number): string => fillMessage(text.slide, { current: String(index + 1), total: String(total.value) })
 	const goToLabel = (slide: number): string => fillMessage(text.goTo, { slide: String(slide + 1) })
@@ -103,17 +111,20 @@
 		if (target && Math.abs(scrolled - target.position) <= carouselTolerance) target = undefined
 		const next = carouselState(positions, scrolled, max)
 		const before = state.value
-		if (next.current === before.current && next.previous === before.previous && next.next === before.next && next.stops.length === before.stops.length) return
-		keepFocus(view, next)
-		state.value = next
+		if (next.current !== before.current || next.previous !== before.previous || next.next !== before.next || next.stops.length !== before.stops.length) {
+			keepFocus(view, next)
+			state.value = next
+		}
+		// While a button or the model is taking it somewhere, the slides it passes through are not where it is going.
+		if (synced && next.stops.length > 0 && !(target && Date.now() < target.until)) index.value = next.current
 	}
 
-	/** Scrolls to a position, smoothly unless the reader asked for less movement. */
-	function scrollToPosition(position: number): void {
+	/** Scrolls to a position, smoothly unless the reader asked for less movement or it is `instant`. */
+	function scrollToPosition(position: number, instant = false): void {
 		const view = viewport.value
 		if (!view) return
 		target = { position, until: Date.now() + 800 }
-		const behavior = view.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+		const behavior = instant || view.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
 		if (layout.value === 'vertical') view.scrollTo({ top: position, behavior })
 		else view.scrollTo({ left: rightToLeft(view) ? -position : position, behavior })
 	}
@@ -128,9 +139,12 @@
 	}
 
 	/** An indicator goes straight to its slide. */
-	function goTo(slide: number): void {
-		scrollToPosition(carouselPosition(positions, slide, max))
+	function goTo(slide: number, instant = false): void {
+		scrollToPosition(carouselPosition(positions, slide, max), instant)
 	}
+
+	/** The slide that `index` names, kept between the first and the last one that exist. */
+	const wanted = (): number => Math.min(Math.max(Math.trunc(index.value) || 0, 0), Math.max(positions.length - 1, 0))
 
 	function keydown(event: KeyboardEvent): void {
 		if (event.target !== event.currentTarget) return
@@ -170,7 +184,17 @@
 		decorate(view)
 		watch()
 		measure()
+		// The slide of the model shows when hydrated, without animation; from then on the model follows the scroll and the scroll follows the model.
+		if (wanted() !== state.value.current) goTo(wanted(), true)
+		synced = true
+		const follow = effect(() => {
+			const slide = index.value
+			untrack(() => {
+				if (Number.isFinite(slide) && wanted() !== state.value.current) goTo(wanted())
+			})
+		})
 		return () => {
+			follow()
 			globalThis.cancelAnimationFrame(frame)
 			mutation.disconnect()
 			resize?.disconnect()
@@ -250,9 +274,15 @@
 					type="button"
 					bind:aria-label="goToLabel(slide)"
 					bind:aria-current="state.value.current === slide ? 'true' : undefined"
-					bind:class="classes.value.indicator({ class: theme.ui.indicator })"
+					bind:class="classes.value.indicator({ class: [snippets.indicator ? customIndicator : undefined, theme.ui.indicator] })"
 					on:click="() => goTo(slide)"
-				/>
+				>
+					<render
+						if:when="snippets.indicator"
+						snippet="snippets.indicator"
+						args="itemAt(slide), slide, state.value.current === slide"
+					/>
+				</button>
 			</div>
 			<IconButton
 				if:when="buttons"

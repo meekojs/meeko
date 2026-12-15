@@ -12,9 +12,9 @@
 	import { containerTheme } from '../../Container/theme'
 	import * as MenuButton from '../../internal/MenuButton.meeko'
 	import * as Sidebar from '../../Sidebar/Index.meeko'
-	import { layoutDashboardTheme, stackedBar } from './theme'
+	import { alignStart, layoutDashboardTheme, stackedBar } from './theme'
 
-	const { sidebar, scroll, width = 'full', gutter = 'md', flush, sidebarId, menuLabel, mainId = defaultMainId, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDashboardProps>()
+	const { sidebar, scroll, width = 'full', align, gutter = 'md', flush, sidebarId, menuLabel, mainId = defaultMainId, skipLabel, ui: ownUi, class: ownClass, ...rest } = defineProps<UILayoutDashboardProps>()
 
 	const theme = uiTheme('layoutDashboard', () => ({ class: ownClass, ui: ownUi }))
 
@@ -36,7 +36,8 @@
 	// The classes of the button of the sidebar: <MenuButton> paints the ghost icon button that <UISidebar> uses for its own drawer.
 	const menu = (): string => classes.menu({ class: theme.ui.menu })
 	// A flush content has no side margin: the width still applies, so a narrow one is centered.
-	const content = (): string => classes.content({ flush, class: [containerTheme({ size: width, gutter: flush ? 'none' : gutter }), theme.ui.content] })
+	const start = (): boolean => (align ?? theme.defaults?.align) === 'start'
+	const content = (): string => classes.content({ flush, align: start() ? 'start' : 'center', class: [containerTheme({ size: width, gutter: flush ? 'none' : gutter, class: start() ? alignStart : undefined }), theme.ui.content] })
 
 	onMounted(() => warnMissingPage(mainId))
 </script>

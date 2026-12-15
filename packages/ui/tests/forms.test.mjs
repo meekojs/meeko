@@ -1,60 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { basename } from 'node:path'
+import { readdir, readFile } from 'node:fs/promises'
 import test from 'node:test'
-import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { routeKey } from '../../meeko/dist/app/runtime/navigation.js'
-import { compile } from '../../meeko/dist/compiler.js'
-import { createRoot, provide } from '../../meeko/dist/index.js'
-import { readComponent, relink } from './helpers/ui-source.mjs'
+import { renderGroup } from './helpers/group-render.mjs'
 
 /** Compile a real component and consumer with the same runtime instance. */
-async function render(context, name, template) {
-	const parent = fileURLToPath(new URL('../.meeko/', import.meta.url))
-	await mkdir(parent, { recursive: true })
-	const directory = await mkdtemp(parent + 'forms-render-')
-	context.after(() => rm(directory, { recursive: true, force: true }))
-	const runtime = (path) => JSON.stringify(new URL(`../../meeko/dist/${path}`, import.meta.url).href)
-	const write = async (file, source) => {
-		const code = compile(source, `${directory}/${file}.meeko`)
-			.code.replaceAll('from "@meekojs/meeko/internal"', `from ${runtime('internal.js')}`)
-			.replaceAll('from "@meekojs/meeko"', `from ${runtime('index.js')}`)
-			.replace(/from ["'](\.[^"']*)["']/g, (_, specifier) => relink(specifier, file))
-		await writeFile(`${directory}/${file}.ts`, code)
-	}
-	let source = await readComponent(name)
-	if (name === 'Card' || name === 'Table') source = source.replace('<script lang="ts"', '<script lang="ts"').replace(/(<script[^>]*>)/, '$1\nimport { useId } from "@meekojs/meeko"')
-	// onMounted is an auto-import of the app; this compilation has no app, so it imports it.
-	if (name === 'TableOfContents') source = source.replace(/(<script[^>]*>)/, '$1\nimport { onMounted } from "@meekojs/meeko"')
-	// The components it renders, and theirs: the <UISparkline> and the <UIHint> of <UIStat>, whose <UITooltip> renders a <UIPopover>.
-	const copies = new Set([name])
-	const addCopies = async (code) => {
-		for (const [, internal] of code.matchAll(/from ["']\.\.\/internal\/(\w+)\.meeko["']/g)) {
-			if (copies.has(internal)) continue
-			copies.add(internal)
-			const own = await readComponent(internal)
-			await write(internal, own)
-			await addCopies(own)
-		}
-		for (const [, sibling] of code.matchAll(/from ["']\.\.\/(\w+)\/Index\.meeko["']/g)) {
-			if (copies.has(sibling)) continue
-			copies.add(sibling)
-			const own = await readComponent(sibling)
-			await write(sibling, own)
-			await addCopies(own)
-		}
-	}
-	await addCopies(source)
-	const componentFile = basename(name)
-	await write(componentFile, source)
-	await write('Page', `<script lang="ts">import { signal } from "@meekojs/meeko"; import * as Component from "./${componentFile}.meeko"</script><template>${template}</template>`)
-	const page = await import(pathToFileURL(`${directory}/Page.ts`).href)
-	return createRoot(() => {
-		provide(routeKey, {})
-		return page.renderToString({}).replace(/<!--.*?-->/g, '')
-	})
-}
+const render = (context, name, template) => renderGroup(context, [name], template.replaceAll('<Component', `<UI${name}`).replaceAll('</Component', `</UI${name}`))
 
 const cases = [
 	['Textarea', '<Component name="comment" bind:rows="4" bind:maxlength="200" describedBy="hint" bind:invalid="true" model="signal(\'Initial\')" />', [/name="comment"/, /rows="4"/, /maxlength="200"/, /aria-invalid="true"/, /aria-describedby="hint"/, />Initial<\/textarea>/]],

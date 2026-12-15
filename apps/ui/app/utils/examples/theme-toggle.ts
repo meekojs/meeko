@@ -25,6 +25,7 @@ export default defineMeekoConfig({
   <snippet name="light"><svg aria-hidden="true">…</svg></snippet>
   <snippet name="dark"><svg aria-hidden="true">…</svg></snippet>
 </UIThemeToggle>`,
+	shows: `<UIThemeToggle icons shows="next" />`,
 }
 
 /** The copyable examples of the theme-toggle page, in English. */
@@ -54,4 +55,5 @@ export default defineMeekoConfig({
   <snippet name="light"><svg aria-hidden="true">…</svg></snippet>
   <snippet name="dark"><svg aria-hidden="true">…</svg></snippet>
 </UIThemeToggle>`,
+	shows: `<UIThemeToggle icons shows="next" />`,
 }

@@ -15,6 +15,15 @@
 		"legend": "Periodo",
 		"legendSegmented": "Periodo, segmentado",
 		"status": "Periodo elegido: {period}.",
+		"cards": {
+			"title": "Descripción y tarjetas",
+			"text": "Cada opción admite <code>description</code>, enlazada a su radio. <code>layout=\"cards\"</code> pone cada una en una tarjeta que se pulsa entera y resalta la elegida. El snippet <code>option</code> pinta el contenido a tu manera.",
+			"legend": "Entrega",
+			"standard": "Estándar",
+			"standardText": "De tres a cinco días. Gratis.",
+			"express": "Exprés",
+			"expressText": "Mañana antes de las 12:00."
+		},
 		"segmented": {
 			"title": "Diseño segmentado",
 			"text": "<code>layout=\"segmented\"</code> lo pinta como un conmutador compacto y se parte en varias líneas cuando no cabe. Para un conmutador compacto de una sola línea, usa <segmentedControl>UISegmentedControl</segmentedControl>. Su <code>size</code> admite un valor por aplicación en <code>ui.defaults.segmentedControl</code>."

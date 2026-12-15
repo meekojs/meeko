@@ -18,6 +18,7 @@
 	const quantity = signal<null | number>(1)
 	const price = signal<null | number>(9.5)
 	const amount = signal<null | number>(49)
+	const units = signal<number | null>(1)
 	const guests = signal<null | number>(12)
 	const empty = signal<null | number>(null)
 	const fixed = signal<null | number>(42)
@@ -130,6 +131,33 @@
 			/>
 		</DocsPreview>
 		<DocsCode bind:code="code.appearance" />
+		<h2 id="split">{t('numberInput.split.title')}</h2>
+		<p>
+			<DocsText key="numberInput.split.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIField
+				id="number-split"
+				width="xs"
+				bind:label="t('numberInput.split.label')"
+			>
+				<snippet
+					name="default"
+					params="id"
+				>
+					<UINumberInput
+						name="units"
+						buttons="split"
+						inputmode="numeric"
+						model="units"
+						bind:min="1"
+						bind:max="10"
+						bind:id="id"
+					/>
+				</snippet>
+			</UIField>
+		</DocsPreview>
+		<DocsCode bind:code="code.split" />
 		<h2 id="states">{t('numberInput.states.title')}</h2>
 		<p>
 			<DocsText key="numberInput.states.text" />

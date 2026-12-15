@@ -20,8 +20,8 @@
 		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `name` of the radios (except with `name`), its `aria-invalid` and the `aria-describedby` of the `<fieldset>`."
 	},
 	"layout": {
-		"es": "Disposición: una lista de radios (`default`, por defecto) o un control segmentado (`segmented`).",
-		"en": "Layout: a list of radios (`default`, the default) or a segmented control (`segmented`)."
+		"es": "Disposición: una lista de radios (`default`, por defecto), una rejilla de tarjetas (`cards`) o un control segmentado (`segmented`).",
+		"en": "Layout: a list of radios (`default`, the default), a grid of cards (`cards`) or a segmented control (`segmented`)."
 	},
 	"class": {
 		"es": "Clases adicionales del `<fieldset>`; equivale a `ui.base`.",

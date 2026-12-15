@@ -10,14 +10,15 @@ import { computed } from '@meekojs/meeko'
 
 import type { ComboboxSettings } from '../components/Combobox/types'
 import type { SelectEntry, SelectOptionState, SelectSettings } from '../components/Select/types'
+import type { FieldDescription } from './field-context'
 
 import { createCombobox } from './combobox'
 
 /** What the template of `<UISelect>` reads and the component runs. */
-export function createSelect<T>(props: SelectSettings<T>, model: Signal<unknown>, id: string, emit: (value: unknown) => void) {
+export function createSelect<T>(props: SelectSettings<T>, model: Signal<unknown>, id: string, emit: (value: unknown) => void, describedByField?: FieldDescription) {
 	// The search props belong to <UICombobox> and are a type error here; without the types they would still arrive.
 	const settings = Object.create(props, { searchable: { value: false }, filter: { value: undefined } }) as ComboboxSettings<T>
-	const list = createCombobox<T>(settings, model, id, emit)
+	const list = createCombobox<T>(settings, model, id, emit, undefined, describedByField)
 	const chosen = computed(() => list.selected.value.length > 0)
 	/** What the `option` snippet receives: an option past `max` cannot be chosen either. */
 	const stateOf = (entry: SelectEntry<T>): SelectOptionState => {

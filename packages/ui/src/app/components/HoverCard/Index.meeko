@@ -9,10 +9,13 @@
 	import type { PopoverToggleEvent, UIPopoverProps } from '../Popover/types'
 	import type { HoverCardSnippets, UIHoverCardProps } from './types'
 
+	import { useOverlayContent } from '../../composables/useOverlayContent'
+	import { contentCovered } from '../../theme/base/covered'
 	import { uiTheme } from '../../utils/defaults'
 	import { warnDeprecatedProp } from '../../utils/deprecated'
 	import { createPopover } from '../../utils/popover'
 	import { customSurface } from '../Card/theme'
+	import * as ContentStatus from '../internal/ContentStatus.meeko'
 	import { popoverTheme } from '../Popover/theme'
 	import { hoverCardTheme } from './theme'
 
@@ -30,6 +33,12 @@
 	const snippets = defineSnippets<HoverCardSnippets>()
 
 	const content = useElementRef('content')
+
+	// The content is the body of a loading boundary when the card asks for one (`lazy`, `loading` or `error`): with `lazy` it
+	// mounts the first time the card opens. Without them it is no boundary, as before.
+	const waits = props.lazy === true || snippets.loading !== undefined || snippets.error !== undefined
+	const overlay = useOverlayContent(open, props, content, waits)
+	const boundary = overlay.boundary
 
 	// What <UIPopover> reads, in the words of a hover card: always a hint, with its own delays and place.
 	const settings = {
@@ -60,10 +69,13 @@
 		},
 		{ card: true },
 	)
-	onMounted(() => popover.mount(content.value))
+	onMounted(() => {
+		if (waits && content.value) overlay.announce(content.value)
+		return popover.mount(content.value)
+	})
 
 	const classes = hoverCardTheme()
-	const contentClass = computed(() => popoverTheme({ role: 'none', placement: popover.placement.value, class: [props.surface ? customSurface : undefined, classes.base({ class: [theme.ui.base, theme.class] })] }))
+	const contentClass = computed(() => popoverTheme({ role: 'none', placement: popover.placement.value, class: [props.surface ? customSurface : undefined, boundary.covered.value ? contentCovered : undefined, classes.base({ class: [theme.ui.base, theme.class] })] }))
 	const triggerClass = computed(() => classes.trigger({ class: [theme.ui.trigger, props.triggerClass] }))
 	defineExpose({ show: popover.show, hide: popover.hide, toggle: popover.toggle })
 </script>
@@ -87,5 +99,12 @@
 		bind:aria-label="props.label"
 		bind:class="contentClass.value"
 		bind:style="props.surface ? '--ui-surface-source: ' + props.surface : undefined"
-		><render snippet="snippets.default"
+		bind:aria-busy="boundary.pending.value ? 'true' : undefined"
+		><render
+			if:when="overlay.mounted.value"
+			snippet="snippets.default" /><ContentStatus
+			if:when="waits"
+			bind:content="overlay"
+			bind:loading="snippets.loading"
+			bind:error="snippets.error"
 	/></span></template>

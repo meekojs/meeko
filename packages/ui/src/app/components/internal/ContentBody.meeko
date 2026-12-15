@@ -1,0 +1,72 @@
+<script lang="ts">
+	// The body of a <UIDisclosure>, a section of a <UIAccordion> or a panel of <UITabs>: the loading boundary of its content. It
+	// mounts the content when it is `visible` (with `lazy`, the first time, and keeps it), and while the content loads or
+	// failed, `loading` or `error` takes its place. Without `lazy` and without anything that loads, it is a plain <div>.
+	import type { ElementAttributes, Snippet } from '@meekojs/meeko'
+
+	import { useContentBoundary } from '../../composables/useContentBoundary'
+	import { contentCovered } from '../../theme/base/covered'
+	import * as ContentStatus from './ContentStatus.meeko'
+
+	const {
+		visible,
+		lazy,
+		loadingDelay,
+		class: className,
+		loading,
+		error,
+		...rest
+	} = defineProps<
+		Omit<ElementAttributes<'div'>, 'class'> & {
+			/** The content is in sight: open, selected. */
+			visible: boolean
+			lazy?: boolean | undefined
+			loadingDelay?: number | undefined
+			class?: string | undefined
+			loading?: Snippet<[]> | undefined
+			error?: Snippet<[error: Error, retry: () => void]> | undefined
+		}
+	>()
+
+	const snippets = defineSnippets<{ default: [] }>()
+
+	const body = useElementRef('body')
+
+	// A body that nobody asked to wait for (`lazy`, `loading` or `error`) is no boundary, so that a long accordion pays nothing for it.
+	const watch = lazy === true || loading !== undefined || error !== undefined
+
+	const content = useContentBoundary(
+		() => visible,
+		{
+			get lazy() {
+				return lazy
+			},
+			get loadingDelay() {
+				return loadingDelay
+			},
+		},
+		body,
+		watch,
+	)
+	const boundary = content.boundary
+</script>
+
+<template>
+	<div
+		ref:body
+		bind:aria-busy="boundary.pending.value ? 'true' : undefined"
+		bind:class="boundary.covered.value ? [className, contentCovered].filter(Boolean).join(' ') : className"
+		bind="rest"
+	>
+		<render
+			if:when="content.mounted.value"
+			snippet="snippets.default"
+		/>
+		<ContentStatus
+			if:when="watch"
+			bind:content="content"
+			bind:loading="loading"
+			bind:error="error"
+		/>
+	</div>
+</template>

@@ -23,6 +23,9 @@ export const fieldExamples = {
     <UITextarea model="bio" bind:id="id" bind:describedBy="describedBy" bind:maxlength="160" />
   </snippet>
 </UIField>`,
+	width: `<UIField id="postal-code" label="Código postal" width="xs">
+  <snippet name="default" params="id"><UIInput inputmode="numeric" bind:id="id" /></snippet>
+</UIField>`,
 	useForm: `<UIField bind:field="form.field('email')" label="Correo">
   <snippet name="default" params="id, describedBy">
     <UIInput type="email" bind:field="form.field('email')" />
@@ -53,6 +56,9 @@ export const fieldEnglishExamples = {
   <snippet name="default" params="id, describedBy">
     <UITextarea model="bio" bind:id="id" bind:describedBy="describedBy" bind:maxlength="160" />
   </snippet>
+</UIField>`,
+	width: `<UIField id="postal-code" label="Postal code" width="xs">
+  <snippet name="default" params="id"><UIInput inputmode="numeric" bind:id="id" /></snippet>
 </UIField>`,
 	useForm: `<UIField bind:field="form.field('email')" label="Email">
   <snippet name="default" params="id, describedBy">

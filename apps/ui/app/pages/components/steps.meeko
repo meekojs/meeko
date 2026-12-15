@@ -163,6 +163,28 @@
 			/>
 		</DocsPreview>
 		<DocsCode bind:code="code.timeline" />
+		<h2 id="content">{t('steps.content.title')}</h2>
+		<p>
+			<DocsText key="steps.content.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISteps
+				variant="timeline"
+				bind:aria-label="t('steps.content.label')"
+				bind:current="1"
+				bind:items="timeline"
+			>
+				<snippet
+					name="content"
+					params="_step, index"
+				>
+					<span class="block"
+						><UIBadge>{t('steps.content.badge')} {index + 1}</UIBadge></span
+					>
+				</snippet>
+			</UISteps>
+		</DocsPreview>
+		<DocsCode bind:code="code.content" />
 		<h2 id="list">{t('steps.list.title')}</h2>
 		<p>
 			<DocsText key="steps.list.text" />

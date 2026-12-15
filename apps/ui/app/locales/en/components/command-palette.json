@@ -7,7 +7,7 @@
 		"snippets": "It accepts the <code>item(item, state)</code>, <code>trigger(modifier)</code> and <code>status(status, query)</code> snippets, and the <code>open</code>, <code>close</code> and <code>choose</code> events. The <code>UICommandPaletteProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
 		"a11y": {
 			"title": "Focus, keyboard and accessibility",
-			"intro": "The focus stays in the search field while the arrows move the active option; <kbd>Enter</kbd> chooses it and <kbd>Esc</kbd> closes the palette. The dialog and the list are named with <code>label</code> and the field with <code>inputLabel</code>; the status (<code>ready</code>, <code>empty</code> and the others) is announced so that screen reader users know whether there are results. If the search is asynchronous, update <code>status</code> while it loads."
+			"intro": "The focus stays in the search field while the arrows move the active option; <kbd>Enter</kbd> chooses it and <kbd>Esc</kbd> closes the palette. The dialog and the list are named with <code>label</code> and the field with <code>inputLabel</code>; the status (<code>ready</code>, <code>empty</code> and the others) is announced so that screen reader users know whether there are results. If the search is asynchronous, update <code>status</code> while it loads. With a touch pointer or on a narrow screen the close button is a ✕ instead of <kbd>Esc</kbd>, and with results a notice, for screen readers only, says how many there are (\"3 results\"); its texts are in <code>commandPalette</code> of <code>ui.messages</code>."
 		}
 	}
 }

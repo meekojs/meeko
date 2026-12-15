@@ -7,6 +7,7 @@ import { compile } from '../../../meeko/dist/compiler.js'
 import { createRoot, provide } from '../../../meeko/dist/index.js'
 import { Window } from '../../../meeko/node_modules/happy-dom/lib/index.js'
 import { uiDefaultsKey } from '../../dist/app/utils/defaults.js'
+import { uiMessagesKey } from '../../dist/app/utils/messages.js'
 import { importedCopies, readComponent, relink } from './ui-source.mjs'
 
 /** The key under which `@meekojs/i18n` gives the locale of the document. */
@@ -78,13 +79,14 @@ async function compileGroup(context, components, template, script) {
 	return import(pathToFileURL(`${directory}/TestPage.ts`).href)
 }
 
-/** Renders in SSR the page of {@link compileGroup}, with the `defaults` of `ui.defaults` and the `locale` of the document if given. */
-export async function renderGroup(context, components, template, { defaults, locale, script = '' } = {}) {
+/** Renders in SSR the page of {@link compileGroup}, with the `defaults` of `ui.defaults`, the `locale` of the document and the `messages` of the UI if given. */
+export async function renderGroup(context, components, template, { defaults, locale, messages, script = '' } = {}) {
 	const page = await compileGroup(context, components, template, script)
 	return createRoot(() => {
 		provide(routeKey, {})
 		if (defaults) provide(uiDefaultsKey, defaults)
 		if (locale) provide(i18nKey, { locale })
+		if (messages) provide(uiMessagesKey, messages)
 		return page
 			.renderToString({})
 			.replace(/<!--.*?-->/g, '')

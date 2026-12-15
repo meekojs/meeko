@@ -1,0 +1,50 @@
+{
+	"accept": {
+		"es": "Tipos que admite, como el `accept` del `<input type=\"file\">`: extensiones (`.pdf`), tipos (`image/png`) y grupos (`image/*`), separados por comas.",
+		"en": "Types it accepts, like the `accept` of `<input type=\"file\">`: extensions (`.pdf`), types (`image/png`) and groups (`image/*`), separated by commas."
+	},
+	"multiple": {
+		"es": "Permite elegir varios archivos a la vez.",
+		"en": "Allows choosing several files at once."
+	},
+	"max": {
+		"es": "Cuántos archivos toma como mucho cada vez, con `multiple`; sin `multiple` es uno. Los demás salen por `on:reject`.",
+		"en": "How many files it takes at most each time, with `multiple`; without `multiple` it is one. The rest go out by `on:reject`."
+	},
+	"label": {
+		"es": "Texto de la zona; por defecto, el mensaje `fileInput.chooseOne` o `fileInput.chooseMany`. Con `compact` sólo lo oyen los lectores de pantalla.",
+		"en": "Text of the zone; by default, the message `fileInput.chooseOne` or `fileInput.chooseMany`. With `compact` only screen readers hear it."
+	},
+	"compact": {
+		"es": "Forma compacta: un cuadrado con sólo el icono, para una rejilla de miniaturas; `label` sigue siendo su nombre accesible.",
+		"en": "Compact form: a square with only the icon, for a grid of thumbnails; `label` is still its accessible name."
+	},
+	"description": {
+		"es": "Segunda línea de la zona, en texto atenuado (formatos, tamaño máximo); no se muestra con `compact`.",
+		"en": "Second line of the zone, in muted text (formats, maximum size); not shown with `compact`."
+	},
+	"loading": {
+		"es": "La aplicación está subiendo: la zona muestra el mensaje `fileInput.loading` con un indicador, `aria-busy`, y no admite más archivos.",
+		"en": "The application is uploading: the zone shows the message `fileInput.loading` with an indicator, `aria-busy`, and takes no more files."
+	},
+	"error": {
+		"es": "Mensaje de validación, bajo la zona; marca el control como inválido. Sin él se muestra el de `field`, salvo con `aria-describedby`.",
+		"en": "Validation message, below the zone; it marks the control as invalid. Without it the one of `field` is shown, unless there is an `aria-describedby`."
+	},
+	"invalid": {
+		"es": "Marca el control como inválido, sin mensaje.",
+		"en": "Marks the control as invalid, without a message."
+	},
+	"describedBy": {
+		"es": "Identificadores de los mensajes de ayuda; sin él, los de `field` o los del `<UIField>` que lo contiene.",
+		"en": "Ids of the help messages; without it, those of `field` or those of the `<UIField>` that holds it."
+	},
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props. No guarda los archivos.",
+		"en": "The `useForm` field (`form.field('x')`): gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not come by props. It does not hold the files."
+	},
+	"class": {
+		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root element; the same as `ui.base`."
+	}
+}

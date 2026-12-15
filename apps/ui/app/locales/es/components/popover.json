@@ -38,14 +38,25 @@
 		},
 		"anchor": {
 			"title": "Un disparador propio",
-			"intro": "El snippet <code>anchor</code> sustituye el botón que pinta UI. Recibe los atributos del disparador para aplicarlos con <code>bind=\"trigger\"</code>; UIPopover lo encuentra por su <code>id</code> y le añade el teclado y el anclaje."
+			"intro": "El snippet <code>anchor</code> sustituye el botón que pinta UI. Recibe los atributos del disparador para aplicarlos con <code>bind=\"trigger\"</code>; UIPopover lo encuentra por su <code>id</code> y le añade el teclado y el anclaje.",
+			"button": "Para un botón de UI, pásale los atributos con <code>bind=\"trigger\"</code>: <code>UIButton</code> y <code>UIIconButton</code> los aplican, y el popover conserva el anclaje, <code>aria-expanded</code>, el foco de vuelta y el funcionamiento sin JavaScript.",
+			"label": "Más información",
+			"body": "El botón es de UI y el popover lo ancla igual."
 		},
 		"a11y": {
 			"title": "Foco, teclado y accesibilidad",
 			"intro": "El contenido es un <code>popover</code> nativo: <kbd>Esc</kbd> o un clic fuera lo cierran y el foco vuelve al disparador. Elige <code>role</code> según lo que contiene: <code>menu</code> para acciones, <code>dialog</code> para controles (y entonces da un <code>label</code>) y <code>mode=\"hint\"</code> para información complementaria. No metas en un popover lo que el usuario necesita para completar una tarea que exige atención: eso es un modal."
 		},
 		"api": {
-			"snippets": "Admite los snippets <code>default</code>, <code>trigger</code> y <code>anchor</code>. El evento <code>toggle</code> recibe un objeto con <code>open</code> cada vez que el contenido se abre o se cierra. Con una <code>ref:</code>, el componente expone <code>show()</code>, <code>hide()</code> y <code>toggle()</code>. Los tipos <code>UIPopoverProps</code>, <code>PopoverPlacement</code> y <code>PopoverTrigger</code> se exportan desde <code>@meekojs/ui/runtime</code>."
+			"snippets": "Admite los snippets <code>default</code>, <code>trigger</code> y <code>anchor</code>, más <code>loading</code> y <code>error(error, retry)</code> para el contenido que carga. El evento <code>toggle</code> recibe un objeto con <code>open</code> cada vez que el contenido se abre o se cierra. Con una <code>ref:</code>, el componente expone <code>show()</code>, <code>hide()</code> y <code>toggle()</code>. Los tipos <code>UIPopoverProps</code>, <code>PopoverPlacement</code> y <code>PopoverTrigger</code> se exportan desde <code>@meekojs/ui/runtime</code>."
+		},
+		"loading": {
+			"title": "Contenido que carga",
+			"intro": "Con <code>lazy</code>, el popover monta su contenido la primera vez que se abre y lo conserva después. Espera a los componentes de dentro que cargan datos con <code>await</code>: mientras llegan se pinta un <code>UISkeleton</code> o el snippet <code>loading</code>, y si fallan, un aviso con «Reintentar» o el snippet <code>error(error, retry)</code>. <code>loadingDelay</code> evita que una carga rápida parpadee. Los snippets <code>loading</code> y <code>error</code> activan la espera aunque no uses <code>lazy</code>; sin ninguno de los tres, nada cambia y el contenido va en el HTML del servidor. Los popovers internos de Meeko (menús, listas) no se ven afectados."
+		},
+		"classes": {
+			"title": "Clases",
+			"text": "<code>ui.base</code> añade clases al contenido y <code>ui.trigger</code>, al botón que pinta Meeko. <code>triggerClass</code> sigue funcionando, pero está obsoleta: se suma a <code>ui.trigger</code> y avisa en desarrollo."
 		}
 	}
 }

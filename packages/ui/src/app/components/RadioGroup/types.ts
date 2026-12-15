@@ -12,12 +12,36 @@ export interface UIRadioOption {
 	label: string
 	/** Desactiva esta opción. */
 	disabled?: boolean
+	/**
+	 * Segunda línea bajo la etiqueta, en texto atenuado (un precio, un plazo): el radio de la opción la enlaza con
+	 * `aria-describedby`. No se muestra con `layout="segmented"`.
+	 *
+	 * @since 2.2.0
+	 */
+	description?: string
+}
+
+/**
+ * Snippets de `<UIRadioGroup>`: `option` pinta el contenido de cada opción, que recibe como parámetro, en lugar de su
+ * `label`; la descripción de la opción sigue debajo.
+ *
+ * @since 2.2.0
+ * @example
+ * ```html
+ * <UIRadioGroup legend="Entrega" model="delivery" layout="cards" bind:options="options">
+ *   <snippet name="option" params="option"><strong>{option.label}</strong></snippet>
+ * </UIRadioGroup>
+ * ```
+ */
+export interface RadioGroupSnippets {
+	/** Contenido de cada opción, junto a su radio; sin él, su `label`. */
+	option?: [option: UIRadioOption]
 }
 
 /**
  * Grupo de radios nativos, con `model` y navegación de flechas del navegador. `ui` añade clases a sus slots:
- * `base` (el `<fieldset>`), `legend`, `options`, `option` (cada `<label>`), `input`,
- * `description` y `error`.
+ * `base` (el `<fieldset>`), `legend`, `options`, `option` (cada `<label>`), `input`, `content` (el texto de la opción),
+ * `optionDescription` (su descripción), `description` y `error`.
  * @example `<UIRadioGroup legend="Periodo" bind:options="periods" layout="segmented" />`
  */
 export type UIRadioGroupProps = Omit<ElementAttributes<'fieldset'>, 'class'> &
@@ -60,11 +84,13 @@ export type UIRadioGroupProps = Omit<ElementAttributes<'fieldset'>, 'class'> &
 			 */
 			field?: UIFormField<string>
 			/**
-			 * Disposición: una lista de radios (`default`, por defecto) o un control segmentado (`segmented`).
+			 * Disposición: una lista de radios (`default`, por defecto), una rejilla de tarjetas (`cards`) o un control
+			 * segmentado (`segmented`).
 			 *
 			 * @since 1.12.0 sustituye a `variant`, que queda para el tratamiento visual del catálogo.
+			 * @since 2.2.0 `cards`.
 			 */
-			layout?: 'default' | 'segmented'
+			layout?: 'default' | 'cards' | 'segmented'
 			/**
 			 * Radio de la pista con `layout="segmented"`, de `none` a `full`, que heredan los segmentos; `"lg"` por defecto.
 			 *

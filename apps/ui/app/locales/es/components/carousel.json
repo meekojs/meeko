@@ -38,6 +38,12 @@
 			"first": "Primera",
 			"second": "Segunda",
 			"third": "Tercera"
+		},
+		"index": {
+			"title": "Diapositiva actual",
+			"text": "La posición va en el modelo <code>index</code> (<code>model:index</code>, desde 0): el carrusel lo actualiza al desplazarse con el dedo, los botones o los indicadores, y asignarlo desplaza hasta esa diapositiva, sin animación si se pide menos movimiento. El snippet <code>indicator</code> sustituye el punto de cada indicador por contenido propio, como una miniatura, y recibe el elemento, su posición y si es la que se ve.",
+			"counter": "{current} / {total}",
+			"last": "Ir a la última"
 		}
 	}
 }

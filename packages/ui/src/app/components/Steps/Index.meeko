@@ -127,6 +127,11 @@
 				>
 					{row.item.description}
 				</span>
+				<render
+					if:when="snippets.content"
+					snippet="snippets.content"
+					args="row.item, row.index"
+				/>
 			</div>
 			<div
 				if:when="snippets.aside"

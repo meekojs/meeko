@@ -39,6 +39,8 @@
 
 	const theme = uiTheme('dataTable', () => props)
 
+	const emit = defineEmits<{ rowClick: [row: T] }>()
+
 	const sort = defineModel<DataTableSort<T> | null>('sort', { default: null })
 
 	const filter = defineModel<string>('filter', { default: '' })
@@ -159,6 +161,10 @@
 
 	/** The first visible column of a row, as text: the name that its checkbox gives the row. */
 	const nameOf = (row: Row): string => props.rowLabel?.(typed(row)) ?? (visibleColumns.value[0] ? dataTableText(row, visibleColumns.value[0]) : String(keyOf(row)))
+	/** What the table asks for the name of the button of a row; without `rowLabel`, it uses the text of the cell. */
+	const pressedName = computed(() => (props.rowLabel ? (row: Row): string => props.rowLabel!(typed(row)) : undefined))
+	/** The press of a row is passed on only if someone listens, so the table without it keeps its markup. */
+	const pressed = computed(() => (emit.hasListener('rowClick') ? (row: Row): void => emit('rowClick', typed(row)) : undefined))
 	const rowName = (row: Row): string => fillMessage(text.selectRow, { row: nameOf(row) })
 
 	// The checkboxes of the header and of the rows are <UICheckbox hideLabel>: the name is an `aria-label` and the cell has no
@@ -298,7 +304,9 @@
 			bind:surface="props.surface"
 			bind:rowSelected="props.selectable ? isSelected : undefined"
 			bind:columnSort="columnSort"
-			bind:ui="{ base: classes.table({ class: theme.ui.table }) }"
+			bind:rowLabel="pressedName.value"
+			bind:onRowClick="pressed.value"
+			bind:ui="{ base: classes.table({ class: theme.ui.table }), bodyRow: classes.bodyRow({ class: theme.ui.bodyRow }), rowButton: classes.rowButton({ class: theme.ui.rowButton }) }"
 		>
 			<snippet
 				name="header"

@@ -32,6 +32,10 @@
 		"a11y": {
 			"title": "Accesibilidad",
 			"text": "Funciona sin JavaScript porque es un formulario real. El modo <code>cycle</code> es un botón cuyo nombre indica el tema actual y el siguiente; el modo <code>select</code> es un grupo de radios con el teclado nativo. Cuando sustituyes el texto por un icono, el nombre se conserva como etiqueta accesible."
+		},
+		"shows": {
+			"title": "Mostrar el siguiente",
+			"text": "En modo ciclo el botón pinta el tema actual. Con <code>shows=\"next\"</code> (por defecto, <code>\"current\"</code>) pinta el que se va a poner, que es lo habitual cuando sólo hay dos temas y el botón actúa como un interruptor: un sol en el tema oscuro. El nombre accesible dice siempre los dos temas, el actual y el siguiente."
 		}
 	}
 }

@@ -58,3 +58,9 @@ test('the recipe centers only a stacked block and fixes the rhythm by size', () 
 	assert.ok(sectionHeaderTheme({ size: 'xl' }).title().split(' ').includes('text-(length:--ui-text-heading-xl-size)'))
 	assert.ok(sectionHeaderTheme().title().split(' ').includes('text-ui-foreground'))
 })
+
+test('the snippet title goes inside the heading, in place of the prop', { timeout: 30_000 }, async (context) => {
+	const html = await renderComponent(context, 'SectionHeader', '<Component headingId="news" title="Ignored"><snippet name="title">What is <em>new</em></snippet></Component>')
+	assert.match(html, /<h2(?=[^>]*\sid="news")[^>]*>\s*What is <em>new<\/em>\s*<\/h2>/)
+	assert.doesNotMatch(html, /Ignored/)
+})

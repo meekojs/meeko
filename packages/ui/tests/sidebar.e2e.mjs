@@ -146,6 +146,20 @@ test(`UISidebar in ${browserName}`, { timeout: 240_000 }, async (t) => {
 	const browser = await launch()
 	t.after(() => browser.close())
 
+	await t.test('a drawer opened by a native command closes on a click outside in a browser without `closedby`', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/long/1', { viewport: { width: 390, height: 800 } })
+		const drawer = tab.locator('#long-drawer')
+		await drawer.evaluate((dialog) => dialog.removeAttribute('closedby'))
+		await activate(tab.locator('#native'))
+		await drawer.waitFor()
+
+		await tab.mouse.click(380, 400)
+
+		await drawer.waitFor({ state: 'hidden' })
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+
 	await t.test('the button folds the bar into a rail of icons and unfolds it, and the model follows', async () => {
 		const { context, errors, tab } = await visit(browser, origin, '/sidebar')
 		assert.equal(await folded(tab), 'expanded')

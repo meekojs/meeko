@@ -1,4 +1,4 @@
-import type { PopoverPlacement, PopoverTrigger } from '../Popover/types'
+import type { PopoverPlacement, PopoverSlots, PopoverTrigger } from '../Popover/types'
 
 /**
  * Snippets de `<UITooltip>`: `trigger` es el contenido del botón que pinta Meeko, `anchor` lo sustituye
@@ -56,9 +56,20 @@ export interface UITooltipProps {
 	 * @example `<UITooltip text="Nuevo" surface="#7c3aed">…</UITooltip>`
 	 */
 	readonly surface?: string
-	/** Clases del tooltip. */
+	/** Clases del tooltip; equivale a `ui.base`. */
 	readonly class?: string
-	/** Clases del `<button>` disparador que pinta Meeko. */
+	/**
+	 * Clases adicionales por slot: `base`, el tooltip, y `trigger`, el `<button>` disparador que pinta Meeko.
+	 *
+	 * @since 2.2.0
+	 * @example `<UITooltip text="Ayuda" bind:ui="{ trigger: 'underline' }"><snippet name="trigger">?</snippet></UITooltip>`
+	 */
+	readonly ui?: PopoverSlots
+	/**
+	 * Nombre anterior de `ui.trigger`: clases del `<button>` disparador que pinta Meeko, que se suman a las de `ui.trigger`.
+	 *
+	 * @deprecated Usa `ui.trigger`; `triggerClass` desaparece en la 3.0.
+	 */
 	readonly triggerClass?: string
 	/** `id` del disparador; por defecto, uno de `useId`. */
 	readonly triggerId?: string

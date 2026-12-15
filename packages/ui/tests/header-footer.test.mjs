@@ -159,6 +159,17 @@ test('UIHeader menuMode="drawer" opens a modal dialog with a title, a close butt
 	assert.ok(classes(start).includes('max-w-xs'))
 })
 
+test('UIHeader menuMode="drawer": ui reaches the parts of the panel', { timeout: 30_000 }, async (context) => {
+	const html = await render(context, `<UIHeader menuMode="drawer" bind:ui="{ menuHeading: 'own-heading', menuTitle: 'own-title', menuClose: 'own-close', menuBody: 'own-body' }" bind:items="items" />`)
+	for (const [element, name] of [
+		['div', 'own-heading'],
+		['h2', 'own-title'],
+		['button', 'own-close'],
+		['div', 'own-body'],
+	])
+		assert.equal(tags(html, new RegExp(`^<${element}[^>]*\\b${name}\\b`)).length, 1, name)
+})
+
 test('the texts of the menu of a header are in ui.messages, in both languages', () => {
 	assert.equal(resolveUIMessages('es').header.close, 'Cerrar menú')
 	assert.equal(resolveUIMessages('en').header.close, 'Close menu')

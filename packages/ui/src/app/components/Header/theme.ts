@@ -48,6 +48,11 @@ export const headerTheme = defineTheme({
 			'px-(--ui-container-gutter-md) pt-2 pb-4',
 		],
 		menuNav: 'grid gap-0.5',
+		// The parts of the panel of `menuMode="drawer"`: their look is the one of <UIDrawer>, and these slots add to it.
+		menuHeading: '',
+		menuTitle: '',
+		menuClose: '',
+		menuBody: '',
 	},
 	variants: {
 		sticky: {

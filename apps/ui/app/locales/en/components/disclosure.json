@@ -17,6 +17,10 @@
 			"technicalBody": "The content is already in the HTML, so the find feature of the browser reaches it.",
 			"open": "Open at the start",
 			"openBody": "With open, the content is shown from the beginning."
+		},
+		"loading": {
+			"title": "Content that loads",
+			"intro": "With <code>lazy</code>, the disclosure mounts its content the first time it opens and keeps it afterwards. It waits for the components inside that load data with <code>await</code>: while it arrives a <code>UISkeleton</code> or the <code>loading</code> snippet is rendered, and if it fails, a notice with “Retry” or the <code>error(error, retry)</code> snippet. <code>loadingDelay</code> keeps a fast load from flashing. The <code>loading</code> and <code>error</code> snippets turn the wait on even without <code>lazy</code>; with none of the three, nothing changes and the content is in the server HTML. Without <code>lazy</code>, the content stays in the document even when folded."
 		}
 	}
 }

@@ -2,7 +2,7 @@
 // control whose options are the labels, which it shares with <UISegmentedControl> (../SegmentedControl/theme.ts).
 import type { ThemeVariants } from '../../utils/theme'
 
-import { choiceBox, choiceBoxBorder, choiceFirstLine, choiceInput, choiceLabel, choiceRow } from '../../theme/base/choice'
+import { choiceBox, choiceBoxBorder, choiceFirstLine, choiceInput, choiceLabel, choiceRow, choiceText } from '../../theme/base/choice'
 import { variants } from '../../theme/base/variants'
 import { defineTheme } from '../../utils/theme'
 import { fieldError, fieldHelp } from '../Field/theme'
@@ -69,8 +69,9 @@ const radiusLayout = segmentRadiusLayout('segmented', 'options')
 
 /**
  * Receta de `UIRadioGroup`, con los slots `base` (el `<fieldset>`), `legend`, `options`, `option` (cada `<label>`)
- * e `input`. `layout` elige la presentación, no un tratamiento de color: `default` es una lista de radios y
- * `segmented`, un control segmentado cuyas opciones son las etiquetas; con él, `radius` (de `none` a `full`, `lg` por
+ * `input`, `content` (el texto de la opción) y `optionDescription` (su descripción), además de `description` y `error`, los del grupo.
+ * `layout` elige la presentación, no un tratamiento de color: `default` es una lista de radios, `cards`, una
+ * rejilla de tarjetas (la elegida se enmarca y se tiñe) y `segmented`, un control segmentado cuyas opciones son las etiquetas; con él, `radius` (de `none` a `full`, `lg` por
  * defecto) da el radio de la pista, que heredan sus segmentos.
  *
  * @example
@@ -87,6 +88,9 @@ export const radioGroupTheme = defineTheme({
 		options: 'flex flex-wrap',
 		option: choiceLabel,
 		input: [...choiceInput, choiceBox, dot],
+		// The text of an option, and under it its description: grid, so that the two stay together and wrap on their own.
+		content: choiceText.content,
+		optionDescription: choiceText.description,
 		description: [fieldHelp, 'mt-1.5'],
 		error: [fieldError, 'mt-1.5'],
 	},
@@ -94,7 +98,17 @@ export const radioGroupTheme = defineTheme({
 		layout: {
 			default: {
 				options: 'gap-2',
-				option: [choiceRow, choiceFirstLine.row, '[&>span]:min-w-0 [&>span]:flex-1'],
+				option: [choiceRow, choiceFirstLine.row],
+				input: [choiceBoxBorder, choiceFirstLine.input],
+			},
+			// Each option is a card with its radio, its text and its description: the chosen one is framed and filled with the soft accent.
+			cards: {
+				options: 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,var(--ui-choice-card-width)),1fr))] gap-3',
+				option: [
+					choiceFirstLine.row,
+					'rounded-lg border-(length:--ui-border-width) border-solid border-ui-border bg-ui-surface p-3 transition-[background-color,border-color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
+					'hover:not-has-disabled:bg-ui-hover has-checked:border-ui-accent has-checked:bg-ui-accent-soft has-aria-invalid:not-has-checked:border-ui-invalid',
+				],
 				input: [choiceBoxBorder, choiceFirstLine.input],
 			},
 			segmented: {

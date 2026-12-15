@@ -38,6 +38,11 @@
 		<p>
 			<DocsText key="disclosure.usage.content" />
 		</p>
+		<h2 id="loading">{t('disclosure.loading.title')}</h2>
+		<p>
+			<DocsText key="disclosure.loading.intro" />
+		</p>
+		<DocsCode bind:code="code.loading" />
 		<h2 id="accessibility">{t('disclosure.accessibility.title')}</h2>
 		<p>
 			<DocsText key="disclosure.accessibility.intro" />

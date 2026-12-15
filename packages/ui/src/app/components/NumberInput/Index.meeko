@@ -22,7 +22,7 @@
 	import * as Icon from '../internal/Icon.meeko'
 	import { numberInputIconSizes, numberInputTheme, numberInputWaiting } from './theme'
 
-	const { variant, color, size, radius, invalid, describedBy, field, modelAs, min, max, step = 1, inputmode = 'decimal', decreaseLabel, increaseLabel, class: ownClass, ui: ownUi, ...rest } = defineProps<UINumberInputProps<As>>()
+	const { variant, color, size, radius, buttons, invalid, describedBy, field, modelAs, min, max, step = 1, inputmode = 'decimal', decreaseLabel, increaseLabel, class: ownClass, ui: ownUi, ...rest } = defineProps<UINumberInputProps<As>>()
 
 	const theme = uiTheme('numberInput', () => ({ class: ownClass, ui: ownUi }))
 	// A number field is a text field: it takes its look from the defaults of <UIInput>.
@@ -53,7 +53,7 @@
 	const initial = untrack(() => written(value.value))
 
 	const fieldSize = computed(() => size ?? theme.defaults?.size ?? look.defaults?.size ?? 'md')
-	const classes = computed(() => numberInputTheme({ size: fieldSize.value }))
+	const classes = computed(() => numberInputTheme({ size: fieldSize.value, buttons }))
 	const inputClass = computed(() =>
 		inputTheme({
 			variant: variant ?? look.defaults?.variant,

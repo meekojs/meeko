@@ -43,6 +43,7 @@ export const navigation = [
 			{ label: 'Field', href: '/components/field', description: 'Etiqueta, ayuda, error y contador de un control', en: { label: 'Field', description: 'Label, hint, error and counter of a control' } },
 			{ label: 'AutoField', href: '/components/auto-field', description: 'Un Field que monta el control de su campo de useForm', en: { label: 'AutoField', description: 'A Field that mounts the control of its useForm field' } },
 			{ label: 'FieldGroup', href: '/components/field-group', description: 'Grupo de campos con leyenda, columnas y pie', en: { label: 'FieldGroup', description: 'Group of fields with a legend, columns and a footer' } },
+			{ label: 'FileInput', href: '/components/file-input', description: 'Zona para elegir o soltar archivos, sobre un campo de archivo nativo', en: { label: 'FileInput', description: 'Zone to choose or drop files, over a native file field' } },
 			{ label: 'FormErrors', href: '/components/form-errors', description: 'Resumen de errores con un enlace a cada campo', en: { label: 'FormErrors', description: 'Summary of errors with a link to each field' } },
 			{ label: 'Input', href: '/components/input', description: 'Campo de texto, número, fecha y contraseña', en: { label: 'Input', description: 'Text, number, date and password field' } },
 			{ label: 'NumberInput', href: '/components/number-input', description: 'Campo numérico con botones para disminuir y aumentar', en: { label: 'NumberInput', description: 'Number field with buttons to decrease and increase' } },

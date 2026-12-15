@@ -28,6 +28,15 @@ export const hoverCardExamples = {
   <span>Estado reactivo sin ceremonia.</span>
   <a href="/docs/signals">Leer la guía</a>
 </UIHoverCard>`,
+	loading: `<!-- app/components/ProfileCard.meeko carga el perfil con await useApi(...) -->
+<UIHoverCard lazy bind:loadingDelay="150" label="Perfil de Ana">
+  <snippet name="anchor" params="trigger"><a href="/ana" bind="trigger">@ana</a></snippet>
+  <snippet name="loading"><UISkeleton bind:lines="3" /></snippet>
+  <snippet name="error" params="error, retry">
+    <span>No se pudo cargar. <button type="button" on:click="retry">Reintentar</button></span>
+  </snippet>
+  <ProfileCard handle="ana" />
+</UIHoverCard>`,
 }
 
 /** The copyable examples of the hover-card page, in English. */
@@ -59,5 +68,14 @@ export const hoverCardEnglishExamples = {
   <strong>Signals</strong>
   <span>Reactive state without ceremony.</span>
   <a href="/docs/signals">Read the guide</a>
+</UIHoverCard>`,
+	loading: `<!-- app/components/ProfileCard.meeko loads the profile with await useApi(...) -->
+<UIHoverCard lazy bind:loadingDelay="150" label="Profile of Ana">
+  <snippet name="anchor" params="trigger"><a href="/ana" bind="trigger">@ana</a></snippet>
+  <snippet name="loading"><UISkeleton bind:lines="3" /></snippet>
+  <snippet name="error" params="error, retry">
+    <span>It could not be loaded. <button type="button" on:click="retry">Retry</button></span>
+  </snippet>
+  <ProfileCard handle="ana" />
 </UIHoverCard>`,
 }

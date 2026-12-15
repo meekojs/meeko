@@ -35,6 +35,7 @@
 
 	const sort = signal<DataTableSort<Person> | null>({ key: 'name', direction: 'asc' })
 	const filter = signal('')
+	const pressed = signal('')
 	const selected = signal<number[]>([])
 	const sortText = () => (sort.value ? `${columns.find((column) => column.key === sort.value?.key)?.header} (${sort.value.direction})` : t('dataTable.usage.none'))
 
@@ -228,6 +229,32 @@
 			</p>
 		</DocsPreview>
 		<DocsCode bind:code="code.manual" />
+		<h2 id="row-click">{t('dataTable.rowClick.title')}</h2>
+		<p>
+			<DocsText
+				key="dataTable.rowClick.text"
+				bind:links="{ table: '/components/table' }"
+			/>
+		</p>
+		<DocsPreview layout="stack">
+			<UIDataTable
+				rowKey="id"
+				selectable
+				bind:pageSize="4"
+				bind:caption="t('dataTable.usage.caption')"
+				bind:rows="people"
+				bind:columns="columns"
+				bind:rowLabel="(person) => t('dataTable.rowClick.label', { name: person.name })"
+				on:rowClick="(person) => (pressed.value = person.name)"
+			/>
+			<p
+				class="docs-status"
+				role="status"
+			>
+				{t('dataTable.rowClick.opened', { name: pressed.value || t('dataTable.rowClick.none') })}
+			</p>
+		</DocsPreview>
+		<DocsCode bind:code="code.rowClick" />
 		<h2 id="accessibility">{t('dataTable.a11y.title')}</h2>
 		<p>
 			<DocsText key="dataTable.a11y.text" />

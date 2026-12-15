@@ -45,6 +45,19 @@
 			</p>
 		</DocsPreview>
 		<DocsCode bind:code="code.themeToggle" />
+		<h2 id="shows">{t('themeToggle.shows.title')}</h2>
+		<p>
+			<DocsText key="themeToggle.shows.text" />
+		</p>
+		<DocsPreview>
+			<UIThemeToggle
+				id="theme-next"
+				icons
+				shows="next"
+				bind:themes="['light', 'dark']"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.shows" />
 		<h2 id="select">{t('themeToggle.select.title')}</h2>
 		<p>
 			<DocsText key="themeToggle.select.intro" />

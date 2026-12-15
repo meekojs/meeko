@@ -154,6 +154,23 @@ for (const [name, start] of engines) {
 			await page.close()
 		})
 
+		await t.test('UITabs tells when the panel of a step is visible and can take the focus, however the model changed', async () => {
+			const { page, errors } = await open(browser, origin)
+			const log = page.locator('#shown-log')
+			assert.equal(await log.innerText(), '', 'not at the first render')
+			await page.locator('#go-two').click()
+			await page.waitForFunction(() => globalThis.document.querySelector('#shown-log').textContent === 'two:true:true')
+			assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'step-two', 'the handler could focus the field')
+			// Two changes in a row: only the step that stays visible is told.
+			await page.getByRole('tab', { name: 'Paso 1' }).click()
+			await page.waitForFunction(() => globalThis.document.querySelector('#shown-log').textContent === 'two:true:true,one:true:true')
+			await page.locator('#go-quick').click()
+			await page.waitForFunction(() => globalThis.document.querySelector('#shown-log').textContent.endsWith(',two:true:true'))
+			assert.equal(await log.innerText(), 'two:true:true,one:true:true,two:true:true')
+			assert.deepEqual(errors, [])
+			await page.close()
+		})
+
 		await t.test('UITabs with reduced motion and without JavaScript', async () => {
 			const context = await browser.newContext({ reducedMotion: 'reduce' })
 			const reduced = await context.newPage()

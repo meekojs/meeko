@@ -10,10 +10,11 @@
 	import { accordionOpen, accordionToggle } from '../../utils/accordion'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
+	import * as ContentBody from '../internal/ContentBody.meeko'
 	import * as Icon from '../internal/Icon.meeko'
 	import { accordionTheme } from './theme'
 
-	const { items, multiple, layout, headingLevel, ui: ownUi, class: ownClass, ...rest } = defineProps<UIAccordionProps<Multiple>>()
+	const { items, multiple, layout, headingLevel, lazy, loadingDelay, ui: ownUi, class: ownClass, ...rest } = defineProps<UIAccordionProps<Multiple>>()
 
 	const theme = uiTheme('accordion', () => ({ class: ownClass, ui: ownUi }))
 
@@ -80,12 +81,19 @@
 					bind:path="icons.chevron"
 				/>
 			</summary>
-			<div bind:class="classes.value.body({ class: theme.ui.body })">
+			<ContentBody
+				bind:class="classes.value.body({ class: theme.ui.body })"
+				bind:visible="opened.value.has(item.value)"
+				bind:lazy="lazy"
+				bind:loadingDelay="loadingDelay"
+				bind:loading="snippets.loading"
+				bind:error="snippets.error"
+			>
 				<render
 					snippet="snippets.item"
 					args="item"
 				/>
-			</div>
+			</ContentBody>
 		</details>
 	</div>
 </template>

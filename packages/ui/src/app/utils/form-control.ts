@@ -4,6 +4,8 @@ import { computed } from '@meekojs/meeko'
 
 import type { UIFormField } from '../types/forms'
 
+import { useFieldDescription } from './field-context'
+
 /** What a form control reads from its own props, besides the attributes it forwards. Read on every access, so it follows them. */
 export interface FormControlOptions<Field> {
 	/** Ids that go after the ones the control receives: the description of a checkbox. */
@@ -36,7 +38,7 @@ const text = (value: unknown): string | undefined => (typeof value === 'string' 
 export interface FormControl<Model, Field> {
 	/** The `aria-invalid` of the control: `'true'` or no attribute. */
 	readonly ariaInvalid: ReadonlySignal<'true' | undefined>
-	/** The `aria-describedby` of the control: its `describedBy`, then the attribute, then the field's, then `alsoDescribedBy`. */
+	/** The `aria-describedby` of the control: its `describedBy`, then the attribute, then the field's and the `<UIField>` around it (if its id is the control's), then `alsoDescribedBy`. */
 	readonly describedBy: ReadonlySignal<string | undefined>
 	/** The `id` of the control: the attribute, or the field's. */
 	readonly id: ReadonlySignal<string | undefined>
@@ -64,6 +66,8 @@ export interface FormControl<Model, Field> {
  * ```
  */
 export function useFormControl<Model, Field = Model>(model: Signal<Model>, own: () => FormControlOptions<Field>, rest: FormControlAttributes): FormControl<Model, Field> {
+	const describedByField = useFieldDescription()
+	const id = computed(() => text(rest.id) ?? own().field?.id)
 	const invalid = computed(() => {
 		const { error, field, invalid: marked } = own()
 		return marked === true || Boolean(error) || field?.invalid.value === true
@@ -83,10 +87,11 @@ export function useFormControl<Model, Field = Model>(model: Signal<Model>, own: 
 		ariaInvalid: computed(() => (invalid.value ? 'true' : undefined)),
 		describedBy: computed(() => {
 			const { alsoDescribedBy, describedBy, field } = own()
-			const ids = [describedBy ?? text(rest['aria-describedby']) ?? field?.describedBy.value, message.value ? messageId.value : undefined, alsoDescribedBy]
-			return [...new Set(ids.filter(Boolean))].join(' ') || undefined
+			const explicit = describedBy ?? text(rest['aria-describedby'])
+			const ids = [explicit ?? field?.describedBy.value, explicit === undefined ? describedByField(id.value) : undefined, message.value ? messageId.value : undefined, alsoDescribedBy]
+			return [...new Set(ids.flatMap((value) => value?.split(' ') ?? []).filter(Boolean))].join(' ') || undefined
 		}),
-		id: computed(() => text(rest.id) ?? own().field?.id),
+		id,
 		invalid,
 		message,
 		messageId,
