@@ -2,7 +2,7 @@
 
 Qué señales emite una aplicación Meeko, qué pide cada detector y qué falta para registrarse. La opción y su comportamiento están en el JSDoc de `poweredBy` (`packages/meeko/src/modules/define-meeko-config.ts`).
 
-Nada de esto se ha enviado: abrir una PR en un repositorio ajeno o rellenar un formulario necesita la autorización de Diego. Las reglas de terceros no entran en el código del framework. Requisitos comprobados el 2026-12-14.
+El 2026-12-15 se enviaron BuiltWith (formulario) y WhatWeb ([urbanadventurer/WhatWeb#443](https://github.com/urbanadventurer/WhatWeb/pull/443)); falta su respuesta. Para el resto, abrir una PR en un repositorio ajeno o rellenar un formulario necesita la autorización de Diego. Las reglas de terceros no entran en el código del framework. Requisitos comprobados el 2026-12-14.
 
 ## Señales
 
@@ -73,19 +73,19 @@ end
 
 ## Requisitos por plataforma
 
-| Plataforma            | Cómo se propone                                                                                                                        | Qué pide                                                                                                                                                         | Estado                               |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| enthec/webappanalyzer | PR                                                                                                                                     | Diez o más webs que lo usen, icono, `scripts/fix_order.py` y `scripts/check.py`. Cierra las PR hechas con IA que no enlazan la fuente de cada patrón             | Faltan las webs                      |
-| HTTP Archive          | PR ([CONTRIBUTING](https://github.com/HTTPArchive/wappalyzer/blob/main/CONTRIBUTING.md))                                               | «Only widely used technologies»: diez enlaces, o 1.000 estrellas, o prueba equivalente. Hasta cinco webs de prueba en la PR, icono cuadrado y `npm run validate` | Falta adopción                       |
-| Wappalyzer            | [Formulario](https://www.wappalyzer.com/technologies/suggest)                                                                          | Nombre, categoría, descripción de hasta 250 caracteres, web e icono SVG o PNG. Al menos 1.000 usuarios                                                           | Falta adopción                       |
-| BuiltWith             | [Formulario](https://builtwith.com/suggest) ([ayuda](https://kb.builtwith.com/general-questions/how-to-add-a-technology-to-builtwith)) | Webs de ejemplo y cómo se detecta. No se vieron los campos exactos: la página bloquea la lectura automática                                                      | Se puede enviar con las webs propias |
-| WhatWeb               | PR a `master`                                                                                                                          | Sin requisito de adopción publicado. El último plugin se fusionó en octubre de 2025                                                                              | Lista para enviar                    |
-| WebTech               | Ninguna: descarga la base de enthec                                                                                                    | Estar en enthec/webappanalyzer                                                                                                                                   | Depende de enthec                    |
+| Plataforma            | Cómo se propone                                                                                                                        | Qué pide                                                                                                                                                         | Estado                   |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| enthec/webappanalyzer | PR                                                                                                                                     | Diez o más webs que lo usen, icono, `scripts/fix_order.py` y `scripts/check.py`. Cierra las PR hechas con IA que no enlazan la fuente de cada patrón             | Faltan las webs          |
+| HTTP Archive          | PR ([CONTRIBUTING](https://github.com/HTTPArchive/wappalyzer/blob/main/CONTRIBUTING.md))                                               | «Only widely used technologies»: diez enlaces, o 1.000 estrellas, o prueba equivalente. Hasta cinco webs de prueba en la PR, icono cuadrado y `npm run validate` | Falta adopción           |
+| Wappalyzer            | [Formulario](https://www.wappalyzer.com/technologies/suggest)                                                                          | Nombre, categoría, descripción de hasta 250 caracteres, web e icono SVG o PNG. Al menos 1.000 usuarios                                                           | Falta adopción           |
+| BuiltWith             | [Formulario](https://builtwith.com/suggest) ([ayuda](https://kb.builtwith.com/general-questions/how-to-add-a-technology-to-builtwith)) | Webs de ejemplo y cómo se detecta. Nombre, web, descripción de hasta 255 caracteres y webs de ejemplo, tras un captcha                                           | Enviada el 2026-12-15    |
+| WhatWeb               | PR a `master`                                                                                                                          | Sin requisito de adopción publicado. El último plugin se fusionó en octubre de 2025                                                                              | PR abierta el 2026-12-15 |
+| WebTech               | Ninguna: descarga la base de enthec                                                                                                    | Estar en enthec/webappanalyzer                                                                                                                                   | Depende de enthec        |
 
 ## Orden recomendado
 
 Las webs de Meeko emiten las señales desde el 2026-12-14.
 
-1. Enviar BuiltWith y WhatWeb, que no publican un mínimo de usuarios.
+1. Seguir la PR de WhatWeb y comprobar si BuiltWith reconoce las webs.
 2. Con diez webs públicas, la PR a enthec.
 3. Con una adopción mayor, HTTP Archive y Wappalyzer.
