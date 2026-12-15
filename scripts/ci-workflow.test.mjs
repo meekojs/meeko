@@ -22,7 +22,7 @@ function stepOf(workflow, name) {
 
 test('the UI browser shards build every application whose output their tests read, and only the shard that reads it', () => {
 	const step = stepOf(read('.github/workflows/ci.yml'), 'UI browser E2E')
-	assert.match(step, /node scripts\/ui-browser-shards\.mjs \$\{\{ matrix\.shard \}\}\/3/, 'the step runs the shards script')
+	assert.match(step, /node scripts\/ui-browser-shards\.mjs \$\{\{ matrix\.shard \}\}\/5/, 'the step runs the shards script')
 	assert.doesNotMatch(step, /pnpm -F meeko-\w+-site run build/, 'the script builds the sites, not every shard')
 	const files = ['apps/ui/tests/', 'packages/ui/tests/', 'packages/icon/tests/'].flatMap((folder) =>
 		readdirSync(new URL(folder, repository))
@@ -35,13 +35,28 @@ test('the UI browser shards build every application whose output their tests rea
 	assert.deepEqual(sitesRead(files), names.sort(), 'the script builds each of them')
 })
 
+test('each matrix of shards runs every shard of its total', () => {
+	for (const file of ['ci.yml', 'publish.yml']) {
+		const workflow = read(`.github/workflows/${file}`)
+		for (const [, list, rest] of workflow.matchAll(/\n {8}shard: \[([\d, ]+)\]\n([\s\S]*?)(?=\n {2}[\w-]+:\n|$)/g)) {
+			const shards = list.split(', ').map(Number)
+			const totals = new Set([...rest.matchAll(/\$\{\{ matrix\.shard \}\}\/(\d+)/g)].map((match) => Number(match[1])))
+			assert.deepEqual([...totals], [shards.length], `${file}: shards ${list}`)
+			assert.deepEqual(
+				shards,
+				shards.map((_, index) => index + 1),
+			)
+		}
+	}
+})
+
 test('the required CI test check waits for every parallel test job and for the path filter', () => {
 	const workflow = read('.github/workflows/ci.yml')
 	const gate = workflow.split('\n  test:\n')[1]?.split('\n  performance:\n')[0]
 	assert.ok(gate, 'the workflow keeps the required test check')
-	assert.match(gate, /needs: \[changes, core-tests, checks, test-support, verify, ui-browser, changelog\]/)
+	assert.match(gate, /needs: \[changes, core-tests, core-browser, checks, test-support, verify, ui-browser, changelog\]/)
 	assert.match(gate, /if: always\(\)/)
-	for (const result of ['changes', 'core-tests', 'checks', 'test-support', 'verify', 'ui-browser', 'changelog']) {
+	for (const result of ['changes', 'core-tests', 'core-browser', 'checks', 'test-support', 'verify', 'ui-browser', 'changelog']) {
 		assert.ok(gate.includes(`needs.${result}.result`), `${result} must contribute to the test result`)
 	}
 	// A job skipped by the path filter passes; a failed or cancelled one does not. The filter itself must succeed:
@@ -116,6 +131,8 @@ test('the notice of the npm approval can neither publish nor hold the publicatio
 		assert.match(job(name), /permissions:\n {6}issues: write\n {4}steps:/, name)
 		assert.match(job(name), /if: github\.ref_type == 'tag'/, name)
 	}
+	// `gh issue list --author app/github-actions` finds nothing: the notice would be duplicated and never closed.
+	for (const name of ['request-approval', 'close-approval-request']) assert.match(job(name), /gh issue list --state open --author 'github-actions\[bot\]'/, name)
 	for (const name of ['publish', 'github-release']) assert.doesNotMatch(job(name), /needs:.*approval/, name)
 })
 
