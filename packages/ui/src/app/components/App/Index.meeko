@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { effect, onMounted, untrack } from '@meekojs/meeko'
+	import { effect, onMounted, signal, untrack } from '@meekojs/meeko'
 
 	import type { UIAppProps } from './types'
 
-	import { useModalConfirms, useModalHost } from '../../composables/useModal'
+	import { useModalConfirms, useModalHost, useModalManager } from '../../composables/useModal'
 	import { useToastHost } from '../../composables/useToast'
 	import { mountToastHost } from '../../utils/toast-host'
 	import * as Toast from '../Toast/Index.meeko'
@@ -18,6 +18,9 @@
 
 	const modals = useModalHost()
 	const confirms = useModalConfirms()
+	const manager = useModalManager()
+	/** From the first opening that loads until the loader has left: no other page has its dialog. */
+	const loader = signal(false)
 	const toasts = useToastHost()
 	const toastHost = useElementRef('toastHost')
 
@@ -25,6 +28,9 @@
 	// without the stylesheet of UI (still loading or failed) an empty host is not the default box of a popover.
 	// While a modal is open it lives inside it (a modal makes the rest of the page inert), and its newest toast stays in view.
 	onMounted(() => {
+		const stopLoader = effect(() => {
+			if (manager.loading.value.length) loader.value = true
+		})
 		// Only the prop is tracked: the manager reads and writes its entries.
 		const stopMax = effect(() => {
 			const max = props.toastMax
@@ -32,6 +38,7 @@
 		})
 		const release = toastHost.value ? mountToastHost(toastHost.value) : undefined
 		return () => {
+			stopLoader()
 			stopMax()
 			release?.()
 		}
@@ -53,7 +60,10 @@
 		each:key="entry.id"
 		bind:instance="entry"
 	/>
-	<ModalLoader />
+	<ModalLoader
+		if:when="loader.value"
+		on:gone="() => (loader.value = false)"
+	/>
 	<div
 		ref:toastHost
 		popover="manual"
