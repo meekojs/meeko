@@ -221,6 +221,12 @@
 					]
 				},
 				{
+					"name": "sessionDeviceLabel",
+					"symbols": [
+						"@meekojs/meeko/framework#sessionDeviceLabel"
+					]
+				},
+				{
 					"name": "defineAccess",
 					"symbols": [
 						"@meekojs/meeko/framework#defineAccess",
@@ -564,6 +570,12 @@
 					"name": "hashPassword",
 					"symbols": [
 						"@meekojs/meeko/password#hashPassword"
+					]
+				},
+				{
+					"name": "generateTemporaryPassword",
+					"symbols": [
+						"@meekojs/meeko/password#generateTemporaryPassword"
 					]
 				},
 				{
