@@ -46,6 +46,14 @@ export interface UIButtonNativeProps extends NoAnchorAttributes {
 	readonly value?: string
 	/** ID del formulario asociado. */
 	readonly form?: string
+	/**
+	 * `id` del contenido de un popover que este botón abre y cierra sin JavaScript. Lo pone `bind="trigger"` en el
+	 * snippet `anchor` de `<UIPopover>`, `<UIHoverCard>` o `<UITooltip>` (`PopoverTrigger`), así que `<UIButton>` y
+	 * `<UIIconButton>` sirven de disparador sin más.
+	 *
+	 * @since 2.2.0
+	 */
+	readonly popovertarget?: string | undefined
 	/** Comportamiento en un formulario; `"button"` por defecto, así que nunca envía sin pedirlo. */
 	readonly type?: 'button' | 'submit' | 'reset'
 	/** Desactiva el botón nativo: no recibe foco ni clics. */

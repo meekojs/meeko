@@ -24,10 +24,21 @@ export function selectedTab<Value extends string>(items: readonly UITabsItem<Val
 }
 
 /** What the template of `<UITabs>` reads and the component runs. */
-export function createTabs<Value extends string>(props: UITabsProps<Value>, model: Signal<Value | undefined>, id: string, emit: (value: Value) => void) {
+export function createTabs<Value extends string>(props: UITabsProps<Value>, model: Signal<Value | undefined>, id: string, emit: (value: Value) => void, emitShown: (value: Value) => void) {
 	/** What is on screen: the model, once the View Transition has captured the page before the change. */
 	const shown = signal(untrack(() => model.value))
 	const selected = computed(() => selectedTab(props.items, shown.value))
+	/** The tab whose panel the reader sees, the last one `emitShown` told about. */
+	let visible = untrack(() => selected.value)
+	/** The tab that the model asked for last: a change that another one overtook is not announced. */
+	let latest: Value | undefined
+	const reveal = (next: Value | undefined): void => {
+		if (next !== latest) return
+		const now = untrack(() => selected.value)
+		if (now === undefined || now === visible) return
+		visible = now
+		emitShown(now)
+	}
 	const position = (item: UITabsItem<Value>): number => props.items.indexOf(item)
 	const choose = (item: UITabsItem<Value>): void => {
 		if (item.disabled || item.value === selected.value) return
@@ -56,6 +67,7 @@ export function createTabs<Value extends string>(props: UITabsProps<Value>, mode
 			const next = model.value
 			untrack(() => {
 				if (next === shown.value) return
+				latest = next
 				moving++
 				root?.setAttribute('data-ui-tabs-active', '')
 				const done = (): void => {
@@ -64,6 +76,8 @@ export function createTabs<Value extends string>(props: UITabsProps<Value>, mode
 				const transition = withViewTransition(
 					() => {
 						shown.value = next
+						// The panel has lost its `hidden` here, which a transition does a frame after the model changed.
+						reveal(next)
 					},
 					{ types: ['ui-tab'] },
 				)

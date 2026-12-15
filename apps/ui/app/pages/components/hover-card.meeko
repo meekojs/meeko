@@ -114,6 +114,11 @@
 			<DocsText key="hoverCard.snippets.intro" />
 		</p>
 		<DocsCode bind:code="code.snippets" />
+		<h2 id="loading">{t('hoverCard.loading.title')}</h2>
+		<p>
+			<DocsText key="hoverCard.loading.intro" />
+		</p>
+		<DocsCode bind:code="code.loading" />
 		<h2 id="accessibility">{t('hoverCard.a11y.title')}</h2>
 		<p>
 			<DocsText

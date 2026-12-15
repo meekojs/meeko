@@ -19,6 +19,10 @@
 		"a11y": {
 			"title": "Accessibility",
 			"intro": "The tooltip opens when the pointer hovers, after <code>delay</code>, or when the trigger is focused, and it never receives focus; <kbd>Esc</kbd> closes it. The trigger references it with <code>aria-describedby</code>, so the screen reader reads it as a description. Write supplementary information in it, never the only explanation of an action, because on touch it may not show. For help that also opens on press, next to a text, use <hint>Hint</hint>."
+		},
+		"classes": {
+			"title": "Classes",
+			"text": "<code>ui.base</code> adds classes to the text that opens and <code>ui.trigger</code>, to the button that Meeko paints. <code>triggerClass</code> is deprecated: it is added to <code>ui.trigger</code> and warns in development."
 		}
 	}
 }

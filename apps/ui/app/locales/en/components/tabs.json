@@ -31,6 +31,14 @@
 		"a11y": {
 			"title": "Accessibility",
 			"text": "It follows the ARIA tabs pattern: only the chosen tab enters the Tab order and the arrows, <kbd>Home</kbd> and <kbd>End</kbd> move between tabs. Each tab controls its panel with <code>aria-controls</code>. Name the list with <code>label</code> or with <code>labelledBy</code> if a visible title already does."
+		},
+		"loading": {
+			"title": "Content that loads",
+			"intro": "With <code>lazy</code>, each panel mounts its content the first time it is visited and keeps it afterwards. It waits for the components inside that load data with <code>await</code>: while it arrives a <code>UISkeleton</code> or the <code>loading</code> snippet is rendered, and if it fails, a notice with “Retry” or the <code>error(error, retry)</code> snippet. <code>loadingDelay</code> keeps a fast load from flashing. The <code>loading</code> and <code>error</code> snippets turn the wait on even without <code>lazy</code>; with none of the three, nothing changes and the content is in the server HTML. Each panel waits on its own. A form with <code>useForm</code> inside a panel is not replaced by the loading state when it is submitted: its <code>submitting</code> is enough, so it keeps the focus and what was typed."
+		},
+		"shown": {
+			"title": "When a panel is visible",
+			"text": "<code>on:change</code> reports the tab the reader chooses; <code>on:shown</code>, that the new panel is already visible (without <code>hidden</code>) and can take the focus, also when the model changes from code, for example when a step of a form is validated. If the model changes several times in a row, it only reports the tab that stays visible, and it does not fire on the first render."
 		}
 	}
 }

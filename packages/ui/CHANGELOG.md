@@ -34,6 +34,24 @@
 
 - **`--ui-viewport-height`**: la altura que ocupan los layouts de pantalla completa, `100dvh` por defecto. Cámbiala para ponerlos dentro de un marco ([#310](https://github.com/meekojs/meeko/issues/310)).
 
+- **`UITabs`, `UIPopover`, `UIHoverCard`, `UIDisclosure` y `UIAccordion` esperan a su contenido**, como `UIModal`: `lazy` lo monta la primera vez que se abre, y los snippets `loading` y `error` ocupan su sitio mientras carga o si falla ([#359](https://github.com/meekojs/meeko/issues/359)).
+
+- **`UITabs` emite `shown`** cuando el panel nuevo ya se ve y admite el foco ([#461](https://github.com/meekojs/meeko/issues/461)).
+
+- **`UIPopover` y `UITooltip` admiten `ui`**, con los slots `base` y `trigger`. `triggerClass` queda obsoleta: usa `ui.trigger` ([#315](https://github.com/meekojs/meeko/issues/315)).
+
+- **Un `UIButton` o un `UIIconButton` puede abrir un `UIPopover`** con `bind="trigger"` en el snippet `anchor`, sin el error de tipos `MEEK113` ([#458](https://github.com/meekojs/meeko/issues/458)).
+
+- **`UISectionHeader`: snippet `title`** para un título con marcado; la prop pasa a ser opcional ([#465](https://github.com/meekojs/meeko/issues/465)).
+
+- **`UISettingsModal beforeSectionChange`** pregunta antes de cambiar de sección, por ejemplo si hay cambios sin guardar ([#466](https://github.com/meekojs/meeko/issues/466)).
+
+- **`UIHeader`: `ui.menuHeading`, `ui.menuTitle`, `ui.menuClose` y `ui.menuBody`** dan clases a las partes del cajón del menú ([#463](https://github.com/meekojs/meeko/issues/463)).
+
+- **Corregido: el cajón de `UIHeader` se abría dos veces** y el navegador avisaba en la consola ([#463](https://github.com/meekojs/meeko/issues/463)).
+
+- **Corregido: `UIHeader`, `UINavigationTabs` y `UINavigationTree` no llevaban a la vista el enlace activo** al navegar si los enlaces usan `to` ([#342](https://github.com/meekojs/meeko/issues/342)).
+
 ## 2.1.0 — 2026-12-14
 
 - **Exige `@meekojs/meeko` `>=2.1 <3`.** `UIModal` y `UIDrawer` usan `provideBoundary`, que el núcleo tiene desde la 2.1: actualiza los dos paquetes a la vez ([#364](https://github.com/meekojs/meeko/issues/364)).

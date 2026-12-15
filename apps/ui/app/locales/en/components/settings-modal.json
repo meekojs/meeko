@@ -24,7 +24,7 @@
 		},
 		"usage": {
 			"title": "Usage",
-			"text": "<code>groups</code> are the groups of sections, in order, and each section has its content in the <code>section-&lt;value&gt;</code> snippet; <code>section</code> gets the ones without their own. Leave out of <code>groups</code> the sections the person cannot open, and check the permission on the server too. Only the section on screen is mounted, and none until the modal opens: save each one on its own, because what was typed and not saved is lost when the section changes."
+			"text": "<code>groups</code> are the groups of sections, in order, and each section has its content in the <code>section-&lt;value&gt;</code> snippet; <code>section</code> gets the ones without their own. Leave out of <code>groups</code> the sections the person cannot open, and check the permission on the server too. Only the section on screen is mounted, and none until the modal opens: save each one on its own, because what was typed and not saved is lost when the section changes. <code>beforeSectionChange</code> receives the chosen section and the current one, and with <code>false</code> it does not change: use it to ask when there are unsaved changes."
 		},
 		"section": {
 			"title": "Open at a section",

@@ -108,11 +108,5 @@ export type ModalThemeProps = ThemeVariants<typeof modalTheme>
 /** With a close button, which sits over the corner of the heading: the title does not run under it. */
 export const modalHeadingClosable = 'pe-14 max-phone:pe-13'
 
-/**
- * The body of a <UIModal> or a <UIDrawer> while its loading or error state takes the place of its content, which is
- * mounted but hidden. It has no element of its own: a full-height content keeps the body as its container.
- */
-export const dialogCovered = '[&>:not([data-meeko-ui-dialog-status])]:hidden'
-
 /** Without a body (a confirmation: a title, its description and the actions), the heading keeps the space the body gave. */
 export const modalHeadingAlone = 'pb-5 max-phone:pb-4'

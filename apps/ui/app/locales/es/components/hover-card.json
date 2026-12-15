@@ -31,6 +31,10 @@
 			"title": "Accesibilidad",
 			"intro": "La tarjeta es un complemento: <strong>nada esencial puede estar sólo en ella</strong>. Quien usa un lector de pantalla, un conmutador o un dispositivo táctil puede no verla nunca, así que todo lo que contiene (el perfil, los enlaces, las acciones) debe estar también en el destino del enlace o en otro sitio de la página. Por eso el disparador no lleva <code>aria-describedby</code> ni <code>aria-haspopup</code> y la tarjeta no tiene rol: el enlace se anuncia tal cual. Con teclado, el foco abre la tarjeta, <kbd>Tab</kbd> entra en ella sin cerrarla, <kbd>Esc</kbd> la cierra y devuelve el foco al disparador, y salir de ella con <kbd>Tab</kbd> la cierra. Si necesita un nombre, usa <code>label</code>. Para un texto breve que describe, usa <tooltip>UITooltip</tooltip>.",
 			"touch": "En un dispositivo táctil un toque no abre la tarjeta: el disparador sigue siendo el enlace o el botón, y es lo que se activa. A diferencia de <code>UITooltip</code>, la abre siempre el script y no los Interest Invokers del navegador (<code>interestfor</code>), que la abrirían con un toque y la cerrarían al salir el puntero aunque el foco del teclado siguiera dentro."
+		},
+		"loading": {
+			"title": "Contenido que carga",
+			"intro": "Con <code>lazy</code>, la tarjeta monta su contenido la primera vez que se abre y lo conserva después. Espera a los componentes de dentro que cargan datos con <code>await</code>: mientras llegan se pinta un <code>UISkeleton</code> o el snippet <code>loading</code>, y si fallan, un aviso con «Reintentar» o el snippet <code>error(error, retry)</code>. <code>loadingDelay</code> evita que una carga rápida parpadee. Los snippets <code>loading</code> y <code>error</code> activan la espera aunque no uses <code>lazy</code>; sin ninguno de los tres, nada cambia y el contenido va en el HTML del servidor."
 		}
 	}
 }

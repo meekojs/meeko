@@ -3,21 +3,10 @@ import test from 'node:test'
 
 import { browserName as engine, launchBrowser, skipUnlessChromium } from './helpers/browser.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
+import { noteFiles, visitNotePage } from './helpers/note-fixture.mjs'
 
 const files = {
-	'shared/note.ts': `interface Note { text: string }
-export const noteSchema = { '~standard': { version: 1 as const, vendor: 'test', validate: (value: unknown) => ({ value: value as Note }), types: undefined as unknown as { input: Note; output: Note } } }
-`,
-	'server/api/note.get.ts': `import { defineApiRoute } from '@meekojs/meeko/server'
-import { noteSchema } from '../../shared/note'
-export default defineApiRoute({ auth: 'public', response: noteSchema, handler: () => ({ text: 'Nota' }) })
-`,
-	'app/components/NoteForm.meeko': `<script lang="ts">
-	const note = await useApi('/api/note')
-</script>
-
-<template><input id="note" aria-label="Nota" bind:value="note.data.value.text" /></template>
-`,
+	...noteFiles,
 	'app/pages/dialogs.meeko': `<script lang="ts">
 	const modal = signal(false)
 	const drawer = signal(false)
@@ -56,27 +45,7 @@ test(`dialogs that wait for their content in ${engine}`, { timeout: 240_000 }, a
 	const browser = await launchBrowser()
 	t.after(() => browser.close())
 
-	/** A page whose requests to the API wait for `answer`, with the status that it receives. */
-	async function visit(viewport = { width: 1000, height: 700 }) {
-		const context = await browser.newContext({ viewport })
-		const tab = await context.newPage()
-		const failures = []
-		tab.on('pageerror', (error) => failures.push(error.message))
-		const held = []
-		let requests = 0
-		await tab.route('**/api/note', async (route) => {
-			requests++
-			const status = await new Promise((done) => held.push(done))
-			await route.fulfill({ status, json: status === 200 ? { text: 'Nota' } : { code: 'INTERNAL_ERROR' } })
-		})
-		await tab.goto(`${origin}/dialogs`, { waitUntil: 'networkidle' })
-		await tab.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
-		const answer = async (status = 200) => {
-			while (!held.length) await tab.waitForTimeout(20)
-			held.shift()(status)
-		}
-		return { context, tab, failures, answer, requests: () => requests }
-	}
+	const visit = (viewport) => visitNotePage(browser, origin, '/dialogs', viewport)
 	const log = (tab) => tab.locator('#log').textContent()
 
 	await t.test('a lazy modal opens at once with its loading state, then its content, and keeps it when it opens again', async () => {

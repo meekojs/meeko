@@ -9,13 +9,14 @@
 
 	import { uiTheme } from '../../utils/defaults'
 	import { createTabs } from '../../utils/tabs'
+	import * as ContentBody from '../internal/ContentBody.meeko'
 	import { tabsTheme } from './theme'
 
 	const props = defineProps<UITabsProps<Value>>()
 
 	const theme = uiTheme('tabs', () => props)
 
-	const emit = defineEmits<{ change: [value: Value] }>()
+	const emit = defineEmits<{ change: [value: Value]; shown: [value: Value] }>()
 
 	const model = defineModel<Value | undefined>({ default: undefined })
 
@@ -26,7 +27,13 @@
 	// The template reads the panels by name, a string that their template-literal key cannot index.
 	const panels = snippets as unknown as Readonly<Record<string, Snippet | undefined>>
 
-	const tabs = createTabs<Value>(props, model, useId(), (value) => emit('change', value))
+	const tabs = createTabs<Value>(
+		props,
+		model,
+		useId(),
+		(value) => emit('change', value),
+		(value) => emit('shown', value),
+	)
 	onMounted(() => tabs.mount(root.value))
 
 	const classes = tabsTheme()
@@ -60,7 +67,7 @@
 					snippet="snippets.tab"
 					args="item" /><template if:when="!snippets.tab">{item.label}</template
 				><span bind:class="classes.indicator({ class: theme.ui.indicator })" /></button></div
-		><div
+		><ContentBody
 			each:of="props.items"
 			each:as="item"
 			each:key="item.value"
@@ -70,10 +77,15 @@
 			bind:id="tabs.panelId(item)"
 			bind:aria-labelledby="tabs.tabId(item)"
 			bind:hidden="tabs.selected.value !== item.value"
+			bind:visible="tabs.selected.value === item.value"
+			bind:lazy="props.lazy"
+			bind:loadingDelay="props.loadingDelay"
+			bind:loading="snippets.loading"
+			bind:error="snippets.error"
 			><render
 				if:when="panels['panel-' + item.value]"
 				snippet="panels['panel-' + item.value]" /><render
 				if:when="!panels['panel-' + item.value] && snippets.panel"
 				snippet="snippets.panel"
-				args="item" /></div
+				args="item" /></ContentBody
 	></div></template>

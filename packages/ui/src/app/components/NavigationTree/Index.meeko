@@ -6,6 +6,7 @@
 	import type { ActiveCheck } from '../../utils/navigation'
 	import type { UINavigationTreeGroup, UINavigationTreeItem, UINavigationTreeProps } from './types'
 
+	import { useCurrentPlace } from '../../composables/useCurrentPlace'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
@@ -32,11 +33,17 @@
 	const startsOpen = (group: UINavigationTreeGroup): boolean => group.open !== false || group.items.some(isCurrent)
 	const groupKey = (group: UINavigationTreeGroup, index: number): string => group.title ?? String(index)
 
+	// The place of the current link, which a route with `to` changes without touching the props.
+	const currentPlace = useCurrentPlace(
+		() => props.groups.flatMap((group) => group.items),
+		() => props.current,
+	)
+
 	onMounted(() =>
 		revealCurrentOnChange(
 			() => root.value,
 			'block',
-			() => void [props.current, props.groups],
+			() => void currentPlace.value,
 		),
 	)
 

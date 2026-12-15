@@ -74,6 +74,16 @@
 			<DocsText key="tabs.snippets.text" />
 		</p>
 		<DocsCode bind:code="code.snippets" />
+		<h2 id="shown">{t('tabs.shown.title')}</h2>
+		<p>
+			<DocsText key="tabs.shown.text" />
+		</p>
+		<DocsCode bind:code="code.shown" />
+		<h2 id="loading">{t('tabs.loading.title')}</h2>
+		<p>
+			<DocsText key="tabs.loading.intro" />
+		</p>
+		<DocsCode bind:code="code.loading" />
 		<h2 id="accessibility">{t('tabs.a11y.title')}</h2>
 		<p>
 			<DocsText key="tabs.a11y.text" />

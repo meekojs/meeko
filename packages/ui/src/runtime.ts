@@ -12,7 +12,7 @@ export type { UIIconButtonAppearance, UIIconButtonProps, UIIconName } from './ap
 export type { UILinkCardProps } from './app/components/LinkCard/types'
 export type { UILinkProps } from './app/components/Link/types'
 export type { ModalContext, ModalDismissReason, ModalInstanceContext, ModalUrlOptions, UIConfirmOptions, UIModalProps } from './app/components/Modal/types'
-export type { PopoverExposed, PopoverMode, PopoverPlacement, PopoverRole, PopoverSnippets, PopoverToggleEvent, PopoverTrigger, UIPopoverProps } from './app/components/Popover/types'
+export type { PopoverExposed, PopoverMode, PopoverPlacement, PopoverRole, PopoverSlots, PopoverSnippets, PopoverToggleEvent, PopoverTrigger, UIPopoverProps } from './app/components/Popover/types'
 export type { SelectBaseProps, SelectField, SelectKey, SelectModel, SelectOptionState, SelectSnippets, UISelectProps } from './app/components/Select/types'
 export type { ComboboxFilter, ComboboxFilterContext, ComboboxModel, ComboboxOptionState, ComboboxSnippets, UIComboboxProps } from './app/components/Combobox/types'
 export type { TableCellValue, TableColumn, TableRowKey, UITableProps } from './app/components/Table/types'

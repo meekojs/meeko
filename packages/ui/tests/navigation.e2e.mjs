@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import test from 'node:test'
 
 import { launchBrowser, skipUnlessChromium } from './helpers/browser.mjs'
+import { createNativeApp } from './helpers/native-app.mjs'
 import { createNavigationApp, serveNavigationApp } from './helpers/navigation-app.mjs'
 
 const launch = () => launchBrowser()
@@ -598,4 +599,88 @@ test('the navigation components work in a browser, with and without JavaScript',
 		for (const selector of ['dialog#menu', 'a[href="#contenido"]', 'nav[aria-label="Documentación"] a', 'nav[aria-label="Documentación"] summary > svg']) assert.match(await transition(selector), /^(none|all)\/0s$/, selector)
 		await page.close()
 	})
+})
+
+// A shell that stays mounted between pages, with more links than fit in each box: the router marks the current one.
+const followLayout = `<script lang="ts">
+	import type { Component } from '@meekojs/meeko'
+
+	const props = defineProps<{ outlet: Component<Record<string, unknown>> }>()
+
+	const items = Array.from({ length: 60 }, (_, id) => ({ label: 'Página ' + id, to: '/follow/[id]', params: { id: String(id) } }) as const)
+	const groups = [{ items }]
+</script>
+
+<template>
+	<div>
+		<UIHeader id="bar" bind:items="items" />
+		<div id="tabs" style="width: 400px;"><UINavigationTabs bind:items="items" /></div>
+		<div id="tree" style="height: 200px; overflow-y: auto;"><UINavigationTree bind:groups="groups" /></div>
+		<MeekoLink id="far" to="/follow/[id]" bind:params="{ id: '50' }">Ir a la 50</MeekoLink>
+		<component is="props.outlet" />
+	</div>
+</template>
+`
+const followPage = `<script server lang="ts">
+	import { definePage } from '@meekojs/meeko/framework'
+
+	export const route = definePage({ render: 'ssr', layout: 'follow' })
+</script>
+
+<template><p>Contenido</p></template>
+`
+
+test('the lists follow the current link of a route while the navigation keeps them mounted', { timeout: 240_000 }, async (t) => {
+	const { origin } = await createNativeApp(t, { 'app/layouts/follow.meeko': followLayout, 'app/pages/follow/[id].meeko': followPage })
+	const browser = await launch()
+	t.after(() => browser.close())
+
+	/** Waits until the current link of `box` is whole inside the box that scrolls it: the box itself or its closest ancestor that scrolls. */
+	const assertRevealed = (page, box) =>
+		page
+			.locator(box)
+			.first()
+			.evaluate(async (root) => {
+				const link = () => root.querySelector('a[aria-current]')
+				const scroller = () => {
+					for (let element = root; element; element = element.parentElement) {
+						const style = globalThis.getComputedStyle(element)
+						if (/auto|scroll/.test(style.overflowX + style.overflowY) && (element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight)) return element
+					}
+					return undefined
+				}
+				const shown = () => {
+					const target = link()
+					const outer = scroller()?.getBoundingClientRect()
+					const rect = target?.getBoundingClientRect()
+					return Boolean(rect && outer && rect.top >= outer.top && rect.bottom <= outer.bottom && rect.left >= outer.left && rect.right <= outer.right)
+				}
+				const deadline = globalThis.performance.now() + 3000
+				while (!shown()) {
+					if (globalThis.performance.now() > deadline) throw new Error('the current link is out of view')
+					await new Promise((resolve) => globalThis.requestAnimationFrame(resolve))
+				}
+			})
+
+	for (const [name, box] of [
+		['UIHeader', '#bar nav'],
+		['UINavigationTabs', '#tabs nav'],
+		['UINavigationTree', '#tree nav'],
+	]) {
+		await t.test(`${name} brings the link of the new route into view after a client navigation`, async () => {
+			const context = await browser.newContext({ viewport: { width: 1000, height: 700 } })
+			const page = await context.newPage()
+			const errors = []
+			page.on('pageerror', (error) => errors.push(error.message))
+			await page.goto(`${origin}/follow/0`, { waitUntil: 'networkidle' })
+			await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
+			await assertRevealed(page, box)
+			// Without the pointer: the click only has to start the navigation.
+			await page.locator('#far').evaluate((link) => link.click())
+			await page.waitForURL('**/follow/50')
+			await assertRevealed(page, box)
+			assert.deepEqual(errors, [])
+			await context.close()
+		})
+	}
 })

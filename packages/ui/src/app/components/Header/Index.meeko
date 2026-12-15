@@ -7,6 +7,7 @@
 
 	import type { UIHeaderItem, UIHeaderProps } from './types'
 
+	import { useCurrentPlace } from '../../composables/useCurrentPlace'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
@@ -57,12 +58,17 @@
 	/** The slots of the panel of `menuMode="drawer"`, in the names of <UIDrawer>. */
 	const drawerUi = computed(() => ({ heading: theme.ui.menuHeading, title: theme.ui.menuTitle, close: theme.ui.menuClose, body: theme.ui.menuBody }))
 
-	// The links of the bar scroll sideways when they do not fit: the current one is brought into view.
+	// The links of the bar scroll sideways when they do not fit: the current one is brought into view, also when a route with `to` changes it.
+	const currentPlace = useCurrentPlace(
+		() => items ?? [],
+		() => current,
+	)
+
 	onMounted(() =>
 		revealCurrentOnChange(
 			() => nav.value,
 			'inline',
-			() => void [current, items],
+			() => void currentPlace.value,
 		),
 	)
 

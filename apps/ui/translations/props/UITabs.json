@@ -18,5 +18,13 @@
 	"id": {
 		"es": "`id` del elemento raíz.",
 		"en": "`id` of the root element."
+	},
+	"lazy": {
+		"es": "Monta el contenido de cada panel la primera vez que se visita, en lugar de con la página, y lo conserva al cambiar de pestaña. Lo que carga (`await useApi(…)` en un componente del panel) se pide entonces, con el snippet `loading` mientras llega. Sin ella, todos los paneles van en el HTML del servidor.",
+		"en": "Mounts the content of each panel the first time it is visited, instead of with the page, and keeps it when the tab changes. What it loads (`await useApi(…)` in a component of the panel) is requested then, with the `loading` snippet until it arrives. Without it, all the panels are in the server HTML."
+	},
+	"loadingDelay": {
+		"es": "Milisegundos que espera antes de pintar `loading`, para que una carga rápida no parpadee; 0 por defecto.",
+		"en": "Milliseconds to wait before rendering `loading`, so that a fast load does not flash; 0 by default."
 	}
 }

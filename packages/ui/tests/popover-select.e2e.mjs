@@ -22,6 +22,9 @@ async function open(browser, origin, route) {
 	return { errors, page }
 }
 
+/** Waits for the entrance of a popover to end: it slides a few pixels, and a click that Playwright aims at it while it moves can miss. */
+const entered = (locator) => locator.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+
 const focusedText = (page) => page.evaluate(() => globalThis.document.activeElement?.textContent?.trim() ?? '')
 
 test('UIPopover documents a keyboard menu, a light dialog and a tooltip that never takes the focus', { timeout: 120_000 }, async (context) => {
@@ -47,7 +50,7 @@ test('UIPopover documents a keyboard menu, a light dialog and a tooltip that nev
 	await page.keyboard.press('ArrowUp')
 	assert.equal(await focusedText(page), 'Archivar', 'the arrows wrap around')
 	// Anchored below its trigger, aligned to its start and with its offset, once it has slid in.
-	await menu.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+	await entered(menu)
 	const button = await rect(trigger)
 	const list = await rect(menu)
 	assert.ok(Math.abs(list.top - button.bottom - 6) <= 1 && Math.abs(list.left - button.left) <= 1, JSON.stringify({ button, list }))
@@ -113,6 +116,7 @@ test('UIPopover documents a keyboard menu, a light dialog and a tooltip that nev
 	await filters.click()
 	await dialog.waitFor({ state: 'visible' })
 	await page.waitForFunction(() => globalThis.document.activeElement?.closest('[role=dialog]') !== null)
+	await entered(dialog)
 	await page.screenshot({ path: output + '/popover-dialog.png' })
 	await dialog.getByLabel('Publicados').uncheck()
 	await dialog.getByLabel('Borradores').check()
