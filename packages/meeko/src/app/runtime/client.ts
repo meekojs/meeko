@@ -439,11 +439,10 @@ async function createTree(chain: readonly string[], props: Record<string, unknow
  * cambia; los layouts renderizan su outlet con `<component is="props.outlet">`. La navegación es
  * transaccional: si falla, la página anterior sigue visible.
  *
- * Al terminar de hidratar la primera página pone `data-meeko-hydrated` en `<html>` y lanza
+ * Desde `1.18`, al terminar de hidratar la primera página pone `data-meeko-hydrated` en `<html>` y lanza
  * `meeko:hydrated` en `document` (una vez por documento, también en producción), para que las pruebas
  * del navegador esperen con `page.waitForSelector('html[data-meeko-hydrated]')` en vez de `networkidle`.
  *
- * @since 1.18.0 Marca `data-meeko-hydrated` y lanza `meeko:hydrated`.
  * @param options Rutas, raíz, payload y cargadores de módulos.
  * @returns La aplicación montada.
  * @throws {TypeError} Si el payload no es válido o viene de otro build.

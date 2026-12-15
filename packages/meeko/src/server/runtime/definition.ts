@@ -465,7 +465,7 @@ export interface ServerRuntimeOptions<EnvSchema extends Schema = Schema> {
  */
 export function defineServerRuntime<Env = RawEnv, Services = unknown, User extends AuthUserResult = AuthUserResult>(factory: ServerRuntimeDefinition<Env, Services, User>): ServerRuntimeDefinition<Env, Services>
 /**
- * Declara el runtime de servidor con un Standard Schema de las variables de entorno: Meeko lo valida
+ * Desde `1.18`, declara el runtime de servidor con un Standard Schema de las variables de entorno: Meeko lo valida
  * al arrancar, antes de llamar a la fábrica y de servir, y la fábrica recibe en `env` su salida.
  * Si una variable falta o no cumple el esquema, el arranque se detiene con un error que la nombra
  * sin mostrar su valor.
@@ -474,7 +474,6 @@ export function defineServerRuntime<Env = RawEnv, Services = unknown, User exten
  * @param factory Fábrica, síncrona o asíncrona, del runtime; recibe en `env` la salida del esquema.
  * @returns Una definición que valida el entorno y llama a la fábrica.
  * @throws {TypeError} Si `env` no es un Standard Schema o `factory` no es una función.
- * @since 1.18.0
  * @example
  * ```ts
  * // server/runtime.ts
