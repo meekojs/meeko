@@ -31,7 +31,7 @@ describe('login rules', () => {
 		assert.equal(parseDuration('45s', 'X'), 45_000)
 		for (const bad of ['', '30', '-1m', '1.5h', '0m', 'una hora']) assert.throws(() => parseDuration(bad, 'X'), TypeError, bad)
 		const defaults = authConfig({})
-		assert.deepEqual(defaults, { admin: null, ttlMs: 12 * 3_600_000, idleMs: 30 * 60_000, sameSite: 'Strict', ipLimit: 20, userLimit: 5, windowMs: 15 * 60_000 })
+		assert.deepEqual(defaults, { admin: null, ttlMs: 7 * 86_400_000, idleMs: 8 * 3_600_000, sameSite: 'Strict', ipLimit: 20, userLimit: 5, windowMs: 15 * 60_000 })
 		const hash = 'scrypt$131072$8$1$c2FsdA$a2V5'
 		assert.deepEqual(authConfig({ ADMIN_USERNAME: ' ada ', ADMIN_PASSWORD_HASH: hash, DASHBOARD_SESSION_SAMESITE: 'Lax' }).admin, { username: 'ada', passwordHash: hash })
 		assert.equal(authConfig({ ADMIN_USERNAME: 'ada' }).admin, null, 'both variables or none')

@@ -9,9 +9,9 @@ export interface AuthEnv {
 	readonly ADMIN_USERNAME?: string | undefined
 	/** The `scrypt$…` hash of `meeko auth hash`. */
 	readonly ADMIN_PASSWORD_HASH?: string | undefined
-	/** Absolute lifetime of a session from the login (`12h` by default). */
+	/** Absolute lifetime of a session from the login (`7d` by default). */
 	readonly DASHBOARD_SESSION_TTL?: string | undefined
-	/** A session without requests for this long ends (`30m` by default). */
+	/** A session without requests for this long ends (`8h` by default). */
 	readonly DASHBOARD_SESSION_IDLE?: string | undefined
 	/** `Strict` (default) or `Lax`. */
 	readonly DASHBOARD_SESSION_SAMESITE?: string | undefined
@@ -77,8 +77,8 @@ export function authConfig(env: AuthEnv): AuthConfig {
 	const passwordHash = env.ADMIN_PASSWORD_HASH?.trim() ?? ''
 	if (passwordHash && !hashFormat.test(passwordHash)) throw new TypeError('ADMIN_PASSWORD_HASH is not a hash of `meeko auth hash` (scrypt$N$r$p$salt$key); check that no $ was lost')
 	if (username.length > 200) throw new TypeError('ADMIN_USERNAME has more than 200 characters')
-	const ttlMs = parseDuration(env.DASHBOARD_SESSION_TTL?.trim() || '12h', 'DASHBOARD_SESSION_TTL')
-	const idleMs = parseDuration(env.DASHBOARD_SESSION_IDLE?.trim() || '30m', 'DASHBOARD_SESSION_IDLE')
+	const ttlMs = parseDuration(env.DASHBOARD_SESSION_TTL?.trim() || '7d', 'DASHBOARD_SESSION_TTL')
+	const idleMs = parseDuration(env.DASHBOARD_SESSION_IDLE?.trim() || '8h', 'DASHBOARD_SESSION_IDLE')
 	const sameSite = env.DASHBOARD_SESSION_SAMESITE?.trim() || 'Strict'
 	if (sameSite !== 'Strict' && sameSite !== 'Lax') throw new TypeError(`DASHBOARD_SESSION_SAMESITE must be Strict or Lax: ${sameSite}`)
 	return {
