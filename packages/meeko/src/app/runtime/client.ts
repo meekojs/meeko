@@ -38,6 +38,7 @@ import { watchGlobalErrors } from './global-errors'
 import { BrowserHead, provideHead, withHeadLevel } from './head'
 import { withIdRoot } from './ids'
 import { browserLayoutWriter, createLayoutSlot, resolveLayoutProps, withLayoutWriter } from './layout'
+import { createLeaveGuards, provideLeaveGuards } from './leave-guards'
 import { mountBatch } from './lifecycle'
 import { monitoringObserver, observeVitals } from './monitoring'
 import { activateAppNavigation } from './navigate'
@@ -579,6 +580,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		})
 	reportAuth = (error) => reportNavigationError(browser, error, observeNavigationError)
 	const pending = signal(false)
+	const leaveGuards = createLeaveGuards(browser)
 	/** The `<a>` whose click is starting a navigation, read by `run` before its first `await`. */
 	let clickedLink: Element | undefined
 	/** The link that started the pending navigation: it carries `data-pending` until that navigation settles. */
@@ -618,6 +620,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		hydrateWithStateStore(stateStore, () => {
 			provideAppErrorChannel(errorChannel)
 			provideNavigation(navigationState)
+			provideLeaveGuards(leaveGuards)
 			provideRoute(routeState)
 			provideResourceCache(resourceCache)
 			provideBrowserWindow(browser)
@@ -1370,6 +1373,16 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				trace?.finish('cancel')
 				return false
 			}
+			if (!initialLoad && leaveGuards.blocking()) {
+				// The application waits for the user, not for a page.
+				pending.value = false
+				const leave = await leaveGuards.allow()
+				if (!leave || context.signal.aborted) {
+					trace?.finish('cancel')
+					return false
+				}
+				pending.value = true
+			}
 			endLoad = plugins.startLoad?.({ kind: 'navigation', key: context.match?.route.id ?? '404', refreshing: false })
 			// Requested with the code and the data of the page, not before them; the first load's is part of `setup`.
 			const prepared = initialLoad ? undefined : plugins.prepareRoute(context.url, context.match?.route.id ?? null)
@@ -1561,6 +1574,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			if (disposed) return
 			disposed = true
 			releaseRouteData()
+			leaveGuards.dispose()
 			refreshControl?.abort()
 			viewTransitions.skip()
 			// The document keeps the head of the last page.

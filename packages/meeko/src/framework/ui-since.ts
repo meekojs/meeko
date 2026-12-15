@@ -4,12 +4,14 @@ import { join, relative, resolve } from 'node:path'
 
 import type { CheckInput } from '../check'
 import type { CompileDiagnostic, SfcSection } from '../compiler/parser/sfc'
+import type { TemplateAttribute, TemplateNode } from '../compiler/parser/template'
 
 import { discoverAutoImports, discoverComponents } from '../autoimports/registry'
 import { freeReferences } from '../autoimports/transform'
 import { locate, MeekoCompileError, parseSfc } from '../compiler/parser/sfc'
-import { parseTemplate, templateElements } from '../compiler/parser/template'
+import { attributeValueStart, decodeTemplateExpression, expressionSourceOffset, parseTemplate, templateElements } from '../compiler/parser/template'
 import { compareVersions, installedPackageDirectory, minimumVersion } from './module-loader'
+import { parseExpression, plainProperty } from './template-expression'
 
 /** The diagnostic code of a symbol of `@meekojs/ui` newer than the version that `package.json` declares. */
 export const uiSinceDiagnostic = 'MEEK153'
@@ -28,13 +30,21 @@ type NamesByVersion = Readonly<Record<string, readonly string[]>>
 /** `since.json` of `@meekojs/ui`, which `pnpm skill:catalog` of the repository of Meeko writes. */
 interface UISinceIndex {
 	readonly exports: NamesByVersion
-	readonly components: Readonly<Record<string, { readonly since: string; readonly props: NamesByVersion }>>
+	readonly components: Readonly<Record<string, { readonly since: string; readonly props: NamesByVersion; readonly members?: NamesByVersion }>>
+}
+
+/** What a component of the index has that the declared version may not: itself, or some of its props and members. */
+interface NewerComponent {
+	readonly since?: string
+	readonly props: ReadonlyMap<string, string>
+	/** Events, models, snippets and fields of the props, as the index names them: `on:select`, `model:open`, `snippet:row`, `items.badge`. */
+	readonly members: ReadonlyMap<string, string>
 }
 
 /** The symbols that the declared version may not have, with the version that added each one. */
 interface NewerSymbols {
 	readonly exports: ReadonlyMap<string, string>
-	readonly components: ReadonlyMap<string, { readonly since?: string; readonly props: ReadonlyMap<string, string> }>
+	readonly components: ReadonlyMap<string, NewerComponent>
 }
 
 /** A use of a symbol: the symbol as the message names it, its version and its offset in the file. */
@@ -62,10 +72,10 @@ function declaredRange(manifest: unknown): string | undefined {
 function newerSymbols(index: UISinceIndex, minimum: string): NewerSymbols {
 	const isNewer = (version: string): boolean => version === unreleasedVersion || compareVersions(version, minimum) > 0
 	const newer = (names: NamesByVersion): Map<string, string> => new Map(Object.entries(names).flatMap(([version, list]) => (isNewer(version) ? list.map((name) => [name, version] as const) : [])))
-	const components = new Map<string, { since?: string; props: Map<string, string> }>()
-	for (const [name, { since, props }] of Object.entries(index.components)) {
-		const entry = isNewer(since) ? { since, props: new Map<string, string>() } : { props: newer(props) }
-		if (entry.since || entry.props.size) components.set(name, entry)
+	const components = new Map<string, NewerComponent>()
+	for (const [name, { since, props, members = {} }] of Object.entries(index.components)) {
+		const entry: NewerComponent = isNewer(since) ? { since, props: new Map(), members: new Map() } : { props: newer(props), members: newer(members) }
+		if (entry.since || entry.props.size || entry.members.size) components.set(name, entry)
 	}
 	return { exports: newer(index.exports), components }
 }
@@ -77,10 +87,10 @@ function indexedComponent(packageDirectory: string, file: string): string | unde
 	return name && `UI${name.replace(/\/Index$/, '').replaceAll('/', '')}`
 }
 
-/** The tags of the application that are newer components, or components with newer props. */
-async function newerTags(root: string, packageDirectory: string, newer: NewerSymbols): Promise<Map<string, { readonly since?: string; readonly props: ReadonlyMap<string, string> }>> {
+/** The tags of the application that are newer components, or components with newer props or members. */
+async function newerTags(root: string, packageDirectory: string, newer: NewerSymbols): Promise<Map<string, NewerComponent>> {
 	const directory = await realpath(packageDirectory)
-	const tags = new Map<string, { readonly since?: string; readonly props: ReadonlyMap<string, string> }>()
+	const tags = new Map<string, NewerComponent>()
 	for (const { name, file } of await discoverComponents(root)) {
 		const component = indexedComponent(directory, await realpath(file))
 		const entry = component === undefined ? undefined : newer.components.get(component)
@@ -130,21 +140,66 @@ function moduleUses(code: string, filename: string, newer: NewerSymbols, autoImp
 	return uses
 }
 
-function templateUses(source: string, filename: string, template: SfcSection, tags: ReadonlyMap<string, { readonly since?: string; readonly props: ReadonlyMap<string, string> }>): NewerUse[] {
-	if (![...tags.keys()].some((name) => template.content.includes(`<${name}`))) return []
-	const uses: NewerUse[] = []
-	for (const { componentName, start, attrs } of templateElements(parseTemplate(source, template, filename))) {
-		const entry = componentName === undefined ? undefined : tags.get(componentName)
-		if (!entry) continue
-		if (entry.since) uses.push({ symbol: `<${componentName}>`, since: entry.since, offset: start })
-		for (const attribute of attrs ?? []) {
-			// The source keeps the case of the name, which the HTML parser loses.
-			const prop = /^(?:bind:)?([\w$-]+)/.exec(source.slice(attribute.start, attribute.end))?.[1]
-			const since = prop === undefined ? undefined : entry.props.get(prop)
-			if (since) uses.push({ symbol: `La prop ${prop} de <${componentName}>`, since, offset: attribute.start })
+/** The fields of the object literals of an expression, as `path.key` from the prop that takes them, with their offset in it. */
+function literalFields(node: ts.Expression, file: ts.SourceFile, path: string): Array<{ readonly path: string; readonly offset: number }> {
+	if (ts.isArrayLiteralExpression(node)) return node.elements.flatMap((element) => literalFields(element, file, path))
+	if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) return literalFields(node.expression, file, path)
+	if (!ts.isObjectLiteralExpression(node)) return []
+	return node.properties.flatMap((property) => {
+		const plain = plainProperty(property)
+		if (!plain) return []
+		const field = `${path}.${plain.key}`
+		return [{ path: field, offset: property.getStart(file) }, ...literalFields(plain.value, file, field)]
+	})
+}
+
+/** The newer fields of the objects written in a bound attribute, such as `bind:items="[{ label, badge }]"`. */
+function fieldUses(source: string, attribute: TemplateAttribute, prop: string, tag: string, members: ReadonlyMap<string, string>): NewerUse[] {
+	const valueStart = attributeValueStart(source, attribute)
+	if (valueStart === undefined || ![...members.keys()].some((name) => name.startsWith(`${prop}.`))) return []
+	const quoted = /["']/.test(source[attribute.end - 1]!)
+	const decoded = decodeTemplateExpression(source.slice(valueStart, attribute.end - (quoted ? 1 : 0)))
+	const parsed = parseExpression(decoded.text)
+	if (!parsed) return []
+	return literalFields(parsed.expression, parsed.file, prop).flatMap(({ path, offset }) => {
+		const since = members.get(path)
+		// The parenthesis of parseExpression() shifts one character.
+		return since ? [{ symbol: `El campo ${path} de <${tag}>`, since, offset: valueStart + expressionSourceOffset(decoded, offset - 1) }] : []
+	})
+}
+
+/** The newer props, events, models and snippets that a tag uses. */
+function tagUses(source: string, node: TemplateNode, entry: NewerComponent): NewerUse[] {
+	const tag = node.componentName!
+	const uses: NewerUse[] = entry.since ? [{ symbol: `<${tag}>`, since: entry.since, offset: node.start }] : []
+	const add = (symbol: string, since: string | undefined, offset: number): void => {
+		if (since) uses.push({ symbol: `${symbol} de <${tag}>`, since, offset })
+	}
+	for (const attribute of node.attrs ?? []) {
+		// The source keeps the case of the name, which the HTML parser loses.
+		const [, directive, name] = /^(?:(bind|on|model):)?([\w$-]+)/.exec(source.slice(attribute.start, attribute.end)) ?? []
+		if (name === undefined) continue
+		if (directive === 'on') add(`El evento ${name}`, entry.members.get(`on:${name}`), attribute.start)
+		else if (directive === 'model') add(`El modelo ${name}`, entry.members.get(`model:${name}`), attribute.start)
+		else if (directive === undefined && name === 'model') add('El modelo', entry.members.get('model'), attribute.start)
+		else {
+			add(`La prop ${name}`, entry.props.get(name), attribute.start)
+			if (directive === 'bind') uses.push(...fieldUses(source, attribute, name, tag, entry.members))
 		}
 	}
+	for (const child of node.content?.childNodes ?? node.childNodes ?? []) {
+		const name = child.tagName === 'snippet' ? child.attrs?.find((attribute) => attribute.name === 'name') : undefined
+		if (name) add(`El snippet ${name.value}`, entry.members.get(`snippet:${name.value}`), name.start)
+	}
 	return uses
+}
+
+function templateUses(source: string, filename: string, template: SfcSection, tags: ReadonlyMap<string, NewerComponent>): NewerUse[] {
+	if (![...tags.keys()].some((name) => template.content.includes(`<${name}`))) return []
+	return [...templateElements(parseTemplate(source, template, filename))].flatMap((node) => {
+		const entry = node.componentName === undefined ? undefined : tags.get(node.componentName)
+		return entry ? tagUses(source, node, entry) : []
+	})
 }
 
 function componentUses({ source, filename }: CheckInput, newer: NewerSymbols, tags: Parameters<typeof templateUses>[3], autoImports: ReadonlyMap<string, string>): NewerUse[] {
@@ -160,7 +215,8 @@ function componentUses({ source, filename }: CheckInput, newer: NewerSymbols, ta
 }
 
 /**
- * `MEEK153` of `meeko check`, as a warning: the application uses a component, a prop or an export of
+ * `MEEK153` of `meeko check`, as a warning: the application uses a component, one of its props,
+ * events, models or snippets, a field of an object written in the template, or an export of
  * `@meekojs/ui` that is newer than the oldest version its `package.json` admits, so it works with the
  * installed package (or a linked copy) and fails where that version is installed. The versions are
  * those of `since.json` of the installed package: without it, for a symbol it does not have or for a

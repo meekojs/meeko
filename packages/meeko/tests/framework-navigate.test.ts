@@ -11,8 +11,10 @@ import type { Component, DomScope } from '../src/app/runtime/renderer.ts'
 import type { Signal } from '../src/core/reactivity.ts'
 import type { PageRoute } from '../src/server/runtime/framework-render.ts'
 
+import { useLeaveGuard } from '../src/app/composables/useLeaveGuard.ts'
 import { useSearchParam } from '../src/app/composables/useSearchParam.ts'
 import { mountClientApp, useNavigation } from '../src/app/runtime/client.ts'
+import { enterMountedScope } from '../src/app/runtime/lifecycle.ts'
 import { bindComponent, renderComponent } from '../src/app/runtime/renderer.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { compile } from '../src/compiler.ts'
@@ -417,6 +419,83 @@ test('a shallow navigation changes the URL without loading the page, and so does
 	browser.history.back()
 	await new Promise((done) => setTimeout(done, 50))
 	assert.deepEqual(state(), ['', 'profile', 3, 2])
+	app.dispose()
+	browser.happyDOM.abort()
+})
+
+test('useSearchParam with shallow changes the URL without loading the page, unless another write is still loading', async () => {
+	const f = fixture()
+	let tab: Signal<string> | undefined
+	let mounts = 0
+	const list = f.modules['list.meeko']!
+	f.modules['list.meeko'] = {
+		...list,
+		hydrateScope: (...args) => {
+			mounts++
+			tab = useSearchParam('tab', 'profile', { shallow: true })
+			return list.hydrateScope!(...args)
+		},
+	}
+	const { app, browser } = await boot(f, 'https://example.test/list')
+	f.loads.length = 0
+	const settle = () => new Promise((done) => setTimeout(done, 50))
+	const state = () => [browser.location.search, tab!.value, mounts, f.loads]
+	tab!.value = 'activity'
+	await settle()
+	assert.deepEqual(state(), ['?tab=activity', 'activity', 1, []])
+	f.searchParams.page!.value = 2
+	tab!.value = 'team'
+	await settle()
+	assert.deepEqual([browser.location.search, tab!.value, f.searchParams.page!.value, f.loads.at(-1)], ['?tab=team&page=2', 'team', 2, '/list?tab=team&page=2'])
+	app.dispose()
+	browser.happyDOM.abort()
+})
+
+test('useLeaveGuard asks before a navigation that leaves the page and, if the user declines, nothing moves', async () => {
+	const f = fixture()
+	const guard = { dirty: true, leave: false, asked: 0 }
+	f.modules['home.meeko'] = page(
+		() => '<p id="home">Home</p>',
+		() => {
+			const leaveScope = enterMountedScope()
+			useLeaveGuard(
+				() => guard.dirty,
+				async () => {
+					guard.asked++
+					return guard.leave
+				},
+			)
+			leaveScope()
+		},
+	)
+	const { app, browser } = await boot(f, 'https://example.test/users/1')
+	const settle = () => new Promise((done) => setTimeout(done, 50))
+	const blocksUnload = () => {
+		const event = new browser.Event('beforeunload', { cancelable: true })
+		browser.dispatchEvent(event)
+		return event.defaultPrevented
+	}
+	assert.equal(blocksUnload(), false)
+	await navigate('/')
+	assert.equal(blocksUnload(), true)
+
+	assert.equal(await navigate('/list'), false)
+	browser.history.back()
+	await settle()
+	assert.deepEqual([browser.location.pathname, Boolean(browser.document.getElementById('home')), guard.asked], ['/', true, 2])
+
+	await navigate('/?open=1', { shallow: true })
+	assert.equal(guard.asked, 2, 'the page stays mounted')
+
+	// Two attempts while the question is open share the answer, and the last one wins.
+	guard.leave = true
+	assert.deepEqual(await Promise.all([navigate('/users/1'), navigate('/list')]), [false, true])
+	assert.equal(guard.asked, 3)
+	assert.equal(blocksUnload(), false, 'the guard ends with its component')
+
+	await navigate('/')
+	guard.dirty = false
+	assert.deepEqual([await navigate('/list'), guard.asked], [true, 3])
 	app.dispose()
 	browser.happyDOM.abort()
 })

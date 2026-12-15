@@ -8,6 +8,7 @@ import type { TemplateAttribute, TemplateNode } from '../compiler/parser/templat
 
 import { locate, MeekoCompileError, parseSfc } from '../compiler/parser/sfc'
 import { attributeValueStart, parseTemplate, templateElements } from '../compiler/parser/template'
+import { parseExpression, plainProperty } from './template-expression'
 
 /** Una modificación aplicada (o que se aplicaría con `--dry-run`) en una línea del archivo. */
 export interface UiMigrationChange {
@@ -237,26 +238,10 @@ class ElementMigration {
 	}
 }
 
-/** Parsea el texto de una expresión de plantilla con TypeScript; `undefined` si no es una expresión válida. */
-function parseExpression(text: string): { file: ts.SourceFile; expression: ts.Expression } | undefined {
-	const file = ts.createSourceFile('expression.ts', `(${text})`, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
-	const statement = file.statements[0]
-	if (file.statements.length !== 1 || !statement || !ts.isExpressionStatement(statement) || !ts.isParenthesizedExpression(statement.expression)) return undefined
-	if ((file as unknown as { parseDiagnostics?: readonly unknown[] }).parseDiagnostics?.length) return undefined
-	return { file, expression: statement.expression.expression }
-}
-
 /** Recorre los nodos de una expresión o de un script. */
 function visit(node: ts.Node, callback: (node: ts.Node) => void): void {
 	callback(node)
 	node.forEachChild((child) => visit(child, callback))
-}
-
-/** La clave y el valor de una propiedad `clave: valor` o `clave` de un objeto literal, si la clave es fija. */
-function plainProperty(property: ts.ObjectLiteralElementLike): { key: string; value: ts.Expression } | undefined {
-	if (ts.isShorthandPropertyAssignment(property)) return { key: property.name.text, value: property.name }
-	if (ts.isPropertyAssignment(property) && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))) return { key: property.name.text, value: property.initializer }
-	return undefined
 }
 
 /** Avisa de las propiedades `tone` y `badgeTone` de los objetos de una expresión o de un script. */

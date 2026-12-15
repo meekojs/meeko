@@ -169,6 +169,11 @@ ready?'Acceso disponible para el usuario actual':'Acceso pendiente de autorizaci
 	})
 })
 
+test('a <caption> keeps its text and its interpolations on one line, like a cell', async () => {
+	const source = '<template>\n\t<table>\n\t\t<caption class="x">Precio por unidad · {choice.value}</caption>\n\t</table>\n</template>\n'
+	for (const htmlWhitespaceSensitivity of ['css', 'ignore'] as const) assert.equal(await stable(source, { htmlWhitespaceSensitivity }), source)
+})
+
 describe('Prettier hugs the function of an event attribute', () => {
 	const cases: ReadonlyArray<readonly [name: string, attribute: string, expected: string]> = [
 		['an arrow function with a body', 'on:click="() => { a() }"', 'on:click="() => {\n\t\ta()\n\t}"'],

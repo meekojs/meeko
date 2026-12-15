@@ -9,6 +9,7 @@ import { checkSource } from '../src/check.ts'
 import { compile } from '../src/compiler.ts'
 import { originalOffset } from '../src/compiler/mapping.ts'
 import { MeekoCompileError, parseSfc } from '../src/compiler/parser/sfc.ts'
+import { createContext } from '../src/core/reactivity.ts'
 import { generateTypes } from '../src/types.ts'
 
 interface RuntimeModule {
@@ -314,6 +315,34 @@ import * as Middle from "./Middle.meeko";
 const prefix = signal(">");
 </script>
 <template><div><Middle><snippet name="item" params="value"><span class="row">{prefix.value}{value}</span></snippet></Middle><button type="button" class="prefix" on:click="() => prefix.value = '#'">p</button></div></template>`
+
+test('the content of a snippet sees what the component that renders it provides, in SSR, in the hydration and when it appears later', async () => {
+	const global = globalThis as { snippetContext?: symbol }
+	global.snippetContext = createContext<string>('snippet-context')
+	const box = `<script lang="ts">import { provide } from "@meekojs/meeko"; const snippets = defineSnippets<{ default: [] }>(); const { name } = defineProps<{ name: string }>(); provide((globalThis as any).snippetContext, name)</script>
+<template><section><render snippet="snippets.default" /></section></template>`
+	const leaf = `<script lang="ts">import { inject } from "@meekojs/meeko"; const name = inject<string>((globalThis as any).snippetContext)</script>
+<template><b>{name}</b></template>`
+	const page = `<script lang="ts">import { provide, signal } from "@meekojs/meeko"; import * as Box from "./Box.meeko"; import * as Leaf from "./Leaf.meeko"; const late = signal(false); provide((globalThis as any).snippetContext, "page")</script>
+<template><main><button on:click="() => late.value = true">Late</button><Leaf /><Box name="outer"><Leaf /><Box name="inner"><Leaf /></Box><Leaf if:when="late.value" /></Box><Box if:when="late.value" name="new"><Leaf /></Box></main></template>`
+	const { component, cleanup } = await load({ Box: box, Leaf: leaf, Page: page }, 'Page')
+	const window = new Window()
+	try {
+		const root = window.document.createElement('div')
+		const names = () => [...root.querySelectorAll('b')].map((element) => element.textContent)
+		const rendered = component.renderWithState({})
+		root.innerHTML = rendered.html
+		assert.deepEqual(names(), ['page', 'outer', 'inner'])
+		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
+		;(root.querySelector('button') as unknown as HTMLButtonElement).click()
+		assert.deepEqual(names(), ['page', 'outer', 'inner', 'outer', 'new'])
+		release()
+	} finally {
+		delete global.snippetContext
+		await window.happyDOM.close()
+		await cleanup()
+	}
+})
 
 test('a component forwards a snippet it received to its own child', async () => {
 	const { component, cleanup } = await load({ Inner: inner, Middle: middle, Outer: outer }, 'Outer')

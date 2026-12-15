@@ -50,6 +50,7 @@ interface HtmlNode {
 	hasDanglingSpaces?: boolean
 	isDanglingSpaceSensitive?: boolean
 	isWhitespaceSensitive?: boolean
+	cssDisplay?: string
 	/** Expresión sin espacios exteriores de una interpolación `{expr}`. */
 	meekoExpression?: string
 	/** Fuente de la plantilla con los comentarios asociados a su elemento. */
@@ -521,6 +522,16 @@ function hideTextBraces(ast: HtmlNode, options: ParserOptions<HtmlNode>): void {
 	})
 }
 
+/**
+ * Prettier breaks the content of every `display: table-*` element, one child per line, except the cells.
+ * That lays out rows and sections; a `<caption>` holds text, like a cell.
+ */
+function layOutCaptionsAsText(ast: HtmlNode): void {
+	ast.walk((node) => {
+		if (node.kind === 'element' && node.cssDisplay === 'table-caption') node.cssDisplay = 'table-cell'
+	})
+}
+
 /** Content on its own lines stays there: `<p> text </p>` would render the same, but reads worse. */
 function keepsLineBreaks(node: HtmlNode): boolean {
 	if (node.kind !== 'element' || node.isWhitespaceSensitive) return false
@@ -606,6 +617,7 @@ const templatePrinter: Printer<HtmlNode> = {
 			const processed = host(options).printer.preprocess(ast, options) as HtmlNode
 			keepWhitespace(processed, options)
 			hideTextBraces(processed, options)
+			layOutCaptionsAsText(processed)
 			return processed
 		} finally {
 			options.parser = parser

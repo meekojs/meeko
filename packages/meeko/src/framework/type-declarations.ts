@@ -49,6 +49,13 @@ const compilerOptions = {
 	skipLibCheck: true,
 } as const
 
+/**
+ * The projects list the `.meeko` files too. TypeScript ignores that extension, but Vite takes the
+ * compiler options of each module from the project that includes it and, when none does, goes on to
+ * the `tsconfig.json` of the folders above the application, whose references may not exist.
+ */
+const componentFiles = '**/*.meeko'
+
 const generatedIncludes: Record<(typeof projectNames)[number], string[]> = {
 	app: [
 		'types/modules/**/*.d.ts',
@@ -192,13 +199,13 @@ export async function generateFrameworkTsconfigs(projectRoot: string): Promise<s
 			includes.push(...declarationFolders.map((folder) => `${root}/${folder}/**/*.d.ts`))
 			if (name === 'tests') continue
 			if (name === 'app') {
-				includes.push(`${root}/app/**/*.ts`, `${root}/server/**/*.client.ts`, `${root}/shared/**/*.client.ts`)
+				includes.push(`${root}/app/**/*.ts`, `${root}/app/${componentFiles}`, `${root}/server/**/*.client.ts`, `${root}/shared/**/*.client.ts`)
 				excludes.push(`${root}/app/pages/**/*.route.ts`, `${root}/app/**/*.server.ts`, `${root}/app/**/*.shared.ts`)
 			} else if (name === 'server') {
-				includes.push(`${root}/server/**/*.ts`, `${root}/app/**/*.server.ts`, `${root}/app/pages/**/*.route.ts`, `${root}/shared/**/*.server.ts`)
+				includes.push(`${root}/server/**/*.ts`, `${root}/server/${componentFiles}`, `${root}/app/**/*.server.ts`, `${root}/app/pages/**/*.route.ts`, `${root}/shared/**/*.server.ts`)
 				excludes.push(`${root}/server/**/*.client.ts`, `${root}/server/**/*.shared.ts`)
 			} else {
-				includes.push(`${root}/shared/**/*.ts`, `${root}/app/**/*.shared.ts`, `${root}/server/**/*.shared.ts`)
+				includes.push(`${root}/shared/**/*.ts`, `${root}/shared/${componentFiles}`, `${root}/app/**/*.shared.ts`, `${root}/server/**/*.shared.ts`)
 				excludes.push(`${root}/shared/**/*.client.ts`, `${root}/shared/**/*.server.ts`)
 			}
 		}
@@ -218,6 +225,10 @@ export async function generateFrameworkTsconfigs(projectRoot: string): Promise<s
 		await writeIfChanged(file, source)
 		configs.push(file)
 	}
+	// The entries and pages Meeko generates belong to no project, so that `meeko check` skips them.
+	// Vite finds here their compiler options, instead of looking above the application.
+	await mkdir(join(generatedRoot, 'generated'), { recursive: true })
+	await writeIfChanged(join(generatedRoot, 'generated', 'tsconfig.json'), `${JSON.stringify({ extends: '../tsconfig.server.json', include: ['*.ts'], exclude: [] }, null, 2)}\n`)
 	// A `tests/` folder that was removed, and its reference with it, leaves no project behind.
 	if (!withTests)
 		await unlink(join(generatedRoot, 'tsconfig.tests.json')).catch((error: NodeJS.ErrnoException) => {
