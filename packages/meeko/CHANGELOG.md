@@ -9,6 +9,7 @@
 - **Corregido: `meeko build` y `meeko dev` usaban el `tsconfig.json` de una carpeta superior** y fallaban con `Tsconfig not found`, por ejemplo en un worktree dentro de su repositorio ([#446](https://github.com/meekojs/meeko/issues/446)).
 - **Corregido: la gramática TextMate perdía el coloreado tras `as Tipo`** al final del valor de un atributo ([#448](https://github.com/meekojs/meeko/issues/448)).
 - **Corregido: el plugin de Prettier partía en tres líneas una interpolación dentro de `<caption>`** ([#449](https://github.com/meekojs/meeko/issues/449)).
+- **Corregido: al hidratar, `inject` dentro de un `<snippet>` no veía el `provide` del componente que lo pinta**, aunque en SSR sí, y la página podía fallar con `Hydration mismatch` ([#468](https://github.com/meekojs/meeko/issues/468)).
 
 ## 2.1.0 — 2026-12-14
 

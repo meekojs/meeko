@@ -10,7 +10,7 @@ import type { PropsSource } from './props'
 import type { Snippet, SnippetData } from './snippets'
 
 import { observeCallback } from '../../core/error-observer'
-import { batch, bindingEffect, createContext, createRoot, currentEffectOwner, effectInOrder, findContext, finishWithCleanup, provide, reserveUpdateOrder, signal, switchOwner, untrack } from '../../core/reactivity'
+import { batch, bindingEffect, createContext, createRoot, createRootWithContext, currentEffectOwner, effectInOrder, findContext, finishWithCleanup, provide, reserveUpdateOrder, signal, switchOwner, untrack } from '../../core/reactivity'
 import { attributeValue, rawHtml, serializeJson } from '../../core/server'
 import { documentHtmlIndex } from '../../shared/document-html'
 import { describeMarker, isRegionStart, itemStart, REGION_END, regionHtml, regionKindOf, regionStart, WAITING_MARKER } from '../../shared/hydration-markers'
@@ -1504,15 +1504,17 @@ function sameArguments(first: readonly unknown[], second: readonly unknown[]): b
 /**
  * Hydrates snippet content in the parent's reactive root, where the snippet was written, while its
  * nodes stay in the child's region. The child releases it with its region; the parent's root
- * releases its effects too if it goes first. What it loads is reported to the boundary of the child.
+ * releases its effects too if it goes first. It sees the contexts of the child, as in SSR, and what
+ * it loads is reported to the boundary of the child.
  */
 function hydrateSnippet(data: SnippetData, inner: DomScope, args: Signal<readonly unknown[]>): () => void {
 	if (!data.hydrate) throw new Error('Meeko snippet cannot hydrate: it was created for SSR only')
 	const hydrate = data.hydrate
 	const boundary = currentBoundary()
+	const context = currentEffectOwner()
 	const restore = switchOwner(data.owner)
 	try {
-		return createRoot((dispose) => {
+		return createRootWithContext(context, (dispose) => {
 			if (boundary) inheritBoundary(boundary)
 			const cleanup = hydrate(args, inner)
 			let released = false
