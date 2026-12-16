@@ -216,6 +216,12 @@ const authUserRuntimes = {
     auth: { user: ({ services }) => ({ name: "Ada", connected: services.db.connected }) },
   };
 });`,
+	'a projection in a factory with typed bindings': `import type { ServerRuntimeContext } from "@meekojs/meeko/server";
+interface Env { readonly DB?: { readonly ready: boolean } }
+export default defineServerRuntime(({ env, platform }: ServerRuntimeContext<Env>) => ({
+  services: { db: new Database(env.DB?.ready ?? false), region: platform },
+  auth: { user: ({ services }) => ({ name: "Ada", connected: services.db.connected }) },
+}));`,
 	'a projection that ignores its context, after the services': `export default defineServerRuntime(({ prerendering }) => ({
   services: (_request, { platform }) => ({ db: new Database(prerendering), region: platform.name }),
   auth: { user: () => null, logout: async ({ cookies }) => { cookies.delete("provider"); } },
