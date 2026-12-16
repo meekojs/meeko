@@ -1,4 +1,4 @@
-import type { Form, FormField, Paths, PathValue } from './useForm'
+import type { DeepPath, Form, FormField, Paths, PathValue } from './useForm'
 
 /**
  * El estado de un campo de un formulario de {@link useForm}: su señal, sus mensajes, `touched`,
@@ -47,7 +47,9 @@ import type { Form, FormField, Paths, PathValue } from './useForm'
  * ```
  * @see https://meekojs.com/docs/framework-api#estado-de-un-campo-usefield
  */
-export function useField<Values, Result, P extends Paths<Values>>(form: Form<Values, Result>, path: P): FormField<PathValue<Values, P>> {
+export function useField<Values, Result, P extends Paths<Values>>(form: Form<Values, Result>, path: P): FormField<PathValue<Values, P>>
+export function useField<Values, Result, P extends string>(form: Form<Values, Result>, path: DeepPath<Values, P>): FormField<PathValue<Values, P>>
+export function useField(form: Form<unknown, unknown>, path: string): FormField<unknown> {
 	if (form === null || typeof form !== 'object' || typeof form.field !== 'function') throw new TypeError('useField() expects the form that useForm() returns')
-	return form.field(path)
+	return (form.field as (path: string) => FormField<unknown>)(path)
 }
