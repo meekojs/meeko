@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test, { mock } from 'node:test'
 
 import type { WebAuthnErrorCode, WebAuthnRelyingParty } from '../src/auth.ts'
 import type { AssertionOptions, CborInput, RegistrationOptions } from './auth-webauthn-authenticator.ts'
 
-import { createAuthenticationOptions, createRegistrationOptions, createWebAuthnUserHandle, defineWebAuthnRelyingParty, MemoryWebAuthnChallengeStore, readWebAuthnCredentialId, RedisWebAuthnChallengeStore, verifyAuthentication, verifyRegistration, webAuthnAuthenticationResponse, WebAuthnChallenges, WebAuthnError, webAuthnRegistrationResponse } from '../src/auth.ts'
+import { createAuthenticationOptions, createRegistrationOptions, createWebAuthnUserHandle, defineWebAuthnRelyingParty, MemoryWebAuthnChallengeStore, readWebAuthnCredentialId, RedisWebAuthnChallengeStore, verifyAuthentication, verifyRegistration, webAuthnAuthenticationOptions, webAuthnAuthenticationResponse, WebAuthnChallenges, WebAuthnError, webAuthnRegistrationOptions, webAuthnRegistrationResponse } from '../src/auth.ts'
+import { checkFrameworkProject } from '../src/framework/check-project.ts'
 import { ApiError } from '../src/server/errors.ts'
 import { ResponseState } from '../src/server/runtime/cookies.ts'
 import { b64url, concat, encodeCbor, FLAG_AT, FLAG_BE, FLAG_BS, FLAG_ED, FLAG_UP, FLAG_UV, sha256, SoftwareAuthenticator } from './auth-webauthn-authenticator.ts'
+import { createTempProject, linkRepositoryPackages } from './helpers/temp-project.ts'
 
 const rp = defineWebAuthnRelyingParty({ id: 'example.com', name: 'Example', origins: ['https://example.com', 'https://admin.example.com'], relatedOrigins: ['https://example.de'], topOrigins: ['https://partner.example.net'] })
 const origin = 'https://example.com'
@@ -826,6 +829,109 @@ test('the response schemas check the shape for the route body', async () => {
 	assert.ok('issues' in (await webAuthnRegistrationResponse['~standard'].validate(assertion)))
 	assert.ok('issues' in (await webAuthnRegistrationResponse['~standard'].validate('x')))
 	assert.ok('issues' in (await webAuthnRegistrationResponse['~standard'].validate({ ...attestation, response: { ...attestation.response, transports: 'usb' } })))
+})
+
+const fullOptions = {
+	registration: {
+		user: { id: userHandle, name: 'ada@example.com', displayName: '' },
+		excludeCredentials: [{ id: 'AQIDBA', transports: ['internal', 'hybrid'] }, { id: 'BQYHCA' }],
+		residentKey: 'discouraged',
+		userVerification: 'required',
+		authenticatorAttachment: 'cross-platform',
+		algorithms: [-7],
+		timeout: 60_000,
+		hints: ['security-key'],
+	},
+	authentication: { allowCredentials: [{ id: 'AQIDBA', transports: ['usb'] }], userVerification: 'discouraged', timeout: 60_000, hints: ['hybrid', 'client-device'] },
+} as const
+
+for (const [name, schema, options] of [
+	['registration options by default', webAuthnRegistrationOptions, createRegistrationOptions(rp, { user: fullOptions.registration.user })],
+	['registration options with every choice', webAuthnRegistrationOptions, createRegistrationOptions(rp, fullOptions.registration)],
+	['authentication options by default', webAuthnAuthenticationOptions, createAuthenticationOptions(rp)],
+	['authentication options with every choice', webAuthnAuthenticationOptions, createAuthenticationOptions(rp, fullOptions.authentication)],
+] as const) {
+	test(`the response schema accepts the ${name} without losing a field`, async () => {
+		assert.deepEqual(await schema['~standard'].validate(options), { value: structuredClone(options) })
+	})
+}
+
+test('the options schemas name each field that is not in the WebAuthn JSON', async () => {
+	const issuesOf = async (schema: typeof webAuthnRegistrationOptions | typeof webAuthnAuthenticationOptions, value: unknown): Promise<string[]> => {
+		const result = (await schema['~standard'].validate(value)) as { issues?: Array<{ path: string[] }> }
+		return (result.issues ?? []).map((issue) => issue.path.join('.'))
+	}
+	const creation = createRegistrationOptions(rp, fullOptions.registration)
+	const request = createAuthenticationOptions(rp, fullOptions.authentication)
+	assert.deepEqual(await issuesOf(webAuthnRegistrationOptions, null), [''])
+	assert.deepEqual(await issuesOf(webAuthnRegistrationOptions, request), ['rp', 'user', 'pubKeyCredParams'])
+	assert.deepEqual(
+		await issuesOf(webAuthnRegistrationOptions, {
+			...creation,
+			rp: { id: 1, name: 'Example' },
+			user: { ...creation.user, id: 'a+b' },
+			challenge: 'a+b',
+			pubKeyCredParams: [{ type: 'public-key', alg: 'ES256' }],
+			timeout: '1',
+			excludeCredentials: [{ type: 'public-key', id: 'AQIDBA', transports: ['post'] }],
+			authenticatorSelection: { residentKey: 'always', requireResidentKey: 'yes' },
+			hints: ['phone'],
+			attestation: 'all',
+			extensions: [],
+		}),
+		['challenge', 'timeout', 'hints', 'extensions', 'rp.id', 'user.id', 'pubKeyCredParams', 'excludeCredentials', 'authenticatorSelection.residentKey', 'authenticatorSelection.requireResidentKey', 'attestation'],
+	)
+	assert.deepEqual(await issuesOf(webAuthnAuthenticationOptions, { ...request, challenge: undefined, rpId: 1, allowCredentials: [{ id: 'AQIDBA' }], userVerification: 'maybe' }), ['challenge', 'rpId', 'allowCredentials', 'userVerification'])
+})
+
+test('meeko check accepts the option routes of a passkey login and gives their clients what the browser functions take', { timeout: 180_000 }, async () => {
+	const project = await createTempProject('passkey-routes-')
+	const files: Record<string, string> = {
+		'package.json': '{"private":true,"type":"module"}\n',
+		'server/lib/passkeys.ts': `import { defineWebAuthnRelyingParty, MemoryWebAuthnChallengeStore, WebAuthnChallenges } from "@meekojs/meeko/auth";
+export const relyingParty = defineWebAuthnRelyingParty({ id: "localhost", name: "Example", origins: ["http://localhost:4173"] });
+export const challenges = new WebAuthnChallenges({ store: new MemoryWebAuthnChallengeStore() });
+`,
+		'server/api/passkeys/register-options.post.ts': `import { createRegistrationOptions, createWebAuthnUserHandle, webAuthnRegistrationOptions } from "@meekojs/meeko/auth";
+import { challenges, relyingParty } from "../../lib/passkeys";
+export default defineApiRoute({
+  response: webAuthnRegistrationOptions,
+  handler: async ({ context }) => {
+    const options = createRegistrationOptions(relyingParty, { user: { id: createWebAuthnUserHandle(), name: "ada", displayName: "Ada" } });
+    await challenges.save(context, "registration", options.challenge);
+    return options;
+  },
+});
+`,
+		'server/api/passkeys/login-options.post.ts': `import { createAuthenticationOptions, webAuthnAuthenticationOptions } from "@meekojs/meeko/auth";
+import { challenges, relyingParty } from "../../lib/passkeys";
+export default defineApiRoute({
+  response: webAuthnAuthenticationOptions,
+  handler: async ({ context }) => {
+    const options = createAuthenticationOptions(relyingParty);
+    await challenges.save(context, "authentication", options.challenge);
+    return options;
+  },
+});
+`,
+		'app/pages/index.meeko': `<script lang="ts">
+import { authenticateWithPasskey, registerPasskey } from "@meekojs/meeko/auth/client";
+const add = async () => registerPasskey(await api.passkeys.registerOptions.post());
+const enter = async () => authenticateWithPasskey(await api.passkeys.loginOptions.post());
+</script>
+<template><button on:click="add">Añadir</button><button on:click="enter">Entrar</button></template>
+`,
+	}
+	try {
+		await linkRepositoryPackages(project.root)
+		for (const [name, source] of Object.entries(files)) {
+			await mkdir(join(project.root, ...name.split('/').slice(0, -1)), { recursive: true })
+			await writeFile(join(project.root, ...name.split('/')), source)
+		}
+		await checkFrameworkProject(project.root)
+	} finally {
+		await project.remove()
+	}
 })
 
 // --- Boundaries ------------------------------------------------------------------------------

@@ -17,9 +17,9 @@ const minTimeoutMs = 10_000
 const maxTimeoutMs = 600_000
 const maxDescriptors = 256
 const maxUserNameLength = 256
-const transports: ReadonlySet<string> = new Set<WebAuthnTransport>(['ble', 'hybrid', 'internal', 'nfc', 'smart-card', 'usb'])
-const hints: ReadonlySet<string> = new Set<WebAuthnHint>(['client-device', 'hybrid', 'security-key'])
-const requirements: ReadonlySet<string> = new Set<WebAuthnUserVerification>(['discouraged', 'preferred', 'required'])
+export const transports: ReadonlySet<string> = new Set<WebAuthnTransport>(['ble', 'hybrid', 'internal', 'nfc', 'smart-card', 'usb'])
+export const hints: ReadonlySet<string> = new Set<WebAuthnHint>(['client-device', 'hybrid', 'security-key'])
+export const requirements: ReadonlySet<string> = new Set<WebAuthnUserVerification>(['discouraged', 'preferred', 'required'])
 
 /**
  * Credencial ya guardada, para `excludeCredentials` del registro o `allowCredentials` de la
@@ -189,11 +189,12 @@ export function createChallenge(): string {
  * @example
  * ```ts
  * // server/api/passkeys/register-options.post.ts
- * import { createRegistrationOptions } from "@meekojs/meeko/auth";
+ * import { createRegistrationOptions, webAuthnRegistrationOptions } from "@meekojs/meeko/auth";
  * import { challenges, relyingParty } from "../../lib/passkeys.js";
  *
  * export default defineApiRoute({
  *   auth: "required",
+ *   response: webAuthnRegistrationOptions,
  *   handler: async ({ context }) => {
  *     const user = await users.find(context.session.current!.data.userId);
  *     const options = createRegistrationOptions(relyingParty, {
@@ -258,11 +259,12 @@ export function createRegistrationOptions(relyingParty: WebAuthnRelyingPartyOpti
  * @example
  * ```ts
  * // server/api/passkeys/login-options.post.ts
- * import { createAuthenticationOptions } from "@meekojs/meeko/auth";
+ * import { createAuthenticationOptions, webAuthnAuthenticationOptions } from "@meekojs/meeko/auth";
  * import { challenges, relyingParty } from "../../lib/passkeys.js";
  *
  * export default defineApiRoute({
  *   rateLimit: { limit: 30, window: "5m" },
+ *   response: webAuthnAuthenticationOptions,
  *   handler: async ({ context }) => {
  *     const options = createAuthenticationOptions(relyingParty);
  *     await challenges.save(context, "authentication", options.challenge);

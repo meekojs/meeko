@@ -4,6 +4,7 @@
 
 - **`fresh: "mount"` en `useApi` y `useRpcQuery`: datos nuevos cada vez que se monta el componente.** `await useApi("/api/orders/[id]", { params: { id } }, { fresh: "mount" })` en el contenido de un diálogo espera los datos nuevos en cada apertura, en lugar de mostrar los de la anterior. No repite la petición al hidratar lo que llegó del SSR, y sin la opción nada cambia. Sin `await` ya se pedían en cada montaje ([#493](https://github.com/meekojs/meeko/issues/493)).
 - **En Cloudflare, tipa los bindings en el parámetro de la fábrica.** Escribe `defineServerRuntime(({ env }: ServerRuntimeContext<Env>) => …)`, como ya hacen los ejemplos, y no `defineServerRuntime<Env>(…)`: al pasar un tipo a mano, TypeScript no infiere los demás, así que `context.services` quedaba como `unknown` y `auth.user` podía devolver campos que `MeekoUser` no declara ([#500](https://github.com/meekojs/meeko/issues/500)).
+- **Corregido: las rutas de opciones de passkeys no tenían con qué declarar `response`** y `meeko check` las rechazaba, también las de la guía. `@meekojs/meeko/auth` exporta `webAuthnRegistrationOptions` y `webAuthnAuthenticationOptions`, los esquemas de lo que devuelven `createRegistrationOptions` y `createAuthenticationOptions`; con ellos, el cliente `api` da el tipo que esperan `registerPasskey` y `authenticateWithPasskey` ([#503](https://github.com/meekojs/meeko/issues/503)).
 
 ## 2.2.0 — 2026-12-16
 
