@@ -1,6 +1,6 @@
 # Cambios de Meeko UI
 
-## Sin publicar
+## 2.3.0 — 2026-12-16
 
 - **`UIDiff wrap`** parte las líneas largas en lugar de desplazarlas en horizontal, como `wrap` de `UICodeBlock`, y el color de cada línea cubre todo el ancho del bloque. Sirve para comparar prosa o Markdown, donde cada párrafo es una línea ([#489](https://github.com/meekojs/meeko/issues/489)).
 - **Corregido: `UITabs` emite `shown` también sin animación**, con `prefers-reduced-motion` o en un navegador sin View Transitions ([#505](https://github.com/meekojs/meeko/issues/505)).
