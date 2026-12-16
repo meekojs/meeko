@@ -27,6 +27,8 @@ export interface FormControlOptions<Field> {
 /** The attributes of the control that a form field can fill in; the ones left over of the props (`rest`). Typed as the element does: any value, `null` and `undefined` mean none. */
 export interface FormControlAttributes {
 	readonly 'aria-describedby'?: unknown
+	readonly 'aria-label'?: unknown
+	readonly 'aria-labelledby'?: unknown
 	readonly id?: unknown
 	readonly name?: unknown
 }
@@ -112,9 +114,9 @@ function numberOfText(text: null | string | undefined): null | number {
  * `derived`, what the component takes from its `label`. `aria-labelledby` outranks `aria-label` in the name of a control,
  * so the label of the component only names the input while the app gives no `aria-label` of its own.
  */
-export function choiceNames(given: { readonly 'aria-label'?: string; readonly 'aria-labelledby'?: string }, derived: { readonly label?: string; readonly labelledby?: string }): { readonly 'aria-label'?: string; readonly 'aria-labelledby'?: string } {
-	const label = given['aria-label'] ?? derived.label
-	return { 'aria-label': label, 'aria-labelledby': given['aria-labelledby'] ?? (given['aria-label'] === undefined ? derived.labelledby : undefined) }
+export function choiceNames(rest: FormControlAttributes, derived: { readonly label?: string | undefined; readonly labelledby?: string | undefined }): { readonly 'aria-label': string | undefined; readonly 'aria-labelledby': string | undefined } {
+	const given = text(rest['aria-label'])
+	return { 'aria-label': given ?? derived.label, 'aria-labelledby': text(rest['aria-labelledby']) ?? (given === undefined ? derived.labelledby : undefined) }
 }
 
 /**
