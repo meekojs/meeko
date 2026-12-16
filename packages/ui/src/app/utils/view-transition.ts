@@ -1,7 +1,7 @@
 import { isTooLargeToAnimate } from '@meekojs/meeko'
 
 /** Whether the browser can run a View Transition with `types`, and the reader has not asked for less motion. */
-function animates(types: readonly string[]): boolean {
+export function animates(types: readonly string[]): boolean {
 	if (typeof document === 'undefined' || typeof document.startViewTransition !== 'function') return false
 	if (document.visibilityState === 'hidden' || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
 	// Names are limited to a type: without types they would never apply, so nothing would move.

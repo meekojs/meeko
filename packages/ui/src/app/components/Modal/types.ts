@@ -16,7 +16,10 @@ export interface ModalInstance {
 /** Gestor compartido por los descendientes de UIApp. */
 export interface ModalContext {
 	readonly instances: ReadonlySignal<ReadonlyMap<number, ModalInstance>>
-	/** Devuelve undefined al cancelar. R es el contrato declarado por el consumidor. */
+	/**
+	 * Devuelve undefined al cancelar. R es el contrato declarado por el consumidor. Mientras llega el código del componente,
+	 * o lo que espera con `await`, se ve el fondo con un indicador de carga; se rechaza si alguno de los dos falla.
+	 */
 	open<R = unknown>(...request: ModalArgs): Promise<R | undefined>
 	/**
 	 * Pide una confirmación con un `<UIModal>` propio del paquete, sin registrar ningún componente:
@@ -119,6 +122,10 @@ export type ModalDismissReason = 'escape' | 'backdrop' | 'button' | 'native'
  * Props de `<UIModal>`, un `<dialog>` modal nativo con título, cuerpo y pie opcional. El diálogo es una superficie
  * elevada: lo que lleva dentro (campos, botones con `color="auto"`) toma los colores del diálogo y no los de la página
  * ni los de la superficie que lo abrió. Si lo abre `useModal()`, lo pinta `UIApp`, no el sitio de la llamada.
+ *
+ * Si algo de dentro espera datos (`await useApi(…)`) al abrirlo, sólo se ven el fondo y un indicador de carga, y el modal
+ * entra cuando está listo; Escape y el fondo cancelan. El snippet `loading` lo muestra al instante con ese estado dentro.
+ * Al cerrarlo, lo que se ve no cambia hasta que termina la salida, aunque la aplicación reinicie el contenido.
  * @since 1.10.0
  * @example
  * ```html
@@ -164,15 +171,16 @@ export type UIModalProps = UIThemeProps<
 		surface?: string
 		/**
 		 * Monta el contenido la primera vez que se abre, en lugar de con la página, y lo conserva al cerrar. Lo que
-		 * carga (`await useApi(…)` en un componente del contenido) se pide entonces, con el snippet `loading` mientras
-		 * llega. Sin ella, el contenido va en el HTML del servidor.
+		 * carga (`await useApi(…)` en un componente del contenido) se pide entonces, con el indicador de carga sobre el
+		 * fondo, o el snippet `loading` dentro del modal, mientras llega. Sin ella, el contenido va en el HTML del servidor.
 		 *
 		 * @since 2.1.0
 		 * @example `<UIModal model="open" title="Editar" lazy><EditForm bind:id="id" /></UIModal>`
 		 */
 		lazy?: boolean
 		/**
-		 * Milisegundos que espera antes de pintar `loading`, para que una carga rápida no parpadee; 0 por defecto.
+		 * Milisegundos que espera antes de pintar el estado de carga, para que una carga rápida no parpadee: por defecto,
+		 * `--ui-duration-slow` para el indicador sobre el fondo y 0 para el snippet `loading`.
 		 *
 		 * @since 2.1.0
 		 */

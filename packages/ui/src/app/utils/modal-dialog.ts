@@ -4,7 +4,8 @@ import { effect } from '@meekojs/meeko'
 
 import type { ModalDismissReason } from '../components/Modal/types'
 
-import { withViewTransition } from './view-transition'
+import { freezeDialog } from './frozen-dialog'
+import { animates, withViewTransition } from './view-transition'
 
 export interface ModalDialogOptions {
 	closeOnEscape?: boolean
@@ -17,6 +18,14 @@ const orderAttribute = 'data-meeko-ui-modal-order'
 /** On the dialog that is above the others: the one that paints the backdrop. */
 export const modalTopAttribute = 'data-meeko-ui-modal-top'
 const stateAttribute = 'data-meeko-ui-modal-state'
+/** `loading` while only the backdrop and the spinner are in sight, `revealed` once the content has come in after it. */
+export const modalContentAttribute = 'data-meeko-ui-modal-content'
+/** On the spinner of a dialog whose content loads. */
+export const modalSpinnerAttribute = 'data-meeko-ui-modal-spinner'
+const exitTypes = ['ui-modal-close']
+/** Where the backdrop and the spinner start from when they take over from the ones of the loader. */
+const backdropFrom = '--ui-modal-backdrop-from'
+const spinnerFrom = '--ui-modal-spinner-from'
 
 /** What raises the on-screen keyboard when it takes the focus: a text field, but not a checkbox, a button or a range. */
 const typingField = 'input:not([type=button],[type=checkbox],[type=color],[type=file],[type=hidden],[type=image],[type=radio],[type=range],[type=reset],[type=submit]),textarea,[contenteditable]:not([contenteditable=false])'
@@ -32,6 +41,51 @@ function keepKeyboardClosed(element: HTMLDialogElement): void {
 	if (!element.ownerDocument.defaultView?.matchMedia('(pointer: coarse)').matches) return
 	if (!element.hasAttribute('tabindex')) element.tabIndex = -1
 	element.focus({ preventScroll: true })
+}
+
+const focusable = 'a[href],area[href],button,input,select,textarea,summary,iframe,[tabindex],[contenteditable]:not([contenteditable=false])'
+
+/**
+ * Focuses an open dialog whose content has changed all at once, as the platform does when it opens: the control with
+ * `autofocus` or the first one of the `content`, and the dialog itself without it or without any control.
+ */
+export function focusDialog(element: HTMLDialogElement, content: boolean): void {
+	const candidates = content ? [...element.querySelectorAll<HTMLElement>('[autofocus]'), ...element.querySelectorAll<HTMLElement>(focusable)] : []
+	for (const candidate of candidates) {
+		if (candidate.tabIndex < 0) continue
+		// A hidden or disabled control does not take it.
+		candidate.focus({ preventScroll: true })
+		if (element.ownerDocument.activeElement === candidate) return keepKeyboardClosed(element)
+	}
+	if (!element.hasAttribute('tabindex')) element.tabIndex = -1
+	element.focus({ preventScroll: true })
+}
+
+/** The dialog that `<UIApp>` shows while a modal of `useModal()` loads, and what closes it at once. */
+interface ModalLoader {
+	readonly element: HTMLDialogElement
+	release(): void
+}
+
+let loader: ModalLoader | undefined
+
+/** Registers the loader of the application: the next dialog to open takes its place. Returns what removes it. */
+export function registerModalLoader(next: ModalLoader): () => void {
+	loader = next
+	return () => {
+		if (loader === next) loader = undefined
+	}
+}
+
+/** Closes the loader, if it is open, and gives its backdrop and its spinner to `element` as they are, so that neither blinks. */
+function takeOverLoader(element: HTMLDialogElement): void {
+	if (!loader?.element.open || loader.element === element) return
+	const current = loader
+	const spinner = current.element.querySelector(`[${modalSpinnerAttribute}]`)
+	element.style.setProperty(backdropFrom, getComputedStyle(current.element, '::backdrop').opacity)
+	if (spinner) element.style.setProperty(spinnerFrom, getComputedStyle(spinner).opacity)
+	// Before `showModal`, which remembers what has the focus: closing gives it back to the control that opened it.
+	current.release()
 }
 
 function orderedDialogs(document: Document): HTMLDialogElement[] {
@@ -55,7 +109,7 @@ function releaseBackdrop(element: HTMLDialogElement): void {
 	element.removeAttribute(orderAttribute)
 	element.removeAttribute(modalTopAttribute)
 	element.removeAttribute('data-meeko-ui-modal-behind')
-	element.style.removeProperty('--ui-modal-depth')
+	for (const property of ['--ui-modal-depth', backdropFrom, spinnerFrom]) element.style.removeProperty(property)
 	syncBackdrop(element.ownerDocument)
 }
 
@@ -64,7 +118,7 @@ function releaseBackdrop(element: HTMLDialogElement): void {
  * `closedby` el cierre con Esc o clic fuera y `Modal/theme.ts` la entrada con `@starting-style`; aquí quedan el modelo, la salida
  * con View Transition, el motivo de `dismiss`, el clic fuera donde `closedby` no llega y el fondo apilado.
  */
-export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolean>, options: ModalDialogOptions, dismiss: (reason: ModalDismissReason) => void): { close(): Promise<void>; closeNow(): void; request(reason: ModalDismissReason): void | Promise<void>; dispose(): void } {
+export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolean>, options: ModalDialogOptions, dismiss: (reason: ModalDismissReason) => void): { hold(): void; close(): Promise<void>; closeNow(): void; request(reason: ModalDismissReason): void | Promise<void>; dispose(): void } {
 	let pointerOutside = false
 	let asking = false
 	/** The reason of a close that the browser does not let `cancel` prevent, and what had the focus: see `close`. */
@@ -72,13 +126,30 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 	let focused: Element | null = null
 	let closing: Promise<void> | undefined
 	let version = 0
+	/** Removes the still copy that covers the content during the exit. */
+	let thaw: (() => void) | undefined
+	const release = () => {
+		thaw?.()
+		thaw = undefined
+	}
 	function closeElement() {
 		if (element.open) element.close()
+		release()
 		releaseBackdrop(element)
+	}
+	/** Freezes what the dialog shows: it is about to close, and what changes from here on is not to be seen. */
+	function hold() {
+		if (thaw || !element.open || element.getAttribute(modalContentAttribute) === 'loading' || !animates(exitTypes)) return
+		thaw = freezeDialog(element)
+		// The owner of the model may keep it open.
+		queueMicrotask(() => {
+			if (!closing) release()
+		})
 	}
 	function exit(): Promise<void> {
 		if (closing) return closing
 		if (!element.open) return Promise.resolve()
+		hold()
 		const current = ++version
 		element.setAttribute(stateAttribute, 'closing')
 		// Volver a abrir antes de la captura cancela el cierre: la actualización llega siempre, aunque tarde.
@@ -86,7 +157,7 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 			() => {
 				if (current === version) closeElement()
 			},
-			{ types: ['ui-modal-close'] },
+			{ types: exitTypes },
 		)
 		const done = () => {
 			if (current !== version) return
@@ -117,6 +188,7 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 		open.value = true
 	}
 	function openElement() {
+		takeOverLoader(element)
 		stack()
 		try {
 			element.showModal()
@@ -197,6 +269,7 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 		if (open.value && closing) {
 			version++
 			closing = undefined
+			release()
 			element.removeAttribute(stateAttribute)
 		}
 		if (open.value && !element.open) {
@@ -213,6 +286,7 @@ export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolea
 		element.removeAttribute(stateAttribute)
 	}
 	return {
+		hold,
 		close: exit,
 		closeNow,
 		request,
