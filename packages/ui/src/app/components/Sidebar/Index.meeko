@@ -9,6 +9,7 @@
 	import type { UISidebarProps, UISidebarSnippets } from './types'
 
 	import { useCurrentPlace } from '../../composables/useCurrentPlace'
+	import { initialScrollMargin } from '../../theme/base/initial-scroll'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
@@ -45,6 +46,8 @@
 	const classes = computed(() => sidebarTheme({ side: props.side, collapsed: folded.value, collapsible: props.collapsible, bar: props.bar !== false }))
 	/** The drawer is never folded, whatever the wide panel is. */
 	const drawerClasses = sidebarTheme()
+	/** The drawer scrolls its own body, not the one of the sidebar: the margin under the current link goes there too. */
+	const drawerUi = { body: initialScrollMargin }
 	const label = computed(() => props.label ?? text.label)
 	const toggleLabel = computed(() => (folded.value ? (props.expandLabel ?? text.expand) : (props.collapseLabel ?? text.collapse)))
 	// A group with `only` is in the wide panel (`bar`) or in the narrow drawer (`drawer`), not in both.
@@ -312,6 +315,7 @@
 				bind:title="props.title ?? label.value"
 				bind:side="props.side"
 				bind:surface="props.surface"
+				bind:ui="drawerUi"
 			>
 				<snippet
 					name="trigger"
