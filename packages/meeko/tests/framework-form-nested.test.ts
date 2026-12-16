@@ -659,7 +659,7 @@ test('meeko check types model and attrs on a nested lens against the path', { ti
 	const cases = [
 		{ name: 'City', field: 'useField(form, "address.city")', template: '<template><input model="field.value" bind="field.attrs.value"></template>', codes: [] as string[] },
 		{ name: 'Row', field: 'form.field("items.0.name")', template: '<template><input model="field.value" bind="field.attrs.value"><p>{field.error.value ?? ""}</p></template>', codes: [] as string[] },
-		{ name: 'UnknownPath', field: 'useField(form, "address.nope")', template: '<template><input model="field.value"></template>', codes: ['TS2345'] },
+		{ name: 'UnknownPath', field: 'useField(form, "address.nope")', template: '<template><input model="field.value"></template>', codes: ['TS2769'] },
 		{ name: 'NumberLens', field: 'useField(form, "address.geo.lat")', template: '<template><input model="field.value"></template>', codes: ['TS2322'] },
 	]
 	try {
@@ -730,3 +730,27 @@ function leave(browser: HappyWindow, id: string): void {
 	assert.ok(element, `the page has #${id}`)
 	element.dispatchEvent(new browser.Event('focusout', { bubbles: true }))
 }
+
+test('a path deeper than four levels is checked segment by segment and keeps its value type', () => {
+	void (() => {
+		const prices = schema<{ products: { tiers: { prices: (number | null)[] }[] }[] }>((value) => ({ value }))
+		const form = useForm({ schema: prices, initial: { products: [{ tiers: [{ prices: [null] }] }] }, submit: () => {} })
+		const price: FormField<number | null> = form.field('products.0.tiers.1.prices.2')
+		const viaUseField: FormField<number | null> = useField(form, 'products.0.tiers.0.prices.0')
+		const tier: FormField<{ prices: (number | null)[] }> = form.field('products.0.tiers.1')
+		// @ts-expect-error a property that the row does not have
+		form.field('products.0.tiers.1.cost.2')
+		// @ts-expect-error an index where the type has an object
+		form.field('products.0.tiers.1.prices.2.0')
+		// @ts-expect-error a member of a primitive is not a field
+		form.field('products.0.tiers.1.prices.2.toFixed')
+		// @ts-expect-error the value type follows the path
+		const wrong: FormField<string> = form.field('products.0.tiers.1.prices.2')
+		void [price, viaUseField, tier, wrong]
+	})
+	const prices = schema<{ products: { tiers: { prices: (number | null)[] }[] }[] }>((value) => ({ value }))
+	const form = useForm({ schema: prices, initial: { products: [{ tiers: [{ prices: [null, 4] }] }] }, submit: () => {} })
+	const field = form.field('products.0.tiers.0.prices.1')
+	assert.equal(field.value.value, 4)
+	assert.equal(form.field('products.0.tiers.0.prices.1'), field)
+})

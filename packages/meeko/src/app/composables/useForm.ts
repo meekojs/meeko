@@ -56,6 +56,17 @@ type Step<T, K extends string> = T extends null | undefined ? undefined : T exte
  */
 export type PathValue<T, Path extends string> = Path extends `${infer Head}.${infer Rest}` ? PathValue<Step<T, Head>, Rest> : Step<T, Path>
 
+/** What one segment reaches in a path checked at any depth: only arrays (by index) and objects have children, and an optional parent does not hide its child. */
+type Child<T, K extends string> = NonNullable<T> extends infer U ? (U extends Leaf ? never : U extends readonly (infer Item)[] ? (K extends `${number}` ? Item : never) : K extends keyof U ? U[K] : never) : never
+type Reach<T, Path extends string> = Path extends `${infer Head}.${infer Rest}` ? Reach<Child<T, Head>, Rest> : Child<T, Path>
+
+/**
+ * `Path` itself when it names a field of `T` at any depth, `never` otherwise. It is how `form.field`
+ * accepts the paths that go past the four levels of {@link Paths}, such as `'products.0.tiers.1.prices.2'`,
+ * without listing them all: the path is read segment by segment instead.
+ */
+export type DeepPath<T, Path extends string> = [Reach<T, Path>] extends [never] ? never : Path
+
 /**
  * The paths of `T` whose value is an array and which cross no array index: `'items'` and
  * `'order.items'` for `{ order: { items: Item[] } }`, but not `'items.0.tags'`. They are the ones
@@ -198,10 +209,16 @@ export interface Form<Values, Result> {
 	 * inválido, su `name` y unos `id` estables entre SSR e hidratación (véase {@link FormField}).
 	 * Devuelve siempre el mismo objeto para la misma ruta; `useField(form, path)` es la forma que
 	 * recomienda la documentación. Desde 1.15 acepta rutas anidadas (`"address.city"`,
-	 * `"items.0.name"`, hasta cuatro niveles): su `value` es una lente sobre la señal de primer nivel.
+	 * `"items.0.name"`): su `value` es una lente sobre la señal de primer nivel.
+	 * Las rutas de más de cuatro niveles (una matriz dentro de una lista,
+	 * `"products.0.tiers.1.prices.2"`) se comprueban segmento a segmento: una ruta que no existe es un
+	 * error de tipos, y el valor tiene el tipo que esa ruta alcanza.
 	 * @since 1.5.0
 	 */
-	readonly field: <P extends Paths<Values>>(path: P) => FormField<PathValue<Values, P>>
+	readonly field: {
+		<P extends Paths<Values>>(path: P): FormField<PathValue<Values, P>>
+		<P extends string>(path: DeepPath<Values, P>): FormField<PathValue<Values, P>>
+	}
 	/**
 	 * Valida todo el formulario sin enviarlo: muestra los mensajes del schema, marca todos los campos
 	 * `touched` y resuelve con `true` si no queda ningún mensaje (tampoco uno del servidor o de
