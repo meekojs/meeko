@@ -171,6 +171,12 @@
 	// The button of the bar of the narrow screens: a ghost button with the icon of the menu.
 	const triggerClass = (): string => buttonTheme({ variant: 'ghost', color: 'neutral', size: 'md', iconOnly: true })
 
+	/** Until the script loads the button opens it natively, by `command`. From then on the model does, alone: the command would open it again. */
+	function show(event: MouseEvent): void {
+		event.preventDefault()
+		open.value = true
+	}
+
 	defineExpose({ toggle, collapse, expand })
 </script>
 
@@ -324,7 +330,7 @@
 						bind:commandfor="id"
 						bind:aria-label="props.openLabel ?? text.open"
 						bind:class="triggerClass()"
-						on:click="() => (open.value = true)"
+						on:click="show"
 					>
 						<Icon bind:path="icons.menu" />
 					</button>

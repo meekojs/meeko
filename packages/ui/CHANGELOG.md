@@ -55,7 +55,7 @@
 
 - **`UIHeader`: `ui.menuHeading`, `ui.menuTitle`, `ui.menuClose` y `ui.menuBody`** dan clases a las partes del cajón del menú ([#463](https://github.com/meekojs/meeko/issues/463)).
 
-- **Corregido: el cajón de `UIHeader` se abría dos veces** y el navegador avisaba en la consola ([#463](https://github.com/meekojs/meeko/issues/463)).
+- **Corregido: el botón de `UIHeader`, `UIDrawer` y `UISidebar` abría dos veces el cajón** y el navegador avisaba en la consola ([#463](https://github.com/meekojs/meeko/issues/463), [#484](https://github.com/meekojs/meeko/issues/484)).
 
 - **Corregido: un cajón abierto con un `command` nativo no se cerraba al tocar fuera** donde el navegador no admite `closedby`, por ejemplo el de `UISidebar` desde el botón de `UILayoutDashboard`. Su modelo `open` sigue ahora también a esa apertura ([#470](https://github.com/meekojs/meeko/issues/470)).
 
