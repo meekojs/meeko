@@ -18,7 +18,10 @@
 		"directory": "packages/icon"
 	},
 	"license": "MIT",
-	"sideEffects": true,
+	"sideEffects": [
+		"**/*.css",
+		"**/*.meeko"
+	],
 	"type": "module",
 	"exports": {
 		".": {

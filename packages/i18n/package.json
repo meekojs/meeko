@@ -16,7 +16,9 @@
 		"directory": "packages/i18n"
 	},
 	"license": "MIT",
-	"sideEffects": true,
+	"sideEffects": [
+		"**/*.meeko"
+	],
 	"type": "module",
 	"exports": {
 		".": {

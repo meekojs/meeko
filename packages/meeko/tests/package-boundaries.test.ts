@@ -23,6 +23,34 @@ test('engine and framework browser bundles exclude server transports', async () 
 	assert.ok(!inputs.some((input) => /(?:^|\/)(?:ws|framework-server)(?:\/|$)/.test(input)), inputs.join('\n'))
 })
 
+/** The built modules whose code reaches a browser bundle of `source`, resolved as an application does. */
+async function bundledModules(source: string): Promise<string[]> {
+	const result = await build({
+		stdin: { contents: source, resolveDir: process.cwd() },
+		bundle: true,
+		format: 'esm',
+		platform: 'browser',
+		write: false,
+		metafile: true,
+		outdir: 'out',
+	})
+	return Object.values(result.metafile.outputs)
+		.flatMap((output) => Object.entries(output.inputs))
+		.filter(([input, { bytesInOutput }]) => input.startsWith('dist/') && bytesInOutput > 0)
+		.map(([input]) => input)
+		.sort()
+}
+
+for (const { name, source, modules } of [
+	{ name: 'an import without names adds no code', source: "import '@meekojs/meeko'", modules: [] },
+	{ name: 'a signal adds only the reactive core', source: "import { signal } from '@meekojs/meeko'; console.log(signal(1))", modules: ['dist/core/reactivity.js'] },
+	{ name: 'an unused composable adds no code', source: "import { useAuth } from '@meekojs/meeko/framework'", modules: [] },
+]) {
+	test(`tree shaking: ${name}`, async () => {
+		assert.deepEqual(await bundledModules(source), modules)
+	})
+}
+
 test('package.json exports exactly the public subpaths', async () => {
 	const manifest = JSON.parse(await readFile(resolve('package.json'), 'utf8')) as { exports: Record<string, unknown> }
 	assert.deepEqual(Object.keys(manifest.exports), [

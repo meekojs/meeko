@@ -1,5 +1,9 @@
 # Cambios de Meeko Icon
 
+## Sin publicar
+
+- **El paquete declara sus `sideEffects`.** El empaquetador descarta los módulos que la aplicación no usa; los `.meeko` y las hojas CSS se conservan siempre ([#485](https://github.com/meekojs/meeko/issues/485)).
+
 ## 2.1.0 — 2026-12-14
 
 - Publicación coordinada con `@meekojs/meeko` 2.1.0, sin cambios funcionales en este paquete.

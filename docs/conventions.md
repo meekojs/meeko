@@ -7,6 +7,7 @@
 - ESLint usa `defineEslint` con Perfectionist y unused-imports. No apliques autofix global sobre cambios ajenos.
 - Los imports relativos del código TypeScript fuente no llevan `.js`; el build añade las extensiones ESM.
 - Edita los componentes `.meeko` originales y regenera los artefactos necesarios. No edites a mano `dist/`, `*.generated.ts` ni `*.compiled.ts`.
+- Los paquetes públicos declaran en `sideEffects` los únicos módulos que el empaquetador conserva aunque nadie use sus exports: puntos de entrada ejecutables, `.css` y `.meeko`. Un módulo nuevo que sólo se importa por su efecto (`import './registro'`) se añade a esa lista; si no, desaparece del build de la aplicación.
 
 ## Dependencias
 

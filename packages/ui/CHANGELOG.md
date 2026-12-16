@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **El paquete declara sus `sideEffects`.** Una página que importa sólo una parte de `@meekojs/ui/theme` ya no carga los temas de los demás componentes; los `.meeko` y las hojas CSS se conservan siempre ([#485](https://github.com/meekojs/meeko/issues/485)).
 - **`UIFileInput`, un campo de archivos nativo.** Se elige o se suelta un archivo, con `accept`, `multiple` y `max` comprobados también al soltar. `select` entrega lo aceptado y `reject`, lo que no, con su motivo; `compact` lo deja en un cuadro con su icono. No sube nada: `loading` y `error` muestran lo que haga la aplicación ([#453](https://github.com/meekojs/meeko/issues/453)).
 
 - **Un control dentro de `UIField` se enlaza solo con su descripción, su error y su contador.** Ya no hace falta pasarle `describedBy`; si lo escribes, gana el tuyo ([#404](https://github.com/meekojs/meeko/issues/404)).
