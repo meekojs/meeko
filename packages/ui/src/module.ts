@@ -133,7 +133,7 @@ export default defineMeekoModule<UIOptions>({
 					async handler(this: ModuleGraph, code: string, id: string) {
 						const file = id.replace(/[?#].*$/, '')
 						if (!entries.length || !file.endsWith('.css') || !importsEntry(code, file)) return
-						const unused = await unusedStyles(this, { root: meeko.rootDir, entries, registry: components, packageFolders: [fileURLToPath(source), fileURLToPath(new URL('.', import.meta.url))] })
+						const unused = await unusedStyles(this, { root: meeko.rootDir, entries, registry: components, packageFolders: [fileURLToPath(source), fileURLToPath(new URL('.', import.meta.url))], warn: (message) => meeko.warn(message) })
 						return { code: insertTokens(code, unused, file) ?? code, map: null }
 					},
 				},

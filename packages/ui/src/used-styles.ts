@@ -19,6 +19,9 @@ const scanned = ['app/components', 'app/theme', 'editor/components'] as const
 /** Lo que puede ser el nombre de un componente en cualquier texto: una etiqueta, `resolveComponent('UIButton')` o un dato. */
 const componentName = /\b[A-Z]\w*/g
 
+/** Un nombre de componente de UI que se compone en ejecución, `\`UIChart${type}\`` o `'UIChart' + type`: el grupo es su principio. */
+const composedName = /`(UI\w*)\$\{|(['"])(UI\w*)\2\s*\+/g
+
 /** Una entrada del registro de `resolveComponent`: `"UIButton": () => import("../ruta/Index.meeko")`. */
 const registryEntry = /"(\w+)": \(\) => import\("([^"]+)"\)/g
 
@@ -57,6 +60,8 @@ export interface UsedStylesOptions {
 	readonly registry: string
 	/** Las carpetas del paquete con las mismas rutas dentro, `src/` y `dist/`, con barra final. */
 	readonly packageFolders: readonly string[]
+	/** Recibe el aviso de cada nombre que se compone en ejecución. */
+	readonly warn: (message: string) => void
 }
 
 /**
@@ -69,7 +74,7 @@ export interface UsedStylesOptions {
  * Se llama mientras se transforma la hoja: los `.css` no se recorren, porque esperar a la propia hoja
  * bloquearía el build.
  */
-export async function unusedStyles(graph: ModuleGraph, { root, entries, registry, packageFolders }: UsedStylesOptions): Promise<string> {
+export async function unusedStyles(graph: ModuleGraph, { root, entries, registry, packageFolders, warn }: UsedStylesOptions): Promise<string> {
 	const folders = packageFolders.map(slashes)
 	/** La ruta de un archivo de UI dentro de su carpeta (`app/components/Button/Index.meeko`). */
 	const packagePath = (file: string): string | undefined => {
@@ -88,7 +93,17 @@ export async function unusedStyles(graph: ModuleGraph, { root, entries, registry
 
 	const used = new Set<string>()
 	const visited = new Set<string>()
-	const visitNamed = (text: string): Promise<unknown> => Promise.all([...text.matchAll(componentName)].map(([name]) => visit(registered.get(name))))
+	const composed = new Set<string>()
+	const visitNamed = async (text: string): Promise<void> => {
+		const names = Array.from(text.matchAll(componentName), ([name]) => name)
+		// Which one it will be is unknown until it runs, so every component with that beginning keeps its styles.
+		for (const [, template, , literal] of text.matchAll(composedName)) {
+			const prefix = template ?? literal
+			composed.add(prefix)
+			names.push(...[...registered.keys()].filter((name) => name.startsWith(prefix)))
+		}
+		await Promise.all(names.map((name) => visit(registered.get(name))))
+	}
 	const visit = async (id: string | undefined): Promise<void> => {
 		if (id === undefined || visited.has(id)) return
 		visited.add(id)
@@ -107,6 +122,8 @@ export async function unusedStyles(graph: ModuleGraph, { root, entries, registry
 		])
 	}
 	await Promise.all([...[...entries, ...unnamed].map(visit), ...[...projectFiles(root)].map((file) => visitNamed(readText(file) ?? ''))])
+
+	for (const prefix of composed) warn(`El código compone en ejecución un nombre de componente que empieza por "${prefix}": el CSS conserva las clases de todos los que empiezan así. Para dejar sólo las que usa, escribe los nombres completos.`)
 
 	const unused = packageFolders.flatMap((folder) =>
 		scanned.flatMap((directory) =>

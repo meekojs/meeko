@@ -59,14 +59,17 @@ test('the browser build styles only the components that the app reaches', async 
 	const page = `<script lang="ts">
 	// Loaded by name: one of UI, and one of another package that uses UIProgress.
 	const load = () => Promise.all([resolveComponent('UIInputOTP'), resolveComponent('KitMeter')])
+	// Composed when it runs: every component that starts so keeps its styles.
+	const loadSized = (suffix: 'able') => resolveComponent(\`UIResiz\${suffix}\`)
 </script>
 <template>
 	<UISkeleton />
 	<UIDatePicker label="Fecha" />
 	<button type="button" @click="load">Abrir</button>
+	<button type="button" @click="() => loadSized('able')">Ajustar</button>
 </template>`
-	// Calendar comes with UIDatePicker, which imports it. Nothing names Resizable, nor KitIdle, which uses UICarousel.
-	assert.deepEqual(await styledComponents(context, { 'app/pages/index.meeko': page }), ['Calendar', 'InputOTP', 'Progress', 'Skeleton'])
+	// Calendar comes with UIDatePicker, which imports it. Nothing names KitIdle, which uses UICarousel.
+	assert.deepEqual(await styledComponents(context, { 'app/pages/index.meeko': page }), ['Calendar', 'InputOTP', 'Progress', 'Resizable', 'Skeleton'])
 })
 
 test('an @source of the package in the sheet of the app brings every component back', async (context) => {
