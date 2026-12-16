@@ -71,7 +71,7 @@ export const drawerTheme = defineTheme({
 			'me-4 rounded-md [border:0] bg-transparent text-ui-muted hover:bg-ui-hover hover:text-ui-foreground',
 			focusRing,
 		],
-		body: 'col-start-1 row-start-2 min-h-0 overflow-y-auto overscroll-contain p-4',
+		body: 'relative col-start-1 row-start-2 min-h-0 overflow-y-auto overscroll-contain p-4',
 		footer: 'col-start-1 row-start-3 flex flex-wrap gap-2 border-t-(length:--ui-border-width) border-t-ui-border px-4 py-3',
 	},
 	variants: {

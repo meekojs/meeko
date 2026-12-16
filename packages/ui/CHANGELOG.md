@@ -4,6 +4,8 @@
 
 - **Corregido: `UITabs` emite `shown` también sin animación**, con `prefers-reduced-motion` o en un navegador sin View Transitions ([#505](https://github.com/meekojs/meeko/issues/505)).
 
+- **Corregido: un `UICombobox` en un `UIDrawer` o un `UIModal` ya no crea una segunda barra de desplazamiento.** El cuerpo de ambos es ahora el bloque contenedor de lo que se posiciona dentro, como el anuncio oculto del combobox ([#506](https://github.com/meekojs/meeko/issues/506)).
+
 ## 2.2.0 — 2026-12-16
 
 - **El CSS incluye sólo los componentes que usa la aplicación.** `meeko build` deja fuera de la hoja las clases de los demás: con sólo `UIButton` pasa de unos 41 a 15 KB gzip. Cuentan los que aparecen en una plantilla, los que otro importa y los que el código nombra enteros (`resolveComponent('UIModal')`). Si compones el nombre en ejecución (`` `UIChart${tipo}` ``), se conservan todos los que empiezan así y el build te avisa. Si el nombre llega de fuera del código, como una base de datos, escríbelo en algún archivo o añade `@source '../../node_modules/@meekojs/ui/dist';` a `app/styles/main.css`, que recupera la hoja entera. `meeko dev` no cambia ([#491](https://github.com/meekojs/meeko/issues/491), [#494](https://github.com/meekojs/meeko/issues/494)).
