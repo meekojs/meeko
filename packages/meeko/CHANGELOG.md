@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`fresh: "mount"` en `useApi` y `useRpcQuery`: datos nuevos cada vez que se monta el componente.** `await useApi("/api/orders/[id]", { params: { id } }, { fresh: "mount" })` en el contenido de un diálogo espera los datos nuevos en cada apertura, en lugar de mostrar los de la anterior. No repite la petición al hidratar lo que llegó del SSR, y sin la opción nada cambia. Sin `await` ya se pedían en cada montaje ([#493](https://github.com/meekojs/meeko/issues/493)).
+
 ## 2.2.0 — 2026-12-16
 
 - **Cada página descarga menos JavaScript y en menos archivos.** El build del cliente reúne en un chunk, `shared-entry`, los módulos que comparten la entrada y las rutas, y el paquete declara sus `sideEffects`, así que se descarta lo que nadie usa. En las webs de Meeko, una ruta baja unos 4 o 5 KB gzip y pide 12 archivos menos; fuera del framework, importar sólo `signal` pasa de 1,7 a 0,9 KB ([#485](https://github.com/meekojs/meeko/issues/485)).

@@ -94,6 +94,28 @@ export function lateRender<T>(work: () => T): T {
 	}
 }
 
+/** Whether the current render replaces a mounted instance (see `remountRender`). */
+let remounting = false
+
+/**
+ * `lateRender` of a mounted component that is rendered again in place, as a hot update does. It is
+ * not a new mount: what awaits data keeps the data it already loaded, also with `fresh: 'mount'`.
+ */
+export function remountRender<T>(work: () => T): T {
+	const previous = remounting
+	remounting = true
+	try {
+		return lateRender(work)
+	} finally {
+		remounting = previous
+	}
+}
+
+/** True inside `remountRender`. */
+export function isRemounting(): boolean {
+	return remounting
+}
+
 /** True inside `lateRender` and outside a pass of `renderWithSuspense`. */
 export function canSuspendLate(): boolean {
 	return lateDepth > 0 && collector === undefined

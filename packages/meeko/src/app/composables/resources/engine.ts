@@ -19,7 +19,7 @@ import { currentBoundary } from '../../runtime/boundary'
  */
 import { setupPhase, whenMounted } from '../../runtime/lifecycle'
 import { loadStartKey } from '../../runtime/load-observer'
-import { awaitSync, canSuspendLate, provideDeferredData, suspend, suspendLate } from '../../runtime/suspense'
+import { awaitSync, canSuspendLate, isRemounting, provideDeferredData, suspend, suspendLate } from '../../runtime/suspense'
 
 /**
  * Datos reactivos que devuelven `useApi` y `useRpcQuery`. Sin `await`, `data` vale `null` hasta la
@@ -162,6 +162,24 @@ export interface DataResourceOptions {
 	 * @since 2.0.0
 	 */
 	readonly optional?: false
+	/**
+	 * Con `"mount"`, un componente con `await` que se monta después de la página (el contenido de un
+	 * diálogo, una región de `if:`) pide los datos en cada montaje y espera los nuevos (desde `2.3`).
+	 * Por defecto usa, sin otra petición, los que la aplicación ya cargó con la misma entrada. No
+	 * repite la petición al hidratar lo que llegó del SSR, y un componente y sus hijos que esperan los
+	 * mismos datos hacen una sola. Sin `await` no cambia nada, porque ya se piden en cada montaje.
+	 * @since 2.3.0
+	 * @example
+	 * ```html
+	 * <script lang="ts">
+	 * // Contenido de un diálogo de edición: al reabrirlo no muestra el pedido de la vez anterior.
+	 * const props = defineProps<{ id: string }>();
+	 * const order = await useApi("/api/orders/[id]", { params: { id: props.id } }, { fresh: "mount" });
+	 * </script>
+	 * <template><h2>{order.data.value.customer}</h2></template>
+	 * ```
+	 */
+	readonly fresh?: 'mount'
 }
 
 /**
@@ -330,7 +348,8 @@ type QueryOf<Queries, Path extends keyof Queries> = Extract<Queries[Path], AnyAp
  * {@link DataResource}. Sólo se llama en el nivel superior del `<script>` (`MEEK054`); con `await`,
  * la página no se renderiza hasta tener los datos. Desde `1.5`, el tercer argumento son las
  * {@link DataResourceOptions} (`keepPrevious` y, desde `1.7`, `debounceMs` y `enabled`); con
- * `optional: true` (desde `2.0`), un `await` cuya petición falla deja `data` en `null`.
+ * `optional: true` (desde `2.0`), un `await` cuya petición falla deja `data` en `null`, y con
+ * `fresh: "mount"` (desde `2.3`), un componente que se monta después pide siempre los datos.
  *
  * @typeParam Queries Operaciones GET por ruta, normalmente un {@link ApiQueryContract}.
  * @since 1.1.0
@@ -353,7 +372,8 @@ export type UseApi<Queries> = {
  * devuelve un {@link DataResource}. `input` puede contener señales o ser una función que las lee; un
  * cambio vuelve a pedir los datos. Sólo en el nivel superior del `<script>` (`MEEK054`). Desde `1.5`,
  * el tercer argumento son las {@link DataResourceOptions} (`keepPrevious` y, desde `1.7`, `debounceMs`
- * y `enabled`); con `optional: true` (desde `2.0`), un `await` cuya petición falla deja `data` en `null`.
+ * y `enabled`); con `optional: true` (desde `2.0`), un `await` cuya petición falla deja `data` en `null`,
+ * y con `fresh: "mount"` (desde `2.3`), un componente que se monta después pide siempre los datos.
  *
  * @typeParam Contract Contrato `RpcContract` generado, indexado por ID de procedimiento.
  * @since 1.1.0
@@ -696,6 +716,8 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 	const keepPrevious = options?.keepPrevious !== false
 	const optional = options?.optional ?? false
 	if (typeof optional !== 'boolean') throw new TypeError(`${source.label}: optional must be true or false`)
+	const fresh = options?.fresh
+	if (fresh !== undefined && fresh !== 'mount') throw new TypeError(`${source.label}: fresh must be 'mount'`)
 	const debounceMs = options?.debounceMs ?? 0
 	if (typeof debounceMs !== 'number' || !Number.isFinite(debounceMs) || debounceMs < 0) {
 		throw new TypeError(`${source.label}: debounceMs must be a number of milliseconds, 0 or more`)
@@ -716,6 +738,11 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 	/** `key` for readers outside: `<MeekoAwait>` follows it. */
 	const keySignal = signal(key)
 	const cache = findContext(cacheKey)
+	/**
+	 * Whether an awaited read may take the data that the application already loaded. With
+	 * `fresh: 'mount'` the render of a new mount may not; the hydration that follows reads its HTML's data.
+	 */
+	const readsCache = fresh !== 'mount' || phase === 'mount' || isRemounting()
 	const startLoad = findContext(loadStartKey)
 	/** The request of the source, announced to the load observers of the application. */
 	const request = (value: unknown, signal: AbortSignal | undefined): Promise<unknown> => {
@@ -855,7 +882,7 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 				return failed(entry.error)
 			}
 			// The application already loaded it, for a component that mounts after its page.
-			if (!entry && cache?.has(key)) return loaded(cache.get(key))
+			if (!entry && readsCache && cache?.has(key)) return loaded(cache.get(key))
 			if (scope.mode === 'collect') {
 				const fetchInput = input
 				suspend(entry?.status === 'pending' ? entry.promise : scope.load(key, (signal) => request(fetchInput, signal)), describe)
@@ -864,7 +891,7 @@ export function createResource<T>(source: ResourceSource, options: DataResourceO
 			if (canSuspendLate()) suspendLate(describe)
 			throw new Error(`MEEKO_RESOURCE_MISSING: ${describe} is not in the page payload; the server and the browser requested different data. Make the input of an awaited ${source.label.split('(')[0]} depend only on props, route data and state`)
 		}
-		if (cache?.has(key)) return loaded(cache.get(key))
+		if (readsCache && cache?.has(key)) return loaded(cache.get(key))
 		// A component that mounts later waits for its data; a plain renderToString throws SuspendedRenderError.
 		return suspendLate(describe)
 	}
