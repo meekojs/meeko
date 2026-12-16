@@ -6,6 +6,9 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 /** Name of the group of {@link clientCodeSplitting} in the bundler timing report. */
 const groupDebugName = 'meeko:route-modules'
 
+/** Name of the chunk with the modules that both the entry and the routes load. */
+const entryGroupName = 'shared-entry'
+
 const slashes = (path: string): string => path.replaceAll('\\', '/')
 
 /**
@@ -20,8 +23,10 @@ const slashes = (path: string): string => path.replaceAll('\\', '/')
  * other dynamic imports (pages, layouts, sidecars, middleware, catalogs, `import()` in the code of
  * the app) are the roots. Each module that does not run with the entry goes to the group of the
  * roots that reach it through static imports: a route loads the same modules as before, in fewer
- * files. The entry, its static graph, each root and the modules only `resolveComponent` reaches stay
- * in Rolldown's automatic chunks.
+ * files. The modules that the entry shares with any route, mostly Meeko's runtime, are one chunk:
+ * every page loads them, and since the packages declare their `sideEffects`, Rolldown would split
+ * them by the exact names that each route uses. The entry and what only it reaches, each root and
+ * the modules only `resolveComponent` reaches stay in Rolldown's automatic chunks.
  *
  * A group's name hashes the project-relative ids of its roots: it does not depend on the folder of
  * the build, and it changes only when the routes that share those modules change.
@@ -47,7 +52,9 @@ function routeGroupName(root: string, registry: string): Rolldown.CodeSplittingN
 		const path = id.startsWith('\0') ? id.slice(1) : id
 		return slashes(isAbsolute(path) ? relative(root, path) : path)
 	}
+	let withEntry: ReadonlySet<string> | undefined
 	return (id, context) => {
+		const isEntry = (moduleId: string): boolean => Boolean(context.getModuleInfo(moduleId)?.isEntry)
 		const isRoot = (moduleId: string): boolean => {
 			let known = roots.get(moduleId)
 			if (known === undefined) {
@@ -69,12 +76,27 @@ function routeGroupName(root: string, registry: string): Rolldown.CodeSplittingN
 				else pending.push(importer)
 			}
 		}
-		// Only resolveComponent loads it, or it runs with the entry: Rolldown places it as before.
-		if (!reached.size || [...reached].some((moduleId) => context.getModuleInfo(moduleId)?.isEntry)) return null
+		// Only resolveComponent loads it: Rolldown places it as before.
+		if (!reached.size) return null
+		const entry = [...reached].find(isEntry)
+		if (entry !== undefined) {
+			if (reached.size === 1) return null
+			// A root that the entry also imports statically keeps its own chunk. Joining what it uses with
+			// the modules that import it would make the two chunks import each other.
+			withEntry ??= staticGraph(entry, context)
+			return [...reached].some((moduleId) => moduleId !== entry && withEntry!.has(moduleId)) ? null : entryGroupName
+		}
 		const hash = createHash('sha256')
 			.update([...reached].map(key).sort().join('\n'))
 			.digest('hex')
 			.slice(0, 8)
 		return `shared-${hash}`
 	}
+}
+
+/** The modules that `entry` loads through static imports, itself included. */
+function staticGraph(entry: string, context: Rolldown.ChunkingContext): ReadonlySet<string> {
+	const graph = new Set([entry])
+	for (const id of graph) for (const imported of context.getModuleInfo(id)?.importedIds ?? []) graph.add(imported)
+	return graph
 }

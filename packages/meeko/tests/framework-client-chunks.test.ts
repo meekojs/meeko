@@ -29,8 +29,8 @@ const fixture: Readonly<Record<string, string>> = {
 	'components/C.js': 'export const c = () => "component c";',
 }
 
-async function buildFixture(root: string): Promise<Rolldown.OutputChunk[]> {
-	for (const [file, source] of Object.entries(fixture)) {
+async function buildFixture(root: string, files = fixture): Promise<Rolldown.OutputChunk[]> {
+	for (const [file, source] of Object.entries(files)) {
 		await mkdir(dirname(join(root, file)), { recursive: true })
 		await writeFile(join(root, file), source)
 	}
@@ -73,4 +73,41 @@ test('the client build joins the modules that the same routes load, even when re
 	// The names depend on the project-relative ids only: another folder gives the same files.
 	const again = await buildFixture(await tempProject(context, 'client-chunks-again'))
 	assert.deepEqual(again.map((chunk) => chunk.fileName).sort(), chunks.map((chunk) => chunk.fileName).sort())
+})
+
+test('the modules that the entry shares with the routes are one chunk, whatever names each route uses', { timeout: 60_000 }, async (context) => {
+	const chunks = await buildFixture(await tempProject(context, 'client-chunks-entry'), {
+		'package.json': '{ "sideEffects": false }',
+		'entry.js': 'import { start } from "./runtime/index.js";\nglobalThis.app = { start, pages: { one: () => import("./pages/one.js"), two: () => import("./pages/two.js") } };',
+		'runtime/index.js': 'export { start } from "./start.js";\nexport { form } from "./form.js";\nexport { theme } from "./theme.js";\nexport { unused } from "./unused.js";',
+		'runtime/start.js': 'export const start = () => "start";',
+		'runtime/form.js': 'export const form = () => "form";',
+		'runtime/theme.js': 'export const theme = () => "theme";',
+		'runtime/unused.js': 'export const unused = () => "unused runtime code";',
+		'pages/one.js': 'import { start, form } from "../runtime/index.js";\nexport default () => start() + form();',
+		'pages/two.js': 'import { start, theme } from "../runtime/index.js";\nexport default () => start() + theme();',
+	})
+	const runtime = holding(chunks, 'runtime/start.js')
+	assert.equal(holding(chunks, 'runtime/form.js'), runtime)
+	assert.equal(holding(chunks, 'runtime/theme.js'), runtime)
+	assert.ok(!chunks.some((chunk) => chunk.code.includes('unused runtime code')), 'the code that nothing uses is not in the build')
+})
+
+test('a lazy module that the entry also imports statically does not make two chunks import each other', { timeout: 60_000 }, async (context) => {
+	const chunks = await buildFixture(await tempProject(context, 'client-chunks-cycle'), {
+		'entry.js': 'import { open } from "./lib/open.js";\nglobalThis.app = { open, dialog: () => import("./lib/dialog.js"), page: () => import("./pages/one.js") };',
+		'lib/open.js': 'import { base } from "./base.js";\nimport { dialog } from "./dialog.js";\nexport const open = () => base(dialog());',
+		'lib/dialog.js': 'import { base } from "./base.js";\nexport const dialog = () => base("dialog");',
+		'lib/base.js': 'export const base = (value) => `<${value}>`;',
+		'pages/one.js': 'import { open } from "../lib/open.js";\nimport { base } from "../lib/base.js";\nexport default () => open() + base("one");',
+	})
+	const imports = new Map(chunks.map((chunk) => [chunk.fileName, chunk.imports]))
+	const reaches = (from: string, target: string, seen = new Set<string>()): boolean =>
+		(imports.get(from) ?? []).some((next) => {
+			if (next === target) return true
+			if (seen.has(next)) return false
+			seen.add(next)
+			return reaches(next, target, seen)
+		})
+	for (const { fileName } of chunks) assert.ok(!reaches(fileName, fileName), `${fileName} does not import itself through other chunks`)
 })
