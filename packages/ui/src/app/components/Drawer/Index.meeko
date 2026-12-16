@@ -2,6 +2,8 @@
 	// <UIDrawer>: a native modal <dialog>. `command` and `commandfor` open and close it without JavaScript
 	// where the browser has them. Once hydrated it closes as <UIModal> does, with a View Transition, so its
 	// handlers take over from the native close. The platform traps the focus and gives the focus back.
+	import { effect } from '@meekojs/meeko'
+
 	import type { UIDrawerProps } from './types'
 
 	import { claimModalInstance, modalExitRegistration, optionalModalInstance } from '../../composables/useModal'
@@ -45,6 +47,13 @@
 		open.value = true
 	}
 
+	let controller: ReturnType<typeof mountModalDialog> | undefined
+
+	// As in <UIModal>: before the content, so that what depends on the model stays as it was until the exit ends.
+	effect(() => {
+		if (!open.value) controller?.hold()
+	})
+
 	const dialogId = (): string => props.id ?? generated
 
 	/** Until the script loads the button opens it natively, by `command`. From then on the model does, alone: the command would open it again. */
@@ -58,8 +67,6 @@
 		if (open.value) open.value = false
 		else dialog.value?.close()
 	}
-
-	let controller: ReturnType<typeof mountModalDialog> | undefined
 
 	function onCloseClick(event: MouseEvent): void {
 		// The native `command="close"` would close it at once, without its exit.
@@ -102,7 +109,10 @@
 				return props.beforeDismiss
 			},
 		}
-		controller = mountModalDialog(dialog.value, open, options, () => (open.value = false))
+		controller = mountModalDialog(dialog.value, open, options, () => {
+			controller?.hold()
+			open.value = false
+		})
 		content.announce(dialog.value, () => emit('ready'))
 		const unregister = registerExit?.(controller.close)
 		return () => {

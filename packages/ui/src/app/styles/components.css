@@ -26,6 +26,15 @@
 @import './popover.css';
 @import './feedback.css';
 
+/* <UIModal> (Modal/theme): its entrance once its content has loaded behind the backdrop, the same as the one of a modal that opens. */
+@keyframes ui-modal-in {
+	from {
+		translate: 0 var(--ui-space-4);
+		scale: calc(1 - var(--ui-modal-stack-scale));
+		opacity: var(--ui-opacity-hidden);
+	}
+}
+
 /* The blink of the caret of the active box of <UIInputOTP> (InputOTP/theme): on for half of the time, off for the other half. */
 @keyframes ui-input-otp-caret {
 	0%,

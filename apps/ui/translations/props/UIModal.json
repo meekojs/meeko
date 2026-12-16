@@ -40,11 +40,11 @@
 		"en": "Checked before dismissing the modal with Escape, a click on the backdrop or the close button; if it returns `false` (or a promise that resolves to `false`) the modal stays open and no `close` is emitted. It receives the reason (`escape`, `backdrop` or `button`; never `native`). While a promise is pending, other close requests are ignored. Changing `model` from outside, `useModal().dismiss()` or a native close (`<form method=\"dialog\">`) do not go through here."
 	},
 	"lazy": {
-		"es": "Monta el contenido la primera vez que se abre, en lugar de con la página, y lo conserva al cerrar. Lo que carga (`await useApi(…)` en un componente del contenido) se pide entonces, con el snippet `loading` mientras llega. Sin ella, el contenido va en el HTML del servidor.",
-		"en": "Mounts the content the first time it opens, instead of with the page, and keeps it when it closes. What it loads (`await useApi(…)` in a component of the content) is requested then, with the `loading` snippet until it arrives. Without it, the content is in the server HTML."
+		"es": "Monta el contenido la primera vez que se abre, en lugar de con la página, y lo conserva al cerrar. Lo que carga (`await useApi(…)` en un componente del contenido) se pide entonces, con el indicador de carga sobre el fondo, o el snippet `loading` dentro del modal, mientras llega. Sin ella, el contenido va en el HTML del servidor.",
+		"en": "Mounts the content the first time it opens, instead of with the page, and keeps it when it closes. What it loads (`await useApi(…)` in a component of the content) is requested then, with the loading indicator over the backdrop, or the `loading` snippet inside the modal, until it arrives. Without it, the content is in the server HTML."
 	},
 	"loadingDelay": {
-		"es": "Milisegundos que espera antes de pintar `loading`, para que una carga rápida no parpadee; 0 por defecto.",
-		"en": "Milliseconds to wait before rendering `loading`, so that a fast load does not flash; 0 by default."
+		"es": "Milisegundos que espera antes de pintar el estado de carga, para que una carga rápida no parpadee: por defecto, `--ui-duration-slow` para el indicador sobre el fondo y 0 para el snippet `loading`.",
+		"en": "Milliseconds to wait before rendering the loading state, so that a fast load does not flash: by default, `--ui-duration-slow` for the indicator over the backdrop and 0 for the `loading` snippet."
 	}
 }
