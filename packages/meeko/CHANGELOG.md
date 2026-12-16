@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 2.2.0 — 2026-12-16
 
 - **Cada página descarga menos JavaScript y en menos archivos.** El build del cliente reúne en un chunk, `shared-entry`, los módulos que comparten la entrada y las rutas, y el paquete declara sus `sideEffects`, así que se descarta lo que nadie usa. En las webs de Meeko, una ruta baja unos 4 o 5 KB gzip y pide 12 archivos menos; fuera del framework, importar sólo `signal` pasa de 1,7 a 0,9 KB ([#485](https://github.com/meekojs/meeko/issues/485)).
 - **`MEEK155`: una señal sin `.value` en un atributo o en `if`.** `bind:value="name"` con `const name = signal(…)` pintaba `[object Object]` y `if="flag"` era siempre verdadero; lo mismo con un campo de `useForm` (`bind:value="form.fields.next"`). Es un aviso y sólo salta con certeza: la expresión es exactamente la señal o el campo, declarados con `const` en el script, y no hay una fila de `each:of` ni un parámetro de `<snippet>` con ese nombre. No mira el `bind:` de los componentes, que pueden recibir la señal ([#357](https://github.com/meekojs/meeko/issues/357)).
