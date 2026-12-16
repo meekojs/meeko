@@ -10,7 +10,8 @@ interface ModuleInfo {
 
 /** Lo que este módulo usa del contexto de un plugin durante el build. */
 export interface ModuleGraph {
-	load(options: { id: string }): Promise<ModuleInfo | null>
+	/** Con `resolveDependencies` espera a que se resuelvan los imports del módulo; sin él, sus listas pueden llegar vacías. */
+	load(options: { id: string; resolveDependencies: true }): Promise<ModuleInfo | null>
 }
 
 /** Las carpetas de UI que escanea `main.css`, relativas a `src/` y a `dist/`. */
@@ -82,7 +83,9 @@ export async function unusedStyles(graph: ModuleGraph, { root, entries, registry
 		return folder && file.slice(folder.length)
 	}
 	const registryFile = slashes(registry)
-	const registryIds = new Map((await graph.load({ id: registryFile }))?.dynamicallyImportedIds.map((id) => [filePath(id), id]))
+	const registryIds = new Map((await graph.load({ id: registryFile, resolveDependencies: true }))?.dynamicallyImportedIds.map((id) => [filePath(id), id]))
+	// The registry always imports every component: without them the graph is not to be trusted, and the sheet stays whole.
+	if (!registryIds.size) return ''
 	const registered = new Map<string, string>()
 	for (const [, name, specifier] of (readText(registry) ?? '').matchAll(registryEntry)) {
 		const id = registryIds.get(slashes(resolve(dirname(registry), specifier)))
@@ -109,7 +112,7 @@ export async function unusedStyles(graph: ModuleGraph, { root, entries, registry
 		visited.add(id)
 		const file = filePath(id)
 		if (file.endsWith('.css')) return
-		const info = await graph.load({ id })
+		const info = await graph.load({ id, resolveDependencies: true })
 		if (!info) return
 		const path = packagePath(file)
 		if (path !== undefined) used.add(withoutExtension(path))
