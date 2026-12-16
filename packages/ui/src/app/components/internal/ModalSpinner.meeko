@@ -1,0 +1,25 @@
+<script lang="ts">
+	// What a modal shows over its backdrop while its content loads. A fast load does not paint it: it comes in after a moment.
+	import { uiMessages } from '../../utils/messages'
+	import { modalSpinner } from '../Modal/theme'
+	import * as Spinner from '../Spinner/Index.meeko'
+
+	const props = defineProps<{ delay?: number }>()
+
+	const text = uiMessages().feedback
+</script>
+
+<template>
+	<div
+		data-meeko-ui-modal-spinner
+		role="status"
+		bind:aria-label="text.loading"
+		bind:class="modalSpinner"
+		bind:style="props.delay === undefined ? undefined : 'transition-delay: ' + props.delay + 'ms'"
+	>
+		<Spinner
+			size="lg"
+			decorative
+		/>
+	</div>
+</template>

@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { computed } from '@meekojs/meeko'
+	import { computed, effect } from '@meekojs/meeko'
 
 	import type { ModalDismissReason, UIModalProps } from './types'
 
 	import { claimModalInstance, modalExitRegistration, optionalModalInstance } from '../../composables/useModal'
+	import { useModalVeil } from '../../composables/useModalVeil'
 	import { useOverlayContent } from '../../composables/useOverlayContent'
 	import { contentCovered } from '../../theme/base/covered'
 	import { uiTheme } from '../../utils/defaults'
@@ -11,6 +12,7 @@
 	import { mountModalDialog } from '../../utils/modal-dialog'
 	import { customSurface } from '../Card/theme'
 	import * as ContentStatus from '../internal/ContentStatus.meeko'
+	import * as ModalSpinner from '../internal/ModalSpinner.meeko'
 	import { modalHeadingAlone, modalHeadingClosable, modalTheme } from './theme'
 
 	const props = defineProps<UIModalProps>()
@@ -30,8 +32,34 @@
 
 	const body = useElementRef('body')
 
-	const content = useOverlayContent(open, props, body)
+	// Without a `loading` snippet the delay is the one of the spinner: the modal stays out of sight from the start.
+	const content = useOverlayContent(
+		open,
+		{
+			get lazy() {
+				return props.lazy
+			},
+			get loadingDelay() {
+				return snippets.loading ? props.loadingDelay : 0
+			},
+		},
+		body,
+	)
 	const boundary = content.boundary
+	const veil = useModalVeil(content, () => !snippets.loading)
+	/** A load that does not end must leave a way out, and the button is out of sight: the backdrop and Escape are the ones left. */
+	const cancellable = (): boolean => veil.waiting.value && props.closeButton !== false
+	const closable = {
+		get closeOnEscape() {
+			return cancellable() || props.closeOnEscape !== false
+		},
+		get closeOnBackdrop() {
+			return cancellable() || props.closeOnBackdrop !== false
+		},
+		get beforeDismiss() {
+			return props.beforeDismiss
+		},
+	}
 
 	const id = useId()
 	const text = uiMessages().modal
@@ -44,7 +72,16 @@
 		open.value = true
 	}
 
+	let controller: ReturnType<typeof mountModalDialog> | undefined
+
+	// Created before the content, whose bindings would update first: what depends on the model stays as it was until the exit ends.
+	effect(() => {
+		if (!open.value) controller?.hold()
+	})
+
 	function dismiss(reason: ModalDismissReason) {
+		// Before the model changes: the application may reset the content in an effect of its own.
+		controller?.hold()
 		open.value = false
 		try {
 			emit('close', reason)
@@ -52,8 +89,6 @@
 			instance?.dismiss()
 		}
 	}
-
-	let controller: ReturnType<typeof mountModalDialog> | undefined
 
 	/** What the user asks for (the button): `beforeDismiss` is asked first. */
 	function request(reason: ModalDismissReason) {
@@ -63,7 +98,8 @@
 
 	onMounted(() => {
 		if (!dialog.value) return
-		controller = mountModalDialog(dialog.value, open, props, dismiss)
+		veil.follow(dialog.value)
+		controller = mountModalDialog(dialog.value, open, closable, dismiss)
 		content.announce(dialog.value, () => emit('ready'))
 		const unregister = registerExit?.(controller.close)
 		return () => {
@@ -79,7 +115,7 @@
 		ref:dialog
 		bind:class="classes.value.base({ class: [props.surface ? customSurface : undefined, theme.ui.base, theme.class] })"
 		bind:style="props.surface ? '--ui-surface-source: ' + props.surface : undefined"
-		bind:closedby="props.closeOnEscape === false ? 'none' : props.closeOnBackdrop === false ? 'closerequest' : 'any'"
+		bind:closedby="!closable.closeOnEscape ? 'none' : !closable.closeOnBackdrop ? 'closerequest' : 'any'"
 		bind:aria-labelledby="id + '-title'"
 		bind:aria-describedby="props.description ? id + '-description' : undefined"
 	>
@@ -144,5 +180,9 @@
 				<path d="M6 6l12 12M6 18L18 6" />
 			</svg>
 		</button>
+		<ModalSpinner
+			if:when="veil.waiting.value"
+			bind:delay="props.loadingDelay"
+		/>
 	</dialog>
 </template>

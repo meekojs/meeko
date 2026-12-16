@@ -55,6 +55,27 @@ test('concurrent lazy loads preserve opening order and failed loads unblock late
 	assert.equal(await pendingSecond, 'done')
 })
 
+test('loading names the modals whose code or data has not arrived, and cancelLoading dismisses the newest', async () => {
+	const code = deferred()
+	const manager = createModalManager(() => code.promise)
+	const first = manager.open('ModalFirst', {})
+	const second = manager.open('ModalSecond', {})
+	assert.deepEqual(manager.loading.value, [1, 2])
+	manager.cancelLoading()
+	assert.equal(await second, undefined)
+	code.resolve(component)
+	await tick()
+	assert.deepEqual(manager.loading.value, [])
+	const ready = manager.waitFor(1)
+	assert.deepEqual(manager.loading.value, [1], 'a mounted component that awaits its data')
+	ready()
+	assert.deepEqual(manager.loading.value, [])
+	const failure = assert.rejects(first, /no data/)
+	manager.fail(1, new Error('no data'))
+	await failure
+	assert.equal(manager.instances.value.size, 0)
+})
+
 test('closing keeps an instance mounted until its exit finishes and preserves the first result', async () => {
 	const exit = deferred()
 	const manager = createModalManager(async () => component)

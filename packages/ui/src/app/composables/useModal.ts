@@ -48,11 +48,20 @@ export function createModalManager(load: ModalResolver, options: ModalManagerOpt
 	const relay = options.relay === true
 	const instances = signal<ReadonlyMap<number, ModalInstance>>(new Map())
 	const confirms = signal<ReadonlyMap<number, ModalConfirmInstance>>(new Map())
+	const loading = signal<readonly number[]>([])
 	const pending = new Map<number, PendingModal>()
+	/** Instancias ya montadas cuyo componente espera sus datos. */
+	const waiting = new Set<number>()
 	const exits = new Map<number, () => Promise<void>>()
 	let nextId = 0
 	let disposed = false
 	const hosts = new Set<object>()
+
+	/** Las aperturas que aún no se ven, en orden: sin código, detrás de una que no lo tiene o a la espera de sus datos. */
+	function publishLoading() {
+		const next = [...pending.keys()].filter((id) => waiting.has(id) || !(instances.value.has(id) || confirms.value.has(id)))
+		if (next.join() !== loading.value.join()) loading.value = next
+	}
 
 	function publish() {
 		const ready = new Map<number, ModalInstance>()
@@ -65,6 +74,7 @@ export function createModalManager(load: ModalResolver, options: ModalManagerOpt
 		}
 		instances.value = ready
 		confirms.value = asks
+		publishLoading()
 	}
 
 	function settle(entry: PendingModal, result: unknown) {
@@ -117,6 +127,33 @@ export function createModalManager(load: ModalResolver, options: ModalManagerOpt
 				return confirms.value
 			},
 		}),
+		loading: Object.freeze({
+			get value() {
+				return loading.value
+			},
+		}),
+		/** El componente montado de `id` espera sus datos, hasta que se llama a lo que devuelve. */
+		waitFor(id: number) {
+			waiting.add(id)
+			publishLoading()
+			return () => {
+				if (waiting.delete(id)) publishLoading()
+			}
+		},
+		/** Descarta la última apertura que sigue cargando. */
+		cancelLoading() {
+			const id = loading.value.at(-1)
+			if (id !== undefined) finish(id, undefined)
+		},
+		/** Los datos del componente de `id` no llegaron: no hay nada que mostrar. */
+		fail(id: number, error: unknown) {
+			const entry = pending.get(id)
+			if (!entry) return
+			pending.delete(id)
+			exits.delete(id)
+			publish()
+			entry.reject(error)
+		},
 		confirm(options: UIConfirmOptions): Promise<boolean> {
 			if (disposed) return Promise.reject(new Error('The modal provider has been disposed'))
 			const id = ++nextId
@@ -136,6 +173,7 @@ export function createModalManager(load: ModalResolver, options: ModalManagerOpt
 			const result = new Promise<R | undefined>((resolve, reject) => {
 				const entry: PendingModal = { id, resolve: (result) => resolve(result as R | undefined), reject }
 				pending.set(id, entry)
+				publishLoading()
 				void Promise.resolve().then(async () => {
 					if (!pending.has(id)) return
 					try {
@@ -294,6 +332,11 @@ export function useModalHost(): ModalContext {
 	provide(hostKey, manager)
 	onCleanup(manager.attachHost())
 	return useModal()
+}
+
+/** El gestor del host, para lo que `UIApp` pinta mientras un modal carga; uso interno. */
+export function useModalManager(): ReturnType<typeof createModalManager> {
+	return inject(managerKey)
 }
 
 const noConfirms: ReadonlySignal<ReadonlyMap<number, ModalConfirmInstance>> = Object.freeze({ value: new Map() })
