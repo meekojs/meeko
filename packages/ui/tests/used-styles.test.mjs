@@ -6,6 +6,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { createFixture } from '../../../scripts/test-support/fixture.ts'
+import { unusedStyles } from '../dist/used-styles.js'
 
 const packageRoot = fileURLToPath(new URL('..', import.meta.url))
 const meekoRoot = fileURLToPath(new URL('../../meeko', import.meta.url))
@@ -79,3 +80,31 @@ test('an @source of the package in the sheet of the app brings every component b
 	}
 	assert.deepEqual(await styledComponents(context, files), Object.keys(ownClass))
 })
+
+// Rolldown answers `load` before it resolves the imports of a module, unless it is asked to wait: since 1.4 the
+// list arrives empty, and without this every component looked unused.
+for (const { title, resolves, excluded } of [
+	{ title: 'waits for the imports of each module', resolves: true, excluded: ['Carousel'] },
+	{ title: 'keeps the whole sheet if the bundler does not tell what the registry imports', resolves: false, excluded: [] },
+]) {
+	test(`the search of the components in use ${title}`, async (context) => {
+		const { root } = await createFixture(context, join(packageRoot, '.meeko', 'tests'), 'used-graph-', {
+			files: {
+				'.meeko/components.ts': '"UISkeleton": () => import("../ui/app/components/Skeleton/Index.meeko"),\n"UICarousel": () => import("../ui/app/components/Carousel/Index.meeko"),\n',
+				'entry.ts': 'UISkeleton',
+				'ui/app/components/Skeleton/Index.meeko': '',
+				'ui/app/components/Carousel/Index.meeko': '',
+			},
+		})
+		const file = (name) => join(root, name).replaceAll('\\', '/')
+		const components = ['Skeleton', 'Carousel'].map((name) => file(`ui/app/components/${name}/Index.meeko`))
+		const graph = {
+			load: async ({ id, resolveDependencies }) => ({ code: '', importedIds: [], dynamicallyImportedIds: resolves && resolveDependencies && id === file('.meeko/components.ts') ? components : [] }),
+		}
+		const css = await unusedStyles(graph, { root, entries: [file('entry.ts')], registry: join(root, '.meeko/components.ts'), packageFolders: [file('ui/')], warn() {} })
+		assert.deepEqual(
+			Array.from(css.matchAll(/components\/(\w+)\//g), ([, name]) => name),
+			excluded,
+		)
+	})
+}
