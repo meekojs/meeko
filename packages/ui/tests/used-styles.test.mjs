@@ -1,7 +1,6 @@
 import { buildProject } from '@meekojs/meeko/build'
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -25,12 +24,14 @@ const ownClass = {
 const declaration = "import type { ComponentModule } from '@meekojs/meeko'\ndeclare const component: ComponentModule<{}>\nexport = component\n"
 
 /**
- * The components whose classes are in the browser build of an app with these files. The app is outside the
- * repository: in a folder that its .gitignore leaves out, Tailwind scans node_modules too.
+ * The components whose classes are in the browser build of an app with these files. The app is a repository of
+ * its own: inside a folder that the .gitignore of this one leaves out, Tailwind scans node_modules too. It stays on
+ * the drive of the packages, because Meeko imports their components by relative path.
  */
 async function styledComponents(context, files) {
-	const { root } = await createFixture(context, tmpdir(), 'meeko-ui-used-styles-', {
+	const { root } = await createFixture(context, join(packageRoot, '.meeko', 'tests'), 'used-styles-', {
 		files: {
+			'.git/HEAD': 'ref: refs/heads/main\n',
 			'.gitignore': 'node_modules/\n.meeko/\n',
 			'package.json': '{ "private": true, "type": "module" }',
 			'meeko.config.mjs': "export default { modules: ['@meekojs/ui', 'kit'] }",
