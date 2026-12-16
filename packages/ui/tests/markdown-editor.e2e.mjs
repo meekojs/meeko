@@ -54,7 +54,7 @@ window.ready = true
 async function serveChunk(context) {
 	const { build } = await import(pathToFileURL(viteEntry).href)
 	const directory = await mkdtemp(join(tmpdir(), 'meeko-ui-editor-'))
-	context.after(() => rm(directory, { recursive: true, force: true }))
+	context.after(() => rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
 	await writeFile(join(directory, 'main.js'), harness)
 	await writeFile(join(directory, 'index.html'), '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><body><script type="module" src="./main.js"></script>')
 	await build({
@@ -78,9 +78,10 @@ async function serveChunk(context) {
 }
 
 test('Crepe with the recipe: documents without an edit, real keys in the hard blocks, and the weight of the chunk', { timeout: 420_000 }, async (context) => {
-	const { origin, out } = await serveChunk(context)
+	// First: Node skips the cleanups that follow one that fails, and an open browser would keep the process alive.
 	const browser = await launchBrowser()
 	context.after(() => browser.close())
+	const { origin, out } = await serveChunk(context)
 	const page = await browser.newPage({ viewport: { width: 1200, height: 900 } })
 	const errors = []
 	page.on('pageerror', (error) => errors.push(error.message))
@@ -347,7 +348,7 @@ async function startConsumer(context) {
 		server.kill()
 		if (server.exitCode === null) await once(server, 'exit')
 		for (const link of linked) await unlink(link).catch(() => undefined)
-		await rm(root, { recursive: true, force: true })
+		await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 	})
 	const origin = `http://127.0.0.1:${port}`
 	const started = Date.now()
@@ -363,14 +364,15 @@ async function startConsumer(context) {
 }
 
 test('the component: SSR marker, one load, readonly, disabled, a text from outside, a failed chunk and its release', { timeout: 240_000 }, async (context) => {
+	// First, as above: its cleanup cannot depend on the one of the server.
+	const browser = await launchBrowser()
+	context.after(() => browser.close())
 	const { origin, html } = await startConsumer(context)
 	assert.match(html, /<div[^>]*role="status"/, 'the server paints the marker')
 	assert.match(html, /Cargando el editor…/)
 	assert.doesNotMatch(html, /class="milkdown|ProseMirror/, 'and not Crepe')
 	assert.doesNotMatch(html, /crepe[^"]*\.(?:js|css)/, 'nor does it ask for its chunk')
 
-	const browser = await launchBrowser()
-	context.after(() => browser.close())
 	const browserPage = await browser.newPage({ viewport: { width: 1200, height: 800 } })
 	const errors = []
 	let documents = 0
