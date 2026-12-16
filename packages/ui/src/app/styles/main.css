@@ -26,6 +26,7 @@
 /*
  * The classes come from the components and the theme recipes of UI: from src/ in the workspace and from
  * dist/ in the published package. Tailwind skips a folder that does not exist.
+ * `meeko build` takes out the files that the app does not reach (used-styles.ts).
  */
 @source '../components';
 @source '../theme';
