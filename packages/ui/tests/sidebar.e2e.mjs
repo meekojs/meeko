@@ -332,15 +332,30 @@ test(`UISidebar in ${browserName}`, { timeout: 240_000 }, async (t) => {
 		// First without waiting: with no script there are no frames, and `assertRevealed` would wait for ever.
 		assert.ok((await bodyScroll(tab)) > 0, 'the list is painted at its start')
 		await assertRevealed(tab, currentLink(tab.locator('#long')))
+		// A link that the list had to scroll to is not left against the edge of its box.
+		const gap = await currentLink(tab.locator('#long')).evaluate((link) => link.parentElement.parentElement.getBoundingClientRect().bottom - link.getBoundingClientRect().bottom)
+		assert.ok(gap >= 48, `the link keeps room below it: ${gap}px`)
 		await context.close()
+	})
+
+	// The browser aligns the target of the first scroll whether it is in view or not: only the edge it aligns to, and the padding of the box, leave a visible link where it is.
+	await t.test('the first paint leaves the list where it is when the current link is already in view', { skip: skipUnlessChromium('scroll-initial-target') }, async () => {
+		for (const javaScriptEnabled of [false, true]) {
+			const { context, errors, tab } = await visit(browser, origin, '/long/16', { javaScriptEnabled })
+			if (javaScriptEnabled) await nextFrames(tab)
+			assert.equal(await bodyScroll(tab), 0, `the list stays at its start ${javaScriptEnabled ? 'with' : 'without'} script`)
+			assert.equal(await currentLink(tab.locator('#long')).count(), 1)
+			assert.deepEqual(errors, [])
+			await context.close()
+		}
 	})
 
 	await t.test('going to a page whose link is already in view does not move the list', async () => {
 		const { context, errors, tab } = await visit(browser, origin, '/long/40')
 		await assertRevealed(tab, currentLink(tab.locator('#long')))
 		const before = await bodyScroll(tab)
-		await activate(tab.locator('#long').getByRole('link', { name: 'Página 43' }))
-		await tab.locator('#long a[aria-current][href$="/43"]').waitFor()
+		await activate(tab.locator('#long').getByRole('link', { name: 'Página 38' }))
+		await tab.locator('#long a[aria-current][href$="/38"]').waitFor()
 		await nextFrames(tab)
 		assert.equal(await bodyScroll(tab), before)
 		assert.deepEqual(errors, [])

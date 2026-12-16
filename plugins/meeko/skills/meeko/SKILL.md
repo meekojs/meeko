@@ -7,7 +7,7 @@ description: Write and fix code for Meeko (`@meekojs/meeko`), the typed `.meeko`
 
 Meeko is **not** Vue, Svelte or React. Its syntax looks familiar but differs in ways that compile silently into wrong output (`@click`, `v-if`, `class:active`, `<slot>` and `title="{x}"` become literal attributes or elements).
 
-Targets `@meekojs/meeko` **2.2**. Check the installed version in `package.json`: features are tagged "since 1.x"; do not use them on an older install.
+Targets `@meekojs/meeko` **2.3**. Check the installed version in `package.json`: features are tagged "since 1.x"; do not use them on an older install.
 
 ## Read the guide before you write
 

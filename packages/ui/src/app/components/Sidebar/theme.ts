@@ -7,7 +7,7 @@ import type { ThemeVariants } from '../../utils/theme'
 
 import { chevron } from '../../theme/base/chevron'
 import { focusRing, focusRingInset } from '../../theme/base/focus'
-import { initialScrollToCurrent } from '../../theme/base/initial-scroll'
+import { initialScrollMargin, initialScrollToCurrent } from '../../theme/base/initial-scroll'
 import { defineTheme } from '../../utils/theme'
 
 /** No transition when the reader asks for less motion. */
@@ -70,7 +70,7 @@ export const sidebarTheme = defineTheme({
 			// The arrow of the icon points the way the panel goes, in both directions of the text.
 			'rtl:[&>svg]:[scale:-1_1]',
 		],
-		body: 'min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin] [scrollbar-color:transparent_transparent] hover:[scrollbar-color:var(--ui-color-border-strong)_transparent] focus-within:[scrollbar-color:var(--ui-color-border-strong)_transparent]',
+		body: ['min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin] [scrollbar-color:transparent_transparent] hover:[scrollbar-color:var(--ui-color-border-strong)_transparent] focus-within:[scrollbar-color:var(--ui-color-border-strong)_transparent]', initialScrollMargin],
 		nav: ['grid gap-4 p-3', initialScrollToCurrent],
 		group: 'grid gap-1',
 		groupTitle: 'm-0 truncate px-2 py-1 text-sm/normal font-medium text-ui-muted',

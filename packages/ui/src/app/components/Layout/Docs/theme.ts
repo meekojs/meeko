@@ -1,7 +1,7 @@
 // The look of <UILayoutDocs>. The columns of the body live in one compound variant per set of zones.
 import type { ThemeVariants } from '../../../utils/theme'
 
-import { initialScrollToCurrent } from '../../../theme/base/initial-scroll'
+import { initialScrollMargin, initialScrollToCurrent } from '../../../theme/base/initial-scroll'
 import { sideColumn } from '../../../theme/base/side-column'
 import { skipLink } from '../../../theme/base/skip-link'
 import { defineTheme } from '../../../utils/theme'
@@ -23,7 +23,7 @@ export const layoutDocsTheme = defineTheme({
 			'max-sidebar:min-h-(--ui-control-height-lg) max-sidebar:border-b-(length:--ui-border-width) max-sidebar:border-b-ui-border max-sidebar:bg-ui-surface max-sidebar:px-(--ui-container-gutter-md)',
 		],
 		body: 'mx-auto box-border grid w-full max-w-(--ui-page-width) flex-1 gap-12 px-(--ui-container-gutter-md) max-desktop:gap-10',
-		sidebar: [sideColumn, initialScrollToCurrent, 'max-sidebar:hidden'],
+		sidebar: [sideColumn, initialScrollToCurrent, initialScrollMargin, 'max-sidebar:hidden'],
 		main: 'min-w-0 pt-10 pb-20 max-sidebar:pt-6',
 		aside: [sideColumn, 'max-desktop:hidden'],
 	},

@@ -27,6 +27,8 @@ export interface FormControlOptions<Field> {
 /** The attributes of the control that a form field can fill in; the ones left over of the props (`rest`). Typed as the element does: any value, `null` and `undefined` mean none. */
 export interface FormControlAttributes {
 	readonly 'aria-describedby'?: unknown
+	readonly 'aria-label'?: unknown
+	readonly 'aria-labelledby'?: unknown
 	readonly id?: unknown
 	readonly name?: unknown
 }
@@ -105,6 +107,16 @@ function numberOfText(text: null | string | undefined): null | number {
 	if (text === null || text === undefined || text.trim() === '') return null
 	const number = Number(text)
 	return Number.isFinite(number) ? number : null
+}
+
+/**
+ * The `aria-label` and `aria-labelledby` of the `<input>` of a checkbox or a switch: those that the app gives win over
+ * `derived`, what the component takes from its `label`. `aria-labelledby` outranks `aria-label` in the name of a control,
+ * so the label of the component only names the input while the app gives no `aria-label` of its own.
+ */
+export function choiceNames(rest: FormControlAttributes, derived: { readonly label?: string | undefined; readonly labelledby?: string | undefined }): { readonly 'aria-label': string | undefined; readonly 'aria-labelledby': string | undefined } {
+	const given = text(rest['aria-label'])
+	return { 'aria-label': given ?? derived.label, 'aria-labelledby': text(rest['aria-labelledby']) ?? (given === undefined ? derived.labelledby : undefined) }
 }
 
 /**

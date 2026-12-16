@@ -76,8 +76,9 @@ export function createTabs<Value extends string>(props: UITabsProps<Value>, mode
 				const transition = withViewTransition(
 					() => {
 						shown.value = next
-						// The panel has lost its `hidden` here, which a transition does a frame after the model changed.
-						reveal(next)
+						// Without a transition this runs inside the effect, which applies the change only when it ends:
+						// `reveal` reads the tab and the `hidden` of the panel after that, in a transition too.
+						queueMicrotask(() => reveal(next))
 					},
 					{ types: ['ui-tab'] },
 				)

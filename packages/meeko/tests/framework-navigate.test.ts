@@ -451,6 +451,46 @@ test('useSearchParam with shallow changes the URL without loading the page, unle
 	browser.happyDOM.abort()
 })
 
+test('the marks of a navigation go away while useLeaveGuard asks and come back if the user accepts', async () => {
+	const f = fixture()
+	const { promise: answer, resolve: accept } = Promise.withResolvers<boolean>()
+	f.modules['home.meeko'] = page(
+		() => '<a id="leave" href="/list">List</a>',
+		() => {
+			const leaveScope = enterMountedScope()
+			useLeaveGuard(
+				() => true,
+				() => answer,
+			)
+			leaveScope()
+		},
+	)
+	let whileLoading: boolean[] = []
+	const list = f.modules['list.meeko']!
+	f.modules['list.meeko'] = {
+		...list,
+		hydrateScope: (...args) => {
+			whileLoading = marks()
+			return list.hydrateScope!(...args)
+		},
+	}
+	const { app, browser } = await boot(f, 'https://example.test/users/1')
+	await navigate('/')
+	const link = browser.document.getElementById('leave') as unknown as HTMLElement
+	const marks = () => [browser.document.documentElement.hasAttribute('data-navigating'), link.hasAttribute('data-pending')]
+	const settle = () => new Promise((done) => setTimeout(done, 50))
+
+	link.click()
+	await settle()
+	assert.deepEqual(marks(), [false, false])
+
+	accept(true)
+	await settle()
+	assert.deepEqual([browser.location.pathname, whileLoading, marks()], ['/list', [true, true], [false, false]])
+	app.dispose()
+	browser.happyDOM.abort()
+})
+
 test('useLeaveGuard asks before a navigation that leaves the page and, if the user declines, nothing moves', async () => {
 	const f = fixture()
 	const guard = { dirty: true, leave: false, asked: 0 }

@@ -6,11 +6,14 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./helpers/canvas-video": "./src/helpers/canvas-video.ts",
 		"./helpers/date": "./src/helpers/date.ts",
+		"./helpers/diff": "./src/helpers/diff.ts",
 		"./helpers/image": "./src/helpers/image.ts",
 		"./helpers/mailto": "./src/helpers/mailto.ts",
 		"./helpers/math": "./src/helpers/math.ts",
 		"./helpers/money": "./src/helpers/money.ts",
+		"./helpers/mp4": "./src/helpers/mp4.ts",
 		"./helpers/privacy": "./src/helpers/privacy.ts",
 		"./server": "./src/server/ssrf.ts"
 	},

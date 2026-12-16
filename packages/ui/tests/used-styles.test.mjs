@@ -81,6 +81,40 @@ test('an @source of the package in the sheet of the app brings every component b
 	assert.deepEqual(await styledComponents(context, files), Object.keys(ownClass))
 })
 
+// A recipe that the code names is a use of its component, not of all of them: reusing one, as in
+// `import { skeletonTheme } from '@meekojs/ui/theme'`, is documented. When the code can reach any of them (a
+// namespace, a re-export of everything, a dynamic import) every recipe keeps its styles: dropping one in use was #494.
+const themeScript = (body) => `<script lang="ts">\n${body}\n</script>\n<template><p>Hola</p></template>`
+for (const { title, files, expected } of [
+	{
+		title: 'the recipes imported by name, even renamed, keep only their own styles',
+		files: { 'app/pages/index.meeko': themeScript("import { carouselTheme as slides, skeletonTheme } from '@meekojs/ui/theme'\nconst looks = [slides, skeletonTheme]") },
+		expected: ['Carousel', 'Skeleton'],
+	},
+	{
+		title: 'a namespace import keeps them all',
+		files: { 'app/pages/index.meeko': themeScript("import * as themes from '@meekojs/ui/theme'\nconst look = themes.skeletonTheme") },
+		expected: Object.keys(ownClass),
+	},
+	{
+		title: 'a re-export of everything keeps them all',
+		files: {
+			'app/pages/index.meeko': themeScript("import { skeletonTheme } from '../utils/themes'\nconst look = skeletonTheme"),
+			'app/utils/themes.ts': "export * from '@meekojs/ui/theme'\n",
+		},
+		expected: Object.keys(ownClass),
+	},
+	{
+		title: 'a dynamic import keeps them all',
+		files: { 'app/pages/index.meeko': themeScript("const load = () => import('@meekojs/ui/theme')") },
+		expected: Object.keys(ownClass),
+	},
+]) {
+	test(`the browser build styles ${title}`, async (context) => {
+		assert.deepEqual(await styledComponents(context, files), expected)
+	})
+}
+
 // Rolldown answers `load` before it resolves the imports of a module, unless it is asked to wait: since 1.4 the
 // list arrives empty, and without this every component looked unused.
 for (const { title, resolves, excluded } of [
@@ -106,5 +140,44 @@ for (const { title, resolves, excluded } of [
 			Array.from(css.matchAll(/components\/(\w+)\//g), ([, name]) => name),
 			excluded,
 		)
+	})
+}
+
+// The index of recipes is read in the two shapes it has: the source reexports each recipe in place, and the
+// published module imports them and exports them at the end.
+for (const { title, extension, index } of [
+	{
+		title: 'reexports in place',
+		extension: 'ts',
+		index: "export { skeletonTheme } from '../components/Skeleton/theme'\nexport { carouselTheme as slides } from '../components/Carousel/theme'\nexport type { SkeletonThemeProps } from '../components/Skeleton/theme'\n",
+	},
+	{
+		title: 'imports and then exports',
+		extension: 'js',
+		index: 'import { skeletonTheme } from "../components/Skeleton/theme.js";\nimport { carouselTheme as slides } from "../components/Carousel/theme.js";\nexport { skeletonTheme, slides };\n',
+	},
+]) {
+	test(`a recipe of an index that ${title} keeps only the recipe that the code names`, async (context) => {
+		const { root } = await createFixture(context, join(packageRoot, '.meeko', 'tests'), 'used-recipes-', {
+			files: {
+				'.meeko/components.ts': '"UISkeleton": () => import("../ui/app/components/Skeleton/Index.meeko"),\n"UICarousel": () => import("../ui/app/components/Carousel/Index.meeko"),\n',
+				'entry.ts': "import { slides } from './ui/app/theme/index'\nconsole.log(slides)\n",
+				'ui/app/components/Skeleton/Index.meeko': '',
+				'ui/app/components/Skeleton/theme.ts': '',
+				'ui/app/components/Carousel/Index.meeko': '',
+				'ui/app/components/Carousel/theme.ts': '',
+				[`ui/app/theme/index.${extension}`]: index,
+			},
+		})
+		const file = (name) => join(root, name).replaceAll('\\', '/')
+		const modules = {
+			[file('.meeko/components.ts')]: { dynamic: ['Skeleton', 'Carousel'].map((name) => file(`ui/app/components/${name}/Index.meeko`)) },
+			[file('entry.ts')]: { imported: [file(`ui/app/theme/index.${extension}`)] },
+			[file(`ui/app/theme/index.${extension}`)]: { imported: ['Skeleton', 'Carousel'].map((name) => file(`ui/app/components/${name}/theme.ts`)) },
+		}
+		const graph = { load: async ({ id }) => ({ code: '', importedIds: modules[id]?.imported ?? [], dynamicallyImportedIds: modules[id]?.dynamic ?? [] }) }
+		const css = await unusedStyles(graph, { root, entries: [file('entry.ts')], registry: join(root, '.meeko/components.ts'), packageFolders: [file('ui/')], warn() {} })
+		// The component that nothing names stays out; the recipe of the other one stays in.
+		assert.deepEqual(Array.from(css.matchAll(/components\/([\w/.]+)"/g), ([, path]) => path).sort(), ['Carousel/Index.meeko', 'Skeleton/Index.meeko', 'Skeleton/theme.ts'])
 	})
 }

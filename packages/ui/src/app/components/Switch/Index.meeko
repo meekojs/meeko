@@ -4,7 +4,7 @@
 	import type { UISwitchProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
-	import { useFormControl } from '../../utils/form-control'
+	import { choiceNames, useFormControl } from '../../utils/form-control'
 	import { switchTheme } from './theme'
 
 	const { label, description, hideLabel, size, invalid, error, describedBy, field, class: ownClass, ui: ownUi, ...rest } = defineProps<UISwitchProps>()
@@ -21,6 +21,9 @@
 
 	// The message goes inside the <label>, next to the text: while there is one, the name of the control is only its label.
 	const ownName = computed(() => (control.message.value && !hideLabel ? id + '-label' : undefined))
+
+	// The names that the app gives (`aria-label`, `aria-labelledby`) win over the ones of the label.
+	const names = computed(() => choiceNames(rest, { label: hideLabel ? label : undefined, labelledby: ownName.value }))
 
 	// A hidden label with no description leaves the wrapper of the text empty: without a box of its own, the gap of the row
 	// does not leave a space beside the control.
@@ -39,8 +42,8 @@
 			bind:name="control.name.value"
 			bind:aria-invalid="control.ariaInvalid.value"
 			bind:aria-describedby="control.describedBy.value"
-			bind:aria-labelledby="ownName.value"
-			bind:aria-label="hideLabel ? label : undefined"
+			bind:aria-labelledby="names.value['aria-labelledby']"
+			bind:aria-label="names.value['aria-label']"
 			bind:class="classes.input({ class: theme.ui.input })"
 			bind="rest"
 		/>

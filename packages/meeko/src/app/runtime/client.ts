@@ -1364,8 +1364,9 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		initialClientLoad = false
 		pending.value = true
 		// Only a click passes its link: a programmatic navigation or a history traversal marks no link.
-		markNavigation(true, clickedLink)
+		const link = clickedLink
 		clickedLink = undefined
+		markNavigation(true, link)
 		const outcome: NavigationOutcome = {}
 		let endLoad: LoadEnd | undefined
 		try {
@@ -1376,12 +1377,14 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			if (!initialLoad && leaveGuards.blocking()) {
 				// The application waits for the user, not for a page.
 				pending.value = false
+				markNavigation(false)
 				const leave = await leaveGuards.allow()
 				if (!leave || context.signal.aborted) {
 					trace?.finish('cancel')
 					return false
 				}
 				pending.value = true
+				markNavigation(true, link)
 			}
 			endLoad = plugins.startLoad?.({ kind: 'navigation', key: context.match?.route.id ?? '404', refreshing: false })
 			// Requested with the code and the data of the page, not before them; the first load's is part of `setup`.

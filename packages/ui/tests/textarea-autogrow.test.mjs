@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 import { classes, hydrateGroup, renderGroup, tag } from './helpers/group-render.mjs'
 
@@ -52,4 +54,9 @@ test('UITextarea without autoGrow never writes a height', async (context) => {
 	await new Promise((resolve) => setTimeout(resolve))
 	assert.equal(area.style.height, '')
 	release()
+})
+
+test('the public types of UITextarea accept maxRows as a number of lines', () => {
+	const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url))
+	execFileSync(process.execPath, [tsc, '--ignoreConfig', '--noEmit', '--strict', '--skipLibCheck', '--allowImportingTsExtensions', '--allowArbitraryExtensions', '--module', 'nodenext', '--target', 'es2022', fileURLToPath(new URL('./types/textarea.ts', import.meta.url))], { stdio: 'pipe' })
 })
