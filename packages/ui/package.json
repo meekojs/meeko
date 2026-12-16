@@ -16,7 +16,11 @@
 		"directory": "packages/ui"
 	},
 	"license": "MIT",
-	"sideEffects": true,
+	"sideEffects": [
+		"./dist/editor/crepe.js",
+		"**/*.css",
+		"**/*.meeko"
+	],
 	"type": "module",
 	"exports": {
 		".": {

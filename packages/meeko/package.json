@@ -22,7 +22,11 @@
 		"directory": "packages/meeko"
 	},
 	"license": "MIT",
-	"sideEffects": true,
+	"sideEffects": [
+		"./dist/cli.js",
+		"./dist/language-server/main.js",
+		"./dist/test-loader.js"
+	],
 	"type": "module",
 	"exports": {
 		"./compiler": {

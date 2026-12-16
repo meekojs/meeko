@@ -1,5 +1,9 @@
 # Cambios de Meeko i18n
 
+## Sin publicar
+
+- **El paquete declara sus `sideEffects`.** El empaquetador descarta los módulos que la aplicación no usa; los `.meeko` se conservan siempre ([#485](https://github.com/meekojs/meeko/issues/485)).
+
 ## 2.1.0 — 2026-12-14
 
 - **Navegar a una página nueva ya no espera a su catálogo antes de pedir el código y los datos.** Los tres se piden a la vez, y la precarga de un enlace incluye el catálogo de su ruta. Necesita el `app.prepareRoute` de `@meekojs/meeko` 2.1; con la 2.0 el módulo funciona igual que antes ([#338](https://github.com/meekojs/meeko/issues/338)).

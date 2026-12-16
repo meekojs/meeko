@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **El paquete declara sus `sideEffects`.** Una página que importa sólo una parte de `@meekojs/ui/theme` ya no carga los temas de los demás componentes; los `.meeko` y las hojas CSS se conservan siempre ([#485](https://github.com/meekojs/meeko/issues/485)).
 - **`UIModal` carga sobre el fondo y entra cuando está listo.** Si el contenido espera datos al abrirlo, se ve el fondo con un indicador en el centro, y después el modal con su animación. `useModal().open()` hace lo mismo mientras llega el código o los datos del componente, y ahora se rechaza si esos datos fallan. Con el snippet `loading` se abre al instante, como antes ([#482](https://github.com/meekojs/meeko/issues/482)).
 
 - **`UIModal`, `UIDrawer` y `UICommandPalette` no cambian mientras se cierran**, aunque la aplicación reinicie el formulario o quite su contenido en ese momento ([#482](https://github.com/meekojs/meeko/issues/482)).
