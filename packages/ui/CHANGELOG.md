@@ -10,6 +10,8 @@
 
 - **Corregido: `UICheckbox` y `UISwitch` aplican el `aria-label` y el `aria-labelledby` que reciben.** Antes los descartaban y el control se llamaba como su `label`. Los de la aplicación ganan a los que el componente deduce de `label`, también con `hideLabel` o con `error`; `UIToggle`, `UIRadioGroup` y los demás controles ya los respetaban ([#502](https://github.com/meekojs/meeko/issues/502)).
 
+- **Corregido: `UITextarea` acepta `maxRows` en `meeko check`.** La receta tenía una variante con ese nombre, booleana, y el tipo de la prop quedaba en `never`. Ahora la prop propia gana a la variante que se llama igual ([#501](https://github.com/meekojs/meeko/issues/501)).
+
 ## 2.2.0 — 2026-12-16
 
 - **El CSS incluye sólo los componentes que usa la aplicación.** `meeko build` deja fuera de la hoja las clases de los demás: con sólo `UIButton` pasa de unos 41 a 15 KB gzip. Cuentan los que aparecen en una plantilla, los que otro importa y los que el código nombra enteros (`resolveComponent('UIModal')`). Si compones el nombre en ejecución (`` `UIChart${tipo}` ``), se conservan todos los que empiezan así y el build te avisa. Si el nombre llega de fuera del código, como una base de datos, escríbelo en algún archivo o añade `@source '../../node_modules/@meekojs/ui/dist';` a `app/styles/main.css`, que recupera la hoja entera. `meeko dev` no cambia ([#491](https://github.com/meekojs/meeko/issues/491), [#494](https://github.com/meekojs/meeko/issues/494)).

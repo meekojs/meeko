@@ -17,7 +17,8 @@ export type UIVariantSlots<T extends (...args: never[]) => unknown> = OmitUndefi
 
 /**
  * Las props de un componente con sus variantes de `tailwind-variants` y, si tiene slots, la prop `ui`.
- * `T` es la función que devuelve `tv()` y `P` las props propias del componente.
+ * `T` es la función que devuelve `tv()` y `P` las props propias del componente; una prop propia gana a la variante
+ * que se llame igual (`maxRows` es un número de líneas en `UITextarea`, y un booleano en su receta).
  *
  * @since 1.10.0
  * @example
@@ -27,4 +28,4 @@ export type UIVariantSlots<T extends (...args: never[]) => unknown> = OmitUndefi
  * export type UIBadgeProps = UIThemeProps<typeof badgeTheme, { dot?: boolean; class?: string }>
  * ```
  */
-export type UIThemeProps<T extends (...args: never[]) => unknown, P> = Simplify<P & VariantProps<T> & UIVariantSlots<T>>
+export type UIThemeProps<T extends (...args: never[]) => unknown, P> = Simplify<P & Omit<VariantProps<T>, keyof P> & UIVariantSlots<T>>
