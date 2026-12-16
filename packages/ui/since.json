@@ -217,7 +217,7 @@
 			"1.8.0": ["items.code","items.detail","items.label","items.labelLang","items.title","items.value"]
 		} },
 		"UIDiff": { "since": "1.8.0", "props": {
-			"1.8.0": ["diff","emptyText","label","lineLabels"]
+			"1.8.0": ["diff","emptyText","label","lineLabels","wrap"]
 		} },
 		"UIDisclosure": { "since": "1.8.0", "props": {
 			"1.8.0": ["open","summary"],

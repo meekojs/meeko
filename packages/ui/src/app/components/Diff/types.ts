@@ -34,6 +34,14 @@ export type UIDiffProps = UIThemeProps<
 		readonly emptyText?: string
 		/** Texto para lectores de pantalla ante cada tipo de línea. */
 		readonly lineLabels?: Readonly<Partial<Record<UIDiffLineKind, string>>>
+		/**
+		 * Parte las líneas largas en lugar de desplazarlas en horizontal, y el color de cada línea cubre todo el ancho del
+		 * bloque. Útil al comparar prosa o Markdown, donde cada párrafo es una línea. Como `wrap` de `UICodeBlock`; `false`
+		 * por defecto.
+		 *
+		 * @since 2.3.0
+		 */
+		readonly wrap?: boolean
 		/** Clases adicionales del elemento raíz, el `<pre>` o el mensaje sin cambios; equivale a `ui.base`. */
 		readonly class?: string
 	}

@@ -1,4 +1,4 @@
-// The look of <UIDiff>: one line per row, as wide as the longest, with the colour of its kind (`diffLine`). The
+// The look of <UIDiff>: one line per row, as wide as the longest (or broken at the width of the block with `wrap`), with the colour of its kind (`diffLine`). The
 // kind of a line is decided by the component, so it lives in its own constant and never becomes a prop.
 //
 // Colors. Like <UICodeBlock>, the block is a neutral surface of its own (`ui-surface-neutral`): its added and removed
@@ -11,7 +11,7 @@ import { inProse } from '../../theme/base/prose'
 import { defineTheme } from '../../utils/theme'
 
 /**
- * Receta de `UIDiff`, con los slots `base`, `line` y `empty`. El color de cada línea sale de `diffLine`.
+ * Receta de `UIDiff`, con los slots `base`, `line` y `empty` y la variante `wrap`. El color de cada línea sale de `diffLine`.
  *
  * @example
  * ```ts
@@ -30,6 +30,13 @@ export const diffTheme = defineTheme({
 		],
 		line: 'block min-h-lh w-fit min-w-full px-4',
 		empty: 'm-0 font-sans text-md text-ui-muted',
+	},
+	variants: {
+		wrap: {
+			// Long lines break instead of scrolling sideways, as in <UICodeBlock>; each line spans the block so that its color does too.
+			true: { base: 'whitespace-pre-wrap wrap-anywhere', line: 'w-full' },
+			false: '',
+		},
 	},
 })
 

@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **`UIDiff wrap`** parte las líneas largas en lugar de desplazarlas en horizontal, como `wrap` de `UICodeBlock`, y el color de cada línea cubre todo el ancho del bloque. Sirve para comparar prosa o Markdown, donde cada párrafo es una línea ([#489](https://github.com/meekojs/meeko/issues/489)).
+
 - **Corregido: `UITabs` emite `shown` también sin animación**, con `prefers-reduced-motion` o en un navegador sin View Transitions ([#505](https://github.com/meekojs/meeko/issues/505)).
 
 - **Corregido: un `UICombobox` en un `UIDrawer` o un `UIModal` ya no crea una segunda barra de desplazamiento.** El cuerpo de ambos es ahora el bloque contenedor de lo que se posiciona dentro, como el anuncio oculto del combobox ([#506](https://github.com/meekojs/meeko/issues/506)).
