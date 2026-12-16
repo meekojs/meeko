@@ -466,10 +466,11 @@ function socketMessage(value: unknown): SocketMessage {
  * import { DurableObjectSocketPubSub } from "@meekojs/meeko/cloudflare";
  * import type { DurableObjectNamespaceLike } from "@meekojs/meeko/cloudflare";
  * import { SessionManager } from "@meekojs/meeko/server";
+ * import type { ServerRuntimeContext } from "@meekojs/meeko/server";
  *
  * interface Env { readonly MEEKO_SOCKET?: DurableObjectNamespaceLike }
  *
- * export default defineServerRuntime<Env>(({ env, production }) => ({
+ * export default defineServerRuntime(({ env, production }: ServerRuntimeContext<Env>) => ({
  *   sessions: new SessionManager({ store, production }),
  *   socket: env.MEEKO_SOCKET ? { pubsub: new DurableObjectSocketPubSub(env.MEEKO_SOCKET) } : {},
  * }));
@@ -1209,10 +1210,11 @@ function tableName(value: string | undefined, fallback = 'meeko_sessions'): stri
  * import { D1SessionDriver } from "@meekojs/meeko/cloudflare";
  * import type { D1DatabaseLike } from "@meekojs/meeko/cloudflare";
  * import { MemorySessionStore, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
+ * import type { ServerRuntimeContext } from "@meekojs/meeko/server";
  *
  * interface Env { readonly DB?: D1DatabaseLike }
  *
- * export default defineServerRuntime<Env>(({ env, production, prerendering }) => {
+ * export default defineServerRuntime(({ env, production, prerendering }: ServerRuntimeContext<Env>) => {
  *   const store = prerendering || !env.DB ? new MemorySessionStore() : new SqlSessionStore(new D1SessionDriver(env.DB));
  *   return { sessions: new SessionManager({ production: production && !prerendering, store }) };
  * });

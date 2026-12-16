@@ -10,6 +10,6 @@ export { createAuthenticationOptions, createRegistrationOptions, createWebAuthnU
 export type { WebAuthnAuthenticationOptionsInput, WebAuthnCredentialReference, WebAuthnRegistrationOptionsInput } from './webauthn/options'
 export { defineWebAuthnRelyingParty } from './webauthn/relying-party'
 export type { WebAuthnRelyingParty, WebAuthnRelyingPartyOptions } from './webauthn/relying-party'
-export { webAuthnAuthenticationResponse, webAuthnRegistrationResponse } from './webauthn/schemas'
+export { webAuthnAuthenticationOptions, webAuthnAuthenticationResponse, webAuthnRegistrationOptions, webAuthnRegistrationResponse } from './webauthn/schemas'
 export { readWebAuthnCredentialId, verifyAuthentication, verifyRegistration } from './webauthn/verify'
 export type { WebAuthnAuthenticationInput, WebAuthnAuthenticationResult, WebAuthnCredential, WebAuthnRegistrationInput, WebAuthnRegistrationResult, WebAuthnStoredCredential } from './webauthn/verify'

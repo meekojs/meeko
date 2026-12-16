@@ -1,5 +1,4 @@
 import { defineSocketChannel } from "@meekojs/meeko/server";
-import type { SocketPubSub } from "@meekojs/meeko/server";
 import { ack, roomText, sequence, text } from "../../shared/schemas";
 
 export default defineSocketChannel({
@@ -8,8 +7,7 @@ export default defineSocketChannel({
   handlers: {
     // Published through the runtime's pub/sub so every peer in the room receives it.
     say: async ({ payload, context, roomId }) => {
-      const { pubsub } = context.services as { pubsub: SocketPubSub };
-      await pubsub.publish("room", roomId ?? "", { event: "said", payload });
+      await context.services.pubsub.publish("room", roomId ?? "", { event: "said", payload });
     },
     // Later messages wait for earlier ones even when they would finish sooner.
     seq: async ({ payload, emit }) => {

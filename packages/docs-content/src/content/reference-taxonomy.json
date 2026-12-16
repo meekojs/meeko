@@ -900,6 +900,13 @@
 					]
 				},
 				{
+					"name": "webAuthnRegistrationOptions",
+					"symbols": [
+						"@meekojs/meeko/auth#webAuthnRegistrationOptions",
+						"@meekojs/meeko/auth#webAuthnAuthenticationOptions"
+					]
+				},
+				{
 					"name": "MemoryWebAuthnChallengeStore",
 					"symbols": [
 						"@meekojs/meeko/auth#MemoryWebAuthnChallengeStore",
