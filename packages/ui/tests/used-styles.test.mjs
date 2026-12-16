@@ -1,0 +1,77 @@
+import { buildProject } from '@meekojs/meeko/build'
+import assert from 'node:assert/strict'
+import { readdir, readFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+import { createFixture } from '../../../scripts/test-support/fixture.ts'
+
+const packageRoot = fileURLToPath(new URL('..', import.meta.url))
+const meekoRoot = fileURLToPath(new URL('../../meeko', import.meta.url))
+
+/** A class that only the recipe of each component has. */
+const ownClass = {
+	Calendar: 'h-(--ui-control-height-sm)',
+	Carousel: 'snap-mandatory',
+	InputOTP: 'tracking-widest',
+	Progress: 'h-(--ui-progress-height)',
+	Resizable: 'cursor-col-resize',
+	Skeleton: 'h-(--ui-skeleton-rect-height)',
+}
+
+/** What a published component ships beside its source. */
+const declaration = "import type { ComponentModule } from '@meekojs/meeko'\ndeclare const component: ComponentModule<{}>\nexport = component\n"
+
+/**
+ * The components whose classes are in the browser build of an app with these files. The app is outside the
+ * repository: in a folder that its .gitignore leaves out, Tailwind scans node_modules too.
+ */
+async function styledComponents(context, files) {
+	const { root } = await createFixture(context, tmpdir(), 'meeko-ui-used-styles-', {
+		files: {
+			'.gitignore': 'node_modules/\n.meeko/\n',
+			'package.json': '{ "private": true, "type": "module" }',
+			'meeko.config.mjs': "export default { modules: ['@meekojs/ui', 'kit'] }",
+			'node_modules/kit/package.json': '{ "name": "kit", "type": "module", "exports": "./index.js" }',
+			'node_modules/kit/index.js': `import { defineMeekoModule } from '@meekojs/meeko/framework'
+export default defineMeekoModule({ meta: { name: 'kit' }, setup: (_options, meeko) => meeko.addComponentsDir(new URL('components', import.meta.url), { prefix: 'Kit' }) })`,
+			'node_modules/kit/components/Meter.d.meeko.ts': declaration,
+			'node_modules/kit/components/Meter.meeko': '<template><UIProgress label="Carga" bind:value="1" /></template>',
+			'node_modules/kit/components/Idle.d.meeko.ts': declaration,
+			'node_modules/kit/components/Idle.meeko': '<template><UICarousel label="Fotos" /></template>',
+			'app/styles/main.css': "@import 'tailwindcss';\n@import '@meekojs/ui';\n",
+			...files,
+		},
+		links: { '@meekojs/meeko': meekoRoot, '@meekojs/ui': packageRoot, tailwindcss: join(packageRoot, 'node_modules', 'tailwindcss') },
+	})
+	await buildProject(root)
+	const assets = join(root, '.meeko', 'output', 'client', 'assets')
+	const sheets = (await readdir(assets)).filter((name) => name.endsWith('.css'))
+	const css = (await Promise.all(sheets.map((name) => readFile(join(assets, name), 'utf8')))).join('\n').replaceAll('\\', '')
+	return Object.keys(ownClass).filter((name) => css.includes(`.${ownClass[name]}{`))
+}
+
+// One page for every way to reach a component: each build takes seconds, and the list names the one that fails.
+test('the browser build styles only the components that the app reaches', async (context) => {
+	const page = `<script lang="ts">
+	// Loaded by name: one of UI, and one of another package that uses UIProgress.
+	const load = () => Promise.all([resolveComponent('UIInputOTP'), resolveComponent('KitMeter')])
+</script>
+<template>
+	<UISkeleton />
+	<UIDatePicker label="Fecha" />
+	<button type="button" @click="load">Abrir</button>
+</template>`
+	// Calendar comes with UIDatePicker, which imports it. Nothing names Resizable, nor KitIdle, which uses UICarousel.
+	assert.deepEqual(await styledComponents(context, { 'app/pages/index.meeko': page }), ['Calendar', 'InputOTP', 'Progress', 'Skeleton'])
+})
+
+test('an @source of the package in the sheet of the app brings every component back', async (context) => {
+	const files = {
+		'app/pages/index.meeko': '<template><p>Hola</p></template>',
+		'app/styles/main.css': "@import 'tailwindcss';\n@import '@meekojs/ui';\n@source '../../node_modules/@meekojs/ui/dist';\n",
+	}
+	assert.deepEqual(await styledComponents(context, files), Object.keys(ownClass))
+})

@@ -31,6 +31,8 @@ El módulo registra los componentes con el prefijo `UI`, la base global y `@tail
 
 y añade, si las usa, `@import '@meekojs/ui/hues';` para las combinaciones de tonos crudos. `theme: true` activa los temas del framework y es opcional.
 
+`meeko build` deja en la hoja sólo las clases de los componentes que la aplicación alcanza. Un componente que se carga por un nombre compuesto en ejecución no se detecta: escribe su nombre completo en algún archivo, o añade `@source '../../node_modules/@meekojs/ui/dist';` a la hoja para conservarlas todas.
+
 `@import 'tailwindcss'` trae el preflight de Tailwind, que quita los márgenes, las viñetas de las listas y el tamaño de los encabezados. UI no lo necesita: para conservar el aspecto de una aplicación que no usaba Tailwind, importa sólo su tema y sus utilidades.
 
 ```css

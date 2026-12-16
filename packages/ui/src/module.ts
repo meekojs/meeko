@@ -3,7 +3,7 @@ import type { ClassProvider, MeekoModuleContext } from '@meekojs/meeko/framework
 import { defineMeekoModule } from '@meekojs/meeko/framework'
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { extname, join } from 'node:path'
+import { extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import type { UIOptions } from './options'
@@ -12,6 +12,7 @@ import { indexComponentNames } from './component-names'
 import { normalizeDefaults } from './defaults'
 import { messagesConfig, tokenStyles, validateOptions } from './options'
 import { detectThemeNames, importsEntry, insertTokens, mergedNames, sheetPath, tailwindPlugins } from './styles'
+import { type ModuleGraph, unusedStyles } from './used-styles'
 
 declare module '@meekojs/meeko/framework' {
 	interface MeekoConfig {
@@ -115,6 +116,28 @@ export default defineMeekoModule<UIOptions>({
 					},
 				},
 			})
+		const components = join(meeko.rootDir, '.meeko', 'generated', 'components.ts')
+		// `main.css` offers Tailwind every component and recipe of UI. The browser build knows which ones the app reaches
+		// and takes the rest out; `meeko dev` keeps them all, so a new component does not recompile the sheet.
+		let entries: readonly string[] = []
+		if (!meeko.dev)
+			meeko.addVitePlugin({
+				name: 'meeko-ui:used-styles',
+				enforce: 'pre',
+				configResolved(config: { readonly root: string; readonly build: { readonly ssr: unknown; readonly rollupOptions: { readonly input?: string | readonly string[] | Readonly<Record<string, string>> } } }) {
+					const { input = [] } = config.build.rollupOptions
+					entries = config.build.ssr ? [] : (typeof input === 'string' ? [input] : Object.values(input)).map((entry) => resolve(config.root, entry))
+				},
+				transform: {
+					order: 'pre',
+					async handler(this: ModuleGraph, code: string, id: string) {
+						const file = id.replace(/[?#].*$/, '')
+						if (!entries.length || !file.endsWith('.css') || !importsEntry(code, file)) return
+						const unused = await unusedStyles(this, { root: meeko.rootDir, entries, registry: components, packageFolders: [fileURLToPath(source), fileURLToPath(new URL('.', import.meta.url))] })
+						return { code: insertTokens(code, unused, file) ?? code, map: null }
+					},
+				},
+			})
 		// Each recipe compiles its Tailwind Merge when it is imported, before any plugin of the app is installed, so the
 		// names of the project reach it in the module of the package that holds them, rewritten wherever the app loads
 		// it: on the server and on the client, from the build or, in the repository, from the source. The names are those
@@ -158,7 +181,6 @@ export default defineMeekoModule<UIOptions>({
 			})
 
 		meeko.addAutoImports(['useModal', 'useModalInstance', 'useModalParam', 'useScrollLock', 'useScrolled', 'useToast'].map((name) => ({ name, from: '@meekojs/ui/runtime', scope: 'app' as const, componentOnly: true })))
-		const components = join(meeko.rootDir, '.meeko', 'generated', 'components.ts')
 		meeko.addVitePlugin({
 			name: 'meeko-ui:components',
 			resolveId(id: string) {
