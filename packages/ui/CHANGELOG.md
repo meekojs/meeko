@@ -1,5 +1,9 @@
 # Cambios de Meeko UI
 
+## Sin publicar
+
+- **Importar una receta de `@meekojs/ui/theme` ya no conserva el CSS de todas.** `import { iconButtonTheme } from '@meekojs/ui/theme'` cuenta sólo esa receta: en una aplicación de prueba con `UIButton`, la hoja pasa de 44 a 18 KB gzip (de 303 a 130 KB). Con `import * as`, `export *` o `import()` del índice se siguen conservando todas, y ante la duda también ([#495](https://github.com/meekojs/meeko/issues/495)).
+
 ## 2.2.0 — 2026-12-16
 
 - **El CSS incluye sólo los componentes que usa la aplicación.** `meeko build` deja fuera de la hoja las clases de los demás: con sólo `UIButton` pasa de unos 41 a 15 KB gzip. Cuentan los que aparecen en una plantilla, los que otro importa y los que el código nombra enteros (`resolveComponent('UIModal')`). Si compones el nombre en ejecución (`` `UIChart${tipo}` ``), se conservan todos los que empiezan así y el build te avisa. Si el nombre llega de fuera del código, como una base de datos, escríbelo en algún archivo o añade `@source '../../node_modules/@meekojs/ui/dist';` a `app/styles/main.css`, que recupera la hoja entera. `meeko dev` no cambia ([#491](https://github.com/meekojs/meeko/issues/491), [#494](https://github.com/meekojs/meeko/issues/494)).

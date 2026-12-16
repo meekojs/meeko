@@ -26,6 +26,21 @@ const composedName = /`(UI\w*)\$\{|(['"])(UI\w*)\2\s*\+/g
 /** Una entrada del registro de `resolveComponent`: `"UIButton": () => import("../ruta/Index.meeko")`. */
 const registryEntry = /"(\w+)": \(\) => import\("([^"]+)"\)/g
 
+/** El índice de recetas (`@meekojs/ui/theme`) dentro del paquete, sin extensión: reexporta la receta de cada componente. */
+const recipeIndex = 'app/theme/index'
+
+/** El nombre público de @meekojs/ui con todas las recetas. */
+const recipeSpecifier = '@meekojs/ui/theme'
+
+/** `import { a, b as c } from './ruta'`: el origen de cada nombre de un módulo; `import type { … }` no coincide. */
+const namedImport = /\bimport\s*\{([^}]*)\}\s*from\s*(['"])([^'"]+)\2/g
+
+/** `export { a, b as c }`, con o sin `from './ruta'`: lo que publica un módulo; `export type { … }` no coincide. */
+const namedExport = /\bexport\s*\{([^}]*)\}\s*(?:from\s*(['"])([^'"]+)\2)?/g
+
+/** Un import o un export de todo un módulo, `import * as t from 'x'` o `export * from 'x'`, con su ruta. */
+const wholeModule = /\b(?:import\s+(?:type\s+)?(?:[\w$]+\s*,\s*)?|export\s+(?:type\s+)?)\*\s*(?:as\s+[\w$]+\s*)?from\s*(['"])([^'"]+)\1/g
+
 /** Los archivos de un proyecto que pueden nombrar un componente. */
 const nameable = /\.(?:meeko|[cm]?[jt]sx?|json|md)$/
 
@@ -72,6 +87,10 @@ export interface UsedStylesOptions {
  * otro paquete (`<UIButton>`, `resolveComponent('UIButton')`), y los que no se sepa cómo se llaman. Esos
  * nombres cubren también lo que sólo se renderiza en el servidor, que no está en el grafo del cliente.
  *
+ * Importar una receta del índice (`import { iconButtonTheme } from '@meekojs/ui/theme'`) cuenta sólo esa
+ * receta, la que nombra el código. Con `import * as`, `export *` o un `import()` del índice cuentan todas,
+ * y ante la duda se conservan: quitar los estilos de algo en uso es peor que dejar de más.
+ *
  * Se llama mientras se transforma la hoja: los `.css` no se recorren, porque esperar a la propia hoja
  * bloquearía el build.
  */
@@ -91,6 +110,48 @@ export async function unusedStyles(graph: ModuleGraph, { root, entries, registry
 		const id = registryIds.get(slashes(resolve(dirname(registry), specifier)))
 		if (id !== undefined) registered.set(name, id)
 	}
+	/** Para cada receta del índice, el módulo que la define. Los módulos del índice que ninguna receta nombra se cuentan siempre. */
+	const recipesOf = new Map<string, Promise<{ always: string[]; byName: Map<string, string> }>>()
+	const loadRecipes = (indexId: string) => {
+		const cached = recipesOf.get(indexId)
+		if (cached) return cached
+		const loaded = (async () => {
+			const info = await graph.load({ id: indexId, resolveDependencies: true })
+			const file = filePath(indexId)
+			const idOf = new Map((info?.importedIds ?? []).map((id) => [withoutExtension(filePath(id)), id]))
+			const text = readText(file) ?? info?.code ?? ''
+			const idOfSpecifier = (specifier: string) => idOf.get(withoutExtension(slashes(resolve(dirname(file), specifier))))
+			// The source reexports in place (`export { a } from`); the published module imports first and exports at the end.
+			const local = new Map<string, string>()
+			for (const [, clause, , specifier] of text.matchAll(namedImport)) {
+				const id = idOfSpecifier(specifier!)
+				if (id !== undefined) for (const [, alias] of namedBindings(clause!)) local.set(alias, id)
+			}
+			const byName = new Map<string, string>()
+			for (const [, clause, , specifier] of text.matchAll(namedExport)) {
+				for (const [name, alias] of namedBindings(clause!)) {
+					const id = specifier === undefined ? local.get(name) : idOfSpecifier(specifier)
+					if (id !== undefined) byName.set(alias, id)
+				}
+			}
+			const defined = new Set(byName.values())
+			return { always: (info?.importedIds ?? []).filter((id) => !defined.has(id)), byName }
+		})()
+		recipesOf.set(indexId, loaded)
+		return loaded
+	}
+	/** Si `specifier`, escrito en `file`, es el índice de recetas. */
+	const isRecipeSpecifier = (specifier: string, file: string, indexFile: string): boolean => specifier === recipeSpecifier || (specifier.startsWith('.') && withoutIndex(slashes(resolve(dirname(file), specifier))) === withoutIndex(indexFile))
+	/** Lo que un módulo usa del índice de recetas: todas si importa el módulo entero, y si no las que nombra su código. */
+	const usedRecipes = async (file: string, text: string, indexId: string): Promise<string[]> => {
+		const { always, byName } = await loadRecipes(indexId)
+		const indexFile = filePath(indexId)
+		// With nothing to tell the recipes apart, every one stays.
+		if (!byName.size || Array.from(text.matchAll(wholeModule), ([, , specifier]) => specifier!).some((specifier) => isRecipeSpecifier(specifier, file, indexFile))) return [indexId]
+		const tokens = new Set(Array.from(text.matchAll(/[\w$]+/g), ([token]) => token))
+		return [...always, ...[...byName].filter(([name]) => tokens.has(name)).map(([, id]) => id)]
+	}
+
 	const named = new Set(registered.values())
 	const unnamed = [...registryIds.values()].filter((id) => !named.has(id))
 
@@ -117,8 +178,15 @@ export async function unusedStyles(graph: ModuleGraph, { root, entries, registry
 		const path = packagePath(file)
 		if (path !== undefined) used.add(withoutExtension(path))
 		const isRegistry = file === registryFile
+		const recipes = info.importedIds.find((imported) => {
+			const importedPath = packagePath(filePath(imported))
+			return importedPath !== undefined && withoutExtension(importedPath) === recipeIndex
+		})
+		// The index re-exports every recipe: following it would count them all, so only the ones the code names are followed.
+		const recipeIds = recipes === undefined ? [] : await usedRecipes(file, readText(file) ?? info.code ?? '', recipes)
 		await Promise.all([
-			...info.importedIds.map(visit),
+			...info.importedIds.filter((imported) => imported !== recipes).map(visit),
+			...recipeIds.map(visit),
 			...(isRegistry ? [] : info.dynamicallyImportedIds.map(visit)),
 			// The source, not the compiled code: the compiler leaves out of the client what only the server renders.
 			path === undefined && !isRegistry ? visitNamed(readText(file) ?? info.code ?? '') : undefined,
@@ -139,7 +207,18 @@ export async function unusedStyles(graph: ModuleGraph, { root, entries, registry
 	return unused.map((file) => `@source not ${JSON.stringify(file)};\n`).join('')
 }
 
+/** Los nombres de las llaves de un import o un export, `a, b as c`, como pares `[nombre, alias]`; sin los tipos (`type D`). */
+function namedBindings(clause: string): [name: string, alias: string][] {
+	return clause.split(',').flatMap((item) => {
+		const [name = '', alias = name] = item.trim().split(/\s+as\s+/)
+		return name && !name.startsWith('type ') ? [[name, alias] as [string, string]] : []
+	})
+}
+
 const withoutExtension = (path: string): string => path.replace(/\.[^/]+$/, '')
+
+/** La ruta de un módulo sin extensión ni `/index`: `../theme` y `../theme/index.js` son el mismo. */
+const withoutIndex = (path: string): string => withoutExtension(path).replace(/\/index$/, '')
 
 /** Los archivos de una carpeta y sus subcarpetas, con rutas relativas; ninguno si no existe, como `src/` en el paquete publicado. */
 function filesIn(directory: string): string[] {
