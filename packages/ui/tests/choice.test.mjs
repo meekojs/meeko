@@ -47,6 +47,28 @@ for (const component of ['Checkbox', 'Switch'])
 			assert.equal(content.includes('grid'), takesRoom)
 		})
 
+// The names that the app gives win over what the component derives from `label`, which stays the name otherwise.
+for (const component of ['Checkbox', 'Switch'])
+	for (const [props, expected] of [
+		['aria-label="Usar DATABASE_URL en el build"', { label: 'Usar DATABASE_URL en el build', labelledby: null }],
+		['hideLabel aria-label="Usar DATABASE_URL en el build"', { label: 'Usar DATABASE_URL en el build', labelledby: null }],
+		['error="Falta" aria-label="Usar DATABASE_URL en el build"', { label: 'Usar DATABASE_URL en el build', labelledby: null }],
+		['aria-labelledby="titulo"', { label: null, labelledby: 'titulo' }],
+		['error="Falta" aria-labelledby="titulo"', { label: null, labelledby: 'titulo' }],
+		['error="Falta"', { label: null, labelledby: /-label$/ }],
+	])
+		test(`SSR: UI${component} ${props} names the input with the name of the app, or with its label`, async (context) => {
+			const html = await renderComponent(context, component, `<Component label="Build" ${props} />`)
+			const attribute = (name) => new RegExp(`\\s${name}="([^"]*)"`).exec(input(html))?.[1] ?? null
+			for (const [key, name] of [
+				['label', 'aria-label'],
+				['labelledby', 'aria-labelledby'],
+			]) {
+				if (expected[key] instanceof RegExp) assert.match(attribute(name), expected[key], name)
+				else assert.equal(attribute(name), expected[key], name)
+			}
+		})
+
 // `size` goes from `xs` to `xl` as in the fields: the row has the height of a control of that size, and `md` is the control of always.
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl']
 for (const [name, recipe, slot] of [

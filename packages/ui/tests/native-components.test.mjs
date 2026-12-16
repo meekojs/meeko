@@ -168,6 +168,38 @@ test('tabs: choosing writes the model and the event, once, and never a disabled 
 	})
 })
 
+// Whatever the reason a change does not animate, the panel is announced once, with the new tab already chosen.
+for (const [name, options] of [
+	['there is no document', undefined],
+	['the reader asks for reduced motion', { start: () => assert.fail('reduced'), reduced: true }],
+	['the browser has no View Transitions', { start: undefined }],
+]) {
+	test(`tabs: shown is emitted once when ${name}`, async (t) => {
+		if (options) fakeBrowser(t, options)
+		const items = [
+			{ value: 'a', label: 'A' },
+			{ value: 'b', label: 'B' },
+		]
+		const model = signal('a')
+		const shown = []
+		let release
+		createRoot(() => {
+			const tabs = createTabs(
+				{ items },
+				model,
+				'id',
+				() => {},
+				(value) => shown.push(value),
+			)
+			release = tabs.mount(null)
+		})
+		model.value = 'b'
+		await Promise.resolve()
+		assert.deepEqual(shown, ['b'])
+		release()
+	})
+}
+
 test('command palette: the rows are flat in the order of the arrows, with their depth, label and link', () => {
 	const results = [
 		{

@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **`UIDiff wrap`** parte las líneas largas en lugar de desplazarlas en horizontal, como `wrap` de `UICodeBlock`, y el color de cada línea cubre todo el ancho del bloque. Sirve para comparar prosa o Markdown, donde cada párrafo es una línea ([#489](https://github.com/meekojs/meeko/issues/489)).
+- **Corregido: `UITabs` emite `shown` también sin animación**, con `prefers-reduced-motion` o en un navegador sin View Transitions ([#505](https://github.com/meekojs/meeko/issues/505)).
+- **Corregido: un `UICombobox` en un `UIDrawer` o un `UIModal` ya no crea una segunda barra de desplazamiento.** El cuerpo de ambos es ahora el bloque contenedor de lo que se posiciona dentro, como el anuncio oculto del combobox ([#506](https://github.com/meekojs/meeko/issues/506)).
+- **`UISidebar` y `UILayoutDocs` ya no mueven la lista al cargar si el enlace activo se ve.** El navegador alinea el destino del primer desplazamiento se vea o no, y no ofrece un «sólo si no se ve»: ahora lo alinea al final de la caja, con `scroll-padding` debajo, así que la lista sólo se mueve si el enlace no cabe sin desplazar, y entonces queda con sitio debajo en lugar de centrado ([#507](https://github.com/meekojs/meeko/issues/507)).
+- **Corregido: `UICheckbox` y `UISwitch` aplican el `aria-label` y el `aria-labelledby` que reciben.** Antes los descartaban y el control se llamaba como su `label`. Los de la aplicación ganan a los que el componente deduce de `label`, también con `hideLabel` o con `error`; `UIToggle`, `UIRadioGroup` y los demás controles ya los respetaban ([#502](https://github.com/meekojs/meeko/issues/502)).
+- **Corregido: `UITextarea` acepta `maxRows` en `meeko check`.** La receta tenía una variante con ese nombre, booleana, y el tipo de la prop quedaba en `never`. Ahora la prop propia gana a la variante que se llama igual ([#501](https://github.com/meekojs/meeko/issues/501)).
 - **Importar una receta de `@meekojs/ui/theme` ya no conserva el CSS de todas.** `import { iconButtonTheme } from '@meekojs/ui/theme'` cuenta sólo esa receta: en una aplicación de prueba con `UIButton`, la hoja pasa de 44 a 18 KB gzip (de 303 a 130 KB). Con `import * as`, `export *` o `import()` del índice se siguen conservando todas, y ante la duda también ([#495](https://github.com/meekojs/meeko/issues/495)).
 
 ## 2.2.0 — 2026-12-16

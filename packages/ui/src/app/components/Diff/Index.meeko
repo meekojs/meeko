@@ -21,7 +21,7 @@
 		const kinds = diffLineKinds(texts)
 		return texts.map((line, index) => {
 			const kind = kinds[index] as UIDiffLineKind
-			return { index, text: line, kind, class: classes.line({ class: [diffLine[kind], theme.ui.line] }) }
+			return { index, text: line, kind, class: classes.line({ wrap: props.wrap, class: [diffLine[kind], theme.ui.line] }) }
 		})
 	})
 
@@ -39,7 +39,7 @@
 	<pre
 		if:when="props.diff"
 		tabindex="0"
-		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
+		bind:class="classes.base({ wrap: props.wrap, class: [theme.ui.base, theme.class] })"
 		bind:aria-label="props.label"
 	><span each:of="lines.value" each:as="line" each:key="line.index" bind:class="line.class" bind:data-kind="line.kind"><span class="sr-only">{labelOf(line.kind)}</span>{line.text}
 </span></pre>

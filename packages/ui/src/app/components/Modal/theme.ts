@@ -106,7 +106,7 @@ export const modalTheme = defineTheme({
 			'rounded-md [border:0] bg-transparent text-ui-muted hover:bg-ui-active hover:text-ui-foreground',
 			focusRing,
 		],
-		body: 'min-h-0 overflow-auto overscroll-contain p-5 max-phone:p-4',
+		body: 'relative min-h-0 overflow-auto overscroll-contain p-5 max-phone:p-4',
 		footer: [
 			'flex flex-none flex-wrap justify-end gap-2 px-5 py-3 max-phone:px-4 max-phone:py-4',
 			'border-t-(length:--ui-border-width) [border-top-style:solid] border-t-ui-border',
