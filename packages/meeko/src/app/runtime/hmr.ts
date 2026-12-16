@@ -5,7 +5,7 @@ import { assertJson } from '../../core/server'
 import { borrowedKey } from './models'
 import { parseRegionHtml } from './renderer'
 import { componentModulePath, stateModuleMessage } from './state-check'
-import { lateRender } from './suspense'
+import { remountRender } from './suspense'
 
 /**
  * Valores de las señales editables de un componente, por nombre, que HMR transfiere en memoria
@@ -198,7 +198,7 @@ export class HotRecoveryError extends AggregateError {}
  * have diverged from the SSR long ago, so it is never hydrated as is.
  */
 function renderHot(entry: HotInstance, component: HotComponent, state: HotState): string {
-	return entry.withParent(() => lateRender(() => component.renderToString(entry.props, state)))
+	return entry.withParent(() => remountRender(() => component.renderToString(entry.props, state)))
 }
 
 function mountHot(entry: HotInstance, component: HotComponent, state: HotState, content: string | DocumentFragment): void {

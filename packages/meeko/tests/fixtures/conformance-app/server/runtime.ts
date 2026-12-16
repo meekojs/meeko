@@ -1,7 +1,7 @@
 import { D1SessionDriver, DurableObjectSocketPubSub } from "@meekojs/meeko/cloudflare";
 import type { D1DatabaseLike, DurableObjectNamespaceLike } from "@meekojs/meeko/cloudflare";
 import { defineServerRuntime, LocalSocketPubSub, MemorySessionStore, SessionManager, SqlSessionStore } from "@meekojs/meeko/server";
-import type { SessionStore, SocketPubSub } from "@meekojs/meeko/server";
+import type { ServerRuntimeContext, SessionStore, SocketPubSub } from "@meekojs/meeko/server";
 
 interface ConformanceEnv {
   readonly DB?: D1DatabaseLike;
@@ -12,7 +12,7 @@ interface ConformanceEnv {
 // persistent stands in for a production store; it implements atomic rotation
 // and family revocation. Workers isolates share nothing, so the workerd suite
 // keeps sessions in D1 and routes Socket rooms through Durable Objects.
-export default defineServerRuntime<ConformanceEnv>(({ env, production, platform, prerendering }) => {
+export default defineServerRuntime(({ env, production, platform, prerendering }: ServerRuntimeContext<ConformanceEnv>) => {
   const workers = platform === "cloudflare" && !prerendering;
   let store: SessionStore;
   let pubsub: SocketPubSub;

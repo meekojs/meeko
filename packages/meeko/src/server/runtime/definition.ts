@@ -442,6 +442,11 @@ export interface ServerRuntimeOptions<EnvSchema extends Schema = Schema> {
  * El orden de `services` y `auth` no importa: Meeko infiere los servicios aparte (véase
  * {@link AppServices}), y los callbacks del runtime, como `auth.user`, también los reciben tipados.
  *
+ * Para tipar los bindings, anota el parámetro de la fábrica con {@link ServerRuntimeContext}, como en
+ * el segundo ejemplo. No escribas `defineServerRuntime<Env>(…)`: TypeScript no infiere los demás tipos
+ * cuando se pasa uno a mano, así que `context.services` queda como `unknown` y `auth.user` deja de
+ * comprobarse contra `MeekoUser`.
+ *
  * @param factory Fábrica, síncrona o asíncrona, del runtime.
  * @returns La misma fábrica.
  * @throws {TypeError} Si `factory` no es una función.
@@ -460,6 +465,17 @@ export interface ServerRuntimeOptions<EnvSchema extends Schema = Schema> {
  *     close: () => db.close(),
  *   };
  * });
+ * ```
+ * @example
+ * ```ts
+ * // server/runtime.ts en Cloudflare Workers
+ * import type { D1DatabaseLike } from "@meekojs/meeko/cloudflare";
+ * import type { ServerRuntimeContext } from "@meekojs/meeko/server";
+ *
+ * interface Env { readonly DB?: D1DatabaseLike }
+ *
+ * // En las rutas, context.services es { db: D1DatabaseLike | undefined }.
+ * export default defineServerRuntime(({ env }: ServerRuntimeContext<Env>) => ({ services: { db: env.DB } }));
  * ```
  * @see https://meekojs.com/docs/framework#runtime-de-servidor
  */

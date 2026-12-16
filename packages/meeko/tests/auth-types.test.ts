@@ -142,7 +142,7 @@ test('without a MeekoUser declaration the user is unknown', { timeout: 300_000 }
 
 /** The fields a projection may carry, with a nested object and two kinds of arrays. */
 const exactHeader = `import { defineServerRuntime } from "@meekojs/meeko/server";
-import type { ExactAuthUser } from "@meekojs/meeko/server";
+import type { ExactAuthUser, ServerRuntimeContext } from "@meekojs/meeko/server";
 
 declare module "@meekojs/meeko/server" {
   interface MeekoSession { user: string; role: "owner" | "staff"; passwordHash: string; prefs: { theme: string; token: string } }
@@ -195,6 +195,10 @@ export const variableWithExtra = defineServerRuntime(() => ({
 export const wholeSession = defineServerRuntime(() => ({
   // @ts-expect-error the session data is not the public user
   auth: { user: ({ session }) => session.current?.data },
+}));
+// @ts-expect-error a factory with typed bindings is checked too; its error is on the factory
+export const typedBindings = defineServerRuntime(({ env }: ServerRuntimeContext<{ readonly DB?: { readonly owner: Row } }>) => ({
+  auth: { user: () => env.DB?.owner ?? null },
 }));
 export const spread = defineServerRuntime(() => ({
   // @ts-expect-error a spread of the row brings its fields

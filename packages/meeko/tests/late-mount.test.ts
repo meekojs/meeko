@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url'
 
 import type { ClientComponent } from '../src/app/runtime/client.ts'
 import type * as client_tsTypes from '../src/app/runtime/client.ts'
+import type * as hmr_tsTypes from '../src/app/runtime/hmr.ts'
 import type { RouteRecord } from '../src/app/runtime/router.ts'
 import type * as suspense_tsTypes from '../src/app/runtime/suspense.ts'
 import type * as framework_render_tsTypes from '../src/server/runtime/framework-render.ts'
@@ -26,12 +27,15 @@ const runtime = async () => ({
 interface TestComponent extends ClientComponent {
 	renderToString(props: Record<string, unknown>): string
 	hydrate(root: Element, props: Record<string, unknown>): () => void
+	readonly __hotId?: string
 }
 
 interface DataServer {
 	calls: string[]
 	signals: AbortSignal[]
 	gate: Promise<void> | undefined
+	/** Suffix of every answer, so a test can tell new data from a copy. */
+	version: string
 }
 
 const globals = globalThis as unknown as {
@@ -43,7 +47,7 @@ const globals = globalThis as unknown as {
 }
 
 function installDataServer(): DataServer {
-	const server: DataServer = { calls: [], signals: [], gate: undefined }
+	const server: DataServer = { calls: [], signals: [], gate: undefined, version: '' }
 	globals.meekoLateData = server
 	globals.meekoLateFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 		const url = new URL(String(input))
@@ -52,7 +56,7 @@ function installDataServer(): DataServer {
 		if (server.gate) await server.gate
 		const q = url.searchParams.get('q') ?? ''
 		if (q === 'boom') return Response.json({ code: 'BOOM' }, { status: 500 })
-		return Response.json([`${q}1`, `${q}2`])
+		return Response.json([`${q}1${server.version}`, `${q}2${server.version}`])
 	}) as typeof fetch
 	return server
 }
@@ -114,13 +118,13 @@ props.errors.push(\`resolved:\${String(kid)}\`);
 <template><Plain ref:kid bind:label="'k'" /></template>`
 
 /** Compiles components inside the repository against the source runtime. */
-async function load(sources: Record<string, string>): Promise<{ modules: Record<string, TestComponent>; cleanup: () => Promise<void> }> {
+async function load(sources: Record<string, string>, hot = false): Promise<{ modules: Record<string, TestComponent>; cleanup: () => Promise<void> }> {
 	await mkdir(resolve('.meeko'), { recursive: true })
 	const directory = await mkdtemp(resolve('.meeko', 'late-mount-test-'))
 	const target = (path: string): string => JSON.stringify(pathToFileURL(resolve(path)).href)
 	await writeFile(join(directory, 'data.ts'), dataModule(target('src/framework.ts')))
 	for (const [name, source] of Object.entries(sources)) {
-		const code = compile(source, join(directory, `${name}.meeko`))
+		const code = compile(source, join(directory, `${name}.meeko`), { hot })
 			.code.replace(`from "@meekojs/meeko/internal"`, `from ${target('src/internal.ts')}`)
 			.replace(`from "@meekojs/meeko/framework"`, `from ${target('src/framework.ts')}`)
 			.replace(`from "@meekojs/meeko"`, `from ${target('src/index.ts')}`)
@@ -378,6 +382,27 @@ g.meekoLog.push("plain");
 </script>
 <template><p class="plain">plain</p></template>`
 
+/** Renders `/` in the server and hydrates it as the framework does, with its resource cache. */
+async function mountApp(modules: Record<string, TestComponent>, browser: HappyWindow) {
+	const { createFrameworkHandler, mountClientApp } = await runtime()
+	const loadPage = async (file: string): Promise<TestComponent> => modules[file.replace(/\.meeko$/, '')]!
+	const server = createFrameworkHandler({ routes, loadPage })
+	browser.document.write(await (await server(new Request('https://example.test/', { headers: { accept: 'text/html' } }))).text())
+	globals.window = browser
+	const root = browser.document.getElementById('app')! as unknown as Element
+	const app = await mountClientApp({
+		routes,
+		root,
+		payload: browser.document.getElementById('meeko-payload')!.textContent!,
+		loadPage,
+		onNavigationError: (error) => {
+			throw error
+		},
+		browser: browser as unknown as Window,
+	})
+	return { app, root: root as unknown as Root }
+}
+
 test('client navigation loads data in a dry pass: no socket, effect, onMounted or continuation runs there, and a page without data awaits skips it', async () => {
 	const data = installDataServer()
 	const { modules, cleanup } = await load({ Home: home, Live: live, Plain: plainPage })
@@ -390,26 +415,12 @@ test('client navigation loads data in a dry pass: no socket, effect, onMounted o
 		sockets.push(socket)
 		return socket as unknown as WebSocket
 	}
-	const { createFrameworkHandler, mountClientApp } = await runtime()
 	const browser = new HappyWindow({ url: 'https://example.test/' })
 	try {
-		const server = createFrameworkHandler({ routes, loadPage: async (file) => modules[file.replace(/\.meeko$/, '')]! })
-		browser.document.write(await (await server(new Request('https://example.test/', { headers: { accept: 'text/html' } }))).text())
-		globals.window = browser
-		const root = browser.document.getElementById('app')! as unknown as Element
-		const app = await mountClientApp({
-			routes,
-			root,
-			payload: browser.document.getElementById('meeko-payload')!.textContent!,
-			loadPage: async (file) => modules[file.replace(/\.meeko$/, '')]!,
-			onNavigationError: (error) => {
-				throw error
-			},
-			browser: browser as unknown as Window,
-		})
+		const { app, root } = await mountApp(modules, browser)
 		assert.equal(await app.navigate('/live'), true)
 		await flush()
-		assert.equal((root as unknown as Root).querySelector('.live')?.textContent, 'live1,live2:connecting')
+		assert.equal(root.querySelector('.live')?.textContent, 'live1,live2:connecting')
 		assert.equal(sockets.length, 1, 'only the mounted page connects')
 		const counts = (name: string): number => globals.meekoLog!.filter((entry) => entry === name).length
 		assert.equal(counts('setup'), 4, 'two dry passes, the commit render and the hydration')
@@ -419,13 +430,126 @@ test('client navigation loads data in a dry pass: no socket, effect, onMounted o
 
 		globals.meekoLog.splice(0)
 		assert.equal(await app.navigate('/plain'), true)
-		assert.equal((root as unknown as Root).querySelector('.plain')?.textContent, 'plain')
+		assert.equal(root.querySelector('.plain')?.textContent, 'plain')
 		assert.equal(counts('plain'), 2, 'no data await: the commit render and the hydration, without a dry pass')
 		app.dispose()
 	} finally {
 		delete globals.window
 		browser.happyDOM.abort()
 		await cleanup()
+	}
+})
+
+/** A component like the content of a dialog, with the last argument of `useApi`. */
+const panel = (resource: string): string => `<script lang="ts">
+import { useApi } from "./data.ts";
+import * as Total from "./Total.meeko";
+const notes = await useApi("/api/notes", { query: { q: "a" } }${resource});
+</script>
+<template><p class="panel">{notes.data.value.join(",")}</p><Total /></template>`
+
+/** A child of the panel that reads the same data. */
+const total = (resource: string): string => `<script lang="ts">
+import { useApi } from "./data.ts";
+const notes = await useApi("/api/notes", { query: { q: "a" } }${resource});
+</script>
+<template><b class="total">{notes.data.value.length}</b></template>`
+
+const panelPage = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+import * as Panel from "./Panel.meeko";
+const open = signal(true);
+</script>
+<template><div class="region" if:when="open.value"><Panel /></div><button class="toggle" on:click="() => open.value = !open.value">t</button></template>`
+
+/** Loads the page with the panel open: its data comes from the SSR. */
+async function mountPanel(resource: string, hot = false) {
+	const data = installDataServer()
+	const { modules, cleanup } = await load({ Total: total(resource), Panel: panel(resource), Home: panelPage }, hot)
+	const { enableHotModule } = (await import(fileUrl('src/app/runtime/hmr.ts'))) as typeof hmr_tsTypes
+	if (hot) enableHotModule(modules['Panel']!.__hotId!)
+	const browser = new HappyWindow({ url: 'https://example.test/' })
+	const { app, root } = await mountApp(modules, browser)
+	const release = async (): Promise<void> => {
+		app.dispose()
+		delete globals.window
+		browser.happyDOM.abort()
+		await cleanup()
+	}
+	await flush()
+	return { data, modules, root, release }
+}
+
+test("fresh: 'mount' requests the data again each time a component mounts, once for the whole component, and never shows the copy", async () => {
+	const { data, root, release } = await mountPanel(', { fresh: "mount" }')
+	try {
+		assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=a'], 'the SSR requests it and the hydration does not repeat it')
+		assert.equal(root.querySelector('.panel')?.textContent, 'a1,a2')
+		for (const version of ['!', '?']) {
+			data.version = version
+			click(root, '.toggle')
+			const open = hold(data)
+			click(root, '.toggle')
+			await flush()
+			assert.equal(root.querySelector('.region')?.textContent, '', 'it waits instead of showing the copy')
+			open()
+			await flush()
+			assert.equal(root.querySelector('.panel')?.textContent, `a1${version},a2${version}`)
+			assert.equal(root.querySelector('.total')?.textContent, '2')
+			assert.deepEqual(data.calls.splice(0), ['GET /api/notes?q=a'])
+		}
+	} finally {
+		await release()
+	}
+})
+
+test('without fresh, a component that mounts again reads the loaded data without a request', async () => {
+	const { data, root, release } = await mountPanel('')
+	try {
+		data.calls.splice(0)
+		data.version = '!'
+		click(root, '.toggle')
+		click(root, '.toggle')
+		assert.equal(root.querySelector('.panel')?.textContent, 'a1,a2')
+		assert.deepEqual(data.calls, [])
+	} finally {
+		await release()
+	}
+})
+
+test("fresh: 'mount' aborts its request when the component is released before the data arrives", async () => {
+	const { data, root, release } = await mountPanel(', { fresh: "mount" }')
+	try {
+		data.signals.splice(0)
+		click(root, '.toggle')
+		const open = hold(data)
+		click(root, '.toggle')
+		await flush()
+		click(root, '.toggle')
+		assert.deepEqual(
+			data.signals.map((signal) => signal.aborted),
+			[true],
+		)
+		open()
+		await flush()
+		assert.equal(root.querySelector('.region'), null)
+	} finally {
+		await release()
+	}
+})
+
+test("a hot update of a mounted component keeps its data, also with fresh: 'mount'", async () => {
+	const { data, modules, root, release } = await mountPanel(', { fresh: "mount" }', true)
+	const { replaceHotModule } = (await import(fileUrl('src/app/runtime/hmr.ts'))) as typeof hmr_tsTypes
+	try {
+		data.calls.splice(0)
+		const previous = root.querySelector('.panel')
+		replaceHotModule(modules['Panel']!.__hotId!, modules['Panel'])
+		assert.notEqual(root.querySelector('.panel'), previous, 'the component is mounted again')
+		assert.equal(root.querySelector('.panel')?.textContent, 'a1,a2')
+		assert.deepEqual(data.calls, [])
+	} finally {
+		await release()
 	}
 })
 
