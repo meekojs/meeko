@@ -188,6 +188,10 @@ for (const [name, start] of engines) {
 			await reduced.getByRole('tab', { name: 'Cuenta', exact: true }).click()
 			assert.equal(await reduced.locator('#panel-account').isVisible(), true, 'at once')
 			assert.equal(await reduced.evaluate(() => globalThis.calls), 0)
+			// Without a transition `shown` still arrives, with the panel visible and the field able to take the focus.
+			await reduced.locator('#go-two').click()
+			await reduced.waitForFunction(() => globalThis.document.querySelector('#shown-log').textContent === 'two:true:true')
+			assert.equal(await reduced.evaluate(() => globalThis.document.activeElement?.id), 'step-two')
 			await context.close()
 			if (name === 'webkit') return
 			const noScript = await browser.newContext({ javaScriptEnabled: false })
