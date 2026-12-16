@@ -108,6 +108,16 @@ function numberOfText(text: null | string | undefined): null | number {
 }
 
 /**
+ * The `aria-label` and `aria-labelledby` of the `<input>` of a checkbox or a switch: those that the app gives win over
+ * `derived`, what the component takes from its `label`. `aria-labelledby` outranks `aria-label` in the name of a control,
+ * so the label of the component only names the input while the app gives no `aria-label` of its own.
+ */
+export function choiceNames(given: { readonly 'aria-label'?: string; readonly 'aria-labelledby'?: string }, derived: { readonly label?: string; readonly labelledby?: string }): { readonly 'aria-label'?: string; readonly 'aria-labelledby'?: string } {
+	const label = given['aria-label'] ?? derived.label
+	return { 'aria-label': label, 'aria-labelledby': given['aria-labelledby'] ?? (given['aria-label'] === undefined ? derived.labelledby : undefined) }
+}
+
+/**
  * A number field's view of a signal that holds its value, as a `number | null`: with `asText`, the signal holds the
  * text of the number and an empty text is `null` (a half-typed entry such as `-` is `null` too, and leaves the text
  * empty); without it, the signal already holds a number. `source` and `asText` are read on every access, so the view
