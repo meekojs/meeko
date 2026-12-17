@@ -9,6 +9,7 @@
 	"exports": {
 		".": "./src/module.ts",
 		"./site-config": "./src/site-config.ts",
+		"./clarity": "./src/clarity.ts",
 		"./server": "./src/server.ts",
 		"./health": "./src/health.ts",
 		"./moderation": "./src/runtime/server.ts",
