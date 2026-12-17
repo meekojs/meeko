@@ -17,7 +17,7 @@ const cases = [
 	['Alert', '<div role="status"><Component description="Sent" color="success" role="none" /></div>', [/class="[^"]*\btone-success\b/, /role="none"/, /class="(?=[^"]*\bbg-tone-3\b)(?=[^"]*\bborder-tone-7\b)(?=[^"]*\btext-tone-11\b)[^"]*"/, /Sent/, /^(?![\s\S]*\s(?:variant|color)=)/]],
 	['Alert', '<Component description="Sent" variant="solid" color="danger" bind:dismiss="true" />', [/class="[^"]*\btone-danger\b/, /role="alert"/, /<section class="(?=[^"]*\bbg-tone-9\b)(?=[^"]*\btext-tone-contrast\b)(?![^"]*not-disabled:)[^"]*"/, /<button[^>]*class="[^"]*hover:bg-gray-a4[^"]*"/]],
 	['Disclosure', '<Component summary="More" bind:open="true"><p>Inside</p></Component>', [/<details[^>]*open/, /<summary[^>]*class="[^"]*list-none[^"]*"[^>]*>[\s\S]*More/, /<p>Inside<\/p>/]],
-	['Disclosure', '<Component summary="More"><p>Inside</p></Component>', [/<details(?![^>]*open)/, /<p>Inside<\/p>/]],
+	['Disclosure', '<Component summary="More"><p>Inside</p></Component>', [/<details(?![^>]*\sopen[\s=>])/, /<p>Inside<\/p>/]],
 	['Table', `<Component rowKey="id" bind:rows="[{ id: 1 }]" bind:columns="[{ key: 'id', label: 'Id' }]"><snippet name="caption"><span lang="es">Título</span></snippet></Component>`, [/role="region"/, /aria-labelledby="[^"]*-caption"/, /<caption[^>]*>\s*<span lang="es">Título<\/span>/]],
 	['Empty', '<Component><snippet name="title">Nothing for <kbd>x</kbd></snippet></Component>', [/<p class="[^"]*font-semibold[^"]*"[^>]*>[\s\S]*Nothing for[\s\S]*<kbd[^>]*>x<\/kbd>/, /^(?![\s\S]*No hay resultados)/]],
 	['Empty', '<Component description="Add an item" layout="panel"><snippet name="actions"><button>Add</button></snippet></Component>', [/No hay resultados\./, /class="[^"]*p-6[^"]*"/, /Add an item/, /<button>Add<\/button>/]],

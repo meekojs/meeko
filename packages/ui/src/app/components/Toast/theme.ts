@@ -2,7 +2,8 @@
 // <UIAlert> (../../theme/base/message.ts), raised and in the corner. A toast with a background is a surface, as an
 // alert (painted on its root, declared on its content and its close button); the neutral one is the raised surface. It is painted in <UIApp>, so its context is the one of the app and
 // not the one of the place where `useToast().add()` was called. What stays in view-transitions.css: the pseudo-elements of the View
-// Transition that closes a toast, which belong to the document, and the keyframes.
+// Transition that closes a toast, which belong to the document, and the keyframes. Dragging it sideways to dismiss it
+// (utils/swipe.ts) moves it with `translate` and `--ui-swipe`, and the toast fades with the second.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { messageActions, messageBox, messageCompounds, messageDismiss, messageSelection } from '../../theme/base/message'
@@ -35,10 +36,15 @@ export const toastTheme = defineTheme({
 			toastCorner,
 			'transition-[opacity,translate] duration-(--ui-duration-slow) ease-out',
 			'motion-reduce:transition-none motion-reduce:duration-0',
+			// The finger drags it sideways: the browser keeps the vertical scroll and the zoom. It fades as it goes.
+			'[touch-action:pan-y_pinch-zoom] [opacity:calc(1-var(--ui-swipe,0))]',
 			// A manual popover: closed, it is not painted, whatever `display` the box has.
 			'[&[popover]:not(:popover-open)]:hidden',
 			// Its exit is a View Transition with a name only during its own type (view-transitions.css).
 			'[html:active-view-transition-type(ui-toast-close)_&[data-meeko-ui-toast-state=closing]]:[view-transition-name:ui-toast]',
+			// Dismissed by dragging it, it goes on toward the end of the line: the right, or the left in RTL.
+			'[html:active-view-transition-type(ui-toast-swipe)_&[data-meeko-ui-toast-state=closing]]:[view-transition-name:ui-toast-right]',
+			'[html:active-view-transition-type(ui-toast-swipe)_&[data-meeko-ui-toast-state=closing]:dir(rtl)]:[view-transition-name:ui-toast-left]',
 		],
 		content: 'min-w-0 flex-1',
 		message: 'm-0 text-inherit',
@@ -70,4 +76,6 @@ export const toastHost = [
 	'w-[min(var(--ui-toast-width),calc(100%-var(--ui-space-8)))] max-h-[calc(100%-var(--ui-space-8)-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-auto',
 	'[border:0] bg-transparent',
 	'[&:not(:popover-open)]:hidden',
+	// A toast being dragged (utils/swipe.ts) leaves over the edge of the host, which would cut it off: it does not scroll then.
+	'[&:has([data-meeko-ui-toast-swiping])]:overflow-visible',
 ].join(' ')

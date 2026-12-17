@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { computed, onCleanup, onMounted, signal } from '@meekojs/meeko'
 
+	import type { Swipe } from '../../utils/swipe'
 	import type { UIToastProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
 	import { releaseFocus } from '../../utils/dismiss-focus'
 	import { icons } from '../../utils/icons'
 	import { uiMessages } from '../../utils/messages'
+	import { trackSwipe } from '../../utils/swipe'
 	import { createToastTimer, toastDuration } from '../../utils/toast-timer'
 	import { withViewTransition } from '../../utils/view-transition'
 	import { paintedCustomSurface } from '../Card/theme'
@@ -26,9 +28,14 @@
 	const text = uiMessages().feedback
 	const classes = computed(() => toastTheme({ variant: props.surface ? 'solid' : props.variant, color: props.color }))
 	const visible = signal(true)
+	/** On the toast while it is dragged and its host can show it outside of its edge (Toast/theme.ts). */
+	const swiping = 'data-meeko-ui-toast-swiping'
 	let timer: ReturnType<typeof createToastTimer> | undefined
+	let swipe: Swipe | undefined
 	let focused = false
 	let closing = false
+	/** The toast leaves by its own drag: its exit goes on from where the finger let go. */
+	let swiped = false
 	/** What had the focus before it came into the toast: it gets it back if the toast goes away with no other one after it. */
 	let returnTo: HTMLElement | null = null
 
@@ -48,7 +55,13 @@
 		// The timer does not ask: it must not cut short a transition the user started, such as a navigation.
 		if ((document as { activeViewTransition?: unknown }).activeViewTransition) return finish()
 		element.value?.setAttribute('data-meeko-ui-toast-state', 'closing')
-		withViewTransition(finish, { types: ['ui-toast-close'] })
+		withViewTransition(finish, { types: [swiped ? 'ui-toast-swipe' : 'ui-toast-close'] })
+	}
+
+	/** Dragged past its threshold: the same way out as its button, from where it is. */
+	function closeBySwipe() {
+		swiped = true
+		close()
 	}
 
 	function enter() {
@@ -73,8 +86,28 @@
 		// Manual popovers do not steal focus or close one another.
 		if (!props.hosted) element.value?.showPopover?.()
 		timer = createToastTimer(toastDuration({ duration: props.duration, color: props.color, actions: snippets.actions ?? props.actions }), close)
+		const root = element.value
+		if (!root) return
+		swipe = trackSwipe(root, {
+			edge: () => 'end',
+			enabled: () => !closing,
+			start() {
+				timer?.hold('swipe', true)
+				// The host of the toasts scrolls, and would cut it off at its edge: while it is dragged the host lets it show.
+				const host = props.hosted ? root.parentElement : null
+				if (host && host.scrollHeight <= host.clientHeight) root.setAttribute(swiping, '')
+			},
+			end(dismissed) {
+				if (dismissed) return closeBySwipe()
+				root.removeAttribute(swiping)
+				timer?.hold('swipe', false)
+			},
+		})
 	})
-	onCleanup(() => timer?.dispose())
+	onCleanup(() => {
+		swipe?.dispose()
+		timer?.dispose()
+	})
 </script>
 
 <template>

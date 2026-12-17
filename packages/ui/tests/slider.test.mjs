@@ -37,3 +37,16 @@ for (const [props, invalid, describedBy] of [
 		assert.equal(attribute(input, 'aria-describedby'), describedBy)
 		assert.doesNotMatch(html, /\s(?:invalid|describedby)=/i, 'they are props, not attributes to forward')
 	})
+
+// The bubble over the thumb exists only with `showValue`, says the formatted value, and is not for assistive technology (the range already says it).
+test('SSR: UISlider showValue holds a hidden bubble with the formatted value after the range, and without it there is none', async (context) => {
+	const html = await renderComponent(context, 'Slider', `<Component label="Opacidad" bind:showValue="(value) => value + ' %'" bind:max="200" model="level" />`, { script: 'const level = signal(50)' })
+	const bubble = /<span[^>]*--slider-ratio[^>]*>[^<]*<\/span>/.exec(html)[0]
+	assert.equal(attribute(bubble, 'aria-hidden'), 'true')
+	assert.equal(attribute(bubble, 'style'), '--slider-ratio: 0.25')
+	assert.equal(attribute(bubble, 'data-value'), '50 %', 'drawn by CSS: the text of the page holds the value once')
+	assert.match(bubble, /><\/span>$/)
+	assert.ok(html.indexOf(bubble) > html.indexOf('<input'), 'after the range, which is what `peer-active` needs')
+	assert.match(/<input[^>]*>/.exec(html)[0], /class="[^"]*\bpeer\b/)
+	assert.doesNotMatch(await renderComponent(context, 'Slider', '<Component label="Opacidad" />'), /slider-ratio/)
+})

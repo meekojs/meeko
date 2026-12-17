@@ -8,6 +8,8 @@
 /** A row: the children side by side, one over the border of the next, with the radius only at the outer ends. */
 export const groupHorizontal = [
 	'flex-row',
+	// A pressed child would shrink and open a gap in the shared border: no press inside a group (see theme/base/button.ts).
+	'[--ui-press-scale:1]',
 	'[&>:not([popover],.sr-only)]:relative',
 	'[&>:not([popover],.sr-only):hover]:z-10',
 	'[&>:not([popover],.sr-only):focus-within]:z-20',
@@ -21,6 +23,7 @@ export const groupHorizontal = [
 /** A column: the same, from top to bottom. */
 export const groupVertical = [
 	'flex-col',
+	'[--ui-press-scale:1]',
 	'[&>:not([popover],.sr-only)]:relative',
 	'[&>:not([popover],.sr-only):hover]:z-10',
 	'[&>:not([popover],.sr-only):focus-within]:z-20',

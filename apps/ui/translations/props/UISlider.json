@@ -12,8 +12,8 @@
 		"en": "Additional classes of the `<label>`; the same as `ui.base`."
 	},
 	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `header`, `label`, `value`, `input`.",
-		"en": "Additional classes of each slot: `base`, `header`, `label`, `value`, `input`."
+		"es": "Clases adicionales de cada slot: `base`, `header`, `label`, `value`, `input`, `bubble`.",
+		"en": "Additional classes of each slot: `base`, `header`, `label`, `value`, `input`, `bubble`."
 	},
 	"atributos": {
 		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
@@ -32,7 +32,7 @@
 		"en": "Height of the row and of the range, and thickness of the track and the thumb, from `xs` to `xl`, on the `--ui-control-*` tokens; `\"md\"` by default."
 	},
 	"showValue": {
-		"es": "Muestra el valor junto a la etiqueta: `true` para el número o una función que le da formato (`(value) => value + ' %'`), que también lo dice a los lectores de pantalla (`aria-valuetext`).",
-		"en": "Shows the value next to the label: `true` for the number or a function that formats it (`(value) => value + ' %'`), which also says it to screen readers (`aria-valuetext`)."
+		"es": "Muestra el valor junto a la etiqueta: `true` para el número o una función que le da formato (`(value) => value + ' %'`), que también lo dice a los lectores de pantalla (`aria-valuetext`). Mientras se arrastra el pulgar, una burbuja (`bubble`) repite el valor sobre él.",
+		"en": "Shows the value next to the label: `true` for the number or a function that formats it (`(value) => value + ' %'`), which also says it to screen readers (`aria-valuetext`). While the thumb is dragged, a bubble (`bubble`) repeats the value over it."
 	}
 }

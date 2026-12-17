@@ -611,7 +611,8 @@
 			"1.8.0": ["field.describedBy","field.error","field.id","field.invalid","field.name","field.value","model"]
 		} },
 		"UISparkline": { "since": "1.10.0", "props": {
-			"1.10.0": ["area","color","format","label","max","min","values"]
+			"1.10.0": ["area","color","format","label","max","min","values"],
+			"unreleased": ["interactive","pointLabels"]
 		} },
 		"UISpinner": { "since": "1.15.0", "props": {
 			"1.15.0": ["color","decorative","label","size"]

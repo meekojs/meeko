@@ -130,7 +130,7 @@ test('code blocks and diffs are neutral surfaces of their own, and their verdict
 	assert.deepEqual(codeBlockTone.good, { base: 'tone-success border-tone-7', head: 'border-tone-7 bg-tone-3 text-tone-11', label: 'text-inherit' })
 	assert.deepEqual(codeBlockTone.bad.base, 'tone-danger border-tone-7')
 	assert.deepEqual(codeBlockTone.none.head, 'border-b-code-border bg-code-header text-ui-muted', 'the code palette stays: it has its own pairs')
-	assert.equal(codeBlockCopy.done, 'tone-success text-tone-11')
+	for (const name of ['tone-success', 'text-tone-11']) assert.ok(codeBlockCopy.done.split(' ').includes(name), name)
 	assert.equal(diffLine.add, 'tone-success bg-tone-3 text-ui-foreground')
 	assert.equal(diffLine.remove, 'tone-danger bg-tone-3 text-ui-foreground')
 	assert.equal(diffLine.hunk, 'bg-ui-accent-soft text-ui-accent-text')

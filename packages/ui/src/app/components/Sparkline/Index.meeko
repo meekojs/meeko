@@ -2,13 +2,17 @@
 	// <UISparkline>: a series as a line in an <svg>, with an optional area under it. The paths are drawn on a box
 	// of 100 by 32 (sparklineBox in utils/sparkline, the viewBox below) that the <svg> stretches to the width of its container and the height of its
 	// token, so its size comes from CSS and not from JavaScript. It is an image named by a summary of the series.
-	import { computed } from '@meekojs/meeko'
+	// With `interactive` the image is a frame of HTML that holds the <svg>, and after hydration it becomes a stop of Tab as
+	// in <UIChart>: the pointer and the arrows (utils/chart: indexAt, cursorKey) move a dot to a point, a tooltip says its value
+	// and a live region reads it for the keyboard. The dot is HTML, not a <circle>, because the <svg> stretches.
+	import { computed, onMounted, signal } from '@meekojs/meeko'
 
 	import type { UISparklineProps } from './types'
 
+	import { cursorKey, indexAt, pointerHold } from '../../utils/chart'
 	import { uiTheme } from '../../utils/defaults'
 	import { fillMessage, uiMessages } from '../../utils/messages'
-	import { sparklineShape } from '../../utils/sparkline'
+	import { sparklinePoints, sparklineShape } from '../../utils/sparkline'
 	import { sparklineTheme } from './theme'
 
 	const props = defineProps<UISparklineProps>()
@@ -19,18 +23,94 @@
 	const text = messages.sparkline
 
 	const shape = computed(() => sparklineShape(props.values, { min: props.min, max: props.max }))
+	const numbers = computed(() => new Intl.NumberFormat(messages.locale, props.format))
 	const label = computed(() => {
 		if (props.label) return props.label
 		const summary = shape.value.summary
 		if (!summary) return text.empty
-		const format = new Intl.NumberFormat(messages.locale, props.format)
+		const format = numbers.value
 		return fillMessage(text.label, { min: format.format(summary.min), max: format.format(summary.max), last: format.format(summary.last) })
 	})
 	const classes = computed(() => sparklineTheme({ color: props.color }))
+
+	// Interactive ---------------------------------------------------------------------------------------------------
+	const ready = signal(false)
+	/** The point (of the finite values) under the pointer or the cursor of the keyboard. */
+	const active = signal<number | undefined>(undefined)
+	const announcement = signal('')
+	const frame = useElementRef('frame')
+
+	let focused = false
+	/** A touch keeps its point after the finger lifts, as in <UIChart>. */
+	const hold = pointerHold(
+		() => frame.value,
+		() => {
+			if (!focused) active.value = undefined
+		},
+	)
+	onMounted(() => {
+		ready.value = true
+		return () => hold.set(false)
+	})
+
+	const points = computed(() => (props.interactive ? sparklinePoints(props.values, { min: props.min, max: props.max }) : []))
+	/** The point that is marked, with the text that says it: the label of the point, if there is one, and its value. */
+	const marked = computed(() => {
+		const point = active.value === undefined ? undefined : points.value[active.value]
+		if (!point) return undefined
+		const name = props.pointLabels?.[point.index]
+		const value = numbers.value.format(point.value)
+		return { point, name, value, text: name ? `${name}: ${value}` : value }
+	})
+
+	function point(event: PointerEvent): void {
+		const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+		if (!box.width || !points.value.length) return
+		hold.set(event.pointerType !== 'mouse')
+		active.value = indexAt((event.clientX - box.left) / box.width, points.value.length, true)
+	}
+
+	function leave(): void {
+		if (!focused && !hold.held()) active.value = undefined
+	}
+
+	/** The browser took the touch for a scroll: there is no point to keep. */
+	function cancel(): void {
+		hold.set(false)
+		leave()
+	}
+
+	function focus(event: FocusEvent): void {
+		focused = true
+		// Only the keyboard marks the first point at once; a click leaves it to the pointer.
+		if (!(event.currentTarget as HTMLElement).matches(':focus-visible') || active.value !== undefined || !points.value.length) return
+		active.value = 0
+		announcement.value = marked.value?.text ?? ''
+	}
+
+	function blur(): void {
+		focused = false
+		hold.set(false)
+		active.value = undefined
+	}
+
+	function keydown(event: KeyboardEvent): void {
+		if (event.key === 'Escape') {
+			active.value = undefined
+			return
+		}
+		// The line is not mirrored in right to left, so the arrows are not either.
+		const next = cursorKey(event.key, active.value, points.value.length)
+		if (next === undefined) return
+		event.preventDefault()
+		active.value = next
+		announcement.value = marked.value?.text ?? ''
+	}
 </script>
 
 <template>
 	<svg
+		if:when="!props.interactive"
 		role="img"
 		viewBox="0 0 100 32"
 		preserveAspectRatio="none"
@@ -48,4 +128,62 @@
 			bind:class="classes.value.line({ class: theme.ui.line })"
 		/>
 	</svg>
+	<span
+		else
+		bind:class="classes.value.base({ class: ['relative', theme.ui.base, theme.class] })"
+	>
+		<span
+			ref:frame
+			role="img"
+			bind:aria-label="label.value"
+			bind:tabindex="ready.value && points.value.length ? 0 : undefined"
+			bind:class="classes.value.frame({ class: theme.ui.frame })"
+			on:pointermove="point"
+			on:pointerdown="point"
+			on:pointerleave="leave"
+			on:pointercancel="cancel"
+			on:keydown="keydown"
+			on:focus="focus"
+			on:blur="blur"
+		>
+			<svg
+				aria-hidden="true"
+				focusable="false"
+				viewBox="0 0 100 32"
+				preserveAspectRatio="none"
+				bind:class="classes.value.svg({ class: theme.ui.svg })"
+			>
+				<path
+					if:when="props.area && shape.value.area"
+					bind:d="shape.value.area"
+					bind:class="classes.value.area({ class: theme.ui.area })"
+				/>
+				<path
+					if:when="shape.value.line"
+					bind:d="shape.value.line"
+					bind:class="classes.value.line({ class: theme.ui.line })"
+				/>
+			</svg>
+			<span
+				if:when="marked.value"
+				aria-hidden="true"
+				bind:style="'left: ' + marked.value.point.x + '%; top: ' + marked.value.point.y + '%'"
+				bind:class="classes.value.dot({ class: theme.ui.dot })"
+			/>
+			<span
+				if:when="marked.value"
+				aria-hidden="true"
+				bind:style="'left: ' + marked.value.point.x + '%; translate: -' + marked.value.point.x + '% 0'"
+				bind:class="classes.value.tooltip({ class: theme.ui.tooltip })"
+			>
+				<span if:when="marked.value.name">{marked.value.name}</span>
+				<span>{marked.value.value}</span>
+			</span>
+		</span>
+		<span
+			aria-live="polite"
+			class="sr-only"
+			>{announcement.value}</span
+		>
+	</span>
 </template>

@@ -485,3 +485,26 @@ export function cursorKey(key: string, current: number | undefined, count: numbe
 			return undefined
 	}
 }
+
+/**
+ * What a touch (or a pen) marks stays after the finger lifts, until a tap outside `area` or Escape: `set(true)` listens
+ * on the document and `set(false)` stops. `release` runs when a tap or the key lets go of it.
+ */
+export function pointerHold(area: () => Element | null | undefined, release: () => void): { readonly set: (next: boolean) => void; readonly held: () => boolean } {
+	let held = false
+	const letGo = (event: Event): void => {
+		if (event.type === 'keydown' ? (event as KeyboardEvent).key !== 'Escape' : area()?.contains(event.target as Node)) return
+		set(false)
+		release()
+	}
+	function set(next: boolean): void {
+		if (next === held) return
+		held = next
+		const document = area()?.ownerDocument
+		for (const name of ['pointerdown', 'keydown']) {
+			if (next) document?.addEventListener(name, letGo)
+			else document?.removeEventListener(name, letGo)
+		}
+	}
+	return { set, held: () => held }
+}

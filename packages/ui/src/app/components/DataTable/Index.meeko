@@ -14,11 +14,12 @@
 	import type { TableColumn, TableRowKey } from '../Table/types'
 	import type { DataTableColumn, DataTableRowId, DataTableSort, UIDataTableProps } from './types'
 
-	import { ariaSortOf, dataTableText, filterRows, nextSort, pageRows, sortRows, toggleKeys } from '../../utils/data-table'
+	import { animatesSort, ariaSortOf, dataTableText, filterRows, nextSort, pageRows, sortRows, toggleKeys } from '../../utils/data-table'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { fillMessage, uiMessages } from '../../utils/messages'
 	import { clampPage, paginationCount } from '../../utils/pagination'
+	import { withViewTransition } from '../../utils/view-transition'
 	import { buttonTheme } from '../Button/theme'
 	import * as Checkbox from '../Checkbox/Index.meeko'
 	import * as Input from '../Input/Index.meeko'
@@ -105,10 +106,44 @@
 	}
 	const sortIcon = (column: TableColumn<Row>): string => (sortState(column) === 'ascending' ? icons.arrowUp : sortState(column) === 'descending' ? icons.arrowDown : icons.sortBoth)
 
-	function cycleSort(column: TableColumn<Row>): void {
-		if (!sortable(column)) return
+	/** The type of the View Transition of a sort: DataTable/theme.ts names the rows (`match-element`) only during it, and only in the table that sorts. */
+	const SORT_TRANSITION = 'ui-table-sort'
+
+	const root = useElementRef('root')
+
+	/** How many transitions of a sort run: a press during one starts the next. */
+	let running = 0
+
+	/** The model of the sort, as the press of a header leaves it. */
+	function setSort(column: TableColumn<Row>): void {
 		sort.value = nextSort(activeSort.value, column.key) as DataTableSort<T> | null
 		page.value = 1
+	}
+
+	/** A table whose container scrolls would paint the rows that move outside of it. */
+	const scrolls = (element: HTMLElement): boolean => {
+		const container = element.querySelector('table')?.parentElement
+		return container ? container.scrollWidth > container.clientWidth || container.scrollHeight > container.clientHeight : false
+	}
+
+	// The models, the header and the rows change together, once the View Transition has captured the rows where they were. A
+	// press during a transition skips it, and its change is applied anyway, in order: the next one starts from there.
+	// Only a press on a header animates: filtering, paging, selecting and loading do not.
+	function cycleSort(column: TableColumn<Row>): void {
+		if (!sortable(column)) return
+		const element = root.value
+		if (!element || !animatesSort(shown.value.length, props.manual === true) || scrolls(element)) {
+			setSort(column)
+			return
+		}
+		running++
+		element.setAttribute('data-ui-table-sorting', '')
+		const done = (): void => {
+			if (--running === 0) element.removeAttribute('data-ui-table-sorting')
+		}
+		const transition = withViewTransition(() => setSort(column), { types: [SORT_TRANSITION] })
+		if (transition) void transition.finished.then(done, done)
+		else done()
 	}
 
 	/** The last visible column stays: a table without columns is not a table. */
@@ -226,6 +261,7 @@
 
 <template>
 	<div
+		ref:root
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
 		bind:aria-busy="props.loading ? 'true' : undefined"
 		bind:data-loading="props.loading ? '' : undefined"

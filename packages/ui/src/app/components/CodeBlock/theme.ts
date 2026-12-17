@@ -103,8 +103,8 @@ export const codeBlockTone = {
 export const codeBlockCopy = {
 	verdict: 'text-inherit',
 	idle: 'text-ui-muted hover:text-ui-foreground',
-	done: 'tone-success text-tone-11',
-	error: 'tone-danger text-tone-11',
+	done: 'tone-success text-tone-11 animate-[ui-pop_var(--ui-duration-base)_var(--ui-ease-out)] motion-reduce:animate-none',
+	error: 'tone-danger text-tone-11 animate-[ui-pop_var(--ui-duration-base)_var(--ui-ease-out)] motion-reduce:animate-none',
 	waiting: 'invisible',
 } as const
 

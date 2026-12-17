@@ -4,7 +4,7 @@ import type { ThemeVariants } from '../../utils/theme'
 
 import { choiceInput, choiceLabelLayout, choiceLabelState } from '../../theme/base/choice'
 import { defineTheme } from '../../utils/theme'
-import { radioFieldset, radioLegend, segment, segmentInput, segmentRadiusVariant, segmentTrack } from '../RadioGroup/theme'
+import { radioFieldset, radioLegend, segment, segmentInput, segmentRadiusVariant, segmentSlide, segmentTrack } from '../RadioGroup/theme'
 
 /**
  * Receta de `UISegmentedControl`, con los slots `base` (el `<fieldset>`), `legend`, `options` (la pista), `option`
@@ -23,7 +23,7 @@ export const segmentedControlTheme = defineTheme({
 	slots: {
 		base: ['max-w-full', radioFieldset],
 		legend: radioLegend,
-		options: ['flex w-fit max-w-full flex-nowrap overflow-x-auto overscroll-x-contain [scrollbar-width:thin]', segmentTrack],
+		options: ['flex w-fit max-w-full flex-nowrap overflow-x-auto overscroll-x-contain [scrollbar-width:thin]', segmentTrack, segmentSlide],
 		option: [choiceLabelLayout, 'font-sans leading-tight', choiceLabelState, 'shrink-0 justify-center whitespace-nowrap', ...segment, 'has-focus-visible:outline-offset-[calc(var(--ui-focus-ring-width)*-1)]'],
 		input: [...choiceInput, segmentInput],
 	},

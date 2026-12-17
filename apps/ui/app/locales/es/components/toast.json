@@ -18,7 +18,7 @@
 		"apiNote": "La tabla recoge las propiedades de <code>UIToast</code>, que son también las opciones de <code>toast.add</code>. Los tipos <code>UIToastProps</code> y <code>UIToastContext</code> se exportan desde <code>@meekojs/ui/runtime</code>; los textos por defecto están en <code>feedback</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>).",
 		"a11y": {
 			"title": "Accesibilidad",
-			"text": "El aviso no toma el foco, así que no sirve para algo que el usuario deba responder: para eso usa un diálogo. <code>duration: 0</code> lo mantiene hasta que se cierra, y es lo adecuado para errores que hay que leer con calma."
+			"text": "El aviso no toma el foco, así que no sirve para algo que el usuario deba responder: para eso usa un diálogo. Se cierra con su botón o, con el dedo o el lápiz, deslizándolo hacia el final de la línea. <code>duration: 0</code> lo mantiene hasta que se cierra, y es lo adecuado para errores que hay que leer con calma."
 		}
 	}
 }

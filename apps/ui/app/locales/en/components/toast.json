@@ -18,7 +18,7 @@
 		"apiNote": "The table lists the properties of <code>UIToast</code>, which are also the options of <code>toast.add</code>. The <code>UIToastProps</code> and <code>UIToastContext</code> types are exported from <code>@meekojs/ui/runtime</code>; the default texts are in <code>feedback</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>).",
 		"a11y": {
 			"title": "Accessibility",
-			"text": "The notice does not take the focus, so it is not suitable for something the user must answer: use a dialog for that. <code>duration: 0</code> keeps it until it is closed, and is the right choice for errors that need to be read calmly."
+			"text": "The notice does not take the focus, so it is not suitable for something the user must answer: use a dialog for that. It closes with its button or, with a finger or a pen, by swiping it toward the end of the line. <code>duration: 0</code> keeps it until it is closed, and is the right choice for errors that need to be read calmly."
 		}
 	}
 }

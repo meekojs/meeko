@@ -6,7 +6,7 @@ import type { UIChoiceSize } from '../Checkbox/theme'
 import type { sliderTheme } from './theme'
 
 /**
- * Rango nativo con `model` numérico. `ui` añade clases a sus slots: `base` (el `<label>`), `header`, `label`, `value` e `input`.
+ * Rango nativo con `model` numérico. `ui` añade clases a sus slots: `base` (el `<label>`), `header`, `label`, `value`, `input` y `bubble`.
  * @example `<UISlider label="Volumen" min="0" max="100" step="1" />`
  */
 export type UISliderProps = Omit<ElementAttributes<'input'>, 'type' | 'value' | 'class' | 'size'> &
@@ -17,7 +17,8 @@ export type UISliderProps = Omit<ElementAttributes<'input'>, 'type' | 'value' | 
 			label: string
 			/**
 			 * Muestra el valor junto a la etiqueta: `true` para el número o una función que le da formato
-			 * (`(value) => value + ' %'`), que también lo dice a los lectores de pantalla (`aria-valuetext`).
+			 * (`(value) => value + ' %'`), que también lo dice a los lectores de pantalla (`aria-valuetext`). Mientras se arrastra el
+			 * pulgar, una burbuja (`bubble`) repite el valor sobre él.
 			 *
 			 * @since 2.1.0
 			 */

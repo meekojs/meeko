@@ -91,7 +91,16 @@ test('each layout has a single scrollbar, and the strip of the other one is not 
 		assert.equal(await links.evaluate((link) => link === globalThis.document.activeElement), true, 'Tab goes into the opened fold')
 		await summary.focus()
 		await page.keyboard.press('Space')
-		assert.equal(await links.isVisible(), false, 'Space closes it')
+		// The fold closes with a transition: its content is there until it ends.
+		await links.waitFor({ state: 'hidden', timeout: 3000 })
+		assert.equal(
+			await page
+				.locator('details')
+				.first()
+				.evaluate((details) => details.open),
+			false,
+			'Space closes it',
+		)
 		assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), true, 'no sideways scroll')
 		await page.setViewportSize({ width: 1440, height: 900 })
 		assert.equal(await summary.isVisible(), false)

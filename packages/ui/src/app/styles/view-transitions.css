@@ -78,10 +78,12 @@ html:active-view-transition-type(ui-theme)::view-transition-group(root) {
 
 /* <UIToast> (Toast/theme.ts): its exit. A toast closes by itself at any moment, so its exit must not cost the click
    that lands on the page. */
-html:active-view-transition-type(ui-toast-close)::view-transition {
+html:active-view-transition-type(ui-toast-close)::view-transition,
+html:active-view-transition-type(ui-toast-swipe)::view-transition {
 	pointer-events: none;
 }
-html:active-view-transition-type(ui-toast-close)::view-transition-group(root) {
+html:active-view-transition-type(ui-toast-close)::view-transition-group(root),
+html:active-view-transition-type(ui-toast-swipe)::view-transition-group(root) {
 	animation-duration: var(--ui-duration-base);
 }
 html:active-view-transition-type(ui-toast-close)::view-transition-old(ui-toast) {
@@ -91,5 +93,51 @@ html:active-view-transition-type(ui-toast-close)::view-transition-old(ui-toast) 
 	to {
 		transform: translateY(var(--ui-space-2));
 		opacity: var(--ui-opacity-hidden);
+	}
+}
+
+/* A toast dismissed by dragging it (utils/swipe.ts) goes on from where the finger let go, toward the end of the line:
+   Toast/theme.ts names it by the side it leaves through, only during this type. */
+html:active-view-transition-type(ui-toast-swipe)::view-transition-old(ui-toast-right) {
+	animation: ui-toast-swipe-right var(--ui-duration-base) var(--ui-ease-in) both;
+}
+html:active-view-transition-type(ui-toast-swipe)::view-transition-old(ui-toast-left) {
+	animation: ui-toast-swipe-left var(--ui-duration-base) var(--ui-ease-in) both;
+}
+@keyframes ui-toast-swipe-right {
+	to {
+		transform: translateX(50%);
+		opacity: var(--ui-opacity-hidden);
+	}
+}
+@keyframes ui-toast-swipe-left {
+	to {
+		transform: translateX(-50%);
+		opacity: var(--ui-opacity-hidden);
+	}
+}
+
+/*
+ * <UIDataTable> (DataTable/theme.ts): sorting a column. Its rows (`match-element`, a name for each row without
+ * writing one) slide to their new place, only in the table that sorts; the rest of the page does not animate, as with
+ * `ui-tab`. In a browser without `match-element` no row is named, and the rows change at once. The clicks reach the page
+ * meanwhile: the header is pressed several times in a row to go round its orders.
+ */
+html:active-view-transition-type(ui-table-sort)::view-transition {
+	pointer-events: none;
+}
+html:active-view-transition-type(ui-table-sort)::view-transition-group(root) {
+	animation: none;
+}
+html:active-view-transition-type(ui-table-sort)::view-transition-old(root) {
+	display: none;
+}
+html:active-view-transition-type(ui-table-sort)::view-transition-new(root) {
+	animation: none;
+}
+@supports (view-transition-name: match-element) {
+	html:active-view-transition-type(ui-table-sort)::view-transition-group(*.ui-table-row) {
+		animation-duration: var(--ui-duration-slow);
+		animation-timing-function: var(--ui-ease-in-out);
 	}
 }

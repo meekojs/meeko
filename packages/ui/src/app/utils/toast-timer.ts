@@ -19,7 +19,7 @@ export function toastDuration({ duration, color, actions }: ToastDurationSource)
 }
 
 /** The reasons for which a toast holds its timer, besides the page being hidden. */
-export type ToastHold = 'pointer' | 'focus'
+export type ToastHold = 'pointer' | 'focus' | 'swipe'
 
 export interface ToastTimer {
 	/** Holds or releases the timer for a reason: it runs only when nothing holds it and the page is visible. */

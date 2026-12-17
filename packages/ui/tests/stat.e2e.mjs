@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { launchBrowser } from './helpers/browser.mjs'
 import { startDemo } from './helpers/demo.mjs'
+import { createNativeApp } from './helpers/native-app.mjs'
 
 /** The role and accessible name that Chromium computes for the element of `selector`. */
 async function accessible(page, selector) {
@@ -159,5 +161,142 @@ test('UIStat as a key figure and UISparkline: SSR without JavaScript, compact by
 	assert.equal(await english.locator('#kpi-wide').getByRole('img', { name: 'Trend: minimum 8.2, maximum 12.4, latest 12.4', exact: true }).count(), 1)
 	await english.close()
 
+	assert.deepEqual(errors, [])
+})
+
+const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
+
+const effectsPage = `<script lang="ts">
+	import { signal } from '@meekojs/meeko'
+
+	const low = signal(50)
+	const high = signal(100)
+	const big = signal(0)
+	const days = ['lun', 'mar', 'mié', 'jue', 'vie']
+</script>
+
+<template>
+	<main style="padding: 0; margin: 0; display: grid; gap: 24px; width: 100%;">
+		<UISlider id="s-mid" label="Volumen" bind:showValue="(value) => value + ' %'" model="low" />
+		<UISlider id="s-end" label="Brillo" bind:showValue="true" model="high" />
+		<UISlider id="s-start" label="Zoom" size="xl" bind:showValue="(value) => value + ' veces'" model="big" />
+		<UISlider id="s-none" label="Sin valor" />
+		<div id="spark" style="width: 160px;">
+			<UISparkline interactive area bind:values="[3, 5, Number.NaN, 8, 4]" bind:pointLabels="days" bind:format="{ maximumFractionDigits: 0 }" />
+		</div>
+		<div id="spark-edge" style="width: 112px; margin-inline-start: auto;">
+			<UISparkline interactive bind:values="[1, 2, 3]" bind:pointLabels="days" />
+		</div>
+		<div id="spark-one"><UISparkline interactive bind:values="[7]" /></div>
+		<div id="spark-empty"><UISparkline interactive bind:values="[]" /></div>
+	</main>
+</template>
+`
+
+test('UISlider showValue shows its bubble only while the thumb is dragged, and UISparkline interactive marks the point of the pointer and the keyboard', { timeout: 180_000 }, async (context) => {
+	const { origin } = await createNativeApp(context, { 'app/pages/effects.meeko': effectsPage, 'app/pages/effects.route.ts': route })
+	const browser = await launchBrowser()
+	context.after(() => browser.close())
+	const tab = await browser.newPage({ viewport: { width: 390, height: 800 } })
+	const errors = []
+	tab.on('pageerror', (error) => errors.push(error.message))
+	tab.on('console', (message) => {
+		if ((message.type() === 'error' && !message.text().includes('404')) || /hydrat/i.test(message.text())) errors.push(message.text())
+	})
+	await tab.goto(`${origin}/effects`, { waitUntil: 'networkidle' })
+	await tab.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
+
+	// The bubble: invisible at rest and when the slider has no `showValue`; with the thumb pressed it shows over the thumb.
+	const geometry = (id) =>
+		tab.locator(`#${id}`).evaluate((input) => {
+			const label = input.closest('label')
+			const bubble = label.lastElementChild
+			const box = (element) => element.getBoundingClientRect()
+			const [range, bubbleBox, labelBox] = [box(input), box(bubble), box(label)]
+			const thumb = parseFloat(globalThis.getComputedStyle(input).getPropertyValue('--ui-slider-thumb')) || 16
+			return { range, bubble: bubbleBox, label: labelBox, opacity: globalThis.getComputedStyle(bubble).opacity, thumb, pointerEvents: globalThis.getComputedStyle(bubble).pointerEvents, text: globalThis.getComputedStyle(bubble, '::before').content.replaceAll('"', ''), scroll: globalThis.document.documentElement.scrollWidth, width: globalThis.innerWidth }
+		})
+	assert.equal((await geometry('s-mid')).opacity, '0')
+	assert.equal(await tab.locator('#s-none').evaluate((input) => input.closest('label').lastElementChild === input), true, 'no bubble without showValue')
+	const mid = await tab.locator('#s-mid').boundingBox()
+	await tab.mouse.move(mid.x + mid.width / 2, mid.y + mid.height / 2)
+	await tab.mouse.down()
+	await tab.waitForFunction(() => globalThis.getComputedStyle(globalThis.document.querySelector('#s-mid').closest('label').lastElementChild).opacity === '1')
+	const held = await geometry('s-mid')
+	assert.equal(held.text, '50 %')
+	assert.equal(held.pointerEvents, 'none')
+	assert.ok(Math.abs(held.bubble.left + held.bubble.width / 2 - (held.range.left + held.range.width / 2)) <= 1, 'centered over the thumb in the middle')
+	assert.ok(held.bubble.bottom <= held.range.top + held.range.height / 2, 'above the thumb')
+	await tab.mouse.up()
+	await tab.waitForFunction(() => globalThis.getComputedStyle(globalThis.document.querySelector('#s-mid').closest('label').lastElementChild).opacity === '0')
+
+	// At the ends, in a label that touches the edges of the page, it stays inside it: the page does not widen. Both ways of writing.
+	for (const dir of ['ltr', 'rtl'])
+		for (const [id, value] of [
+			['s-end', '100'],
+			['s-start', '0'],
+		]) {
+			await tab.evaluate((direction) => (globalThis.document.documentElement.dir = direction), dir)
+			const box = await tab.locator(`#${id}`).boundingBox()
+			await tab.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+			await tab.mouse.down()
+			// Drag to the end that the value asks for: the maximum is at the right in a document from the left, and at the left in the other.
+			await tab.mouse.move((value === '100') === (dir === 'ltr') ? box.x + box.width + 20 : box.x - 20, box.y + box.height / 2, { steps: 4 })
+			await tab.waitForFunction((name) => globalThis.getComputedStyle(globalThis.document.querySelector(name).closest('label').lastElementChild).opacity === '1', `#${id}`)
+			const end = await geometry(id)
+			assert.equal(String(parseFloat(end.text)), value, `${dir} ${id}: dragged to its end`)
+			assert.ok(end.bubble.left >= end.label.left - 0.5 && end.bubble.right <= end.label.right + 0.5, `${dir} ${id}=${value}: inside its label (${end.bubble.left}..${end.bubble.right} in ${end.label.left}..${end.label.right})`)
+			assert.ok(end.scroll <= end.width, `${dir} ${id}: the page does not widen`)
+			await tab.mouse.up()
+			await tab.waitForFunction((name) => globalThis.getComputedStyle(globalThis.document.querySelector(name).closest('label').lastElementChild).opacity === '0', `#${id}`)
+		}
+	await tab.evaluate(() => (globalThis.document.documentElement.dir = 'ltr'))
+
+	// The sparkline: the pointer marks the nearest point and says its value with its label; the last label is the one of the original series.
+	const frame = tab.locator('#spark [role="img"]')
+	assert.equal(await frame.getAttribute('tabindex'), '0', 'a stop of Tab once hydrated')
+	assert.equal(await tab.locator('#spark [aria-hidden="true"][style]').count(), 0, 'nothing is marked at rest')
+	const spark = await frame.boundingBox()
+	await tab.mouse.move(spark.x + spark.width - 2, spark.y + spark.height / 2)
+	const tooltip = tab.locator('#spark span.absolute').last()
+	await tooltip.waitFor()
+	assert.equal((await tooltip.textContent()).replace(/\s+/g, ' ').trim(), 'vie 4', 'the fifth value is the label of the fifth day, though the third value was left out')
+	const dot = await tab.locator('#spark span.absolute').first().boundingBox()
+	assert.ok(Math.abs(dot.x + dot.width / 2 - (spark.x + spark.width)) <= 1 && Math.abs(dot.width - dot.height) < 0.5, 'a round dot on the last point')
+	const tip = await tooltip.boundingBox()
+	assert.ok(tip.x + tip.width <= spark.x + spark.width + 1, 'the tooltip does not leave through the end')
+	await tab.mouse.move(spark.x + 1, spark.y + spark.height / 2)
+	await tab.waitForFunction(() => globalThis.document.querySelector('#spark span.absolute:last-of-type')?.textContent?.includes('lun'))
+	const first = await tab.locator('#spark span.absolute').last().boundingBox()
+	assert.ok(first.x >= spark.x - 1, 'nor through the start')
+	await tab.mouse.move(0, 0)
+	assert.equal(await tab.locator('#spark span.absolute').count(), 0, 'the pointer leaves, the point goes')
+
+	// The keyboard does the same with the arrows, Home and End, a live region says it, and Escape clears it.
+	await tab.locator('#s-none').focus()
+	await tab.keyboard.press('Tab')
+	assert.equal(await frame.evaluate((element) => element === globalThis.document.activeElement), true, 'the next stop of Tab after the last slider')
+	const live = tab.locator('#spark [aria-live]')
+	assert.equal(await live.textContent(), 'lun: 3')
+	await tab.keyboard.press('ArrowRight')
+	await tab.keyboard.press('ArrowRight')
+	assert.equal(await live.textContent(), 'jue: 8', 'the value left out has no stop')
+	await tab.keyboard.press('End')
+	assert.equal(await live.textContent(), 'vie: 4')
+	await tab.keyboard.press('Home')
+	assert.equal(await live.textContent(), 'lun: 3')
+	await tab.keyboard.press('Escape')
+	assert.equal(await tab.locator('#spark span.absolute').count(), 0)
+
+	// The tooltip of a narrow sparkline at the end of the row stays inside the page, and a series of one value or of none does not break.
+	const edge = await tab.locator('#spark-edge [role="img"]').boundingBox()
+	await tab.mouse.move(edge.x + edge.width - 1, edge.y + 5)
+	await tab.locator('#spark-edge span.absolute').last().waitFor()
+	assert.ok((await tab.locator('#spark-edge span.absolute').last().boundingBox()).x + (await tab.locator('#spark-edge span.absolute').last().boundingBox()).width <= 390, 'inside the viewport')
+	const one = await tab.locator('#spark-one [role="img"]').boundingBox()
+	await tab.mouse.move(one.x + 3, one.y + 5)
+	await tab.waitForFunction(() => globalThis.document.querySelector('#spark-one span.absolute:last-of-type')?.textContent?.trim() === '7')
+	assert.equal(await tab.locator('#spark-empty [role="img"]').getAttribute('tabindex'), null, 'no points, no stop of Tab')
+	await tab.screenshot({ path: process.env.MEEKO_SHOT ? `${process.env.MEEKO_SHOT}-effects.png` : undefined })
 	assert.deepEqual(errors, [])
 })

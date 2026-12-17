@@ -1,5 +1,13 @@
 # Cambios de Meeko UI
 
+## Sin publicar
+
+- **`UIToast` se descarta y `UIDrawer` se cierra arrastrándolos con el dedo o el lápiz**, hacia el borde donde están. `UIDrawer` pregunta antes a `beforeDismiss`, como con su botón, y no se arrastra con `closedBy="none"` ([#540](https://github.com/meekojs/meeko/issues/540)).
+- **`UISparkline interactive`** marca el punto más cercano al puntero y enseña su valor; con el teclado, las flechas, Inicio, Fin y Escape. `pointLabels` añade un texto a cada punto, como el día. Sin `interactive`, el HTML no cambia ([#540](https://github.com/meekojs/meeko/issues/540)).
+- **`UISlider` con `showValue` enseña el valor sobre el pulgar mientras se arrastra.** Su slot es `bubble`. Los tokens `--ui-slider-track` y `--ui-slider-thumb` de cada `size` se aplican ahora en `base` y no en `input` ([#540](https://github.com/meekojs/meeko/issues/540)).
+- **Las filas de `UIDataTable` se deslizan a su sitio al ordenar** desde una cabecera, con 50 filas pintadas como máximo. No se animan con `manual` ni en una tabla que se desplaza por dentro ([#540](https://github.com/meekojs/meeko/issues/540)).
+- **Los cambios de estado se ven:** `UIAccordion` y `UIDisclosure` abren por su altura, el relleno de `UISegmentedControl` y `UIRadioGroup layout="segmented"` se desliza, la marca de `UICheckbox` y el resultado de `UICopyButton` y `UICodeBlock` aparecen, y los botones se encogen un poco al pulsarlos. Para quitar esto último, `--ui-press-scale: 1`. Nada se anima con `prefers-reduced-motion` ([#540](https://github.com/meekojs/meeko/issues/540)).
+
 ## 2.3.0 — 2026-12-16
 
 - **`UIDiff wrap`** parte las líneas largas en lugar de desplazarlas en horizontal, como `wrap` de `UICodeBlock`, y el color de cada línea cubre todo el ancho del bloque. Sirve para comparar prosa o Markdown, donde cada párrafo es una línea ([#489](https://github.com/meekojs/meeko/issues/489)).

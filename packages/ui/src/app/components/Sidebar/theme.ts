@@ -6,6 +6,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { chevron } from '../../theme/base/chevron'
+import { disclosureFold } from '../../theme/base/disclosure'
 import { focusRing, focusRingInset } from '../../theme/base/focus'
 import { initialScrollMargin, initialScrollToCurrent } from '../../theme/base/initial-scroll'
 import { defineTheme } from '../../utils/theme'
@@ -101,14 +102,7 @@ export const sidebarTheme = defineTheme({
 		// The bar that carries the button of the drawer; the app can leave it empty and open the drawer by itself.
 		bar: 'hidden max-sidebar:flex max-sidebar:min-h-(--ui-control-height-lg) max-sidebar:items-center max-sidebar:gap-3 max-sidebar:border-b-(length:--ui-border-width) max-sidebar:border-b-ui-border max-sidebar:px-(--ui-container-gutter-md) not-has-[*]:max-sidebar:hidden',
 		// A submenu: a native <details> that opens by its height where the browser animates to `auto`.
-		submenu: [
-			'flex min-w-0 flex-1 flex-col',
-			'supports-[interpolate-size:allow-keywords]:[interpolate-size:allow-keywords]',
-			'supports-[interpolate-size:allow-keywords]:details-content:[block-size:0] supports-[interpolate-size:allow-keywords]:details-content:overflow-clip',
-			'supports-[interpolate-size:allow-keywords]:details-content:[transition:block-size_var(--ui-duration-base)_var(--ui-ease-out),content-visibility_var(--ui-duration-base)_allow-discrete]',
-			'supports-[interpolate-size:allow-keywords]:open:details-content:[block-size:auto]',
-			'motion-reduce:details-content:[transition:none]',
-		],
+		submenu: ['flex min-w-0 flex-1 flex-col', disclosureFold],
 		// The <summary> of a submenu, or the button of its flyout on the rail: the row of one that holds the current page is in the color of the text.
 		summary: 'list-none [&::-webkit-details-marker]:hidden data-current:text-ui-foreground aria-expanded:bg-ui-hover aria-expanded:text-ui-foreground',
 		chevron: ['ms-auto flex-none', chevron],

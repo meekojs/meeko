@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { launchBrowser, skipUnlessChromium } from './helpers/browser.mjs'
+import { finger } from './helpers/finger.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const route = "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n"
@@ -17,6 +18,7 @@ const page = `<script lang="ts">
 	const add = () => toast.add({ text: 'Aviso ' + ++count, duration: 0 })
 	const addTimed = () => toast.add({ text: 'Temporal ' + ++count })
 	const addDanger = () => toast.add({ text: 'Error ' + ++count, color: 'danger' })
+	const addShort = () => toast.add({ text: 'Breve ' + ++count, duration: 2500 })
 </script>
 
 <template>
@@ -25,6 +27,7 @@ const page = `<script lang="ts">
 		<button id="add" type="button" on:click="add">Añadir</button>
 		<button id="add-timed" type="button" on:click="addTimed">Temporal</button>
 		<button id="add-danger" type="button" on:click="addDanger">Error</button>
+		<button id="add-short" type="button" on:click="addShort">Breve</button>
 		<button id="open" type="button" on:click="() => (first.value = true)">Abrir</button>
 		<UIAlert dismiss title="Un aviso" description="Se puede cerrar" />
 		<button id="after-alert" type="button">Tras el aviso</button>
@@ -39,11 +42,11 @@ const page = `<script lang="ts">
 </template>
 `
 
-async function visit(context, size = { width: 1280, height: 800 }, files = {}) {
+async function visit(context, size = { width: 1280, height: 800 }, files = {}, pageOptions = {}) {
 	const { origin } = await createNativeApp(context, { 'app/pages/toasts.meeko': page, 'app/pages/toasts.route.ts': route, ...files })
 	const browser = await launchBrowser()
 	context.after(() => browser.close())
-	const tab = await browser.newPage({ viewport: size })
+	const tab = await browser.newPage({ viewport: size, ...pageOptions })
 	await tab.goto(`${origin}/toasts`, { waitUntil: 'networkidle' })
 	await tab.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
 	return tab
@@ -190,4 +193,121 @@ test('the host of the toasts keeps clear of the safe area of the device, and sit
 	assert.deepEqual(await corner(), { bottom: '34px', right: '44px' })
 	await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 4, left: 0, right: 0 } })
 	assert.deepEqual(await corner(), { bottom: '16px', right: '16px' }, 'a small inset does not take the 1rem away')
+})
+
+const phone = { width: 390, height: 844 }
+const onlyChromium = skipUnlessChromium('the finger is a touch event of the protocol of Chromium')
+
+/** A phone with a toast in view: the finger, where the toast is, and what the page needs to be left clean. */
+async function withToast(context, button = '#add') {
+	const tab = await visit(context, phone, {}, { hasTouch: true })
+	const touch = await finger(tab)
+	await tab.locator(button).click()
+	await toasts(tab).first().waitFor()
+	const toast = toasts(tab).first()
+	const box = await toast.boundingBox()
+	return { tab, touch, toast, box, y: box.y + box.height / 2 }
+}
+/** How far the toast is from where it was, along the line, and what it shows of itself. */
+const moved = (toast, box) => toast.evaluate((element, x) => ({ dx: Math.round(element.getBoundingClientRect().x - x), opacity: Number(globalThis.getComputedStyle(element).opacity), style: element.getAttribute('style') }), box.x)
+const settled = (toast) => toast.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+
+test('a toast dragged toward the end of the line follows the finger, fades, and leaves by the path of its button', { timeout: 300_000, skip: onlyChromium }, async (context) => {
+	const { tab, touch, toast, box, y } = await withToast(context)
+	await tab.locator('#before').focus()
+	await dismiss(tab, 0).focus()
+	const x = box.x + 40
+	await touch.down(x, y)
+	await touch.slide({ x, y }, { x: x + 120, y })
+	const during = await moved(toast, box)
+	assert.ok(during.dx > 90 && during.dx <= 120, `it follows the finger: ${during.dx}px`)
+	assert.ok(during.opacity < 0.9, `it fades as it goes: ${during.opacity}`)
+	assert.equal(await host(tab).evaluate((element) => globalThis.getComputedStyle(element).overflowX), 'visible', 'its host does not cut it off at its edge')
+	// Past 40% of its width: it goes on from where the finger is, not from its place.
+	await touch.slide({ x: x + 120, y }, { x: x + 200, y })
+	await tab.evaluate(() => {
+		const start = globalThis.document.startViewTransition.bind(globalThis.document)
+		globalThis.document.startViewTransition = (options) => {
+			const transition = start(options)
+			globalThis.__swipeExit = { types: [...transition.types] }
+			void transition.ready.then(() => {
+				const group = globalThis.getComputedStyle(globalThis.document.documentElement, '::view-transition-group(ui-toast-right)')
+				globalThis.__swipeExit.from = new globalThis.DOMMatrix(group.transform).e
+				globalThis.__swipeExit.animations = globalThis.document.getAnimations().map((animation) => animation.effect?.pseudoElement)
+			})
+			return transition
+		}
+	})
+	// The browser delivers the moves of the finger a frame at a time.
+	await touch.rest(100)
+	const letGo = (await moved(toast, box)).dx + box.x
+	await touch.hold(300)
+	await touch.up()
+	await toast.waitFor({ state: 'detached', timeout: 3000 })
+	const exit = await tab.evaluate(() => globalThis.__swipeExit)
+	assert.deepEqual(exit.types, ['ui-toast-swipe'])
+	assert.ok(Math.abs(exit.from - letGo) < 2, `the exit starts where it was let go (${exit.from} against ${letGo})`)
+	assert.ok(exit.animations.includes('::view-transition-old(ui-toast-right)'), JSON.stringify(exit.animations))
+	assert.equal(await tab.evaluate(() => globalThis.document.activeElement?.id), 'before', 'the focus goes where it was, as with the button')
+	assert.equal(await host(tab).getAttribute('style'), null, 'nothing is left in line')
+})
+
+test('a toast let go short of the threshold goes back, nothing is clicked, and its timer waits meanwhile', { timeout: 300_000, skip: onlyChromium }, async (context) => {
+	const { tab, touch, toast, box, y } = await withToast(context, '#add-short')
+	// From its close button: the drag is not a press on it.
+	const button = await dismiss(tab, 0).boundingBox()
+	const x = button.x + button.width / 2
+	await touch.down(x, y)
+	await touch.slide({ x, y }, { x: x + 50, y })
+	assert.ok((await moved(toast, box)).dx > 30, 'it is being dragged')
+	// Longer than the 2.5 s it has.
+	await touch.rest(3000)
+	assert.equal(await toasts(tab).count(), 1, 'it waits while it is held')
+	await touch.up()
+	await settled(toast)
+	const after = await moved(toast, box)
+	assert.deepEqual({ dx: after.dx, opacity: after.opacity, style: after.style }, { dx: 0, opacity: 1, style: null }, 'it is back, with nothing in line')
+	assert.equal(await toasts(tab).count(), 1, 'its close button was not pressed')
+	await toast.waitFor({ state: 'detached', timeout: 5000 })
+})
+
+test('a toast dragged the other way does not move, and in RTL the end of the line is the left, where a flick is enough', { timeout: 300_000, skip: onlyChromium }, async (context) => {
+	const tab = await visit(context, phone, {}, { hasTouch: true })
+	await tab.evaluate(() => (globalThis.document.documentElement.dir = 'rtl'))
+	const touch = await finger(tab)
+	await tab.locator('#add').click()
+	const toast = toasts(tab).first()
+	await toast.waitFor()
+	const box = await toast.boundingBox()
+	const y = box.y + box.height / 2
+	const x = box.x + box.width - 40
+	assert.ok(box.x < 100, 'in RTL it is in the left corner')
+	await touch.down(x, y)
+	await touch.slide({ x, y }, { x: x + 40, y })
+	assert.equal((await moved(toast, box)).dx, 0, 'toward the start of the line it stays')
+	await touch.slide({ x: x + 40, y }, { x: x - 60, y }, 5)
+	assert.ok((await moved(toast, box)).dx < -20, 'toward the end it goes')
+	// A short drag, but fast: well under 40% of its width.
+	await touch.up()
+	await toast.waitFor({ state: 'detached', timeout: 3000 })
+})
+
+test('a vertical drag on a toast scrolls the page and does not drag it, and a second finger abandons the drag', { timeout: 300_000, skip: onlyChromium }, async (context) => {
+	const { tab, touch, toast, box, y } = await withToast(context)
+	const x = box.x + 60
+	await touch.down(x, y)
+	await touch.scroll({ x, y }, -20, () => globalThis.scrollY > 20)
+	await touch.up()
+	assert.ok((await tab.evaluate(() => globalThis.scrollY)) > 20, 'the page scrolls')
+	const still = await moved(toast, box)
+	assert.deepEqual({ dx: still.dx, style: still.style }, { dx: 0, style: null }, 'the toast stays')
+	await touch.down(x, y)
+	await touch.slide({ x, y }, { x: x + 60, y })
+	assert.ok((await moved(toast, box)).dx > 30, 'it is being dragged')
+	await touch.another({ x: x + 60, y }, 20, 400)
+	await settled(toast)
+	const back = await moved(toast, box)
+	assert.deepEqual({ dx: back.dx, style: back.style }, { dx: 0, style: null }, 'a second finger puts it back')
+	await touch.up()
+	assert.equal(await toasts(tab).count(), 1)
 })

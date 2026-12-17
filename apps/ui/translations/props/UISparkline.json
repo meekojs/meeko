@@ -28,7 +28,15 @@
 		"en": "Format of the numbers of the summary, such as `{ style: 'currency', currency: 'EUR' }`."
 	},
 	"class": {
-		"es": "Clases adicionales del `<svg>`; equivale a `ui.base`.",
-		"en": "Additional classes of the `<svg>`; the same as `ui.base`."
+		"es": "Clases adicionales del `<svg>` (con `interactive`, del `<span>` que lo contiene); equivale a `ui.base`.",
+		"en": "Additional classes of the `<svg>` (with `interactive`, of the `<span>` that contains it); the same as `ui.base`."
+	},
+	"interactive": {
+		"es": "Marca con un punto el valor más cercano al puntero y lo muestra en un tooltip, con el formato de `format`; con el teclado (el sparkline recibe el foco al tabular, tras hidratar), las flechas, Inicio y Fin mueven el punto, un lector de pantalla oye su valor y Escape lo quita. Con `interactive` la raíz es un `<span>` que contiene el `<svg>`; sin ella, el `<svg>` de siempre. Los valores que no son números finitos se omiten: sin ninguno, o con un solo valor, también funciona.",
+		"en": "Marks the value closest to the pointer with a dot and shows it in a tooltip, in the format of `format`; with the keyboard (the sparkline takes the focus with Tab, after hydration), the arrows, Home and End move the dot, a screen reader hears its value and Escape removes it. With `interactive` the root is a `<span>` that contains the `<svg>`; without it, the usual `<svg>`. Values that are not finite numbers are skipped: with none, or with a single value, it works too."
+	},
+	"pointLabels": {
+		"es": "Un texto por punto, el día o la hora de cada valor, que el tooltip y el lector de pantalla leen antes del valor. Van en el orden de `values`: la etiqueta de un valor omitido no se usa.",
+		"en": "One text per point, the day or the time of each value, which the tooltip and the screen reader give before the value. They go in the order of `values`: the label of a skipped value is not used."
 	}
 }

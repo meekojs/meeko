@@ -25,6 +25,24 @@ export const radioLegend = 'mb-2 p-0 text-sm/[inherit] font-medium'
  */
 export const segmentTrack = 'gap-0.5 border-(length:--ui-border-width) border-solid border-transparent bg-[color-mix(in_oklab,var(--ui-control)_90%,var(--ui-surface))] p-0.5 has-aria-invalid:border-ui-invalid has-aria-invalid:[--ui-focus:var(--ui-invalid)]'
 
+/**
+ * The chosen segment's fill slides from one segment to the next where CSS anchor positioning exists: the track is
+ * the box (`relative`, so it scrolls with it) and the scope of the anchor, the chosen label is the anchor, and the
+ * ::before of the track is the fill, which follows it and transitions its place. The inputs are native radios, so the
+ * change is already applied when it is seen: only a transition of the insets can animate it. With no anchor support, or
+ * with no segment chosen, the label keeps its own fill and the fill hides. The classes are written whole, as
+ * Tailwind reads the source. A disabled chosen segment dims its fill like its label.
+ */
+export const segmentSlide = [
+	'relative [anchor-scope:--ui-segment-current]',
+	'before:hidden supports-[anchor-name:--ui-segment-current]:has-checked:before:block',
+	'before:absolute before:rounded-[inherit] before:bg-ui-accent before:pointer-events-none before:[position-anchor:--ui-segment-current]',
+	'supports-[anchor-name:--ui-segment-current]:before:top-[anchor(top)] supports-[anchor-name:--ui-segment-current]:before:left-[anchor(left)]',
+	'supports-[anchor-name:--ui-segment-current]:before:h-[anchor-size(height)] supports-[anchor-name:--ui-segment-current]:before:w-[anchor-size(width)]',
+	'before:transition-[top,left,width,height,opacity] before:duration-(--ui-duration-base) before:ease-out motion-reduce:before:transition-none motion-reduce:before:duration-0',
+	'has-[:checked:disabled]:before:opacity-(--ui-opacity-disabled)',
+]
+
 /** The radii of a segmented track, `none` to `full`; its segments inherit it (`segmentShape`). */
 export type SegmentRadius = keyof typeof variants.radius
 
@@ -55,7 +73,8 @@ export const segment = [
 	// track. Its weight never changes (a heavier label would move its neighbours). The classes are written whole, here and
 	// in <UINavigationTabs>: Tailwind reads the source and would not see one built from its state. Under forced colors,
 	// which drop the fill, an outline tells it.
-	'has-checked:bg-ui-accent has-checked:text-ui-accent-foreground',
+	// Where the fill slides (`segmentSlide`), the track draws it and the label keeps only the text and its anchor.
+	'not-supports-[anchor-name:--ui-segment-current]:has-checked:bg-ui-accent has-checked:text-ui-accent-foreground has-checked:[anchor-name:--ui-segment-current]',
 	'forced-colors:has-checked:outline-(length:--ui-border-width) forced-colors:has-checked:outline-solid forced-colors:has-checked:-outline-offset-(--ui-border-width)',
 	// The line of `focusRing` (theme/base/focus.ts), on the label that holds the focused input, without the halo: the
 	// segments are side by side and a halo would cover the next one.
@@ -112,7 +131,7 @@ export const radioGroupTheme = defineTheme({
 				input: [choiceBoxBorder, choiceFirstLine.input],
 			},
 			segmented: {
-				options: ['w-fit', segmentTrack],
+				options: ['w-fit', segmentTrack, segmentSlide],
 				option: [...segment, 'min-h-(--ui-control-height-sm) px-3 has-focus-visible:outline-offset-(--ui-focus-ring-offset)'],
 				input: segmentInput,
 			},

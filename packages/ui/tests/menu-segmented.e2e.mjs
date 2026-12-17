@@ -197,4 +197,30 @@ test('UIMenu and UISegmentedControl in Chromium', { timeout: 240_000 }, async (t
 		assert.deepEqual(errors, [])
 		await context.close()
 	})
+
+	await t.test('the fill of the chosen segment ends over the option, and is not animated on the first paint', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/segmented')
+		if (await tab.evaluate(() => globalThis.CSS.supports('anchor-name', '--a'))) {
+			// The ::before of the track is the fill: its place against the label that holds the checked radio.
+			const gap = (value) =>
+				tab.evaluate((chosen) => {
+					const track = globalThis.document.querySelector('fieldset > div')
+					const label = [...track.querySelectorAll('label')].find((option) => option.textContent.trim() === chosen)
+					const fill = globalThis.getComputedStyle(track, '::before')
+					return Math.max(Math.abs(parseFloat(fill.left) - label.offsetLeft), Math.abs(parseFloat(fill.width) - label.offsetWidth), Math.abs(parseFloat(fill.top) - label.offsetTop), Math.abs(parseFloat(fill.height) - label.offsetHeight))
+				}, value)
+			assert.ok((await gap('30 días')) < 1, 'it is on the chosen option at first, with no slide to get there')
+			await tab.getByRole('radio', { name: '90 días' }).click()
+			await tab.waitForFunction(() => globalThis.document.querySelector('#days')?.textContent === '90')
+			await tab.waitForFunction(() => {
+				const track = globalThis.document.querySelector('fieldset > div')
+				const label = [...track.querySelectorAll('label')].find((option) => option.textContent.trim() === '90 días')
+				return Math.abs(parseFloat(globalThis.getComputedStyle(track, '::before').left) - label.offsetLeft) < 1
+			})
+			assert.ok((await gap('90 días')) < 1, 'it ends on the new option')
+			assert.equal(await tab.evaluate(() => globalThis.getComputedStyle([...globalThis.document.querySelectorAll('fieldset > div label')].find((option) => option.textContent.trim() === '90 días')).backgroundColor), 'rgba(0, 0, 0, 0)', 'the label itself is not filled: the fill under it is')
+		}
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
 })

@@ -110,7 +110,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UIDisclosure`: One `<details>`; the same `name` makes an exclusive group. Props: `summary*`, `open`, `name`, `lazy`, `loadingDelay`. Models: `model:open`. S: `default`, `loading`, `error(error, retry)`.
 - `UIProgress` (1.16): Progress bar, indeterminate without `value`. Props: `label`, `aria-label`, `aria-labelledby`, `aria-valuetext`, `value`, `color`, `size: sm|md|lg`, `max`, `variant: soft|solid`, `thresholds: {at, color}[]`.
 - `UIProse`: Content typography. Props: `as: article|div|section`, `html`. S: `default`.
-- `UISparkline`: Inline mini chart. Props: `values*`, `area`, `color`, `min`, `max`, `label`, `format`.
+- `UISparkline`: Inline mini chart. Props: `values*`, `area`, `color`, `min`, `max`, `label`, `format`, `interactive`, `pointLabels`.
 - `UIStat`: Key figure. Props: `href`, `to`, `params`, `search`, `resolve`, `target`, `rel`, `linkLabel`, `label*`, `value`, `hint`, `good: up|down`, `detail`, `change`, `period`, `trend`, `noChangeLabel`, `changeFormat`, `changeDirection: flat|up|down`, `trendLabel`. S: `label`, `value`, `detail`.
 - `UIStatusDot` (1.16): Status dot, decorative unless it has `label`. Props: `color`, `size: sm|md|lg`, `glow`, `pulse`, `label`.
 - `UISteps` (1.16): Steps of a process as an `<ol>`. Props: `items*: {title, description?, date?, icon?, status?}[]`, `current`, `variant: list|dots|numbered|timeline`, `orientation: horizontal|vertical`, `size: sm|md`, `color`. S: `aside(item, index)`, `content(item, index)`.

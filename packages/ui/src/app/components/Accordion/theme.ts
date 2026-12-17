@@ -3,7 +3,7 @@
 // card. A row touches the next one, so its focus ring goes inside.
 import type { ThemeVariants } from '../../utils/theme'
 
-import { disclosureSummary } from '../../theme/base/disclosure'
+import { disclosureFold, disclosureSummary } from '../../theme/base/disclosure'
 import { focusRingInset } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
@@ -28,8 +28,8 @@ const line = 'border-solid border-ui-border'
 export const accordionTheme = defineTheme({
 	slots: {
 		base: 'font-sans',
-		/** Una sección: el `<details>`, con la línea que la separa de la siguiente. */
-		item: ['border-x-0 border-t-0 border-b-(length:--ui-border-width)', line],
+		/** Una sección: el `<details>`, con la línea que la separa de la siguiente y la altura que se anima. */
+		item: ['border-x-0 border-t-0 border-b-(length:--ui-border-width)', line, disclosureFold],
 		/** El resumen, como el de `UIDisclosure` pero a todo el ancho de la fila y con el foco hacia dentro. */
 		summary: ['flex w-full justify-between py-3 font-medium', disclosureSummary, focusRingInset, 'aria-disabled:pointer-events-none aria-disabled:opacity-(--ui-opacity-disabled)'],
 		/** El título, dentro del resumen: un `<span>` o, con `headingLevel`, el encabezado. */
