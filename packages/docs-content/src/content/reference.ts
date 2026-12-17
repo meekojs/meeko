@@ -8,7 +8,7 @@ import type { ReferenceIndexEntry, ReferenceIndexGroup, ReferencePage, Reference
 import type { ApiSymbolInfo, ApiTypeBlock } from './api'
 import type { TaxonomyEntry, TaxonomyGroup } from './reference-taxonomy'
 
-import { apiCodeLinks, apiConfigBlock, apiConfigKeys, apiHref, apiSlugSet, apiSymbolInfo, apiSymbolMarkdown, apiTypeBlocks } from './api'
+import { apiCodeLinks, apiConfigBlock, apiConfigKeys, apiHref, apiIndex, apiPageMarkdown, apiSlugs, apiSlugSet, apiSymbolInfo, apiSymbolMarkdown, apiTypeBlocks } from './api'
 import { exportsHref, referenceHref } from './api-groups'
 import { navigation } from './catalog'
 import { createHighlight } from './highlight'
@@ -660,14 +660,20 @@ export async function llmsIndex(origin: string, guides: ReadonlyArray<{ title: s
 }
 
 /**
- * Text of `/llms-full.txt`: every guide and every symbol of the reference as plain Markdown, the
- * written pages with their generated types and the pending symbols with their JSDoc.
+ * Text of `/llms-full.txt`: every page of the documentation as plain Markdown, the written ones with
+ * their generated types, the others with their JSDoc, and the indexes as lists of links. `read_doc` of
+ * the MCP server reads it, so a page that is missing here is one that the search finds and nobody reads.
  */
 export async function llmsFull(origin: string, guides: ReadonlyArray<{ title: string; href: string; markdown: string }>): Promise<string> {
 	const { groups } = await resolvedTaxonomy()
 	const text = messages()
 	const parts = [text.llmsFullTitle, '', text.llmsFullSource(origin)]
-	for (const guide of guides) parts.push('', '---', '', `<!-- ${origin}${guide.href} -->`, '', guide.markdown.trim())
+	const add = (href: string, markdown: string): void => void parts.push('', '---', '', `<!-- ${origin}${href} -->`, '', markdown)
+	const links = (items: ReadonlyArray<{ readonly name: string; readonly href: string }>): string => items.map((item) => `- [${item.name}](${origin}${item.href})`).join('\n')
+	const covered = new Set<string>()
+	add('/docs', `# ${text.llmsGuides}\n\n${links(guides.map((guide) => ({ name: guide.title, href: guide.href })))}`)
+	for (const guide of guides) add(guide.href, guide.markdown.trim())
+	add(referenceHref, [`# ${text.reference}`, ...groups.map(({ group, entries }) => `## ${group.title}\n\n${links(entries.map((entry) => ({ name: entry.entry.name, href: entry.href })))}`)].join('\n\n'))
 	for (const { group, entries } of groups) {
 		for (const entry of entries) {
 			const page = entry.page
@@ -679,8 +685,14 @@ export async function llmsFull(origin: string, guides: ReadonlyArray<{ title: st
 			}
 			const title = page?.title ?? entry.entry.name
 			const intro = page ? `${page.description}\n\n` : ''
-			parts.push('', '---', '', `<!-- ${origin}${entry.href} -->`, '', `# ${title} (${group.title})`, '', `${intro}${markdown ?? ''}`.trim())
+			add(entry.href, `# ${title} (${group.title})\n\n${`${intro}${markdown ?? ''}`.trim()}`)
+			covered.add(entry.href)
 		}
+	}
+	add(exportsHref, [`# ${text.allExports}`, ...(await apiIndex()).map((group) => `## ${group.specifier ?? group.title}\n\n${links(group.sections.flatMap((section) => section.items))}`)].join('\n\n'))
+	for (const slug of await apiSlugs()) {
+		const page = covered.has(apiHref(slug)) ? undefined : await apiPageMarkdown(slug)
+		if (page) add(apiHref(slug), `# ${page.title}${page.specifier ? ` (${page.specifier})` : ''}\n\n${page.markdown}`)
 	}
 	return `${parts.join('\n')}\n`
 }

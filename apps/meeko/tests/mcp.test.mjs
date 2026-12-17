@@ -31,7 +31,7 @@ describe('the tools of the MCP server', { skip: url ? false : 'DATABASE_URL is n
 	}
 
 	before(async () => {
-		vite = await createServer({ root: site, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
+		vite = await createServer({ root: site, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] }, ssr: { external: ['@meekojs/meeko', '@meekojs/meeko/server'] } })
 		content = await vite.ssrLoadModule('meeko-docs-content/db')
 		admin = content.createDatabase({ connectionString: url })
 		await admin.query(`CREATE SCHEMA ${schema}`)
@@ -42,7 +42,14 @@ describe('the tools of the MCP server', { skip: url ? false : 'DATABASE_URL is n
 		const db = content.database()
 		await content.migrate(db)
 		const guide = (slug, title) => ({ path: `/docs/${slug}`, locale: 'en', payload: { doc: { title, html: `<p>${title} text</p>` }, toc: [] } })
-		await content.publishSnapshot([guide('forms', 'Forms'), guide('secret', 'Secret'), { path: '/llms-full.txt', locale: 'en', payload: { text: `# Meeko\n${page('forms', '# Forms\n\nForms text.')}${page('secret', '# Secret')}${page('long', longBody)}` } }], { db })
+		const symbol = (slug, name, html, locale = 'en') => ({ path: `/docs/reference/${slug}`, locale, payload: { written: { title: name, body: html } } })
+		const reference = [
+			symbol('useform', 'useForm', '<p>Controls a form of <code>Form&lt;Values&gt;</code>: after <code>&lt;!-- app/pages/new.meeko</code>, <code>validateOn</code> says when.</p>'),
+			symbol('usefield', 'useField', '<p>One field of useForm, useForm and useForm, with its validateOn, validateOn and validateOn.</p>'),
+			symbol('definetask', 'defineTask', '<p>Declares a scheduled task with a cron expression.</p>'),
+			symbol('session', 'session', '<p>Conectar con Postgres para guardar la sesión.</p>', 'es'),
+		]
+		await content.publishSnapshot([guide('forms', 'Forms'), guide('secret', 'Secret'), ...reference, { path: '/llms-full.txt', locale: 'en', payload: { text: `# Meeko\n${page('forms', '# Forms\n\nForms text.')}${page('secret', '# Secret')}${page('long', longBody)}` } }], { db })
 		await content.saveModerationRule(db, { site: 'site', path: '/docs/secret', locale: 'en', action: 'hide', allowUnknown: true, author: 'test' })
 		mcp = await vite.ssrLoadModule('/server/content/mcp.ts')
 	})
@@ -59,6 +66,37 @@ describe('the tools of the MCP server', { skip: url ? false : 'DATABASE_URL is n
 		const found = JSON.parse(await call('search_docs', { query: 'Forms' }))
 		assert.equal(found.pages[0].path, '/en/docs/forms')
 		assert.match(await call('read_doc', { path: found.pages[0].path }), /Forms text\./)
+	})
+
+	// What people write, and the page that answers it.
+	for (const [title, query, expected, note] of [
+		['a symbol', 'defineTask', '/en/docs/reference/definetask'],
+		['a symbol with one of its options', 'useForm validateOn', '/en/docs/reference/useform'],
+		['a word after the code of a comment', 'controls validateOn', '/en/docs/reference/useform'],
+		['a subject', 'cron', '/en/docs/reference/definetask'],
+		['a name with a typo', 'usefrom', '/en/docs/reference/useform', /No page has every word/],
+		['a question with words that no page has', 'scheduled kubernetes', '/en/docs/reference/definetask', /No page has every word/],
+		['a query in the other language', 'conectar postgres', '/docs/reference/session', /are in "es"/],
+	]) {
+		test(`a search with ${title} finds its page first`, async () => {
+			const found = JSON.parse(await call('search_docs', { query }))
+			assert.equal(found.pages[0]?.path, expected)
+			if (note) assert.match(found.note, note)
+		})
+	}
+
+	test('a search with nothing to show says so and is counted', async () => {
+		const found = JSON.parse(await call('search_docs', { query: 'zzqqxx' }))
+		assert.deepEqual(found.pages, [])
+		assert.match(found.note, /Nothing found/)
+		// The metric is stored without making the agent wait for it.
+		const stored = async () => (await content.database().query("SELECT results FROM docs_searches WHERE query = 'zzqqxx'")).rows
+		for (const limit = Date.now() + 5000; !(await stored()).length && Date.now() < limit; ) await new Promise((done) => setTimeout(done, 20))
+		assert.deepEqual(await stored(), [{ results: 0 }])
+	})
+
+	test('a component of the catalog comes first among the guides', async () => {
+		for (const query of ['UIModal', 'modal']) assert.deepEqual(Object.values(JSON.parse(await call('search_docs', { query })).guides[0]).slice(0, 2), ['ui-components', 'UIModal'])
 	})
 
 	test('a page that the site hides does not exist', async () => {

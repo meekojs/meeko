@@ -54,6 +54,7 @@ describe('a document in sections and parts', () => {
 		)
 		assert.equal(searchSections(document, 'field', 5)[0]?.heading, '`useField`')
 		assert.deepEqual(searchSections(document, 'meek146 missing', 5), [])
+		assert.match(searchSections(document, 'meek146 missing', 5, 'some')[0]?.excerpt ?? '', /meek146/i, 'with some of the words, the section that has one')
 	})
 })
 

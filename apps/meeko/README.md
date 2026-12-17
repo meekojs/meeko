@@ -98,7 +98,8 @@ La búsqueda consulta el texto del mismo snapshot activo. Los fragmentos que dev
 claude mcp add --scope user --transport http meeko-docs https://meekojs.com/api/mcp
 ```
 
-- `search_docs` busca en las páginas del snapshot activo y en las secciones de las guías para agentes; `read_doc` lee una página como Markdown (el texto de `/llms-full.txt`), y `read_guide`, una guía para agentes: los documentos `skill` publicados en la base y `ui-components`, el catálogo generado que se incluye al construir la web.
+- `search_docs` busca en las páginas del snapshot activo y en las secciones de las guías para agentes. Pone primero la página del símbolo que nombra la consulta y el componente de `ui-components`. Si ninguna página tiene todas las palabras en el idioma pedido, prueba el otro; con menos de tres, añade las que tienen un nombre parecido o solo algunas palabras, y `note` lo dice. Cada búsqueda se cuenta en `docs_searches` con las páginas que tenían todas las palabras, con el mismo filtro de datos personales que las de la web.
+- `read_doc` lee como Markdown cualquier página que devuelve la búsqueda (el texto de `/llms-full.txt`, que las incluye todas), y `read_guide`, una guía para agentes: los documentos `skill` publicados en la base y `ui-components`, el catálogo generado que se incluye al construir la web.
 - Un documento largo llega por partes (`offset`) o por secciones (`section`; en `ui-components`, también el nombre de un componente).
 - Con `version`, la respuesta avisa si el proyecto usa otra versión de Meeko.
 - Los límites son los de `defineMcpServer` (120 peticiones por minuto y dirección; rechaza las que traen `Origin`) y un cuerpo de 16 KiB.

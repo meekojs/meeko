@@ -3,19 +3,27 @@
 // does not exist here either.
 import { version as currentVersion } from '@meekojs/meeko/package.json' with { type: 'json' }
 import { ApiError, defineMcpTool } from '@meekojs/meeko/server'
-import { createMarkdownReader, markdownHeadings, markdownPart, markdownSection, readAgentGuides, searchSections } from 'meeko-docs-content/agent-docs'
+import { createMarkdownReader, listEntry, markdownHeadings, markdownPart, markdownSection, readAgentGuides, searchSections } from 'meeko-docs-content/agent-docs'
 import { docsLocales, localizedPath, splitLocalePath } from 'meeko-docs-content/locale'
+import { metricsWriter } from 'meeko-docs-content/metrics'
 import { isHiddenPath } from 'meeko-docs-content/moderation'
+import { queryWords } from 'meeko-docs-content/snapshots'
 import * as v from 'valibot'
 
 import uiCatalog from '../../../../packages/docs-content/src/content/ui-components.md?raw'
-import { searchPages, siteModeration } from './db'
+import { searchPages, similarPages, siteModeration } from './db'
 
 /** The guide that is not a document: the catalog of `@meekojs/ui`, generated from the code of this build. */
 const uiCatalogName = 'ui-components'
 const maxSearchResults = 8
+/** With fewer pages than these, a search adds the ones that have only some of its words. */
+const fewResults = 3
+/** Pages with a name like a word of the search, which is probably a typo. */
+const maxSimilarPages = 3
 /** Sections of one guide in a search, so that a long one does not fill it. */
 const maxSectionsPerGuide = 2
+/** Characters of the entry of a component in a search. */
+const maxComponentExcerpt = 240
 /** Sections that the answer lists when a document does not fit in one part. */
 const maxListedSections = 120
 
@@ -43,7 +51,7 @@ const readProperties = {
 
 /** The JSON Schema of each input, which Valibot alone does not produce. */
 const jsonSchemas = new Map<unknown, object>([
-	[searchInput, { type: 'object', additionalProperties: false, required: ['query'], properties: { query: { type: 'string', ...query, description: 'A symbol, a component, a diagnostic code or a few words. Every word must match.' }, locale: { enum: [...docsLocales], default: 'en', description: 'Language of the pages.' }, version: versionProperty } }],
+	[searchInput, { type: 'object', additionalProperties: false, required: ['query'], properties: { query: { type: 'string', ...query, description: 'A symbol, a component, a diagnostic code or a few words, in the language of locale. Without a page that has every word, the answer says so and gives the closest ones.' }, locale: { enum: [...docsLocales], default: 'en', description: 'Language of the pages.' }, version: versionProperty } }],
 	[readDocInput, { type: 'object', additionalProperties: false, required: ['path'], properties: { path: { type: 'string', ...name, description: 'Path or URL of the page, as search_docs returns it: /en/docs/reference/useform.' }, ...readProperties } }],
 	[readGuideInput, { type: 'object', additionalProperties: false, required: ['name'], properties: { name: { type: 'string', ...name, description: 'Name of the guide: SKILL, forms, ui-components…' }, ...readProperties } }],
 ])
@@ -95,6 +103,68 @@ async function guides(): Promise<ReadonlyMap<string, string>> {
 	return new Map([...(await readAgentGuides()), [uiCatalogName, uiCatalog]])
 }
 
+/** A page as a search lists it. */
+interface FoundPage {
+	readonly path: string
+	readonly title: string
+	readonly excerpt?: string
+}
+
+/**
+ * The pages for a query: those with every word, in `locale` or else in the other language. When they
+ * are few, those whose name is nearly a word and those with some of the words follow, and a note says
+ * so. It counts the search with the pages that had every word: the metrics show what nobody finds.
+ */
+async function findPages(query: string, locale: (typeof docsLocales)[number]): Promise<{ readonly note?: string; readonly pages: readonly FoundPage[] }> {
+	const search = async (language: typeof locale, words: 'all' | 'some'): Promise<FoundPage[]> => (await searchPages(query, maxSearchResults, language, words)).map(({ url, title, excerpt }) => ({ path: url, title, excerpt }))
+	const other = docsLocales.find((language) => language !== locale)!
+	let complete = await search(locale, 'all')
+	let note = ''
+	if (!complete.length) {
+		complete = await search(other, 'all')
+		if (complete.length) note = `No page in "${locale}" has every word; the first ${complete.length} are in "${other}".`
+	}
+	void metricsWriter().search('site', query, complete.length, locale)
+	if (complete.length >= fewResults) return { note, pages: complete }
+
+	const similar = complete.length ? [] : (await similarPages(query, maxSimilarPages, locale)).map(({ url, title }) => ({ path: url, title }))
+	let partial = await search(locale, 'some')
+	if (!partial.length && !complete.length) partial = await search(other, 'some')
+	const seen = new Set<string>()
+	const pages = [...complete, ...similar, ...partial].filter(({ path }) => !seen.has(path) && seen.add(path)).slice(0, maxSearchResults)
+	if (!pages.length) return { note: 'Nothing found: try the name of a symbol or fewer words.', pages: [] }
+	if (pages.length > complete.length) note = `${note} ${complete.length ? `Only the first ${complete.length} have every word; the rest have some of them.` : 'No page has every word: these have a similar name or only some of the words, so check that they answer the question.'}`.trim()
+	return { note, pages }
+}
+
+/** The components of `@meekojs/ui` that a query names, with or without their prefix (`UIModal`, `modal`). */
+function namedComponents(query: string): GuideMatch[] {
+	const names = new Set(queryWords(query).map((word) => word.toLowerCase().replace(/^(?:ui)?/, 'ui')))
+	return [...names].flatMap((name) => {
+		const entry = listEntry(uiCatalog, name)
+		return entry ? [{ guide: uiCatalogName, section: /`([^`]+)`/.exec(entry)![1]!, excerpt: entry.slice(0, maxComponentExcerpt) }] : []
+	})
+}
+
+/** A section of a guide as a search lists it. */
+interface GuideMatch {
+	readonly guide: string
+	readonly section: string
+	readonly excerpt: string
+}
+
+/** The sections of the guides with every word of the query or, without any, with some of them. */
+async function findSections(query: string): Promise<GuideMatch[]> {
+	const documents = [...(await guides())]
+	const search = (words: 'all' | 'some'): GuideMatch[] =>
+		documents
+			.flatMap(([guide, markdown]) => searchSections(markdown, query, maxSectionsPerGuide, words).map((match) => ({ guide, ...match })))
+			.sort((left, right) => right.rank - left.rank)
+			.map(({ guide, heading, excerpt }) => ({ guide, section: heading, excerpt }))
+	const sections = search('all')
+	return [...namedComponents(query), ...(sections.length ? sections : search('some'))].slice(0, maxSearchResults)
+}
+
 const annotations = { readOnlyHint: true, idempotentHint: true, openWorldHint: false } as const
 
 export const mcpTools = {
@@ -104,13 +174,8 @@ export const mcpTools = {
 		input: searchInput,
 		annotations,
 		handler: async ({ input }) => {
-			const [pages, documents] = await Promise.all([searchPages(input.query, maxSearchResults, input.locale), guides()])
-			const sections = [...documents]
-				.flatMap(([guide, markdown]) => searchSections(markdown, input.query, maxSectionsPerGuide).map((match) => ({ guide, ...match })))
-				.sort((left, right) => right.rank - left.rank)
-				.slice(0, maxSearchResults)
-				.map(({ guide, heading, excerpt }) => ({ guide, section: heading, excerpt }))
-			return JSON.stringify({ note: versionNote(input.version), pages: pages.map(({ url, title, excerpt }) => ({ path: url, title, excerpt })), guides: sections }, null, 1)
+			const [found, sections] = await Promise.all([findPages(input.query, input.locale), findSections(input.query)])
+			return JSON.stringify({ note: [versionNote(input.version), ...(found.note ? [found.note] : [])].join(' '), pages: found.pages, guides: sections }, null, 1)
 		},
 	}),
 	read_doc: defineMcpTool({

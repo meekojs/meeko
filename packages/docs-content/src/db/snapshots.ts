@@ -182,7 +182,11 @@ function isText(value: string): boolean {
 	return !/^(?:[a-z][a-z\d+.-]*:\/\/\S*|\/\S*|(?:[\w.-]+\/)+[\w.-]+\.\w+|[Mm][\s\d.,lhvcsqtazLHVCSQTAZMm-]+)$/.test(value)
 }
 
-/** The text that full-text search indexes for a page: its content, without the navigation. */
+/**
+ * The text that full-text search indexes for a page: its content, without the navigation. A `<` is
+ * always followed by a space: PostgreSQL takes `<input …>`, `Form<Values>` or an open `<!--` in a
+ * text for markup and indexes none of it, up to the rest of the page.
+ */
 export function searchableText(path: string, payload: unknown): string {
 	const chunks: string[] = []
 	const visit = (value: unknown): void => {
@@ -190,6 +194,7 @@ export function searchableText(path: string, payload: unknown): string {
 			// Los controles del HTML renderizado no son contenido de la página.
 			const html = value.replace(/<div\b[^>]*\bdata-pagefind-ignore\b[^>]*>[\s\S]*?<\/div>/gi, ' ').replace(/<button\b[^>]*\bdata-copy\b[^>]*>[\s\S]*?<\/button>/gi, ' ')
 			const text = decodeEntities(html.replace(/<[^>]*>/g, ' '))
+				.replace(/<(?=\S)/g, '< ')
 				.replace(/\s+/g, ' ')
 				.trim()
 			if (text && isText(text)) chunks.push(text)
@@ -332,43 +337,80 @@ export function searchExcerpt(value: string, start: number, totalLength: number)
 	return `${start > 1 ? '…' : ''}${text.trim()}${start - 1 + value.length < totalLength ? '…' : ''}`
 }
 
+/** Options of {@link searchPages}. */
+export interface SearchOptions extends SnapshotReadOptions {
+	/** `all` (by default), a page has every word of the query; `some`, it has one at least. */
+	readonly words?: 'all' | 'some'
+}
+
+/** The title of a page as its payload has it, in SQL. */
+const titleSql = "COALESCE(p.payload #>> '{doc,title}', p.payload #>> '{written,title}', p.payload #>> '{page,name}', p.payload #>> '{head,title}', '')"
+
+/** The words of a query without the marks of code around them (`<UIModal>`, `useForm()`), as written. */
+export function queryWords(query: string): string[] {
+	return query.split(/[\s<>(){}[\]`'",;]+/).filter(Boolean)
+}
+
+/** Whether a word names something of the code rather than a subject: `useForm`, `UITable`, `defineTask`. */
+const isIdentifier = (word: string): boolean => /^[\w$]+$/.test(word) && /[\w$][A-Z]/.test(word)
+
 /**
  * Searches the published documentation pages of a language (Spanish by default). A page matches
  * the words of the query in the configuration of its language (`spanish` or `english`, which find
- * «señales» for «señal») or exactly (`simple`, as before); the exact matches rank first. URLs are
- * public, with the prefix of the language. Excerpts are plain text for the client to escape.
+ * «señales» for «señal») or exactly (`simple`), or when it is the one of an identifier in the query.
+ * First the page that the query names, then those of the identifiers in it, then those with more of
+ * its words in their title; within each, the written pages go before the ones generated from the
+ * code. URLs are public, with the prefix of the language. Excerpts are plain text for the client to
+ * escape.
  */
-export async function searchPages(query: string, limit: number, options?: Queryable | SnapshotReadOptions): Promise<readonly SearchResult[]> {
+export async function searchPages(query: string, limit: number, options?: Queryable | SearchOptions): Promise<readonly SearchResult[]> {
 	const term = query.trim()
 	if (!Number.isSafeInteger(limit) || limit < 1) throw new RangeError('Search limit must be a positive integer')
 	if (term.length === 0) return []
 	if (term.length > 200) throw new RangeError('Search query is too long')
 	const { locale, db } = readOptions(options)
+	const some = (options as SearchOptions | undefined)?.words === 'some'
+	const words = queryWords(term)
+	const named = words.filter(isIdentifier).map((word) => `/docs/reference/${word.toLowerCase()}`)
 	// Literals, from a closed list, so the partial index of the language applies.
 	const config = searchConfigs[locale]
 	const vector = `to_tsvector('${config}', p.searchable_text)`
+	// With some words, the operators of the parsed query become OR; without `simple`, which keeps «de» or «the».
+	const parsed = some ? `replace(plainto_tsquery('${config}', $1)::text, ' & ', ' | ')::tsquery` : `plainto_tsquery('${config}', $1)`
+	const exact = "to_tsvector('simple', p.searchable_text)"
+	const matches = `${vector} @@ ${parsed}${some ? '' : ` OR ${exact} @@ plainto_tsquery('simple', $1)`}`
+	const rank = `ts_rank(${vector}, ${parsed}, 1)${some ? '' : ` + ts_rank(${exact}, plainto_tsquery('simple', $1), 1)`}`
 	const result = await db.query<{ url: string; title: string; excerpt: string; excerpt_start: number; text_length: number; payload: unknown }>(
-		`SELECT p.path AS url,
+		`WITH active AS (SELECT id FROM docs_snapshots WHERE active),
+		matching AS (
+			SELECT p.snapshot_id, p.path FROM docs_pages AS p JOIN active ON active.id = p.snapshot_id
+			WHERE p.locale = '${locale}' AND (p.path = '/docs' OR p.path LIKE '/docs/%') AND (${matches})
+			-- Apart, so that the search above keeps to its indexes.
+			UNION SELECT active.id, name FROM active CROSS JOIN unnest($5::text[]) AS name
+		),
+		-- Once per page: reading a field of a payload and parsing a text are what a search costs.
+		found AS MATERIALIZED (
+			SELECT p.snapshot_id, p.path, lower(${titleSql}) AS name, jsonb_typeof(p.payload->'page') IS NOT DISTINCT FROM 'object' AS generated, ${rank} AS rank
+			FROM docs_pages AS p JOIN matching ON matching.snapshot_id = p.snapshot_id AND matching.path = p.path
+			WHERE p.locale = '${locale}'
+		),
+		best AS (
+			SELECT snapshot_id, path, row_number() OVER (ORDER BY
+				CASE WHEN lower(path) = '/docs/reference/' || lower($1) THEN 0 WHEN name = lower($1) THEN 1 WHEN path = ANY($5) THEN 2 ELSE 3 END,
+				(SELECT count(*) FROM unnest($4::text[]) AS word WHERE strpos(lower(path) || ' ' || name, word) > 0) DESC,
+				generated, rank DESC, path) AS position
+			FROM found ORDER BY position LIMIT $2
+		)
+		SELECT p.path AS url,
 			p.payload,
 			COALESCE(p.payload #>> '{head,title}', p.payload #>> '{doc,title}', p.payload #>> '{written,title}', p.payload #>> '{page,name}',
 				CASE WHEN p.path = '/docs' THEN $3 ELSE p.path END) AS title,
 			greatest(1, strpos(lower(p.searchable_text), lower(split_part($1, ' ', 1))) - 120) AS excerpt_start,
 			length(p.searchable_text) AS text_length,
 			substring(p.searchable_text FROM greatest(1, strpos(lower(p.searchable_text), lower(split_part($1, ' ', 1))) - 120) FOR 360) AS excerpt
-		FROM docs_pages AS p
-		JOIN docs_snapshots AS s ON s.id = p.snapshot_id
-		WHERE s.active AND p.locale = '${locale}' AND (p.path = '/docs' OR p.path LIKE '/docs/%')
-			AND (${vector} @@ plainto_tsquery('${config}', $1) OR to_tsvector('simple', p.searchable_text) @@ plainto_tsquery('simple', $1))
-		ORDER BY CASE
-			WHEN lower(p.path) = '/docs/reference/' || lower($1) THEN 0
-			WHEN lower(COALESCE(p.payload #>> '{doc,title}', p.payload #>> '{written,title}', p.payload #>> '{page,name}', p.payload #>> '{head,title}', '')) = lower($1) THEN 1
-			WHEN lower(p.path) LIKE '%' || lower($1) || '%' THEN 2
-			WHEN lower(COALESCE(p.payload #>> '{doc,title}', p.payload #>> '{written,title}', p.payload #>> '{page,name}', p.payload #>> '{head,title}', '')) LIKE lower($1) || '%' THEN 3
-			ELSE 4 END,
-			ts_rank(to_tsvector('simple', p.searchable_text), plainto_tsquery('simple', $1)) DESC,
-			ts_rank(${vector}, plainto_tsquery('${config}', $1)) DESC, p.path
-		LIMIT $2`,
-		[term, Math.min(limit, 50), locale === 'es' ? 'Documentación' : 'Documentation'],
+		FROM best JOIN docs_pages AS p ON p.snapshot_id = best.snapshot_id AND p.path = best.path AND p.locale = '${locale}'
+		ORDER BY best.position`,
+		[term, Math.min(limit, 50), locale === 'es' ? 'Documentación' : 'Documentation', words.filter((word) => word.length > 2).map((word) => word.toLowerCase()), named],
 	)
 	return result.rows.map(({ url: path, title, excerpt, excerpt_start, text_length, payload }) => {
 		const url = localizedPath(path, locale)
@@ -380,4 +422,49 @@ export async function searchPages(query: string, limit: number, options?: Querya
 			.map((item) => ({ url: `${url}#${encodeURIComponent(item.id)}`, title: item.text, excerpt: item.text }))
 		return { url, title, excerpt: searchExcerpt(excerpt, excerpt_start, text_length), sections }
 	})
+}
+
+/** How many edits (a letter added, removed, changed or swapped with the next one) turn `left` into `right`. */
+function editDistance(left: string, right: string): number {
+	let beforePrevious: number[] = []
+	let previous = Array.from({ length: right.length + 1 }, (_, index) => index)
+	for (let i = 1; i <= left.length; i++) {
+		const row = [i]
+		for (let j = 1; j <= right.length; j++) {
+			const same = left[i - 1] === right[j - 1]
+			let cost = Math.min(previous[j]! + 1, row[j - 1]! + 1, previous[j - 1]! + (same ? 0 : 1))
+			if (i > 1 && j > 1 && left[i - 1] === right[j - 2] && left[i - 2] === right[j - 1]) cost = Math.min(cost, beforePrevious[j - 2]! + 1)
+			row.push(cost)
+		}
+		beforePrevious = previous
+		previous = row
+	}
+	return previous[right.length]!
+}
+
+/** Words shorter than this are too close to many names to guess which one was meant. */
+const minSimilarLength = 5
+
+/** Pages of the reference whose name is nearly a word of the query, for one with a typo (`usefrom`): the closest first. */
+export async function similarPages(query: string, limit: number, options?: Queryable | SnapshotReadOptions): Promise<readonly { readonly url: string; readonly title: string }[]> {
+	const { locale, db } = readOptions(options)
+	const words = queryWords(query)
+		.map((word) => word.toLowerCase())
+		.filter((word) => word.length >= minSimilarLength)
+	if (!words.length) return []
+	// The slug of a page is its name in lower case: no payload is read but those of the answer.
+	const { rows } = await db.query<{ path: string }>("SELECT p.path FROM docs_pages AS p JOIN docs_snapshots AS s ON s.id = p.snapshot_id WHERE s.active AND p.locale = $1 AND p.path LIKE '/docs/reference/%'", [locale])
+	const paths = rows
+		.map(({ path }) => {
+			const name = path.slice('/docs/reference/'.length)
+			const edits = (word: string): number => Math.floor(word.length / 4)
+			return { path, distance: Math.min(...words.filter((word) => Math.abs(word.length - name.length) <= edits(word)).map((word) => editDistance(word, name) / edits(word))) }
+		})
+		.filter(({ distance }) => distance <= 1)
+		.sort((a, b) => a.distance - b.distance || (a.path < b.path ? -1 : 1))
+		.slice(0, limit)
+		.map(({ path }) => path)
+	if (!paths.length) return []
+	const titles = await db.query<{ path: string; title: string }>(`SELECT p.path, ${titleSql} AS title FROM docs_pages AS p JOIN docs_snapshots AS s ON s.id = p.snapshot_id WHERE s.active AND p.locale = $1 AND p.path = ANY($2) ORDER BY array_position($2::text[], p.path)`, [locale, paths])
+	return titles.rows.map(({ path, title }) => ({ url: localizedPath(path, locale), title }))
 }
