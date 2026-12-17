@@ -262,6 +262,8 @@
 	--ui-split-view-detail-min-width: 28rem;
 	/* The gutter of the scrollbar of the document: the module measures it inline on <html>; without JavaScript, none. */
 	--ui-scrollbar-gutter: 0px;
+	/* How much `100vw` grows while a modal locks the page and hands the gutter back: the gutter during the lock (and its exit), `0px` otherwise. Take it off what the app measures in `vw`. */
+	--ui-scroll-lock-gutter: 0px;
 	--ui-prose-width: var(--ui-container-lg);
 	--ui-prose-measure: 75ch;
 	/* The measure of a heading: in `ch` of its own size, so it grows with it; a title of <UISectionHeader> stops here. */

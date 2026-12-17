@@ -36,9 +36,10 @@
 		/*
 		 * The whole interface grows with the screen, here and nowhere else: every token is in rem. 16px
 		 * up to 1440, 18px at 2560 and 21px at 3840. The percentages keep the reader's own font size,
-		 * and the zoom works because it narrows the viewport.
+		 * and the zoom works because it narrows the viewport. While a modal locks the page, `100vw` gets the gutter back
+		 * and `--ui-scroll-lock-gutter` is its width, so the size does not change.
 		 */
-		font-size: clamp(100%, 82% + 0.2vw, 137.5%);
+		font-size: clamp(100%, 82% + (100vw - var(--ui-scroll-lock-gutter)) * 0.002, 137.5%);
 		-webkit-text-size-adjust: 100%;
 		text-size-adjust: 100%;
 	}

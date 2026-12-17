@@ -5,6 +5,9 @@ import { gutterAttribute, gutterProperty, measureScrollbarGutter } from '../util
 /** The inline styles of `<html>` that a lock touches. */
 type LockedStyles = Record<'overflow' | 'paddingLeft' | 'paddingRight' | 'scrollbarGutter', string>
 
+/** The width of the gutter that `100vw` gets back during a lock (see `styles/tokens.css`). */
+const lockGutterProperty = '--ui-scroll-lock-gutter'
+
 /** How many active locks the document has: the first one locks it, the last one to leave restores it. */
 let locks = 0
 /** The inline styles of `<html>` before the first lock, to put back exactly what the app had. */
@@ -23,6 +26,8 @@ function acquire() {
 		// root keeps its width as padding, so the page does not move (utils/scrollbar-gutter).
 		root.style.scrollbarGutter = 'auto'
 		root.style[side === 'left' ? 'paddingLeft' : 'paddingRight'] = `var(${gutterProperty})`
+		// `100vw` grows by that width, so what is measured in `vw` (the base font size) takes it off.
+		root.style.setProperty(lockGutterProperty, `var(${gutterProperty})`)
 	}
 	// Without the width, `stable` keeps the gutter of the scrollbar when it disappears, so the page does not move sideways.
 	else root.style.scrollbarGutter = 'stable'
@@ -36,6 +41,7 @@ function release() {
 	root.style.scrollbarGutter = previous?.scrollbarGutter ?? ''
 	root.style.paddingLeft = previous?.paddingLeft ?? ''
 	root.style.paddingRight = previous?.paddingRight ?? ''
+	root.style.removeProperty(lockGutterProperty)
 	previous = undefined
 	measureScrollbarGutter()
 }
