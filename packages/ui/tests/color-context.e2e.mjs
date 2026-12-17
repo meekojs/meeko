@@ -348,9 +348,12 @@ function measure(only) {
 		}
 		const track = find('segmented', '[role="radiogroup"], fieldset > div')
 		const trackBackdrop = background(track)
+		// The fill of the checked segment is the ::before of the track, under the label, where it can slide (anchor positioning).
+		const slide = globalThis.getComputedStyle(track, '::before')
 		for (const label of track.querySelectorAll('label')) {
-			const backdrop = background(label)
 			const checked = label.querySelector('input').checked
+			const under = checked && slide.display !== 'none' ? resolve(slide.backgroundColor, trackBackdrop) : trackBackdrop
+			const backdrop = resolve(globalThis.getComputedStyle(label).backgroundColor, under)
 			add(`segment:${checked ? 'checked' : 'unchecked'}-text`, resolve(globalThis.getComputedStyle(label).color, backdrop), backdrop, 4.5)
 			if (checked) {
 				// The checked segment has no frame: its fill alone tells it apart from the others.

@@ -26,12 +26,15 @@ export async function finger(tab, frame = 16) {
 		)
 		clock += ms / 1000
 	}
+	/** The browser delivers the moves a frame at a time: this waits for the last ones, without moving the finger's clock. */
+	const delivered = () => tab.evaluate(() => new Promise((done) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => done()))))
 	const slide = async (from, to, steps = 6, paced = false) => {
 		for (let step = 1; step <= steps; step++) {
 			// Paced, each step waits its frame in the page: what the browser scrolls with needs the time to go by.
 			if (paced) await rest(frame)
 			await send('touchMove', [point(from.x + ((to.x - from.x) * step) / steps, from.y + ((to.y - from.y) * step) / steps)], paced ? 0 : frame)
 		}
+		await delivered()
 	}
 	return {
 		down: (x, y) => {

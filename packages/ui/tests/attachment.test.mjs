@@ -208,7 +208,7 @@ test('with href the name is a link stretched over the box, and the actions stay 
 test('openable makes the name a button that stretches over the box, with no link', { timeout: 30_000 }, async (context) => {
 	const html = await render(context, 'openable removable')
 	assert.doesNotMatch(html, /<a\b/)
-	const buttons = tagsOf(html, 'button', /after:absolute/)
+	const buttons = tagsOf(html, 'button', /(?<!active:)after:absolute/)
 	assert.equal(buttons.length, 1)
 	assert.match(buttons[0], /^<button type="button"/)
 	assert.match(html, /<button[^>]*after:absolute[^>]*><span class="sr-only"[^>]*>informe-final-2026\.pdf<\/span><\/button>/)
