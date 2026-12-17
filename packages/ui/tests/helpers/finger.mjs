@@ -1,0 +1,52 @@
+/**
+ * A finger on the page, through the protocol of Chromium (Playwright has no drag with a touch): touch events that the
+ * browser turns into pointer events, scrolls and clicks as it does with a hand. Only in Chromium.
+ *
+ * The events carry their own time, from a clock that only this finger moves, so that the speed of a flick does not
+ * depend on how long the protocol takes: `slide` advances it `frame` ms with every step, `hold` advances it without
+ * moving, and `rest` also waits that long in the page, for what has a timer of its own.
+ */
+export async function finger(tab, frame = 16) {
+	const session = await tab.context().newCDPSession(tab)
+	let clock = Date.now() / 1000
+	const send = (type, touchPoints, elapsed = 0) => {
+		clock += elapsed / 1000
+		return session.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp: clock })
+	}
+	const point = (x, y, id = 0) => ({ x, y, id })
+	const rest = async (ms) => {
+		await tab.evaluate(
+			(wait) =>
+				new Promise((done) => {
+					const start = globalThis.performance.now()
+					const tick = () => (globalThis.performance.now() - start >= wait ? done() : globalThis.requestAnimationFrame(tick))
+					tick()
+				}),
+			ms,
+		)
+		clock += ms / 1000
+	}
+	const slide = async (from, to, steps = 6, paced = false) => {
+		for (let step = 1; step <= steps; step++) {
+			// Paced, each step waits its frame in the page: what the browser scrolls with needs the time to go by.
+			if (paced) await rest(frame)
+			await send('touchMove', [point(from.x + ((to.x - from.x) * step) / steps, from.y + ((to.y - from.y) * step) / steps)], paced ? 0 : frame)
+		}
+	}
+	return {
+		down: (x, y) => {
+			// A gesture that starts in the past is not scrolled by the browser.
+			clock = Math.max(clock, Date.now() / 1000)
+			return send('touchStart', [point(x, y)])
+		},
+		slide,
+		/** Lets `ms` go by on the finger's clock without moving, or lifting it. */
+		hold: (ms) => {
+			clock += ms / 1000
+		},
+		up: () => send('touchEnd', [], frame),
+		/** A second finger lands while the first is at `first`. */
+		another: (first, x, y) => send('touchStart', [point(first.x, first.y), point(x, y, 1)], frame),
+		rest,
+	}
+}

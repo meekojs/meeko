@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
 import { launchBrowser, skipUnlessChromium } from './helpers/browser.mjs'
 import { prepareDemo } from './helpers/demo.mjs'
+import { finger } from './helpers/finger.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 const demo = fileURLToPath(new URL('../../../apps/ui/', import.meta.url))
@@ -407,4 +408,212 @@ test('a modal and a drawer keep clear of the safe area of the device, and are as
 	// A phone in landscape with a notch: the dialog is as tall as the screen minus its margin and the larger inset, twice.
 	await check({ top: 47, bottom: 34, left: 44, right: 44 }, { maxHeight: '174px' }, { paddingTop: '47px', paddingBottom: '34px', paddingLeft: '44px', paddingRight: '0px' })
 	await check({ top: 0, bottom: 0, left: 0, right: 0 }, { maxHeight: '268px' }, { paddingTop: '0px', paddingBottom: '0px', paddingLeft: '0px', paddingRight: '0px' })
+})
+
+/** Three drawers for a finger: one that vetoes, one from the end, one that is not dismissed by the user. */
+const swipePage = `<script lang="ts">
+	import { onMounted, signal } from '@meekojs/meeko'
+
+	const start = signal(false)
+	const end = signal(false)
+	const fixed = signal(false)
+	const toast = useToast()
+	const notify = () => toast.add({ text: 'Aviso', duration: 0 })
+	const asked = signal<string[]>([])
+	const control = { allow: false }
+	const decide = (reason: string) => {
+		asked.value = [...asked.value, reason]
+		return control.allow
+	}
+	onMounted(() => {
+		;(globalThis as Record<string, unknown>).__swipe = control
+	})
+</script>
+
+<template>
+	<main style="padding: 24px; height: 2000px;">
+		<button id="open-start" type="button" on:click="() => (start.value = true)">Inicio</button>
+		<button id="open-end" type="button" on:click="() => (end.value = true)">Fin</button>
+		<button id="open-fixed" type="button" on:click="() => (fixed.value = true)">Fijo</button>
+		<UIDrawer model="start" title="Inicio" bind:beforeDismiss="decide">
+			<div id="tall" style="height: 1600px;">Largo</div>
+			<div id="wide" style="width: 200px; overflow-x: auto;"><div style="width: 800px;">Ancho</div></div>
+			<input id="field" aria-label="Campo" />
+		</UIDrawer>
+		<UIDrawer model="end" side="end" title="Fin"><button id="notify" type="button" on:click="notify">Avisar</button></UIDrawer>
+		<UIDrawer model="fixed" closedBy="none" title="Fijo"><p>Contenido</p></UIDrawer>
+		<p id="asked">{asked.value.join()}</p>
+	</main>
+</template>
+`
+
+/** A phone with the page of `swipePage`, a finger, and what opens and measures a drawer. */
+async function openSwipePage(context) {
+	const { origin } = await createNativeApp(context, { 'app/pages/swipe.meeko': swipePage, 'app/pages/swipe.route.ts': route })
+	const browser = await launchBrowser()
+	context.after(() => browser.close())
+	const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+	await page.goto(`${origin}/swipe`, { waitUntil: 'networkidle' })
+	await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0 && globalThis.__swipe)
+	const touch = await finger(page)
+	const dialog = (title) => page.locator('dialog', { has: page.locator('h2', { hasText: new RegExp(`^${title}$`) }) })
+	return {
+		page,
+		touch,
+		dialog,
+		/** Opens the drawer and waits for its entrance to end. */
+		async open(opener, title) {
+			await page.locator(opener).click()
+			await dialog(title).and(page.locator('[open]')).waitFor()
+			await dialog(title).evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+		},
+		/** Where the panel is, in px from its place, and what it leaves in line. */
+		async where(title) {
+			return dialog(title).evaluate((element) => ({ x: Math.round(element.getBoundingClientRect().x), left: element.offsetLeft, dragged: /translate|--ui-swipe|transition/.test(element.getAttribute('style') ?? ''), open: element.open }))
+		},
+		asked: () => page.locator('#asked').textContent(),
+		/** Waits for the panel to be back in its place. */
+		async back(title) {
+			await dialog(title).evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+		},
+	}
+}
+
+/** The drawers are gone, their exit included. */
+const gone = (page) => page.waitForFunction(() => globalThis.document.querySelectorAll('dialog[open], dialog[data-meeko-ui-modal-state]').length === 0)
+
+const onlyChromium = skipUnlessChromium('the finger is a touch event of the protocol of Chromium')
+
+test('a drawer follows a finger toward its edge, clears its backdrop, comes back if let go short and asks beforeDismiss when let go past 40%', { timeout: 300_000, skip: onlyChromium }, async (context) => {
+	const { page, touch, dialog, open, where, asked, back } = await openSwipePage(context)
+	await open('#open-start', 'Inicio')
+	const place = (await where('Inicio')).x
+	const from = { x: 300, y: 600 }
+	const to = (dx) => ({ x: from.x + dx, y: from.y })
+	// Short of the threshold: it follows, the backdrop clears, and it comes back.
+	await touch.down(from.x, from.y)
+	await touch.slide(from, to(-70))
+	const dragged = await where('Inicio')
+	assert.ok(dragged.x < place - 30 && dragged.x >= place - 70, `it follows the finger: ${dragged.x}`)
+	await page.waitForFunction(() => globalThis.getComputedStyle(globalThis.document.querySelector('dialog[open]'), '::backdrop').opacity < 0.9)
+	await touch.hold(300)
+	await touch.up()
+	await back('Inicio')
+	assert.deepEqual(await where('Inicio'), { x: place, left: dragged.left, dragged: false, open: true }, 'back in place, nothing in line')
+	assert.equal(await asked(), '', 'it was not asked: it was not dismissed')
+	await page.waitForFunction(() => globalThis.getComputedStyle(globalThis.document.querySelector('dialog[open]'), '::backdrop').opacity === '1')
+	// Past the threshold: it asks as the button does, and the veto puts it back.
+	await touch.down(from.x, from.y)
+	await touch.slide(from, to(-200))
+	await touch.hold(300)
+	await touch.up()
+	await page.locator('#asked', { hasText: 'button' }).waitFor()
+	await back('Inicio')
+	assert.deepEqual(await where('Inicio'), { x: place, left: dragged.left, dragged: false, open: true }, 'a denied dismissal puts it back')
+	// Allowed: it goes on from where the finger let go.
+	await page.evaluate(() => (globalThis.__swipe.allow = true))
+	await page.evaluate(() => {
+		const start = globalThis.document.startViewTransition.bind(globalThis.document)
+		globalThis.document.startViewTransition = (options) => {
+			const transition = start(options)
+			globalThis.__swipeExit = { types: [...transition.types] }
+			void transition.ready.then(() => {
+				const group = globalThis.getComputedStyle(globalThis.document.documentElement, '::view-transition-group(ui-drawer-left)')
+				globalThis.__swipeExit.from = new globalThis.DOMMatrix(group.transform).e
+				globalThis.__swipeExit.animations = globalThis.document.getAnimations().map((animation) => animation.effect?.pseudoElement)
+			})
+			return transition
+		}
+	})
+	await touch.down(from.x, from.y)
+	await touch.slide(from, to(-200))
+	// The browser delivers the moves of the finger a frame at a time.
+	await touch.rest(100)
+	const letGo = (await where('Inicio')).x
+	await touch.hold(300)
+	await touch.up()
+	await gone(page)
+	const exit = await page.evaluate(() => globalThis.__swipeExit)
+	assert.deepEqual(exit.types, ['ui-modal-close'])
+	assert.ok(Math.abs(exit.from - letGo) < 2, `the exit starts where it was let go (${exit.from} against ${letGo})`)
+	assert.ok(exit.animations.includes('::view-transition-old(ui-drawer-left)'), JSON.stringify(exit.animations))
+	assert.equal(await asked(), 'button,button')
+	// Opened again, it enters from its edge as ever and nothing is left in line.
+	await open('#open-start', 'Inicio')
+	assert.deepEqual(await where('Inicio'), { x: place, left: dragged.left, dragged: false, open: true })
+	await dialog('Inicio').locator('button[command="close"]').click()
+	await gone(page)
+})
+
+test('a drawer from the end, and one in RTL, leave through their own edge; one that is not dismissed does not move', { timeout: 300_000, skip: onlyChromium }, async (context) => {
+	const { page, touch, open, where } = await openSwipePage(context)
+	const from = { x: 200, y: 600 }
+	await open('#open-end', 'Fin')
+	const place = (await where('Fin')).x
+	await touch.down(from.x, from.y)
+	await touch.slide(from, { x: from.x - 60, y: from.y })
+	assert.equal((await where('Fin')).x, place, 'toward the middle of the screen it stays')
+	await touch.slide({ x: from.x - 60, y: from.y }, { x: from.x + 160, y: from.y })
+	await touch.hold(300)
+	await touch.up()
+	await gone(page)
+	// RTL: the panel that starts the line is on the right, and leaves through it.
+	await page.evaluate(() => (globalThis.document.documentElement.dir = 'rtl'))
+	await open('#open-start', 'Inicio')
+	await page.evaluate(() => (globalThis.__swipe.allow = true))
+	assert.ok((await where('Inicio')).x > 0, 'in RTL it is on the right')
+	await touch.down(from.x, from.y)
+	await touch.slide(from, { x: from.x + 200, y: from.y })
+	await touch.hold(300)
+	await touch.up()
+	await gone(page)
+	// `closedBy="none"`: no drag, and the browser keeps the whole touch.
+	await open('#open-fixed', 'Fijo')
+	assert.equal(await page.locator('dialog[open]').evaluate((element) => globalThis.getComputedStyle(element).touchAction), 'auto')
+	await touch.down(from.x, from.y)
+	await touch.slide(from, { x: from.x - 150, y: from.y })
+	const fixed = await where('Fijo')
+	await touch.up()
+	assert.deepEqual({ dragged: fixed.dragged, open: fixed.open }, { dragged: false, open: true })
+})
+
+test('what scrolls or drags by itself in a drawer is not a drawer drag: the body, a box that scrolls sideways and a field', { timeout: 300_000, skip: onlyChromium }, async (context) => {
+	const { page, touch, open, where } = await openSwipePage(context)
+	await open('#open-start', 'Inicio')
+	const centre = (selector) => page.locator(selector).evaluate((element) => ({ x: element.getBoundingClientRect().x + 40, y: element.getBoundingClientRect().y + 10 }))
+	const body = await centre('dialog[open] #tall')
+	await touch.down(body.x, body.y)
+	await touch.slide(body, { x: body.x + 3, y: body.y - 200 }, 10, true)
+	await touch.rest(100)
+	await touch.up()
+	await page.waitForFunction(() => globalThis.document.querySelector('dialog[open] #tall').parentElement.scrollTop > 20)
+	assert.equal((await where('Inicio')).dragged, false, 'a vertical drag scrolls the body and moves nothing')
+	for (const selector of ['dialog[open] #wide', 'dialog[open] #field']) {
+		const point = await centre(selector)
+		await touch.down(point.x, point.y)
+		await touch.slide(point, { x: point.x - 120, y: point.y })
+		assert.equal((await where('Inicio')).dragged, false, `${selector} keeps its own horizontal drag`)
+		await touch.up()
+	}
+	assert.equal(await page.locator('#asked').textContent(), '')
+})
+
+test('a toast over a drawer is dismissed by its own drag, and the drawer stays', { timeout: 300_000, skip: onlyChromium }, async (context) => {
+	const { page, touch, open, where } = await openSwipePage(context)
+	await open('#open-end', 'Fin')
+	const place = await where('Fin')
+	await page.locator('#notify').click()
+	// The host of the toasts is inside of the open dialog: the drag of one reaches the drawer too.
+	const toast = page.locator('dialog[open] div[popover][aria-live] > div')
+	await toast.waitFor()
+	await toast.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+	const box = await toast.boundingBox()
+	const from = { x: box.x + 20, y: box.y + box.height / 2 }
+	await touch.down(from.x, from.y)
+	await touch.slide(from, { x: from.x + box.width * 0.6, y: from.y })
+	assert.deepEqual(await where('Fin'), place, 'the drawer does not follow the toast')
+	await touch.hold(300)
+	await touch.up()
+	await toast.waitFor({ state: 'detached' })
+	assert.deepEqual(await where('Fin'), place)
 })

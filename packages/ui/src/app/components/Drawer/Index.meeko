@@ -14,6 +14,7 @@
 	import { uiMessages } from '../../utils/messages'
 	import { mountModalDialog } from '../../utils/modal-dialog'
 	import { followsLink } from '../../utils/navigation'
+	import { trackSwipe } from '../../utils/swipe'
 	import { buttonTheme } from '../Button/theme'
 	import { customSurface } from '../Card/theme'
 	import * as ContentStatus from '../internal/ContentStatus.meeko'
@@ -48,10 +49,16 @@
 	}
 
 	let controller: ReturnType<typeof mountModalDialog> | undefined
+	let swipe: ReturnType<typeof trackSwipe> | undefined
 
 	// As in <UIModal>: before the content, so that what depends on the model stays as it was until the exit ends.
 	effect(() => {
 		if (!open.value) controller?.hold()
+	})
+
+	// Opened again while it was leaving after a drag: it comes back from where the finger let it go.
+	effect(() => {
+		if (open.value) swipe?.reset()
 	})
 
 	const dialogId = (): string => props.id ?? generated
@@ -85,6 +92,8 @@
 	}
 
 	function onClose(): void {
+		// A drag that dismissed it leaves it where the finger let go: closed, it starts from its edge again.
+		swipe?.reset()
 		// The `close` event comes in a task of its own: if the drawer was opened again in between (the shortcut of the
 		// sidebar right after Escape), it belongs to the closing before, and the new opening stays.
 		if (!dialog.value?.open) open.value = false
@@ -115,8 +124,20 @@
 		})
 		content.announce(dialog.value, () => emit('ready'))
 		const unregister = registerExit?.(controller.close)
+		const element = dialog.value
+		// A drag toward its edge closes it as its button does, `beforeDismiss` included; the panel goes back if that denies it.
+		swipe = trackSwipe(element, {
+			edge: () => props.side,
+			enabled: () => props.closedBy !== 'none' && open.value,
+			// Only the panel is dragged: not the backdrop, which is the dialog too to the pointer, nor another layer inside it, as the host of the toasts or a dialog.
+			ignore: ({ target }) => target === element || (target as Element).closest('dialog,[popover]') !== element,
+			end(dismissed) {
+				if (dismissed) void controller?.request('button', () => swipe?.reset())
+			},
+		})
 		return () => {
 			unregister?.()
+			swipe?.dispose()
 			controller?.dispose()
 		}
 	})

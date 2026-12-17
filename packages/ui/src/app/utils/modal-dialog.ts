@@ -118,7 +118,7 @@ function releaseBackdrop(element: HTMLDialogElement): void {
  * `closedby` el cierre con Esc o clic fuera y `Modal/theme.ts` la entrada con `@starting-style`; aquí quedan el modelo, la salida
  * con View Transition, el motivo de `dismiss`, el clic fuera donde `closedby` no llega y el fondo apilado.
  */
-export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolean>, options: ModalDialogOptions, dismiss: (reason: ModalDismissReason) => void): { hold(): void; close(): Promise<void>; closeNow(): void; request(reason: ModalDismissReason): void | Promise<void>; dispose(): void } {
+export function mountModalDialog(element: HTMLDialogElement, open: Signal<boolean>, options: ModalDialogOptions, dismiss: (reason: ModalDismissReason) => void): { hold(): void; close(): Promise<void>; closeNow(): void; request(reason: ModalDismissReason, vetoed?: () => void): void | Promise<void>; dispose(): void } {
 	let pointerOutside = false
 	let asking = false
 	/** The reason of a close that the browser does not let `cancel` prevent, and what had the focus: see `close`. */

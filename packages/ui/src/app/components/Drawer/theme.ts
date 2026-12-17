@@ -1,6 +1,7 @@
 // The look of <UIDrawer>: a native modal <dialog> against one edge of the screen. Closed, the UA hides it;
 // it enters by sliding from its edge with @starting-style, and leaves with the View Transition of <UIModal>
-// (view-transitions.css). Each property is set by one part only.
+// (view-transitions.css). Each property is set by one part only: dragging it toward its edge to dismiss it
+// (utils/swipe.ts) writes `translate` and `--ui-swipe`, which the backdrop follows, and nothing else.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { focusRing } from '../../theme/base/focus'
@@ -15,7 +16,9 @@ const slide = [
 	'[translate:var(--drawer-shift)_0] open:[translate:0_0] open:starting:[translate:var(--drawer-shift)_0]',
 	'transition-[translate] duration-(--ui-duration-slow) ease-out',
 	'backdrop:bg-transparent open:backdrop:bg-overlay open:starting:backdrop:bg-transparent',
-	'backdrop:transition-[background-color] backdrop:duration-(--ui-duration-slow) backdrop:ease-out',
+	'backdrop:transition-[background-color,opacity] backdrop:duration-(--ui-duration-slow) backdrop:ease-out',
+	// The finger drags it toward its edge (not where it cannot: `closedby="none"`), and the backdrop clears as it goes.
+	'[&:not([closedby=none])]:[touch-action:pan-y_pinch-zoom] backdrop:[opacity:calc(1-var(--ui-swipe,0))]',
 	'motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:backdrop:transition-none motion-reduce:backdrop:duration-0',
 ]
 
@@ -71,7 +74,8 @@ export const drawerTheme = defineTheme({
 			'me-4 rounded-md [border:0] bg-transparent text-ui-muted hover:bg-ui-hover hover:text-ui-foreground',
 			focusRing,
 		],
-		body: 'relative col-start-1 row-start-2 min-h-0 overflow-y-auto overscroll-contain p-4',
+		// A box that scrolls ends the touch-action of its ancestors for what is inside it: the body says it again, for the drag that dismisses the drawer.
+		body: 'relative col-start-1 row-start-2 min-h-0 overflow-y-auto overscroll-contain p-4 [dialog:not([closedby=none])_&]:[touch-action:pan-y_pinch-zoom]',
 		footer: 'col-start-1 row-start-3 flex flex-wrap gap-2 border-t-(length:--ui-border-width) border-t-ui-border px-4 py-3',
 	},
 	variants: {
