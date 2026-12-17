@@ -13,6 +13,8 @@
 
 `meeko-docs/site-config` comparte los defaults de tema, origen, documento, cookie y catálogo `shell` de UI e i18n. Cada llamada devuelve objetos nuevos. Cada web mantiene sus módulos en el orden original y define sus catálogos, `global`, rutas y opciones de idioma particulares. `meeko-docs/health` comparte el middleware de `/healthz`; las rutas `server/api/docs/*.post.ts` siguen declarando directamente `defineApiRoute({...})` porque el generador de contratos lee sus schemas en esos archivos.
 
+**Clarity.** `meeko-docs/clarity` carga Microsoft Clarity sin cookies: `clarityPlugin(id)` inserta la etiqueta oficial sólo en un build de producción, envía antes `consentv2` con el almacenamiento denegado y no hace nada en un navegador automatizado (`navigator.webdriver`), así que las e2e no crean sesiones. Cada web lo exporta en `app/plugins/clarity.client.ts` con el ID de su proyecto, que es público; los tres proyectos (`meekojs.com`, `ui.meekojs.com` e `i18n.meekojs.com`) tienen además las cookies desactivadas en Clarity (Settings → Setup → Cookies). Una web con CSP debe admitir `https://*.clarity.ms` y `https://c.bing.com` en `script-src`, `connect-src` e `img-src`, como hace `apps/meeko`.
+
 **Shell.** `DocsShell` pinta `UILayoutDocs`, `UIPage`, `UIHeader`, `UIFooter`, `UIDrawer`, `UINavigationTree`, `UITableOfContents`, `UIPageNavigation`, `UILocaleSwitcher` y `UILocaleSuggestion`. Recibe una sola prop, `view` (`DocsShellView`), con todo ya resuelto: **no lee la base de datos, ni la moderación, ni las rutas**, y sirve igual a una web de páginas `.meeko` y a un snapshot.
 
 ```html

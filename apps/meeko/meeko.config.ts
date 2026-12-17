@@ -26,6 +26,9 @@ const permissions = [
 	'xr-spatial-tracking=()',
 ].join(', ')
 
+/** The sources Microsoft Clarity needs in the CSP (its "Clarity CSP" guide). */
+const clarity = ['https://*.clarity.ms', 'https://c.bing.com']
+
 export default defineMeekoConfig({
 	// URL con nombre de portless (https://meeko.localhost) sin envolver el script; ver dev.portless.
 	dev: { portless: { name: 'meeko' } },
@@ -89,19 +92,24 @@ export default defineMeekoConfig({
 		//   the document and on client navigation, and Shiki colors code with `style` attributes, also
 		//   in HTML that the client inserts. Hashes would have to cover every attribute value
 		//   ('unsafe-hashes') and every style a navigation brings. Inline CSS runs no code, and with
-		//   img-src, font-src and connect-src limited to 'self' it cannot send data elsewhere.
+		//   img-src, font-src and connect-src limited to 'self' and Clarity it cannot send data
+		//   anywhere else.
+		// - https://*.clarity.ms and https://c.bing.com: Microsoft Clarity without cookies
+		//   (app/plugins/clarity.client.ts), the domains its CSP guide lists. Its tag and script come
+		//   from www.clarity.ms and scripts.clarity.ms, and it sends to [a-z].clarity.ms and c.bing.com.
 		// - No `upgrade-insecure-requests`: every resource is same-origin and relative, so on HTTPS it
 		//   changes nothing, and over plain HTTP (a local preview) it would break the site.
 		// - No `require-trusted-types-for 'script'`: the `html` directive of Meeko and the Pagefind
 		//   excerpts assign HTML strings to `innerHTML` without a Trusted Types policy.
 		contentSecurityPolicy: {
 			'default-src': ["'self'"],
-			'script-src': ["'self'", "'wasm-unsafe-eval'"],
+			'script-src': ["'self'", "'wasm-unsafe-eval'", ...clarity],
 			'style-src': ["'self'", "'unsafe-inline'"],
-			'img-src': ["'self'"],
+			'img-src': ["'self'", ...clarity],
 			'font-src': ["'self'"],
-			// Client navigation (each page's index.meeko.json) and the Pagefind index and WebAssembly.
-			'connect-src': ["'self'"],
+			// Client navigation (each page's index.meeko.json), the Pagefind index and WebAssembly, and
+			// what Clarity collects.
+			'connect-src': ["'self'", ...clarity],
 			'worker-src': ["'self'"],
 			'object-src': ["'none'"],
 			'base-uri': ["'none'"],
