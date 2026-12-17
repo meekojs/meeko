@@ -31,6 +31,14 @@ test('MEEK156 rejects a component tag whose name the script imports only as a ty
 		assert.equal(found.offset, source.indexOf('Badge label'), script)
 		assert.match(found.message, /<Badge> pinta un componente, pero el script importa Badge sólo como tipo de "\.\.\/(?:\.\.\/shared|components)\/[\w.]+".*import type \{ Badge as BadgeData \}/, script)
 	}
+	// A project component named like a built-in tag is hidden as well.
+	assert.equal(diagnostic(page("import type { MeekoLink } from './types'", '<MeekoLink to="/">x</MeekoLink>'))?.code, undefined, 'without a project component, <MeekoLink> is the built-in')
+	try {
+		compile(page("import type { MeekoLink } from './types'", '<MeekoLink to="/">x</MeekoLink>'), filename, { ...options, projectComponents: ['MeekoLink'] })
+		assert.fail('MEEK156 expected')
+	} catch (error) {
+		assert.equal((error as MeekoCompileError).diagnostic?.code, 'MEEK156')
+	}
 	// Also inside a branch, a list or a snippet.
 	assert.equal(diagnostic(page("import type { Badge } from './types'", '<template if:when="true"><Badge /></template>'))?.code, 'MEEK156')
 })

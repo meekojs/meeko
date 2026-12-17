@@ -1139,13 +1139,14 @@ function renderNode(node: TemplateNode, bindings: TemplateBindings, context: Tem
 }
 
 /**
- * MEEK156: a component tag whose name the script only imports as a type. The type hides the autoimport of the component
+ * MEEK156: a component tag whose name the script only imports as a type (not a built-in tag, which keeps working). The type hides the autoimport of the component
  * and is nothing at run time, so the page failed with a ReferenceError; the type check did not see it, because the
  * declarations of the autoimports give that name a value.
  */
-function rejectTypeOnlyComponents(parsed: TemplateNode, script: string, scriptValues: ReadonlySet<string>, source: string, filename: string): void {
-	// Most component tags are autoimported and their names never appear in the script: then there is nothing to parse.
-	const tags = [...templateElements(parsed)].filter((node) => node.componentName !== undefined && !scriptValues.has(node.componentName) && script.includes(node.componentName))
+function rejectTypeOnlyComponents(parsed: TemplateNode, script: string, scriptValues: ReadonlySet<string>, shadowedTags: ReadonlySet<string>, source: string, filename: string): void {
+	// Most component tags are autoimported and their names never appear in the script: then there is nothing to parse. A
+	// built-in tag (<MeekoLink>) that no component of the project replaces needs no value.
+	const tags = [...templateElements(parsed)].filter((node) => node.componentName !== undefined && !scriptValues.has(node.componentName) && (!reservedTags.has(node.componentName) || shadowedTags.has(node.componentName)) && script.includes(node.componentName))
 	if (!tags.length) return
 	const types = typeOnlyImports(script)
 	for (const node of tags) {
@@ -3279,7 +3280,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	const projectComponents = [...(options.projectComponents ?? [])]
 	const knownComponents = new Set([...importedComponents(script.content), ...projectComponents.filter((name) => /^[A-Z]/.test(name))])
 	const scriptValues = scriptValueNames(script.content)
-	rejectTypeOnlyComponents(parsed, script.content, scriptValues, source, filename)
+	const shadowedTags = shadowedBuiltinTags(script.content, projectComponents)
+	rejectTypeOnlyComponents(parsed, script.content, scriptValues, shadowedTags, source, filename)
 	const componentNames = { names: new Set([...knownComponents, ...scriptValues]), complete: options.projectComponents !== undefined }
 	const namespaces = namespaceImports(script.content)
 	// `import * as X` of the script that some `load:lazy` tag loads with `import()`, outside the type check.
@@ -3295,7 +3297,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		}
 		return options.componentSpecifier?.(name)
 	}
-	const context: TemplateContext = { componentNames, branchComponents: new WeakSet(), source, filename, templateOffset: template.contentStart, scopeAttribute, scopeTargets: targets, nextText: 0, nextRegion: 0, nextRef: 0, nextHtml: 0, nextElement: 0, listDepth: 0, refs: new Map(), usedRefs: new Set(), nextSnippet: 0, snippetDepth: 0, selectModel: undefined, narrow: options.typeCheck === true, strictAttributeValues: options.strictAttributeValues === true, guards: [], shadowedTags: shadowedBuiltinTags(script.content, projectComponents), shadowedUses: new Map(), strayDirectives: new Map(), replacedAttributes: new Map(), knownComponents, builtinModules: new Set(), decodedRegions: [], lazySpecifier }
+	const context: TemplateContext = { componentNames, branchComponents: new WeakSet(), source, filename, templateOffset: template.contentStart, scopeAttribute, scopeTargets: targets, nextText: 0, nextRegion: 0, nextRef: 0, nextHtml: 0, nextElement: 0, listDepth: 0, refs: new Map(), usedRefs: new Set(), nextSnippet: 0, snippetDepth: 0, selectModel: undefined, narrow: options.typeCheck === true, strictAttributeValues: options.strictAttributeValues === true, guards: [], shadowedTags, shadowedUses: new Map(), strayDirectives: new Map(), replacedAttributes: new Map(), knownComponents, builtinModules: new Set(), decodedRegions: [], lazySpecifier }
 	const html = renderNode(parsed, bindingsForTemplate, context)
 	const hot = options.hot === true
 	const scriptParts = compileScript(script, source, filename, hot, context.refs, generic, context.narrow)
