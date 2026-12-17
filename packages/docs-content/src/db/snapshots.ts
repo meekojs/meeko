@@ -372,34 +372,21 @@ export async function searchPages(query: string, limit: number, options?: Querya
 	const some = (options as SearchOptions | undefined)?.words === 'some'
 	const words = queryWords(term)
 	const named = words.filter(isIdentifier).map((word) => `/docs/reference/${word.toLowerCase()}`)
-	// Literals, from a closed list, so the partial index of the language applies.
 	const config = searchConfigs[locale]
-	const vector = `to_tsvector('${config}', p.searchable_text)`
 	// With some words, the operators of the parsed query become OR; without `simple`, which keeps «de» or «the».
-	const parsed = some ? `replace(plainto_tsquery('${config}', $1)::text, ' & ', ' | ')::tsquery` : `plainto_tsquery('${config}', $1)`
-	const exact = "to_tsvector('simple', p.searchable_text)"
-	const matches = `${vector} @@ ${parsed}${some ? '' : ` OR ${exact} @@ plainto_tsquery('simple', $1)`}`
-	const rank = `ts_rank(${vector}, ${parsed}, 1)${some ? '' : ` + ts_rank(${exact}, plainto_tsquery('simple', $1), 1)`}`
+	const stems = some ? `replace(plainto_tsquery('${config}', $1)::text, ' & ', ' | ')::tsquery` : `plainto_tsquery('${config}', $1)`
+	const exact = "plainto_tsquery('simple', $1)"
+	const matches = `p.search_stems @@ ${stems}${some ? '' : ` OR p.search_words @@ ${exact}`}`
+	const rank = `ts_rank(p.search_stems, ${stems}, 1)${some ? '' : ` + ts_rank(p.search_words, ${exact}, 1)`}`
 	const result = await db.query<{ url: string; title: string; excerpt: string; excerpt_start: number; text_length: number; payload: unknown }>(
-		`WITH active AS (SELECT id FROM docs_snapshots WHERE active),
-		matching AS (
-			SELECT p.snapshot_id, p.path FROM docs_pages AS p JOIN active ON active.id = p.snapshot_id
-			WHERE p.locale = '${locale}' AND (p.path = '/docs' OR p.path LIKE '/docs/%') AND (${matches})
-			-- Apart, so that the search above keeps to its indexes.
-			UNION SELECT active.id, name FROM active CROSS JOIN unnest($5::text[]) AS name
-		),
-		-- Once per page: reading a field of a payload and parsing a text are what a search costs.
-		found AS MATERIALIZED (
-			SELECT p.snapshot_id, p.path, lower(${titleSql}) AS name, jsonb_typeof(p.payload->'page') IS NOT DISTINCT FROM 'object' AS generated, ${rank} AS rank
-			FROM docs_pages AS p JOIN matching ON matching.snapshot_id = p.snapshot_id AND matching.path = p.path
-			WHERE p.locale = '${locale}'
-		),
-		best AS (
-			SELECT snapshot_id, path, row_number() OVER (ORDER BY
-				CASE WHEN lower(path) = '/docs/reference/' || lower($1) THEN 0 WHEN name = lower($1) THEN 1 WHEN path = ANY($5) THEN 2 ELSE 3 END,
-				(SELECT count(*) FROM unnest($4::text[]) AS word WHERE strpos(lower(path) || ' ' || name, word) > 0) DESC,
-				generated, rank DESC, path) AS position
-			FROM found ORDER BY position LIMIT $2
+		`WITH best AS (
+			SELECT p.snapshot_id, p.path, row_number() OVER (ORDER BY
+				CASE WHEN lower(p.path) = '/docs/reference/' || lower($1) THEN 0 WHEN p.search_name = lower($1) THEN 1 WHEN p.path = ANY($5) THEN 2 ELSE 3 END,
+				(SELECT count(*) FROM unnest($4::text[]) AS word WHERE strpos(lower(p.path) || ' ' || p.search_name, word) > 0) DESC,
+				p.search_generated, ${rank} DESC, p.path) AS position
+			FROM docs_pages AS p JOIN docs_snapshots AS s ON s.id = p.snapshot_id
+			WHERE s.active AND p.locale = '${locale}' AND (p.path = '/docs' OR p.path LIKE '/docs/%') AND (${matches} OR p.path = ANY($5))
+			ORDER BY position LIMIT $2
 		)
 		SELECT p.path AS url,
 			p.payload,
