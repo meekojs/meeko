@@ -91,7 +91,7 @@ describe('the tools of the MCP server', { skip: url ? false : 'DATABASE_URL is n
 		assert.match(found.note, /Nothing found/)
 		// The metric is stored without making the agent wait for it.
 		const stored = async () => (await content.database().query("SELECT results FROM docs_searches WHERE query = 'zzqqxx'")).rows
-		for (const limit = Date.now() + 5000; !(await stored()).length && Date.now() < limit; ) await new Promise((done) => setTimeout(done, 20))
+		for (const limit = Date.now() + 5000; !(await stored()).length && Date.now() < limit;) await new Promise((done) => setTimeout(done, 20))
 		assert.deepEqual(await stored(), [{ results: 0 }])
 	})
 

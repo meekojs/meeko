@@ -89,7 +89,10 @@ export function markdownPart(text: string, offset = 0, limit = maxPartLength): M
  * least), those that name more of them in their heading first.
  */
 export function searchSections(markdown: string, query: string, limit: number, words: 'all' | 'some' = 'all'): SectionMatch[] {
-	const terms = query.toLowerCase().split(/\s+/).filter((word) => word && (words === 'all' || word.length > 3))
+	const terms = query
+		.toLowerCase()
+		.split(/\s+/)
+		.filter((word) => word && (words === 'all' || word.length > 3))
 	if (!terms.length) return []
 	const headings = markdownHeadings(markdown)
 	const matches: SectionMatch[] = []
