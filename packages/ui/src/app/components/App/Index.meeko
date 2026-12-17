@@ -68,7 +68,6 @@
 		ref:toastHost
 		popover="manual"
 		aria-live="polite"
-		style="border: 0; padding: 0; background: transparent"
 		bind:class="toastHostClass"
 	>
 		<Toast
