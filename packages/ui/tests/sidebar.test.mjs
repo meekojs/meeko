@@ -223,6 +223,9 @@ test('UISidebar submenus on the rail: a button that opens their children in a po
 	const flyout = tag(html, new RegExp(`^<span[^>]*id="${attribute(first, 'popovertarget')}"`))
 	assert.equal(attribute(flyout, 'popover'), 'auto')
 	assert.ok(classes(flyout).includes('min-w-(--ui-sidebar-width)'))
+	// A closed panel must keep the UA display: none of [popover], so the grid only applies while it is open.
+	assert.ok(classes(flyout).includes('open:grid'))
+	assert.ok(!classes(flyout).includes('grid'))
 	// Its text stays for a reader on the button, and the flyout repeats it as a title; its children are expanded rows.
 	assert.match(html, /popovertarget=[^>]*>[\s\S]*?<span[^>]*sr-only[^>]*>\s*Ajustes\s*<\/span>/)
 	assert.match(html, /<p aria-hidden="true"[^>]*>\s*Ajustes\s*<\/p>/)

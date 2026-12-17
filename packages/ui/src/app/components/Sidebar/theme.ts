@@ -114,7 +114,7 @@ export const sidebarTheme = defineTheme({
 		chevron: ['ms-auto flex-none', chevron],
 		// The children of an open submenu, under a line that ties them to their parent.
 		sublist: 'm-0 ms-4 mt-0.5 grid list-none gap-0.5 border-s-(length:--ui-border-width) border-s-ui-border p-0 ps-2',
-		flyout: 'grid min-w-(--ui-sidebar-width) gap-0.5 p-1',
+		flyout: 'open:grid min-w-(--ui-sidebar-width) gap-0.5 p-1',
 		flyoutTitle: 'm-0 truncate px-2 py-1 text-sm/normal font-medium text-ui-muted',
 	},
 	variants: {
