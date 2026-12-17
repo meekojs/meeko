@@ -28,13 +28,21 @@ export async function finger(tab, frame = 16) {
 	}
 	/** The browser delivers the moves a frame at a time: this waits for the last ones, without moving the finger's clock. */
 	const delivered = () => tab.evaluate(() => new Promise((done) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => done()))))
-	const slide = async (from, to, steps = 6, paced = false) => {
+	const slide = async (from, to, steps = 6) => {
 		for (let step = 1; step <= steps; step++) {
-			// Paced, each step waits its frame in the page: what the browser scrolls with needs the time to go by.
-			if (paced) await rest(frame)
-			await send('touchMove', [point(from.x + ((to.x - from.x) * step) / steps, from.y + ((to.y - from.y) * step) / steps)], paced ? 0 : frame)
+			await send('touchMove', [point(from.x + ((to.x - from.x) * step) / steps, from.y + ((to.y - from.y) * step) / steps)], frame)
 		}
 		await delivered()
+	}
+	/**
+	 * Drags from `from` by `step` px a frame, vertically, until the page says it has scrolled (`scrolled` runs in it). A busy
+	 * browser starts to scroll late and swallows the first moves, so a fixed number of them may not get anywhere.
+	 */
+	const scroll = async (from, step, scrolled, limit = 100) => {
+		for (let count = 1; count <= limit && !(await tab.evaluate(scrolled)); count++) {
+			await rest(frame)
+			await send('touchMove', [point(from.x + 4, from.y + step * count)])
+		}
 	}
 	return {
 		down: (x, y) => {
@@ -43,6 +51,7 @@ export async function finger(tab, frame = 16) {
 			return send('touchStart', [point(x, y)])
 		},
 		slide,
+		scroll,
 		/** Lets `ms` go by on the finger's clock without moving, or lifting it. */
 		hold: (ms) => {
 			clock += ms / 1000

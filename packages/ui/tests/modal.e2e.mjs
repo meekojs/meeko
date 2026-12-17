@@ -583,10 +583,10 @@ test('what scrolls or drags by itself in a drawer is not a drawer drag: the body
 	const centre = (selector) => page.locator(selector).evaluate((element) => ({ x: element.getBoundingClientRect().x + 40, y: element.getBoundingClientRect().y + 10 }))
 	const body = await centre('dialog[open] #tall')
 	await touch.down(body.x, body.y)
-	await touch.slide(body, { x: body.x + 3, y: body.y - 200 }, 10, true)
-	await touch.rest(100)
+	const scrolled = () => globalThis.document.querySelector('dialog[open] #tall').parentElement.scrollTop > 20
+	await touch.scroll(body, -20, scrolled)
 	await touch.up()
-	await page.waitForFunction(() => globalThis.document.querySelector('dialog[open] #tall').parentElement.scrollTop > 20)
+	assert.equal(await page.evaluate(scrolled), true, 'the body scrolls')
 	assert.equal((await where('Inicio')).dragged, false, 'a vertical drag scrolls the body and moves nothing')
 	for (const selector of ['dialog[open] #wide', 'dialog[open] #field']) {
 		const point = await centre(selector)

@@ -296,11 +296,9 @@ test('a vertical drag on a toast scrolls the page and does not drag it, and a se
 	const { tab, touch, toast, box, y } = await withToast(context)
 	const x = box.x + 60
 	await touch.down(x, y)
-	await touch.slide({ x, y }, { x: x + 4, y: y - 200 }, 10, true)
-	// The page starts to scroll while the finger is on it.
-	await touch.rest(100)
+	await touch.scroll({ x, y }, -20, () => globalThis.scrollY > 20)
 	await touch.up()
-	await tab.waitForFunction(() => globalThis.scrollY > 20)
+	assert.ok((await tab.evaluate(() => globalThis.scrollY)) > 20, 'the page scrolls')
 	const still = await moved(toast, box)
 	assert.deepEqual({ dx: still.dx, style: still.style }, { dx: 0, style: null }, 'the toast stays')
 	await touch.down(x, y)
