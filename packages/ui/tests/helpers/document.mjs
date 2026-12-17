@@ -9,6 +9,7 @@ export function withDocument(options, run) {
 	const properties = new Map()
 	Object.defineProperties(style, {
 		setProperty: { value: (name, value) => properties.set(name, value) },
+		removeProperty: { value: (name) => properties.delete(name) },
 		getPropertyValue: { value: (name) => properties.get(name) ?? '' },
 	})
 	const attributes = new Map()

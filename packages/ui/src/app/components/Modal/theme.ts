@@ -20,6 +20,8 @@ export const modalScrollLock = [
 	'[:root:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:overflow-hidden [:root:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:[scrollbar-gutter:stable]',
 	'[:root[data-meeko-ui-scrollbar-gutter]:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:[scrollbar-gutter:auto]',
 	'[:root[data-meeko-ui-scrollbar-gutter=right]:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:pr-(--ui-scrollbar-gutter) [:root[data-meeko-ui-scrollbar-gutter=left]:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:pl-(--ui-scrollbar-gutter)',
+	// `100vw` includes the gutter again while the lock hands it back, so what the app measures in `vw` would grow by its width: this tells how much to take off.
+	'[:root[data-meeko-ui-scrollbar-gutter]:has(&:is([open],[data-meeko-ui-modal-state=closing]))]:[--ui-scroll-lock-gutter:var(--ui-scrollbar-gutter)]',
 ]
 
 /** The room around a dialog is at least the safe area of the device (the notch, the home indicator) on each side. */
