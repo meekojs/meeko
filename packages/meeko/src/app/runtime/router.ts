@@ -1,6 +1,7 @@
 import type { PageRender } from '../definitions/define-page'
 
 import { observeCallback } from '../../core/error-observer'
+import { isAbortOf } from '../../shared/abort'
 import { acceptsEntry, createScrollMemory, scrollContainer, scrollPage } from './scroll-memory'
 
 /**
@@ -590,6 +591,8 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 			result = match ? await render({ ...shared, match }) : await unmatched!.render(shared)
 		} catch (error) {
 			if (pending === controller) pending = undefined
+			// Another navigation replaced this one and stopped its request: cancelled, as `false`.
+			if (isAbortOf(error, controller.signal)) return false
 			if (options.replace && !controller.signal.aborted && !disposed && browser.location.href === url.href) {
 				try {
 					restoreUrl()

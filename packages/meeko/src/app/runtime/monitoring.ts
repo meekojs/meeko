@@ -42,16 +42,33 @@ export async function observeVitals(browser: Window, route: string | undefined, 
 	}
 }
 
+/** The schemes of the scripts that a browser extension or the in-app browser of an Android app injects. */
+const INJECTED_SCHEME = /^(?:iabjs|webkit-masked-url|(?:chrome|moz|safari|safari-web|ms-browser)-extension):$/
+
+/**
+ * Whether `error` comes from code that the browser injects, which the application cannot fix: every
+ * script of its stack is injected, or it names the `__firefox__` object of Firefox for iOS, whose
+ * scripts run as if they were the document's.
+ */
+function isInjectedError(error: unknown): boolean {
+	if (!(error instanceof Error)) return false
+	if (/\b__firefox__\b/.test(error.message)) return true
+	const schemes = error.stack?.match(/\b[a-z][a-z-]*:(?=\/\/)/g)
+	return schemes?.every((scheme) => INJECTED_SCHEME.test(scheme)) === true
+}
+
 /**
  * The observer that sends the page's errors to the server when its document carries the meta of
- * monitoring (`MEEKO_MONITORING_URL` on the server), or `undefined`. When it is the only observer of the application, the error is still written to the console, as without monitoring.
+ * monitoring (`MEEKO_MONITORING_URL` on the server), or `undefined`. It does not send the errors of
+ * injected code. When it is the only observer of the application, the error is still written to the
+ * console, as without monitoring.
  */
 export function monitoringObserver(browser: Window, alone: boolean): ComponentErrorHandler | undefined {
 	if (metaContent(browser, MONITORING_META_NAME) !== CLIENT_ERRORS_PATH) return undefined
 	let sent = 0
 	return (error, source) => {
 		if (alone) logClientError(`Meeko ${source} error`, error)
-		if (sent >= MAX_CLIENT_ERRORS_PER_PAGE) return
+		if (sent >= MAX_CLIENT_ERRORS_PER_PAGE || isInjectedError(error)) return
 		sent++
 		// Only the path: the query and the fragment may carry tokens or personal data.
 		sendBeacon(browser, CLIENT_ERRORS_PATH, { ...describeError(error), path: browser.location.pathname })
