@@ -1442,6 +1442,19 @@ export async function apiSymbolMarkdown(id: string): Promise<string | undefined>
 	return parts.filter(Boolean).join('\n\n')
 }
 
+/**
+ * The generated page of a slug as plain Markdown: {@link apiSymbolMarkdown} with the description of
+ * each member, which that one leaves out because its text is also the code fact of the symbol.
+ */
+export async function apiPageMarkdown(slug: string): Promise<{ readonly title: string; readonly specifier: string | null; readonly markdown: string } | undefined> {
+	const model = (await buildModel()).bySlug.get(slug)
+	if (!model) return undefined
+	const id = model.group.specifier === null ? `syntax:${slug}` : `${model.group.specifier}#${model.name}`
+	const members = model.members.filter((member) => member.description).map((member) => `- \`${member.name}\`: ${member.description.replace(/\s*\n\s*/g, ' ')}`)
+	const markdown = [await apiSymbolMarkdown(id), ...(members.length ? [`### ${model.membersTitle}`, members.join('\n')] : [])].filter(Boolean).join('\n\n')
+	return { title: model.name, specifier: model.group.specifier, markdown }
+}
+
 /** The slug of every generated page, to keep the written pages from taking one by mistake. */
 export async function apiSlugSet(): Promise<ReadonlySet<string>> {
 	return new Set((await buildModel()).bySlug.keys())

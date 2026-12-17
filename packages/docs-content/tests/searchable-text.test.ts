@@ -23,7 +23,12 @@ test('the indexed text decodes every entity once, also those that Shiki writes a
 	const text = searchableText('/docs/x', {
 		doc: { html: '<pre><code><span>&#x3C;template></span> &#60;p> &lt;b&gt; a &amp; b &amp;lt; &nbsp;c &#39;d&#39;</code></pre>' },
 	})
-	assert.equal(text, "<template> <p> <b> a & b &lt; c 'd'")
+	assert.equal(text, "< template> < p> < b> a & b &lt; c 'd'")
+})
+
+test('no `<` is left where PostgreSQL would read markup and index none of it', () => {
+	const text = searchableText('/docs/x', { doc: { html: '<p>A <code>Form&lt;Values&gt;</code>, an <code>&lt;input type="text"&gt;</code> and <code>&lt;!-- a comment</code></p>' } })
+	assert.equal(text, 'A Form< Values> , an < input type="text"> and < !-- a comment')
 })
 
 test('prose that looks a little like a path stays', () => {

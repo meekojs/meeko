@@ -12,7 +12,7 @@ import type { SearchResult, SnapshotPage } from 'meeko-docs-content/snapshots'
 
 import { localizedPath, splitLocalePath } from 'meeko-docs-content/locale'
 import { isHiddenPath, moderateSnapshotPayload, pagePath, readSiteModeration } from 'meeko-docs-content/moderation'
-import { listPages as listSnapshotPages, readPage as readSnapshotPage, searchPages as searchSnapshotPages } from 'meeko-docs-content/snapshots'
+import { listPages as listSnapshotPages, readPage as readSnapshotPage, searchPages as searchSnapshotPages, similarPages as similarSnapshotPages } from 'meeko-docs-content/snapshots'
 
 export type { DocsLocale, SearchResult, SnapshotPage }
 
@@ -46,9 +46,18 @@ export async function listPages<T = unknown>(locale: DocsLocale = 'es'): Promise
  * {@link searchSnapshotPages} in `locale` without the hidden pages: it asks for as many more
  * results as pages are hidden, so `limit` still fills. The URLs of the results carry the prefix.
  */
-export async function searchPages(query: string, limit: number, locale: DocsLocale = 'es'): Promise<readonly SearchResult[]> {
+export async function searchPages(query: string, limit: number, locale: DocsLocale = 'es', words: 'all' | 'some' = 'all'): Promise<readonly SearchResult[]> {
+	return visible(locale, limit, (count) => searchSnapshotPages(query, count, { locale, words }))
+}
+
+/** The pages of the reference whose name is nearly a word of the query, without the hidden ones. */
+export async function similarPages(query: string, limit: number, locale: DocsLocale = 'es'): Promise<readonly { readonly url: string; readonly title: string }[]> {
+	return visible(locale, limit, (count) => similarSnapshotPages(query, count, { locale }))
+}
+
+/** The first `limit` results of `search` that the moderation of `locale` does not hide. */
+async function visible<T extends { readonly url: string }>(locale: DocsLocale, limit: number, search: (count: number) => Promise<readonly T[]>): Promise<readonly T[]> {
 	const moderation = await siteModeration(locale)
-	if (!moderation.hidden.length) return searchSnapshotPages(query, limit, { locale })
-	const results = await searchSnapshotPages(query, limit + Math.min(moderation.hidden.length, 50), { locale })
+	const results = await search(limit + Math.min(moderation.hidden.length, 50))
 	return results.filter((result) => !isHiddenPath(moderation, pagePath(result.url))).slice(0, limit)
 }

@@ -20,7 +20,7 @@ export interface MarkdownPart {
 export interface SectionMatch {
 	readonly heading: string
 	readonly excerpt: string
-	/** How many words of the search its heading has: the best matches have more. */
+	/** The words of the search its heading has and, below one, the share that its text has: the best matches have more. */
 	readonly rank: number
 }
 
@@ -51,8 +51,8 @@ export function markdownHeadings(markdown: string): MarkdownHeading[] {
 /** A heading as it is compared: without code marks, case or repeated spaces. */
 const headingKey = (text: string): string => text.replace(/[`*]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 
-/** The entry of a list that starts with the code `name`, as each component in the catalog of `@meekojs/ui`. */
-function listEntry(markdown: string, name: string): string | null {
+/** The entry of a list that starts with the code `name` (compared as {@link headingKey} writes it), as each component in the catalog of `@meekojs/ui`. */
+export function listEntry(markdown: string, name: string): string | null {
 	return markdown.split('\n').find((line) => headingKey(/^- `([^`]+)`/.exec(line)?.[1] ?? '') === name) ?? null
 }
 
@@ -84,23 +84,30 @@ export function markdownPart(text: string, offset = 0, limit = maxPartLength): M
 	return { text: text.slice(offset, cut), nextOffset: cut, length: text.length }
 }
 
-/** The sections of a document whose own text contains every word of `query`, those that name one in their heading first. */
-export function searchSections(markdown: string, query: string, limit: number): SectionMatch[] {
-	const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-	if (!words.length) return []
+/**
+ * The sections of a document whose own text contains every word of `query` (or, with `some`, one at
+ * least), those that name more of them in their heading first.
+ */
+export function searchSections(markdown: string, query: string, limit: number, words: 'all' | 'some' = 'all'): SectionMatch[] {
+	const terms = query
+		.toLowerCase()
+		.split(/\s+/)
+		.filter((word) => word && (words === 'all' || word.length > 3))
+	if (!terms.length) return []
 	const headings = markdownHeadings(markdown)
 	const matches: SectionMatch[] = []
 	for (const [index, heading] of headings.entries()) {
 		const text = markdown.slice(heading.offset, headings[index + 1]?.offset)
 		const lower = text.toLowerCase()
-		if (!words.every((word) => lower.includes(word))) continue
+		const found = terms.filter((word) => lower.includes(word))
+		if (!found.length || (words === 'all' && found.length < terms.length)) continue
 		const title = heading.text.toLowerCase()
-		const start = Math.max(0, lower.indexOf(words[0]!, title.length) - excerptLength / 4)
+		const start = Math.max(0, lower.indexOf(found[0]!, title.length) - excerptLength / 4)
 		const excerpt = text
 			.slice(start, start + excerptLength)
 			.replace(/\s+/g, ' ')
 			.trim()
-		matches.push({ heading: heading.text, excerpt, rank: words.filter((word) => title.includes(word)).length })
+		matches.push({ heading: heading.text, excerpt, rank: terms.filter((word) => title.includes(word)).length + found.length / (terms.length + 1) })
 	}
 	return matches.sort((a, b) => b.rank - a.rank).slice(0, limit)
 }

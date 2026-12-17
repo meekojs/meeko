@@ -8,6 +8,7 @@ import { after, before, describe, test } from 'node:test'
 import type { Database } from '../src/db/pool'
 import type { SourceEntry } from '../src/sources/discover'
 
+import { splitLlmsFull } from '../src/agent-docs'
 import { catalogEntry } from '../src/content/catalog'
 import { originalFile, readTranslation, stampTranslation, taxonomyPath, translationFile } from '../src/content/i18n'
 import { renderSource } from '../src/content/markdown'
@@ -152,6 +153,9 @@ test('the English render prefixes its links, marks each page and keeps Spanish a
 	assert.equal(home.translation, null)
 	assert.match(home.payload.head.title, /Build web apps with TypeScript and \.meeko components/)
 	assert.match(at<{ text: string }>('/llms.txt').payload.text, /\(https:\/\/meekojs\.com\/en\/docs\/doctor\)/)
+	const readable = splitLlmsFull(at<{ text: string }>('/llms-full.txt').payload.text)
+	const unreadable = pages.filter(({ path }) => path.startsWith('/docs') && !readable.has(`/en${path}`)).map(({ path }) => path)
+	assert.deepEqual(unreadable, [], 'every page that a search can find is in the text that read_doc reads')
 	const fallbacks = pages.filter((page) => page.translation === 'missing')
 	assert.ok(fallbacks.length > 0)
 	for (const page of fallbacks) assert.deepEqual((page.payload as { i18n: unknown }).i18n, { locale: 'en', status: 'missing', fallback: true }, page.path)
