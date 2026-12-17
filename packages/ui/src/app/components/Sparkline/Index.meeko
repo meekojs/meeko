@@ -9,8 +9,8 @@
 
 	import type { UISparklineProps } from './types'
 
-	import { uiTheme } from '../../utils/defaults'
 	import { cursorKey, indexAt, pointerHold } from '../../utils/chart'
+	import { uiTheme } from '../../utils/defaults'
 	import { fillMessage, uiMessages } from '../../utils/messages'
 	import { sparklinePoints, sparklineShape } from '../../utils/sparkline'
 	import { sparklineTheme } from './theme'
@@ -39,6 +39,7 @@
 	const active = signal<number | undefined>(undefined)
 	const announcement = signal('')
 	const frame = useElementRef('frame')
+
 	let focused = false
 	/** A touch keeps its point after the finger lifts, as in <UIChart>. */
 	const hold = pointerHold(

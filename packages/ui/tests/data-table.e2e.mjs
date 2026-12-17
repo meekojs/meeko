@@ -264,7 +264,7 @@ test(`UIDataTable in ${browserName}`, { timeout: 240_000 }, async (t) => {
 		const age = tab.locator('#local thead th button', { hasText: 'Edad' })
 		await age.click()
 		await tab.waitForFunction(() => globalThis.__transitions.finished === 1)
-		let log = await transitions(tab)
+		const log = await transitions(tab)
 		assert.deepEqual(log.started, [['ui-table-sort']])
 		assert.deepEqual(log.named[0].rows, Array(5).fill('match-element'), 'each row of the table is named while it moves')
 		assert.equal(log.named[0].header, 'none', 'the header stays out of it')

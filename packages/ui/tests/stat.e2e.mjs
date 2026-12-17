@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { startDemo } from './helpers/demo.mjs'
 import { launchBrowser } from './helpers/browser.mjs'
+import { startDemo } from './helpers/demo.mjs'
 import { createNativeApp } from './helpers/native-app.mjs'
 
 /** The role and accessible name that Chromium computes for the element of `selector`. */
@@ -213,22 +213,22 @@ test('UISlider showValue shows its bubble only while the thumb is dragged, and U
 			const bubble = label.lastElementChild
 			const box = (element) => element.getBoundingClientRect()
 			const [range, bubbleBox, labelBox] = [box(input), box(bubble), box(label)]
-			const thumb = parseFloat(getComputedStyle(input).getPropertyValue('--ui-slider-thumb')) || 16
-			return { range, bubble: bubbleBox, label: labelBox, opacity: getComputedStyle(bubble).opacity, thumb, pointerEvents: getComputedStyle(bubble).pointerEvents, text: bubble.textContent.trim(), scroll: document.documentElement.scrollWidth, width: innerWidth }
+			const thumb = parseFloat(globalThis.getComputedStyle(input).getPropertyValue('--ui-slider-thumb')) || 16
+			return { range, bubble: bubbleBox, label: labelBox, opacity: globalThis.getComputedStyle(bubble).opacity, thumb, pointerEvents: globalThis.getComputedStyle(bubble).pointerEvents, text: bubble.textContent.trim(), scroll: globalThis.document.documentElement.scrollWidth, width: globalThis.innerWidth }
 		})
 	assert.equal((await geometry('s-mid')).opacity, '0')
 	assert.equal(await tab.locator('#s-none').evaluate((input) => input.closest('label').lastElementChild === input), true, 'no bubble without showValue')
 	const mid = await tab.locator('#s-mid').boundingBox()
 	await tab.mouse.move(mid.x + mid.width / 2, mid.y + mid.height / 2)
 	await tab.mouse.down()
-	await tab.waitForFunction(() => getComputedStyle(document.querySelector('#s-mid').closest('label').lastElementChild).opacity === '1')
-	let held = await geometry('s-mid')
+	await tab.waitForFunction(() => globalThis.getComputedStyle(globalThis.document.querySelector('#s-mid').closest('label').lastElementChild).opacity === '1')
+	const held = await geometry('s-mid')
 	assert.equal(held.text, '50 %')
 	assert.equal(held.pointerEvents, 'none')
 	assert.ok(Math.abs(held.bubble.left + held.bubble.width / 2 - (held.range.left + held.range.width / 2)) <= 1, 'centered over the thumb in the middle')
 	assert.ok(held.bubble.bottom <= held.range.top + held.range.height / 2, 'above the thumb')
 	await tab.mouse.up()
-	await tab.waitForFunction(() => getComputedStyle(document.querySelector('#s-mid').closest('label').lastElementChild).opacity === '0')
+	await tab.waitForFunction(() => globalThis.getComputedStyle(globalThis.document.querySelector('#s-mid').closest('label').lastElementChild).opacity === '0')
 
 	// At the ends, in a label that touches the edges of the page, it stays inside it: the page does not widen. Both ways of writing.
 	for (const dir of ['ltr', 'rtl'])
@@ -236,21 +236,21 @@ test('UISlider showValue shows its bubble only while the thumb is dragged, and U
 			['s-end', '100'],
 			['s-start', '0'],
 		]) {
-			await tab.evaluate((direction) => (document.documentElement.dir = direction), dir)
+			await tab.evaluate((direction) => (globalThis.document.documentElement.dir = direction), dir)
 			const box = await tab.locator(`#${id}`).boundingBox()
 			await tab.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 			await tab.mouse.down()
 			// Drag to the end that the value asks for: the maximum is at the right in a document from the left, and at the left in the other.
 			await tab.mouse.move((value === '100') === (dir === 'ltr') ? box.x + box.width + 20 : box.x - 20, box.y + box.height / 2, { steps: 4 })
-			await tab.waitForFunction((name) => getComputedStyle(document.querySelector(name).closest('label').lastElementChild).opacity === '1', `#${id}`)
+			await tab.waitForFunction((name) => globalThis.getComputedStyle(globalThis.document.querySelector(name).closest('label').lastElementChild).opacity === '1', `#${id}`)
 			const end = await geometry(id)
 			assert.equal(String(parseFloat(end.text)), value, `${dir} ${id}: dragged to its end`)
 			assert.ok(end.bubble.left >= end.label.left - 0.5 && end.bubble.right <= end.label.right + 0.5, `${dir} ${id}=${value}: inside its label (${end.bubble.left}..${end.bubble.right} in ${end.label.left}..${end.label.right})`)
 			assert.ok(end.scroll <= end.width, `${dir} ${id}: the page does not widen`)
 			await tab.mouse.up()
-			await tab.waitForFunction((name) => getComputedStyle(document.querySelector(name).closest('label').lastElementChild).opacity === '0', `#${id}`)
+			await tab.waitForFunction((name) => globalThis.getComputedStyle(globalThis.document.querySelector(name).closest('label').lastElementChild).opacity === '0', `#${id}`)
 		}
-	await tab.evaluate(() => (document.documentElement.dir = 'ltr'))
+	await tab.evaluate(() => (globalThis.document.documentElement.dir = 'ltr'))
 
 	// The sparkline: the pointer marks the nearest point and says its value with its label; the last label is the one of the original series.
 	const frame = tab.locator('#spark [role="img"]')
@@ -266,7 +266,7 @@ test('UISlider showValue shows its bubble only while the thumb is dragged, and U
 	const tip = await tooltip.boundingBox()
 	assert.ok(tip.x + tip.width <= spark.x + spark.width + 1, 'the tooltip does not leave through the end')
 	await tab.mouse.move(spark.x + 1, spark.y + spark.height / 2)
-	await tab.waitForFunction(() => document.querySelector('#spark span.absolute:last-of-type')?.textContent?.includes('lun'))
+	await tab.waitForFunction(() => globalThis.document.querySelector('#spark span.absolute:last-of-type')?.textContent?.includes('lun'))
 	const first = await tab.locator('#spark span.absolute').last().boundingBox()
 	assert.ok(first.x >= spark.x - 1, 'nor through the start')
 	await tab.mouse.move(0, 0)
@@ -275,7 +275,7 @@ test('UISlider showValue shows its bubble only while the thumb is dragged, and U
 	// The keyboard does the same with the arrows, Home and End, a live region says it, and Escape clears it.
 	await tab.locator('#s-none').focus()
 	await tab.keyboard.press('Tab')
-	assert.equal(await frame.evaluate((element) => element === document.activeElement), true, 'the next stop of Tab after the last slider')
+	assert.equal(await frame.evaluate((element) => element === globalThis.document.activeElement), true, 'the next stop of Tab after the last slider')
 	const live = tab.locator('#spark [aria-live]')
 	assert.equal(await live.textContent(), 'lun: 3')
 	await tab.keyboard.press('ArrowRight')
@@ -295,7 +295,7 @@ test('UISlider showValue shows its bubble only while the thumb is dragged, and U
 	assert.ok((await tab.locator('#spark-edge span.absolute').last().boundingBox()).x + (await tab.locator('#spark-edge span.absolute').last().boundingBox()).width <= 390, 'inside the viewport')
 	const one = await tab.locator('#spark-one [role="img"]').boundingBox()
 	await tab.mouse.move(one.x + 3, one.y + 5)
-	await tab.waitForFunction(() => document.querySelector('#spark-one span.absolute:last-of-type')?.textContent?.trim() === '7')
+	await tab.waitForFunction(() => globalThis.document.querySelector('#spark-one span.absolute:last-of-type')?.textContent?.trim() === '7')
 	assert.equal(await tab.locator('#spark-empty [role="img"]').getAttribute('tabindex'), null, 'no points, no stop of Tab')
 	await tab.screenshot({ path: process.env.MEEKO_SHOT ? `${process.env.MEEKO_SHOT}-effects.png` : undefined })
 	assert.deepEqual(errors, [])

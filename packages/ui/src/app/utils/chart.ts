@@ -501,7 +501,10 @@ export function pointerHold(area: () => Element | null | undefined, release: () 
 		if (next === held) return
 		held = next
 		const document = area()?.ownerDocument
-		for (const name of ['pointerdown', 'keydown']) next ? document?.addEventListener(name, letGo) : document?.removeEventListener(name, letGo)
+		for (const name of ['pointerdown', 'keydown']) {
+			if (next) document?.addEventListener(name, letGo)
+			else document?.removeEventListener(name, letGo)
+		}
 	}
 	return { set, held: () => held }
 }
