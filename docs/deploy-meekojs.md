@@ -162,6 +162,15 @@ ssh voidcat-local 'sudo /opt/voidcat/scripts/compose.sh meekojs logs --since 10m
 
 Para activarla: añade `DOCS_AGENT_RELEASE_TOKENS=<tokens>` a `/opt/voidcat/projects/meekojs/.env`, comprueba que `deliver.sh` (repositorio `voidcat-infra`) la pasa al contenedor del release y que el temporizador de abajo está instalado. Sin el temporizador, la petición espera a la ejecución diaria. Para desactivarla, quita la variable.
 
+**Repaso de las páginas antiguas.** Desactivado por defecto, porque gasta en la API. La ejecución diaria solo parte de lo que cambió en el código, así que una página cuyo código no cambia no se volvería a leer. Con `DOCS_AGENT_REVIEW_TOKENS` en `agent.env`, la ejecución programada va seguida de otra, con origen `review`, que repasa cuatro páginas en español: como mucho dos elegidas por los votos «no me sirvió» desde su último repaso (solo el número; los comentarios no llegan al modelo) y el resto, las que llevan más tiempo sin repasar. Las contrasta con el código, las mejora si hace falta, pone al día su traducción y anota cuáles ha cubierto (`report.reviewed` en `docs_agent_runs`); cuando ha pasado por todas, vuelve a empezar.
+
+- Los cambios pasan por la misma compuerta y los mismos topes que los demás: lo que no pasa queda como borrador, y toda revisión publicada se puede revertir en el dashboard.
+- El valor es el tope **por día** (24 h móviles) de los repasos, en la misma unidad que `DOCS_AGENT_RELEASE_TOKENS`: con `1500000` y un modelo de 4 USD por millón de tokens de entrada, son como mucho unos 6 USD al día, aparte de la ejecución diaria. Un valor demasiado pequeño hace fallar el repaso, no la ejecución diaria que va antes.
+- Un repaso no cambia la referencia con la que las demás ejecuciones comparan el código ni retoma sus borradores.
+- Para probarlo sin guardar nada: `docs:agent --review --dry-run`, que también gasta en la API.
+
+Para activarlo, añade la variable a `/opt/voidcat/projects/meekojs/agent.env`, que `deliver.sh` ya pasa al contenedor; para desactivarlo, quítala.
+
 **Temporizador de las peticiones.** `deploy/systemd/meekojs-agent-requests.timer` ejecuta en el servidor, cada cinco minutos, la orden `docs-agent requests`, que pasa `--requests` al script: sin petición pendiente termina en menos de un segundo y no llama a la API. Es un temporizador del servidor y no un `cron` de `deliver.yml` porque así no gasta minutos de Actions ni abre una conexión de Tailscale en cada consulta, y la clave no sale de donde está. Está instalado desde el 2026-12-15. Para reinstalarlo, o tras cambiar las unidades, cópialas a `/etc/systemd/system/` y activa el temporizador:
 
 ```sh

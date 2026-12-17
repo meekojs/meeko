@@ -1,4 +1,5 @@
 import type { ProposalOutcome } from '../agent/gate'
+import type { ReviewCandidate } from '../agent/review'
 import type { Database, Queryable } from './pool'
 
 /** Where a run of the maintainer agent is: going, or ended well or badly. */
@@ -41,6 +42,8 @@ export interface AgentRunReport {
 	readonly remaining?: readonly string[]
 	/** How many code facts differ from the last completed run. */
 	readonly changedFacts?: number
+	/** The files that a review (`agent/review`) covered, whether it changed them or not. */
+	readonly reviewed?: readonly string[]
 }
 
 /** A run with its report. */
@@ -189,6 +192,27 @@ export async function lastCompletedFacts(db: Queryable): Promise<Readonly<Record
 export async function usageSince(db: Queryable, trigger: string, hours: number): Promise<ReadonlyArray<AgentRunUsage | null>> {
 	const result = await db.query<{ usage: Partial<AgentRunUsage> | null }>('SELECT usage FROM docs_agent_runs WHERE trigger = $1 AND started_at > now() - make_interval(hours => $2)', [trigger, hours])
 	return result.rows.map(({ usage }) => (usage && Object.keys(usage).length ? { ...emptyUsage, ...usage } : null))
+}
+
+/**
+ * The Spanish originals that the database owns, with what a review chooses by: when the last one
+ * covered each, the age of its text and how many readers voted it unhelpful since. Only the votes are
+ * read, never the comments: anybody can write one, and the text of a reader must not reach the model.
+ */
+export async function reviewCandidates(db: Queryable): Promise<ReviewCandidate[]> {
+	const result = await db.query<{ file: string; reviewed_at: Date | null; changed_at: Date | null; unhelpful: number }>(
+		`WITH reviewed AS (
+			SELECT file, max(r.started_at) AS at FROM docs_agent_runs AS r CROSS JOIN LATERAL jsonb_array_elements_text(r.report->'reviewed') AS file
+			WHERE r.report ? 'reviewed' GROUP BY file
+		)
+		SELECT s.source_file AS file, v.at AS reviewed_at, p.published_at AS changed_at,
+			(SELECT count(*)::int FROM docs_feedback AS f WHERE f.site = s.site AND f.path = s.path AND NOT f.helpful AND f.created_at > COALESCE(v.at, '-infinity')) AS unhelpful
+		FROM docs_sources AS s
+		LEFT JOIN reviewed AS v ON v.file = s.source_file
+		LEFT JOIN docs_revisions AS p ON p.source_id = s.id AND p.status = 'published'
+		WHERE s.site = 'site' AND s.locale = 'es' AND s.kind IN ('guide', 'reference') AND s.origin = 'database' AND s.source_file IS NOT NULL AND s.removed_at IS NULL`,
+	)
+	return result.rows.map((row) => ({ file: row.file, reviewedAt: row.reviewed_at, changedAt: row.changed_at, unhelpful: row.unhelpful }))
 }
 
 /** Runs that {@link reportsSinceFacts} reads at most: more than a month of daily ones. */
