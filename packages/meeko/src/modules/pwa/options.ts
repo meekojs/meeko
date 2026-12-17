@@ -94,6 +94,31 @@ export interface WebManifest {
 }
 
 /**
+ * Qué guarda `pwa.precache` para que la aplicación abra sin conexión.
+ *
+ * @since 2.4.0
+ * @example
+ * ```ts
+ * import type { PwaPrecache } from "@meekojs/meeko/framework";
+ *
+ * const precache: PwaPrecache = { include: ["/assets/**", "/fonts/*.woff2"], routes: ["/", "/registro"] };
+ * ```
+ */
+export interface PwaPrecache {
+	/**
+	 * Archivos de la salida del build que se guardan, como patrones de ruta con `*` (un tramo) y
+	 * `**` (varios): `"/assets/**"`, `"/fonts/*.woff2"`. Incluye los de `public/`. Por defecto,
+	 * `["/assets/**"]`: los recursos con hash que genera el build.
+	 */
+	readonly include?: readonly string[]
+	/**
+	 * Páginas `client` o `prerender`, sin parámetros, que se guardan: `["/", "/registro"]`. Por
+	 * defecto, la `start_url` del manifest o `"/"`. Las páginas con SSR no se pueden guardar.
+	 */
+	readonly routes?: readonly string[]
+}
+
+/**
  * Opciones de `pwa` en `meeko.config.ts`: la aplicación se puede instalar, recibir notificaciones y
  * enseñar una página propia sin conexión.
  *
@@ -118,6 +143,17 @@ export interface PwaConfig {
 	 */
 	readonly offline?: string
 	/**
+	 * Guarda la aplicación entera para usarla sin conexión: `true` guarda los recursos con hash del
+	 * build y la página de inicio; un objeto elige los archivos y las páginas. El worker sirve esos
+	 * archivos de su copia y, al navegar, prueba primero la red y, si falla, la copia (y después
+	 * `offline`). La versión sale del contenido de los archivos y de la lista de páginas: al activarse
+	 * una nueva, el worker borra la anterior. Las páginas se guardan tal como estaban al instalar el
+	 * worker, y se renuevan cuando cambia algún archivo guardado. No se aplica en `meeko dev`.
+	 *
+	 * @since 2.4.0
+	 */
+	readonly precache?: boolean | PwaPrecache
+	/**
 	 * Service worker de `/sw.js`. Por defecto, `true`: recibe las notificaciones y sirve `offline`.
 	 * `false` no publica ninguno. `"uninstall"` publica uno que borra lo que guardó y se quita solo:
 	 * ponlo, y déjalo unas semanas, antes de retirar `pwa`, porque un navegador que ya lo tiene lo
@@ -141,12 +177,21 @@ function isObject(value: unknown): value is Record<string, unknown> {
 export function validatePwaConfig(pwa: unknown, file: string): void {
 	if (pwa === undefined) return
 	if (!isObject(pwa)) fail(file, ' debe ser un objeto')
-	for (const key of Object.keys(pwa)) if (!['manifest', 'offline', 'serviceWorker'].includes(key)) fail(file, `: campo desconocido ${key}`)
-	const { manifest, offline, serviceWorker } = pwa
+	for (const key of Object.keys(pwa)) if (!['manifest', 'offline', 'precache', 'serviceWorker'].includes(key)) fail(file, `: campo desconocido ${key}`)
+	const { manifest, offline, precache, serviceWorker } = pwa
 	if (serviceWorker !== undefined && typeof serviceWorker !== 'boolean' && serviceWorker !== 'uninstall') fail(file, '.serviceWorker debe ser true, false o "uninstall"')
 	if (offline !== undefined) {
 		if (typeof offline !== 'string' || !localPath.test(offline)) fail(file, '.offline debe ser una ruta del sitio que empiece por /, sin ? ni #')
 		if (serviceWorker === false || serviceWorker === 'uninstall') fail(file, '.offline necesita el service worker: quita serviceWorker o quita offline')
+	}
+	if (precache !== undefined && precache !== false) {
+		if (serviceWorker === false || serviceWorker === 'uninstall') fail(file, '.precache necesita el service worker: quita serviceWorker o quita precache')
+		if (precache !== true) {
+			if (!isObject(precache)) fail(file, '.precache debe ser un booleano o un objeto { include, routes }')
+			for (const key of Object.keys(precache)) if (!['include', 'routes'].includes(key)) fail(file, `.precache: campo desconocido ${key}`)
+			if (precache.include !== undefined && (!Array.isArray(precache.include) || precache.include.some((pattern) => typeof pattern !== 'string' || !localPath.test(pattern)))) fail(file, '.precache.include debe ser un array de rutas que empiecen por /, como "/assets/**"')
+			if (precache.routes !== undefined && (!Array.isArray(precache.routes) || precache.routes.some((route) => typeof route !== 'string' || !localPath.test(route)))) fail(file, '.precache.routes debe ser un array de rutas del sitio que empiecen por /, sin ? ni #')
+		}
 	}
 	if (manifest === undefined) return
 	if (!isObject(manifest)) fail(file, '.manifest debe ser un objeto')
