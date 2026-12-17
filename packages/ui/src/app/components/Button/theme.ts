@@ -75,6 +75,8 @@ export const buttonTheme = defineTheme({
 		controlBorder,
 		outlineFocusBorder,
 		lineHeight,
+		// A link is text: it does not press (the scale of the base reads this token).
+		{ variant: 'link', class: '[--ui-press-scale:1]' },
 		...iconOnlySizes,
 		{ variant: 'solid', class: pressedSolid },
 		{ variant: unfilled, class: pressedSoft },

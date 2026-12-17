@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { buttonTheme } from '../dist/app/components/Button/theme.js'
+import { launchBrowser } from './helpers/browser.mjs'
 import { startDemo } from './helpers/demo.mjs'
+import { createNativeApp } from './helpers/native-app.mjs'
 
 /** The opening tag of the element with the given id in the HTML. */
 function openingTag(html, id) {
@@ -160,4 +162,46 @@ test('UIButton renders a route, a link or a button with the same look, roles, fo
 	await page.waitForURL(`${origin}/installation`)
 	assert.equal(await page.evaluate(() => globalThis.__sameDocument), true)
 	assert.deepEqual(errors, [])
+})
+
+/** A button as wide as the page, where the shrink of the press is the largest, and one in a group, which does not shrink. */
+const pressPage = `<script lang="ts">
+	import { signal } from '@meekojs/meeko'
+
+	const count = signal(0)
+</script>
+
+<template>
+	<main style="display: grid; gap: 16px; padding: 24px;">
+		<UIButton id="wide" on:click="() => count.value++">Ancho</UIButton>
+		<UIButtonGroup label="Grupo"><UIButton id="grouped">Uno</UIButton><UIButton>Dos</UIButton></UIButtonGroup>
+		<output id="count">{count.value}</output>
+	</main>
+</template>
+`
+
+test('a pressed button shrinks without losing a click on its edge, and not inside a group', { timeout: 120_000 }, async (context) => {
+	const { origin } = await createNativeApp(context, { 'app/pages/press.meeko': pressPage, 'app/pages/press.route.ts': "import { definePage } from '@meekojs/meeko/framework'\nexport const route = definePage({ render: 'prerender' })\n" })
+	const browser = await launchBrowser()
+	context.after(() => browser.close())
+	const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+	await page.goto(`${origin}/press`, { waitUntil: 'networkidle' })
+	await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
+	const width = (selector) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().width)
+	const settle = (selector) => page.locator(selector).evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+
+	const box = await page.locator('#wide').boundingBox()
+	await page.mouse.move(box.x + 2, box.y + box.height / 2)
+	await page.mouse.down()
+	await settle('#wide')
+	assert.ok((await width('#wide')) < box.width, 'the button shrinks while it is pressed')
+	await page.mouse.up()
+	assert.equal(await page.locator('#count').textContent(), '1', 'the click on the edge counts')
+
+	const grouped = await page.locator('#grouped').boundingBox()
+	await page.mouse.move(grouped.x + grouped.width / 2, grouped.y + grouped.height / 2)
+	await page.mouse.down()
+	await settle('#grouped')
+	assert.equal(await width('#grouped'), grouped.width, 'a button of a group keeps its width')
+	await page.mouse.up()
 })

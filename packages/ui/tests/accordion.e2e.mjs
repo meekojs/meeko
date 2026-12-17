@@ -106,4 +106,50 @@ test(`UIAccordion in ${browserName}`, { timeout: 240_000 }, async (t) => {
 		assert.deepEqual(await states(tab, 'exclusive'), ['Envíos:false', 'Devoluciones:true', 'Regalos:false'])
 		await context.close()
 	})
+
+	await t.test('a section animates its height when it opens, and not with reduced motion', async () => {
+		// The heights of a section frame by frame while its summary is clicked: an animated one passes through a value between the two ends.
+		const sample = (tab) =>
+			tab.evaluate(
+				() =>
+					new Promise((resolve) => {
+						const section = globalThis.document.querySelector('#multiple > details:nth-child(2)')
+						const heights = [section.getBoundingClientRect().height]
+						const end = globalThis.performance.now() + 600
+						const frame = () => {
+							heights.push(section.getBoundingClientRect().height)
+							if (globalThis.performance.now() < end) globalThis.requestAnimationFrame(frame)
+							else resolve(heights)
+						}
+						section.querySelector('summary').click()
+						globalThis.requestAnimationFrame(frame)
+					}),
+			)
+		const supported = (tab) => tab.evaluate(() => globalThis.CSS.supports('interpolate-size', 'allow-keywords'))
+		const full = await visit(browser, origin, '/accordion')
+		if (await supported(full.tab)) {
+			const heights = await sample(full.tab)
+			const [closed, open] = [heights[0], heights.at(-1)]
+			assert.ok(open > closed, `it opens: ${closed} to ${open}`)
+			assert.ok(
+				heights.some((height) => height > closed + 1 && height < open - 1),
+				`it passes through a height between: ${heights.join(', ')}`,
+			)
+			// Open, the content is not clipped: a focus ring or a shadow of what is inside reaches out.
+			assert.equal(await full.tab.evaluate(() => globalThis.getComputedStyle(globalThis.document.querySelector('#multiple > details:nth-child(2)'), '::details-content').overflow), 'visible')
+		}
+		assert.deepEqual(full.errors, [])
+		await full.context.close()
+		const still = await visit(browser, origin, '/accordion', { reducedMotion: 'reduce' })
+		if (await supported(still.tab)) {
+			const heights = await sample(still.tab)
+			const [closed, open] = [heights[0], heights.at(-1)]
+			assert.ok(open > closed, 'it opens')
+			assert.ok(
+				heights.every((height) => height === closed || height === open),
+				`no height between with reduced motion: ${heights.join(', ')}`,
+			)
+		}
+		await still.context.close()
+	})
 })

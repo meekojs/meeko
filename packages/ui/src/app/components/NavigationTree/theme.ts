@@ -3,6 +3,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { chevron } from '../../theme/base/chevron'
+import { disclosureFold } from '../../theme/base/disclosure'
 import { focusRingInset } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
@@ -14,13 +15,7 @@ export const navigationTreeTheme = defineTheme({
 	slots: {
 		base: 'grid grid-cols-[minmax(0,1fr)] gap-5 font-sans text-md text-ui-muted',
 		// Where the browser animates to `auto`, a group opens and closes by its height.
-		group: [
-			'supports-[interpolate-size:allow-keywords]:[interpolate-size:allow-keywords]',
-			'supports-[interpolate-size:allow-keywords]:details-content:[block-size:0] supports-[interpolate-size:allow-keywords]:details-content:overflow-clip',
-			'supports-[interpolate-size:allow-keywords]:details-content:[transition:block-size_var(--ui-duration-base)_var(--ui-ease-out),content-visibility_var(--ui-duration-base)_allow-discrete]',
-			'supports-[interpolate-size:allow-keywords]:open:details-content:[block-size:auto]',
-			'motion-reduce:details-content:[transition:none]',
-		],
+		group: disclosureFold,
 		// The title of a group: a <summary> when the group folds (`foldingTitle`), a <p> otherwise.
 		title: 'm-0 flex items-center justify-between gap-2 rounded-sm px-2 py-1 text-md font-medium text-ui-foreground',
 		titleText: 'inline-flex min-w-0 items-center gap-2',

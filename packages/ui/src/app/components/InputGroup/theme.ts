@@ -30,6 +30,8 @@ export const inputGroupTheme = defineTheme({
 	slots: {
 		base: [
 			'box-border grid w-full grid-cols-[auto_minmax(0,1fr)_auto]',
+			// A button inside does not shrink when pressed: it would show the edge of the field (theme/base/button.ts).
+			'[--ui-press-scale:1]',
 			'border-(length:--ui-border-width) border-solid border-ui-border-strong bg-ui-control',
 			'font-sans leading-snug font-regular text-ui-foreground',
 			'transition-[background-color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',

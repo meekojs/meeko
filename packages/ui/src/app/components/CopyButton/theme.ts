@@ -22,7 +22,12 @@ const blank = <K extends string>(keys: readonly K[]): Record<K, ''> => Object.fr
  */
 export const copyButtonTheme = defineTheme({
 	slots: {
-		base: '',
+		// The icon pops in when a copy changes it (`ui-pop`, components.css): the animation exists only while the state is
+		// not `idle`, so a page that loads does not play it, and the size of the button never changes.
+		base: [
+			'[&[data-copy-state=copied]>svg]:animate-[ui-pop_var(--ui-duration-base)_var(--ui-ease-out)] [&[data-copy-state=failed]>svg]:animate-[ui-pop_var(--ui-duration-base)_var(--ui-ease-out)]',
+			'motion-reduce:[&[data-copy-state=copied]>svg]:animate-none motion-reduce:[&[data-copy-state=failed]>svg]:animate-none',
+		],
 		status: 'sr-only',
 	},
 	variants: {

@@ -35,6 +35,14 @@
 	}
 }
 
+/* The result of a copy (CopyButton/theme, CodeBlock/theme): the icon or the text pops in from small and clear, only on the change. */
+@keyframes ui-pop {
+	from {
+		scale: var(--ui-pop-scale);
+		opacity: var(--ui-opacity-hidden);
+	}
+}
+
 /* The blink of the caret of the active box of <UIInputOTP> (InputOTP/theme): on for half of the time, off for the other half. */
 @keyframes ui-input-otp-caret {
 	0%,
