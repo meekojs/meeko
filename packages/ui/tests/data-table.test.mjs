@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { dataTableTheme } from '../dist/app/theme/index.js'
-import { ariaSortOf, compareValues, dataTableText, filterRows, nextSort, normalizeText, pageRows, sortRows, toggleKeys } from '../dist/app/utils/data-table.js'
+import { animatesSort, ariaSortOf, compareValues, dataTableText, filterRows, nextSort, normalizeText, pageRows, sortRows, toggleKeys } from '../dist/app/utils/data-table.js'
 import { validateDefaults } from '../dist/defaults.js'
 import { attribute, classes, tag, tags } from './helpers/group-render.mjs'
 import { renderComponent } from './helpers/render-ssr.mjs'
@@ -267,4 +267,16 @@ test('UIDataTable passes on:rowClick, rowLabel and ui.bodyRow to its rows, and k
 		['Ver Ana', 'Ver Álvaro'],
 	)
 	assert.equal(tags(body(html), /^<tr\b/).filter((row) => classes(row).includes('my-row')).length, 2)
+})
+
+test('a sort moves its rows with a transition only in the browser, with rows to move and up to 50 painted', () => {
+	for (const [rows, manual, expected] of [
+		[2, false, true],
+		[50, false, true],
+		[51, false, false],
+		[1, false, false],
+		[0, false, false],
+		[10, true, false],
+	])
+		assert.equal(animatesSort(rows, manual), expected, `${rows} rows, manual ${manual}`)
 })

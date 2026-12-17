@@ -4,7 +4,7 @@ import test from 'node:test'
 import { sparklineTheme as sparkline } from '../dist/app/components/Sparkline/theme.js'
 import { statTheme as stat } from '../dist/app/components/Stat/theme.js'
 import { icons } from '../dist/app/utils/icons.js'
-import { sparklineShape } from '../dist/app/utils/sparkline.js'
+import { sparklinePoints, sparklineShape } from '../dist/app/utils/sparkline.js'
 import { statChange, statTone } from '../dist/app/utils/stat.js'
 import { validateDefaults } from '../dist/defaults.js'
 import { renderGroup } from './helpers/group-render.mjs'
@@ -172,6 +172,42 @@ test('UISparkline is an image named by a summary of its series, as wide as its c
 	assert.match(styled, /<path d="[^"]+" class="[^"]*my-line"/)
 })
 
+test('UISparkline interactive holds its svg in a frame that names the image, and the class and ui.base go to the root', async (context) => {
+	const html = await render(context, '<UISparkline interactive area color="success" class="mine" bind:values="[3, 5, 4]" bind:ui="{ base: \'my-base\', frame: \'my-frame\' }" />')
+	const root = element(html, 'span')
+	assert.ok(root.classes.includes('mine') && root.classes.includes('my-base') && root.classes.includes('relative') && root.classes.includes('tone-success'))
+	const frame = element(html, 'span role="img"')
+	assert.equal(frame.attributes['aria-label'], 'Tendencia: mínimo 3, máximo 5, último 4')
+	assert.ok(frame.classes.includes('my-frame'))
+	assert.equal(frame.attributes.tabindex, undefined, 'the stop of Tab comes with the JavaScript that moves the point')
+	const svg = element(html, 'svg')
+	assert.equal(svg.attributes['aria-hidden'], 'true')
+	assert.equal(svg.attributes.role, undefined, 'the frame is the image')
+	assert.equal(html.match(/<path/g).length, 2, 'the area and the line')
+	assert.match(html, /aria-live="polite"/)
+	assert.doesNotMatch(html, /absolute/, 'no dot or tooltip until a point is marked')
+	assert.doesNotMatch(await render(context, '<UISparkline bind:values="[3, 5, 4]" />'), /<span|aria-live/, 'without interactive it is the svg of always')
+})
+
+test('the points of a sparkline are in percent of its box, skip what is not finite and remember their place in the series', () => {
+	assert.deepEqual(sparklinePoints([0, 10]), [
+		{ index: 0, value: 0, x: 0, y: 93.75 },
+		{ index: 1, value: 10, x: 100, y: 6.25 },
+	])
+	assert.deepEqual(
+		sparklinePoints([1, Number.NaN, 3]).map(({ index, x }) => [index, x]),
+		[
+			[0, 0],
+			[2, 100],
+		],
+		'the label of the third value is the third, not the second',
+	)
+	assert.deepEqual(sparklinePoints([5]), [{ index: 0, value: 5, x: 50, y: 50 }], 'one value sits in the middle of its flat line')
+	assert.deepEqual(sparklinePoints([]), [])
+	assert.deepEqual(sparklinePoints([Number.NaN]), [])
+	assert.equal(sparklinePoints([5, 10], { min: 0, max: 20 })[0].y, 71.88, 'the same scale as the line (23 of 32)')
+})
+
 test('the geometry of a sparkline fills its box, scales between its bounds and keeps a flat series in the middle', () => {
 	assert.deepEqual(sparklineShape([0, 10]), { line: 'M0,30L100,2', area: 'M0,30L100,2L100,32L0,32Z', summary: { min: 0, max: 10, last: 10 } })
 	assert.equal(sparklineShape([5]).line, 'M0,16L100,16', 'one value is a flat line across')
@@ -197,7 +233,7 @@ test('the change of a stat: its direction, its signed text and its magnitude', (
 
 test('ui.defaults validates the slots of a key figure and of a sparkline', async (context) => {
 	assert.doesNotThrow(() => validateDefaults({ stat: { ui: { change: 'a', delta: 'b', trend: 'c', link: 'd' } }, sparkline: { class: 'e', ui: { line: 'f' } } }))
-	assert.throws(() => validateDefaults({ sparkline: { ui: { dot: 'x' } } }), /unknown slot dot in defaults\.sparkline\.ui; its slots are base, area, line/)
+	assert.throws(() => validateDefaults({ sparkline: { ui: { halo: 'x' } } }), /unknown slot halo in defaults\.sparkline\.ui; its slots are base, frame, svg, dot, tooltip, area, line/)
 	assert.throws(() => validateDefaults({ stat: { tone: 'success' } }), /unknown option defaults\.stat\.tone/)
 	const html = await render(context, '<UIStat label="Visitas" bind:value="1" bind:change="2" bind:ui="{ delta: \'mine\' }" />', { defaults: { stat: { ui: { change: 'app-change', delta: 'app-delta' } } } })
 	assert.match(html, /<dd class="[^"]*app-change">/)

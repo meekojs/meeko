@@ -6,6 +6,7 @@
 import type { ThemeVariants } from '../../utils/theme'
 
 import { focusRing } from '../../theme/base/focus'
+import { markTooltip } from '../../theme/base/mark-tooltip'
 import { defineTheme } from '../../utils/theme'
 
 /** Right to left: the drawing of the plot is flipped, without touching its text. */
@@ -50,7 +51,7 @@ export const chartTheme = defineTheme({
 		cursor: 'fill-none stroke-ui-border-strong [stroke-width:var(--ui-border-width)] [vector-effect:non-scaling-stroke]',
 		slice: 'fill-(--ui-chart-series) stroke-ui-surface [stroke-width:var(--ui-chart-gap)] [stroke-linejoin:round] [vector-effect:non-scaling-stroke] transition-opacity duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none',
 		/** The values of the category under the cursor, beside it; the pointer goes through it. */
-		tooltip: 'pointer-events-none absolute z-10 grid w-max max-w-(--ui-tooltip-max-width) gap-1 rounded-md ui-surface-raised border-(length:--ui-border-width) border-solid border-ui-border bg-ui-surface px-2 py-1.5 text-sm leading-snug text-ui-foreground [box-shadow:var(--ui-shadow-sm)]',
+		tooltip: markTooltip,
 		tooltipTitle: 'm-0 font-medium',
 		tooltipRow: 'flex items-center gap-2 [&>:last-child]:ms-auto [&>:last-child]:ps-2 [&>:last-child]:font-medium [&>:last-child]:tabular-nums [&>:last-child]:[unicode-bidi:plaintext]',
 		/** The mark of a series beside its name: a square of its color, or a short line with its dash and marker. */

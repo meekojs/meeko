@@ -117,3 +117,14 @@ export function toggleKeys<Key>(selected: readonly Key[], keys: readonly Key[], 
 	const present = new Set(selected)
 	return [...selected, ...keys.filter((key) => !present.has(key))]
 }
+
+/** The most rows that a sort moves with a transition: every row is a named element of the View Transition, and a long page would cost more frames than the movement says. */
+export const SORT_TRANSITION_MAX_ROWS = 50
+
+/**
+ * Whether sorting moves the rows with a View Transition: only with the rows in the browser (with `manual` the new
+ * ones arrive later, and there is nothing to move to yet), with some rows to move, and up to `SORT_TRANSITION_MAX_ROWS` painted.
+ */
+export function animatesSort(rows: number, manual: boolean): boolean {
+	return !manual && rows > 1 && rows <= SORT_TRANSITION_MAX_ROWS
+}

@@ -34,7 +34,9 @@ export const dataTableTheme = defineTheme({
 		tools: 'ms-auto flex flex-wrap items-center gap-2',
 		// The frame of the table: its container clips what scrolls, and it brings the radius and the border.
 		// The classes of the rows of the body of the table (`ui.bodyRow` of <UITable>) and of the button of a pressable row.
-		bodyRow: '',
+		// While the table sorts (`data-ui-table-sorting`, during its View Transition) each row is an element of its own that moves to its new place.
+		// Without `match-element` nothing is named and the change is immediate. The rest of the page does not animate (view-transitions.css).
+		bodyRow: 'supports-[view-transition-name:match-element]:[html:active-view-transition-type(ui-table-sort)_[data-ui-table-sorting]_&]:[view-transition-class:ui-table-row] supports-[view-transition-name:match-element]:[html:active-view-transition-type(ui-table-sort)_[data-ui-table-sorting]_&]:[view-transition-name:match-element]',
 		rowButton: '',
 		table: 'rounded-lg border-(length:--ui-border-width) border-solid border-ui-border',
 		// The header of a sortable column is a button that looks like its text: the arrow says the state, the `aria-sort` of the <th> tells it, and `data-sort` of the button styles it.

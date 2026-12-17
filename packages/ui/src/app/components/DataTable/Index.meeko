@@ -14,11 +14,12 @@
 	import type { TableColumn, TableRowKey } from '../Table/types'
 	import type { DataTableColumn, DataTableRowId, DataTableSort, UIDataTableProps } from './types'
 
-	import { ariaSortOf, dataTableText, filterRows, nextSort, pageRows, sortRows, toggleKeys } from '../../utils/data-table'
+	import { animatesSort, ariaSortOf, dataTableText, filterRows, nextSort, pageRows, sortRows, toggleKeys } from '../../utils/data-table'
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
 	import { fillMessage, uiMessages } from '../../utils/messages'
 	import { clampPage, paginationCount } from '../../utils/pagination'
+	import { withViewTransition } from '../../utils/view-transition'
 	import { buttonTheme } from '../Button/theme'
 	import * as Checkbox from '../Checkbox/Index.meeko'
 	import * as Input from '../Input/Index.meeko'
@@ -105,10 +106,53 @@
 	}
 	const sortIcon = (column: TableColumn<Row>): string => (sortState(column) === 'ascending' ? icons.arrowUp : sortState(column) === 'descending' ? icons.arrowDown : icons.sortBoth)
 
-	function cycleSort(column: TableColumn<Row>): void {
-		if (!sortable(column)) return
+	/** The type of the View Transition of a sort: DataTable/theme.ts names the rows (`match-element`) only during it, and only in the table that sorts. */
+	const SORT_TRANSITION = 'ui-table-sort'
+
+	const root = useElementRef('root')
+	/** What is on screen while a sort waits for the View Transition to capture it: the rows before the sort. */
+	const staying = signal<readonly Row[] | undefined>(undefined)
+	/** The sort that asked last, and how many transitions run: a press during one starts the next, which wins. */
+	let latest = 0
+	let running = 0
+
+	/** The model of the sort, as the press of a header leaves it. */
+	function setSort(column: TableColumn<Row>): void {
 		sort.value = nextSort(activeSort.value, column.key) as DataTableSort<T> | null
 		page.value = 1
+	}
+
+	/** A table whose container scrolls would paint the rows that move outside of it. */
+	const scrolls = (element: HTMLElement): boolean => {
+		const container = element.querySelector('table')?.parentElement
+		return container ? container.scrollWidth > container.clientWidth || container.scrollHeight > container.clientHeight : false
+	}
+
+	// The models change at once; what the table paints waits for the capture of the View Transition, so the rows slide from where they were.
+	// Only a press on a header animates: filtering, paging, selecting and loading do not.
+	function cycleSort(column: TableColumn<Row>): void {
+		if (!sortable(column)) return
+		const element = root.value
+		if (!element || !animatesSort(painted.value.length, props.manual === true) || scrolls(element)) {
+			setSort(column)
+			return
+		}
+		if (staying.value === undefined) staying.value = shown.value
+		const turn = ++latest
+		running++
+		element.setAttribute('data-ui-table-sorting', '')
+		setSort(column)
+		const done = (): void => {
+			if (--running === 0) element.removeAttribute('data-ui-table-sorting')
+		}
+		const transition = withViewTransition(
+			() => {
+				if (turn === latest) staying.value = undefined
+			},
+			{ types: [SORT_TRANSITION] },
+		)
+		if (transition) void transition.finished.then(done, done)
+		else done()
 	}
 
 	/** The last visible column stays: a table without columns is not a table. */
@@ -147,6 +191,8 @@
 	const pageCount = computed(() => paginationCount(undefined, total.value, size.value))
 	const current = computed(() => clampPage(page.value, pageCount.value))
 	const shown = computed((): readonly Row[] => (props.manual || size.value <= 0 ? processed.value : pageRows(processed.value, current.value, size.value)))
+	/** The rows the table paints: the ones of the page, or the previous ones while a sort waits for its View Transition. */
+	const painted = computed(() => staying.value ?? shown.value)
 
 	// Selection ----------------------------------------------------------------------------------------------------
 	const chosen = computed(() => new Set<DataTableRowId>(selected.value))
@@ -226,6 +272,7 @@
 
 <template>
 	<div
+		ref:root
 		bind:class="classes.base({ class: [theme.ui.base, theme.class] })"
 		bind:aria-busy="props.loading ? 'true' : undefined"
 		bind:data-loading="props.loading ? '' : undefined"
@@ -292,7 +339,7 @@
 			</div>
 		</div>
 		<Table
-			bind:rows="shown.value"
+			bind:rows="painted.value"
 			bind:columns="tableColumns.value"
 			bind:rowKey="tableKey.value"
 			bind:caption="props.caption"

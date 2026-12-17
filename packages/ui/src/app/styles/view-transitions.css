@@ -93,3 +93,28 @@ html:active-view-transition-type(ui-toast-close)::view-transition-old(ui-toast) 
 		opacity: var(--ui-opacity-hidden);
 	}
 }
+
+/*
+ * <UIDataTable> (DataTable/theme.ts): sorting a column. Its rows (`match-element`, a name for each row without
+ * writing one) slide to their new place, only in the table that sorts; the rest of the page does not animate, as with
+ * `ui-tab`. In a browser without `match-element` no row is named, and the rows change at once. The clicks reach the page
+ * meanwhile: the header is pressed several times in a row to go round its orders.
+ */
+html:active-view-transition-type(ui-table-sort)::view-transition {
+	pointer-events: none;
+}
+html:active-view-transition-type(ui-table-sort)::view-transition-group(root) {
+	animation: none;
+}
+html:active-view-transition-type(ui-table-sort)::view-transition-old(root) {
+	display: none;
+}
+html:active-view-transition-type(ui-table-sort)::view-transition-new(root) {
+	animation: none;
+}
+@supports (view-transition-name: match-element) {
+	html:active-view-transition-type(ui-table-sort)::view-transition-group(*.ui-table-row) {
+		animation-duration: var(--ui-duration-slow);
+		animation-timing-function: var(--ui-ease-in-out);
+	}
+}

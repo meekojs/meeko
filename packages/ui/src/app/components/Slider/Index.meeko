@@ -66,5 +66,13 @@
 			bind:style="[style, '--slider-fill: ' + fill.value + '%'].filter(Boolean).join('; ')"
 			bind="rest"
 		/>
+		<span
+			if:when="showValue"
+			aria-hidden="true"
+			bind:style="'--slider-ratio: ' + fill.value / 100"
+			bind:class="classes.bubble({ class: theme.ui.bubble })"
+		>
+			{shown.value}
+		</span>
 	</label>
 </template>

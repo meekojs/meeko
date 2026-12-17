@@ -36,6 +36,8 @@ const dataTablePage = `<script lang="ts">
 	const page = signal(1)
 	const hidden = signal<string[]>([])
 
+	const many = Array.from({ length: 60 }, (_, index) => ({ id: index + 1, name: 'P' + String(60 - index).padStart(2, '0'), role: 'Rol', city: 'Ciudad', age: index }))
+
 	// The server of the second table: it answers each change of the models after a pause.
 	const rows = signal(people.slice(0, 4))
 	const total = signal(people.length)
@@ -78,6 +80,9 @@ const dataTablePage = `<script lang="ts">
 			<UIDataTable manual rowKey="id" caption="Directorio" filterable bind:filterDelay="0" bind:pageSize="4" bind:rows="rows.value" bind:columns="columns" bind:total="total.value" bind:loading="loading.value" model:sort="remoteSort" model:filter="remoteFilter" model:page="remotePage" />
 			<p id="queries">{queries.value.join(';')}</p>
 		</section>
+		<section id="long">
+			<UIDataTable rowKey="id" caption="Larga" bind:paginate="false" bind:rows="many" bind:columns="columns" />
+		</section>
 	</main>
 </template>
 `
@@ -86,6 +91,29 @@ const launch = () => launchBrowser()
 
 async function visit(browser, origin, path, options = {}) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options })
+	// What the View Transitions of the page do: how many start, their types, the names of the rows when the old state is captured and when they end.
+	await context.addInitScript(() => {
+		const original = globalThis.document.startViewTransition?.bind(globalThis.document)
+		if (!original) return
+		const log = { started: [], finished: 0, named: [] }
+		globalThis.__transitions = log
+		globalThis.document.startViewTransition = (options) => {
+			const transition = original(options)
+			log.started.push([...(options?.types ?? [])])
+			transition.ready.then(
+				() => {
+					const body = [...globalThis.document.querySelectorAll('#local tbody tr')]
+					log.named.push({ rows: body.map((row) => globalThis.getComputedStyle(row).viewTransitionName), header: globalThis.getComputedStyle(globalThis.document.querySelector('#local thead tr')).viewTransitionName, sorting: globalThis.document.querySelector('#local > div[data-ui-table-sorting]') !== null || globalThis.document.querySelector('#local [data-ui-table-sorting]') !== null })
+				},
+				() => {},
+			)
+			transition.finished.then(
+				() => log.finished++,
+				() => log.finished++,
+			)
+			return transition
+		}
+	})
 	const tab = await context.newPage()
 	const errors = []
 	tab.on('pageerror', (error) => errors.push(error.message))
@@ -99,6 +127,7 @@ async function visit(browser, origin, path, options = {}) {
 
 /** The first text of each row of a table of the page: the name, which is the header of its row. */
 const names = (tab, section) => tab.evaluate((id) => [...globalThis.document.querySelectorAll(`#${id} tbody tr`)].map((row) => [...row.querySelectorAll('th, td')].map((cell) => cell.textContent.trim()).find((text) => text !== '')), section)
+const transitions = (tab) => tab.evaluate(() => globalThis.__transitions)
 const sortState = (tab, header) => tab.locator('#local thead th', { hasText: header }).getAttribute('aria-sort')
 
 test(`UIDataTable in ${browserName}`, { timeout: 240_000 }, async (t) => {
@@ -228,6 +257,57 @@ test(`UIDataTable in ${browserName}`, { timeout: 240_000 }, async (t) => {
 		assert.equal(await tab.locator('#local thead th', { hasText: 'Ciudad' }).count(), 1)
 		assert.deepEqual(errors, [])
 		await context.close()
+	})
+
+	await t.test('sorting slides the rows with a View Transition of its own, and nothing else in the table does', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/data-table')
+		const age = tab.locator('#local thead th button', { hasText: 'Edad' })
+		await age.click()
+		await tab.waitForFunction(() => globalThis.__transitions.finished === 1)
+		let log = await transitions(tab)
+		assert.deepEqual(log.started, [['ui-table-sort']])
+		assert.deepEqual(log.named[0].rows, Array(5).fill('match-element'), 'each row of the table is named while it moves')
+		assert.equal(log.named[0].header, 'none', 'the header stays out of it')
+		assert.equal(log.named[0].sorting, true)
+		assert.deepEqual(await names(tab, 'local'), ['Cecilia', 'Héctor', 'Álvaro', 'Elena', 'Karla'])
+		assert.equal(await tab.evaluate(() => globalThis.document.activeElement?.textContent?.trim()), 'Edad', 'the focus stays on the button of the header')
+		assert.equal(await tab.locator('#local [data-ui-table-sorting]').count(), 0, 'the name is only given while it moves')
+		assert.deepEqual(await tab.locator('#local tbody tr').evaluateAll((rows) => rows.map((row) => globalThis.getComputedStyle(row).viewTransitionName)), Array(5).fill('none'))
+		// A second press while the first one moves wins: the rows end in its order and the table is clean again.
+		await age.click()
+		await age.click()
+		await tab.waitForFunction(() => globalThis.document.querySelector('#state')?.textContent?.startsWith('-|'))
+		await tab.waitForFunction(() => globalThis.__transitions.finished === globalThis.__transitions.started.length)
+		assert.deepEqual(await names(tab, 'local'), ['Ana', 'Álvaro', 'Beto', 'Cecilia', 'Dora'])
+		assert.equal(await tab.locator('#local [data-ui-table-sorting]').count(), 0)
+		// Filtering, paging and selecting do not start one.
+		const started = (await transitions(tab)).started.length
+		await tab.locator('#local input[type="search"]').fill('sucre')
+		await tab.waitForFunction(() => globalThis.document.querySelector('#state')?.textContent?.includes('|sucre|'))
+		await tab.locator('#local input[type="search"]').fill('')
+		await tab.getByRole('checkbox', { name: 'Seleccionar todas las filas' }).check()
+		await tab.locator('#local [aria-label="Página 2"]').first().click()
+		await tab.waitForFunction(() => globalThis.document.querySelector('#state')?.textContent?.includes('|2|'))
+		assert.equal((await transitions(tab)).started.length, started)
+		assert.deepEqual(errors, [])
+		await context.close()
+	})
+
+	await t.test('a sort with the rows on the server, with more than 50 rows or with reduced motion changes at once', async () => {
+		const { context, errors, tab } = await visit(browser, origin, '/data-table')
+		await tab.locator('#remote thead th button', { hasText: 'Edad' }).click()
+		await tab.waitForFunction(() => globalThis.document.querySelector('#remote tbody tr th, #remote tbody tr td')?.textContent?.trim() === 'Cecilia')
+		await tab.locator('#long thead th button', { hasText: 'Nombre' }).click()
+		await tab.waitForFunction(() => globalThis.document.querySelector('#long tbody tr th, #long tbody tr td')?.textContent?.trim() === 'P01')
+		assert.equal((await transitions(tab)).started.length, 0)
+		await context.close()
+		const calm = await visit(browser, origin, '/data-table', { reducedMotion: 'reduce' })
+		await calm.tab.locator('#local thead th button', { hasText: 'Edad' }).click()
+		await calm.tab.waitForFunction(() => globalThis.document.querySelector('#state')?.textContent?.startsWith('age:asc|'))
+		assert.deepEqual(await names(calm.tab, 'local'), ['Cecilia', 'Héctor', 'Álvaro', 'Elena', 'Karla'])
+		assert.equal((await transitions(calm.tab)).started.length, 0)
+		assert.deepEqual([...errors, ...calm.errors], [])
+		await calm.context.close()
 	})
 
 	await t.test('with `manual` it paints what arrives and only emits the models', async () => {
