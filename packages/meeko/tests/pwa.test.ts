@@ -4,10 +4,11 @@ import { join } from 'node:path'
 import test, { describe } from 'node:test'
 import { createContext, runInContext } from 'node:vm'
 
-import type { MeekoConfig, PwaConfig } from '../src/framework.ts'
+import type { MeekoConfig, PwaConfig, PwaPrecache } from '../src/framework.ts'
 
 import { loadMeekoConfig } from '../src/framework/config.ts'
 import { resolveMeekoModules } from '../src/framework/module-loader.ts'
+import { resolvePrecache } from '../src/modules/pwa/module.ts'
 import { serviceWorkerSource, uninstallServiceWorkerSource } from '../src/modules/pwa/service-worker.ts'
 import { tempProject } from './helpers/temp-project.ts'
 
@@ -133,6 +134,47 @@ describe('the generated service worker', () => {
 		})
 	}
 
+	describe('with precache', () => {
+		const precache = { routes: ['/'], assets: ['/assets/app-1.js', '/assets/app-1.css'], version: 'c3' }
+		const source = serviceWorkerSource({ ...application, offline, precache })
+		const get = (path: string, mode = 'cors') => ({ request: { mode, method: 'GET', url: `${origin}${path}` }, preloadResponse: Promise.resolve(undefined) })
+
+		test('stores the pages, their files and the offline page in one cache, without cookies, and drops the earlier build', async () => {
+			const worker = runWorker(source, { caches: ['meeko-offline-c2', 'own-cache'] })
+			await worker.dispatch('install')
+			await worker.dispatch('activate')
+			assert.deepEqual([...worker.cacheNames], ['own-cache', 'meeko-offline-c3'])
+			assert.deepEqual(
+				worker.stored.map(({ cache, url, init }) => [cache, url, JSON.stringify(init)]),
+				['/', '/assets/app-1.js', '/assets/app-1.css', '/offline.html'].map((url) => ['meeko-offline-c3', url, '{"cache":"reload","credentials":"omit","redirect":"error"}']),
+			)
+		})
+
+		test('answers a stored file from the copy and leaves any other request alone', async () => {
+			const worker = runWorker(source)
+			await worker.dispatch('install')
+			assert.equal(await worker.dispatch('fetch', get('/assets/app-1.js')), 'cached /assets/app-1.js')
+			assert.equal(await worker.dispatch('fetch', get('/api/orders')), undefined)
+			assert.equal(await worker.dispatch('fetch', { request: { mode: 'cors', method: 'POST', url: `${origin}/assets/app-1.js` } }), undefined)
+		})
+
+		test('a navigation tries the network first, then the stored page, then the offline page', async () => {
+			const online = runWorker(source, { fetch: async () => 'network' })
+			await online.dispatch('install')
+			assert.equal(await online.dispatch('fetch', get('/', 'navigate')), 'network')
+			const worker = runWorker(source, { fetch: () => Promise.reject(new TypeError('offline')) })
+			await worker.dispatch('install')
+			assert.equal(await worker.dispatch('fetch', get('/', 'navigate')), 'cached /')
+			assert.equal(await worker.dispatch('fetch', get('/elsewhere', 'navigate')), 'cached /offline.html')
+		})
+
+		test('without an offline page an unknown navigation fails like the network', async () => {
+			const worker = runWorker(serviceWorkerSource({ ...application, precache }), { fetch: () => Promise.reject(new TypeError('offline')) })
+			await worker.dispatch('install')
+			assert.equal(await worker.dispatch('fetch', get('/elsewhere', 'navigate')), 'network error')
+		})
+	})
+
 	test('without an offline page it listens to no request', () => {
 		assert.doesNotMatch(serviceWorkerSource(application), /'fetch'/)
 	})
@@ -193,7 +235,62 @@ describe('the pwa option', () => {
 		await modules.callHook('routes:resolved', { routes: [] })
 	})
 
+	describe('precache', () => {
+		const build = async (context: test.TestContext, files: Record<string, string>) => {
+			const root = await tempProject(context, 'pwa-precache')
+			for (const [path, contents] of Object.entries(files)) {
+				await mkdir(join(root, path, '..'), { recursive: true })
+				await writeFile(join(root, path), contents)
+			}
+			return root
+		}
+
+		test('lists the matching files of the build, not the worker nor Vite, with a version from their contents', async (context) => {
+			const files = { 'a/assets/app-1.js': 'one', 'a/assets/nested/x.css': 'x', 'a/sw.js': 'old', 'a/fonts/f.woff2': 'f', 'a/.vite/manifest.json': '{}', 'a/index.html': 'h' }
+			const root = await build(context, files)
+			const first = await resolvePrecache(join(root, 'a'), ['/assets/**', '/fonts/*.woff2', '/sw.js'], ['/'])
+			assert.deepEqual(first.assets, ['/assets/app-1.js', '/assets/nested/x.css', '/fonts/f.woff2'])
+			assert.deepEqual(await resolvePrecache(join(root, 'a'), ['/assets/**', '/fonts/*.woff2'], ['/']), first)
+			await writeFile(join(root, 'a/assets/app-1.js'), 'two')
+			assert.notEqual((await resolvePrecache(join(root, 'a'), ['/assets/**', '/fonts/*.woff2'], ['/'])).version, first.version)
+			assert.notEqual((await resolvePrecache(join(root, 'a'), ['/assets/**', '/fonts/*.woff2'], ['/', '/x'])).version, first.version)
+		})
+
+		test('the worker of the build carries the files and a version that names the offline cache too', async (context) => {
+			const root = await tempProject(context, 'pwa-precache-worker')
+			await mkdir(join(root, '.meeko/output/client/assets'), { recursive: true })
+			await writeFile(join(root, '.meeko/output/client/assets/app-1.js'), 'x')
+			const modules = await resolveMeekoModules(root, { pwa: { precache: true, offline: '/offline.html' } })
+			const contents = modules.publicFiles.get('sw.js') as () => Promise<string>
+			const worker = await contents()
+			assert.match(worker, /"assets":\["\/assets\/app-1\.js"\]/)
+			assert.match(worker, /"routes":\["\/"\]/)
+			assert.equal(worker, await contents(), 'the same build gives the same worker')
+		})
+
+		test('only client and prerender pages can be stored, and they must exist', async (context) => {
+			const root = await tempProject(context, 'pwa-precache-routes')
+			const routes = [
+				{ id: '/', file: 'a', layouts: [], render: 'client' },
+				{ id: '/panel', file: 'b', layouts: [], render: 'ssr' },
+			] as never
+			const check = async (precache: PwaPrecache) => (await resolveMeekoModules(root, { pwa: { precache } })).callHook('routes:resolved', { routes })
+			await check({ routes: ['/'] })
+			await assert.rejects(check({ routes: ['/panel'] }), /se renderiza con ssr/)
+			await assert.rejects(check({ routes: ['/nada'] }), /no es una ruta/)
+		})
+
+		test('is not stored in dev', async () => {
+			const modules = await resolve({ precache: true }, true)
+			assert.equal(typeof modules.publicFiles.get('sw.js'), 'string')
+		})
+	})
+
 	for (const [pwa, message] of [
+		['{ precache: true, serviceWorker: false }', /pwa\.precache necesita el service worker/],
+		['{ precache: { rutas: [] } }', /precache: campo desconocido rutas/],
+		['{ precache: { routes: ["https://evil.example"] } }', /precache\.routes/],
+		['{ precache: { include: "/assets/**" } }', /precache\.include/],
 		['true', /pwa debe ser un objeto/],
 		['{ cache: true }', /campo desconocido cache/],
 		['{ manifest: {} }', /pwa\.manifest\.name/],
