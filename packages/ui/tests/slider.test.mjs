@@ -44,7 +44,8 @@ test('SSR: UISlider showValue holds a hidden bubble with the formatted value aft
 	const bubble = /<span[^>]*--slider-ratio[^>]*>[^<]*<\/span>/.exec(html)[0]
 	assert.equal(attribute(bubble, 'aria-hidden'), 'true')
 	assert.equal(attribute(bubble, 'style'), '--slider-ratio: 0.25')
-	assert.match(bubble, />\s*50 %\s*</)
+	assert.equal(attribute(bubble, 'data-value'), '50 %', 'drawn by CSS: the text of the page holds the value once')
+	assert.match(bubble, /><\/span>$/)
 	assert.ok(html.indexOf(bubble) > html.indexOf('<input'), 'after the range, which is what `peer-active` needs')
 	assert.match(/<input[^>]*>/.exec(html)[0], /class="[^"]*\bpeer\b/)
 	assert.doesNotMatch(await renderComponent(context, 'Slider', '<Component label="Opacidad" />'), /slider-ratio/)

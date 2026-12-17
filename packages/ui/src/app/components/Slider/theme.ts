@@ -52,7 +52,9 @@ export const sliderTheme = defineTheme({
 		// The value over the thumb while it is dragged (`:active` of the range, its previous sibling). It leaves no space: it sits on the range, its center
 		// follows the one of the thumb (from half a thumb to the width less half a thumb, --slider-ratio of 0 to 1 from the start of the line) and it never goes
 		// past the edges of the label, so it does not widen the page. `--ui-slider-bubble-min-width` is the width it assumes to stay inside.
+		// Its text is drawn from `data-value`: the value is already in the header, and the page must not hold it twice.
 		bubble: [
+			'before:content-[attr(data-value)]',
 			'pointer-events-none absolute bottom-(--slider-height) z-10 mb-1 w-max min-w-(--ui-slider-bubble-min-width)',
 			'[inset-inline-start:clamp(0%,calc(var(--ui-slider-thumb)/2+(100%-var(--ui-slider-thumb))*var(--slider-ratio)-var(--ui-slider-bubble-min-width)/2),calc(100%-var(--ui-slider-bubble-min-width)))]',
 			'ui-surface-raised rounded-md border-(length:--ui-border-width) border-solid border-ui-border bg-ui-surface px-2 py-0.5 text-center text-sm leading-snug text-ui-foreground tabular-nums [box-shadow:var(--ui-shadow-sm)]',

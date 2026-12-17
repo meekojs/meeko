@@ -214,7 +214,7 @@ test('UISlider showValue shows its bubble only while the thumb is dragged, and U
 			const box = (element) => element.getBoundingClientRect()
 			const [range, bubbleBox, labelBox] = [box(input), box(bubble), box(label)]
 			const thumb = parseFloat(globalThis.getComputedStyle(input).getPropertyValue('--ui-slider-thumb')) || 16
-			return { range, bubble: bubbleBox, label: labelBox, opacity: globalThis.getComputedStyle(bubble).opacity, thumb, pointerEvents: globalThis.getComputedStyle(bubble).pointerEvents, text: bubble.textContent.trim(), scroll: globalThis.document.documentElement.scrollWidth, width: globalThis.innerWidth }
+			return { range, bubble: bubbleBox, label: labelBox, opacity: globalThis.getComputedStyle(bubble).opacity, thumb, pointerEvents: globalThis.getComputedStyle(bubble).pointerEvents, text: globalThis.getComputedStyle(bubble, '::before').content.replaceAll('"', ''), scroll: globalThis.document.documentElement.scrollWidth, width: globalThis.innerWidth }
 		})
 	assert.equal((await geometry('s-mid')).opacity, '0')
 	assert.equal(await tab.locator('#s-none').evaluate((input) => input.closest('label').lastElementChild === input), true, 'no bubble without showValue')
