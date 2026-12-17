@@ -202,6 +202,27 @@ export function scriptValueNames(script: string): Set<string> {
 	return names
 }
 
+/**
+ * Names that the script imports only as types (`import type { X }`, `import { type X }`, `import type X` and
+ * `import type * as X`), with their module: they do not exist at run time.
+ */
+export function typeOnlyImports(script: string): Map<string, string> {
+	const names = new Map<string, string>()
+	const file = ts.createSourceFile('script.ts', script, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS)
+	for (const statement of file.statements) {
+		if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue
+		const clause = statement.importClause
+		if (!clause) continue
+		const from = statement.moduleSpecifier.text
+		if (clause.isTypeOnly && clause.name) names.set(clause.name.text, from)
+		const bindings = clause.namedBindings
+		if (bindings && ts.isNamespaceImport(bindings)) {
+			if (clause.isTypeOnly) names.set(bindings.name.text, from)
+		} else if (bindings) for (const element of bindings.elements) if (clause.isTypeOnly || element.isTypeOnly) names.set(element.name.text, from)
+	}
+	return names
+}
+
 /** Names that the script imports from a `.meeko` module: components, whatever their binding. */
 export function importedComponents(script: string): Set<string> {
 	const names = new Set<string>()

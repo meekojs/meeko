@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **`MEEK156`: una etiqueta de componente cuyo nombre el script importa sólo como tipo.** Con `import type { Badge } from "../../shared/types"`, `<Badge>` dejaba de autoimportar el componente y la página respondía 500 (`Badge is not defined`), aunque `meeko check` decía OK. Ahora `meeko check`, el editor y `meeko dev` lo rechazan en la etiqueta y proponen renombrar el tipo: `import type { Badge as BadgeData }` ([#550](https://github.com/meekojs/meeko/issues/550)).
 - **Corregido: una navegación sustituida por otra se informaba como error.** Al pulsar un enlace mientras cargaba otro, la petición cancelada llegaba a `onError` y a la monitorización como `AbortError`, y `navigate()` rechazaba. Ahora `navigate()` devuelve `false`, como en el resto de las cancelaciones.
 - **La monitorización ya no envía los errores de código que inyecta el navegador**: extensiones, navegadores internos de aplicaciones Android y Firefox para iOS (`__firefox__`). `onError` los sigue recibiendo.
 
