@@ -6,7 +6,8 @@ import { after, before, beforeEach, describe, test } from 'node:test'
 import type { AgentRunUsage } from '../src/db/agent-runs'
 import type { TestDatabase } from './support/database'
 
-import { limitsWithin, minReleaseTokens, outputWeight, publicFactsHash, releaseTokens, releaseTokensVariable, requestReleaseRun } from '../src/agent/release'
+import { limitsWithin, minRunBudget, outputWeight } from '../src/agent/budget'
+import { publicFactsHash, releaseTokens, releaseTokensVariable, requestReleaseRun } from '../src/agent/release'
 import { releaseTrigger } from '../src/agent/requests'
 import { finishAgentRun, startAgentRun } from '../src/db/agent-runs'
 import { createTestDatabase, skipWithoutDatabase } from './support/database'
@@ -19,7 +20,7 @@ const usage = (outputTokens: number): AgentRunUsage => ({ inputTokens: 0, output
 test('without its variable no release requests a run, and a budget too small to be useful is refused', () => {
 	assert.equal(releaseTokens({}), null)
 	assert.equal(releaseTokens({ [releaseTokensVariable]: String(dailyTokens) }), dailyTokens)
-	for (const value of ['si', '-1', String(minReleaseTokens - 1)]) assert.throws(() => releaseTokens({ [releaseTokensVariable]: value }), TypeError, value)
+	for (const value of ['si', '-1', String(minRunBudget - 1)]) assert.throws(() => releaseTokens({ [releaseTokensVariable]: value }), TypeError, value)
 })
 
 test('the limits of a run leave room in its budget for the turns that end it', () => {

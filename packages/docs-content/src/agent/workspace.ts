@@ -84,6 +84,8 @@ export interface WorkspaceOptions {
 	readonly changes: FactChanges | null
 	/** The repository root of the code tools; {@link repositoryRoot} by default. */
 	readonly root?: string
+	/** The pages of a review. */
+	readonly reviewFiles?: ReadonlySet<string>
 	readonly checkProposals?: (proposals: readonly Proposal[]) => Promise<readonly GateCheck[]>
 }
 
@@ -109,6 +111,7 @@ export function createWorkspace(options: WorkspaceOptions): AgentWorkspace {
 			if (detail.status === 'translated') return `${detail.file} is up to date with ${detail.original.file}.`
 			return detail.originalChanges || `The text ${detail.file} was translated from cannot be found: compare the whole original with the translation.`
 		},
+		...(options.reviewFiles ? { reviewFiles: options.reviewFiles } : {}),
 		...(options.checkProposals ? { checkProposals: options.checkProposals } : {}),
 	}
 }

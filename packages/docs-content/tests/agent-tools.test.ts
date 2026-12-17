@@ -79,6 +79,21 @@ function tools(overrides: Partial<AgentWorkspace> = {}) {
 	return createAgentTools(workspace)
 }
 
+test('a page of a review is marked only when it is one of its pages and was read to the end', async () => {
+	assert.equal(tools().has('mark_reviewed'), false, 'only a review has the tool')
+	const review = tools({ reviewFiles: new Set(['docs/guia.md']) })
+	const mark = (file: string) => review.run('mark_reviewed', { file })
+
+	assert.match((await mark('docs/otra.md')).content, /not a page of this review/)
+	await review.run('read_document', { file: 'docs/guia.md', to_line: 2 })
+	assert.match((await mark('docs/guia.md')).content, /to its last line/)
+	assert.deepEqual([...review.state.reviewed], [])
+
+	await review.run('read_document', { file: 'docs/guia.md', from_line: 3 })
+	assert.equal((await mark('docs/guia.md')).isError, false)
+	assert.deepEqual([...review.state.reviewed], ['docs/guia.md'])
+})
+
 describe('code tools', () => {
 	const read = (file: string) => tools().run('read_code', { file })
 

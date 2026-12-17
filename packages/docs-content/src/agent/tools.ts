@@ -109,6 +109,8 @@ export interface AgentWorkspace {
 	health(): Promise<HealthReport>
 	/** The files of the guides of the catalog and of the reference pages that are still to be written: the only Spanish documents that can be created. */
 	pendingFiles(): Promise<ReadonlySet<string>>
+	/** The pages that a review has to cover; only then is there a tool to mark them. */
+	readonly reviewFiles?: ReadonlySet<string>
 	/** What changed in the original of a translation since it was translated, as a diff, or a sentence when there is nothing to show. */
 	translationChanges?(file: string): Promise<string>
 	/** The checks of the gate over the proposals so far. */
@@ -127,6 +129,8 @@ export interface FinishReport {
 export interface AgentToolState {
 	/** The proposal of each file, in the order the files were first proposed. */
 	readonly proposals: Map<string, Proposal>
+	/** The pages of a review that the model said it covered. */
+	readonly reviewed: Set<string>
 	finish: FinishReport | null
 }
 
@@ -425,7 +429,9 @@ function translationLabel(info: DocumentInfo): string {
  * file already proposed applies to the proposed text.
  */
 export function createAgentTools(workspace: AgentWorkspace): AgentTools {
-	const state: AgentToolState = { proposals: new Map(), finish: null }
+	const state: AgentToolState = { proposals: new Map(), reviewed: new Set(), finish: null }
+	/** The documents read to their last line in this run. */
+	const readToEnd = new Set<string>()
 	const infos = new Map(workspace.catalog.map((info) => [info.file, info]))
 
 	/** The text of a document in this run: the proposal, or the stored text, or `undefined`. */
@@ -494,6 +500,7 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 			const file = existing(input)
 			const body = current(file)!
 			const lines = numberedLines(body, from_line, to_line)
+			if (lines.last >= lines.total) readToEnd.add(file)
 			const info = infos.get(file)
 			const header = `<document file=${attribute(file)} locale=${attribute(info?.locale ?? (file.startsWith(`${translationsFolder}/`) ? 'en' : 'es'))} state=${attribute(state.proposals.has(file) ? 'proposed in this run' : 'stored')} lines=${attribute(`${lines.first}-${lines.last} of ${lines.total}`)}>`
 			const more = lines.last < lines.total ? `\n[More: read from line ${lines.last + 1}.]` : ''
@@ -642,6 +649,17 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 			const fails = (check: (typeof checks)[number]): string => `${check.file}${check.existing ? '' : ' (a new document: the site does not have it until it passes)'}:\n${check.problems.map((problem) => `  - ${problem}`).join('\n')}`
 			return bounded(plainText(checks.map((check) => (check.unchanged ? `${check.file}: unchanged (the same text the site shows)` : check.problems.length ? fails(check) : passes(check.file))).join('\n')))
 		}),
+		...(workspace.reviewFiles
+			? [
+					tool('mark_reviewed', 'Record that you finished the review of one page of this review run: you read it whole, checked it against the code, and either proposed its improvements or found that it needs none. A page you do not mark is reviewed again in a later run.', { file: text('The page, as the first message lists it.', { min: 1, max: maxPathLength }) }, async ({ file: input }) => {
+						const file = existing(input)
+						if (!workspace.reviewFiles!.has(file)) throw new ToolInputError(`${file} is not a page of this review: ${[...workspace.reviewFiles!].join(', ')}`)
+						if (!readToEnd.has(file)) throw new ToolInputError(`Read ${file} to its last line before marking it`)
+						state.reviewed.add(file)
+						return `${file} is reviewed (${state.reviewed.size} of ${workspace.reviewFiles!.size}).`
+					}),
+				]
+			: []),
 		tool(
 			'finish',
 			'End the run. Call it once, when the work of the run is done or a limit is near. summary says what you proposed and why; suggestions lists what needs a person because you may not do it: deleting or renaming a page, adding a guide to the catalog, fixing code or JSDoc, or anything you could not verify; remaining lists what you planned and did not get to, which the next run reads first.',

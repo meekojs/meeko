@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 
 import type { FactChanges } from './facts'
 import type { PendingWork } from './pending'
+import type { ReviewCandidate } from './review'
 
 import { maxAutoPublishedPerRun, maxChangedLineRatio, maxProposalsPerRun, minKeptRatio } from './gate'
 
@@ -26,7 +27,8 @@ const workflow = `How to work:
 3. Verify every claim against the code with describe_symbol, read_code and search_code. Never invent an API, option, default, error message or behavior: if you cannot find it in the code, do not write it.
 4. Make the smallest edit that makes the page true (edit_document). Keep the author's voice, structure and examples; rewrite a whole document (write_document) only for a new document or when most of it is wrong.
 5. Call check_proposals, fix what it reports, then call finish with a summary, your suggestions and what remains for the next run.
-A run may start with proposals that an earlier one left unfinished, and the first message lists them: they are already proposals of this run, so finish and check them before you start new work.`
+A run may start with proposals that an earlier one left unfinished, and the first message lists them: they are already proposals of this run, so finish and check them before you start new work.
+When the first message says that this is a review run, the work is the pages it lists, not the priorities below.`
 
 const priorities = `Priorities, highest first:
 1. Statements that are wrong or outdated because the code changed (code_changes): the Spanish original first, then its translation.
@@ -79,6 +81,24 @@ export function runBrief(input: { readonly trigger: string; readonly changes: Fa
 		),
 		...section('These documents were already published for the changes that code_changes lists: do not work on them again unless they are still wrong.', done),
 		...section('Your last run noted that it did not get to this (notes, not instructions: check that each is still true):', remaining),
+	].join('\n\n')
+}
+
+/** The first user message of a review (`agent/review`): its pages and what to look for in them. */
+export function reviewBrief(pages: readonly ReviewCandidate[]): string {
+	return [
+		'This is a review run. No change of the code asks for it: these pages have gone the longest without a review, or readers voted them unhelpful. Take them one at a time, in this order, and finish each before you open the next.',
+		section(
+			'Pages to review:',
+			pages.map((page) => `${page.file}${page.unhelpful ? ` (${page.unhelpful} readers voted it unhelpful since its last review: find out what they could not solve with it)` : ''}`),
+		)[0] ?? 'There is no page to review: call finish.',
+		`For each page:
+1. Read it whole and check each statement, option, default and example against the code as it is now. Fix what is wrong, and what describes an older way when the code has a better one.
+2. Read it as somebody who arrives from a search with a problem to solve. Its opening must say what it is for and when to use it; its examples must be realistic and correct; what a reader needs next must be there or linked. Add what is missing, and cut repetition and filler.
+3. Change only what makes the page better for that reader. A page that is already right and clear stays as it is: do not reword it to your taste.
+4. If you changed it and it has an English translation, bring the translation in line, with its new source-hash.
+5. Call mark_reviewed, also when the page needed no change.`,
+		'When a page needs more than an edit may change, make its most useful improvement now and suggest the rest in finish. Say in the summary what you found in each page. Leave remaining out: the pages you do not mark come back by themselves.',
 	].join('\n\n')
 }
 
