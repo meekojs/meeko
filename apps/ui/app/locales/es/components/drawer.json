@@ -11,7 +11,7 @@
 		"apply": "Aplicar",
 		"a11y": {
 			"title": "Foco, teclado y accesibilidad",
-			"intro": "Como todo diálogo modal, el panel deja inerte el resto de la página, mantiene el foco dentro y lo devuelve al botón que lo abrió. <kbd>Esc</kbd> y un clic fuera lo cierran. El título es su nombre accesible, y el botón que lo abre se nombra con <code>triggerLabel</code>: sin un nombre visible, deja siempre uno accesible."
+			"intro": "Como todo diálogo modal, el panel deja inerte el resto de la página, mantiene el foco dentro y lo devuelve al botón que lo abrió. <kbd>Esc</kbd> y un clic fuera lo cierran, y también arrastrarlo hacia su borde con el dedo o el lápiz. El título es su nombre accesible, y el botón que lo abre se nombra con <code>triggerLabel</code>: sin un nombre visible, deja siempre uno accesible."
 		}
 	}
 }

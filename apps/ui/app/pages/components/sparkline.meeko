@@ -11,6 +11,8 @@
 		{ href: '/components/table', label: 'Table' },
 	] as const
 	const visits = [1200, 1350, 1280, 1500, 1720, 1610, 1890]
+	/** The days of `visits`, from Monday, in the language of the page. */
+	const days = visits.map((_, index) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, index + 1))))
 	const colors = ['neutral', 'primary', 'success', 'warning', 'danger'] as const
 </script>
 
@@ -59,6 +61,26 @@
 				/>
 			</div>
 		</DocsPreview>
+		<h2 id="interaction">{t('sparkline.interaction.title')}</h2>
+		<p>
+			<DocsText key="sparkline.interaction.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<div
+				id="sparkline-interactive"
+				style="inline-size: 100%; max-inline-size: 20rem"
+			>
+				<p>{t('sparkline.demo.weekVisits')}</p>
+				<UISparkline
+					area
+					interactive
+					color="primary"
+					bind:values="visits"
+					bind:pointLabels="days"
+				/>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.interactive" />
 		<h2 id="accessibility">{t('sparkline.accessibility.title')}</h2>
 		<p>
 			<DocsText key="sparkline.accessibility.intro" />

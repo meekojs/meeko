@@ -257,19 +257,38 @@ Los estilos de los elementos nativos van en la base, con `:where()`: especificid
 
 **Qué usar:** la entrada de un panel, `@starting-style`. La salida o un cambio dentro de la página, una View Transition con `withViewTransition()` (`@meekojs/ui/runtime`). No uses JavaScript para animar.
 
+**Cada efecto informa de algo:** de dónde sale un contenido, qué opción cambió, si una acción se hizo o qué valor se elige. Lo que sólo decora (inclinaciones, brillos que siguen al cursor) no entra.
+
+| Efecto                   | Cómo                                                                                                                                                                 | Quién                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Plegar por la altura     | `disclosureFold` (`theme/base/disclosure.ts`)                                                                                                                        | `UIAccordion`, `UIDisclosure`, `UINavigationTree` y `UISidebar`.                              |
+| Relleno que se desliza   | `segmentSlide` (`RadioGroup/theme.ts`): posicionamiento con ancla y una transición, porque un radio nativo ya ha cambiado cuando avisa y no cabe una View Transition | `UISegmentedControl` y `UIRadioGroup layout="segmented"`.                                     |
+| Pulsación                | `--ui-press-scale`. Una caja invisible conserva el tamaño del botón para no perder el clic en su borde. Quien junta botones pone el token a `1`                      | `UIButton`, `UIIconButton` y lo que usa sus recetas; no en un grupo ni en la variante `link`. |
+| Resultado que aparece    | `--ui-pop-scale`, sólo en el cambio y no en la primera pintura                                                                                                       | `UICheckbox`, `UICopyButton` y `UICodeBlock`.                                                 |
+| Valor junto a lo marcado | Burbuja con `:active` y tooltip de `markTooltip` (`theme/base/mark-tooltip.ts`)                                                                                      | `UISlider showValue`, `UIChart` y `UISparkline interactive`.                                  |
+
+**Los gestos** siguen al dedo con JavaScript, y eso no es animar: `trackSwipe` (`utils/swipe.ts`) escribe `translate` y `--ui-swipe` (de 0 a 1), y el regreso y la salida los anima la receta. `UIToast` se descarta hacia el final de la línea y `UIDrawer` hacia su borde, al pasar el 40 % del ancho o con un lanzamiento rápido. Reglas:
+
+1. Un gesto es un añadido: el botón, Escape y el fondo hacen lo mismo, por el mismo camino (`beforeDismiss` incluido).
+2. Sólo con el dedo o el lápiz, porque arrastrar con el ratón selecciona texto.
+3. El desplazamiento vertical es del navegador (`touch-action: pan-y pinch-zoom`), y el gesto no empieza en un campo, en lo que se arrastra en horizontal ni en otra capa abierta dentro.
+4. Con `prefers-reduced-motion` sigue al dedo, pero vuelve y sale sin animar.
+
 **Reglas de las View Transitions:**
 
 1. Da `view-transition-name` sólo durante tu tipo: `html:active-view-transition-type(mi-tipo) .x { view-transition-name: x; }`. Toda transición captura todos los elementos con nombre: un nombre permanente repite animaciones ajenas, y dos elementos con el mismo nombre cancelan la animación.
 2. Dura 250 ms o menos: los clics durante una transición se pierden.
 3. No abras un modal ni un `<select>` con View Transition: en WebKit el modal no se pinta hasta el final y el `<select>` no abre.
 
-| Tipo             | Nombre                                          | Quién                                                                    |
-| ---------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
-| `ui-modal-close` | `ui-modal`, `ui-drawer-left`, `ui-drawer-right` | Salida de `UIModal`, `UICommandPalette` y `UIDrawer`.                    |
-| `ui-tab`         | `ui-tabs-indicator`                             | Indicador de `UITabs`, sólo el grupo que cambia (`data-ui-tabs-active`). |
-| `ui-toast-close` | `ui-toast`                                      | Salida de `UIToast`. No retiene los clics, porque cierra sola.           |
-| `ui-theme`       | Ninguno: el fundido de la raíz                  | `UIThemeToggle`.                                                         |
-| `meeko-route`    | `ui-navigation-tabs-indicator`                  | Indicador de `UINavigationTabs`, sólo en la fila con un enlace actual.   |
+| Tipo             | Nombre                                          | Quién                                                                                                                             |
+| ---------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `ui-modal-close` | `ui-modal`, `ui-drawer-left`, `ui-drawer-right` | Salida de `UIModal`, `UICommandPalette` y `UIDrawer`.                                                                             |
+| `ui-tab`         | `ui-tabs-indicator`                             | Indicador de `UITabs`, sólo el grupo que cambia (`data-ui-tabs-active`).                                                          |
+| `ui-toast-close` | `ui-toast`                                      | Salida de `UIToast`. No retiene los clics, porque cierra sola.                                                                    |
+| `ui-toast-swipe` | `ui-toast-right`, `ui-toast-left`               | Salida de `UIToast` al descartarlo con el dedo, desde donde se soltó. No retiene los clics.                                       |
+| `ui-table-sort`  | `match-element`, en cada fila                   | Filas de `UIDataTable` al ordenar, sólo en esa tabla, con 50 filas como máximo y sin desplazamiento propio. No retiene los clics. |
+| `ui-theme`       | Ninguno: el fundido de la raíz                  | `UIThemeToggle`.                                                                                                                  |
+| `meeko-route`    | `ui-navigation-tabs-indicator`                  | Indicador de `UINavigationTabs`, sólo en la fila con un enlace actual.                                                            |
 
 **Sólo Chromium:** la salida de `UIPopover`, `UICombobox` y la lista de `UISelect` usa `allow-discrete`. Firefox y WebKit las cierran de golpe, porque cerrar con un clic fuera no se puede interceptar para envolverlo en una transición.
 

@@ -11,7 +11,7 @@
 		"apply": "Apply",
 		"a11y": {
 			"title": "Focus, keyboard and accessibility",
-			"intro": "Like any modal dialog, the panel makes the rest of the page inert, keeps the focus inside and returns it to the button that opened it. <kbd>Esc</kbd> and a click outside close it. The title is its accessible name, and the button that opens it is named with <code>triggerLabel</code>: when it has no visible name, always leave an accessible one."
+			"intro": "Like any modal dialog, the panel makes the rest of the page inert, keeps the focus inside and returns it to the button that opened it. <kbd>Esc</kbd> and a click outside close it, and so does dragging it toward its edge with a finger or a pen. The title is its accessible name, and the button that opens it is named with <code>triggerLabel</code>: when it has no visible name, always leave an accessible one."
 		}
 	}
 }
