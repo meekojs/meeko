@@ -56,3 +56,31 @@ test(`a page sends at most ${MAX_CLIENT_ERRORS_PER_PAGE} errors`, async (t) => {
 
 	assert.equal(beacons.length, MAX_CLIENT_ERRORS_PER_PAGE)
 })
+
+/** An error as `browser` throws it: V8 repeats the message before the frames, WebKit does not. */
+const thrown = (message: string, stack: string): Error => Object.assign(new Error(message), { stack })
+
+const injected = [
+	['the reader mode of Firefox for iOS', thrown("undefined is not an object (evaluating 'window.__firefox__.reader')", 'global code@https://example.test/:1:19')],
+	['the in-app browser of an Android app', thrown('Error invoking postMessage: Java object is gone', 'Error: Error invoking postMessage: Java object is gone\n    at sendDataToNative (iabjs://navigation_performance_logger_android:1:11722)')],
+	['a Chromium extension', thrown('boom', 'Error: boom\n    at chrome-extension://abcdef/content.js:1:20')],
+	['a Safari extension', thrown('boom', 'run@webkit-masked-url://hidden/:3:15')],
+] as const
+
+for (const [name, error] of injected) {
+	test(`an error of code that the page did not load is not sent: ${name}`, async (t) => {
+		const { beacons, fail } = await mountedPage(t, true)
+
+		fail(error)
+
+		assert.equal(beacons.length, 0)
+	})
+}
+
+test('an error of the application that an extension called into is sent', async (t) => {
+	const { beacons, fail } = await mountedPage(t, true)
+
+	fail(thrown('boom', 'Error: boom\n    at save (https://example.test/app.js:1:5)\n    at chrome-extension://abcdef/content.js:1:20'))
+
+	assert.equal(beacons.length, 1)
+})

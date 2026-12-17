@@ -1416,3 +1416,23 @@ test('a malformed link does not throw from the browser click callback', async ()
 	app.dispose()
 	browser.happyDOM.abort()
 })
+
+test('a navigation that another one replaces is cancelled, not failed, when its request aborts', async () => {
+	const browser = new HappyWindow({ url: 'https://example.test/' })
+	const navigator = createNavigator(
+		createRouteManifest([
+			{ id: '/slow', file: 'slow.meeko', layouts: [] },
+			{ id: '/next', file: 'next.meeko', layouts: [] },
+		]),
+		// As `fetch` does: the pending request rejects with the reason of its signal.
+		({ match, signal: cancelled }) => (match.route.id === '/slow' ? new Promise((_, reject) => cancelled.addEventListener('abort', () => reject(cancelled.reason))) : undefined),
+		browser as unknown as Window,
+	)
+
+	const replaced = navigator.navigate('/slow')
+	const committed = await navigator.navigate('/next')
+
+	assert.deepEqual([await replaced, committed, browser.location.pathname], [false, true, '/next'])
+	navigator.dispose()
+	await browser.happyDOM.abort()
+})

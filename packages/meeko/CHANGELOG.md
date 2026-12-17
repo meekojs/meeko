@@ -1,5 +1,10 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **Corregido: una navegación sustituida por otra se informaba como error.** Al pulsar un enlace mientras cargaba otro, la petición cancelada llegaba a `onError` y a la monitorización como `AbortError`, y `navigate()` rechazaba. Ahora `navigate()` devuelve `false`, como en el resto de las cancelaciones.
+- **La monitorización ya no envía los errores de código que inyecta el navegador**: extensiones, navegadores internos de aplicaciones Android y Firefox para iOS (`__firefox__`). `onError` los sigue recibiendo.
+
 ## 2.3.0 — 2026-12-16
 
 - **`fresh: "mount"` en `useApi` y `useRpcQuery`: datos nuevos cada vez que se monta el componente.** `await useApi("/api/orders/[id]", { params: { id } }, { fresh: "mount" })` en el contenido de un diálogo espera los datos nuevos en cada apertura, en lugar de mostrar los de la anterior. No repite la petición al hidratar lo que llegó del SSR, y sin la opción nada cambia. Sin `await` ya se pedían en cada montaje ([#493](https://github.com/meekojs/meeko/issues/493)).

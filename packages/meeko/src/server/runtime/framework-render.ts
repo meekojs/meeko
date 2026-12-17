@@ -38,12 +38,13 @@ import { styleModuleId } from '../../app/runtime/style-modules'
 import { renderWithSuspense } from '../../app/runtime/suspense'
 import { collectTeleports, TeleportCollector } from '../../app/runtime/teleport'
 import { assertJson, collectRenderedHtml, escapeHtml, serializeJson } from '../../core/server'
+import { isAbortOf } from '../../shared/abort'
 import { errorTitleEntry, resolveHead, resolveSeo, routeHeadInput } from '../../shared/head'
 import { checkDataKey } from '../../shared/invalidation'
 import { resolveThemeConfig, THEME_ENDPOINT, withThemeAttributes } from '../../shared/theme'
 import { providePageScope } from '../composables/usePage'
 import { errorResponse } from '../contract-runtime'
-import { ApiError, isClientAbort, normalizeServerError, observeServerError } from '../errors'
+import { ApiError, normalizeServerError, observeServerError } from '../errors'
 import { hasFormFlash } from '../forms/index'
 import { runServerRouteMiddleware, serverRouteMiddlewareChain } from '../middleware/runtime'
 import { etagMatches } from './assets'
@@ -1276,7 +1277,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		}
 		/** The host observer and the observers the plugins of this request registered. */
 		const observe = (failure: unknown, requestId: string): void => {
-			if (isClientAbort(failure, request.signal)) return
+			if (isAbortOf(failure, request.signal)) return
 			observeServerError(failure, requestId, options.onError)
 			notifyPluginErrorHandlers(plugins.errorHandlers, failure, { side: 'server', requestId })
 		}
