@@ -1,8 +1,8 @@
 {
 	"toggleGroup": {
 		"title": "ToggleGroup",
-		"description": "A group of two-state buttons joined as one piece, single or multiple choice, with the keyboard of a toolbar.",
-		"intro": "Several <toggle>UIToggle</toggle> joined as one piece: a <code>role=\"group\"</code> of buttons with <code>aria-pressed</code>. With <code>type=\"single\"</code> (the default) at most one is pressed; with <code>type=\"multiple\"</code>, any number. The model is <code>model:value</code>: the pressed value (or <code>undefined</code>) in the first case and the list of values in the second, and <code>change</code> emits the new model. Each of the <code>items</code> has a <code>value</code>, a <code>label</code> and, optionally, <code>icon</code> and <code>disabled</code>. It is for a toolbar or a filter; it is not a form field: it has no <code>name</code> and it is not submitted.",
+		"description": "A group of two-state buttons joined as one piece (or as tabs, with the underline variant), single or multiple choice, with the keyboard of a toolbar.",
+		"intro": "Several <toggle>UIToggle</toggle> joined as one piece (or apart as tabs, with <code>variant=\"underline\"</code>): a <code>role=\"group\"</code> of buttons with <code>aria-pressed</code>. With <code>type=\"single\"</code> (the default) at most one is pressed; with <code>type=\"multiple\"</code>, any number. The model is <code>model:value</code>: the pressed value (or <code>undefined</code>) in the first case and the list of values in the second, and <code>change</code> emits the new model. Each of the <code>items</code> has a <code>value</code>, a <code>label</code> and, optionally, <code>icon</code> and <code>disabled</code>. It is for a toolbar or a filter; it is not a form field: it has no <code>name</code> and it is not submitted.",
 		"single": {
 			"title": "Single choice",
 			"text": "Pressing the chosen one releases it, so the group can end up empty; with <code>required</code> one always stays chosen. With <code>iconOnly</code> the items with an icon show only the icon and their <code>label</code> is their accessible name. The icon is the name of one of the package or the <code>d</code> of a 16 by 16 <code>path</code>.",
@@ -19,6 +19,15 @@
 			"text": "Each item is painted with the recipe of <code>UIToggle</code>: <code>variant</code> (<code>outline</code> by default), <code>color</code>, <code>size</code> and <code>radius</code>. The items are joined, with one border between two and the radius only at the ends. With <code>orientation=\"vertical\"</code> they stack and the arrows are up and down.",
 			"tone": "Tone",
 			"disabled": "Disabled"
+		},
+		"underline": {
+			"title": "Underline, like tabs",
+			"text": "With <code>variant=\"underline\"</code> the items are not joined: they are tabs without panels, with only a line under the chosen one and no background on hover or press. Use it as the filter of a list; if each option changes a panel of the page, use <tabs>UITabs</tabs>.",
+			"label": "Status",
+			"all": "All",
+			"active": "Active",
+			"draft": "Drafts",
+			"archived": "Archived"
 		},
 		"align": {
 			"label": "Alignment",
