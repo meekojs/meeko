@@ -187,6 +187,8 @@ function workflow(facts: ProjectFacts): string {
 		.filter(([, script]) => facts.scripts.has(script!))
 		.map(([name, script]) => `      - name: ${name}\n        run: ${run(script!)}\n`)
 		.join('')
+		// Static and offline: it fails the job on a high or medium finding.
+		.concat(`      - name: Revisión de seguridad\n        run: ${pnpm ? 'pnpm exec' : 'npx'} meeko doctor --security\n`)
 	const smoke = `      # Arranca la imagen y espera a que su HEALTHCHECK la dé por sana. Si la app exige variables para
       # arrancar (DATABASE_URL, MEEKO_REDIS_URL…), pásalas aquí con \`--env\` desde los secretos del repositorio.
       - name: Comprobar que arranca
