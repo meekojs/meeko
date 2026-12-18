@@ -1,3 +1,4 @@
+import type { SqlAccountChanges, SqlAccountDriver, SqlAccountRow } from '../../auth/account-store'
 import type { SqlOneTimeTokenDriver, SqlOneTimeTokenRow } from '../../auth/one-time-tokens'
 import type { ApiKeyRecord, ApiKeyStore } from '../api-key-store'
 import type { McpOAuthClient, McpOAuthGrant, McpOAuthStore } from '../mcp/oauth-store'
@@ -93,6 +94,12 @@ export interface SqlDrivers {
 	 */
 	readonly mcpOAuth: McpOAuthStore
 	/**
+	 * Driver de `SqlAccountStore`, de `@meekojs/meeko/auth`, en la tabla `meeko_accounts`. Las cuentas no
+	 * caducan: `deleteExpired` no las toca.
+	 * @since 2.4.0
+	 */
+	readonly accounts: SqlAccountDriver
+	/**
 	 * Borra las sesiones caducadas o inactivas, los contadores de `rateLimit` cuya ventana terminó y
 	 * los tokens caducados, y devuelve cuántas filas borró en total. Llámelo periódicamente.
 	 *
@@ -105,8 +112,8 @@ export interface SqlDrivers {
 
 /**
  * Esquema de PostgreSQL de las tablas que usan los drivers de {@link createSqlDrivers}
- * (`meeko_sessions`, `meeko_rate_limits`, `meeko_one_time_tokens` y, desde `2.0`, `meeko_api_keys`,
- * `meeko_mcp_clients` y `meeko_mcp_grants`).
+ * (`meeko_sessions`, `meeko_rate_limits`, `meeko_one_time_tokens`; desde `2.0`, `meeko_api_keys`,
+ * `meeko_mcp_clients` y `meeko_mcp_grants`, y desde `2.4`, `meeko_accounts`).
  * Cópielo en una migración antes de desplegar, como un archivo `NNN_nombre.sql` de `migrate`
  * (`@meekojs/meeko/postgres`); es idempotente.
  *
@@ -187,11 +194,39 @@ CREATE TABLE IF NOT EXISTS meeko_mcp_grants (
 );
 CREATE INDEX IF NOT EXISTS meeko_mcp_grants_client_id ON meeko_mcp_grants (client_id);
 CREATE INDEX IF NOT EXISTS meeko_mcp_grants_expires_at ON meeko_mcp_grants (expires_at);
+
+CREATE TABLE IF NOT EXISTS meeko_accounts (
+  id text PRIMARY KEY,
+  email text NOT NULL UNIQUE,
+  password_hash text,
+  email_verified_at bigint,
+  disabled_at bigint,
+  created_at bigint NOT NULL,
+  updated_at bigint NOT NULL,
+  extra_json text NOT NULL,
+  totp_secret text,
+  totp_enabled_at bigint,
+  totp_last_used_step bigint,
+  recovery_codes_json text
+);
 `
 
 const SESSION_COLUMNS = 'id, family_id, csrf_token, data_json, created_at, expires_at, subject_id, last_seen_at, idle_ms, user_agent, signed_in_at'
 const TOKEN_COLUMNS = 'digest, purpose, subject, data_json, created_at, expires_at'
 const API_KEY_COLUMNS = 'id, client, digest, permissions_json, created_at, expires_at, last_used_at, revoked_at'
+
+const ACCOUNT_COLUMNS = 'id, email, password_hash, email_verified_at, disabled_at, created_at, updated_at, extra_json, totp_secret, totp_enabled_at, totp_last_used_step, recovery_codes_json'
+/** The column of each field that `SqlAccountDriver.update` may change: the only names that reach its SET. */
+const ACCOUNT_CHANGE_COLUMNS: { readonly [K in keyof SqlAccountChanges]-?: string } = {
+	passwordHash: 'password_hash',
+	emailVerifiedAt: 'email_verified_at',
+	disabledAt: 'disabled_at',
+	extraJson: 'extra_json',
+	totpSecret: 'totp_secret',
+	totpEnabledAt: 'totp_enabled_at',
+	totpLastUsedStep: 'totp_last_used_step',
+	recoveryCodesJson: 'recovery_codes_json',
+}
 
 const MCP_GRANT_COLUMNS = 'id, client_id, user_id, scopes_json, resource, digest, expires_at, redirect_uri, code_challenge, access_digest, access_expires_at, created_at'
 
@@ -242,6 +277,24 @@ function tokenRow(row: Row | undefined): SqlOneTimeTokenRow | undefined {
 		dataJson: optionalText(row.data_json, 'data_json'),
 		createdAt: integer(row.created_at, 'created_at'),
 		expiresAt: integer(row.expires_at, 'expires_at'),
+	}
+}
+
+function accountRow(row: Row | undefined): SqlAccountRow | undefined {
+	if (row === undefined) return undefined
+	return {
+		id: text(row.id, 'id'),
+		email: text(row.email, 'email'),
+		passwordHash: optionalText(row.password_hash, 'password_hash'),
+		emailVerifiedAt: optionalInteger(row.email_verified_at, 'email_verified_at'),
+		disabledAt: optionalInteger(row.disabled_at, 'disabled_at'),
+		createdAt: integer(row.created_at, 'created_at'),
+		updatedAt: integer(row.updated_at, 'updated_at'),
+		extraJson: text(row.extra_json, 'extra_json'),
+		totpSecret: optionalText(row.totp_secret, 'totp_secret'),
+		totpEnabledAt: optionalInteger(row.totp_enabled_at, 'totp_enabled_at'),
+		totpLastUsedStep: optionalInteger(row.totp_last_used_step, 'totp_last_used_step'),
+		recoveryCodesJson: optionalText(row.recovery_codes_json, 'recovery_codes_json'),
 	}
 }
 
@@ -373,6 +426,43 @@ function oneTimeTokensDriver(query: SqlQuery, close: SqlDriversOptions['close'])
 	}
 }
 
+function accountsDriver(query: SqlQuery, close: SqlDriversOptions['close']): SqlAccountDriver {
+	return {
+		async insert(row) {
+			// A taken email inserts nothing and returns no row; a repeated id violates the primary key and rejects.
+			const { rows } = await query(`INSERT INTO meeko_accounts (${ACCOUNT_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (email) DO NOTHING RETURNING ${ACCOUNT_COLUMNS}`, [row.id, row.email, row.passwordHash, row.emailVerifiedAt, row.disabledAt, row.createdAt, row.updatedAt, row.extraJson, row.totpSecret, row.totpEnabledAt, row.totpLastUsedStep, row.recoveryCodesJson])
+			return accountRow(rows[0])
+		},
+		async findById(id) {
+			const { rows } = await query(`SELECT ${ACCOUNT_COLUMNS} FROM meeko_accounts WHERE id = $1`, [id])
+			return accountRow(rows[0])
+		},
+		async findByEmail(email) {
+			const { rows } = await query(`SELECT ${ACCOUNT_COLUMNS} FROM meeko_accounts WHERE email = $1`, [email])
+			return accountRow(rows[0])
+		},
+		async update(id, changes, expectedUpdatedAt, now) {
+			// One statement, so the comparison with `expectedUpdatedAt` and the change are atomic. The column
+			// names come from ACCOUNT_CHANGE_COLUMNS, never from the input; the values are parameters.
+			const params: unknown[] = [id, expectedUpdatedAt, now]
+			const assignments = ['updated_at = GREATEST($3::bigint, updated_at + 1)']
+			for (const [field, column] of Object.entries(ACCOUNT_CHANGE_COLUMNS)) {
+				const value = changes[field as keyof SqlAccountChanges]
+				if (value === undefined) continue
+				params.push(value)
+				assignments.push(`${column} = $${params.length}`)
+			}
+			const { rows } = await query(`UPDATE meeko_accounts SET ${assignments.join(', ')} WHERE id = $1 AND ($2::bigint IS NULL OR updated_at = $2) RETURNING ${ACCOUNT_COLUMNS}`, params)
+			return accountRow(rows[0])
+		},
+		async delete(id) {
+			const { rows } = await query('DELETE FROM meeko_accounts WHERE id = $1 RETURNING id', [id])
+			return rows.length === 1
+		},
+		...(close === undefined ? {} : { close }),
+	}
+}
+
 function apiKeysStore(query: SqlQuery): ApiKeyStore {
 	return {
 		async insert(record) {
@@ -433,13 +523,13 @@ function mcpOAuthStore(query: SqlQuery): McpOAuthStore {
 
 /**
  * Crea los drivers SQL de las sesiones, los límites de intentos, los tokens de un solo uso, las
- * claves de API y los accesos MCP sobre un cliente mínimo `query(text, params)` de PostgreSQL, sin Redis ni ORM. Las tablas son las de
+ * claves de API, los accesos MCP y, desde `2.4`, las cuentas sobre un cliente mínimo `query(text, params)` de PostgreSQL, sin Redis ni ORM. Las tablas son las de
  * {@link sqlAuthSchema}. Todas las sentencias son parametrizadas y las operaciones que deben ser
  * atómicas (rotar, revocar, contar, canjear) son una sola sentencia.
  *
  * @param options El cliente `query` y, opcionalmente, `close`. Desde `2.0`, también el propio `Pool` de
  * `pg`, que cierras tú.
- * @returns El driver de sesiones, el de tokens, el almacén de claves de API, el de accesos MCP y `deleteExpired`.
+ * @returns El driver de sesiones, el de tokens, el almacén de claves de API, el de accesos MCP, el de cuentas y `deleteExpired`.
  * @throws {TypeError} Si `query` no es una función.
  * @since 1.18.0
  * @example
@@ -470,6 +560,7 @@ export function createSqlDrivers(options: SqlDriversOptions): SqlDrivers {
 		oneTimeTokens,
 		apiKeys: apiKeysStore(query),
 		mcpOAuth: mcpOAuthStore(query),
+		accounts: accountsDriver(query, close),
 		async deleteExpired(now = Date.now(), idleMs) {
 			if (idleMs !== undefined && (!Number.isSafeInteger(idleMs) || idleMs <= 0)) throw new RangeError('Invalid session idle timeout')
 			const expired = await query('DELETE FROM meeko_sessions WHERE expires_at <= $1 OR (COALESCE(idle_ms, $2::bigint) IS NOT NULL AND COALESCE(last_seen_at, created_at) + COALESCE(idle_ms, $2::bigint) <= $1) RETURNING id', [now, idleMs ?? null])
