@@ -101,7 +101,7 @@ test('UIMenu without a text or a trigger is an icon button named by the messages
 test('UIMenu takes class and ui, after those of ui.defaults, and paints an item snippet', { timeout: 60_000 }, async (context) => {
 	const html = await render(context, `<UIMenu triggerLabel="Más" class="my-menu" bind:ui="{ item: 'my-item', trigger: 'my-trigger', separator: 'my-line' }" bind:items="[{ label: 'Uno', value: 'one' }, { separator: true }]"><snippet name="item" params="item"><strong>{item.label}!</strong></snippet></UIMenu>`, { menu: { class: 'app-menu', ui: { item: 'app-item' } } })
 	const menu = classes(tag(html, /role="menu"/))
-	assert.ok(menu.includes('min-w-(--ui-page-aside-width)'), 'the look of a menu of <UIPopover>')
+	assert.ok(menu.includes('min-w-[var(--ui-menu-min-width,var(--ui-page-aside-width))]'), 'the look of a menu of <UIPopover>')
 	assert.ok(menu.indexOf('app-menu') < menu.indexOf('my-menu') && menu.indexOf('app-menu') >= 0)
 	const item = classes(tag(html, /role="menuitem"/))
 	assert.ok(item.indexOf('app-item') < item.indexOf('my-item') && item.indexOf('app-item') >= 0)

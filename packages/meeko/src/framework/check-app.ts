@@ -311,7 +311,7 @@ export async function checkApp(projectRoot: string): Promise<CompileDiagnostic[]
 	if (forms.length) {
 		const [{ discoverServerManifest }, { handlerContract }, { formFilesRouteDiagnostics }] = await Promise.all([import('../server/api/manifest-discovery'), import('../language-server/app-index'), import('../language-server/native-forms')])
 		// A collision of routes is reported by its own check.
-		const api = await discoverServerManifest(projectRoot).then(
+		const api = await discoverServerManifest(projectRoot, { layers: sourceRoots.slice(1) }).then(
 			(manifest) => manifest.api,
 			() => [],
 		)

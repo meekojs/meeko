@@ -66,7 +66,7 @@ test('without props UICard is the surface of before: a neutral surface with the 
 	const [{ base, description }] = cardsOf(await render(context, card()))
 	const recipe = cardTheme()
 	assert.deepEqual(base, recipe.base().split(' '))
-	for (const name of ['group/card', 'border-(length:--ui-border-width)', 'border-ui-border', 'bg-ui-surface', 'text-ui-foreground', 'tone-neutral', 'ui-surface-neutral', 'rounded-lg', '[--card-padding:var(--ui-space-5)]', 'meeko-ui-component']) assert.ok(base.includes(name), name)
+	for (const name of ['group/card', 'border-(length:--ui-border-width)', 'border-ui-border', 'bg-ui-surface', 'text-ui-foreground', 'tone-neutral', 'ui-surface-neutral', 'rounded-lg', '[--card-padding:var(--ui-card-padding,var(--ui-space-5))]', 'meeko-ui-component']) assert.ok(base.includes(name), name)
 	assert.ok(description.includes('text-ui-muted'), 'the description is the muted text')
 	assert.ok(!base.some((name) => name.startsWith('shadow-')), 'no shadow by default')
 	assert.ok(!base.some((name) => name.startsWith('not-disabled:')), 'a card does not react to the pointer')
@@ -136,10 +136,10 @@ test('glass paints with the alpha gray whatever its color', async (context) => {
 
 test('radius, elevation, padding and density reach the root', async (context) => {
 	const [round, flat, dense] = cardsOf(await render(context, card(' radius="full" elevation="md" padding="lg"') + card(' radius="none" elevation="none"') + card(' density="compact"')))
-	for (const name of ['rounded-full', 'shadow-md', '[--card-padding:var(--ui-space-6)]']) assert.ok(round.base.includes(name), name)
+	for (const name of ['rounded-full', 'shadow-md', '[--card-padding:var(--ui-card-padding,var(--ui-space-6))]']) assert.ok(round.base.includes(name), name)
 	assert.ok(!round.base.includes('rounded-lg'))
 	for (const name of ['rounded-none', 'shadow-none']) assert.ok(flat.base.includes(name), name)
-	assert.ok(dense.base.includes('[--card-padding:var(--ui-space-3)]'))
+	assert.ok(dense.base.includes('[--card-padding:var(--ui-card-padding,var(--ui-space-3))]'))
 })
 
 test('the class of the instance is merged with Tailwind Merge and wins over the recipe', async (context) => {

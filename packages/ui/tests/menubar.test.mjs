@@ -138,7 +138,7 @@ test('UIMenubar renders a menubar of menuitem triggers that each open their menu
 	assert.equal(menus.length, 3, 'two menus and one submenu')
 	assert.equal(attribute(menus[0], 'id'), attribute(triggers[0], 'popovertarget'))
 	assert.equal(attribute(menus[0], 'aria-labelledby'), attribute(triggers[0], 'id'))
-	assert.ok(classes(menus[0]).includes('min-w-(--ui-page-aside-width)'), 'the look of the list of UIMenu')
+	assert.ok(classes(menus[0]).includes('min-w-[var(--ui-menu-min-width,var(--ui-page-aside-width))]'), 'the look of the list of UIMenu')
 	assert.equal(attribute(menus[0], 'tabindex'), '-1')
 	assert.doesNotMatch(menus[0], /data-menubar-sub/)
 	assert.match(menus[1], /data-menubar-sub/)

@@ -68,7 +68,7 @@ test('UISplitView `columns`, `padding`, `backLabel` and `ui` reach the card and 
 	const html = await renderComponent(context, 'SplitView', view(`columns="balanced" padding="sm" backLabel="Volver a la bandeja" class="h-96" bind:ui="{ body: 'lg:grid-cols-[1fr_2fr]', detailBody: 'p-0', list: 'my-list' }"`))
 	const card = tag(html, /^<section\b/)
 	assert.ok(classes(card).includes('h-96'))
-	assert.ok(classes(card).includes('[--card-padding:var(--ui-space-3)]'), 'padding is the one of the card')
+	assert.ok(classes(card).includes('[--card-padding:var(--ui-card-padding,var(--ui-space-3))]'), 'padding is the one of the card')
 	const body = tag(html, /class="[^"]*\bgrid-rows-\[minmax\(0,1fr\)\]/)
 	assert.ok(classes(body).includes('lg:grid-cols-[1fr_2fr]'), 'the columns of the app win')
 	assert.ok(!classes(body).some((name) => name.startsWith('lg:grid-cols-[minmax')))

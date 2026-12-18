@@ -38,10 +38,10 @@ test('UIStat without the props of a key figure keeps its markup and its classes'
 	assert.deepEqual(
 		{ base: stat().base(), label: stat().label(), value: stat().value(), detail: stat().detail() },
 		{
-			base: 'm-0 grid min-w-0 font-sans text-md leading-normal font-regular text-ui-foreground [overflow-wrap:anywhere] content-start gap-1',
-			label: 'text-sm/[inherit] text-ui-muted',
-			value: 'm-0 tabular-nums text-2xl/[inherit] font-semibold tracking-tight',
-			detail: 'm-0 tabular-nums text-sm/[inherit] text-ui-muted',
+			base: 'm-0 grid min-w-0 font-sans text-md leading-normal font-regular text-ui-foreground [overflow-wrap:anywhere] content-start gap-[var(--ui-stat-gap,var(--ui-space-1))]',
+			label: 'text-ui-muted text-[length:var(--ui-stat-label-size,var(--ui-font-size-sm))]',
+			value: 'm-0 tabular-nums text-[length:var(--ui-stat-value-size,var(--ui-font-size-2xl))]/[inherit] font-[var(--ui-stat-value-weight,var(--ui-font-weight-semibold))] tracking-tight',
+			detail: 'm-0 tabular-nums text-ui-muted text-[length:var(--ui-stat-detail-size,var(--ui-font-size-sm))]',
 		},
 	)
 	const html = await render(context, '<UIStat label="Visitas" bind:value="1400" detail="Esta semana" />')
