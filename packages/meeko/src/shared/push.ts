@@ -28,7 +28,8 @@ export interface WebPushSubscription {
 
 /**
  * Mensaje que entiende el service worker que genera la opción `pwa`: envíalo como JSON con
- * `webPushSend`. Los campos son los de `Notification`, más `url`, la página que se abre al pulsarla.
+ * `webPushSend`. Los campos son los de `Notification`, más `url`, la página que se abre al pulsarla
+ * (en la ventana de la aplicación que ya esté abierta, si hay una), y `data`, para la página.
  *
  * @since 2.0.0
  * @example
@@ -43,7 +44,10 @@ export interface WebPushNotification {
 	readonly title: string
 	/** Texto de la notificación. */
 	readonly body?: string
-	/** Página que se abre al pulsarla. Sólo se admite el mismo origen; por defecto, `start_url`. */
+	/**
+	 * Página que se abre al pulsarla. Sólo se admite el mismo origen; por defecto, `start_url`. Si la
+	 * aplicación ya está abierta en otra página, esa ventana navega a ella sin recargar.
+	 */
 	readonly url?: string
 	/** Las notificaciones con el mismo `tag` se sustituyen en vez de acumularse. */
 	readonly tag?: string
@@ -65,4 +69,11 @@ export interface WebPushNotification {
 	readonly silent?: boolean
 	/** Momento del suceso, en milisegundos. */
 	readonly timestamp?: number
+	/**
+	 * Datos propios para la página que está a la vista, que los recibe con `onPushMessage`. No se
+	 * muestran en la notificación.
+	 *
+	 * @since 2.4.0
+	 */
+	readonly data?: unknown
 }
