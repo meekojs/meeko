@@ -27,7 +27,7 @@ async function files(directory: string): Promise<string[]> {
 	return found
 }
 
-test('the middleware of a layer is checked, built and served: autoimports, the browser bundle and the server guard', { timeout: 300_000 }, async (context) => {
+test('the middleware and the API of a layer are checked, built and served: autoimports, the browser bundle, the server guard and the route', { timeout: 300_000 }, async (context) => {
 	let child: ReturnType<typeof spawn> | undefined
 	const root = await tempProject(context, 'layer-middleware-build', () => stopChild(child, 'SIGTERM'))
 	await initFrameworkProject(root)
@@ -73,6 +73,8 @@ export default defineServerRouteMiddleware(({ session, url }) => {
 `,
 	)
 	await put(root, 'layers/shared/server/middleware/10-header.ts', 'export default defineServerMiddleware(async (request, next) => {\n  const response = await next();\n  response.headers.set("x-layer-server", "layer-server-marker-2e8a");\n  return response;\n});\n')
+	// An API route of the layer, which the build used to leave out (#556).
+	await put(root, 'layers/shared/server/api/products/list.get.ts', 'export default defineApiRoute({ contentType: "response", handler: () => Response.json(["layer-api-marker-7f3c"]) });\n')
 	// The project's pages ask the layer for its guard.
 	await put(root, 'app/pages/(dashboard)/+group.ts', 'export default defineGroup({ middleware: ["guard"] });\n')
 	await put(root, 'app/pages/(dashboard)/panel.meeko', page('panel'))
@@ -88,6 +90,7 @@ export default defineServerRouteMiddleware(({ session, url }) => {
 	const serverCode = await bundle((file) => !file.startsWith(join(result.output, 'client')))
 	assert.match(serverCode, /layer-guard-marker-5c1d/)
 	assert.match(serverCode, /layer-server-marker-2e8a/)
+	assert.match(serverCode, /layer-api-marker-7f3c/)
 	child = spawn(process.execPath, [join(result.output, 'index.mjs')], {
 		cwd: root,
 		env: { ...process.env, PORT: '0', MEEKO_HOST: '127.0.0.1' },
@@ -129,4 +132,7 @@ export default defineServerRouteMiddleware(({ session, url }) => {
 	const shared = await fetch(`${origin}/shared`, { headers: { accept: 'text/html' } })
 	assert.equal(shared.status, 200, logs)
 	assert.equal(shared.headers.get('x-layer-server'), 'layer-server-marker-2e8a')
+	const products = await fetch(`${origin}/api/products/list`)
+	assert.equal(products.status, 200, logs)
+	assert.deepEqual(await products.json(), ['layer-api-marker-7f3c'])
 })

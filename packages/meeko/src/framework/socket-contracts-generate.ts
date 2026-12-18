@@ -128,21 +128,15 @@ function publicSchemas(file: string, root: string, options: ts.CompilerOptions, 
 /** Emits browser-safe, inferred Socket contracts from server channel definitions. */
 export async function generateSocketContracts(projectRoot: string): Promise<{ file: string; count: number }> {
 	const root = resolve(projectRoot)
-	const manifest = await discoverServerManifest(root)
+	const sourceRoots = (await resolveConfigSources(root)).map((source) => source.root)
+	const manifest = await discoverServerManifest(root, { layers: sourceRoots.slice(1) })
 	const output = join(root, '.meeko', 'generated', 'socket-contracts.ts')
 	// A schema imported through an alias (`#shared/schemas/chat`) resolves to its file, as in Vite.
 	const options = withAliasPaths(compilerOptions(root), await resolveProjectAliases(root), 'server')
 	const files = (manifest.socket ?? []).map((endpoint) => endpoint.file)
 	// Channels and shared schemas are read as Vite runs them, so an autoimported schema
 	// resolves to its shared/ file instead of an unknown global.
-	const read =
-		files.length > 0
-			? autoImportSourceReader(
-					root,
-					await discoverAutoImports(root),
-					(await resolveConfigSources(root)).map((source) => source.root),
-				)
-			: (file: string) => ts.sys.readFile(file)
+	const read = files.length > 0 ? autoImportSourceReader(root, await discoverAutoImports(root), sourceRoots) : (file: string) => ts.sys.readFile(file)
 	const programOptions = { ...options, noEmit: true }
 	const program = ts.createProgram({ rootNames: files, options: programOptions, host: autoImportCompilerHost(programOptions, read) })
 	const checker = program.getTypeChecker()

@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url'
 import type { RouteRecord } from '../app/runtime/router'
 import type { MeekoConfig } from '../modules/define-meeko-config'
 import type { ContentSecurityPolicy } from '../server/runtime/csp'
+import type { ServerManifest } from '../server/runtime/discovery'
 import type { ResolvedClassProvider } from './class-providers'
 import type { ResolvedModules } from './module-loader'
 import type { RouteMiddlewareDiscovery } from './route-middleware-discovery'
@@ -15,6 +16,7 @@ import type { RouteMiddlewareDiscovery } from './route-middleware-discovery'
 import { createRouteManifest } from '../app/runtime/router'
 import { isMeekoModule } from '../modules/define-meeko-module'
 import { validatePwaConfig } from '../modules/pwa/options'
+import { discoverServerManifest } from '../server/api/manifest-discovery'
 import { contentSecurityPolicy } from '../server/runtime/csp'
 import { normalizeDevAllowedHost } from '../server/runtime/dev-hosts'
 import { normalizeDocumentConfig, siteOrigin } from '../shared/head'
@@ -763,6 +765,19 @@ export async function discoverConfiguredRouteMiddleware(projectRoot: string, con
 	config ??= await loadMeekoConfig(projectRoot)
 	const sources = await resolveConfigSources(projectRoot, config)
 	return discoverRouteMiddleware(projectRoot, { layers: sources.slice(1).map((source) => source.root) })
+}
+
+/**
+ * The `server/api`, `server/rpc`, `server/socket` and `server/tasks` endpoints of the project and of
+ * its layers (`layers`, `extends`, the folders of `modules` and the layers the modules add), as the
+ * build, `meeko dev` and the generated clients register them. A collision between sources fails.
+ *
+ * @since 2.4.0
+ */
+export async function discoverConfiguredServerManifest(projectRoot: string, config?: MeekoConfig): Promise<ServerManifest> {
+	config ??= await loadMeekoConfig(projectRoot)
+	const sources = await resolveConfigSources(projectRoot, config)
+	return discoverServerManifest(projectRoot, { layers: sources.slice(1).map((source) => source.root) })
 }
 
 /**
