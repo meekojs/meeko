@@ -18,6 +18,8 @@
 
 	const snippets = defineSnippets<{ default?: [] }>()
 
+	const emit = defineEmits<{ copy: [value: string]; copyError: [error: unknown] }>()
+
 	const text = uiMessages().code
 	const root = useElementRef('root')
 
@@ -38,7 +40,9 @@
 
 	async function copy(): Promise<void> {
 		const source = props.code ?? root.value?.querySelector('pre')?.textContent ?? ''
-		await copyWithFeedback(source)
+		const outcome = await copyWithFeedback(source)
+		if (outcome.copied) emit('copy', source)
+		else emit('copyError', outcome.error)
 	}
 
 	onMounted(() => {
