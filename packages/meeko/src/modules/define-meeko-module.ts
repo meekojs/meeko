@@ -325,7 +325,8 @@ export interface MeekoModuleContext {
 	readonly hooks: MeekoHookable
 	/**
 	 * Añade una carpeta como layer, después de los de `layers`: sus `app/pages`, componentes,
-	 * autoimports y `app/plugins`. Debe tener `app/pages` y estar dentro del proyecto (un paquete en
+	 * autoimports, `app/plugins` y, desde `2.4`, sus `server/api`, `server/rpc`, `server/socket` y
+	 * `server/tasks`. Debe tener `app/pages` y estar dentro del proyecto (un paquete en
 	 * `node_modules` lo está).
 	 */
 	addLayer(dir: string | URL): void

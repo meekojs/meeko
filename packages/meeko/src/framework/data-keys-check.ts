@@ -112,9 +112,10 @@ function reaches(changed: WrittenKey, read: WrittenKey): boolean {
  * above them) nor a `keys` or `depends()` written in `app/`. Such a write refreshes nothing, which
  * is usually a typo or a key that is too narrow (`orders.42` does not refresh a list that depends
  * on `orders`). It is a warning: a key built from a variable in a read cannot be seen here.
+ * `sourceRoots` are the project's folder followed by those of its layers.
  */
 export async function unusedInvalidations(projectRoot: string, sourceRoots: readonly string[]): Promise<CompileDiagnostic[]> {
-	const manifest = await discoverServerManifest(projectRoot)
+	const manifest = await discoverServerManifest(projectRoot, { layers: sourceRoots.slice(1) })
 	const writes = [...manifest.api.filter((endpoint) => endpoint.method !== 'GET'), ...manifest.rpc].map((endpoint) => endpoint.file)
 	if (writes.length === 0) return []
 	const reads: WrittenKey[] = conventionDataKeys(manifest.api, manifest.rpc).map((text) => ({ text, prefix: false, start: 0 }))

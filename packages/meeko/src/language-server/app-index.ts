@@ -108,7 +108,7 @@ export async function loadAppIndex(root: string, trusted: boolean): Promise<AppI
 	let api: readonly ApiEndpoint[] = []
 	let rpc: readonly RpcEndpoint[] = []
 	try {
-		;({ api, rpc } = await discoverServerManifest(root))
+		;({ api, rpc } = await discoverServerManifest(root, { layers: await layerRootsOf(root, trusted) }))
 	} catch {
 		/* A collision is reported by `meeko check`; the editor keeps the routes. */
 	}

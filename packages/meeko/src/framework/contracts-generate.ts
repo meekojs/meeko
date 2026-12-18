@@ -488,7 +488,8 @@ function formActionsDeclaration(api: readonly { readonly endpoint: ApiEndpoint; 
 export async function generateServerContracts(projectRoot: string): Promise<GeneratedServerContracts> {
 	const root = resolve(projectRoot)
 	await generateSocketContracts(root)
-	const discovered = await discoverServerManifest(root)
+	const sourceRoots = (await resolveConfigSources(root)).map((source) => source.root)
+	const discovered = await discoverServerManifest(root, { layers: sourceRoots.slice(1) })
 	const outputDir = join(root, '.meeko', 'types')
 	const types = join(outputDir, 'server-contracts.d.ts')
 	const manifest = join(root, '.meeko', 'manifests', 'server.json')
@@ -498,14 +499,7 @@ export async function generateServerContracts(projectRoot: string): Promise<Gene
 	const files = [...discovered.api, ...discovered.rpc].map((entry) => entry.file)
 	// Handlers and shared schemas are read as Vite runs them, so an autoimported schema
 	// resolves to its shared/ file instead of an unknown global.
-	const read =
-		files.length > 0
-			? autoImportSourceReader(
-					root,
-					await discoverAutoImports(root),
-					(await resolveConfigSources(root)).map((source) => source.root),
-				)
-			: (file: string) => ts.sys.readFile(file)
+	const read = files.length > 0 ? autoImportSourceReader(root, await discoverAutoImports(root), sourceRoots) : (file: string) => ts.sys.readFile(file)
 	const programOptions = { ...options, noEmit: true }
 	const program = ts.createProgram({ rootNames: files, options: programOptions, host: autoImportCompilerHost(programOptions, read) })
 	const checker = program.getTypeChecker()

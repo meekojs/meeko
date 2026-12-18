@@ -174,15 +174,16 @@ export async function clientPluginsSource(projectRoot: string): Promise<string> 
 export async function discoverAppManifest(projectRoot: string, client: ClientAssets, assets?: AssetManifest): Promise<{ manifest: AppManifest; modules: string[]; runtime?: string }> {
 	const root = resolve(projectRoot)
 	const routes = portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: true })
-	const server = await discoverServerManifest(root)
 	const { config, modules: projectModules } = await loadConfiguredModules(root)
+	const layers = (await resolveConfigSources(root, config)).slice(1).map((entry) => entry.root)
+	const server = await discoverServerManifest(root, { layers })
 	// Global isomorphic route middleware (the layers' first, then the project's); each route lists
 	// its named middleware and its whole server route middleware chain (global and named).
 	const routeMiddleware = (await discoverConfiguredRouteMiddleware(root, config)).global.map((file) => moduleKey(root, file))
 	// Module middleware runs first, in the order the modules add it; then server/middleware of each
 	// layer in the order of the sources (since 1.15) and, last, the project's.
 	const serverMiddleware = [...projectModules.serverMiddleware.map((file) => importSpecifier(root, file))]
-	for (const source of [...(await resolveConfigSources(root, config)).slice(1).map((entry) => entry.root), root]) {
+	for (const source of [...layers, root]) {
 		serverMiddleware.push(...(await scripts(resolve(source, 'server', 'middleware'), /\.(?:test|spec|d|client)\.ts$/)).map((file) => moduleKey(root, file)).sort())
 	}
 	const serverHandlers = projectModules.serverHandlers.map(({ route, file }) => ({ route, file: importSpecifier(root, file) }))

@@ -1,9 +1,8 @@
 import type { InternalServerApp, ServerApp, ServerAppOptions } from '../server/runtime/app'
 
-import { discoverServerManifest } from '../server/api/manifest-discovery'
 import { runTask } from '../server/runtime/app'
 import { frameworkServerEntry } from './app-manifest'
-import { loadConfiguredModules } from './config'
+import { discoverConfiguredServerManifest, loadConfiguredModules } from './config'
 import { importNodeOutput } from './prerender'
 import { prepareProject } from './project'
 import { withModules } from './vite-config'
@@ -44,7 +43,7 @@ export async function runProjectTask(root: string, name: string, options: { read
 	}
 	assertTask(
 		name,
-		((await discoverServerManifest(root)).tasks ?? []).map((task) => task.name),
+		((await discoverConfiguredServerManifest(root)).tasks ?? []).map((task) => task.name),
 	)
 	await prepareProject(root)
 	const { modules } = await loadConfiguredModules(root)

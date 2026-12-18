@@ -53,9 +53,11 @@ function rpcEndpoint(directory: string, file: string): RpcEndpoint {
 /**
  * Descubre de forma estática los endpoints de `server/api`, los procedimientos de `server/rpc`,
  * los canales de `server/socket` y, desde `2.0`, las tareas de `server/tasks`, para el build y el
- * desarrollo. No ejecuta ningún módulo.
+ * desarrollo. No ejecuta ningún módulo. Desde `2.4`, con `layers`, también los de esas carpetas,
+ * que comparten espacio de nombres con los del proyecto: una colisión entre fuentes falla igual.
  *
  * @param projectRoot Carpeta del proyecto.
+ * @param options `layers`: carpetas de los layers cuyo `server/` también se descubre.
  * @returns El manifiesto del servidor, con rutas de archivo absolutas.
  * @throws {Error} Si un nombre de archivo no es válido o dos endpoints, procedimientos, canales o tareas colisionan.
  * @example
@@ -67,32 +69,37 @@ function rpcEndpoint(directory: string, file: string): RpcEndpoint {
  * ```
  * @see https://meekojs.com/docs/framework#api-y-rpc
  */
-export async function discoverServerManifest(projectRoot: string): Promise<ServerManifest> {
-	const root = resolve(projectRoot)
-	const apiRoot = join(root, 'server', 'api')
-	const rpcRoot = join(root, 'server', 'rpc')
-	const socketRoot = join(root, 'server', 'socket')
-	const tasksRoot = join(root, 'server', 'tasks')
-	const api = (await files(apiRoot)).map((file) => apiEndpoint(apiRoot, file))
-	const rpc = (await files(rpcRoot)).map((file) => rpcEndpoint(rpcRoot, file))
-	const socket = (await files(socketRoot)).map((file): SocketEndpoint => {
-		const name = rel(socketRoot, file)
-		if (!/^[A-Za-z_$][\w$-]*$/.test(name)) throw new Error(`Nombre de canal Socket no válido en ${file}; usa un único archivo con nombre`)
-		return { kind: 'socket', file, name, pathname: `/_meeko/socket/${name}` }
-	})
+export async function discoverServerManifest(projectRoot: string, options: { readonly layers?: readonly string[] } = {}): Promise<ServerManifest> {
+	const api: ApiEndpoint[] = []
+	const rpc: RpcEndpoint[] = []
+	const socket: SocketEndpoint[] = []
+	const tasks = new Map<string, TaskEndpoint>()
+	for (const source of [projectRoot, ...(options.layers ?? [])]) {
+		const root = resolve(source, 'server')
+		const apiRoot = join(root, 'api')
+		const rpcRoot = join(root, 'rpc')
+		const socketRoot = join(root, 'socket')
+		const tasksRoot = join(root, 'tasks')
+		api.push(...(await files(apiRoot)).map((file) => apiEndpoint(apiRoot, file)))
+		rpc.push(...(await files(rpcRoot)).map((file) => rpcEndpoint(rpcRoot, file)))
+		for (const file of await files(socketRoot)) {
+			const name = rel(socketRoot, file)
+			if (!/^[A-Za-z_$][\w$-]*$/.test(name)) throw new Error(`Nombre de canal Socket no válido en ${file}; usa un único archivo con nombre`)
+			socket.push({ kind: 'socket', file, name, pathname: `/_meeko/socket/${name}` })
+		}
+		for (const file of await files(tasksRoot)) {
+			const name = rel(tasksRoot, file)
+			if (!/^[A-Za-z_$][\w$-]*$/.test(name)) throw new Error(`Nombre de tarea no válido en ${file}; usa un único archivo con nombre`)
+			const previous = tasks.get(name)
+			if (previous) throw new Error(`Colisión de tareas: ${previous.file} y ${file} resuelven las dos a ${name}`)
+			tasks.set(name, { kind: 'task', file, name })
+		}
+	}
 	const socketNames = new Map<string, string>()
 	for (const endpoint of socket) {
 		const previous = socketNames.get(endpoint.name)
 		if (previous) throw new Error(`Colisión de canales Socket: ${previous} y ${endpoint.file} resuelven los dos a ${endpoint.name}`)
 		socketNames.set(endpoint.name, endpoint.file)
-	}
-	const tasks = new Map<string, TaskEndpoint>()
-	for (const file of await files(tasksRoot)) {
-		const name = rel(tasksRoot, file)
-		if (!/^[A-Za-z_$][\w$-]*$/.test(name)) throw new Error(`Nombre de tarea no válido en ${file}; usa un único archivo con nombre`)
-		const previous = tasks.get(name)
-		if (previous) throw new Error(`Colisión de tareas: ${previous.file} y ${file} resuelven las dos a ${name}`)
-		tasks.set(name, { kind: 'task', file, name })
 	}
 	const paths = new Map<string, string>()
 	for (const endpoint of api) {
