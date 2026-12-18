@@ -260,6 +260,10 @@ export async function loadMeekoConfig(projectRoot: string): Promise<MeekoConfig>
 			throw new TypeError(`${file}: server.adapter debe ser "node", "cloudflare", "deno", "bun" o "static"`)
 		}
 		if (server.workers !== undefined) validateServerWorkers(server.adapter as string, server.workers, file)
+		if (server.secureDefaults !== undefined) {
+			if (server.adapter === 'static') throw new TypeError(`${file}: server.secureDefaults sólo se aplica a los adaptadores con servidor; el adaptador static escribe las cabeceras de server.contentSecurityPolicy y server.headers`)
+			if (typeof server.secureDefaults !== 'boolean') throw new TypeError(`${file}: server.secureDefaults debe ser un booleano`)
+		}
 		if (server.adapter === 'static') validateStaticServer(server, file)
 		else {
 			validatePolicy(server, file)
@@ -396,6 +400,11 @@ function validateSiteFiles(config: MeekoConfig, file: string): void {
 function validatePolicy(server: Record<string, unknown>, file: string): void {
 	const policy = server.contentSecurityPolicy
 	if (policy === undefined) return
+	// `false` drops the policy of `secureDefaults`, which the static adapter does not have.
+	if (policy === false && server.adapter !== 'static') {
+		if (server.secureDefaults !== true) throw new TypeError(`${file}: server.contentSecurityPolicy: false sólo tiene sentido con server.secureDefaults; sin ella, basta con no escribir la política`)
+		return
+	}
 	if (!isPlainObject(policy)) throw new TypeError(`${file}: server.contentSecurityPolicy debe ser un objeto de directivas`)
 	try {
 		contentSecurityPolicy(policy as ContentSecurityPolicy)

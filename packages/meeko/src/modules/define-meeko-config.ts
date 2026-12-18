@@ -69,16 +69,54 @@ export interface ServerResponseConfig {
 	 * hashes del build en una página prerenderizada; un nonce por petición en una página SSR; los
 	 * hashes de su HTML en una página SSR con `cache`, y `default-src 'none'; frame-ancestors 'none'`
 	 * sustituye a la política en el JSON de API, RPC y navegación. Nunca añade un nonce ni un hash a
-	 * una directiva con `'unsafe-inline'`.
+	 * una directiva con `'unsafe-inline'`. Desde `2.4`, con `secureDefaults`, cada directiva sustituye a la
+	 * de la política base y `false` la quita.
 	 * @since 1.7.0
 	 */
-	readonly contentSecurityPolicy?: ContentSecurityPolicy
+	readonly contentSecurityPolicy?: ContentSecurityPolicy | false
 	/**
 	 * Otras cabeceras, globales o por patrón de ruta (véase {@link ServerHeaders}).
 	 * `Content-Security-Policy` no se admite aquí: use `contentSecurityPolicy`.
 	 * @since 1.7.0
 	 */
 	readonly headers?: ServerHeaders
+	/**
+	 * Cabeceras de seguridad por defecto, aunque la configuración no las escriba:
+	 *
+	 * - `Content-Security-Policy`: `default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none';
+	 *   base-uri 'none'; frame-ancestors 'none'; form-action 'self'`, más el nonce o los hashes que Meeko
+	 *   añade a cada página. `style-src` admite `'unsafe-inline'` por los atributos `style` de los
+	 *   componentes.
+	 * - `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` y
+	 *   `Cross-Origin-Opener-Policy: same-origin`.
+	 * - `Permissions-Policy`: sin cámara, micrófono, geolocalización, pagos ni USB.
+	 * - `Strict-Transport-Security: max-age=31536000`, sin `includeSubDomains`, sólo si `site` es un
+	 *   origen `https:` que no es local: el navegador la guarda para el host, con cualquier puerto.
+	 *
+	 * Cada directiva de `contentSecurityPolicy` sustituye a la de la base y añade las que falten;
+	 * `contentSecurityPolicy: false` quita la política. Una cabecera de `headers` con el mismo nombre
+	 * (global o por patrón) gana a la de la base: `Cross-Origin-Opener-Policy: "unsafe-none"` para una
+	 * ventana emergente que necesita `window.opener`, como algunos inicios de sesión OAuth, o
+	 * `Strict-Transport-Security: "max-age=0"` para retirar HSTS. Como todas estas cabeceras, se aplica
+	 * en producción, no en `meeko dev`. Un script, un estilo, una imagen o una fuente de otro origen
+	 * (una analítica, un CDN) o en una URL `data:` o `blob:` necesita su directiva, como
+	 * `"img-src": ["'self'", "data:"]`.
+	 *
+	 * @since 2.4.0
+	 * @example
+	 * ```ts
+	 * import { defineMeekoConfig } from "@meekojs/meeko/framework";
+	 *
+	 * export default defineMeekoConfig({
+	 *   server: {
+	 *     adapter: "node",
+	 *     secureDefaults: true,
+	 *     contentSecurityPolicy: { "img-src": ["'self'", "https://images.example"] },
+	 *   },
+	 * });
+	 * ```
+	 */
+	readonly secureDefaults?: boolean
 	/**
 	 * `Cache-Control` de los archivos de `public/` de la aplicación, por patrón de ruta pública. Cada
 	 * clave es un patrón sobre la ruta URL (empieza por `/`, sin query y decodificada) donde `*`

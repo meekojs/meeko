@@ -71,7 +71,7 @@ test('the built Node output serves prerendered pages and assets without the sour
 	const repository = repositoryRoot
 	await initFrameworkProject(root)
 	const homePage = join(root, 'app', 'pages', 'index.meeko')
-	await writeFile(homePage, (await readFile(homePage, 'utf8')).replace('definePage({ render: "prerender" })', 'definePage({ render: "prerender", headers: { frameAncestors: "none" } })'))
+	await writeFile(homePage, (await readFile(homePage, 'utf8')).replace('definePage({ render: "prerender" })', 'definePage({ render: "prerender", headers: { frameAncestors: "self" } })'))
 	await mkdir(join(root, 'server'), { recursive: true })
 	await writeFile(
 		join(root, 'server', 'runtime.ts'),
@@ -134,7 +134,7 @@ export default defineApiRoute({ contentType: "response", async handler({ context
 	assert.ok(!bundle.some((code) => /@typescript\/typescript6|from "typescript"|discoverConfiguredRoutes/.test(code)), 'the Node output must not load build tooling')
 	const prerenderIndex = JSON.parse(await readFile(join(result.output, 'prerender', 'manifest.json'), 'utf8')) as { version: number; pages: Record<string, { file: string; headers?: unknown }> }
 	assert.deepEqual(Object.keys(prerenderIndex.pages), ['/'])
-	assert.deepEqual(prerenderIndex.pages['/']!.headers, { frameAncestors: 'none' })
+	assert.deepEqual(prerenderIndex.pages['/']!.headers, { frameAncestors: 'self' })
 	// The output must not need the application sources it was built from.
 	const moved = join(root, 'moved-sources')
 	await mkdir(moved)
@@ -180,9 +180,12 @@ export default defineApiRoute({ contentType: "response", async handler({ context
 	assert.equal(home.status, 200, logs)
 	assert.equal(home.headers.get('x-output-middleware'), 'active')
 	assert.equal(home.headers.get('cache-control'), 'public, max-age=0, must-revalidate')
-	// The page's headers come from the build index, not from importing its route options.
-	assert.equal(home.headers.get('x-frame-options'), 'DENY')
-	assert.equal(home.headers.get('content-security-policy'), "frame-ancestors 'none'")
+	// The page's headers come from the build index, not from importing its route options: its framing
+	// replaces the one of the base policy of `secureDefaults`, which the starter turns on.
+	assert.equal(home.headers.get('x-frame-options'), 'SAMEORIGIN')
+	const policy = home.headers.get('content-security-policy') ?? ''
+	assert.match(policy, /^default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self'( 'sha256-[A-Za-z0-9+/]+={0,2}')+$/)
+	assert.equal(home.headers.get('x-content-type-options'), 'nosniff')
 	const etag = home.headers.get('etag')
 	assert.ok(etag)
 	const html = await home.text()

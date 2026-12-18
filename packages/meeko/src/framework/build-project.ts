@@ -26,6 +26,7 @@ import { staticClientEntrySource } from './project-templates'
 import { publicCacheControl } from './public-cache'
 import { discoverErrorPage } from './routes-discovery'
 import { assertNoLegacySessionFile } from './runtime-migration'
+import { configuredResponseSecurity } from './secure-defaults'
 import { robotsTxt, siteFilesOptions, sitemapEntryRoutes, sitemapUrls, sitemapXml } from './site-files'
 import { assertStaticApp, writeStaticOutput } from './static-adapter'
 import { hasFrameworkTsconfigs, prepareFrameworkTypeDeclarations } from './type-declarations'
@@ -299,7 +300,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		await build({
 			root,
 			configFile: false,
-			plugins: [meeko(), ...(cloudflare?.contentSecurityPolicy ? [] : [withoutDocumentHashes])],
+			plugins: [meeko(), ...(configuredResponseSecurity(config).contentSecurityPolicy ? [] : [withoutDocumentHashes])],
 			logLevel: 'warn',
 			// One self-contained module for workerd; only runtime modules stay external.
 			ssr: {
