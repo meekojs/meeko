@@ -7,6 +7,7 @@ import { readPage } from '../../content/db'
 // to the page with 303 (`form`). Meeko requires the site's Origin (1.8) and limits the answers per
 // client. A page the snapshot does not have, or a hidden one, is not stored.
 export default defineApiRoute({
+	auth: 'public',
 	body: feedbackInput,
 	response: feedbackSaved,
 	form: true,

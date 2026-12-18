@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **`UICodeBlock` emite `copy` y `copyError` al copiar**, con la misma firma que `UICopyButton`: el texto copiado o el error. Sirve, por ejemplo, para medir en analítica qué bloques se copian ([#573](https://github.com/meekojs/meeko/issues/573)).
 - **`UIToast` se descarta y `UIDrawer` se cierra arrastrándolos con el dedo o el lápiz**, hacia el borde donde están. `UIDrawer` pregunta antes a `beforeDismiss`, como con su botón, y no se arrastra con `closedBy="none"` ([#540](https://github.com/meekojs/meeko/issues/540)).
 - **`UISparkline interactive`** marca el punto más cercano al puntero y enseña su valor; con el teclado, las flechas, Inicio, Fin y Escape. `pointLabels` añade un texto a cada punto, como el día. Sin `interactive`, el HTML no cambia ([#540](https://github.com/meekojs/meeko/issues/540)).
 - **`UISlider` con `showValue` enseña el valor sobre el pulgar mientras se arrastra.** Su slot es `bubble`. Los tokens `--ui-slider-track` y `--ui-slider-thumb` de cada `size` se aplican ahora en `base` y no en `input` ([#540](https://github.com/meekojs/meeko/issues/540)).

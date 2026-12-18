@@ -29,7 +29,9 @@ export interface SocketChannelDefinition<C extends SchemaMap, S extends SchemaMa
 	 * `"required"` rechaza el handshake sin sesión con `401`. Desde `1.10`, con `isAuthenticated` en
 	 * `server/runtime.ts`, decide éste en el handshake y en cada evento entrante. `{ can: "orders.read" }` (desde `2.1`)
 	 * exige además ese permiso de `defineAccess`, o todos los de una lista, en el handshake, en cada
-	 * evento entrante y en cada entrega: sin él responde `403`.
+	 * evento entrante y en cada entrega: sin él responde `403`. `"public"` (desde `2.4`) la deja abierta a
+	 * cualquiera de forma explícita; sin `auth` ni `authorize` también lo está, pero `meeko check`
+	 * avisa con `MEEK157`.
 	 */
 	auth?: AuthRequirement
 	/** Autoriza el handshake y cada entrega; `false` responde `403`. */

@@ -142,7 +142,8 @@
 		"UICodeBlock": { "since": "1.8.0", "props": {
 			"1.8.0": ["code","copiedLabel","copy","copyAriaLabel","copyFailedLabel","copyLabel","html","label","labelLang","lang","mode","textLang","uiLang","verdict","verdictLabel","wrap"]
 		}, "members": {
-			"1.8.0": ["snippet:default"]
+			"1.8.0": ["on:copy","snippet:default"],
+			"unreleased": ["on:copyError"]
 		} },
 		"UICombobox": { "since": "1.8.0", "props": {
 			"1.8.0": ["by","clearLabel","clearable","color","disabled","field","filter","groupBy","id","invalid","label","listClass","max","multiple","name","offset","options","placeholder","placement","required","searchable"],

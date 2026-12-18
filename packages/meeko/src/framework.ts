@@ -497,7 +497,7 @@ export interface MeekoAwaitProps {
  *   </div>
  * </template>
  * ```
- * @see https://meekojs.com/docs/framework#meekoboundary
+ * @see https://meekojs.com/docs/reference/meekoboundary
  */
 export interface MeekoBoundaryProps {
 	/** Milisegundos que espera antes de pintar `pending`, para que una carga rápida no parpadee; 0 por defecto. */

@@ -14,6 +14,7 @@ import type { ApiRouteDefinition, ApiSuccessStatus } from './contracts'
  * ```ts
  * // server/api/users/[id].get.ts
  * export default defineApiRoute({
+ *   auth: "public",
  *   params: userParams,
  *   response: userSchema,
  *   handler: ({ params }) => ({ id: params.id, name: "Ada" }),
@@ -38,6 +39,7 @@ import type { ApiRouteDefinition, ApiSuccessStatus } from './contracts'
  * ```ts
  * // server/api/orders/index.post.ts
  * export default defineApiRoute({
+ *   auth: "required",
  *   body: newOrder,
  *   response: orderSchema,
  *   status: 201,
@@ -48,6 +50,7 @@ import type { ApiRouteDefinition, ApiSuccessStatus } from './contracts'
  * ```ts
  * // server/api/webhooks/payments.post.ts
  * export default defineApiRoute({
+ *   auth: "public",
  *   origin: "none",
  *   contentType: "response",
  *   handler: async ({ context }) => {
