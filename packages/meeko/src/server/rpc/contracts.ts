@@ -96,8 +96,11 @@ export interface RpcDefinition<I extends Schema | undefined, O extends Schema | 
 	 * `429 RATE_LIMITED` con `Retry-After`, tras Origin y CSRF y antes de `auth`, `authorize`, la
 	 * entrada y el handler. Cuenta en el store de sesiones (Redis entre instancias) y, si el store
 	 * falla, la llamada se rechaza.
+	 *
+	 * Sin `rateLimit`, un procedimiento sin `auth: "required"` ni `{ can }` cuenta con el
+	 * `publicRateLimit` de `server/runtime.ts`, si lo hay. `false` (desde `2.4`) lo deja sin límite.
 	 */
-	rateLimit?: RateLimitOptions<S>
+	rateLimit?: RateLimitOptions<S> | false
 	/**
 	 * Decide si la llamada pasa, tras Origin, CSRF, `rateLimit` y `auth`, y antes de validar la
 	 * entrada. Devolver `false` responde `403 FORBIDDEN`. Desde `1.18`, devolver `{ subject }` deja
