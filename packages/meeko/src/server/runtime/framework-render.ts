@@ -55,6 +55,7 @@ import { createCspNonce, documentContentSecurityPolicy, pageContentSecurityPolic
 import { provideDocumentHtmlMarks, withMarkedHtml, withoutDocumentHtml } from './document-html'
 import { documentHeadEntries, HeadCollector, renderHeadDocument } from './head'
 import { routePreloadScript } from './module-preload'
+import { isNavigationRequest } from './navigation-request'
 import { PageMemory, sharedPages } from './page-memory'
 import { applyResponseState, responseStateOf, sessionOf, withRequestContext } from './request-context'
 import { requestStore, withRequestStore } from './request-store'
@@ -489,12 +490,7 @@ function clientShellMatch(routes: readonly RouteRecord[], pathname: string): Rou
 }
 
 function wantsPayload(request: Request): boolean {
-	return (
-		request.headers
-			.get('accept')
-			?.split(',')
-			.some((value) => value.trim().startsWith('application/meeko+json')) ?? false
-	)
+	return isNavigationRequest(request)
 }
 
 /**
@@ -1143,6 +1139,7 @@ function runServerMiddleware(middlewares: readonly ServerRouteMiddleware[], url:
 		params: match.params,
 		search,
 		request,
+		navigation: isNavigationRequest(request),
 		signal,
 		get context() {
 			return requireContext()
@@ -1171,6 +1168,7 @@ function runServerMiddleware(middlewares: readonly ServerRouteMiddleware[], url:
 		params: match.params,
 		search,
 		request,
+		navigation: isNavigationRequest(request),
 		signal,
 		// A middleware loads no page data: there is nothing for the browser to rerun.
 		depends: () => {},
