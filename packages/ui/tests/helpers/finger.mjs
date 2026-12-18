@@ -34,22 +34,32 @@ export async function finger(tab, frame = 16) {
 		}
 		await delivered()
 	}
+	const down = (x, y) => {
+		// A gesture that starts in the past is not scrolled by the browser.
+		clock = Math.max(clock, Date.now() / 1000)
+		return send('touchStart', [point(x, y)])
+	}
 	/**
 	 * Drags from `from` by `step` px a frame, vertically, until the page says it has scrolled (`scrolled` runs in it). A busy
-	 * browser starts to scroll late and swallows the first moves, so a fixed number of them may not get anywhere.
+	 * browser starts to scroll late and swallows the first moves, so a fixed number of them may not get anywhere. Before the
+	 * finger would leave the screen it lifts and starts again from `from`, as a hand does: a move off the screen scrolls nothing.
 	 */
 	const scroll = async (from, step, scrolled, limit = 100) => {
-		for (let count = 1; count <= limit && !(await tab.evaluate(scrolled)); count++) {
+		const height = tab.viewportSize()?.height ?? Number.POSITIVE_INFINITY
+		for (let count = 1, offset = 1; count <= limit && !(await tab.evaluate(scrolled)); count++, offset++) {
 			await rest(frame)
-			await send('touchMove', [point(from.x + 4, from.y + step * count)])
+			const y = from.y + step * offset
+			if (y < 1 || y > height - 1) {
+				await send('touchEnd', [], frame)
+				await down(from.x, from.y)
+				offset = 0
+				continue
+			}
+			await send('touchMove', [point(from.x + 4, y)])
 		}
 	}
 	return {
-		down: (x, y) => {
-			// A gesture that starts in the past is not scrolled by the browser.
-			clock = Math.max(clock, Date.now() / 1000)
-			return send('touchStart', [point(x, y)])
-		},
+		down,
 		slide,
 		scroll,
 		/** Lets `ms` go by on the finger's clock without moving, or lifting it. */
