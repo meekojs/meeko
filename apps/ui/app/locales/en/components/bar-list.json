@@ -1,0 +1,42 @@
+{
+	"barList": {
+		"title": "BarList",
+		"description": "A list of bars that shares a total out in rows.",
+		"intro": "Shares a total out in rows: the label, an optional note, the value written out and a bar as long as the value is next to the largest. It fits sales by channel or best-selling products. For series over time or several dimensions use <chart>Chart</chart>; for the progress of a task, <progress>Progress</progress>.",
+		"types": "The <code>UIBarListProps</code> and <code>UIBarListItem</code> types are exported from <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "Each element of <code>items</code> has a unique <code>key</code>, a <code>label</code>, a <code>value</code> and, if you want, a <code>note</code> under them. <code>label</code> names the list. A list without rows paints nothing, and a negative, zero or non-numeric value leaves its bar empty."
+		},
+		"format": {
+			"title": "Value format and links",
+			"intro": "Without <code>format</code>, the value is written with <code>Intl.NumberFormat</code> in the language of the document, always with a thousands separator (“4,200”). With the function it is written as you want, for example in euros; give <code>Intl.NumberFormat</code> <code>useGrouping: true</code> so that languages such as Spanish also group four-digit figures. An element with <code>to</code> (a route of the app) or <code>href</code> turns its label into a link."
+		},
+		"max": {
+			"title": "Value of a full bar",
+			"intro": "By default the largest row fills its bar. With <code>max</code> a full bar is that value, such as a quota or a target; a row above it stops at the end of the bar."
+		},
+		"appearance": {
+			"title": "Appearance",
+			"intro": "<code>color</code>, <code>size</code> and <code>variant</code> are those of <code>UIProgress</code>: they paint with the steps of the tone, so they follow the light and dark themes."
+		},
+		"accessibility": {
+			"title": "Accessibility",
+			"text": "It is a list (<code>ul</code>) named by <code>label</code>, and each row reads as text: “Web: 4,200”. The bar is decorative and hidden from screen readers, so the value never depends on color or length. It is not a <code>progressbar</code>, which would announce a task under way. With <code>prefers-reduced-motion</code> the bars do not grow with a transition."
+		},
+		"demo": {
+			"channels": "Sales by channel",
+			"web": "Web",
+			"store": "Store",
+			"storeNote": "London and Leeds",
+			"marketplace": "Marketplace",
+			"products": "Best-selling products",
+			"laptop": "Laptop",
+			"laptopNote": "46 units",
+			"phone": "Phone",
+			"phoneNote": "31 units",
+			"cable": "USB-C cable",
+			"quota": "Quota by salesperson"
+		}
+	}
+}

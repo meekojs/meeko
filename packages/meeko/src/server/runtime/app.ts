@@ -31,7 +31,7 @@ import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index
 import { resolveMcpOAuth } from '../mcp/oauth-server'
 import { composeServerMiddleware } from '../middleware/index'
 import { createSocketHub, LocalSocketPubSub } from '../socket/runtime'
-import { createTaskScheduler, type TaskScheduler, tasksEnabled } from '../tasks/scheduler'
+import { createTaskScheduler, runDueTasks, type TaskScheduler, tasksEnabled } from '../tasks/scheduler'
 import { authEndpoint, isAuthEndpoint, registerServerAuth, resolveServerAuth } from './auth'
 import { createClientErrorsEndpoint, isClientErrorsEndpoint } from './client-errors'
 import { ResponseState } from './cookies'
@@ -363,6 +363,7 @@ export const runTask: unique symbol = Symbol.for('meeko.server-app.run-task') as
 
 export type InternalServerApp = ServerApp & {
 	readonly [runTask]: (name: string) => Promise<void>
+	readonly [runDueTasks]: (time: number, tick: number, platform: ServerPlatform) => Promise<void>
 	readonly [renderPage]: (request: Request) => Promise<Response>
 	readonly [renderNotFound]: (request: Request) => Promise<Response>
 	readonly [renderClientShell]: (request: Request) => Promise<Response>
@@ -861,12 +862,13 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		const scheduler = createTaskScheduler({
 			tasks: manifest.server.tasks ?? [],
 			load,
-			execute: (name, definition, signal) =>
-				inApplication(basePlatform, async () => {
+			execute: (name, definition, signal, platform = basePlatform) =>
+				inApplication(platform, async () => {
 					// The services factory expects a request; this one has no headers, so nobody is signed in.
+					// It never goes through the router: a task is not reachable over HTTP.
 					const request = new Request(new URL(`/_meeko/tasks/${name}`, publicOrigin ?? 'http://localhost'))
-					const services = (await servicesFor(request, basePlatform, responseStateFor(request, true).cookies)) as ContextServices<unknown>
-					await definition.run({ name, services, platform: basePlatform, signal })
+					const services = (await servicesFor(request, platform, responseStateFor(request, true).cookies)) as ContextServices<unknown>
+					await definition.run({ name, services, platform, signal })
 				}),
 			onError: (error, name) => {
 				const requestId = crypto.randomUUID()
@@ -907,6 +909,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			[renderNotFound]: (request) => renderForBuild(notFoundOnly, request, 404),
 			[renderClientShell]: (request) => renderForBuild(clientShell, request, 200),
 			[runTask]: (name) => scheduler.run(name),
+			[runDueTasks]: (time, tick, platform) => scheduler.runDue(time, tick, platform),
 			manifest,
 			...(socket ? { socket } : {}),
 			...(publicOrigin ? { publicOrigin } : {}),
