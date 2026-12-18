@@ -59,6 +59,7 @@
 		"dist/",
 		"src/app/styles/",
 		"since.json",
+		"catalog.json",
 		"DESIGN.md",
 		"README.md",
 		"LICENSE",
