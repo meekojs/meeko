@@ -233,7 +233,7 @@ test('findLinkedPackages finds the linked packages built for Meeko, also through
 })
 
 /** A supervisor whose server fails while `ready` is missing, as one that reads a `dist` halfway. */
-async function supervisor(context: { after(fn: () => Promise<void>): void }, options: { failAfter?: number; falseEvents?: boolean; gated?: boolean; ready?: boolean } = {}) {
+async function supervisor(context: { after(fn: () => Promise<void>): void }, options: { failAfter?: number; falseEvents?: boolean; gated?: boolean; late?: number; pausing?: boolean; ready?: boolean } = {}) {
 	const root = await sandbox(context)
 	const meeko = join(root, 'meeko')
 	const ui = join(root, 'ui')
@@ -266,6 +266,27 @@ const falseEvents = (_path, _options, listener) => {
   const timer = setInterval(() => listener("change", null), 40);
   return Object.assign(new EventEmitter(), { close() { clearInterval(timer); } });
 };
+// The real watch with every event delivered ${options.late ?? 0} ms late, as Windows can deliver it. "settled" is
+// logged once the supervisor has judged the late event and the restart it would cause has begun (delay 100).
+const late = (path, options, listener) => watch(path, options, (event, name) => {
+  judging++;
+  setTimeout(() => {
+    listener(event, name);
+    setTimeout(() => setTimeout(() => { if (--judging === 0) appendFileSync(log, "settled\\n"); }, 100), linkVerifyDelay);
+  }, ${options.late ?? 0});
+});
+// The real watch; 150 ms after its first event, longer than the quiet period of the watch, events without
+// a name every 40 ms for a second: a build that pauses and goes on writing. "settled" is logged when they stop.
+let paused = false;
+const pausing = (path, options, listener) => watch(path, options, (event, name) => {
+  listener(event, name);
+  if (paused) return;
+  paused = true;
+  setTimeout(() => {
+    const timer = setInterval(() => listener("change", null), 40);
+    setTimeout(() => { clearInterval(timer); appendFileSync(log, "settled\\n"); }, 1000);
+  }, 150);
+});
 if (isSupervisedDevelopment()) {
   appendFileSync(log, "start\\n");
   await new Promise((done) => setTimeout(done, ${options.failAfter ?? 0}));
@@ -282,8 +303,14 @@ if (isSupervisedDevelopment()) {
     return {};
   }, async () => {}).catch(() => { appendFileSync(log, "fail\\n"); process.exit(1); });
 } else {
+  // Each restart in the log, in order with "settled": the output reaches the test later.
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = (chunk, ...rest) => {
+    if (String(chunk).includes("reiniciando")) appendFileSync(log, "restart\\n");
+    return write(chunk, ...rest);
+  };
   const dir = (directory) => ({ directory, dist: directory + "/dist" });
-  process.exitCode = await superviseDevelopment(dir(${JSON.stringify(meeko)}), { delay: 100, stopTimeout: 1000, related: [dir(${JSON.stringify(ui)})]${options.falseEvents ? ', watch: falseEvents' : options.gated ? ', watch: reporting' : ''} });
+  process.exitCode = await superviseDevelopment(dir(${JSON.stringify(meeko)}), { delay: 100, stopTimeout: 1000, related: [dir(${JSON.stringify(ui)})]${options.falseEvents ? ', watch: falseEvents' : options.gated ? ', watch: reporting' : options.late ? ', watch: late' : options.pausing ? ', watch: pausing' : ''} });
 }
 `,
 	)
@@ -387,6 +414,30 @@ for (const [name, directory] of [
 		assert.equal(await running.count('start'), 2, running.output())
 	})
 }
+
+test('a server started again after a write is not restarted by the late events of that write', { timeout: 90_000 }, async (context) => {
+	// The events arrive after the retry has started the next server, which already loaded the write.
+	const { count, meeko, output, ready, until } = await supervisor(context, { failAfter: 1000, late: 2000 })
+	await until('start', 1)
+	await writeFile(join(meeko, 'dist', 'index.js'), 'export const written = 1;\n')
+	await until('fail', 1)
+	await writeFile(ready, '')
+	await until('ready', 1)
+	await until('settled', 1)
+	assert.equal(await count('restart'), 1, output())
+	assert.equal(await count('start'), 2, output())
+})
+
+test('a build that pauses longer than the quiet period and goes on writing restarts the server once, when it ends', { timeout: 90_000 }, async (context) => {
+	const { count, meeko, output, until } = await supervisor(context, { ready: true, pausing: true })
+	await until('ready', 1)
+	await writeFile(join(meeko, 'dist', 'index.js'), 'export const written = 1;\n')
+	// The pause reported the write; the events after it still had to be judged.
+	await until('settled', 1)
+	assert.equal(await count('restart'), 0, output())
+	await until('ready', 2)
+	assert.equal(await count('restart'), 1, output())
+})
 
 test('a first server that fails among events that wrote nothing ends the supervisor with its code', { timeout: 90_000 }, async (context) => {
 	const { count, exited, output } = await supervisor(context, { failAfter: 500, falseEvents: true })
