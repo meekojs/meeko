@@ -1,6 +1,8 @@
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 
+import { writeSupplyChainFiles } from './supply-chain'
+
 /** Entradas que puede dejar un gestor de paquetes antes de generar el proyecto. */
 /** What `meeko init` and `meeko init-framework` accept in the destination: a package being started. */
 const packageScaffoldEntries = new Set(['package.json', 'package-lock.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb', 'node_modules', '.npmrc', '.git'])
@@ -186,13 +188,17 @@ process.once("SIGTERM", onSignal);
 Proyecto inicial con renderizado en servidor e hidratación del mismo componente \`.meeko\`.
 
 \`\`\`sh
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 \`\`\`
 
 Abre http://localhost:4173. El servidor produce HTML y transfiere las props y señales al navegador.
 
-\`npm run check\` genera los tipos del componente y comprueba TypeScript. \`npm run build\` compila cliente y servidor; \`npm start\` sirve ambas compilaciones con SSR.
+\`pnpm run check\` genera los tipos del componente y comprueba TypeScript. \`pnpm run build\` compila cliente y servidor; \`pnpm start\` sirve ambas compilaciones con SSR.
+
+## Cadena de suministro
+
+\`pnpm-workspace.yaml\` hace que pnpm espere 3 días antes de instalar una versión recién publicada; \`.github/dependabot.yml\` agrupa las actualizaciones de \`@meekojs/*\` y de las Actions, y \`.github/workflows/supply-chain.yml\` ejecuta \`pnpm audit --prod\`. Sube \`pnpm-lock.yaml\` al repositorio: el workflow lo exige.
 `,
 }
 
@@ -252,6 +258,7 @@ export async function initProject(directory: string): Promise<string> {
 		await mkdir(dirname(path), { recursive: true })
 		await writeFile(path, content, { encoding: 'utf8', flag: 'wx' })
 	}
+	await writeSupplyChainFiles(target, packageMetadata.version, existingEntries, existing.packageManager)
 	await writeFile(join(target, 'package.json'), packageFile, { encoding: 'utf8', flag: existingEntries.includes('package.json') ? 'w' : 'wx' })
 	return target
 }
