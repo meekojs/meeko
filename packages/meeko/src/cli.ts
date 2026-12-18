@@ -29,7 +29,7 @@ import { initProject } from './init'
 import { generateTypes } from './types'
 
 const usage =
-	'Uso: meeko dev [directorio]\n     meeko check [directorio]\n     meeko check <componente.meeko> [--json]\n     meeko styles [directorio]\n     meeko doctor [directorio] [--json]\n     meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n     meeko start [directorio]\n     meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n     meeko task <nombre> [directorio] [--build]\n     meeko clean [directorio] [--all] [--dry-run]\n     meeko migrate ui-1.12 [directorio] [--dry-run]\n     meeko auth hash  (pide una contraseña sin mostrarla, o la lee de stdin, e imprime su hash)\n     meeko check-app <directorio>\n     meeko compile <componente.meeko> <salida.ts>\n     meeko types <componente.meeko>...\n     meeko routes <directorio>\n     meeko prerender <directorio>\n     meeko init <directorio>\n     meeko init --deploy docker [directorio]\n     meeko init-framework <directorio> [--deploy docker]\n     meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n     meeko <comando> --help  (la ayuda de un comando)\n     meeko --help | --version\n\n' +
+	'Uso: meeko dev [directorio]\n     meeko check [directorio]\n     meeko check <componente.meeko> [--json]\n     meeko styles [directorio]\n     meeko doctor [directorio] [--security] [--json]\n     meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n     meeko start [directorio]\n     meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n     meeko task <nombre> [directorio] [--build]\n     meeko clean [directorio] [--all] [--dry-run]\n     meeko migrate ui-1.12 [directorio] [--dry-run]\n     meeko auth hash  (pide una contraseña sin mostrarla, o la lee de stdin, e imprime su hash)\n     meeko check-app <directorio>\n     meeko compile <componente.meeko> <salida.ts>\n     meeko types <componente.meeko>...\n     meeko routes <directorio>\n     meeko prerender <directorio>\n     meeko init <directorio>\n     meeko init --deploy docker [directorio]\n     meeko init-framework <directorio> [--deploy docker]\n     meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n     meeko <comando> --help  (la ayuda de un comando)\n     meeko --help | --version\n\n' +
 	'Variables de entorno:\n' +
 	'     MEEKO_PORT, MEEKO_HOST  puerto y dirección de dev, start y preview; sustituyen a server.port y\n' +
 	'                      server.host de meeko.config.ts (por defecto, 127.0.0.1:4173; preview\n' +
@@ -50,7 +50,8 @@ const usage =
 	'dev, build, start, preview y check leen el .env del proyecto; el entorno real tiene prioridad.\n'
 /** Help of each command: `meeko <command> --help` or `meeko help <command>`. */
 const commandHelp: Readonly<Record<string, string>> = {
-	doctor: 'Uso: meeko doctor [directorio] [--json]\n\nInspecciona versiones, resolución de paquetes, servidor LSP disponible y artefactos .meeko.\nNo ejecuta meeko.config ni módulos, no lee .env y no modifica archivos. --json produce un\ninforme estructurado. Los avisos no impiden usar el proyecto; los errores dan salida 1.\n',
+	doctor:
+		'Uso: meeko doctor [directorio] [--security] [--json]\n\nInspecciona versiones, resolución de paquetes, servidor LSP disponible y artefactos .meeko.\nNo ejecuta meeko.config ni módulos, no lee .env y no modifica archivos. --json produce un\ninforme estructurado. Los avisos no impiden usar el proyecto; los errores dan salida 1.\n\n--security revisa la seguridad antes de desplegar, sin ejecutar nada ni usar la red: rutas sin\nauth (MEEK157) o públicas sin rateLimit, CSP y cabeceras de producción, .env versionados, secretos\nen el código y en el bundle de .meeko/output/client (tras meeko build), variables privadas en\ncódigo de cliente, source maps publicados, html="…" con datos, cookies sin Secure, HttpOnly o\nSameSite y MEEKO_TRUST_PROXY. Lee .env sólo para buscar sus valores en el bundle y nunca los\nimprime. Cada hallazgo lleva gravedad, archivo, línea y arreglo; los de gravedad alta o media dan\nsalida 1, para usarlo en la CI.\n',
 	dev: 'Uso: meeko dev [directorio]\n\nArranca el servidor de desarrollo con Vite, SSR y HMR. Antes de escuchar prepara .meeko/\n(entradas, tipos y tsconfig.*.json). Por defecto, el directorio actual. Avisa si otro meeko dev\nya sirve el mismo proyecto; con MEEKO_DEV_EXCLUSIVE=1 se niega a arrancar y sale con 1. Con dev.portless en meeko.config.ts lo publica en\nhttps://<nombre>.localhost mediante portless (PORTLESS=0 lo desactiva).\n',
 	check: 'Uso: meeko check [directorio]\n     meeko check <componente.meeko> [--json]\n\nCon un directorio (por defecto, el actual), prepara .meeko/, comprueba los componentes .meeko y\nejecuta TypeScript sobre los proyectos app, server y shared, y escribe .meeko/styles/main.css\ncomo meeko styles (si no compila, sólo avisa). Con un componente, sólo lo comprueba a él; --json\nimprime sus diagnósticos en JSON.\n',
 	styles: 'Uso: meeko styles [directorio]\n\nEscribe .meeko/styles/main.css, la hoja global procesada que meeko dev mantiene (imports\nincluidos, hojas de los módulos y plugins de CSS de Vite aplicados), sin arrancar el servidor. La\nlee el editor. Sin hojas de estilos no escribe nada; si no compilan, sale con 1.\n',
@@ -186,11 +187,14 @@ if (argv[0] === 'init' || argv[0] === 'init-framework') {
 	}
 }
 let doctorJson = false
+let doctorSecurity = false
 if (argv[0] === 'doctor') {
 	for (let index = 1; index < argv.length; index++) {
-		if (argv[index] !== '--json') continue
-		if (doctorJson) problem ??= '--json aparece más de una vez en doctor'
-		doctorJson = true
+		const argument = argv[index]
+		if (argument !== '--json' && argument !== '--security') continue
+		if (argument === '--json' ? doctorJson : doctorSecurity) problem ??= `${argument} aparece más de una vez en doctor`
+		if (argument === '--json') doctorJson = true
+		else doctorSecurity = true
 		argv.splice(index--, 1)
 	}
 }
@@ -248,7 +252,12 @@ if (problem !== undefined) {
 	runLanguageServer(process.argv.slice(3))
 } else {
 	try {
-		if (command === 'doctor') {
+		if (command === 'doctor' && doctorSecurity) {
+			const { auditProjectSecurity, formatSecurityReport } = await import('./framework/doctor-security')
+			const report = await auditProjectSecurity(input ?? '.')
+			process.stdout.write(doctorJson ? JSON.stringify(report, null, 2) + '\n' : formatSecurityReport(report))
+			if (!report.ok) process.exitCode = 1
+		} else if (command === 'doctor') {
 			const { diagnoseProject, formatDoctorReport } = await import('./framework/doctor')
 			const report = await diagnoseProject(input ?? '.')
 			process.stdout.write(doctorJson ? JSON.stringify(report, null, 2) + '\n' : formatDoctorReport(report))
