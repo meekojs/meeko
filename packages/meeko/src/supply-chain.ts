@@ -48,8 +48,11 @@ ${schedule}    groups:
 ${schedule}`
 }
 
-/** `.github/workflows/supply-chain.yml`: audits the production dependencies on every change and every week. */
-function auditWorkflow(declaresPnpm: boolean): string {
+/**
+ * `.github/workflows/supply-chain.yml`: audits the production dependencies on every change and every week and, in a
+ * Meeko Framework project, runs `meeko doctor --security`, whose checks only apply to the framework.
+ */
+function auditWorkflow(declaresPnpm: boolean, securityReview: boolean): string {
 	return `name: Cadena de suministro
 
 # Comprueba que las dependencias de producción no tienen avisos de seguridad conocidos. También corre cada
@@ -82,7 +85,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Auditar dependencias de producción
         run: pnpm audit --prod
-`
+${securityReview ? '      - name: Revisar la seguridad del proyecto\n        run: pnpm exec meeko doctor --security\n' : ''}`
 }
 
 /**
@@ -93,11 +96,12 @@ jobs:
  * @param meekoVersion Version of `@meekojs/meeko` that `package.json` pins.
  * @param existingEntries Entries the destination already had.
  * @param packageManager The `packageManager` field of the final `package.json`, if it has one.
+ * @param options `securityReview` adds `meeko doctor --security` to the workflow (Meeko Framework projects).
  */
-export async function writeSupplyChainFiles(target: string, meekoVersion: string, existingEntries: readonly string[], packageManager: unknown): Promise<void> {
+export async function writeSupplyChainFiles(target: string, meekoVersion: string, existingEntries: readonly string[], packageManager: unknown, options: { readonly securityReview?: boolean } = {}): Promise<void> {
 	const files: Record<string, string> = {
 		'.github/dependabot.yml': dependabotConfig(),
-		'.github/workflows/supply-chain.yml': auditWorkflow(typeof packageManager === 'string' && packageManager.startsWith('pnpm@')),
+		'.github/workflows/supply-chain.yml': auditWorkflow(typeof packageManager === 'string' && packageManager.startsWith('pnpm@'), options.securityReview === true),
 	}
 	if (!existingEntries.includes('pnpm-workspace.yaml')) files['pnpm-workspace.yaml'] = pnpmWorkspace(meekoVersion)
 	for (const [filename, content] of Object.entries(files)) {

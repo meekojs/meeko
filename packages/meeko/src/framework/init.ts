@@ -182,7 +182,7 @@ export async function initFrameworkProject(directory: string): Promise<string> {
 		await mkdir(dirname(output), { recursive: true })
 		await writeFile(output, content, { encoding: 'utf8', flag: 'wx' })
 	}
-	await writeSupplyChainFiles(target, metadata.version, entries, existing.packageManager)
+	await writeSupplyChainFiles(target, metadata.version, entries, existing.packageManager, { securityReview: true })
 	await writeFile(join(target, 'package.json'), JSON.stringify(manifest, null, 2) + '\n', {
 		encoding: 'utf8',
 		flag: entries.includes('package.json') ? 'w' : 'wx',

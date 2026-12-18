@@ -57,6 +57,18 @@ for (const [name, init] of starters) {
 	})
 }
 
+test('only the workflow of a Meeko Framework project runs meeko doctor --security', async (t) => {
+	const step = /^\s+run: pnpm exec meeko doctor --security$/m
+	for (const [name, init, expected] of [
+		['meeko init-framework', initFrameworkProject, true],
+		['meeko init', initProject, false],
+	] as const) {
+		const target = join(await temporaryFolder(t), 'app')
+		await init(target)
+		assert.equal(step.test(await readFile(join(target, '.github/workflows/supply-chain.yml'), 'utf8')), expected, name)
+	}
+})
+
 test('init keeps the pnpm-workspace.yaml that pnpm prepared and still writes the rest of the protection', async (t) => {
 	const target = await temporaryFolder(t)
 	const workspace = "minimumReleaseAgeExclude:\n  - '@meekojs/meeko@0.0.2'\n"

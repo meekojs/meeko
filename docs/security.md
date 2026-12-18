@@ -20,7 +20,8 @@ Una vulnerabilidad se comunica por el informe privado ([SECURITY.md](../SECURITY
 
 - `meeko init` y `meeko init-framework` generan (en `packages/meeko/src/supply-chain.ts`) `pnpm-workspace.yaml` con `minimumReleaseAge` de 3 días y sin esperas para la versión de Meeko que fijan, `.github/dependabot.yml` con las actualizaciones de `@meekojs/*` agrupadas y un enfriamiento de 3 días, y el workflow `.github/workflows/supply-chain.yml` con `pnpm audit --prod`. Las Actions van fijadas por SHA, con las mismas constantes que el workflow de `--deploy docker`. Un `pnpm-workspace.yaml` que ya existe no se toca.
 - Al actualizar los SHA de esas Actions en este repositorio, actualiza también `supply-chain.ts`.
-- Falta el paso con `meeko doctor --security`: se añade cuando ese comando exista ([#569](https://github.com/meekojs/meeko/issues/569)).
+- En `meeko init-framework` ese workflow ejecuta también `meeko doctor --security`; en `meeko init` no, porque sus comprobaciones son de Meeko Framework.
+
 ## Antes de desplegar
 
 `meeko doctor --security [directorio] [--json]` revisa un proyecto sin ejecutarlo ni usar la red: rutas sin `auth` (`MEEK157`) y mutaciones públicas sin `rateLimit`, CSP y cabeceras básicas de producción (`server.secureDefaults`), `.env` versionados o fuera de `.gitignore`, credenciales en el código y en el bundle de `.meeko/output/client` (tras `meeko build`), variables privadas en código de cliente, source maps publicados, `html="…"` con datos, cookies propias sin `Secure`, `HttpOnly` o `SameSite` y `MEEKO_TRUST_PROXY` sin proxy o un proxy sin él. Cada hallazgo lleva gravedad, archivo, línea y arreglo; los de gravedad alta o media dan salida 1. La plantilla de CI de `meeko init --deploy docker` lo ejecuta. Lee `.env` sólo para buscar sus valores en el bundle: un cambio en `packages/meeko/src/framework/doctor-security.ts` no puede imprimirlos, y su prueba lo comprueba.
