@@ -13,6 +13,7 @@ import { assetKey } from './asset-key'
 import { configuredModuleLayouts, discoverConfiguredRouteMiddleware, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
 import { importSpecifier, pluginMode, pluginName, resolvedDocument } from './module-loader'
 import { discoverErrorPage } from './routes-discovery'
+import { configuredResponseSecurity } from './secure-defaults'
 
 export const defaultErrorPageFile = '.meeko/generated/default-error.meeko'
 export const frameworkClientEntry = '.meeko/generated/entry-client.ts'
@@ -189,8 +190,6 @@ export async function discoverAppManifest(projectRoot: string, client: ClientAss
 	const serverHandlers = projectModules.serverHandlers.map(({ route, file }) => ({ route, file: importSpecifier(root, file) }))
 	const errorPage = await portableErrorPage(root)
 	const document = resolvedDocument(config, projectModules)
-	// The response headers of the adapters with a server; the static adapter writes its own files.
-	const response = config.server && config.server.adapter !== 'static' ? config.server : undefined
 	// The headers of a module's public file, by the pathname a request for it has.
 	const publicFileHeaders = config.server?.adapter === 'static' ? [] : [...projectModules.publicFileHeaders].map(([path, headers]) => [assetKey(path.split('/')), headers] as const)
 	const manifest: AppManifest = {
@@ -199,8 +198,7 @@ export async function discoverAppManifest(projectRoot: string, client: ClientAss
 		errorPage,
 		...(document ? { document } : {}),
 		poweredBy: config.poweredBy !== false,
-		...(response?.contentSecurityPolicy ? { contentSecurityPolicy: response.contentSecurityPolicy } : {}),
-		...(response?.headers ? { headers: response.headers } : {}),
+		...configuredResponseSecurity(config),
 		...(publicFileHeaders.length ? { publicFileHeaders: Object.fromEntries(publicFileHeaders) } : {}),
 		server: {
 			api: server.api.map((endpoint) => ({ ...endpoint, file: moduleKey(root, endpoint.file) })),

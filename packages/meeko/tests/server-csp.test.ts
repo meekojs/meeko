@@ -11,6 +11,7 @@ import { contentSecurityPolicy, createServerApp, defineApiRoute, defineServerRun
 import { discoverAppManifest } from '../src/framework/app-manifest.ts'
 import { loadMeekoConfig } from '../src/framework/config.ts'
 import { inlineScriptHashes, inlineStyleHashes } from '../src/framework/script-hashes.ts'
+import { configuredResponseSecurity, secureDefaultHeaders, secureDefaultPolicy, secureDefaultTransport, serverResponseSecurity } from '../src/framework/secure-defaults.ts'
 import { DOCUMENT_HEAD_PREFIX } from '../src/server/runtime/framework-render.ts'
 import { resolveThemeConfig, themeScript } from '../src/shared/theme.ts'
 import { createTempProject } from './helpers/temp-project.ts'
@@ -492,5 +493,76 @@ test('meeko.config.ts: contentSecurityPolicy and headers for the adapters with a
 		await assert.rejects(loadMeekoConfig(root), /los patrones de ruta necesitan un adaptador con servidor/)
 	} finally {
 		await project.remove()
+	}
+})
+
+test('server.secureDefaults: the base policy and headers reach the manifest, and the configuration replaces, adds or drops', async () => {
+	const project = await createTempProject('server-secure-defaults')
+	try {
+		const root = project.root
+		await writeFile(join(root, 'package.json'), '{"private":true,"type":"module"}\n')
+		await mkdir(join(root, 'app', 'pages'), { recursive: true })
+		const discovered = async (server: string): Promise<AppManifest> => {
+			await writeFile(join(root, 'meeko.config.mjs'), `export default { ${server.startsWith('{') ? `server: ${server}` : server} };\n`)
+			await loadMeekoConfig(root)
+			return (await discoverAppManifest(root, { entry: '/entry.js', css: [], preload: [] })).manifest
+		}
+		for (const [server, policy, headers] of [
+			['{ adapter: "node", secureDefaults: true }', secureDefaultPolicy, secureDefaultHeaders],
+			[
+				`{ adapter: "bun", secureDefaults: true, contentSecurityPolicy: { "default-src": ["'none'"], "img-src": ["https://images.example"] }, headers: { "Referrer-Policy": "no-referrer", "/embed/*": { "Cross-Origin-Opener-Policy": "unsafe-none" } } }`,
+				{ ...secureDefaultPolicy, 'default-src': ["'none'"], 'img-src': ['https://images.example'] },
+				{ ...secureDefaultHeaders, 'Referrer-Policy': 'no-referrer', '/embed/*': { 'Cross-Origin-Opener-Policy': 'unsafe-none' } },
+			],
+			['{ adapter: "cloudflare", secureDefaults: true, contentSecurityPolicy: false }', undefined, secureDefaultHeaders],
+			['{ adapter: "node", secureDefaults: false, headers: { "X-Robots-Tag": "noindex" } }', undefined, { 'X-Robots-Tag': 'noindex' }],
+			// HSTS only for a public HTTPS origin: a browser would pin a local host for every port.
+			['site: "https://shop.example", server: { adapter: "node", secureDefaults: true }', secureDefaultPolicy, { ...secureDefaultHeaders, 'Strict-Transport-Security': secureDefaultTransport }],
+			['site: "https://localhost:8443", server: { adapter: "node", secureDefaults: true }', secureDefaultPolicy, secureDefaultHeaders],
+			['site: "http://shop.example", server: { adapter: "node", secureDefaults: true }', secureDefaultPolicy, secureDefaultHeaders],
+		] as const) {
+			const manifest = await discovered(server)
+			assert.deepEqual(manifest.contentSecurityPolicy, policy, server)
+			assert.deepEqual(manifest.headers, headers, server)
+		}
+
+		// What the Cloudflare build reads to keep the document hashes, whatever adapter it targets.
+		assert.deepEqual(configuredResponseSecurity({ server: { adapter: 'node', secureDefaults: true } }).contentSecurityPolicy, secureDefaultPolicy)
+		assert.deepEqual(configuredResponseSecurity({ server: { adapter: 'static' } }), {})
+
+		for (const [server, message] of [
+			['{ adapter: "static", secureDefaults: true }', /secureDefaults sólo se aplica a los adaptadores con servidor/],
+			['{ adapter: "node", secureDefaults: "yes" }', /server\.secureDefaults debe ser un booleano/],
+			['{ adapter: "node", contentSecurityPolicy: false }', /contentSecurityPolicy: false sólo tiene sentido con server\.secureDefaults/],
+			['{ adapter: "static", contentSecurityPolicy: false }', /server\.contentSecurityPolicy debe ser un objeto de directivas/],
+		] as const) {
+			await writeFile(join(root, 'meeko.config.mjs'), `export default { server: ${server} };\n`)
+			await assert.rejects(loadMeekoConfig(root), message, server)
+		}
+	} finally {
+		await project.remove()
+	}
+})
+
+test('with server.secureDefaults, an SSR page carries the base policy with its nonce and the base headers, and JSON its own policy', async () => {
+	const security = serverResponseSecurity({ secureDefaults: true, headers: { 'referrer-policy': 'no-referrer', '/api/*': { 'Cross-Origin-Opener-Policy': 'unsafe-none' } } })
+	const { server } = await app({ manifest: manifest({ contentSecurityPolicy: security.contentSecurityPolicy, headers: security.headers }) })
+	try {
+		const about = await html(server, '/about')
+		const policy = about.headers.get('content-security-policy') ?? ''
+		const nonce = /'nonce-([^']+)'/.exec(policy)?.[1]
+		assert.ok(nonce, policy)
+		assert.equal(policy, `default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'nonce-${nonce}'`)
+		assert.match(await about.text(), new RegExp(`<script[^>]* nonce="${nonce}"`), 'the inline scripts of Meeko carry the nonce')
+		for (const [name, value] of Object.entries({ ...secureDefaultHeaders, 'Referrer-Policy': 'no-referrer' })) assert.equal(about.headers.get(name), value, name)
+		assert.equal(about.headers.get('strict-transport-security'), null, 'without an HTTPS site, no HSTS')
+
+		const api = await server.fetch(new Request('http://local.test/api/ping'))
+		assert.equal(api.headers.get('content-security-policy'), JSON_POLICY)
+		assert.equal(api.headers.get('cross-origin-opener-policy'), 'unsafe-none', 'a header by path wins over the base one')
+		assert.equal(api.headers.get('x-content-type-options'), 'nosniff')
+		await api.text()
+	} finally {
+		await server.close()
 	}
 })
