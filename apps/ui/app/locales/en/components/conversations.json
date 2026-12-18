@@ -6,7 +6,13 @@
 		"demo": {
 			"all": "All",
 			"unread": "Unread",
-			"show": "Show"
+			"show": "Show",
+			"none": "No action chosen.",
+			"rename": "Rename",
+			"delete": "Delete",
+			"renamed": "Rename {name}.",
+			"deleted": "Delete {name}.",
+			"actionsOf": "Actions of {name}"
 		},
 		"usage": {
 			"title": "Usage",
@@ -24,13 +30,21 @@
 			"title": "Search",
 			"text": "<code>filterable</code> looks in the name and in the last message, ignoring case and accents. If not all the conversations are in the browser, <code>manual</code> leaves the search to the application, with the text in the <code>filter</code> model."
 		},
+		"actions": {
+			"title": "Actions per row",
+			"text": "The <code>actions</code> snippet receives the conversation and paints whatever you want at the end of its row: a <code>UIMenu</code> with «Rename» and «Delete», for example. It sits beside the button or link of the row and not inside it, so using it neither chooses the row nor emits <code>select</code>, and it is reached with the Tab key. It shows when the pointer is over the row or the focus is inside it, and always on a touch screen. Give each menu a name that says which conversation it belongs to."
+		},
+		"picture": {
+			"title": "Without the picture",
+			"text": "<code>hidePicture</code> removes the picture of each row, with the dot of who is online (which a screen reader still hears). It fits a chat with a single assistant, where the initials say nothing."
+		},
 		"states": {
 			"title": "Loading and empty",
 			"text": "<code>loading</code> paints placeholder rows while there are no conversations; if there are some, they stay and the list announces itself as busy. Empty, it says so with a text that differs when there is a search, and that <code>emptyText</code> or the <code>empty</code> snippet change."
 		},
 		"theme": {
 			"title": "Customizing",
-			"intro": "<code>ui</code> adds classes to <code>base</code>, <code>search</code>, <code>list</code>, <code>item</code>, <code>row</code>, <code>picture</code>, <code>online</code>, <code>text</code>, <code>line</code>, <code>name</code>, <code>time</code>, <code>preview</code>, <code>marks</code>, <code>mark</code> and <code>empty</code>, and <code>ui.defaults.conversations</code> gives them to all its instances. Available since <code>2.0</code>."
+			"intro": "<code>ui</code> adds classes to <code>base</code>, <code>search</code>, <code>list</code>, <code>item</code>, <code>row</code>, <code>actions</code>, <code>picture</code>, <code>online</code>, <code>text</code>, <code>line</code>, <code>name</code>, <code>time</code>, <code>preview</code>, <code>marks</code>, <code>mark</code> and <code>empty</code>, and <code>ui.defaults.conversations</code> gives them to all its instances. Available since <code>2.0</code>."
 		},
 		"a11y": {
 			"title": "Accessibility",
