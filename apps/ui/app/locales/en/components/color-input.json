@@ -1,0 +1,46 @@
+{
+	"colorInput": {
+		"title": "ColorInput",
+		"description": "Field to choose a color, with its hex value, suggested swatches and a button to remove it.",
+		"intro": "A field to choose a color: the native picker of the system (<code>input type=\"color\"</code>) with its value written in hex beside it and, if you want, a row of swatches to choose with one gesture. The <code>model</code> is a <code>string</code>: <code>#rrggbb</code> in lower case, or <code>\"\"</code> for no color. It submits with <code>name</code> and is used like <input>UIInput</input>, with <code>UIField</code> and <code>useForm</code>.",
+		"usage": {
+			"title": "Usage",
+			"text": "The swatches (<code>swatches</code>) are <code>#rrggbb</code> colors with an optional <code>label</code>, which is the name of each one. They are chosen with the pointer or the keyboard (<code>Tab</code> enters the group and the arrows change swatch); the one that matches the value has a line around it. The picker of the system serves for any other color, and the text beside it always says the value.",
+			"label": "Brand color",
+			"hint": "Choose a swatch or open the picker for another color.",
+			"model": "Model: {value}",
+			"none": "no color",
+			"set": "Set the green",
+			"swatchesLabel": "Brand colors",
+			"cream": "Cream",
+			"ink": "Ink",
+			"moss": "Moss",
+			"clay": "Clay"
+		},
+		"clearable": {
+			"title": "No color",
+			"text": "A native picker cannot be empty: it would show black. With <code>clearable</code>, a button removes the color, the model becomes <code>\"\"</code> and the field draws a stroke in place of the color with the text «No color». A form then sends the empty value, not the black of the picker.",
+			"label": "Accent color"
+		},
+		"sizes": {
+			"title": "Sizes",
+			"text": "<code>size</code>, from <code>xs</code> to <code>xl</code>, gives the height of the field and of the swatches, on the same tokens as <input>UIInput</input>. Its value per application is in <code>ui.defaults.colorInput</code>."
+		},
+		"states": {
+			"title": "States",
+			"text": "<code>invalid</code> paints the error border and sets <code>aria-invalid</code>; the message is shown by <code>UIField</code> with <code>error</code>. <code>disabled</code> dims the field and turns off the picker, the swatches and the button. <code>required</code> does not validate a field with no color: require it in the schema of <code>useForm</code>.",
+			"invalid": "Required color",
+			"error": "Choose a color.",
+			"disabled": "Disabled"
+		},
+		"useForm": {
+			"title": "With useForm",
+			"text": "<code>bind:field</code> works as in <code>UIInput</code>: the field of <code>useForm</code> sets the <code>id</code> (the picker's, which the label points at), the <code>name</code>, the value, <code>aria-invalid</code> and <code>aria-describedby</code>, and <code>UIField</code> shows its error. The value of the field is a <code>string</code>."
+		},
+		"a11y": {
+			"title": "Accessibility and keyboard",
+			"text": "The label of <code>UIField</code> names the picker, and its value as text is read with it. The swatches are a group of native radio buttons with a name (<code>colorInput.swatches</code> in <code>ui.messages</code>, or <code>swatchesLabel</code>) and each one is called by its <code>label</code>, or by its value if it has none. The chosen swatch does not depend on its color: it has a line around it, which stays visible with forced colors. The button is called «Remove the color» (<code>colorInput.clear</code> or <code>clearLabel</code>) and returns the focus to the picker. There is no alpha channel."
+		},
+		"types": "The type <code>UIColorInputProps</code> is exported from <code>@meekojs/ui/runtime</code> and the recipe <code>colorInputTheme</code>, from <code>@meekojs/ui/theme</code>. Its <code>class</code>, slots and size per application are in <code>ui.defaults.colorInput</code>."
+	}
+}

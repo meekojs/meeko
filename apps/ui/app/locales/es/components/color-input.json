@@ -1,0 +1,46 @@
+{
+	"colorInput": {
+		"title": "ColorInput",
+		"description": "Campo para elegir un color, con su valor en hexadecimal, muestras sugeridas y un botón para quitarlo.",
+		"intro": "Un campo para elegir un color: el selector nativo del sistema (<code>input type=\"color\"</code>) con su valor escrito en hexadecimal al lado y, si quieres, una fila de muestras para elegir de un gesto. El <code>model</code> es un <code>string</code>: <code>#rrggbb</code> en minúsculas, o <code>\"\"</code> si no hay color. Se envía con <code>name</code> y se usa como <input>UIInput</input>, con <code>UIField</code> y <code>useForm</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "Las muestras (<code>swatches</code>) son colores <code>#rrggbb</code> con un <code>label</code> opcional, que es el nombre de cada una. Se eligen con el puntero o con el teclado (<code>Tab</code> entra al grupo y las flechas cambian de muestra); la que coincide con el valor queda marcada con una línea alrededor. El selector del sistema sirve para cualquier otro color, y el texto de al lado dice siempre el valor.",
+			"label": "Color de la marca",
+			"hint": "Elige una muestra o abre el selector para otro color.",
+			"model": "Modelo: {value}",
+			"none": "sin color",
+			"set": "Poner el verde",
+			"swatchesLabel": "Colores de la marca",
+			"cream": "Crema",
+			"ink": "Tinta",
+			"moss": "Musgo",
+			"clay": "Arcilla"
+		},
+		"clearable": {
+			"title": "Sin color",
+			"text": "Un selector nativo no puede estar vacío: enseñaría negro. Con <code>clearable</code>, un botón quita el color, el modelo pasa a <code>\"\"</code> y el campo dibuja una raya en lugar del color con el texto «Sin color». Un formulario envía entonces el valor vacío, no el negro del selector.",
+			"label": "Color del acento"
+		},
+		"sizes": {
+			"title": "Tamaños",
+			"text": "<code>size</code>, de <code>xs</code> a <code>xl</code>, da el alto del campo y el de las muestras, sobre los mismos tokens que <input>UIInput</input>. Su valor por aplicación está en <code>ui.defaults.colorInput</code>."
+		},
+		"states": {
+			"title": "Estados",
+			"text": "<code>invalid</code> pinta el borde de error y pone <code>aria-invalid</code>; el mensaje lo muestra <code>UIField</code> con <code>error</code>. <code>disabled</code> atenúa el campo y desactiva el selector, las muestras y el botón. <code>required</code> no valida un campo sin color: exígelo en el esquema de <code>useForm</code>.",
+			"invalid": "Color obligatorio",
+			"error": "Elige un color.",
+			"disabled": "Deshabilitado"
+		},
+		"useForm": {
+			"title": "Con useForm",
+			"text": "<code>bind:field</code> funciona como en <code>UIInput</code>: el campo de <code>useForm</code> pone el <code>id</code> (el del selector, al que apunta la etiqueta), el <code>name</code>, el valor, <code>aria-invalid</code> y <code>aria-describedby</code>, y <code>UIField</code> muestra su error. El valor del campo es un <code>string</code>."
+		},
+		"a11y": {
+			"title": "Accesibilidad y teclado",
+			"text": "La etiqueta de <code>UIField</code> nombra el selector y su valor en texto se lee junto a ella. Las muestras son un grupo de botones de radio nativos con nombre (<code>colorInput.swatches</code> en <code>ui.messages</code>, o <code>swatchesLabel</code>) y cada una se llama como su <code>label</code>, o como su valor si no lo tiene. La muestra elegida no depende del color: la marca una línea alrededor, que sigue visible con los colores forzados. El botón se llama «Quitar el color» (<code>colorInput.clear</code> o <code>clearLabel</code>) y devuelve el foco al selector. No hay canal alfa."
+		},
+		"types": "El tipo <code>UIColorInputProps</code> se exporta desde <code>@meekojs/ui/runtime</code> y la receta <code>colorInputTheme</code>, desde <code>@meekojs/ui/theme</code>. Su <code>class</code>, sus slots y su tamaño por aplicación están en <code>ui.defaults.colorInput</code>."
+	}
+}

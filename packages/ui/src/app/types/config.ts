@@ -24,6 +24,7 @@ import type { chartTheme } from '../components/Chart/theme'
 import type { checkboxTheme } from '../components/Checkbox/theme'
 import type { codeTheme } from '../components/Code/theme'
 import type { codeBlockTheme } from '../components/CodeBlock/theme'
+import type { colorInputTheme } from '../components/ColorInput/theme'
 import type { comboboxTheme } from '../components/Combobox/theme'
 import type { commandPaletteTheme } from '../components/CommandPalette/theme'
 import type { composerTheme } from '../components/Composer/theme'
@@ -304,6 +305,13 @@ export interface UIDefaults {
 	 */
 	readonly code?: UIComponentDefaults<typeof codeTheme, Pick<VariantProps<typeof codeTheme>, 'color' | 'size' | 'variant'>>
 	readonly codeBlock?: UIComponentDefaults<typeof codeBlockTheme>
+	/**
+	 * `UIColorInput`: `class` llega a la fila, `ui` a sus slots (`base`, `swatches`, `swatch`, `custom`, `pick`, `picker`, `value`
+	 * y `clear`) y `size` es su valor de base.
+	 *
+	 * @since 2.4.0
+	 */
+	readonly colorInput?: UIComponentDefaults<typeof colorInputTheme, Pick<VariantProps<typeof colorInputTheme>, 'size'>>
 	readonly combobox?: UIComponentDefaults<typeof comboboxTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
 	readonly commandPalette?: UIComponentDefaults<typeof commandPaletteTheme>
 	/**
