@@ -121,6 +121,7 @@ const spanish: UIMessages = {
 	copyButton: { copy: 'Copiar', copied: 'Copiado', failed: 'No se pudo copiar' },
 	input: { show: 'Mostrar contraseña', hide: 'Ocultar contraseña' },
 	formErrors: { title: 'Revisa estos campos' },
+	colorInput: { swatches: 'Colores sugeridos', clear: 'Quitar el color', empty: 'Sin color' },
 	numberInput: { decrease: 'Disminuir', increase: 'Aumentar' },
 	composer: { label: 'Mensaje', send: 'Enviar', stop: 'Detener' },
 	dateRange: {
@@ -354,6 +355,7 @@ const english: UIMessages = {
 	copyButton: { copy: 'Copy', copied: 'Copied', failed: 'Could not copy' },
 	input: { show: 'Show password', hide: 'Hide password' },
 	formErrors: { title: 'Check these fields' },
+	colorInput: { swatches: 'Suggested colors', clear: 'Remove the color', empty: 'No color' },
 	numberInput: { decrease: 'Decrease', increase: 'Increase' },
 	composer: { label: 'Message', send: 'Send', stop: 'Stop' },
 	dateRange: {
@@ -543,6 +545,7 @@ function merge(messages: UIMessages, layer: UIMessageOverrides | undefined): UIM
 		copyButton: { ...messages.copyButton, ...layer.copyButton },
 		input: { ...messages.input, ...layer.input },
 		formErrors: { ...messages.formErrors, ...layer.formErrors },
+		colorInput: { ...messages.colorInput, ...layer.colorInput },
 		numberInput: { ...messages.numberInput, ...layer.numberInput },
 		composer: { ...messages.composer, ...layer.composer },
 		dateRange: { ...messages.dateRange, ...layer.dateRange },
