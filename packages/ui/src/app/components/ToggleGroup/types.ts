@@ -100,8 +100,11 @@ export type UIToggleGroupProps<Value extends string = string, Type extends Toggl
 		readonly disabled?: boolean
 		/** Muestra sólo el icono de los ítems que lo tienen: su `label` es su nombre accesible. */
 		readonly iconOnly?: boolean
-		/** Tratamiento visual de los conmutadores; `"outline"` por defecto. */
-		readonly variant?: UIToggleVariant
+		/**
+		 * Tratamiento visual de los conmutadores; `"outline"` por defecto. `"underline"` (desde 2.4.0) no los pega: son
+		 * pestañas sin paneles, con sólo una línea bajo el elegido y sin fondo al pasar el ratón ni al pulsar.
+		 */
+		readonly variant?: UIToggleVariant | 'underline'
 		/** Color de los conmutadores; `"neutral"` por defecto, que pulsado toma el acento de la superficie. */
 		readonly color?: UIToggleColor
 		/** Tamaño de los conmutadores, de `xs` a `xl`; `"md"` por defecto. */
