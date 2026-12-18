@@ -1,6 +1,6 @@
 // The look of <UIIconButton>: the structure of a button (../Button/theme.ts) as a square of the height of its size,
 // with the `variant` and the `color` (a tone, `tone-auto` included) of the catalog on its `base` slot, the pressed
-// state of a toggle and the slots of its icon and of its tooltip. The pressed state is read from `aria-pressed`, so
+// state of a toggle and the slots of its icon, of its tooltip and of its badge. The pressed state is read from `aria-pressed`, so
 // it needs no class of its own: a deeper solid, or the soft background of the tone with its border, which the
 // pointer keeps.
 import type { ThemeVariants } from '../../utils/theme'
@@ -19,7 +19,7 @@ const unfilled = iconButtonVariants.filter((variant) => variant !== 'solid')
 
 /**
  * Receta de `UIIconButton`: los `variant` (salvo `link`), `color`, `size`, `radius` y `elevation` de `UIButton` sobre un
- * cuadrado del alto de su tamaño, con los slots `base`, `icon` y `tooltip`. Sin ellas es `ghost` y `neutral`.
+ * cuadrado del alto de su tamaño, con los slots `base`, `icon`, `tooltip`, `badge` (la caja de la insignia sobre la esquina), `badgeCount` (la píldora con el número) y `badgeDot` (el punto). Sin ellas es `ghost` y `neutral`.
  *
  * @example
  * ```ts
@@ -30,9 +30,15 @@ const unfilled = iconButtonVariants.filter((variant) => variant !== 'solid')
  */
 export const iconButtonTheme = defineTheme({
 	slots: {
-		base: [...buttonBase, 'p-0 [&>svg]:size-(--ui-icon-size) [&>svg]:flex-none aria-busy:*:hidden'],
+		// `relative` anchors the badge to the corner of the button (and the stretched hit area of the pressed state).
+		base: [...buttonBase, 'relative p-0 [&>svg]:size-(--ui-icon-size) [&>svg]:flex-none aria-busy:*:hidden'],
 		icon: '',
 		tooltip: '',
+		// The badge: a decorative box on the corner, out of the flow and out of the pointer's way, with the pill of
+		// <UIBadge> or the dot of <UIStatusDot> inside. The ring of the surface cuts it out from the icon below.
+		badge: 'pointer-events-none absolute -end-1 -top-1 flex',
+		badgeCount: 'min-w-5 justify-center px-1.5 py-0 leading-5 tabular-nums ring-2 ring-ui-surface',
+		badgeDot: 'ring-2 ring-ui-surface',
 	},
 	variants: {
 		...selection.variants,

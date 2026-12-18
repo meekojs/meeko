@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **`UIIconButton badge`** pone una insignia sobre su esquina: un número (`bind:badge="3"`; con `0` no se pinta y por encima de `badgeMax`, `99` por defecto, se pinta `99+`) o un punto con `bind:badge="true"`. Es decorativa: el número llega a los lectores de pantalla en el nombre accesible (`Avisos, 3`) o con `badgeLabel` (`Avisos, 3 sin leer`), y el tooltip sigue siendo `label`. `badgeColor` la tiñe (`danger` por defecto) y los slots `badge`, `badgeCount` y `badgeDot` de `ui` la ajustan ([#543](https://github.com/meekojs/meeko/issues/543)).
 - **`UICodeBlock` emite `copy` y `copyError` al copiar**, con la misma firma que `UICopyButton`: el texto copiado o el error. Sirve, por ejemplo, para medir en analítica qué bloques se copian ([#573](https://github.com/meekojs/meeko/issues/573)).
 - **`UIToast` se descarta y `UIDrawer` se cierra arrastrándolos con el dedo o el lápiz**, hacia el borde donde están. `UIDrawer` pregunta antes a `beforeDismiss`, como con su botón, y no se arrastra con `closedBy="none"` ([#540](https://github.com/meekojs/meeko/issues/540)).
 - **`UISparkline interactive`** marca el punto más cercano al puntero y enseña su valor; con el teclado, las flechas, Inicio, Fin y Escape. `pointLabels` añade un texto a cada punto, como el día. Sin `interactive`, el HTML no cambia ([#540](https://github.com/meekojs/meeko/issues/540)).

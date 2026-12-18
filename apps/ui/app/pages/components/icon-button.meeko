@@ -7,6 +7,7 @@
 	const code = locale === 'en' ? iconButtonEnglishExamples : iconButtonExamples
 	const iconClicks = signal(0)
 	const pinned = signal(false)
+	const unread = signal(3)
 	const iconValues = { path: '<path>', svg: '<svg aria-hidden="true">' }
 	const related = [
 		{ href: '/components/button', label: 'Button' },
@@ -124,6 +125,48 @@
 			/>
 		</DocsPreview>
 		<DocsCode bind:code="code.iconButtonStates" />
+		<h2 id="badge">{t('iconButton.badge.title')}</h2>
+		<p>
+			<DocsText key="iconButton.badge.text" />
+		</p>
+		<DocsPreview id="icon-button-badge-preview">
+			<UIIconButton
+				id="icon-button-unread"
+				icon="info"
+				variant="outline"
+				bind:label="t('iconButton.demo.alerts')"
+				bind:badge="unread.value"
+				on:click="() => (unread.value = 0)"
+			/>
+			<UIIconButton
+				icon="menu"
+				bind:label="t('iconButton.demo.cart')"
+				bind:badge="150"
+			/>
+			<UIIconButton
+				icon="info"
+				variant="surface"
+				bind:label="t('iconButton.demo.messages')"
+				bind:badge="true"
+				bind:badgeLabel="t('iconButton.demo.messagesNews')"
+			/>
+			<UIIconButton
+				icon="check"
+				variant="solid"
+				color="primary"
+				badgeColor="success"
+				bind:label="t('iconButton.demo.favorites')"
+				bind:badge="3"
+				bind:badgeLabel="t('iconButton.demo.favoritesNew')"
+			/>
+			<UIButton
+				id="icon-button-new-alert"
+				variant="outline"
+				on:click="() => unread.value++"
+				>{t('iconButton.demo.newAlert')}</UIButton
+			>
+		</DocsPreview>
+		<DocsCode bind:code="code.iconButtonBadge" />
 		<h2 id="accessibility">{t('iconButton.a11y.title')}</h2>
 		<p>
 			<DocsText key="iconButton.a11y.text" />

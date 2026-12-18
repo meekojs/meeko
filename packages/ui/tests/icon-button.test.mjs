@@ -7,7 +7,7 @@ import { icons } from '../dist/app/utils/icons.js'
 import { validateDefaults } from '../dist/defaults.js'
 import { renderGroup } from './helpers/group-render.mjs'
 
-const components = ['Popover', 'Tooltip', 'IconButton', 'Hint', 'Button']
+const components = ['Popover', 'Tooltip', 'IconButton', 'Hint', 'Button', 'Badge', 'StatusDot']
 
 /** Renders in SSR a page that uses the real components, with the given contexts. */
 const render = (context, template, options) => renderGroup(context, components, template, options)
@@ -174,4 +174,73 @@ test('UIHint takes a label, a placement, a snippet, its id, the texts of the loc
 test('UIIconButton and UIHint public types', () => {
 	const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url))
 	execFileSync(process.execPath, [tsc, '--ignoreConfig', '--noEmit', '--strict', '--skipLibCheck', '--allowImportingTsExtensions', '--allowArbitraryExtensions', '--module', 'nodenext', '--target', 'es2022', fileURLToPath(new URL('./types/icon-button.ts', import.meta.url))], { stdio: 'pipe' })
+})
+
+/** The decorative box of the badge (up to the end of its action), with its markup and its text. */
+function badgeBox(html) {
+	const match = html.match(/<span(?=[^>]*aria-hidden="true")(?=[^>]*pointer-events-none)[^>]*>([\s\S]*?)<\/(?:button|a)>/)
+	return match ? { inner: match[1], text: match[1].replace(/<[^>]*>/g, '').trim() } : undefined
+}
+
+// The name carries the count the badge paints; the badge itself is decorative, so it is not read twice.
+for (const [badge, text, name] of [
+	['3', '3', 'Avisos, 3'],
+	['99', '99', 'Avisos, 99'],
+	['150', '99+', 'Avisos, 150'],
+]) {
+	test(`UIIconButton badge=${badge} paints ${text} out of the accessibility tree and names the button "${name}"`, async (context) => {
+		const html = await render(context, `<UIIconButton label="Avisos" icon="menu" bind:badge="${badge}" />`)
+		const button = element(html, 'button')
+		assert.equal(button.attributes['aria-label'], name)
+		assert.ok(button.classes.includes('relative'), 'the badge anchors to the button')
+		const box = badgeBox(html)
+		assert.ok(box, html)
+		assert.equal(box.text, text)
+		assert.match(html, /role="tooltip"[^>]*>Avisos<\/span>/, 'the tooltip keeps the label alone')
+	})
+}
+
+test('UIIconButton badgeMax sets the cap of the count, and the name keeps the real number', async (context) => {
+	const html = await render(context, '<UIIconButton label="Carrito" icon="menu" bind:badge="12" bind:badgeMax="9" />')
+	assert.equal(element(html, 'button').attributes['aria-label'], 'Carrito, 12')
+	assert.equal(badgeBox(html).text, '9+')
+	const exact = await render(context, '<UIIconButton label="Carrito" icon="menu" bind:badge="9" bind:badgeMax="9" />')
+	assert.equal(badgeBox(exact).text, '9', 'at the cap it is still the number')
+})
+
+// Nothing to count paints nothing and leaves the name as the label.
+for (const badge of ['0', 'false', '-2', 'NaN', 'undefined']) {
+	test(`UIIconButton badge=${badge} paints no badge and keeps its name`, async (context) => {
+		const html = await render(context, `<UIIconButton label="Avisos" icon="menu" bind:badge="${badge}" />`)
+		assert.equal(element(html, 'button').attributes['aria-label'], 'Avisos')
+		assert.equal(badgeBox(html), undefined, html)
+		assert.doesNotMatch(html, /pointer-events-none/)
+	})
+}
+
+test('UIIconButton badge dot paints a dot without text, and badgeLabel is what names it', async (context) => {
+	const dot = await render(context, '<UIIconButton label="Mensajes" icon="menu" bind:badge="true" />')
+	assert.equal(element(dot, 'button').attributes['aria-label'], 'Mensajes', 'a dot has no count to say')
+	assert.ok(badgeBox(dot), dot)
+	assert.equal(badgeBox(dot).text, '', 'a dot has no text')
+	const named = await render(context, '<UIIconButton label="Mensajes" icon="menu" bind:badge="true" badgeLabel="hay novedades" />')
+	assert.equal(element(named, 'button').attributes['aria-label'], 'Mensajes, hay novedades')
+	const counted = await render(context, '<UIIconButton label="Avisos" icon="menu" bind:badge="3" badgeLabel="3 sin leer" />')
+	assert.equal(element(counted, 'button').attributes['aria-label'], 'Avisos, 3 sin leer', 'badgeLabel replaces the number in the name')
+})
+
+test('UIIconButton badge works without tooltip, on a link, and takes badgeColor and ui.badge', async (context) => {
+	const bare = await render(context, '<UIIconButton label="Avisos" icon="menu" bind:tooltip="false" bind:badge="2" />')
+	assert.doesNotMatch(bare, /role="tooltip"/)
+	assert.equal(element(bare, 'button').attributes['aria-label'], 'Avisos, 2')
+	assert.ok(badgeBox(bare), bare)
+	const link = await render(context, '<UIIconButton label="Favoritos" icon="check" href="/favoritos" bind:badge="5" />')
+	assert.equal(element(link, 'a').attributes['aria-label'], 'Favoritos, 5')
+	assert.ok(badgeBox(link), link)
+	const fallback = await render(context, '<UIIconButton label="Avisos" icon="menu" bind:badge="1" />')
+	const primary = await render(context, '<UIIconButton label="Avisos" icon="menu" bind:badge="1" badgeColor="primary" bind:ui="{ badge: \'my-corner\' }" />')
+	assert.match(fallback, /tone-danger/, 'danger by default')
+	assert.match(primary, /tone-primary/)
+	assert.doesNotMatch(primary.replace(/<button[^>]*>/, ''), /tone-danger/)
+	assert.match(primary, /my-corner/)
 })
