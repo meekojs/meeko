@@ -40,10 +40,11 @@ export const skeletonShapes = {
 }
 
 /**
- * What `shape="line"` changes: the lines touch (each one is a `1lh` box, so `lines="3"` is as tall as three lines of text)
- * and the bar never grows past its box. Not a variant: the prop is `shape`.
+ * What `shape="line"` changes: the lines touch (each one is a `1lh` box, so `lines="3"` is as tall as three lines of text),
+ * the bar is three quarters of that box (not the fixed height of a line of `text`, which in a small text leaves almost no
+ * gap between lines) and never grows past it. Not a variant: the prop is `shape`.
  */
-export const skeletonRows = { base: 'gap-0', line: 'max-h-full' }
+export const skeletonRows = { base: 'gap-0', line: 'h-[0.75lh] max-h-full' }
 
 /** The bar of a skeleton that fills the height its root was given (`class="h-6"`), instead of the fixed height of a line. */
 export const skeletonFill = 'h-full'

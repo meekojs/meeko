@@ -9,6 +9,8 @@
 		"loading": "Cargando",
 		"arrived": "Ya ha llegado el contenido.",
 		"height": {
+			"before": "Estado del pedido",
+			"after": "Gracias por tu compra.",
 			"title": "Misma altura que el texto",
 			"text": "Con <code>shape=\"line\"</code>, cada línea mide lo que una línea del texto que la rodea (<code>1lh</code>) y la barra queda centrada dentro: al llegar el dato no se mueve nada de lo que hay debajo. Con <code>lines</code>, las líneas se tocan, como las de un párrafo. Si pones una altura en <code>class</code> (<code>h-6</code>), sin <code>lines</code> se dibuja una sola barra que la llena, en lugar de tres líneas que la desbordan."
 		},

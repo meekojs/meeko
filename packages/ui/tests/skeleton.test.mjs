@@ -68,6 +68,10 @@ test('UISkeleton shape line is one line box of 1lh with the bar centered inside 
 	assert.ok(root.classes.includes('gap-0'))
 	assert.ok(!root.classes.includes('gap-3'))
 	assert.ok(root.classes.includes('w-40'))
+	// The bar is three quarters of its line box, not the fixed height of a `text` line, so the lines of a small text do not merge.
+	const bar = bars(html).find((tag) => !tag.includes('h-[1lh]'))
+	assert.match(bar, /h-\[0\.75lh\]/)
+	assert.doesNotMatch(bar, /\bh-4\b/)
 })
 
 test('UISkeleton shape line with lines draws that many 1lh boxes, so three lines are as tall as three lines of text', async (context) => {

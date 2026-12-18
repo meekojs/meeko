@@ -49,14 +49,33 @@
 				model="loading"
 				bind:label="t('skeleton.loading')"
 			/>
-			<div class="text-sm">
+			<div class="grid gap-1 text-sm">
+				<div class="text-ui-muted">{t('skeleton.height.before')}</div>
 				<UISkeleton
 					if:when="loading.value"
 					shape="line"
 					class="w-40"
 				/>
-				<template if:when="!loading.value">{t('skeleton.arrived')}</template>
+				<div if:when="!loading.value">{t('skeleton.arrived')}</div>
+				<div>{t('skeleton.height.after')}</div>
 			</div>
+			<div class="flex items-center gap-3 text-sm">
+				<UISkeleton
+					decorative
+					shape="circle"
+				/>
+				<UISkeleton
+					decorative
+					shape="line"
+					bind:lines="2"
+					bind:widths="['long', 'short']"
+					class="w-48"
+				/>
+			</div>
+			<UISkeleton
+				decorative
+				class="h-6 w-48"
+			/>
 		</DocsPreview>
 		<DocsCode bind:code="code.height" />
 		<p>
