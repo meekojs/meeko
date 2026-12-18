@@ -3,7 +3,7 @@ import type { MonitoringIssue, MonitoringIssueDetail, PerformanceHistogram, Perf
 // Ingestion of the errors of the Meeko applications: the key of a project authenticates the batch,
 // and the batch is stored grouped into issues (meeko-docs-content `recordErrorReports`).
 import { ApiError, performancePercentile } from '@meekojs/meeko/server'
-import { findMonitoringProject, listMonitoringIssues, listMonitoringProjects, monitoringIssueDetail, performanceEnvironments, readPerformance, recordErrorReports, recordPerformance, setMonitoringIssueStatus } from 'meeko-docs-content/db'
+import { findMonitoringProject, listMonitoringIssues, listMonitoringProjects, monitoringIssueDetail, performanceEnvironments, readPerformance, recordErrorReports, recordPerformance, setMonitoringIssuesStatus } from 'meeko-docs-content/db'
 
 import type { ErrorBatchInput, IssueDetail, IssueList, IssueListInput, IssueStatus, PerformanceInput, PerformanceSummary, PerformanceView, RoutePerformance } from '../../shared/schemas/monitoring'
 
@@ -75,13 +75,29 @@ export async function readIssues(db: Queryable, input: IssueListInput): Promise<
 export async function readIssue(db: Queryable, id: number): Promise<IssueDetail> {
 	const issue = await monitoringIssueDetail(db, id)
 	if (!issue) throw new ApiError('ISSUE_NOT_FOUND', 404, `Issue ${id} does not exist`)
-	return { ...issueFields(issue), stack: issue.stack, fingerprint: issue.fingerprint, lastPlatform: issue.lastPlatform, lastRequestId: issue.lastRequestId, resolvedAt: iso(issue.resolvedAt), days: [...issue.days] }
+	return { ...issueFields(issue), stack: issue.stack, fingerprint: issue.fingerprint, lastPlatform: issue.lastPlatform, lastRequestId: issue.lastRequestId, resolvedAt: iso(issue.resolvedAt), statusNote: issue.statusNote, days: [...issue.days] }
 }
 
 /** Opens, resolves or ignores an issue and returns it; `404 ISSUE_NOT_FOUND` if it does not exist. */
 export async function changeIssueStatus(db: Queryable, id: number, status: IssueStatus): Promise<IssueDetail> {
-	if (!(await setMonitoringIssueStatus(db, id, status))) throw new ApiError('ISSUE_NOT_FOUND', 404, `Issue ${id} does not exist`)
+	if (!(await setMonitoringIssuesStatus(db, [id], status)).length) throw new ApiError('ISSUE_NOT_FOUND', 404, `Issue ${id} does not exist`)
 	return readIssue(db, id)
+}
+
+/** What {@link changeIssuesStatus} changed, and the ids that do not exist. */
+export interface IssuesStatusChange {
+	readonly status: IssueStatus
+	readonly note: string | null
+	readonly updated: readonly number[]
+	readonly notFound: readonly number[]
+}
+
+/** Opens, resolves or ignores several issues at once with the reason, which their detail keeps. */
+export async function changeIssuesStatus(db: Queryable, ids: readonly number[], status: IssueStatus, note: string | null): Promise<IssuesStatusChange> {
+	const unique = [...new Set(ids)]
+	const updated = await setMonitoringIssuesStatus(db, unique, status, note)
+	const found = new Set(updated)
+	return { status, note, updated, notFound: unique.filter((id) => !found.has(id)).sort((a, b) => a - b) }
 }
 
 const summary = ({ buckets }: PerformanceHistogram): PerformanceSummary => {

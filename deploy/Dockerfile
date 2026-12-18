@@ -79,6 +79,10 @@ WORKDIR /app
 # Todo pertenece a root y es de solo lectura para el proceso: el servidor no escribe en disco.
 COPY --from=web-build /out ./
 USER node
+# El commit de la imagen (deploy/build-images.sh) como versión de los errores que la app envía al
+# dashboard (`lastRelease`). Va después de copiar la app para no invalidar sus capas.
+ARG REVISION
+ENV MEEKO_MONITORING_RELEASE=${REVISION}
 EXPOSE 3000
 # /healthz responde 200 mientras el proceso atiende; el estado de la base va en el cuerpo y no
 # decide la salud, porque las webs degradan sin ella. 127.0.0.1 y no localhost: en estas imágenes
@@ -121,6 +125,9 @@ ENV NODE_ENV=production \
 	MEEKO_PORT=3000
 WORKDIR /repo/apps/dashboard
 USER node
+# Como en `web`: la versión de los errores del propio dashboard.
+ARG REVISION
+ENV MEEKO_MONITORING_RELEASE=${REVISION}
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
 	CMD ["node", "-e", "fetch('http://127.0.0.1:3000/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]

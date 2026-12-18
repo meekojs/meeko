@@ -76,6 +76,25 @@ for (const { title, other, same } of [
 	})
 }
 
+/** A browser error without frames, such as a chunk that did not load: only its message groups it. */
+const moduleNotLoaded = (url: string) => ({ name: 'TypeError', message: `Failed to fetch dynamically imported module: ${url}`, stack: `TypeError: Failed to fetch dynamically imported module: ${url}`, path: '/products/1' })
+
+for (const { title, other, same } of [
+	{ title: 'another deploy of the same chunk', other: 'https://shop.example/chunks/page-Z9y8X7w6.js', same: true },
+	{ title: 'a hash after a dot', other: 'https://shop.example/chunks/page.B_x1Yz9Q.js', same: true },
+	{ title: 'another chunk', other: 'https://shop.example/chunks/cart-a1B2c3D4.js', same: false },
+]) {
+	test(`a module that does not load ${same ? 'stays one error' : 'is another error'} with ${title}`, async () => {
+		const { reporter: monitor, sent } = reporter()
+
+		monitor.observeClient(moduleNotLoaded('https://shop.example/chunks/page-a1B2c3D4.js'))
+		monitor.observeClient(moduleNotLoaded(other))
+		await monitor.flush()
+
+		assert.equal(sent[0]!.batch.reports.length, same ? 1 : 2)
+	})
+}
+
 test('errors beyond maxPending distinct fingerprints are counted as dropped', async () => {
 	const { reporter: monitor, sent } = reporter({ maxPending: 1 })
 
