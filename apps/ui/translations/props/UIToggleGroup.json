@@ -24,8 +24,8 @@
 		"en": "Shows only the icon of the items that have one: their `label` is their accessible name."
 	},
 	"variant": {
-		"es": "Tratamiento visual de los conmutadores; `\"outline\"` por defecto.",
-		"en": "Visual treatment of the toggles; `\"outline\"` by default."
+		"es": "Tratamiento visual de los conmutadores; `\"outline\"` por defecto. `\"underline\"` (desde 2.4.0) no los pega: son pestañas sin paneles, con sólo una línea bajo el elegido y sin fondo al pasar el ratón ni al pulsar.",
+		"en": "Visual treatment of the toggles; `\"outline\"` by default. `\"underline\"` (since 2.4.0) does not join them: they are tabs without panels, with only a line under the chosen one and no background on hover or press."
 	},
 	"color": {
 		"es": "Color de los conmutadores; `\"neutral\"` por defecto, que pulsado toma el acento de la superficie.",
