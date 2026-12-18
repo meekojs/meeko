@@ -16,7 +16,7 @@ import { assetKey } from './asset-key'
 import { assetManifest, clientAssets, readViteManifest } from './build-assets'
 import { adapterOutput, assertBuildAdapter, bundledAdapters, clientOutput, cloudflareAdapter, nodeOutput, prerenderServer, prerenderStaging, staticClientEntry } from './build-outputs'
 import { clientCodeSplitting } from './client-chunks'
-import { cloudflareAssetsDirectory, cloudflarePrerenderDirectory, wranglerConfig, wranglerSource } from './cloudflare-build'
+import { cloudflareAssetsDirectory, cloudflarePrerenderDirectory, cloudflareTaskTrigger, wranglerConfig, wranglerSource } from './cloudflare-build'
 import { discoverConfiguredRoutes, loadConfiguredModules } from './config'
 import { resolvedDocument, resolveSiteOrigin } from './module-loader'
 import { writeModulePublicFiles } from './module-public-files'
@@ -294,9 +294,11 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	if (adapter === 'cloudflare') {
 		// The prerendered pages share the assets directory under a reserved prefix.
 		if (existsSync(resolve(root, clientOutput, '_meeko'))) throw new Error('public/_meeko está reservado para la salida de Cloudflare de Meeko; cámbiale el nombre')
-		const wrangler = await wranglerConfig(root, cloudflare)
+		// The tasks of server/tasks run from one Cron Trigger, whose period comes from their `every`.
+		const tasks = await cloudflareTaskTrigger(root, `${nodeTarget}/index.mjs`)
+		const wrangler = await wranglerConfig(root, cloudflare, tasks)
 		const className = (wrangler.durable_objects as { bindings: Array<{ class_name: string }> }).bindings[0]!.class_name
-		await writeFile(resolve(root, cloudflareAdapter.entry), cloudflareEntrySource(className), 'utf8')
+		await writeFile(resolve(root, cloudflareAdapter.entry), cloudflareEntrySource(className, tasks), 'utf8')
 		await build({
 			root,
 			configFile: false,

@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { inspect } from 'node:util'
 
 import type { RouteRecord } from '../app/runtime/router'
-import type { InternalServerApp, ServerApp } from '../server/runtime/app'
+import type { AppManifest, InternalServerApp, ServerApp } from '../server/runtime/app'
 import type { PageHeaders } from '../server/runtime/csp'
 import type { PageRoute } from '../server/runtime/framework-render'
 import type { DeclaredSitemapUrl } from './site-files'
@@ -293,6 +293,8 @@ export async function prerenderRoutes(options: PrerenderOptions): Promise<string
 interface NodeOutputModule {
 	createNodeApp(options?: { prerendering?: boolean }): Promise<ServerApp>
 	load(key: string): Promise<unknown>
+	/** The application's manifest, exported by the Node entry. */
+	readonly manifest?: AppManifest
 }
 
 /** Imports the built Node application without serving it. */
