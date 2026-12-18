@@ -132,33 +132,38 @@
 		<DocsPreview id="icon-button-badge-preview">
 			<UIIconButton
 				id="icon-button-unread"
-				icon="info"
 				variant="outline"
 				bind:label="t('iconButton.demo.alerts')"
 				bind:badge="unread.value"
 				on:click="() => (unread.value = 0)"
-			/>
+			>
+				<UIIcon name="lucide:bell" />
+			</UIIconButton>
 			<UIIconButton
-				icon="menu"
+				variant="outline"
 				bind:label="t('iconButton.demo.cart')"
 				bind:badge="150"
-			/>
+			>
+				<UIIcon name="lucide:shopping-cart" />
+			</UIIconButton>
 			<UIIconButton
-				icon="info"
 				variant="surface"
 				bind:label="t('iconButton.demo.messages')"
 				bind:badge="true"
 				bind:badgeLabel="t('iconButton.demo.messagesNews')"
-			/>
+			>
+				<UIIcon name="lucide:mail" />
+			</UIIconButton>
 			<UIIconButton
-				icon="check"
 				variant="solid"
 				color="primary"
 				badgeColor="success"
 				bind:label="t('iconButton.demo.favorites')"
 				bind:badge="3"
 				bind:badgeLabel="t('iconButton.demo.favoritesNew')"
-			/>
+			>
+				<UIIcon name="lucide:heart" />
+			</UIIconButton>
 			<UIButton
 				id="icon-button-new-alert"
 				variant="outline"

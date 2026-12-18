@@ -13,11 +13,10 @@ export const iconButtonExamples = {
 <UIIconButton label="Guardando" icon="check" bind:loading="saving.value" />
 <UIIconButton label="Pequeño" icon="menu" size="sm" />
 <UIIconButton label="Sin tooltip" icon="menu" bind:tooltip="false" />`,
-	iconButtonBadge: `<UIIconButton label="Avisos" icon="info" bind:badge="unread.value" />
-<UIIconButton label="Carrito" icon="menu" variant="outline" bind:badge="items.value" />
-<UIIconButton label="Avisos" icon="info" bind:badge="150" />
-<UIIconButton label="Mensajes" icon="info" bind:badge="true" badgeLabel="hay novedades" />
-<UIIconButton label="Favoritos" icon="check" badgeColor="primary" bind:badge="3" badgeLabel="3 nuevos" />`,
+	iconButtonBadge: `<UIIconButton label="Avisos" variant="outline" bind:badge="unread.value"><UIIcon name="lucide:bell" /></UIIconButton>
+<UIIconButton label="Carrito" variant="outline" bind:badge="items.value"><UIIcon name="lucide:shopping-cart" /></UIIconButton>
+<UIIconButton label="Mensajes" variant="surface" bind:badge="true" badgeLabel="hay novedades"><UIIcon name="lucide:mail" /></UIIconButton>
+<UIIconButton label="Favoritos" variant="solid" color="primary" badgeColor="success" bind:badge="3" badgeLabel="3 nuevos"><UIIcon name="lucide:heart" /></UIIconButton>`,
 }
 
 /** The copyable examples of the icon-button page, in English. */
@@ -35,9 +34,8 @@ export const iconButtonEnglishExamples = {
 <UIIconButton label="Saving" icon="check" bind:loading="saving.value" />
 <UIIconButton label="Small" icon="menu" size="sm" />
 <UIIconButton label="No tooltip" icon="menu" bind:tooltip="false" />`,
-	iconButtonBadge: `<UIIconButton label="Alerts" icon="info" bind:badge="unread.value" />
-<UIIconButton label="Cart" icon="menu" variant="outline" bind:badge="items.value" />
-<UIIconButton label="Alerts" icon="info" bind:badge="150" />
-<UIIconButton label="Messages" icon="info" bind:badge="true" badgeLabel="there is news" />
-<UIIconButton label="Favorites" icon="check" badgeColor="primary" bind:badge="3" badgeLabel="3 new" />`,
+	iconButtonBadge: `<UIIconButton label="Alerts" variant="outline" bind:badge="unread.value"><UIIcon name="lucide:bell" /></UIIconButton>
+<UIIconButton label="Cart" variant="outline" bind:badge="items.value"><UIIcon name="lucide:shopping-cart" /></UIIconButton>
+<UIIconButton label="Messages" variant="surface" bind:badge="true" badgeLabel="there is news"><UIIcon name="lucide:mail" /></UIIconButton>
+<UIIconButton label="Favorites" variant="solid" color="primary" badgeColor="success" bind:badge="3" badgeLabel="3 new"><UIIcon name="lucide:heart" /></UIIconButton>`,
 }

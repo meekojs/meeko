@@ -13,7 +13,7 @@
 		},
 		"badge": {
 			"title": "Badge with a number",
-			"text": "With <code>badge</code> a badge sits on the corner: a number, or a dot with <code>true</code>. With <code>0</code> it is not painted, and above <code>badgeMax</code> (<code>99</code> by default) it paints <code>99+</code>. It is decorative: the number reaches screen readers in the accessible name, “Alerts, 3”, or with <code>badgeLabel</code> (“Alerts, 3 unread”), which a dot needs because it says nothing by itself. While <code>loading</code>, it is hidden."
+			"text": "With <code>badge</code> a badge sits on the corner: a number, or a dot with <code>true</code>. With <code>0</code> it is not painted, and above <code>badgeMax</code> (<code>99</code> by default) it paints <code>99+</code>. It is decorative: the number reaches screen readers in the accessible name, “Alerts, 3”, or with <code>badgeLabel</code> (“Alerts, 3 unread”), which a dot needs because it says nothing by itself. While <code>loading</code>, it is hidden. In the demo, “Alerts” marks them as read and “New alert” adds one."
 		},
 		"a11y": {
 			"title": "Accessibility",

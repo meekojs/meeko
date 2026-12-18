@@ -13,7 +13,7 @@
 		},
 		"badge": {
 			"title": "Insignia con un número",
-			"text": "Con <code>badge</code> se pone una insignia sobre la esquina: un número, o un punto con <code>true</code>. Con <code>0</code> no se pinta y por encima de <code>badgeMax</code> (<code>99</code> por defecto) se pinta <code>99+</code>. Es decorativa: el número llega a los lectores de pantalla en el nombre accesible, «Avisos, 3», o con <code>badgeLabel</code> («Avisos, 3 sin leer»), que un punto necesita porque no dice nada por sí solo. Mientras <code>loading</code>, se oculta."
+			"text": "Con <code>badge</code> se pone una insignia sobre la esquina: un número, o un punto con <code>true</code>. Con <code>0</code> no se pinta y por encima de <code>badgeMax</code> (<code>99</code> por defecto) se pinta <code>99+</code>. Es decorativa: el número llega a los lectores de pantalla en el nombre accesible, «Avisos, 3», o con <code>badgeLabel</code> («Avisos, 3 sin leer»), que un punto necesita porque no dice nada por sí solo. Mientras <code>loading</code>, se oculta. En la demo, «Avisos» los marca como leídos y «Nuevo aviso» suma uno."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

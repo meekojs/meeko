@@ -34,17 +34,20 @@ export const iconButtonTheme = defineTheme({
 		base: [...buttonBase, 'relative p-0 [&>svg]:size-(--ui-icon-size) [&>svg]:flex-none aria-busy:*:hidden'],
 		icon: '',
 		tooltip: '',
-		// The badge: a decorative box on the corner, out of the flow and out of the pointer's way, with the pill of
-		// <UIBadge> or the dot of <UIStatusDot> inside. The ring of the surface cuts it out from the icon below.
-		badge: 'pointer-events-none absolute -end-1 -top-1 flex',
-		badgeCount: 'min-w-5 justify-center px-1.5 py-0 leading-5 tabular-nums ring-2 ring-ui-surface',
-		badgeDot: 'ring-2 ring-ui-surface',
+		// The badge: a decorative box on the top corner, out of the flow and out of the pointer's way, with the pill of
+		// <UIBadge> or the dot of <UIStatusDot> inside. The ring of the surface cuts it out from what is below.
+		badge: 'pointer-events-none absolute end-0 top-0 flex',
+		// The pill is centered on the corner, so a wide number (`99+`) grows over the outside, not over the icon.
+		badgeCount: 'min-w-4.5 translate-x-1/2 -translate-y-1/2 justify-center px-1 py-0 leading-4 tabular-nums ring-2 ring-ui-surface rtl:-translate-x-1/2',
+		// The dot sits inside the corner, close to the icon, so that on a button without a border it does not float away.
+		badgeDot: 'me-1 mt-1 ring-2 ring-ui-surface',
 	},
 	variants: {
 		...selection.variants,
 		size: {
-			xs: { base: 'min-h-(--ui-control-height-xs) min-w-(--ui-control-height-xs) text-control-xs' },
-			sm: { base: 'min-h-(--ui-control-height-sm) min-w-(--ui-control-height-sm) text-control-sm' },
+			// On the small ones the dot goes to the very corner: inside it would cover the icon.
+			xs: { base: 'min-h-(--ui-control-height-xs) min-w-(--ui-control-height-xs) text-control-xs', badgeDot: 'me-0 mt-0' },
+			sm: { base: 'min-h-(--ui-control-height-sm) min-w-(--ui-control-height-sm) text-control-sm', badgeDot: 'me-0 mt-0' },
 			md: { base: 'min-h-(--ui-control-height-md) min-w-(--ui-control-height-md) text-control-md' },
 			lg: { base: 'min-h-(--ui-control-height-lg) min-w-(--ui-control-height-lg) text-control-lg' },
 			xl: { base: 'min-h-(--ui-control-height-xl) min-w-(--ui-control-height-xl) text-control-xl' },
