@@ -6,7 +6,13 @@
 		"demo": {
 			"all": "Todas",
 			"unread": "Sin leer",
-			"show": "Mostrar"
+			"show": "Mostrar",
+			"none": "Ninguna acción elegida.",
+			"rename": "Cambiar el nombre",
+			"delete": "Borrar",
+			"renamed": "Cambiar el nombre de {name}.",
+			"deleted": "Borrar {name}.",
+			"actionsOf": "Acciones de {name}"
 		},
 		"usage": {
 			"title": "Uso",
@@ -24,13 +30,21 @@
 			"title": "Búsqueda",
 			"text": "<code>filterable</code> busca en el nombre y en el último mensaje, sin distinguir mayúsculas ni tildes. Si las conversaciones no están todas en el navegador, <code>manual</code> deja la búsqueda a la aplicación, con el texto en el modelo <code>filter</code>."
 		},
+		"actions": {
+			"title": "Acciones por fila",
+			"text": "El snippet <code>actions</code> recibe la conversación y pinta, al final de su fila, lo que quieras: un <code>UIMenu</code> con «Cambiar el nombre» y «Borrar», por ejemplo. Va junto al botón o enlace de la fila y no dentro, así que usarlo no la elige ni emite <code>select</code>, y se llega a él con el tabulador. Se ve al apuntar a la fila o al tener el foco dentro, y siempre en una pantalla táctil. Dale a cada menú un nombre que diga de qué conversación es."
+		},
+		"picture": {
+			"title": "Sin foto",
+			"text": "<code>hidePicture</code> quita la foto de cada fila, con el punto de quien está en línea (que un lector de pantalla sigue oyendo). Sirve en un chat con un solo asistente, donde las iniciales no dicen nada."
+		},
 		"states": {
 			"title": "Cargando y vacía",
 			"text": "<code>loading</code> pinta unas filas de carga mientras no hay conversaciones; si ya las hay, se quedan y la lista se anuncia ocupada. Vacía, lo dice con un texto distinto si hay una búsqueda, que cambia con <code>emptyText</code> o con el snippet <code>empty</code>."
 		},
 		"theme": {
 			"title": "Personalización",
-			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>search</code>, <code>list</code>, <code>item</code>, <code>row</code>, <code>picture</code>, <code>online</code>, <code>text</code>, <code>line</code>, <code>name</code>, <code>time</code>, <code>preview</code>, <code>marks</code>, <code>mark</code> y <code>empty</code>, y <code>ui.defaults.conversations</code> las da a todas sus instancias. Disponible desde <code>2.0</code>."
+			"intro": "<code>ui</code> añade clases a <code>base</code>, <code>search</code>, <code>list</code>, <code>item</code>, <code>row</code>, <code>actions</code>, <code>picture</code>, <code>online</code>, <code>text</code>, <code>line</code>, <code>name</code>, <code>time</code>, <code>preview</code>, <code>marks</code>, <code>mark</code> y <code>empty</code>, y <code>ui.defaults.conversations</code> las da a todas sus instancias. Disponible desde <code>2.0</code>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { UIConversation, UIMenuEntry } from '@meekojs/ui/runtime'
+
 	import { chatDemoConversations } from '../../utils/chat-demo'
 	import { conversationsEnglishExamples, conversationsExamples } from '../../utils/examples/conversations'
 
@@ -26,6 +28,12 @@
 		{ value: 'all', label: t('conversations.demo.all') },
 		{ value: 'unread', label: t('conversations.demo.unread') },
 	] as const
+	const last = signal(t('conversations.demo.none'))
+	const actionsFor = (item: UIConversation): UIMenuEntry[] => [
+		{ label: t('conversations.demo.rename'), onSelect: () => (last.value = t('conversations.demo.renamed', { name: item.label })) },
+		{ separator: true },
+		{ label: t('conversations.demo.delete'), color: 'danger', onSelect: () => (last.value = t('conversations.demo.deleted', { name: item.label })) },
+	]
 	const filtered = computed(() => (only.value === 'all' ? conversations.value : conversations.value.filter((item) => item.unread)))
 </script>
 
@@ -86,6 +94,50 @@
 			<DocsText key="conversations.search.text" />
 		</p>
 		<DocsCode bind:code="code.search" />
+		<h2 id="actions">{t('conversations.actions.title')}</h2>
+		<p>
+			<DocsText key="conversations.actions.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div class="mx-auto flex h-72 w-full max-w-sm overflow-hidden rounded-lg border-(length:--ui-border-width) border-solid border-ui-border bg-ui-surface">
+				<UIConversations
+					model="current"
+					bind:items="conversations.value"
+				>
+					<snippet
+						name="actions"
+						params="item"
+					>
+						<UIMenu
+							size="sm"
+							placement="bottom-end"
+							bind:ariaLabel="t('conversations.demo.actionsOf', { name: item.label })"
+							bind:items="actionsFor(item)"
+						/>
+					</snippet>
+				</UIConversations>
+			</div>
+			<p
+				class="docs-status"
+				role="status"
+				>{last.value}</p
+			>
+		</DocsPreview>
+		<DocsCode bind:code="code.actions" />
+		<h2 id="picture">{t('conversations.picture.title')}</h2>
+		<p>
+			<DocsText key="conversations.picture.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<div class="mx-auto flex h-72 w-full max-w-sm overflow-hidden rounded-lg border-(length:--ui-border-width) border-solid border-ui-border bg-ui-surface">
+				<UIConversations
+					hidePicture
+					model="current"
+					bind:items="conversations.value"
+				/>
+			</div>
+		</DocsPreview>
+		<DocsCode bind:code="code.picture" />
 		<h2 id="states">{t('conversations.states.title')}</h2>
 		<p>
 			<DocsText key="conversations.states.text" />

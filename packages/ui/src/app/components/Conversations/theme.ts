@@ -4,7 +4,7 @@ import { focusRingInset } from '../../theme/base/focus'
 import { defineTheme } from '../../utils/theme'
 
 /**
- * Receta de `UIConversations`, con los slots `base`, `search`, `list`, `item`, `row`, `picture`,
+ * Receta de `UIConversations`, con los slots `base`, `search`, `list`, `item`, `row`, `actions`, `picture`,
  * `online`, `text`, `line`, `name`, `time`, `preview`, `marks`, `mark` y `empty`.
  *
  * @example
@@ -27,6 +27,11 @@ export const conversationsTheme = defineTheme({
 			'transition-[background-color] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none motion-reduce:duration-0',
 			focusRingInset,
 		],
+		// The buttons of the snippet `actions`, beside the control of the row: invisible until the pointer or the focus is in the row, always visible on a touch screen.
+		actions: [
+			'flex flex-none items-center gap-1 ps-1 pe-1 opacity-0 transition-[opacity] duration-(--ui-duration-fast) ease-[ease]',
+			'group-focus-within/conversation:opacity-100 group-hover/conversation:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none motion-reduce:duration-0',
+		],
 		picture: 'relative flex-none',
 		// The dot of who is online, over the edge of the picture.
 		online: 'absolute end-0 bottom-0 ring-2 ring-ui-surface',
@@ -41,6 +46,12 @@ export const conversationsTheme = defineTheme({
 		empty: 'm-0 px-4 py-10 text-center text-sm leading-normal text-ui-muted',
 	},
 })
+
+/**
+ * What a list with the snippet `actions` adds to its rows: the row is a group, so its buttons answer to the pointer on any
+ * part of it, and its background does not end where its control does. It is a state of the list, not a choice of the app.
+ */
+export const actionsRow = { item: 'group/conversation items-center', row: 'group-hover/conversation:not-aria-[current]:bg-ui-hover' } as const
 
 /** What a conversation with messages waiting adds to its time and to its last message. It is a state of the row, not a choice of the list. */
 export const unreadRow = { time: 'font-medium text-ui-accent-text', preview: 'text-ui-foreground' } as const
