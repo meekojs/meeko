@@ -90,3 +90,45 @@
 	border-radius: var(--ui-radius-xs);
 	height: var(--ui-space-8);
 }
+/* The cookie notice (DocsConsent): it floats at the start of the screen, since the language suggestion
+   takes the end, and spans the width on a phone, where it waits for the suggestion to close. */
+.docs-consent {
+	position: fixed;
+	z-index: var(--ui-z-floating);
+	inset-block-end: var(--ui-space-5);
+	inset-inline-start: var(--ui-space-5);
+	width: min(var(--ui-floating-panel-width), calc(100vw - var(--ui-space-8)));
+}
+.docs-consent-message {
+	margin: 0;
+	font-size: var(--ui-font-size-sm);
+	line-height: var(--ui-line-height-normal);
+	text-wrap: pretty;
+}
+.docs-consent-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--ui-space-2);
+	margin-block-start: var(--ui-space-3);
+}
+/* DocsConsentLink: a button that reads as a link of the footer. */
+.docs-consent-link {
+	cursor: pointer;
+	border: 0;
+	background: none;
+	padding: 0;
+	font: inherit;
+}
+@media (max-width: 40rem) {
+	.docs-consent {
+		inset-block-end: var(--ui-space-4);
+		inset-inline: var(--ui-space-4);
+		width: auto;
+	}
+	.docs-consent[data-waiting] {
+		display: none;
+	}
+	.docs-consent-actions > * {
+		flex: 1;
+	}
+}

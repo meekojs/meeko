@@ -2,6 +2,8 @@
 	// The footer of <DocsShell> for a site without its own: the license and the name of the product.
 	import { useI18n } from '@meekojs/i18n'
 
+	import * as DocsConsentLink from '../ConsentLink.meeko'
+
 	const props = defineProps<{ name: string }>()
 
 	const { t } = useI18n()
@@ -14,6 +16,9 @@
 		bind:items="license.value"
 		bind:label="t('shell.footer.license')"
 	>
-		<snippet name="legal">{t('shell.footer.tagline', { name: props.name })}</snippet>
+		<snippet name="legal">
+			{t('shell.footer.tagline', { name: props.name })}
+			<DocsConsentLink />
+		</snippet>
 	</UIFooter>
 </template>
