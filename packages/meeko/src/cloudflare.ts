@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 
-import type { ServerApp } from './server/runtime/app'
+import type { InternalServerApp, ServerApp } from './server/runtime/app'
 import type { AssetManifest, AssetReader } from './server/runtime/assets'
 import type { PageHeaders } from './server/runtime/csp'
 import type { PrerenderedPage, PrerenderSource } from './server/runtime/framework-render'
@@ -13,11 +13,12 @@ import { errorResponse } from './server/contract-runtime'
 import { ApiError, observeErrorCallback } from './server/errors'
 import { assetResponse, etagMatches, findAsset } from './server/runtime/assets'
 import { encodeBase64Url } from './server/runtime/base64url'
-import { setSocketAddress } from './server/runtime/env'
+import { parseDuration, setSocketAddress } from './server/runtime/env'
 import { fetchApp, positiveInteger, publicOriginOf, rebaseRequest } from './server/runtime/fetch-host'
 import { createDetachedPlatform } from './server/runtime/platform'
 import { watchIsolateErrors } from './server/runtime/process-errors'
 import { createSocketUpgradeHandler, openSocketSession, socketPathnamePrefix } from './server/runtime/upgrade'
+import { runDueTasks } from './server/tasks/scheduler'
 
 // Minimal structural views of the Workers runtime, so this entry type-checks
 // and loads without @cloudflare/workers-types or `cloudflare:workers`.
@@ -283,6 +284,55 @@ export function socketRoomName(channel: string, room: string): string {
 }
 
 /**
+ * Parte del `ScheduledController` de Workers que usa Meeko: lo que recibe `scheduled` en cada
+ * Cron Trigger.
+ *
+ * @since 2.4.0
+ * @example
+ * ```ts
+ * import type { CloudflareScheduledController } from "@meekojs/meeko/cloudflare";
+ *
+ * const controller: CloudflareScheduledController = { cron: "0 * * * *", scheduledTime: Date.now() };
+ * await worker.scheduled?.(controller, env, ctx);
+ * ```
+ */
+export interface CloudflareScheduledController {
+	/** Expresión del Cron Trigger que lanzó el evento, tal como está en `wrangler.jsonc`. */
+	readonly cron: string
+	/** Hora programada del evento, en milisegundos desde 1970 (UTC). */
+	readonly scheduledTime: number
+}
+
+/**
+ * El Cron Trigger con el que el Worker ejecuta las tareas de `server/tasks`. `meeko build --adapter
+ * cloudflare` lo genera a partir del `every` más corto: sólo hace falta escribirlo en un Worker
+ * propio.
+ *
+ * @since 2.4.0
+ * @example
+ * ```ts
+ * import type { CloudflareTaskSchedule } from "@meekojs/meeko/cloudflare";
+ *
+ * // Con "triggers": { "crons": ["0 * * * *"] } en wrangler.jsonc.
+ * const tasks: CloudflareTaskSchedule = { cron: "0 * * * *", every: "1h" };
+ * export default createWorker(createCloudflareApp, { tasks });
+ * ```
+ */
+export interface CloudflareTaskSchedule {
+	/**
+	 * Expresión del Cron Trigger, idéntica carácter a carácter a la de `triggers.crons`. Los eventos
+	 * de otros Cron Triggers del Worker no ejecutan tareas.
+	 */
+	readonly cron: string
+	/**
+	 * Cada cuánto salta ese Cron Trigger, como el `every` de `defineTask`. En cada evento se ejecutan
+	 * las tareas a las que les toca un turno en ese intervalo; una tarea más frecuente que el Cron
+	 * Trigger se ejecuta una vez por evento.
+	 */
+	readonly every: string | number
+}
+
+/**
  * Opciones de {@link createWorker}.
  *
  * @example
@@ -299,6 +349,13 @@ export interface CloudflareWorkerOptions {
 	readonly publicOrigin?: string
 	/** Observador de errores; por defecto, el de la aplicación. */
 	readonly onError?: (error: unknown, requestId: string) => void
+	/**
+	 * Con él, el Worker exporta `scheduled` y ejecuta en cada evento de ese Cron Trigger las tareas
+	 * de `server/tasks` a las que les toca, cada una con `ctx.waitUntil`. Sin él, no hay `scheduled`.
+	 *
+	 * @since 2.4.0
+	 */
+	readonly tasks?: CloudflareTaskSchedule
 }
 
 /**
@@ -316,17 +373,23 @@ export interface CloudflareWorkerOptions {
 export interface CloudflareWorker<Env> {
 	/** Atiende una petición del Worker. */
 	fetch(request: Request, env: Env, ctx: CloudflareExecutionContext): Promise<Response>
+	/**
+	 * Atiende un Cron Trigger: existe con la opción `tasks` de {@link createWorker}.
+	 *
+	 * @since 2.4.0
+	 */
+	scheduled?(controller: CloudflareScheduledController, env: Env, ctx: CloudflareExecutionContext): Promise<void>
 }
 
 /**
  * Sirve una aplicación de Meeko desde un Worker de módulo. La aplicación se crea en la primera
  * petición con los bindings del Worker; los upgrades de Socket se comprueban aquí (ruta, Origin y
  * autorización) y se reenvían al Durable Object de su sala. Sólo admite `DurableObjectSocketPubSub`
- * como broker.
+ * como broker. Con `tasks`, también ejecuta las tareas de `server/tasks` desde un Cron Trigger.
  *
  * @param app Aplicación o fábrica de la aplicación.
- * @param options Binding de las salas, origen público y observador de errores.
- * @returns El handler `{ fetch }` del módulo.
+ * @param options Binding de las salas, origen público, observador de errores y Cron Trigger de las tareas.
+ * @returns El handler `{ fetch }` del módulo, y `scheduled` con `tasks`.
  * @example
  * ```ts
  * import { DurableObject } from "cloudflare:workers";
@@ -365,16 +428,23 @@ export function createWorker<Env = Record<string, unknown>>(app: CloudflareApp<E
 		}
 		return handshake
 	}
-	return {
+	const startup = (error: unknown): string => {
+		const requestId = crypto.randomUUID()
+		if (options.onError) observeErrorCallback(error, (failure) => options.onError!(failure, requestId))
+		else reportStartup(error, requestId)
+		return requestId
+	}
+	const tasks = options.tasks
+	const tick = tasks ? parseDuration(tasks.every, 'createWorker tasks.every') : 0
+	// A Cron Trigger fires on whole minutes.
+	if (tick % 60_000 !== 0) throw new RangeError('createWorker tasks.every must be a whole number of minutes, as its Cron Trigger')
+	const worker: CloudflareWorker<Env> = {
 		async fetch(request, env, ctx) {
 			let instance: ServerApp
 			try {
 				instance = await resolveApp(app, env)
 			} catch (error) {
-				const requestId = crypto.randomUUID()
-				if (options.onError) observeErrorCallback(error, (failure) => options.onError!(failure, requestId))
-				else reportStartup(error, requestId)
-				return errorResponse(error, requestId)
+				return errorResponse(error, startup(error))
 			}
 			const report = options.onError ?? ((error: unknown, requestId: string) => instance.reportError(error, requestId))
 			// The isolate's unhandled rejections reach the application, once per application.
@@ -401,6 +471,27 @@ export function createWorker<Env = Record<string, unknown>>(app: CloudflareApp<E
 			return fetchApp(instance, rebaseRequest(request, origin), platform, report)
 		},
 	}
+	if (!tasks) return worker
+	worker.scheduled = async (controller, env, ctx) => {
+		// Another Cron Trigger of server.wrangler.triggers: it would run the tasks twice.
+		if (controller.cron !== tasks.cron) return
+		let instance: ServerApp
+		try {
+			instance = await resolveApp(app, env)
+		} catch (error) {
+			startup(error)
+			// A failed event shows in the Cron Events of the Worker.
+			throw error
+		}
+		watchIsolateErrors(instance, options.onError)
+		const runDue = (instance as Partial<InternalServerApp>)[runDueTasks]
+		if (typeof runDue !== 'function') throw new TypeError('createWorker tasks require an application created by createServerApp')
+		const platform: ServerPlatform<Env> = { name: 'cloudflare', env, waitUntil: (promise) => ctx.waitUntil(promise) }
+		// Cron Triggers fire on the minute; a late timestamp still names its own turn.
+		const time = Math.round(controller.scheduledTime / 60_000) * 60_000
+		ctx.waitUntil(runDue.call(instance, time, tick, platform))
+	}
+	return worker
 }
 
 type RoomListener = (message: SocketMessage) => void | Promise<void>
