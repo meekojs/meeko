@@ -174,9 +174,19 @@ test('the English UI documentation has an English interface, hreflang, a switche
 	await page.locator('#topics').fill('zzzz')
 	assert.equal(await page.locator('[data-meeko-popover]:popover-open [data-meeko-select-empty]').innerText(), 'No results')
 	await page.keyboard.press('Escape')
-	await page.locator('#owner').click()
+	const owner = page.locator('#owner')
+	await owner.click()
 	// The list of a <UISelect> is its own: its options are elements of the page, created when it opens.
-	await page.locator('[data-meeko-popover]:popover-open [role="option"]:not([aria-disabled="true"])').first().click()
+	const option = page.locator('[data-meeko-popover]:popover-open [role="option"]:not([aria-disabled="true"])').first()
+	await option.waitFor()
+	// By keyboard: a click can land on what is under the list while it settles in place.
+	const id = await option.getAttribute('id')
+	for (let step = 0; (await owner.getAttribute('aria-activedescendant')) !== id; step++) {
+		assert.ok(step < 5, 'the first option never became the active one of #owner')
+		await page.keyboard.press('ArrowDown')
+	}
+	await page.keyboard.press('Enter')
+	await option.waitFor({ state: 'hidden' })
 	assert.equal(await page.getByRole('button', { name: 'Clear selection', exact: true }).count(), 1)
 	await page.goto(origin + '/en/components/modal', { waitUntil: 'networkidle' })
 	// The close button of a <UIModal>, the last child of its dialog: the dialog of the command palette has no title, and the one of a drawer holds its own button in its heading.
