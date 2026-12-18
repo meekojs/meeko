@@ -16,11 +16,10 @@ const rowFocus = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-vis
 /** What a cell holds that can be pressed or typed in: it goes over the stretched button of its row, so a press on it is not a press on the row. */
 const aboveRowButton = '[&_:is(a,button,input,select,textarea,label,summary,[tabindex]):not([data-row-button])]:relative [&_:is(a,button,input,select,textarea,label,summary,[tabindex]):not([data-row-button])]:z-10'
 
-/** The padding of a cell by density; `--ui-table-cell-padding-x` and `-y` replace it, on `:root` or on a container. */
-const cell = (x: string, y: string) => `px-[var(--ui-table-cell-padding-x,var(--ui-space-${x}))] py-[var(--ui-table-cell-padding-y,var(--ui-space-${y}))]`
-const cellCompact = cell('2', '1')
-const cellNormal = cell('3', '2')
-const cellComfortable = cell('3', '4')
+/** The padding of a cell by density; `--ui-table-cell-padding-x` and `-y` replace it, on `:root` or on a container. Written whole: Tailwind finds a class by its text. */
+const cellCompact = 'px-[var(--ui-table-cell-padding-x,var(--ui-space-2))] py-[var(--ui-table-cell-padding-y,var(--ui-space-1))]'
+const cellNormal = 'px-[var(--ui-table-cell-padding-x,var(--ui-space-3))] py-[var(--ui-table-cell-padding-y,var(--ui-space-2))]'
+const cellComfortable = 'px-[var(--ui-table-cell-padding-x,var(--ui-space-3))] py-[var(--ui-table-cell-padding-y,var(--ui-space-4))]'
 
 /**
  * Receta de `UITable`: `layout`, `density`, `hideCaption`, `numeric`, `nowrap`, `edge`, `rowHeader` y `clickable`, con los slots `base`
@@ -57,11 +56,11 @@ export const tableTheme = defineTheme({
 		bodyRow: 'hover:bg-ui-hover aria-selected:bg-ui-accent-soft aria-selected:hover:bg-ui-accent-soft',
 		// The one control of a pressable row (`rowClick`): an empty button in a cell that covers the row, so the row is one target. Out of the flow, it adds no line to its cell.
 		rowButton: ['absolute inset-0 m-0 size-full cursor-pointer border-0 bg-transparent p-0', rowFocus],
-		headerCell: ['align-middle font-medium whitespace-nowrap text-ui-muted [background:var(--ui-table-header-background,transparent)] [color:var(--ui-table-header-color,var(--ui-foreground-muted))]', rowLine],
+		headerCell: ['align-middle font-medium whitespace-nowrap text-ui-muted [background-color:var(--ui-table-header-background,transparent)] [color:var(--ui-table-header-color,var(--ui-foreground-muted))]', rowLine],
 		cell: ['align-middle [tr:last-child>&]:[border-bottom:0]', rowLine],
 		// The one cell that says the table has no rows.
 		empty: '',
-		footerCell: 'align-middle [background:var(--ui-table-footer-background,transparent)] [border-top:var(--ui-border-width)_solid_var(--ui-border)]',
+		footerCell: 'align-middle [background-color:var(--ui-table-footer-background,transparent)] [border-top:var(--ui-border-width)_solid_var(--ui-border)]',
 	},
 	variants: {
 		layout: {
