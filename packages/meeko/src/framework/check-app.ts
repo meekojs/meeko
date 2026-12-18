@@ -16,6 +16,7 @@ import { checkAliasScopes, resolveProjectAliases } from './aliases'
 import { loadConfiguredModules, resolveConfigSources } from './config'
 import { unusedInvalidations } from './data-keys-check'
 import { unmatchedLayoutPages } from './layout-pages'
+import { routesWithoutAuth } from './route-auth-check'
 import { discoverLayouts } from './routes-discovery'
 import { uiSinceDiagnostics } from './ui-since'
 
@@ -306,6 +307,8 @@ export async function checkApp(projectRoot: string): Promise<CompileDiagnostic[]
 	diagnostics.push(...(await unmatchedLayoutPages(await Promise.all(sourceRoots.map(async (root) => ({ root, layouts: await discoverLayouts(root) }))))))
 	// MEEK141: a write that invalidates a key no read depends on.
 	diagnostics.push(...(await unusedInvalidations(projectRoot, sourceRoots)))
+	// MEEK157: an API route, RPC procedure or socket channel that does not say who may call it.
+	diagnostics.push(...(await routesWithoutAuth(projectRoot)))
 	// MEEK149: a file input of a form whose action is a POST route without `form: { files: true }`.
 	const forms = inputs.filter((input) => input.source.includes('useForm'))
 	if (forms.length) {
