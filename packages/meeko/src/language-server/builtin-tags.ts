@@ -416,7 +416,7 @@ export const builtinTags: readonly BuiltinTag[] = [
 		get summary() {
 			return t('Zone that waits for what its content loads, without naming it: components with `await useApi()` that mount late, `useApi` and `useRpcQuery` without `await` and what `useBoundary()` registers. It renders `pending` on the first load and `error` (with `retry`) if a component fails.')
 		},
-		guide: 'https://meekojs.com/docs/framework#meekoboundary',
+		guide: 'https://meekojs.com/docs/reference/meekoboundary',
 		get completion() {
 			return t('Waits for whatever its content loads: <MeekoBoundary>')
 		},
