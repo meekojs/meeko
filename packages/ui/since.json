@@ -191,9 +191,11 @@
 			"2.0.0": ["items.checked","items.description"]
 		} },
 		"UIConversations": { "since": "2.0.0", "props": {
-			"2.0.0": ["emptyText","filterLabel","filterable","items","label","loading","manual","timeZone"]
+			"2.0.0": ["emptyText","filterLabel","filterable","items","label","loading","manual","timeZone"],
+			"unreleased": ["hidePicture"]
 		}, "members": {
-			"2.0.0": ["items.download","items.href","items.hreflang","items.image","items.label","items.lang","items.match","items.muted","items.online","items.params","items.pinned","items.prefetch","items.preview","items.rel","items.resolve","items.search","items.target","items.time","items.title","items.to","items.typing","items.unread","items.value","model","model:filter","on:select","snippet:empty","snippet:filters"]
+			"2.0.0": ["items.download","items.href","items.hreflang","items.image","items.label","items.lang","items.match","items.muted","items.online","items.params","items.pinned","items.prefetch","items.preview","items.rel","items.resolve","items.search","items.target","items.time","items.title","items.to","items.typing","items.unread","items.value","model","model:filter","on:select","snippet:empty","snippet:filters"],
+			"unreleased": ["snippet:actions"]
 		} },
 		"UICopyButton": { "since": "1.10.0", "props": {
 			"1.10.0": ["color","copiedLabel","disabled","failedLabel","iconOnly","label","placement","size","tooltip","value","variant"],
