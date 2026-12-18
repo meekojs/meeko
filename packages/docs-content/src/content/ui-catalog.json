@@ -335,6 +335,11 @@
 		"group": "navigation",
 		"summary": "Grouped side navigation"
 	},
+	"UIColorInput": {
+		"group": "forms",
+		"summary": "Native color picker with its hex value, optional swatches and a clear button; `model` is `#rrggbb` or `\"\"`",
+		"since": "2.4"
+	},
 	"UINumberInput": {
 		"group": "forms",
 		"summary": "Native number input with decrease/increase buttons; `model` is `number | null` (`string` with `modelAs=\"string\"`)",
@@ -538,5 +543,10 @@
 		"group": "feedback",
 		"summary": "'Was this helpful?' with yes, no and an optional comment",
 		"since": "2.0"
+	},
+	"UIBarList": {
+		"group": "data",
+		"summary": "Total shared out in rows: label, value as text and a bar proportional to the largest",
+		"since": "2.4"
 	}
 }

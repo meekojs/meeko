@@ -26,6 +26,10 @@ Paquete privado, sin versiones publicadas. Cada entrada describe un cambio del c
 - **Una entrega puede pedir una ejecución del agente** (`docs:agent-request`, `agent/release`), desactivado sin `DOCS_AGENT_RELEASE_TOKENS`: solo si cambió la API pública, una vez por versión del código y dentro de un tope de gasto al día. La petición guarda su presupuesto y el hash de los hechos en `docs_agent_run_requests`.
 - **La búsqueda lee columnas ya calculadas.** Migración `020_search_columns`, aditiva: `docs_pages` guarda las palabras del texto en la configuración de su idioma (`search_stems`) y tal como están escritas (`search_words`), el título (`search_name`) y si la página se genera del código (`search_generated`). PostgreSQL las calcula al guardar la página, también para las que ya existen; antes, cada búsqueda analizaba el texto y abría el contenido de todas las páginas que coincidían.
 
+## Monitorización
+
+- **Migración `021_monitoring_status_note`**, aditiva: `monitoring_issues.status_note` guarda por qué cambió el estado de un problema. `setMonitoringIssueStatus` pasa a ser `setMonitoringIssuesStatus(db, ids, status, note)`: cambia varios en una sola sentencia, guarda la nota (sin ella, la borra) y devuelve los ids que existen. `monitoringIssueDetail` devuelve `statusNote`, que una nueva ocurrencia no borra ([#533](https://github.com/meekojs/meeko/issues/533)).
+
 ## Búsqueda
 
 - **`content/code-tags`: el código de una etiqueta se resalta al compilar.** `transformCodeTags` sustituye el `code` de un componente por el HTML de Shiki antes de que Meeko lo compile, y `codeLanguage` deduce el lenguaje de un bloque que no lo declara. `meeko-docs` lo usa con `<DocsCode>`: los ejemplos de ui e i18n tienen los colores de la documentación sin que Shiki llegue a un bundle.

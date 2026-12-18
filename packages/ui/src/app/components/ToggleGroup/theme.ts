@@ -33,7 +33,7 @@ const underlineItem = [
  * ítems con `toggleTheme`. Sin ellas es una fila de botones `outline` y `neutral`, de tamaño `md` y radio `md`,
  * pegados unos a otros: el borde compartido, el radio sólo en los extremos y el foco de uno por encima del de sus
  * vecinos. `variant: 'underline'` (desde 2.4.0) no los pega: son pestañas sin paneles, con sólo una línea bajo el elegido y sin fondo
- * en ningún estado.
+ * en ningún estado. La separación entre esas pestañas se puede cambiar con `--ui-toggle-group-gap`; los demás looks van pegados y no la leen.
  *
  * @example
  * ```ts
@@ -56,7 +56,7 @@ export const toggleGroupTheme = defineTheme({
 			horizontal: { base: 'flex-row' },
 			vertical: { base: 'flex-col' },
 		},
-		variant: { ...blank(buttonVariants), underline: { base: 'flex-wrap gap-1 [--ui-press-scale:1]', item: underlineItem } },
+		variant: { ...blank(buttonVariants), underline: { base: 'flex-wrap gap-[var(--ui-toggle-group-gap,var(--ui-space-1))] [--ui-press-scale:1]', item: underlineItem } },
 		color: blank(Object.keys(variants.color) as (keyof typeof variants.color)[]),
 		size: blank(Object.keys(variants.size) as (keyof typeof variants.size)[]),
 		radius: blank(Object.keys(variants.radius) as (keyof typeof variants.radius)[]),

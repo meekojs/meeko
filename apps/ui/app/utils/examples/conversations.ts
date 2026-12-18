@@ -29,6 +29,13 @@ export const conversationsExamples = {
 }))`,
 	search: `<!-- El servidor busca con «query» y la lista pinta lo que llega -->
 <UIConversations filterable manual model:filter="query" bind:items="results.value" bind:loading="searching.value" />`,
+	actions: `<UIConversations model="current" bind:items="conversations.value">
+  <snippet name="actions" params="item">
+    <UIMenu size="sm" placement="bottom-end" bind:ariaLabel="\`Acciones de \${item.label}\`" bind:items="actionsFor(item)" />
+  </snippet>
+</UIConversations>`,
+	picture: `<!-- En un chat con un solo asistente las iniciales no dicen nada -->
+<UIConversations hidePicture model="current" bind:items="conversations.value" />`,
 }
 
 /** The same examples, in English. */
@@ -63,4 +70,11 @@ export const conversationsEnglishExamples = {
 }))`,
 	search: `<!-- The server searches with "query" and the list paints what comes -->
 <UIConversations filterable manual model:filter="query" bind:items="results.value" bind:loading="searching.value" />`,
+	actions: `<UIConversations model="current" bind:items="conversations.value">
+  <snippet name="actions" params="item">
+    <UIMenu size="sm" placement="bottom-end" bind:ariaLabel="\`Actions of \${item.label}\`" bind:items="actionsFor(item)" />
+  </snippet>
+</UIConversations>`,
+	picture: `<!-- In a chat with a single assistant the initials say nothing -->
+<UIConversations hidePicture model="current" bind:items="conversations.value" />`,
 }

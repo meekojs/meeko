@@ -167,6 +167,8 @@ export interface MonitoringIssueDetail extends Omit<MonitoringIssue, 'trend'> {
 	readonly lastPlatform: string | null
 	readonly lastRequestId: string | null
 	readonly resolvedAt: Date | null
+	/** The note of its last status change, which a new occurrence does not clear. */
+	readonly statusNote: string | null
 	/** Occurrences per UTC day of the last {@link issueDetailDays} days, oldest first. */
 	readonly days: readonly { readonly day: string; readonly occurrences: number }[]
 }
@@ -253,8 +255,8 @@ export async function listMonitoringIssues(db: Queryable, filter: MonitoringIssu
 
 /** An issue with its sample and its days, or `undefined` if it does not exist. */
 export async function monitoringIssueDetail(db: Queryable, id: number): Promise<MonitoringIssueDetail | undefined> {
-	const { rows } = await db.query<IssueRow & { stack: string | null; fingerprint: string; last_platform: string | null; last_request_id: string | null; resolved_at: Date | null; days: { day: string; occurrences: number }[] }>(
-		`SELECT ${issueColumns}, i.stack, i.fingerprint, i.last_platform, i.last_request_id, i.resolved_at,
+	const { rows } = await db.query<IssueRow & { stack: string | null; fingerprint: string; last_platform: string | null; last_request_id: string | null; resolved_at: Date | null; status_note: string | null; days: { day: string; occurrences: number }[] }>(
+		`SELECT ${issueColumns}, i.stack, i.fingerprint, i.last_platform, i.last_request_id, i.resolved_at, i.status_note,
 			ARRAY(
 				SELECT json_build_object('day', to_char(s.day, 'YYYY-MM-DD'), 'occurrences', coalesce(d.occurrences, 0)) FROM generate_series((now() AT TIME ZONE 'UTC')::date - ($2::int - 1), (now() AT TIME ZONE 'UTC')::date, '1 day') AS s(day)
 				LEFT JOIN monitoring_issue_days d ON d.issue_id = i.id AND d.day = s.day::date ORDER BY s.day
@@ -264,11 +266,20 @@ export async function monitoringIssueDetail(db: Queryable, id: number): Promise<
 	)
 	const row = rows[0]
 	if (!row) return undefined
-	return { ...issue(row), stack: row.stack, fingerprint: row.fingerprint, lastPlatform: row.last_platform, lastRequestId: row.last_request_id, resolvedAt: row.resolved_at, days: row.days.map((day) => ({ day: day.day, occurrences: Number(day.occurrences) })) }
+	return { ...issue(row), stack: row.stack, fingerprint: row.fingerprint, lastPlatform: row.last_platform, lastRequestId: row.last_request_id, resolvedAt: row.resolved_at, statusNote: row.status_note, days: row.days.map((day) => ({ day: day.day, occurrences: Number(day.occurrences) })) }
 }
 
-/** Marks an issue open, resolved or ignored. @returns Whether the issue exists. */
-export async function setMonitoringIssueStatus(db: Queryable, id: number, status: MonitoringStatus): Promise<boolean> {
-	const { rowCount } = await db.query(`UPDATE monitoring_issues SET status = $2, resolved_at = CASE WHEN $2 = 'resolved' THEN now() ELSE NULL END WHERE id = $1`, [id, status])
-	return rowCount === 1
+/**
+ * Marks issues open, resolved or ignored in one statement, with the note of the change (`null`
+ * clears the previous one).
+ * @returns The ids that exist, which are the ones changed, in ascending order.
+ */
+export async function setMonitoringIssuesStatus(db: Queryable, ids: readonly number[], status: MonitoringStatus, note: string | null = null): Promise<number[]> {
+	if (!ids.length) return []
+	const { rows } = await db.query<{ id: string }>(
+		`UPDATE monitoring_issues SET status = $2, resolved_at = CASE WHEN $2 = 'resolved' THEN now() ELSE NULL END, status_note = $3
+		WHERE id = ANY($1::bigint[]) RETURNING id`,
+		[ids, status, note],
+	)
+	return rows.map((row) => Number(row.id)).sort((a, b) => a - b)
 }

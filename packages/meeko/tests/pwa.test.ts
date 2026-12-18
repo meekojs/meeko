@@ -6,18 +6,55 @@ import { createContext, runInContext } from 'node:vm'
 
 import type { MeekoConfig, PwaConfig, PwaPrecache } from '../src/framework.ts'
 
+import { activateAppNavigation } from '../src/app/runtime/navigate.ts'
 import { loadMeekoConfig } from '../src/framework/config.ts'
 import { resolveMeekoModules } from '../src/framework/module-loader.ts'
 import { resolvePrecache } from '../src/modules/pwa/module.ts'
+import { followNotificationClicks } from '../src/modules/pwa/notification-clicks.ts'
 import { serviceWorkerSource, uninstallServiceWorkerSource } from '../src/modules/pwa/service-worker.ts'
 import { tempProject } from './helpers/temp-project.ts'
 
 const origin = 'https://example.com'
 
+interface FakePort {
+	postMessage(data: unknown): void
+}
+
 interface FakeClient {
 	readonly url: string
+	readonly visibilityState?: 'hidden' | 'visible'
 	focused?: boolean
 	focus(): void
+	postMessage?(message: unknown, ports: readonly FakePort[]): void
+	navigate?(url: string): Promise<unknown>
+}
+
+/**
+ * A window of the application that records what the worker does with it. `answer` is what the
+ * page replies to each message; without it, the page never answers.
+ */
+function appWindow(url: string, options: { readonly visible?: boolean; readonly answer?: (message: unknown) => unknown; readonly navigate?: (url: string) => Promise<unknown> } = {}) {
+	const log: unknown[] = []
+	const client: FakeClient = {
+		url,
+		visibilityState: options.visible === false ? 'hidden' : 'visible',
+		focus: () => void log.push('focus'),
+		postMessage(message, [port]) {
+			log.push(JSON.parse(JSON.stringify(message)))
+			if (options.answer) port?.postMessage(options.answer(message))
+		},
+		navigate: async (to) => {
+			log.push(`navigate ${to}`)
+			return options.navigate ? options.navigate(to) : client
+		},
+	}
+	return { client, log }
+}
+
+/** A `MessageChannel` whose ports deliver at once, so the tests decide every answer. */
+class FakeMessageChannel {
+	readonly port1 = { onmessage: null as ((event: { data: unknown }) => void) | null, close() {} }
+	readonly port2: FakePort = { postMessage: (data) => this.port1.onmessage?.({ data }) }
 }
 
 /** Runs the source of a worker against fake globals; `dispatch` sends an event and waits for it. */
@@ -52,7 +89,9 @@ function runWorker(source: string, options: { readonly caches?: readonly string[
 			readonly init: unknown,
 		) {}
 	}
-	runInContext(source, createContext({ self, caches, Request, URL, Response: { error: () => 'network error' }, fetch: options.fetch ?? (async () => 'network') }))
+	// The deadline for the pages ends once the answers already sent have arrived: no test waits for it.
+	const timers = { setTimeout: (callback: () => void) => setImmediate(callback), clearTimeout: (timer: NodeJS.Immediate) => clearImmediate(timer) }
+	runInContext(source, createContext({ self, caches, Request, URL, MessageChannel: FakeMessageChannel, ...timers, Response: { error: () => 'network error' }, fetch: options.fetch ?? (async () => 'network') }))
 	return {
 		state,
 		stored,
@@ -110,6 +149,70 @@ describe('the generated service worker', () => {
 		await worker.dispatch('notificationclick', { notification: { close() {}, data: { url: '/m/7' } } })
 		assert.deepEqual([client.focused, worker.state.opened], [true, []])
 	})
+
+	const click = (url: string | undefined) => ({ notification: { close() {}, data: { url } } })
+	const navigated = () => ({ navigated: true })
+
+	for (const [name, url, expected] of [
+		['its page', '/m/7', `${origin}/m/7`],
+		['another site', 'https://evil.example/', `${origin}/panel`],
+	] as const) {
+		test(`a click on a notification with ${name} takes the open window of the application to ${expected}`, async () => {
+			const open = appWindow(`${origin}/a`, { answer: navigated })
+			const worker = runWorker(serviceWorkerSource(application), { clients: [open.client] })
+			await worker.dispatch('notificationclick', click(url))
+			assert.deepEqual([open.log, worker.state.opened], [['focus', { type: 'meeko:notificationclick', url: expected }], []])
+		})
+	}
+
+	test('a click takes the focused window before a visible one, and a visible one before a hidden one', async () => {
+		const hidden = appWindow(`${origin}/a`, { visible: false, answer: navigated })
+		const visible = appWindow(`${origin}/b`, { answer: navigated })
+		const focused = appWindow(`${origin}/c`, { answer: navigated })
+		focused.client.focused = true
+		await runWorker(serviceWorkerSource(application), { clients: [hidden.client, visible.client, focused.client] }).dispatch('notificationclick', click('/m/7'))
+		assert.deepEqual([hidden.log, visible.log, focused.log.length], [[], [], 2])
+		const second = appWindow(`${origin}/b`, { answer: navigated })
+		await runWorker(serviceWorkerSource(application), { clients: [hidden.client, second.client] }).dispatch('notificationclick', click('/m/7'))
+		assert.deepEqual([hidden.log, second.log.length], [[], 2])
+	})
+
+	for (const [name, navigate, log, opened] of [
+		['navigates it as a document', undefined, ['focus', 'message', `navigate ${origin}/m/7`], []],
+		['opens another when it cannot navigate it', () => Promise.reject(new TypeError('not controlled')), ['focus', 'message', `navigate ${origin}/m/7`], [`${origin}/m/7`]],
+		['opens another when the browser loses it', async () => null, ['focus', 'message', `navigate ${origin}/m/7`], [`${origin}/m/7`]],
+	] as const) {
+		test(`a click on a window that does not answer ${name}`, async () => {
+			const open = appWindow(`${origin}/a`, navigate ? { navigate } : {})
+			const worker = runWorker(serviceWorkerSource(application), { clients: [open.client] })
+			await worker.dispatch('notificationclick', click('/m/7'))
+			assert.deepEqual([open.log.map((entry) => (typeof entry === 'string' ? entry : 'message')), worker.state.opened], [log, opened])
+		})
+	}
+
+	test('a push asks the visible windows, sends them the message and stays silent if one asks', async () => {
+		const quiet = appWindow(`${origin}/a`, { answer: () => ({ silent: true }) })
+		const loud = appWindow(`${origin}/b`, { answer: () => ({ silent: false }) })
+		const hidden = appWindow(`${origin}/c`, { visible: false, answer: () => ({ silent: false }) })
+		const worker = runWorker(serviceWorkerSource(application), { clients: [quiet.client, loud.client, hidden.client] })
+		await worker.dispatch('push', pushed('{"title":"Hola","url":"/m/7","data":{"sound":"ding"}}'))
+		const message = { type: 'meeko:push', message: { title: 'Hola', url: '/m/7', data: { sound: 'ding' } } }
+		assert.deepEqual([quiet.log, loud.log, hidden.log], [[message], [message], []])
+		assert.equal(worker.state.notifications[0]?.options.silent, true)
+	})
+
+	for (const [name, clients] of [
+		['no page answers', [appWindow(`${origin}/a`).client]],
+		['every page lets it sound', [appWindow(`${origin}/a`, { answer: () => ({ silent: false }) }).client]],
+		['the page answers something else', [appWindow(`${origin}/a`, { answer: () => 'silent' }).client]],
+		['no window is visible', [appWindow(`${origin}/a`, { visible: false, answer: () => ({ silent: true }) }).client]],
+	] as const) {
+		test(`a push shows the notification as it came when ${name}`, async () => {
+			const worker = runWorker(serviceWorkerSource(application), { clients })
+			await worker.dispatch('push', pushed('{"title":"Hola"}'))
+			assert.deepEqual(JSON.parse(JSON.stringify(worker.state.notifications)), [{ title: 'Hola', options: { data: {}, icon: '/icon.png' } }])
+		})
+	}
 
 	test('stores only the offline page, without cookies, and drops the copy of an earlier build', async () => {
 		const worker = runWorker(serviceWorkerSource({ ...application, offline }), { caches: ['meeko-offline-b1', 'own-cache'] })
@@ -184,6 +287,48 @@ describe('the generated service worker', () => {
 		await worker.dispatch('activate')
 		assert.deepEqual([[...worker.cacheNames], worker.state.unregistered], [['own-cache'], true])
 	})
+})
+
+describe('the page of a clicked notification', () => {
+	/** A mounted application at `/a` that hears its worker; `click` sends what the worker sends. */
+	function page(context: test.TestContext, mounted = true) {
+		const navigations: string[] = []
+		const routes = [{ id: '/m/[id]', file: 'm', layouts: [] }] as never
+		if (mounted) {
+			const release = activateAppNavigation({ routes, browser: { location: { href: `${origin}/a`, origin } } as never, navigate: async (url) => Boolean(navigations.push(url)), report: () => {} })
+			context.after(release)
+		}
+		let listener: ((event: object) => void) | undefined
+		followNotificationClicks({ addEventListener: (_type: string, received: (event: object) => void) => void (listener = received) } as never, origin)
+		return {
+			navigations,
+			/** The answer of the page, or `undefined` when it leaves the message alone. */
+			click(data: unknown): Promise<unknown> {
+				return new Promise((resolve) => {
+					listener?.({ data, ports: [{ postMessage: resolve }] })
+					setImmediate(() => resolve(undefined))
+				})
+			},
+		}
+	}
+
+	test('goes through the client router and tells the worker', async (context) => {
+		const { click, navigations } = page(context)
+		assert.deepEqual(await click({ type: 'meeko:notificationclick', url: `${origin}/m/7` }), { navigated: true })
+		assert.deepEqual(navigations, [`${origin}/m/7`])
+	})
+
+	for (const [name, data, mounted] of [
+		['a URL of another site', { type: 'meeko:notificationclick', url: 'https://evil.example/m/7' }, true],
+		['a URL that does not parse', { type: 'meeko:notificationclick', url: 'nada' }, true],
+		['another message', { type: 'meeko:push', url: `${origin}/m/7` }, true],
+		['a click before the application mounts', { type: 'meeko:notificationclick', url: `${origin}/m/7` }, false],
+	] as const) {
+		test(`leaves ${name} to the worker`, async (context) => {
+			const { click, navigations } = page(context, mounted)
+			assert.deepEqual([await click(data), navigations], [undefined, []])
+		})
+	}
 })
 
 describe('the pwa option', () => {

@@ -23,3 +23,5 @@ pnpm-lock.yaml
 **/tests/fixtures/
 packages/ui/src/color/palette.ts
 packages/ui/since.json
+packages/ui/catalog.json
+packages/meeko/catalog.json

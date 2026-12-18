@@ -9,6 +9,7 @@ import type { attachmentGroupTheme } from '../components/Attachment/Group/theme'
 import type { attachmentTheme } from '../components/Attachment/theme'
 import type { avatarTheme } from '../components/Avatar/theme'
 import type { badgeTheme } from '../components/Badge/theme'
+import type { barListTheme } from '../components/BarList/theme'
 import type { blogArticleTheme } from '../components/Blog/Article/theme'
 import type { blogPostsTheme } from '../components/Blog/Posts/theme'
 import type { breadcrumbTheme } from '../components/Breadcrumb/theme'
@@ -23,6 +24,7 @@ import type { chartTheme } from '../components/Chart/theme'
 import type { checkboxTheme } from '../components/Checkbox/theme'
 import type { codeTheme } from '../components/Code/theme'
 import type { codeBlockTheme } from '../components/CodeBlock/theme'
+import type { colorInputTheme } from '../components/ColorInput/theme'
 import type { comboboxTheme } from '../components/Combobox/theme'
 import type { commandPaletteTheme } from '../components/CommandPalette/theme'
 import type { composerTheme } from '../components/Composer/theme'
@@ -237,6 +239,12 @@ export interface UIDefaults {
 	 * @since 1.12.0 `variant`, `color` y `radius`.
 	 */
 	readonly badge?: UIComponentDefaults<typeof badgeTheme, Pick<VariantProps<typeof badgeTheme>, 'color' | 'radius' | 'variant'>>
+	/**
+	 * `UIBarList`: `class` llega a la lista, y `color`, `size` y `variant` son los valores de base de sus barras; `ui` añade clases a `base`, `item`, `label`, `link`, `value`, `note`, `bar` e `indicator`.
+	 *
+	 * @since 2.4.0
+	 */
+	readonly barList?: UIComponentDefaults<typeof barListTheme, Pick<VariantProps<typeof barListTheme>, 'color' | 'size' | 'variant'>>
 	readonly breadcrumb?: UIComponentDefaults<typeof breadcrumbTheme>
 	/**
 	 * `UIBubble`: `class` llega a la raíz, y `variant` y `align` son sus valores de base; `ui` añade clases a `base`, `content`, `toggle` y `reactions`.
@@ -297,6 +305,13 @@ export interface UIDefaults {
 	 */
 	readonly code?: UIComponentDefaults<typeof codeTheme, Pick<VariantProps<typeof codeTheme>, 'color' | 'size' | 'variant'>>
 	readonly codeBlock?: UIComponentDefaults<typeof codeBlockTheme>
+	/**
+	 * `UIColorInput`: `class` llega a la fila, `ui` a sus slots (`base`, `swatches`, `swatch`, `custom`, `pick`, `picker`, `value`
+	 * y `clear`) y `size` es su valor de base.
+	 *
+	 * @since 2.4.0
+	 */
+	readonly colorInput?: UIComponentDefaults<typeof colorInputTheme, Pick<VariantProps<typeof colorInputTheme>, 'size'>>
 	readonly combobox?: UIComponentDefaults<typeof comboboxTheme, Pick<VariantProps<typeof inputTheme>, UIActionChoices>>
 	readonly commandPalette?: UIComponentDefaults<typeof commandPaletteTheme>
 	/**

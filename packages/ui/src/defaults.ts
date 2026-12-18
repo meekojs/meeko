@@ -11,6 +11,7 @@ import { attachmentGroupTheme } from './app/components/Attachment/Group/theme'
 import { attachmentTheme } from './app/components/Attachment/theme'
 import { avatarTheme } from './app/components/Avatar/theme'
 import { badgeTheme } from './app/components/Badge/theme'
+import { barListTheme } from './app/components/BarList/theme'
 import { blogArticleTheme } from './app/components/Blog/Article/theme'
 import { blogPostsTheme } from './app/components/Blog/Posts/theme'
 import { breadcrumbTheme } from './app/components/Breadcrumb/theme'
@@ -25,6 +26,7 @@ import { chartTheme } from './app/components/Chart/theme'
 import { checkboxTheme } from './app/components/Checkbox/theme'
 import { codeTheme } from './app/components/Code/theme'
 import { codeBlockTheme } from './app/components/CodeBlock/theme'
+import { colorInputTheme } from './app/components/ColorInput/theme'
 import { comboboxTheme } from './app/components/Combobox/theme'
 import { commandPaletteTheme } from './app/components/CommandPalette/theme'
 import { composerTheme } from './app/components/Composer/theme'
@@ -160,6 +162,7 @@ const components = {
 	attachmentGroup: { look: attachmentGroupTheme, variants: ['layout'] },
 	avatar: { look: avatarTheme, variants: ['size', 'variant', 'color', 'radius'] },
 	badge: { look: badgeTheme, variants: ['variant', 'color', 'radius'] },
+	barList: { look: barListTheme, variants: ['color', 'size', 'variant'] },
 	breadcrumb: { look: breadcrumbTheme },
 	bubble: { look: bubbleTheme, variants: ['variant', 'align'] },
 	bubbleGroup: { look: bubbleGroupTheme, variants: ['align'] },
@@ -172,6 +175,7 @@ const components = {
 	checkbox: { look: checkboxTheme, variants: ['size'] },
 	code: { look: codeTheme, variants: ['variant', 'color', 'size'] },
 	codeBlock: { look: codeBlockTheme },
+	colorInput: { look: colorInputTheme, variants: ['size'] },
 	combobox: { look: comboboxTheme, props: inputValues },
 	commandPalette: { look: commandPaletteTheme },
 	composer: { look: composerTheme, variants: ['size', 'radius'] },

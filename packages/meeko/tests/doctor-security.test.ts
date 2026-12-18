@@ -116,6 +116,18 @@ test('without Git or a build, the checks that need them are skipped and said so'
 	assert.ok(empty.skipped.some((reason) => /meeko build/.test(reason)))
 })
 
+test('without meeko.config the server checks of Meeko Framework are skipped and said so', async (t) => {
+	const root = await mkdtemp(join(tmpdir(), 'meeko-doctor-security-noconfig-'))
+	t.after(() => rm(root, { recursive: true, force: true }))
+	const { 'meeko.config.ts': _config, ...withoutConfig } = hardened
+	await writeProjectFiles(root, withoutConfig)
+	execFileSync('git', ['init', '--quiet'], { cwd: root })
+	const report = await auditProjectSecurity(root)
+	assert.deepEqual(summary(report.findings), [])
+	assert.equal(report.ok, true)
+	assert.ok(report.skipped.some((reason) => /meeko\.config/.test(reason) && /CSP/.test(reason)))
+})
+
 test('doctor --security prints the fix of each finding and exits with 1 when one is high or medium', async (t) => {
 	const run = (...args: string[]) => promisify(execFile)(process.execPath, ['--import', 'tsx', join(process.cwd(), 'src/cli.ts'), 'doctor', ...args], { windowsHide: true, timeout: 60_000 })
 	const { root: clean } = await audit(t)

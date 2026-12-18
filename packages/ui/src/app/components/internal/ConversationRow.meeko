@@ -16,7 +16,7 @@
 	/** Past this many, the count says only that there are more. */
 	const maxShownUnread = 99
 
-	const props = defineProps<{ item: UIConversation; time: string; ui?: Readonly<Record<string, string | undefined>> }>()
+	const props = defineProps<{ item: UIConversation; time: string; picture?: boolean; ui?: Readonly<Record<string, string | undefined>> }>()
 
 	const text = uiMessages().conversations
 
@@ -29,7 +29,10 @@
 </script>
 
 <template>
-	<span bind:class="classes.picture({ class: props.ui?.picture })">
+	<span
+		if:when="props.picture !== false"
+		bind:class="classes.picture({ class: props.ui?.picture })"
+	>
 		<Avatar
 			decorative
 			bind:name="props.item.label"

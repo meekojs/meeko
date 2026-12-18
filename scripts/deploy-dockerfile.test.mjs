@@ -67,3 +67,24 @@ test('deploy/Dockerfile construye todos los paquetes del workspace que cargan o 
 		assert.deepEqual(missing, [], `${readManifest(app).name} necesita estos paquetes construidos, y faltan en los filtros de deploy/Dockerfile`)
 	}
 })
+
+/** Las instrucciones de la etapa `name` de `deploy/Dockerfile`, hasta la siguiente `FROM`. */
+function dockerfileStage(name) {
+	const dockerfile = readFileSync(join(root, 'deploy', 'Dockerfile'), 'utf8')
+	const stage = new RegExp(`^FROM \\S+ AS ${name}\\n([\\s\\S]*?)(?=^FROM |(?![\\s\\S]))`, 'm').exec(dockerfile)?.[1]
+	assert.ok(stage, `deploy/Dockerfile no tiene la etapa ${name}: revisa esta prueba`)
+	return stage
+}
+
+/**
+ * Sin `MEEKO_MONITORING_RELEASE`, los errores llegan al dashboard sin versión y no se sabe si son
+ * anteriores al despliegue que los corrige (#533). La imagen la fija con el commit que construye.
+ */
+test('las imágenes que sirven una app fijan MEEKO_MONITORING_RELEASE con la revisión que construye build-images.sh', () => {
+	for (const stage of ['web', 'dashboard']) {
+		const instructions = dockerfileStage(stage)
+		assert.match(instructions, /^ARG REVISION$/m, stage)
+		assert.match(instructions, /^ENV MEEKO_MONITORING_RELEASE=\$\{REVISION\}$/m, stage)
+	}
+	assert.match(readFileSync(join(root, 'deploy', 'build-images.sh'), 'utf8'), /--build-arg "REVISION=\$revision"/)
+})
