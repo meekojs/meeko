@@ -6,10 +6,10 @@ import type { AppManifest, Schema, ServerApp } from '../src/framework-server.ts'
 import { createServerApp, defineApiRoute, defineServerRuntime, detectFileType, MemorySessionStore, safeFileName, SessionManager, UploadedFile } from '../src/framework-server.ts'
 
 const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]
-const bytes = (...parts: (number[] | string)[]): Uint8Array => new Uint8Array(parts.flatMap((part) => (typeof part === 'string' ? [...new TextEncoder().encode(part)] : part)))
+const bytes = (...parts: (number[] | string)[]): Uint8Array<ArrayBuffer> => new Uint8Array(parts.flatMap((part) => (typeof part === 'string' ? [...new TextEncoder().encode(part)] : part)))
 
 test('detectFileType reads the type from the first bytes, never from the name or the declared type', async () => {
-	const cases: [label: string, content: Uint8Array, expected: string | undefined][] = [
+	const cases: [label: string, content: Uint8Array<ArrayBuffer>, expected: string | undefined][] = [
 		['png', bytes(png), 'image/png'],
 		['jpeg', bytes([0xff, 0xd8, 0xff, 0xe0, 0, 16]), 'image/jpeg'],
 		['gif', bytes('GIF89a', [1, 0]), 'image/gif'],
