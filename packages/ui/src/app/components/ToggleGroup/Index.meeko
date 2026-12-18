@@ -54,7 +54,9 @@
 	}
 	/** With `iconOnly` an item with an icon is a square named by its label; one without it keeps its text. */
 	const iconOnly = (item: UIToggleGroupItem<Value>): boolean => props.iconOnly === true && path(item) !== undefined && !snippets.item
-	const itemClass = (item: UIToggleGroupItem<Value>): string => toggleTheme({ ...choice.value, iconOnly: iconOnly(item), class: classes.value.item({ class: theme.ui.item }) })
+	// `underline` is a look of the group, not of a button: its items are `ghost` buttons that the group strips of their background.
+	const itemChoice = computed(() => ({ ...choice.value, variant: choice.value.variant === 'underline' ? ('ghost' as const) : choice.value.variant }))
+	const itemClass = (item: UIToggleGroupItem<Value>): string => toggleTheme({ ...itemChoice.value, iconOnly: iconOnly(item), class: classes.value.item({ class: theme.ui.item }) })
 
 	function choose(item: UIToggleGroupItem<Value>): void {
 		if (disabled(item)) return
