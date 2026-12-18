@@ -292,3 +292,22 @@ test('meeko check sees imports.appDirs in components and imports.sharedDirs in s
 		await rm(root, { recursive: true, force: true })
 	}
 })
+
+test('meeko check rejects a component tag whose name the script imports only as a type (MEEK156), and the alias it proposes passes', async () => {
+	const page = (imported: string) => `<template>\n\t<Badge bind:label="badge.label" />\n</template>\n\n<script lang="ts">\nimport type { ${imported} } from '../../shared/types'\n\nconst badge: ${imported.split(' as ').at(-1)} = { label: 'Hola' }\n</script>\n`
+	const root = await project('check-type-only-component-', {
+		'shared/types.ts': 'export interface Badge {\n\tlabel: string\n}\n',
+		'app/components/Badge.meeko': '<template>\n\t<b>{props.label}</b>\n</template>\n\n<script lang="ts">\nconst props = defineProps<{ label: string }>()\n</script>\n',
+		'app/pages/index.meeko': page('Badge'),
+	})
+	try {
+		// The global declarations give `Badge` a value for TypeScript, but at run time the page has none: it answered 500.
+		await assert.rejects(checkFrameworkProject(root), (error: Error) => /MEEK156/.test(error.message) && /import type \{ Badge as BadgeData \}/.test(error.message))
+		await writeFile(join(root, 'app', 'pages', 'index.meeko'), page('Badge as BadgeData'))
+		const compiled = await compileWithAutoImports(page('Badge as BadgeData'), join(root, 'app', 'pages', 'index.meeko'), {}, 'server')
+		assert.match(compiled.code, /^import \* as Badge from "\.\.\/components\/Badge\.meeko";/m, 'with the alias, the component is autoimported')
+		await checkFrameworkProject(root)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
