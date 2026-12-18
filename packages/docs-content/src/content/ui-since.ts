@@ -86,6 +86,8 @@ function componentOf(path: string): string | undefined {
 interface ReleaseNames {
 	readonly exports: ReadonlySet<string>
 	readonly components: ReadonlyMap<string, ReadonlySet<string>>
+	/** The events that each component declares with `defineEmits` or emits with `emit('name')`. */
+	readonly events: ReadonlyMap<string, ReadonlySet<string>>
 	/** The words of the declaration of a type in any module; `undefined` when the release does not declare it. */
 	readonly typeWords: (name: string) => ReadonlySet<string> | undefined
 	/** Whether any module says a word. */
@@ -133,6 +135,22 @@ function declarationWords(text: string, name: string): string[] {
 	return []
 }
 
+/** The events that a source declares: the keys or items of `defineEmits` and the names of the `emit('name')` calls. */
+function emittedEvents(text: string): string[] {
+	const declared = [...text.matchAll(/defineEmits\s*(?:<|\()/g)].flatMap((match) => {
+		const open = match.index + match[0].length - 1
+		const close = text[open] === '<' ? '>' : ')'
+		let depth = 0
+		for (let index = open; index < text.length; index++) {
+			// `=>` closes no angle bracket: it types a callback inside the declaration.
+			if (text[index] === text[open] && text[index - 1] !== '=') depth++
+			else if (text[index] === close && text[index - 1] !== '=' && --depth === 0) return words(text.slice(open, index))
+		}
+		return []
+	})
+	return [...declared, ...[...text.matchAll(/\bemit\(\s*['"`]([\w$:-]+)['"`]/g)].map((match) => match[1]!)]
+}
+
 /**
  * A prop counts as named when any source of its component says it: the component, its folder, a module that names
  * `UI<Name>Props`, where 1.8 declared them, or a declaration that those import from the types of another component,
@@ -142,6 +160,7 @@ function declarationWords(text: string, name: string): string[] {
 function releaseNames(files: ReadonlyMap<string, string>): ReleaseNames {
 	const exported = new Set<string>()
 	const components = new Map<string, Set<string>>()
+	const events = new Map<string, Set<string>>()
 	const sources = new Map([...files].filter(([path]) => path.endsWith('.ts')))
 	const modules = new Map([...sources].map(([path, text]) => [path, new Set(words(text))] as const))
 	for (const [path, names] of modules) if (isEntry(path)) for (const name of names) exported.add(name)
@@ -151,7 +170,9 @@ function releaseNames(files: ReadonlyMap<string, string>): ReleaseNames {
 		const folder = path.endsWith('/Index.meeko') ? path.slice(0, path.lastIndexOf('/') + 1) : undefined
 		const named = new Set(words(text))
 		const own = [...modules.keys()].filter((module) => (folder && module.startsWith(folder)) || modules.get(module)!.has(`${component}Props`))
+		const emitted = new Set(emittedEvents(text))
 		for (const module of own) {
+			for (const name of emittedEvents(sources.get(module)!)) emitted.add(name)
 			for (const name of modules.get(module)!) named.add(name)
 			// The props that a component inherits are those of the declarations that it imports from the types of another component, nothing more: following whole modules would reach the shared themes and date a prop before it existed.
 			for (const { specifier, names } of importedNames(sources.get(module)!)) {
@@ -161,6 +182,7 @@ function releaseNames(files: ReadonlyMap<string, string>): ReleaseNames {
 			}
 		}
 		components.set(component, named)
+		events.set(component, emitted)
 	}
 	const declared = new Map<string, ReadonlySet<string> | undefined>()
 	const typeWords = (name: string): ReadonlySet<string> | undefined => {
@@ -170,16 +192,18 @@ function releaseNames(files: ReadonlyMap<string, string>): ReleaseNames {
 		}
 		return declared.get(name)
 	}
-	return { exports: exported, components, typeWords, says: (word) => [...modules.values()].some((names) => names.has(word)) }
+	return { exports: exported, components, events, typeWords, says: (word) => [...modules.values()].some((names) => names.has(word)) }
 }
 
 /**
  * Whether a release has a member of a component. A field is looked for in the types that declare it today and, when
  * the release has none of them, in every module: as with the props, it may date too early, never too late.
  */
-function namesMember(release: ReleaseNames, component: string, { word, types = [] }: UISymbolMember): boolean {
+function namesMember(release: ReleaseNames, component: string, { name, word, types = [] }: UISymbolMember): boolean {
 	const named = release.components.get(component)
 	if (!named) return false
+	// An event is named by what the component declares or emits: a prop of the same name, `copy`, does not date it.
+	if (name.startsWith('on:')) return release.events.get(component)?.has(word) === true
 	if (named.has(word)) return true
 	if (!types.length) return false
 	const declared = types.map(release.typeWords)

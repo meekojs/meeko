@@ -10,7 +10,8 @@
 		"1.18.0": ["DateFieldIssue","DateFieldSnippets","DateFieldThemeProps","DateSegmentKind","NumberInputModel","UIContainerCenter","UIDateFieldProps","UIHeaderMenuMode","UIMergeOptions","UINumberInputModelAs","UIOptionalRouteTarget","UIProgressThreshold","UseScrolledOptions","dateFieldTheme","useScrolled"],
 		"2.0.0": ["BlogArticleThemeProps","BlogPostsThemeProps","LayoutDocsColumnsThemeProps","LayoutDocsThemeProps","ModalUrlOptions","PageFeedbackThemeProps","PostMetaThemeProps","UIAccount","UIAccountSwitcherProps","UIAutoFieldControl","UIAutoFieldProps","UIBlogArticleProps","UIBlogArticleSnippets","UIBlogAuthor","UIBlogImage","UIBlogPost","UIBlogPostsLayout","UIBlogPostsProps","UIBlogPostsSnippets","UIBlogTag","UIConversation","UIConversationsProps","UIConversationsSnippets","UILayoutChatSnippets","UILayoutDashboardSnippets","UILayoutDocsProps","UILayoutLandingSnippets","UIPageFeedbackProps","UIPageHeaderLayout","UIPageTag","UIPostMetaProps","UISidebarAccount","UISidebarAccounts","UISidebarUser","accountSwitcherTheme","blogArticleTheme","blogPostsTheme","conversationsTheme","layoutDocsColumnsTheme","layoutDocsTheme","pageFeedbackTheme","postMetaTheme"],
 		"2.1.0": ["ModalParam","ModalParamOptions","TourThemeProps","UIErrorsForm","UIFieldGroupLayout","UIFormErrorsProps","UISettingsGroup","UISettingsModalProps","UISettingsModalSnippets","UISettingsSection","UITourCloseReason","UITourItem","UITourProps","UITourSnippets","formErrorsTheme","settingsModalTheme","tourTheme","useModalParam"],
-		"2.2.0": ["FileInputThemeProps","FileRejection","PopoverSlots","RadioGroupSnippets","RejectedFile","UIFieldWidth","UIFileInputProps","fileInputTheme"]
+		"2.2.0": ["FileInputThemeProps","FileRejection","PopoverSlots","RadioGroupSnippets","RejectedFile","UIFieldWidth","UIFileInputProps","fileInputTheme"],
+		"unreleased": ["BarListThemeProps","UIBarListColor","UIBarListItem","UIBarListProps","UIBarListSize","UIBarListVariant","barListTheme"]
 	},
 	"components": {
 		"UIAccordion": { "since": "1.15.0", "props": {
@@ -64,6 +65,11 @@
 			"1.12.0": ["color","radius"]
 		}, "members": {
 			"1.8.0": ["snippet:default"]
+		} },
+		"UIBarList": { "since": "unreleased", "props": {
+			"unreleased": ["color","format","items","label","max","size","variant"]
+		}, "members": {
+			"unreleased": ["items.href","items.key","items.label","items.note","items.to","items.value"]
 		} },
 		"UIBlogArticle": { "since": "2.0.0", "props": {
 			"2.0.0": ["author","date","dateLabel","description","headingLevel","image","readingMinutes","tags","title"]
@@ -142,8 +148,8 @@
 		"UICodeBlock": { "since": "1.8.0", "props": {
 			"1.8.0": ["code","copiedLabel","copy","copyAriaLabel","copyFailedLabel","copyLabel","html","label","labelLang","lang","mode","textLang","uiLang","verdict","verdictLabel","wrap"]
 		}, "members": {
-			"1.8.0": ["on:copy","snippet:default"],
-			"unreleased": ["on:copyError"]
+			"1.8.0": ["snippet:default"],
+			"unreleased": ["on:copy","on:copyError"]
 		} },
 		"UICombobox": { "since": "1.8.0", "props": {
 			"1.8.0": ["by","clearLabel","clearable","color","disabled","field","filter","groupBy","id","invalid","label","listClass","max","multiple","name","offset","options","placeholder","placement","required","searchable"],
@@ -175,8 +181,8 @@
 		"UIContextMenu": { "since": "1.15.0", "props": {
 			"1.15.0": ["disabled","focusable","items","label","surface"]
 		}, "members": {
-			"1.15.0": ["items.color","items.disabled","items.download","items.href","items.hreflang","items.icon","items.label","items.lang","items.match","items.onSelect","items.params","items.rel","items.resolve","items.search","items.separator","items.shortcut","items.target","items.title","items.to","items.value","model","on:close","on:select","snippet:default","snippet:item"],
-			"1.18.0": ["items.prefetch"],
+			"1.15.0": ["items.color","items.disabled","items.download","items.href","items.hreflang","items.icon","items.label","items.lang","items.match","items.onSelect","items.params","items.rel","items.resolve","items.search","items.separator","items.shortcut","items.target","items.title","items.to","items.value","model","on:select","snippet:default","snippet:item"],
+			"1.18.0": ["items.prefetch","on:close"],
 			"2.0.0": ["items.checked","items.description"]
 		} },
 		"UIConversations": { "since": "2.0.0", "props": {
@@ -289,7 +295,8 @@
 			"1.15.0": ["closeDelay","label","offset","openDelay","placement","surface","triggerClass","triggerId"],
 			"2.2.0": ["lazy","loadingDelay"]
 		}, "members": {
-			"1.15.0": ["model","on:close","on:toggle","snippet:anchor","snippet:default","snippet:trigger"],
+			"1.15.0": ["model","on:toggle","snippet:anchor","snippet:default","snippet:trigger"],
+			"1.18.0": ["on:close"],
 			"2.2.0": ["snippet:error","snippet:loading"]
 		} },
 		"UIIconButton": { "since": "1.10.0", "props": {
@@ -448,7 +455,8 @@
 			"1.16.0": ["beforeDismiss"],
 			"2.1.0": ["lazy","loadingDelay"]
 		}, "members": {
-			"1.8.0": ["model","on:close","snippet:default","snippet:footer"],
+			"1.8.0": ["model","snippet:default","snippet:footer"],
+			"1.18.0": ["on:close"],
 			"2.1.0": ["on:ready","snippet:error","snippet:loading"]
 		} },
 		"UINavigationMenu": { "since": "1.15.0", "props": {
@@ -515,7 +523,7 @@
 			"2.2.0": ["lazy","loadingDelay"]
 		}, "members": {
 			"1.8.0": ["model","on:toggle","snippet:anchor","snippet:default","snippet:trigger"],
-			"1.10.0": ["on:close"],
+			"1.18.0": ["on:close"],
 			"2.2.0": ["snippet:error","snippet:loading"]
 		} },
 		"UIPostMeta": { "since": "2.0.0", "props": {
@@ -663,8 +671,8 @@
 			"1.8.0": ["id","items","label","labelledBy"],
 			"2.2.0": ["lazy","loadingDelay"]
 		}, "members": {
-			"1.8.0": ["items.disabled","items.label","items.value","model","on:change","on:shown","snippet:panel","snippet:tab"],
-			"2.2.0": ["snippet:error","snippet:loading"]
+			"1.8.0": ["items.disabled","items.label","items.value","model","on:change","snippet:panel","snippet:tab"],
+			"2.2.0": ["on:shown","snippet:error","snippet:loading"]
 		} },
 		"UIText": { "since": "1.16.0", "props": {
 			"1.16.0": ["align","as","color","font","size","truncate","weight","wrap"]
