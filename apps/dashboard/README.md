@@ -75,7 +75,7 @@ Con `MEEKO_MONITORING_SAMPLE` (de `0` a `1`, desde `@meekojs/meeko` 2.0), la apl
 
 `POST /api/mcp` es un servidor MCP (`defineMcpServer` de Meeko, sin sesión) para que Claude Code, dentro del repositorio de una aplicación, lea sus errores y los arregle sin copiar nada del dashboard. Tiene cuatro herramientas:
 
-- `list_errors`: por proyecto, estado y texto, con la versión en la que ocurrió cada uno por última vez (`lastRelease`). Sale de `MEEKO_MONITORING_RELEASE` de la aplicación; las imágenes de `deploy/Dockerfile` la fijan con su commit, y otra aplicación sin ella envía sus errores sin versión.
+- `list_errors`: por proyecto, estado y texto, con la versión en la que ocurrió cada uno por primera vez (`firstRelease`) y por última (`lastRelease`). Sale de `MEEKO_MONITORING_RELEASE` de la aplicación; las imágenes de `deploy/Dockerfile` la fijan con su commit, y otra aplicación sin ella envía sus errores sin versión.
 - `get_error`: la pila, la página, la versión, la nota del último cambio de estado (`statusNote`) y las veces de cada uno de los últimos 30 días que tuvo alguna.
 - `set_error_status`: resuelve tras arreglarlos, ignora o reabre hasta 100 errores a la vez (`ids`), con una nota opcional que dice por qué (el commit del arreglo o el motivo de ignorarlos). La nota se guarda en cada uno (`status_note`, migración `021_monitoring_status_note`) y un cambio sin ella la borra; si un error resuelto vuelve a ocurrir, la conserva. Responde los ids que cambió (`updated`) y los que no existen (`notFound`).
 - `get_performance`: la latencia y las Web Vitals por ruta de un proyecto, como la pantalla **Rendimiento** (7, 30 o 90 días). Con un proyecto que no existe responde `PROJECT_NOT_FOUND` con la lista, en vez de mostrar otro.

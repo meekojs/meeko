@@ -66,6 +66,17 @@ describe('MCP server of the errors', { skip: skipWithoutDatabase, timeout: 120_0
 		assert.equal(open.total, 0)
 	})
 
+	test('an error says the release that first reported it and the one that last did', async () => {
+		const project = await createMonitoringProject(isolated.db, 'releases')
+		const report = (release: string) => recordErrorReports(isolated.db, project.id, { environment: 'production', release, reports: [{ kind: 'request', name: 'Error', message: 'boom', fingerprint: 'dddd0001', requestId: 'req-1', count: 1 }] })
+		await report('v1')
+		await report('v2')
+
+		const { errors } = await withTools(async (call) => call('list_errors', { project: 'releases' }))
+
+		assert.deepEqual([errors[0].firstRelease, errors[0].lastRelease], ['v1', 'v2'])
+	})
+
 	test('get_error gives only the days with occurrences', async () => {
 		const projectId = await projectWithErrors('quiet', ['aaaa0001'])
 		await isolated.db.query(`INSERT INTO monitoring_issue_days (issue_id, day, occurrences) SELECT id, (now() AT TIME ZONE 'UTC')::date - 10, 4 FROM monitoring_issues WHERE project_id = $1`, [projectId])

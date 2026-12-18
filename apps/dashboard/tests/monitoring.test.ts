@@ -83,6 +83,7 @@ function issueDetail(overrides: Partial<IssueDetail> = {}): IssueDetail {
 		occurrences: 3,
 		firstSeen: '2026-12-01T10:00:00.000Z',
 		lastSeen: '2026-12-07T10:00:00.000Z',
+		firstRelease: 'abc123',
 		lastRelease: 'abc123',
 		lastPath: null,
 		stack: 'TypeError: x is undefined\n    at load (cart.js:1:2)',
