@@ -13,7 +13,7 @@ export const clarityTagUrl = 'https://www.clarity.ms/tag/'
 
 /**
  * Carga Microsoft Clarity con la decisión guardada del visitante: es la etiqueta oficial, con
- * `consentv2` antes de que llegue el script. Sin decisión, o si rechazó, Clarity no guarda cookies
+ * `consentv2` y las etiquetas `locale` y `consent` antes de que llegue el script. Sin decisión, o si rechazó, Clarity no guarda cookies
  * y trata cada vista como una sesión. Un navegador automatizado (`navigator.webdriver`, el de las e2e)
  * no la carga.
  *
@@ -29,7 +29,11 @@ export function loadClarity(projectId: string, host: ClarityHost): boolean {
 	if (host.navigator.webdriver === true || host.window.clarity) return false
 	const queue: unknown[][] = []
 	host.window.clarity = Object.assign((...args: unknown[]) => void queue.push(args), { q: queue })
-	host.window.clarity('consentv2', consentSignal(readConsent(host.document.cookie)))
+	const consent = readConsent(host.document.cookie)
+	host.window.clarity('consentv2', consentSignal(consent))
+	// Tags to filter recordings and heatmaps: the language of the page and the reader's decision.
+	host.window.clarity('set', 'locale', host.document.documentElement.lang || 'unknown')
+	host.window.clarity('set', 'consent', consent ?? 'pending')
 	const script = host.document.createElement('script')
 	script.async = true
 	script.src = clarityTagUrl + encodeURIComponent(projectId)

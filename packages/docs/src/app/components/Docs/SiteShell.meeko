@@ -5,6 +5,7 @@
 
 	import type { DocsShellView } from '../../../runtime/shell'
 
+	import { clarityEvent } from '../../../consent'
 	import { metricsActive, normalizeQuery, sendMetric, storedQuery } from '../../../metrics/state'
 	import { dismissCookie, moderateNavigation, useDocsModeration } from '../../../runtime/state'
 	import * as DocsShell from './Shell.meeko'
@@ -60,7 +61,7 @@
 	}
 
 	// The filter is a search of the guide: once the reader stops typing for 1.5 s (never per key), its
-	// normalized query and the pages it matched are counted, once per query. A query that looks like
+	// normalized query and the pages it matched are counted, once per query, and Clarity gets an event. A query that looks like
 	// personal data or a secret is never sent (the server drops it too).
 	let searchTimer: ReturnType<typeof setTimeout> | undefined
 	let recorded = ''
@@ -68,9 +69,12 @@
 		if (searchTimer !== undefined) clearTimeout(searchTimer)
 		searchTimer = undefined
 		const text = storedQuery(query.value)
-		if (text.length < 2 || text === recorded || !metricsActive()) return
+		if (text.length < 2 || text === recorded) return
 		recorded = text
-		sendMetric('/api/docs/search', { q: text, locale: linkLocale === 'en' ? 'en' : 'es', results: groups.value.reduce((count, group) => count + group.items.length, 0) })
+		const results = groups.value.reduce((count, group) => count + group.items.length, 0)
+		// Clarity only learns that a search happened and whether it found anything, never its text.
+		clarityEvent(results ? 'docs_search' : 'docs_search_empty')
+		if (metricsActive()) sendMetric('/api/docs/search', { q: text, locale: linkLocale === 'en' ? 'en' : 'es', results })
 	}
 	onMounted(() => {
 		effect(() => {
