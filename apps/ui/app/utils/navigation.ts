@@ -76,6 +76,7 @@ export const navigation = [
 			{ label: 'Stat', href: '/components/stat', description: 'Cifra clave con tendencia', en: { label: 'Stat', description: 'Key figure with a trend' } },
 			{ label: 'Sparkline', href: '/components/sparkline', description: 'Tendencia en una línea', en: { label: 'Sparkline', description: 'A trend in one line' } },
 			{ label: 'Chart', href: '/components/chart', description: 'Barras, líneas, áreas y circular en SVG', en: { label: 'Chart', description: 'Bar, line, area and pie charts in SVG' } },
+			{ label: 'BarList', href: '/components/bar-list', description: 'Un total repartido en filas con su barra', en: { label: 'BarList', description: 'A total shared out in rows with a bar' } },
 			{ label: 'DescriptionList', href: '/components/description-list', description: 'Pares de nombre y valor', en: { label: 'DescriptionList', description: 'Name and value pairs' } },
 			{ label: 'Item', href: '/components/item', description: 'Fila con medio, título, descripción y acciones', en: { label: 'Item', description: 'Row with media, title, description and actions' } },
 			{ label: 'Text', href: '/components/text', description: 'Texto con su elemento y la escala tipográfica', en: { label: 'Text', description: 'Text with its element and the type scale' } },
