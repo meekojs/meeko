@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import type { ClarityHost } from '../src/clarity'
 
-import { consentCookie, loadClarity, readConsent, setClarityConsent } from '../src/clarity'
+import { clarityEvent, consentCookie, loadClarity, readConsent, setClarityConsent } from '../src/clarity'
 
 interface FakeScript {
 	async: boolean
@@ -16,6 +16,7 @@ function fakeHost({ webdriver = false, cookie = '', hostname = 'ui.meekojs.com' 
 		window: {} as ClarityHost['window'],
 		document: {
 			cookie,
+			documentElement: { lang: 'es' },
 			createElement: () => ({ async: false, src: '' }),
 			head: { append: (script: FakeScript) => void scripts.push(script) },
 		} as unknown as ClarityHost['document'],
@@ -28,11 +29,11 @@ function fakeHost({ webdriver = false, cookie = '', hostname = 'ui.meekojs.com' 
 const denied = { ad_Storage: 'denied', analytics_Storage: 'denied' }
 const granted = { ad_Storage: 'denied', analytics_Storage: 'granted' }
 
-test('loadClarity sends the stored decision before its script arrives and inserts the project tag once', async (t) => {
-	for (const [cookie, consent] of [
-		['', denied],
-		['meeko_consent=denied', denied],
-		['theme=dark; meeko_consent=granted', granted],
+test('loadClarity sends the stored decision and its tags before its script arrives and inserts the project tag once', async (t) => {
+	for (const [cookie, consent, tag] of [
+		['', denied, 'pending'],
+		['meeko_consent=denied', denied, 'denied'],
+		['theme=dark; meeko_consent=granted', granted, 'granted'],
 	] as const) {
 		await t.test(cookie || 'no decision', () => {
 			const { host, scripts } = fakeHost({ cookie })
@@ -43,7 +44,11 @@ test('loadClarity sends the stored decision before its script arrives and insert
 			assert.equal(loaded, true)
 			assert.equal(again, false)
 			assert.deepEqual(scripts, [{ async: true, src: 'https://www.clarity.ms/tag/zupgpd1puh' }])
-			assert.deepEqual(host.window.clarity?.q, [['consentv2', consent]])
+			assert.deepEqual(host.window.clarity?.q, [
+				['consentv2', consent],
+				['set', 'locale', 'es'],
+				['set', 'consent', tag],
+			])
 		})
 	}
 })
@@ -87,8 +92,19 @@ test('setClarityConsent stores the decision and sends it to Clarity', () => {
 	setClarityConsent('granted', host)
 
 	assert.match(host.document.cookie, /^meeko_consent=granted; /)
-	assert.deepEqual(host.window.clarity?.q, [
-		['consentv2', denied],
+	assert.deepEqual(host.window.clarity?.q?.slice(-2), [
 		['consentv2', granted],
+		['set', 'consent', 'granted'],
 	])
+})
+
+test('clarityEvent reaches Clarity only where it is loaded', () => {
+	const { host } = fakeHost()
+	loadClarity('zupgpd1puh', host)
+
+	clarityEvent('docs_search_empty', host.window)
+	clarityEvent('docs_search', {})
+	clarityEvent('docs_search', undefined)
+
+	assert.deepEqual(host.window.clarity?.q?.at(-1), ['event', 'docs_search_empty'])
 })

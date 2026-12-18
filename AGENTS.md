@@ -18,6 +18,7 @@ Meeko es un monorepo pnpm con el framework, sus paquetes opcionales y sus webs. 
 | [docs/issues-and-project.md](docs/issues-and-project.md)     | Trabajar con incidencias y el tablero.                                                       |
 | [docs/releasing.md](docs/releasing.md)                       | Publicar una versión.                                                                        |
 | [docs/technology-detection.md](docs/technology-detection.md) | Cambiar `poweredBy` o registrar Meeko en Wappalyzer, BuiltWith y similares.                  |
+| [docs/clarity-review.md](docs/clarity-review.md)             | Revisar Clarity o cambiar el agente que propone mejoras con sus datos.                       |
 
 Si cambias algo que estos archivos describen, actualízalos en el mismo commit. Cada regla vive en un solo sitio: enlázala, no la copies.
 

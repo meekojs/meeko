@@ -9,7 +9,7 @@ export type ClarityConsent = 'denied' | 'granted'
 /** Lo que `loadClarity` y `setClarityConsent` usan de `window`, `document`, `navigator` y `location`, para probarlos sin navegador. */
 export interface ClarityHost {
 	readonly window: { clarity?: ClarityCommand & { q?: unknown[][] } }
-	readonly document: Pick<Document, 'cookie' | 'createElement' | 'head'>
+	readonly document: Pick<Document, 'cookie' | 'createElement' | 'documentElement' | 'head'>
 	readonly navigator: { readonly webdriver?: boolean }
 	readonly location: Pick<Location, 'hostname' | 'protocol'>
 }
@@ -72,6 +72,27 @@ export function consentSignal(choice: ClarityConsent | undefined): { ad_Storage:
 export function setClarityConsent(choice: ClarityConsent, host: Pick<ClarityHost, 'document' | 'location' | 'window'>): void {
 	host.document.cookie = consentCookie(choice, host.location)
 	host.window.clarity?.('consentv2', consentSignal(choice))
+	host.window.clarity?.('set', 'consent', choice)
+}
+
+/**
+ * Los eventos propios que las webs envían a Clarity, para filtrar grabaciones y mapas de calor
+ * (Filters → Custom events). Nunca llevan el texto buscado ni otro dato del visitante.
+ */
+export type ClarityEvent = 'docs_search' | 'docs_search_empty' | 'feedback_helpful' | 'feedback_not_helpful'
+
+/**
+ * Envía un evento a Clarity; no hace nada si Clarity no está cargado (desarrollo, e2e, dashboard).
+ *
+ * @param name El evento.
+ * @param target El `window` de la página; por defecto, el del navegador.
+ * @example
+ * ```ts
+ * clarityEvent(results ? 'docs_search' : 'docs_search_empty')
+ * ```
+ */
+export function clarityEvent(name: ClarityEvent, target: ClarityHost['window'] | undefined = typeof window === 'undefined' ? undefined : (window as ClarityHost['window'])): void {
+	target?.clarity?.('event', name)
 }
 
 /**

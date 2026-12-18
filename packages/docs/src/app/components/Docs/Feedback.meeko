@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { useI18n } from '@meekojs/i18n'
 
+	import { clarityEvent } from '../../../consent'
 	import { feedbackInput, metricsLimits, useDocsMetrics } from '../../../metrics/state'
 
 	// «¿Te sirvió?» al final de una página: sí o no y un comentario opcional. Con JavaScript se envía
@@ -19,6 +20,7 @@
 		submit: async (values) => {
 			const response = await fetch(action, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(values), credentials: 'same-origin' })
 			if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status })
+			clarityEvent(values.helpful ? 'feedback_helpful' : 'feedback_not_helpful')
 			return (await response.json()) as { saved: boolean }
 		},
 		errorMessage: (failure) => ((failure as { status?: number }).status === 429 ? t('shell.feedback.rateLimited') : t('shell.feedback.failed')),
