@@ -61,7 +61,7 @@ test('UILayoutAuth: variant card puts the panel on the card recipe, the page on 
 	const html = await render(context, 'variant="card"', everything)
 	assert.ok(classesOf(html, 'min-h-\\(--ui-viewport-height\\)').includes('ui-surface-neutral'))
 	const panel = classesOf(html, 'ui-surface-raised')
-	for (const name of ['p-(--card-padding)', '[--card-padding:var(--ui-space-6)]', 'border-ui-border', 'bg-ui-surface']) assert.ok(panel.includes(name), name)
+	for (const name of ['p-(--card-padding)', '[--card-padding:var(--ui-card-padding,var(--ui-space-6))]', 'border-ui-border', 'bg-ui-surface']) assert.ok(panel.includes(name), name)
 	// The brand, the heading and the form are inside the panel; the footer is not.
 	const start = html.indexOf('ui-surface-raised')
 	const end = html.indexOf('<p>Terms</p>')

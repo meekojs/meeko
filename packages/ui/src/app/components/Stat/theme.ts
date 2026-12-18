@@ -34,12 +34,12 @@ export const dataDetail = [dataValue, dataTerm]
  */
 export const statTheme = defineTheme({
 	slots: {
-		base: [dataList, 'content-start gap-1'],
-		label: dataTerm,
+		base: [dataList, 'content-start gap-[var(--ui-stat-gap,var(--ui-space-1))]'],
+		label: [dataTerm, 'text-[length:var(--ui-stat-label-size,var(--ui-font-size-sm))]'],
 		/** The <UIHint> after the label, a space away from its text. */
 		hint: 'ms-1',
-		value: [dataValue, 'text-2xl/[inherit] font-semibold tracking-tight'],
-		detail: dataDetail,
+		value: [dataValue, 'text-[length:var(--ui-stat-value-size,var(--ui-font-size-2xl))]/[inherit] font-[var(--ui-stat-value-weight,var(--ui-font-weight-semibold))] tracking-tight'],
+		detail: [dataDetail, 'text-[length:var(--ui-stat-detail-size,var(--ui-font-size-sm))]'],
 		/** The change and its period, on one line that wraps. */
 		change: 'm-0 flex flex-wrap items-baseline gap-x-1.5 text-sm/[inherit] text-ui-muted',
 		/** The arrow and the signed change, in the colour of its direction. */

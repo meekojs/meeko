@@ -218,36 +218,41 @@ Lo que un componente hace igual que los demás. Una regla nueva se escribe aquí
 
 Un componente con algo propio que personalizar lo lee de una familia `--ui-<componente>-*`, declarada en `tokens.css` sobre los tokens globales: cambiar la familia retoca sólo ese componente, y cambiar el token global lo cambia todo. Las props eligen tratamiento y semántica (`variant`, `color`, `size`, `radius`) entre los valores de la receta del componente, nunca un color ni un tamaño libres.
 
-| Familia                      | Qué pinta                                                                                                                                       |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--ui-avatar-*`              | `UIAvatar`: `size-sm`, `-md` y `-lg`, y `font-size-*` de las iniciales; el color y el radio son `variant`, `color` y `radius`.                  |
-| `--ui-copy-button-*`         | Opcionales, sin valor: sustituyen el color del resultado de `UICopyButton` (`copied-color`, `failed-color`), si el texto no va sobre un sólido. |
-| `--ui-progress-*`            | `<progress>`: `height`, `radius`, `track`, `color`, y el ancho y la vuelta de la barra indeterminada.                                           |
-| `--ui-meter-*`               | `<meter>`: `height`, `radius`, `track` y el color de cada región (`optimum`, `suboptimum`, `even-less-good`).                                   |
-| `--ui-file-*`                | `<input type="file">`: el texto y el botón, con el aspecto de un `UIButton` secundario `sm`.                                                    |
-| `--ui-navigation-progress-*` | La barra de una navegación del router: `height` (0 la quita), `color`, `error-color`, `delay` y `duration`, sólo para la hoja sin el módulo.    |
-| `--ui-navigation-menu-*`     | `NavigationMenu`: `column-width`, el ancho de cada columna del panel.                                                                           |
-| `--ui-sidebar-*`             | `Sidebar`: `width` del panel, `width-icon` de su carril de iconos y `top`, donde empieza bajo una cabecera.                                     |
-| `--ui-split-view-*`          | `SplitView`: `list-min-width` y `detail-min-width`, los anchos mínimos de la lista y del detalle cuando van uno junto al otro, desde `lg`.      |
-| `--ui-scroll-area-*`         | `ScrollArea`: `max-height-sm` a `-xl` (los valores de `maxHeight`), y `thumb` y `track`, opcionales.                                            |
-| `--ui-resizable-*`           | `Resizable`: `handle-size` de la línea entre paneles, `hit-area` de su zona de arrastre y `grip-width` y `grip-length` del asa.                 |
-| `--ui-carousel-*`            | `Carousel`: `gap` entre diapositivas y `vertical-height` del visor de un carrusel vertical.                                                     |
-| `--ui-message-scroller-*`    | `MessageScroller`: `gap` entre mensajes y `padding` de la lista.                                                                                |
-| `--ui-questionnaire-*`       | `Questionnaire`: `gap` entre el progreso, la pregunta y los botones.                                                                            |
-| `--ui-tour-width`            | `Tour`: el ancho del panel de cada paso.                                                                                                        |
-| `--ui-hover-card-*`          | `HoverCard`: `width` y los retrasos de apertura y de cierre (`open-delay`, `close-delay`).                                                      |
-| `--ui-input-otp-*`           | `InputOTP`: `caret-duration`, lo que tarda en parpadear el cursor de la casilla activa.                                                         |
-| `--ui-skeleton-*`            | `Skeleton`: `circle-size` y `rect-height`, el lado de `shape="circle"` y el alto de `shape="rect"`.                                             |
-| `--ui-scroll-fade-size`      | El ancho del difuminado de una fila que desborda (`ui-scroll-fade-x`).                                                                          |
-| `--ui-kbd-*`                 | `Kbd`: `min-width`, el ancho mínimo de una tecla.                                                                                               |
-| `--ui-spinner-size-*`        | `Spinner`: `sm`, `md` y `lg`.                                                                                                                   |
-| `--ui-item-media-*`          | `Item`: `size-sm` y `-md`, el lado del medio (icono, avatar o imagen).                                                                          |
-| `--ui-item-padding-x`        | `Item`: relleno lateral de la fila; sin declarar, cae al de cada `size`. `UIItemGroup flush` lo pone a 0.                                       |
-| `--ui-bubble-*`              | `Bubble`: `max-width` en una conversación y `lines`, las líneas que muestra plegada.                                                            |
-| `--ui-marker-*`              | `Marker`: `dot-size` de los puntos y `dot-duration` de su latido.                                                                               |
-| `--ui-attachment-*`          | `Attachment`: el medio por tamaño, el ancho de la tarjeta (`card-width-*`), `card-ratio`, `scroll-width` y `grid-min`.                          |
-| `--ui-trace-*`               | `Trace`: `marker-size`, el círculo de cada paso que su línea une con el siguiente.                                                              |
-| `--ui-chart-*`               | `Chart`: las alturas (`height-*`), las barras, las líneas y sus marcas, el área, el atenuado y `category-width`. La paleta, en Color.           |
+| Familia                      | Qué pinta                                                                                                                                                                  |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ui-card-*`                | `UICard`, opcionales: `padding` (sustituye al de la prop `padding`), `title-size`, `description-size` y `header-gap`.                                                      |
+| `--ui-stat-*`                | `UIStat`, opcionales: `value-size`, `value-weight`, `label-size`, `detail-size` y `gap`, además de `intrinsic-width` y `trend-width`.                                      |
+| `--ui-table-*`               | `UITable`, opcionales: `font-size`, `cell-padding-x`, `cell-padding-y` (sustituyen a `density`), `header-background`, `header-color`, `footer-background`, y `column-min`. |
+| `--ui-button-*`              | Botones (`UIButton`, `UIIconButton`, `UICopyButton`), opcionales: `text-transform` y `tracking`, sin tocar los demás controles.                                            |
+| `--ui-menu-*`                | `UIMenu`, `UIContextMenu` y `UIMenubar`, opcionales: `min-width` del panel, y en cada ítem `font-size`, `gap` y `icon-color`.                                              |
+| `--ui-avatar-*`              | `UIAvatar`: `size-sm`, `-md` y `-lg`, y `font-size-*` de las iniciales; el color y el radio son `variant`, `color` y `radius`.                                             |
+| `--ui-copy-button-*`         | Opcionales, sin valor: sustituyen el color del resultado de `UICopyButton` (`copied-color`, `failed-color`), si el texto no va sobre un sólido.                            |
+| `--ui-progress-*`            | `<progress>`: `height`, `radius`, `track`, `color`, y el ancho y la vuelta de la barra indeterminada.                                                                      |
+| `--ui-meter-*`               | `<meter>`: `height`, `radius`, `track` y el color de cada región (`optimum`, `suboptimum`, `even-less-good`).                                                              |
+| `--ui-file-*`                | `<input type="file">`: el texto y el botón, con el aspecto de un `UIButton` secundario `sm`.                                                                               |
+| `--ui-navigation-progress-*` | La barra de una navegación del router: `height` (0 la quita), `color`, `error-color`, `delay` y `duration`, sólo para la hoja sin el módulo.                               |
+| `--ui-navigation-menu-*`     | `NavigationMenu`: `column-width`, el ancho de cada columna del panel.                                                                                                      |
+| `--ui-sidebar-*`             | `Sidebar`: `width` del panel, `width-icon` de su carril de iconos y `top`, donde empieza bajo una cabecera.                                                                |
+| `--ui-split-view-*`          | `SplitView`: `list-min-width` y `detail-min-width`, los anchos mínimos de la lista y del detalle cuando van uno junto al otro, desde `lg`.                                 |
+| `--ui-scroll-area-*`         | `ScrollArea`: `max-height-sm` a `-xl` (los valores de `maxHeight`), y `thumb` y `track`, opcionales.                                                                       |
+| `--ui-resizable-*`           | `Resizable`: `handle-size` de la línea entre paneles, `hit-area` de su zona de arrastre y `grip-width` y `grip-length` del asa.                                            |
+| `--ui-carousel-*`            | `Carousel`: `gap` entre diapositivas y `vertical-height` del visor de un carrusel vertical.                                                                                |
+| `--ui-message-scroller-*`    | `MessageScroller`: `gap` entre mensajes y `padding` de la lista.                                                                                                           |
+| `--ui-questionnaire-*`       | `Questionnaire`: `gap` entre el progreso, la pregunta y los botones.                                                                                                       |
+| `--ui-tour-width`            | `Tour`: el ancho del panel de cada paso.                                                                                                                                   |
+| `--ui-hover-card-*`          | `HoverCard`: `width` y los retrasos de apertura y de cierre (`open-delay`, `close-delay`).                                                                                 |
+| `--ui-input-otp-*`           | `InputOTP`: `caret-duration`, lo que tarda en parpadear el cursor de la casilla activa.                                                                                    |
+| `--ui-skeleton-*`            | `Skeleton`: `circle-size` y `rect-height`, el lado de `shape="circle"` y el alto de `shape="rect"`.                                                                        |
+| `--ui-scroll-fade-size`      | El ancho del difuminado de una fila que desborda (`ui-scroll-fade-x`).                                                                                                     |
+| `--ui-kbd-*`                 | `Kbd`: `min-width`, el ancho mínimo de una tecla.                                                                                                                          |
+| `--ui-spinner-size-*`        | `Spinner`: `sm`, `md` y `lg`.                                                                                                                                              |
+| `--ui-item-media-*`          | `Item`: `size-sm` y `-md`, el lado del medio (icono, avatar o imagen).                                                                                                     |
+| `--ui-item-padding-x`        | `Item`: relleno lateral de la fila; sin declarar, cae al de cada `size`. `UIItemGroup flush` lo pone a 0.                                                                  |
+| `--ui-bubble-*`              | `Bubble`: `max-width` en una conversación y `lines`, las líneas que muestra plegada.                                                                                       |
+| `--ui-marker-*`              | `Marker`: `dot-size` de los puntos y `dot-duration` de su latido.                                                                                                          |
+| `--ui-attachment-*`          | `Attachment`: el medio por tamaño, el ancho de la tarjeta (`card-width-*`), `card-ratio`, `scroll-width` y `grid-min`.                                                     |
+| `--ui-trace-*`               | `Trace`: `marker-size`, el círculo de cada paso que su línea une con el siguiente.                                                                                         |
+| `--ui-chart-*`               | `Chart`: las alturas (`height-*`), las barras, las líneas y sus marcas, el área, el atenuado y `category-width`. La paleta, en Color.                                      |
 
 Los estilos de los elementos nativos van en la base, con `:where()`: especificidad cero, así que cualquier regla de la aplicación gana.
 
@@ -325,5 +330,9 @@ Para una marca propia, `ui.tokens` o una hoja de la app:
 	--ui-radius-md: 0.5rem;
 }
 ```
+
+Para retocar la densidad o la letra de un componente, declara su familia (`--ui-<componente>-*`, véase «Tokens de componente») en `:root` o en un contenedor: las variables cubren color, tamaño, espacio, radio y letra, sin declarar nada se ve como siempre y no dependen del HTML interno del componente. Un cambio de estructura es una variante, no una variable.
+
+Orden: `ui.tokens` y variables globales, familia del componente, props y variantes, y como último recurso `class` y `ui`.
 
 Para retocar un componente concreto, `class` (el elemento raíz) y la prop `ui`, con clases por slot: `<UICard bind:ui="{ title: 'pricing-title' }">`. Las clases `.meeko-ui-*` y los atributos `data-*` que sólo daban estilo ya no existen; la [guía de migración](https://meekojs.com/docs/ui-api#migración-desde-las-clases-retiradas) da su equivalente.
