@@ -18,6 +18,7 @@ export type UICodeBlockVerdict = 'bad' | 'good'
  * Props de `<UICodeBlock>`: código con etiqueta, lenguaje, veredicto y botón de copiar. `html` recibe
  * un `<pre>` ya resaltado (Shiki, por ejemplo) y el snippet `default`, marcado propio; `code` es lo que
  * se copia. `mode="log"` es una salida de texto: `role="log"`, líneas partidas y sin botón por defecto.
+ * Desde `2.4`, al copiar emite `copy` (el texto copiado) o `copyError` (el error), como `<UICopyButton>`.
  * `ui` añade clases a sus slots: `base`, `head` (la cabecera), `verdict`, `label`, `lang`, `copy`, `code`
  * (el `<pre>` que pinta desde `code`) y `content` (el que envuelve `html` o el snippet).
  *
@@ -26,6 +27,7 @@ export type UICodeBlockVerdict = 'bad' | 'good'
  * ```html
  * <UICodeBlock code="pnpm add @meekojs/ui" lang="sh" label="Instalación" />
  * <UICodeBlock bind:code="source" bind:html="highlighted" lang="ts" verdict="good" />
+ * <UICodeBlock code="pnpm add @meekojs/ui" on:copy="() => track('copy_code')" />
  * ```
  */
 export type UICodeBlockProps = UIThemeProps<
