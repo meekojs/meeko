@@ -26,6 +26,7 @@ function sameUser(given: string, expected: string): boolean {
 // `next` or back to the login page with the error, which `useForm({ action: '/api/auth/login' })`
 // paints.
 export default defineApiRoute({
+	auth: 'public',
 	body: loginInput,
 	response: loginResult,
 	// The default since 1.8, explicit: another site cannot log the browser into an account (login CSRF).

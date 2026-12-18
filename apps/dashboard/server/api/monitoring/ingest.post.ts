@@ -10,6 +10,7 @@ const ingestLimit = 120
 // applications. It is the only route open without the administrator session: a server sends no
 // `Origin` and no cookie, so the key of its project (`Authorization: Bearer mk_…`) is the proof.
 export default defineApiRoute({
+	auth: 'public',
 	body: errorBatchSchema,
 	response: ingestResult,
 	status: 202,
