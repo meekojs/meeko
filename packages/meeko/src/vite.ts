@@ -1,6 +1,7 @@
 import type { Plugin } from 'vite'
 
 import { createHash } from 'node:crypto'
+import { realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -97,6 +98,25 @@ function hotCodeSignature(code: string, css: string): string {
 	let stripped = code.replaceAll(/\?meeko-style=[0-9a-f]{64}/g, '')
 	if (css) stripped = stripped.split(JSON.stringify(css)).join('')
 	return createHash('sha256').update(stripped).digest('hex').slice(0, 16)
+}
+
+/**
+ * Whether `file` is inside one of the project's source roots. Vite reports the real path of a file,
+ * so a layer linked or installed by a package manager is also compared by the real path of its root.
+ */
+function inSourceRoot(file: string, sourceRoots: readonly string[]): boolean {
+	const within = (root: string): boolean => {
+		const path = relative(root, file)
+		return path !== '..' && !path.startsWith('../') && !path.startsWith('..\\') && !isAbsolute(path)
+	}
+	return sourceRoots.some((root) => {
+		if (within(root)) return true
+		try {
+			return within(realpathSync(root))
+		} catch {
+			return false
+		}
+	})
 }
 
 function defaultFsDeny(): Promise<string[]> {
@@ -260,9 +280,9 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 	const resolveAlias = async (context: { resolve(source: string, importer?: string, options?: { skipSelf?: boolean }): Promise<{ id: string } | null> }, id: string, importer: string, ssr: boolean, options?: object): Promise<{ id: string } | null> => {
 		if (id.startsWith('.') || id.startsWith('/') || id.startsWith('\0') || isAbsolute(id) || !id.includes('/')) return null
 		const importerFile = importer.replace(/[?#].*$/, '')
-		// A package's own `#imports` and paths are its business.
-		if (/[\\/]node_modules[\\/]/.test(importerFile)) return null
 		const project = await projectAliases()
+		// A package's own `#imports` and paths are its business, unless it is a layer of the project.
+		if (/[\\/]node_modules[\\/]/.test(importerFile) && !inSourceRoot(importerFile, project.sourceRoots)) return null
 		const match = matchPathAlias(project.aliases, id)
 		if (!match) return null
 		const scope = aliasImporterScope(importerFile, project.sourceRoots)
