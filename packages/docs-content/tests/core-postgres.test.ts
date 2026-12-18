@@ -1,6 +1,7 @@
 // The PostgreSQL pieces of the core (`@meekojs/meeko/postgres`, `/postgres/testing` and
 // `createSqlDrivers`) against a real server. They live here because this package has `pg` and a
 // development database; the core depends on neither. Skipped without DATABASE_URL.
+import { SqlAccountStore } from '@meekojs/meeko/auth'
 import { migrate } from '@meekojs/meeko/postgres'
 import { temporarySchema } from '@meekojs/meeko/postgres/testing'
 import { createApiKey, createSqlDrivers, sqlAuthSchema, SqlSessionStore, verifyApiKey } from '@meekojs/meeko/server'
@@ -146,5 +147,27 @@ describe('the PostgreSQL pieces of the core', { skip: skipWithoutDatabase }, () 
 		// A renewal that races with the revocation does not bring the grant back.
 		await Promise.all([store.deleteGrant('g1'), store.replaceGrant(next('late'), current)])
 		assert.equal(await store.findGrant('g1'), undefined)
+	})
+
+	test('createSqlDrivers keeps the accounts: one email per account, one of several sign-ups and conditional updates wins', async (t) => {
+		const { db } = await temporarySchema(t, { ...options, migrations: { '001_auth.sql': sqlAuthSchema } })
+		const accounts = new SqlAccountStore(createSqlDrivers(db).accounts)
+
+		const signUps = await Promise.all(['ada@example.com', 'ADA@example.com', ' ａｄａ@example.com', 'Ada@Example.com'].map((email) => accounts.create({ email, passwordHash: 'scrypt$hash', extra: { name: 'Ada' } })))
+		const ada = signUps.find((result) => result !== 'email-taken')
+		assert.equal(signUps.filter((result) => result === 'email-taken').length, 3)
+		assert.ok(ada)
+		assert.deepEqual(await accounts.findByEmail('ADA@EXAMPLE.COM'), ada)
+		assert.ok(!JSON.stringify(ada).includes('scrypt$hash'))
+
+		const steps = await Promise.all([1, 2, 3, 4].map((step) => accounts.update(ada.id, { totpLastUsedStep: step, recoveryCodeDigests: [`d${step}`] }, { expectedUpdatedAt: ada.updatedAt })))
+		const winner = steps.find((result) => result !== undefined)
+		assert.equal(steps.filter((result) => result !== undefined).length, 1)
+		assert.ok(winner && winner.updatedAt > ada.updatedAt)
+		assert.deepEqual(await accounts.findById(ada.id), winner)
+
+		await db.query("UPDATE meeko_accounts SET extra_json = 'not json'")
+		await assert.rejects(accounts.findById(ada.id), /Corrupt account record/)
+		assert.deepEqual([await accounts.delete(ada.id), await accounts.delete(ada.id)], [true, false])
 	})
 })
