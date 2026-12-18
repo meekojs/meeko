@@ -4,6 +4,7 @@ import { metricsRateLimits, searchHandler, searchInput } from 'meeko-docs/metric
 // Una búsqueda del filtro de la guía, confirmada tras una pausa al escribir: la consulta normalizada
 // y cuántas páginas encontró. Responde 204 siempre.
 export default defineApiRoute({
+	auth: 'public',
 	body: searchInput,
 	status: 204,
 	rateLimit: metricsRateLimits.search,

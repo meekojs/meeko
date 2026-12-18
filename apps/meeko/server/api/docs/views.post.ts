@@ -7,6 +7,7 @@ import { readPage } from '../../content/db'
 // cookies, IP or identifiers: it adds one to the page and the UTC day. A hidden page, or one the
 // snapshot does not have, is not counted. It answers 204 in every case.
 export default defineApiRoute({
+	auth: 'public',
 	body: viewInput,
 	status: 204,
 	rateLimit: metricsRateLimits.view,

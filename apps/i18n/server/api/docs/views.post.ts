@@ -7,6 +7,7 @@ import { navigation } from '../../../app/utils/navigation'
 // IP ni identificadores: sólo suma uno a la página y al día (UTC). /en/… cuenta como inglés y el
 // árabe del laboratorio (/ar/playground), como /playground. Responde 204 siempre.
 export default defineApiRoute({
+	auth: 'public',
 	body: viewInput,
 	status: 204,
 	rateLimit: metricsRateLimits.view,

@@ -38,6 +38,8 @@ const manifest: AppManifest = {
 			{ kind: 'api', file: '/server/api/empty.get.ts', pathname: '/api/empty', method: 'GET', clientKey: 'empty' },
 			{ kind: 'api', file: '/server/api/typo.get.ts', pathname: '/api/typo', method: 'GET', clientKey: 'typo' },
 			{ kind: 'api', file: '/server/api/ask.get.ts', pathname: '/api/ask', method: 'GET', clientKey: 'ask' },
+			{ kind: 'api', file: '/server/api/open.get.ts', pathname: '/api/open', method: 'GET', clientKey: 'open' },
+			{ kind: 'api', file: '/server/api/misspelt.get.ts', pathname: '/api/misspelt', method: 'GET', clientKey: 'misspelt' },
 		],
 		rpc: [{ kind: 'rpc', file: '/server/rpc/refund.ts', id: 'refund', pathname: '/_meeko/rpc/refund' }],
 		socket: [],
@@ -67,6 +69,9 @@ const modules: Record<string, unknown> = {
 	'/server/api/empty.get.ts': guarded(can([])),
 	'/server/api/typo.get.ts': guarded(can(['orders.reed'])),
 	'/server/api/ask.get.ts': { default: defineApiRoute({ contentType: 'response', handler: async () => Response.json(await hasPermission('orders.refund' as never)) }) },
+	'/server/api/open.get.ts': { default: defineApiRoute({ auth: 'public', contentType: 'response', handler: () => Response.json({ ok: true }) }) },
+	// A typo that plain JavaScript or a cast lets through.
+	'/server/api/misspelt.get.ts': { default: defineApiRoute({ auth: 'requierd' as never, contentType: 'response', handler: () => Response.json({ ok: true }) }) },
 	'/server/rpc/refund.ts': { default: defineRpc({ auth: can('orders.refund'), handler: () => undefined }) },
 }
 
@@ -144,6 +149,13 @@ test('a route that cannot be checked fails closed as a server fault', async (con
 	const bare = await serve(context, {})
 	assert.equal((await get(bare.app, '/api/refund', await login(bare.app, 'admin'))).status, 500)
 	assert.match(String(bare.errors[0]), /declare auth\.access and auth\.roles/)
+})
+
+test('auth: "public" serves anyone, and a value Meeko does not know fails closed', async (context) => {
+	const { app, errors } = await serve(context)
+	assert.equal((await get(app, '/api/open')).status, 200)
+	assert.equal((await get(app, '/api/misspelt')).status, 500)
+	assert.match(String(errors[0]), /"requierd"/)
 })
 
 test('requirePermission redirects a visitor, refuses a user without it and renders the page with it', async (context) => {
