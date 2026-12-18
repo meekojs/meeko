@@ -10,6 +10,7 @@ import type { BuildAppData } from './app-manifest'
 import type { PrerenderIndex } from './prerender'
 
 import { hydrationModules } from '../server/runtime/module-preload'
+import { documentHeadInput } from '../shared/head'
 import { cloudflareEntrySource } from './adapter-templates'
 import { buildDataFile, frameworkClientEntry, frameworkNodeEntry, portableErrorPage, portableRoutes } from './app-manifest'
 import { assetKey } from './asset-key'
@@ -18,6 +19,7 @@ import { adapterOutput, assertBuildAdapter, bundledAdapters, clientOutput, cloud
 import { clientCodeSplitting } from './client-chunks'
 import { cloudflareAssetsDirectory, cloudflarePrerenderDirectory, wranglerConfig, wranglerSource } from './cloudflare-build'
 import { discoverConfiguredRoutes, loadConfiguredModules } from './config'
+import { configuredContentSecurityPolicy, configuredSite, warnBlockedResources } from './csp-build-warnings'
 import { resolvedDocument, resolveSiteOrigin } from './module-loader'
 import { writeModulePublicFiles } from './module-public-files'
 import { prepareProject } from './prepare-project'
@@ -239,6 +241,13 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	// The routes whose options name sitemapEntries: only their modules are loaded to evaluate it.
 	const sitemapRoutes = siteFiles.sitemap ? await sitemapEntryRoutes(await discoverConfiguredRoutes(root)) : new Set<string>()
 	const { sitemap: declared } = await prerenderForBuild(root, `${nodeTarget}/index.mjs`, prerenderStaging, { sitemapRoutes })
+	await warnBlockedResources({
+		policy: configuredContentSecurityPolicy(config, adapter),
+		site: configuredSite(config),
+		prerenderDirectory: resolve(root, prerenderStaging),
+		clientDirectory,
+		head: documentHeadInput(resolvedDocument(config, modules)),
+	})
 	if (siteFiles.sitemap && origin) {
 		const index = JSON.parse(await readFile(resolve(root, prerenderStaging, 'manifest.json'), 'utf8')) as PrerenderIndex
 		const urls = await sitemapUrls({
