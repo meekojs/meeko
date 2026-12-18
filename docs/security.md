@@ -15,6 +15,7 @@ Una vulnerabilidad se comunica por el informe privado ([SECURITY.md](../SECURITY
 - Las consultas SQL van siempre parametrizadas.
 - `X-Forwarded-*` sólo se lee con la confianza en proxies declarada (`MEEKO_TRUST_PROXY`).
 - No insertes HTML sin sanear ni construyas órdenes de shell con datos externos.
+- Una URL que da un tercero (webhook, vista previa, importar por URL, imagen remota) se pide con `safeFetch` de `@meekojs/meeko/server`, nunca con `fetch`: rechaza las direcciones internas y de metadatos, fija la IP comprobada y revisa cada redirección. Sólo Node fija la IP; lo que garantizan Bun, Deno y workerd está en su JSDoc.
 
 ## Núcleo
 
