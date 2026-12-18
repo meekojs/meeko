@@ -67,6 +67,22 @@
 		"es": "Ocupado: cambia el icono por el spinner, anuncia `aria-busy` y bloquea la activación sin quitarle el foco.",
 		"en": "Busy: swaps the icon for the spinner, announces `aria-busy` and blocks the action without taking its focus."
 	},
+	"badge": {
+		"es": "Insignia sobre la esquina del botón: un número (artículos del carrito, avisos sin leer) o `true` para un punto sin cifra. Con `0`, un número negativo, `false` o sin ella, no se pinta. Es decorativa (`aria-hidden`): el número llega a los lectores de pantalla en el nombre accesible, `\"<label>, <número>\"`, y no en el tooltip. El punto no dice nada por sí solo: nómbralo con `badgeLabel`. Se oculta mientras `loading`.",
+		"en": "Badge on the corner of the button: a number (cart items, unread alerts) or `true` for a dot without a figure. With `0`, a negative number, `false` or without it, nothing is painted. It is decorative (`aria-hidden`): the number reaches screen readers in the accessible name, `\"<label>, <number>\"`, and not in the tooltip. A dot says nothing by itself: name it with `badgeLabel`. It is hidden while `loading`."
+	},
+	"badgeMax": {
+		"es": "Tope visual del número de `badge`: por encima se pinta `\"<tope>+\"` (`99+`); el nombre accesible conserva la cifra real. `99` por defecto.",
+		"en": "Visual cap of the number of `badge`: above it paints `\"<cap>+\"` (`99+`); the accessible name keeps the real figure. `99` by default."
+	},
+	"badgeLabel": {
+		"es": "Texto de la insignia para los lectores de pantalla, que se añade al nombre accesible tras `label` (`\"Avisos, 3 sin leer\"`) y sustituye al número. Obligatorio en la práctica con el punto (`badge` en `true`).",
+		"en": "Text of the badge for screen readers, added to the accessible name after `label` (`\"Alerts, 3 unread\"`) and replacing the number. Required in practice with the dot (`badge` set to `true`)."
+	},
+	"badgeColor": {
+		"es": "Color de la insignia: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`; `\"danger\"` por defecto.",
+		"en": "Color of the badge: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`; `\"danger\"` by default."
+	},
 	"class": {
 		"es": "Clases adicionales del botón o del enlace; equivale a `ui.base`.",
 		"en": "Additional classes of the button or the link; the same as `ui.base`."

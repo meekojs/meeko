@@ -11,11 +11,22 @@
 			"title": "Toggle, danger, loading and sizes",
 			"text": "With <code>pressed</code>, a button is a toggle: it renders <code>aria-pressed</code> and the active look. A link does not take it. <code>tooltip=\"false\"</code> removes the tooltip when the context already explains the action; the name is still <code>label</code>."
 		},
+		"badge": {
+			"title": "Badge with a number",
+			"text": "With <code>badge</code> a badge sits on the corner: a number, or a dot with <code>true</code>. With <code>0</code> it is not painted, and above <code>badgeMax</code> (<code>99</code> by default) it paints <code>99+</code>. It is decorative: the number reaches screen readers in the accessible name, “Alerts, 3”, or with <code>badgeLabel</code> (“Alerts, 3 unread”), which a dot needs because it says nothing by itself. While <code>loading</code>, it is hidden. In the demo, “Alerts” marks them as read and “New alert” adds one."
+		},
 		"a11y": {
 			"title": "Accessibility",
 			"text": "Without visible text, <code>label</code> is the only thing that names the action: give it a concrete verb (“Close”, “Delete file”) rather than the name of the icon. The tooltip repeats that text for pointer and keyboard users, but does not announce it twice. <code>pressed</code> exposes the state with <code>aria-pressed</code>, so the label must not change when it is activated."
 		},
 		"demo": {
+			"alerts": "Alerts",
+			"cart": "Cart",
+			"messages": "Messages",
+			"messagesNews": "there is news",
+			"favorites": "Favorites",
+			"favoritesNew": "3 new",
+			"newAlert": "New alert",
 			"openMenu": "Open the menu",
 			"close": "Close",
 			"confirm": "Confirm",
