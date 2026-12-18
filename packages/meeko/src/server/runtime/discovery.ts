@@ -4,6 +4,7 @@ import type { ServerErrorObserver } from '../errors'
 import type { RpcDefinition } from '../rpc/contracts'
 import type { Schema } from '../schema'
 import type { ServerPlatform } from './platform'
+import type { PublicRateLimit } from './rate-limit'
 import type { RequestContext, ServerFetch } from './request-context'
 import type { SessionManager } from './sessions'
 
@@ -12,6 +13,7 @@ import { errorResponse, finish, setRateLimitRoute } from '../contract-runtime'
 import { ApiError, reportServerError } from '../errors'
 import { dispatchRpc, dispatchRpcLocally } from '../rpc/runtime'
 import { requestPathname } from './env'
+import { publicRateLimitOptions } from './rate-limit'
 import { activeRequestOf, createRequestContext, deriveContext, idempotencyKeyOf, withRequestContext } from './request-context'
 
 /**
@@ -368,6 +370,12 @@ export interface ServerDispatcherOptions<S = unknown> {
 	platform?: ServerPlatform
 	/** Observa los fallos internos sin exponer sus detalles a los clientes. */
 	onError?: ServerErrorObserver
+	/**
+	 * Límite de las mutaciones de API y de los RPC sin `auth: "required"` ni `{ can }` que no declaran
+	 * su `rateLimit` (desde `2.4`), como `publicRateLimit` de `server/runtime.ts`.
+	 * @since 2.4.0
+	 */
+	publicRateLimit?: PublicRateLimit | undefined
 }
 
 function exportedDefinition(module: unknown): unknown {
@@ -383,7 +391,7 @@ function methodNotAllowed(requestId: string, allowed: readonly string[]): Respon
 }
 
 /** Dispatches API and RPC through the same request context and security pipeline. */
-export function createContextDispatcher<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError'>): (context: RequestContext<S>) => Promise<Response> {
+export function createContextDispatcher<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError' | 'publicRateLimit'>): (context: RequestContext<S>) => Promise<Response> {
 	const dispatch = createDispatch(options)
 	return (context) => dispatch(context, false) as Promise<Response>
 }
@@ -392,8 +400,9 @@ export function createContextDispatcher<S>(options: Pick<ServerDispatcherOptions
  * The dispatcher of {@link createContextDispatcher}; with `local`, a successful JSON answer is a
  * {@link LocalReply} instead of a `Response`.
  */
-function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError'>): (context: RequestContext<S>, local: boolean) => Promise<Response | LocalReply> {
+function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError' | 'publicRateLimit'>): (context: RequestContext<S>, local: boolean) => Promise<Response | LocalReply> {
 	if (typeof options.load !== 'function') throw new TypeError('Server dispatch requires a module loader')
+	const publicLimit = publicRateLimitOptions(options.publicRateLimit)
 	const api = apiRoutes(options.manifest.api)
 	const load = options.load
 	// Each endpoint runs with its context bound, for getRequestContext(); a local call from SSR keeps
@@ -408,8 +417,8 @@ function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' 
 				if (!endpoint) throw new ApiError('NOT_FOUND', 404)
 				if (request.method !== 'POST') return finish(methodNotAllowed(context.requestId, ['POST']), context)
 				const definition = exportedDefinition(await load(endpoint.file)) as RpcDefinition<Schema | undefined, Schema | undefined, S>
-				// Only `rateLimit` reads the route of its counter.
-				if (definition?.rateLimit) setRateLimitRoute(context, rpcName(endpoint))
+				// Only a rate limit, the route's own or the public one, reads the route of its counter.
+				if (definition?.rateLimit || publicLimit) setRateLimitRoute(context, rpcName(endpoint), publicLimit)
 				return local ? dispatchRpcLocally(definition, context, options.sessions, options.onError) : dispatchRpc(definition, context, options.sessions, options.onError)
 			}
 			const allowed: ApiMethod[] = []
@@ -422,7 +431,7 @@ function createDispatch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' 
 					continue
 				}
 				const definition = exportedDefinition(await load(endpoint.file)) as ApiRouteDefinition<Schema | undefined, Schema | undefined, Schema | undefined, Schema | undefined, S>
-				if (definition?.rateLimit) setRateLimitRoute(context, `api ${apiName(endpoint)}`)
+				if (definition?.rateLimit || publicLimit) setRateLimitRoute(context, `api ${apiName(endpoint)}`, publicLimit)
 				return local ? dispatchApiRouteLocally(definition, context, options.sessions, params, options.onError) : dispatchApiRoute(definition, context, options.sessions, params, options.onError)
 			}
 			if (allowed.length) return finish(methodNotAllowed(context.requestId, allowed), context)
@@ -489,7 +498,7 @@ export function createServerDispatcher<S>(options: ServerDispatcherOptions<S>): 
  * const response = await serverFetch(request, context);
  * ```
  */
-export function createLocalServerFetch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError'>): ServerFetch {
+export function createLocalServerFetch<S>(options: Pick<ServerDispatcherOptions<S>, 'manifest' | 'sessions' | 'load' | 'onError' | 'publicRateLimit'>): ServerFetch {
 	const dispatch = createDispatch(options)
 	const send = (request: Request, active: RequestContext, local: boolean): Promise<Response | LocalReply> => {
 		const source = active.request

@@ -69,6 +69,15 @@ function scopeOf(file: string, directory?: string): ImportScope {
 	return 'shared'
 }
 
+/**
+ * A component or a module that can export autoimports: not a test, nor a declaration. That includes
+ * the `X.d.meeko.ts` that `meeko types` writes next to each component, whose generic `ComponentProps`
+ * would collide with those of the other components; the component's own types come from its `.meeko`.
+ */
+function autoImportSource(name: string): boolean {
+	return /\.(?:meeko|[cm]?ts)$/.test(name) && !/\.(?:test|spec|d)\.[cm]?ts$/.test(name) && !name.endsWith('.d.meeko.ts')
+}
+
 async function filesIn(path: string): Promise<string[]> {
 	const entries = await readdir(path, { withFileTypes: true }).catch((error: unknown) => {
 		if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
@@ -78,7 +87,7 @@ async function filesIn(path: string): Promise<string[]> {
 	for (const entry of entries) {
 		const filename = join(path, entry.name)
 		if (entry.isDirectory()) files.push(...(await filesIn(filename)))
-		else if (/\.(?:meeko|[cm]?ts)$/.test(entry.name) && !/\.(?:test|spec|d)\.[cm]?ts$/.test(entry.name)) files.push(filename)
+		else if (autoImportSource(entry.name)) files.push(filename)
 	}
 	return files
 }
@@ -95,7 +104,7 @@ function filesInSync(path: string): string[] {
 	for (const entry of entries) {
 		const filename = join(path, entry.name)
 		if (entry.isDirectory()) files.push(...filesInSync(filename))
-		else if (/\.(?:meeko|[cm]?ts)$/.test(entry.name) && !/\.(?:test|spec|d)\.[cm]?ts$/.test(entry.name)) files.push(filename)
+		else if (autoImportSource(entry.name)) files.push(filename)
 	}
 	return files
 }
