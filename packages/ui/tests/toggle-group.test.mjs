@@ -117,6 +117,8 @@ test('the underline variant of UIToggleGroup marks the chosen item with a line a
 	const base = toggleGroupTheme({ variant: 'underline' }).base()
 	// A row of tabs, not one piece: no shared border, no flattened radius.
 	assert.match(base, /flex-row/)
+	// A narrow screen wraps the tabs instead of cutting the last one.
+	assert.match(base, /flex-wrap/)
 	assert.doesNotMatch(base, /-ms-px|rounded-s-none/)
 	assert.match(toggleGroupTheme({ variant: 'outline' }).base(), /-ms-px/)
 	const script = `const items = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]; const value = signal('a')`

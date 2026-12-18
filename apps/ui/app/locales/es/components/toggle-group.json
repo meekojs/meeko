@@ -1,8 +1,8 @@
 {
 	"toggleGroup": {
 		"title": "ToggleGroup",
-		"description": "Grupo de botones de dos estados pegados como una sola pieza, de selección única o múltiple, con teclado de barra de herramientas.",
-		"intro": "Varios <toggle>UIToggle</toggle> pegados como una sola pieza: un <code>role=\"group\"</code> de botones con <code>aria-pressed</code>. Con <code>type=\"single\"</code> (por defecto) hay uno pulsado como máximo; con <code>type=\"multiple\"</code>, cualquier número. El modelo es <code>model:value</code>: el valor pulsado (o <code>undefined</code>) en el primer caso y la lista de valores en el segundo, y <code>change</code> lanza el modelo nuevo. Cada uno de <code>items</code> tiene <code>value</code>, <code>label</code> y, opcionales, <code>icon</code> y <code>disabled</code>. Sirve para una barra de herramientas o un filtro; no es un campo de formulario: no tiene <code>name</code> ni se envía.",
+		"description": "Grupo de botones de dos estados pegados como una sola pieza (o como pestañas, con la variante underline), de selección única o múltiple, con teclado de barra de herramientas.",
+		"intro": "Varios <toggle>UIToggle</toggle> pegados como una sola pieza (o separados como pestañas, con <code>variant=\"underline\"</code>): un <code>role=\"group\"</code> de botones con <code>aria-pressed</code>. Con <code>type=\"single\"</code> (por defecto) hay uno pulsado como máximo; con <code>type=\"multiple\"</code>, cualquier número. El modelo es <code>model:value</code>: el valor pulsado (o <code>undefined</code>) en el primer caso y la lista de valores en el segundo, y <code>change</code> lanza el modelo nuevo. Cada uno de <code>items</code> tiene <code>value</code>, <code>label</code> y, opcionales, <code>icon</code> y <code>disabled</code>. Sirve para una barra de herramientas o un filtro; no es un campo de formulario: no tiene <code>name</code> ni se envía.",
 		"single": {
 			"title": "Selección única",
 			"text": "Pulsar el elegido lo suelta, así que el grupo puede quedar vacío; con <code>required</code> siempre queda uno elegido. Con <code>iconOnly</code> los ítems con icono muestran sólo el icono y su <code>label</code> es su nombre accesible. El icono es el nombre de uno del paquete o el trazo <code>d</code> de un <code>path</code> de 16 por 16.",
@@ -16,10 +16,18 @@
 		},
 		"appearance": {
 			"title": "Aspecto, tamaño y orientación",
-			"text": "Cada ítem se pinta con la receta de <code>UIToggle</code>: <code>variant</code> (<code>outline</code> por defecto), <code>color</code>, <code>size</code> y <code>radius</code>. Los ítems quedan pegados, con un solo borde entre dos y el radio sólo en los extremos. Con <code>orientation=\"vertical\"</code> se apilan y las flechas son las de arriba y abajo. Con <code>variant=\"underline\"</code> no se pegan: son pestañas sin paneles, con sólo una línea bajo el elegido y sin fondo al pasar el ratón ni al pulsar.",
+			"text": "Cada ítem se pinta con la receta de <code>UIToggle</code>: <code>variant</code> (<code>outline</code> por defecto), <code>color</code>, <code>size</code> y <code>radius</code>. Los ítems quedan pegados, con un solo borde entre dos y el radio sólo en los extremos. Con <code>orientation=\"vertical\"</code> se apilan y las flechas son las de arriba y abajo.",
 			"tone": "Tono",
-			"disabled": "Deshabilitado",
-			"underline": "Subrayado"
+			"disabled": "Deshabilitado"
+		},
+		"underline": {
+			"title": "Subrayado, como pestañas",
+			"text": "Con <code>variant=\"underline\"</code> los ítems no se pegan: son pestañas sin paneles, con sólo una línea bajo el elegido y sin fondo al pasar el ratón ni al pulsar. Sirve de filtro de una lista; si cada opción cambia un panel de la página, son <tabs>UITabs</tabs>.",
+			"label": "Estado",
+			"all": "Todos",
+			"active": "Activos",
+			"draft": "Borradores",
+			"archived": "Archivados"
 		},
 		"align": {
 			"label": "Alineación",

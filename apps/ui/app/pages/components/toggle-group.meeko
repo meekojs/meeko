@@ -30,6 +30,13 @@
 		{ value: 'soft', label: 'soft' },
 		{ value: 'solid', label: 'solid' },
 	]
+	const filter = signal<string | undefined>('all')
+	const filterItems = [
+		{ value: 'all', label: t('toggleGroup.underline.all') },
+		{ value: 'active', label: t('toggleGroup.underline.active') },
+		{ value: 'draft', label: t('toggleGroup.underline.draft') },
+		{ value: 'archived', label: t('toggleGroup.underline.archived'), disabled: true },
+	]
 	const related = [
 		{ href: '/components/toggle', label: 'Toggle' },
 		{ href: '/components/segmented-control', label: 'SegmentedControl' },
@@ -122,15 +129,25 @@
 				bind:label="t('toggleGroup.appearance.disabled')"
 				bind:items="toneItems"
 			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.appearance" />
+		<h2 id="underline">{t('toggleGroup.underline.title')}</h2>
+		<p>
+			<DocsText
+				key="toggleGroup.underline.text"
+				bind:links="{ tabs: '/components/tabs' }"
+			/>
+		</p>
+		<DocsPreview>
 			<UIToggleGroup
 				variant="underline"
 				required
-				model:value="tone"
-				bind:label="t('toggleGroup.appearance.underline')"
-				bind:items="toneItems"
+				model:value="filter"
+				bind:label="t('toggleGroup.underline.label')"
+				bind:items="filterItems"
 			/>
 		</DocsPreview>
-		<DocsCode bind:code="code.appearance" />
+		<DocsCode bind:code="code.underline" />
 		<h2 id="segmented">{t('toggleGroup.versus.title')}</h2>
 		<p>
 			<DocsText

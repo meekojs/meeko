@@ -51,12 +51,12 @@ export const toggleGroupTheme = defineTheme({
 		count: 'tabular-nums opacity-70',
 	},
 	variants: {
-		// The row or the column; what joins the items is added below, for every look but `underline`.
+		// The row or the column; what joins the items is added below, for every look but `underline`, which wraps instead of overflowing a narrow screen.
 		orientation: {
 			horizontal: { base: 'flex-row' },
 			vertical: { base: 'flex-col' },
 		},
-		variant: { ...blank(buttonVariants), underline: { base: 'gap-1 [--ui-press-scale:1]', item: underlineItem } },
+		variant: { ...blank(buttonVariants), underline: { base: 'flex-wrap gap-1 [--ui-press-scale:1]', item: underlineItem } },
 		color: blank(Object.keys(variants.color) as (keyof typeof variants.color)[]),
 		size: blank(Object.keys(variants.size) as (keyof typeof variants.size)[]),
 		radius: blank(Object.keys(variants.radius) as (keyof typeof variants.radius)[]),

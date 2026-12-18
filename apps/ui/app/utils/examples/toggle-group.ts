@@ -27,8 +27,20 @@ export const toggleGroupExamples = {
 </template>`,
 	appearance: `<UIToggleGroup label="Vista" required orientation="vertical" size="sm" model:value="view" bind:items="views" />
 <UIToggleGroup label="Tono" variant="soft" color="primary" radius="full" model:value="tone" bind:items="tones" />
-<UIToggleGroup label="Deshabilitado" variant="ghost" disabled model:value="tone" bind:items="tones" />
-<UIToggleGroup label="Subrayado" variant="underline" required model:value="tone" bind:items="tones" />`,
+<UIToggleGroup label="Deshabilitado" variant="ghost" disabled model:value="tone" bind:items="tones" />`,
+	underline: `<script lang="ts">
+  const filter = signal<string | undefined>('all')
+  const items = [
+    { value: 'all', label: 'Todos' },
+    { value: 'active', label: 'Activos' },
+    { value: 'draft', label: 'Borradores' },
+    { value: 'archived', label: 'Archivados', disabled: true },
+  ]
+</script>
+
+<template>
+  <UIToggleGroup label="Estado" variant="underline" required model:value="filter" bind:items="items" />
+</template>`,
 }
 
 /** The copyable examples of the toggle-group page, in English. */
@@ -60,6 +72,18 @@ export const toggleGroupEnglishExamples = {
 </template>`,
 	appearance: `<UIToggleGroup label="View" required orientation="vertical" size="sm" model:value="view" bind:items="views" />
 <UIToggleGroup label="Tone" variant="soft" color="primary" radius="full" model:value="tone" bind:items="tones" />
-<UIToggleGroup label="Disabled" variant="ghost" disabled model:value="tone" bind:items="tones" />
-<UIToggleGroup label="Underlined" variant="underline" required model:value="tone" bind:items="tones" />`,
+<UIToggleGroup label="Disabled" variant="ghost" disabled model:value="tone" bind:items="tones" />`,
+	underline: `<script lang="ts">
+  const filter = signal<string | undefined>('all')
+  const items = [
+    { value: 'all', label: 'All' },
+    { value: 'active', label: 'Active' },
+    { value: 'draft', label: 'Drafts' },
+    { value: 'archived', label: 'Archived', disabled: true },
+  ]
+</script>
+
+<template>
+  <UIToggleGroup label="Status" variant="underline" required model:value="filter" bind:items="items" />
+</template>`,
 }
