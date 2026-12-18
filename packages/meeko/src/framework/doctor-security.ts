@@ -339,8 +339,13 @@ async function trustProxy(root: string, findings: SecurityFinding[]): Promise<vo
 }
 
 /** Content-Security-Policy and basic headers of the production configuration, read without running it. */
-function responseHeaders(root: string, findings: SecurityFinding[]): { readonly adapter?: string } {
+function responseHeaders(root: string, findings: SecurityFinding[], skipped: string[]): { readonly adapter?: string } {
 	const configFile = ['meeko.config.ts', 'meeko.config.mts', 'meeko.config.js', 'meeko.config.mjs'].find((name) => existsSync(join(root, name)))
+	// Without meeko.config the project does not use the server of Meeko Framework (`meeko init`): `server.secureDefaults` does not exist there, so its checks do not apply.
+	if (configFile === undefined) {
+		skipped.push('Sin meeko.config: no se comprobaron la CSP ni las cabeceras de producción, que son de server.secureDefaults en Meeko Framework.')
+		return {}
+	}
 	const read = (path: readonly string[]): StaticConfigField => {
 		try {
 			return readStaticConfigFieldSync(root, path)
@@ -349,7 +354,7 @@ function responseHeaders(root: string, findings: SecurityFinding[]): { readonly 
 		}
 	}
 	const [adapter, secureDefaults, policy, headers] = [['adapter'], ['secureDefaults'], ['contentSecurityPolicy'], ['headers']].map((path) => read(['server', ...path])) as [StaticConfigField, StaticConfigField, StaticConfigField, StaticConfigField]
-	const location = configFile ? { file: configFile } : {}
+	const location = { file: configFile }
 	if ([adapter, secureDefaults, policy, headers].some((field) => field.kind === 'dynamic')) {
 		findings.push({ id: 'config', severity: 'low', ...location, message: 'server de meeko.config no se puede leer sin ejecutarlo: no se comprobaron la CSP ni las cabeceras de producción.', fix: 'Escribe server.secureDefaults, contentSecurityPolicy y headers como literales, o comprueba a mano las cabeceras de una respuesta de producción.' })
 		return {}
@@ -414,7 +419,7 @@ export async function auditProjectSecurity(directory: string): Promise<SecurityR
 	if (!(await stat(root).catch(() => undefined))?.isDirectory()) throw new TypeError(`No existe el directorio ${root}`)
 	const findings: SecurityFinding[] = []
 	const skipped: string[] = []
-	const { adapter } = responseHeaders(root, findings)
+	const { adapter } = responseHeaders(root, findings, skipped)
 	await publicEndpoints(root, findings)
 	await versionedEnvFiles(root, findings, skipped)
 	await secretsInSources(root, findings)
