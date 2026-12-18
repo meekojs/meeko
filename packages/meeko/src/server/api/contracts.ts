@@ -1,5 +1,6 @@
 import type { DataKey } from '../../framework'
 import type { AuthorizedContext, AuthorizedSubject, AuthorizeResult } from '../contract-runtime'
+import type { FormFileRules } from '../forms/files'
 import type { AuthRequirement } from '../runtime/access'
 import type { RateLimitOptions } from '../runtime/rate-limit'
 import type { RequestContext } from '../runtime/request-context'
@@ -77,8 +78,22 @@ export interface ApiFormOptions<Result = unknown, S = unknown> {
 	/**
 	 * Con `true`, un `multipart/form-data` puede traer archivos, que llegan al schema de `body` como
 	 * `File`. Sin él, un archivo responde `FILES_NOT_ALLOWED` (`400`).
+	 *
+	 * Desde `2.4`, un objeto declara los campos que aceptan archivos y sus reglas, comprobadas en el
+	 * servidor antes del schema: `accept` por los primeros bytes (no por el `Content-Type` ni la
+	 * extensión), `maxBytes` por archivo y `maxFiles` por campo (`1` por defecto). Un archivo en otro
+	 * campo responde `FILES_NOT_ALLOWED`; uno que incumple sus reglas, `400 INVALID_BODY` con un
+	 * `issue` en la ruta del campo, que `useForm` muestra como los del schema. Los que pasan llegan
+	 * como {@link UploadedFile}: `name` saneado, `type` detectado y los del cliente aparte. Unas
+	 * reglas imposibles responden `500 INVALID_FORM_OPTIONS`.
+	 *
+	 * @since 2.4.0 Reglas por campo.
+	 * @example
+	 * ```ts
+	 * form: { files: { avatar: { accept: ["image/png", "image/jpeg"], maxBytes: 2_000_000 } } }
+	 * ```
 	 */
-	readonly files?: boolean
+	readonly files?: boolean | FormFileRules
 	/**
 	 * Campos cuyo valor enviado vuelve a la página tras un envío con errores, para que el SSR los
 	 * pinte de nuevo, como `["name", "email"]`. Por defecto ninguno: sólo vuelven el código y los
