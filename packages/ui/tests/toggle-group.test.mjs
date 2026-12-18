@@ -112,3 +112,23 @@ test('the recipe of UIToggleGroup joins the items by orientation without paintin
 	assert.match(toggleGroupTheme({ orientation: 'vertical' }).base(), /flex-col/)
 	assert.equal(typeof toggleGroupTheme().item(), 'string')
 })
+
+test('the underline variant of UIToggleGroup marks the chosen item with a line and paints no background on any state', async (context) => {
+	const base = toggleGroupTheme({ variant: 'underline' }).base()
+	// A row of tabs, not one piece: no shared border, no flattened radius.
+	assert.match(base, /flex-row/)
+	// A narrow screen wraps the tabs instead of cutting the last one.
+	assert.match(base, /flex-wrap/)
+	assert.doesNotMatch(base, /-ms-px|rounded-s-none/)
+	assert.match(toggleGroupTheme({ variant: 'outline' }).base(), /-ms-px/)
+	const script = `const items = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]; const value = signal('a')`
+	const html = await renderGroup(context, ['Toggle', 'ToggleGroup'], '<UIToggleGroup label="Categoría" variant="underline" required model:value="value" bind:items="items" />', { script })
+	const item = classes(tag(html, /^<button/))
+	// The hover, the press and the pressed state replace the ones of the button: the last class of each state wins.
+	for (const state of ['not-disabled:hover:bg-transparent', 'not-disabled:active:bg-transparent', 'aria-pressed:bg-transparent', 'aria-pressed:not-disabled:hover:bg-transparent', 'aria-pressed:border-b-ui-accent']) {
+		assert.ok(item.includes(state), `${state} in ${item.join(' ')}`)
+	}
+	for (const leaked of ['not-disabled:hover:bg-tone-3', 'not-disabled:active:bg-tone-4', 'aria-pressed:bg-ui-accent-soft', 'aria-pressed:not-disabled:hover:bg-ui-accent-soft-hover', 'aria-pressed:not-disabled:hover:bg-tone-4']) {
+		assert.ok(!item.includes(leaked), `${leaked} leaked in ${item.join(' ')}`)
+	}
+})
