@@ -16,9 +16,9 @@
 
 	const theme = uiTheme('codeBlock', () => props)
 
-	const snippets = defineSnippets<{ default?: [] }>()
-
 	const emit = defineEmits<{ copy: [value: string]; copyError: [error: unknown] }>()
+
+	const snippets = defineSnippets<{ default?: [] }>()
 
 	const text = uiMessages().code
 	const root = useElementRef('root')
