@@ -8,6 +8,12 @@
 		},
 		"loading": "Loading",
 		"arrived": "The content has arrived.",
+		"height": {
+			"before": "Order status",
+			"after": "Thank you for your purchase.",
+			"title": "Same height as the text",
+			"text": "With <code>shape=\"line\"</code>, each line is as tall as a line of the text around it (<code>1lh</code>) and the bar is centered in it: nothing below moves when the data arrives. With <code>lines</code>, the lines touch, like those of a paragraph. If you put a height in <code>class</code> (<code>h-6</code>), without <code>lines</code> it draws a single bar that fills it, instead of three lines that overflow it."
+		},
 		"messages": "The loading text is in <code>feedback</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>). The <code>UISkeletonProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
 		"a11y": {
 			"title": "Accessibility",

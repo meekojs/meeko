@@ -7,6 +7,7 @@ import { menuTheme } from '../dist/app/components/Menu/theme.js'
 import { popoverTheme } from '../dist/app/components/Popover/theme.js'
 import { statTheme } from '../dist/app/components/Stat/theme.js'
 import { tableTheme } from '../dist/app/components/Table/theme.js'
+import { toggleGroupTheme } from '../dist/app/components/ToggleGroup/theme.js'
 
 /** Every `var(--ui-<family>-*, fallback)` keeps the value of the recipe when the app declares nothing. */
 test('UICard reads --ui-card-* with the recipe as the fallback', () => {
@@ -58,4 +59,9 @@ test('UIMenu reads --ui-menu-* and its panel reads --ui-menu-min-width', () => {
 	assert.match(menuTheme().item(), /var\(--ui-menu-gap,var\(--ui-space-2\)\)/)
 	assert.match(menuTheme().item(), /var\(--ui-menu-font-size,inherit\)/)
 	assert.match(menuTheme().icon(), /var\(--ui-menu-icon-color,inherit\)/)
+})
+
+test('UIToggleGroup underline reads --ui-toggle-group-gap; the joined looks do not', () => {
+	assert.match(toggleGroupTheme({ variant: 'underline' }).base(), /gap-\[var\(--ui-toggle-group-gap,var\(--ui-space-1\)\)\]/)
+	assert.doesNotMatch(toggleGroupTheme({ variant: 'outline' }).base(), /ui-toggle-group-gap/)
 })
