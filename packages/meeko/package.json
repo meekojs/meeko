@@ -160,6 +160,7 @@
 	"files": [
 		"dist/",
 		"syntaxes/",
+		"catalog.json",
 		"README.md",
 		"LICENSE",
 		"CHANGELOG.md"
