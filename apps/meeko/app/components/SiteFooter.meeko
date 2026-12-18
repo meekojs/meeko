@@ -53,6 +53,7 @@
 				</I18nT>
 			</p>
 			<p>{t('footer.dedication')}</p>
+			<DocsConsentLink />
 		</snippet>
 	</UIFooter>
 </template>

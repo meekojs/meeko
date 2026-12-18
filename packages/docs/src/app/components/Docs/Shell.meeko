@@ -6,6 +6,7 @@
 	import type { DocsShellView } from '../../../runtime/shell'
 
 	import * as DocsAnnouncements from './Announcements.meeko'
+	import * as DocsConsent from './Consent.meeko'
 	import * as DocsFooter from './internal/Footer.meeko'
 	import * as DocsHeader from './internal/Header.meeko'
 	import * as DocsNavigation from './Navigation.meeko'
@@ -224,6 +225,8 @@
 				bind:stayLabel="t('shell.locale.stay', { locale: props.view.locale.requested, language: props.view.locales.find((item) => item.current)?.label ?? '' })"
 				on:stay="() => emit('stayLocale')"
 			/>
+			<!-- On a phone both panels take the bottom: the notice waits for the language suggestion. -->
+			<DocsConsent bind:waiting="props.view.locale.suggested !== undefined" />
 		</UIApp>
 	</div>
 </template>

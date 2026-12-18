@@ -330,8 +330,9 @@ export interface MeekoConfig {
 	}
 	/**
 	 * Layers: carpetas del proyecto con su propio `app/pages`, componentes, autoimports y
-	 * `app/plugins`, aplicadas después de la aplicación en el orden escrito. Las colisiones de URL
-	 * fallan.
+	 * `app/plugins`, aplicadas después de la aplicación en el orden escrito. Desde `2.4` también se
+	 * registran sus `server/api`, `server/rpc`, `server/socket` y `server/tasks`. Las colisiones de
+	 * URL, de ruta de API, de procedimiento, de canal o de tarea fallan.
 	 * @since 1.2.0
 	 */
 	readonly layers?: readonly string[]

@@ -94,7 +94,7 @@ export default defineMeekoConfig({
 		//   ('unsafe-hashes') and every style a navigation brings. Inline CSS runs no code, and with
 		//   img-src, font-src and connect-src limited to 'self' and Clarity it cannot send data
 		//   anywhere else.
-		// - https://*.clarity.ms and https://c.bing.com: Microsoft Clarity without cookies
+		// - https://*.clarity.ms and https://c.bing.com: Microsoft Clarity, with cookies only after consent
 		//   (app/plugins/clarity.client.ts), the domains its CSP guide lists. Its tag and script come
 		//   from www.clarity.ms and scripts.clarity.ms, and it sends to [a-z].clarity.ms and c.bing.com.
 		// - No `upgrade-insecure-requests`: every resource is same-origin and relative, so on HTTPS it

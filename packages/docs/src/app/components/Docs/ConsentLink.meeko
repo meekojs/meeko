@@ -1,0 +1,30 @@
+<script lang="ts">
+	/* eslint-disable meeko/prefer-ui-components -- Un botón con el aspecto de los enlaces del pie (footerTheme().link): UIButton le daría la altura, el relleno y el peso de un control. */
+	// The footer button that reopens the cookie notice, so changing the decision is as easy as making it.
+	// It reads like the links of the footer, whose look it takes. Like the notice, it only shows once
+	// mounted and where Clarity is loaded.
+	import { useI18n } from '@meekojs/i18n'
+	import { footerTheme } from '@meekojs/ui/theme'
+
+	import { clarityLoaded, consentOpen } from '../../../consent'
+
+	const { t } = useI18n()
+
+	const mounted = signal(false)
+	onMounted(() => {
+		mounted.value = true
+	})
+	const linkClass = footerTheme().link({ class: 'docs-consent-link' })
+</script>
+
+<template>
+	<button
+		if:when="mounted.value && clarityLoaded()"
+		type="button"
+		bind:class="linkClass"
+		bind:aria-expanded="consentOpen.value ? 'true' : 'false'"
+		on:click="() => (consentOpen.value = true)"
+	>
+		{t('shell.consent.open')}
+	</button>
+</template>
