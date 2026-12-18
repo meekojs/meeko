@@ -101,13 +101,13 @@ export const cardTheme = defineTheme({
 	slots: {
 		base: ['group/card box-border flex min-w-0 flex-col', frame, 'font-sans leading-normal', inProse],
 		header: [
-			'grid gap-y-1.5 px-(--card-padding) pt-(--card-padding) pb-0 [overflow-wrap:anywhere]',
+			'grid gap-y-[var(--ui-card-header-gap,var(--ui-space-1-5))] px-(--card-padding) pt-(--card-padding) pb-0 [overflow-wrap:anywhere]',
 			'group-has-[>div>:only-child>table[role=table]]/card:pb-3',
 			// The title, or the headings of the `header` snippet.
-			'[&_:is(h1,h2,h3,h4)]:m-0 [&_:is(h1,h2,h3,h4)]:text-xl [&_:is(h1,h2,h3,h4)]:leading-snug [&_:is(h1,h2,h3,h4)]:font-semibold [&_:is(h1,h2,h3,h4)]:tracking-tight [&_:is(h1,h2,h3,h4)]:text-inherit',
+			'[&_:is(h1,h2,h3,h4)]:m-0 [&_:is(h1,h2,h3,h4)]:text-[length:var(--ui-card-title-size,var(--ui-font-size-xl))] [&_:is(h1,h2,h3,h4)]:leading-snug [&_:is(h1,h2,h3,h4)]:font-semibold [&_:is(h1,h2,h3,h4)]:tracking-tight [&_:is(h1,h2,h3,h4)]:text-inherit',
 		],
 		title: '',
-		description: 'm-0 text-md',
+		description: 'm-0 text-[length:var(--ui-card-description-size,var(--ui-font-size-md))]',
 		actions: 'flex min-h-lh flex-wrap items-center [align-self:start] gap-2',
 		body: [
 			'flex-1 p-(--card-padding) [overflow-wrap:anywhere] [&>:first-child]:mt-0 [&>:last-child]:mb-0',
@@ -120,10 +120,10 @@ export const cardTheme = defineTheme({
 	variants: {
 		...stillVariants,
 		padding: {
-			none: { base: '[--card-padding:var(--ui-space-0)]' },
-			sm: { base: '[--card-padding:var(--ui-space-3)]' },
-			md: { base: '[--card-padding:var(--ui-space-5)]' },
-			lg: { base: '[--card-padding:var(--ui-space-6)]' },
+			none: { base: '[--card-padding:var(--ui-card-padding,var(--ui-space-0))]' },
+			sm: { base: '[--card-padding:var(--ui-card-padding,var(--ui-space-3))]' },
+			md: { base: '[--card-padding:var(--ui-card-padding,var(--ui-space-5))]' },
+			lg: { base: '[--card-padding:var(--ui-card-padding,var(--ui-space-6))]' },
 		},
 		/** With actions the text stays in the first column; `actionsWrap` places the actions. */
 		actions: {

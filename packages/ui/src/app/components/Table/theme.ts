@@ -16,6 +16,11 @@ const rowFocus = 'focus-visible:outline-(length:--ui-focus-ring-width) focus-vis
 /** What a cell holds that can be pressed or typed in: it goes over the stretched button of its row, so a press on it is not a press on the row. */
 const aboveRowButton = '[&_:is(a,button,input,select,textarea,label,summary,[tabindex]):not([data-row-button])]:relative [&_:is(a,button,input,select,textarea,label,summary,[tabindex]):not([data-row-button])]:z-10'
 
+/** The padding of a cell by density; `--ui-table-cell-padding-x` and `-y` replace it, on `:root` or on a container. Written whole: Tailwind finds a class by its text. */
+const cellCompact = 'px-[var(--ui-table-cell-padding-x,var(--ui-space-2))] py-[var(--ui-table-cell-padding-y,var(--ui-space-1))]'
+const cellNormal = 'px-[var(--ui-table-cell-padding-x,var(--ui-space-3))] py-[var(--ui-table-cell-padding-y,var(--ui-space-2))]'
+const cellComfortable = 'px-[var(--ui-table-cell-padding-x,var(--ui-space-3))] py-[var(--ui-table-cell-padding-y,var(--ui-space-4))]'
+
 /**
  * Receta de `UITable`: `layout`, `density`, `hideCaption`, `numeric`, `nowrap`, `edge`, `rowHeader` y `clickable`, con los slots `base`
  * (el contenedor que desplaza), `table`, `caption`, `section`, `row`, `bodyRow`, `rowButton` (el botón de una fila que se
@@ -34,7 +39,7 @@ export const tableTheme = defineTheme({
 		// `relative`: what a cell hides for a screen reader stays inside this box, and never widens the page.
 		base: ['relative max-w-full min-w-0 overflow-x-auto overscroll-x-contain', focusRing, inProse],
 		table: [
-			'ui-surface-neutral w-full border-separate border-spacing-0 bg-ui-surface text-left font-sans text-md text-ui-foreground tabular-nums',
+			'ui-surface-neutral w-full border-separate border-spacing-0 bg-ui-surface text-left font-sans text-[length:var(--ui-table-font-size,var(--ui-font-size-md))] text-ui-foreground tabular-nums',
 			// A table scrolls before a word breaks, also inside a card, whose text may break anywhere.
 			'[overflow-wrap:normal]',
 			// A row is scanned: a link the app writes in a cell marks itself when the pointer reaches it.
@@ -51,11 +56,11 @@ export const tableTheme = defineTheme({
 		bodyRow: 'hover:bg-ui-hover aria-selected:bg-ui-accent-soft aria-selected:hover:bg-ui-accent-soft',
 		// The one control of a pressable row (`rowClick`): an empty button in a cell that covers the row, so the row is one target. Out of the flow, it adds no line to its cell.
 		rowButton: ['absolute inset-0 m-0 size-full cursor-pointer border-0 bg-transparent p-0', rowFocus],
-		headerCell: ['align-middle font-medium whitespace-nowrap text-ui-muted', rowLine],
+		headerCell: ['align-middle font-medium whitespace-nowrap text-ui-muted [background-color:var(--ui-table-header-background,transparent)] [color:var(--ui-table-header-color,var(--ui-foreground-muted))]', rowLine],
 		cell: ['align-middle [tr:last-child>&]:[border-bottom:0]', rowLine],
 		// The one cell that says the table has no rows.
 		empty: '',
-		footerCell: 'align-middle [border-top:var(--ui-border-width)_solid_var(--ui-border)]',
+		footerCell: 'align-middle [background-color:var(--ui-table-footer-background,transparent)] [border-top:var(--ui-border-width)_solid_var(--ui-border)]',
 	},
 	variants: {
 		layout: {
@@ -74,9 +79,9 @@ export const tableTheme = defineTheme({
 			},
 		},
 		density: {
-			compact: { headerCell: 'px-2 py-1', cell: 'px-2 py-1', footerCell: 'px-2 py-1' },
-			normal: { headerCell: 'px-3 py-2', cell: 'px-3 py-2', footerCell: 'px-3 py-2' },
-			comfortable: { headerCell: 'px-3 py-4', cell: 'px-3 py-4', footerCell: 'px-3 py-4' },
+			compact: { headerCell: cellCompact, cell: cellCompact, footerCell: cellCompact },
+			normal: { headerCell: cellNormal, cell: cellNormal, footerCell: cellNormal },
+			comfortable: { headerCell: cellComfortable, cell: cellComfortable, footerCell: cellComfortable },
 		},
 		/** The caption names the table without being seen, when a heading already says it. */
 		hideCaption: {

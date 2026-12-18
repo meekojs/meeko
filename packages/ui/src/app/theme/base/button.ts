@@ -6,8 +6,8 @@ import { focusRing } from './focus'
  */
 export const buttonBase = [
 	'meeko-ui-component m-0 box-border inline-flex cursor-pointer items-center justify-center gap-1.5',
-	'border-(length:--ui-border-width) border-transparent bg-transparent font-sans font-control tracking-snug',
-	'indent-0 text-center select-none whitespace-nowrap normal-case no-underline [text-shadow:none] [word-spacing:normal]',
+	'border-(length:--ui-border-width) border-transparent bg-transparent font-sans font-control [letter-spacing:var(--ui-button-tracking,var(--ui-tracking-snug))]',
+	'indent-0 text-center select-none whitespace-nowrap [text-transform:var(--ui-button-text-transform,none)] no-underline [text-shadow:none] [word-spacing:normal]',
 	'transition-[background-color,border-color,color,scale] duration-(--ui-duration-fast) ease-[ease] motion-reduce:transition-none',
 	// The press: a barely visible shrink while it is held. It reads `--ui-press-scale`, so a group that joins its buttons
 	// (theme/base/group.ts, <UIInputGroup>), the `link` treatment and reduced motion set it to 1; a disabled or busy button

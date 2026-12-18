@@ -46,7 +46,7 @@ export const popoverTheme = defineTheme({
 		/** The ARIA pattern of the content: `none` for a list that names its own role, such as <UISelect> and <UICombobox>. */
 		role: {
 			none: 'max-h-(--ui-popover-max-height) overflow-auto rounded-lg p-1 text-md [box-shadow:var(--ui-shadow-md)]',
-			menu: 'max-h-(--ui-popover-max-height) min-w-(--ui-page-aside-width) overflow-auto rounded-lg p-1 text-md [box-shadow:var(--ui-shadow-md)]',
+			menu: 'max-h-(--ui-popover-max-height) min-w-[var(--ui-menu-min-width,var(--ui-page-aside-width))] overflow-auto rounded-lg p-1 text-md [box-shadow:var(--ui-shadow-md)]',
 			dialog: 'max-h-(--ui-popover-max-height) w-[min(var(--ui-floating-panel-width),calc(100vw-var(--ui-space-8)))] overflow-auto rounded-lg p-4 text-md [box-shadow:var(--ui-shadow-md)]',
 			// A tooltip is smaller than a panel, and its text wraps instead of scrolling.
 			tooltip: 'max-h-(--ui-popover-max-height) max-w-(--ui-tooltip-max-width) overflow-visible rounded-md px-2 py-1 text-sm leading-snug [box-shadow:var(--ui-shadow-sm)]',
