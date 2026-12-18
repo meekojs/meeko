@@ -25,7 +25,10 @@ export interface TaskContext<S = unknown> {
 	readonly services: ContextServices<S>
 	/** Runtime que ejecuta la tarea, con su entorno. */
 	readonly platform: ServerPlatform
-	/** Se aborta al cerrar el servidor, que espera a que la tarea termine: deja de empezar trabajo nuevo. */
+	/**
+	 * Se aborta al cerrar el servidor, que espera a que la tarea termine: deja de empezar trabajo nuevo.
+	 * En Cloudflare Workers no se aborta.
+	 */
 	readonly signal: AbortSignal
 }
 
@@ -65,7 +68,12 @@ export interface TaskDefinition<S = unknown> {
  * - **Cada instancia del servidor ejecuta las suyas**: Meeko no coordina varias máquinas, contenedores
  *   ni procesos de PM2. Con varias, define `MEEKO_TASKS=0` en todas menos una, o haz que la tarea sea
  *   segura si se repite (un bloqueo en la base de datos).
- * - En Cloudflare Workers no hay un proceso que siga vivo: no se ejecutan. Usa Cron Triggers.
+ * - En Cloudflare Workers, desde `2.4`, el Worker que genera `meeko build --adapter cloudflare`
+ *   exporta `scheduled` y su `wrangler.jsonc` declara un Cron Trigger con el intervalo más corto que
+ *   cabe en el `every` menor (como mucho, uno por minuto). En cada evento se ejecutan, con
+ *   `ctx.waitUntil`, las tareas a las que les toca un turno, contado desde 1970 en UTC y no desde el
+ *   arranque; `runAtStart` no se aplica. El build carga los módulos de `server/tasks` para leer su
+ *   `every`.
  *
  * `meeko task <nombre>` ejecuta una a mano, aunque el servidor esté en marcha.
  *

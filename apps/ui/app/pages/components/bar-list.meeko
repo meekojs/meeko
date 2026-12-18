@@ -1,0 +1,130 @@
+<script lang="ts">
+	import { barListEnglishExamples as englishExamples, barListExamples as examples } from '../../utils/examples/bar-list'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+	const code = locale === 'en' ? englishExamples : examples
+	const related = [
+		{ href: '/components/progress', label: 'Progress' },
+		{ href: '/components/chart', label: 'Chart' },
+		{ href: '/components/stat', label: 'Stat' },
+		{ href: '/components/description-list', label: 'DescriptionList' },
+	] as const
+
+	const channels = [
+		{ key: 'web', label: t('barList.demo.web'), value: 4200 },
+		{ key: 'store', label: t('barList.demo.store'), value: 1800, note: t('barList.demo.storeNote') },
+		{ key: 'marketplace', label: t('barList.demo.marketplace'), value: 950 },
+	]
+	const products = [
+		{ key: 'laptop', label: t('barList.demo.laptop'), value: 18400, note: t('barList.demo.laptopNote'), href: '#products' },
+		{ key: 'phone', label: t('barList.demo.phone'), value: 9200, note: t('barList.demo.phoneNote'), href: '#products' },
+		{ key: 'cable', label: t('barList.demo.cable'), value: 0 },
+	]
+	const salespeople = [
+		{ key: 'ana', label: 'Ana', value: 4100 },
+		{ key: 'luis', label: 'Luis', value: 2300 },
+	]
+	const euros = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: true })
+	// A list has one color, size and variant, so each of these demos is a one-row list named after what it shows.
+	const single = (name: string) => [{ key: name, label: name, value: 3200 }]
+	const colors = ['primary', 'success', 'warning', 'danger'] as const
+	const variants = ['solid', 'soft'] as const
+	const sizes = ['sm', 'md', 'lg'] as const
+</script>
+
+<template>
+	<ComponentPage
+		component="UIBarList"
+		bind:title="t('barList.title')"
+		bind:description="t('barList.description')"
+		bind:related="related"
+	>
+		<p>
+			<DocsText
+				key="barList.intro"
+				bind:links="{ chart: '/components/chart', progress: '/components/progress' }"
+			/>
+		</p>
+		<h2 id="usage">{t('barList.usage.title')}</h2>
+		<DocsPreview layout="stack">
+			<UIBarList
+				bind:label="t('barList.demo.channels')"
+				bind:items="channels"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.barList" />
+		<p>
+			<DocsText key="barList.usage.text" />
+		</p>
+		<h2 id="format">{t('barList.format.title')}</h2>
+		<p>
+			<DocsText key="barList.format.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIBarList
+				bind:label="t('barList.demo.products')"
+				bind:items="products"
+				bind:format="(value) => euros.format(value)"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.format" />
+		<h2 id="max">{t('barList.max.title')}</h2>
+		<p>
+			<DocsText key="barList.max.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIBarList
+				bind:label="t('barList.demo.quota')"
+				bind:max="5000"
+				bind:items="salespeople"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.max" />
+		<h2 id="appearance">{t('barList.appearance.title')}</h2>
+		<p>
+			<DocsText key="barList.appearance.intro" />
+		</p>
+		<DocsPreview layout="stack">
+			<UIBarList
+				each:of="colors"
+				each:as="color"
+				each:key="color"
+				bind:label="color"
+				bind:color="color"
+				bind:max="5000"
+				bind:items="single(color)"
+			/>
+		</DocsPreview>
+		<DocsPreview layout="stack">
+			<UIBarList
+				each:of="variants"
+				each:as="variant"
+				each:key="variant"
+				color="info"
+				bind:label="variant"
+				bind:variant="variant"
+				bind:max="5000"
+				bind:items="single(variant)"
+			/>
+			<UIBarList
+				each:of="sizes"
+				each:as="size"
+				each:key="size"
+				bind:label="size"
+				bind:size="size"
+				bind:max="5000"
+				bind:items="single(size)"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.appearance" />
+		<h2 id="accessibility">{t('barList.accessibility.title')}</h2>
+		<p>
+			<DocsText key="barList.accessibility.text" />
+		</p>
+		<p>
+			<DocsText key="barList.types" />
+		</p>
+	</ComponentPage>
+</template>
