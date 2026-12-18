@@ -23,9 +23,17 @@ iconButton({ label: 'Enviar', type: 'submit', disabled: true, loading: false })
 // Appearance, a toggle, the tooltip and the slots.
 iconButton({ label: 'Fijar', pressed: true, variant: 'outline', color: 'danger', size: 'sm', radius: 'full', elevation: 'sm', tooltip: false, placement: 'bottom', class: 'pin', ui: { base: 'a', icon: 'b', tooltip: 'c' } })
 iconButton({ label: 'Ayuda', id: 'help', 'aria-describedby': 'more', 'data-testid': 'help' })
+// A badge: a count (capped, named for screen readers, colored) or a dot, and the slots of its box.
+iconButton({ label: 'Avisos', icon: 'info', badge: 3, badgeMax: 9, badgeLabel: '3 sin leer', badgeColor: 'primary', ui: { badge: 'a', badgeCount: 'b', badgeDot: 'c' } })
+iconButton({ label: 'Mensajes', icon: 'info', badge: true, badgeLabel: 'hay novedades' })
+iconButton({ label: 'Favoritos', href: '/favoritos', badge: 0 })
 const name: UIIconName = 'info'
 void name
 
+// @ts-expect-error A badge is a number or a dot: a text goes in badgeLabel.
+iconButton({ label: 'Avisos', badge: '3' })
+// @ts-expect-error Only the semantic colors of a badge.
+iconButton({ label: 'Avisos', badge: 1, badgeColor: 'crimson' })
 // @ts-expect-error The label is the accessible name: it is required.
 iconButton({ icon: 'close' })
 // @ts-expect-error A link is not a toggle.
