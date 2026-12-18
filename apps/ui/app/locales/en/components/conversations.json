@@ -32,7 +32,7 @@
 		},
 		"actions": {
 			"title": "Actions per row",
-			"text": "The <code>actions</code> snippet receives the conversation and paints whatever you want at the end of its row: a <code>UIMenu</code> with «Rename» and «Delete», for example. It sits beside the button or link of the row and not inside it, so using it neither chooses the row nor emits <code>select</code>, and it is reached with the Tab key. It shows when the pointer is over the row or the focus is inside it, and always on a touch screen. Give each menu a name that says which conversation it belongs to."
+			"text": "The <code>actions</code> snippet receives the conversation and paints whatever you want at the end of its row: a <code>UIMenu</code> with “Rename” and “Delete”, for example. It sits beside the button or link of the row and not inside it, so using it neither chooses the row nor emits <code>select</code>, and it is reached with the Tab key. It shows when the pointer is over the row or the focus is inside it, and always on a touch screen. Give each menu a name that says which conversation it belongs to."
 		},
 		"picture": {
 			"title": "Without the picture",

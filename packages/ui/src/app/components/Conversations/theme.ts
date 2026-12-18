@@ -29,7 +29,7 @@ export const conversationsTheme = defineTheme({
 		],
 		// The buttons of the snippet `actions`, beside the control of the row: invisible until the pointer or the focus is in the row, always visible on a touch screen.
 		actions: [
-			'flex flex-none items-center gap-1 ps-1 opacity-0 transition-[opacity] duration-(--ui-duration-fast) ease-[ease]',
+			'flex flex-none items-center gap-1 ps-1 pe-1 opacity-0 transition-[opacity] duration-(--ui-duration-fast) ease-[ease]',
 			'group-focus-within/conversation:opacity-100 group-hover/conversation:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none motion-reduce:duration-0',
 		],
 		picture: 'relative flex-none',
