@@ -4,17 +4,22 @@
 	// is its accessible name (aria-label) and the text of its <UITooltip>, whose `anchor` is the action itself. The action never takes the
 	// `aria-describedby` of the tooltip: the tooltip says the label again, and it would be read twice. The template paints the action
 	// twice, inside the tooltip and without it; keep both alike.
+	//
+	// `badge` is a number (or `true`, a dot) on the corner of the action: a <UIBadge> or a <UIStatusDot> inside a decorative box. The
+	// box is `aria-hidden`; the count reaches the screen readers in the name of the action ("Avisos, 3"), or the `badgeLabel`.
 	import { computed } from '@meekojs/meeko'
 
 	import type { UIIconButtonProps } from './types'
 
 	import { uiTheme } from '../../utils/defaults'
 	import { icons } from '../../utils/icons'
+	import * as Badge from '../Badge/Index.meeko'
 	import * as Icon from '../internal/Icon.meeko'
+	import * as StatusDot from '../StatusDot/Index.meeko'
 	import * as Tooltip from '../Tooltip/Index.meeko'
 	import { iconButtonTheme } from './theme'
 
-	const { label, icon, tooltip = true, placement, pressed, to, params, search, resolve, href, target, rel, download, type = 'button', disabled = false, loading, variant, color, size, radius, elevation, class: ownClass, ui, ...rest } = defineProps<UIIconButtonProps>()
+	const { label, icon, tooltip = true, placement, pressed, to, params, search, resolve, href, target, rel, download, type = 'button', disabled = false, loading, badge, badgeMax = 99, badgeLabel, badgeColor = 'danger', variant, color, size, radius, elevation, class: ownClass, ui, ...rest } = defineProps<UIIconButtonProps>()
 
 	const theme = uiTheme('iconButton', () => ({ class: ownClass, ui }))
 
@@ -34,7 +39,20 @@
 			base: slots.base({ class: [theme.ui.base, theme.class] }),
 			icon: slots.icon({ class: theme.ui.icon }),
 			tooltip: slots.tooltip({ class: theme.ui.tooltip }),
+			badge: slots.badge({ class: theme.ui.badge }),
+			badgeCount: slots.badgeCount({ class: theme.ui.badgeCount }),
+			badgeDot: slots.badgeDot({ class: theme.ui.badgeDot }),
 		}
+	})
+
+	// The number of the badge: a whole one of 1 or more; anything else (0, a negative, NaN, `false`) paints nothing.
+	const count = computed(() => (typeof badge === 'number' && Number.isFinite(badge) && badge >= 1 ? Math.floor(badge) : undefined))
+	const countText = computed(() => (count.value === undefined ? undefined : count.value > badgeMax ? `${badgeMax}+` : String(count.value)))
+	const hasBadge = computed(() => count.value !== undefined || badge === true)
+	// The badge is decorative, so its text goes into the name, with the real count (not the capped one) unless `badgeLabel` says it.
+	const name = computed(() => {
+		const extra = hasBadge.value ? (badgeLabel ?? count.value?.toString()) : undefined
+		return extra ? `${label}, ${extra}` : label
 	})
 
 	const native = computed(() => to === undefined && href === undefined)
@@ -78,7 +96,7 @@
 				bind:download="download"
 				bind:type="native.value ? type : undefined"
 				bind:disabled="nativeDisabled.value"
-				bind:aria-label="label"
+				bind:aria-label="name.value"
 				bind:aria-pressed="ariaPressed.value"
 				bind:aria-busy="loading ? 'true' : undefined"
 				bind:aria-disabled="loading ? 'true' : undefined"
@@ -92,8 +110,21 @@
 					bind:path="path.value"
 					bind:class="look.value.icon" /><render
 					if:when="!path.value && snippets.default"
-					snippet="snippets.default"
-			/></component>
+					snippet="snippets.default" /><span
+					if:when="hasBadge.value"
+					aria-hidden="true"
+					bind:class="look.value.badge"
+					><Badge
+						if:when="countText.value"
+						variant="solid"
+						bind:color="badgeColor"
+						bind:class="look.value.badgeCount"
+						>{countText.value}</Badge
+					><StatusDot
+						if:when="!countText.value"
+						bind:color="badgeColor"
+						bind:class="look.value.badgeDot" /></span
+			></component>
 		</snippet></Tooltip
 	><component
 		if:when="!tooltip"
@@ -108,7 +139,7 @@
 		bind:download="download"
 		bind:type="native.value ? type : undefined"
 		bind:disabled="nativeDisabled.value"
-		bind:aria-label="label"
+		bind:aria-label="name.value"
 		bind:aria-pressed="ariaPressed.value"
 		bind:aria-busy="loading ? 'true' : undefined"
 		bind:aria-disabled="loading ? 'true' : undefined"
@@ -120,5 +151,18 @@
 			bind:path="path.value"
 			bind:class="look.value.icon" /><render
 			if:when="!path.value && snippets.default"
-			snippet="snippets.default"
-	/></component></template>
+			snippet="snippets.default" /><span
+			if:when="hasBadge.value"
+			aria-hidden="true"
+			bind:class="look.value.badge"
+			><Badge
+				if:when="countText.value"
+				variant="solid"
+				bind:color="badgeColor"
+				bind:class="look.value.badgeCount"
+				>{countText.value}</Badge
+			><StatusDot
+				if:when="!countText.value"
+				bind:color="badgeColor"
+				bind:class="look.value.badgeDot" /></span
+	></component></template>

@@ -1,6 +1,7 @@
 import type { UIForwardedAttributes } from '../../types/action'
 import type { UIThemeProps } from '../../types/theme'
 import type { IconPath, IconReference, icons } from '../../utils/icons'
+import type { UIBadgeColor } from '../Badge/theme'
 import type { UIButtonAnchorProps, UIButtonNativeProps, UIButtonRouteProps, UIToggleLinkState, UIToggleState } from '../Button/types'
 import type { PopoverPlacement } from '../Popover/types'
 import type { iconButtonTheme, IconButtonThemeProps } from './theme'
@@ -36,11 +37,11 @@ export type UIItemIcon = UIIconName | IconPath | IconReference
  * una ruta de la aplicación, con `href` es un `<a>` y sin ninguno es un `<button>` (`type`, `disabled` y, para
  * un conmutador, `pressed`). `label` es obligatorio: es su nombre accesible (`aria-label`) y el texto de su
  * tooltip, que no se anuncia como descripción para no leerlo dos veces; `tooltip="false"` lo quita cuando el
- * contexto ya explica la acción. El icono es `icon`, el nombre de un icono del paquete ({@link UIIconName}) o el
+ * contexto ya explica la acción. `badge` pone una insignia (un número o un punto) sobre su esquina. El icono es `icon`, el nombre de un icono del paquete ({@link UIIconName}) o el
  * trazo `d` de un `<path>` en una rejilla de 16 por 16, o el snippet `default`, con un `<svg aria-hidden="true">`
  * propio. Tiene los `variant`, `color`, `size`, `radius` y `elevation` de `<UIButton>` (receta `iconButtonTheme`) y,
  * sin ellos, es `ghost` y `neutral`. Es contenido de frase: vale dentro de un párrafo o de un encabezado. `ui`
- * añade clases a sus slots: `base` (el botón o el enlace; equivale a `class`), `icon` y `tooltip`.
+ * añade clases a sus slots: `base` (el botón o el enlace; equivale a `class`), `icon`, `tooltip`, `badge`, `badgeCount` y `badgeDot`.
  *
  * @since 1.10.0
  * @example
@@ -51,6 +52,7 @@ export type UIItemIcon = UIIconName | IconPath | IconReference
  * </UIIconButton>
  * <UIIconButton label="Ajustes" to="/settings" variant="outline" size="sm" />
  * <UIIconButton label="Eliminar" color="danger" bind:loading="removing.value" icon="close" />
+ * <UIIconButton label="Avisos" icon="info" bind:badge="unread.value" />
  * ```
  */
 /**
@@ -93,6 +95,36 @@ export type UIIconButtonProps = ((UIButtonAnchorProps & UIToggleLinkState) | (UI
 			readonly placement?: PopoverPlacement
 			/** Ocupado: cambia el icono por el spinner, anuncia `aria-busy` y bloquea la activación sin quitarle el foco. */
 			readonly loading?: boolean
+			/**
+			 * Insignia sobre la esquina del botón: un número (artículos del carrito, avisos sin leer) o `true` para un punto
+			 * sin cifra. Con `0`, un número negativo, `false` o sin ella, no se pinta. Es decorativa (`aria-hidden`): el
+			 * número llega a los lectores de pantalla en el nombre accesible, `"<label>, <número>"`, y no en el tooltip. El
+			 * punto no dice nada por sí solo: nómbralo con `badgeLabel`. Se oculta mientras `loading`.
+			 *
+			 * @since 2.4.0
+			 */
+			readonly badge?: number | boolean
+			/**
+			 * Tope visual del número de `badge`: por encima se pinta `"<tope>+"` (`99+`); el nombre accesible conserva la
+			 * cifra real. `99` por defecto.
+			 *
+			 * @since 2.4.0
+			 */
+			readonly badgeMax?: number
+			/**
+			 * Texto de la insignia para los lectores de pantalla, que se añade al nombre accesible tras `label`
+			 * (`"Avisos, 3 sin leer"`) y sustituye al número. Obligatorio en la práctica con el punto (`badge` en `true`).
+			 *
+			 * @since 2.4.0
+			 */
+			readonly badgeLabel?: string
+			/**
+			 * Color de la insignia: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`;
+			 * `"danger"` por defecto.
+			 *
+			 * @since 2.4.0
+			 */
+			readonly badgeColor?: UIBadgeColor
 			/** Clases adicionales del botón o del enlace; equivale a `ui.base`. */
 			readonly class?: string
 		}
