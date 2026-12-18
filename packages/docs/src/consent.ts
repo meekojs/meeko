@@ -20,6 +20,17 @@ export const consentCookieName = 'meeko_consent'
 /** Dominio cuyas webs comparten la decisión: se decide una vez para meekojs.com, UI e i18n. */
 export const consentDomain = 'meekojs.com'
 
+/**
+ * Si un host es `consentDomain` o uno de sus subdominios: las webs reales, donde carga Clarity y se
+ * comparte la decisión.
+ *
+ * @param hostname `location.hostname`.
+ * @returns `true` en meekojs.com, ui.meekojs.com o i18n.meekojs.com; `false` en `localhost` o una IP.
+ */
+export function onConsentDomain(hostname: string): boolean {
+	return hostname === consentDomain || hostname.endsWith('.' + consentDomain)
+}
+
 /** Vigencia de la decisión: 180 días, tras los que el aviso vuelve a preguntar. */
 const consentMaxAge = 60 * 60 * 24 * 180
 
@@ -53,8 +64,7 @@ export function readConsent(cookies: string): ClarityConsent | undefined {
  * @returns El valor que se asigna a `document.cookie`.
  */
 export function consentCookie(choice: ClarityConsent, location: ClarityHost['location']): string {
-	const shared = location.hostname === consentDomain || location.hostname.endsWith('.' + consentDomain)
-	return [`${consentCookieName}=${choice}`, 'Path=/', `Max-Age=${consentMaxAge}`, 'SameSite=Lax', ...(shared ? [`Domain=${consentDomain}`] : []), ...(location.protocol === 'https:' ? ['Secure'] : [])].join('; ')
+	return [`${consentCookieName}=${choice}`, 'Path=/', `Max-Age=${consentMaxAge}`, 'SameSite=Lax', ...(onConsentDomain(location.hostname) ? [`Domain=${consentDomain}`] : []), ...(location.protocol === 'https:' ? ['Secure'] : [])].join('; ')
 }
 
 /** El argumento de `consentv2`: la analítica según la decisión; el almacenamiento publicitario, nunca. */

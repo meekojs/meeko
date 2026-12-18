@@ -4,7 +4,7 @@ import { definePlugin } from '@meekojs/meeko/framework'
 
 import type { ClarityHost } from './consent'
 
-import { browserHost, consentOpen, consentSignal, readConsent } from './consent'
+import { browserHost, consentOpen, consentSignal, onConsentDomain, readConsent } from './consent'
 
 export * from './consent'
 
@@ -14,8 +14,9 @@ export const clarityTagUrl = 'https://www.clarity.ms/tag/'
 /**
  * Carga Microsoft Clarity con la decisión guardada del visitante: es la etiqueta oficial, con
  * `consentv2` y las etiquetas `locale` y `consent` antes de que llegue el script. Sin decisión, o si rechazó, Clarity no guarda cookies
- * y trata cada vista como una sesión. Un navegador automatizado (`navigator.webdriver`, el de las e2e)
- * no la carga.
+ * y trata cada vista como una sesión. Sólo carga en `consentDomain` y sus subdominios, así que un
+ * build servido en local no envía datos a los proyectos reales, y nunca en un navegador automatizado
+ * (`navigator.webdriver`, el de las e2e).
  *
  * @param projectId El ID del proyecto en Clarity (Settings → Overview), que es público.
  * @param host `window`, `document`, `navigator` y `location` de la página.
@@ -26,7 +27,7 @@ export const clarityTagUrl = 'https://www.clarity.ms/tag/'
  * ```
  */
 export function loadClarity(projectId: string, host: ClarityHost): boolean {
-	if (host.navigator.webdriver === true || host.window.clarity) return false
+	if (host.navigator.webdriver === true || !onConsentDomain(host.location.hostname) || host.window.clarity) return false
 	const queue: unknown[][] = []
 	host.window.clarity = Object.assign((...args: unknown[]) => void queue.push(args), { q: queue })
 	const consent = readConsent(host.document.cookie)
