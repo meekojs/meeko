@@ -288,7 +288,7 @@ export function transformTypeScriptAutoImports(source: string, filename: string,
 /**
  * Reads project TypeScript with the imports that the Vite transform adds, so analysis that
  * walks real imports (public contract generation) sees where an autoimported name comes from.
- * Dependencies and sources outside app/, server/ and shared/ are returned unchanged, and so is
+ * Dependencies (a layer installed in `node_modules` is not one) and sources outside app/, server/ and shared/ are returned unchanged, and so is
  * a source whose autoimports cannot be resolved: Vite reports that error when it loads it.
  */
 export function autoImportSourceReader(root: string, registry: readonly AutoImport[], sourceRoots: readonly string[]): (file: string) => string | undefined {
@@ -298,7 +298,8 @@ export function autoImportSourceReader(root: string, registry: readonly AutoImpo
 		if (cache.has(key)) return cache.get(key)
 		const source = ts.sys.readFile(file)
 		let text = source
-		if (source !== undefined && !/[\\/]node_modules[\\/]/.test(key)) {
+		// A layer installed in `node_modules` is a source of the project, not a dependency.
+		if (source !== undefined && (!/[\\/]node_modules[\\/]/.test(key) || sourceRoots.some((sourceRoot) => within(sourceRoot, key)))) {
 			try {
 				text = transformTypeScriptAutoImports(source, key, root, registry, sourceRoots) ?? source
 			} catch {
