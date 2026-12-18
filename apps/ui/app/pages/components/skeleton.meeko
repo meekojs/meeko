@@ -67,9 +67,9 @@
 				<UISkeleton
 					decorative
 					shape="line"
+					class="w-48"
 					bind:lines="2"
 					bind:widths="['long', 'short']"
-					class="w-48"
 				/>
 			</div>
 			<UISkeleton
