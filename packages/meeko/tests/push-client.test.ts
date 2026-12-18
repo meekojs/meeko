@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import test, { afterEach } from 'node:test'
+import test, { afterEach, describe } from 'node:test'
 
-import type { PushSubscriptionErrorCode, PushSubscriptionState, UsePushSubscriptionOptions } from '../src/push-client.ts'
+import type { PushMessageListener, PushSubscriptionErrorCode, PushSubscriptionState, UsePushSubscriptionOptions } from '../src/push-client.ts'
 
 import { collectMounted, runMounted } from '../src/app/runtime/lifecycle.ts'
-import { PushSubscriptionError, usePushSubscription } from '../src/push-client.ts'
+import { onPushMessage, PushSubscriptionError, usePushSubscription } from '../src/push-client.ts'
 
 const publicKey = Buffer.from([4, ...new Uint8Array(64).fill(1)]).toString('base64url')
 const otherKey = Uint8Array.from([4, ...new Uint8Array(64).fill(2)])
@@ -173,4 +173,77 @@ test('unsubscribe() gives the endpoint that the server deletes', async () => {
 	assert.equal(await push.unsubscribe(), subscriptionJson.endpoint)
 	assert.equal(push.subscription.value, null)
 	assert.equal(await push.unsubscribe(), null)
+})
+
+describe('onPushMessage', () => {
+	/** A page whose service worker container records its listeners; `push` sends what the worker of `pwa` sends. */
+	function page() {
+		const listeners = new Set<(event: object) => void>()
+		const serviceWorker = { addEventListener: (_type: string, listener: (event: object) => void) => void listeners.add(listener), removeEventListener: (_type: string, listener: (event: object) => void) => void listeners.delete(listener) }
+		Object.defineProperty(globalThis, 'navigator', { value: { serviceWorker }, configurable: true, writable: true })
+		return {
+			listeners,
+			/** The answer of the page, or `undefined` when it leaves the message alone. */
+			push(data: unknown, withPort = true): Promise<unknown> {
+				return new Promise((resolve) => {
+					const ports = withPort ? [{ postMessage: resolve }] : []
+					for (const listener of listeners) listener({ data, ports })
+					setImmediate(() => resolve(undefined))
+				})
+			},
+		}
+	}
+	const message = { title: 'Hola', url: '/m/7', data: { sound: 'ding' } }
+	const pushed = { type: 'meeko:push', message }
+
+	test('gives each listener the message and keeps the notification silent if one asks', async () => {
+		const { push } = page()
+		const heard: unknown[] = []
+		const stops = [onPushMessage((received) => void heard.push(received)), onPushMessage(async () => ({ silent: true }))]
+		assert.deepEqual(await push(pushed), { silent: true })
+		assert.deepEqual(heard, [message])
+		for (const stop of stops) stop()
+	})
+
+	for (const [name, listener] of [
+		['no listener asks for it', () => ({ silent: false })],
+		['a listener fails', () => Promise.reject(new Error('no sound'))],
+	] as const) {
+		test(`lets the notification sound when ${name}`, async (context) => {
+			const { push } = page()
+			context.mock.method(console, 'error', () => {})
+			const stop = onPushMessage(listener as PushMessageListener)
+			assert.deepEqual(await push(pushed), { silent: false })
+			stop()
+		})
+	}
+
+	test('stops listening with the function it returns, and still answers the worker', async () => {
+		const { push } = page()
+		let calls = 0
+		onPushMessage(() => {
+			calls++
+			return { silent: true }
+		})()
+		assert.deepEqual([await push(pushed), calls], [{ silent: false }, 0])
+	})
+
+	for (const [name, data, withPort] of [
+		['another message', { type: 'meeko:notificationclick', url: '/m/7' }, true],
+		['a message without a port', pushed, false],
+		['a push without its message', { type: 'meeko:push', message: 'Hola' }, true],
+	] as const) {
+		test(`leaves ${name} alone`, async () => {
+			const { push } = page()
+			let calls = 0
+			const stop = onPushMessage(() => void calls++)
+			assert.deepEqual([await push(data, withPort), calls], [undefined, 0])
+			stop()
+		})
+	}
+
+	test('does nothing without service workers', () => {
+		Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true, writable: true })
+		onPushMessage(() => ({ silent: true }))()
+	})
 })
