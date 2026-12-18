@@ -28,7 +28,8 @@
 	const limit = computed(() => (max !== undefined && Number.isFinite(max) && max > 0 ? max : Math.max(0, ...items.map((item) => amount(item.value)))))
 	/** The length of the bar of a value, as a percentage of the track with two decimals. */
 	const share = (value: number) => (limit.value > 0 ? Math.round(Math.min(amount(value) / limit.value, 1) * 10000) / 100 : 0)
-	const numbers = computed(() => new Intl.NumberFormat(locale))
+	// `useGrouping: true` (always group): Spanish does not group four digits («4200»), and a list that writes «1000» next to «100.000» is hard to compare.
+	const numbers = computed(() => new Intl.NumberFormat(locale, { useGrouping: true }))
 	const rows = computed(() =>
 		items.map((item) => ({
 			key: item.key,
@@ -38,6 +39,7 @@
 			href: item.to === undefined ? item.href : undefined,
 			text: Number.isFinite(item.value) ? (format ? format(item.value) : numbers.value.format(item.value)) : missing,
 			width: `width: ${share(item.value)}%`,
+			filled: amount(item.value) > 0,
 		})),
 	)
 	const classes = computed(() => barListTheme({ color: color ?? theme.defaults?.color, size: size ?? theme.defaults?.size, variant: variant ?? theme.defaults?.variant }))
@@ -80,6 +82,7 @@
 				<div
 					bind:class="classes.value.indicator({ class: theme.ui.indicator })"
 					bind:style="row.width"
+					bind:data-filled="row.filled ? '' : undefined"
 				/>
 			</div>
 		</li>

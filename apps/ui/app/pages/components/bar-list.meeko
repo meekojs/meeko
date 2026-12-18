@@ -26,7 +26,9 @@
 		{ key: 'ana', label: 'Ana', value: 4100 },
 		{ key: 'luis', label: 'Luis', value: 2300 },
 	]
-	const euros = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+	const euros = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: true })
+	// A list has one color, size and variant, so each of these demos is a one-row list named after what it shows.
+	const single = (name: string) => [{ key: name, label: name, value: 3200 }]
 	const colors = ['primary', 'success', 'warning', 'danger'] as const
 	const variants = ['solid', 'soft'] as const
 	const sizes = ['sm', 'md', 'lg'] as const
@@ -91,7 +93,8 @@
 				each:key="color"
 				bind:label="color"
 				bind:color="color"
-				bind:items="salespeople"
+				bind:max="5000"
+				bind:items="single(color)"
 			/>
 		</DocsPreview>
 		<DocsPreview layout="stack">
@@ -102,7 +105,8 @@
 				color="info"
 				bind:label="variant"
 				bind:variant="variant"
-				bind:items="salespeople"
+				bind:max="5000"
+				bind:items="single(variant)"
 			/>
 			<UIBarList
 				each:of="sizes"
@@ -110,7 +114,8 @@
 				each:key="size"
 				bind:label="size"
 				bind:size="size"
-				bind:items="salespeople"
+				bind:max="5000"
+				bind:items="single(size)"
 			/>
 		</DocsPreview>
 		<DocsCode bind:code="code.appearance" />

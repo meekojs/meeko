@@ -14,7 +14,7 @@ export const barListExamples = {
     { key: 'phone', label: 'Teléfono', value: 9200, note: '31 unidades', href: '/productos/telefono' },
     { key: 'cable', label: 'Cable USB-C', value: 0 },
   ]
-  const euros = new Intl.NumberFormat('es', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+  const euros = new Intl.NumberFormat('es', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: true })
 </script>
 
 <template>
@@ -44,7 +44,7 @@ export const barListEnglishExamples = {
     { key: 'phone', label: 'Phone', value: 9200, note: '31 units', href: '/products/phone' },
     { key: 'cable', label: 'USB-C cable', value: 0 },
   ]
-  const euros = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+  const euros = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: true })
 </script>
 
 <template>

@@ -10,7 +10,7 @@
 		},
 		"format": {
 			"title": "Value format and links",
-			"intro": "Without <code>format</code>, the value is written with <code>Intl.NumberFormat</code> in the language of the document. With the function it is written as you want, for example in euros. An element with <code>to</code> (a route of the app) or <code>href</code> turns its label into a link."
+			"intro": "Without <code>format</code>, the value is written with <code>Intl.NumberFormat</code> in the language of the document, always with a thousands separator (“4,200”). With the function it is written as you want, for example in euros; give <code>Intl.NumberFormat</code> <code>useGrouping: true</code> so that languages such as Spanish also group four-digit figures. An element with <code>to</code> (a route of the app) or <code>href</code> turns its label into a link."
 		},
 		"max": {
 			"title": "Value of a full bar",

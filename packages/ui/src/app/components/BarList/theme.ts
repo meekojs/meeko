@@ -1,8 +1,9 @@
 // The look of <UIBarList>: a list of rows, each with a label, a written value, an optional note and a bar as long as its
 // value is next to the largest. The bar is the one of <UIProgress> (Progress/theme.ts): a track and the bar that fills it,
 // painted with the steps of the tone (`solid`: 4 and 9; `soft`: 3 and 8), as tall as `--ui-progress-height` (halved by
-// `sm` and a half more by `lg`), growing with a transition that `prefers-reduced-motion` removes. It is decorative: the
-// value of the row is its text. A label and a note break anywhere, so a long one never widens the row.
+// `sm` and a half more by `lg`), growing with a transition that `prefers-reduced-motion` removes. A row with a value above zero is never shorter than the bar is tall (`data-filled`), so a small
+// value does not look like zero. It is decorative: the value of the row is its text. A label and a note break anywhere,
+// so a long one never widens the row.
 import type { ThemeVariants } from '../../utils/theme'
 
 import { appearance } from '../../theme/base/appearance'
@@ -33,7 +34,7 @@ export const barListTheme = defineTheme({
 		value: [dataValue, 'font-medium'],
 		note: [dataDetail, 'col-span-full'],
 		bar: 'meeko-ui-component relative col-span-full block w-full overflow-hidden rounded-full',
-		indicator: 'h-full rounded-full transition-[width] duration-(--ui-duration-base) ease-(--ui-ease-out) motion-reduce:transition-none',
+		indicator: 'h-full rounded-full data-filled:min-w-(--ui-progress-height) transition-[width] duration-(--ui-duration-base) ease-(--ui-ease-out) motion-reduce:transition-none',
 	},
 	variants: {
 		color,

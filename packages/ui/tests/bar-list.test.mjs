@@ -66,6 +66,16 @@ test('zero, negative, missing and not finite values give an empty bar and never 
 	assert.equal(rows(zero)[0]?.width, '100%', 'a `max` that is not positive is ignored: the largest value is full')
 })
 
+test('a value above zero keeps a visible bar however small, and zero, negative and not finite values do not', async (context) => {
+	const items = "[{ key: 'a', label: 'A', value: 100000 }, { key: 'b', label: 'B', value: 1 }, { key: 'c', label: 'C', value: 0 }, { key: 'd', label: 'D', value: -5 }, { key: 'e', label: 'E', value: Number.NaN }]"
+	const html = await page(context, `<UIBarList label="x" bind:items="${items}" />`)
+	assert.deepEqual(
+		rows(html).map((row) => row.html.includes('data-filled=""')),
+		[true, true, false, false, false],
+	)
+	assert.match(html, /data-filled:min-w-\(--ui-progress-height\)/)
+})
+
 test('an empty list paints nothing, not a list without items', async (context) => {
 	assert.equal((await page(context, '<UIBarList label="x" bind:items="[]" />')).trim(), '')
 })
@@ -79,6 +89,12 @@ test('`format` writes each value, and without it the value follows the locale of
 	)
 	const plain = await page(context, `<UIBarList label="x" bind:items="[{ key: 'a', label: 'A', value: 12.5 }]" />`)
 	assert.equal(rows(plain)[0]?.text, 'A : 12,5')
+	const grouped = await page(context, `<UIBarList label="x" bind:items="[{ key: 'a', label: 'A', value: 4200 }, { key: 'b', label: 'B', value: 100000 }]" />`)
+	assert.deepEqual(
+		rows(grouped).map((row) => row.text),
+		['A : 4.200', 'B : 100.000'],
+		'four digits are grouped too, so the figures of a column compare at a glance',
+	)
 })
 
 test('a row shows its note, and an item with `href` links its label', async (context) => {

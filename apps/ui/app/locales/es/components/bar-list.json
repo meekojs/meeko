@@ -10,7 +10,7 @@
 		},
 		"format": {
 			"title": "Formato del valor y enlaces",
-			"intro": "Sin <code>format</code>, el valor se escribe con <code>Intl.NumberFormat</code> en el idioma del documento. Con la función se escribe como quieras, por ejemplo en euros. Un elemento con <code>to</code> (una ruta de la aplicación) o <code>href</code> convierte su etiqueta en un enlace."
+			"intro": "Sin <code>format</code>, el valor se escribe con <code>Intl.NumberFormat</code> en el idioma del documento, siempre con separador de miles («4.200»). Con la función se escribe como quieras, por ejemplo en euros; añade <code>useGrouping: true</code> a <code>Intl.NumberFormat</code> para que el español agrupe también las cifras de cuatro dígitos. Un elemento con <code>to</code> (una ruta de la aplicación) o <code>href</code> convierte su etiqueta en un enlace."
 		},
 		"max": {
 			"title": "Valor de la barra llena",
