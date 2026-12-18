@@ -11,6 +11,7 @@ import { attachmentGroupTheme } from './app/components/Attachment/Group/theme'
 import { attachmentTheme } from './app/components/Attachment/theme'
 import { avatarTheme } from './app/components/Avatar/theme'
 import { badgeTheme } from './app/components/Badge/theme'
+import { barListTheme } from './app/components/BarList/theme'
 import { blogArticleTheme } from './app/components/Blog/Article/theme'
 import { blogPostsTheme } from './app/components/Blog/Posts/theme'
 import { breadcrumbTheme } from './app/components/Breadcrumb/theme'
@@ -160,6 +161,7 @@ const components = {
 	attachmentGroup: { look: attachmentGroupTheme, variants: ['layout'] },
 	avatar: { look: avatarTheme, variants: ['size', 'variant', 'color', 'radius'] },
 	badge: { look: badgeTheme, variants: ['variant', 'color', 'radius'] },
+	barList: { look: barListTheme, variants: ['color', 'size', 'variant'] },
 	breadcrumb: { look: breadcrumbTheme },
 	bubble: { look: bubbleTheme, variants: ['variant', 'align'] },
 	bubbleGroup: { look: bubbleGroupTheme, variants: ['align'] },
