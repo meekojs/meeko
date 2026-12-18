@@ -84,3 +84,19 @@ test('an event, a model, a snippet and a field of a prop are dated by the releas
 	const { components } = uiSinceIndex({ exports: [], components: { UITabs: ['items'] }, members: { UITabs: members } }, history, '1.2.0')
 	assert.deepEqual(components['UITabs']?.members, { '1.0.0': ['items.label', 'on:change'], '1.1.0': ['items.badge', 'model', 'on:shown', 'snippet:tab'], '1.2.0': ['items.icon'] })
 })
+
+test('an event is dated by the release that declares it, not by a prop of the same name', () => {
+	const block = 'app/components/CodeBlock/Index.meeko'
+	const history = [
+		release('1.8.0', { [block]: '<script>defineProps<{ copy?: boolean }>()</script>' }),
+		release('1.9.0', { [block]: '<script>defineProps<{ copy?: boolean }>(); const emit = defineEmits<{ copy: [value: string] }>()</script>' }),
+		release('1.10.0', { [block]: "<script>defineProps<{ copy?: boolean }>(); const emit = defineEmits<{ copy: [value: string] }>(); emit('copyError')</script>" }),
+	]
+	const members = [
+		{ name: 'on:copy', word: 'copy' },
+		{ name: 'on:copyError', word: 'copyError' },
+	]
+	const { components } = uiSinceIndex({ exports: [], components: { UICodeBlock: ['copy'] }, members: { UICodeBlock: members } }, history, '1.10.0')
+	assert.deepEqual(components['UICodeBlock']?.props, { '1.8.0': ['copy'] })
+	assert.deepEqual(components['UICodeBlock']?.members, { '1.9.0': ['on:copy'], '1.10.0': ['on:copyError'] })
+})
