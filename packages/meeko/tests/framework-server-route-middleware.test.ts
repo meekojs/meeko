@@ -176,6 +176,8 @@ test('server route middleware guards the page in SSR with the session, after the
 		assert.deepEqual({ ...context.search }, { tab: '2' })
 		assert.deepEqual({ ...context.params }, {})
 		assert.equal(context.request.headers.get('cookie'), cookie)
+		// A document load is not a navigation.
+		assert.equal(context.navigation, false)
 
 		// A Response or notFound() stops the route too.
 		assert.equal((await app.fetch(new Request(`${origin}/panel?forbidden`, { headers: { ...html, cookie } }))).status, 403)
@@ -190,6 +192,8 @@ test('server route middleware guards the page in SSR with the session, after the
 		const payload = await app.fetch(new Request(`${origin}/panel`, { headers: { ...data, cookie } }))
 		assert.equal(payload.status, 200)
 		assert.equal(((await payload.json()) as { route: string }).route, '/panel')
+		// The data request of a navigation says so to the middleware.
+		assert.equal(contexts.at(-1)?.navigation, true)
 
 		// A route without named server middleware runs only the global ones.
 		calls.length = 0

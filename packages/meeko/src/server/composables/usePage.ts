@@ -33,6 +33,21 @@ export interface PageRequest<P = Readonly<Record<string, string>>, S = Readonly<
 	 * `createFrameworkHandler` sin `createContext`, leerlo lanza un error.
 	 */
 	readonly context: RequestContext
+	/**
+	 * `true` si es la petición de datos de una navegación del navegador y `false` en una carga
+	 * completa del documento (abrir o recargar la página), como `isNavigationRequest(request)`.
+	 * Es sólo información, no una decisión de seguridad: cualquier cliente puede enviar la cabecera.
+	 * Con `serverData: "static"` el navegador pide un archivo y el servidor no ve la navegación.
+	 * @since 2.4.0
+	 * @example
+	 * ```html
+	 * <script server lang="ts">
+	 * const { navigation } = usePage();
+	 * export const intro = !navigation;
+	 * </script>
+	 * ```
+	 */
+	readonly navigation: boolean
 	/** Se aborta si el cliente se desconecta, se revoca la sesiÃ³n o se cancela la respuesta. */
 	readonly signal: AbortSignal
 	/**
