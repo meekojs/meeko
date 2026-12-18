@@ -194,6 +194,9 @@ function hash(value: string): string {
  */
 const RUNTIME_FRAME = /\(node:|^at node:|\((?:native|<anonymous>|index \d+)\)$|\[native code\]/
 
+/** The content hash of a built file name, which changes with every deploy: `page-a1B2c3D4.js` → `page.js`. */
+const CONTENT_HASH = /[-.][\w-]{8,}(\.[cm]?js)/g
+
 /**
  * A stack frame without what changes between deploys or requests: the line and column, the query,
  * the directories and the content hash of a built chunk (`entry-a1B2c3D4.js` → `entry.js`).
@@ -205,7 +208,7 @@ function normalizeFrame(line: string): string | undefined {
 		.replace(/:\d+(?::\d+)?(?=\)?$)/, '')
 		.replace(/\?[^\s)]*/g, '')
 		.replace(/(?:[a-z]+:\/\/[^\s/]*)?(?:[^\s()]*[/\\])([^\s()/\\]+)/gi, '$1')
-		.replace(/[-.][\w-]{8,}(\.[cm]?js)/g, '$1')
+		.replace(CONTENT_HASH, '$1')
 }
 
 /** An absolute URL inside a message or a stack, with the `:line:column` a stack frame adds. */
@@ -235,8 +238,14 @@ export function errorFingerprint(name: string, message: string, stack: string | 
 		.map(normalizeFrame)
 		.filter((frame): frame is string => frame !== undefined)
 		.slice(0, FINGERPRINT_FRAMES)
-	// Without frames, the message with its variable parts (numbers, quoted values) blanked out.
-	const basis = frames.length ? frames.join('\n') : message.replace(/(["'`]).*?\1/g, '?').replace(/\d+/g, '0')
+	// Without frames, the message with its variable parts (content hashes of the built files, quoted
+	// values and numbers) blanked out: a chunk that does not load is one error across deploys.
+	const basis = frames.length
+		? frames.join('\n')
+		: message
+				.replace(CONTENT_HASH, '$1')
+				.replace(/(["'`]).*?\1/g, '?')
+				.replace(/\d+/g, '0')
 	return hash(`${name}\n${basis}`)
 }
 

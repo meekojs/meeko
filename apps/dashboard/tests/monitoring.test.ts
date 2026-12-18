@@ -90,6 +90,7 @@ function issueDetail(overrides: Partial<IssueDetail> = {}): IssueDetail {
 		lastPlatform: 'node',
 		lastRequestId: 'req-1',
 		resolvedAt: null,
+		statusNote: null,
 		days: [],
 		...overrides,
 	}

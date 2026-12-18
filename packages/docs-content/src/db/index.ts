@@ -33,7 +33,7 @@ export { createDocument, creationContext, DocumentError, listPendingGuides, plan
 export { collectRepositorySources } from '../sources/discover'
 export { deleteFeedback, listFeedbackComments, maxMetricsDays, rangeDays, readMetricsSummary, setFeedbackReviewed } from './metrics'
 export { migrate, packageMigrations, parseMigrations, planMigrations } from './migrations'
-export { createMonitoringProject, findMonitoringProject, listMonitoringIssues, listMonitoringProjects, maxNewIssuesPerDay, monitoringIssueDetail, recordErrorReports, setMonitoringIssueStatus } from './monitoring'
+export { createMonitoringProject, findMonitoringProject, listMonitoringIssues, listMonitoringProjects, maxNewIssuesPerDay, monitoringIssueDetail, recordErrorReports, setMonitoringIssuesStatus } from './monitoring'
 export { performanceEnvironments, readPerformance, recordPerformance } from './performance'
 export { closePool, createDatabase, database, transaction } from './pool'
 export { findGitVersion } from '../sources/history'

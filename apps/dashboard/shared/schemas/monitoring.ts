@@ -108,6 +108,8 @@ export const issueDetailSchema = v.object({
 	lastPlatform: v.nullable(v.string()),
 	lastRequestId: v.nullable(v.string()),
 	resolvedAt: v.nullable(isoDate),
+	/** Why its status last changed, if whoever changed it said so. */
+	statusNote: v.nullable(v.string()),
 	days: v.pipe(v.array(v.object({ day: v.string(), occurrences: v.number() })), v.readonly()),
 })
 

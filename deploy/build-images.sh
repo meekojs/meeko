@@ -60,6 +60,7 @@ buildx() {
 		--provenance=false \
 		--label "org.opencontainers.image.revision=$revision" \
 		--label "org.opencontainers.image.source=https://github.com/meekojs/meeko" \
+		--build-arg "REVISION=$revision" \
 		--tag "$image" \
 		"$mode" \
 		"${cache[@]}" \
