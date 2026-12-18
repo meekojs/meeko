@@ -29,6 +29,7 @@ Paquete privado, sin versiones publicadas. Cada entrada describe un cambio del c
 ## Monitorización
 
 - **Migración `021_monitoring_status_note`**, aditiva: `monitoring_issues.status_note` guarda por qué cambió el estado de un problema. `setMonitoringIssueStatus` pasa a ser `setMonitoringIssuesStatus(db, ids, status, note)`: cambia varios en una sola sentencia, guarda la nota (sin ella, la borra) y devuelve los ids que existen. `monitoringIssueDetail` devuelve `statusNote`, que una nueva ocurrencia no borra ([#533](https://github.com/meekojs/meeko/issues/533)).
+- **Migración `022_monitoring_first_release`**, aditiva: `monitoring_issues.first_release` guarda la versión de la primera ocurrencia que traía una, y `recordErrorReports` no la cambia después. Los problemas ya guardados la dejan vacía. `MonitoringIssue.firstRelease` ([#643](https://github.com/meekojs/meeko/issues/643)).
 
 ## Búsqueda
 

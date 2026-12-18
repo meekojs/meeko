@@ -83,6 +83,7 @@ const issueFields = {
 	occurrences: v.number(),
 	firstSeen: isoDate,
 	lastSeen: isoDate,
+	firstRelease: v.nullable(v.string()),
 	lastRelease: v.nullable(v.string()),
 	lastPath: v.nullable(v.string()),
 }

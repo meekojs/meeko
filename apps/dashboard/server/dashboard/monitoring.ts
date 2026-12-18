@@ -45,6 +45,7 @@ function issueFields(issue: MonitoringIssueDetail | MonitoringIssue) {
 		occurrences: issue.occurrences,
 		firstSeen: issue.firstSeen.toISOString(),
 		lastSeen: issue.lastSeen.toISOString(),
+		firstRelease: issue.firstRelease,
 		lastRelease: issue.lastRelease,
 		lastPath: issue.lastPath,
 	}

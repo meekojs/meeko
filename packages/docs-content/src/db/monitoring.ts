@@ -110,8 +110,8 @@ export async function recordErrorReports(db: Queryable, projectId: number, batch
 		), project AS (
 			UPDATE monitoring_projects SET last_report_at = now() WHERE id = $1
 		), issues AS (
-			INSERT INTO monitoring_issues AS issue (project_id, environment, fingerprint, kind, name, message, stack, occurrences, first_seen, last_seen, last_release, last_platform, last_request_id, last_path)
-			SELECT $1, $3, fingerprint, kind, name, message, stack, count, now(), now(), $4, $5, "requestId", path FROM input ORDER BY fingerprint
+			INSERT INTO monitoring_issues AS issue (project_id, environment, fingerprint, kind, name, message, stack, occurrences, first_seen, last_seen, first_release, last_release, last_platform, last_request_id, last_path)
+			SELECT $1, $3, fingerprint, kind, name, message, stack, count, now(), now(), $4, $4, $5, "requestId", path FROM input ORDER BY fingerprint
 			ON CONFLICT (project_id, environment, fingerprint) DO UPDATE SET
 				kind = excluded.kind,
 				name = excluded.name,
@@ -119,6 +119,7 @@ export async function recordErrorReports(db: Queryable, projectId: number, batch
 				stack = coalesce(excluded.stack, issue.stack),
 				occurrences = issue.occurrences + excluded.occurrences,
 				last_seen = excluded.last_seen,
+				first_release = coalesce(issue.first_release, excluded.first_release),
 				last_release = coalesce(excluded.last_release, issue.last_release),
 				last_platform = coalesce(excluded.last_platform, issue.last_platform),
 				last_request_id = excluded.last_request_id,
@@ -154,6 +155,7 @@ export interface MonitoringIssue {
 	readonly occurrences: number
 	readonly firstSeen: Date
 	readonly lastSeen: Date
+	readonly firstRelease: string | null
 	readonly lastRelease: string | null
 	readonly lastPath: string | null
 	/** Occurrences per UTC day of the last {@link issueTrendDays} days, oldest first. */
@@ -205,11 +207,12 @@ interface IssueRow {
 	occurrences: string
 	first_seen: Date
 	last_seen: Date
+	first_release: string | null
 	last_release: string | null
 	last_path: string | null
 }
 
-const issueColumns = 'i.id, p.name AS project, i.environment, i.kind, i.name, i.message, i.status, i.occurrences, i.first_seen, i.last_seen, i.last_release, i.last_path'
+const issueColumns = 'i.id, p.name AS project, i.environment, i.kind, i.name, i.message, i.status, i.occurrences, i.first_seen, i.last_seen, i.first_release, i.last_release, i.last_path'
 
 const issue = (row: IssueRow) => ({
 	id: Number(row.id),
@@ -222,6 +225,7 @@ const issue = (row: IssueRow) => ({
 	occurrences: Number(row.occurrences),
 	firstSeen: row.first_seen,
 	lastSeen: row.last_seen,
+	firstRelease: row.first_release,
 	lastRelease: row.last_release,
 	lastPath: row.last_path,
 })
