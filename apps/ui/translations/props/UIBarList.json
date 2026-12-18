@@ -1,0 +1,38 @@
+{
+	"items": {
+		"es": "Filas en orden de lectura; cada una necesita una `key` única.",
+		"en": "Rows in reading order; each one needs a unique `key`."
+	},
+	"label": {
+		"es": "Nombre accesible de la lista: «Ventas por canal».",
+		"en": "Accessible name of the list: “Sales by channel”."
+	},
+	"format": {
+		"es": "Cómo se escribe cada valor. Sin ella, `Intl.NumberFormat` con el idioma del documento.",
+		"en": "How each value is written. Without it, `Intl.NumberFormat` in the language of the document."
+	},
+	"max": {
+		"es": "Valor que corresponde a la barra llena. Sin él (o con uno que no es mayor que 0), el de la fila mayor; un valor por encima se queda en el final de la barra.",
+		"en": "Value that matches a full bar. Without it (or with one that is not greater than 0), that of the largest row; a value above it stops at the end of the bar."
+	},
+	"color": {
+		"es": "Color de las barras: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`; `\"primary\"` por defecto.",
+		"en": "Color of the bars: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`; `\"primary\"` by default."
+	},
+	"size": {
+		"es": "Altura de las barras, de `--ui-progress-height`: `sm` (la mitad), `md` o `lg` (una vez y media); `\"md\"` por defecto.",
+		"en": "Height of the bars, from `--ui-progress-height`: `sm` (half), `md` or `lg` (one and a half times); `\"md\"` by default."
+	},
+	"variant": {
+		"es": "Tratamiento: `solid` (pista y barra de los pasos 4 y 9 del tono) o `soft` (3 y 8); `\"solid\"` por defecto.",
+		"en": "Treatment: `solid` (track and bar in steps 4 and 9 of the tone) or `soft` (3 and 8); `\"solid\"` by default."
+	},
+	"class": {
+		"es": "Clases adicionales de la lista; equivale a `ui.base`.",
+		"en": "Additional classes of the list; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `item`, `label`, `link`, `value`, `note`, `bar`, `indicator`.",
+		"en": "Additional classes of each slot: `base`, `item`, `label`, `link`, `value`, `note`, `bar`, `indicator`."
+	}
+}
