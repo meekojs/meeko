@@ -141,7 +141,7 @@ export type AuthorizedContext<S = unknown, Subject = undefined> = [Subject] exte
 type Guarded<S> = {
 	auth?: AuthRequirement
 	origin?: 'required' | 'none'
-	rateLimit?: RateLimitOptions<S>
+	rateLimit?: RateLimitOptions<S> | false
 	authorize?: (context: RequestContext<S>) => AuthorizeResult | Promise<AuthorizeResult>
 }
 
@@ -171,12 +171,33 @@ export class RateLimitedError extends ApiError {
 	}
 }
 
-/** Counter route of a request: the dispatcher's route pattern, or its method and pathname. */
-const routeIds = new WeakMap<object, string>()
+/**
+ * What the dispatcher knows of a request's rate limit: its counter route (the route pattern, not
+ * the pathname) and the runtime's `publicRateLimit`, if any.
+ */
+const routeLimits = new WeakMap<object, { readonly route: string; readonly publicLimit: Pick<RateLimitOptions, 'limit' | 'window'> | undefined }>()
 
-/** Names the route of a request for its rate limit, so `/users/1` and `/users/2` share a counter. */
-export function setRateLimitRoute(context: RequestContext<unknown>, route: string): void {
-	routeIds.set(context, route)
+/**
+ * Names the route of a request for its rate limit, so `/users/1` and `/users/2` share a counter,
+ * and gives the runtime's limit of public mutations, for a route without its own `rateLimit`.
+ */
+export function setRateLimitRoute(context: RequestContext<unknown>, route: string, publicLimit?: Pick<RateLimitOptions, 'limit' | 'window'>): void {
+	routeLimits.set(context, { route, publicLimit })
+}
+
+/** Whether a request may change state: any method but `GET`, `HEAD` and `OPTIONS`. */
+export function isMutation(request: Request): boolean {
+	return !['GET', 'HEAD', 'OPTIONS'].includes(request.method)
+}
+
+/**
+ * The limit a route counts: its own `rateLimit`, none with `rateLimit: false`, or else the runtime's
+ * `publicRateLimit` when the request is a mutation that does not require a user.
+ */
+export function routeRateLimit<S>(definition: Guarded<S>, context: RequestContext<S>, mutating: boolean): RateLimitOptions<S> | undefined {
+	if (definition.rateLimit !== undefined) return definition.rateLimit || undefined
+	const publicLimit = routeLimits.get(context)?.publicLimit
+	return publicLimit && mutating && !requiresUser(definition.auth) ? publicLimit : undefined
 }
 
 /** Counts one hit of `key` and throws {@link RateLimitedError} past the limit. */
@@ -195,7 +216,7 @@ export async function enforceRouteRateLimit<S>(options: RateLimitOptions<S>, con
 	const subject = await rateLimitSubject(options, context)
 	if (subject === undefined) throw new ApiError('INVALID_RATE_LIMIT', 500)
 	const request = context.request
-	const route = routeIds.get(context) ?? `${request.method} ${new URL(request.url).pathname}`
+	const route = routeLimits.get(context)?.route ?? `${request.method} ${new URL(request.url).pathname}`
 	await countAndEnforce(settings, await rateLimitKey(route, subject), sessions)
 }
 
@@ -262,7 +283,8 @@ export async function guard<S, Subject = unknown>(definition: Guarded<S>, contex
 	// own origin, so local dispatch passes. `origin: "required"` is the same as the default.
 	// Since 1.10 a browser's `Sec-Fetch-Site: cross-site` or `same-site` is refused first, unless
 	// its Origin is one of `allowedOrigins`: the check no longer depends on a Meeko session.
-	if (definition.origin !== 'none' && (mutating ?? !['GET', 'HEAD', 'OPTIONS'].includes(request.method))) {
+	const mutation = mutating ?? isMutation(request)
+	if (definition.origin !== 'none' && mutation) {
 		if (!isSessionOriginAllowed(request, sessions)) throw new ApiError('INVALID_ORIGIN', 403)
 		session[settleSessionOrigin]?.('verified')
 	}
@@ -272,7 +294,8 @@ export async function guard<S, Subject = unknown>(definition: Guarded<S>, contex
 	sessions.assertMutationAllowed(withCsrfHeader(request, formCsrf), session, mutating)
 	// Before auth and authorize: a flood of anonymous requests is limited too. A native form counted
 	// it already, before reading its body.
-	if (definition.rateLimit && !rateLimited) await enforceRouteRateLimit(definition.rateLimit, context, sessions)
+	const limit = rateLimited ? undefined : routeRateLimit(definition, context, mutation)
+	if (limit) await enforceRouteRateLimit(limit, context, sessions)
 	if (requiresUser(definition.auth) || definition.authorize) guardedRequests.add(responseStateOf(context) ?? context)
 	if (requiresUser(definition.auth) && !(await isAuthenticated(context, session, sessions))) throw new ApiError('UNAUTHENTICATED', 401)
 	await enforcePermissions(definition.auth, context, sessions)
