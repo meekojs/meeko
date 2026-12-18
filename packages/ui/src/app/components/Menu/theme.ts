@@ -30,7 +30,7 @@ export const menuTheme = defineTheme({
 		chevron: 'motion-safe:transition-[rotate] duration-(--ui-duration-fast) ease-[ease] in-aria-expanded:rotate-180',
 		/** An item of the data: an action (<button>) or a link (<a>, <MeekoLink>). */
 		item: [
-			'box-border items-center gap-[var(--ui-menu-gap,var(--ui-space-2))] text-[length:var(--ui-menu-font-size,inherit)] leading-snug',
+			'box-border items-center gap-[var(--ui-menu-gap,var(--ui-space-2))] [font-size:var(--ui-menu-font-size,inherit)] leading-snug',
 			'aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:opacity-(--ui-opacity-disabled)',
 		],
 		/** The icon of an item: it takes the colour of its text. */
