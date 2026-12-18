@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 
 import type { CloudflareExecutionContext, CloudflareWebSocket, D1DatabaseLike, D1PreparedStatementLike, DurableObjectNamespaceLike, DurableObjectStateLike, MeekoSocketRoom, SocketRoomOptions } from '../src/cloudflare.ts'
-import type { AppManifest, Schema, ServerApp, SocketMessage, SocketPubSub } from '../src/framework-server.ts'
+import type { AppManifest, Schema, ServerApp, SocketMessage, SocketPubSub, TaskDefinition } from '../src/framework-server.ts'
 
 import { createCloudflareAssetReader, createCloudflarePrerenderSource, createSocketRoomClass, createWorker, D1SessionDriver, DurableObjectSocketPubSub, socketRoomName } from '../src/cloudflare.ts'
-import { createServerApp, defineServerRuntime, defineSocketChannel, LocalSocketPubSub, MemorySessionStore, SessionManager, SqlSessionStore } from '../src/framework-server.ts'
-import { cloudflareCompatibilityDate, wranglerConfig } from '../src/framework/cloudflare-build.ts'
+import { createServerApp, defineServerRuntime, defineSocketChannel, defineTask, LocalSocketPubSub, MemorySessionStore, SessionManager, SqlSessionStore } from '../src/framework-server.ts'
+import { cloudflareEntrySource } from '../src/framework/adapter-templates.ts'
+import { cloudflareCompatibilityDate, taskTrigger, wranglerConfig } from '../src/framework/cloudflare-build.ts'
 import { initFrameworkProject } from '../src/framework/init.ts'
 import { assertBuildAdapter, buildProject } from '../src/framework/project.ts'
 import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
@@ -335,6 +336,148 @@ test('a Worker without server.contentSecurityPolicy leaves out the HTML parser o
 	// parse5's error codes travel with its tokenizer; the stub takes its place.
 	assert.doesNotMatch(worker, /eof-in-tag/)
 	assert.match(worker, /built without server\.contentSecurityPolicy/)
+})
+
+const minute = 60_000
+const hour = 60 * minute
+
+/** A Worker whose application has the tasks of `definitions`, run every five minutes by its Cron Trigger. */
+function taskWorker(definitions: Record<string, TaskDefinition<{ path: string }>>, errors: unknown[] = []) {
+	const tasks = Object.keys(definitions).map((name) => ({ kind: 'task' as const, name, file: `/server/tasks/${name}.ts` }))
+	return createWorker(
+		({ platform }) =>
+			createServerApp({
+				manifest: { ...manifest, server: { api: [], rpc: [], tasks } },
+				production: true,
+				platform: platform as never,
+				load: async (file) => ({ default: definitions[file.slice('/server/tasks/'.length, -'.ts'.length)] }),
+				runtime: defineServerRuntime(() => ({ sessions: false, services: (request) => ({ path: new URL(request.url).pathname }), onError: (error) => void errors.push(error) })) as never,
+			}),
+		{ tasks: { cron: '*/5 * * * *', every: '5m' } },
+	)
+}
+
+test('a Worker without tasks has no scheduled handler', () => {
+	assert.equal('scheduled' in createWorker(async () => ({ manifest, reportError() {}, async close() {}, fetch: async () => new Response() })), false)
+	assert.match(cloudflareEntrySource('MeekoSocketRoom'), /^export default createWorker\(createCloudflareApp\);$/m)
+	assert.doesNotMatch(cloudflareEntrySource('MeekoSocketRoom'), /tasks|scheduled/)
+})
+
+test('the generated Worker passes the Cron Trigger of its tasks to createWorker', () => {
+	assert.match(cloudflareEntrySource('MeekoSocketRoom', { cron: '*/5 * * * *', every: 5 * minute }), /^export default createWorker\(createCloudflareApp, \{ tasks: \{"cron":"\*\/5 \* \* \* \*","every":300000\} \}\);$/m)
+})
+
+test('scheduled runs, with ctx.waitUntil, only the tasks with a turn at controller.scheduledTime', async () => {
+	const runs: string[] = []
+	const record = (name: string): TaskDefinition<{ path: string }> => ({ every: name === 'hourly' ? '1h' : '5m', run: ({ services }) => void runs.push(services.path) })
+	const worker = taskWorker({ often: record('often'), hourly: record('hourly') })
+	const at = async (time: number, cron = '*/5 * * * *') => {
+		const ctx = context()
+		await worker.scheduled!({ cron, scheduledTime: time }, {}, ctx)
+		await Promise.all(ctx.pending)
+		return ctx.pending.length
+	}
+	const noon = Date.UTC(2026, 11, 18, 12)
+	assert.equal(await at(noon + 5 * minute), 1)
+	assert.deepEqual(runs.splice(0), ['/_meeko/tasks/often'])
+	// A late timestamp names the turn of its minute.
+	await at(noon + hour + 1_500)
+	assert.deepEqual(runs.splice(0).sort(), ['/_meeko/tasks/hourly', '/_meeko/tasks/often'])
+	// Other Cron Triggers of server.wrangler.triggers run nothing.
+	assert.equal(await at(noon + hour, '0 3 * * *'), 0)
+	assert.deepEqual(runs, [])
+})
+
+test('a scheduled task keeps its work alive with ctx.waitUntil and runs on the Cron event platform', async () => {
+	let finish!: () => void
+	const seen: unknown[] = []
+	const worker = taskWorker({
+		purge: defineTask<{ path: string }>({
+			every: '5m',
+			run: async ({ platform, signal }) => {
+				seen.push(platform.name, signal.aborted)
+				platform.waitUntil(Promise.resolve('flushed'))
+				await new Promise<void>((resolve) => (finish = resolve))
+			},
+		}),
+	})
+	const ctx = context()
+	await worker.scheduled!({ cron: '*/5 * * * *', scheduledTime: Date.UTC(2026, 11, 18, 12) }, { NAME: 'binding' }, ctx)
+	// scheduled returns before the task ends: the event lives on through ctx.waitUntil.
+	await new Promise((resolve) => setImmediate(resolve))
+	assert.deepEqual(seen, ['cloudflare', false])
+	assert.equal(ctx.pending.length, 2)
+	finish()
+	assert.deepEqual(await Promise.all(ctx.pending), [undefined, 'flushed'])
+})
+
+test('a failed scheduled task reaches onError and does not stop the others', async (t) => {
+	t.mock.method(console, 'error', () => {})
+	const failure = new Error('D1 is down')
+	const errors: unknown[] = []
+	let cleaned = 0
+	const worker = taskWorker(
+		{
+			broken: defineTask({
+				every: '5m',
+				run: () => {
+					throw failure
+				},
+			}),
+			cleanup: defineTask({ every: '5m', run: () => void cleaned++ }),
+		},
+		errors,
+	)
+	const ctx = context()
+	await worker.scheduled!({ cron: '*/5 * * * *', scheduledTime: Date.UTC(2026, 11, 18, 12) }, {}, ctx)
+	await Promise.all(ctx.pending)
+	assert.deepEqual([cleaned, errors], [1, [failure]])
+})
+
+test('taskTrigger picks the longest Cron Trigger period that fits in the shortest every', () => {
+	const cases: Array<[number[], { cron: string; every: number } | undefined]> = [
+		[[], undefined],
+		[[10_000], { cron: '* * * * *', every: minute }],
+		[[minute], { cron: '* * * * *', every: minute }],
+		[[7 * minute], { cron: '*/6 * * * *', every: 6 * minute }],
+		[[hour, 15 * minute], { cron: '*/15 * * * *', every: 15 * minute }],
+		[[hour], { cron: '0 * * * *', every: hour }],
+		[[5 * hour], { cron: '0 */4 * * *', every: 4 * hour }],
+		[[12 * hour], { cron: '0 */12 * * *', every: 12 * hour }],
+		[[7 * 24 * hour], { cron: '0 0 * * *', every: 24 * hour }],
+	]
+	for (const [intervals, expected] of cases) assert.deepEqual(taskTrigger(intervals), expected, JSON.stringify(intervals))
+})
+
+test('wranglerConfig adds the Cron Trigger of the tasks to the application triggers', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'meeko-wrangler-'))
+	try {
+		const tasks = { cron: '*/15 * * * *', every: 15 * minute }
+		assert.deepEqual((await wranglerConfig(root, { adapter: 'cloudflare' }, tasks)).triggers, { crons: ['*/15 * * * *'] })
+		const own = { crons: ['0 3 * * *'] }
+		assert.deepEqual((await wranglerConfig(root, { adapter: 'cloudflare', wrangler: { triggers: own } }, tasks)).triggers, { crons: ['0 3 * * *', '*/15 * * * *'] })
+		// Without tasks the configuration is the application's.
+		assert.equal('triggers' in (await wranglerConfig(root, { adapter: 'cloudflare' })), false)
+		assert.deepEqual((await wranglerConfig(root, { adapter: 'cloudflare', wrangler: { triggers: own } })).triggers, own)
+		await assert.rejects(wranglerConfig(root, { adapter: 'cloudflare', wrangler: { triggers: { crons: '0 3 * * *' } } }, tasks), /server\.wrangler\.triggers\.crons must be an array/)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
+test('a Worker with server/tasks exports scheduled and declares their Cron Trigger', { timeout: 300_000 }, async (context) => {
+	const root = await tempProject(context, 'worker-with-tasks')
+	await initFrameworkProject(root)
+	await linkRepositoryPackages(root)
+	await writeFile(join(root, 'meeko.config.ts'), 'export default { server: { adapter: "cloudflare" } };\n')
+	await mkdir(join(root, 'server/tasks'), { recursive: true })
+	await writeFile(join(root, 'server/tasks/purge.ts'), 'import { defineTask } from "@meekojs/meeko/server";\n\nexport default defineTask({ every: "20m", run: () => {} });\n')
+	const result = await buildProject(root, { adapter: 'cloudflare' })
+	const wrangler = JSON.parse((await readFile(join(result.output, 'wrangler.jsonc'), 'utf8')).replace(/^\/\/.*\n/, '')) as { triggers?: unknown }
+	assert.deepEqual(wrangler.triggers, { crons: ['*/20 * * * *'] })
+	// worker.js imports cloudflare:workers, which Node cannot load: the bundle names the trigger instead.
+	assert.match(await readFile(join(root, '.meeko/generated/entry-cloudflare.ts'), 'utf8'), /createWorker\(createCloudflareApp, \{ tasks: \{"cron":"\*\/20 \* \* \* \*","every":1200000\} \}\)/)
+	assert.match(await readFile(join(result.output, 'worker.js'), 'utf8'), /createWorker\(createCloudflareApp, \{ tasks: \{\s*"cron": "\*\/20 \* \* \* \*"/)
 })
 
 test("wranglerConfig owns the Worker bundle and assets and combines the application's fields", async () => {

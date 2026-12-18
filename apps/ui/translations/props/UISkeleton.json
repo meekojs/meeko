@@ -1,7 +1,7 @@
 {
 	"lines": {
-		"es": "Número de líneas con `shape=\"text\"`; tres por defecto.",
-		"en": "Number of lines with `shape=\"text\"`; three by default."
+		"es": "Número de líneas con `shape=\"text\"` o `shape=\"line\"`. Tres con `text`, salvo que `class` o `ui.base` fijen una altura (`h-6`): entonces una sola barra que la llena. Una con `line`.",
+		"en": "Number of lines with `shape=\"text\"` or `shape=\"line\"`. Three with `text`, unless `class` or `ui.base` set a height (`h-6`): then a single bar that fills it. One with `line`."
 	},
 	"widths": {
 		"es": "Anchos de la escala UI por línea, sin CSS arbitrario.",
@@ -16,12 +16,12 @@
 		"en": "Additional classes of the root element; the same as `ui.base`."
 	},
 	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `line`.",
-		"en": "Additional classes of each slot: `base`, `line`."
+		"es": "Clases adicionales de cada slot: `base`, `row`, `line`.",
+		"en": "Additional classes of each slot: `base`, `row`, `line`."
 	},
 	"shape": {
-		"es": "Forma: `text` (por defecto) dibuja `lines` líneas; `circle` y `rect` dibujan un único bloque (de los tokens `--ui-skeleton-circle-size` y `--ui-skeleton-rect-height`; cámbialo con `ui.line`) e ignoran `lines` y `widths`.",
-		"en": "Shape: `text` (default) draws `lines` lines; `circle` and `rect` draw a single block (from the `--ui-skeleton-circle-size` and `--ui-skeleton-rect-height` tokens; change it with `ui.line`) and ignore `lines` and `widths`."
+		"es": "Forma: `text` (por defecto) dibuja `lines` líneas; `line` dibuja `lines` líneas (una por defecto) que miden lo que una línea de texto (`1lh`, la del texto que lo rodea) y se tocan entre sí, para que la pantalla no se mueva al llegar el dato; `circle` y `rect` dibujan un único bloque (de los tokens `--ui-skeleton-circle-size` y `--ui-skeleton-rect-height`; cámbialo con `ui.line`) e ignoran `lines` y `widths`.",
+		"en": "Shape: `text` (default) draws `lines` lines; `line` draws `lines` lines (one by default) that are as tall as a line of the text around (`1lh`) and touch each other, so the screen does not move when the data arrives; `circle` and `rect` draw a single block (from the `--ui-skeleton-circle-size` and `--ui-skeleton-rect-height` tokens; change it with `ui.line`) and ignore `lines` and `widths`."
 	},
 	"decorative": {
 		"es": "Lo oculta a los lectores de pantalla (`aria-hidden`, sin `role` ni nombre), dentro de un contenedor que ya anuncia la carga.",

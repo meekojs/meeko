@@ -35,7 +35,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 - `UISectionHeader` (1.16): Heading of a page block (`UIPageHeader` stays the single page heading). Props: `title`, `eyebrow`, `description`, `headingId`, `headingLevel: 1|2|3|4|5|6`, `size: sm|md|lg|xl|display`, `layout: split|inline|stacked`, `align: start|center`, `as: div|header`. S: `eyebrow`, `title`, `description`, `leading`, `meta`, `actions`.
 - `UISeparator` (1.15): Divider with optional text. Props: `label`, `orientation: horizontal|vertical`, `decorative`. S: `default`.
 - `UISidebar` (1.15): App sidebar. Props: `label`, `title`, `id`, `current`, `surface`, `bar`, `collapsible: icon|none|offcanvas`, `openLabel`, `side: start|end`, `groups: {title?, items, only?}[]`, `brand`, `accounts`, `user`, `persist`, `shortcut`, `collapseLabel`, `expandLabel`. Models: `model:collapsed`, `model:open`. S: `header(collapsed)`, `default(collapsed)`, `footer(collapsed)`, `item(item, current)`, `trigger(id)`, `icon(item)`.
-- `UISkeleton`: Loading placeholder. Props: `shape: circle|rect|text`, `decorative`, `lines`, `widths`, `label`.
+- `UISkeleton`: Loading placeholder. Props: `shape: circle|line|rect|text`, `decorative`, `lines`, `widths`, `label`.
 - `UISpinner` (1.15): Loading ring. Props: `size: sm|md|lg`, `color`, `label`, `decorative`.
 - `UISplitView` (1.16): List and detail of the chosen row over a `UICard`. Props: `selected`, `loading`, `padding: sm|md|lg`, `columns: balanced|list-narrow|list-wide`, `listLabel*`, `backLabel`, `detailLabel*`, `backIconOnly`. Models: `model:detail`. S: `list`, `listHeader`, `detail`, `detailHeader`, `detailFooter`, `empty`, `loading`.
 

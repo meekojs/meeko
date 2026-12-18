@@ -23,10 +23,21 @@ export function prepareDemo() {
 	return prepared
 }
 
-/** Chooses an option of a <UISelect> by its text: its list opens with a click and the option is an element of the page. */
+/** Chooses an option of a <UISelect> by its text, with the keyboard of the select: Home opens its list, the arrows reach the option and Enter picks it. */
 export async function chooseOption(page, select, name) {
-	await select.click()
-	await page.getByRole('option', { name, exact: true }).click()
+	// By keyboard, as #594 did for #owner: a click can land on what is under the list while it settles in place.
+	await select.focus()
+	await page.keyboard.press('Home')
+	const option = page.getByRole('option', { name, exact: true })
+	await option.waitFor()
+	const id = await option.getAttribute('id')
+	const count = await page.getByRole('option').count()
+	for (let step = 0; (await select.getAttribute('aria-activedescendant')) !== id; step++) {
+		if (step >= count) throw new Error(`the option ${name} never became the active one`)
+		await page.keyboard.press('ArrowDown')
+	}
+	await page.keyboard.press('Enter')
+	await option.waitFor({ state: 'hidden' })
 }
 
 export async function startDemo(context) {
