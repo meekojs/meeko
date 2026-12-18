@@ -15,6 +15,7 @@
 		"./helpers/money": "./src/helpers/money.ts",
 		"./helpers/mp4": "./src/helpers/mp4.ts",
 		"./helpers/privacy": "./src/helpers/privacy.ts",
+		"./helpers/relative-time": "./src/helpers/relative-time.ts",
 		"./server": "./src/server/ssrf.ts"
 	},
 	"scripts": {
