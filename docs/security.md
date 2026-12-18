@@ -17,6 +17,10 @@ Una vulnerabilidad se comunica por el informe privado ([SECURITY.md](../SECURITY
 - No insertes HTML sin sanear ni construyas órdenes de shell con datos externos.
 - Una URL que da un tercero (webhook, vista previa, importar por URL, imagen remota) se pide con `safeFetch` de `@meekojs/meeko/server`, nunca con `fetch`: rechaza las direcciones internas y de metadatos, fija la IP comprobada y revisa cada redirección. Sólo Node fija la IP; lo que garantizan Bun, Deno y workerd está en su JSDoc.
 
+## Antes de desplegar
+
+`meeko doctor --security [directorio] [--json]` revisa un proyecto sin ejecutarlo ni usar la red: rutas sin `auth` (`MEEK157`) y mutaciones públicas sin `rateLimit`, CSP y cabeceras básicas de producción (`server.secureDefaults`), `.env` versionados o fuera de `.gitignore`, credenciales en el código y en el bundle de `.meeko/output/client` (tras `meeko build`), variables privadas en código de cliente, source maps publicados, `html="…"` con datos, cookies propias sin `Secure`, `HttpOnly` o `SameSite` y `MEEKO_TRUST_PROXY` sin proxy o un proxy sin él. Cada hallazgo lleva gravedad, archivo, línea y arreglo; los de gravedad alta o media dan salida 1. La plantilla de CI de `meeko init --deploy docker` lo ejecuta. Lee `.env` sólo para buscar sus valores en el bundle: un cambio en `packages/meeko/src/framework/doctor-security.ts` no puede imprimirlos, y su prueba lo comprueba.
+
 ## Núcleo
 
 Un cambio en `packages/meeko/src/auth`, en `src/server` o en el escape de las plantillas afecta a todas las aplicaciones: necesita una prueba del caso hostil, no sólo del correcto, y una revisión independiente.

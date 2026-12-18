@@ -605,6 +605,35 @@ function literalValue(node: ts.Expression): { readonly value: unknown } | undefi
 	return undefined
 }
 
+/** A field of `meeko.config.*` read without running it. */
+export type StaticConfigField = { readonly kind: 'absent' } | { readonly kind: 'literal'; readonly value: unknown } | { readonly kind: 'dynamic' }
+
+/**
+ * The field at `path` of `meeko.config.*` (`["server", "secureDefaults"]`), without running the
+ * configuration: `absent` when no file, no exported object or no such property declares it,
+ * `literal` with its value when it is a literal, and `dynamic` when only running the configuration
+ * tells (an expression, a spread, an exported variable).
+ */
+export function readStaticConfigFieldSync(projectRoot: string, path: readonly string[]): StaticConfigField {
+	const file = configFileOf(projectRoot)
+	if (!file) return { kind: 'absent' }
+	const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true)
+	const exported = source.statements.find(ts.isExportAssignment)
+	if (!exported) return { kind: 'absent' }
+	// `export default defineMeekoConfig({...})` or `export default {...}`.
+	let node: ts.Expression | undefined = ts.isCallExpression(exported.expression) ? exported.expression.arguments[0] : exported.expression
+	if (!node) return { kind: 'dynamic' }
+	for (const name of path) {
+		while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) node = node.expression
+		if (!ts.isObjectLiteralExpression(node)) return { kind: 'dynamic' }
+		const value: ts.Expression | undefined = property(node, name)
+		if (!value) return node.properties.some((entry) => !ts.isPropertyAssignment(entry)) ? { kind: 'dynamic' } : { kind: 'absent' }
+		node = value
+	}
+	const literal = literalValue(node)
+	return literal ? { kind: 'literal', value: literal.value } : { kind: 'dynamic' }
+}
+
 /**
  * `theme` of `meeko.config.*` as the editor reads it, without running the configuration: its value
  * when it is a literal (`true`, `{ themes: ["light", "dark", "sepia"] }`), `undefined` otherwise
