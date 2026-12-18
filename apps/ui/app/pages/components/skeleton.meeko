@@ -40,6 +40,44 @@
 			</p>
 		</DocsPreview>
 		<DocsCode bind:code="code.skeleton" />
+		<h2 id="same-height">{t('skeleton.height.title')}</h2>
+		<p>
+			<DocsText key="skeleton.height.text" />
+		</p>
+		<DocsPreview layout="stack">
+			<UISwitch
+				model="loading"
+				bind:label="t('skeleton.loading')"
+			/>
+			<div class="grid gap-1 text-sm">
+				<div class="text-ui-muted">{t('skeleton.height.before')}</div>
+				<UISkeleton
+					if:when="loading.value"
+					shape="line"
+					class="w-40"
+				/>
+				<div if:when="!loading.value">{t('skeleton.arrived')}</div>
+				<div>{t('skeleton.height.after')}</div>
+			</div>
+			<div class="flex items-center gap-3 text-sm">
+				<UISkeleton
+					decorative
+					shape="circle"
+				/>
+				<UISkeleton
+					decorative
+					shape="line"
+					class="w-48"
+					bind:lines="2"
+					bind:widths="['long', 'short']"
+				/>
+			</div>
+			<UISkeleton
+				decorative
+				class="h-6 w-48"
+			/>
+		</DocsPreview>
+		<DocsCode bind:code="code.height" />
 		<p>
 			<DocsText
 				key="skeleton.messages"

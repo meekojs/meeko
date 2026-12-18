@@ -225,6 +225,7 @@ Un componente con algo propio que personalizar lo lee de una familia `--ui-<comp
 | `--ui-table-*`               | `UITable`, opcionales: `font-size`, `cell-padding-x`, `cell-padding-y` (sustituyen a `density`), `header-background`, `header-color`, `footer-background`, y `column-min`. |
 | `--ui-button-*`              | Botones (`UIButton`, `UIIconButton`, `UICopyButton`), opcionales: `text-transform` y `tracking`, sin tocar los demás controles.                                            |
 | `--ui-menu-*`                | `UIMenu`, `UIContextMenu` y `UIMenubar`, opcionales: `min-width` del panel, y en cada ítem `font-size`, `gap` y `icon-color`.                                              |
+| `--ui-toggle-group-*`        | `UIToggleGroup` con `variant="underline"`, opcional: `gap` entre las pestañas. Los looks pegados no la leen: su borde compartido no admite separación.                     |
 | `--ui-avatar-*`              | `UIAvatar`: `size-sm`, `-md` y `-lg`, y `font-size-*` de las iniciales; el color y el radio son `variant`, `color` y `radius`.                                             |
 | `--ui-copy-button-*`         | Opcionales, sin valor: sustituyen el color del resultado de `UICopyButton` (`copied-color`, `failed-color`), si el texto no va sobre un sólido.                            |
 | `--ui-progress-*`            | `<progress>`: `height`, `radius`, `track`, `color`, y el ancho y la vuelta de la barra indeterminada.                                                                      |
