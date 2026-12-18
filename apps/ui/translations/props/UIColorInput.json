@@ -1,0 +1,42 @@
+{
+	"swatches": {
+		"es": "Colores sugeridos, en una fila antes del selector; el que coincide con el valor queda marcado.",
+		"en": "Suggested colors, in a row before the picker; the one that matches the value is marked."
+	},
+	"clearable": {
+		"es": "Muestra un botón que vacía el color mientras hay uno.",
+		"en": "Shows a button that empties the color while there is one."
+	},
+	"size": {
+		"es": "Alto del campo y tamaño de las muestras, de `xs` a `xl`, sobre los tokens `--ui-control-*`; `\"md\"` por defecto.",
+		"en": "Height of the field and size of the swatches, from `xs` to `xl`, on the `--ui-control-*` tokens; `\"md\"` by default."
+	},
+	"invalid": {
+		"es": "Marca el campo como inválido.",
+		"en": "Marks the field as invalid."
+	},
+	"describedBy": {
+		"es": "Identificadores de los mensajes de ayuda.",
+		"en": "Identifiers of the help messages."
+	},
+	"field": {
+		"es": "El campo de `useForm` (`form.field('x')`): su señal, un `string`, sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
+		"en": "The field of `useForm` (`form.field('x')`): its signal, a `string`, replaces the model, and gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not arrive by props."
+	},
+	"swatchesLabel": {
+		"es": "Nombre accesible del grupo de muestras; por defecto, el mensaje `colorInput.swatches`.",
+		"en": "Accessible name of the group of swatches; by default, the message `colorInput.swatches`."
+	},
+	"clearLabel": {
+		"es": "Nombre accesible del botón que vacía el color; por defecto, el mensaje `colorInput.clear`.",
+		"en": "Accessible name of the button that empties the color; by default, the message `colorInput.clear`."
+	},
+	"class": {
+		"es": "Clases adicionales de la fila; equivale a `ui.base`.",
+		"en": "Additional classes of the row; the same as `ui.base`."
+	},
+	"ui": {
+		"es": "Clases adicionales de cada slot: `base`, `swatches`, `swatch`, `custom`, `pick`, `picker`, `value`, `clear`.",
+		"en": "Additional classes of each slot: `base`, `swatches`, `swatch`, `custom`, `pick`, `picker`, `value`, `clear`."
+	}
+}
