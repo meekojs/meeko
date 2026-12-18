@@ -15,7 +15,11 @@ import { isDisabledSession } from './sessions'
 /**
  * Quién puede usar una ruta de API, un RPC o un canal Socket. `"required"` pide una sesión iniciada;
  * `{ can }` (desde `2.1`) pide además un permiso de `defineAccess`, o todos los de una lista: sin
- * sesión responde `401 UNAUTHENTICATED` y sin el permiso, `403 FORBIDDEN`.
+ * sesión responde `401 UNAUTHENTICATED` y sin el permiso, `403 FORBIDDEN`. `"public"` (desde
+ * `2.4`) declara que cualquiera puede llamarla; `"optional"`, que también, y que el handler mira la
+ * sesión si la hay. Sin `auth` ni `authorize` la ruta también es pública, pero `meeko check` avisa
+ * (`MEEK157`): una ruta pública tiene que ser una decisión escrita. Cualquier otro valor responde
+ * `500` en lugar de dejar pasar la petición.
  *
  * @since 2.1.0
  * @example
@@ -23,11 +27,13 @@ import { isDisabledSession } from './sessions'
  * import type { AuthRequirement } from "@meekojs/meeko/server";
  *
  * const signedIn: AuthRequirement = "required";
+ * const anyone: AuthRequirement = "public";
  * ```
  */
 export type AuthRequirement =
 	| 'required'
 	| 'optional'
+	| 'public'
 	| {
 			/** El permiso necesario, o una lista de la que hacen falta todos. */
 			readonly can: RequiredPermissions
@@ -94,9 +100,15 @@ export function requestPermissions(context: RequestContext<unknown, unknown>, ac
 	return permissions
 }
 
-/** Whether a route needs an authenticated request: `"required"`, or any permission. */
+/**
+ * Whether a route needs an authenticated request: `"required"`, or any permission. A value it does
+ * not know, such as a typo that a cast or plain JavaScript lets through, throws instead of leaving
+ * the route open.
+ */
 export function requiresUser(auth: AuthRequirement | undefined): boolean {
-	return auth === 'required' || (typeof auth === 'object' && auth !== null)
+	if (auth === undefined || auth === 'public' || auth === 'optional') return false
+	if (auth === 'required' || (typeof auth === 'object' && auth !== null && !Array.isArray(auth))) return true
+	throw new TypeError(`auth must be "required", "optional", "public" or { can }, not ${JSON.stringify(auth)}`)
 }
 
 /**

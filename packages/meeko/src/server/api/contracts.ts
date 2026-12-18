@@ -139,7 +139,9 @@ export interface ApiRouteDefinition<P extends Schema | undefined, Q extends Sche
 	 * `"required"` responde `401 UNAUTHENTICATED` sin sesión o, desde `1.10`, cuando
 	 * `isAuthenticated` de `server/runtime.ts` devuelve `false`. `{ can: "orders.refund" }` (desde
 	 * `2.1`) exige además ese permiso de `defineAccess`, o todos los de una lista: sin él responde
-	 * `403 FORBIDDEN`, antes de `authorize` y de leer la entrada.
+	 * `403 FORBIDDEN`, antes de `authorize` y de leer la entrada. `"public"` (desde `2.4`) la deja abierta a
+	 * cualquiera de forma explícita; sin `auth` ni `authorize` también lo está, pero `meeko check`
+	 * avisa con `MEEK157`.
 	 */
 	auth?: AuthRequirement
 	/**

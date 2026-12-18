@@ -13,6 +13,7 @@ import type { RpcDefinition } from './contracts'
  * ```ts
  * // server/rpc/users/get.ts
  * export default defineRpc({
+ *   auth: "public",
  *   input: userParams,
  *   output: userSchema,
  *   handler: ({ input }) => ({ id: input.id, name: "Ada" }),
@@ -22,6 +23,7 @@ import type { RpcDefinition } from './contracts'
  * ```ts
  * // server/rpc/auth/login.ts
  * export default defineRpc({
+ *   auth: "public",
  *   input: loginInput,
  *   output: loginOutput,
  *   origin: "required",

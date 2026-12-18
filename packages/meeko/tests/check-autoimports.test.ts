@@ -268,7 +268,7 @@ test('meeko check sees imports.appDirs in components and imports.sharedDirs in s
 			'} };',
 			'',
 		].join('\n'),
-		'server/api/signup.post.ts': 'export default defineApiRoute({ response: signupResult, handler: () => ({ valid: isEmail("a@b.c") }) });\n',
+		'server/api/signup.post.ts': 'export default defineApiRoute({ auth: "public", response: signupResult, handler: () => ({ valid: isEmail("a@b.c") }) });\n',
 	})
 	try {
 		await checkFrameworkProject(root)

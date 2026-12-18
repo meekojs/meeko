@@ -7,6 +7,7 @@ import { searchPages } from '../../content/db'
 // result, never per key (`GET /api/docs/search` answers while typing and stores nothing). The query
 // is stored normalized with the results this server finds for it, as the dialog shows them.
 export default defineApiRoute({
+	auth: 'public',
 	body: searchInput,
 	status: 204,
 	rateLimit: metricsRateLimits.search,

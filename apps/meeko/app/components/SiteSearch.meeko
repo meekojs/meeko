@@ -3,6 +3,7 @@
 	// results; this component only asks the server, and counts what the reader settled on.
 	import type { CommandPaletteStatus } from '@meekojs/ui/runtime'
 
+	import { clarityEvent } from 'meeko-docs/clarity'
 	import { metricsActive, sendMetric, storedQuery } from 'meeko-docs/metrics'
 
 	import type { SearchResult } from '../utils/search'
@@ -27,9 +28,11 @@
 		if (settle !== undefined) clearTimeout(settle)
 		settle = undefined
 		const text = storedQuery(query.value)
-		if (text.length < 2 || text === recorded || !metricsActive()) return
+		if (text.length < 2 || text === recorded) return
 		recorded = text
-		sendMetric('/api/docs/search', { q: text, locale: searchLocale })
+		// Clarity only learns that a search happened and whether it found anything, never its text.
+		clarityEvent(status.value === 'empty' ? 'docs_search_empty' : 'docs_search')
+		if (metricsActive()) sendMetric('/api/docs/search', { q: text, locale: searchLocale })
 	}
 
 	async function run(text: string, id: number): Promise<void> {

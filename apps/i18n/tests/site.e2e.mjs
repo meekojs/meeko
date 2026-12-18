@@ -128,12 +128,24 @@ test('production i18n documentation renders guides, translates, switches locale 
 	await page.waitForFunction(() => globalThis.document.querySelector('[data-output="plural"]')?.textContent?.trim() === '1 item in your cart')
 	await range.press('ArrowRight')
 	await page.waitForFunction(() => globalThis.document.querySelector('[data-output="plural"]')?.textContent?.trim() === '2 items in your cart')
-	// A <UISelect>: its list opens with a click and its options are elements of the page.
-	await page.getByRole('combobox', { name: 'User permission', exact: true }).click()
-	await page.getByRole('option', { name: 'View', exact: true }).click()
+	// A <UISelect>: its list opens with a click and its options are elements of the page. The option is chosen with the
+	// keyboard, which the focus on the trigger receives: a click could land while the list is still entering and moving.
+	const choose = async (name, label) => {
+		const select = page.getByRole('combobox', { name, exact: true })
+		await select.click()
+		const option = page.getByRole('option', { name: label, exact: true })
+		await option.waitFor()
+		const id = await option.getAttribute('id')
+		for (let step = 0; (await select.getAttribute('aria-activedescendant')) !== id; step++) {
+			assert.ok(step < 5, `${label} never became the active option of ${name}`)
+			await page.keyboard.press('ArrowDown')
+		}
+		await page.keyboard.press('Enter')
+		await option.waitFor({ state: 'hidden' })
+	}
+	await choose('User permission', 'View')
 	await page.waitForFunction(() => globalThis.document.querySelector('[data-output="select"]')?.textContent?.includes('you can view'))
-	await page.getByRole('combobox', { name: 'Currency', exact: true }).click()
-	await page.getByRole('option', { name: 'EUR', exact: true }).click()
+	await choose('Currency', 'EUR')
 	const formats = page.getByRole('region', { name: 'Translated result', exact: true }).locator('dd')
 	await page.waitForFunction((euros) => globalThis.document.querySelector('[aria-live] dd')?.textContent?.trim() === euros, new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(12345.67))
 	assert.equal(await formats.nth(1).innerText(), await page.evaluate(() => new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 0, 15, 12))))
