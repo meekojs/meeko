@@ -1,0 +1,42 @@
+{
+	"barList": {
+		"title": "BarList",
+		"description": "Lista de barras para repartir un total en filas.",
+		"intro": "Reparte un total en filas: la etiqueta, una nota opcional, el valor escrito y una barra tan larga como el valor frente al mayor. Sirve para las ventas por canal o los productos más vendidos. Para series en el tiempo o varias dimensiones, usa <chart>Chart</chart>; para el avance de una tarea, <progress>Progress</progress>.",
+		"types": "Los tipos <code>UIBarListProps</code> y <code>UIBarListItem</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"usage": {
+			"title": "Uso",
+			"text": "Cada elemento de <code>items</code> tiene una <code>key</code> única, una <code>label</code>, un <code>value</code> y, si quieres, una <code>note</code> bajo ellos. <code>label</code> da nombre a la lista. Una lista sin filas no pinta nada, y un valor negativo, cero o que no es un número deja su barra vacía."
+		},
+		"format": {
+			"title": "Formato del valor y enlaces",
+			"intro": "Sin <code>format</code>, el valor se escribe con <code>Intl.NumberFormat</code> en el idioma del documento, siempre con separador de miles («4.200»). Con la función se escribe como quieras, por ejemplo en euros; añade <code>useGrouping: true</code> a <code>Intl.NumberFormat</code> para que el español agrupe también las cifras de cuatro dígitos. Un elemento con <code>to</code> (una ruta de la aplicación) o <code>href</code> convierte su etiqueta en un enlace."
+		},
+		"max": {
+			"title": "Valor de la barra llena",
+			"intro": "Por defecto la fila mayor llena su barra. Con <code>max</code> la barra llena es ese valor, como una cuota o un objetivo; una fila que lo supera se queda en el final de la barra."
+		},
+		"appearance": {
+			"title": "Aspecto",
+			"intro": "<code>color</code>, <code>size</code> y <code>variant</code> son los de <code>UIProgress</code>: se pintan con los pasos del tono, así que siguen al tema claro y oscuro."
+		},
+		"accessibility": {
+			"title": "Accesibilidad",
+			"text": "Es una lista (<code>ul</code>) con el nombre de <code>label</code>, y cada fila se lee como texto: «Web: 4.200». La barra es decorativa y está oculta a los lectores de pantalla, así que el valor nunca depende del color ni de la longitud. No es un <code>progressbar</code>, que anunciaría una tarea en curso. Con <code>prefers-reduced-motion</code> las barras no crecen con transición."
+		},
+		"demo": {
+			"channels": "Ventas por canal",
+			"web": "Web",
+			"store": "Tienda",
+			"storeNote": "Madrid y Valencia",
+			"marketplace": "Marketplace",
+			"products": "Productos más vendidos",
+			"laptop": "Portátil",
+			"laptopNote": "46 unidades",
+			"phone": "Teléfono",
+			"phoneNote": "31 unidades",
+			"cable": "Cable USB-C",
+			"quota": "Cuota por comercial"
+		}
+	}
+}
