@@ -32,7 +32,7 @@ navegador ─TLS─ Cloudflare ── túnel voidcat-local (cloudflared) ── 
 
 ## Variables por app
 
-Las imágenes ya fijan `NODE_ENV=production`, `MEEKO_HOST=0.0.0.0` y `MEEKO_PORT=3000`.
+Las imágenes ya fijan `NODE_ENV=production`, `MEEKO_HOST=0.0.0.0`, `MEEKO_PORT=3000` y `MEEKO_MONITORING_RELEASE` con el commit que construyó `deploy/build-images.sh` (`--build-arg REVISION`): es la versión (`lastRelease`) de los errores que la app envía al dashboard.
 
 ### `apps/meeko` (meekojs.com)
 
