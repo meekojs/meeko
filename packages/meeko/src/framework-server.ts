@@ -72,7 +72,7 @@ export { detectFileType, safeFileName, UploadedFile } from './server/forms/files
 export type { DetectedFileType, FileFieldOptions, FormFileRules } from './server/forms/files'
 export type { RpcDefinition, RpcInput, RpcOutput } from './server/rpc/contracts'
 export type { Schema } from './server/schema'
-export type { RateLimitHit, RateLimitOptions } from './server/runtime/rate-limit'
+export type { PublicRateLimit, RateLimitHit, RateLimitOptions } from './server/runtime/rate-limit'
 export { createLocalServerFetch, createServerDispatcher, loadSocketChannels } from './server/runtime/discovery'
 export type { ApiEndpoint, ApiMethod, RpcEndpoint, SocketEndpoint, TaskEndpoint, ServerDispatcherOptions, ServerManifest, ServerModuleLoader } from './server/runtime/discovery'
 export { createServerSocketRegistry, createSocketHub, LocalSocketPubSub } from './server/socket/runtime'

@@ -10,7 +10,7 @@ Una vulnerabilidad se comunica por el informe privado ([SECURITY.md](../SECURITY
 ## Servidor
 
 - Cada RPC, ruta de API y acción declara su autenticación y la comprueba por sí misma; denegar es el valor por defecto. Una ruta pública es una decisión explícita: `auth: "public"` (sin `auth` ni `authorize`, `meeko check` avisa con `MEEK157`).
-- Toda entrada externa se valida en el servidor con un esquema (Valibot en las apps), con límites de tamaño. Acota también las peticiones con `rateLimit` cuando la ruta sea pública o cara.
+- Toda entrada externa se valida en el servidor con un esquema (Valibot en las apps), con límites de tamaño. Acota también las peticiones con `rateLimit` cuando la ruta sea pública o cara; `publicRateLimit` en `server/runtime.ts` pone un límite por IP a todas las mutaciones públicas que no declaran el suyo.
 - Las mutaciones exigen `Origin` y, con sesión, el token CSRF. No desactives esa comprobación.
 - Las consultas SQL van siempre parametrizadas.
 - `X-Forwarded-*` sólo se lee con la confianza en proxies declarada (`MEEKO_TRUST_PROXY`).
