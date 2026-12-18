@@ -36,7 +36,7 @@ Requiere Node.js 24+ y pnpm 12.14.0. En Windows usa PowerShell 7. Ejecuta desde 
 - `pnpm install`: instala el workspace.
 - `pnpm build`: construye todo; `pnpm build:packages` y `pnpm build:apps` seleccionan.
 - `pnpm dev`: las cuatro apps en paralelo; `pnpm dev:site`, `dev:ui`, `dev:i18n` y `dev:dashboard`, una sola.
-- `pnpm check`: tipos de los cuatro paquetes públicos. Para otro, `pnpm -F <paquete> check`.
+- `pnpm check`: tipos de los cuatro paquetes públicos. Para otro, `pnpm -F <paquete> check`. Usa `bun check` si Bun está instalado ([docs/conventions.md](docs/conventions.md#desarrollo-local)).
 - `pnpm test:changed`: sólo las pruebas asociadas a los archivos editados.
 - `pnpm lint` y `pnpm format:check`: lint y formato.
 
