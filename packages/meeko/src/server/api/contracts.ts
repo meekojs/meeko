@@ -165,8 +165,11 @@ export interface ApiRouteDefinition<P extends Schema | undefined, Q extends Sche
 	 * `429 RATE_LIMITED` con `Retry-After`, tras Origin y CSRF y antes de `auth`, `authorize`, la
 	 * entrada y el handler. Cuenta en el store de sesiones (Redis entre instancias) y, si el store
 	 * falla, la petición se rechaza.
+	 *
+	 * Sin `rateLimit`, una mutación sin `auth: "required"` ni `{ can }` cuenta con el
+	 * `publicRateLimit` de `server/runtime.ts`, si lo hay. `false` (desde `2.4`) la deja sin límite.
 	 */
-	rateLimit?: RateLimitOptions<S>
+	rateLimit?: RateLimitOptions<S> | false
 	/** `"response"` deja que el handler devuelva su propio `Response`. */
 	contentType?: 'json' | 'response'
 	/**
