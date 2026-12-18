@@ -37,6 +37,39 @@ export interface RateLimitOptions<S = unknown> {
 }
 
 /**
+ * Límite por defecto de las mutaciones públicas, `publicRateLimit` de `server/runtime.ts` (desde
+ * `2.4`): `true` aplica 60 peticiones por minuto, y un objeto, su propio `limit` y `window`. Cuenta
+ * por IP de cliente y ruta, como `rateLimit` sin `key`.
+ *
+ * @since 2.4.0
+ * @example
+ * ```ts
+ * import type { PublicRateLimit } from "@meekojs/meeko/server";
+ *
+ * const strict: PublicRateLimit = { limit: 20, window: "1m" };
+ * ```
+ */
+export type PublicRateLimit = boolean | Pick<RateLimitOptions, 'limit' | 'window'>
+
+/**
+ * The limit of `publicRateLimit: true`, per client and route: a person never gets near it, and a
+ * bot posting a form in a loop is cut within a minute.
+ */
+export const defaultPublicRateLimit: Readonly<Pick<RateLimitOptions, 'limit' | 'window'>> = Object.freeze({ limit: 60, window: '1m' })
+
+/**
+ * The limit of `publicRateLimit`, or `undefined` when it is off.
+ * @throws {TypeError} When the option is not a boolean or a valid `{ limit, window }`.
+ */
+export function publicRateLimitOptions(value: unknown): Pick<RateLimitOptions, 'limit' | 'window'> | undefined {
+	if (value === undefined || value === false) return undefined
+	if (value === true) return defaultPublicRateLimit
+	const options = value as Pick<RateLimitOptions, 'limit' | 'window'>
+	if (!rateLimitSettings(options)) throw new TypeError('publicRateLimit must be true, false or { limit, window } with a positive integer limit and a valid window, such as { limit: 60, window: "1m" }')
+	return Object.freeze({ limit: options.limit, window: options.window })
+}
+
+/**
  * Resultado de contar una petición en una ventana fija: el total de la ventana, incluida esta, y
  * los milisegundos que faltan para que empiece la siguiente. Lo devuelve
  * `SessionStore.rateLimit`.
