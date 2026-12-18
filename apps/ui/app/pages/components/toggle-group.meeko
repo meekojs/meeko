@@ -122,6 +122,13 @@
 				bind:label="t('toggleGroup.appearance.disabled')"
 				bind:items="toneItems"
 			/>
+			<UIToggleGroup
+				variant="underline"
+				required
+				model:value="tone"
+				bind:label="t('toggleGroup.appearance.underline')"
+				bind:items="toneItems"
+			/>
 		</DocsPreview>
 		<DocsCode bind:code="code.appearance" />
 		<h2 id="segmented">{t('toggleGroup.versus.title')}</h2>

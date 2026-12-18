@@ -27,7 +27,8 @@ export const toggleGroupExamples = {
 </template>`,
 	appearance: `<UIToggleGroup label="Vista" required orientation="vertical" size="sm" model:value="view" bind:items="views" />
 <UIToggleGroup label="Tono" variant="soft" color="primary" radius="full" model:value="tone" bind:items="tones" />
-<UIToggleGroup label="Deshabilitado" variant="ghost" disabled model:value="tone" bind:items="tones" />`,
+<UIToggleGroup label="Deshabilitado" variant="ghost" disabled model:value="tone" bind:items="tones" />
+<UIToggleGroup label="Subrayado" variant="underline" required model:value="tone" bind:items="tones" />`,
 }
 
 /** The copyable examples of the toggle-group page, in English. */
@@ -59,5 +60,6 @@ export const toggleGroupEnglishExamples = {
 </template>`,
 	appearance: `<UIToggleGroup label="View" required orientation="vertical" size="sm" model:value="view" bind:items="views" />
 <UIToggleGroup label="Tone" variant="soft" color="primary" radius="full" model:value="tone" bind:items="tones" />
-<UIToggleGroup label="Disabled" variant="ghost" disabled model:value="tone" bind:items="tones" />`,
+<UIToggleGroup label="Disabled" variant="ghost" disabled model:value="tone" bind:items="tones" />
+<UIToggleGroup label="Underlined" variant="underline" required model:value="tone" bind:items="tones" />`,
 }

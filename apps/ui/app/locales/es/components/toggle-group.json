@@ -16,9 +16,10 @@
 		},
 		"appearance": {
 			"title": "Aspecto, tamaño y orientación",
-			"text": "Cada ítem se pinta con la receta de <code>UIToggle</code>: <code>variant</code> (<code>outline</code> por defecto), <code>color</code>, <code>size</code> y <code>radius</code>. Los ítems quedan pegados, con un solo borde entre dos y el radio sólo en los extremos. Con <code>orientation=\"vertical\"</code> se apilan y las flechas son las de arriba y abajo.",
+			"text": "Cada ítem se pinta con la receta de <code>UIToggle</code>: <code>variant</code> (<code>outline</code> por defecto), <code>color</code>, <code>size</code> y <code>radius</code>. Los ítems quedan pegados, con un solo borde entre dos y el radio sólo en los extremos. Con <code>orientation=\"vertical\"</code> se apilan y las flechas son las de arriba y abajo. Con <code>variant=\"underline\"</code> no se pegan: son pestañas sin paneles, con sólo una línea bajo el elegido y sin fondo al pasar el ratón ni al pulsar.",
 			"tone": "Tono",
-			"disabled": "Deshabilitado"
+			"disabled": "Deshabilitado",
+			"underline": "Subrayado"
 		},
 		"align": {
 			"label": "Alineación",
