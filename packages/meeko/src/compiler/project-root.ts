@@ -1,12 +1,25 @@
 import { existsSync } from 'node:fs'
-import { dirname, parse, resolve } from 'node:path'
+import { dirname, parse, resolve, sep } from 'node:path'
 
-/** The package owns generated Meeko artifacts; a standalone TS project is a fallback. */
+/**
+ * The project that installed `packageRoot`, when it is a Meeko layer (a package with `app/pages`)
+ * under `node_modules`. Its files are sources of that project, not of a project of their own: they
+ * see its autoimports and path aliases, as the files of a local layer do.
+ */
+function installedLayerConsumer(packageRoot: string): string | undefined {
+	const segments = packageRoot.split(sep)
+	// The first one: pnpm nests the package in `node_modules/.pnpm/<id>/node_modules/<name>`.
+	const index = segments.indexOf('node_modules')
+	if (index < 1 || !existsSync(resolve(packageRoot, 'app', 'pages'))) return undefined
+	return projectRoot(resolve(segments.slice(0, index).join(sep) || sep, 'package.json'))
+}
+
+/** The package owns generated Meeko artifacts; a standalone TS project is a fallback. An installed layer belongs to the project that installed it. */
 export function projectRoot(filename: string): string {
 	let directory = dirname(resolve(filename))
 	let tsProject: string | undefined
 	for (;;) {
-		if (existsSync(resolve(directory, 'package.json'))) return directory
+		if (existsSync(resolve(directory, 'package.json'))) return installedLayerConsumer(directory) ?? directory
 		if (!tsProject && existsSync(resolve(directory, 'tsconfig.json'))) tsProject = directory
 		const parent = dirname(directory)
 		if (parent === directory || directory === parse(directory).root) return tsProject ?? dirname(resolve(filename))

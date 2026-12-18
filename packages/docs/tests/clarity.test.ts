@@ -53,14 +53,23 @@ test('loadClarity sends the stored decision and its tags before its script arriv
 	}
 })
 
-test('loadClarity does nothing in an automated browser', () => {
-	const { host, scripts } = fakeHost({ webdriver: true })
+test('loadClarity does nothing in an automated browser or outside meekojs.com', async (t) => {
+	for (const [name, options] of [
+		['automated browser', { webdriver: true }],
+		['local network address', { hostname: '192.168.68.107' }],
+		['localhost', { hostname: 'localhost' }],
+		['look-alike domain', { hostname: 'notmeekojs.com' }],
+	] as const) {
+		await t.test(name, () => {
+			const { host, scripts } = fakeHost(options)
 
-	const loaded = loadClarity('zupgpd1puh', host)
+			const loaded = loadClarity('zupgpd1puh', host)
 
-	assert.equal(loaded, false)
-	assert.deepEqual(scripts, [])
-	assert.equal(host.window.clarity, undefined)
+			assert.equal(loaded, false)
+			assert.deepEqual(scripts, [])
+			assert.equal(host.window.clarity, undefined)
+		})
+	}
 })
 
 test('readConsent ignores other cookies and unknown values', async (t) => {
