@@ -168,7 +168,7 @@
 	"scripts": {
 		"benchmark": "pnpm run build && pnpm run benchmark:check && node --expose-gc --import tsx benchmarks/run.ts",
 		"benchmark:budget": "pnpm run benchmark:measure && node --import tsx benchmarks/compare.ts --fail-on-regression",
-		"benchmark:check": "pnpm run example:compile && node dist/cli.js compile benchmarks/cases/TreeLeaf.meeko benchmarks/cases/TreeLeaf.generated.ts && node dist/cli.js compile benchmarks/cases/TreeBranch.meeko benchmarks/cases/TreeBranch.generated.ts && node dist/cli.js compile benchmarks/cases/Tree.meeko benchmarks/cases/Tree.generated.ts && node dist/cli.js compile benchmarks/cases/List.meeko benchmarks/cases/List.generated.ts && node dist/cli.js compile benchmarks/cases/Navigation.meeko benchmarks/cases/Navigation.generated.ts && tsc -p tsconfig.benchmark.json --noEmit",
+		"benchmark:check": "pnpm run example:compile && node dist/cli.js compile benchmarks/cases/TreeLeaf.meeko benchmarks/cases/TreeLeaf.generated.ts && node dist/cli.js compile benchmarks/cases/TreeBranch.meeko benchmarks/cases/TreeBranch.generated.ts && node dist/cli.js compile benchmarks/cases/Tree.meeko benchmarks/cases/Tree.generated.ts && node dist/cli.js compile benchmarks/cases/List.meeko benchmarks/cases/List.generated.ts && node dist/cli.js compile benchmarks/cases/Navigation.meeko benchmarks/cases/Navigation.generated.ts && node ../../scripts/typecheck.mjs -p tsconfig.benchmark.json",
 		"benchmark:compare": "node --import tsx benchmarks/compare.ts",
 		"benchmark:http": "pnpm run build && node --import tsx benchmarks/http.ts",
 		"benchmark:http:base": "node --import tsx benchmarks/http-against-base.ts",
@@ -186,7 +186,7 @@
 		"e2e:prepared": "node scripts/run-e2e.ts",
 		"example:bundle": "pnpm run build && pnpm run example:bundle:prepared",
 		"example:bundle:prepared": "pnpm run example:compile && esbuild examples/counter/client.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=examples/counter/client.bundle.js",
-		"example:check": "tsc -p examples/counter/tsconfig.json --noEmit",
+		"example:check": "node ../../scripts/typecheck.mjs -p examples/counter/tsconfig.json",
 		"example:compile": "node dist/cli.js compile examples/counter/Counter.meeko examples/counter/Counter.generated.ts && node dist/cli.js compile examples/attributes/Attributes.meeko examples/attributes/Attributes.generated.ts && node dist/cli.js compile examples/regions/Regions.meeko examples/regions/Regions.generated.ts && node dist/cli.js compile examples/primitives/Primitives.meeko examples/primitives/Primitives.generated.ts",
 		"example:serve": "pnpm run example:bundle && tsx examples/counter/server.ts",
 		"html-data": "tsx scripts/html-data.ts",
@@ -194,17 +194,17 @@
 		"prepack": "pnpm run build",
 		"package:smoke": "node tests/package-consumer.mjs",
 		"pilot:build": "tsx examples/pilot/build.ts",
-		"pilot:check:prepared": "node dist/cli.js check examples/pilot/App.meeko && node dist/cli.js types examples/pilot/App.meeko && tsc -p examples/pilot/tsconfig.json --noEmit",
+		"pilot:check:prepared": "node dist/cli.js check examples/pilot/App.meeko && node dist/cli.js types examples/pilot/App.meeko && node ../../scripts/typecheck.mjs -p examples/pilot/tsconfig.json",
 		"pilot:dev": "tsx examples/pilot/server.ts",
 		"pilot:e2e": "node --import tsx --test tests/pilot.e2e.ts",
 		"pilot:serve": "node examples/pilot/.output/server/http.js",
 		"test": "pnpm run build && pnpm run test:prepared",
 		"test:prepared": "node scripts/clean-test-tmp.mjs && pnpm run example:compile && node scripts/run-tests.ts",
 		"verify": "pnpm run build && pnpm run verify:prepared",
-		"verify:prepared": "pnpm run check && pnpm run test:prepared && pnpm run example:check && tsc -p tsconfig.test.json --noEmit && pnpm run vite:types:prepared && pnpm run benchmark:check && pnpm run vite:build && pnpm run pilot:check:prepared",
+		"verify:prepared": "pnpm run check && pnpm run test:prepared && pnpm run example:check && node ../../scripts/typecheck.mjs -p tsconfig.test.json && pnpm run vite:types:prepared && pnpm run benchmark:check && pnpm run vite:build && pnpm run pilot:check:prepared",
 		"vite:build": "vite build examples/vite --config examples/vite/vite.config.ts",
 		"vite:dev": "vite examples/vite --config examples/vite/vite.config.ts",
-		"vite:types:prepared": "node dist/cli.js types examples/counter/Counter.meeko && node dist/cli.js types examples/regions/Regions.meeko && node dist/cli.js types examples/vite/Hot.meeko && node dist/cli.js types examples/nested/Parent.meeko && tsc -p examples/vite/tsconfig.json --noEmit"
+		"vite:types:prepared": "node dist/cli.js types examples/counter/Counter.meeko && node dist/cli.js types examples/regions/Regions.meeko && node dist/cli.js types examples/vite/Hot.meeko && node dist/cli.js types examples/nested/Parent.meeko && node ../../scripts/typecheck.mjs -p examples/vite/tsconfig.json"
 	},
 	"dependencies": {
 		"@typescript/typescript6": "catalog:",

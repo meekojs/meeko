@@ -333,8 +333,15 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
+      # Sólo el primer shard comprueba tipos (scripts/verify-prepared.mjs): con `bun check`, y sin volver a tsc si falta Bun.
+      - if: matrix.shard == 1
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
       - name: Verify package
         shell: pwsh
+        env:
+          MEEKO_TYPECHECK: ${{ matrix.shard == 1 && 'bun' || 'auto' }}
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
           pnpm run verify:prepared 2>&1 | Tee-Object -FilePath .meeko/ci-logs/verify.log
