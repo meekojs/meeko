@@ -27,6 +27,10 @@
 		"es": "Texto sin conversaciones; por defecto, `conversations.empty` de los mensajes, o `conversations.noResults` con una búsqueda.",
 		"en": "Text without conversations; by default, `conversations.empty` of the messages, or `conversations.noResults` with a search."
 	},
+	"hidePicture": {
+		"es": "Quita la foto de cada fila, con el punto de quien está en línea, que sigue dicho a un lector de pantalla: en un chat con un solo asistente las iniciales no dicen nada; `false` por defecto.",
+		"en": "Removes the picture of each row, with the dot of who is online, which is still said to a screen reader: in a chat with a single assistant the initials say nothing; `false` by default."
+	},
 	"timeZone": {
 		"es": "Zona horaria IANA de las horas; por defecto, la del navegador.",
 		"en": "IANA time zone of the times; by default, the one of the browser."
