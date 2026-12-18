@@ -33,6 +33,13 @@ export interface ServerRouteMiddlewareContext<TServices = unknown, TEnv = unknow
 	readonly search: Readonly<Record<string, string | string[]>>
 	/** Petición HTTP: la del documento en SSR o la de los datos de la página al navegar. */
 	readonly request: Request
+	/**
+	 * `true` si es la petición de datos de una navegación del navegador y `false` en una carga
+	 * completa del documento, como `usePage().navigation`. Es sólo información, no una decisión de
+	 * seguridad: cualquier cliente puede enviar la cabecera.
+	 * @since 2.4.0
+	 */
+	readonly navigation: boolean
 	/** Se aborta si el cliente se desconecta o se revoca la sesión. */
 	readonly signal: AbortSignal
 	/**

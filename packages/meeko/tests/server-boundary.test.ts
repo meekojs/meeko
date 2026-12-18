@@ -193,6 +193,7 @@ test('server, node, bun, deno, cloudflare and build subpaths expose exactly thei
 		'generateOpenApi',
 		'getRequestContext',
 		'handleProcessErrors',
+		'isNavigationRequest',
 		'isPublicAddress',
 		'loadSocketChannels',
 		'mcpOAuth',
