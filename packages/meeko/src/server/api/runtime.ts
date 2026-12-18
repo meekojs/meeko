@@ -8,6 +8,7 @@ import { jsonCopy, serializeJson } from '../../core/server'
 import { LocalReply } from '../../shared/clients'
 import { defaultMaxBodyBytes, enforceRouteRateLimit, errorResponse, finish, finishedJson, guard, readBounded, readJson, validate } from '../contract-runtime'
 import { ApiError, InvalidInputError, issuePath, maxPublicIssues, normalizeServerError, publicIssues, reportServerError, sentIssues } from '../errors'
+import { checkFileRules, checkFormFiles, type FormFileRules } from '../forms/files'
 import { convertedPrefix, defaultMaxFormIndex, echoValues, formEncoding, formFlashCookie, formObject, formReturnPath, InvalidFormError, planFormConversion, sameOriginPath, seeOther } from '../forms/index'
 import { invalidationOf, recordInvalidates } from '../invalidation'
 import { sessionOf } from '../runtime/request-context'
@@ -15,7 +16,7 @@ import { isSessionOriginAllowed, type SessionManager } from '../runtime/sessions
 import { type ApiFormOptions, type ApiRouteDefinition, type ApiSuccessStatus, type ProtocolRoute, protocolRoute, successStatuses } from './contracts'
 
 /** The fields of a native form, with `_csrf` and `return` apart. */
-async function readForm(request: Request, encoding: 'urlencoded' | 'multipart', maxBytes: number, files: boolean, maxIndex: number): Promise<ParsedForm> {
+async function readForm(request: Request, encoding: 'urlencoded' | 'multipart', maxBytes: number, files: boolean | ReadonlySet<string>, maxIndex: number): Promise<ParsedForm> {
 	// A declared length over the limit is refused before reading anything.
 	const declared = Number(request.headers.get('content-length') ?? '0')
 	if (Number.isFinite(declared) && declared > maxBytes) throw new ApiError('BODY_TOO_LARGE', 413)
@@ -236,24 +237,30 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 		const maxIndex = options.maxIndex ?? defaultMaxFormIndex
 		if (!Number.isSafeInteger(maxIndex) || maxIndex <= 0) throw new ApiError('INVALID_FORM_OPTIONS', 500)
 		if (options.echo !== undefined && !(Array.isArray(options.echo) && options.echo.every((name) => typeof name === 'string'))) throw new ApiError('INVALID_FORM_OPTIONS', 500)
+		const fileRules: FormFileRules | undefined = typeof options.files === 'object' ? options.files : undefined
+		if (fileRules) checkFileRules(fileRules)
 		// A flood of submissions is limited before any body is read; the CSRF token is in the body.
 		if (definition.rateLimit) await enforceRouteRateLimit(definition.rateLimit, context, sessions)
-		parsed = await readForm(request, encoding, maxBytes, options.files === true, maxIndex)
+		parsed = await readForm(request, encoding, maxBytes, fileRules ? new Set(Object.keys(fileRules)) : options.files === true, maxIndex)
 		echo = parsed.fields
 		// Read after `return`, so the error goes back to the page of the form.
 		if (parsed.rejectedFile) throw new ApiError('FILES_NOT_ALLOWED', 400)
 		const authorized = await guard<S, AuthorizedSubject<A>>(definition, context, sessions, undefined, parsed.csrf, true)
 		const params = definition.params ? await validate(definition.params, rawParams, 'params') : undefined
 		const query = definition.query ? await validate(definition.query, queryObject(url), 'query') : undefined
+		// The files of `form.files` are checked by their bytes before the schema, which then gets them as `UploadedFile`.
+		const fileIssues = fileRules ? await checkFormFiles(parsed.fields, fileRules) : []
 		let body: unknown
 		if (definition.body) {
 			const checked = await validateForm(definition.body, parsed.fields)
 			if ('issues' in checked) {
 				echo = checked.echo
-				throw new InvalidInputError('INVALID_BODY', checked.issues)
+				const filePaths = new Set(fileIssues.map((issue) => issue.path))
+				throw new InvalidInputError('INVALID_BODY', [...fileIssues, ...checked.issues.filter((issue) => !filePaths.has(issue.path))].slice(0, maxPublicIssues))
 			}
 			body = checked.value
 		}
+		if (fileIssues.length) throw new InvalidInputError('INVALID_BODY', fileIssues.slice(0, maxPublicIssues))
 		const locals = definition.locals ? await definition.locals(authorized) : undefined
 		recordInvalidates(definition, context, 'defineApiRoute')
 		const result: unknown = await definition.handler({ params: params as OptionalOutput<P>, query: query as OptionalOutput<Q>, body: body as OptionalOutput<B>, context: authorized, locals: locals as L })

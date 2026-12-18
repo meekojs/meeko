@@ -15,6 +15,7 @@ Una vulnerabilidad se comunica por el informe privado ([SECURITY.md](../SECURITY
 - Las consultas SQL van siempre parametrizadas.
 - `X-Forwarded-*` sólo se lee con la confianza en proxies declarada (`MEEKO_TRUST_PROXY`).
 - No insertes HTML sin sanear ni construyas órdenes de shell con datos externos.
+- Los archivos subidos se declaran por campo en `form.files` de `defineApiRoute`, con `accept`, `maxBytes` y `maxFiles` ([#568](https://github.com/meekojs/meeko/issues/568)). El tipo se comprueba por los primeros bytes (`detectFileType`), nunca por el `Content-Type` ni la extensión, y el nombre se guarda saneado (`safeFileName`, `UploadedFile.name`), nunca el original. Un HTML, un SVG o un XML subido no se sirve desde el origen de la aplicación sin `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` y la CSP; mejor, desde otro dominio.
 
 ## Núcleo
 
