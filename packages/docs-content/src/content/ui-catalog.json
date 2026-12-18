@@ -335,6 +335,11 @@
 		"group": "navigation",
 		"summary": "Grouped side navigation"
 	},
+	"UIColorInput": {
+		"group": "forms",
+		"summary": "Native color picker with its hex value, optional swatches and a clear button; `model` is `#rrggbb` or `\"\"`",
+		"since": "2.4"
+	},
 	"UINumberInput": {
 		"group": "forms",
 		"summary": "Native number input with decrease/increase buttons; `model` is `number | null` (`string` with `modelAs=\"string\"`)",

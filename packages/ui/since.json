@@ -11,7 +11,7 @@
 		"2.0.0": ["BlogArticleThemeProps","BlogPostsThemeProps","LayoutDocsColumnsThemeProps","LayoutDocsThemeProps","ModalUrlOptions","PageFeedbackThemeProps","PostMetaThemeProps","UIAccount","UIAccountSwitcherProps","UIAutoFieldControl","UIAutoFieldProps","UIBlogArticleProps","UIBlogArticleSnippets","UIBlogAuthor","UIBlogImage","UIBlogPost","UIBlogPostsLayout","UIBlogPostsProps","UIBlogPostsSnippets","UIBlogTag","UIConversation","UIConversationsProps","UIConversationsSnippets","UILayoutChatSnippets","UILayoutDashboardSnippets","UILayoutDocsProps","UILayoutLandingSnippets","UIPageFeedbackProps","UIPageHeaderLayout","UIPageTag","UIPostMetaProps","UISidebarAccount","UISidebarAccounts","UISidebarUser","accountSwitcherTheme","blogArticleTheme","blogPostsTheme","conversationsTheme","layoutDocsColumnsTheme","layoutDocsTheme","pageFeedbackTheme","postMetaTheme"],
 		"2.1.0": ["ModalParam","ModalParamOptions","TourThemeProps","UIErrorsForm","UIFieldGroupLayout","UIFormErrorsProps","UISettingsGroup","UISettingsModalProps","UISettingsModalSnippets","UISettingsSection","UITourCloseReason","UITourItem","UITourProps","UITourSnippets","formErrorsTheme","settingsModalTheme","tourTheme","useModalParam"],
 		"2.2.0": ["FileInputThemeProps","FileRejection","PopoverSlots","RadioGroupSnippets","RejectedFile","UIFieldWidth","UIFileInputProps","fileInputTheme"],
-		"unreleased": ["BarListThemeProps","UIBarListColor","UIBarListItem","UIBarListProps","UIBarListSize","UIBarListVariant","barListTheme"]
+		"unreleased": ["BarListThemeProps","ColorInputThemeProps","UIBarListColor","UIBarListItem","UIBarListProps","UIBarListSize","UIBarListVariant","UIColorInputProps","UIColorSwatch","barListTheme","colorInputTheme"]
 	},
 	"components": {
 		"UIAccordion": { "since": "1.15.0", "props": {
@@ -150,6 +150,11 @@
 		}, "members": {
 			"1.8.0": ["snippet:default"],
 			"unreleased": ["on:copy","on:copyError"]
+		} },
+		"UIColorInput": { "since": "unreleased", "props": {
+			"unreleased": ["clearLabel","clearable","describedBy","field","invalid","size","swatches","swatchesLabel"]
+		}, "members": {
+			"unreleased": ["field.describedBy","field.error","field.id","field.invalid","field.name","field.value","model","swatches.label","swatches.value"]
 		} },
 		"UICombobox": { "since": "1.8.0", "props": {
 			"1.8.0": ["by","clearLabel","clearable","color","disabled","field","filter","groupBy","id","invalid","label","listClass","max","multiple","name","offset","options","placeholder","placement","required","searchable"],
