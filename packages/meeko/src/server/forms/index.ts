@@ -38,7 +38,7 @@ export interface ParsedForm {
 	readonly fields: Record<string, FormNode>
 	readonly csrf: string | undefined
 	readonly returnTo: string | undefined
-	/** A file arrived for a route that does not accept files. */
+	/** A file arrived for a route, or a field of `form.files`, that does not accept files. */
 	readonly rejectedFile: boolean
 }
 
@@ -83,8 +83,9 @@ export class InvalidFormError extends ApiError {
  * throw an {@link InvalidFormError} (`400 INVALID_FORM`). A reserved segment (`__proto__`,
  * `constructor`, `prototype`) or an empty one leaves the entry out, as a reserved or empty name
  * always did. `_csrf` and `return` are taken apart. An empty file input (no file chosen) is left out.
+ * `files` is whether files are accepted: in any field, or only in the fields (names without `[]`) of a set.
  */
-export function formObject(entries: Iterable<[string, FormDataEntryValue]>, files: boolean, maxIndex: number = defaultMaxFormIndex): ParsedForm {
+export function formObject(entries: Iterable<[string, FormDataEntryValue]>, files: boolean | ReadonlySet<string>, maxIndex: number = defaultMaxFormIndex): ParsedForm {
 	const fields: Record<string, FormNode> = Object.create(null)
 	const arrays: unknown[][] = []
 	let csrf: string | undefined
@@ -137,7 +138,7 @@ export function formObject(entries: Iterable<[string, FormDataEntryValue]>, file
 		if (list && slot[leaf] === undefined) slot[leaf] = []
 		if (typeof value !== 'string') {
 			if (value.name === '' && value.size === 0) continue
-			if (!files) {
+			if (files === false || (files !== true && !files.has(name))) {
 				rejectedFile = true
 				continue
 			}

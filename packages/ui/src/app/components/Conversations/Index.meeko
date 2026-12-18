@@ -15,12 +15,12 @@
 	import * as ConversationRow from '../internal/ConversationRow.meeko'
 	import * as ItemLink from '../internal/ItemLink.meeko'
 	import * as Skeleton from '../Skeleton/Index.meeko'
-	import { conversationsTheme } from './theme'
+	import { actionsRow, conversationsTheme } from './theme'
 
 	/** The rows that stand for a list that is loading. */
 	const loadingRows = [1, 2, 3, 4, 5, 6]
 
-	const { items, label, filterable, filterLabel, manual, loading, emptyText, timeZone, class: ownClass, ui: ownUi, ...rest } = defineProps<UIConversationsProps>()
+	const { items, label, filterable, filterLabel, manual, loading, emptyText, hidePicture, timeZone, class: ownClass, ui: ownUi, ...rest } = defineProps<UIConversationsProps>()
 
 	const theme = uiTheme('conversations', () => ({ class: ownClass, ui: ownUi }))
 
@@ -63,7 +63,8 @@
 
 	/** A delegated listener: the links are painted by <MeekoLink> or by the list, and the route says which one is current. */
 	function follow(event: MouseEvent): void {
-		if (!followsLink(event)) return
+		// A link inside the actions of a row is not the link that chooses it.
+		if (!followsLink(event) || (event.target as Element).closest('[data-conversation-actions]')) return
 		const row = (event.target as Element).closest('li')
 		const item = row?.parentElement ? shown.value[[...row.parentElement.children].indexOf(row)] : undefined
 		if (item) emit('select', item)
@@ -103,17 +104,18 @@
 				each:of="shown.value"
 				each:as="item"
 				each:key="item.value"
-				bind:class="classes.item({ class: theme.ui.item })"
+				bind:class="classes.item({ class: [snippets.actions ? actionsRow.item : undefined, theme.ui.item] })"
 			>
 				<ItemLink
 					if:when="linked(item)"
 					current="true"
 					bind:link="target(item)"
-					bind:class="classes.row({ class: theme.ui.row })"
+					bind:class="classes.row({ class: [snippets.actions ? actionsRow.row : undefined, theme.ui.row] })"
 				>
 					<ConversationRow
 						bind:item="item"
 						bind:time="time(item.time)"
+						bind:picture="!hidePicture"
 						bind:ui="theme.ui"
 					/>
 				</ItemLink>
@@ -121,15 +123,26 @@
 					if:when="!linked(item)"
 					type="button"
 					bind:aria-current="isCurrent(item) ? 'true' : undefined"
-					bind:class="classes.row({ class: theme.ui.row })"
+					bind:class="classes.row({ class: [snippets.actions ? actionsRow.row : undefined, theme.ui.row] })"
 					on:click="() => choose(item)"
 				>
 					<ConversationRow
 						bind:item="item"
 						bind:time="time(item.time)"
+						bind:picture="!hidePicture"
 						bind:ui="theme.ui"
 					/>
 				</button>
+				<div
+					if:when="snippets.actions"
+					data-conversation-actions
+					bind:class="classes.actions({ class: theme.ui.actions })"
+				>
+					<render
+						snippet="snippets.actions"
+						args="item"
+					/>
+				</div>
 			</li>
 		</ul>
 		<div
@@ -145,6 +158,7 @@
 				bind:class="classes.row({ class: ['pointer-events-none', theme.ui.row] })"
 			>
 				<Skeleton
+					if:when="!hidePicture"
 					shape="circle"
 					decorative
 					bind:ui="{ line: 'size-(--ui-avatar-size-md)' }"

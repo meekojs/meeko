@@ -54,6 +54,7 @@ export type UIConversation = {
  * ```html
  * <UIConversations filterable bind:items="conversations">
  * 	<snippet name="filters"><UISegmentedControl model="only" ariaLabel="Mostrar" bind:options="options" /></snippet>
+ * 	<snippet name="actions" params="item"><UIMenu bind:items="actionsFor(item)" /></snippet>
  * </UIConversations>
  * ```
  */
@@ -62,6 +63,14 @@ export interface UIConversationsSnippets {
 	filters?: []
 	/** Lo que se ve sin conversaciones, en lugar de `emptyText`. */
 	empty?: []
+	/**
+	 * Las acciones de cada fila, como un menú con «Cambiar el nombre» y «Borrar»: recibe la conversación. Van al final de la
+	 * fila, a su lado y no dentro del botón o enlace que la elige, y usarlas no elige la conversación ni emite `select`.
+	 * Se ven al apuntar a la fila o con el foco dentro, y siempre en una pantalla táctil.
+	 *
+	 * @since 2.4.0
+	 */
+	actions?: [item: UIConversation]
 }
 
 /**
@@ -74,8 +83,9 @@ export interface UIConversationsSnippets {
  * `filterable` añade un campo que busca en el nombre y en el último mensaje, sin distinguir mayúsculas ni tildes; su texto es
  * el modelo `filter`. Con `manual` la lista no filtra: la aplicación busca con ese modelo y pasa los `items`. `loading`, sin
  * `items`, pinta unas filas de carga. El servidor escribe las horas como fecha en UTC (o en `timeZone`) y el navegador las
- * corrige al hidratar. Los demás atributos llegan a la raíz. `ui` añade clases a sus slots: `base`, `search`, `list`, `item`,
- * `row`, `picture`, `online`, `text`, `line`, `name`, `time`, `preview`, `marks`, `mark` y `empty`.
+ * corrige al hidratar. El snippet `actions` pinta, al final de cada fila y fuera de su control, las acciones de esa
+ * conversación; `hidePicture` quita la foto. Los demás atributos llegan a la raíz. `ui` añade clases a sus slots: `base`, `search`, `list`, `item`,
+ * `row`, `actions`, `picture`, `online`, `text`, `line`, `name`, `time`, `preview`, `marks`, `mark` y `empty`.
  *
  * @since 2.0.0
  * @example
@@ -107,6 +117,13 @@ export type UIConversationsProps = Omit<ElementAttributes<'div'>, 'class'> &
 			readonly loading?: boolean
 			/** Texto sin conversaciones; por defecto, `conversations.empty` de los mensajes, o `conversations.noResults` con una búsqueda. */
 			readonly emptyText?: string
+			/**
+			 * Quita la foto de cada fila, con el punto de quien está en línea, que sigue dicho a un lector de pantalla: en un chat con
+			 * un solo asistente las iniciales no dicen nada; `false` por defecto.
+			 *
+			 * @since 2.4.0
+			 */
+			readonly hidePicture?: boolean
 			/** Zona horaria IANA de las horas; por defecto, la del navegador. */
 			readonly timeZone?: string
 			/** Clases adicionales del elemento raíz; equivale a `ui.base`. */
