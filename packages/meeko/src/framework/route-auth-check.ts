@@ -5,6 +5,7 @@ import type { CompileDiagnostic } from '../compiler/parser/sfc'
 import type { ApiEndpoint, RpcEndpoint, SocketEndpoint } from '../server/runtime/discovery'
 
 import { discoverServerManifest } from '../server/api/manifest-discovery'
+import { findRuntimeFile } from './app-manifest'
 
 export const missingAuthDiagnostic = 'MEEK157'
 
@@ -68,11 +69,39 @@ export interface UnlimitedPublicEndpoint {
 }
 
 /**
+ * Whether `server/runtime` turns on `publicRateLimit` (`true` or `{ limit, window }`): then the public mutations
+ * that declare no `rateLimit` of their own are limited by IP. It reads the file without running it, wherever the
+ * property is written (`defineServerRuntime(() => ({ ... }))` or an object); `false` or no property is not on.
+ */
+async function declaresPublicRateLimit(projectRoot: string): Promise<boolean> {
+	let file: string | undefined
+	try {
+		file = findRuntimeFile(projectRoot)
+	} catch {
+		return false
+	}
+	if (!file) return false
+	const text = await readFile(file, 'utf8').catch(() => undefined)
+	if (text === undefined) return false
+	let active = false
+	const visit = (node: ts.Node): void => {
+		if (ts.isPropertyAssignment(node) && node.name.getText() === 'publicRateLimit' && node.initializer.kind !== ts.SyntaxKind.FalseKeyword) active = true
+		else if (ts.isShorthandPropertyAssignment(node) && node.name.text === 'publicRateLimit') active = true
+		if (!active) ts.forEachChild(node, visit)
+	}
+	visit(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true))
+	return active
+}
+
+/**
  * Mutations of `server/api` (every method but `GET`) and procedures of `server/rpc` that declare
  * `auth: "public"` or `"optional"` and no `rateLimit`: anyone can call them as often as they like.
- * Definitions that are not an object literal, or that spread another object, are not reported.
+ * Definitions that are not an object literal, or that spread another object, are not reported. An explicit
+ * `rateLimit: false` is a decision, not an omission, and with `publicRateLimit` on in `server/runtime` nothing
+ * is reported: the runtime already limits them.
  */
 export async function publicEndpointsWithoutRateLimit(projectRoot: string): Promise<UnlimitedPublicEndpoint[]> {
+	if (await declaresPublicRateLimit(projectRoot)) return []
 	const manifest = await discoverServerManifest(projectRoot).catch(() => undefined)
 	if (!manifest) return []
 	const found: UnlimitedPublicEndpoint[] = []
