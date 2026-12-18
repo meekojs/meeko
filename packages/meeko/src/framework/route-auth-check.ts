@@ -39,6 +39,54 @@ function declaresAccess(definition: ts.ObjectLiteralExpression): boolean {
 	})
 }
 
+/** The property `name` of a definition, when it is a plain assignment. */
+function definitionProperty(definition: ts.ObjectLiteralExpression, name: string): ts.Expression | undefined {
+	for (const property of definition.properties) {
+		if (ts.isPropertyAssignment(property) && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) && property.name.text === name) return property.initializer
+	}
+	return undefined
+}
+
+/** The definition literal of an endpoint file and its position, or `undefined` when it is built elsewhere. */
+async function endpointDefinition(endpoint: ApiEndpoint | RpcEndpoint | SocketEndpoint): Promise<{ readonly definition: ts.ObjectLiteralExpression; readonly location: CompileDiagnostic['location'] } | undefined> {
+	const text = await readFile(endpoint.file, 'utf8')
+	const file = ts.createSourceFile(endpoint.file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+	const definition = definitionLiteral(file)
+	if (!definition) return undefined
+	const start = definition.getStart(file)
+	const position = file.getLineAndCharacterOfPosition(start)
+	return { definition, location: { offset: start, line: position.line + 1, column: position.character + 1 } }
+}
+
+/** A public endpoint without its own `rateLimit`, for `meeko doctor --security`. */
+export interface UnlimitedPublicEndpoint {
+	readonly file: string
+	/** Line of the definition, from 1. */
+	readonly line: number
+	/** The endpoint as `MEEK157` names it: "la ruta POST /api/contact". */
+	readonly label: string
+}
+
+/**
+ * Mutations of `server/api` (every method but `GET`) and procedures of `server/rpc` that declare
+ * `auth: "public"` or `"optional"` and no `rateLimit`: anyone can call them as often as they like.
+ * Definitions that are not an object literal, or that spread another object, are not reported.
+ */
+export async function publicEndpointsWithoutRateLimit(projectRoot: string): Promise<UnlimitedPublicEndpoint[]> {
+	const manifest = await discoverServerManifest(projectRoot).catch(() => undefined)
+	if (!manifest) return []
+	const found: UnlimitedPublicEndpoint[] = []
+	for (const endpoint of [...manifest.api.filter((route) => route.method !== 'GET'), ...manifest.rpc]) {
+		const read = await endpointDefinition(endpoint)
+		if (!read || read.definition.properties.some(ts.isSpreadAssignment)) continue
+		const auth = definitionProperty(read.definition, 'auth')
+		if (!auth || !ts.isStringLiteralLike(auth) || (auth.text !== 'public' && auth.text !== 'optional')) continue
+		if (definitionProperty(read.definition, 'rateLimit')) continue
+		found.push({ file: endpoint.file, line: read.location.line, label: endpointLabel(endpoint) })
+	}
+	return found
+}
+
 /**
  * `MEEK157`: a route of `server/api`, a procedure of `server/rpc` or a channel of `server/socket`
  * whose definition declares neither `auth` nor `authorize`, so anyone can call it. It is a warning,
@@ -52,16 +100,12 @@ export async function routesWithoutAuth(projectRoot: string): Promise<CompileDia
 	if (!manifest) return []
 	const diagnostics: CompileDiagnostic[] = []
 	for (const endpoint of [...manifest.api, ...manifest.rpc, ...(manifest.socket ?? [])]) {
-		const text = await readFile(endpoint.file, 'utf8')
-		const file = ts.createSourceFile(endpoint.file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
-		const definition = definitionLiteral(file)
-		if (!definition || declaresAccess(definition)) continue
-		const start = definition.getStart(file)
-		const position = file.getLineAndCharacterOfPosition(start)
+		const read = await endpointDefinition(endpoint)
+		if (!read || declaresAccess(read.definition)) continue
 		diagnostics.push({
 			code: missingAuthDiagnostic,
 			filename: endpoint.file,
-			location: { offset: start, line: position.line + 1, column: position.character + 1 },
+			location: read.location,
 			severity: 'warning',
 			message: `Cualquiera puede usar ${endpointLabel(endpoint)}, que no declara auth ni authorize. Si es público a propósito, escribe auth: "public"; si no, auth: "required", auth: { can } o authorize`,
 		})
