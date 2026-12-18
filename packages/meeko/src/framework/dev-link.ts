@@ -134,17 +134,23 @@ export interface SettleDebounce {
 
 /**
  * Calls `run` once `delay` milliseconds pass without a {@link SettleDebounce.trigger}: a
- * `tsc` build writes hundreds of files, and the server restarts once after the last one.
+ * `tsc` build writes hundreds of files, and the server restarts once after the last one. While
+ * `busy` answers `true` when the quiet period ends, another one starts.
  */
-export function createSettleDebounce(delay: number, run: () => void): SettleDebounce {
+export function createSettleDebounce(delay: number, run: () => void, busy: () => boolean = () => false): SettleDebounce {
 	let timer: ReturnType<typeof setTimeout> | undefined
+	const settle = (): void => {
+		if (busy()) {
+			timer = setTimeout(settle, delay)
+			return
+		}
+		timer = undefined
+		run()
+	}
 	return {
 		trigger() {
 			if (timer) clearTimeout(timer)
-			timer = setTimeout(() => {
-				timer = undefined
-				run()
-			}, delay)
+			timer = setTimeout(settle, delay)
 		},
 		cancel() {
 			if (timer) clearTimeout(timer)
@@ -251,9 +257,15 @@ function createWriteFilter(): (file: string) => boolean {
  * `written()` answers at once whether the build differs from the last time this watch read it. A
  * burst of writes keeps extending the quiet period, so `change` says nothing until it ends: this
  * compares the files as well, so an event that wrote nothing still does not count. It leaves the
- * report to `change`, which comes when the burst ends.
+ * report to `change`, which comes when the burst ends. `pending` tells whether some event still
+ * waits for its quiet period: the build may still be being written, also after a pause longer than
+ * that period ended in a report.
+ *
+ * `accept()` takes the build on disk as the one in use, as a process that is about to load it: an
+ * event that arrives later, even one of a write before it, reports a change only if the files
+ * differ from that build.
  */
-export function watchLinkedMeeko(linked: LinkedMeeko, change: () => void, options: WatchLinkedMeekoOptions = {}): { close(): void; written(): boolean } {
+export function watchLinkedMeeko(linked: LinkedMeeko, change: () => void, options: WatchLinkedMeekoOptions = {}): { close(): void; written(): boolean; accept(): void; readonly pending: boolean } {
 	const persistent = options.persistent ?? true
 	const watchPath = options.watch ?? watch
 	const written = createWriteFilter()
@@ -330,6 +342,12 @@ export function watchLinkedMeeko(linked: LinkedMeeko, change: () => void, option
 			seen = current
 			return differs
 		},
+		accept() {
+			known = seen = scanBuild(linked).digest
+		},
+		get pending() {
+			return verify.pending
+		},
 		close() {
 			closed = true
 			verify.cancel()
@@ -367,7 +385,9 @@ const maxLinkRetryDelay = 10_000
  * directory, environment and standard streams; it closes its server (sockets, Vite, the editor
  * bridge descriptor) before the next one listens on the same port.
  *
- * A pending restart also waits for the `related` packages to settle. A child that fails after some
+ * A pending restart also waits for the `related` packages to settle, and for every event of the
+ * watches to be judged: a build that pauses and goes on writing restarts once, when it ends. The
+ * late events of writes that a new child already loaded do not restart it. A child that fails after some
  * linked package was written since it started read a build halfway, also when the watch has not
  * reported that write yet: it starts again, waiting twice as long each time and never while they
  * are still being written. One that fails with nothing written, whatever events the watch received,
@@ -480,6 +500,12 @@ export async function superviseDevelopment(linked: LinkedMeeko, options: Supervi
 		noteWrites()
 		return lastWrite >= launchedAt
 	}
+	/**
+	 * Whether some linked package may still be written: an event waits for its quiet period. A pause
+	 * longer than that period (a slow build, a loaded machine) reports a change in the middle of a
+	 * build, and the next events tell that it goes on.
+	 */
+	const settling = (): boolean => [watcher, ...relatedWatchers].some((item) => item.pending)
 
 	/** Starts a child that read a build halfway again, once the linked packages have been quiet for `delay`. */
 	const scheduleRetry = (code: number): void => {
@@ -493,7 +519,7 @@ export async function superviseDevelopment(linked: LinkedMeeko, options: Supervi
 				retryTimer = undefined
 				return
 			}
-			const quiet = Date.now() - lastWrite
+			const quiet = settling() ? 0 : Date.now() - lastWrite
 			retryTimer = quiet < delay ? setTimeout(attempt, delay - quiet) : undefined
 			if (!retryTimer) void restart()
 		}
@@ -514,15 +540,22 @@ export async function superviseDevelopment(linked: LinkedMeeko, options: Supervi
 				process.stdout.write('[meeko] Meeko enlazado cambió; reiniciando meeko dev…\n')
 				await stopCurrent()
 				if (stopping) return
+				// The new server loads the builds on disk now: events of writes before this, which can
+				// arrive late, do not restart it again; a write after this does.
+				for (const item of [watcher, ...relatedWatchers]) item.accept()
 				launch()
 			} while (queued && !stopping)
 		} finally {
 			restarting = false
 		}
 	}
-	const debounce = createSettleDebounce(delay, () => {
-		void restart()
-	})
+	const debounce = createSettleDebounce(
+		delay,
+		() => {
+			void restart()
+		},
+		settling,
+	)
 	const watcher = watchLinkedMeeko(
 		linked,
 		() => {
