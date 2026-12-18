@@ -7,6 +7,7 @@ import type { RequestContext } from './request-context'
 import { providePageHeadSink } from '../../app/runtime/head'
 import { mergeHeadInputs } from '../../shared/head'
 import { activePage, currentPage, runPage } from '../composables/usePage'
+import { isNavigationRequest } from './navigation-request'
 
 /**
  * Tipo de `export const head` en el código de nivel superior de un `<script server>`: el head de la
@@ -190,6 +191,7 @@ export function definePageBody(options: Record<string, unknown> | undefined, bod
 			params: context.params,
 			search: context.search,
 			request: context.request,
+			navigation: isNavigationRequest(context.request),
 			signal: context.signal,
 			depends: context.depends ?? (() => {}),
 			get context(): RequestContext {
