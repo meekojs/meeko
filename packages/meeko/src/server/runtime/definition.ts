@@ -6,6 +6,7 @@ import type { RequestRoles } from '../runtime/access'
 import type { RequestCookies } from '../runtime/cookies'
 import type { PlatformName, ServerPlatform } from '../runtime/platform'
 import type { ProcessErrorPolicy } from '../runtime/process-errors'
+import type { PublicRateLimit } from '../runtime/rate-limit'
 import type { RequestContext } from '../runtime/request-context'
 import type { SessionManager } from '../runtime/sessions'
 import type { Output, Schema } from '../schema'
@@ -242,6 +243,22 @@ export interface ServerRuntime<Services = unknown, Env = unknown, User extends A
 	 * tener ambos detiene el arranque.
 	 */
 	readonly allowedOrigins?: readonly string[]
+	/**
+	 * Límite por defecto de las rutas públicas (desde `2.4`): las mutaciones de API (`POST`, `PUT`,
+	 * `PATCH`, `DELETE`) y los RPC con `auth: "public"`, `"optional"` o sin `auth` que no declaran su
+	 * `rateLimit` cuentan por IP de cliente y ruta, como `rateLimit` sin `key`, y por encima
+	 * responden `429 RATE_LIMITED` con `Retry-After`. La IP respeta `MEEKO_TRUST_PROXY`; sin ella,
+	 * detrás de un proxy todos los clientes comparten la del proxy. `true` permite 60 peticiones por
+	 * minuto; `{ limit, window }` fija otro límite. Una ruta se queda sin él con `rateLimit: false`.
+	 * Por defecto, ninguno.
+	 *
+	 * @since 2.4.0
+	 * @example
+	 * ```ts
+	 * export default defineServerRuntime(() => ({ publicRateLimit: { limit: 30, window: "1m" } }));
+	 * ```
+	 */
+	readonly publicRateLimit?: PublicRateLimit
 	/**
 	 * Decide si la petición está autenticada para `auth: "required"` de API, RPC y Socket (desde
 	 * `1.10`), en lugar de comprobar la sesión de Meeko. Recibe el contexto completo, con

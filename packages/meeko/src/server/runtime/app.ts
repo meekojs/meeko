@@ -44,6 +44,7 @@ import { errorReporterFromEnv } from './monitoring'
 import { isClientVitalsEndpoint, performanceMonitorFromEnv } from './performance'
 import { createDetachedPlatform } from './platform'
 import { createRequestScope, registerProcessErrors } from './process-errors'
+import { publicRateLimitOptions } from './rate-limit'
 import { buildRequestContext } from './request-context'
 import { requestStore, withRequestStore } from './request-store'
 import { allowDevHosts, type Authenticator, createDisabledSessions, sessionsDisabled, setAuthenticator } from './sessions'
@@ -415,6 +416,11 @@ async function createRuntime<Env>(options: ServerAppOptions<Env>, platform: Serv
 	if (runtime.isAuthenticated !== undefined && typeof runtime.isAuthenticated !== 'function') {
 		await closeRuntime(runtime, new TypeError('server/runtime.ts: isAuthenticated must be a function'))
 	}
+	try {
+		publicRateLimitOptions(runtime.publicRateLimit)
+	} catch (error) {
+		await closeRuntime(runtime, new TypeError(`server/runtime.ts: ${(error as Error).message}`))
+	}
 	if (sessions === false) {
 		// The application authenticates on its own: no store, so production starts without Redis.
 		warnIgnoredSessionEnv(platform.env)
@@ -703,7 +709,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			const response = responseStateFor(request)
 			return buildRequestContext(request, await servicesFor(request, platform, response.cookies), session, platform, { response })
 		}
-		const dispatch = createContextDispatcher({ manifest: manifest.server, sessions, load, onError: reportError })
+		const dispatch = createContextDispatcher({ manifest: manifest.server, sessions, load, onError: reportError, publicRateLimit: runtime.publicRateLimit })
 		const endpoints = async (request: Request): Promise<Response> => {
 			// The context's ID once it exists; a new one only for a failure before it.
 			let requestId: string | undefined
@@ -745,7 +751,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			loadNamedMiddleware: (key) => loadDefault<RouteMiddleware>(load, key, 'route middleware'),
 			loadServerMiddleware: (key) => loadDefault<ServerRouteMiddleware>(load, key, 'server route middleware'),
 			createContext,
-			serverFetch: createLocalServerFetch({ manifest: manifest.server, sessions, load, onError: reportError }),
+			serverFetch: createLocalServerFetch({ manifest: manifest.server, sessions, load, onError: reportError, publicRateLimit: runtime.publicRateLimit }),
 			onError: reportError,
 			clientEntry: manifest.client.entry,
 			modulePreload: createModulePreload(manifest.client),
