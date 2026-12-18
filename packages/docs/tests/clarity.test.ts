@@ -3,44 +3,92 @@ import test from 'node:test'
 
 import type { ClarityHost } from '../src/clarity'
 
-import { loadClarity } from '../src/clarity'
+import { consentCookie, loadClarity, readConsent, setClarityConsent } from '../src/clarity'
 
 interface FakeScript {
 	async: boolean
 	src: string
 }
 
-function fakeHost(webdriver = false) {
+function fakeHost({ webdriver = false, cookie = '', hostname = 'ui.meekojs.com' } = {}) {
 	const scripts: FakeScript[] = []
 	const host = {
 		window: {} as ClarityHost['window'],
 		document: {
+			cookie,
 			createElement: () => ({ async: false, src: '' }),
 			head: { append: (script: FakeScript) => void scripts.push(script) },
 		} as unknown as ClarityHost['document'],
 		navigator: { webdriver },
+		location: { hostname, protocol: 'https:' },
 	}
 	return { host, scripts }
 }
 
-test('loadClarity denies storage before its script arrives and inserts the project tag once', () => {
-	const { host, scripts } = fakeHost()
+const denied = { ad_Storage: 'denied', analytics_Storage: 'denied' }
+const granted = { ad_Storage: 'denied', analytics_Storage: 'granted' }
 
-	const loaded = loadClarity('zupgpd1puh', host)
-	const again = loadClarity('zupgpd1puh', host)
+test('loadClarity sends the stored decision before its script arrives and inserts the project tag once', async (t) => {
+	for (const [cookie, consent] of [
+		['', denied],
+		['meeko_consent=denied', denied],
+		['theme=dark; meeko_consent=granted', granted],
+	] as const) {
+		await t.test(cookie || 'no decision', () => {
+			const { host, scripts } = fakeHost({ cookie })
 
-	assert.equal(loaded, true)
-	assert.equal(again, false)
-	assert.deepEqual(scripts, [{ async: true, src: 'https://www.clarity.ms/tag/zupgpd1puh' }])
-	assert.deepEqual(host.window.clarity?.q, [['consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' }]])
+			const loaded = loadClarity('zupgpd1puh', host)
+			const again = loadClarity('zupgpd1puh', host)
+
+			assert.equal(loaded, true)
+			assert.equal(again, false)
+			assert.deepEqual(scripts, [{ async: true, src: 'https://www.clarity.ms/tag/zupgpd1puh' }])
+			assert.deepEqual(host.window.clarity?.q, [['consentv2', consent]])
+		})
+	}
 })
 
 test('loadClarity does nothing in an automated browser', () => {
-	const { host, scripts } = fakeHost(true)
+	const { host, scripts } = fakeHost({ webdriver: true })
 
 	const loaded = loadClarity('zupgpd1puh', host)
 
 	assert.equal(loaded, false)
 	assert.deepEqual(scripts, [])
 	assert.equal(host.window.clarity, undefined)
+})
+
+test('readConsent ignores other cookies and unknown values', async (t) => {
+	for (const [cookies, expected] of [
+		['', undefined],
+		['xmeeko_consent=granted; meeko_consent=maybe', undefined],
+		['a=1; meeko_consent=denied', 'denied'],
+	] as const) {
+		await t.test(cookies || 'empty', () => assert.equal(readConsent(cookies), expected))
+	}
+})
+
+test('consentCookie shares the decision across meekojs.com and keeps it on any other host', async (t) => {
+	const base = 'meeko_consent=granted; Path=/; Max-Age=15552000; SameSite=Lax'
+	for (const [hostname, protocol, expected] of [
+		['meekojs.com', 'https:', `${base}; Domain=meekojs.com; Secure`],
+		['i18n.meekojs.com', 'https:', `${base}; Domain=meekojs.com; Secure`],
+		['notmeekojs.com', 'https:', `${base}; Secure`],
+		['localhost', 'http:', base],
+	] as const) {
+		await t.test(hostname, () => assert.equal(consentCookie('granted', { hostname, protocol }), expected))
+	}
+})
+
+test('setClarityConsent stores the decision and sends it to Clarity', () => {
+	const { host } = fakeHost()
+	loadClarity('zupgpd1puh', host)
+
+	setClarityConsent('granted', host)
+
+	assert.match(host.document.cookie, /^meeko_consent=granted; /)
+	assert.deepEqual(host.window.clarity?.q, [
+		['consentv2', denied],
+		['consentv2', granted],
+	])
 })

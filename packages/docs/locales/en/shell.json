@@ -109,6 +109,14 @@
 			"cycle": "Theme: {current}. Switch to {next}",
 			"group": "Theme"
 		},
-		"edit": "Edit on GitHub: {source}"
+		"edit": "Edit on GitHub: {source}",
+		"consent": {
+			"label": "Cookie notice",
+			"message": "We use Microsoft Clarity to see how the docs are read and improve them. If you accept, it stores cookies that link the pages of your visit; if not, it measures each page on its own, without cookies.",
+			"more": "Microsoft privacy",
+			"accept": "Accept",
+			"reject": "Reject",
+			"open": "Cookies"
+		}
 	}
 }

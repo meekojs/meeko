@@ -1,0 +1,64 @@
+<script lang="ts">
+	// The cookie notice of Clarity: it floats at the start of the screen, away from the language suggestion,
+	// and moves nothing. It only shows once mounted, where the plugin loaded Clarity and the reader has not
+	// decided yet (or reopened it from the footer). Accept and reject weigh the same, as the law asks.
+	import { useI18n } from '@meekojs/i18n'
+
+	import type { ClarityConsent } from '../../../consent'
+
+	import { browserHost, clarityLoaded, consentOpen, setClarityConsent } from '../../../consent'
+
+	const props = defineProps<{ waiting?: boolean }>()
+
+	const { t } = useI18n()
+
+	const mounted = signal(false)
+	onMounted(() => {
+		mounted.value = true
+	})
+	const visible = computed(() => mounted.value && consentOpen.value && clarityLoaded())
+
+	function choose(choice: ClarityConsent): void {
+		setClarityConsent(choice, browserHost())
+		consentOpen.value = false
+	}
+</script>
+
+<template>
+	<UICard
+		if:when="visible.value"
+		class="docs-consent"
+		elevation="lg"
+		padding="sm"
+		data-pagefind-ignore
+		bind:data-waiting="props.waiting || undefined"
+		bind:aria-label="t('shell.consent.label')"
+	>
+		<p class="docs-consent-message">
+			{t('shell.consent.message')}
+			<a
+				href="https://www.microsoft.com/privacy/privacystatement"
+				rel="noopener"
+				>{t('shell.consent.more')}</a
+			>
+		</p>
+		<div class="docs-consent-actions">
+			<UIButton
+				variant="outline"
+				color="neutral"
+				size="sm"
+				on:click="() => choose('denied')"
+			>
+				{t('shell.consent.reject')}
+			</UIButton>
+			<UIButton
+				variant="outline"
+				color="neutral"
+				size="sm"
+				on:click="() => choose('granted')"
+			>
+				{t('shell.consent.accept')}
+			</UIButton>
+		</div>
+	</UICard>
+</template>
