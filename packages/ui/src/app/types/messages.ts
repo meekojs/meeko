@@ -509,6 +509,19 @@ export interface UIMessages {
 		readonly title: string
 	}
 	/**
+	 * `<UIColorInput>`.
+	 *
+	 * @since 2.4.0
+	 */
+	readonly colorInput: {
+		/** Nombre accesible del grupo de muestras, si no se pasa `swatchesLabel`. */
+		readonly swatches: string
+		/** Nombre accesible del botón que vacía el color, si no se pasa `clearLabel`. */
+		readonly clear: string
+		/** Texto del campo mientras no tiene color. */
+		readonly empty: string
+	}
+	/**
 	 * `<UINumberInput>`.
 	 *
 	 * @since 1.16.0

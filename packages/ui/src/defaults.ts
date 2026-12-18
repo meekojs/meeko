@@ -25,6 +25,7 @@ import { chartTheme } from './app/components/Chart/theme'
 import { checkboxTheme } from './app/components/Checkbox/theme'
 import { codeTheme } from './app/components/Code/theme'
 import { codeBlockTheme } from './app/components/CodeBlock/theme'
+import { colorInputTheme } from './app/components/ColorInput/theme'
 import { comboboxTheme } from './app/components/Combobox/theme'
 import { commandPaletteTheme } from './app/components/CommandPalette/theme'
 import { composerTheme } from './app/components/Composer/theme'
@@ -172,6 +173,7 @@ const components = {
 	checkbox: { look: checkboxTheme, variants: ['size'] },
 	code: { look: codeTheme, variants: ['variant', 'color', 'size'] },
 	codeBlock: { look: codeBlockTheme },
+	colorInput: { look: colorInputTheme, variants: ['size'] },
 	combobox: { look: comboboxTheme, props: inputValues },
 	commandPalette: { look: commandPaletteTheme },
 	composer: { look: composerTheme, variants: ['size', 'radius'] },

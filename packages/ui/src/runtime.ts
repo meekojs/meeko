@@ -73,6 +73,7 @@ export type { MessageSnippets, UIMessageAlign, UIMessageProps, UIMessageStatus, 
 export type { UIBadgeColor, UIBadgeProps, UIBadgeRadius, UIBadgeVariant } from './app/components/Badge/types'
 export type { ChartNumericKey, ChartOrientation, ChartType, UIChartColor, UIChartProps, UIChartSeries, UIChartSize } from './app/components/Chart/types'
 export type { UICheckboxProps } from './app/components/Checkbox/types'
+export type { UIColorInputProps, UIColorSwatch } from './app/components/ColorInput/types'
 export type { UIDensity, UIFormField } from './app/types/forms'
 export type { UIFieldProps, UIFieldWidth } from './app/components/Field/types'
 export type { UIErrorsForm, UIFormErrorsProps } from './app/components/FormErrors/types'

@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **`UIColorInput`, un campo para elegir un color** ([#536](https://github.com/meekojs/meeko/issues/536)). Es el `<input type="color">` nativo con su valor en hexadecimal al lado y, con `swatches` (`[{ value: '#ede6cf', label: 'Crema' }]`), una fila de colores que se eligen de un gesto: cada una es un radio nativo con su `label` como nombre accesible, y la elegida se marca con una línea que no depende del color. El `model` es un `string`, `#rrggbb` en minúsculas o `""`; como un selector nativo no puede estar vacío, sin color dibuja una raya y dice «Sin color», y `clearable` añade el botón que lo vacía. Se envía con `name` (un campo oculto lleva el valor, `""` incluido), toma `bind:field` y los estados de `UIField` como `UIInput`, y tiene `size` (`xs` a `xl`), el mensaje nuevo `colorInput` y `ui.defaults.colorInput`. Sin canal alfa; `required` no valida un campo sin color.
+
 - **`UICodeBlock` emite `copy` y `copyError` al copiar**, con la misma firma que `UICopyButton`: el texto copiado o el error. Sirve, por ejemplo, para medir en analítica qué bloques se copian ([#573](https://github.com/meekojs/meeko/issues/573)).
 - **`UIToast` se descarta y `UIDrawer` se cierra arrastrándolos con el dedo o el lápiz**, hacia el borde donde están. `UIDrawer` pregunta antes a `beforeDismiss`, como con su botón, y no se arrastra con `closedBy="none"` ([#540](https://github.com/meekojs/meeko/issues/540)).
 - **`UISparkline interactive`** marca el punto más cercano al puntero y enseña su valor; con el teclado, las flechas, Inicio, Fin y Escape. `pointLabels` añade un texto a cada punto, como el día. Sin `interactive`, el HTML no cambia ([#540](https://github.com/meekojs/meeko/issues/540)).
