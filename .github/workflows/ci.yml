@@ -281,8 +281,14 @@ jobs:
         with:
           build: 'true'
       - run: pnpm lint
+      # `bun check` comprueba los tipos de los paquetes; MEEKO_TYPECHECK=bun falla si falta en vez de volver a tsc.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
       - name: Check every public package and application
         run: pnpm run check && pnpm run check:apps
+        env:
+          MEEKO_TYPECHECK: bun
 
   test-support:
     name: Test support (${{ matrix.os }})

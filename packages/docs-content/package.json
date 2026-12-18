@@ -23,7 +23,7 @@
 		"./agent-docs": "./src/agent-docs/index.ts"
 	},
 	"scripts": {
-		"check": "tsc -p tsconfig.json --noEmit",
+		"check": "node ../../scripts/typecheck.mjs -p tsconfig.json",
 		"lint": "eslint .",
 		"test": "tsx --test --test-concurrency=1 tests/*.test.ts",
 		"translations": "tsx scripts/translations.ts",

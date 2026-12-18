@@ -176,7 +176,7 @@
 		"benchmark:scenarios": "pnpm run build && pnpm run benchmark:check && node --expose-gc --import tsx benchmarks/scenarios.ts",
 		"build": "node ../../scripts/build-package.mjs",
 		"builtins": "tsx scripts/builtin-components.ts",
-		"check": "tsc -p tsconfig.json --noEmit",
+		"check": "node ../../scripts/typecheck.mjs -p tsconfig.json",
 		"conformance": "pnpm run build && tsx --test --test-concurrency=1 tests/conformance/*.test.ts",
 		"conformance:bun": "pnpm run build && tsx --test tests/conformance/bun.test.ts",
 		"conformance:deno": "pnpm run build && tsx --test tests/conformance/deno.test.ts",

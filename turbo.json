@@ -24,7 +24,8 @@
 		},
 		"check": {
 			"dependsOn": ["^build"],
-			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"],
+			"env": ["MEEKO_TYPECHECK"],
+			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json", "$TURBO_ROOT$/scripts/typecheck.mjs", "$TURBO_ROOT$/scripts/process-utils.mjs"],
 			"outputs": []
 		},
 		"lint": {

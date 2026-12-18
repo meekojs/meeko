@@ -28,7 +28,7 @@
 	],
 	"scripts": {
 		"build": "node ../../scripts/build-package.mjs",
-		"check": "tsc -p tsconfig.json --noEmit",
+		"check": "node ../../scripts/typecheck.mjs -p tsconfig.json",
 		"lint": "eslint .",
 		"test": "node --import tsx --test tests/*.test.ts"
 	},
