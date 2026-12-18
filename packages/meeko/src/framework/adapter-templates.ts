@@ -225,9 +225,10 @@ if (import.meta.main) await start();
 
 /**
  * Cloudflare Workers entry; `meeko build --adapter cloudflare` bundles it to
- * .meeko/output/cloudflare/worker.js. Only Worker entrypoints are exported.
+ * .meeko/output/cloudflare/worker.js. Only Worker entrypoints are exported; with
+ * tasks, the default one handles their Cron Trigger too.
  */
-export function cloudflareEntrySource(socketClassName: string): string {
+export function cloudflareEntrySource(socketClassName: string, tasks?: { readonly cron: string; readonly every: number }): string {
 	return `import { DurableObject } from "cloudflare:workers";
 import {
   createCloudflareAssetReader, createCloudflarePrerenderSource, createSocketRoomClass, createWorker, DurableObjectSocketPubSub,
@@ -256,7 +257,7 @@ function createCloudflareApp({ env, platform }: CloudflareAppContext<MeekoWorker
   });
 }
 
-export default createWorker(createCloudflareApp);
+export default createWorker(createCloudflareApp${tasks ? `, { tasks: ${JSON.stringify({ cron: tasks.cron, every: tasks.every })} }` : ''});
 
 /** Durable Object hosting the WebSockets of one Socket room. */
 export const ${socketClassName} = createSocketRoomClass(createCloudflareApp, DurableObject);
