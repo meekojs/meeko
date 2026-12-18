@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 
 import { scaffoldDestinationEntries } from '../init'
+import { writeSupplyChainFiles } from '../supply-chain'
 
 const files: Readonly<Record<string, string>> = {
 	'.gitignore': 'node_modules/\n.meeko/\n.env\n',
@@ -108,11 +109,15 @@ header { margin-bottom: 2rem; }
 Requires Node 24.
 
 \`\`\`sh
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 \`\`\`
 
-Routes live in \`app/pages\`. \`app/layouts/default.meeko\` keeps the shared shell during client navigation. Put shared route guards in \`app/middleware\` with \`defineRouteMiddleware\`, and server request middleware in \`server/middleware\` with \`defineServerMiddleware\`; see the framework guide for their execution and security boundaries. Sessions need no setup: development keeps them in memory, and production stores them in Redis when \`MEEKO_REDIS_URL\` is set (see \`.env.example\`); add \`server/runtime.ts\` with \`defineServerRuntime\` for services, Socket policy or your own session store. Global styles in \`app/styles/main.css\` load automatically; component styles stay in \`<style>\` blocks. Run \`npm run check\` for types, then \`npm run build\` and \`npm start\` for production SSR. The build in \`.meeko/output/node\` runs without the application sources; \`MEEKO_HOST\`, \`MEEKO_PORT\` (or \`PORT\`) and \`MEEKO_PUBLIC_ORIGIN\` configure it. Generated files live under \`.meeko/\`.
+Routes live in \`app/pages\`. \`app/layouts/default.meeko\` keeps the shared shell during client navigation. Put shared route guards in \`app/middleware\` with \`defineRouteMiddleware\`, and server request middleware in \`server/middleware\` with \`defineServerMiddleware\`; see the framework guide for their execution and security boundaries. Sessions need no setup: development keeps them in memory, and production stores them in Redis when \`MEEKO_REDIS_URL\` is set (see \`.env.example\`); add \`server/runtime.ts\` with \`defineServerRuntime\` for services, Socket policy or your own session store. Global styles in \`app/styles/main.css\` load automatically; component styles stay in \`<style>\` blocks. Run \`pnpm run check\` for types, then \`pnpm run build\` and \`pnpm start\` for production SSR. The build in \`.meeko/output/node\` runs without the application sources; \`MEEKO_HOST\`, \`MEEKO_PORT\` (or \`PORT\`) and \`MEEKO_PUBLIC_ORIGIN\` configure it. Generated files live under \`.meeko/\`.
+
+## Supply chain
+
+\`pnpm-workspace.yaml\` makes pnpm wait 3 days before installing a newly published version, \`.github/dependabot.yml\` groups the updates of \`@meekojs/*\` and of the Actions, and \`.github/workflows/supply-chain.yml\` runs \`pnpm audit --prod\`. Commit \`pnpm-lock.yaml\`: the workflow requires it.
 `,
 }
 
@@ -177,6 +182,7 @@ export async function initFrameworkProject(directory: string): Promise<string> {
 		await mkdir(dirname(output), { recursive: true })
 		await writeFile(output, content, { encoding: 'utf8', flag: 'wx' })
 	}
+	await writeSupplyChainFiles(target, metadata.version, entries, existing.packageManager)
 	await writeFile(join(target, 'package.json'), JSON.stringify(manifest, null, 2) + '\n', {
 		encoding: 'utf8',
 		flag: entries.includes('package.json') ? 'w' : 'wx',

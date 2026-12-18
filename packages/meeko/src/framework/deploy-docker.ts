@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 
+import { checkoutAction, setupNodeAction, setupPnpmAction } from '../supply-chain'
+
 /** Package managers whose lockfile the generated Dockerfile and workflow know how to install. */
 type DockerPackageManager = 'npm' | 'pnpm'
 
@@ -13,11 +15,6 @@ const dockerPort = 3000
 
 /** Build argument and variable that carry the commit the image was built from. Not a secret. */
 const commitVariable = 'COMMIT_SHA'
-
-/** Pinned like the workflows of this repository: the commit is what runs, the comment is for people. */
-const checkoutAction = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1'
-const setupNodeAction = 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0'
-const setupPnpmAction = 'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1'
 
 /** Result of {@link writeDockerDeployment}: what it wrote and what it left alone. */
 export interface DockerDeploymentResult {
