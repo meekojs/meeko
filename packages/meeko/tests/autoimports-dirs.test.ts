@@ -174,6 +174,29 @@ test('imports folders only accept relative paths inside their own source folder'
 	}
 })
 
+test('the .d.meeko.ts declarations next to components are not autoimport sources', async () => {
+	const declaration = 'export interface ComponentProps { label?: string }\nexport interface ComponentEmits {}\ndeclare const component: unknown;\nexport default component;\n'
+	const root = await temporary('meeko-import-dirs-declarations-', {
+		'app/components/First.meeko': '<template><p>first</p></template>\n',
+		'app/components/First.d.meeko.ts': declaration,
+		'app/components/Second.meeko': '<template><p>second</p></template>\n',
+		'app/components/Second.d.meeko.ts': declaration,
+	})
+	try {
+		const page = join(root, 'app', 'pages', 'index.meeko')
+		for (const registry of [await discoverAutoImports(root), discoverAutoImportsSync(root)]) {
+			assert.deepEqual(
+				registry.filter((entry) => entry.file.endsWith('.d.meeko.ts')).map((entry) => entry.name),
+				[],
+			)
+			assert.doesNotThrow(() => applyAutoImports('const props: FirstProps = {}; const other: SecondProps = {};', page, registry, 'client'))
+		}
+		await generateAutoImportTypes(root)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
 test('the static config reader returns appDirs and sharedDirs for the editor', async () => {
 	const root = await temporary('meeko-import-dirs-static-', {
 		'meeko.config.ts': 'import { defineMeekoConfig } from "@meekojs/meeko/framework";\nexport default defineMeekoConfig({ imports: { appDirs: ["app/services"], sharedDirs: ["shared/validators"] } });\n',
