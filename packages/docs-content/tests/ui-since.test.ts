@@ -100,3 +100,14 @@ test('an event is dated by the release that declares it, not by a prop of the sa
 	assert.deepEqual(components['UICodeBlock']?.props, { '1.8.0': ['copy'] })
 	assert.deepEqual(components['UICodeBlock']?.members, { '1.9.0': ['on:copy'], '1.10.0': ['on:copyError'] })
 })
+
+test('a prop is dated by the declaration of its component in a module that declares several, not by the props of the others', () => {
+	const history = [
+		release('1.8.0', {
+			'app/components/Toast.meeko': '<script>defineProps<UIToastProps>()</script>',
+			'app/types/feedback.ts': 'export interface UIAlertProps { title?: string; description?: string }\nexport interface UIToastProps { text?: string; action?: UIToastAction }\ninterface UIToastAction { label: string }',
+		}),
+	]
+	const { components } = uiSinceIndex({ exports: [], components: { UIToast: ['text', 'label', 'title', 'description'] } }, history, '2.4.0')
+	assert.deepEqual(components['UIToast']?.props, { '1.8.0': ['label', 'text'], '2.4.0': ['description', 'title'] })
+})
