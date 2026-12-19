@@ -48,6 +48,28 @@ const maxQueryLength = 200
 /** Characters of a proposed document; the stored limit is higher, but no page of the site comes close. */
 export const maxDocumentChars = 300_000
 
+/** A row of a Markdown table and the separator row under its header, `| --- | :-: |`. */
+const tableRow = /^\s*\|/
+const tableSeparator = /^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/
+
+/**
+ * `markdown` without the spaces and dashes that align its tables, outside code blocks: the render does not change. A
+ * table aligned around one long cell pads every row to that cell, which may take a document past {@link maxDocumentChars}.
+ */
+export function compactTables(markdown: string): string {
+	let fence: string | undefined
+	return markdown
+		.split('\n')
+		.map((line) => {
+			const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1]
+			if (marker && (fence === undefined || (marker[0] === fence[0] && marker.length >= fence.length))) fence = fence === undefined ? marker : undefined
+			if (fence !== undefined || marker || !tableRow.test(line)) return line
+			if (tableSeparator.test(line)) return line.replace(/:?-+:?/g, (cell) => `${cell.startsWith(':') ? ':' : ''}---${cell.endsWith(':') && cell.length > 1 ? ':' : ''}`)
+			return line.replace(/ {2,}\|/g, ' |').replace(/(?<!\\)\| {2,}/g, '| ')
+		})
+		.join('\n')
+}
+
 /** Characters of a path given to a tool. */
 const maxPathLength = 300
 
@@ -618,7 +640,8 @@ export function createAgentTools(workspace: AgentWorkspace): AgentTools {
 				const count = occurrences(before, old)
 				if (count === 0) throw new ToolInputError(`old_text was not found in ${file}; read the document again and copy the text exactly`)
 				if (count > 1) throw new ToolInputError(`old_text appears ${count} times in ${file}; include more surrounding text so it appears once`)
-				const after = before.replace(old, () => replacement)
+				const edited = before.replace(old, () => replacement)
+				const after = edited.length > maxDocumentChars ? compactTables(edited) : edited
 				if (after.length > maxDocumentChars) throw new ToolInputError(`The document would be longer than ${maxDocumentChars} characters`)
 				propose(file, after, plainText(note.trim()))
 				return reply(`Edited ${file}: the proposal now has ${after.split('\n').length} lines.`, [file])
