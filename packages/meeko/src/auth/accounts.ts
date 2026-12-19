@@ -126,7 +126,17 @@ export interface AccountsOptions<X extends AccountExtra = AccountExtra, D = { us
 	readonly signInOnRegister?: boolean | undefined
 }
 
-/** Los datos de {@link Accounts.register}. */
+/**
+ * Los datos de {@link Accounts.register}.
+ *
+ * @since 2.5.0
+ * @example
+ * ```ts
+ * import type { AccountRegistration } from "@meekojs/meeko/auth";
+ *
+ * const input: AccountRegistration = { email: "ada@example.com", password: "correct horse battery staple", extra: { name: "Ada" } };
+ * ```
+ */
 export interface AccountRegistration {
 	/** Correo tal como llegó. */
 	readonly email: string
@@ -136,7 +146,17 @@ export interface AccountRegistration {
 	readonly extra?: unknown
 }
 
-/** Los datos de {@link Accounts.login}. */
+/**
+ * Los datos de {@link Accounts.login}.
+ *
+ * @since 2.5.0
+ * @example
+ * ```ts
+ * import type { AccountCredentials } from "@meekojs/meeko/auth";
+ *
+ * const input: AccountCredentials = { email: "ada@example.com", password: "correct horse battery staple" };
+ * ```
+ */
 export interface AccountCredentials {
 	/** Correo tal como llegó. */
 	readonly email: string
@@ -144,7 +164,17 @@ export interface AccountCredentials {
 	readonly password: string
 }
 
-/** Los datos de {@link Accounts.changePassword}. */
+/**
+ * Los datos de {@link Accounts.changePassword}.
+ *
+ * @since 2.5.0
+ * @example
+ * ```ts
+ * import type { AccountPasswordChange } from "@meekojs/meeko/auth";
+ *
+ * const input: AccountPasswordChange = { current: "correct horse battery staple", next: "a brand new long password" };
+ * ```
+ */
 export interface AccountPasswordChange {
 	/** La contraseña actual. */
 	readonly current: string
@@ -152,7 +182,22 @@ export interface AccountPasswordChange {
 	readonly next: string
 }
 
-/** Por qué {@link Accounts.register} o {@link Accounts.changePassword} no cambiaron nada. */
+/**
+ * Por qué {@link Accounts.register} no creó la cuenta.
+ *
+ * @since 2.5.0
+ * @example
+ * ```ts
+ * import type { AccountsFailure } from "@meekojs/meeko/auth";
+ *
+ * const messages: Record<AccountsFailure, string> = {
+ *   "email-taken": "Ese correo ya tiene cuenta",
+ *   "invalid-email": "El correo no es válido",
+ *   "weak-password": "La contraseña es demasiado corta o está filtrada",
+ *   "invalid-extra": "Faltan datos de la cuenta",
+ * };
+ * ```
+ */
 export type AccountsFailure = 'email-taken' | 'invalid-email' | 'weak-password' | 'invalid-extra'
 
 /**
@@ -161,6 +206,15 @@ export type AccountsFailure = 'email-taken' | 'invalid-email' | 'weak-password' 
  * demasiados intentos, `401` sin sesión, `409` sesión sin `subject`).
  *
  * @since 2.5.0
+ * @example
+ * ```ts
+ * import type { Accounts } from "@meekojs/meeko/auth";
+ *
+ * declare const accounts: Accounts;
+ * declare const context: import("@meekojs/meeko/auth").AccountsContext<{ user: string }>;
+ * const result = await accounts.register(context, { email: "ada@example.com", password: "correct horse battery staple" });
+ * if ("error" in result) console.log(result.error);
+ * ```
  */
 export interface Accounts<X extends AccountExtra = AccountExtra, D = { user: string }> {
 	/**
