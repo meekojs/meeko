@@ -6,7 +6,7 @@ import type { OptionalOutput, Schema } from '../schema'
 
 import { jsonCopy, serializeJson } from '../../core/server'
 import { LocalReply } from '../../shared/clients'
-import { defaultMaxBodyBytes, enforceRouteRateLimit, errorResponse, finish, finishedJson, guard, isMutation, readBounded, readJson, routeRateLimit, validate } from '../contract-runtime'
+import { defaultMaxBodyBytes, enforceRouteRateLimit, errorResponse, finish, finishedJson, guard, isBodyLimit, isMutation, readBounded, readJson, routeRateLimit, validate } from '../contract-runtime'
 import { ApiError, InvalidInputError, issuePath, maxPublicIssues, normalizeServerError, publicIssues, reportServerError, sentIssues } from '../errors'
 import { checkFileRules, checkFormFiles, type FormFileRules } from '../forms/files'
 import { convertedPrefix, defaultMaxFormIndex, echoValues, formEncoding, formFlashCookie, formObject, formReturnPath, InvalidFormError, planFormConversion, sameOriginPath, seeOther } from '../forms/index'
@@ -17,9 +17,6 @@ import { type ApiFormOptions, type ApiRouteDefinition, type ApiSuccessStatus, ty
 
 /** The fields of a native form, with `_csrf` and `return` apart. */
 async function readForm(request: Request, encoding: 'urlencoded' | 'multipart', maxBytes: number, files: boolean | ReadonlySet<string>, maxIndex: number): Promise<ParsedForm> {
-	// A declared length over the limit is refused before reading anything.
-	const declared = Number(request.headers.get('content-length') ?? '0')
-	if (Number.isFinite(declared) && declared > maxBytes) throw new ApiError('BODY_TOO_LARGE', 413)
 	const bytes = (await readBounded(request, maxBytes)) ?? new Uint8Array()
 	let entries: Iterable<[string, FormDataEntryValue]>
 	if (encoding === 'urlencoded') {
@@ -99,6 +96,13 @@ function queryObject(url: URL): Record<string, string | string[]> {
 	return result
 }
 /** A misdeclared status is a server fault, reported before any input is read. */
+/** The `bodyLimit` of a route, or the default; an invalid one is a bug of the route. */
+function checkedBodyLimit(definition: { readonly bodyLimit?: unknown }): number {
+	if (definition.bodyLimit === undefined) return defaultMaxBodyBytes
+	if (!isBodyLimit(definition.bodyLimit)) throw new ApiError('INVALID_BODY_LIMIT', 500)
+	return definition.bodyLimit
+}
+
 function checkedStatus(definition: { readonly status?: unknown; readonly contentType?: unknown; readonly response?: unknown }): ApiSuccessStatus {
 	const status = (definition.status ?? 200) as ApiSuccessStatus
 	if (!successStatuses.has(status) || (definition.status !== undefined && definition.contentType === 'response') || (status === 204 && definition.response)) throw new ApiError('INVALID_RESPONSE_STATUS', 500)
@@ -118,7 +122,7 @@ function checkedStatus(definition: { readonly status?: unknown; readonly content
  * @param rawParams Parámetros de la ruta sin validar.
  * @returns La respuesta del endpoint.
  * @throws {ApiError} Con `INVALID_ORIGIN`, `RATE_LIMITED`, `UNAUTHENTICATED`, `FORBIDDEN`, `INVALID_PARAMS`, `INVALID_QUERY`,
- * `INVALID_BODY`, `UNSUPPORTED_MEDIA_TYPE`, `BODY_TOO_LARGE`, `INVALID_RATE_LIMIT`, `INVALID_RESPONSE`, `INVALID_RESPONSE_STATUS`
+ * `INVALID_BODY`, `UNSUPPORTED_MEDIA_TYPE`, `BODY_TOO_LARGE`, `INVALID_BODY_LIMIT`, `INVALID_RATE_LIMIT`, `INVALID_RESPONSE`, `INVALID_RESPONSE_STATUS`
  * (un `status` no admitido o combinado con `contentType: "response"` o, con `204`, con `response`) o los de
  * `locals` y del handler.
  * @example
@@ -141,7 +145,7 @@ async function runApiRoute<P extends Schema | undefined, Q extends Schema | unde
 	const authorized = await guard<S, AuthorizedSubject<A>>(definition, context, sessions)
 	const params = definition.params ? await validate(definition.params, rawParams, 'params') : undefined
 	const query = definition.query ? await validate(definition.query, queryObject(new URL(context.request.url)), 'query') : undefined
-	const body = definition.body ? await validate(definition.body, await readJson(context.request), 'body') : undefined
+	const body = definition.body ? await validate(definition.body, await readJson(context.request, checkedBodyLimit(definition)), 'body') : undefined
 	const locals = definition.locals ? await definition.locals(authorized) : undefined
 	recordInvalidates(definition, context, 'defineApiRoute')
 	const result: unknown = await definition.handler({ params: params as OptionalOutput<P>, query: query as OptionalOutput<Q>, body: body as OptionalOutput<B>, context: authorized, locals: locals as L })
@@ -232,7 +236,7 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 		// with one, Origin is still required (guard() then checks it with the CSRF token).
 		const exempt = definition.origin === 'none' && !sessionOf(context).current
 		if (!exempt && !isSessionOriginAllowed(request, sessions)) throw new ApiError('INVALID_ORIGIN', 403)
-		const maxBytes = options.maxBytes ?? defaultMaxBodyBytes
+		const maxBytes = options.maxBytes ?? checkedBodyLimit(definition)
 		if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new ApiError('INVALID_FORM_OPTIONS', 500)
 		const maxIndex = options.maxIndex ?? defaultMaxFormIndex
 		if (!Number.isSafeInteger(maxIndex) || maxIndex <= 0) throw new ApiError('INVALID_FORM_OPTIONS', 500)
