@@ -8,6 +8,7 @@ import type { WebPushConfig, WebPushSendOptions, WebPushSubscription } from '../
 
 import { createWebPushSubscriptionSchema, webPushConfigFromEnv, webPushGenerateKeys, webPushSend, webPushServiceHosts, webPushSubscriptionSchema } from '../src/push.ts'
 import { encryptAes128Gcm, encryptPushMessage } from '../src/push/encryption.ts'
+import { pushTransport } from '../src/push/send.ts'
 
 const endpoint = 'https://fcm.googleapis.com/fcm/send/device-1'
 const subject = 'mailto:push@example.com'
@@ -62,8 +63,8 @@ interface PushRequest {
 /** A push service that answers with `respond` and keeps what it receives. */
 function pushService(context: TestContext, respond: () => Response | Promise<Response> = () => new Response(null, { status: 201 })): PushRequest[] {
 	const requests: PushRequest[] = []
-	context.mock.method(globalThis, 'fetch', async (url: URL, init: RequestInit) => {
-		requests.push({ url: url.href, headers: new Headers(init.headers), body: init.body as Uint8Array, redirect: init.redirect })
+	context.mock.method(pushTransport, 'fetch', async (url: string | URL | Request, init?: RequestInit) => {
+		requests.push({ url: String(url instanceof Request ? url.url : url), headers: new Headers(init?.headers), body: init?.body as Uint8Array, redirect: init?.redirect })
 		return respond()
 	})
 	return requests
@@ -122,6 +123,15 @@ describe('webPushSend', () => {
 			['aes128gcm', '60', 'high', 'cita-7'],
 		)
 		assert.equal(first.headers.get('authorization'), second.headers.get('authorization'), 'the signature is reused')
+	})
+
+	test('does not reach a host that is loopback, even if the project allows its name', async (context) => {
+		// The real transport: `push.localhost` passes the shape of a host but is loopback by RFC 6761.
+		const connections = context.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 201 }))
+		const config = { ...(await createConfig()), hosts: ['push.localhost'] }
+		const browser = createBrowser('https://push.localhost/send/1')
+		assert.deepEqual(await webPushSend(browser.subscription, 'x', config), { type: 'failed', status: 0 })
+		assert.equal(connections.mock.callCount(), 0)
 	})
 
 	for (const [answer, respond, expected] of [

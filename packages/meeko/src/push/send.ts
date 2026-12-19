@@ -1,14 +1,20 @@
 import type { WebPushSubscription } from '../shared/push'
 
 import { utf8 } from '../auth/webauthn/bytes'
+import { safeFetch } from '../server/safe-fetch/safe-fetch'
 import { encryptPushMessage, maxPayloadBytes } from './encryption'
-import { assertPushHosts } from './endpoint'
+import { assertPushHosts, webPushServiceHosts } from './endpoint'
 import { decodeSubscription } from './subscription'
 import { decodePublicKey, generateVapidKeys, isPrivateKey, isVapidSubject, vapidAuthorization } from './vapid'
 
 /** Four weeks, the longest time the push services keep a message. */
 const defaultTtlSeconds = 28 * 24 * 60 * 60
 const requestTimeoutMs = 10_000
+/** Push services answer with an empty body or a short error; nobody reads more. */
+const maxResponseBytes = 64 * 1024
+
+/** The `fetch` that sends a message; tests replace it, because the real one connects to a push service. */
+export const pushTransport: { fetch: typeof safeFetch } = { fetch: safeFetch }
 /** Responses of a subscription that no longer exists (RFC 8030, 7.3). */
 const goneStatuses: ReadonlySet<number> = new Set([404, 410])
 const urgencies: ReadonlySet<string> = new Set(['very-low', 'low', 'normal', 'high'])
@@ -156,7 +162,7 @@ function requestHeaders(options: WebPushSendOptions): Record<string, string> {
 
 /**
  * Cifra `payload` para un navegador (RFC 8291) y lo entrega a su servicio push, firmado con las
- * claves del servidor (RFC 8292). Sólo usa Web Crypto y `fetch`: funciona en Node, Bun, Deno y
+ * claves del servidor (RFC 8292). Sólo usa Web Crypto y {@link safeFetch}, que rechaza un host que resuelve a una dirección que no es de Internet: funciona en Node, Bun, Deno y
  * Cloudflare Workers. No sigue redirecciones y abandona a los 10 segundos.
  *
  * @param target Suscripción guardada, validada al recibirla con {@link webPushSubscriptionSchema}.
@@ -187,13 +193,19 @@ export async function webPushSend(target: WebPushSubscription, payload: string, 
 	const [body, authorization] = await Promise.all([encryptPushMessage(plaintext, decoded.p256dh, decoded.auth), vapidAuthorization(config, decoded.url.origin)])
 	let response: Response
 	try {
-		response = await fetch(decoded.url, {
+		response = await pushTransport.fetch(decoded.url, {
 			method: 'POST',
 			headers: { ...headers, authorization, 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream' },
 			body,
 			// A known push service never redirects; following one would leave the list of hosts.
 			redirect: 'manual',
-			signal: AbortSignal.timeout(requestTimeoutMs),
+			// Defense in depth: the endpoint was checked against the hosts, and safeFetch still refuses a
+			// name that resolves to a private address or a response that outgrows what a push service sends.
+			allowedHosts: config.hosts ?? webPushServiceHosts,
+			protocols: ['https:'],
+			maxRedirects: 0,
+			maxBytes: maxResponseBytes,
+			timeoutMs: requestTimeoutMs,
 		})
 	} catch {
 		return { type: 'failed', status: 0 }
