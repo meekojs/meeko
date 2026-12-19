@@ -902,6 +902,10 @@ importers:
         version: 11.0.5
 
   packages/utils:
+    dependencies:
+      '@meekojs/meeko':
+        specifier: workspace:*
+        version: link:../meeko
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

@@ -19,13 +19,19 @@ const NON_PUBLIC_V4: readonly (readonly [IPv4, number])[] = [
 	[[240, 0, 0, 0], 4], // reserved and broadcast 255.255.255.255
 ]
 
+/** One decimal octet without leading zeros: `0177` is octal 127 for `inet_aton`, so it is not accepted. */
+const DECIMAL_OCTET = /^(?:0|[1-9]\d{0,2})$/
+
+/** A zone index (`%eth0`, `%12`) with the characters `net.isIP` accepts. */
+const ZONE = /^%[\da-z.:-]+$/i
+
 /** The four octets of a dotted-decimal IPv4, or `undefined`. */
 function parseIPv4(text: string): IPv4 | undefined {
 	const parts = text.split('.')
 	if (parts.length !== 4) return undefined
 	const octets: number[] = []
 	for (const part of parts) {
-		if (!/^\d{1,3}$/.test(part)) return undefined
+		if (!DECIMAL_OCTET.test(part)) return undefined
 		const value = Number(part)
 		if (value > 255) return undefined
 		octets.push(value)
@@ -50,7 +56,10 @@ function parseIPv6(text: string): readonly number[] | undefined {
 	if (!text.includes(':')) return undefined
 	let source = text
 	const zone = source.indexOf('%')
-	if (zone !== -1) source = source.slice(0, zone)
+	if (zone !== -1) {
+		if (!ZONE.test(source.slice(zone))) return undefined
+		source = source.slice(0, zone)
+	}
 	// Embedded IPv4 tail (`::ffff:1.2.3.4`) becomes two groups.
 	if (source.includes('.')) {
 		const lastColon = source.lastIndexOf(':')

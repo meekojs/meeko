@@ -11,7 +11,7 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. El detalle de cada p
 | `packages/i18n`         | `@meekojs/i18n`      | Público | Catálogos tipados, runtime y módulo de traducción.                                                                       |
 | `packages/icon`         | `@meekojs/icon`      | Público | Iconos de Iconify y SVG propios, resueltos al compilar.                                                                  |
 | `packages/ai`           | `@meekojs/ai`        | Privado | Chat con Claude: cliente de servidor y `useChat`. En desarrollo (0.x).                                                   |
-| `packages/utils`        | `@meekojs/utils`     | Privado | Utilidades genéricas sin dependencias. Se consume como TypeScript, sin build.                                            |
+| `packages/utils`        | `@meekojs/utils`     | Privado | Utilidades genéricas; sólo `./server` depende del núcleo. Se consume como TypeScript, sin build.                         |
 | `packages/docs`         | `meeko-docs`         | Privado | Shell y componentes `Docs*` compartidos por las webs.                                                                    |
 | `packages/docs-content` | `meeko-docs-content` | Privado | Datos y render de la documentación: migraciones de PostgreSQL, snapshots, moderación, métricas, agente de mantenimiento. |
 
