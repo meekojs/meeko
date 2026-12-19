@@ -23,6 +23,9 @@
 		"lint": "eslint .",
 		"test": "node --import tsx --test tests/*.test.ts"
 	},
+	"dependencies": {
+		"@meekojs/meeko": "workspace:*"
+	},
 	"devDependencies": {
 		"@types/node": "catalog:",
 		"tsx": "catalog:",

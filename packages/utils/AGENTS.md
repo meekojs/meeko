@@ -1,6 +1,6 @@
 # @meekojs/utils
 
-Utilidades y constantes genéricas, sin dependencias de ejecución. Privado; se consume como TypeScript (`exports` apunta a `src/`), sin build.
+Utilidades y constantes genéricas. Privado; se consume como TypeScript (`exports` apunta a `src/`), sin build. Su única dependencia de ejecución es el núcleo, y sólo en `./server`.
 
 ## Reglas
 
@@ -8,8 +8,8 @@ Utilidades y constantes genéricas, sin dependencias de ejecución. Privado; se 
 - `src/helpers/` funciona en cualquier entorno. Lo que use módulos de Node va en `src/server/` y se exporta por `./server`.
 - Cada archivo nuevo de `helpers/` necesita su entrada en `exports` de `package.json`.
 - JSDoc público en español, con un ejemplo, y una prueba por comportamiento.
-- `src/server/ssrf.ts` es código de seguridad: un cambio ahí se prueba con direcciones privadas, locales y de metadatos, en IPv4 e IPv6.
+- `src/server/ssrf.ts` es código de seguridad: un cambio ahí se prueba con direcciones privadas, locales y de metadatos, en IPv4 e IPv6. `isPublicAddress` es la del núcleo (`@meekojs/meeko/server`, la misma que usa `safeFetch`): un rango nuevo se añade en `packages/meeko/src/server/safe-fetch/address.ts` y en su tabla de `tests/safe-fetch.test.ts`, no aquí.
 
 ## Pruebas
 
-`node --import tsx --test tests/<archivo>.test.ts`. `pnpm check` de la raíz no incluye este paquete: usa `pnpm -F @meekojs/utils check`.
+`node --import tsx --test tests/<archivo>.test.ts`; `tests/ssrf.test.ts` necesita antes `pnpm -F @meekojs/meeko build`. `pnpm check` de la raíz no incluye este paquete: usa `pnpm -F @meekojs/utils check`.
