@@ -542,77 +542,47 @@ jobs:
           path: .meeko/ci-logs/redis.log
           if-no-files-found: ignore
 
-  bun:
-    name: Conformidad Bun
+  # Bun, Deno y workerd en un solo job: cada uno tarda 40–60 s, casi todo preparación, y como jobs separados
+  # sumaban dos runners más. El plan Free de la organización ejecuta 20 jobs a la vez y ci.yml lanzaba 21 en
+  # `main` (22 en una PR): el que sobraba esperaba en cola, a veces un shard de UI, que marca la duración total.
+  # Cada conformidad corre aunque falle la anterior, para ver los tres resultados de una vez.
+  runtimes:
+    name: Conformidad de runtimes
     needs: changes
     if: needs.changes.outputs.runtimes == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-workspace
+      - id: workspace
+        uses: ./.github/actions/setup-workspace
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: 2.9.8
       - name: Bun adapter conformance
+        if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
         run: |
           mkdir -p .meeko/ci-logs
           set -o pipefail
           pnpm run conformance:bun 2>&1 | tee .meeko/ci-logs/conformance-bun.log
         env:
           MEEKO_CONFORMANCE_REQUIRE: bun
-      - name: Bun diagnostic log on failure
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: meeko-conformance-bun-log
-          path: .meeko/ci-logs/conformance-bun.log
-          if-no-files-found: ignore
-
-  deno:
-    name: Conformidad Deno
-    needs: changes
-    if: needs.changes.outputs.runtimes == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-workspace
-      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
-        with:
-          deno-version: 2.9.8
       - name: Deno adapter conformance
+        if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
         run: |
           mkdir -p .meeko/ci-logs
           set -o pipefail
           pnpm run conformance:deno 2>&1 | tee .meeko/ci-logs/conformance-deno.log
         env:
           MEEKO_CONFORMANCE_REQUIRE: deno
-      - name: Deno diagnostic log on failure
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: meeko-conformance-deno-log
-          path: .meeko/ci-logs/conformance-deno.log
-          if-no-files-found: ignore
-
-  workerd:
-    name: Conformidad workerd
-    needs: changes
-    if: needs.changes.outputs.runtimes == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-workspace
       # wrangler (devDependency) brings workerd; D1 and Durable Objects run locally.
       - name: Cloudflare Workers adapter conformance
+        if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
         run: |
           mkdir -p .meeko/ci-logs
           set -o pipefail
@@ -620,12 +590,12 @@ jobs:
         env:
           MEEKO_CONFORMANCE_REQUIRE: workerd
           WRANGLER_SEND_METRICS: 'false'
-      - name: workerd diagnostic log on failure
+      - name: Diagnostic logs on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: meeko-conformance-workerd-log
-          path: .meeko/ci-logs/conformance-workerd.log
+          name: meeko-conformance-logs
+          path: .meeko/ci-logs/conformance-*.log
           if-no-files-found: ignore
 
   # Ensayo de publicación en una PR: lo que `publish.yml` hace sin etiqueta (versiones, formato, los cuatro

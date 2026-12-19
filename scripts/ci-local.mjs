@@ -134,9 +134,15 @@ export const jobs = [
 		id: 'redis-integration',
 		steps: [{ name: 'sesiones y auth reales en Redis', command: pnpm('-F', '@meekojs/meeko', 'exec', 'tsx', '--test', 'tests/redis.integration.ts', 'tests/auth-redis.integration.ts'), needs: ['redis'] }],
 	},
-	{ id: 'bun', steps: [{ name: 'conformidad Bun', command: pnpm('run', 'conformance:bun'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'bun' }), needs: ['bun'] }] },
-	{ id: 'deno', steps: [{ name: 'conformidad Deno', command: pnpm('run', 'conformance:deno'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'deno' }), needs: ['deno'] }] },
-	{ id: 'workerd', steps: [{ name: 'conformidad workerd', command: pnpm('run', 'conformance:workerd'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'workerd', WRANGLER_SEND_METRICS: 'false' }) }] },
+	{
+		// One job in ci.yml, as there: each step skips itself without its runtime.
+		id: 'runtimes',
+		steps: [
+			{ name: 'conformidad Bun', command: pnpm('run', 'conformance:bun'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'bun' }), needs: ['bun'] },
+			{ name: 'conformidad Deno', command: pnpm('run', 'conformance:deno'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'deno' }), needs: ['deno'] },
+			{ name: 'conformidad workerd', command: pnpm('run', 'conformance:workerd'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'workerd', WRANGLER_SEND_METRICS: 'false' }) },
+		],
+	},
 	{
 		// The publication rehearsal of ci.yml (`package-gates`, only in a PR that touches the publication chain) and
 		// publish.yml run these, so the rest of CI passes without them and the release stops on them. The rest of
