@@ -138,8 +138,35 @@ export interface ApiRouteDefinition<P extends Schema | undefined, Q extends Sche
 	params?: P
 	/** Query string; sus campos aceptan cadenas o listas de cadenas. */
 	query?: Q
-	/** Cuerpo JSON (`application/json`, hasta 1 MiB) y, con `form` (desde `1.7`), el de un formulario nativo. */
+	/** Cuerpo JSON (`application/json`, hasta 1 MiB o `bodyLimit`) y, con `form` (desde `1.7`), el de un formulario nativo. */
 	body?: B
+	/**
+	 * Tamaño máximo del cuerpo en bytes de esta ruta (desde `2.4.0`); sustituye a 1 MiB sólo aquí.
+	 * Debe ser un entero positivo de hasta 128 MiB (`128 * 1024 * 1024`): no hay forma de quitar el
+	 * límite, porque el cuerpo se lee entero en memoria antes de validarlo. `defineApiRoute` lanza un
+	 * `RangeError` al definir una ruta con otro valor. Se aplica antes de analizar el cuerpo: un
+	 * `Content-Length` mayor responde `413 BODY_TOO_LARGE` sin leer nada y, sin él (`chunked`), la
+	 * lectura se corta al superarlo. En un formulario nativo es el máximo por defecto de
+	 * `form.maxBytes`, que manda si se declara.
+	 *
+	 * El servidor puede imponer su propio máximo, que no cambia: Bun rechaza por encima de 128 MiB
+	 * (`maxRequestBodySize`) y Cloudflare Workers por encima del límite de su plan (100 MB en Free y
+	 * Pro, 200 MB en Business y hasta 5 GB, configurable, en Enterprise), ambos antes de llegar a Meeko. Node y Deno no
+	 * fijan uno, así que decide `bodyLimit`.
+	 *
+	 * @example
+	 * ```ts
+	 * export default defineApiRoute({
+	 *   auth: "required",
+	 *   bodyLimit: 24 * 1024 * 1024,
+	 *   body: importFile,
+	 *   response: importResult,
+	 *   handler: ({ body }) => importFromFile(body),
+	 * });
+	 * ```
+	 * @since 2.4.0
+	 */
+	bodyLimit?: number
 	/** Schema de la respuesta; obligatorio salvo con `contentType: "response"` o `status: 204`. */
 	response?: R
 	/**

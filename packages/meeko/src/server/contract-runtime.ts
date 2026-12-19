@@ -24,8 +24,19 @@ export async function validate<S extends Schema>(schema: S, value: unknown, labe
 
 export const defaultMaxBodyBytes = 1024 * 1024
 
+/** The most `bodyLimit` accepts: the body is read into memory, and Bun's own default is 128 MiB. */
+export const maxBodyLimitBytes = 128 * 1024 * 1024
+
+/** Whether `value` is a valid `bodyLimit`: a positive safe integer of at most {@link maxBodyLimitBytes}. */
+export function isBodyLimit(value: unknown): value is number {
+	return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= maxBodyLimitBytes
+}
+
 /** The body as bytes, or `undefined` without one; more than `maxBytes` is `413 BODY_TOO_LARGE`. */
 export async function readBounded(request: Request, maxBytes: number): Promise<Uint8Array<ArrayBuffer> | undefined> {
+	// A declared length over the limit is refused before reading anything.
+	const declared = Number(request.headers.get('content-length') ?? '0')
+	if (Number.isFinite(declared) && declared > maxBytes) throw new ApiError('BODY_TOO_LARGE', 413)
 	const reader = request.body?.getReader()
 	if (!reader) return undefined
 	let length = 0
