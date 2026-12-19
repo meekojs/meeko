@@ -10,7 +10,7 @@ import { after, before, describe, test } from 'node:test'
 import type { AgentWorkspace, DocumentInfo } from '../src/agent/tools'
 
 import { maxProposalsPerRun } from '../src/agent/gate'
-import { createAgentTools, maxSearchMatches, maxToolResultChars } from '../src/agent/tools'
+import { createAgentTools, maxDocumentChars, maxSearchMatches, maxToolResultChars } from '../src/agent/tools'
 import { contentHash } from '../src/sources/overlay'
 import { referencePage } from './support/database'
 
@@ -256,6 +256,20 @@ describe('document tools', () => {
 				assert.equal(agent.state.proposals.size, 0)
 			})
 		}
+	})
+
+	// A table aligned around one long cell pads every row to its width: past the limit, an edit still fits by dropping the padding, which the render ignores.
+	test('an edit of a document past the size limit drops the padding of its tables, and only of its tables', async () => {
+		const wide = 'x'.repeat(maxDocumentChars / 2)
+		const pad = (cell: string): string => cell.padEnd(wide.length)
+		const padded = `# T\n\n| ${pad('Código')} | Nota |\n| ${'-'.repeat(wide.length)} | ---- |\n| ${pad('MEEK1')} | a    |\n| ${wide} | b    |\n\n\`\`\`md\n| code  | kept |\n\`\`\`\n`
+		const documents = new Map([['docs/t.md', padded]])
+		const agent = tools({ documents, catalog: [info('docs/t.md')] })
+		const result = await agent.run('edit_document', { file: 'docs/t.md', old_text: '| a    |', new_text: '| a, c |', note: 'n' })
+		assert.equal(result.isError, false, result.content)
+		assert.equal(agent.state.proposals.get('docs/t.md')!.markdown, `# T\n\n| Código | Nota |\n| --- | --- |\n| MEEK1 | a, c |\n| ${wide} | b |\n\n\`\`\`md\n| code  | kept |\n\`\`\`\n`)
+		const growing = await agent.run('edit_document', { file: 'docs/t.md', old_text: '| b |', new_text: `| ${wide} |`, note: 'n' })
+		assert.match(growing.content, /longer than/)
 	})
 
 	test(`a run proposes at most ${maxProposalsPerRun} documents`, async () => {
