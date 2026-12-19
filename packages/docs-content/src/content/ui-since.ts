@@ -135,6 +135,22 @@ function declarationWords(text: string, name: string): string[] {
 	return []
 }
 
+/** The words of the declaration of `name` and of the declarations of the same module that it names, as `UIToastAction` of `UIToastProps`. */
+function declarationClosure(text: string, name: string): string[] {
+	const seen = new Set<string>()
+	const named: string[] = []
+	const visit = (declaration: string): void => {
+		if (seen.has(declaration)) return
+		seen.add(declaration)
+		for (const word of declarationWords(text, declaration)) {
+			named.push(word)
+			if (word !== declaration) visit(word)
+		}
+	}
+	visit(name)
+	return named
+}
+
 /** The events that a source declares: the keys or items of `defineEmits` and the names of the `emit('name')` calls. */
 function emittedEvents(text: string): string[] {
 	const declared = [...text.matchAll(/defineEmits\s*(?:<|\()/g)].flatMap((match) => {
@@ -152,8 +168,8 @@ function emittedEvents(text: string): string[] {
 }
 
 /**
- * A prop counts as named when any source of its component says it: the component, its folder, a module that names
- * `UI<Name>Props`, where 1.8 declared them, or a declaration that those import from the types of another component,
+ * A prop counts as named when any source of its component says it: the component, its folder, the declaration of
+ * `UI<Name>Props` in another module, where 1.8 declared them, or a declaration that those import from the types of another component,
  * where a component inherits props (`UICombobox` from `SelectBaseProps`). It may date a prop too early, never
  * too late: `meeko check` would rather miss a prop than report one that the declared version has.
  */
@@ -172,10 +188,13 @@ function releaseNames(files: ReadonlyMap<string, string>): ReleaseNames {
 		const own = [...modules.keys()].filter((module) => (folder && module.startsWith(folder)) || modules.get(module)!.has(`${component}Props`))
 		const emitted = new Set(emittedEvents(text))
 		for (const module of own) {
-			for (const name of emittedEvents(sources.get(module)!)) emitted.add(name)
-			for (const name of modules.get(module)!) named.add(name)
+			const source = sources.get(module)!
+			for (const name of emittedEvents(source)) emitted.add(name)
+			// A module of the folder is the component's; any other, as `types/feedback.ts` of 1.8, also declares the props of other components, which would date a prop of `UIToast` by those of `UIAlert`.
+			const ownWords = folder && module.startsWith(folder) ? modules.get(module)! : declarationClosure(source, `${component}Props`)
+			for (const name of ownWords) named.add(name)
 			// The props that a component inherits are those of the declarations that it imports from the types of another component, nothing more: following whole modules would reach the shared themes and date a prop before it existed.
-			for (const { specifier, names } of importedNames(sources.get(module)!)) {
+			for (const { specifier, names } of importedNames(source)) {
 				const target = resolveImport(module, specifier, modules)
 				if (target === undefined || !target.includes('components/')) continue
 				for (const name of names) for (const word of declarationWords(sources.get(target)!, name)) named.add(word)
