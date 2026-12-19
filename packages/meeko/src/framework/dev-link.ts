@@ -417,7 +417,6 @@ export async function superviseDevelopment(linked: LinkedMeeko, options: Supervi
 	let generation = 0
 	let stopping = false
 	let restarting = false
-	let queued = false
 	let finish!: (code: number) => void
 	const finished = new Promise<number>((done) => {
 		finish = done
@@ -529,22 +528,19 @@ export async function superviseDevelopment(linked: LinkedMeeko, options: Supervi
 	const restart = async (): Promise<void> => {
 		if (stopping) return
 		cancelRetry()
-		if (restarting) {
-			queued = true
-			return
-		}
+		// A restart asked for while the previous server closes merges with the launch in progress: the
+		// new server reads the builds on disk when it starts, so it already has that write. A write
+		// after the launch has its own event and its own restart.
+		if (restarting) return
 		restarting = true
 		try {
-			do {
-				queued = false
-				process.stdout.write('[meeko] Meeko enlazado cambió; reiniciando meeko dev…\n')
-				await stopCurrent()
-				if (stopping) return
-				// The new server loads the builds on disk now: events of writes before this, which can
-				// arrive late, do not restart it again; a write after this does.
-				for (const item of [watcher, ...relatedWatchers]) item.accept()
-				launch()
-			} while (queued && !stopping)
+			process.stdout.write('[meeko] Meeko enlazado cambió; reiniciando meeko dev…\n')
+			await stopCurrent()
+			if (stopping) return
+			// The new server loads the builds on disk now: events of writes before this, which can
+			// arrive late, do not restart it again; a write after this does.
+			for (const item of [watcher, ...relatedWatchers]) item.accept()
+			launch()
 		} finally {
 			restarting = false
 		}
