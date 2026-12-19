@@ -1,5 +1,9 @@
 # Cambios de Meeko i18n
 
+## 2.4.0 — 2026-12-19
+
+- Publicación coordinada con `@meekojs/meeko` 2.4.0, sin cambios funcionales en este paquete.
+
 ## 2.3.0 — 2026-12-16
 
 - Publicación coordinada con `@meekojs/meeko` 2.3.0, sin cambios funcionales en este paquete.
