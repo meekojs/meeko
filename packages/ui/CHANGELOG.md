@@ -1,6 +1,6 @@
 # Cambios de Meeko UI
 
-## Sin publicar
+## 2.4.0 — 2026-12-19
 
 - **`since.json` ya no adelanta la versión de las props declaradas en un módulo compartido** ([#656](https://github.com/meekojs/meeko/issues/656)). Hasta la 1.11, `app/types/` declaraba en un mismo archivo las props de varios componentes, y el índice databa cada prop por cualquier palabra de ese archivo: `title` y `description` de `UIToast` salían como de la 1.8.0 porque `UIAlert` ya las tenía. Ahora cuenta sólo la declaración de `UI<Nombre>Props` y los tipos de ese archivo que nombra. 57 entradas pasan a su versión real (`UIButton color`, de 1.10.0 a 1.12.0; `UIPage as`, de 1.8.0 a 1.15.0…), así que `meeko check` (MEEK153) avisa ahora de esas props en una app que declara una versión anterior.
 - **`useToast().add()` admite `title` y `description`** ([#632](https://github.com/meekojs/meeko/issues/632)). `text` sigue valiendo y es el atajo de `title`; si llegan los dos, gana `title`. El título va en negrita sólo cuando hay descripción, así que un aviso con sólo `text` se ve igual que antes. Título y descripción van dentro de la misma caja que se anuncia (`role="alert"` con `danger`, o el `aria-live` del host), de modo que un lector de pantalla lee el aviso entero. `toastTheme` suma los slots `title` y `description`, y `ui.title` y `ui.description` los ajustan; `message` es ahora la caja que los contiene.

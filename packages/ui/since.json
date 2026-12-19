@@ -1,5 +1,5 @@
 {
-	"version": "2.3.0",
+	"version": "2.4.0",
 	"exports": {
 		"1.8.0": ["ComboboxFilter","ComboboxFilterContext","ComboboxModel","ComboboxOptionState","ComboboxSnippets","CommandPaletteItemState","CommandPaletteSnippets","CommandPaletteStatus","MarkdownBlockNode","MarkdownBlockParser","MarkdownSource","MarkdownSplicer","ModalContext","ModalDismissReason","ModalInstanceContext","PopoverExposed","PopoverMode","PopoverPlacement","PopoverRole","PopoverSnippets","PopoverToggleEvent","PopoverTrigger","SelectBaseProps","SelectField","SelectKey","SelectModel","SelectOptionState","SelectSnippets","TableCellValue","TableColumn","TableRowKey","TabsSnippets","TooltipSnippets","UIActionAppearance","UIAlertProps","UIAnchorAttributes","UIBadgeProps","UIBrand","UIBreadcrumbItem","UIBreadcrumbProps","UIButtonProps","UICardProps","UICheckboxProps","UICodeBlockProps","UICodeBlockVerdict","UIComboboxProps","UICommandPaletteProps","UIContainerGutter","UIContainerSize","UIContainerTag","UIDefaults","UIDensity","UIDescriptionItem","UIDescriptionListProps","UIDiffLineKind","UIDiffProps","UIDisclosureProps","UIDrawerClosedBy","UIDrawerProps","UIDrawerSide","UIEmptyProps","UIFieldProps","UIFooterGroup","UIFooterProps","UIForwardedAttributes","UIHeaderProps","UIInputProps","UILinkCardProps","UILinkProps","UILinkTarget","UILocaleItem","UILocaleSuggestionProps","UILocaleSwitcherProps","UIMarkdownEditorMode","UIMarkdownEditorProps","UIMessageOverrides","UIMessages","UINavigationLink","UINavigationTabsItem","UINavigationTabsProps","UINavigationTreeGroup","UINavigationTreeItem","UINavigationTreeProps","UIOptions","UIPageHeaderProps","UIPageNavigationProps","UIPageProps","UIPaginationProps","UIPopoverProps","UIProseProps","UIRadioGroupProps","UIRadioOption","UIRouteTarget","UISelectProps","UISkeletonProps","UISliderProps","UIStatProps","UISwitchProps","UITableOfContentsEntry","UITableOfContentsProps","UITableProps","UITabsItem","UITabsProps","UITextareaProps","UIThemeToggleProps","UIToastContext","UIToastEntry","UIToastProps","UITokens","UITooltipProps","copyText","createMarkdownSplicer","splitMarkdownSource","useModal","useModalInstance","useToast","withViewTransition"],
 		"1.10.0": ["AvatarSnippets","HintSnippets","MenuSnippets","UIAvatarProps","UIConfirmOptions","UIContainerProps","UICopyButtonProps","UIHintProps","UIIconButtonProps","UIIconName","UIMenuAction","UIMenuEntry","UIMenuItem","UIMenuLink","UIMenuProps","UIMenuSeparator","UIModalProps","UISegmentedControlProps","UISparklineProps","UIStatDirection","UIThemeProps","UIVariantSlots","useScrollLock"],
@@ -11,7 +11,7 @@
 		"2.0.0": ["BlogArticleThemeProps","BlogPostsThemeProps","LayoutDocsColumnsThemeProps","LayoutDocsThemeProps","ModalUrlOptions","PageFeedbackThemeProps","PostMetaThemeProps","UIAccount","UIAccountSwitcherProps","UIAutoFieldControl","UIAutoFieldProps","UIBlogArticleProps","UIBlogArticleSnippets","UIBlogAuthor","UIBlogImage","UIBlogPost","UIBlogPostsLayout","UIBlogPostsProps","UIBlogPostsSnippets","UIBlogTag","UIConversation","UIConversationsProps","UIConversationsSnippets","UILayoutChatSnippets","UILayoutDashboardSnippets","UILayoutDocsProps","UILayoutLandingSnippets","UIPageFeedbackProps","UIPageHeaderLayout","UIPageTag","UIPostMetaProps","UISidebarAccount","UISidebarAccounts","UISidebarUser","accountSwitcherTheme","blogArticleTheme","blogPostsTheme","conversationsTheme","layoutDocsColumnsTheme","layoutDocsTheme","pageFeedbackTheme","postMetaTheme"],
 		"2.1.0": ["ModalParam","ModalParamOptions","TourThemeProps","UIErrorsForm","UIFieldGroupLayout","UIFormErrorsProps","UISettingsGroup","UISettingsModalProps","UISettingsModalSnippets","UISettingsSection","UITourCloseReason","UITourItem","UITourProps","UITourSnippets","formErrorsTheme","settingsModalTheme","tourTheme","useModalParam"],
 		"2.2.0": ["FileInputThemeProps","FileRejection","PopoverSlots","RadioGroupSnippets","RejectedFile","UIFieldWidth","UIFileInputProps","fileInputTheme"],
-		"unreleased": ["BarListThemeProps","ColorInputThemeProps","UIBarListColor","UIBarListItem","UIBarListProps","UIBarListSize","UIBarListVariant","UIColorInputProps","UIColorSwatch","barListTheme","colorInputTheme"]
+		"2.4.0": ["BarListThemeProps","ColorInputThemeProps","UIBarListColor","UIBarListItem","UIBarListProps","UIBarListSize","UIBarListVariant","UIColorInputProps","UIColorSwatch","barListTheme","colorInputTheme"]
 	},
 	"components": {
 		"UIAccordion": { "since": "1.15.0", "props": {
@@ -67,10 +67,10 @@
 		}, "members": {
 			"1.8.0": ["snippet:default"]
 		} },
-		"UIBarList": { "since": "unreleased", "props": {
-			"unreleased": ["color","format","items","label","max","size","variant"]
+		"UIBarList": { "since": "2.4.0", "props": {
+			"2.4.0": ["color","format","items","label","max","size","variant"]
 		}, "members": {
-			"unreleased": ["items.href","items.key","items.label","items.note","items.to","items.value"]
+			"2.4.0": ["items.href","items.key","items.label","items.note","items.to","items.value"]
 		} },
 		"UIBlogArticle": { "since": "2.0.0", "props": {
 			"2.0.0": ["author","date","dateLabel","description","headingLevel","image","readingMinutes","tags","title"]
@@ -153,12 +153,12 @@
 			"1.15.0": ["wrap"]
 		}, "members": {
 			"1.8.0": ["snippet:default"],
-			"unreleased": ["on:copy","on:copyError"]
+			"2.4.0": ["on:copy","on:copyError"]
 		} },
-		"UIColorInput": { "since": "unreleased", "props": {
-			"unreleased": ["clearLabel","clearable","describedBy","field","invalid","size","swatches","swatchesLabel"]
+		"UIColorInput": { "since": "2.4.0", "props": {
+			"2.4.0": ["clearLabel","clearable","describedBy","field","invalid","size","swatches","swatchesLabel"]
 		}, "members": {
-			"unreleased": ["field.describedBy","field.error","field.id","field.invalid","field.name","field.value","model","swatches.label","swatches.value"]
+			"2.4.0": ["field.describedBy","field.error","field.id","field.invalid","field.name","field.value","model","swatches.label","swatches.value"]
 		} },
 		"UICombobox": { "since": "1.8.0", "props": {
 			"1.8.0": ["by","clearLabel","clearable","disabled","field","filter","id","invalid","label","listClass","max","multiple","name","offset","options","placeholder","placement","required","searchable"],
@@ -196,10 +196,10 @@
 		} },
 		"UIConversations": { "since": "2.0.0", "props": {
 			"2.0.0": ["emptyText","filterLabel","filterable","items","label","loading","manual","timeZone"],
-			"unreleased": ["hidePicture"]
+			"2.4.0": ["hidePicture"]
 		}, "members": {
 			"2.0.0": ["items.download","items.href","items.hreflang","items.image","items.label","items.lang","items.match","items.muted","items.online","items.params","items.pinned","items.prefetch","items.preview","items.rel","items.resolve","items.search","items.target","items.time","items.title","items.to","items.typing","items.unread","items.value","model","model:filter","on:select","snippet:empty","snippet:filters"],
-			"unreleased": ["snippet:actions"]
+			"2.4.0": ["snippet:actions"]
 		} },
 		"UICopyButton": { "since": "1.10.0", "props": {
 			"1.10.0": ["copiedLabel","disabled","failedLabel","iconOnly","label","placement","size","tooltip","value","variant"],
@@ -317,7 +317,7 @@
 		"UIIconButton": { "since": "1.10.0", "props": {
 			"1.10.0": ["aria-label","disabled","download","href","icon","label","loading","params","placement","pressed","rel","resolve","search","size","target","to","tooltip","type","variant"],
 			"1.12.0": ["color","elevation","radius"],
-			"unreleased": ["badge","badgeColor","badgeLabel","badgeMax"]
+			"2.4.0": ["badge","badgeColor","badgeLabel","badgeMax"]
 		}, "members": {
 			"1.10.0": ["on:click","snippet:default"]
 		} },
@@ -645,7 +645,7 @@
 		} },
 		"UISparkline": { "since": "1.10.0", "props": {
 			"1.10.0": ["area","color","format","label","max","min","values"],
-			"unreleased": ["interactive","pointLabels"]
+			"2.4.0": ["interactive","pointLabels"]
 		} },
 		"UISpinner": { "since": "1.15.0", "props": {
 			"1.15.0": ["color","decorative","label","size"]
@@ -729,7 +729,7 @@
 		"UIToast": { "since": "1.8.0", "props": {
 			"1.8.0": ["actions","closeLabel","duration","text"],
 			"1.12.0": ["color","surface","variant"],
-			"unreleased": ["description","title"]
+			"2.4.0": ["description","title"]
 		}, "members": {
 			"1.8.0": ["on:dismiss","snippet:actions"]
 		} },
