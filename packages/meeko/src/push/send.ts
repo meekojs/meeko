@@ -1,10 +1,10 @@
 import type { WebPushSubscription } from '../shared/push'
 
 import { utf8 } from '../auth/webauthn/bytes'
-import { safeFetch } from '../server/safe-fetch/safe-fetch'
 import { encryptPushMessage, maxPayloadBytes } from './encryption'
 import { assertPushHosts, webPushServiceHosts } from './endpoint'
 import { decodeSubscription } from './subscription'
+import { pushTransport } from './transport'
 import { decodePublicKey, generateVapidKeys, isPrivateKey, isVapidSubject, vapidAuthorization } from './vapid'
 
 /** Four weeks, the longest time the push services keep a message. */
@@ -12,9 +12,6 @@ const defaultTtlSeconds = 28 * 24 * 60 * 60
 const requestTimeoutMs = 10_000
 /** Push services answer with an empty body or a short error; nobody reads more. */
 const maxResponseBytes = 64 * 1024
-
-/** The `fetch` that sends a message; tests replace it, because the real one connects to a push service. */
-export const pushTransport: { fetch: typeof safeFetch } = { fetch: safeFetch }
 /** Responses of a subscription that no longer exists (RFC 8030, 7.3). */
 const goneStatuses: ReadonlySet<number> = new Set([404, 410])
 const urgencies: ReadonlySet<string> = new Set(['very-low', 'low', 'normal', 'high'])

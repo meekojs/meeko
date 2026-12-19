@@ -8,7 +8,7 @@ import type { WebPushConfig, WebPushSendOptions, WebPushSubscription } from '../
 
 import { createWebPushSubscriptionSchema, webPushConfigFromEnv, webPushGenerateKeys, webPushSend, webPushServiceHosts, webPushSubscriptionSchema } from '../src/push.ts'
 import { encryptAes128Gcm, encryptPushMessage } from '../src/push/encryption.ts'
-import { pushTransport } from '../src/push/send.ts'
+import { pushTransport } from '../src/push/transport.ts'
 
 const endpoint = 'https://fcm.googleapis.com/fcm/send/device-1'
 const subject = 'mailto:push@example.com'
