@@ -45,6 +45,14 @@
 			</UIButton>
 		</DocsPreview>
 		<DocsCode bind:code="code.toast" />
+		<h2 id="title-description">{t('toast.titled.title')}</h2>
+		<p>
+			<DocsText key="toast.titled.text" />
+		</p>
+		<DocsPreview>
+			<UIButton on:click="() => toast.add({ title: t('toast.plan'), description: t('toast.planDescription'), color: 'success' })">{t('toast.notifyPlan')}</UIButton>
+		</DocsPreview>
+		<DocsCode bind:code="code.titled" />
 		<h2 id="programmatic">{t('toast.programmatic.title')}</h2>
 		<p>
 			<DocsText key="toast.programmatic.text" />
