@@ -18,8 +18,8 @@ import { messageSurfaces } from '../Alert/theme'
 const toastCorner = 'end-[max(var(--ui-space-4),env(safe-area-inset-right))] bottom-[max(var(--ui-space-4),env(safe-area-inset-bottom))] rtl:end-[max(var(--ui-space-4),env(safe-area-inset-left))]'
 
 /**
- * Receta de `UIToast`: los `variant` y `color` de `UIAlert`, con los slots `base`, `content`, `message`, `actions` y
- * `dismiss`. Sin ellas es `soft` y `neutral`: la superficie elevada, con su sombra. Con fondo es una superficie, como `UIAlert`.
+ * Receta de `UIToast`: los `variant` y `color` de `UIAlert`, con los slots `base`, `content`, `message` (la caja que se anuncia, con el
+ * título y la descripción dentro), `title`, `description`, `actions` y `dismiss`. Sin ellas es `soft` y `neutral`: la superficie elevada, con su sombra. Con fondo es una superficie, como `UIAlert`.
  *
  * @example
  * ```ts
@@ -47,7 +47,10 @@ export const toastTheme = defineTheme({
 			'[html:active-view-transition-type(ui-toast-swipe)_&[data-meeko-ui-toast-state=closing]:dir(rtl)]:[view-transition-name:ui-toast-left]',
 		],
 		content: 'min-w-0 flex-1',
-		message: 'm-0 text-inherit',
+		message: 'min-w-0',
+		// Bold only when a description follows it: a toast with just its message looks as it always did.
+		title: 'm-0 text-inherit [&:has(+p)]:font-semibold',
+		description: 'm-0 text-inherit',
 		actions: messageActions,
 		dismiss: messageDismiss,
 	},

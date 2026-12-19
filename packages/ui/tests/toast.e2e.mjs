@@ -18,6 +18,7 @@ const page = `<script lang="ts">
 	const add = () => toast.add({ text: 'Aviso ' + ++count, duration: 0 })
 	const addTimed = () => toast.add({ text: 'Temporal ' + ++count })
 	const addDanger = () => toast.add({ text: 'Error ' + ++count, color: 'danger' })
+	const addTitled = () => toast.add({ title: 'Plan activado', description: 'Ya puedes invitar a tu equipo', color: 'success', duration: 0 })
 	const addShort = () => toast.add({ text: 'Breve ' + ++count, duration: 2500 })
 </script>
 
@@ -27,6 +28,7 @@ const page = `<script lang="ts">
 		<button id="add" type="button" on:click="add">Añadir</button>
 		<button id="add-timed" type="button" on:click="addTimed">Temporal</button>
 		<button id="add-danger" type="button" on:click="addDanger">Error</button>
+		<button id="add-titled" type="button" on:click="addTitled">Con título</button>
 		<button id="add-short" type="button" on:click="addShort">Breve</button>
 		<button id="open" type="button" on:click="() => (first.value = true)">Abrir</button>
 		<UIAlert dismiss title="Un aviso" description="Se puede cerrar" />
@@ -98,6 +100,26 @@ test('a toast over a modal answers to the pointer and the keyboard, above the ba
 	assert.equal(await toasts(tab).count(), 1, 'with the toast that was in it')
 	await dismiss(tab, 0).click({ timeout: 3000 })
 	await toasts(tab).first().waitFor({ state: 'detached', timeout: 3000 })
+})
+
+test('a toast with a title and a description shows both, in one announced message, and the title is bold only with it', { timeout: 300_000 }, async (context) => {
+	const tab = await visit(context)
+	await tab.locator('#add-titled').click()
+	await tab.locator('#add').click()
+	await toasts(tab).nth(1).waitFor()
+	const [titled, plain] = await toasts(tab).evaluateAll((elements) =>
+		elements.map((element) => {
+			const message = element.querySelector('[class*="min-w-0"] > p')?.parentElement
+			const [first] = message?.querySelectorAll('p') ?? []
+			return { text: message?.innerText.replace(/\s+/g, ' ').trim(), paragraphs: message?.querySelectorAll('p').length, weight: first && globalThis.getComputedStyle(first).fontWeight, inLiveHost: element.parentElement?.getAttribute('aria-live') }
+		}),
+	)
+	assert.equal(titled.text, 'Plan activado Ya puedes invitar a tu equipo')
+	assert.equal(titled.paragraphs, 2)
+	assert.ok(Number(titled.weight) >= 600, 'the title is bold with a description')
+	assert.equal(titled.inLiveHost, 'polite', 'the live region of the host announces the whole toast')
+	assert.equal(plain.paragraphs, 1)
+	assert.ok(Number(plain.weight) < 600, 'a toast with only its message looks as it did')
 })
 
 test('closing a toast moves the focus to the next toast, or back to where it was', { timeout: 300_000 }, async (context) => {
