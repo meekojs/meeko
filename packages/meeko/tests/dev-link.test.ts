@@ -233,7 +233,7 @@ test('findLinkedPackages finds the linked packages built for Meeko, also through
 })
 
 /** A supervisor whose server fails while `ready` is missing, as one that reads a `dist` halfway. */
-async function supervisor(context: { after(fn: () => Promise<void>): void }, options: { failAfter?: number; falseEvents?: boolean; gated?: boolean; late?: boolean; pausing?: boolean; ready?: boolean } = {}) {
+async function supervisor(context: { after(fn: () => Promise<void>): void }, options: { failAfter?: number; falseEvents?: boolean; gated?: boolean; late?: boolean; pausing?: boolean; ready?: boolean; slowClose?: number } = {}) {
 	const root = await sandbox(context)
 	const meeko = join(root, 'meeko')
 	const ui = join(root, 'ui')
@@ -322,7 +322,7 @@ if (isSupervisedDevelopment()) {
     if (!existsSync(${JSON.stringify(ready)})) throw new Error("halfway");
     appendFileSync(log, "ready\\n");
     return {};
-  }, async () => {}).catch(() => { appendFileSync(log, "fail\\n"); process.exit(1); });
+  }, async () => { await new Promise((done) => setTimeout(done, ${options.slowClose ?? 0})); }).catch(() => { appendFileSync(log, "fail\\n"); process.exit(1); });
 } else {
   // Each restart in the log, in order with "settled": the output reaches the test later.
   const write = process.stdout.write.bind(process.stdout);
@@ -448,6 +448,21 @@ test('a server started again after a write is not restarted by the late events o
 	await until('settled', 1)
 	assert.equal(await count('restart'), 1, output())
 	assert.equal(await count('start'), 2, output())
+})
+
+test('a write while the previous server closes ends in a single new server', { timeout: 90_000 }, async (context) => {
+	// The server takes longer to close than the quiet period, so the restart of the second write is asked for mid-close.
+	const { count, lines, meeko, output, until } = await supervisor(context, { ready: true, slowClose: 1200 })
+	await until('ready', 1)
+	await writeFile(join(meeko, 'dist', 'index.js'), 'export const written = 1;\n')
+	await until('restart', 1)
+	await writeFile(join(meeko, 'dist', 'index.js'), 'export const written = 2;\n')
+	await until('ready', 2)
+	// Time for an extra restart to show up, if the queued one were still there.
+	await new Promise((done) => setTimeout(done, 2500))
+	assert.equal(await count('start'), 2, output())
+	assert.equal(await count('restart'), 1, output())
+	assert.equal((await lines()).filter((line) => line === 'ready').length, 2, output())
 })
 
 test('a build that pauses longer than the quiet period and goes on writing restarts the server once, when it ends', { timeout: 90_000 }, async (context) => {
