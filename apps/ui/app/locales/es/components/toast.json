@@ -11,6 +11,13 @@
 		"notifySave": "Avisar del guardado",
 		"notifyError": "Avisar de un error",
 		"closeAll": "Cerrar todos",
+		"plan": "Plan activado",
+		"planDescription": "Ya puedes invitar a tu equipo",
+		"notifyPlan": "Avisar con título",
+		"titled": {
+			"title": "Título y descripción",
+			"text": "<code>add({ title, description })</code> pinta un título y, debajo, un texto secundario. <code>text</code> es el atajo de <code>title</code>: un aviso con sólo <code>text</code> se ve como siempre, y si llegan <code>text</code> y <code>title</code> gana <code>title</code>. El título sólo va en negrita cuando hay descripción. Hace falta <code>text</code> o <code>title</code>. Los slots <code>title</code> y <code>description</code> de la receta se ajustan con <code>ui</code>."
+		},
 		"programmatic": {
 			"title": "Desde código",
 			"text": "<code>add</code> devuelve un id para <code>remove(id)</code>; <code>clear()</code> cierra todos. También puede usarse <code>UIToast</code> de forma declarativa, con el evento <code>dismiss</code>. <code>UIApp</code> pinta el aviso, no el sitio donde llamas a <code>add()</code>: <code>color: 'auto'</code> se resuelve con el contexto de la aplicación, no con el de la superficie desde la que se llamó. Para llevar un contexto, pasa <code>surface</code> (un color CSS): el aviso es un sólido de ese color."
@@ -18,7 +25,7 @@
 		"apiNote": "La tabla recoge las propiedades de <code>UIToast</code>, que son también las opciones de <code>toast.add</code>. Los tipos <code>UIToastProps</code> y <code>UIToastContext</code> se exportan desde <code>@meekojs/ui/runtime</code>; los textos por defecto están en <code>feedback</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>).",
 		"a11y": {
 			"title": "Accesibilidad",
-			"text": "El aviso no toma el foco, así que no sirve para algo que el usuario deba responder: para eso usa un diálogo. Se cierra con su botón o, con el dedo o el lápiz, deslizándolo hacia el final de la línea. <code>duration: 0</code> lo mantiene hasta que se cierra, y es lo adecuado para errores que hay que leer con calma."
+			"text": "El aviso no toma el foco, así que no sirve para algo que el usuario deba responder: para eso usa un diálogo. Se cierra con su botón o, con el dedo o el lápiz, deslizándolo hacia el final de la línea. <code>duration: 0</code> lo mantiene hasta que se cierra, y es lo adecuado para errores que hay que leer con calma. Título y descripción se anuncian juntos, como un solo mensaje."
 		}
 	}
 }

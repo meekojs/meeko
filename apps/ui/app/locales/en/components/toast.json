@@ -11,6 +11,13 @@
 		"notifySave": "Notify the save",
 		"notifyError": "Notify an error",
 		"closeAll": "Close all",
+		"plan": "Plan activated",
+		"planDescription": "You can now invite your team",
+		"notifyPlan": "Notify with a title",
+		"titled": {
+			"title": "Title and description",
+			"text": "<code>add({ title, description })</code> shows a title and, below it, a secondary text. <code>text</code> is the shortcut of <code>title</code>: a notice with only <code>text</code> looks as it always did, and if both <code>text</code> and <code>title</code> come, <code>title</code> wins. The title is bold only when there is a description. Either <code>text</code> or <code>title</code> is required. The <code>title</code> and <code>description</code> slots of the recipe are adjusted with <code>ui</code>."
+		},
 		"programmatic": {
 			"title": "From code",
 			"text": "<code>add</code> returns an id for <code>remove(id)</code>; <code>clear()</code> closes them all. <code>UIToast</code> can also be used declaratively, with the <code>dismiss</code> event. <code>UIApp</code> renders the notice, not the place where you call <code>add()</code>: <code>color: 'auto'</code> is resolved with the context of the application, not that of the surface it was called from. To carry a context, pass <code>surface</code> (a CSS color): the notice is a solid of that color."
@@ -18,7 +25,7 @@
 		"apiNote": "The table lists the properties of <code>UIToast</code>, which are also the options of <code>toast.add</code>. The <code>UIToastProps</code> and <code>UIToastContext</code> types are exported from <code>@meekojs/ui/runtime</code>; the default texts are in <code>feedback</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>).",
 		"a11y": {
 			"title": "Accessibility",
-			"text": "The notice does not take the focus, so it is not suitable for something the user must answer: use a dialog for that. It closes with its button or, with a finger or a pen, by swiping it toward the end of the line. <code>duration: 0</code> keeps it until it is closed, and is the right choice for errors that need to be read calmly."
+			"text": "The notice does not take the focus, so it is not suitable for something the user must answer: use a dialog for that. It closes with its button or, with a finger or a pen, by swiping it toward the end of the line. <code>duration: 0</code> keeps it until it is closed, and is the right choice for errors that need to be read calmly. Title and description are announced together, as a single message."
 		}
 	}
 }

@@ -14,8 +14,25 @@ import type { toastTheme } from './theme'
 export type UIToastProps = UIThemeProps<
 	typeof toastTheme,
 	{
-		/** Mensaje de la notificación. */
-		text: string
+		/**
+		 * Mensaje de la notificación: atajo de `title`. Si llegan `text` y `title`, gana `title` y `text` se ignora.
+		 * Hace falta `text` o `title`.
+		 */
+		text?: string
+		/**
+		 * Título de la notificación, en negrita cuando lleva `description`. Se anuncia junto a la descripción, en un
+		 * mismo mensaje.
+		 *
+		 * @since 2.4.0
+		 * @example `useToast().add({ title: 'Plan activado', description: 'Ya puedes invitar a tu equipo', color: 'success' })`
+		 */
+		title?: string
+		/**
+		 * Texto secundario bajo el título. Se anuncia con él, en un mismo mensaje.
+		 *
+		 * @since 2.4.0
+		 */
+		description?: string
 		/** Acciones opcionales del aviso. */
 		actions?: Snippet<[]>
 		/** Tratamiento visual: `soft`, `surface`, `outline` o `solid`; `"soft"` por defecto. */
@@ -56,7 +73,7 @@ export interface UIToastEntry extends UIToastProps {
 /** Acciones de notificación dentro de UIApp. @example const id = useToast().add({ text: 'Guardado' }) */
 export interface UIToastContext {
 	/**
-	 * Añade una notificación; devuelve su ID. Admite las props de `<UIToast>` (`variant`, `color`, `surface`, `duration`…).
+	 * Añade una notificación; devuelve su ID. Admite las props de `<UIToast>` (`title`, `description`, `variant`, `color`, `surface`, `duration`…); `text` es el atajo de `title`.
 	 * El host de `UIApp` la pinta, así que `color: 'auto'` se resuelve con el contexto de la app y no con el de la
 	 * superficie desde la que se llama; para llevar otro contexto, pasa `surface` (un color CSS) o un `color` explícito.
 	 * El host muestra 5 a la vez como máximo (`toastMax` de `UIApp` lo cambia): al pasar de ahí cierra la más antigua que no sea persistente (`duration: 0`).

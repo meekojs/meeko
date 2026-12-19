@@ -2,6 +2,7 @@ import { createRoot } from '@meekojs/meeko'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { toastTheme } from '../dist/app/components/Toast/theme.js'
 import { createToastManager, installToastPlugin, resolveToastMax, toastMax, useToast, useToastHost } from '../dist/app/composables/useToast.js'
 import { resolveUIMessages } from '../dist/app/utils/messages.js'
 
@@ -116,4 +117,32 @@ test('lowering the limit trims the toasts in view at once, keeps the persistent 
 	assert.equal(manager.entries.value.length, 5, 'the default again')
 	manager.setMax(8)
 	assert.equal(manager.entries.value.length, 5)
+})
+
+test('add keeps title, description and the text shortcut in the entry as they came', async () => {
+	const { provide } = await import('@meekojs/meeko')
+	createRoot((dispose) => {
+		for (const [key, value] of app()) provide(key, value)
+		const host = useToastHost()
+		const toast = useToast()
+		const cases = [
+			{ title: 'Plan', description: 'Activo', color: 'success' },
+			{ title: 'Solo título' },
+			{ text: 'Atajo' },
+			{ text: 'Atajo', title: 'Título' },
+		]
+		for (const props of cases) toast.add({ ...props, duration: 0 })
+		assert.deepEqual(
+			host.entries.value.map(({ id, ...entry }) => entry),
+			cases.map((props) => ({ ...props, duration: 0 })),
+		)
+		dispose()
+	})
+})
+
+test('the toast recipe has title and description slots, and bolds the title only when a description follows it', () => {
+	const { message, title, description } = toastTheme()
+	assert.ok(message() && title() && description())
+	assert.ok(title().includes('[&:has(+p)]:font-semibold'))
+	assert.ok(!description().includes('font-semibold'))
 })

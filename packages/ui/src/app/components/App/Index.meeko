@@ -76,6 +76,8 @@
 			each:key="entry.id"
 			bind:hosted="true"
 			bind:text="entry.text"
+			bind:title="entry.title"
+			bind:description="entry.description"
 			bind:actions="entry.actions"
 			bind:variant="entry.variant"
 			bind:color="entry.color"

@@ -1,7 +1,15 @@
 {
 	"text": {
-		"es": "Mensaje de la notificación.",
-		"en": "Message of the notification."
+		"es": "Mensaje de la notificación: atajo de `title`. Si llegan `text` y `title`, gana `title` y `text` se ignora. Hace falta `text` o `title`.",
+		"en": "Message of the notification: shortcut of `title`. If both `text` and `title` come, `title` wins and `text` is ignored. Either `text` or `title` is required."
+	},
+	"title": {
+		"es": "Título de la notificación, en negrita cuando lleva `description`. Se anuncia junto a la descripción, en un mismo mensaje.",
+		"en": "Title of the notification, bold when it has a `description`. It is announced with the description, as a single message."
+	},
+	"description": {
+		"es": "Texto secundario bajo el título. Se anuncia con él, en un mismo mensaje.",
+		"en": "Secondary text under the title. It is announced with it, as a single message."
 	},
 	"actions": {
 		"es": "Acciones opcionales del aviso.",

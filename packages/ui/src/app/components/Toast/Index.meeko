@@ -27,6 +27,8 @@
 
 	const text = uiMessages().feedback
 	const classes = computed(() => toastTheme({ variant: props.surface ? 'solid' : props.variant, color: props.color }))
+	/** The title: `text` is its shortcut, and `title` wins when both come. */
+	const heading = computed(() => props.title ?? props.text)
 	const visible = signal(true)
 	/** On the toast while it is dragged and its host can show it outside of its edge (Toast/theme.ts). */
 	const swiping = 'data-meeko-ui-toast-swiping'
@@ -123,12 +125,23 @@
 		on:focusout="blur"
 	>
 		<div bind:class="classes.value.content({ class: theme.ui.content })">
-			<p
+			<div
 				bind:class="classes.value.message({ class: theme.ui.message })"
 				bind:role="props.color === 'danger' ? 'alert' : props.hosted ? undefined : 'status'"
 			>
-				{props.text}
-			</p>
+				<p
+					if:when="heading.value"
+					bind:class="classes.value.title({ class: theme.ui.title })"
+				>
+					{heading.value}
+				</p>
+				<p
+					if:when="props.description"
+					bind:class="classes.value.description({ class: theme.ui.description })"
+				>
+					{props.description}
+				</p>
+			</div>
 			<div
 				if:when="snippets.actions || props.actions"
 				bind:class="classes.value.actions({ class: theme.ui.actions })"
