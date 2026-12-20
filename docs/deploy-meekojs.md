@@ -246,7 +246,7 @@ El dashboard está en producción pero fuera del despliegue automático: un push
 
 Para cambiar la cuenta de administrador: `pnpm -F meeko-dashboard exec meeko auth hash` en local (pide la contraseña sin mostrarla), editar `ADMIN_USERNAME` y `ADMIN_PASSWORD_HASH` en `/opt/voidcat/projects/meekojs/dashboard.env` del host sin pegarlos en el chat, y recrear el servicio con `sudo /opt/voidcat/scripts/deploy.sh meekojs DASHBOARD_TAG=<tag actual>`.
 
-Las claves de los dos MCP del dashboard (`apps/dashboard/README.md`, «Documentación desde Claude Code» y «Errores desde Claude Code») se crean dentro de su contenedor, donde ya están `DATABASE_URL` y `MEEKO_PUBLIC_ORIGIN`: `node_modules/.bin/tsx scripts/mcp-key.ts create <nombre> publish` para la documentación y `… create <nombre> errors` para los errores. `DASHBOARD_MCP_TOKEN` ya no da acceso a `/api/mcp`: tras desplegar, crea la clave de errores y quita la variable del entorno del dashboard.
+El servidor MCP del dashboard (`apps/dashboard/README.md`, «Claude y el dashboard») se conecta con OAuth sobre la cuenta de administrador: no hay claves que crear. Necesita `MEEKO_PUBLIC_ORIGIN` en el entorno del dashboard (producción no arranca sin ella) y la migración `023_mcp_oauth`, que aplica el release. `DASHBOARD_MCP_TOKEN` ya no se lee: si sigue en `dashboard.env`, se puede quitar.
 
 **Verificación**: `/healthz` responde, `/` redirige a `/login`, un login con una contraseña errónea falla y el sexto intento por usuario se rechaza por límite, un `Host` distinto de `dashboard.meekojs.com` recibe `421`, las respuestas llevan `X-Robots-Tag: noindex, nofollow`, y publicar un snapshot desde «Snapshots» termina y se ve en `meekojs.com`.
 

@@ -47,7 +47,7 @@ test('the package ships 001_docs unchanged and the dashboard tables in 002', () 
 	const migrations = packageMigrations()
 	assert.deepEqual(
 		migrations.map(({ version, name }) => `${version}_${name}`),
-		['1_docs', '2_dashboard', '3_metrics', '4_moderation_versions', '5_dashboard_auth', '6_locales', '7_dashboard_session_users', '8_dashboard_session_signed_in', '9_monitoring', '10_source_origin', '11_revision_author_kind', '12_agent_runs', '13_ui_props_marker', '14_skill_sources', '15_translation_origins', '16_agent_run_requests', '17_monitoring_performance', '18_api_keys', '19_agent_pending_work', '20_search_columns', '21_monitoring_status_note', '22_monitoring_first_release'],
+		['1_docs', '2_dashboard', '3_metrics', '4_moderation_versions', '5_dashboard_auth', '6_locales', '7_dashboard_session_users', '8_dashboard_session_signed_in', '9_monitoring', '10_source_origin', '11_revision_author_kind', '12_agent_runs', '13_ui_props_marker', '14_skill_sources', '15_translation_origins', '16_agent_run_requests', '17_monitoring_performance', '18_api_keys', '19_agent_pending_work', '20_search_columns', '21_monitoring_status_note', '22_monitoring_first_release', '23_mcp_oauth'],
 	)
 	assert.match(migrations[0]!.sql, /CREATE TABLE IF NOT EXISTS docs_snapshots/)
 	for (const table of ['docs_sources', 'docs_revisions', 'docs_moderation', 'docs_announcements', 'docs_feedback', 'docs_page_views', 'docs_searches']) {
@@ -149,4 +149,10 @@ test('014 allows the skill kind by replacing the list of kinds, and rewrites no 
 	assert.match(skill.sql, /ALTER TABLE docs_sources DROP CONSTRAINT IF EXISTS docs_sources_kind_check;/)
 	assert.match(skill.sql, /ALTER TABLE docs_sources ADD CONSTRAINT docs_sources_kind_check CHECK \(kind IN \('guide', 'reference', 'page', 'skill'\)\);/)
 	assert.doesNotMatch(skill.sql, /\b(?:TRUNCATE|DELETE\s+FROM|UPDATE\s+\w+\s+SET|ALTER\s+COLUMN)\b/i, 'the migration keeps every row')
+})
+
+test('023 adds the clients and grants of the OAuth of the MCP server, and touches no other table', () => {
+	const oauth = packageMigrations()[22]!
+	for (const table of ['meeko_mcp_clients', 'meeko_mcp_grants']) assert.match(oauth.sql, new RegExp(`CREATE TABLE IF NOT EXISTS ${table} \\(`), table)
+	assert.doesNotMatch(oauth.sql, /\b(?:DROP|TRUNCATE|DELETE\s+FROM|UPDATE\s+\w+\s+SET|ALTER\s+TABLE)\b/i, 'the migration is additive')
 })

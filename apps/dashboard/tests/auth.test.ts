@@ -9,13 +9,14 @@ import { discoverConfiguredRoutes, discoverServerManifest } from '@meekojs/meeko
 import { ApiError } from '@meekojs/meeko/server'
 import { createDatabase, migrate } from 'meeko-docs-content/db'
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { assertProductionAuth, authConfig, loginLocation, logoutLocation, parseDuration, safeNext } from '../server/dashboard/auth'
+import { mcpResource } from '../server/dashboard/mcp'
 import { createDashboardSessions } from '../server/dashboard/sessions'
 import runtime from '../server/runtime'
 import { startDashboard, testAdmin } from './fixtures/auth.mjs'
@@ -87,6 +88,10 @@ describe('login rules', () => {
 		assert.throws(() => assertProductionAuth(authConfig({}), { DATABASE_URL: 'postgresql://x' }), /ADMIN_USERNAME y ADMIN_PASSWORD_HASH/)
 		assert.throws(() => assertProductionAuth(authConfig({ ADMIN_USERNAME: 'a', ADMIN_PASSWORD_HASH: 'scrypt$1$1$1$a$b' }), {}), /DATABASE_URL/)
 		assert.doesNotThrow(() => assertProductionAuth(authConfig({ ADMIN_USERNAME: 'a', ADMIN_PASSWORD_HASH: 'scrypt$1$1$1$a$b' }), { DATABASE_URL: 'postgresql://x' }))
+		// The audience of the tokens of the MCP server: the public origin, which development may leave out.
+		assert.throws(() => mcpResource({}, true), /MEEKO_PUBLIC_ORIGIN/)
+		assert.equal(mcpResource({ MEEKO_PUBLIC_ORIGIN: 'https://dashboard.example' }, true), 'https://dashboard.example/api/mcp')
+		assert.equal(mcpResource({ PORT: '4999' }, false), 'http://127.0.0.1:4999/api/mcp')
 		// The runtime itself refuses, so `meeko start` fails before listening; the prerender of the build does not.
 		const context = { production: true, prerendering: false, platform: 'node', root: app }
 		await assert.rejects(async () => runtime({ ...context, env: { DATABASE_URL: 'postgresql://x' } } as never), /no arranca en producción sin login/)
@@ -217,10 +222,9 @@ describe('login over HTTP', { skip: url ? false : 'DATABASE_URL is not set', tim
 			assert.equal(response.status, 401, `${procedure.id} must declare auth: 'required'`)
 			assert.equal(((await response.json()) as { code: string }).code, 'UNAUTHENTICATED', procedure.id)
 		}
-		// These prove who calls with a key of their own instead of the session, and refuse this request as follows.
+		// These prove who calls with a credential of their own instead of the session, and refuse this request as follows.
 		const ownKey = new Map([
-			['POST /api/mcp', 403], // The MCP servers refuse any `Origin`, like the one of this request, before they look at the key.
-			['POST /api/docs/mcp', 403],
+			['POST /api/mcp', 403], // The MCP server refuses any `Origin`, like the one of this request, before it looks at the token.
 			['GET /api/mcp', 405],
 			['DELETE /api/mcp', 405],
 			['POST /api/monitoring/ingest', 400], // The body is checked before the key of the project.
@@ -331,6 +335,49 @@ describe('login over HTTP', { skip: url ? false : 'DATABASE_URL is not set', tim
 		assert.equal(sessionCookie(forged), undefined)
 	})
 
+	test('a client connects to the MCP server with OAuth, over the session of the administrator', async () => {
+		const at = (address: string) => `${origin}${new URL(address).pathname}`
+		const initialize = (token?: string) =>
+			fetch(`${origin}/api/mcp`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+				body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test', version: '1.0.0' } } }),
+			})
+		const form = (fields: Record<string, string>, extra: Record<string, string> = {}) => ({ method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', ...extra }, body: new URLSearchParams(fields), redirect: 'manual' as const })
+		// What a client reads first: the 401 says where the metadata of the resource is, and it names the authorization server.
+		const refused = await initialize()
+		const resourceMetadata = /resource_metadata="([^"]+)"/.exec(refused.headers.get('www-authenticate') ?? '')![1]!
+		const {
+			resource,
+			authorization_servers: [issuer],
+		} = (await (await fetch(at(resourceMetadata))).json()) as { resource: string; authorization_servers: string[] }
+		const endpoints = (await (await fetch(`${origin}/.well-known/oauth-authorization-server`)).json()) as Record<string, string>
+		const callback = 'https://claude.ai/api/mcp/auth_callback'
+		const registered = (await (await fetch(at(endpoints.registration_endpoint!), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'Claude', redirect_uris: [callback] }) })).json()) as { client_id: string }
+		const verifier = randomBytes(32).toString('base64url')
+		const request = new URLSearchParams({ response_type: 'code', client_id: registered.client_id, redirect_uri: callback, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', state: 'xyz', resource })
+		const authorize = `${at(endpoints.authorization_endpoint!)}?${request}`
+
+		// Without a session, the login comes first and brings the browser back to the consent.
+		const anonymous = await fetch(authorize, { redirect: 'manual' })
+		// From an address of its own: the last test counts the logins of this client.
+		const cookie = cookieValue(sessionCookie(await login(account.username, account.password, { 'x-forwarded-for': '198.51.100.68' })))
+		const consent = await (await fetch(authorize, { headers: { cookie: `${cookieName}=${cookie}` } })).text()
+		const fields = Object.fromEntries([...consent.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)].map(([, name, value]) => [name!, value!.replaceAll('&amp;', '&')]))
+		const allowed = await fetch(at(endpoints.authorization_endpoint!), form({ ...fields, decision: 'allow' }, { cookie: `${cookieName}=${cookie}`, origin }))
+		const back = new URL(allowed.headers.get('location')!)
+		const token = (await (await fetch(at(endpoints.token_endpoint!), form({ grant_type: 'authorization_code', code: back.searchParams.get('code')!, client_id: registered.client_id, code_verifier: verifier, redirect_uri: callback, resource }))).json()) as { access_token: string }
+		const connected = await initialize(token.access_token)
+
+		assert.equal(refused.status, 401)
+		assert.equal(issuer, new URL(resource).origin)
+		assert.equal(new URL(anonymous.headers.get('location')!, origin).pathname, '/login')
+		assert.match(consent, /Claude/)
+		assert.deepEqual([`${back.origin}${back.pathname}`, back.searchParams.get('state')], [callback, 'xyz'])
+		assert.equal(connected.status, 200)
+		assert.match(await connected.text(), /"name":"meeko-dashboard".*"icons":\[\{"src":"https:\/\/meekojs\.com\/brand\/favicon-64\.png"/)
+	})
+
 	test('a session ends when it goes idle and when it expires', async () => {
 		const idle = cookieValue(sessionCookie(await login(account.username, account.password)))
 		assert.equal((await page('/', idle)).status, 200)
@@ -370,7 +417,7 @@ describe('login over HTTP', { skip: url ? false : 'DATABASE_URL is not set', tim
 		try {
 			await migrate(outdated)
 			const context = { production: true, prerendering: false, platform: 'node', root: app }
-			const env = { ADMIN_USERNAME: account.username, ADMIN_PASSWORD_HASH: account.hash, DATABASE_URL: url }
+			const env = { ADMIN_USERNAME: account.username, ADMIN_PASSWORD_HASH: account.hash, DATABASE_URL: url, MEEKO_PUBLIC_ORIGIN: 'https://dashboard.example' }
 			const ready = await runtime({ ...context, env: { ...env, DASHBOARD_DATABASE_SCHEMA: schema } } as never)
 			await ready.close?.()
 			await outdated.query('ALTER TABLE dashboard_sessions DROP COLUMN subject_id, DROP COLUMN user_agent')

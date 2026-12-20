@@ -1,13 +1,14 @@
-// The documentation MCP server: Claude Code, with the change it has just made at hand, documents it
-// with the tools and the publication gate of the maintainer agent. Each key has its permissions, kept
-// in `meeko_api_keys`; the work runs in a worker process (scripts/docs-worker.mjs).
-import type { McpToolArguments, StoredApiKeySubject } from '@meekojs/meeko/server'
+// The tools of the documentation of the MCP server (`mcp.ts`): Claude, with the change it has just
+// made at hand, documents it with the tools and the publication gate of the maintainer agent. The
+// work runs in a worker process (scripts/docs-worker.mjs).
+import type { McpToolArguments } from '@meekojs/meeko/server'
 import type { RemoteReadTool, RemoteReply, RemoteRequest } from 'meeko-docs-content/agent/remote'
 import type * as v from 'valibot'
 
 import { ApiError, defineMcpTool } from '@meekojs/meeko/server'
 
 import type { JobRunner } from './jobs'
+import type { McpUser } from './mcp'
 import type { Dashboard } from './services'
 import type { WorkerRunnerOptions } from './worker-runner'
 
@@ -15,13 +16,6 @@ import { changesInput, describeSymbolInput, draftInput, guideInput, listDocument
 import { assertNoContentJob, databaseTask } from './errors'
 import { readPending } from './revisions'
 import { WorkerRunner } from './worker-runner'
-
-/** What a key may do. Each level of {@link docsLevels} includes the ones before it. */
-export const docsPermissions = { read: 'docs:read', propose: 'docs:propose', publish: 'docs:publish' } as const
-export const docsLevels = { read: [docsPermissions.read], propose: [docsPermissions.read, docsPermissions.propose], publish: Object.values(docsPermissions) } as const satisfies Record<string, readonly string[]>
-
-/** Prefix of the keys, so that one is recognized in a log or by a secret scanner. */
-export const docsKeyPrefix = 'mkdocs'
 
 /** Requests that wait for the worker at most. */
 const maxWaiting = 20
@@ -37,8 +31,8 @@ export class DocsRunner extends WorkerRunner<{ readonly request: RemoteRequest }
 	}
 }
 
-/** Who signs the revisions and the snapshots of a key. */
-export const docsAuthor = (subject: StoredApiKeySubject): string => `mcp:${subject.client}`
+/** Who signs the revisions and the snapshots written through the MCP server. */
+export const docsAuthor = (subject: McpUser): string => `mcp:${subject.user}`
 
 export const docsInstructions = `Reads and maintains the documentation of Meeko (@meekojs/*), which lives in a database and not in the repository. Use it after changing a public API, the .meeko syntax, the CLI, a diagnostic or a UI component.
 1. Read writing_guide for what you are about to write, find the documents that describe the change (search_documents) and read them (read_document).
@@ -48,11 +42,10 @@ A skill file is never published here: it stays as a draft until a person reviews
 
 /** What the tools need of the services of the runtime. */
 export type DocsServices = { readonly dashboard: Dashboard }
-type Call<I = unknown> = McpToolArguments<I, StoredApiKeySubject, DocsServices>
+type Call<I = unknown> = McpToolArguments<I, McpUser, DocsServices>
 type Draft = v.InferOutput<typeof draftInput>
 type Changes = v.InferOutput<typeof changesInput>
 
-const may = (permission: string) => (subject: StoredApiKeySubject) => subject.permissions.includes(permission)
 const readOnly = { readOnlyHint: true, idempotentHint: true, openWorldHint: false } as const
 
 /** Sends a request to the worker. Its failures reach the log whole and the model only as a code it can act on. */
@@ -144,15 +137,13 @@ export const docsTools = {
 		description: 'Stores changes of existing documents as drafts that a person publishes from the dashboard. Use it for what is not released yet. Each call writes new drafts: discard the ones it replaces.',
 		input: changesInput,
 		annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-		authorize: may(docsPermissions.propose),
 		handler: async (call: Call<Changes>) => result(await ask(call, { kind: 'save', changes: call.input.changes, author: docsAuthor(call.subject) })),
 	}),
 	discard_draft: defineMcpTool({
 		title: 'Discard a draft',
-		description: 'Archives a draft written with this same key.',
+		description: 'Archives a draft written through this MCP server.',
 		input: draftInput,
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-		authorize: may(docsPermissions.propose),
 		handler: async (call: Call<Draft>) => result(await ask(call, { kind: 'discard', id: call.input.id, author: docsAuthor(call.subject) })),
 	}),
 	publish_changes: defineMcpTool({
@@ -160,7 +151,6 @@ export const docsTools = {
 		description: 'Publishes changes and new pages on the public site, only if all of them pass check_changes. The files of the skill stay as drafts for a person. Every revision can be undone from the dashboard.',
 		input: changesInput,
 		annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
-		authorize: may(docsPermissions.publish),
 		handler: async (call: Call<Changes>) => {
 			const { subject, context } = call
 			const { jobs } = context.services.dashboard
@@ -174,7 +164,6 @@ export const docsTools = {
 		title: 'Publish the site',
 		description: 'Publishes again the revisions that publication_status lists as pending, after a publication that failed or that another one delayed.',
 		annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-		authorize: may(docsPermissions.publish),
 		handler: (call: Call<undefined>) => {
 			const { subject, context } = call
 			context.services.dashboard.database()
