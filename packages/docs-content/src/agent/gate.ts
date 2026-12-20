@@ -42,6 +42,7 @@ import { renderSourcePreview } from '../preview'
 import { contentHash, normalizeSourcePath, normalizeText } from '../sources/overlay'
 import { isInSkillFolder, isSkillFile, skillRelativeFile } from '../sources/skill'
 import { lostDiagnosticCodes, skillProblems } from './skill-check'
+import { compactTables } from './tables'
 
 /** A text the agent proposes for a document. */
 export interface Proposal {
@@ -218,9 +219,14 @@ function replacedLineShare(current: string, markdown: string): number {
 	return lines ? diff.filter((line) => line.type === 'remove').length / lines : 0
 }
 
-/** A text that shrinks or is mostly rewritten, or a reference page that changes what it is, is not an edit to publish unattended. */
-function guardProblems(file: string, kind: 'guide' | 'reference' | 'skill', markdown: string, current: string): string[] {
+/**
+ * Only the content counts: both texts are compared with the alignment padding of their tables removed.
+ * A text that shrinks or is mostly rewritten, or a reference page that changes what it is, is not an edit to publish unattended. */
+export function guardProblems(file: string, kind: 'guide' | 'reference' | 'skill', proposed: string, stored: string): string[] {
 	const problems: string[] = []
+	// The alignment padding of the tables is not content: a document the agent compacted would otherwise look emptied.
+	const markdown = compactTables(proposed)
+	const current = compactTables(stored)
 	if (markdown.length < current.length * minKeptRatio) problems.push(`The text keeps only ${Math.round((markdown.length / current.length) * 100)}% of the current length; at least ${minKeptRatio * 100}% is required`)
 	const replaced = replacedLineShare(current, markdown)
 	if (replaced > maxChangedLineRatio) problems.push(`The edit replaces ${Math.round(replaced * 100)}% of the lines of the document; more than ${maxChangedLineRatio * 100}% needs a person's review`)
