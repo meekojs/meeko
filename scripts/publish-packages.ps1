@@ -1,6 +1,6 @@
 #requires -Version 7.0
 <#
-Publishes the four public packages, in order, from verified tarballs.
+Publishes the five public packages, in order, from verified tarballs.
 
 - publish-first.ps1 (interactive): only packages that do not exist on npm yet. An existing package
   never goes through here: publishing it locally would drop the provenance of its previous version.
@@ -22,7 +22,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $env:NODE_OPTIONS = '--max-old-space-size=8192'
 $root = Split-Path -Parent $PSScriptRoot
-$packages = @('meeko', 'i18n', 'icon', 'ui')
+# Folders under packages/. create-meeko goes last: the projects it creates pin the core of its version.
+$packages = @('meeko', 'i18n', 'icon', 'ui', 'create-meeko')
 $Registry = $Registry.TrimEnd('/') + '/'
 
 if ($PackOnly -and ($Execute -or $Trusted -or $Resume)) { throw '-PackOnly cannot be combined with -Execute, -Trusted or -Resume.' }
@@ -126,7 +127,10 @@ try {
     if ($LASTEXITCODE -ne 0 -or [version]($npmVersion -replace '-.*$', '') -lt [version]'11.5.1') { throw 'npm >=11.5.1 is required.' }
   }
 
-  $manifests = @($packages | ForEach-Object { Get-Content -Raw -LiteralPath "packages/$_/package.json" | ConvertFrom-Json })
+  $manifests = @($packages | ForEach-Object {
+      $manifest = Get-Content -Raw -LiteralPath "packages/$_/package.json" | ConvertFrom-Json
+      $manifest | Add-Member -NotePropertyName folder -NotePropertyValue $_ -PassThru
+    })
   $version = $manifests[0].version
   if (!$ExpectedVersion) { $ExpectedVersion = $version }
   if ($ExpectedVersion -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Invalid version: $ExpectedVersion" }
@@ -169,12 +173,14 @@ try {
   }
   # Every artifact must be ready before the first registry mutation. pnpm resolves workspace:*.
   foreach ($manifest in $pending) {
-    $short = $manifest.name -replace '^@meekojs/', ''
+    $folder = $manifest.folder
     if (!$Trusted) {
-      & pnpm --dir "packages/$short" pack --pack-destination $ArtifactDirectory
-      if ($LASTEXITCODE -ne 0) { throw "Packing failed: $short. Nothing was published." }
+      & pnpm --dir "packages/$folder" pack --pack-destination $ArtifactDirectory
+      if ($LASTEXITCODE -ne 0) { throw "Packing failed: $folder. Nothing was published." }
     }
-    $path = Join-Path $ArtifactDirectory "meekojs-$short-$version.tgz"
+    # The name pnpm gives the tarball: @meekojs/ui -> meekojs-ui-<version>.tgz, create-meeko -> create-meeko-<version>.tgz.
+    $tarball = ($manifest.name -replace '^@', '') -replace '/', '-'
+    $path = Join-Path $ArtifactDirectory "$tarball-$version.tgz"
     Assert-Tarball $path $manifest
     $artifacts += [pscustomobject]@{ name = $manifest.name; version = $version; path = $path }
   }
