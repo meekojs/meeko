@@ -248,6 +248,67 @@ test('changePassword throttles wrong current passwords and refuses sessions with
 	await expectApiError(accounts.changePassword(await request(context.session.current!.id, '203.0.113.99'), { current: goodPassword, next: 'a brand new long password' }), 401, 'UNAUTHENTICATED')
 })
 
+test('failed logins with the identifier of a password change do not throttle that change', async () => {
+	const { accounts, request } = setup()
+	const context = await request()
+	const registered = await accounts.register(context, { email: 'ada@example.com', password: goodPassword })
+	assert.ok('account' in registered)
+	const { id } = registered.account
+	for (const email of [id, `password:${id}`]) for (let attempt = 0; attempt < 4; attempt++) await expectApiError(accounts.login(await request(), { email, password: 'wrong password 123' }), attempt < 3 ? 401 : 429, attempt < 3 ? 'INVALID_CREDENTIALS' : 'RATE_LIMITED')
+	assert.ok('account' in (await accounts.changePassword(context, { current: goodPassword, next: 'a brand new long password' })))
+})
+
+for (const { name, change } of [
+	{ name: 'its password changes', change: (store: MemoryAccountStore, id: string) => store.update(id, { passwordHash: 'v2:another long password' }) },
+	{ name: 'the account is disabled', change: (store: MemoryAccountStore, id: string) => store.update(id, { disabledAt: Date.now() }) },
+]) {
+	test(`a login does not keep its session when ${name} while the password is checked`, async () => {
+		// The next verify pauses: `checking` resolves once it started, and `release` lets it finish.
+		let hold = false
+		let release: () => void = () => {}
+		let started: () => void = () => {}
+		const checking = new Promise<void>((resolve) => (started = resolve))
+		const passwords = hasher()
+		const verify = passwords.verify
+		passwords.verify = async (password, hash) => {
+			if (hold) {
+				hold = false
+				started()
+				await new Promise<void>((resolve) => (release = resolve))
+			}
+			return verify(password, hash)
+		}
+		const { accounts, store, request, sessions } = setup({ passwords })
+		const registered = await accounts.register(await request(), { email: 'ada@example.com', password: goodPassword })
+		assert.ok('account' in registered)
+		const { id } = registered.account
+		await accounts.logout(await request(), { scope: 'current' })
+		await sessions.revokeSubject(id)
+		hold = true
+		const context = await request()
+		const login = accounts.login(context, { email: 'ada@example.com', password: goodPassword })
+		await checking
+		await change(store, id)
+		release()
+		await expectApiError(login, 401, 'INVALID_CREDENTIALS')
+		assert.equal(context.session.current, undefined)
+		assert.equal((await sessions.listSessions(id)).length, 0)
+	})
+}
+
+test('changePassword revokes the pending tokens even when revoking the other sessions fails', async () => {
+	const revoked: string[] = []
+	const { accounts, request } = setup({ tokens: { revokeSubject: async (subject) => (revoked.push(subject), 1) } })
+	const context = await request()
+	const registered = await accounts.register(context, { email: 'ada@example.com', password: goodPassword })
+	assert.ok('account' in registered)
+	context.session.revokeOthers = async () => {
+		throw new Error('session store down')
+	}
+	await assert.rejects(accounts.changePassword(context, { current: goodPassword, next: 'a brand new long password' }), /session store down/)
+	assert.deepEqual(revoked, [registered.account.id])
+})
+
 test('the options are checked when the service is built', () => {
 	const { store, passwords } = setup()
 	const guard = new LoginGuard({ counter: new SessionManager({ store: new MemorySessionStore() }) })

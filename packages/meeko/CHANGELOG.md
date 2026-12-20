@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **`LoginGuard.withNamespace(namespace)`: otra guarda con los mismos límites y contadores propios.** `login.withNamespace("mfa")` copia el contador, los límites y los tiempos de `login`, pero un identificador que se cuenta en una no gasta intentos en la otra. `createAccounts` la usa para la contraseña actual de `changePassword` ([#623](https://github.com/meekojs/meeko/issues/623)).
 - **El autocompletado del editor responde antes y sigue ofreciendo las props mientras se escribe.** En cada petición, el servidor de lenguaje volvía a leer del disco la fecha de cada archivo del programa de TypeScript, también los de `node_modules` y las librerías de TypeScript, que sólo cambian al instalar. En Windows, y en un proyecto que cruza WSL y Windows, eso sumaba cientos de lecturas lentas por pulsación. Ahora la versión de esos archivos se guarda hasta que cambie el manifiesto o el lockfile del proyecto. Un completado que el editor cancela porque llegó otro ya no se calcula. Además, una plantilla a medio escribir (`<Card ti`, un elemento sin cerrar o un `{` sin su `}`) ya no deja sin props ni miembros: el servidor la completa antes de `</template>` para responder ahí, y los diagnósticos siguen mostrando el error ([#675](https://github.com/meekojs/meeko/issues/675)).
 
 ## 2.4.0 — 2026-12-19
