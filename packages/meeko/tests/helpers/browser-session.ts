@@ -15,6 +15,11 @@ const WATCHDOG_MARGIN_MS = 10_000
 const EVENT_LOG_LIMIT = 30
 /** Longest wait for the title of a page while describing it: a hung page does not answer. */
 const PAGE_PROBE_TIMEOUT_MS = 1_000
+/**
+ * Longest wait for a new page to paint its first frames. A healthy one takes a few dozen milliseconds even on a busy
+ * runner; a Chrome tab whose renderer never presents a frame held every click for 30 s (#676).
+ */
+const PAINT_TIMEOUT_MS = 5_000
 
 export interface BrowserSessionOptions {
 	/**
@@ -24,6 +29,8 @@ export interface BrowserSessionOptions {
 	timeout?: number
 	/** Longest wait for each context to close at the end, in milliseconds. */
 	closeTimeout?: number
+	/** Longest wait for a page created with `newPage` to paint, in milliseconds. */
+	paintTimeout?: number
 }
 
 /** Settles with `promise`, or rejects naming `label` after `ms`: a call that waits forever becomes a failure that says where. */
@@ -37,6 +44,18 @@ async function bounded<T>(label: string, ms: number, promise: Promise<T>): Promi
 	} finally {
 		clearTimeout(timer)
 	}
+}
+
+/**
+ * Whether `page` presents frames: two animation frames in a row within `ms`. Playwright waits for them before every
+ * click ("stable"), so a page that does not paint fails its first click after 30 s, with nothing that says why.
+ */
+async function paints(page: Page, ms: number): Promise<boolean> {
+	const frames = page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+	return bounded('requestAnimationFrame', ms, frames).then(
+		() => true,
+		() => false,
+	)
 }
 
 /** Owns the isolated contexts of one test and saves diagnostics before closing them. */
@@ -63,6 +82,22 @@ export async function withBrowserSession<T>(label: string, getBrowser: () => Pro
 		if (artifactRoot) await bounded('context.tracing.start()', BROWSER_CALL_TIMEOUT_MS, context.tracing.start({ screenshots: true, snapshots: true }))
 		return context
 	}
+	const closeContext = (context: BrowserContext): Promise<void> => bounded('context.close()', options.closeTimeout ?? CONTEXT_CLOSE_TIMEOUT_MS, context.close()).catch((error: unknown) => console.warn(`${label}: ${error instanceof Error ? error.message : String(error)}`))
+	/**
+	 * A page in a context of its own that paints. A page that does not (#676) is closed with its context and replaced
+	 * once, before the test loads anything: the test still runs whole, on a page that can be clicked.
+	 */
+	const newPage = async (pageOptions?: BrowserContextOptions): Promise<Page> => {
+		const paintTimeout = options.paintTimeout ?? PAINT_TIMEOUT_MS
+		for (let attempt = 0; attempt < 2; attempt++) {
+			const context = await newContext(pageOptions)
+			const page = await bounded('context.newPage()', BROWSER_CALL_TIMEOUT_MS, context.newPage())
+			if (await paints(page, paintTimeout)) return page
+			if (attempt === 0) console.warn(`${label}: a new page painted no frame in ${paintTimeout} ms; trying another context`)
+			await closeContext(context)
+		}
+		throw new Error(`${label}: two new pages painted no frame in ${paintTimeout} ms: the browser does not render`)
+	}
 
 	/** What the test was waiting for: the pages and their URLs, the last events and what keeps the Node process busy. */
 	const describePending = async (): Promise<string> => {
@@ -70,7 +105,8 @@ export async function withBrowserSession<T>(label: string, getBrowser: () => Pro
 		for (const context of contexts) {
 			for (const page of context.pages()) {
 				const title = await bounded('page.title()', PAGE_PROBE_TIMEOUT_MS, page.title()).catch((error: unknown) => `(${error instanceof Error ? error.message : String(error)})`)
-				lines.push(`page ${page.isClosed() ? '(closed) ' : ''}${page.url()} "${title}"`)
+				const painting = page.isClosed() || (await paints(page, PAGE_PROBE_TIMEOUT_MS)) ? '' : ` (painted no frame in ${PAGE_PROBE_TIMEOUT_MS} ms)`
+				lines.push(`page ${page.isClosed() ? '(closed) ' : ''}${page.url()} "${title}"${painting}`)
 			}
 		}
 		lines.push(`Node resources: ${process.getActiveResourcesInfo().join(', ') || 'none'}`)
@@ -93,18 +129,18 @@ export async function withBrowserSession<T>(label: string, getBrowser: () => Pro
 				})
 
 	try {
-		const running = run({ newContext, newPage: async (pageOptions) => (await newContext(pageOptions)).newPage() })
+		const running = run({ newContext, newPage })
 		return await (hang ? Promise.race([running, hang]) : running)
 	} catch (error) {
-		if (artifactRoot && contexts.size > 0) await saveDiagnostics(artifactRoot, label, contexts)
+		if (artifactRoot && contexts.size > 0) await saveDiagnostics(artifactRoot, label, contexts, await describePending())
 		throw error
 	} finally {
 		clearTimeout(watchdog)
-		await Promise.all([...contexts].map((context) => bounded('context.close()', options.closeTimeout ?? CONTEXT_CLOSE_TIMEOUT_MS, context.close()).catch((error: unknown) => console.warn(`${label}: ${error instanceof Error ? error.message : String(error)}`))))
+		await Promise.all([...contexts].map(closeContext))
 	}
 }
 
-async function saveDiagnostics(artifactRoot: string, label: string, contexts: Set<BrowserContext>): Promise<void> {
+async function saveDiagnostics(artifactRoot: string, label: string, contexts: Set<BrowserContext>, pending: string): Promise<void> {
 	try {
 		await mkdir(artifactRoot, { recursive: true })
 		const prefix = label.replace(/[^a-zA-Z0-9-]+/g, '-').slice(0, 70)
@@ -114,7 +150,7 @@ async function saveDiagnostics(artifactRoot: string, label: string, contexts: Se
 			await Promise.allSettled(captures)
 			await bounded('context.tracing.stop()', DIAGNOSTICS_TIMEOUT_MS, context.tracing.stop({ path: join(output, `context-${index}.zip`) })).catch((failure: unknown) => console.warn('Could not save browser trace:', failure))
 		}
-		console.error(`Browser diagnostics: ${output}`)
+		console.error(`Browser diagnostics: ${output}\n${pending}`)
 	} catch (failure) {
 		console.warn('Could not save browser diagnostics:', failure)
 	}
