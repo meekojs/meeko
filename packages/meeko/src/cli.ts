@@ -29,7 +29,7 @@ import { initProject } from './init'
 import { generateTypes } from './types'
 
 const usage =
-	'Uso: meeko dev [directorio]\n     meeko check [directorio]\n     meeko check <componente.meeko> [--json]\n     meeko styles [directorio]\n     meeko doctor [directorio] [--security] [--json]\n     meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n     meeko start [directorio]\n     meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n     meeko task <nombre> [directorio] [--build]\n     meeko clean [directorio] [--all] [--dry-run]\n     meeko migrate ui-1.12 [directorio] [--dry-run]\n     meeko auth hash  (pide una contraseña sin mostrarla, o la lee de stdin, e imprime su hash)\n     meeko check-app <directorio>\n     meeko compile <componente.meeko> <salida.ts>\n     meeko types <componente.meeko>...\n     meeko routes <directorio>\n     meeko prerender <directorio>\n     meeko init <directorio>\n     meeko init --deploy docker [directorio]\n     meeko init-framework <directorio> [--deploy docker]\n     meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n     meeko <comando> --help  (la ayuda de un comando)\n     meeko --help | --version\n\n' +
+	'Uso: meeko dev [directorio]\n     meeko check [directorio] [--max-warnings <n>]\n     meeko check <componente.meeko> [--json]\n     meeko styles [directorio]\n     meeko doctor [directorio] [--security] [--json]\n     meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n     meeko start [directorio]\n     meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n     meeko task <nombre> [directorio] [--build]\n     meeko clean [directorio] [--all] [--dry-run]\n     meeko migrate ui-1.12 [directorio] [--dry-run]\n     meeko auth hash  (pide una contraseña sin mostrarla, o la lee de stdin, e imprime su hash)\n     meeko check-app <directorio>\n     meeko compile <componente.meeko> <salida.ts>\n     meeko types <componente.meeko>...\n     meeko routes <directorio>\n     meeko prerender <directorio>\n     meeko init <directorio>\n     meeko init --deploy docker [directorio]\n     meeko init-framework <directorio> [--deploy docker]\n     meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n     meeko <comando> --help  (la ayuda de un comando)\n     meeko --help | --version\n\n' +
 	'Variables de entorno:\n' +
 	'     MEEKO_PORT, MEEKO_HOST  puerto y dirección de dev, start y preview; sustituyen a server.port y\n' +
 	'                      server.host de meeko.config.ts (por defecto, 127.0.0.1:4173; preview\n' +
@@ -53,7 +53,7 @@ const commandHelp: Readonly<Record<string, string>> = {
 	doctor:
 		'Uso: meeko doctor [directorio] [--security] [--json]\n\nInspecciona versiones, resolución de paquetes, servidor LSP disponible y artefactos .meeko.\nNo ejecuta meeko.config ni módulos, no lee .env y no modifica archivos. --json produce un\ninforme estructurado. Los avisos no impiden usar el proyecto; los errores dan salida 1.\n\n--security revisa la seguridad antes de desplegar, sin ejecutar nada ni usar la red: rutas sin\nauth (MEEK157) o públicas sin rateLimit, CSP y cabeceras de producción, .env versionados, secretos\nen el código y en el bundle de .meeko/output/client (tras meeko build), variables privadas en\ncódigo de cliente, source maps publicados, html="…" con datos, cookies sin Secure, HttpOnly o\nSameSite y MEEKO_TRUST_PROXY. Lee .env sólo para buscar sus valores en el bundle y nunca los\nimprime. Cada hallazgo lleva gravedad, archivo, línea y arreglo; los de gravedad alta o media dan\nsalida 1, para usarlo en la CI.\n',
 	dev: 'Uso: meeko dev [directorio]\n\nArranca el servidor de desarrollo con Vite, SSR y HMR. Antes de escuchar prepara .meeko/\n(entradas, tipos y tsconfig.*.json). Por defecto, el directorio actual. Avisa si otro meeko dev\nya sirve el mismo proyecto; con MEEKO_DEV_EXCLUSIVE=1 se niega a arrancar y sale con 1. Con dev.portless en meeko.config.ts lo publica en\nhttps://<nombre>.localhost mediante portless (PORTLESS=0 lo desactiva).\n',
-	check: 'Uso: meeko check [directorio]\n     meeko check <componente.meeko> [--json]\n\nCon un directorio (por defecto, el actual), prepara .meeko/, comprueba los componentes .meeko y\nejecuta TypeScript sobre los proyectos app, server y shared, y escribe .meeko/styles/main.css\ncomo meeko styles (si no compila, sólo avisa). Con un componente, sólo lo comprueba a él; --json\nimprime sus diagnósticos en JSON.\n',
+	check: 'Uso: meeko check [directorio] [--max-warnings <n>]\n     meeko check <componente.meeko> [--json]\n\nCon un directorio (por defecto, el actual), prepara .meeko/, comprueba los componentes .meeko y\nejecuta TypeScript sobre los proyectos app, server y shared, y escribe .meeko/styles/main.css\ncomo meeko styles (si no compila, sólo avisa). Con un componente, sólo lo comprueba a él; --json\nimprime sus diagnósticos en JSON.\n\nLos avisos no hacen fallar la comprobación. --max-warnings <n> (sólo con un directorio) termina con\ncódigo 1 si hay más de n avisos; --max-warnings 0 los trata como errores, para usarlo como puerta\nantes de desplegar.\n',
 	styles: 'Uso: meeko styles [directorio]\n\nEscribe .meeko/styles/main.css, la hoja global procesada que meeko dev mantiene (imports\nincluidos, hojas de los módulos y plugins de CSS de Vite aplicados), sin arrancar el servidor. La\nlee el editor. Sin hojas de estilos no escribe nada; si no compilan, sale con 1.\n',
 	build: 'Uso: meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n\nComprueba el proyecto como meeko check y escribe la salida de producción en\n.meeko/output/<adaptador>/. --adapter sustituye a server.adapter de meeko.config.ts.\n',
 	start: 'Uso: meeko start [directorio]\n\nSirve el build de Node de .meeko/output/node; ejecute antes meeko build.\n',
@@ -186,6 +186,20 @@ if (argv[0] === 'init' || argv[0] === 'init-framework') {
 		index--
 	}
 }
+// `meeko check` accepts `--max-warnings <n>` (or `--max-warnings=<n>`) anywhere after the command: it fails if the project has more warnings than n.
+let maxWarnings: number | undefined
+if (argv[0] === 'check') {
+	for (let index = 1; index < argv.length; index++) {
+		const argument = argv[index]!
+		if (argument !== '--max-warnings' && !argument.startsWith('--max-warnings=')) continue
+		const value = argument === '--max-warnings' ? argv[index + 1] : argument.slice('--max-warnings='.length)
+		if (value === undefined || !/^\d+$/.test(value)) problem ??= `--max-warnings de check necesita un número entero igual o mayor que 0${value === undefined || value === '' ? '' : `, no ${value}`}`
+		else if (maxWarnings !== undefined) problem ??= '--max-warnings aparece más de una vez en check'
+		else maxWarnings = Number(value)
+		argv.splice(index, argument === '--max-warnings' && value !== undefined && !value.startsWith('-') ? 2 : 1)
+		index--
+	}
+}
 let doctorJson = false
 let doctorSecurity = false
 if (argv[0] === 'doctor') {
@@ -232,6 +246,7 @@ if (command !== 'lsp' && !helpCommand && !versionCommand) {
 	const option = argv.slice(1).find((argument, index) => argument.startsWith('-') && !(command === 'check' && argument === '--json' && index === 1))
 	if (option !== undefined) problem ??= command === 'check' && option === '--json' ? '--json va después del componente .meeko de check' : `Opción desconocida para ${command}: ${option}`
 	if (!projectCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor' && !(command === 'init' && deploy !== undefined) && !input) problem ??= `Falta ${command === 'compile' || command === 'types' ? 'el componente .meeko' : 'el directorio'} de ${command}`
+	if (maxWarnings !== undefined && input?.endsWith('.meeko')) problem ??= '--max-warnings sólo está disponible al comprobar un directorio'
 	if (command === 'compile' && !output) problem ??= 'Falta el archivo de salida de compile'
 	// `types` takes any number of components.
 	const extra = command === 'types' ? undefined : argv[command === 'compile' || command === 'migrate' || command === 'task' || (command === 'check' && output === '--json') ? 3 : 2]
@@ -328,10 +343,16 @@ if (problem !== undefined) {
 			const root = await enterProject(input ?? '.')
 			// meeko.config.ts and the runtime may read the project's variables.
 			loadProjectEnv(root)
-			writeDiagnostics(await checkFrameworkProject(root))
+			const diagnostics = await checkFrameworkProject(root)
+			writeDiagnostics(diagnostics)
+			// Warnings do not fail the check unless the project sets a limit, as with ESLint's --max-warnings.
+			const warnings = diagnostics.filter((diagnostic) => diagnostic.severity === 'warning').length
 			// The processed global stylesheet for the editor and Prettier, as `meeko dev` keeps it: a failure only warns.
 			await writeGlobalStylesheetSnapshot(root, (message) => process.stderr.write(`[meeko] ${message}\n`)).catch((error: unknown) => process.stderr.write(`[meeko] .meeko/styles/main.css no se pudo escribir: ${error instanceof Error ? error.message : String(error)}\n`))
-			process.stdout.write(`${root}: OK\n`)
+			if (maxWarnings !== undefined && warnings > maxWarnings) {
+				process.stderr.write(`${root}: ${warnings} ${warnings === 1 ? 'aviso' : 'avisos'}, más del máximo de ${maxWarnings} que fija --max-warnings\n`)
+				process.exitCode = 1
+			} else process.stdout.write(`${root}: OK\n`)
 		} else if (command === 'styles') {
 			const root = await enterProject(input ?? '.')
 			// The configuration and the CSS plugins may read the project's variables, as in `meeko dev`.

@@ -21,6 +21,12 @@ test('an unknown command or option names the problem before the usage and fails'
 		[['preview', '--adapter=node', '--watch'], 'Opción desconocida para preview: --watch'],
 		[['build', '.', '--adapter'], 'Falta el nombre del adaptador en --adapter de build'],
 		[['check', 'a.meeko', 'b.meeko'], 'Argumento de más para check: b.meeko'],
+		[['check', '--max-warnings'], '--max-warnings de check necesita un número entero igual o mayor que 0'],
+		[['check', '--max-warnings', 'x'], '--max-warnings de check necesita un número entero igual o mayor que 0, no x'],
+		[['check', '--max-warnings=-1'], '--max-warnings de check necesita un número entero igual o mayor que 0, no -1'],
+		[['check', '--max-warnings', '0', '--max-warnings=1'], '--max-warnings aparece más de una vez en check'],
+		[['check', 'a.meeko', '--max-warnings', '0'], '--max-warnings sólo está disponible al comprobar un directorio'],
+		[['build', '--max-warnings', '0'], 'Opción desconocida para build: --max-warnings'],
 		[['check', '--json'], '--json va después del componente .meeko de check'],
 		[['compile', 'a.meeko'], 'Falta el archivo de salida de compile'],
 		[['types'], 'Falta el componente .meeko de types'],
@@ -155,4 +161,30 @@ test('meeko types declares several components in one process, as one call each w
 	await rm(join(root, '.meeko'), { recursive: true, force: true })
 	for (const name of ['Parent', 'Child']) assert.equal(cli('types', file(name)).status, 0)
 	assert.deepEqual(await Promise.all(['Parent', 'Child'].map((name) => readFile(declaration(name), 'utf8'))), together, 'the same declarations as one process per component')
+})
+
+test('meeko check --max-warnings fails when the project has more warnings than the limit, and without it warnings do not fail', async (context) => {
+	const root = await tempProject(context, 'cli-max-warnings')
+	await initFrameworkProject(root)
+	await linkRepositoryPackages(root)
+	// A route that does not say who may call it: MEEK157, a warning.
+	await mkdir(join(root, 'server', 'api'), { recursive: true })
+	await writeFile(join(root, 'server', 'api', 'open.get.ts'), 'export default defineApiRoute({ contentType: "response", handler: () => new Response("ok") })\n')
+
+	const lenient = cli('check', root)
+	assert.equal(lenient.status, 0, lenient.stderr)
+	assert.match(lenient.stderr, /MEEK157/)
+	assert.match(lenient.stdout, /: OK\n$/)
+
+	for (const flag of [['--max-warnings', '0'], ['--max-warnings=0']]) {
+		const strict = cli('check', root, ...flag)
+		assert.equal(strict.status, 1, strict.stderr)
+		assert.match(strict.stderr, /MEEK157/)
+		assert.match(strict.stderr, /1 aviso, más del máximo de 0 que fija --max-warnings/)
+		assert.doesNotMatch(strict.stdout, /OK/)
+	}
+
+	const allowed = cli('check', '--max-warnings', '1', root)
+	assert.equal(allowed.status, 0, allowed.stderr)
+	assert.match(allowed.stdout, /: OK\n$/)
 })
