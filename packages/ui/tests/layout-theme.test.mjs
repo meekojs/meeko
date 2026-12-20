@@ -157,6 +157,8 @@ test('the docs layout and the page header keep their recipes', () => {
 	has(layoutDocsColumnsTheme(), 'grid-cols-[minmax(0,1fr)]')
 	has(layoutDocsColumnsTheme({ sidebar: true, aside: false }), 'grid-cols-[var(--ui-page-sidebar-width)_minmax(0,1fr)]')
 	has(pageHeaderTheme().title(), 'text-ui-foreground')
+	// Un título sin espacios (una URL, un identificador) se parte donde haga falta y no ensancha la página en móvil.
+	has(pageHeaderTheme().title(), 'wrap-anywhere')
 	has(pageHeaderTheme({ layout: 'landing' }).title(), 'font-bold', 'tracking-display')
 	assert.ok(!pageHeaderTheme().base({ class: 'mb-0' }).includes('mb-10'))
 })
