@@ -209,3 +209,77 @@ export function templateExpressionRanges(source: string): { readonly template: R
 	}
 	return { template, ranges }
 }
+
+/** Whether {@link braceEnd} reached the end of the template without the `}` of its brace. */
+function unclosedBrace(source: string, end: number, limit: number): boolean {
+	return end === limit && source[limit - 1] !== '}'
+}
+
+/** HTML elements without content: they never take a closing tag. */
+const voidElements = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
+
+/**
+ * The text of a `.meeko` whose template is cut short while typing, completed just before
+ * `</template>`: the `>` of the last tag (and the quote of its value) and the closing tags of the
+ * elements still open. The text before that point stays the same, so its offsets are those of the
+ * editor and the component of the completed text answers there.
+ * @param source Texto completo del `.meeko`.
+ * @returns El texto completado; `undefined` si no hay nada que completar.
+ */
+export function completeUnfinishedTemplate(source: string): string | undefined {
+	const template = templateRegion(source)
+	if (!template) return undefined
+	const limit = template.contentEnd
+	const open: string[] = []
+	let ending = ''
+	let index = template.contentStart
+	while (index < limit && !ending) {
+		if (source.startsWith('<!--', index)) {
+			const close = source.indexOf('-->', index + 4)
+			if (close < 0 || close >= limit) ending = '-->'
+			else index = close + 3
+		} else if (source[index] === '{') {
+			index = braceEnd(source, index, limit)
+			if (unclosedBrace(source, index, limit)) ending = '}'
+		} else if (source.startsWith('</', index)) {
+			const name = /^<\/([A-Za-z][^\s/>]*)/.exec(source.slice(index, limit))?.[1]
+			const at = name === undefined ? -1 : open.lastIndexOf(name)
+			if (at >= 0) open.length = at
+			const close = source.indexOf('>', index)
+			// A closing tag being typed (`</di`) cannot be completed without guessing its name.
+			if (close < 0 || close >= limit) return undefined
+			index = close + 1
+		} else if (source[index] === '<' && /[A-Za-z]/.test(source[index + 1] ?? '')) {
+			const name = /^<([A-Za-z][^\s/>]*)/.exec(source.slice(index, limit))![1]!
+			let selfClosing = false
+			ending = '>'
+			for (index += 1 + name.length; index < limit; index++) {
+				const char = source[index]!
+				if (char === '"' || char === "'") {
+					const close = source.indexOf(char, index + 1)
+					if (close < 0 || close >= limit) {
+						ending = `${char}>`
+						break
+					}
+					index = close
+				} else if (char === '{') {
+					index = braceEnd(source, index, limit)
+					if (unclosedBrace(source, index, limit)) {
+						ending = '}>'
+						break
+					}
+					index--
+				} else if (char === '>') {
+					selfClosing = source[index - 1] === '/'
+					ending = ''
+					index++
+					break
+				}
+			}
+			if (!selfClosing && !voidElements.has(name.toLowerCase())) open.push(name)
+		} else index++
+	}
+	const closing = open.reverse().map((name) => `</${name}>`)
+	const completion = ending + closing.join('')
+	return completion ? source.slice(0, limit) + completion + source.slice(limit) : undefined
+}

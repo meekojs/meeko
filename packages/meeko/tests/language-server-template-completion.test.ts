@@ -157,6 +157,13 @@ describe('language server: what template completion inserts', () => {
 		assert.ok(sorted.indexOf('variant') < sorted.indexOf('if:when'), JSON.stringify(sorted))
 	})
 
+	test('a component tag still being typed, not yet closed, offers its props', async () => {
+		// While typing, `<Card ti` leaves the template unparsable: no `>` and no closing tag yet.
+		const { inserted } = await complete('<div><Card ti|')
+		assert.equal(find(inserted, 'title').replaces, 'ti')
+		assert.ok(inserted.some((item) => item.label === 'bind:item'))
+	})
+
 	test('a component tag offers its events and models with their value', async () => {
 		const { inserted } = await complete('<Card | />')
 		// `defineEmits` and the callback props are events; `onSelect` is not a prop of the tag.
