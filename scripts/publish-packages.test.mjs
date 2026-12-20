@@ -11,8 +11,12 @@ import { after, before, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const scripts = fileURLToPath(new URL('./', import.meta.url))
-const order = ['meeko', 'i18n', 'icon', 'ui']
+// Folders under packages/, in release order. Every package is @meekojs/<folder> except create-meeko, which keeps its own name.
+const order = ['meeko', 'i18n', 'icon', 'ui', 'create-meeko']
 const newPackages = order.slice(1)
+const packageName = (short) => (short === 'create-meeko' ? short : `@meekojs/${short}`)
+// The folder of a tarball as pnpm names it: meekojs-ui-1.8.0.tgz -> ui, create-meeko-1.8.0.tgz -> create-meeko.
+const tarballFolder = (path) => path.match(/(?:meekojs-)?([^\\/]+)-\d+\.\d+\.\d+[^\\/]*\.tgz$/)[1]
 const hasPwsh = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0'], { timeout: 60_000 }).status === 0
 
 const mockNpm = `import { appendFileSync } from 'node:fs'
@@ -28,7 +32,7 @@ if (args[0] === 'whoami') {
   process.exit(0)
 }
 if (args[0] === 'publish') {
-  const short = args[1].match(/meekojs-(.+)-\\d+\\.\\d+\\.\\d+[^\\\\/]*\\.tgz$/)[1]
+  const short = args[1].match(/(?:meekojs-)?([^\\\\/]+)-\\d+\\.\\d+\\.\\d+[^\\\\/]*\\.tgz$/)[1]
   if (args.includes('--dry-run')) process.exit(0)
   if (process.env.MOCK_PUBLISH_FAIL_PACKAGE === short) fail(process.env.MOCK_PUBLISH_FAIL_CODE)
   await fetch(registry + '__mock/publish/' + short, { method: 'POST' })
@@ -52,7 +56,8 @@ if (process.env.MOCK_PACK_WRONG_VERSION === short) manifest.version = '0.0.1'
 const work = mkdtempSync(join(resolve(destination), 'pack-'))
 mkdirSync(join(work, 'package'))
 writeFileSync(join(work, 'package/package.json'), JSON.stringify(manifest))
-const out = 'meekojs-' + short + '-' + JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).version + '.tgz'
+const original = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'))
+const out = original.name.replace(/^@/, '').replace('/', '-') + '-' + original.version + '.tgz'
 const tar = spawnSync('tar', ['-czf', join('..', out), 'package'], { cwd: work })
 rmSync(work, { force: true, recursive: true })
 process.exit(tar.status ?? 1)
@@ -73,7 +78,7 @@ function startRegistry() {
 	const server = createServer((request, response) => {
 		const parts = request.url.split('/').filter(Boolean).map(decodeURIComponent)
 		if (parts[0] === '__mock') {
-			add(`@meekojs/${parts[2]}`, process.env.MOCK_VERSION ?? '1.8.0')
+			add(packageName(parts[2]), process.env.MOCK_VERSION ?? '1.8.0')
 			response.end('{}')
 			return
 		}
@@ -122,7 +127,7 @@ function createRepo(version = '1.8.0') {
 	for (const file of ['publish-first.ps1', 'publish-packages.ps1']) copyFileSync(join(scripts, file), join(repo, 'scripts', file))
 	for (const short of order) {
 		mkdirSync(join(repo, 'packages', short), { recursive: true })
-		writeFileSync(join(repo, 'packages', short, 'package.json'), JSON.stringify({ name: `@meekojs/${short}`, version }))
+		writeFileSync(join(repo, 'packages', short, 'package.json'), JSON.stringify({ name: packageName(short), version }))
 	}
 	git(repo, 'init', '-q', '-b', 'main')
 	git(repo, 'add', '.')
@@ -155,7 +160,7 @@ function run(repo, script, args = [], env = {}) {
 				// PowerShell wraps long error messages at the console width.
 				output: output.replace(/\r?\n\s*\|\s+/g, ' '),
 				packs: calls.filter((call) => call[0] === 'pnpm'),
-				published: publishes.map((call) => call[2].match(/meekojs-(.+)-\d+\.\d+\.\d+[^\\/]*\.tgz$/)[1]),
+				published: publishes.map((call) => tarballFolder(call[2])),
 				publishes,
 				status,
 			})
@@ -195,7 +200,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 			assert.equal(call[call.indexOf('--access') + 1], 'public')
 		}
 		assert.match(result.output, /Left to the trusted workflow.*@meekojs\/meeko@1\.8\.0/)
-		for (const short of newPackages) assert.equal(registry.has(`@meekojs/${short}`, '1.8.0'), false)
+		for (const short of newPackages) assert.equal(registry.has(packageName(short), '1.8.0'), false)
 	})
 
 	scenario('-Execute publica los tres nuevos en orden y nunca core', async () => {
@@ -272,7 +277,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 
 			const resumed = await run(repo, 'publish-first.ps1', ['-Execute', '-Resume', ...registryArgs()])
 			assert.equal(resumed.status, 0, resumed.output)
-			assert.deepEqual(resumed.published, ['icon', 'ui'])
+			assert.deepEqual(resumed.published, ['icon', 'ui', 'create-meeko'])
 			assert.match(resumed.output, /Already published; skipping @meekojs\/i18n@1\.8\.0/)
 			assert.equal(registry.has('@meekojs/meeko', '1.8.0'), false)
 		})
@@ -325,7 +330,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 
 	const actions = (tag = 'v1.8.0') => ({ GITHUB_ACTIONS: 'true', GITHUB_REF_NAME: tag, GITHUB_REF_TYPE: 'tag' })
 
-	scenario('-PackOnly empaqueta los cuatro sin tocar npm ni el registro', async () => {
+	scenario('-PackOnly empaqueta los cinco sin tocar npm ni el registro', async () => {
 		registry.state.forcedStatus = 500
 		const directory = join(root, `artifacts-${fixtureId++}`)
 		const result = await run(createRepo(), 'publish-packages.ps1', ['-PackOnly', '-ExpectedVersion', '1.8.0', '-ArtifactDirectory', directory])
@@ -353,7 +358,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 	}
 
 	scenario('-Trusted omite lo publicado y publica core con procedencia, sin empaquetar', async () => {
-		for (const short of newPackages) registry.add(`@meekojs/${short}`, '1.8.0')
+		for (const short of newPackages) registry.add(packageName(short), '1.8.0')
 		const { repo, trusted } = await packForWorkflow()
 		const result = await run(repo, 'publish-packages.ps1', trusted, actions())
 		assert.equal(result.status, 0, result.output)
@@ -366,7 +371,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 	})
 
 	scenario('-Trusted se reejecuta sin publicar dos veces', async () => {
-		for (const short of newPackages) registry.add(`@meekojs/${short}`, '1.8.0')
+		for (const short of newPackages) registry.add(packageName(short), '1.8.0')
 		const { repo, trusted } = await packForWorkflow()
 		await run(repo, 'publish-packages.ps1', trusted, actions())
 		const again = await run(repo, 'publish-packages.ps1', trusted, actions())
@@ -383,7 +388,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 	})
 
 	scenario('-Trusted no empieza si falta un tarball', async () => {
-		for (const short of newPackages) registry.add(`@meekojs/${short}`, '1.8.0')
+		for (const short of newPackages) registry.add(packageName(short), '1.8.0')
 		const { directory, repo, trusted } = await packForWorkflow()
 		rmSync(join(directory, 'meekojs-meeko-1.8.0.tgz'))
 		const result = await run(repo, 'publish-packages.ps1', trusted, actions())
@@ -394,7 +399,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 
 	scenario('-Trusted falla al primer error y conserva el estado para reejecutar', async () => {
 		registry.add('@meekojs/i18n', '1.8.0')
-		for (const short of newPackages) registry.add(`@meekojs/${short}`, '0.9.0')
+		for (const short of newPackages) registry.add(packageName(short), '0.9.0')
 		const { repo, trusted } = await packForWorkflow()
 		const result = await run(repo, 'publish-packages.ps1', trusted, { ...actions(), MOCK_PUBLISH_FAIL_CODE: 'E404', MOCK_PUBLISH_FAIL_PACKAGE: 'icon' })
 		assert.notEqual(result.status, 0)
@@ -417,7 +422,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 	}
 
 	scenario('-Trusted sin -Execute ensaya la publicación desde una rama, sin procedencia', async () => {
-		for (const short of order) registry.add(`@meekojs/${short}`, '1.7.0')
+		for (const short of order) registry.add(packageName(short), '1.7.0')
 		const { repo, trusted } = await packForWorkflow()
 		const rehearsal = trusted.filter((argument) => argument !== '-Execute')
 		const result = await run(repo, 'publish-packages.ps1', rehearsal, { GITHUB_ACTIONS: 'true', GITHUB_REF_NAME: 'chore/ci-local', GITHUB_REF_TYPE: 'branch' })
@@ -427,11 +432,11 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 			assert.ok(call.includes('--dry-run'), call.join(' '))
 			assert.ok(call.includes('--provenance=false'), call.join(' '))
 		}
-		assert.match(result.output, /dry run of 4 packages, nothing was published/)
+		assert.match(result.output, /dry run of 5 packages, nothing was published/)
 	})
 
 	scenario('una prerelease se publica en next y no mueve latest', async () => {
-		for (const short of order) registry.add(`@meekojs/${short}`, '1.7.0')
+		for (const short of order) registry.add(packageName(short), '1.7.0')
 		const { repo, trusted } = await packForWorkflow('1.9.0-rc.1')
 		const result = await run(repo, 'publish-packages.ps1', trusted, { ...actions('v1.9.0-rc.1'), MOCK_VERSION: '1.9.0-rc.1' })
 		assert.equal(result.status, 0, result.output)
@@ -453,7 +458,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 	})
 
 	scenario('-Trusted publica con procedencia un paquete que sólo existe bajo next', async () => {
-		for (const short of order) registry.add(`@meekojs/${short}`, '1.9.0-rc.1')
+		for (const short of order) registry.add(packageName(short), '1.9.0-rc.1')
 		const { repo, trusted } = await packForWorkflow('1.9.0-rc.2')
 		const result = await run(repo, 'publish-packages.ps1', trusted, actions('v1.9.0-rc.2'))
 		assert.equal(result.status, 0, result.output)

@@ -598,7 +598,7 @@ jobs:
           path: .meeko/ci-logs/conformance-*.log
           if-no-files-found: ignore
 
-  # Ensayo de publicación en una PR: lo que `publish.yml` hace sin etiqueta (versiones, formato, los cuatro
+  # Ensayo de publicación en una PR: lo que `publish.yml` hace sin etiqueta (versiones, formato, los cinco
   # tarballs y `npm publish --dry-run`), sin repetir las pruebas que ya
   # corren los demás jobs de este workflow sobre el mismo commit. No publica nada: no tiene `id-token` ni
   # environment. `publish.yml` conserva el flujo completo para etiquetas y para el lanzamiento a mano; antes
@@ -613,12 +613,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Comprobar versión en los cuatro paquetes
+      - name: Comprobar versión en los cinco paquetes
         shell: pwsh
-        # Sin etiqueta, la versión es la de @meekojs/meeko y los cuatro deben coincidir con ella.
+        # Sin etiqueta, la versión es la de @meekojs/meeko y los cinco deben coincidir con ella.
         run: |
           $expected = (Get-Content -Raw 'packages/meeko/package.json' | ConvertFrom-Json).version
-          foreach ($name in @('meeko', 'i18n', 'icon', 'ui')) {
+          foreach ($name in @('meeko', 'i18n', 'icon', 'ui', 'create-meeko')) {
             $manifest = Get-Content -Raw "packages/$name/package.json" | ConvertFrom-Json
             if ($expected -ne $manifest.version -or $manifest.private) {
               throw "La versión $expected no coincide con $($manifest.name) ($($manifest.version))."
@@ -629,7 +629,7 @@ jobs:
         with:
           build: 'true'
       - run: pnpm format:check
-      - name: Empaquetar y comprobar los cuatro tarballs
+      - name: Empaquetar y comprobar los cinco tarballs
         shell: pwsh
         run: ./scripts/publish-packages.ps1 -PackOnly -ExpectedVersion $env:RELEASE_VERSION -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'npm-tarballs')
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
