@@ -13,9 +13,12 @@ import type * as framework_server_tsTypes from '../src/framework-server.ts'
 import type * as node_tsTypes from '../src/node.ts'
 
 import { buildProject } from '../src/framework/project.ts'
+import { withBrowserSession } from './helpers/browser-session.ts'
 import { createTempProject, linkRepositoryPackages } from './helpers/temp-project.ts'
 
-test('Chrome: <component is> with content hydrates it, keeps it reactive and recreates it when is changes', { timeout: 240_000 }, async () => {
+const testTimeoutMs = 240_000
+
+test('Chrome: <component is> with content hydrates it, keeps it reactive and recreates it when is changes', { timeout: testTimeoutMs }, async () => {
 	const project = await createTempProject('component-is-content-e2e')
 	type ServerModule = typeof framework_server_tsTypes
 	type NodeModule = typeof node_tsTypes
@@ -75,33 +78,40 @@ const count = signal(0);
 		assert.match(html, /class="close"/)
 		const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' as const }), headless: true })
 		try {
-			const page = await browser.newPage()
-			const errors: string[] = []
-			page.on('pageerror', (error) => errors.push(error.message))
-			page.on('console', (message) => {
-				if (message.type() === 'error') errors.push(message.text())
-			})
-			await page.goto(origin, { waitUntil: 'domcontentloaded' })
-			await page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
-			// The SSR nodes of the content stay and react to the parent's state.
-			await page.evaluate(() => ((globalThis as typeof globalThis & { __body?: Element | null }).__body = document.querySelector('p.body')))
-			await page.locator('#inc').click()
-			assert.equal(await page.locator('p.body').textContent(), 'Cuenta 1')
-			assert.equal(await page.locator('aside h2').textContent(), 'T1')
-			assert.equal(await page.evaluate(() => (globalThis as typeof globalThis & { __body?: Element | null }).__body === document.querySelector('p.body')), true)
-			// The named snippet receives the child's function.
-			await page.locator('button.close').click()
-			assert.equal(await page.locator('aside em.closed').textContent(), '1')
-			// Changing is releases the old content and renders it again in the new component.
-			await page.locator('#swap').click()
-			assert.equal(await page.locator('aside').count(), 0)
-			assert.equal(await page.locator('section.sheet p.body').textContent(), 'Cuenta 1')
-			assert.equal(await page.evaluate(() => (globalThis as typeof globalThis & { __contentReleases?: number }).__contentReleases), 1)
-			await page.locator('button.close').click()
-			assert.equal(await page.locator('section.sheet em.closed').textContent(), '10')
-			await page.locator('#inc').click()
-			assert.equal(await page.locator('i.probe').textContent(), '2')
-			assert.deepEqual(errors, [])
+			await withBrowserSession(
+				'chromium-component-is-content',
+				async () => browser,
+				async (session) => {
+					const page = await session.newPage()
+					const errors: string[] = []
+					page.on('pageerror', (error) => errors.push(error.message))
+					page.on('console', (message) => {
+						if (message.type() === 'error') errors.push(message.text())
+					})
+					await page.goto(origin, { waitUntil: 'domcontentloaded' })
+					await page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
+					// The SSR nodes of the content stay and react to the parent's state.
+					await page.evaluate(() => ((globalThis as typeof globalThis & { __body?: Element | null }).__body = document.querySelector('p.body')))
+					await page.locator('#inc').click()
+					assert.equal(await page.locator('p.body').textContent(), 'Cuenta 1')
+					assert.equal(await page.locator('aside h2').textContent(), 'T1')
+					assert.equal(await page.evaluate(() => (globalThis as typeof globalThis & { __body?: Element | null }).__body === document.querySelector('p.body')), true)
+					// The named snippet receives the child's function.
+					await page.locator('button.close').click()
+					assert.equal(await page.locator('aside em.closed').textContent(), '1')
+					// Changing is releases the old content and renders it again in the new component.
+					await page.locator('#swap').click()
+					assert.equal(await page.locator('aside').count(), 0)
+					assert.equal(await page.locator('section.sheet p.body').textContent(), 'Cuenta 1')
+					assert.equal(await page.evaluate(() => (globalThis as typeof globalThis & { __contentReleases?: number }).__contentReleases), 1)
+					await page.locator('button.close').click()
+					assert.equal(await page.locator('section.sheet em.closed').textContent(), '10')
+					await page.locator('#inc').click()
+					assert.equal(await page.locator('i.probe').textContent(), '2')
+					assert.deepEqual(errors, [])
+				},
+				{ timeout: testTimeoutMs },
+			)
 		} finally {
 			await browser.close()
 		}
