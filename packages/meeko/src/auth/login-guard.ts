@@ -219,6 +219,7 @@ export class LoginGuard {
 	private readonly namespace: string
 	private readonly maxIdentifierLength: number
 	private readonly now: () => number
+	private readonly options: LoginGuardOptions
 
 	/**
 	 * @param options Contador, límites, ventana y tiempos.
@@ -239,6 +240,28 @@ export class LoginGuard {
 		if (typeof namespace !== 'string' || !/^[\w.:-]{1,64}$/.test(namespace)) throw new TypeError('LoginGuard namespace must be 1 to 64 letters, digits, "_", ".", ":" or "-"')
 		this.namespace = namespace
 		this.now = options.now ?? (() => performance.now())
+		this.options = options
+	}
+
+	/**
+	 * Otra guarda con los mismos contador, límites y tiempos, pero con sus propios contadores: un
+	 * identificador que se cuenta en una no cuenta en la otra.
+	 *
+	 * @param namespace El nombre de los contadores de la guarda nueva.
+	 * @returns La guarda nueva.
+	 * @throws {TypeError} Si `namespace` no es válido.
+	 * @since 2.5.0
+	 * @example
+	 * ```ts
+	 * import { LoginGuard } from "@meekojs/meeko/auth";
+	 *
+	 * declare const sessions: import("@meekojs/meeko/server").SessionManager;
+	 * const login = new LoginGuard({ counter: sessions });
+	 * const mfa = login.withNamespace("mfa");
+	 * ```
+	 */
+	withNamespace(namespace: string): LoginGuard {
+		return new LoginGuard({ ...this.options, namespace })
 	}
 
 	/**
