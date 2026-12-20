@@ -8,6 +8,7 @@ import type { AccountExtra, AccountRecord, AccountStore, PublicAccount } from '.
 import type { LoginAttemptContext, LoginGuard } from './login-guard'
 
 import { ApiError } from '../server/errors'
+import { isWellFormedText } from '../server/runtime/well-formed'
 import { publicAccount } from './account-store'
 import { normalizeLoginIdentifier } from './login-guard'
 
@@ -107,7 +108,10 @@ export interface PasswordPolicy {
 export interface AccountsOptions<X extends AccountExtra = AccountExtra, D = { user: string }> {
 	/** Dónde viven las cuentas. */
 	readonly store: AccountStore<X>
-	/** Guarda de los intentos de entrada y de la contraseña actual al cambiarla. */
+	/**
+	 * Guarda de los intentos de entrada. La contraseña actual de `changePassword` se cuenta con una
+	 * copia suya de namespace `password`, así que un inicio de sesión no gasta sus intentos.
+	 */
 	readonly guard: LoginGuard
 	/** Cómo calcular y comprobar los hashes. */
 	readonly passwords: PasswordHasher
@@ -227,7 +231,8 @@ export interface Accounts<X extends AccountExtra = AccountExtra, D = { user: str
 	/**
 	 * Comprueba las credenciales con la guarda y abre una sesión nueva (otro ID y otro token CSRF)
 	 * para la cuenta. Una cuenta que no existe, desactivada o sin contraseña responde igual que una
-	 * contraseña incorrecta, tras comparar con un hash ficticio.
+	 * contraseña incorrecta, tras comparar con un hash ficticio. Si la contraseña cambia o la cuenta
+	 * se desactiva mientras se comprueba, la sesión recién abierta se cierra y responde `401`.
 	 * @throws {ApiError} `INVALID_CREDENTIALS` (`401`) o `RATE_LIMITED` (`429`, con `Retry-After`).
 	 */
 	login(context: AccountsContext<D>, input: AccountCredentials): Promise<{ readonly account: PublicAccount<X> }>
@@ -240,7 +245,8 @@ export interface Accounts<X extends AccountExtra = AccountExtra, D = { user: str
 	/**
 	 * Cambia la contraseña de la cuenta de la sesión: exige la actual (contada por la guarda), guarda
 	 * el hash nuevo, revoca las demás sesiones, rota la de la petición y revoca los tokens pendientes
-	 * de `tokens`.
+	 * de `tokens`. Si falla una de esas revocaciones, la otra se intenta igual y el error llega después
+	 * de guardar el hash: la contraseña ya es la nueva.
 	 * @throws {ApiError} `UNAUTHENTICATED` (`401`), `INVALID_CREDENTIALS` (`401`), `RATE_LIMITED` (`429`) o `CONFLICT` (`409`) si la cuenta cambió a la vez.
 	 */
 	changePassword(context: AccountsContext<D>, input: AccountPasswordChange): Promise<{ readonly account: PublicAccount<X> } | { readonly error: 'weak-password' }>
@@ -294,6 +300,8 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 	if (typeof options.guard?.attempt !== 'function') throw new TypeError('createAccounts needs a LoginGuard')
 	if (typeof options.passwords?.hash !== 'function' || typeof options.passwords.verify !== 'function') throw new TypeError('createAccounts needs passwords with hash and verify')
 	const { store, guard, passwords } = options
+	// Its own counters: a login with the identifier of a password change must not spend its attempts.
+	const passwordGuard = guard.withNamespace('password')
 	const minLength = options.password?.minLength ?? defaultMinLength
 	const maxBytes = options.password?.maxLength ?? defaultMaxBytes
 	if (!Number.isSafeInteger(minLength) || minLength < 1) throw new RangeError('createAccounts password.minLength must be a positive integer')
@@ -314,10 +322,14 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 	}
 
 	/** Whether `password` can be hashed at all, before spending any hash on it. */
-	const fits = (password: unknown): password is string => typeof password === 'string' && password.length > 0 && byteLength(password) <= maxBytes
+	// UTF-8 takes at least one byte per UTF-16 unit, so a longer string is never encoded.
+	const fits = (password: unknown): password is string => typeof password === 'string' && password.length > 0 && password.length <= maxBytes && byteLength(password) <= maxBytes
+
+	/** Whether a new password has the allowed length, before any hash or breach lookup. */
+	const allowedLength = (password: unknown): password is string => fits(password) && [...password].length >= minLength
 
 	async function acceptable(password: unknown): Promise<boolean> {
-		if (!fits(password) || [...password].length < minLength) return false
+		if (!allowedLength(password)) return false
 		return !(await options.password?.isBreached?.(password))
 	}
 
@@ -340,7 +352,7 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 	return {
 		async register(context, input) {
 			const email = typeof input?.email === 'string' && input.email.length <= maxEmailLength * 4 ? normalizeLoginIdentifier(input.email) : ''
-			if (email.length === 0 || email.length > maxEmailLength || !emailPattern.test(email)) return { error: 'invalid-email' }
+			if (email.length === 0 || email.length > maxEmailLength || !emailPattern.test(email) || !isWellFormedText(email)) return { error: 'invalid-email' }
 			let extra: X | undefined
 			if (options.extra) {
 				const checked = await options.extra['~standard'].validate(input.extra ?? {})
@@ -368,16 +380,27 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 				const valid = fits(password) && (await passwords.verify(password, hash))
 				return valid && found && stored !== null ? found : undefined
 			})
+			let verified = account.passwordHash
 			// Best effort: an outdated hash that cannot be replaced now will be on the next login.
-			if (account.passwordHash && passwords.needsRehash?.(account.passwordHash) && fits(password)) {
-				try {
+			try {
+				if (account.passwordHash && passwords.needsRehash?.(account.passwordHash) && fits(password)) {
 					const passwordHash = await passwords.hash(password)
-					await store.update(account.id, { passwordHash }, { expectedUpdatedAt: account.updatedAt })
-				} catch {
-					// ignored on purpose
+					const updated = await store.update(account.id, { passwordHash }, { expectedUpdatedAt: account.updatedAt })
+					if (updated) verified = updated.passwordHash
 				}
+			} catch {
+				// ignored on purpose
 			}
-			return { account: await signIn(context, account) }
+			const visible = await signIn(context, account)
+			// The password may have changed, or the account been disabled, while it was being checked.
+			// The new session exists by now, so a change that comes later revokes it; one that came
+			// before is seen here, and the session that it could not revoke is closed.
+			const latest = await store.findById(account.id)
+			if (!latest || latest.disabledAt !== null || latest.passwordHash !== verified) {
+				await context.session.revoke()
+				throw new ApiError('INVALID_CREDENTIALS', 401)
+			}
+			return { account: visible }
 		},
 
 		async logout(context, logoutOptions = {}) {
@@ -398,8 +421,11 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 			// A session of a deleted or disabled account is not an account that can change anything.
 			if (!account || account.disabledAt !== null) throw new ApiError('UNAUTHENTICATED', 401)
 			const current = input?.current
-			// The current password is throttled like a login, on its own counter subject.
-			await guard.attempt(context, `password:${account.id}`, async () => {
+			// A length the policy refuses says nothing about the current password: checked first, it
+			// does not spend an attempt of the guard.
+			if (!allowedLength(input?.next)) return { error: 'weak-password' }
+			// The current password is throttled like a login, on counters of its own.
+			await passwordGuard.attempt(context, account.id, async () => {
 				const hash = account.passwordHash ?? (await dummyHash())
 				const valid = fits(current) && (await passwords.verify(current, hash))
 				return valid && account.passwordHash !== null ? true : undefined
@@ -408,9 +434,10 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 			const passwordHash = await passwords.hash(input.next)
 			const updated = await store.update(account.id, { passwordHash }, { expectedUpdatedAt: account.updatedAt })
 			if (!updated) throw new ApiError('CONFLICT', 409)
-			// The password is the new one: every other way in is closed, and so is the old cookie.
-			await context.session.revokeOthers()
-			await options.tokens?.revokeSubject(account.id)
+			// The password is the new one: every other way in is closed, and so is the old cookie. Both
+			// are tried even if one fails.
+			const revoked = await Promise.allSettled([context.session.revokeOthers(), options.tokens?.revokeSubject(account.id)])
+			for (const result of revoked) if (result.status === 'rejected') throw result.reason
 			return { account: publicAccount(updated) }
 		},
 	}
