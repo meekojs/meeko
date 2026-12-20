@@ -1,5 +1,5 @@
 {
-	"version": "2.4.0",
+	"version": "2.5.0",
 	"pieces": [
 		{ "id": "@meekojs/ui", "kind": "module", "audience": "app", "since": "1.8.0", "summary": "The Meeko module of the UI kit: registers the `UI*` components and the Tailwind styles, and types its options and tokens.", "guide": "tooling#@meekojs/ui" },
 		{ "id": "@meekojs/ui/runtime", "kind": "module", "audience": "app", "since": "1.8.0", "summary": "Composables, utilities and the `UI<Name>Props` types: `useModal`, `useModalParam`, `copyText` and `withViewTransition`." },
