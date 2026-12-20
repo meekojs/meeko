@@ -1,0 +1,52 @@
+{
+	"name": "create-meeko",
+	"version": "2.4.0",
+	"description": "Creates a Meeko full-stack project: npm create meeko.",
+	"keywords": [
+		"meeko",
+		"create",
+		"scaffold",
+		"starter",
+		"template"
+	],
+	"homepage": "https://meekojs.com",
+	"bugs": {
+		"url": "https://github.com/meekojs/meeko/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/meekojs/meeko.git",
+		"directory": "packages/create-meeko"
+	},
+	"license": "MIT",
+	"type": "module",
+	"bin": {
+		"create-meeko": "dist/index.js"
+	},
+	"files": [
+		"dist/",
+		"README.md",
+		"LICENSE",
+		"CHANGELOG.md"
+	],
+	"scripts": {
+		"build": "node scripts/build.mjs",
+		"check": "node ../../scripts/typecheck.mjs -p tsconfig.json",
+		"lint": "eslint .",
+		"prepack": "pnpm run build",
+		"test": "pnpm run build && node --test tests/*.test.mjs"
+	},
+	"devDependencies": {
+		"@meekojs/meeko": "workspace:*",
+		"@types/node": "catalog:",
+		"esbuild": "catalog:",
+		"typescript": "catalog:"
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	}
+}

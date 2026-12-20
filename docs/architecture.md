@@ -10,6 +10,7 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. El detalle de cada p
 | `packages/ui`           | `@meekojs/ui`        | Público | Componentes `.meeko`, temas y tokens. Única fuente de diseño.                                                            |
 | `packages/i18n`         | `@meekojs/i18n`      | Público | Catálogos tipados, runtime y módulo de traducción.                                                                       |
 | `packages/icon`         | `@meekojs/icon`      | Público | Iconos de Iconify y SVG propios, resueltos al compilar.                                                                  |
+| `packages/create-meeko` | `create-meeko`       | Público | `npm create meeko`: incrusta la plantilla de `meeko init-framework`, sin dependencias en ejecución.                      |
 | `packages/ai`           | `@meekojs/ai`        | Privado | Chat con Claude: cliente de servidor y `useChat`. En desarrollo (0.x).                                                   |
 | `packages/utils`        | `@meekojs/utils`     | Privado | Utilidades genéricas; sólo `./server` depende del núcleo. Se consume como TypeScript, sin build.                         |
 | `packages/docs`         | `meeko-docs`         | Privado | Shell y componentes `Docs*` compartidos por las webs.                                                                    |
@@ -27,6 +28,7 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. El detalle de cada p
 ## Dependencias entre piezas
 
 - Los paquetes opcionales dependen del núcleo. El núcleo no depende en ejecución de ninguno de ellos.
+- `create-meeko` no depende del núcleo en ejecución: su build empaqueta `packages/meeko/src/framework/init.ts` y `deploy-docker.ts`, así que esos módulos sólo pueden importar `node:*` y módulos del núcleo que se puedan empaquetar.
 - Dentro del núcleo, las capas de `packages/meeko/src` sólo importan hacia abajo: véase [packages/meeko/AGENTS.md](../packages/meeko/AGENTS.md).
 - Las apps no definen diseño: si falta un color, un tamaño o un componente, se añade a `packages/ui`.
 - Un texto de la documentación del framework se cambia en la base de datos, no en el repositorio. Las guías, la referencia, sus traducciones y los archivos del skill viven en PostgreSQL; `docs/` sólo guarda documentos operativos.

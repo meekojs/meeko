@@ -24,7 +24,7 @@ Si cambias algo que estos archivos describen, actualízalos en el mismo commit. 
 
 ## Mapa
 
-- `packages/`: `meeko` (núcleo), `ui`, `i18n` e `icon` se publican en npm; `ai`, `utils`, `docs` y `docs-content` son privados.
+- `packages/`: `meeko` (núcleo), `ui`, `i18n` e `icon` se publican en npm; `create-meeko` (la orden `npm create meeko`) también, aún fuera de la publicación coordinada ([#672](https://github.com/meekojs/meeko/issues/672)); `ai`, `utils`, `docs` y `docs-content` son privados.
 - `apps/`: `meeko`, `ui` e `i18n` son las webs públicas; `dashboard`, la administración.
 - `docs/`: sólo documentos operativos. El texto de la documentación pública y el del skill viven en PostgreSQL.
 - `assets/brand/`, `scripts/`, `deploy/`, `plugins/meeko/`: marca, automatización, despliegue y plugin para agentes.
@@ -36,7 +36,7 @@ Requiere Node.js 24+ y pnpm 12.14.0. En Windows usa PowerShell 7. Ejecuta desde 
 - `pnpm install`: instala el workspace.
 - `pnpm build`: construye todo; `pnpm build:packages` y `pnpm build:apps` seleccionan.
 - `pnpm dev`: las cuatro apps en paralelo; `pnpm dev:site`, `dev:ui`, `dev:i18n` y `dev:dashboard`, una sola.
-- `pnpm check`: tipos de los cuatro paquetes públicos. Para otro, `pnpm -F <paquete> check`. Usa `bun check` si Bun está instalado ([docs/conventions.md](docs/conventions.md#desarrollo-local)).
+- `pnpm check`: tipos de los paquetes públicos. Para otro, `pnpm -F <paquete> check`. Usa `bun check` si Bun está instalado ([docs/conventions.md](docs/conventions.md#desarrollo-local)).
 - `pnpm test:changed`: sólo las pruebas asociadas a los archivos editados.
 - `pnpm lint` y `pnpm format:check`: lint y formato.
 

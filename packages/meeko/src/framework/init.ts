@@ -132,16 +132,31 @@ function record(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/** Options of {@link initFrameworkProject}. */
+export interface InitFrameworkOptions {
+	/**
+	 * Version of `@meekojs/meeko` that the project pins. By default, the one of this package; `create-meeko`,
+	 * which bundles this module, passes its own (both are released together).
+	 */
+	meekoVersion?: string
+}
+
+/** Version of the `@meekojs/meeko` package this module belongs to. */
+async function ownMeekoVersion(): Promise<string> {
+	const metadata: unknown = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'))
+	if (!record(metadata) || typeof metadata.version !== 'string') throw new Error('No se puede leer la versión del paquete de Meeko')
+	return metadata.version
+}
+
 /** Creates a framework project without overwriting unrelated user files. */
-export async function initFrameworkProject(directory: string): Promise<string> {
+export async function initFrameworkProject(directory: string, options: InitFrameworkOptions = {}): Promise<string> {
 	const target = resolve(directory)
 	const name =
 		basename(target)
 			.toLowerCase()
 			.replace(/[^a-z0-9._-]+/g, '-')
 			.replace(/^[._-]+|[._-]+$/g, '') || 'meeko-app'
-	const metadata: unknown = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'))
-	if (!record(metadata) || typeof metadata.version !== 'string') throw new Error('No se puede leer la versión del paquete de Meeko')
+	const version = options.meekoVersion ?? (await ownMeekoVersion())
 	// The same destinations as `meeko init`.
 	const entries = await scaffoldDestinationEntries(target)
 	const existing: unknown = entries.includes('package.json') ? JSON.parse(await readFile(join(target, 'package.json'), 'utf8')) : {}
@@ -168,7 +183,7 @@ export async function initFrameworkProject(directory: string): Promise<string> {
 		type: 'module',
 		engines: { ...(record(existing.engines) ? existing.engines : {}), node: '>=24' },
 		scripts: { ...oldScripts, ...scripts },
-		dependencies: { ...(existing.dependencies as Record<string, unknown> | undefined), '@meekojs/meeko': metadata.version },
+		dependencies: { ...(existing.dependencies as Record<string, unknown> | undefined), '@meekojs/meeko': version },
 		devDependencies: {
 			...(existing.devDependencies as Record<string, unknown> | undefined),
 			'@types/node': '^24.0.0',
@@ -182,7 +197,7 @@ export async function initFrameworkProject(directory: string): Promise<string> {
 		await mkdir(dirname(output), { recursive: true })
 		await writeFile(output, content, { encoding: 'utf8', flag: 'wx' })
 	}
-	await writeSupplyChainFiles(target, metadata.version, entries, existing.packageManager, { securityReview: true })
+	await writeSupplyChainFiles(target, version, entries, existing.packageManager, { securityReview: true })
 	await writeFile(join(target, 'package.json'), JSON.stringify(manifest, null, 2) + '\n', {
 		encoding: 'utf8',
 		flag: entries.includes('package.json') ? 'w' : 'wx',

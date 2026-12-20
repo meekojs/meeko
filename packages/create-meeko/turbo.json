@@ -1,0 +1,10 @@
+{
+	"extends": ["//"],
+	"tasks": {
+		"build": {
+			// The bundle carries the starter of the core (src/cli.ts imports packages/meeko/src/framework), which is
+			// none of this package's files: without it, a cached dist would keep an old starter.
+			"inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/meeko/src/**"]
+		}
+	}
+}

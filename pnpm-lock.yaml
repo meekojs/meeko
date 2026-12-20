@@ -638,6 +638,21 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
+  packages/create-meeko:
+    devDependencies:
+      '@meekojs/meeko':
+        specifier: workspace:*
+        version: link:../meeko
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.2
+      esbuild:
+        specifier: 'catalog:'
+        version: 0.28.2
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
   packages/docs:
     dependencies:
       '@meekojs/i18n':

@@ -165,7 +165,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
-      - name: Test UI, i18n and icon
+      - name: Test UI, i18n, icon and create-meeko
         if: needs.changes.outputs.core == 'true'
         shell: pwsh
         run: |

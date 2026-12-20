@@ -75,7 +75,7 @@ export const jobs = [
 	{
 		id: 'core-tests',
 		steps: [
-			{ name: 'UI, i18n e icon', command: pnpm('run', 'test:packages'), timeout: 45 },
+			{ name: 'UI, i18n, icon y create-meeko', command: pnpm('run', 'test:packages'), timeout: 45 },
 			{ name: 'web pública', command: pnpm('-F', 'meeko-site', 'run', 'test') },
 			{ name: 'contenido de la documentación', command: pnpm('-F', 'meeko-docs-content', 'run', 'test') },
 			{ name: 'módulo de documentación', command: pnpm('-F', 'meeko-docs', 'run', 'test') },
