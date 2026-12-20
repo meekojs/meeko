@@ -4,9 +4,10 @@ import type { RequestContext } from './runtime/request-context'
 import type { Output, Schema } from './schema'
 
 import { serializeJson } from '../core/server'
-import { ApiError, InvalidInputError, normalizeServerError, publicIssues, sentDetails, sentIssues } from './errors'
+import { ApiError, InvalidInputError, normalizeServerError, publicIssues, sentDetails, sentIssues, SessionSecurityError } from './errors'
 import { setInvalidationHeader } from './invalidation'
 import { enforcePermissions, requiresUser } from './runtime/access'
+import { warnOnce } from './runtime/env'
 import { countRateLimit, rateLimitKey, rateLimitSettings, rateLimitSubject, retryAfterSeconds } from './runtime/rate-limit'
 import { applyResponseState, responseStateOf, sessionOf } from './runtime/request-context'
 import { isAuthenticated, isSessionOriginAllowed, type SessionManager, settleSessionOrigin } from './runtime/sessions'
@@ -282,6 +283,16 @@ export function askedWhoCalls(context: RequestContext<unknown, unknown>): boolea
 }
 
 /**
+ * `origin: "none"` only exempts a request without a session. One that carries the session cookie (a browser
+ * extension's `fetch` while the user is signed in) is refused with `INVALID_ORIGIN`, and production would leave no
+ * trace of why: this warns once per Origin, in every environment.
+ */
+export function warnOriginNoneWithSession(request: Request): void {
+	const origin = request.headers.get('origin') ?? 'ninguno'
+	warnOnce(`origin-none-session:${origin}`, `[meeko] Mutación rechazada (403 INVALID_ORIGIN) en una ruta con origin: "none": la petición trae la cookie de sesión de Meeko y, con sesión, su Origin (${origin}) debe estar permitido. Un cliente que no sea la propia web (extensión, otra app del navegador) debe llamar con credentials: "omit".`)
+}
+
+/**
  * Runs the guards of a route and returns its context with `auth.subject`: what `authorize`
  * returned in `{ subject }`, or `undefined`. It is the same context object, so `getRequestContext()`
  * in the handler sees it too; every dispatch has its own context.
@@ -302,7 +313,12 @@ export async function guard<S, Subject = unknown>(definition: Guarded<S>, contex
 	// An explicit, documented opt-out for webhooks and public APIs: no anonymous Origin check, and
 	// session.create() skips its login CSRF check. A request with a session still needs Origin and CSRF.
 	if (definition.origin === 'none') session[settleSessionOrigin]?.('exempt')
-	sessions.assertMutationAllowed(withCsrfHeader(request, formCsrf), session, mutating)
+	try {
+		sessions.assertMutationAllowed(withCsrfHeader(request, formCsrf), session, mutating)
+	} catch (error) {
+		if (definition.origin === 'none' && mutation && error instanceof SessionSecurityError && error.code === 'INVALID_ORIGIN') warnOriginNoneWithSession(request)
+		throw error
+	}
 	// Before auth and authorize: a flood of anonymous requests is limited too. A native form counted
 	// it already, before reading its body.
 	const limit = rateLimited ? undefined : routeRateLimit(definition, context, mutation)

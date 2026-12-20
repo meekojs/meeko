@@ -199,7 +199,11 @@ export interface ApiRouteDefinition<P extends Schema | undefined, Q extends Sche
 	 * `application/x-www-form-urlencoded`), APIs públicas y clientes que no envían `Origin`, y
 	 * permite que `session.create()` cree una sesión sin un `Origin` permitido. Expone la ruta al
 	 * CSRF y al *login CSRF*: úsela sólo con otra prueba de que la petición no viene de otra web,
-	 * como una firma o un token. Una petición con sesión sigue exigiendo `Origin` y el token CSRF.
+	 * como una firma o un token. Una petición con sesión sigue exigiendo `Origin` y el token CSRF: si
+	 * el cliente no es la propia web (una extensión del navegador, otra app en el mismo navegador) y
+	 * el usuario tiene abierta una sesión, `fetch` envía la cookie y la ruta responde
+	 * `403 INVALID_ORIGIN`; ese cliente debe llamar con `credentials: "omit"`. El rechazo deja un
+	 * aviso en el registro, una vez por `Origin`, también en producción.
 	 */
 	origin?: 'required' | 'none'
 	/**

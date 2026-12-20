@@ -4,6 +4,7 @@ import test from 'node:test'
 import type { AppManifest, Schema, ServerApp, ServerAppOptions, ServerPlatform } from '../src/framework-server.ts'
 
 import { createLocalCalls, createRequestContext, createServerApp, defineApiRoute, defineRpc, dispatchApiRoute, dispatchRpc, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
+import { resetEnvWarnings, setWarningSink } from '../src/server/runtime/env.ts'
 
 // Since 1.8 every mutation checks Origin by default, with or without a session.
 
@@ -334,5 +335,29 @@ test('the low-level dispatchers apply the same default, for every host and adapt
 		assert.equal((await dispatchApiRoute(route, createRequestContext(apiRequest, {}, await sessions.load(apiRequest)), sessions)).status, status, JSON.stringify(headers))
 		const rpcRequest = request('/_meeko/rpc/items/add', headers)
 		assert.equal((await dispatchRpc(rpc, createRequestContext(rpcRequest, {}, await sessions.load(rpcRequest)), sessions)).status, status, JSON.stringify(headers))
+	}
+})
+
+test('origin: "none" with a session cookie refused for its Origin leaves a warning once per Origin, also in production', async () => {
+	const warnings: string[] = []
+	resetEnvWarnings()
+	setWarningSink((_key, message) => warnings.push(message))
+	const server = await app()
+	try {
+		const login = await send(server, '/api/login', 'POST', { origin: own })
+		const cookie = login.headers.get('set-cookie')!.split(';')[0]!
+		const { csrf } = (await login.json()) as { csrf: string }
+		const extension = { cookie, 'x-meeko-csrf': csrf, origin: 'chrome-extension://abc' }
+		for (let attempt = 0; attempt < 2; attempt++) assert.equal((await send(server, '/api/webhook', 'POST', extension)).status, 403)
+		assert.equal(warnings.length, 1)
+		assert.match(warnings[0]!, /origin: "none"/)
+		assert.match(warnings[0]!, /credentials: "omit"/)
+		// The same request without the cookie is exempt and warns nothing.
+		assert.equal((await send(server, '/api/webhook', 'POST', { origin: 'chrome-extension://abc' })).status, 200)
+		assert.equal(warnings.length, 1)
+	} finally {
+		setWarningSink(undefined)
+		resetEnvWarnings()
+		await server.close()
 	}
 })
