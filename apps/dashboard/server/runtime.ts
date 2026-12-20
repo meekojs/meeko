@@ -3,7 +3,7 @@ import { defineServerRuntime } from '@meekojs/meeko/server'
 import { dashboardSessionSchemaProblem } from 'meeko-docs-content/db'
 
 import { assertProductionAuth, authConfig } from './dashboard/auth'
-import { retiredTokenWarning } from './dashboard/errors-mcp'
+import { createMcpOAuth, mcpResource } from './dashboard/mcp'
 import { createDashboard } from './dashboard/services'
 import { createDashboardSessions } from './dashboard/sessions'
 
@@ -19,9 +19,8 @@ const schemaCheckMs = 15_000
 export default defineServerRuntime(async ({ env, production, prerendering, root }) => {
 	const serving = production && !prerendering
 	const auth = authConfig(env)
-	const retiredToken = retiredTokenWarning(env)
-	if (retiredToken) console.warn(`[dashboard] ${retiredToken}`)
 	if (serving) assertProductionAuth(auth, env)
+	const resource = mcpResource(env, serving)
 	const dashboard = createDashboard(env, root === undefined ? {} : { root })
 	// Without DATABASE_URL (development only) the sessions live in memory; the pages say why the
 	// data is missing.
@@ -48,10 +47,14 @@ export default defineServerRuntime(async ({ env, production, prerendering, root 
 		}
 	}
 	const sessions = createDashboardSessions(auth, database, serving)
+	// The OAuth server of `POST /api/mcp`: Meeko serves its endpoints, and the route checks its tokens.
+	const mcpOAuth = createMcpOAuth(auth, database, resource)
 	return {
 		sessions: sessions.manager,
+		mcpOAuth,
 		services: {
 			dashboard,
+			mcpOAuth,
 			// The guard of the login counts in the same store as the route's `rateLimit`: the failures
 			// of a user name and of a client (`DASHBOARD_LOGIN_USER_LIMIT`, `DASHBOARD_LOGIN_WINDOW`).
 			auth: { config: auth, sessions: sessions.manager, login: new LoginGuard({ counter: sessions.manager, limit: auth.userLimit, window: auth.windowMs }) },

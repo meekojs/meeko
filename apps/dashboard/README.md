@@ -39,7 +39,7 @@ La base debe tener el esquema aplicado (`pnpm -F meeko-site run db:migrate`). Si
 
 ## Seguridad
 
-- **Login obligatorio.** Todas las páginas, las RPC y la API, y por tanto los procesos hijo que lanzan, exigen la sesión del administrador; solo quedan abiertos `/login`, `POST /api/auth/login`, la RPC `auth/session` (dice quién está conectado en la petición, o `null`), los recursos estáticos, `POST /api/monitoring/ingest`, que no lleva sesión ni `Origin` porque la llaman otros servidores (la autentica la clave de su proyecto; véase «Monitorización de errores»), y `/api/mcp` y `/api/docs/mcp`, que autentican las claves de `meeko_api_keys`, cada uno las suyas (véanse «Errores desde Claude Code» y «Documentación desde Claude Code»). Véase «F5: autenticación».
+- **Login obligatorio.** Todas las páginas, las RPC y la API, y por tanto los procesos hijo que lanzan, exigen la sesión del administrador; solo quedan abiertos `/login`, `POST /api/auth/login`, la RPC `auth/session` (dice quién está conectado en la petición, o `null`), los recursos estáticos, `POST /api/monitoring/ingest`, que no lleva sesión ni `Origin` porque la llaman otros servidores (la autentica la clave de su proyecto; véase «Monitorización de errores»), `/api/mcp`, que autentica el token OAuth que el administrador concede a un cliente, y los endpoints de ese OAuth en `/_meeko/oauth/*` y `/.well-known/*`, cuyo consentimiento sí pide la sesión (véase «Claude y el dashboard»). Véase «F5: autenticación».
 - **`Host` permitido.** `server/middleware/10-host.ts` rechaza con `421` las peticiones cuyo `Host` no sea `127.0.0.1`, `localhost`, `[::1]` o uno de `DASHBOARD_ALLOWED_HOSTS`. Así, una web que resuelva su propio dominio al servidor (DNS rebinding) no puede leer el dashboard. Con `meeko dev` (`NODE_ENV=development`, que Vite fija si no está definido) pasa además cualquier nombre `*.localhost`, como el `dashboard.meeko.localhost` que da portless (`dev.portless` en `meeko.config.ts`): un navegador resuelve todo `*.localhost` a loopback sin consultar el DNS (RFC 6761), así que ninguna web ajena puede poseer ese nombre y el ataque de rebinding, que necesita que el dominio del atacante llegue a este servidor, no cabe; el nombre se compara entero (`localhost.evil.example` se rechaza). En producción, o con `NODE_ENV` sin definir o distinto de `development`, `x.localhost` se rechaza igual que cualquier otro nombre: hay que listarlo en `DASHBOARD_ALLOWED_HOSTS`. Los clientes que no son navegadores pueden enviar cualquier `Host` a un socket de loopback con o sin esta regla; el `Host` no autentica, y el login protege cada página.
 - **Origen y CSRF en las acciones.** Toda mutación comprueba `Origin` (Meeko 1.8 lo hace por defecto; las RPC que cambian datos, la exportación y la vista previa lo declaran además con `origin: 'required'`), y con sesión también el token CSRF (`x-meeko-csrf`, o el campo `_csrf` de un formulario nativo). Otra web no puede lanzarlas desde el navegador.
 
@@ -71,50 +71,44 @@ Con `MEEKO_MONITORING_SAMPLE` (de `0` a `1`, desde `@meekojs/meeko` 2.0), la apl
 - Las medidas llegan como histogramas, que se suman por día UTC en `monitoring_performance_days` (migración `017_monitoring_performance`). El percentil se calcula al leer, con un error máximo del 5 %.
 - Cada lote borra los días de su proyecto con más de 90 (`performanceRetentionDays`). Un proyecto guarda como mucho 2000 pares de métrica y ruta al día (`maxPerformanceRoutes`); pasado el tope, sólo suman los que ya tiene.
 
-### Errores desde Claude Code (MCP)
+## Claude y el dashboard (MCP)
 
-`POST /api/mcp` es un servidor MCP (`defineMcpServer` de Meeko, sin sesión) para que Claude Code, dentro del repositorio de una aplicación, lea sus errores y los arregle sin copiar nada del dashboard. Tiene cuatro herramientas:
+`POST /api/mcp` es el servidor MCP del dashboard (`defineMcpServer` de Meeko): Claude lee y resuelve los errores de las aplicaciones y documenta un cambio en el momento de hacerlo, sin copiar nada del dashboard. Es privado y no comparte nada con el MCP público de `meekojs.com` (`apps/meeko/README.md`), que solo lee.
+
+### Conectarlo
+
+Se conecta con OAuth (`mcpOAuthServer` de Meeko, en `server/dashboard/mcp.ts`), sin claves que crear ni copiar:
+
+1. Aplica la migración `023_mcp_oauth` (`pnpm -F meeko-site run db:migrate`; el release de una entrega lo hace solo).
+2. En claude.ai, **Ajustes → Conectores → Añadir conector personalizado**, con la URL `https://dashboard.meekojs.com/api/mcp`. Sale en la web, el escritorio, el móvil, Claude Code y las tareas en la nube. Solo en Claude Code, sin claude.ai: `claude mcp add --scope user --transport http meeko-dashboard https://dashboard.meekojs.com/api/mcp`, y `/mcp` para conectarlo.
+3. El cliente abre el dashboard en el navegador: inicia sesión si hace falta y acepta en la página de consentimiento.
+
+Solo el administrador (`ADMIN_USERNAME`) puede conectar. El token de acceso dura una hora y el cliente lo renueva solo; un acceso sin usar durante 30 días caduca. Cambiar `ADMIN_USERNAME` corta todos los accesos al momento. La base guarda solo el SHA-256 de cada token (`meeko_mcp_clients` y `meeko_mcp_grants`).
+
+El servidor rechaza cualquier petición con `Origin` (viene de una página web, no de un cliente MCP) y limita a 120 por minuto e IP; sin token, o con uno caducado, responde `401` con la dirección de sus metadatos (RFC 9728), que es lo que lleva al cliente a pedir el acceso. `GET` y `DELETE` responden `405`, porque no hay sesión que abrir ni cerrar. Producción no arranca sin `MEEKO_PUBLIC_ORIGIN`, la audiencia de los tokens.
+
+**Las claves de API están retiradas.** `mcp:key`, `/api/docs/mcp` y las claves de `meeko_api_keys` (migración `018`, que se queda sin uso) ya no abren nada. Quita los servidores anteriores de Claude Code (`claude mcp remove --scope user meeko-errors` y `claude mcp remove --scope user meeko-docs-admin`) y conecta este.
+
+### Errores
 
 - `list_errors`: por proyecto, estado y texto, con la versión en la que ocurrió cada uno por primera vez (`firstRelease`) y por última (`lastRelease`). Sale de `MEEKO_MONITORING_RELEASE` de la aplicación; las imágenes de `deploy/Dockerfile` la fijan con su commit, y otra aplicación sin ella envía sus errores sin versión.
 - `get_error`: la pila, la página, la versión, la nota del último cambio de estado (`statusNote`) y las veces de cada uno de los últimos 30 días que tuvo alguna.
 - `set_error_status`: resuelve tras arreglarlos, ignora o reabre hasta 100 errores a la vez (`ids`), con una nota opcional que dice por qué (el commit del arreglo o el motivo de ignorarlos). La nota se guarda en cada uno (`status_note`, migración `021_monitoring_status_note`) y un cambio sin ella la borra; si un error resuelto vuelve a ocurrir, la conserva. Responde los ids que cambió (`updated`) y los que no existen (`notFound`).
 - `get_performance`: la latencia y las Web Vitals por ruta de un proyecto, como la pantalla **Rendimiento** (7, 30 o 90 días). Con un proyecto que no existe responde `PROJECT_NOT_FOUND` con la lista, en vez de mostrar otro.
 
-1. Aplica las migraciones `018_api_keys` y `021_monitoring_status_note` (`pnpm -F meeko-site run db:migrate`).
-2. Crea una clave: `pnpm -F meeko-dashboard run mcp:key create <nombre> errors`. Escribe una sola vez la orden que la añade a Claude Code para todos los proyectos (`claude mcp add … meeko-errors …/api/mcp`); la base guarda solo su SHA-256. `mcp:key list` las enumera con su último uso y `mcp:key revoke <id>` corta una al momento.
-3. En el repositorio de una aplicación: «arregla los errores abiertos de este proyecto». Claude los lista, escribe la prueba que reproduce cada uno, lo corrige y lo marca resuelto; si vuelve a ocurrir, se reabre solo.
+En el repositorio de una aplicación: «arregla los errores abiertos de este proyecto». Claude los lista, escribe la prueba que reproduce cada uno, lo corrige y lo marca resuelto; si vuelve a ocurrir, se reabre solo.
 
 El nombre, el mensaje, la pila y la ruta de un error son datos que envió la aplicación y, en los del navegador, cualquier visitante: cada respuesta de `list_errors` y `get_error` empieza con un `notice` que lo dice (y la de `get_performance`, porque el navegador envía las rutas de sus Web Vitals), y el encargo que se copia desde `/errors/<id>` los pone entre vallas más largas que cualquier secuencia de comillas invertidas que contengan. Revisa el cambio que proponga Claude antes de aceptarlo.
 
-Como la ingesta, no lleva sesión: la autentica una clave de `meeko_api_keys` con el permiso `errors:manage`. Sin clave, o con una revocada, responde `401`; con una clave de documentación, `403`, igual que una clave de errores en `/api/docs/mcp`. Rechaza cualquier petición con `Origin` (viene de una página web, no de un cliente MCP) y limita a 120 por minuto e IP. `GET` y `DELETE` responden `405`, porque no hay sesión que abrir ni cerrar.
+### Documentación
 
-**`DASHBOARD_MCP_TOKEN` está retirado.** El token único de antes ya no da acceso. Mientras la variable siga definida, el dashboard lo avisa al arrancar y quien lo envíe recibe `403 DASHBOARD_MCP_TOKEN_RETIRED_USE_MCP_KEY` en lugar de un `401` sin explicación. Para migrar: crea una clave con `mcp:key create <nombre> errors`, quita el servidor anterior (`claude mcp remove --scope user meeko-errors`), ejecuta la orden que escribe `mcp:key` y borra la variable.
-
-## Documentación desde Claude Code (MCP)
-
-`POST /api/docs/mcp` es el servidor MCP con el que Claude Code documenta un cambio en el momento de hacerlo. Es privado y no comparte nada con el MCP público de `meekojs.com` (`apps/meeko/README.md`), que solo lee. Usa las herramientas y la compuerta del agente de mantenimiento (`meeko-docs-content/agent/remote`), así que no puede publicar nada que el agente no pudiera.
-
-Cada clave tiene un nivel, y cada nivel incluye el anterior:
-
-| Nivel     | Permisos       | Qué añade                                                                                                                             |
-| --------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `read`    | `docs:read`    | Leer documentos, borradores, símbolos, reglas de escritura, salud y estado de la publicación, y comprobar cambios (`check_changes`).  |
-| `propose` | `docs:propose` | Guardar borradores (`save_drafts`) y descartar los propios (`discard_draft`).                                                         |
-| `publish` | `docs:publish` | Publicar cambios (`publish_changes`) y volver a publicar el sitio si la última publicación falló o tuvo que esperar (`publish_site`). |
-
-1. Aplica la migración `018_api_keys` (`pnpm -F meeko-site run db:migrate`).
-2. Crea una clave: `pnpm -F meeko-dashboard run mcp:key create <nombre> [read|propose|publish]` (por defecto, `read`). Escribe una sola vez la orden `claude mcp add` con la clave; la base guarda solo su SHA-256. `mcp:key list` las enumera con su último uso y `mcp:key revoke <id>` corta una al momento.
-3. En el repositorio: «documenta este cambio».
-
-Cómo se comporta:
+Usa las herramientas y la compuerta del agente de mantenimiento (`meeko-docs-content/agent/remote`), así que no puede publicar nada que el agente no pudiera: lee documentos, borradores, símbolos, reglas de escritura, salud y estado de la publicación; comprueba cambios (`check_changes`); guarda y descarta borradores (`save_drafts`, `discard_draft`); publica cambios (`publish_changes`) y vuelve a publicar el sitio si la última publicación falló o tuvo que esperar (`publish_site`). En el repositorio: «documenta este cambio».
 
 - **Todo o nada.** Si un cambio de la petición no pasa la compuerta, no se guarda ninguno. Como mucho, 8 documentos por petición. Un original y su traducción van juntos: `check_changes` da el `source-hash` que debe declarar la traducción.
-- **Firma.** Cada revisión queda como escrita por un agente (`authorKind` `agent`) con el autor `mcp:<nombre>`, y se deshace desde el dashboard como cualquier otra. Un borrador nuevo nunca sustituye a otro.
-- **El skill pasa por una persona.** Sus archivos quedan siempre como borrador, también con una clave `publish`.
+- **Firma.** Cada revisión queda como escrita por un agente (`authorKind` `agent`) con el autor `mcp:<administrador>`, y se deshace desde el dashboard como cualquier otra. Un borrador nuevo nunca sustituye a otro.
+- **El skill pasa por una persona.** Sus archivos quedan siempre como borrador.
 - **El código es el desplegado.** Los símbolos y la compuerta son los de la imagen del dashboard, no los de tu rama: guarda como borrador lo que aún no esté en producción. Una página nueva no admite borrador.
 - **Proceso hijo.** El trabajo corre en `scripts/docs-worker.mjs`, una petición cada vez; `server/dashboard/worker-runner.ts` lo lleva igual que el de la vista previa y lo para tras 5 minutos sin uso. Una petición tiene 90 segundos. La publicación del sitio es el trabajo de siempre, en segundo plano: `publication_status` dice cómo terminó.
-
-Rechaza cualquier petición con `Origin` y limita a 120 por minuto e IP.
 
 ## Pantallas
 

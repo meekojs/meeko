@@ -1,8 +1,8 @@
-// The inputs of the MCP server of the errors, with the JSON Schema that its clients read.
+// The inputs of the tools of the errors of the MCP server, with the JSON Schema that its clients read.
 import { monitoringStatuses } from 'meeko-docs-content/monitoring/shared'
 import * as v from 'valibot'
 
-import { jsonSchemaOf, objectSchema } from './mcp-json-schema'
+import { objectSchema } from './mcp-json-schema'
 import { issuePageSize, performanceRanges } from './monitoring'
 
 const maxProject = 64
@@ -35,37 +35,35 @@ export const getPerformanceInput = v.object({
 
 const idProperty = { type: 'integer', minimum: 1, description: 'The id of the error, as list_errors gives it.' }
 
-/** `toJsonSchema` of the MCP server. */
-export const errorsMcpJsonSchema = jsonSchemaOf(
-	new Map<unknown, object>([
-		[
-			listErrorsInput,
-			objectSchema({
-				project: { type: 'string', maxLength: maxProject, description: 'Project name; all projects when omitted.' },
-				status: { enum: statusFilters, default: 'open', description: 'Open by default.' },
-				query: { type: 'string', maxLength: maxQuery, description: 'Text that the error name or message contains.' },
-				page: { type: 'integer', minimum: 1, maximum: maxPage, default: 1, description: `Page of ${issuePageSize} errors.` },
-			}),
-		],
-		[getErrorInput, objectSchema({ id: idProperty }, ['id'])],
-		[
-			setErrorStatusInput,
-			objectSchema(
-				{
-					ids: { type: 'array', items: idProperty, minItems: 1, maxItems: maxStatusIds, description: 'The ids of the errors, as list_errors gives them.' },
-					status: { enum: monitoringStatuses },
-					note: { type: 'string', maxLength: maxNote, description: 'Why: the commit or the change that fixes them, or why they are ignored. Saved in each error; without it, the previous note is cleared.' },
-				},
-				['ids', 'status'],
-			),
-		],
-		[
-			getPerformanceInput,
-			objectSchema({
-				project: { type: 'string', maxLength: maxProject, description: 'Project name; the first one by name when omitted.' },
-				environment: { type: 'string', maxLength: maxEnvironment, description: 'production when omitted and it has measures, or else the first one.' },
-				days: { enum: performanceRanges, default: 7, description: 'Days up to today.' },
-			}),
-		],
-	]),
-)
+/** The JSON Schema of each input, for `toJsonSchema` of the MCP server (`jsonSchemaOf`). */
+export const errorsJsonSchemas = new Map<unknown, object>([
+	[
+		listErrorsInput,
+		objectSchema({
+			project: { type: 'string', maxLength: maxProject, description: 'Project name; all projects when omitted.' },
+			status: { enum: statusFilters, default: 'open', description: 'Open by default.' },
+			query: { type: 'string', maxLength: maxQuery, description: 'Text that the error name or message contains.' },
+			page: { type: 'integer', minimum: 1, maximum: maxPage, default: 1, description: `Page of ${issuePageSize} errors.` },
+		}),
+	],
+	[getErrorInput, objectSchema({ id: idProperty }, ['id'])],
+	[
+		setErrorStatusInput,
+		objectSchema(
+			{
+				ids: { type: 'array', items: idProperty, minItems: 1, maxItems: maxStatusIds, description: 'The ids of the errors, as list_errors gives them.' },
+				status: { enum: monitoringStatuses },
+				note: { type: 'string', maxLength: maxNote, description: 'Why: the commit or the change that fixes them, or why they are ignored. Saved in each error; without it, the previous note is cleared.' },
+			},
+			['ids', 'status'],
+		),
+	],
+	[
+		getPerformanceInput,
+		objectSchema({
+			project: { type: 'string', maxLength: maxProject, description: 'Project name; the first one by name when omitted.' },
+			environment: { type: 'string', maxLength: maxEnvironment, description: 'production when omitted and it has measures, or else the first one.' },
+			days: { enum: performanceRanges, default: 7, description: 'Days up to today.' },
+		}),
+	],
+])

@@ -1,9 +1,9 @@
-// The inputs of the documentation MCP server, with the JSON Schema that its clients read: Valibot
+// The inputs of the tools of the documentation of the MCP server, with the JSON Schema that its clients read: Valibot
 // alone does not produce it. The lists repeat the ones of meeko-docs-content/agent/remote, whose
 // module loads the render; the tests compare them.
 import * as v from 'valibot'
 
-import { jsonSchemaOf, objectSchema } from './mcp-json-schema'
+import { objectSchema } from './mcp-json-schema'
 
 /** Documents of one request: what a run of the agent publishes at most without review. */
 export const maxChanges = 8
@@ -50,7 +50,8 @@ const localeProperty = { enum: locales, description: 'Only this language: es are
 const lineProperty = { type: 'integer', minimum: 1 }
 const idProperty = { type: 'integer', minimum: 1, description: 'The revision id, as list_drafts gives it.' }
 
-const jsonSchemas = new Map<unknown, object>([
+/** The JSON Schema of each input, for `toJsonSchema` of the MCP server (`jsonSchemaOf`). */
+export const docsJsonSchemas = new Map<unknown, object>([
 	[listDocumentsInput, objectSchema({ locale: localeProperty, kind: { enum: kinds } })],
 	[readDocumentInput, objectSchema({ file: fileProperty, from_line: lineProperty, to_line: lineProperty }, ['file'])],
 	[searchDocumentsInput, objectSchema({ query: { type: 'string', ...query, description: 'A literal text, such as useForm.' }, locale: localeProperty }, ['query'])],
@@ -88,6 +89,3 @@ const jsonSchemas = new Map<unknown, object>([
 		),
 	],
 ])
-
-/** `toJsonSchema` of the MCP server. */
-export const docsMcpJsonSchema = jsonSchemaOf(jsonSchemas)

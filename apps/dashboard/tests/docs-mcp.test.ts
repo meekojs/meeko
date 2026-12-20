@@ -1,10 +1,8 @@
-// The documentation MCP server over the official client of @modelcontextprotocol/sdk and an in-process
-// fetch: who may call it, which tools each key has and how a publication starts. The worker is fake;
-// the last test runs the real one. What the requests do is tested in meeko-docs-content.
-import type { StoredApiKeySubject } from '@meekojs/meeko/server'
+// The MCP server of the dashboard over the official client of @modelcontextprotocol/sdk and an
+// in-process fetch: which tools it has, who may call it and how a publication starts. The worker is
+// fake; the last test runs the real one. What the requests do is tested in meeko-docs-content.
 import type { RemoteReply, RemoteRequest } from 'meeko-docs-content/agent/remote'
 
-import { createApiKey } from '@meekojs/meeko/server'
 import { writingGuides } from 'meeko-docs-content/agent/remote'
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
@@ -14,29 +12,44 @@ import type { JobRequest, JobRunner } from '../server/dashboard/jobs'
 import type { Dashboard } from '../server/dashboard/services'
 import type { IsolatedDatabase } from './support/database'
 
-import route from '../server/api/docs/mcp.post'
-import { docsAuthor, docsKeyPrefix, docsLevels } from '../server/dashboard/docs-mcp'
-import { mcpKeys } from '../server/dashboard/mcp-shared'
+import route from '../server/api/mcp.post'
+import { docsAuthor } from '../server/dashboard/docs-mcp'
 import { createDashboard } from '../server/dashboard/services'
 import { docsGuides } from '../shared/schemas/docs-mcp'
 import { createIsolatedDatabase, databaseUrl, fixtureSources, insertDocuments, skipWithoutDatabase } from './support/database'
-import { serveMcp, textOf } from './support/mcp'
+import { serveMcp, testToken, testUser, textOf } from './support/mcp'
 
 const change = { file: 'docs/doctor.md', note: 'Corrige el texto', edits: [{ old_text: 'uno', new_text: 'dos' }] }
+
+const serve = (dashboard: Dashboard) => serveMcp(route, '/api/mcp', dashboard)
+/** A dashboard for what never reaches the database or the worker. */
+const idle = {} as Dashboard
 
 test('the guides of the schema are the ones of the package', () => {
 	assert.deepEqual(docsGuides, writingGuides)
 })
 
-describe('documentation MCP server', { skip: skipWithoutDatabase, timeout: 240_000 }, () => {
+test('one server has the tools of the errors and of the documentation, and five of them write', async () => {
+	const { tools } = await serve(idle).withClient((client) => client.listTools())
+
+	const writing = tools.filter((tool) => !tool.annotations?.readOnlyHint).map((tool) => tool.name)
+	assert.deepEqual(writing.sort(), ['discard_draft', 'publish_changes', 'publish_site', 'save_drafts', 'set_error_status'])
+	assert.ok(['list_errors', 'get_performance', 'read_document', 'check_changes'].every((name) => tools.some((tool) => tool.name === name)))
+})
+
+test('a request without its token or from a web page is refused', async () => {
+	const post = async (headers: Record<string, string>) => (await serve(idle).listTools(headers)).status
+
+	assert.deepEqual([await post({}), await post({ authorization: 'Bearer other' }), await post({ authorization: `Bearer ${testToken}`, origin: 'https://evil.example' })], [401, 401, 403])
+})
+
+describe('tools of the documentation of the MCP server', { skip: skipWithoutDatabase, timeout: 240_000 }, () => {
 	let isolated: IsolatedDatabase
 	before(async () => {
 		isolated = await createIsolatedDatabase('dash_docs_mcp')
 		await insertDocuments(isolated.db, ...fixtureSources())
 	})
 	after(() => isolated?.drop())
-
-	const keyFor = async (level: keyof typeof docsLevels, client = level as string) => (await createApiKey(mcpKeys(isolated.db), { client, prefix: docsKeyPrefix, permissions: docsLevels[level] })).key
 
 	/** A dashboard whose worker gives `reply` and whose jobs only take note; `busy` while a publication runs. */
 	function fakeDashboard(reply: Partial<RemoteReply> = {}, busy = false) {
@@ -52,46 +65,12 @@ describe('documentation MCP server', { skip: skipWithoutDatabase, timeout: 240_0
 		return { dashboard: { database: () => isolated.db, docs, jobs } as unknown as Dashboard, requests, started }
 	}
 
-	const serve = (dashboard: Dashboard) => serveMcp(route, '/api/docs/mcp', dashboard)
-
-	for (const { level, writes } of [
-		{ level: 'read', writes: [] },
-		{ level: 'propose', writes: ['discard_draft', 'save_drafts'] },
-		{ level: 'publish', writes: ['discard_draft', 'publish_changes', 'publish_site', 'save_drafts'] },
-	] as const) {
-		test(`a key to ${level} has ${writes.length} tools that write`, async () => {
-			const { tools } = await serve(fakeDashboard().dashboard).withClient(await keyFor(level), (client) => client.listTools())
-
-			const writing = tools.filter((tool) => !tool.annotations?.readOnlyHint).map((tool) => tool.name)
-			assert.deepEqual(writing.sort(), writes)
-			assert.ok(tools.some((tool) => tool.name === 'check_changes'))
-		})
-	}
-
-	test('a key cannot call a tool it does not have', async () => {
-		const { dashboard, requests } = fakeDashboard()
-
-		await serve(dashboard).withClient(await keyFor('propose'), (client) => assert.rejects(client.callTool({ name: 'publish_changes', arguments: { changes: [change] } }), /Unknown tool/))
-
-		assert.deepEqual(requests, [])
-	})
-
-	test('a request without a key, with a revoked one or from a web page is refused', async () => {
-		const { dashboard } = fakeDashboard()
-		const { key, record } = await createApiKey(mcpKeys(isolated.db), { client: 'old', permissions: docsLevels.publish })
-		await mcpKeys(isolated.db).revoke(record.id)
-		const valid = await keyFor('read')
-		const post = async (headers: Record<string, string>) => (await serve(dashboard).listTools(headers)).status
-
-		assert.deepEqual([await post({}), await post({ authorization: `Bearer ${key}` }), await post({ authorization: `Bearer ${valid}`, origin: 'https://evil.example' })], [401, 401, 403])
-	})
-
-	test('what is published is signed by the key and starts the publication of the site', async () => {
+	test('what is published is signed by the administrator and starts the publication of the site', async () => {
 		const { dashboard, requests, started } = fakeDashboard({ needsPublication: true })
 
-		const result = await serve(dashboard).withClient(await keyFor('publish', 'laptop'), (client) => client.callTool({ name: 'publish_changes', arguments: { changes: [change] } }))
+		const result = await serve(dashboard).withClient((client) => client.callTool({ name: 'publish_changes', arguments: { changes: [change] } }))
 
-		const author = docsAuthor({ client: 'laptop' } as StoredApiKeySubject)
+		const author = docsAuthor(testUser)
 		assert.deepEqual(requests, [{ kind: 'publish', changes: [change], author }])
 		assert.deepEqual(started, [{ kind: 'publish', publishedBy: author, note: 'Documentation MCP' }])
 		assert.match(textOf(result), /publication_status/)
@@ -100,7 +79,7 @@ describe('documentation MCP server', { skip: skipWithoutDatabase, timeout: 240_0
 	test('nothing is published while the site is being published', async () => {
 		const { dashboard, requests } = fakeDashboard({}, true)
 
-		const result = await serve(dashboard).withClient(await keyFor('publish'), (client) => client.callTool({ name: 'publish_changes', arguments: { changes: [change] } }))
+		const result = await serve(dashboard).withClient((client) => client.callTool({ name: 'publish_changes', arguments: { changes: [change] } }))
 
 		assert.deepEqual([result.isError, textOf(result), requests.length], [true, 'JOB_RUNNING', 0])
 	})
@@ -108,7 +87,7 @@ describe('documentation MCP server', { skip: skipWithoutDatabase, timeout: 240_0
 	test('the real worker reads a document and checks a change of it', async () => {
 		const dashboard = createDashboard({ DATABASE_URL: databaseUrl, DASHBOARD_DATABASE_SCHEMA: isolated.schema })
 		try {
-			const [document, check] = await serve(dashboard).withClient(await keyFor('read'), async (client) => {
+			const [document, check] = await serve(dashboard).withClient(async (client) => {
 				const read = textOf(await client.callTool({ name: 'read_document', arguments: { file: 'docs/doctor.md' } }))
 				const title = /^\s*1\t(.+)$/m.exec(read)![1]!
 				return [read, textOf(await client.callTool({ name: 'check_changes', arguments: { changes: [{ ...change, edits: [{ old_text: title, new_text: `${title} nuevo` }] }] } }))]
