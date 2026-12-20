@@ -844,11 +844,15 @@ export function startLanguageServer(connection: Connection): void {
 		return resolved
 	}
 
-	connection.onCompletion(async ({ textDocument, position, context: request }) => {
+	// While the user types, the editor cancels each completion for the next one. A cancelled request
+	// still waiting (behind another, or for the client's settings) is not computed: it would only
+	// delay the one the editor shows.
+	connection.onCompletion(async ({ textDocument, position, context: request }, token) => {
 		// `<A` in the template: the component is usually unparsable while the tag is being typed.
 		const document = documents.get(textDocument.uri)
 		const filename = documentPath(textDocument.uri)
 		const variableSettings = await variableSettingsFor(textDocument.uri)
+		if (token.isCancellationRequested) return null
 		if (document && variableSettings.completion === false && cssVariableTokenAt(document.getText(), document.offsetAt(position), document.languageId)) return null
 		if (document && filename?.toLowerCase().endsWith('.css')) {
 			if (variableSettings.completion === false) return null
@@ -859,6 +863,7 @@ export function startLanguageServer(connection: Connection): void {
 		if (document && filename?.endsWith('.meeko')) {
 			const project = documentProject(textDocument.uri, filename)
 			await project.ready()
+			if (token.isCancellationRequested) return null
 			// An unfinished lowercase Meeko tag has no virtual TypeScript node yet.
 			// Offer its HTML completion before TypeScript's fallback captures the cursor.
 			const partialTag = /<([a-z]+)$/.exec(document.getText().slice(0, document.offsetAt(position)))?.[1]
@@ -874,24 +879,30 @@ export function startLanguageServer(connection: Connection): void {
 			const teleport = teleportCompletion(document, position, shadowed, project.root)
 			if (teleport) return teleport
 			// A component tag of the project also offers its props, events and models, from its check.
-			const members = await withContext(textDocument.uri, (context) => componentTagMembers(context, position))
+			const members = await withContext(textDocument.uri, (context) => (token.isCancellationRequested ? undefined : componentTagMembers(context, position)))
+			if (token.isCancellationRequested) return null
 			const directives = directiveNameCompletion(document, position, shadowed, members ?? undefined)
 			if (directives) return directives
 			const variables = variableSettings.completion === false ? undefined : cssVariableCompletion(document, position, () => classView(document, filename, classesOf(project), project.componentSources()))
 			if (variables) return completionDefaults ? withItemDefaults(variables) : variables
-			const classes = classCompletion(document, position, filename, classesOf(project), project.componentSources(), await classSettingsFor(textDocument.uri), providersOf(project))
+			const classSettings = await classSettingsFor(textDocument.uri)
+			if (token.isCancellationRequested) return null
+			const classes = classCompletion(document, position, filename, classesOf(project), project.componentSources(), classSettings, providersOf(project))
 			if (classes) return completionDefaults ? withItemDefaults(classes) : classes
-			const routes = linkRouteCompletion(document, position, await project.appIndex(), project.root, shadowed)
+			const app = await project.appIndex()
+			if (token.isCancellationRequested) return null
+			const routes = linkRouteCompletion(document, position, app, project.root, shadowed)
 			if (routes) return routes
 		}
-		const typed = await withContext(textDocument.uri, (context) => completionList(context, position, request?.triggerCharacter))
+		const typed = await withContext(textDocument.uri, (context) => (token.isCancellationRequested ? undefined : completionList(context, position, request?.triggerCharacter)))
+		if (token.isCancellationRequested) return null
 		if (typed || !document) return typed
 		// Outside TypeScript: HTML tags and attribute values of the template, and CSS of <style>.
 		const html = htmlCompletion(document, position)
 		if (html) return html
 		return (await cssSettingsFor(textDocument.uri)).completion === false ? null : (cssCompletion(document, position) ?? null)
 	})
-	connection.onCompletionResolve(async (item) => {
+	connection.onCompletionResolve(async (item, token) => {
 		if (isCssVariableCompletionData(item.data)) {
 			if ((await variableSettingsFor(item.data.meekoCssVariable)).completion === false) return item
 			const open = await variableViewOf(item.data.meekoCssVariable)
@@ -904,7 +915,7 @@ export function startLanguageServer(connection: Connection): void {
 		}
 		const data = item.data as CompletionData | undefined
 		if (!data?.uri) return item
-		return (await withContext(data.uri, (context) => resolveCompletion(context, item))) ?? item
+		return (await withContext(data.uri, (context) => (token.isCancellationRequested ? undefined : resolveCompletion(context, item)))) ?? item
 	})
 	connection.onHover(async ({ textDocument, position }) => {
 		const document = documents.get(textDocument.uri)

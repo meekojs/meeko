@@ -24,3 +24,16 @@ test('completion filters many Meeko exports with one TypeScript program snapshot
 		await workspace.dispose()
 	}
 })
+
+test('an expression inside elements not yet closed offers the members of its value', async () => {
+	// While typing, `<ul><li>{items[0].` has neither `}` nor the closing tags: the template does not parse.
+	const source = '<script lang="ts">\nconst items = [{ id: 1, name: "a" }];\n</script>\n<template><ul><li>{items[0].</template>\n'
+	const workspace = await languageProject('completion-unfinished-template-', { 'app/pages/index.meeko': source })
+	try {
+		const opened = await workspace.open('app/pages/index.meeko')
+		const labels = completionList(opened, opened.at('items[0].', 'items[0].'.length))?.items.map(({ label }) => label) ?? []
+		assert.ok(labels.includes('id') && labels.includes('name'), labels.join())
+	} finally {
+		await workspace.dispose()
+	}
+})

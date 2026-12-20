@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **El autocompletado del editor responde antes y sigue ofreciendo las props mientras se escribe.** En cada petición, el servidor de lenguaje volvía a leer del disco la fecha de cada archivo del programa de TypeScript, también los de `node_modules` y las librerías de TypeScript, que sólo cambian al instalar. En Windows, y en un proyecto que cruza WSL y Windows, eso sumaba cientos de lecturas lentas por pulsación. Ahora la versión de esos archivos se guarda hasta que cambie el manifiesto o el lockfile del proyecto. Un completado que el editor cancela porque llegó otro ya no se calcula. Además, una plantilla a medio escribir (`<Card ti`, un elemento sin cerrar o un `{` sin su `}`) ya no deja sin props ni miembros: el servidor la completa antes de `</template>` para responder ahí, y los diagnósticos siguen mostrando el error ([#675](https://github.com/meekojs/meeko/issues/675)).
+
 ## 2.4.0 — 2026-12-19
 
 - **`defineApiRoute`: `bodyLimit` por ruta.** `bodyLimit: 24 * 1024 * 1024` sustituye sólo en esa ruta al límite de 1 MiB del cuerpo JSON, sin perder `body` tipado, la validación con el schema ni el cliente `api.*` generado. Es un número de bytes, entero positivo de hasta 128 MiB: no hay forma de quitar el límite, porque el cuerpo se lee entero en memoria, y `defineApiRoute` lanza `RangeError` al definir la ruta con otro valor. Se aplica antes de analizar el cuerpo: un `Content-Length` mayor responde `413 BODY_TOO_LARGE` sin leer nada y, sin él, la lectura se corta al superarlo. Ahora también el cuerpo JSON de cualquier ruta se rechaza por `Content-Length` sin leerlo, como ya hacían los formularios. En un formulario nativo es el valor por defecto de `form.maxBytes`. Cada servidor puede imponer su máximo antes de llegar a Meeko: Bun (128 MiB por defecto) y Cloudflare Workers (100 MB en Free y Pro) ([#631](https://github.com/meekojs/meeko/issues/631)).
