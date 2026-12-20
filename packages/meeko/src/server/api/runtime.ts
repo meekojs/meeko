@@ -6,7 +6,7 @@ import type { OptionalOutput, Schema } from '../schema'
 
 import { jsonCopy, serializeJson } from '../../core/server'
 import { LocalReply } from '../../shared/clients'
-import { defaultMaxBodyBytes, enforceRouteRateLimit, errorResponse, finish, finishedJson, guard, isBodyLimit, isMutation, readBounded, readJson, routeRateLimit, validate } from '../contract-runtime'
+import { defaultMaxBodyBytes, enforceRouteRateLimit, errorResponse, finish, finishedJson, guard, isBodyLimit, isMutation, readBounded, readJson, routeRateLimit, validate, warnOriginNoneWithSession } from '../contract-runtime'
 import { ApiError, InvalidInputError, issuePath, maxPublicIssues, normalizeServerError, publicIssues, reportServerError, sentIssues } from '../errors'
 import { checkFileRules, checkFormFiles, type FormFileRules } from '../forms/files'
 import { convertedPrefix, defaultMaxFormIndex, echoValues, formEncoding, formFlashCookie, formObject, formReturnPath, InvalidFormError, planFormConversion, sameOriginPath, seeOther } from '../forms/index'
@@ -235,7 +235,10 @@ async function dispatchApiForm<P extends Schema | undefined, Q extends Schema | 
 		// `origin: "none"` exempts a submission without a session, such as a form-encoded webhook;
 		// with one, Origin is still required (guard() then checks it with the CSRF token).
 		const exempt = definition.origin === 'none' && !sessionOf(context).current
-		if (!exempt && !isSessionOriginAllowed(request, sessions)) throw new ApiError('INVALID_ORIGIN', 403)
+		if (!exempt && !isSessionOriginAllowed(request, sessions)) {
+			if (definition.origin === 'none') warnOriginNoneWithSession(request)
+			throw new ApiError('INVALID_ORIGIN', 403)
+		}
 		const maxBytes = options.maxBytes ?? checkedBodyLimit(definition)
 		if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new ApiError('INVALID_FORM_OPTIONS', 500)
 		const maxIndex = options.maxIndex ?? defaultMaxFormIndex
