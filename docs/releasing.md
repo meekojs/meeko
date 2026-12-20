@@ -64,14 +64,18 @@ Las cifras de este procedimiento son las de `1.8.0` (seis paquetes); hoy son cua
 
 ### Un paquete nuevo fuera de la lista
 
-Un paquete que se añade después, como `create-meeko` (#672), no puede entrar en la lista de `publish-packages.ps1` hasta que exista en npm: el ensayo `-Trusted` de cada PR que toca la cadena de publicación fallaría con «does not exist on npm». Su primera versión se publica a mano, con la misma versión que los demás y desde un commit de `main` cuya plantilla o código coincida con lo ya publicado; después se configura su Trusted Publisher (paso 6 de arriba) y una PR lo añade a la lista, a `publish.yml`, a `ci.yml` y a `scripts/publish-packages.test.mjs`. Para `create-meeko@2.4.0`:
+Un paquete que se añade después, como `create-meeko` (#672), no puede entrar en la lista de `publish-packages.ps1` hasta que exista en npm: el ensayo `-Trusted` de cada PR que toca la cadena de publicación fallaría con «does not exist on npm». Su primera versión se publica a mano, con la misma versión que los demás y desde un commit de `main` cuya plantilla o código coincida con lo ya publicado; después se configura su Trusted Publisher (paso 6 de arriba) y una PR lo añade a la lista, a `publish.yml`, a `ci.yml` y a `scripts/publish-packages.test.mjs`. `create-meeko@2.4.0` se publicó así el 20-12-2026, y su Trusted Publisher se creó desde la terminal (`npm trust` pide el doble factor en el navegador y exige un permiso explícito):
 
 ```sh
 pnpm -F create-meeko pack --pack-destination /tmp/create-meeko
 cd /tmp/create-meeko
 npm publish create-meeko-2.4.0.tgz --access public --provenance=false --dry-run
 npm publish create-meeko-2.4.0.tgz --access public --provenance=false
+npm trust github create-meeko --file publish.yml --repo meekojs/meeko --env npm --allow-publish --yes
+npm trust list create-meeko
 ```
+
+npm crea además una versión `0.0.0-stage` (`"stub": true`, sin código) al publicar un paquete por primera vez; los demás paquetes también la tienen y no se toca.
 
 ### Qué verifica CI en cada commit
 
