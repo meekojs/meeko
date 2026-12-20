@@ -21,6 +21,7 @@ import { resolveThemeConfig } from '../shared/theme'
 import { emptyAppIndex, loadAppIndex } from './app-index'
 import { t } from './l10n'
 import { createVirtualComponent, diskVersion, resolveProjectCompilerOptions, serverVirtualSuffix, virtualFilenameOf } from './model'
+import { completeUnfinishedTemplate } from './regions'
 
 /** Políticas comunes a todos los proyectos de un servidor de lenguaje. */
 export interface WorkspaceOptions {
@@ -135,10 +136,26 @@ export function packageCompletion(project: MeekoProject, entry: ts.CompletionEnt
 	return specifier !== undefined && !/^[.#~]|^@\/|^[a-zA-Z]:[\\/]|^\//.test(specifier) && !project.isPathAlias(specifier)
 }
 
+/** A path with forward slashes, lowercase where the file system ignores case. */
+const comparablePath = (file: string): string => {
+	const normalized = file.replaceAll('\\', '/')
+	return ts.sys.useCaseSensitiveFileNames ? normalized : normalized.toLowerCase()
+}
+
+/** The folder of the libraries of the TypeScript the server runs. */
+const typeScriptLibraries = `${comparablePath(dirname(ts.getDefaultLibFilePath({})))}/`
+
+/**
+ * A file that only an install changes: one under `node_modules` or a TypeScript library. A package
+ * linked with `link:` resolves to its real folder, outside `node_modules`, and is still read each time.
+ */
+function installedFile(file: string): boolean {
+	return /[\\/]node_modules[\\/]/.test(file) || comparablePath(file).startsWith(typeScriptLibraries)
+}
+
 /** Clave estable de una ruta, sin distinguir mayúsculas donde el sistema no lo hace. */
 export function pathKey(path: string): string {
-	const normalized = resolve(path).replaceAll('\\', '/')
-	return ts.sys.useCaseSensitiveFileNames ? normalized : normalized.toLowerCase()
+	return comparablePath(resolve(path))
 }
 
 /** The module specifier cache of tsserver; `ts.server.createModuleSpecifierCache` is internal. */
@@ -181,6 +198,12 @@ export class MeekoProject {
 	private specifierCache: SpecifierCache | undefined
 	/** Files whose imports this host resolved, by TypeScript path. */
 	private readonly resolvedFiles = new Set<string>()
+	/**
+	 * Disk versions of the installed files (`node_modules`, the TypeScript libraries), which change
+	 * only with an install. TypeScript asks for the version of every file of the program on each
+	 * request, and a `stat` of hundreds of them is slow on Windows or across WSL.
+	 */
+	private readonly installedVersions = new Map<string, string>()
 	/**
 	 * Files that must resolve their imports again: a created or removed file can change them, and
 	 * the language service otherwise keeps the program while no script version changes.
@@ -244,7 +267,7 @@ export class MeekoProject {
 				const entry = this.virtualOwner(file)
 				if (entry) return String(entry.version)
 				if (this.theme && pathKey(file) === pathKey(this.theme.file)) return `theme:${this.theme.version}`
-				const version = diskVersion(file)
+				const version = this.diskVersion(file)
 				return typeScriptScope(this.root, file, this.roots) ? `${version}:autoimports:${this.registryVersion}` : version
 			},
 			getScriptSnapshot: (file) => {
@@ -486,6 +509,7 @@ export class MeekoProject {
 		else if (affected) this.moduleCache.clear()
 		if (affected) {
 			this.specifierCache?.clear()
+			this.installedVersions.clear()
 			this.invalidatedFiles = new Set(this.resolvedFiles)
 		}
 		if (configuration || sources) this.loading = this.loading.then(() => this.reloadRegistry())
@@ -527,6 +551,17 @@ export class MeekoProject {
 			removed = true
 		}
 		return removed
+	}
+
+	/** The disk version of a file; that of an installed one is kept until {@link filesChanged}. */
+	private diskVersion(file: string): string {
+		if (!installedFile(file)) return diskVersion(file)
+		let version = this.installedVersions.get(file)
+		if (version === undefined) {
+			version = diskVersion(file)
+			this.installedVersions.set(file, version)
+		}
+		return version
 	}
 
 	private createModuleCache(): ts.ModuleResolutionCache {
@@ -572,8 +607,23 @@ export class MeekoProject {
 			entry.component = createVirtualComponent(entry.source, entry.filename, { registry: this.registry, tolerant: true })
 			entry.error = undefined
 		} catch (error) {
-			entry.component = undefined
 			entry.error = error
+			entry.component = this.unfinishedComponent(entry)
+		}
+	}
+
+	/**
+	 * While a tag or an element is being typed the template does not parse: the component of its
+	 * text completed before `</template>` still answers completion and hover up to there. Its text is
+	 * not the document's, so the diagnostics keep reporting the parse error.
+	 */
+	private unfinishedComponent(entry: ComponentEntry): VirtualComponent | undefined {
+		const completed = completeUnfinishedTemplate(entry.source)
+		if (completed === undefined) return undefined
+		try {
+			return createVirtualComponent(completed, entry.filename, { registry: this.registry, tolerant: true })
+		} catch {
+			return undefined
 		}
 	}
 
