@@ -128,6 +128,14 @@ async function visit(browser, origin, path, options = {}) {
 /** The first text of each row of a table of the page: the name, which is the header of its row. */
 const names = (tab, section) => tab.evaluate((id) => [...globalThis.document.querySelectorAll(`#${id} tbody tr`)].map((row) => [...row.querySelectorAll('th, td')].map((cell) => cell.textContent.trim()).find((text) => text !== '')), section)
 const transitions = (tab) => tab.evaluate(() => globalThis.__transitions)
+/** Opens the menu of columns and waits until it is open and its entrance animation has ended, so its checkboxes stay still under the pointer. */
+async function openColumns(tab) {
+	await tab.locator('#local').getByRole('button', { name: 'Columnas' }).click()
+	const menu = tab.locator('#local [role="dialog"]:popover-open')
+	await menu.waitFor()
+	await menu.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+	return menu
+}
 const sortState = (tab, header) => tab.locator('#local thead th', { hasText: header }).getAttribute('aria-sort')
 
 test(`UIDataTable in ${browserName}`, { timeout: 240_000 }, async (t) => {
@@ -234,8 +242,10 @@ test(`UIDataTable in ${browserName}`, { timeout: 240_000 }, async (t) => {
 		const { context, errors, tab } = await visit(browser, origin, '/data-table')
 		await tab.locator('#local thead th button', { hasText: 'Edad' }).click()
 		await tab.waitForFunction(() => globalThis.document.querySelector('#state')?.textContent?.startsWith('age:asc|'))
-		await tab.locator('#local').getByRole('button', { name: 'Columnas' }).click()
-		await tab.locator('#local [role="dialog"]').getByRole('checkbox', { name: 'Edad' }).uncheck()
+		// The sort slides the rows with a View Transition: the menu opens once it is over, not under its snapshot.
+		await tab.waitForFunction(() => globalThis.__transitions.finished === globalThis.__transitions.started.length)
+		const menu = await openColumns(tab)
+		await menu.getByRole('checkbox', { name: 'Edad' }).uncheck()
 		await tab.waitForFunction(() => globalThis.document.querySelector('#state')?.textContent === '-|||1|age')
 		assert.deepEqual(await names(tab, 'local'), ['Ana', 'Álvaro', 'Beto', 'Cecilia', 'Dora'])
 		assert.deepEqual(errors, [])
@@ -244,8 +254,7 @@ test(`UIDataTable in ${browserName}`, { timeout: 240_000 }, async (t) => {
 
 	await t.test('the columns menu hides a column and keeps the last one', async () => {
 		const { context, errors, tab } = await visit(browser, origin, '/data-table')
-		await tab.locator('#local').getByRole('button', { name: 'Columnas' }).click()
-		const menu = tab.locator('#local [role="dialog"]')
+		const menu = await openColumns(tab)
 		await menu.getByRole('checkbox', { name: 'Ciudad' }).uncheck()
 		await tab.waitForFunction(() => globalThis.document.querySelector('#state')?.textContent?.endsWith('|city'))
 		assert.equal(await tab.locator('#local thead th', { hasText: 'Ciudad' }).count(), 0)
