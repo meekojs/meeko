@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 2.6.0 — 2026-12-21
 
 - **`createAccounts({ production: true })` rechaza un almacén de cuentas no persistente.** Como `SessionManager` y `OneTimeTokens`, lanza `Persistent account storage is required in production` si `store.persistent` no es `true`: con `MemoryAccountStore`, las cuentas se perdían al reiniciar y cada instancia tenía las suyas, sin aviso. El JSDoc de `MemoryAccountStore` ya prometía ese rechazo. Sin `production`, nada cambia (#693).
 - **`meeko check --max-warnings <n>`: los avisos como puerta antes de desplegar.** Los avisos no hacían fallar la comprobación. Con un directorio, `--max-warnings <n>` (o `--max-warnings=<n>`) termina con código 1 si el proyecto tiene más de `n` avisos; `--max-warnings 0` los trata como errores. Sin la opción, nada cambia ([#681](https://github.com/meekojs/meeko/issues/681)).

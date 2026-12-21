@@ -1,5 +1,9 @@
 # Cambios de create-meeko
 
+## 2.6.0 — 2026-12-21
+
+- Publicación coordinada con `@meekojs/meeko` 2.6.0, sin cambios funcionales en este paquete.
+
 ## 2.5.0 — 2026-12-20
 
 - **Primera versión.** `npm create meeko`, `pnpm create meeko`, `bun create meeko` y `yarn create meeko` crean la aplicación full-stack de `meeko init-framework`, preguntan el directorio si falta, aceptan `--deploy docker` e indican los siguientes pasos con el gestor que los lanzó ([#671](https://github.com/meekojs/meeko/issues/671)). Antes salió a mano como 2.4.0, con el mismo contenido; la 2.5.0 es la primera que se publica junto a los demás paquetes, y el proyecto que crea fija el núcleo 2.5.0.
