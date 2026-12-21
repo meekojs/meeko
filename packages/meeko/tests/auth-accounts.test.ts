@@ -318,3 +318,12 @@ test('the options are checked when the service is built', () => {
 	assert.throws(() => createAccounts({ store, guard, passwords, password: { minLength: 0 } }), RangeError)
 	assert.throws(() => createAccounts({ store, guard, passwords, password: { minLength: 20, maxLength: 10 } }), RangeError)
 })
+
+test('production refuses an account store that is not persistent', () => {
+	const { store, passwords } = setup()
+	const guard = new LoginGuard({ counter: new SessionManager({ store: new MemorySessionStore() }) })
+	const persistent = Object.assign(Object.create(store) as MemoryAccountStore, { persistent: true })
+	assert.throws(() => createAccounts({ store, guard, passwords, production: true }), /Persistent account storage is required in production/)
+	assert.doesNotThrow(() => createAccounts({ store: persistent, guard, passwords, production: true }))
+	assert.doesNotThrow(() => createAccounts({ store, guard, passwords }))
+})
