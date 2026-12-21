@@ -3455,6 +3455,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	// MEEK106: the project's component keeps a built-in tag's name; renaming it adopts the built-in.
 	const warnings = [
 		...scriptParts.warnings,
+		// MEEK158: a `definePage(...)` call of `<script server>` that is not `export const route = ...`.
+		...(serverScript?.warnings ?? []),
 		...[...context.shadowedUses].map(([tag, offset]): CompileDiagnostic => ({
 			code: 'MEEK106',
 			filename,

@@ -12,10 +12,26 @@ import { startDemo } from './helpers/demo.mjs'
 const navigationSource = readFileSync(new URL('../../../apps/ui/app/utils/navigation.ts', import.meta.url), 'utf8')
 const routes = [...navigationSource.matchAll(/href: '([^']+)'/g)].map((match) => match[1])
 
+/** Single source of the components: `ui-catalog.json` lists every `UI*` piece; a new one there must also get its page. */
+const catalog = JSON.parse(readFileSync(new URL('../../docs-content/src/content/ui-catalog.json', import.meta.url), 'utf8'))
+/** Pieces documented inside their parent's page, and the page that documents a component of another package. */
+const pieceWithoutPage = new Set(['UIAttachmentGroup', 'UIBubbleGroup', 'UIItemGroup'])
+const pageWithoutPiece = new Set(['/components/icon'])
+const pageOf = (name) =>
+	'/components/' +
+	name
+		.replace(/^UI/, '')
+		.replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+		.toLowerCase()
+
 test('the navigation lists the guides and one page per component', () => {
 	assert.equal(new Set(routes).size, routes.length, 'no page is listed twice')
 	for (const route of ['/', '/installation', '/theming', '/colors', '/native-elements', '/transitions', '/components']) assert.ok(routes.includes(route), route)
-	assert.equal(routes.filter((route) => route.startsWith('/components/')).length, 119)
+	const componentRoutes = routes.filter((route) => route.startsWith('/components/') && !pageWithoutPiece.has(route))
+	const expected = Object.keys(catalog)
+		.filter((name) => !pieceWithoutPage.has(name))
+		.map(pageOf)
+	assert.deepEqual(componentRoutes.toSorted(), expected.toSorted(), 'the navigation has one page per component of ui-catalog.json')
 })
 
 test('public UI documentation renders every guide, navigates, copies code and validates forms on mobile', { timeout: isChromium ? 240_000 : 300_000 }, async (context) => {

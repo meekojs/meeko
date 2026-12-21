@@ -41,6 +41,22 @@ const longLists = `<script lang="ts">
 </template>
 `
 
+/** A row of tabs too long for a phone, with the last one chosen and a button that chooses the first, below enough content to scroll the page. */
+const scrollingTabs = `<script lang="ts">
+	import { signal } from '@meekojs/meeko'
+	const tab = signal('e')
+	const items = ['a', 'b', 'c', 'd', 'e'].map((value) => ({ label: 'Pestaña larga ' + value, value }))
+</script>
+<template>
+	<main style="padding: 0 0 16px;">
+		<div style="height: 1200px;"></div>
+		<UITabs label="Archivo" model="tab" bind:items="items" />
+		<button id="first" type="button" on:click="() => (tab.value = 'a')">Primera</button>
+		<button id="last" type="button" on:click="() => (tab.value = 'e')">Última</button>
+	</main>
+</template>
+`
+
 /** Firefox and WebKit run only when their Playwright builds are installed; Chrome always runs. */
 const engines = [
 	['chrome', () => launchChromium()],
@@ -89,7 +105,7 @@ for (const [name, start] of engines) {
 		const browser = await launch(name, start, t)
 		if (!browser) return
 		t.after(() => browser.close())
-		const { origin } = await createNativeApp(t, { 'app/pages/long-lists.meeko': longLists, 'app/pages/focus.meeko': focusPage })
+		const { origin } = await createNativeApp(t, { 'app/pages/long-lists.meeko': longLists, 'app/pages/focus.meeko': focusPage, 'app/pages/tabs-scroll.meeko': scrollingTabs })
 
 		await t.test('UITabs: roles, keyboard, panels with hidden and an indicator that moves', async () => {
 			const { page, errors } = await open(browser, origin)
@@ -200,6 +216,34 @@ for (const [name, start] of engines) {
 			assert.equal(await page.locator('#panel-team').isVisible(), true, 'the chosen panel shows without JavaScript')
 			assert.equal(await page.locator('#panel-account').isVisible(), false)
 			await noScript.close()
+		})
+
+		await t.test('UITabs: a row that scrolls brings the selected tab into view, on mount and when the model changes, without moving the page', async () => {
+			const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+			const errors = []
+			page.on('pageerror', (error) => errors.push(error.message))
+			await page.goto(origin + '/tabs-scroll', { waitUntil: 'networkidle' })
+			await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0)
+			const list = page.getByRole('tablist', { name: 'Archivo', exact: true })
+			const selected = list.locator('[aria-selected=true]')
+			const inside = async () => {
+				const [box, tab] = await Promise.all([list.boundingBox(), selected.boundingBox()])
+				return tab.x >= box.x - 1 && tab.x + tab.width <= box.x + box.width + 1
+			}
+			assert.equal(await list.evaluate((element) => element.scrollWidth > element.clientWidth), true, 'the row does not fit')
+			await page.waitForFunction(() => globalThis.document.querySelector('[role=tablist]').scrollLeft > 0)
+			assert.equal(await selected.innerText(), 'Pestaña larga e')
+			assert.equal(await inside(), true, 'the tab chosen at mount is in view')
+			await page.evaluate(() => globalThis.scrollTo(0, 300))
+			await page.locator('#first').evaluate((element) => element.click())
+			await page.waitForFunction(() => globalThis.document.querySelector('[role=tablist]').scrollLeft === 0)
+			assert.equal(await selected.innerText(), 'Pestaña larga a')
+			await page.locator('#last').evaluate((element) => element.click())
+			await page.waitForFunction(() => globalThis.document.querySelector('[role=tablist]').scrollLeft > 0)
+			assert.equal(await inside(), true, 'the tab chosen from outside is in view')
+			assert.equal(await page.evaluate(() => globalThis.scrollY), 300, 'the page stays where it was')
+			assert.deepEqual(errors, [])
+			await page.close()
 		})
 
 		await t.test('UITooltip: hover and focus, without taking the focus; Escape closes it', async () => {
