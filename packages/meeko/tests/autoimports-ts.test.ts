@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 
@@ -185,6 +185,27 @@ test('plain app/ TypeScript resolves framework clients per graph; .client.ts sta
 		assert.match(transformTypeScriptAutoImports(source, serverOnly, root, registry) ?? '', /clients\.server\.js/)
 		// An explicit scope (a render: "client" sidecar) wins over the graph.
 		assert.match(transformTypeScriptAutoImports(source, join(root, 'app', 'pages', 'index.route.ts'), root, registry, undefined, 'client', true) ?? '', /clients\.client\.js/)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
+test('TS autoimports reach a layer linked into node_modules when Vite reports its real path', async () => {
+	await mkdir(resolve('.meeko'), { recursive: true })
+	const root = await mkdtemp(resolve('.meeko/autoimports-ts-layer-test-'))
+	try {
+		const store = join(root, 'node_modules', '.pnpm', 'mi-modulo@0.1.0', 'node_modules', 'mi-modulo')
+		await mkdir(join(store, 'app', 'utils'), { recursive: true })
+		await mkdir(join(root, 'app', 'composables'), { recursive: true })
+		await writeFile(join(root, 'app', 'composables', 'modal.ts'), 'export function useModal(): number { return 1; }')
+		await writeFile(join(store, 'app', 'utils', 'aviso.ts'), 'export const aviso = () => useModal()')
+		await symlink(store, join(root, 'node_modules', 'mi-modulo'), 'junction')
+		const registry = await discoverAutoImports(root)
+		const linked = join(root, 'node_modules', 'mi-modulo')
+		const file = join(store, 'app', 'utils', 'aviso.ts')
+		const source = 'export const aviso = () => useModal()'
+		assert.equal(typeScriptScope(root, file, [root, linked]), 'client')
+		assert.match(transformTypeScriptAutoImports(source, file, root, registry, [root, linked]) ?? '', /import \{ useModal as useModal \}/)
 	} finally {
 		await rm(root, { recursive: true, force: true })
 	}

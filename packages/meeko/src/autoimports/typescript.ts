@@ -1,5 +1,5 @@
 import ts from '@typescript/typescript6'
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 
@@ -53,6 +53,19 @@ function sourceScope(root: string, filename: string, sourceRoots?: readonly stri
 		].map((entry) => resolve(root, entry))
 	for (const sourceRoot of [...configured, root].sort((a, b) => b.length - a.length)) {
 		const scope = scopeWithin(sourceRoot, filename)
+		if (scope) return scope
+	}
+	// Vite reports the real path of a file: a layer that a package manager links into `node_modules`
+	// (`node_modules/.pnpm/...`) is also compared by the real path of its root.
+	for (const sourceRoot of configured) {
+		let real: string
+		try {
+			real = realpathSync(sourceRoot)
+		} catch {
+			continue
+		}
+		if (real === resolve(sourceRoot)) continue
+		const scope = scopeWithin(real, filename)
 		if (scope) return scope
 	}
 	return undefined
