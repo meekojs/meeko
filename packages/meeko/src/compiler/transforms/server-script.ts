@@ -1,9 +1,9 @@
 import ts from '@typescript/typescript6'
 
-import type { SfcSection } from '../parser/sfc'
+import type { CompileDiagnostic, SfcSection } from '../parser/sfc'
 
 import { compilerMacros } from '../../core/names'
-import { compileError } from '../parser/sfc'
+import { compileError, locate } from '../parser/sfc'
 
 /** Request APIs of a page's top-level server code, exported by `@meekojs/meeko/framework`. */
 export const pageRequestApis = ['usePage', 'redirect', 'notFound'] as const
@@ -70,6 +70,8 @@ export interface ServerScript {
 	readonly definePageImports?: ReadonlyArray<{ readonly local: string; readonly start: number; readonly end: number }>
 	/** Whether `definePage` is used without a binding of that name, through its autoimport. */
 	readonly implicitDefinePage?: boolean
+	/** Warnings of the block that do not stop the compilation (`MEEK158`). */
+	readonly warnings?: readonly CompileDiagnostic[]
 }
 
 function bindingNames(name: ts.BindingName, names: Set<string>): void {
@@ -229,6 +231,35 @@ function usesModuleCode(initializer: ts.Expression | undefined, names: ReadonlyS
 	return reads
 }
 
+/** The names under which `definePage` of the framework is called: its autoimport and the local names of its imports. */
+function definePageNames(moduleNames: ReadonlySet<string>, imports: ReadonlyArray<{ readonly local: string }>): ReadonlySet<string> {
+	return new Set([...imports.map((entry) => entry.local), ...(moduleNames.has('definePage') ? [] : ['definePage'])])
+}
+
+/**
+ * MEEK158: a `definePage(...)` called as a statement. Meeko reads the options of a page only from
+ * `export const route = definePage({ ... })`; a bare call is evaluated and its result dropped, so the
+ * page loses its layout, middleware or cache without a word. It looks like a macro such as `defineProps`.
+ */
+function strayDefinePageWarnings(file: ts.SourceFile, source: string, filename: string, base: number, names: ReadonlySet<string>): CompileDiagnostic[] {
+	const warnings: CompileDiagnostic[] = []
+	for (const statement of file.statements) {
+		if (!ts.isExpressionStatement(statement)) continue
+		let expression = unwrapExpression(statement.expression)
+		while (ts.isAwaitExpression(expression) || ts.isVoidExpression(expression)) expression = unwrapExpression(expression.expression)
+		if (!ts.isCallExpression(expression) || !ts.isIdentifier(expression.expression) || !names.has(expression.expression.text)) continue
+		const name = expression.expression.text
+		warnings.push({
+			code: 'MEEK158',
+			filename,
+			location: locate(source, base + statement.getStart(file)),
+			severity: 'warning',
+			message: `${name}(...) suelto no hace nada: Meeko sólo lee las opciones de la página en export const route = ${name}({ ... }), así que la página no recibe su layout, su middleware ni su caché. Escribe export const route = ${name}(...)`,
+		})
+	}
+	return warnings
+}
+
 const emptyScript: ServerScript = { body: false, statements: [], exports: [], implicit: [], usePageImports: [] }
 
 /**
@@ -297,6 +328,7 @@ export function analyzeServerScript(source: string, filename: string, section: S
 	}
 	for (const api of pageRequestApis) if (!moduleNames.has(api)) apis.set(api, api)
 	checkComponentApis(file, moduleNames, fail)
+	const warnings = strayDefinePageWarnings(file, source, filename, base, definePageNames(moduleNames, definePageImports))
 
 	const statements: ServerStatement[] = []
 	const exports: ServerBinding[] = []
@@ -383,7 +415,7 @@ export function analyzeServerScript(source: string, filename: string, section: S
 			const api = apis.get(misplaced.identifier.text)!
 			fail('MEEK073', `${api}() sólo funciona en el código de nivel superior de <script server>, que se ejecuta en cada petición; llámala fuera de cualquier función y fuera de las opciones de ruta`, misplaced.identifier)
 		}
-		return { body: false, statements, exports: [], implicit: [], usePageImports }
+		return { body: false, statements, exports: [], implicit: [], usePageImports, ...(warnings.length ? { warnings } : {}) }
 	}
 	if (unsupportedExport) {
 		const kind = ts.isFunctionDeclaration(unsupportedExport) ? 'export function' : ts.isClassDeclaration(unsupportedExport) ? 'export class' : ts.isEnumDeclaration(unsupportedExport) ? 'export enum' : ts.isExportAssignment(unsupportedExport) ? 'export default' : ts.isVariableStatement(unsupportedExport) ? 'export const route con otras declaraciones' : 'Este export'
@@ -442,7 +474,7 @@ export function analyzeServerScript(source: string, filename: string, section: S
 				: {}),
 		}
 	}
-	return { body: true, statements, exports, head, layoutProps, route: routeInfo, implicit, usePageImports, definePageImports, implicitDefinePage: !moduleNames.has('definePage') }
+	return { body: true, statements, exports, head, layoutProps, route: routeInfo, implicit, usePageImports, definePageImports, implicitDefinePage: !moduleNames.has('definePage'), ...(warnings.length ? { warnings } : {}) }
 }
 
 /**
