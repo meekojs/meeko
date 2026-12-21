@@ -7,3 +7,12 @@ Plan por versión de lo que entra a continuación. El detalle de cada punto (qu�
 - La página de seguimiento (`scripts/tracking`, `pnpm tracking:data`) cuenta como hecho todo punto cuya incidencia está cerrada y distingue la fusionada de la publicada (la PR que la cerró está en una etiqueta de versión).
 - Las fechas son orientativas. Lo que no aparece en ningún hito sigue sin planificar.
 - Al publicar una versión, borra su hito.
+
+## 2.7 — Memoria del build y layers completos
+
+- **Fecha objetivo:** 2027-01-05
+- **Meta:** que `meeko build` quepa en máquinas y contenedores pequeños y que un layer pueda usar su propio `shared/` en sus contratos.
+
+- #687 `meeko build` tiene el `tsc` nativo y el bundle en memoria a la vez (pico de ~6,5 GB)
+- #696 Los contratos de API y RPC de un layer no pueden usar los schemas de su propio `shared/`
+- #615 Composable `useRelativeTime` que se actualiza solo
