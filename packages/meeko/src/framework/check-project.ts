@@ -12,7 +12,7 @@ import type { MeekoConfig } from './config'
 import { checkedByAnotherProject } from '../autoimports/typescript'
 import { mapRouteBlockPaths, routeBlockTypeFiles } from '../compiler/codegen/route-block-types'
 import { formatDiagnostic, hasErrors } from '../compiler/parser/sfc'
-import { tscCommand } from '../typescript-cli'
+import { tscCommand, tscMemoryFlags } from '../typescript-cli'
 import { checkApp } from './check-app'
 import { discoverConfiguredRoutes, loadMeekoConfig, resolveConfigSources } from './config'
 import { configTypesPath, moduleTemplatesIndexPath, writeConfigTypesSync } from './config-types'
@@ -52,19 +52,30 @@ function withoutOtherProjects(output: string, root: string, scope: TypeScriptSco
 }
 
 /**
- * Runs `tsc` over the app, server, shared and (when `tests/` exists) tests projects at once: they are independent processes, and
- * the first failing project in that order is still the one reported.
+ * Runs `tsc` over the app, server, shared and (when `tests/` exists) tests projects at once, or one by one when the memory flags
+ * of `tscMemoryFlags` are set: they are independent processes, and the first failing project in that order is still the one reported.
  */
 async function checkTypeScript(root: string, routeBlocks: ReadonlyMap<string, string>): Promise<void> {
 	const sourceRoots = (await resolveConfigSources(root)).map((source) => source.root)
 	const names = frameworkProjectNames(root)
 	const configs = names.map((name) => join(root, '.meeko', `tsconfig.${name}.json`))
-	const results = await Promise.allSettled(
-		configs.map(async (config) => {
-			const tsc = tscCommand(['-p', config, '--noEmit', '--pretty', 'false'])
-			await execute(tsc.file, tsc.args, { windowsHide: true, maxBuffer: 64 * 1024 * 1024 })
-		}),
-	)
+	const run = async (config: string): Promise<void> => {
+		const tsc = tscCommand(['-p', config, '--noEmit', '--pretty', 'false'])
+		await execute(tsc.file, tsc.args, { windowsHide: true, maxBuffer: 64 * 1024 * 1024 })
+	}
+	// With MEEKO_TSC_CHECKERS or MEEKO_TSC_SINGLE_THREADED the project asked for less memory: one tsc at a time, since
+	// four native processes at once add up their memory. Every project is still checked and the order of the report holds.
+	let results: PromiseSettledResult<void>[]
+	if (tscMemoryFlags().length) {
+		results = []
+		for (const config of configs)
+			results.push(
+				await run(config).then(
+					() => ({ status: 'fulfilled' as const, value: undefined }),
+					(reason: unknown) => ({ status: 'rejected' as const, reason }),
+				),
+			)
+	} else results = await Promise.allSettled(configs.map(run))
 	for (const [index, name] of names.entries()) {
 		const result = results[index]!
 		if (result.status === 'fulfilled') continue

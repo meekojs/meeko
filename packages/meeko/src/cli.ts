@@ -46,6 +46,8 @@ const usage =
 	'                      separados por comas, o true; se suman a dev.allowedHosts\n' +
 	'     MEEKO_EDITOR_BRIDGE=0  desactiva el puente con el editor de dev\n' +
 	'     MEEKO_LINK_WATCH=0     dev no se reinicia al reconstruir un @meekojs/meeko enlazado (avisa)\n' +
+	'     MEEKO_TSC_CHECKERS=<n>  check y build: comprobadores por proyecto de tsc (menos memoria, más tiempo)\n' +
+	'     MEEKO_TSC_SINGLE_THREADED=1  check y build: tsc con un solo hilo y un proyecto cada vez\n' +
 	'     HOST y PUBLIC_ORIGIN no se leen desde la 2.0: usa MEEKO_HOST y MEEKO_PUBLIC_ORIGIN\n' +
 	'dev, build, start, preview y check leen el .env del proyecto; el entorno real tiene prioridad.\n'
 /** Help of each command: `meeko <command> --help` or `meeko help <command>`. */

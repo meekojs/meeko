@@ -4,7 +4,7 @@ import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { tscCommand } from '../src/typescript-cli'
+import { tscCommand, tscMemoryFlags } from '../src/typescript-cli'
 
 const source = fileURLToPath(new URL('../src/', import.meta.url))
 
@@ -33,5 +33,29 @@ test('tscCommand runs tsc.exe directly on Windows and the launcher through Node 
 		assert.equal(command.file, process.execPath)
 		assert.match(command.args[0]!, /bin[\\/]tsc$/)
 		assert.deepEqual(command.args.slice(1), ['--noEmit'])
+	}
+})
+
+test('tscMemoryFlags turns MEEKO_TSC_CHECKERS and MEEKO_TSC_SINGLE_THREADED into tsc flags, and ignores anything invalid', () => {
+	assert.deepEqual(tscMemoryFlags({}), [])
+	assert.deepEqual(tscMemoryFlags({ MEEKO_TSC_CHECKERS: '2' }), ['--checkers', '2'])
+	assert.deepEqual(tscMemoryFlags({ MEEKO_TSC_SINGLE_THREADED: '1' }), ['--singleThreaded'])
+	assert.deepEqual(tscMemoryFlags({ MEEKO_TSC_SINGLE_THREADED: 'TRUE', MEEKO_TSC_CHECKERS: ' 4 ' }), ['--checkers', '4', '--singleThreaded'])
+	for (const checkers of ['0', '-1', '1.5', 'many', '2; rm', '']) assert.deepEqual(tscMemoryFlags({ MEEKO_TSC_CHECKERS: checkers }), [], checkers)
+	for (const single of ['0', 'false', 'yes', '']) assert.deepEqual(tscMemoryFlags({ MEEKO_TSC_SINGLE_THREADED: single }), [], single)
+})
+
+test('tscCommand adds the memory flags of the environment after its own arguments', () => {
+	const before = { checkers: process.env.MEEKO_TSC_CHECKERS, single: process.env.MEEKO_TSC_SINGLE_THREADED }
+	process.env.MEEKO_TSC_CHECKERS = '1'
+	process.env.MEEKO_TSC_SINGLE_THREADED = '1'
+	try {
+		const args = tscCommand(['-p', 'a.json', '--noEmit']).args
+		assert.deepEqual(args.slice(args.indexOf('-p')), ['-p', 'a.json', '--noEmit', '--checkers', '1', '--singleThreaded'])
+	} finally {
+		if (before.checkers === undefined) delete process.env.MEEKO_TSC_CHECKERS
+		else process.env.MEEKO_TSC_CHECKERS = before.checkers
+		if (before.single === undefined) delete process.env.MEEKO_TSC_SINGLE_THREADED
+		else process.env.MEEKO_TSC_SINGLE_THREADED = before.single
 	}
 })

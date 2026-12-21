@@ -53,6 +53,8 @@ test('the help names the environment variables that dev, start and preview read'
 	assert.match(result.stdout, /HOST y PUBLIC_ORIGIN no se leen/)
 	assert.match(result.stdout, /MEEKO_HMR_PORT/)
 	assert.match(result.stdout, /MEEKO_EDITOR_BRIDGE=0/)
+	assert.match(result.stdout, /MEEKO_TSC_CHECKERS=<n>/)
+	assert.match(result.stdout, /MEEKO_TSC_SINGLE_THREADED=1/)
 })
 
 test("meeko <command> --help and meeko help <command> print that command's help", () => {
@@ -161,6 +163,22 @@ test('meeko types declares several components in one process, as one call each w
 	await rm(join(root, '.meeko'), { recursive: true, force: true })
 	for (const name of ['Parent', 'Child']) assert.equal(cli('types', file(name)).status, 0)
 	assert.deepEqual(await Promise.all(['Parent', 'Child'].map((name) => readFile(declaration(name), 'utf8'))), together, 'the same declarations as one process per component')
+})
+
+test('meeko check still checks every project with MEEKO_TSC_SINGLE_THREADED, one tsc at a time, and still reports a type error', async (context) => {
+	const root = await tempProject(context, 'cli-tsc-single')
+	await initFrameworkProject(root)
+	await linkRepositoryPackages(root)
+	const env = { ...process.env, MEEKO_TSC_SINGLE_THREADED: '1', MEEKO_TSC_CHECKERS: '1' }
+	const run = () => spawnSync(process.execPath, ['--import', 'tsx', resolve('src/cli.ts'), 'check', root], { encoding: 'utf8', env })
+	const clean = run()
+	assert.equal(clean.status, 0, clean.stderr)
+	await mkdir(join(root, 'server', 'utils'), { recursive: true })
+	await writeFile(join(root, 'server', 'utils', 'broken.ts'), 'export const broken: number = "text"\n')
+	const failing = run()
+	assert.equal(failing.status, 1, failing.stdout)
+	assert.match(failing.stderr, /Falló la comprobación con TypeScript/)
+	assert.match(failing.stderr, /broken\.ts/)
 })
 
 test('meeko check --max-warnings fails when the project has more warnings than the limit, and without it warnings do not fail', async (context) => {
