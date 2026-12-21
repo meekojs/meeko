@@ -1,5 +1,10 @@
 # Cambios de Meeko UI
 
+## Sin publicar
+
+- **`UIPageHeader` parte los títulos largos en lugar de desbordar.** Una palabra sin espacios más ancha que la cabecera (una URL, un identificador o un texto pegado) ensanchaba la página y, en móvil, creaba desplazamiento horizontal; había que pasar `bind:ui="{ title: 'wrap-anywhere' }"` a mano. El título se parte ahora donde haga falta (`wrap-anywhere`) y sigue equilibrando las líneas con `text-balance` ([#680](https://github.com/meekojs/meeko/issues/680)).
+- **`UITabs` lleva a la vista la pestaña seleccionada.** Cuando las pestañas no caben y la fila se desplaza en horizontal, la seleccionada podía quedar fuera de la vista al cargar la página o al cambiar `model` desde fuera. Ahora la fila se desplaza hasta centrarla, al montar y en cada cambio de selección, sin mover la página ni el foco ([#679](https://github.com/meekojs/meeko/issues/679)).
+
 ## 2.5.0 — 2026-12-20
 
 - Publicación coordinada con `@meekojs/meeko` 2.5.0, sin cambios funcionales en este paquete.
