@@ -8,18 +8,11 @@ Plan por versión de lo que entra a continuación. El detalle de cada punto (qu�
 - Las fechas son orientativas. Lo que no aparece en ningún hito sigue sin planificar.
 - Al publicar una versión, borra su hito.
 
-## 2.6 — Diagnósticos, pruebas y herramientas de publicación
+## 2.7 — Memoria del build y layers completos
 
-- **Fecha objetivo:** 2026-12-23
-- **Meta:** avisar de los fallos silenciosos que quedan, dar a los proyectos costuras públicas para probar y quitar las pruebas inestables y las herramientas que frenan la publicación.
+- **Fecha objetivo:** 2027-01-05
+- **Meta:** que `meeko build` quepa en máquinas y contenedores pequeños y que un layer pueda usar su propio `shared/` en sus contratos.
 
-- #693 `createAccounts` acepta un almacén no persistente en producción
-- #681 `meeko check --max-warnings <n>` para usar los avisos como puerta
-- #680 `UIPageHeader` desborda con títulos largos
-- #695 `definePage(...)` sin `export const route` se ignora sin avisar
-- #679 `UITabs` no lleva a la vista la pestaña seleccionada
-- #678 No hay una costura pública para simular el envío de Web Push en pruebas
-- #620 El e2e de documentación cuenta los componentes con un número escrito a mano
-- #629 E2E inestable de `UIDataTable` al ocultar la columna ordenada
-- #663 `mf release` choca con el límite secundario de GraphQL
-- #590 Documentar que un layer instalado ve los autoimports y alias del proyecto
+- #687 `meeko build` tiene el `tsc` nativo y el bundle en memoria a la vez (pico de ~6,5 GB)
+- #696 Los contratos de API y RPC de un layer no pueden usar los schemas de su propio `shared/`
+- #615 Composable `useRelativeTime` que se actualiza solo
