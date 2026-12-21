@@ -215,7 +215,7 @@ export interface AccountUpdateOptions {
  * ```
  */
 export interface AccountStore<X extends AccountExtra = AccountExtra> {
-	/** `true` si las cuentas sobreviven a un reinicio y se comparten entre instancias. Producción lo exige. */
+	/** `true` si las cuentas sobreviven a un reinicio y se comparten entre instancias. `createAccounts` lo exige con `production: true`. */
 	readonly persistent: boolean
 	/**
 	 * Crea una cuenta con el correo normalizado. Devuelve `'email-taken'` si ya hay una con ese correo.
@@ -626,7 +626,7 @@ function memoryDriver(): Required<Omit<SqlAccountDriver, 'close'>> & { clear(): 
 
 /**
  * Store de cuentas en la memoria del proceso, sólo para desarrollo y pruebas: no es persistente
- * (`persistent: false`), así que un servicio de producción lo rechaza. Sus operaciones son
+ * (`persistent: false`), así que `createAccounts` lo rechaza con `production: true`. Sus operaciones son
  * síncronas por dentro, de modo que `create` y `update` son atómicos dentro del proceso.
  *
  * @since 2.4.0

@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`createAccounts({ production: true })` rechaza un almacén de cuentas no persistente.** Como `SessionManager` y `OneTimeTokens`, lanza `Persistent account storage is required in production` si `store.persistent` no es `true`: con `MemoryAccountStore`, las cuentas se perdían al reiniciar y cada instancia tenía las suyas, sin aviso. El JSDoc de `MemoryAccountStore` ya prometía ese rechazo. Sin `production`, nada cambia (#693).
+
 ## 2.5.0 — 2026-12-20
 
 - **`createAccounts`: registro, inicio de sesión, cierre de sesión y cambio de contraseña sin escribir el pegamento.** `@meekojs/meeko/auth` une el almacén de cuentas, `SessionManager`, `LoginGuard` y el hash de contraseñas: `createAccounts({ store, sessions, guard, passwords: { hash: hashPassword, verify: verifyPassword, needsRehash } })` da `register`, `login`, `logout` y `changePassword`. `login` pasa por `LoginGuard` (`429` con `Retry-After`) y, si la cuenta no existe, está desactivada o no tiene contraseña, compara con un hash ficticio y responde igual que con una contraseña incorrecta. `register` y `login` abren una sesión nueva con `subject: account.id`, así que no hay fijación de sesión. Las contraseñas nuevas piden al menos 12 caracteres y como mucho 1024 bytes, sin reglas de composición, con `isBreached` opcional, y el hash se recalcula al entrar si `needsRehash` lo pide. `changePassword` exige la actual, revoca las demás sesiones y, con `tokens`, los tokens pendientes. Los resultados esperados llegan como `{ error }` (`email-taken`, `weak-password`, `invalid-email`, `invalid-extra`) y nunca incluyen la contraseña, el hash ni el correo. El hash se inyecta, así que funciona también en Workers ([#623](https://github.com/meekojs/meeko/issues/623)).

@@ -128,6 +128,13 @@ export interface AccountsOptions<X extends AccountExtra = AccountExtra, D = { us
 	readonly tokens?: { readonly revokeSubject: (subject: string, purpose?: string) => Promise<number> } | undefined
 	/** Si `register` abre sesión en la cuenta nueva; `true` por defecto. Con `false`, el alta no toca la sesión. */
 	readonly signInOnRegister?: boolean | undefined
+	/**
+	 * Exige un almacén persistente (`persistent: true`), como `SessionManager` y `OneTimeTokens`:
+	 * con `MemoryAccountStore`, las cuentas se perderían al reiniciar.
+	 *
+	 * @since 2.6.0
+	 */
+	readonly production?: boolean | undefined
 }
 
 /**
@@ -268,6 +275,7 @@ function byteLength(text: string): number {
  * @returns El servicio.
  * @throws {TypeError} Si falta el almacén, la guarda o el hasher.
  * @throws {RangeError} Si `minLength` o `maxLength` no son enteros positivos, o `minLength` supera a `maxLength`.
+ * @throws {Error} Con `production: true` y un almacén no persistente.
  * @since 2.5.0
  * @example
  * ```ts
@@ -299,6 +307,7 @@ export function createAccounts<X extends AccountExtra = AccountExtra, D = { user
 	if (!options || typeof options.store?.findByEmail !== 'function') throw new TypeError('createAccounts needs an AccountStore')
 	if (typeof options.guard?.attempt !== 'function') throw new TypeError('createAccounts needs a LoginGuard')
 	if (typeof options.passwords?.hash !== 'function' || typeof options.passwords.verify !== 'function') throw new TypeError('createAccounts needs passwords with hash and verify')
+	if (options.production && options.store.persistent !== true) throw new Error('Persistent account storage is required in production')
 	const { store, guard, passwords } = options
 	// Its own counters: a login with the identifier of a password change must not spend its attempts.
 	const passwordGuard = guard.withNamespace('password')
