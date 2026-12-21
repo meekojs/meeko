@@ -8,7 +8,7 @@ export const pageHeaderTheme = defineTheme({
 		base: 'grid gap-4 font-sans',
 		row: 'flex flex-wrap items-start justify-between gap-x-8 gap-y-4',
 		text: 'min-w-0 grow shrink basis-(--ui-floating-panel-width)',
-		title: 'm-0 leading-tight text-balance text-ui-foreground',
+		title: 'm-0 leading-tight text-balance wrap-anywhere text-ui-foreground',
 		description: 'mx-0 mb-0 max-w-(--ui-prose-measure) text-pretty text-ui-muted',
 		// It may shrink: with `flex: none` the row of actions keeps its whole width and widens a narrow page.
 		actions: 'flex flex-initial flex-wrap items-center gap-2',
