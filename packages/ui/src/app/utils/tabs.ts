@@ -4,6 +4,7 @@ import { computed, effect, signal, untrack } from '@meekojs/meeko'
 
 import type { UITabsItem, UITabsProps } from '../components/Tabs/types'
 
+import { revealInScroller } from './navigation'
 import { listKeyTarget } from './popover'
 import { withViewTransition } from './view-transition'
 
@@ -63,7 +64,18 @@ export function createTabs<Value extends string>(props: UITabsProps<Value>, mode
 	/** Whichever way the model changes, the indicator moves; only this group gives it a name meanwhile. */
 	const mount = (root: HTMLElement | null): (() => void) => {
 		let moving = 0
-		return effect(() => {
+		// A row too narrow for its tabs scrolls sideways: the selected one is brought into view, moving only the row.
+		const list = root?.querySelector<HTMLElement>('[role=tablist]')
+		const bringIntoView = (): void => {
+			const tab = list?.querySelector<HTMLElement>('[aria-selected=true]')
+			if (list && tab) revealInScroller(list, tab, 'inline')
+		}
+		const follow = effect(() => {
+			void selected.value
+			// The attributes of the tabs are written after this effect runs.
+			queueMicrotask(bringIntoView)
+		})
+		const stop = effect(() => {
 			const next = model.value
 			untrack(() => {
 				if (next === shown.value) return
@@ -86,6 +98,10 @@ export function createTabs<Value extends string>(props: UITabsProps<Value>, mode
 				else done()
 			})
 		})
+		return () => {
+			follow()
+			stop()
+		}
 	}
 	return { selected, choose, keydown, mount, tabId: (item: UITabsItem<Value>): string => `${id}-tab-${position(item)}`, panelId: (item: UITabsItem<Value>): string => `${id}-panel-${position(item)}` }
 }
