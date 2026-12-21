@@ -6,9 +6,8 @@ import test, { describe } from 'node:test'
 
 import type { WebPushConfig, WebPushSendOptions, WebPushSubscription } from '../src/push.ts'
 
-import { createWebPushSubscriptionSchema, webPushConfigFromEnv, webPushGenerateKeys, webPushSend, webPushServiceHosts, webPushSubscriptionSchema } from '../src/push.ts'
+import { createWebPushSubscriptionSchema, setWebPushTransport, webPushConfigFromEnv, webPushGenerateKeys, webPushSend, webPushServiceHosts, webPushSubscriptionSchema } from '../src/push.ts'
 import { encryptAes128Gcm, encryptPushMessage } from '../src/push/encryption.ts'
-import { pushTransport } from '../src/push/transport.ts'
 
 const endpoint = 'https://fcm.googleapis.com/fcm/send/device-1'
 const subject = 'mailto:push@example.com'
@@ -63,10 +62,11 @@ interface PushRequest {
 /** A push service that answers with `respond` and keeps what it receives. */
 function pushService(context: TestContext, respond: () => Response | Promise<Response> = () => new Response(null, { status: 201 })): PushRequest[] {
 	const requests: PushRequest[] = []
-	context.mock.method(pushTransport, 'fetch', async (url: string | URL | Request, init?: RequestInit) => {
+	const restore = setWebPushTransport(async (url, init) => {
 		requests.push({ url: String(url instanceof Request ? url.url : url), headers: new Headers(init?.headers), body: init?.body as Uint8Array, redirect: init?.redirect })
 		return respond()
 	})
+	context.after(restore)
 	return requests
 }
 
@@ -101,6 +101,29 @@ describe('the test vectors of the RFCs', () => {
 		assert.equal(own.publicKey, config.publicKey)
 		const seconds = own.claims.exp - Date.now() / 1000
 		assert.ok(seconds > 0 && seconds <= 24 * 60 * 60, 'the token lasts at most a day')
+	})
+})
+
+describe('setWebPushTransport', () => {
+	test('replaces the delivery until the returned function restores the guarded one', async (context) => {
+		const connections = context.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 201 }))
+		const config = { ...(await createConfig()), hosts: ['push.localhost'] }
+		const subscription = createBrowser('https://push.localhost/send/1').subscription
+		const restore = setWebPushTransport(async () => new Response(null, { status: 201 }))
+		assert.deepEqual(await webPushSend(subscription, 'x', config), { type: 'sent' })
+		restore()
+		assert.deepEqual(await webPushSend(subscription, 'x', config), { type: 'failed', status: 0 })
+		assert.equal(connections.mock.callCount(), 0)
+	})
+
+	test('refuses to replace the delivery in production', (context) => {
+		const previous = process.env.NODE_ENV
+		process.env.NODE_ENV = 'production'
+		context.after(() => {
+			if (previous === undefined) delete process.env.NODE_ENV
+			else process.env.NODE_ENV = previous
+		})
+		assert.throws(() => setWebPushTransport(async () => new Response(null, { status: 201 })), /NODE_ENV=production/)
 	})
 })
 
