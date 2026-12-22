@@ -8,11 +8,10 @@ Plan por versión de lo que entra a continuación. El detalle de cada punto (qu�
 - Las fechas son orientativas. Lo que no aparece en ningún hito sigue sin planificar.
 - Al publicar una versión, borra su hito.
 
-## 2.7 — Memoria del build y layers completos
+## 2.8 — Memoria del build
 
 - **Fecha objetivo:** 2027-01-05
-- **Meta:** que `meeko build` quepa en máquinas y contenedores pequeños y que un layer pueda usar su propio `shared/` en sus contratos.
+- **Meta:** que `meeko build` quepa en máquinas y contenedores pequeños.
 
 - #687 `meeko build` tiene el `tsc` nativo y el bundle en memoria a la vez (pico de ~6,5 GB)
-- #696 Los contratos de API y RPC de un layer no pueden usar los schemas de su propio `shared/`
 - #615 Composable `useRelativeTime` que se actualiza solo
