@@ -315,6 +315,20 @@ export function createI18n(options: CreateI18nOptions): I18n {
 			const messages = target === locale ? catalog : options.foreign?.[target]
 			return messages !== undefined && Object.hasOwn(messages, key)
 		},
+		message: ((key: string | undefined, values?: Values, translateOptions?: I18nTranslateOptions): string | undefined => {
+			if (key === undefined) return undefined
+			const target = translateOptions?.locale === undefined ? locale : supported(translateOptions.locale)
+			const messages = target === locale ? catalog : options.foreign?.[target]
+			if (messages === undefined || !Object.hasOwn(messages, key)) return key
+			const form = formOf(key, values ?? {}, target)
+			try {
+				return form ? render(form.parts, form.values) : key
+			} catch (error) {
+				// A message that asks for values the caller did not give is shown as its key, not as a thrown error.
+				if (values === undefined && error instanceof TypeError) return key
+				throw error
+			}
+		}) as I18n['message'],
 		rich(key: string, ...args: readonly unknown[]) {
 			const { values, target } = request(args)
 			const form = formOf(key, values, target)
