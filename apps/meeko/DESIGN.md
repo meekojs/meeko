@@ -1,6 +1,6 @@
 # Diseño del sitio
 
-**Este sitio no tiene diseño propio.** Colores, tamaños, fuentes, espacios, radios y controles salen de [`packages/ui`](../../packages/ui/DESIGN.md), como en `apps/ui`, `apps/i18n`, `apps/dashboard` y `packages/docs`. Si falta algo, se añade a UI, no aquí. La dirección es la del contrato: neutros limpios, fondo `#ffffff` y `#000000`, bordes finos, un violeta eléctrico usado con moderación y tipografía compacta.
+**Este sitio no tiene diseño propio.** Colores, tamaños, fuentes, espacios, radios y controles salen de [`@meekojs/ui`](https://github.com/meekojs/ui/blob/main/DESIGN.md), como en `apps/ui`, `apps/i18n`, `apps/dashboard` y `packages/docs`. Si falta algo, se añade a UI, no aquí. La dirección es la del contrato: neutros limpios, fondo `#ffffff` y `#000000`, bordes finos, un violeta eléctrico usado con moderación y tipografía compacta.
 
 ## Cómo está hecho
 

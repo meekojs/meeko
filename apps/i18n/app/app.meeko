@@ -15,7 +15,7 @@
 	<DocsSiteShell
 		name="i18n"
 		packageName="@meekojs/i18n"
-		repository="https://github.com/meekojs/meeko/tree/main/packages/i18n"
+		repository="https://github.com/meekojs/i18n"
 		bind:navigation="groups"
 	>
 		<MeekoOutlet />

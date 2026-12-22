@@ -1,552 +1,123 @@
 {
-	"UIAccordion": {
-		"group": "data",
-		"summary": "`<details>` sections",
-		"since": "1.15"
-	},
-	"UIAlert": {
-		"group": "feedback",
-		"summary": "Inline notice"
-	},
-	"UIApp": {
-		"group": "structure",
-		"summary": "Host of `useModal()`/`useToast()`; mount once as `<UIApp><MeekoOutlet /></UIApp>`"
-	},
-	"UIAspectRatio": {
-		"group": "structure",
-		"summary": "Fixed aspect-ratio box",
-		"since": "1.15"
-	},
-	"UIAttachment": {
-		"group": "conversation",
-		"summary": "File or image with upload state",
-		"since": "1.15"
-	},
-	"UIAttachmentGroup": {
-		"group": "conversation",
-		"summary": "List of attachments",
-		"since": "1.15"
-	},
-	"UIAvatar": {
-		"group": "actions",
-		"summary": "Avatar with fallback"
-	},
-	"UIBadge": {
-		"group": "actions",
-		"summary": "Badge / chip"
-	},
-	"UIBreadcrumb": {
-		"group": "navigation",
-		"summary": "Breadcrumb"
-	},
-	"UIBubble": {
-		"group": "conversation",
-		"summary": "Message bubble",
-		"since": "1.15"
-	},
-	"UIBubbleGroup": {
-		"group": "conversation",
-		"summary": "Bubbles from one author",
-		"since": "1.15"
-	},
-	"UIButton": {
-		"group": "actions",
-		"summary": "Button; renders `<MeekoLink>` with `to`, `<a>` with `href`, else `<button>`"
-	},
-	"UIButtonGroup": {
-		"group": "actions",
-		"summary": "Joins buttons, inputs and menu triggers",
-		"since": "1.15"
-	},
-	"UICalendar": {
-		"group": "data",
-		"summary": "Inline month calendar",
-		"since": "1.15"
-	},
-	"UICard": {
-		"group": "structure",
-		"summary": "Card / colored surface"
-	},
-	"UICarousel": {
-		"group": "data",
-		"summary": "Scroll-snap carousel",
-		"since": "1.15"
-	},
-	"UIChart": {
-		"group": "data",
-		"summary": "SVG bar/line/area/pie, no library",
-		"since": "1.15"
-	},
-	"UICheckbox": {
-		"group": "forms",
-		"summary": "Checkbox with label and description; `model` is a boolean"
-	},
-	"UICode": {
-		"group": "actions",
-		"summary": "Inline `<code>`",
-		"since": "1.16"
-	},
-	"UICodeBlock": {
-		"group": "data",
-		"summary": "Code with copy button"
-	},
-	"UICombobox": {
-		"group": "forms",
-		"summary": "Search / multiple choice; like `UISelect` plus `filter`, `max`"
-	},
-	"UICommandPalette": {
-		"group": "feedback",
-		"summary": "Command palette"
-	},
-	"UIComposer": {
-		"group": "conversation",
-		"summary": "Chat message box: grows with its text, actions, attachments, send/stop",
-		"since": "1.16"
-	},
-	"UIContainer": {
-		"group": "structure",
-		"summary": "Width-limited wrapper"
-	},
-	"UIContextMenu": {
-		"group": "feedback",
-		"summary": "`UIMenu` on right click; `ref:` exposes `openAt(x, y)`",
-		"since": "1.15"
-	},
-	"UICopyButton": {
-		"group": "actions",
-		"summary": "Copy to clipboard"
-	},
-	"UIDataTable": {
-		"group": "data",
-		"summary": "Sort, filter, select, page and hide columns",
-		"since": "1.15"
-	},
-	"UIDateField": {
-		"group": "forms",
-		"summary": "Segmented date field (day, month, year), the same in every browser",
-		"since": "1.18"
-	},
-	"UIDatePicker": {
-		"group": "forms",
-		"summary": "`UIDateField` plus a calendar popover",
-		"since": "1.15"
-	},
-	"UIDateRange": {
-		"group": "forms",
-		"summary": "Two `UIDateField` dates plus a range calendar and presets in a popover"
-	},
-	"UIDescriptionList": {
-		"group": "data",
-		"summary": "Label/value pairs"
-	},
-	"UIDiff": {
-		"group": "data",
-		"summary": "Diff view"
-	},
-	"UIDisclosure": {
-		"group": "data",
-		"summary": "One `<details>`; the same `name` makes an exclusive group"
-	},
-	"UIDrawer": {
-		"group": "feedback",
-		"summary": "Side drawer"
-	},
-	"UIEmpty": {
-		"group": "structure",
-		"summary": "Empty state"
-	},
-	"UIField": {
-		"group": "forms",
-		"summary": "Label, help and error around a control; passes `id`/`describedBy` to its default snippet"
-	},
-	"UIFieldGroup": {
-		"group": "forms",
-		"summary": "Group of `UIField`s, a `<fieldset>` when it has `legend` or `disabled`",
-		"since": "1.16"
-	},
-	"UIFileInput": {
-		"group": "forms",
-		"summary": "Zone to choose or drop files, over a native file input",
-		"since": "2.2"
-	},
-	"UIFooter": {
-		"group": "structure",
-		"summary": "Site footer"
-	},
-	"UIHeader": {
-		"group": "structure",
-		"summary": "Site header"
-	},
-	"UIHint": {
-		"group": "feedback",
-		"summary": "Small help hint"
-	},
-	"UIHoverCard": {
-		"group": "feedback",
-		"summary": "Interactive card on hover or focus",
-		"since": "1.15"
-	},
-	"UIIconButton": {
-		"group": "actions",
-		"summary": "Icon-only button"
-	},
-	"UIInput": {
-		"group": "forms",
-		"summary": "Text input"
-	},
-	"UIInputGroup": {
-		"group": "forms",
-		"summary": "Field with text, icons or buttons around it; wraps `UIInput`, `UITextarea` or `<select>`",
-		"since": "1.15"
-	},
-	"UIInputOTP": {
-		"group": "forms",
-		"summary": "One-time code boxes over one `<input>`",
-		"since": "1.15"
-	},
-	"UIItem": {
-		"group": "structure",
-		"summary": "Row with media, title, description, actions",
-		"since": "1.15"
-	},
-	"UIItemGroup": {
-		"group": "structure",
-		"summary": "List of `<UIItem as=\"li\">`",
-		"since": "1.15"
-	},
-	"UIKbd": {
-		"group": "actions",
-		"summary": "Key or key combination",
-		"since": "1.15"
-	},
-	"UILayoutAuth": {
-		"group": "structure",
-		"summary": "Access screen shell: centered form, optional card and split aside",
-		"since": "1.16"
-	},
-	"UILayoutBlog": {
-		"group": "structure",
-		"summary": "Blog or article shell: header, reading column, optional aside, footer",
-		"since": "1.16"
-	},
-	"UILayoutChat": {
-		"group": "structure",
-		"summary": "Chat app shell: `sidebar` (nav, accounts, user), list of conversations, top bar, messages, composer; one pane on phones (`model:detail`)",
-		"since": "1.16"
-	},
-	"UILayoutDashboard": {
-		"group": "structure",
-		"summary": "Admin panel shell: sidebar, top bar, content",
-		"since": "1.16"
-	},
-	"UILayoutDefault": {
-		"group": "structure",
-		"summary": "Site shell: sticky or overlaid header, optional sidebar, content, footer",
-		"since": "1.15"
-	},
-	"UILayoutDocs": {
-		"group": "structure",
-		"summary": "Documentation shell: navigation, article, table of contents",
-		"since": "2.0"
-	},
-	"UILayoutLanding": {
-		"group": "structure",
-		"summary": "Sales page shell without navigation: full-bleed content, sticky action bar, footer",
-		"since": "1.16"
-	},
-	"UILink": {
-		"group": "actions",
-		"summary": "Link; needs `to` or `href`"
-	},
-	"UILinkCard": {
-		"group": "actions",
-		"summary": "Whole-card link"
-	},
-	"UILocaleSuggestion": {
-		"group": "navigation",
-		"summary": "Suggests another language"
-	},
-	"UILocaleSwitcher": {
-		"group": "navigation",
-		"summary": "Language switcher"
-	},
-	"UIMarkdownEditor": {
-		"group": "forms",
-		"summary": "Markdown editor, module `@meekojs/ui/editor`"
-	},
-	"UIMarker": {
-		"group": "conversation",
-		"summary": "System note or live status line",
-		"since": "1.15"
-	},
-	"UIMenu": {
-		"group": "feedback",
-		"summary": "Dropdown menu"
-	},
-	"UIMenubar": {
-		"group": "navigation",
-		"summary": "App menu bar",
-		"since": "1.15"
-	},
-	"UIMessage": {
-		"group": "conversation",
-		"summary": "Message layout",
-		"since": "1.15"
-	},
-	"UIConversations": {
-		"group": "conversation",
-		"summary": "Chat list: picture, name, time, last message, unread count, search",
-		"since": "2.0"
-	},
-	"UIMessageScroller": {
-		"group": "conversation",
-		"summary": "Conversation box (`role=\"log\"`)",
-		"since": "1.15"
-	},
-	"UIModal": {
-		"group": "feedback",
-		"summary": "Dialog, via `useModal().open(name, props)` / `.confirm()`"
-	},
-	"UISettingsModal": {
-		"group": "feedback",
-		"summary": "Settings dialog: grouped section navigation beside the chosen section, a scrolling row on phones",
-		"since": "2.1"
-	},
-	"UITour": {
-		"group": "feedback",
-		"summary": "Guided tour for onboarding: highlights elements of the page one by one with an anchored panel, skips the hidden ones, `storageKey` shows it once",
-		"since": "2.1"
-	},
-	"UINavigationMenu": {
-		"group": "navigation",
-		"summary": "Site nav with dropdown panels",
-		"since": "1.15"
-	},
-	"UIAccountSwitcher": {
-		"group": "navigation",
-		"summary": "Account or workspace picker: the one in use, a panel with search, loading and a create action",
-		"since": "2.0"
-	},
-	"UINavigationTabs": {
-		"group": "navigation",
-		"summary": "Tabs that are links"
-	},
-	"UINavigationTree": {
-		"group": "navigation",
-		"summary": "Grouped side navigation"
-	},
-	"UIColorInput": {
-		"group": "forms",
-		"summary": "Native color picker with its hex value, optional swatches and a clear button; `model` is `#rrggbb` or `\"\"`",
-		"since": "2.4"
-	},
-	"UINumberInput": {
-		"group": "forms",
-		"summary": "Native number input with decrease/increase buttons; `model` is `number | null` (`string` with `modelAs=\"string\"`)",
-		"since": "1.16"
-	},
-	"UIPage": {
-		"group": "structure",
-		"summary": "Root of each page in `app/pages`: the only `<main>`, target of the skip link of the layouts"
-	},
-	"UIPageHeader": {
-		"group": "structure",
-		"summary": "Page title block"
-	},
-	"UIPageNavigation": {
-		"group": "navigation",
-		"summary": "Previous / next links"
-	},
-	"UIPagination": {
-		"group": "navigation",
-		"summary": "Pages or load-more"
-	},
-	"UIPopover": {
-		"group": "feedback",
-		"summary": "Anchored popover"
-	},
-	"UIProgress": {
-		"group": "data",
-		"summary": "Progress bar, indeterminate without `value`",
-		"since": "1.16"
-	},
-	"UIProse": {
-		"group": "data",
-		"summary": "Content typography"
-	},
-	"UIQuestionnaire": {
-		"group": "forms",
-		"summary": "Multi-step form, native without JS",
-		"since": "1.15"
-	},
-	"UIRadioGroup": {
-		"group": "forms",
-		"summary": "Radio group"
-	},
-	"UIResizable": {
-		"group": "structure",
-		"summary": "Resizable split panels",
-		"since": "1.15"
-	},
-	"UIScrollArea": {
-		"group": "structure",
-		"summary": "Scroll box with thin scrollbar",
-		"since": "1.15"
-	},
-	"UISection": {
-		"group": "structure",
-		"summary": "Full-bleed page band with vertical rhythm and a centered container",
-		"since": "1.16"
-	},
-	"UISectionHeader": {
-		"group": "structure",
-		"summary": "Heading of a page block (`UIPageHeader` stays the single page heading)",
-		"since": "1.16"
-	},
-	"UISegmentedControl": {
-		"group": "forms",
-		"summary": "Segmented single choice"
-	},
-	"UISelect": {
-		"group": "forms",
-		"summary": "Custom listbox that fills its container; options are not in the DOM until first opened"
-	},
-	"UISeparator": {
-		"group": "structure",
-		"summary": "Divider with optional text",
-		"since": "1.15"
-	},
-	"UISidebar": {
-		"group": "structure",
-		"summary": "App sidebar",
-		"since": "1.15"
-	},
-	"UISkeleton": {
-		"group": "structure",
-		"summary": "Loading placeholder"
-	},
-	"UISlider": {
-		"group": "forms",
-		"summary": "Range slider; `model` is a number"
-	},
-	"UISparkline": {
-		"group": "data",
-		"summary": "Inline mini chart"
-	},
-	"UISpinner": {
-		"group": "structure",
-		"summary": "Loading ring",
-		"since": "1.15"
-	},
-	"UISplitView": {
-		"group": "structure",
-		"summary": "List and detail of the chosen row over a `UICard`",
-		"since": "1.16"
-	},
-	"UIStat": {
-		"group": "data",
-		"summary": "Key figure"
-	},
-	"UIStatusDot": {
-		"group": "data",
-		"summary": "Status dot, decorative unless it has `label`",
-		"since": "1.16"
-	},
-	"UISteps": {
-		"group": "data",
-		"summary": "Steps of a process as an `<ol>`",
-		"since": "1.16"
-	},
-	"UISwitch": {
-		"group": "forms",
-		"summary": "On/off switch with label and description; `model` is a boolean"
-	},
-	"UITable": {
-		"group": "data",
-		"summary": "Data table"
-	},
-	"UITableOfContents": {
-		"group": "navigation",
-		"summary": "In-page contents"
-	},
-	"UITabs": {
-		"group": "navigation",
-		"summary": "In-page tabs"
-	},
-	"UIText": {
-		"group": "actions",
-		"summary": "Text with its element and the type scale",
-		"since": "1.16"
-	},
-	"UITextarea": {
-		"group": "forms",
-		"summary": "Multiline input"
-	},
-	"UITextLink": {
-		"group": "actions",
-		"summary": "Text link inside a paragraph (`UILink` is the button-looking one)",
-		"since": "1.16"
-	},
-	"UIThemeToggle": {
-		"group": "actions",
-		"summary": "Light/dark/system switch (needs `theme: true`)"
-	},
-	"UIToast": {
-		"group": "feedback",
-		"summary": "Notice, via `useToast().add({ text, color, duration })`"
-	},
-	"UIToggle": {
-		"group": "actions",
-		"summary": "Two-state button",
-		"since": "1.15"
-	},
-	"UIToggleGroup": {
-		"group": "actions",
-		"summary": "Single/multiple toggle bar",
-		"since": "1.15"
-	},
-	"UITooltip": {
-		"group": "feedback",
-		"summary": "Tooltip"
-	},
-	"UITrace": {
-		"group": "conversation",
-		"summary": "Process steps as a timeline (agent/tool steps)",
-		"since": "1.15"
-	},
-	"UIBlogPosts": {
-		"group": "structure",
-		"summary": "List of blog entries in rows or cards, with date, author, tags, empty state",
-		"since": "2.0"
-	},
-	"UIBlogArticle": {
-		"group": "structure",
-		"summary": "Whole blog entry: title, author, date, cover, body, tags",
-		"since": "2.0"
-	},
-	"UIAutoField": {
-		"group": "forms",
-		"summary": "Field with the control chosen from its useForm field",
-		"since": "2.0"
-	},
-	"UIFormErrors": {
-		"group": "forms",
-		"summary": "Summary of the errors of a useForm after a failed submit, with a link to each field",
-		"since": "2.1"
-	},
-	"UIPostMeta": {
-		"group": "structure",
-		"summary": "Line with the author, date and reading time of a blog entry",
-		"since": "2.0"
-	},
-	"UIPageFeedback": {
-		"group": "feedback",
-		"summary": "'Was this helpful?' with yes, no and an optional comment",
-		"since": "2.0"
-	},
-	"UIBarList": {
-		"group": "data",
-		"summary": "Total shared out in rows: label, value as text and a bar proportional to the largest",
-		"since": "2.4"
-	}
+	"UIAccordion": "data",
+	"UIAlert": "feedback",
+	"UIApp": "structure",
+	"UIAspectRatio": "structure",
+	"UIAttachment": "conversation",
+	"UIAttachmentGroup": "conversation",
+	"UIAvatar": "actions",
+	"UIBadge": "actions",
+	"UIBreadcrumb": "navigation",
+	"UIBubble": "conversation",
+	"UIBubbleGroup": "conversation",
+	"UIButton": "actions",
+	"UIButtonGroup": "actions",
+	"UICalendar": "data",
+	"UICard": "structure",
+	"UICarousel": "data",
+	"UIChart": "data",
+	"UICheckbox": "forms",
+	"UICode": "actions",
+	"UICodeBlock": "data",
+	"UICombobox": "forms",
+	"UICommandPalette": "feedback",
+	"UIComposer": "conversation",
+	"UIContainer": "structure",
+	"UIContextMenu": "feedback",
+	"UICopyButton": "actions",
+	"UIDataTable": "data",
+	"UIDateField": "forms",
+	"UIDatePicker": "forms",
+	"UIDateRange": "forms",
+	"UIDescriptionList": "data",
+	"UIDiff": "data",
+	"UIDisclosure": "data",
+	"UIDrawer": "feedback",
+	"UIEmpty": "structure",
+	"UIField": "forms",
+	"UIFieldGroup": "forms",
+	"UIFileInput": "forms",
+	"UIFooter": "structure",
+	"UIHeader": "structure",
+	"UIHint": "feedback",
+	"UIHoverCard": "feedback",
+	"UIIconButton": "actions",
+	"UIInput": "forms",
+	"UIInputGroup": "forms",
+	"UIInputOTP": "forms",
+	"UIItem": "structure",
+	"UIItemGroup": "structure",
+	"UIKbd": "actions",
+	"UILayoutAuth": "structure",
+	"UILayoutBlog": "structure",
+	"UILayoutChat": "structure",
+	"UILayoutDashboard": "structure",
+	"UILayoutDefault": "structure",
+	"UILayoutDocs": "structure",
+	"UILayoutLanding": "structure",
+	"UILink": "actions",
+	"UILinkCard": "actions",
+	"UILocaleSuggestion": "navigation",
+	"UILocaleSwitcher": "navigation",
+	"UIMarkdownEditor": "forms",
+	"UIMarker": "conversation",
+	"UIMenu": "feedback",
+	"UIMenubar": "navigation",
+	"UIMessage": "conversation",
+	"UIConversations": "conversation",
+	"UIMessageScroller": "conversation",
+	"UIModal": "feedback",
+	"UISettingsModal": "feedback",
+	"UITour": "feedback",
+	"UINavigationMenu": "navigation",
+	"UIAccountSwitcher": "navigation",
+	"UINavigationTabs": "navigation",
+	"UINavigationTree": "navigation",
+	"UIColorInput": "forms",
+	"UINumberInput": "forms",
+	"UIPage": "structure",
+	"UIPageHeader": "structure",
+	"UIPageNavigation": "navigation",
+	"UIPagination": "navigation",
+	"UIPopover": "feedback",
+	"UIProgress": "data",
+	"UIProse": "data",
+	"UIQuestionnaire": "forms",
+	"UIRadioGroup": "forms",
+	"UIResizable": "structure",
+	"UIScrollArea": "structure",
+	"UISection": "structure",
+	"UISectionHeader": "structure",
+	"UISegmentedControl": "forms",
+	"UISelect": "forms",
+	"UISeparator": "structure",
+	"UISidebar": "structure",
+	"UISkeleton": "structure",
+	"UISlider": "forms",
+	"UISparkline": "data",
+	"UISpinner": "structure",
+	"UISplitView": "structure",
+	"UIStat": "data",
+	"UIStatusDot": "data",
+	"UISteps": "data",
+	"UISwitch": "forms",
+	"UITable": "data",
+	"UITableOfContents": "navigation",
+	"UITabs": "navigation",
+	"UIText": "actions",
+	"UITextarea": "forms",
+	"UITextLink": "actions",
+	"UIThemeToggle": "actions",
+	"UIToast": "feedback",
+	"UIToggle": "actions",
+	"UIToggleGroup": "actions",
+	"UITooltip": "feedback",
+	"UITrace": "conversation",
+	"UIBlogPosts": "structure",
+	"UIBlogArticle": "structure",
+	"UIAutoField": "forms",
+	"UIFormErrors": "forms",
+	"UIPostMeta": "structure",
+	"UIPageFeedback": "feedback",
+	"UIBarList": "data"
 }

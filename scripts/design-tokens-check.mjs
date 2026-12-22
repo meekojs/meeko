@@ -1,4 +1,4 @@
-// Padlock of the design programme: packages/ui is the only source of design. Fails when apps/** or
+// Padlock of the design programme: @meekojs/ui is the only source of design. Fails when apps/** or
 // packages/docs/** write a colour, a font size, a font family or a font face of their own instead of
 // reading the --ui-* tokens, or still read a removed --meeko-ui-* variable. Only real CSS counts: the
 // stylesheets, the <style> of a component, its style attributes and the SVG colour attributes. Example
@@ -259,7 +259,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
 	for (const { file, line, rule, value } of violations) console.error(`${file}:${line} ${rule}: ${value}`)
 	for (const { file, rule, value } of stale) console.error(`scripts/design-tokens-exceptions.mjs: exception no longer used: ${file} ${rule}: ${value}`)
 	if (violations.length || stale.length) {
-		console.error(`\ndesign-tokens: ${violations.length} violation(s), ${stale.length} stale exception(s). Read the --ui-* tokens of packages/ui/DESIGN.md; if something is missing, add it to packages/ui.`)
+		console.error(`\ndesign-tokens: ${violations.length} violation(s), ${stale.length} stale exception(s). Read the --ui-* tokens of the DESIGN.md of @meekojs/ui; if something is missing, add it to UI (github.com/meekojs/ui).`)
 		process.exit(1)
 	}
 	console.log(`design-tokens: ${files} files, no design outside the tokens.`)

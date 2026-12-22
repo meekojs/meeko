@@ -5,7 +5,7 @@ import type { UICatalogMetadata } from '../src/content/ui-catalog'
 import type { UIPropRow } from '../src/content/ui-props'
 
 import { literalValues, readUICatalogMetadata, uiCatalogMarkdown, uiCatalogProblems, uiComponentApi } from '../src/content/ui-catalog'
-import { uiComponentNames } from '../src/content/ui-props'
+import { uiComponentNames } from '../src/content/ui-package'
 
 const row = (name: string, type = 'string'): UIPropRow => ({ name, type, description: '' })
 
@@ -87,6 +87,6 @@ for (const [name, components, metadata, expected] of problemCases) {
 	})
 }
 
-test('every component of @meekojs/ui has its entry in the metadata of the catalog', () => {
+test('every component of the installed @meekojs/ui has its group in the catalog and its summary in the package', () => {
 	assert.deepEqual(uiCatalogProblems(uiComponentNames(), readUICatalogMetadata()), [], 'edit ui-catalog.json, then run pnpm skill:catalog')
 })

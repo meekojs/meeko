@@ -13,7 +13,8 @@ import { apiConfigKeys, apiIndex, apiSymbolInfo, apiSymbolMarkdown } from '../co
 import { diagnosticTexts } from '../content/core-code'
 import { autoImportNames, cliCommands } from '../content/reference'
 import { createSourceContext, withSourceContext } from '../content/repository'
-import { documentedComponents, uiPropTables } from '../content/ui-props'
+import { documentedComponents } from '../content/ui-package'
+import { uiPropTables } from '../content/ui-props'
 
 /** What changed between two sets of facts, each list sorted. */
 export interface FactChanges {

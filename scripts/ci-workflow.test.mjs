@@ -1,13 +1,11 @@
-// The browser tests of UI and icon read the build of some applications. Nothing builds them for those tests but the
-// step that runs them, and a failure there only shows up after the rest of a 45-minute job.
+// The browser tests of the sites read the build of some applications. Nothing builds them for those tests but the
+// job that runs them, and a failure there only shows up after the rest of a 45-minute job.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-
-import { sitesRead } from './ui-browser-shards.mjs'
 
 const repository = new URL('../', import.meta.url)
 const read = (path) => readFileSync(new URL(path, repository), 'utf8').replaceAll('\r\n', '\n')
@@ -20,19 +18,28 @@ function stepOf(workflow, name) {
 	return end === -1 ? workflow.slice(start) : workflow.slice(start, end)
 }
 
-test('the UI browser shards build every application whose output their tests read, and only the shard that reads it', () => {
-	const step = stepOf(read('.github/workflows/ci.yml'), 'UI browser E2E')
-	assert.match(step, /node scripts\/ui-browser-shards\.mjs \$\{\{ matrix\.shard \}\}\/5/, 'the step runs the shards script')
-	assert.doesNotMatch(step, /pnpm -F meeko-\w+-site run build/, 'the script builds the sites, not every shard')
-	const files = ['apps/ui/tests/', 'packages/ui/tests/', 'packages/icon/tests/'].flatMap((folder) =>
-		readdirSync(new URL(folder, repository))
-			.filter((file) => file.endsWith('.e2e.mjs'))
-			.map((file) => folder + file),
+test('the browser job of the sites builds every application whose output their tests read before it runs them', () => {
+	const job = read('.github/workflows/ci.yml')
+		.split('\n  site-browser:\n')[1]
+		?.split(/\n {2}(?:#|[\w-]+:)/)[0]
+	assert.ok(job, 'the workflow keeps the site-browser job')
+	const suites = [...job.matchAll(/pnpm -F (meeko-[\w-]+) run test:e2e/g)].map((match) => match[1])
+	const manifestOf = (app) => JSON.parse(read(`apps/${app}/package.json`))
+	const sites = readdirSync(new URL('apps/', repository)).filter((app) => suites.includes(manifestOf(app).name))
+	assert.equal(sites.length, suites.length, 'every suite is of an application')
+	// `meeko start` serves the output of the site itself; a test may read the one of another too.
+	const applications = new Set(
+		sites.flatMap((app) => [
+			app,
+			...readdirSync(new URL(`apps/${app}/tests/`, repository))
+				.filter((file) => file.endsWith('.e2e.mjs'))
+				.flatMap((file) => [...read(`apps/${app}/tests/${file}`).matchAll(/apps\/([\w-]+)\/\.meeko\/output/g)].map((match) => match[1])),
+		]),
 	)
-	const applications = new Set(files.flatMap((file) => [...file.matchAll(/^apps\/([\w-]+)\//g), ...read(file).matchAll(/apps\/([\w-]+)\/\.meeko\/output/g)].map((match) => match[1])))
-	assert.ok(applications.has('i18n'), 'the UIMarkdownEditor test reads the output of apps/i18n')
-	const names = [...applications].map((application) => JSON.parse(read(`apps/${application}/package.json`)).name)
-	assert.deepEqual(sitesRead(files), names.sort(), 'the script builds each of them')
+	assert.ok(applications.has('i18n') && applications.has('ui'))
+	const build = stepOf(job, 'Build the sites')
+	for (const app of applications) assert.ok(build.includes(`pnpm -F ${manifestOf(app).name} run build`), `the job builds apps/${app}`)
+	assert.ok(job.indexOf('Build the sites') < job.indexOf('run test:e2e'))
 })
 
 test('each matrix of shards runs every shard of its total', () => {
@@ -54,9 +61,9 @@ test('the required CI test check waits for every parallel test job and for the p
 	const workflow = read('.github/workflows/ci.yml')
 	const gate = workflow.split('\n  test:\n')[1]?.split('\n  performance:\n')[0]
 	assert.ok(gate, 'the workflow keeps the required test check')
-	assert.match(gate, /needs: \[changes, core-tests, core-browser, checks, test-support, verify, ui-browser, changelog\]/)
+	assert.match(gate, /needs: \[changes, core-tests, core-browser, site-browser, checks, test-support, verify, changelog\]/)
 	assert.match(gate, /if: always\(\)/)
-	for (const result of ['changes', 'core-tests', 'core-browser', 'checks', 'test-support', 'verify', 'ui-browser', 'changelog']) {
+	for (const result of ['changes', 'core-tests', 'core-browser', 'site-browser', 'checks', 'test-support', 'verify', 'changelog']) {
 		assert.ok(gate.includes(`needs.${result}.result`), `${result} must contribute to the test result`)
 	}
 	// A job skipped by the path filter passes; a failed or cancelled one does not. The filter itself must succeed:

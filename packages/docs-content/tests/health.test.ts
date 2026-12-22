@@ -13,7 +13,7 @@ const targets: LinkTargets = {
 	guides: new Map([['/docs/guia', 'docs/guia.md']]),
 	references: new Set(['signal']),
 	anchors: async (file) => new Set(file === 'docs/guia.md' ? ['uso'] : []),
-	fileExists: (file) => file === 'docs/guia.md' || file === 'packages/ui/README.md',
+	fileExists: (file) => file === 'docs/guia.md' || file === 'packages/create-meeko/README.md',
 }
 
 test('markdownLinks finds the links outside code, with their line', () => {
@@ -34,7 +34,7 @@ test('checkLink tells missing pages, anchors and files from links that work', as
 	await ok('/docs/reference/signal')
 	await ok('/docs/reference')
 	await ok('https://example.com/docs/nada')
-	await ok(`${repositoryUrl}/blob/main/packages/ui/README.md`)
+	await ok(`${repositoryUrl}/blob/main/packages/create-meeko/README.md`)
 	assert.deepEqual(await checkLink('/docs/guia#nada', 'docs/otra.md', own, targets), { target: '/docs/guia#nada', reason: 'anchor' })
 	assert.deepEqual(await checkLink('#nada', 'docs/otra.md', own, targets), { target: '#nada', reason: 'anchor' })
 	assert.deepEqual(await checkLink('/docs/reference/effect', 'docs/otra.md', own, targets), { target: '/docs/reference/effect', reason: 'page' })

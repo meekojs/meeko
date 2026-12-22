@@ -1,4 +1,4 @@
-// Images and effects are the only thing an application may do differently from packages/ui. Each entry
+// Images and effects are the only thing an application may do differently from @meekojs/ui. Each entry
 // covers one rule and one exact value of one file, with its reason; there are no wildcards, and an entry
 // that nothing uses makes scripts/design-tokens-check.mjs fail.
 export const designExceptions = [

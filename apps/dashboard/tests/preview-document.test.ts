@@ -9,7 +9,7 @@ import { previewDocument, previewPageStyles, previewPolicy, previewTokens } from
 import { encodedBytes, markdownSchema, maxMarkdownBytes, saveDraftInput, utf8Bytes } from '../shared/schemas/dashboard'
 
 /** The sheets of @meekojs/ui that app/utils/preview-styles.ts loads through Vite. */
-const sheet = (name: string) => readFileSync(new URL(`../../../packages/ui/src/app/styles/${name}.css`, import.meta.url), 'utf8')
+const sheet = (name: string) => readFileSync(new URL(import.meta.resolve(`@meekojs/ui/styles/${name}.css`)), 'utf8')
 const styles = `${sheet('code')}\n${sheet('prose')}`
 
 test('the preview document carries its policy before the draft, the theme and only safe tokens', () => {

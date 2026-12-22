@@ -2,7 +2,7 @@
 
 Paquete privado del monorepo con el render y los datos de la documentación pública. Lo consumen `apps/meeko` (lectura del snapshot y scripts `db:*`/`docs:*`) y `apps/dashboard`. No se publica en npm ni se construye: sus módulos son TypeScript con imports sin extensión, y Vite los carga igual que `meeko build`.
 
-**La fuente de la documentación es la base de datos.** El Markdown de las guías, de la referencia escrita y de sus traducciones (`docs/**`) no está en el repositorio: se edita en el dashboard o lo escribe el agente de mantenimiento (`./agent/*`), y se publica con `publishDocumentation`. La estructura vive en el código (el catálogo de guías `content/catalog.ts` y la taxonomía de la referencia `content/reference-taxonomy.json`) y los hechos salen del código (JSDoc y tipos de `packages/meeko/src` y `packages/ui`). Del repositorio solo se importa lo que sigue siendo suyo: el changelog del paquete y las páginas `.meeko` de `apps/ui` y `apps/i18n`.
+**La fuente de la documentación es la base de datos.** El Markdown de las guías, de la referencia escrita y de sus traducciones (`docs/**`) no está en el repositorio: se edita en el dashboard o lo escribe el agente de mantenimiento (`./agent/*`), y se publica con `publishDocumentation`. La estructura vive en el código (el catálogo de guías `content/catalog.ts` y la taxonomía de la referencia `content/reference-taxonomy.json`) y los hechos salen del código (JSDoc y tipos de `packages/meeko/src` y del `@meekojs/ui` instalado, que sólo lee `content/ui-package.ts`). Del repositorio solo se importa lo que sigue siendo suyo: el changelog del paquete y las páginas `.meeko` de `apps/ui` y `apps/i18n`.
 
 ## Entradas
 

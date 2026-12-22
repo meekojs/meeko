@@ -25,9 +25,9 @@
 		"test": "tsx --test tests/*.test.ts"
 	},
 	"dependencies": {
-		"@meekojs/i18n": "workspace:*",
+		"@meekojs/i18n": "catalog:",
 		"@meekojs/meeko": "workspace:*",
-		"@meekojs/ui": "workspace:*",
+		"@meekojs/ui": "catalog:",
 		"meeko-docs-content": "workspace:*"
 	},
 	"devDependencies": {

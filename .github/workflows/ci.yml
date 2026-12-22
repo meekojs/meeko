@@ -50,7 +50,7 @@ jobs:
       # Cambios sólo de documentación: core-tests ejecuta únicamente las pruebas que leen esos archivos.
       prose: ${{ github.event_name != 'pull_request' || steps.filter.outputs.prose == 'true' }}
       verify: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.verify == 'true' || steps.filter.outputs.verify_extra == 'true' }}
-      ui_browser: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.ui_browser == 'true' }}
+      sites: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.sites == 'true' }}
       # Redis, Bun, Deno y workerd: runtimes y adaptadores del servidor.
       runtimes: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.runtimes == 'true' }}
       performance: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.performance == 'true' }}
@@ -117,20 +117,18 @@ jobs:
               - *tooling_ignored
             verify_extra:
               - '.claude/hooks/**'
-            # E2E de UI e icon: construyen los sitios de apps/ui y apps/i18n con sus paquetes y el núcleo.
-            ui_browser:
+            # E2E de las webs de UI e i18n: las construyen con el núcleo del workspace. Sus paquetes (`@meekojs/ui`,
+            # `i18n` e `icon`) vienen de npm, así que una versión nueva cambia el lockfile, que es `global`.
+            sites:
               - 'apps/i18n/**'
               - 'apps/ui/**'
               - 'assets/**'
               - 'packages/docs/**'
               - 'packages/docs-content/**'
-              - 'packages/i18n/**'
-              - 'packages/icon/**'
               - 'packages/meeko/package.json'
               - 'packages/meeko/scripts/**'
               - 'packages/meeko/src/**'
               - 'packages/meeko/tsconfig*.json'
-              - 'packages/ui/**'
               - 'packages/utils/**'
             changelog:
               - '**/CHANGELOG.md'
@@ -165,7 +163,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
-      - name: Test UI, i18n, icon and create-meeko
+      - name: Test create-meeko
         if: needs.changes.outputs.core == 'true'
         shell: pwsh
         run: |
@@ -174,6 +172,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test public documentation site
         run: pnpm -F meeko-site run test
+      - name: Test public UI site
+        run: pnpm -F meeko-ui-site run test
       - name: Test documentation content package
         run: pnpm -F meeko-docs-content run test
       - name: Test shared documentation module
@@ -210,18 +210,10 @@ jobs:
         with:
           build: 'true'
       - run: node packages/meeko/node_modules/playwright-core/cli.js install chromium firefox webkit
-      - name: i18n public site E2E
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
-          pnpm -F meeko-i18n-site run build
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $env:MEEKO_CHROME_PATH = node -p "require('./apps/i18n/node_modules/playwright-core').chromium.executablePath()"
-          pnpm -F meeko-i18n-site run test:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/i18n-site-e2e.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Core browser E2E
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
           $env:MEEKO_E2E_ARTIFACTS = Join-Path $PWD '.meeko/ci-logs/browser-artifacts'
           pnpm -F @meekojs/meeko run e2e:prepared 2>&1 | Tee-Object -FilePath .meeko/ci-logs/browser-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -354,18 +346,14 @@ jobs:
           path: .meeko/ci-logs/verify.log
           if-no-files-found: ignore
 
-  ui-browser:
-    name: UI browser E2E (${{ matrix.shard }}/5)
+  # Las webs de UI e i18n, construidas y en un navegador. Los componentes se prueban en su repositorio
+  # (meekojs/ui, meekojs/i18n, meekojs/icon); aquí, las páginas y que el núcleo del workspace las hidrata.
+  site-browser:
+    name: Webs en el navegador
     needs: changes
-    if: needs.changes.outputs.ui_browser == 'true'
+    if: needs.changes.outputs.sites == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5]
-    env:
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -374,31 +362,29 @@ jobs:
         with:
           build: 'true'
       - run: node packages/meeko/node_modules/playwright-core/cli.js install chromium
-      - name: UI browser E2E
+      # Antes que las pruebas: arrancan su salida, y markdown-editor.e2e.mjs lee la de las dos.
+      - name: Build the sites
+        run: pnpm -F meeko-i18n-site run build && pnpm -F meeko-ui-site run build
+      - name: i18n public site E2E
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
-          $env:MEEKO_CHROME_PATH = node -p "require('./packages/ui/node_modules/playwright-core').chromium.executablePath()"
-          # By duration, not by position: scripts/ui-browser-shards.mjs keeps the shards level. It also builds
-          # the sites (apps/ui, apps/i18n) that the files of this shard read: only markdown-editor.e2e.mjs does.
-          # The durations of each file feed `node scripts/ui-browser-shards.mjs --update-weights` (docs/ci-performance.md).
-          node scripts/ui-browser-shards.mjs ${{ matrix.shard }}/5 --durations .meeko/ci-logs/ui-durations-${{ matrix.shard }}.json 2>&1 | Tee-Object -FilePath .meeko/ci-logs/ui-e2e.log
+          $env:MEEKO_CHROME_PATH = node -p "require('./apps/i18n/node_modules/playwright-core').chromium.executablePath()"
+          pnpm -F meeko-i18n-site run test:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/i18n-site-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Diagnostic log on failure
+      - name: UI public site E2E
+        shell: pwsh
+        run: |
+          $env:MEEKO_CHROME_PATH = node -p "require('./apps/ui/node_modules/playwright-core').chromium.executablePath()"
+          pnpm -F meeko-ui-site run test:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/ui-site-e2e.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Diagnostic logs on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: meeko-ui-browser-log-${{ matrix.shard }}
-          path: .meeko/ci-logs/ui-e2e.log
+          name: meeko-site-browser-logs
+          path: .meeko/ci-logs/
           if-no-files-found: ignore
-      - name: Duration of each file
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: meeko-ui-browser-durations-${{ matrix.shard }}
-          path: .meeko/ci-logs/ui-durations-${{ matrix.shard }}.json
-          if-no-files-found: ignore
-          retention-days: 30
 
   # Una entrada nueva no puede caer bajo una versión que ya tiene etiqueta (scripts/changelog-check.mjs). Sin
   # dependencias: usa el Node del runner. El checkout trae el commit y su primer padre (la base de la PR en el
@@ -423,7 +409,7 @@ jobs:
   # mientras que `failure` y `cancelled` fallan. `changes` debe terminar en `success`: si falla, el resto
   # queda omitido y sin esta comprobación `test` daría verde sin haber probado nada.
   test:
-    needs: [changes, core-tests, core-browser, checks, test-support, verify, ui-browser, changelog]
+    needs: [changes, core-tests, core-browser, site-browser, checks, test-support, verify, changelog]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -436,12 +422,12 @@ jobs:
           CORE: ${{ needs.core-tests.result }}
           CORE_BROWSER: ${{ needs.core-browser.result }}
           VERIFY: ${{ needs.verify.result }}
-          UI_BROWSER: ${{ needs.ui-browser.result }}
+          SITE_BROWSER: ${{ needs.site-browser.result }}
           CHANGELOG: ${{ needs.changelog.result }}
         run: |
           failed=0
           test "$CHANGES" = success || { echo "::error::changes ended as $CHANGES"; failed=1; }
-          for job in CHECKS TEST_SUPPORT CORE CORE_BROWSER VERIFY UI_BROWSER CHANGELOG; do
+          for job in CHECKS TEST_SUPPORT CORE CORE_BROWSER SITE_BROWSER VERIFY CHANGELOG; do
             result="${!job}"
             case "$result" in
               success | skipped) ;;
@@ -543,8 +529,8 @@ jobs:
           if-no-files-found: ignore
 
   # Bun, Deno y workerd en un solo job: cada uno tarda 40–60 s, casi todo preparación, y como jobs separados
-  # sumaban dos runners más. El plan Free de la organización ejecuta 20 jobs a la vez y ci.yml lanzaba 21 en
-  # `main` (22 en una PR): el que sobraba esperaba en cola, a veces un shard de UI, que marca la duración total.
+  # sumaban dos runners más. El plan Free de la organización ejecuta 20 jobs a la vez
+  # entre todos sus repositorios, así que cada uno de más puede dejar en cola al que marca la duración total.
   # Cada conformidad corre aunque falle la anterior, para ver los tres resultados de una vez.
   runtimes:
     name: Conformidad de runtimes
@@ -598,7 +584,7 @@ jobs:
           path: .meeko/ci-logs/conformance-*.log
           if-no-files-found: ignore
 
-  # Ensayo de publicación en una PR: lo que `publish.yml` hace sin etiqueta (versiones, formato, los cinco
+  # Ensayo de publicación en una PR: lo que `publish.yml` hace sin etiqueta (versiones, formato, los dos
   # tarballs y `npm publish --dry-run`), sin repetir las pruebas que ya
   # corren los demás jobs de este workflow sobre el mismo commit. No publica nada: no tiene `id-token` ni
   # environment. `publish.yml` conserva el flujo completo para etiquetas y para el lanzamiento a mano; antes
@@ -613,12 +599,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Comprobar versión en los cinco paquetes
+      - name: Comprobar versión en los dos paquetes
         shell: pwsh
-        # Sin etiqueta, la versión es la de @meekojs/meeko y los cinco deben coincidir con ella.
+        # Sin etiqueta, la versión es la de @meekojs/meeko y create-meeko debe coincidir con ella.
         run: |
           $expected = (Get-Content -Raw 'packages/meeko/package.json' | ConvertFrom-Json).version
-          foreach ($name in @('meeko', 'i18n', 'icon', 'ui', 'create-meeko')) {
+          foreach ($name in @('meeko', 'create-meeko')) {
             $manifest = Get-Content -Raw "packages/$name/package.json" | ConvertFrom-Json
             if ($expected -ne $manifest.version -or $manifest.private) {
               throw "La versión $expected no coincide con $($manifest.name) ($($manifest.version))."
@@ -629,7 +615,7 @@ jobs:
         with:
           build: 'true'
       - run: pnpm format:check
-      - name: Empaquetar y comprobar los cinco tarballs
+      - name: Empaquetar y comprobar los dos tarballs
         shell: pwsh
         run: ./scripts/publish-packages.ps1 -PackOnly -ExpectedVersion $env:RELEASE_VERSION -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'npm-tarballs')
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

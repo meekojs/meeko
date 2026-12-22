@@ -166,7 +166,10 @@ async function components(directory: string): Promise<string[]> {
 	return entries.filter((entry) => entry.isFile() && entry.name.endsWith('.meeko')).map((entry) => join(entry.parentPath, entry.name))
 }
 
-for (const directory of ['packages/ui/src', 'packages/i18n/src', 'packages/meeko/src/app', 'packages/meeko/examples', 'packages/meeko/benchmarks/cases']) {
+// UI, i18n and icon live in their own repositories: the packages that packages/docs and apps/ui install carry their components.
+const installed = ['packages/docs/node_modules/@meekojs/ui/dist', 'packages/docs/node_modules/@meekojs/i18n/dist', 'apps/ui/node_modules/@meekojs/icon/dist']
+
+for (const directory of [...installed, 'packages/meeko/src/app', 'packages/meeko/examples', 'packages/meeko/benchmarks/cases']) {
 	test(`formatting ${directory} keeps its text nodes`, { timeout: 120_000 }, async () => {
 		const files = await components(directory)
 		assert.ok(files.length, directory)

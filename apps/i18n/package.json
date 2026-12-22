@@ -12,9 +12,9 @@
 		"test:e2e": "node --test tests/*.e2e.mjs"
 	},
 	"dependencies": {
-		"@meekojs/i18n": "workspace:*",
+		"@meekojs/i18n": "catalog:",
 		"@meekojs/meeko": "workspace:*",
-		"@meekojs/ui": "workspace:*",
+		"@meekojs/ui": "catalog:",
 		"meeko-docs": "workspace:*",
 		"meeko-docs-content": "workspace:*",
 		"pg": "catalog:"

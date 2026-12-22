@@ -42,14 +42,13 @@ const requirements = {
 }
 
 const pnpm = (...args) => ['pnpm', ...args]
-const uiChrome = () => ({ MEEKO_CHROME_PATH: chromiumOf('packages/ui') })
+const uiChrome = () => ({ MEEKO_CHROME_PATH: chromiumOf('apps/ui') })
 const i18nChrome = () => ({ MEEKO_CHROME_PATH: chromiumOf('apps/i18n') })
 const ciArtifacts = join(root, 'packages/meeko/.meeko/ci-artifacts')
 
 /**
  * Jobs of ci.yml (their ids) and their steps, in the order of the workflow. `needs` names requirements; `timeout` is in
- * minutes; `once` marks a build that another job also needs and only runs once per invocation; `partial` lists what a
- * step skips by itself, each with the `skipped(env)` that gives the reason, so that the summary reports it as skipped too.
+ * minutes; `partial` lists what a step skips by itself, each with the `skipped(env)` that gives the reason, so that the summary reports it as skipped too.
  */
 export const jobs = [
 	{
@@ -75,8 +74,9 @@ export const jobs = [
 	{
 		id: 'core-tests',
 		steps: [
-			{ name: 'UI, i18n, icon y create-meeko', command: pnpm('run', 'test:packages'), timeout: 45 },
+			{ name: 'create-meeko', command: pnpm('run', 'test:packages') },
 			{ name: 'web pública', command: pnpm('-F', 'meeko-site', 'run', 'test') },
+			{ name: 'web de UI', command: pnpm('-F', 'meeko-ui-site', 'run', 'test') },
 			{ name: 'contenido de la documentación', command: pnpm('-F', 'meeko-docs-content', 'run', 'test') },
 			{ name: 'módulo de documentación', command: pnpm('-F', 'meeko-docs', 'run', 'test') },
 			{ name: 'dashboard: check', command: pnpm('-F', 'meeko-dashboard', 'run', 'check') },
@@ -87,8 +87,6 @@ export const jobs = [
 	{
 		id: 'core-browser',
 		steps: [
-			{ name: 'build del sitio i18n', command: pnpm('-F', 'meeko-i18n-site', 'run', 'build'), once: 'i18n-site-build' },
-			{ name: 'E2E del sitio i18n', command: pnpm('-F', 'meeko-i18n-site', 'run', 'test:e2e'), env: i18nChrome, timeout: 45 },
 			{ name: 'E2E de navegador del núcleo', command: pnpm('-F', '@meekojs/meeko', 'run', 'e2e:prepared'), timeout: 60 },
 			{ name: 'E2E multimotor (pilot)', command: pnpm('run', 'pilot:e2e'), timeout: 45 },
 			{ name: 'consumidor del tarball (package:smoke)', command: pnpm('run', 'package:smoke'), timeout: 45 },
@@ -114,11 +112,12 @@ export const jobs = [
 		],
 	},
 	{
-		id: 'ui-browser',
+		id: 'site-browser',
 		steps: [
+			{ name: 'build del sitio i18n', command: pnpm('-F', 'meeko-i18n-site', 'run', 'build') },
 			{ name: 'build del sitio UI', command: pnpm('-F', 'meeko-ui-site', 'run', 'build') },
-			{ name: 'build del sitio i18n', command: pnpm('-F', 'meeko-i18n-site', 'run', 'build'), once: 'i18n-site-build' },
-			{ name: 'E2E de UI e icon', command: ['node', '--test', '--test-concurrency=1', 'apps/ui/tests/*.e2e.mjs', 'packages/ui/tests/*.e2e.mjs', 'packages/icon/tests/*.e2e.mjs'], env: uiChrome, timeout: 90 },
+			{ name: 'E2E del sitio i18n', command: pnpm('-F', 'meeko-i18n-site', 'run', 'test:e2e'), env: i18nChrome, timeout: 45 },
+			{ name: 'E2E del sitio UI', command: pnpm('-F', 'meeko-ui-site', 'run', 'test:e2e'), env: uiChrome, timeout: 45 },
 		],
 	},
 	{
@@ -152,7 +151,7 @@ export const jobs = [
 		steps: [
 			{ name: 'formato (format:check)', command: pnpm('run', 'format:check') },
 			{
-				name: 'empaquetar y comprobar los cinco tarballs',
+				name: 'empaquetar y comprobar los dos tarballs',
 				command: () => ['pwsh', '-NoProfile', '-File', 'scripts/publish-packages.ps1', '-PackOnly', '-ArtifactDirectory', join(root, '.meeko/ci-local-tarballs')],
 				before: () => rm(join(root, '.meeko/ci-local-tarballs'), { force: true, recursive: true }),
 				needs: ['pwsh'],
@@ -244,12 +243,10 @@ async function main() {
 	const setup = [...(options.install ? [{ name: 'pnpm install --frozen-lockfile', command: pnpm('install', '--frozen-lockfile') }] : []), ...(options.build ? [{ name: 'pnpm build:packages', command: pnpm('build:packages'), timeout: 30 }] : [])]
 	const plan = [...setup.map((step) => ({ job: 'setup', step })), ...selected.flatMap((job) => job.steps.map((step) => ({ job: job.id, step })))]
 	const results = []
-	const done = new Set()
 	const started = Date.now()
 	for (const [index, { job, step }] of plan.entries()) {
 		const label = `${job} › ${step.name}`
 		const missing = (step.needs ?? []).map((need) => requirements[need]()).filter((value) => value !== true)
-		if (step.once && done.has(step.once)) continue
 		if (missing.length) {
 			results.push({ label, status: 'skipped', reason: missing.join('; ') })
 			console.log(`○ ${label}: omitido (${missing.join('; ')})`)
@@ -265,7 +262,6 @@ async function main() {
 		const start = Date.now()
 		await step.before?.()
 		const status = await run(step, log)
-		if (step.once && status === 'passed') done.add(step.once)
 		results.push({ label, log, setup: job === 'setup', status, time: Date.now() - start })
 		console.log(`${status === 'passed' ? '✔' : '✖'} ${status === 'passed' ? '' : status + ' '}(${format(Date.now() - start)})`)
 		for (const part of skippedParts(step)) {

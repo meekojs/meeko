@@ -48,9 +48,9 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch --store-dir /pnpm/store
 COPY . .
 RUN pnpm install --frozen-lockfile --prefer-offline --store-dir /pnpm/store
-# El núcleo, UI, i18n, icon y la base documental, en orden topológico. Cada módulo que carga una app
-# debe estar aquí: `meeko build` lo lee de su dist (scripts/deploy-dockerfile.test.mjs lo comprueba).
-RUN pnpm -r --filter @meekojs/meeko --filter @meekojs/ui --filter @meekojs/i18n --filter @meekojs/icon --filter meeko-docs run build
+# El núcleo y la base documental, en orden topológico. UI, i18n e icon llegan de npm ya construidos. Cada módulo
+# del workspace que carga una app debe estar aquí: `meeko build` lo lee de su dist (scripts/deploy-dockerfile.test.mjs lo comprueba).
+RUN pnpm -r --filter @meekojs/meeko --filter meeko-docs run build
 
 # ---------------------------------------------------------------------------------------------------
 # Build de una web pública y sus dependencias de producción en /out.
