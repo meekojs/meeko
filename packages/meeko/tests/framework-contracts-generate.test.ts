@@ -645,3 +645,70 @@ export default defineMcpServer({ name: "shop", version: "1.0.0", authorize: () =
 		await rm(root, { recursive: true, force: true })
 	}
 })
+
+/** A project with the `shop` layer, whose contracts use the schemas of its own `shared/`. */
+async function layerFixture(files: Record<string, string>): Promise<string> {
+	const root = await fixture()
+	const all = {
+		'meeko.config.ts': `export default { layers: ['layers/shop'] }`,
+		'layers/shop/app/pages/index.meeko': `<template><p>shop</p></template>`,
+		'layers/shop/shared/schemas/products.ts': `const schema = <I, O = I>() => ({ "~standard": { version: 1 as const, types: undefined as unknown as { input: I; output: O }, validate: (value: unknown) => ({ value: value as O }) } });
+export const productsResponse = schema<undefined, { total: number }>();
+export const productsInput = schema<{ id: string }>();`,
+		'layers/shop/server/api/products/total.get.ts': `import { defineApiRoute } from "@meekojs/meeko/server";
+import { productsResponse } from "../../../shared/schemas/products.js";
+export default defineApiRoute({ response: productsResponse, handler: async () => ({ total: 2 }) });`,
+		'layers/shop/server/rpc/products/get.ts': `import { defineRpc } from "@meekojs/meeko/server";
+import { productsInput, productsResponse } from "../../../shared/schemas/products.js";
+export default defineRpc({ input: productsInput, output: productsResponse, handler: async () => ({ total: 2 }) });`,
+		...files,
+	}
+	for (const [name, source] of Object.entries(all)) {
+		const path = join(root, name)
+		await mkdir(dirname(path), { recursive: true })
+		await writeFile(path, source)
+	}
+	return root
+}
+
+test('server contract generator accepts the schemas of the shared/ of a layer', async () => {
+	const root = await layerFixture({})
+	try {
+		const generated = await generateServerContracts(root)
+		assert.equal(generated.apiCount, 4)
+		assert.equal(generated.rpcCount, 2)
+		const declaration = await readFile(generated.types, 'utf8')
+		assert.match(declaration, /"products\.total": \{ get: import\("@meekojs\/meeko\/framework"\)\.ApiOperation<undefined, undefined, undefined, __Output<typeof import\("[^"]*layers\/shop\/shared\/schemas\/products\.js"\)\["productsResponse"\]>>/)
+		assert.match(declaration, /"products\.get": import\("@meekojs\/meeko\/framework"\)\.RpcOperation<__Input<typeof import\("[^"]*products\.js"\)\["productsInput"\]>/)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
+test('server contract generator keeps requiring that a layer schema depends only on shared/', async () => {
+	const root = await layerFixture({
+		'layers/shop/shared/schemas/products.ts': `import { secret } from "../../server/secret.js";
+export const productsResponse = { "~standard": { version: 1 as const, types: undefined as unknown as { input: undefined; output: { total: number } }, validate: () => ({ value: { total: secret } }) } };
+export const productsInput = { "~standard": { version: 1 as const, types: undefined as unknown as { input: { id: string }; output: { id: string } }, validate: () => ({ value: { id: "1" } }) } };`,
+		'layers/shop/server/secret.ts': `export const secret = 1;`,
+	})
+	try {
+		await assert.rejects(() => generateServerContracts(root), /sale de shared\//)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
+test('server contract generator still rejects a layer schema defined outside shared/', async () => {
+	const root = await layerFixture({
+		'layers/shop/server/api/products/total.get.ts': `import { defineApiRoute } from "@meekojs/meeko/server";
+import { local } from "../../../server/local.js";
+export default defineApiRoute({ response: local, handler: async () => ({ total: 2 }) });`,
+		'layers/shop/server/local.ts': `export const local = { "~standard": { version: 1 as const, validate: () => ({ value: 1 }) } };`,
+	})
+	try {
+		await assert.rejects(() => generateServerContracts(root), /debe venir de shared\//)
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})

@@ -57,13 +57,13 @@ function resolvedImport(specifier: string, importer: string, options: ts.Compile
 	return ts.resolveModuleName(specifier, importer, options, ts.sys).resolvedModule?.resolvedFileName
 }
 
-function importMap(file: ts.SourceFile, sharedRoot: string, options: ts.CompilerOptions): Imports {
+function importMap(file: ts.SourceFile, sharedRoots: readonly string[], options: ts.CompilerOptions): Imports {
 	const imports: Imports = new Map()
 	for (const statement of file.statements) {
 		if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue
 		const specifier = statement.moduleSpecifier.text
 		const target = resolvedImport(specifier, file.fileName, options)
-		if (!target || !inside(sharedRoot, target)) continue
+		if (!target || !sharedRoots.some((sharedRoot) => inside(sharedRoot, target))) continue
 		const clause = statement.importClause
 		if (!clause) continue
 		if (clause.name) imports.set(clause.name.text, { file: target, exported: 'default' })
@@ -199,7 +199,10 @@ interface SchemaScope {
 	readonly packages: PackageImports
 	readonly checker: ts.TypeChecker
 	readonly root: string
-	readonly sharedRoot: string
+	/** The `shared/` of the project and of each layer: a contract may import its schemas from any of them. */
+	readonly sharedRoots: readonly string[]
+	/** The roots of the project and of its layers, where a schema's dependencies may live. */
+	readonly sourceRoots: readonly string[]
 	readonly options: ts.CompilerOptions
 	readonly outputDir: string
 	readonly read: ReadSource
@@ -217,7 +220,7 @@ interface SchemaScope {
  */
 function publicSchema(expression: ts.Expression | undefined, label: string, scope: SchemaScope): string | undefined {
 	if (!expression) return undefined
-	const { file, imports, checker, root, sharedRoot, options, outputDir, read } = scope
+	const { file, imports, checker, sharedRoots, sourceRoots, options, outputDir, read } = scope
 	let local: string | undefined
 	let member: string | undefined
 	if (ts.isIdentifier(expression)) local = expression.text
@@ -235,13 +238,13 @@ function publicSchema(expression: ts.Expression | undefined, label: string, scop
 	const exported = imported.exported === '*' ? member : imported.exported
 	if (!exported || (imported.exported !== '*' && member)) throw new Error(`${file.fileName}: ${label} debe referenciar un único export de shared/ (${publicSchemasGuide})`)
 	standardSchemaTypes(expression, checker, schemaTypesError(`${file.fileName}: ${label}`))
-	validateSharedGraph(imported.file, root, sharedRoot, options, new Set(), read)
+	validateSharedGraph(imported.file, sourceRoots, sharedRoots, options, new Set(), read)
 	return `typeof import(${JSON.stringify(generatedSpecifier(outputDir, imported.file))})[${JSON.stringify(exported)}]`
 }
 
 /** A schema composed in the contract (`v.array(itemSchema)`), typed through a generated module. */
 function composedSchema(expression: ts.Expression, label: string, scope: SchemaScope): string {
-	const { file, imports, packages, checker, root, sharedRoot, options, outputDir, read } = scope
+	const { file, imports, packages, checker, root, sharedRoots, sourceRoots, options, outputDir, read } = scope
 	const example = `${label}: v.array(itemSchema), con itemSchema importado de shared/`
 	const found = composedNames(expression)
 	if ('reason' in found) {
@@ -254,7 +257,7 @@ function composedSchema(expression: ts.Expression, label: string, scope: SchemaS
 		const shared = imports.get(name)
 		const external = packages.get(name)
 		if (shared) {
-			validateSharedGraph(shared.file, root, sharedRoot, options, seen, read)
+			validateSharedGraph(shared.file, sourceRoots, sharedRoots, options, seen, read)
 			lines.push(importLine(name, shared.exported, generatedSpecifier(directory, shared.file)))
 		} else if (external) {
 			lines.push(importLine(name, external.exported, external.specifier))
@@ -323,10 +326,10 @@ function validateQuery(expression: ts.Expression, checker: ts.TypeChecker, file:
 	}
 }
 
-function validateSharedGraph(file: string, root: string, sharedRoot: string, options: ts.CompilerOptions, seen: Set<string>, read: ReadSource): void {
+function validateSharedGraph(file: string, sourceRoots: readonly string[], sharedRoots: readonly string[], options: ts.CompilerOptions, seen: Set<string>, read: ReadSource): void {
 	if (seen.has(file)) return
 	seen.add(file)
-	if (!inside(sharedRoot, file)) throw new Error(`${file}: una dependencia de un schema público sale de shared/`)
+	if (!sharedRoots.some((sharedRoot) => inside(sharedRoot, file))) throw new Error(`${file}: una dependencia de un schema público sale de shared/`)
 	// Autoimported dependencies appear as the imports that the Vite transform adds.
 	const source = read(file)
 	if (source === undefined) throw new Error(`${file}: no se encuentra una dependencia de un schema público`)
@@ -334,7 +337,8 @@ function validateSharedGraph(file: string, root: string, sharedRoot: string, opt
 	const checkDependency = (specifier: string): void => {
 		const target = resolvedImport(specifier, file, options)
 		if (!target) throw new Error(`${file}: no se puede resolver la dependencia ${specifier} de un schema público`)
-		if (inside(root, target) && !relative(root, target).split(sep).includes('node_modules')) validateSharedGraph(target, root, sharedRoot, options, seen, read)
+		// A file of the project or of a layer is followed; one in a dependency of node_modules is not (a layer installed there has its own root).
+		if (sourceRoots.some((base) => inside(base, target) && !relative(base, target).split(sep).includes('node_modules'))) validateSharedGraph(target, sourceRoots, sharedRoots, options, seen, read)
 	}
 	for (const statement of ast.statements) {
 		if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue
@@ -366,10 +370,11 @@ function formOption(expression: ts.Expression | undefined): { readonly files: bo
 	return { files: files?.kind === ts.SyntaxKind.TrueKeyword }
 }
 
-function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, program: ts.Program, root: string, options: ts.CompilerOptions, outputDir: string, read: ReadSource, composed: Map<string, string>): { type: string; contentType?: 'response'; form?: FormActionShape; input?: false } {
+function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, program: ts.Program, root: string, options: ts.CompilerOptions, outputDir: string, read: ReadSource, composed: Map<string, string>, layerRoots: readonly string[] = []): { type: string; contentType?: 'response'; form?: FormActionShape; input?: false } {
 	const file = program.getSourceFile(endpoint.file)
 	if (!file) throw new Error(`No se encuentra el handler: ${endpoint.file}`)
-	const sharedRoot = join(root, 'shared')
+	const sourceRoots = [root, ...layerRoots]
+	const sharedRoots = sourceRoots.map((source) => join(source, 'shared'))
 	const kind: Kind = endpoint.kind
 	if (endpoint.kind === 'api' && isMcpServer(file)) {
 		if (endpoint.method !== 'POST' || endpoint.pathname.includes('[')) throw new Error(`${file.fileName}: defineMcpServer va en un handler POST sin parámetros, como server/api/mcp.post.ts`)
@@ -378,11 +383,12 @@ function shapeFor(endpoint: ApiEndpoint | RpcEndpoint, checker: ts.TypeChecker, 
 	const contract = definition(file, kind)
 	const scope: SchemaScope = {
 		file,
-		imports: importMap(file, sharedRoot, options),
+		imports: importMap(file, sharedRoots, options),
 		packages: packageImportMap(file, root, options),
 		checker,
 		root,
-		sharedRoot,
+		sharedRoots,
+		sourceRoots,
 		options,
 		outputDir,
 		read,
@@ -504,8 +510,8 @@ export async function generateServerContracts(projectRoot: string): Promise<Gene
 	const program = ts.createProgram({ rootNames: files, options: programOptions, host: autoImportCompilerHost(programOptions, read) })
 	const checker = program.getTypeChecker()
 	const composed = new Map<string, string>()
-	const api = discovered.api.map((endpoint) => ({ endpoint, shape: shapeFor(endpoint, checker, program, root, options, outputDir, read, composed) }))
-	const rpc = discovered.rpc.map((endpoint) => ({ endpoint, shape: shapeFor(endpoint, checker, program, root, options, outputDir, read, composed) }))
+	const api = discovered.api.map((endpoint) => ({ endpoint, shape: shapeFor(endpoint, checker, program, root, options, outputDir, read, composed, sourceRoots.slice(1)) }))
+	const rpc = discovered.rpc.map((endpoint) => ({ endpoint, shape: shapeFor(endpoint, checker, program, root, options, outputDir, read, composed, sourceRoots.slice(1)) }))
 	const apiMethods = new Map<string, string[]>()
 	for (const { endpoint, shape } of api) {
 		const methods = apiMethods.get(endpoint.clientKey) ?? []
