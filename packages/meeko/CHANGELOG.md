@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **Guardar un `.meeko` en el editor ya no recompila todos los componentes del proyecto.** Tras cada guardado, el servidor de lenguaje vuelve a generar las declaraciones de `.meeko/types` para comprobar los contratos de las páginas. Las de la app no anotaban de qué se generaron, así que cada guardado compilaba otra vez todos los componentes, y un componente importado por varios una vez por cada uno. En una app de 139 componentes eso eran unos 4 s en el propio proceso del servidor, que entretanto respondía tarde al formateo y al autocompletado. Ahora cada declaración lleva el mismo sello `// @meeko-inputs` que las de un módulo local: un componente sin cambios en su texto, sus autoimports, sus alias o la versión de Meeko no se vuelve a compilar, y las declaraciones de `meeko check` y `meeko dev` se benefician igual. La generación baja a unos 0,3 s en esa app ([#717](https://github.com/meekojs/meeko/issues/717)).
+
 ## 2.6.0 — 2026-12-21
 
 - **`createAccounts({ production: true })` rechaza un almacén de cuentas no persistente.** Como `SessionManager` y `OneTimeTokens`, lanza `Persistent account storage is required in production` si `store.persistent` no es `true`: con `MemoryAccountStore`, las cuentas se perdían al reiniciar y cada instancia tenía las suyas, sin aviso. El JSDoc de `MemoryAccountStore` ya prometía ese rechazo. Sin `production`, nada cambia (#693).
