@@ -1,5 +1,9 @@
 # Cambios de Meeko UI
 
+## 2.7.0 — 2026-12-22
+
+- **`UIAutoField` acepta `autocomplete`.** `<UIAutoField bind:field="form.field('email')" autocomplete="email" />` escribe el atributo en el `<input>`, el `<textarea>` o el campo numérico que monta, para el autorrelleno del navegador y el criterio 1.3.5 de WCAG. Un formulario público ya no tiene que dejar `UIAutoField` por `UIField` y `UIInput` para eso. Sin la prop no se escribe el atributo, así que lo existente no cambia, y no se deduce del schema ([#705](https://github.com/meekojs/meeko/issues/705)).
+
 ## 2.6.0 — 2026-12-21
 
 - **`UIPageHeader` parte los títulos largos en lugar de desbordar.** Una palabra sin espacios más ancha que la cabecera (una URL, un identificador o un texto pegado) ensanchaba la página y, en móvil, creaba desplazamiento horizontal; había que pasar `bind:ui="{ title: 'wrap-anywhere' }"` a mano. El título se parte ahora donde haga falta (`wrap-anywhere`) y sigue equilibrando las líneas con `text-balance` ([#680](https://github.com/meekojs/meeko/issues/680)).

@@ -1,5 +1,9 @@
 # Cambios de Meeko i18n
 
+## 2.7.0 — 2026-12-22
+
+- **`useI18n().message(key, values?, options?)` traduce una clave de catálogo que llega como texto.** Un schema compartido con el servidor no puede llamar a `t()`, así que escribe claves como mensajes (`'order.errors.email'`), y `t` sólo acepta claves literales. `message` traduce `key` si es una clave de los catálogos cargados y, si no, devuelve el texto tal cual; con `undefined` devuelve `undefined`. Así basta `bind:error="i18n.message(email.error.value)"`, sin cast ni ayudante propio. Un mensaje que pide valores y no los recibe se muestra como su clave en lugar de lanzar, y una clave ausente no cuenta como mensaje perdido ([#706](https://github.com/meekojs/meeko/issues/706)).
+
 ## 2.6.0 — 2026-12-21
 
 - Publicación coordinada con `@meekojs/meeko` 2.6.0, sin cambios funcionales en este paquete.
