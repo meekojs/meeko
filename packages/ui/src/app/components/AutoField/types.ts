@@ -1,3 +1,5 @@
+import type { ElementAttributes } from '@meekojs/meeko'
+
 import type { UIFormField } from '../../types/forms'
 import type { AutoFieldControl } from '../../utils/form-control'
 import type { UIFieldProps } from '../Field/types'
@@ -15,7 +17,7 @@ export type { AutoFieldControl as UIAutoFieldControl }
  * @since 2.0.0
  * @example
  * ```html
- * <UIAutoField bind:field="form.field('email')" label="Correo" type="email" />
+ * <UIAutoField bind:field="form.field('email')" label="Correo" type="email" autocomplete="email" />
  * <UIAutoField bind:field="form.field('age')" label="Edad" />
  * <UIAutoField bind:field="form.field('plan')" label="Plan" control="select" bind:options="plans" />
  * ```
@@ -27,6 +29,13 @@ export type UIAutoFieldProps = Pick<UIFieldProps, 'label' | 'description' | 'hin
 	readonly control?: AutoFieldControl
 	/** Con `input`, su `type` (`text` por defecto). */
 	readonly type?: 'email' | 'password' | 'search' | 'tel' | 'text' | 'url'
+	/**
+	 * El atributo `autocomplete` del control (`email`, `name`, `tel`, `new-password`…), para el autorrelleno del navegador y el criterio 1.3.5 de
+	 * WCAG. Con `input`, `textarea` y `number`; sin él, el control no lo escribe.
+	 *
+	 * @since 2.7.0
+	 */
+	readonly autocomplete?: ElementAttributes<'input'>['autocomplete']
 	/** Texto de ayuda dentro del control vacío, con `input`, `textarea`, `number` y `select`. */
 	readonly placeholder?: string
 	/** Con `select`, sus opciones. */

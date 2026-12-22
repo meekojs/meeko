@@ -17,7 +17,7 @@
 	import * as Switch from '../Switch/Index.meeko'
 	import * as Textarea from '../Textarea/Index.meeko'
 
-	const { field, control, label, description, hint, counter, error, required, width, type, placeholder, options, disabled, class: ownClass, ui: ownUi } = defineProps<UIAutoFieldProps>()
+	const { field, control, label, description, hint, counter, error, required, width, type, autocomplete, placeholder, options, disabled, class: ownClass, ui: ownUi } = defineProps<UIAutoFieldProps>()
 
 	// The control of a field that gives no `control`: by its first value, which never changes the control afterwards.
 	const initial = untrack(() => autoFieldControl(field.value.value))
@@ -48,6 +48,7 @@
 		>
 			<Input
 				if:when="chosen.value === 'input'"
+				bind:autocomplete="autocomplete"
 				bind:field="text()"
 				bind:type="type"
 				bind:placeholder="placeholder"
@@ -57,6 +58,7 @@
 			/>
 			<Textarea
 				if:when="chosen.value === 'textarea'"
+				bind:autocomplete="autocomplete"
 				bind:field="text()"
 				bind:placeholder="placeholder"
 				bind:disabled="disabled"
@@ -65,6 +67,7 @@
 			/>
 			<NumberInput
 				if:when="chosen.value === 'number'"
+				bind:autocomplete="autocomplete"
 				bind:field="count()"
 				bind:placeholder="placeholder"
 				bind:disabled="disabled"
