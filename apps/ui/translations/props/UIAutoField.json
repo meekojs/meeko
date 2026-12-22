@@ -1,4 +1,8 @@
 {
+	"autocomplete": {
+		"es": "El atributo `autocomplete` del control (`email`, `name`, `tel`, `new-password`…), para el autorrelleno del navegador y el criterio 1.3.5 de WCAG. Con `input`, `textarea` y `number`; sin él, el control no lo escribe.",
+		"en": "The `autocomplete` attribute of the control (`email`, `name`, `tel`, `new-password`…), for browser autofill and WCAG criterion 1.3.5. With `input`, `textarea` and `number`; without it, the control writes none."
+	},
 	"label": {
 		"es": "Etiqueta visible.",
 		"en": "Visible label."
