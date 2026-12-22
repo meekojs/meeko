@@ -9,11 +9,11 @@ import { startDemo } from './helpers/demo.mjs'
  * Every page of the navigation (guides and one page per component), read from the same literal that builds the sidebar:
  * a component added there is visited here without touching the test.
  */
-const navigationSource = readFileSync(new URL('../../../apps/ui/app/utils/navigation.ts', import.meta.url), 'utf8')
+const navigationSource = readFileSync(new URL('../app/utils/navigation.ts', import.meta.url), 'utf8')
 const routes = [...navigationSource.matchAll(/href: '([^']+)'/g)].map((match) => match[1])
 
 /** Single source of the components: `ui-catalog.json` lists every `UI*` piece; a new one there must also get its page. */
-const catalog = JSON.parse(readFileSync(new URL('../../docs-content/src/content/ui-catalog.json', import.meta.url), 'utf8'))
+const catalog = JSON.parse(readFileSync(new URL('../../../packages/docs-content/src/content/ui-catalog.json', import.meta.url), 'utf8'))
 /** Pieces documented inside their parent's page, and the page that documents a component of another package. */
 const pieceWithoutPage = new Set(['UIAttachmentGroup', 'UIBubbleGroup', 'UIItemGroup'])
 const pageWithoutPiece = new Set(['/components/icon'])

@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-// The UI documentation site registers @meekojs/icon; its helper runs `meeko dev` of apps/ui and Chrome.
-import { startDemo } from '../../ui/tests/helpers/demo.mjs'
+import { startDemo } from './helpers/demo.mjs'
 
 /** What Chrome paints for each icon of the page. */
 function icons(page) {

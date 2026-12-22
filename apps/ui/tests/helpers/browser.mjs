@@ -11,17 +11,6 @@ if (!(browserName in engines)) throw new Error(`MEEKO_BROWSER must be chromium, 
 
 export const isChromium = browserName === 'chromium'
 
-/** The `skip` option of a test that needs Chromium: a reason when the engine is another one, `false` otherwise. */
-export const skipUnlessChromium = (reason) => (isChromium ? false : `${reason} (only in Chromium; engine: ${browserName})`)
-
-/**
- * What `locator.evaluateAll(elements => elements.map(...))` returns, with one `evaluate` for each element: on a locator
- * made with `getByRole`, `evaluateAll` crashes the Firefox of Playwright ("Page crashed"), and this does not.
- */
-export async function evaluateEach(locator, callback) {
-	return Promise.all((await locator.all()).map((element) => element.evaluate(callback)))
-}
-
 /**
  * Launches Chromium: the executable of `MEEKO_CHROME_PATH` when defined, the installed Chrome otherwise. For the
  * tests that compare engines and always need it, whatever `MEEKO_BROWSER` says.
