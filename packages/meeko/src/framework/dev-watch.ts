@@ -1,6 +1,6 @@
 import { isAbsolute, relative, resolve } from 'node:path'
 
-import { builtinComponentModules } from '../compiler'
+import { builtinComponentModules, linkComponentModule } from '../compiler'
 import { extractLayoutPages } from './layout-pages'
 
 /**
@@ -405,11 +405,11 @@ export const devScanIgnored: readonly string[] = ['!**/.meeko/**']
  * (`@meekojs/meeko/internal`). Optional ones (`auth/client`, `i18n`) are left out: not every app
  * imports them.
  */
-const runtimeEntryPoints: readonly string[] = ['@meekojs/meeko', '@meekojs/meeko/framework', '@meekojs/meeko/internal']
+const runtimeEntryPoints: readonly string[] = ['@meekojs/meeko', '@meekojs/meeko/framework', '@meekojs/meeko/internal', '@meekojs/meeko/analytics']
 
 /**
  * `optimizeDeps.include` of the browser in `meeko dev` for what Meeko itself ships: its runtime
- * entry points and the modules of its own components (`@meekojs/meeko/builtins/*`), which only the
+ * entry points (`analytics` among them, which `analyticsPlugin` pages import) and the modules of its own components (`@meekojs/meeko/builtins/*`, `MeekoLink` included), which only the
  * pages that use their tags import. Pages load with `import()`, so Vite would find each of them
  * after the first request, optimize it and reload the page, and a reload loses what is typed in a
  * form; after an update of the packages it did so once per entry point. Only when Vite optimizes
@@ -420,5 +420,5 @@ const runtimeEntryPoints: readonly string[] = ['@meekojs/meeko', '@meekojs/meeko
 export function meekoOptimizeInclude(runtime: string, exclude: readonly string[] | undefined): string[] {
 	if (!runtime.replaceAll('\\', '/').includes('/node_modules/')) return []
 	if (exclude?.some((entry) => entry === '@meekojs/meeko' || entry.startsWith('@meekojs/meeko/'))) return []
-	return [...runtimeEntryPoints, ...Object.values(builtinComponentModules).map((module) => module.specifier)]
+	return [...runtimeEntryPoints, ...[...Object.values(builtinComponentModules), linkComponentModule].map((module) => module.specifier)]
 }
