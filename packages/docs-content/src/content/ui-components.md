@@ -59,7 +59,7 @@ Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `pr
 
 ## Forms
 
-- `UIAutoField` (2.0): Field with the control chosen from its useForm field. Props: `label*`, `required`, `description`, `width: auto|xs|sm|md|full`, `error`, `hint`, `counter`, `field*`, `control`, `type: search|text|email|password|tel|url`, `placeholder`, `options`, `disabled`.
+- `UIAutoField` (2.0): Field with the control chosen from its useForm field. Props: `label*`, `required`, `description`, `width: auto|xs|sm|md|full`, `error`, `hint`, `counter`, `field*`, `control`, `type: search|text|email|password|tel|url`, `autocomplete`, `placeholder`, `options`, `disabled`.
 - `UICheckbox`: Checkbox with label and description; `model` is a boolean. Props: `indeterminate`, `label*`, `description`, `hideLabel`, `invalid`, `error`, `describedBy`, `field`, `size: xs|sm|md|lg|xl`. Models: `model`.
 - `UIColorInput` (2.4): Native color picker with its hex value, optional swatches and a clear button; `model` is `#rrggbb` or `""`. Props: `swatches: {value, label?}[]`, `clearable`, `size: xs|sm|md|lg|xl`, `invalid`, `describedBy`, `field`, `swatchesLabel`, `clearLabel`. Models: `model`.
 - `UICombobox`: Search / multiple choice; like `UISelect` plus `filter`, `max`. Props: `multiple`, `searchable`, `filter`, `max`, `creatable`, `field`, `options*`, `by`, `labelBy`, `disabledBy`, `groupBy`, `placeholder`, `name`, `required`, `disabled`, `clearable`, `clearLabel`, `id`, `label`, `describedBy`, `invalid`, `variant: soft|surface|outline|ghost`, `color`, `size: xs|sm|md|lg|xl`, `radius`, `listClass`, `surface`, `placement`, `offset`. Models: `model`. S: `option(option, state)`, `value(option)`, `group(name)`, `empty`, `loading`. E: `change(value)`, `create(text)`.

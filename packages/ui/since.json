@@ -51,7 +51,8 @@
 		} },
 		"UIAutoField": { "since": "2.0.0", "props": {
 			"2.0.0": ["control","counter","description","disabled","error","field","hint","label","options","placeholder","required","type"],
-			"2.2.0": ["width"]
+			"2.2.0": ["width"],
+			"unreleased": ["autocomplete"]
 		}, "members": {
 			"2.0.0": ["field.describedBy","field.error","field.id","field.invalid","field.name","field.value"]
 		} },

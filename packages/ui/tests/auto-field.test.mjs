@@ -51,3 +51,13 @@ test('UIAutoField shows the error of the field and marks the control invalid, an
 	const select = await render(context, "''", 'control="select" bind:options="[\'a\', \'b\']"')
 	assert.equal(tags(select, /role="combobox"/).length, 1, 'a select, although the value is text')
 })
+
+test('UIAutoField passes autocomplete to the text, textarea and number controls, and writes none without it', async (context) => {
+	const input = tag(await render(context, "''", 'type="email" autocomplete="email"'), /^<input\b/)
+	assert.equal(attribute(input, 'autocomplete'), 'email')
+	const textarea = tag(await render(context, "''", 'control="textarea" autocomplete="street-address"'), /^<textarea\b/)
+	assert.equal(attribute(textarea, 'autocomplete'), 'street-address')
+	const number = tag(await render(context, '3', 'autocomplete="off"'), /^<input\b[^>]*inputmode=/)
+	assert.equal(attribute(number, 'autocomplete'), 'off')
+	assert.equal(attribute(tag(await render(context, "''"), /^<input\b/), 'autocomplete'), undefined)
+})
