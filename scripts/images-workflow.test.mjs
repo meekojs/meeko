@@ -81,7 +81,6 @@ test('the image workflow runs when the build context of an image changes', () =>
 	// What the builds of the image read outside their own folder: the shared scripts and the logo of the sites.
 	const shared = [
 		['packages/meeko/package.json', 'scripts/build-package.mjs'],
-		['packages/ui/scripts/copy-components.mjs', 'scripts/copy-components.mjs'],
 		['packages/docs/scripts/build.mjs', 'scripts/rebase-component-declaration.mjs'],
 	]
 	for (const [consumer, script] of shared) {

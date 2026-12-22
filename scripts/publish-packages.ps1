@@ -1,6 +1,6 @@
 #requires -Version 7.0
 <#
-Publishes the five public packages, in order, from verified tarballs.
+Publishes the two public packages of this repository, in order, from verified tarballs.
 
 - publish-first.ps1 (interactive): only packages that do not exist on npm yet. An existing package
   never goes through here: publishing it locally would drop the provenance of its previous version.
@@ -23,7 +23,7 @@ $ErrorActionPreference = 'Stop'
 $env:NODE_OPTIONS = '--max-old-space-size=8192'
 $root = Split-Path -Parent $PSScriptRoot
 # Folders under packages/. create-meeko goes last: the projects it creates pin the core of its version.
-$packages = @('meeko', 'i18n', 'icon', 'ui', 'create-meeko')
+$packages = @('meeko', 'create-meeko')
 $Registry = $Registry.TrimEnd('/') + '/'
 
 if ($PackOnly -and ($Execute -or $Trusted -or $Resume)) { throw '-PackOnly cannot be combined with -Execute, -Trusted or -Resume.' }
@@ -178,7 +178,7 @@ try {
       & pnpm --dir "packages/$folder" pack --pack-destination $ArtifactDirectory
       if ($LASTEXITCODE -ne 0) { throw "Packing failed: $folder. Nothing was published." }
     }
-    # The name pnpm gives the tarball: @meekojs/ui -> meekojs-ui-<version>.tgz, create-meeko -> create-meeko-<version>.tgz.
+    # The name pnpm gives the tarball: @meekojs/meeko -> meekojs-meeko-<version>.tgz, create-meeko -> create-meeko-<version>.tgz.
     $tarball = ($manifest.name -replace '^@', '') -replace '/', '-'
     $path = Join-Path $ArtifactDirectory "$tarball-$version.tgz"
     Assert-Tarball $path $manifest
