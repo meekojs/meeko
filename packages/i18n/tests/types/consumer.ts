@@ -79,3 +79,9 @@ const wrongLocale: I18nLocale = 'fr'
 declare const page: PageI18n
 const pageLocale: 'es' | 'en' = page.locale
 export { locale, noTags, pageLocale, tag, tags, wrongLocale, wrongTag }
+
+// `message` takes any text and gives a string back; `undefined` gives `undefined`.
+const shown: string = i18n.message(code)
+const maybe: string | undefined = i18n.message(undefined as string | undefined)
+void shown
+void maybe

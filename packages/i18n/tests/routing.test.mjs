@@ -37,6 +37,32 @@ test('negotiateLocale and the locale cookie only suggest a configured locale', (
 	assert.equal(localeCookie({ name: 'meeko-locale', domain: 'meekojs.com' }, 'en'), 'meeko-locale=en; Path=/; Max-Age=31536000; SameSite=Lax; Domain=meekojs.com')
 })
 
+test('message translates a catalog key and gives anything else back as written', () => {
+	const reported = []
+	const i18n = createI18n({
+		locale: 'en',
+		locales,
+		defaultLocale: 'es',
+		path: () => '/en',
+		catalog: compileCatalog({ errors: { email: 'Enter a valid email', min: 'At least {n} characters' } }, 'en.json'),
+		foreign: { es: compileCatalog({ errors: { email: 'Escribe un correo válido' } }, 'es.json') },
+		missing: (key) => {
+			reported.push(key)
+			return key
+		},
+	})
+	assert.equal(i18n.message('errors.email'), 'Enter a valid email')
+	assert.equal(i18n.message('errors.email', undefined, { locale: 'es' }), 'Escribe un correo válido')
+	assert.equal(i18n.message('errors.min', { n: 8 }), 'At least 8 characters')
+	assert.equal(i18n.message('errors.min'), 'errors.min', 'a message that needs values is shown as its key without them')
+	assert.equal(i18n.message('Invalid email'), 'Invalid email', 'text that is not a key stays')
+	assert.equal(i18n.message('constructor'), 'constructor')
+	assert.equal(i18n.message(undefined), undefined)
+	assert.deepEqual(reported, [], 'a text that is not a key is not a missing message')
+	const { message } = i18n
+	assert.equal(message('errors.email'), 'Enter a valid email')
+})
+
 test('has tells whether a message is loaded, without reporting it as missing', () => {
 	const reported = []
 	const i18n = createI18n({

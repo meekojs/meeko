@@ -126,6 +126,26 @@ export interface I18n {
 	 * ```
 	 */
 	has(key: string, options?: I18nTranslateOptions): key is MessageKey
+	/**
+	 * Traduce `key` si es una clave de los catálogos cargados y, si no, devuelve `key` tal cual. Para un
+	 * texto que puede ser una clave o ya un mensaje: el de validación de un esquema compartido con el
+	 * servidor, que no puede llamar a `t()` y escribe claves de catálogo (`'order.errors.email'`). Acepta
+	 * cualquier `string`, sin el cast que `t()` exige; `undefined` da `undefined`. Si el mensaje pide
+	 * valores, se pasan en `values`; sin ellos devuelve `key`.
+	 *
+	 * @param key Clave del catálogo o texto ya escrito.
+	 * @param values Valores del mensaje, si los tiene.
+	 * @param options Idioma, si no es el del documento.
+	 * @returns El mensaje traducido, o `key` si no hay mensaje con ese nombre.
+	 * @throws {RangeError} Si `options.locale` no es un idioma configurado.
+	 * @since 2.7.0
+	 * @example
+	 * ```html
+	 * <UIAutoField bind:field="email" bind:error="i18n.message(email.error.value)" />
+	 * ```
+	 */
+	message(key: string, values?: Readonly<Record<string, I18nValue>>, options?: I18nTranslateOptions): string
+	message(key: string | undefined, values?: Readonly<Record<string, I18nValue>>, options?: I18nTranslateOptions): string | undefined
 	/** Número con `Intl.NumberFormat` del idioma. */
 	number(value: number, options?: Intl.NumberFormatOptions): string
 	/** Fecha con `Intl.DateTimeFormat` del idioma; fija `timeZone` si SSR y navegador deben coincidir. */
