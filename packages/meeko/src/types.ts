@@ -38,8 +38,9 @@ function projectComponent(root: string, filename: string): boolean {
 /** Options of {@link generateTypes}. */
 export interface GenerateTypesOptions {
 	/**
-	 * Escribe las declaraciones junto a fuentes de un módulo local durante el desarrollo. Cada una anota de qué se
-	 * generó, y mientras eso no cambie no se vuelve a compilar su componente.
+	 * Escribe las declaraciones junto a fuentes de un módulo local durante el desarrollo, en lugar de en
+	 * `.meeko/types`. En los dos casos cada una anota de qué se generó, y mientras eso no cambie no se
+	 * vuelve a compilar su componente.
 	 */
 	readonly adjacent?: boolean
 	/** Text of a `.meeko` that is not the saved one, such as a component open in the editor. */
@@ -67,6 +68,14 @@ function exposedSetupDeclaration(declaration: string): string {
 	return `${declaration.slice(0, open)}(): {\n    ${exposed?.getText(file) ?? ''}\n}${declaration.slice(setup.type.end)}`
 }
 
+/** The autoimports of a declaration's inputs, serialized once per registry: the same one serves every component of a project. */
+const serializedRegistries = new WeakMap<readonly AutoImport[], string>()
+function serializedRegistry(registry: readonly AutoImport[]): string {
+	let serialized = serializedRegistries.get(registry)
+	if (serialized === undefined) serializedRegistries.set(registry, (serialized = JSON.stringify(registry)))
+	return serialized
+}
+
 /** Text of a generated declaration, or `undefined` when it does not exist yet. */
 async function previousDeclaration(output: string): Promise<string | undefined> {
 	try {
@@ -85,8 +94,8 @@ export async function generateTypes(source: string, filename: string, options: G
 	const outputOf = (path: string): string => (options.adjacent ? path.replace(/\.meeko$/, '.d.meeko.ts') : componentTypesPath(root, path))
 	interface Declaration {
 		readonly text: string
-		/** Digest of what it comes from, and the components it imports; only of an adjacent declaration. */
-		readonly inputs?: string
+		/** Digest of what it comes from. */
+		readonly inputs: string
 		readonly components: string[]
 	}
 	// `undefined` is a declaration that is already up to date.
@@ -95,15 +104,13 @@ export async function generateTypes(source: string, filename: string, options: G
 	async function collect(content: string, path: string): Promise<void> {
 		if (declarations.has(path)) return
 		const target = relative(root, path).split(/[\\/]/)[0] === 'server' ? 'server' : 'client'
-		const registry = options.adjacent ? await (options.autoImports ?? discoverAutoImports)(projectRoot(path)) : await options.autoImports?.(projectRoot(path))
-		const inputs = options.adjacent ? declarationInputs([await compilerDigest(), ts.version, path, target, content, JSON.stringify(registry), JSON.stringify(aliases)]) : undefined
-		if (inputs !== undefined) {
-			const imported = upToDateComponents((await previousDeclaration(outputOf(path))) ?? '', inputs)
-			if (imported) {
-				declarations.set(path, undefined)
-				for (const component of imported) await collectChild(resolve(dirname(path), component))
-				return
-			}
+		const registry = await (options.autoImports ?? discoverAutoImports)(projectRoot(path))
+		const inputs = declarationInputs([await compilerDigest(), ts.version, path, target, content, serializedRegistry(registry), JSON.stringify(aliases)])
+		const imported = upToDateComponents((await previousDeclaration(outputOf(path))) ?? '', inputs)
+		if (imported) {
+			declarations.set(path, undefined)
+			for (const component of imported) await collectChild(resolve(dirname(path), component))
+			return
 		}
 		options.onGenerate?.(path)
 		const generated = (await compileWithAutoImports(content, path, {}, target, registry, aliases)).code
@@ -117,7 +124,7 @@ export async function generateTypes(source: string, filename: string, options: G
 		const error = result.diagnostics?.find((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error && !(diagnostic.code >= 9005 && diagnostic.code <= 9039 && generated.includes('[__meeko.exposedKey]: __meeko_exposed')))
 		if (error) throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'))
 		const components: string[] = []
-		declarations.set(path, { text: `${componentTypeDeclarationMarker}\n${exposedSetupDeclaration(result.outputText)}`, components, ...(inputs === undefined ? {} : { inputs }) })
+		declarations.set(path, { text: `${componentTypeDeclarationMarker}\n${exposedSetupDeclaration(result.outputText)}`, components, inputs })
 		for (const { value: specifier } of moduleSpecifiers(generated, path)) {
 			if (!specifier.endsWith('.meeko')) continue
 			// A component imported through a path alias (`@/widgets/Chart.meeko`): the first file that exists.
@@ -145,7 +152,7 @@ export async function generateTypes(source: string, filename: string, options: G
 			const target = relative(dirname(output), original).replaceAll('\\', '/')
 			return target.startsWith('.') ? target : `./${target}`
 		})
-		const rewritten = declaration.inputs === undefined ? relocated : stampDeclaration(relocated, declaration.inputs, declaration.components)
+		const rewritten = stampDeclaration(relocated, declaration.inputs, declaration.components)
 		await mkdir(dirname(output), { recursive: true })
 		const previous = await previousDeclaration(output)
 		if (options.adjacent && previous !== undefined && !previous.startsWith(componentTypeDeclarationMarker)) continue

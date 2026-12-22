@@ -4,8 +4,9 @@ import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /**
- * Second line of a declaration written beside its component: the digest of what it was generated from and the
- * components it imports, so the next `meeko dev` knows that it is up to date without compiling the component.
+ * Second line of a generated component declaration, beside its component or in `.meeko/types`: the digest of what
+ * it was generated from and the components it imports, so the next `meeko dev`, `meeko check` or save in the editor
+ * knows that it is up to date without compiling the component.
  */
 const stampPrefix = '// @meeko-inputs '
 
