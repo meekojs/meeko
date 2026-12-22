@@ -13,7 +13,7 @@ pnpm dev:ui
 
 Esta web escucha en `http://127.0.0.1:4174`. `pnpm dev` inicia los cuatro sitios en paralelo; `pnpm dev:ui` inicia solo esta web.
 
-En desarrollo, Meeko observa los componentes en `packages/ui/src` y Vite recompila Tailwind al editar sus clases. El servidor se mantiene activo mientras editas.
+Los componentes son los de `@meekojs/ui` publicado, en la versión del catálogo de pnpm: un cambio suyo se hace en [`meekojs/ui`](https://github.com/meekojs/ui) y llega al subir esa versión.
 
 ```powershell
 pnpm -F meeko-ui-site check
@@ -49,17 +49,18 @@ Con `DATABASE_URL`, la web cuenta vistas, registra las búsquedas del filtro de 
 
 ## Organización
 
-- `app/pages/`: portada, instalación, temas, índice y guías de componentes, en español y, en `app/pages/en/`, en inglés. Cada componente de `packages/ui` tiene su página en `/components/<nombre>` (`app/pages/components/`), y `/native-elements` es la guía de progress, meter y archivos.
+- `app/pages/`: portada, instalación, temas, índice y guías de componentes, en español y, en `app/pages/en/`, en inglés. Cada componente de `@meekojs/ui` tiene su página en `/components/<nombre>` (`app/pages/components/`), y `/native-elements` es la guía de progress, meter y archivos.
 - `packages/docs/`: módulo privado compartido con i18n: shell, navegación, página documental, bloques de código copiables y tablas de API. Las declaraciones de sus componentes se preparan antes de dev, build y check.
 - `app/utils/navigation.ts`: catálogo de navegación y filtro local por nombre o descripción; no es búsqueda de texto completo.
 - `app/utils/examples.ts` y `examples.en.ts`: código copiable de las guías generales (portada, instalación, temas, colores y transiciones), en cada idioma: sus textos y comentarios se traducen, y los identificadores no cambian. El de cada componente vive en su módulo de `app/utils/examples/<nombre>.ts`.
-- `app/styles/main.css`: los dos imports de cualquier app con UI (`@import 'tailwindcss';` y `@import '@meekojs/ui';`), con los que Tailwind compila UI y las clases de la web en una pasada, y la coreografía de la demo de View Transitions, un efecto. Todo lo demás viene de `packages/ui`, y la disposición de las demos, de `packages/docs/src/app/styles/docs.css`.
+- `app/styles/main.css`: los dos imports de cualquier app con UI (`@import 'tailwindcss';` y `@import '@meekojs/ui';`), con los que Tailwind compila UI y las clases de la web en una pasada, y la coreografía de la demo de View Transitions, un efecto. Todo lo demás viene de `@meekojs/ui`, y la disposición de las demos, de `packages/docs/src/app/styles/docs.css`.
 - `public/`: logo copiado desde `assets/brand` por los scripts de dev/build; se ignora en Git. La fuente la sirve el módulo de UI.
 
-Cada guía debe explicar el contrato real, mostrar un ejemplo interactivo, incluir código copiable y documentar props, snippets y eventos relevantes. Mantén los ejemplos sincronizados con `packages/ui/src/app` y actualiza el catálogo al añadir una ruta. Las comprobaciones de tipos validan los componentes vivos; las pruebas de navegador de UI cubren navegación, formularios, modales, tablas, temas y View Transitions.
+Cada guía debe explicar el contrato real, mostrar un ejemplo interactivo, incluir código copiable y documentar props, snippets y eventos relevantes. Mantén los ejemplos sincronizados con la versión instalada de `@meekojs/ui` y actualiza el catálogo al añadir una ruta. Las comprobaciones de tipos validan los componentes vivos; las pruebas de navegador cubren navegación, tema, colores, idiomas y View Transitions, y las de los componentes están en su repositorio.
 
 ```powershell
-node --test --test-concurrency=1 packages/ui/tests/*.e2e.mjs
+pnpm build --filter=meeko-i18n-site --filter=meeko-ui-site
+pnpm -F meeko-ui-site run test:e2e
 ```
 
 El sitio se migró de `apps/ui-demo` a `apps/ui`; el nombre del paquete de workspace es `meeko-ui-site`.

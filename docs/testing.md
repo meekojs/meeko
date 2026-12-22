@@ -26,4 +26,6 @@ No ejecutes la suite completa de un paquete, `pnpm test`, `pnpm verify`, `pnpm e
 - `pnpm ci:local`: los jobs de `.github/workflows/ci.yml` y los gates de publicación (`--only package-gates`), normalmente antes de una PR. No se detiene en el primer fallo y resume al final los fallidos y los omitidos por falta de una herramienta (`pwsh`, `bun`, `deno`, Redis). Se acota con `--only checks,core-tests`, `--skip performance`, `--no-build` y `--list`.
 - `pnpm package:smoke` y `pnpm package:workspace-smoke`: humos de los paquetes. Son scripts de Node y no necesitan `pwsh`; los `.ps1` homónimos son envoltorios por compatibilidad.
 
+- `pnpm -F meeko-ui-site run test:e2e` y `pnpm -F meeko-i18n-site run test:e2e`: las webs en el navegador, con `pnpm build` hecho. Los componentes de `@meekojs/ui` se prueban en su repositorio.
+
 Los tiempos y el reparto de CI están en [ci-performance.md](ci-performance.md).

@@ -4,7 +4,7 @@ Base documental privada que comparten las webs y la vista previa del dashboard: 
 
 ## Reglas
 
-- No tiene diseño propio: `src/app/styles/docs.css` sólo dispone, con tokens `--ui-*`. Un aspecto que falte va en `packages/ui`.
+- No tiene diseño propio: `src/app/styles/docs.css` sólo dispone, con tokens `--ui-*`. Un aspecto que falte va en `@meekojs/ui` (repositorio `meekojs/ui`).
 - `DocsShell` recibe todo resuelto en `view`: no lee la base de datos, la moderación ni las rutas. `DocsSiteShell` es el adaptador de las webs de páginas `.meeko` (UI e i18n).
 - Los componentes no llevan textos propios: usan el catálogo `shell` de `locales/es` y `locales/en`, con las mismas claves en los dos idiomas y siempre con el prefijo `shell.`.
 - Lo que sólo sirve a una web va en esa app, no aquí.

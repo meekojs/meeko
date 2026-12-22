@@ -14,6 +14,7 @@
 Cada dependencia externa se declara como `"catalog:"` en su `package.json` y su versión vive una sola vez en `catalog` de `pnpm-workspace.yaml`. `catalogMode: strict` hace que `pnpm add` rechace versiones ajenas al catálogo y `catalogPrune` elimina las entradas sin uso.
 
 - Para añadir o actualizar, cambia la versión en el catálogo, usa `"catalog:"` en cada consumidor y ejecuta `pnpm install` desde la raíz. Nunca escribas una versión literal en un `package.json`. Hay un único `pnpm-lock.yaml`.
+- `@meekojs/ui`, `@meekojs/i18n` y `@meekojs/icon` son dependencias externas como las demás: van por el catálogo. Subirlas tiene pasos propios ([releasing.md](releasing.md#traer-aquí-una-versión-nueva)).
 - Excepciones: paquetes internos con `workspace:*`; `peerDependencies` con rangos explícitos, porque son el contrato con los consumidores; y variantes deliberadas en catálogos con nombre, como `catalog:typescript6` (API de TypeScript 6 para ESLint y Prettier).
 - `@types/node` sigue el mínimo de `engines.node`; no lo subas de versión mayor por `pnpm outdated`.
 - En dependencias publicadas usa rangos (`^x.y.z`) salvo que la versión exacta sea necesaria: `pnpm pack` sustituye `catalog:` por ese valor en el paquete publicado.

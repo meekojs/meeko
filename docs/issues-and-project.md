@@ -2,6 +2,8 @@
 
 Los errores, las mejoras y las propuestas de Meeko se registran en [GitHub Issues](https://github.com/meekojs/meeko/issues) y se planifican en el GitHub Project [**MeekoJS**](https://github.com/orgs/meekojs/projects/1) de la organización `meekojs` (privado). Sustituyen al antiguo `IDEAS.md`, que provocaba conflictos entre ramas, worktrees y agentes: una incidencia se crea con una llamada a la API, sin commits.
 
+El registro es único: las incidencias de `@meekojs/ui`, `@meekojs/i18n`, `@meekojs/icon` y `@meekojs/ai`, que tienen su propio repositorio, se abren también en `meekojs/meeko` y siguen en este tablero, con el paquete en el campo Component. Sus repositorios sólo reciben código y PR.
+
 Los agentes usan el skill global `meeko-feedback` y su CLI (`scripts/meeko-feedback.mjs`, abajo `mf`), que sólo necesita `gh` autenticado con los scopes `repo` y `project`. No depende del estado de este repositorio ni de que exista una copia local.
 
 ## Flujo
@@ -10,9 +12,9 @@ Los agentes usan el skill global `meeko-feedback` y su CLI (`scripts/meeko-feedb
 2. **Verificación**: es de Meeko y no de la configuración del proyecto; versión instalada; no está resuelto en una versión posterior.
 3. **Deduplicación**: `mf search` y la huella que `mf report` guarda en el cuerpo.
 4. **Incidencia**: `mf report` la crea con sus etiquetas y la añade al tablero en «Backlog».
-5. **Implementación** aquí: `mf claim`, rama `tipo/<n>-descripcion`, PR con `Closes #<n>`.
+5. **Implementación**: `mf claim`, rama `tipo/<n>-descripcion`, PR con `Closes #<n>`. Desde el repositorio de un paquete, la PR y los commits llevan el nombre completo: `Closes meekojs/meeko#<n>` y `Refs meekojs/meeko#<n>`. Un `#<n>` a secas apuntaría a ese repositorio; con el nombre completo, GitHub la enlaza y la cierra al fusionar la PR en la rama principal.
 6. **Fusión**: la incidencia se cierra y pasa a «Done».
-7. **Publicación**: tras publicar en npm, `mf release <versión>` la pasa a «Released».
+7. **Publicación**: tras publicar en npm, `mf release <versión>` la pasa a «Released». Esa versión es la del núcleo: la de otro paquete tiene su propio número.
 8. **Actualización del proyecto**: `mf fixed-in <n>` dice en qué versión está disponible.
 
 ## Etiquetas

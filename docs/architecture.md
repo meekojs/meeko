@@ -1,17 +1,13 @@
 # Arquitectura del monorepo
 
-Mapa de paquetes y apps, y de qué puede depender cada uno. El detalle de cada pieza está en su `AGENTS.md` y en su `README.md`; el contrato público de los paquetes, en [packages.md](packages.md).
+Mapa de paquetes y apps, y de qué puede depender cada uno. Los paquetes opcionales están en [otros repositorios](#paquetes-opcionales-en-su-propio-repositorio). El detalle de cada pieza está en su `AGENTS.md` y en su `README.md`; el contrato público de los paquetes, en [packages.md](packages.md).
 
 ## Paquetes
 
 | Carpeta                 | Nombre               | npm     | Qué es                                                                                                                   |
 | ----------------------- | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `packages/meeko`        | `@meekojs/meeko`     | Público | Compilador, runtime SSR e hidratación, framework, CLI y servidor de lenguaje.                                            |
-| `packages/ui`           | `@meekojs/ui`        | Público | Componentes `.meeko`, temas y tokens. Única fuente de diseño.                                                            |
-| `packages/i18n`         | `@meekojs/i18n`      | Público | Catálogos tipados, runtime y módulo de traducción.                                                                       |
-| `packages/icon`         | `@meekojs/icon`      | Público | Iconos de Iconify y SVG propios, resueltos al compilar.                                                                  |
 | `packages/create-meeko` | `create-meeko`       | Público | `npm create meeko`: incrusta la plantilla de `meeko init-framework`, sin dependencias en ejecución.                      |
-| `packages/ai`           | `@meekojs/ai`        | Privado | Chat con Claude: cliente de servidor y `useChat`. En desarrollo (0.x).                                                   |
 | `packages/utils`        | `@meekojs/utils`     | Privado | Utilidades genéricas; sólo `./server` depende del núcleo. Se consume como TypeScript, sin build.                         |
 | `packages/docs`         | `meeko-docs`         | Privado | Shell y componentes `Docs*` compartidos por las webs.                                                                    |
 | `packages/docs-content` | `meeko-docs-content` | Privado | Datos y render de la documentación: migraciones de PostgreSQL, snapshots, moderación, métricas, agente de mantenimiento. |
@@ -27,11 +23,27 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. El detalle de cada p
 
 ## Dependencias entre piezas
 
-- Los paquetes opcionales dependen del núcleo. El núcleo no depende en ejecución de ninguno de ellos.
+- Los paquetes opcionales dependen del núcleo (`peerDependencies`). El núcleo no depende en ejecución de ninguno de ellos.
 - `create-meeko` no depende del núcleo en ejecución: su build empaqueta `packages/meeko/src/framework/init.ts` y `deploy-docker.ts`, así que esos módulos sólo pueden importar `node:*` y módulos del núcleo que se puedan empaquetar.
 - Dentro del núcleo, las capas de `packages/meeko/src` sólo importan hacia abajo: véase [packages/meeko/AGENTS.md](../packages/meeko/AGENTS.md).
-- Las apps no definen diseño: si falta un color, un tamaño o un componente, se añade a `packages/ui`.
+- Las apps no definen diseño: si falta un color, un tamaño o un componente, se añade a `@meekojs/ui`, en su repositorio.
 - Un texto de la documentación del framework se cambia en la base de datos, no en el repositorio. Las guías, la referencia, sus traducciones y los archivos del skill viven en PostgreSQL; `docs/` sólo guarda documentos operativos.
+
+## Paquetes opcionales en su propio repositorio
+
+| Repositorio    | Paquete         | Qué es                                                                 | Quién lo usa aquí                                                                          |
+| -------------- | --------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `meekojs/ui`   | `@meekojs/ui`   | Componentes `.meeko`, temas y tokens. Única fuente de diseño.          | Las cuatro apps, `packages/docs`, `packages/docs-content` y una prueba de `packages/utils` |
+| `meekojs/i18n` | `@meekojs/i18n` | Catálogos tipados, runtime y módulo de traducción.                     | Las cuatro apps y `packages/docs`                                                          |
+| `meekojs/icon` | `@meekojs/icon` | Iconos de Iconify y SVG propios, resueltos al compilar.                | `apps/ui`                                                                                  |
+| `meekojs/ai`   | `@meekojs/ai`   | Chat con Claude: cliente de servidor y `useChat`. En desarrollo (0.x). | Nadie                                                                                      |
+
+Las webs los instalan de npm, con la versión del catálogo de `pnpm-workspace.yaml`, y su dependencia par `@meekojs/meeko` resuelve al núcleo del workspace: las webs prueban el núcleo de hoy con los paquetes publicados. De cada uno sólo puede haber una instancia, porque dos rompen el contexto y la hidratación:
+
+- pnpm crea una copia de un paquete por cada combinación distinta de sus dependencias pares. Las del editor de `@meekojs/ui` (Milkdown y CodeMirror) sólo las declaran `apps/ui` y `apps/dashboard`, que lo usan; `overrides` de `pnpm-workspace.yaml` las quita del contrato de UI para que las cuatro apps compartan la misma copia y las imágenes de las demás no lleven 100 MB del editor.
+- `ls -d node_modules/.pnpm/@meekojs+ui@*` debe dar una sola carpeta tras cambiar una versión.
+
+`packages/docs-content` lee del paquete instalado las props, los tipos y el catálogo de `@meekojs/ui`, en un solo módulo: `src/content/ui-package.ts`. Las traducciones de sus descripciones están en `apps/ui/translations/props`. Cómo se publica cada paquete y cómo llega aquí su versión nueva está en [releasing.md](releasing.md#núcleo-y-paquetes-opcionales).
 
 ## Herramientas fuera del monorepo
 
