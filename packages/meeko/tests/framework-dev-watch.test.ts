@@ -934,9 +934,18 @@ test('meeko dev keeps serving pages across Vite restarts', { timeout: 90_000 }, 
 test("meeko dev optimizes Meeko's runtime entry points and its own components up front only when Vite optimizes Meeko", async () => {
 	const { meekoOptimizeInclude } = await import('../src/framework/dev-watch.ts')
 	// Installed from npm (also through pnpm's store): the first visit must not reoptimize and reload the page, which loses what is typed in a form.
-	const expected = ['@meekojs/meeko', '@meekojs/meeko/framework', '@meekojs/meeko/internal', '@meekojs/meeko/builtins/await', '@meekojs/meeko/builtins/boundary']
+	const expected = ['@meekojs/meeko', '@meekojs/meeko/framework', '@meekojs/meeko/internal', '@meekojs/meeko/analytics', '@meekojs/meeko/builtins/await', '@meekojs/meeko/builtins/boundary', '@meekojs/meeko/builtins/link']
 	assert.deepEqual(meekoOptimizeInclude(String.raw`C:\app\node_modules\.pnpm\@meekojs+meeko@1.5.0\node_modules\@meekojs\meeko\dist`, undefined), expected)
 	assert.deepEqual(meekoOptimizeInclude('/app/node_modules/@meekojs/meeko/dist/', ['left-pad']), expected)
+	// Every built-in module that pages import in the browser must be listed, or Vite finds it late and reloads.
+	const { readdirSync } = await import('node:fs')
+	const compiled = readdirSync(new URL('../src/builtins/', import.meta.url))
+		.filter((file) => file.endsWith('.compiled.ts'))
+		.map((file) => `@meekojs/meeko/builtins/${file.replace('.compiled.ts', '')}`)
+	assert.deepEqual(
+		compiled.filter((entry) => !expected.includes(entry)),
+		[],
+	)
 	// Linked from a workspace, or excluded: Vite serves Meeko as source, and one runtime must stay one.
 	assert.deepEqual(meekoOptimizeInclude('/work/meeko/packages/meeko/dist/', undefined), [])
 	assert.deepEqual(meekoOptimizeInclude('/app/node_modules/@meekojs/meeko/dist/', ['@meekojs/meeko']), [])
