@@ -1,8 +1,9 @@
+import { execFile } from 'node:child_process'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 
-import { declareComponents } from '../../../scripts/copy-components.mjs'
 import { rebaseComponentDeclaration } from '../../../scripts/rebase-component-declaration.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -13,7 +14,12 @@ const components = (await readdir(directory))
 	.sort()
 	.map((name) => join(directory, name))
 // One `meeko types` for every component: a process per component spent most of the build loading the CLI.
-for (const { source: file, declaration: generated } of await declareComponents(cli, root, components)) {
+const { stdout } = await promisify(execFile)(process.execPath, [cli, 'types', ...components], { cwd: root, windowsHide: true, maxBuffer: 16 * 1024 * 1024 })
+const printed = new Set(stdout.split(/\r?\n/).filter(Boolean))
+for (const file of components) {
+	// The CLI prints the `.meeko/types` path of each component among its outputs.
+	const generated = join(root, '.meeko', 'types', relative(root, file)).replace(/\.meeko$/, '.d.meeko.ts')
+	if (!printed.has(generated)) throw new Error(`meeko types did not declare ${file} at ${generated}:\n${stdout}`)
 	const destination = file.replace(/\.meeko$/, '.d.meeko.ts')
 	const declaration = rebaseComponentDeclaration(await readFile(generated, 'utf8'), generated, destination)
 	let previous

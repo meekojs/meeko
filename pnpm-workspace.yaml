@@ -15,6 +15,7 @@ catalogMode: strict
 catalogPrune: true
 
 catalog:
+  # The optional peers of `@meekojs/ui/editor`, for the two apps that register it (apps/ui and apps/dashboard).
   '@codemirror/lang-css': ^6.3.1
   '@codemirror/lang-html': ^6.4.12
   '@codemirror/lang-javascript': ^6.2.5
@@ -22,23 +23,19 @@ catalog:
   '@codemirror/language': ^6.13.1
   '@codemirror/view': ^6.43.15
   '@iconify-json/lucide': 1.2.155
-  '@iconify-json/mdi': ^1.2.3
-  '@iconify-json/tabler': 1.2.46
-  '@iconify/types': ^2.0.0
-  '@iconify/utils': ^3.1.7
   '@lezer/highlight': ^1.2.5
   '@mdn/browser-compat-data': 8.1.9
   # The ESLint and Prettier plugins live in their own repositories; this monorepo lints and formats with the published ones.
   '@meekojs/eslint-plugin': ^1.16.0
+  # The UI, i18n and icon packages live in their own repositories too; the sites install the published ones, with the core of this workspace as their peer.
+  '@meekojs/i18n': ^2.7.0
+  '@meekojs/icon': ^2.7.0
   '@meekojs/prettier-plugin': ^1.16.0
+  '@meekojs/ui': ^2.7.0
   # The MCP server of the dashboard (apps/dashboard/server/api/mcp.post.ts).
   '@modelcontextprotocol/sdk': 1.32.2
   '@milkdown/crepe': 7.23.0
   '@milkdown/kit': 7.23.0
-  # Source of the raw hues and the alpha gray of @meekojs/ui (scripts/build-hues.mjs).
-  '@radix-ui/colors': 3.0.0
-  # A range: @meekojs/ui publishes it as a dependency, and `pnpm pack` writes this value in its package.json.
-  '@tailwindcss/vite': ^4.3.5
   # Node 24 is the minimum runtime (engines), so its types stay on 24.
   '@types/node': ^24.19.2
   '@types/pg': 8.23.1
@@ -62,18 +59,13 @@ catalog:
   prettier-plugin-css-order: 2.2.0
   prettier-plugin-packagejson: 3.1.0
   redis: 6.3.1
-  remark-gfm: ^4.0.1
-  remark-parse: ^11.0.0
-  remark-stringify: ^11.0.0
   sharp: 0.35.5
   shiki: 4.6.0
-  tailwind-variants: ^4.0.2
   tailwindcss: 4.3.5
   tsx: ^4.23.15
   turbo: ^2.11.11
   # Native TypeScript 7 type-checks; the JavaScript API that tooling loads comes from `catalog:typescript6`.
   typescript: 7.0.2
-  unified: ^11.0.5
   valibot: ^1.5.0
   vite: 8.3.8
   vscode-css-languageservice: 6.3.10
@@ -84,6 +76,21 @@ catalog:
   wrangler: 4.162.0
   ws: 8.23.0
 
+# `@meekojs/ui` declares the editor of `@meekojs/ui/editor` as optional peers. pnpm resolves them for every project as soon as
+# one of them has them, with a different TypeScript for each: two copies of UI in a site, whose modals and toasts do not
+# see each other, and 100 MB of Crepe in each image. Without them there is one copy, and the two apps with the editor
+# (apps/ui and apps/dashboard) declare its packages, which UI finds in the virtual store.
+overrides:
+  '@meekojs/ui>@codemirror/lang-css': '-'
+  '@meekojs/ui>@codemirror/lang-html': '-'
+  '@meekojs/ui>@codemirror/lang-javascript': '-'
+  '@meekojs/ui>@codemirror/lang-json': '-'
+  '@meekojs/ui>@codemirror/language': '-'
+  '@meekojs/ui>@codemirror/view': '-'
+  '@meekojs/ui>@lezer/highlight': '-'
+  '@meekojs/ui>@milkdown/crepe': '-'
+  '@meekojs/ui>@milkdown/kit': '-'
+
 catalogs:
   # The `typescript` name resolved to TypeScript 6, for tools that need its JavaScript API (ESLint, Prettier).
   typescript6:
@@ -92,3 +99,6 @@ minimumReleaseAgeExclude:
   - '@meekojs/eslint-plugin@1.16.0'
   - '@meekojs/meeko@1.16.0'
   - '@meekojs/prettier-plugin@1.16.0'
+  - '@meekojs/i18n@2.7.0'
+  - '@meekojs/icon@2.7.0'
+  - '@meekojs/ui@2.7.0'

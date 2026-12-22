@@ -1,25 +1,26 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { UIComponentMember, UIComponentMembers, UIPropField, UIPropRow } from './ui-props'
-import type { UISymbolMember, UISymbols } from './ui-since'
+import type { UIComponentMembers } from './ui-package'
+import type { UIPropRow } from './ui-props'
 
 import { repositoryRoot } from './repository'
-import { documentedComponents, readUIPropTranslations, uiComponentNames, uiMemberSignature, uiPropTables } from './ui-props'
-import { uiExportNames } from './ui-since'
+import { documentedComponents, readUICatalogPieces, uiComponentNames } from './ui-package'
+import { readUIPropTranslations, uiMemberSignature, uiPropTables } from './ui-props'
 
 /*
  * The catalog of the components of `@meekojs/ui` that the public MCP server gives to agents as the guide
  * `ui-components` (apps/meeko/server/content/mcp.ts). Props, models, snippets and events are the ones
- * ui-props.ts reads from the sources; only the group, the one-line purpose and the version that added a component
- * are written by hand, in ui-catalog.json, and the generation fails when that file and the components disagree.
+ * ui-props.ts reads from the installed package, and the one-line purpose and the version that added a component come
+ * from its `catalog.json`; only the group is written by hand, in ui-catalog.json, and the generation fails when that
+ * file and the components disagree.
  */
 
 /** Where scripts/ui-catalog.ts writes the catalog, from the repository root. */
 export const uiCatalogPath = 'packages/docs-content/src/content/ui-components.md'
 
-/** The hand-written part of the catalog, one entry per component, from the repository root. */
-export const uiCatalogMetadataPath = 'packages/docs-content/src/content/ui-catalog.json'
+/** The hand-written part of the catalog, the group of each component, from the repository root. */
+export const uiCatalogGroupsPath = 'packages/docs-content/src/content/ui-catalog.json'
 
 /** The command that writes the catalog; the generated file names it on its first line. */
 export const uiCatalogCommand = 'pnpm skill:catalog'
@@ -38,16 +39,16 @@ export const uiCatalogGroups = [
 /** The identifier of a group of the catalog. */
 export type UICatalogGroupId = (typeof uiCatalogGroups)[number]['id']
 
-/** What the types cannot say about a component. */
+/** What the types cannot say about a component. The package publishes all but the group. */
 export interface UICatalogMetadata {
 	readonly group: UICatalogGroupId
 	/** One line, in English, for an agent: what it is for. */
 	readonly summary: string
-	/** The minor version that added the component, `1.15`; absent when it is older than the skill. */
+	/** The minor version that added the component, `1.15`; absent for the ones every project has. */
 	readonly since?: string
 }
 
-/** What the sources say about a component, already as the catalog writes it: `title*` for a required prop. */
+/** What the package says about a component, already as the catalog writes it: `title*` for a required prop. */
 export interface UIComponentApi {
 	readonly props: readonly string[]
 	readonly models: readonly string[]
@@ -104,33 +105,21 @@ export function uiComponentApi(rows: readonly UIPropRow[], required: readonly st
 	}
 }
 
-/** The models, events, snippets and fields of the props of a component, as packages/ui/since.json names them. */
-export function uiSymbolMembers(rows: readonly UIPropRow[], members: UIComponentMembers | undefined, fields: readonly UIPropField[]): UISymbolMember[] {
-	// An index signature, `panel-<id>`, names no member that a template writes.
-	const named = (prefix: string, list: readonly UIComponentMember[]): UISymbolMember[] => list.filter(({ name }) => /^[\w$-]+$/.test(name)).map(({ name }) => ({ name: `${prefix}:${name}`, word: name }))
-	return [
-		...rows.filter(isModel).map(({ name }) => ({ name, word: name === 'model' ? 'defineModel' : name.slice('model:'.length) })),
-		...named('on', members?.events ?? []),
-		...named('snippet', members?.snippets ?? []),
-		...fields.map(({ path, types }) => ({ name: path, word: path.slice(path.lastIndexOf('.') + 1), types })),
-	]
-}
-
 /** The disagreements between the components of `@meekojs/ui` and the metadata of the catalog, one sentence each. */
 export function uiCatalogProblems(components: readonly string[], metadata: Readonly<Record<string, UICatalogMetadata>>): string[] {
 	const groups = new Set<string>(uiCatalogGroups.map((group) => group.id))
 	const known = new Set(components)
 	return [
-		...components.filter((name) => !metadata[name]).map((name) => `${name} is exported by @meekojs/ui but has no entry in ${uiCatalogMetadataPath} (add its group and summary)`),
+		...components.filter((name) => !metadata[name]).map((name) => `${name} is exported by @meekojs/ui but has no entry in ${uiCatalogGroupsPath} (add its group)`),
 		...Object.keys(metadata)
 			.filter((name) => !known.has(name))
-			.map((name) => `${uiCatalogMetadataPath} describes ${name}, which @meekojs/ui no longer exports (remove the entry)`),
+			.map((name) => `${uiCatalogGroupsPath} describes ${name}, which @meekojs/ui no longer exports (remove the entry)`),
 		...Object.entries(metadata)
 			.filter(([name, entry]) => known.has(name) && !groups.has(entry.group))
 			.map(([name, entry]) => `${name}: unknown group "${entry.group}" (use ${[...groups].join(', ')})`),
 		...Object.entries(metadata)
 			.filter(([name, entry]) => known.has(name) && !entry.summary.trim())
-			.map(([name]) => `${name}: the summary of ${uiCatalogMetadataPath} is empty`),
+			.map(([name]) => `${name}: the summary in the catalog.json of @meekojs/ui is empty`),
 	]
 }
 
@@ -170,7 +159,7 @@ export function uiCatalogMarkdown(components: readonly string[], apis: Readonly<
 		return lines.length ? [`## ${group.title}`, '', ...lines, ''] : []
 	})
 	return [
-		`<!-- Generated by \`${uiCatalogCommand}\` from the sources of @meekojs/ui and ${uiCatalogMetadataPath}: do not edit it by hand. -->`,
+		`<!-- Generated by \`${uiCatalogCommand}\` from the installed @meekojs/ui and ${uiCatalogGroupsPath}: do not edit it by hand. -->`,
 		'',
 		'# `@meekojs/ui` component catalog',
 		'',
@@ -184,29 +173,31 @@ export function uiCatalogMarkdown(components: readonly string[], apis: Readonly<
 		.replace(/\n+$/, '\n')
 }
 
-/** The metadata of the catalog, as ui-catalog.json holds it. */
+/** The version of UI from which the catalog says which one added a component: every project has the older ones. */
+const firstNotedVersion = { major: 1, minor: 15 }
+const isNoted = (major: number, minor: number): boolean => major > firstNotedVersion.major || (major === firstNotedVersion.major && minor >= firstNotedVersion.minor)
+
+/** The metadata of the catalog: the group of ui-catalog.json with the summary and the version that the package publishes. */
 export function readUICatalogMetadata(): Record<string, UICatalogMetadata> {
-	return JSON.parse(readFileSync(join(repositoryRoot(), uiCatalogMetadataPath), 'utf8')) as Record<string, UICatalogMetadata>
+	const groups = JSON.parse(readFileSync(join(repositoryRoot(), uiCatalogGroupsPath), 'utf8')) as Record<string, UICatalogGroupId>
+	const pieces = readUICatalogPieces()
+	return Object.fromEntries(
+		Object.entries(groups).map(([name, group]) => {
+			const { summary = '', since = '' } = pieces[name] ?? {}
+			const [major = 0, minor = 0] = since.split('.').map(Number)
+			return [name, { group, summary, ...(isNoted(major, minor) ? { since: `${major}.${minor}` } : {}) }]
+		}),
+	)
 }
 
-/** What `pnpm skill:catalog` writes from the sources of `@meekojs/ui`. */
-export interface UIReferences {
-	/** The catalog of components for agents, as Markdown. */
-	readonly catalog: string
-	/** The public symbols whose versions packages/ui/since.json has. */
-	readonly symbols: UISymbols
-}
-
-/** The catalog and the symbols the sources and the metadata give today. */
-export async function generateUIReferences(): Promise<UIReferences> {
+/** The catalog of components for agents, as Markdown, that the installed `@meekojs/ui` and the groups give today. */
+export function generateUICatalog(): string {
 	const names = uiComponentNames()
 	const metadata = readUICatalogMetadata()
-	// Before the slow part: a component without metadata is known from the names alone.
+	// Before the slow part: a component without a group is known from the names alone.
 	assertUICatalogMetadata(names, metadata)
 	const documented = documentedComponents()
-	const { tables, members, required, shapes, fields } = await uiPropTables(documented, readUIPropTranslations())
+	const { tables, members, required, shapes } = uiPropTables(documented, readUIPropTranslations())
 	const apis = Object.fromEntries(documented.map((name) => [name, uiComponentApi(tables.en[name] ?? [], required[name] ?? [], members[name], shapes[name])]))
-	const props = Object.fromEntries(names.map((name) => [name, (tables.en[name] ?? []).filter(isOwnProp).map((row) => row.name)]))
-	const symbolMembers = Object.fromEntries(documented.map((name) => [name, uiSymbolMembers(tables.en[name] ?? [], members[name], fields[name] ?? [])]))
-	return { catalog: uiCatalogMarkdown(names, apis, metadata), symbols: { exports: uiExportNames(), components: props, members: symbolMembers } }
+	return uiCatalogMarkdown(names, apis, metadata)
 }

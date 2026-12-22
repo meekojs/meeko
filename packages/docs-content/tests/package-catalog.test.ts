@@ -5,55 +5,41 @@ import test from 'node:test'
 
 import type { CatalogPiece, ModuleDescription, PackageCatalog } from '../src/content/package-catalog'
 
-import { catalogGuides, catalogPathOf, catalogProblems, catalogText, cataloguedPackages, componentPieces, generatePackageCatalog, moduleId, modulePieces, moduleProblems, moduleSince, pieceSubpaths } from '../src/content/package-catalog'
-import { repositoryRoot } from '../src/content/repository'
-import { readUICatalogMetadata } from '../src/content/ui-catalog'
+import { catalogGuides, catalogPath, catalogProblems, catalogText, cataloguedPackage, generatePackageCatalog, moduleId, modulePieces, moduleProblems, moduleSince, pieceSubpaths } from '../src/content/package-catalog'
+import { packageFolder, repositoryRoot } from '../src/content/repository'
 
-const components = readUICatalogMetadata()
-const manifestOf = (folder: string): { exports: Record<string, unknown> } => JSON.parse(readFileSync(join(repositoryRoot(), folder, 'package.json'), 'utf8')) as { exports: Record<string, unknown> }
-const withoutTags = (name: string): PackageCatalog =>
-	generatePackageCatalog(
-		cataloguedPackages.find((target) => target.name === name)!,
-		{ components, tags: false },
-	)
-const storedCatalog = (name: string): PackageCatalog => JSON.parse(readFileSync(join(repositoryRoot(), catalogPathOf(cataloguedPackages.find((target) => target.name === name)!)), 'utf8')) as PackageCatalog
+const readJson = (file: string): unknown => JSON.parse(readFileSync(join(repositoryRoot(), file), 'utf8'))
+const generated = generatePackageCatalog({ tags: false })
 
 /** The entries of `@meekojs/meeko` that an application never imports at run time. */
 const meekoTools = ['compiler', 'parse', 'build', 'vite', 'prettier', 'eslint', 'devtools', 'devtools-ui', 'vscode', 'grammar', 'test-loader', 'postgres/testing']
 
-for (const target of cataloguedPackages) {
-	test(`every public export of ${target.name} has a line in its manifest, and every line is an export or a component`, () => {
-		const subpaths = pieceSubpaths(manifestOf(target.folder).exports)
-		const modules = withoutTags(target.name).pieces.filter((piece) => piece.kind === 'module')
-		assert.deepEqual(modules.map((piece) => piece.id).sort(), subpaths.map((subpath) => moduleId(target.name, subpath)).sort())
-		assert.ok(modules.every((piece) => piece.summary.trim()))
-	})
+test('every public export of @meekojs/meeko has a line in its manifest, and every line is an export', () => {
+	const { exports } = readJson(`${packageFolder}/package.json`) as { exports: Record<string, unknown> }
+	assert.deepEqual(
+		generated.pieces.map((piece) => piece.id).sort(),
+		pieceSubpaths(exports)
+			.map((subpath) => moduleId(cataloguedPackage, subpath))
+			.sort(),
+	)
+	assert.ok(generated.pieces.every((piece) => piece.summary.trim()))
+})
 
-	test(`the manifest of ${target.name} in the repository is what the sources write`, () => {
-		assert.deepEqual(catalogProblems(storedCatalog(target.name), withoutTags(target.name)), [])
-	})
-}
+test('the manifest in the repository is what the sources write', () => {
+	assert.deepEqual(catalogProblems(readJson(catalogPath) as PackageCatalog, generated), [])
+})
 
 test('internal entries are not pieces', () => {
 	assert.deepEqual(pieceSubpaths({ '.': {}, './internal': {}, './builtins/*': {}, './package.json': '', './auth': {} }), ['.', './auth'])
 })
 
 test('the entries of tools say so and the rest are for the application', () => {
-	const audiences = new Map(withoutTags('@meekojs/meeko').pieces.map((piece) => [piece.id, piece.audience]))
+	const audiences = new Map(generated.pieces.map((piece) => [piece.id, piece.audience]))
 	for (const [id, audience] of audiences) assert.equal(audience, meekoTools.some((tool) => id === `@meekojs/meeko/${tool}`) ? 'tool' : 'app', id)
 })
 
-test('every component of @meekojs/ui has a line that points at its section of the catalog', () => {
-	const pieces = withoutTags('@meekojs/ui').pieces.filter((piece) => piece.kind === 'component')
-	assert.deepEqual(
-		pieces.map((piece) => piece.id),
-		Object.keys(components).sort(),
-	)
-	for (const piece of pieces) assert.deepEqual([piece.audience, piece.guide], ['app', `ui-components#${piece.id}`], piece.id)
-})
-
 test('a guide of a module is one that the public server has', () => {
-	for (const piece of withoutTags('@meekojs/meeko').pieces) if (piece.guide) assert.ok(catalogGuides.includes(piece.guide.split('#')[0]!), `${piece.id}: ${piece.guide}`)
+	for (const piece of generated.pieces) if (piece.guide) assert.ok(catalogGuides.includes(piece.guide.split('#')[0]!), `${piece.id}: ${piece.guide}`)
 })
 
 const described: Readonly<Record<string, ModuleDescription>> = { '.': { description: 'The core.', guide: 'reactivity' }, './auth': { description: 'Accounts.' }, './vite': { description: 'The plugin.', audience: 'tool' } }
@@ -92,17 +78,6 @@ test('the pieces keep the order of the table, with the tools marked and the guid
 		{ id: '@meekojs/meeko/auth', kind: 'module', audience: 'app', since: '1.0.0', summary: 'Accounts.' },
 		{ id: '@meekojs/meeko/vite', kind: 'module', audience: 'tool', since: '1.0.0', summary: 'The plugin.' },
 	])
-})
-
-test('the components are listed in alphabetical order', () => {
-	const pieces = componentPieces({ UIB: { summary: 'b' }, UIA: { summary: 'a' } }, (name) => (name === 'UIA' ? '1.0.0' : '2.0.0'))
-	assert.deepEqual(
-		pieces.map(({ id, since }) => [id, since]),
-		[
-			['UIA', '1.0.0'],
-			['UIB', '2.0.0'],
-		],
-	)
 })
 
 const piece = (id: string, extra: Partial<CatalogPiece> = {}): CatalogPiece => ({ id, kind: 'module', audience: 'app', since: '1.0.0', summary: `About ${id}.`, ...extra })

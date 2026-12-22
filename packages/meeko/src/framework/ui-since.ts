@@ -27,7 +27,7 @@ const dependencyFields = ['dependencies', 'devDependencies', 'optionalDependenci
 /** Names by the version of the package that added them. */
 type NamesByVersion = Readonly<Record<string, readonly string[]>>
 
-/** `since.json` of `@meekojs/ui`, which `pnpm skill:catalog` of the repository of Meeko writes. */
+/** `since.json` of `@meekojs/ui`, which the repository of `@meekojs/ui` generates. */
 interface UISinceIndex {
 	readonly exports: NamesByVersion
 	readonly components: Readonly<Record<string, { readonly since: string; readonly props: NamesByVersion; readonly members?: NamesByVersion }>>

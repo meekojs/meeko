@@ -15,7 +15,7 @@
 	<DocsSiteShell
 		name="UI"
 		packageName="@meekojs/ui"
-		repository="https://github.com/meekojs/meeko/tree/main/packages/ui"
+		repository="https://github.com/meekojs/ui"
 		bind:navigation="groups"
 	>
 		<MeekoOutlet />

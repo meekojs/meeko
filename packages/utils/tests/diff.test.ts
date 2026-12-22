@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { diffLineKinds } from '../../ui/src/app/utils/diff'
+// By its file: what <UIDiff> reads a diff with is not an entry of the package.
+import { diffLineKinds } from '../node_modules/@meekojs/ui/dist/app/utils/diff.js'
 import { TEXT_DIFF_MAX_CELLS, textDiff } from '../src/helpers/diff'
 
 const NO_NEWLINE = '\\ No newline at end of file'

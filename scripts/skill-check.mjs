@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Comprueba que la skill de agentes de Meeko (`plugins/meeko`) no se quede atrás del framework:
-// las versiones y el catálogo generado de `@meekojs/ui`, que sirve el MCP público. También comprueba
-// `packages/ui/since.json` y el manifiesto `catalog.json` de cada paquete publicado, que escribe la misma orden que el
-// catálogo. Las guías (`references/*.md`) viven en la
+// las versiones y el catálogo generado de `@meekojs/ui`, que sirve el MCP público. También comprueba el manifiesto
+// `catalog.json` de `@meekojs/meeko`, que escribe la misma orden que el catálogo. Las guías (`references/*.md`) viven en la
 // base: su versión y los códigos de diagnóstico los comprueba la compuerta al publicarlas.
 // Uso: `node scripts/skill-check.mjs` (`pnpm skill:check`); sale con 1 y lista los problemas.
 import { execFileSync } from 'node:child_process'
@@ -20,24 +19,18 @@ const PLUGIN_README = 'plugins/meeko/README.md'
 const CORE_MANIFEST = 'packages/meeko/package.json'
 const CATALOG_FILE = 'packages/docs-content/src/content/ui-components.md'
 const CATALOG_COMMAND = 'pnpm skill:catalog'
-const SINCE_FILE = 'packages/ui/since.json'
-/** Paquetes con manifiesto `catalog.json` (`packages/docs-content/src/content/package-catalog.ts`). */
-const MANIFEST_FOLDERS = { '@meekojs/meeko': 'packages/meeko', '@meekojs/ui': 'packages/ui' }
+/** El manifiesto de `@meekojs/meeko` (`packages/docs-content/src/content/package-catalog.ts`). */
+const MANIFEST_FILE = 'packages/meeko/catalog.json'
 
 /** El catálogo generado debe ser exactamente lo que el generador escribiría hoy. */
 export function checkCatalog(current, generated) {
 	if (current === undefined) return [`${CATALOG_FILE} no existe: ejecuta \`${CATALOG_COMMAND}\``]
-	return current === generated ? [] : [`${CATALOG_FILE} está desactualizado respecto a @meekojs/ui: ejecuta \`${CATALOG_COMMAND}\``]
+	return current === generated ? [] : [`${CATALOG_FILE} está desactualizado respecto al @meekojs/ui instalado: ejecuta \`${CATALOG_COMMAND}\``]
 }
 
-/** El índice de versiones de `@meekojs/ui` conoce sus símbolos de hoy; `reasons` dice por qué no, según el generador. */
-export function checkSinceIndex(reasons) {
-	return reasons.length ? [`${SINCE_FILE} está desactualizado (${reasons.join('; ')}): ejecuta \`${CATALOG_COMMAND}\``] : []
-}
-
-/** El manifiesto `catalog.json` de un paquete tiene una línea por cada entrada de `exports` y componente de hoy; `reasons` dice por qué no, según el generador. */
-export function checkPackageCatalog(packageName, reasons) {
-	return reasons.length ? [`${MANIFEST_FOLDERS[packageName]}/catalog.json está desactualizado (${reasons.join('; ')}): ejecuta \`${CATALOG_COMMAND}\``] : []
+/** El manifiesto de `@meekojs/meeko` tiene una línea por cada entrada de `exports` de hoy; `reasons` dice por qué no, según el generador. */
+export function checkPackageCatalog(reasons) {
+	return reasons.length ? [`${MANIFEST_FILE} está desactualizado (${reasons.join('; ')}): ejecuta \`${CATALOG_COMMAND}\``] : []
 }
 
 /** La versión del plugin sigue a la del paquete principal. */
@@ -65,8 +58,8 @@ function readTree(folder, extensions) {
 }
 
 /**
- * El catálogo que `pnpm skill:catalog` escribiría ahora, lo que le falta a `since.json` y a cada `catalog.json`, pedidos al generador con el
- * cargador de TypeScript de su paquete.
+ * El catálogo que `pnpm skill:catalog` escribiría ahora y lo que le falta a `catalog.json`, pedidos al generador con el cargador de
+ * TypeScript de su paquete.
  */
 function generatedReferences(root) {
 	const output = execFileSync(process.execPath, ['--import', 'tsx', 'scripts/ui-catalog.ts', '--json'], {
@@ -93,11 +86,7 @@ export function collectProblems(root = process.cwd()) {
 	let catalogProblems
 	try {
 		const generated = generatedReferences(root)
-		catalogProblems = [
-			...checkCatalog(catalog, generated.catalog),
-			...checkSinceIndex(generated.since),
-			...Object.keys(MANIFEST_FOLDERS).flatMap((name) => checkPackageCatalog(name, generated.manifests[name] ?? ['el generador no lo comprobó'])),
-		]
+		catalogProblems = [...checkCatalog(catalog, generated.catalog), ...checkPackageCatalog(generated.manifest)]
 	} catch (error) {
 		catalogProblems = [`el generador del catálogo falló (${error instanceof Error ? error.message.split('\n')[0] : error}): ejecuta \`${CATALOG_COMMAND}\` para ver el error`]
 	}

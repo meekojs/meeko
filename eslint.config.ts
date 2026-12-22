@@ -140,42 +140,25 @@ export default defineEslint(
 			'packages/meeko/src/app/runtime/auth-context.ts',
 			'packages/meeko/src/app/runtime/theme-context.ts',
 			'packages/meeko/src/app/definitions/define-plugin.ts',
-			'packages/ui/src/app/composables/useModal.ts',
 		],
 		rules: { 'meeko/rules-of-composables': 'off' },
 	},
 	{
-		name: 'meeko/ui-preferences',
-		files: ['packages/ui/**/*.{js,mjs,cjs,ts,tsx,meeko}'],
-		rules: { 'no-console': ['error', { allow: ['warn', 'error'] }] },
-	},
-	{
-		// The recipes and templates of UI paint with the colors of the context (`ui-*`) and the tone of the element
-		// (`tone-*`), so that a control looks right on the page, on a colored surface and in the dark theme. The
-		// rule is opt-in: it covers the package and the site that documents it (which must not teach the old names),
-		// not the other applications, which may write their own colors.
+		// UI paints with the colors of the context (`ui-*`) and the tone of the element (`tone-*`), so that a control
+		// looks right on the page, on a colored surface and in the dark theme. The rule is opt-in: it covers the site
+		// that documents UI (which must not teach the old names), not the other applications, which may write their
+		// own colors.
 		name: 'meeko/ui-color-tokens',
-		files: ['packages/ui/src/**/*.{ts,meeko}', 'apps/ui/**/*.{ts,meeko}'],
+		files: ['apps/ui/**/*.{ts,meeko}'],
 		rules: { 'meeko/ui-color-tokens': 'error' },
 	},
 	{
 		name: 'meeko/ui-templates',
-		files: ['packages/ui/**/*.meeko', 'apps/ui/**/*.meeko', 'apps/i18n/**/*.meeko', 'packages/docs/**/*.meeko'],
+		files: ['apps/ui/**/*.meeko', 'apps/i18n/**/*.meeko', 'packages/docs/**/*.meeko'],
 		rules: { 'meeko/button-has-type': 'error', 'meeko/no-autofocus': 'error' },
 	},
 	{
-		// One-line templates whose rendered markup, attribute order included, is a contract: the
-		// tests match their SSR output (packages/ui/tests/one-line-templates.test.mjs guards their single line).
-		// Sorting the attributes would change that output. Template comments cannot carry ESLint
-		// directives, so the exception lives here.
-		name: 'meeko/markup-contract-templates',
-		files: [
-			'packages/ui/src/app/components/{Popover,Select,ThemeToggle}/Index.meeko',
-		],
-		rules: { 'meeko/attributes-order': 'off' },
-	},
-	{
-		// packages/ui is the only source of design: an application writes its controls with it. Outside
+		// @meekojs/ui is the only source of design: an application writes its controls with it. Outside
 		// this repository using UI is a choice, so the rule stays off by default. An exception names the
 		// file and the reason: template comments cannot carry ESLint directives.
 		name: 'meeko/design-components',
@@ -201,11 +184,6 @@ export default defineEslint(
 		name: 'meeko/examples',
 		files: ['packages/meeko/examples/**'],
 		rules: { 'turbo/no-undeclared-env-vars': 'off' },
-	},
-	{
-		name: 'meeko/ui-scripts',
-		files: ['packages/ui/scripts/**/*.{js,mjs,cjs,ts}'],
-		rules: { 'no-console': 'off' },
 	},
 	// Runtime globals. Only JavaScript files need them: typescript-eslint turns `no-undef` off for
 	// TypeScript and .meeko, where the compiler already resolves every name.

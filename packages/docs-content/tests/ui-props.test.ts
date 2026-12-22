@@ -1,23 +1,23 @@
 import assert from 'node:assert/strict'
+import { existsSync, realpathSync } from 'node:fs'
 import test from 'node:test'
 
 import { catalogEntry } from '../src/content/catalog'
 import { stampTranslation } from '../src/content/i18n'
 import { documentHeadings, renderSource } from '../src/content/markdown'
 import { createSourceContext, withSourceContext } from '../src/content/repository'
-import { documentedComponents, isUISource, readUIPropTranslations, uiApiMarker, uiApiReference, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables, withUIApiReference } from '../src/content/ui-props'
+import { documentedComponents, uiPackageFolder } from '../src/content/ui-package'
+import { readUIPropTranslations, uiApiMarker, uiApiReference, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables, withUIApiReference } from '../src/content/ui-props'
 import { contentHash, createOverlay } from '../src/sources/overlay'
 
 const components = documentedComponents()
 const translations = readUIPropTranslations()
 const { tables, missing, outdated, undeclared, members, shapes } = uiPropTables(components, translations)
 
-test('a source of UI is recognized with the separators of Windows too', () => {
-	// TypeScript names its files with `/` on every system; the root of the repository comes with `\\` on Windows.
-	assert.ok(isUISource('D:/a/meeko/meeko/packages/ui/src/app/components/Alert/types.ts', 'D:\\a\\meeko\\meeko'))
-	assert.ok(isUISource('/home/me/meeko/packages/ui/src/app/components/Alert/types.ts', '/home/me/meeko'))
-	assert.ok(!isUISource('D:/a/meeko/meeko/node_modules/@meekojs/ui/src/app/components/Alert/types.ts', 'D:\\a\\meeko\\meeko'))
-	assert.ok(!isUISource('D:/a/meeko/meeko/packages/ui/dist/index.d.ts', 'D:\\a\\meeko\\meeko'))
+test('the package is named as TypeScript names its files: without links and with the separators of every system', () => {
+	const folder = uiPackageFolder()
+	assert.equal(folder, realpathSync(folder).replaceAll('\\', '/'))
+	assert.ok(existsSync(`${folder}/dist/runtime.d.ts`))
 })
 
 test('every variant of a recipe that a component takes as a prop is declared with JSDoc', () => {

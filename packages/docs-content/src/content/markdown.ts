@@ -20,6 +20,8 @@ import { currentSourceContext, effectiveFile, githubUrl, readOriginalFile, readR
 
 const blobPrefix = `${repositoryUrl}/blob/main/`
 const treePrefix = `${repositoryUrl}/tree/main/`
+/** The packages that left this repository after 2.7.0: a file of `packages/<name>` is in `meekojs/<name>`, at the same path. */
+const movedPackage = /^packages\/(ai|i18n|icon|ui)(?:\/(.+))?$/
 
 /** Plain text of an inline token: its text and inline code, without markup. */
 function inlineText(token: Token | undefined): string {
@@ -128,6 +130,9 @@ export function rewriteHref(href: string, from: string): string {
 	const file = originalFile(linked) ?? linked
 	const page = pageOfSource(sitePath(file)) ?? referencePage(file)
 	if (page) return `${page}${hash}`
+	const moved = movedPackage.exec(linked)
+	// GitHub redirects the `blob` address of a folder to its `tree`.
+	if (moved) return `https://github.com/meekojs/${moved[1]}${moved[2] ? `/blob/main/${moved[2]}` : ''}${hash}`
 	const absolute = join(repositoryRoot(), ...linked.split('/'))
 	const folder = existsSync(absolute) && statSync(absolute).isDirectory()
 	return `${repositoryUrl}/${folder ? 'tree' : 'blob'}/main/${linked}${hash}`

@@ -18,6 +18,11 @@ const cases: ReadonlyArray<readonly [href: string, expected: string]> = [
 	['reference/syntax/bind.md', '/docs/reference/bind'],
 	['reference/macros/definemodel.md#por-prop-y-evento', '/docs/reference/definemodel#por-prop-y-evento'],
 	['reference/README.md', '/docs/reference'],
+	// The documents and the published changelogs still name the packages by the folder they had here.
+	['../packages/ui/DESIGN.md#escala-fluida', 'https://github.com/meekojs/ui/blob/main/DESIGN.md#escala-fluida'],
+	['https://github.com/meekojs/meeko/blob/main/packages/i18n/README.md', 'https://github.com/meekojs/i18n/blob/main/README.md'],
+	['https://github.com/meekojs/meeko/tree/main/packages/icon', 'https://github.com/meekojs/icon'],
+	['../packages/meeko/README.md', 'https://github.com/meekojs/meeko/blob/main/packages/meeko/README.md'],
 	['https://github.com/meekojs/meeko/blob/main/docs/reference/utils/create-id.md', '/docs/reference/create-id'],
 	['en/reference/utils/navigate.md', '/docs/reference/navigate'],
 ]

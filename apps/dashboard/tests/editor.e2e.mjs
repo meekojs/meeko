@@ -168,7 +168,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		// `End` stops at the end of the visual line, and an Enter there would split a wrapped paragraph.
 		await locator.evaluate((element) => globalThis.getSelection().collapse(element, element.childNodes.length))
 		// ProseMirror reads the selection of the page some frames after the focus, with no signal outside: a key
-		// before that would go to its previous caret. packages/ui/tests/markdown-editor.e2e.mjs waits the same.
+		// before that would go to its previous caret. markdown-editor.e2e.mjs of @meekojs/ui waits the same.
 		await page.waitForTimeout(150)
 	}
 	// The preview is the document of a sandboxed iframe: its content is read through the frame.

@@ -4,7 +4,7 @@
 		"meeko": "html"
 	},
 	"tailwindCSS.experimental.configFile": {
-		"apps/ui/app/styles/main.css": ["packages/ui/src/**", "packages/docs/src/**", "apps/**"]
+		"apps/ui/app/styles/main.css": ["packages/docs/src/**", "apps/**"]
 	},
 	"files.associations": {
 		"*.css": "tailwindcss"

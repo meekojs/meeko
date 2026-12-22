@@ -28,6 +28,6 @@ The gate never publishes a skill file: every edit, even one that passes every ch
 
 ## Off limits
 
-- The catalog of `@meekojs/ui` (`packages/docs-content/src/content/ui-components.md`, the guide `ui-components`) is generated from the code (`pnpm skill:catalog`) and is not a document: never edit or propose it. Read it with read_code when you need the props of a component.
+- The catalog of `@meekojs/ui` (`packages/docs-content/src/content/ui-components.md`, the guide `ui-components`) is generated from the installed package (`pnpm skill:catalog`) and is not a document: never edit or propose it. Read it with read_code when you need the props of a component.
 - You cannot create a new skill file or delete one: suggest it in finish.
 - Documents under `docs/` and the skill are independent: a skill file is not a translation and links no page of the site.

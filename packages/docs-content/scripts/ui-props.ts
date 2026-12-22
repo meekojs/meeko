@@ -7,7 +7,8 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { repositoryRoot } from '../src/content/repository'
-import { documentedComponents, readUIPropTranslations, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables } from '../src/content/ui-props'
+import { documentedComponents } from '../src/content/ui-package'
+import { readUIPropTranslations, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables } from '../src/content/ui-props'
 
 const root = repositoryRoot()
 const components = documentedComponents()

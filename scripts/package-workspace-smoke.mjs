@@ -1,6 +1,7 @@
-// Empaqueta los cuatro paquetes públicos del workspace, los instala desde sus tarballs en un consumidor externo
-// y comprueba entradas públicas, tipos, Prettier (el plugin del núcleo), `meeko check`, `meeko build`, CSS e iconos. Funciona
-// en Windows, macOS y Linux.
+// Empaqueta `@meekojs/meeko`, lo instala desde su tarball en un consumidor externo junto con `@meekojs/ui`, `i18n` e
+// `icon` de npm, en la versión que usan las webs, y comprueba que el núcleo de hoy sirve a los paquetes publicados:
+// entradas públicas, tipos, Prettier (el plugin del núcleo), `meeko check`, `meeko build`, CSS e iconos. Funciona en
+// Windows, macOS y Linux.
 //
 // Uso: node scripts/package-workspace-smoke.mjs [--offline] [--keep]
 //   --offline  instala sin red (el store de pnpm debe contener las dependencias); `-Offline` también se admite.
@@ -17,7 +18,9 @@ import { childEnv, defaultTimeout, legacyArguments, run, runMain, withTemporaryD
 const workspace = fileURLToPath(new URL('../', import.meta.url))
 /** Pasos que sólo ejecutan Node o TypeScript sobre archivos ya instalados. */
 const quick = 5 * 60_000
-const packages = ['meeko', 'ui', 'i18n', 'icon']
+const core = 'packages/meeko'
+/** Los paquetes de npm que se instalan con él, en la versión que resuelve `apps/ui`. */
+const published = ['ui', 'i18n', 'icon']
 
 const exportsSmoke = String.raw`import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -48,7 +51,7 @@ assert.equal(signal(3).value, 3);
 assert.equal(typeof compile, 'function');
 const formatted = await prettier.format('<template><button type="button">Save</button></template>', { parser: 'meeko', plugins: ['@meekojs/meeko/prettier'] });
 assert.match(formatted, /Save/);
-console.log('All public package entry points and Prettier work from installed tarballs.');
+console.log('All public package entry points and Prettier work with the installed core tarball.');
 `
 
 // Meeko references a module's components by their real path, where pnpm puts the module's own dependencies
@@ -155,15 +158,13 @@ function check(consumerRoot, { offline, keep }) {
 		// The consumer compiles the entry of UI with its own Tailwind: `@import 'tailwindcss'` resolves from it.
 		tailwindcss: '4.3.5',
 	}
-	for (const name of packages) {
-		const folder = join(workspace, 'packages', name)
-		run('pnpm', ['--dir', folder, 'pack', '--pack-destination', tarballs], { env, failure: `Packing failed: ${name}` })
-		const manifest = readManifest(join(folder, 'package.json'))
-		const filename = `${manifest.name.replace(/^@/, '').replaceAll('/', '-')}-${manifest.version}.tgz`
-		dependencies[manifest.name] = `file:../tarballs/${filename}`
+	run('pnpm', ['--dir', join(workspace, core), 'pack', '--pack-destination', tarballs], { env, failure: `Packing failed: ${core}` })
+	dependencies['@meekojs/meeko'] = `file:../tarballs/meekojs-meeko-${readManifest(join(workspace, core, 'package.json')).version}.tgz`
+	const installed = published.map((name) => readManifest(join(workspace, 'apps/ui/node_modules/@meekojs', name, 'package.json')))
+	for (const { name, version, peerDependencies, peerDependenciesMeta = {} } of installed) {
+		dependencies[name] = version
+		for (const peer of Object.keys(peerDependenciesMeta)) dependencies[peer] = peerDependencies[peer]
 	}
-	const ui = readManifest(join(workspace, 'packages/ui/package.json'))
-	for (const peer of Object.keys(ui.peerDependenciesMeta ?? {})) dependencies[peer] = ui.peerDependencies[peer]
 	write(join(consumer, 'package.json'), `${JSON.stringify({ name: 'meeko-build-consumer', private: true, type: 'module', dependencies }, null, 2)}\n`)
 
 	write(join(consumer, 'smoke.mjs'), exportsSmoke)

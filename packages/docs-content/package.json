@@ -32,6 +32,7 @@
 	},
 	"dependencies": {
 		"@meekojs/meeko": "workspace:*",
+		"@meekojs/ui": "catalog:",
 		"@typescript/typescript6": "catalog:",
 		"github-slugger": "catalog:",
 		"markdown-it": "catalog:",
