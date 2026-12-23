@@ -86,6 +86,9 @@ export const jobs: Job[] = [
 			{ name: 'lint', command: bun('run', 'lint') },
 			{ name: 'check', command: bun('run', 'check') },
 			{ name: 'check:apps', command: bun('run', 'check:apps') },
+			// In CI only when `verify`, which runs them too, is skipped.
+			{ name: 'tokens de diseño', command: bun('run', 'design:check') },
+			{ name: 'skill para agentes', command: bun('run', 'skill:check') },
 		],
 	},
 	{
