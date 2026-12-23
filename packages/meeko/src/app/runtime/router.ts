@@ -435,9 +435,11 @@ export function createNavigator(routes: readonly RouteRecord[], render: (context
 /**
  * What the router of an application tells its renderer. `settleScroll` goes right after the DOM of a
  * navigation changes: a browser may capture the new state of a View Transition as soon as the update
- * callback ends, so afterwards is too late.
+ * callback ends, so afterwards is too late. `commitHistory` writes the new URL in the history: the
+ * renderer calls it once the new page is on screen and before its `onMounted` callbacks run, so they
+ * read the URL of the page they belong to. Without the call, the router writes it when the render ends.
  */
-export type AppNavigationContext = NavigationContext & { readonly settleScroll?: () => void }
+export type AppNavigationContext = NavigationContext & { readonly settleScroll?: () => void; readonly commitHistory?: () => void }
 
 /** Context of a navigation to a URL without a route. */
 export type UnmatchedNavigationContext = Omit<AppNavigationContext, 'match'>
@@ -585,7 +587,36 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 			if (!traversal) scrollToFragment(browser, url, !options.replace)
 			else if (!memory.arrive()) scrollToFragment(browser, url, true)
 		}
-		const shared = { url, signal: controller.signal, retainedLayouts, settleScroll, ...(options.viewTransition === undefined ? {} : { viewTransition: options.viewTransition }) }
+		// A traversal is already on its entry, with its URL and its state.
+		const applyHistory = (): void => {
+			if (traversal) return
+			try {
+				// Another render is another page: the entries of the previous one are no longer on screen.
+				if (options.replace) browser.history.replaceState(withPage(memory.keep(), undefined), '', url)
+				else browser.history.pushState(memory.leave(), '', url)
+			} catch (error) {
+				if (pending === controller) pending = undefined
+				try {
+					browser.location.replace(currentUrl)
+				} catch (recoveryError) {
+					throw new AggregateError([error, recoveryError], 'Meeko history update and navigation recovery failed', { cause: recoveryError })
+				}
+				throw error
+			}
+		}
+		let historyWritten = false
+		let historyFailure: { readonly error: unknown } | undefined
+		// The renderer asks for it before the `onMounted` callbacks; a failure is thrown once the render ends.
+		const commitHistory = (): void => {
+			if (historyWritten || controller.signal.aborted || disposed) return
+			historyWritten = true
+			try {
+				applyHistory()
+			} catch (error) {
+				historyFailure = { error }
+			}
+		}
+		const shared = { url, signal: controller.signal, retainedLayouts, settleScroll, commitHistory, ...(options.viewTransition === undefined ? {} : { viewTransition: options.viewTransition }) }
 		let result: void | boolean
 		try {
 			result = match ? await render({ ...shared, match }) : await unmatched!.render(shared)
@@ -624,22 +655,8 @@ export function createAppNavigator(routes: readonly RouteRecord[], render: (cont
 			return false
 		}
 		if (controller.signal.aborted || disposed) return false
-		try {
-			// A traversal is already on its entry, with its URL and its state.
-			if (!traversal) {
-				// Another render is another page: the entries of the previous one are no longer on screen.
-				if (options.replace) browser.history.replaceState(withPage(memory.keep(), undefined), '', url)
-				else browser.history.pushState(memory.leave(), '', url)
-			}
-		} catch (error) {
-			if (pending === controller) pending = undefined
-			try {
-				browser.location.replace(currentUrl)
-			} catch (recoveryError) {
-				throw new AggregateError([error, recoveryError], 'Meeko history update and navigation recovery failed', { cause: recoveryError })
-			}
-			throw error
-		}
+		if (!historyWritten) commitHistory()
+		if (historyFailure) throw historyFailure.error
 		currentLayouts = layouts
 		currentUrl = url.href
 		currentPage = pageOf(browser.history.state)

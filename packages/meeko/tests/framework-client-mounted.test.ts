@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url'
 import type { ClientComponent } from '../src/app/runtime/client.ts'
 
 import { mountClientApp } from '../src/app/runtime/client.ts'
+import { mountBatch, runMounted } from '../src/app/runtime/lifecycle.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { compile } from '../src/compiler.ts'
 import { createFrameworkHandler } from '../src/server/runtime/framework-render.ts'
@@ -68,5 +69,47 @@ test('onMounted runs once for the hydrated page and for each page a client navig
 		browser.happyDOM.abort()
 		delete (globalThis as { mountLog?: string[] }).mountLog
 		await rm(directory, { recursive: true, force: true })
+	}
+})
+
+test('onMounted of a page a navigation mounts already reads its URL, as in a direct load', async () => {
+	const log: string[] = []
+	const browser = new HappyWindow({ url: 'https://example.test/a' })
+	// A page that, as the compiled ones do, mounts inside a batch whose callbacks run when it ends.
+	const url = (name: string): ClientComponent => ({
+		renderWithState: () => ({ html: `<p data-page="${name}">${name}</p>`, state: {} }),
+		renderToString: () => `<p data-page="${name}">${name}</p>`,
+		hydrateScope: () => {
+			mountBatch(() => runMounted([() => void log.push(`${name}:${browser.location.pathname}${browser.location.search}`)]))
+			return () => {}
+		},
+	})
+	const modules: Record<string, ClientComponent> = { 'a.meeko': url('a'), 'b.meeko': url('b') }
+	try {
+		const routes = createRouteManifest([
+			{ id: '/a', file: 'a.meeko', layouts: [] },
+			{ id: '/b', file: 'b.meeko', layouts: [] },
+		])
+		const server = createFrameworkHandler({ routes, loadPage: async (file) => modules[file]! })
+		browser.document.write(await (await server(new Request('https://example.test/a'))).text())
+		const root = browser.document.getElementById('app')!
+		const app = await mountClientApp({
+			routes,
+			root: root as unknown as Element,
+			payload: browser.document.getElementById('meeko-payload')!.textContent!,
+			loadPage: async (file) => modules[file]!,
+			browser: browser as unknown as Window,
+		})
+		assert.deepEqual(log.splice(0), ['a:/a'])
+		assert.equal(await app.navigate('/b?x=1'), true)
+		assert.deepEqual(log.splice(0), ['b:/b?x=1'])
+		assert.equal(browser.location.href, 'https://example.test/b?x=1')
+		// A replacing navigation writes the same URL, now also before its callbacks.
+		assert.equal(await app.navigate('/a?y=2', { replace: true }), true)
+		assert.deepEqual(log.splice(0), ['a:/a?y=2'])
+		assert.equal(browser.location.href, 'https://example.test/a?y=2')
+		app.dispose()
+	} finally {
+		browser.happyDOM.abort()
 	}
 })
