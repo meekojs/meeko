@@ -82,6 +82,19 @@ export interface TemporarySchemaOptions<P extends TemporarySchemaPool> {
 	readonly prefix?: string
 	/** Migraciones que se aplican al esquema nuevo, como las de `migrate`. Sin ellas, queda vacío. */
 	readonly migrations?: MigrationFiles
+	/**
+	 * Esquema que nombran las migraciones y que debe aplicarse en el temporal, casi siempre
+	 * `"public"`. `drizzle-kit generate` escribe `"public"."tabla"` en las claves foráneas y en los
+	 * tipos `enum`, y esas sentencias se salen del `search_path` del esquema temporal: fallan o,
+	 * peor, apuntan a las tablas reales. Con esta opción, cada `"public".` y `public.` de las
+	 * migraciones (fuera de textos entre comillas simples y de comentarios) se aplica como el
+	 * esquema temporal; las migraciones que usa producción no cambian. Un cuerpo entre `$$` se
+	 * reescribe igual, y un nombre así escrito en una expresión, como `public.users.id`, también.
+	 *
+	 * @since 2.8.0
+	 * @defaultValue Sin reescribir: el SQL se aplica tal cual.
+	 */
+	readonly rewriteSchema?: string
 }
 
 /**
@@ -150,6 +163,30 @@ function urlWithSchema(url: URL, schema: string): string {
 }
 
 /**
+ * `sql` with the qualifier `from.` (quoted or not) of every identifier replaced by `to`, outside
+ * single-quoted text, quoted identifiers and comments.
+ */
+function requalified(sql: string, from: string, to: string): string {
+	const qualifier = new RegExp(`"${from}"\\.|(?<![\\w."$])${from}\\.`, 'g')
+	// Code, or one of the spans that keep their text: a string, a quoted identifier, a line or a block comment.
+	const spans = /'(?:[^']|'')*'|"(?:[^"]|"")*"|--[^\n]*|\/\*[\s\S]*?\*\//g
+	let result = ''
+	let last = 0
+	const code = (end: number): void => {
+		result += sql.slice(last, end).replaceAll(qualifier, `${to}.`)
+	}
+	for (const span of sql.matchAll(spans)) {
+		// A quoted `"public".` is code, not a span to keep: it is the identifier this replaces.
+		if (span[0].startsWith('"') && sql.startsWith('.', span.index + span[0].length) && span[0] === `"${from}"`) continue
+		code(span.index)
+		result += span[0]
+		last = span.index + span[0].length
+	}
+	code(sql.length)
+	return result
+}
+
+/**
  * Crea un esquema de PostgreSQL de nombre único para una prueba, le aplica las migraciones y lo borra
  * al terminar, aunque la prueba falle. Así se prueban transacciones y restricciones reales sin tocar
  * las tablas de la base ni las de otra prueba que corra a la vez.
@@ -214,6 +251,14 @@ export async function temporarySchema<P extends TemporarySchemaPool>(t: Temporar
 	})
 	const url = urlWithSchema(base, schema)
 	db = options.connect(url)
-	if (options.migrations) await migrate(db, options.migrations)
+	if (options.migrations) {
+		let files = options.migrations
+		if (options.rewriteSchema !== undefined) {
+			const from = options.rewriteSchema
+			quotedIdentifier(from, 'rewriteSchema')
+			files = Object.fromEntries(Object.entries(files).map(([name, sql]) => [name, requalified(sql, from, quoted)]))
+		}
+		await migrate(db, files)
+	}
 	return { db, url, schema }
 }
