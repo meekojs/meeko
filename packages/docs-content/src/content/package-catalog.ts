@@ -9,8 +9,8 @@ import { packageFolder, repositoryRoot } from './repository'
  * The manifest of what `@meekojs/meeko` offers: packages/meeko/catalog.json, one line per piece, which an agent or a
  * project reads to learn what Meeko brings without opening the documentation. The pieces are the public entries of
  * `exports`. Nothing in the file is written by hand: the summary of a module is the description that the reference of the
- * API already has (api-groups.ts), and its version is the first `v*` tag of the repository that has it. `pnpm skill:catalog`
- * writes it and `pnpm skill:check` compares it. `@meekojs/ui` publishes its own, in the same shape, from its repository.
+ * API already has (api-groups.ts), and its version is the first `v*` tag of the repository that has it. `bun run skill:catalog`
+ * writes it and `bun run skill:check` compares it. `@meekojs/ui` publishes its own, in the same shape, from its repository.
  */
 
 /** The version of a piece that no release has. */

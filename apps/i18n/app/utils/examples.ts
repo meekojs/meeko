@@ -228,5 +228,5 @@ const translator = createI18n({
 })
 translator.t('greeting', { name: 'Meeko' })
 translator.switchLocalePath('en') // '/en/…'`,
-	check: 'pnpm exec meeko check .\npnpm exec meeko build .',
+	check: 'bun run meeko check .\nbun run meeko build .',
 } as const

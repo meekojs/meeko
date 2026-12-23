@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Prepara un worktree enlazado: copia del checkout principal los archivos de `.worktreeinclude` que
 // falten e instala las dependencias del lockfile. Fuera de un worktree enlazado no hace nada.
-// Uso: `pnpm worktree:setup`; con `--hook` (SessionStart de Claude Code) un fallo avisa sin bloquear.
+// Uso: `bun run worktree:setup`; con `--hook` (SessionStart de Claude Code) un fallo avisa sin bloquear.
 import { spawnSync } from 'node:child_process'
 import { constants, copyFileSync, existsSync, globSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 const INCLUDE_FILE = '.worktreeinclude'
-const INSTALL_COMMAND = 'pnpm install --frozen-lockfile --prefer-offline'
+const INSTALL_COMMAND = 'bun install --frozen-lockfile'
 const INSTALL_TIMEOUT_MS = 240_000
 const ERROR_TAIL_LINES = 10
 
@@ -49,7 +49,7 @@ export function copyIncludedFiles(main, worktree) {
 }
 
 function installDependencies(root) {
-	// `shell` encuentra `pnpm.cmd` en Windows; la orden es constante.
+	// `shell` encuentra `bun` aunque sea un shim de Windows; la orden es constante.
 	const result = spawnSync(INSTALL_COMMAND, { cwd: root, encoding: 'utf8', shell: true, timeout: INSTALL_TIMEOUT_MS })
 	if (result.status === 0) return
 	const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim().split(/\r?\n/).slice(-ERROR_TAIL_LINES).join('\n')
@@ -63,7 +63,7 @@ function setupWorktree(root) {
 	if (copied.length) console.log(`Worktree: copiados ${copied.join(', ')}.`)
 	const firstInstall = !existsSync(join(root, 'node_modules'))
 	installDependencies(root)
-	if (firstInstall) console.log('Worktree: dependencias instaladas. Falta compilar los paquetes (`pnpm build:packages`) si la tarea usa su dist.')
+	if (firstInstall) console.log('Worktree: dependencias instaladas. Falta compilar los paquetes (`bun run build:packages`) si la tarea usa su dist.')
 }
 
 if (import.meta.main) {

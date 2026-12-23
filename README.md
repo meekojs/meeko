@@ -4,7 +4,7 @@
   <img src="https://raw.githubusercontent.com/meekojs/meeko/main/assets/brand/meeko-logo.svg" alt="Carita de Meeko, una gatita de ojos azules, orejas oscuras y pelaje crema" width="160" />
 </p>
 
-**Meeko** es un motor de componentes `.meeko` tipados para TypeScript y un framework full-stack con SSR, hidratación y señales. Este repositorio es un workspace de pnpm con el paquete npm, `create-meeko` (`npm create meeko`) y los sitios de documentación. Los paquetes opcionales y las herramientas viven en repositorios propios: [`meekojs/ui`](https://github.com/meekojs/ui) (`@meekojs/ui`), [`meekojs/i18n`](https://github.com/meekojs/i18n) (`@meekojs/i18n`), [`meekojs/icon`](https://github.com/meekojs/icon) (`@meekojs/icon`), [`meekojs/eslint-plugin`](https://github.com/meekojs/eslint-plugin) (`@meekojs/eslint-plugin`), [`meekojs/prettier-plugin`](https://github.com/meekojs/prettier-plugin) (`@meekojs/prettier-plugin`), [`meekojs/vscode`](https://github.com/meekojs/vscode) (extensión de VS Code) y [`meekojs/devtools`](https://github.com/meekojs/devtools) (extensión de Chrome).
+**Meeko** es un motor de componentes `.meeko` tipados para TypeScript y un framework full-stack con SSR, hidratación y señales. Este repositorio es un workspace de Bun con el paquete npm, `create-meeko` (`npm create meeko`) y los sitios de documentación. Los paquetes opcionales y las herramientas viven en repositorios propios: [`meekojs/ui`](https://github.com/meekojs/ui) (`@meekojs/ui`), [`meekojs/i18n`](https://github.com/meekojs/i18n) (`@meekojs/i18n`), [`meekojs/icon`](https://github.com/meekojs/icon) (`@meekojs/icon`), [`meekojs/eslint-plugin`](https://github.com/meekojs/eslint-plugin) (`@meekojs/eslint-plugin`), [`meekojs/prettier-plugin`](https://github.com/meekojs/prettier-plugin) (`@meekojs/prettier-plugin`), [`meekojs/vscode`](https://github.com/meekojs/vscode) (extensión de VS Code) y [`meekojs/devtools`](https://github.com/meekojs/devtools) (extensión de Chrome).
 
 La guía de uso del paquete está en [el inicio rápido](https://meekojs.com/docs/inicio-rapido), que también es la página de inicio rápido del sitio <https://meekojs.com>. [`packages/meeko/README.md`](packages/meeko/README.md) es el README corto que se publica en npm.
 
@@ -27,45 +27,45 @@ La base de componentes visuales de `@meekojs/ui` está documentada en [UI](https
 
 ## Desarrollo
 
-Requiere Node 24 y pnpm 12. Desde la raíz:
+Requiere Bun 1.5 y Node 24. Desde la raíz:
 
 ```powershell
-pnpm install                 # un único lockfile para todo el workspace
-pnpm run verify              # comprobaciones y pruebas del paquete
-pnpm run e2e
-pnpm run pilot:e2e
-pnpm run conformance         # Node, Bun, Deno y workerd
-pnpm run package:smoke
+bun install                 # un único lockfile para todo el workspace
+bun run verify              # comprobaciones y pruebas del paquete
+bun run e2e
+bun run pilot:e2e
+bun run conformance         # Node, Bun, Deno y workerd
+bun run package:smoke
 ```
 
-Las órdenes de la raíz reenvían al paquete (`pnpm -F @meekojs/meeko run <orden>`). Para los sitios:
+Las órdenes de la raíz reenvían al paquete (`bun run --filter @meekojs/meeko <orden>`). Para los sitios:
 
 ```powershell
-pnpm build --filter=meeko-site           # compila el paquete y después el sitio
+bun run build --filter=meeko-site           # compila el paquete y después el sitio
 ```
 
 Los comandos `build`, `check` y los builds/servidores de las aplicaciones usan
 [Turborepo](https://turborepo.dev/docs) para respetar el grafo del workspace y reutilizar resultados.
 La caché local vive en `.turbo/`; CI la conserva entre ejecuciones. Los comandos directos con
-`pnpm -F <paquete>` siguen disponibles cuando se quiere trabajar sólo dentro de un paquete.
+`bun run --filter <paquete>` siguen disponibles cuando se quiere trabajar sólo dentro de un paquete.
 
-`pnpm dev` ejecuta los cuatro sitios en paralelo con Turbo: framework en
+`bun run dev` ejecuta los cuatro sitios en paralelo con Turbo: framework en
 `http://127.0.0.1:4173`, UI en `http://127.0.0.1:4174`, i18n en `http://127.0.0.1:4175` y dashboard en
 `http://127.0.0.1:4310`. Construye sus dependencias una vez, al arrancar; no las reconstruye en cada
 guardado. Meeko lee el código fuente de los componentes y módulos del workspace (`packages/docs`) y
 aplica HMR mientras el servidor sigue activo. Un cambio en un paquete que se
-consume compilado, como el núcleo, necesita `pnpm build:packages` y reiniciar el servidor. Usa `dev:site`, `dev:ui`, `dev:i18n` o `dev:dashboard` para
+consume compilado, como el núcleo, necesita `bun run build:packages` y reiniciar el servidor. Usa `dev:site`, `dev:ui`, `dev:i18n` o `dev:dashboard` para
 iniciar una sola aplicación.
 
 Con [portless](https://portless.sh) en marcha, esos mismos sitios también responden por nombre, sin
 cambiar el comando: `https://meeko.localhost`, `https://ui.meeko.localhost`,
 `https://i18n.meeko.localhost` y `https://dashboard.meeko.localhost`. Cada app lo declara con
-`dev.portless` en su `meeko.config.ts`, así que `pnpm dev` y `dev:site`, `dev:ui`, `dev:i18n` y
+`dev.portless` en su `meeko.config.ts`, así que `bun run dev` y `dev:site`, `dev:ui`, `dev:i18n` y
 `dev:dashboard` registran su ruta (`portless alias`) con el puerto que `meeko dev` ha elegido de
 verdad, también si un `MEEKO_PORT` del `.env` de la app lo cambia, y la quitan al cerrar. No hay que
 envolver ningún script con `portless` (envolverlo inyecta `HOST`, obsoleta, y asigna un puerto que un
 `MEEKO_PORT` del `.env` puede ignorar) ni mantener una lista de nombres aparte. Meeko no arranca el
-proxy: hazlo una vez con `pnpm exec portless proxy start`, que la primera vez crea una autoridad de
+proxy: hazlo una vez con `bun run portless proxy start`, que la primera vez crea una autoridad de
 certificación local y pide permisos para escuchar en el puerto 443; `PORTLESS_HTTPS=0` sirve HTTP y
 `PORTLESS_PORT=<puerto>` elige otro puerto, y `PORTLESS=0` desactiva el registro. Los nombres son los
 mismos en todos los worktrees de git: si dos ejecutan la misma app a la vez, la ruta es la del último

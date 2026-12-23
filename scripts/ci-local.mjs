@@ -1,11 +1,11 @@
 // Runs locally the jobs of .github/workflows/ci.yml, and the gates only publish.yml adds, in sequence, without stopping at the first failure: a failing step
 // in CI hides the ones after it in the same job, and each push then uncovers one more. Usage:
 //
-//   pnpm ci:local                       every job
-//   pnpm ci:local --only checks,verify  some jobs (see --list)
-//   pnpm ci:local --skip performance    every job but some
-//   pnpm ci:local --no-build            reuse the current build
-//   pnpm ci:local --install             pnpm install --frozen-lockfile first, as CI
+//   bun run ci:local                       every job
+//   bun run ci:local --only checks,verify  some jobs (see --list)
+//   bun run ci:local --skip performance    every job but some
+//   bun run ci:local --no-build            reuse the current build
+//   bun run ci:local --install             bun install --frozen-lockfile first, as CI
 //
 // A step that needs a tool this machine lacks (pwsh, bun, deno, Redis) or another OS is skipped and listed at the end. Logs go to
 // .meeko/ci-local/. Windows and macOS runners remain CI's: timing and paths may still differ there.
@@ -41,7 +41,7 @@ const requirements = {
 	windows: () => process.platform === 'win32' || 'sólo funciona en Windows (Start-Process -WindowStyle)',
 }
 
-const pnpm = (...args) => ['pnpm', ...args]
+const bun = (...args) => ['bun', ...args]
 const uiChrome = () => ({ MEEKO_CHROME_PATH: chromiumOf('apps/ui') })
 const i18nChrome = () => ({ MEEKO_CHROME_PATH: chromiumOf('apps/i18n') })
 const ciArtifacts = join(root, 'packages/meeko/.meeko/ci-artifacts')
@@ -54,16 +54,16 @@ export const jobs = [
 	{
 		id: 'checks',
 		steps: [
-			{ name: 'lint', command: pnpm('lint') },
-			{ name: 'check', command: pnpm('run', 'check') },
-			{ name: 'check:apps', command: pnpm('run', 'check:apps') },
+			{ name: 'lint', command: bun('run', 'lint') },
+			{ name: 'check', command: bun('run', 'check') },
+			{ name: 'check:apps', command: bun('run', 'check:apps') },
 		],
 	},
 	{
 		id: 'test-support',
 		steps: [
 			{ name: 'contratos de fixtures y procesos', command: ['node', '--test', 'scripts/test-support/test-support.test.ts'] },
-			{ name: 'pruebas de scripts/ (en CI, el runner de Ubuntu)', command: pnpm('run', 'test:scripts') },
+			{ name: 'pruebas de scripts/ (en CI, el runner de Ubuntu)', command: bun('run', 'test:scripts') },
 		],
 	},
 	{
@@ -74,24 +74,24 @@ export const jobs = [
 	{
 		id: 'core-tests',
 		steps: [
-			{ name: 'create-meeko', command: pnpm('run', 'test:packages') },
-			{ name: 'web pública', command: pnpm('-F', 'meeko-site', 'run', 'test') },
-			{ name: 'web de UI', command: pnpm('-F', 'meeko-ui-site', 'run', 'test') },
-			{ name: 'contenido de la documentación', command: pnpm('-F', 'meeko-docs-content', 'run', 'test') },
-			{ name: 'módulo de documentación', command: pnpm('-F', 'meeko-docs', 'run', 'test') },
-			{ name: 'dashboard: check', command: pnpm('-F', 'meeko-dashboard', 'run', 'check') },
-			{ name: 'dashboard: test', command: pnpm('-F', 'meeko-dashboard', 'run', 'test') },
-			{ name: 'conformidad del adaptador Node', command: pnpm('run', 'conformance:node') },
+			{ name: 'create-meeko', command: bun('run', 'test:packages') },
+			{ name: 'web pública', command: bun('run', '--filter', 'meeko-site', 'test') },
+			{ name: 'web de UI', command: bun('run', '--filter', 'meeko-ui-site', 'test') },
+			{ name: 'contenido de la documentación', command: bun('run', '--filter', 'meeko-docs-content', 'test') },
+			{ name: 'módulo de documentación', command: bun('run', '--filter', 'meeko-docs', 'test') },
+			{ name: 'dashboard: check', command: bun('run', '--filter', 'meeko-dashboard', 'check') },
+			{ name: 'dashboard: test', command: bun('run', '--filter', 'meeko-dashboard', 'test') },
+			{ name: 'conformidad del adaptador Node', command: bun('run', 'conformance:node') },
 		],
 	},
 	{
 		id: 'core-browser',
 		steps: [
-			{ name: 'E2E de navegador del núcleo', command: pnpm('-F', '@meekojs/meeko', 'run', 'e2e:prepared'), timeout: 60 },
-			{ name: 'E2E multimotor (pilot)', command: pnpm('run', 'pilot:e2e'), timeout: 45 },
-			{ name: 'consumidor del tarball (package:smoke)', command: pnpm('run', 'package:smoke'), timeout: 45 },
-			{ name: 'consumidor de los paquetes del workspace', command: pnpm('run', 'package:workspace-smoke'), timeout: 45 },
-			{ name: 'empaquetar @meekojs/meeko', command: pnpm('pack', '--pack-destination', ciArtifacts), cwd: 'packages/meeko', before: () => rm(ciArtifacts, { force: true, recursive: true }) },
+			{ name: 'E2E de navegador del núcleo', command: bun('run', '--filter', '@meekojs/meeko', 'e2e:prepared'), timeout: 60 },
+			{ name: 'E2E multimotor (pilot)', command: bun('run', 'pilot:e2e'), timeout: 45 },
+			{ name: 'consumidor del tarball (package:smoke)', command: bun('run', 'package:smoke'), timeout: 45 },
+			{ name: 'consumidor de los paquetes del workspace', command: bun('run', 'package:workspace-smoke'), timeout: 45 },
+			{ name: 'empaquetar @meekojs/meeko', command: bun('pm', 'pack', '--destination', ciArtifacts), cwd: 'packages/meeko', before: () => rm(ciArtifacts, { force: true, recursive: true }) },
 			{
 				name: 'consumidor full-stack y navegador',
 				command: () => ['pwsh', '-NoProfile', '-File', 'packages/meeko/tests/fullstack-consumer.ps1', '-Tarball', join(ciArtifacts, (existsSync(ciArtifacts) ? readdirSync(ciArtifacts) : []).find((file) => file.endsWith('.tgz')) ?? 'missing.tgz')],
@@ -106,7 +106,7 @@ export const jobs = [
 		steps: [
 			{
 				name: 'verify:prepared (todos los shards)',
-				command: pnpm('run', 'verify:prepared'),
+				command: bun('run', 'verify:prepared'),
 				timeout: 90,
 			},
 		],
@@ -114,32 +114,32 @@ export const jobs = [
 	{
 		id: 'site-browser',
 		steps: [
-			{ name: 'build del sitio i18n', command: pnpm('-F', 'meeko-i18n-site', 'run', 'build') },
-			{ name: 'build del sitio UI', command: pnpm('-F', 'meeko-ui-site', 'run', 'build') },
-			{ name: 'E2E del sitio i18n', command: pnpm('-F', 'meeko-i18n-site', 'run', 'test:e2e'), env: i18nChrome, timeout: 45 },
-			{ name: 'E2E del sitio UI', command: pnpm('-F', 'meeko-ui-site', 'run', 'test:e2e'), env: uiChrome, timeout: 45 },
+			{ name: 'build del sitio i18n', command: bun('run', '--filter', 'meeko-i18n-site', 'build') },
+			{ name: 'build del sitio UI', command: bun('run', '--filter', 'meeko-ui-site', 'build') },
+			{ name: 'E2E del sitio i18n', command: bun('run', '--filter', 'meeko-i18n-site', 'test:e2e'), env: i18nChrome, timeout: 45 },
+			{ name: 'E2E del sitio UI', command: bun('run', '--filter', 'meeko-ui-site', 'test:e2e'), env: uiChrome, timeout: 45 },
 		],
 	},
 	{
 		id: 'performance',
-		steps: [{ name: 'presupuestos de rendimiento', command: pnpm('-F', '@meekojs/meeko', 'run', 'benchmark:budget'), env: () => ({ MEEKO_BROWSER_CHANNEL: 'chromium' }), timeout: 30 }],
+		steps: [{ name: 'presupuestos de rendimiento', command: bun('run', '--filter', '@meekojs/meeko', 'benchmark:budget'), env: () => ({ MEEKO_BROWSER_CHANNEL: 'chromium' }), timeout: 30 }],
 	},
 	{
 		// Builds origin/main in a temporary worktree and measures both; its budget is informational, as in CI.
 		id: 'http-performance',
-		steps: [{ name: 'peticiones por segundo frente a main', command: pnpm('-F', '@meekojs/meeko', 'run', 'benchmark:http:base'), timeout: 30 }],
+		steps: [{ name: 'peticiones por segundo frente a main', command: bun('run', '--filter', '@meekojs/meeko', 'benchmark:http:base'), timeout: 30 }],
 	},
 	{
 		id: 'redis-integration',
-		steps: [{ name: 'sesiones y auth reales en Redis', command: pnpm('-F', '@meekojs/meeko', 'exec', 'tsx', '--test', 'tests/redis.integration.ts', 'tests/auth-redis.integration.ts'), needs: ['redis'] }],
+		steps: [{ name: 'sesiones y auth reales en Redis', command: bun('run', '--cwd', 'packages/meeko', 'tsx', '--test', 'tests/redis.integration.ts', 'tests/auth-redis.integration.ts'), needs: ['redis'] }],
 	},
 	{
 		// One job in ci.yml, as there: each step skips itself without its runtime.
 		id: 'runtimes',
 		steps: [
-			{ name: 'conformidad Bun', command: pnpm('run', 'conformance:bun'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'bun' }), needs: ['bun'] },
-			{ name: 'conformidad Deno', command: pnpm('run', 'conformance:deno'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'deno' }), needs: ['deno'] },
-			{ name: 'conformidad workerd', command: pnpm('run', 'conformance:workerd'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'workerd', WRANGLER_SEND_METRICS: 'false' }) },
+			{ name: 'conformidad Bun', command: bun('run', 'conformance:bun'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'bun' }), needs: ['bun'] },
+			{ name: 'conformidad Deno', command: bun('run', 'conformance:deno'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'deno' }), needs: ['deno'] },
+			{ name: 'conformidad workerd', command: bun('run', 'conformance:workerd'), env: () => ({ MEEKO_CONFORMANCE_REQUIRE: 'workerd', WRANGLER_SEND_METRICS: 'false' }) },
 		],
 	},
 	{
@@ -149,7 +149,7 @@ export const jobs = [
 		// The `changes` job of ci.yml (which jobs a PR needs) has no local job: locally everything runs.
 		id: 'package-gates',
 		steps: [
-			{ name: 'formato (format:check)', command: pnpm('run', 'format:check') },
+			{ name: 'formato (format:check)', command: bun('run', 'format:check') },
 			{
 				name: 'empaquetar y comprobar los dos tarballs',
 				command: () => ['pwsh', '-NoProfile', '-File', 'scripts/publish-packages.ps1', '-PackOnly', '-ArtifactDirectory', join(root, '.meeko/ci-local-tarballs')],
@@ -240,7 +240,7 @@ async function main() {
 	const logs = join(root, '.meeko/ci-local')
 	await rm(logs, { force: true, recursive: true })
 	await mkdir(logs, { recursive: true })
-	const setup = [...(options.install ? [{ name: 'pnpm install --frozen-lockfile', command: pnpm('install', '--frozen-lockfile') }] : []), ...(options.build ? [{ name: 'pnpm build:packages', command: pnpm('build:packages'), timeout: 30 }] : [])]
+	const setup = [...(options.install ? [{ name: 'bun install --frozen-lockfile', command: bun('install', '--frozen-lockfile') }] : []), ...(options.build ? [{ name: 'bun run build:packages', command: bun('run', 'build:packages'), timeout: 30 }] : [])]
 	const plan = [...setup.map((step) => ({ job: 'setup', step })), ...selected.flatMap((job) => job.steps.map((step) => ({ job: job.id, step })))]
 	const results = []
 	const started = Date.now()

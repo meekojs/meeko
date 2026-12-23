@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 
 // parse5 is not tooling since 1.7: the server reads a document's inline scripts and styles with it, as
 // the browser does, to hash them for Meeko's CSP (server/runtime/inline-sources.ts). It is portable.
-const tooling = /(?:^|\/)node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:typescript|@typescript\/typescript6|postcss|ws)\//
+const tooling = /(?:^|\/)node_modules\/(?:\.(?:pnpm|bun)\/[^/]+\/node_modules\/)?(?:typescript|@typescript\/typescript6|postcss|ws)\//
 
 async function entry(subpath: string): Promise<string> {
 	const manifest = JSON.parse(await readFile(resolve('package.json'), 'utf8')) as { exports: Record<string, { default: string }> }

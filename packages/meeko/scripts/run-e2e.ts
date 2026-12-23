@@ -31,15 +31,14 @@ if (unknown.length > 0) {
 const selected = selection.length > 0 ? selection : suites
 const env = { ...process.env, NODE_OPTIONS: process.env.NODE_OPTIONS || '--max-old-space-size=8192' }
 
-function run(command: string, args: string[], shell = false): void {
-	const result = spawnSync(command, args, { env, shell, stdio: 'inherit', windowsHide: true, timeout: 60 * 60 * 1000 })
+function run(command: string, args: string[]): void {
+	const result = spawnSync(command, args, { env, stdio: 'inherit', windowsHide: true, timeout: 60 * 60 * 1000 })
 	if (result.error) throw result.error
 	if (result.status !== 0) process.exit(result.status ?? 1)
 }
 
 if (selected.includes('browser')) {
-	const windows = process.platform === 'win32'
-	run('pnpm', ['run', 'example:bundle:prepared'], windows)
-	run('pnpm', ['run', 'vite:build'], windows)
+	run('bun', ['run', 'example:bundle:prepared'])
+	run('bun', ['run', 'vite:build'])
 }
 run(process.execPath, ['--import', 'tsx', '--test', ...selected.map((name) => `tests/${name}.e2e.ts`)])

@@ -2,8 +2,8 @@
 // status and the `source-hash` that a translator writes. The translations of the documents live in
 // the database and are managed from the dashboard and the agent.
 //
-//   pnpm -F meeko-docs-content translations          status of the translation of the taxonomy
-//   pnpm -F meeko-docs-content translations stamp    writes the hash of the taxonomy now
+//   bun run --filter meeko-docs-content translations          status of the translation of the taxonomy
+//   bun run --filter meeko-docs-content translations stamp    writes the hash of the taxonomy now
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 

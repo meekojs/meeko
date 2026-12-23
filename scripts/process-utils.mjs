@@ -76,7 +76,7 @@ export function run(command, args, { cwd, env = childEnv(), timeout = defaultTim
 	return result.stdout ?? ''
 }
 
-/** La última línea con contenido de una salida, como el nombre del tarball que imprime `pnpm pack`. */
+/** La última línea con contenido de una salida, como el nombre del tarball que imprime `bun pm pack`. */
 export function lastLine(output) {
 	return output
 		.split(/\r?\n/)

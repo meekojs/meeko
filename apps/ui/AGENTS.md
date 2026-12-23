@@ -13,4 +13,4 @@ Documentación de `@meekojs/ui` (puerto 4174). El detalle está en [README.md](R
 
 ## Comandos
 
-`pnpm dev:ui` y `pnpm -F meeko-ui-site check`. Revisa los cambios visuales en claro, oscuro y móvil. `tests/*.e2e.mjs` prueba esta web en el navegador; el comportamiento de un componente se prueba en `meekojs/ui`.
+`bun run dev:ui` y `bun run --filter meeko-ui-site check`. Revisa los cambios visuales en claro, oscuro y móvil. `tests/*.e2e.mjs` prueba esta web en el navegador; el comportamiento de un componente se prueba en `meekojs/ui`.

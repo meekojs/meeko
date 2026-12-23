@@ -4,18 +4,18 @@ Documentación de `@meekojs/i18n`, construida con Meeko, el módulo i18n real y 
 
 ## Desarrollo
 
-Desde la raíz del monorepo, con Node.js 24+ y pnpm 12:
+Desde la raíz del monorepo, con Bun 1.5 y Node.js 24+:
 
 ```powershell
-pnpm install
-pnpm dev:i18n
+bun install
+bun run dev:i18n
 ```
 
 La web escucha en `http://127.0.0.1:4175`. Para generar y servir el build Node:
 
 ```powershell
-pnpm build --filter=meeko-i18n-site
-pnpm -F meeko-i18n-site start
+bun run build --filter=meeko-i18n-site
+bun run --filter meeko-i18n-site start
 ```
 
 El build genera `.meeko/output/node`. Estos comandos preparan y sirven el sitio; no lo despliegan automáticamente. El dominio y el adaptador se configuran mediante `meeko.config.ts`.
@@ -60,9 +60,9 @@ La documentación se mantiene en español y dirección LTR. El plugin publica `l
 ## Validación
 
 ```powershell
-pnpm -F meeko-i18n-site check
-pnpm -F meeko-i18n-site build
-pnpm -F meeko-i18n-site test:e2e
+bun run --filter meeko-i18n-site check
+bun run --filter meeko-i18n-site build
+bun run --filter meeko-i18n-site test:e2e
 ```
 
 El E2E arranca el build de producción en un puerto libre y verifica las guías, copia de código, interpolación, plurales, selectores, formatos, navegación entre idiomas, namespace diferido, RTL, menú móvil, 404 y lectura sin JavaScript. Requiere Chrome o `MEEKO_CHROME_PATH` apuntando a Chromium. Capturas y logs quedan bajo `.meeko/`.

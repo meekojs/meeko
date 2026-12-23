@@ -2,12 +2,12 @@
 // plugins/meeko/skills/meeko, so the plugin carries what the agent and the dashboard maintain. The
 // references are not exported: agents read them through the public MCP server. It deletes nothing.
 //
-//   pnpm skill:build [--check] [--out <dir>]
+//   bun run skill:build [--check] [--out <dir>]
 //
 // Without --check it says whether the file changed: review its diff before committing it, since
 // coding agents of other projects follow the skill. --check writes nothing and exits 1 if the file
 // differs from the database;
-// --out writes to <dir> instead of the skill folder (pnpm runs the script in apps/meeko, so give an
+// --out writes to <dir> instead of the skill folder (Bun runs the script in apps/meeko, so give an
 // absolute path). Needs DATABASE_URL.
 import { resolve } from 'node:path'
 
@@ -40,7 +40,7 @@ if (!options) {
 			const result = await exportSkill(undefined, { check: options.check, ...(options.outDir ? { outDir: options.outDir } : {}) })
 			if (options.check) {
 				if (result.differing.length) {
-					console.error(`The skill files in ${result.outDir} differ from the database (${result.differing.length} of ${result.differing.length + result.unchanged.length}):\n${result.differing.map((file) => `- ${file}`).join('\n')}\nRun pnpm skill:build to export them.`)
+					console.error(`The skill files in ${result.outDir} differ from the database (${result.differing.length} of ${result.differing.length + result.unchanged.length}):\n${result.differing.map((file) => `- ${file}`).join('\n')}\nRun bun run skill:build to export them.`)
 					process.exitCode = 1
 				} else {
 					console.log(`The ${result.unchanged.length} skill files in ${result.outDir} match the database.`)

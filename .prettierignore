@@ -13,8 +13,6 @@ apps/meeko/public/
 .hc-reports/
 .impeccable/
 .serena/
-.pnpm-store/
-pnpm-lock.yaml
 **/*.generated.ts
 **/*.compiled.ts
 **/*.d.meeko.ts

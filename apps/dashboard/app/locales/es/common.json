@@ -64,7 +64,7 @@
 		"backHome": "Volver al resumen",
 		"seeSources": "Ver las fuentes",
 		"DATABASE_UNAVAILABLE": "No se puede conectar con la base de documentación. Comprueba DATABASE_URL en apps/dashboard/.env y que su servidor responde.",
-		"SCHEMA_MISSING": "La base no tiene las tablas de la documentación. Ejecuta pnpm -F meeko-site run db:migrate.",
+		"SCHEMA_MISSING": "La base no tiene las tablas de la documentación. Ejecuta bun run --filter meeko-site db:migrate.",
 		"SOURCE_NOT_FOUND": "Esa fuente no existe. Puede que una importación la haya cambiado de identificador.",
 		"SNAPSHOT_NOT_FOUND": "Ese snapshot ya no existe: la retención de snapshots lo borró.",
 		"SNAPSHOT_EMPTY": "Ese snapshot no tiene páginas y no se puede activar.",

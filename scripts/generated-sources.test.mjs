@@ -37,7 +37,7 @@ test('los paquetes que importan fuentes generadas las generan en build y check',
 				assert.ok(generator, `${group}/${name}: ningún script genera ${base}`)
 				for (const phase of ['build', 'check']) {
 					assert.ok(
-						scripts[phase]?.split('&&').some((step) => step.trim() === `pnpm run ${generator[0]}`),
+						scripts[phase]?.split('&&').some((step) => step.trim() === `bun run ${generator[0]}`),
 						`${group}/${name}: "${phase}" debe ejecutar "${generator[0]}" antes de usar ${base}`,
 					)
 				}

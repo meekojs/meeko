@@ -23,7 +23,7 @@ test('the browser job of the sites builds every application whose output their t
 		.split('\n  site-browser:\n')[1]
 		?.split(/\n {2}(?:#|[\w-]+:)/)[0]
 	assert.ok(job, 'the workflow keeps the site-browser job')
-	const suites = [...job.matchAll(/pnpm -F (meeko-[\w-]+) run test:e2e/g)].map((match) => match[1])
+	const suites = [...job.matchAll(/bun run --filter (meeko-[\w-]+) test:e2e/g)].map((match) => match[1])
 	const manifestOf = (app) => JSON.parse(read(`apps/${app}/package.json`))
 	const sites = readdirSync(new URL('apps/', repository)).filter((app) => suites.includes(manifestOf(app).name))
 	assert.equal(sites.length, suites.length, 'every suite is of an application')
@@ -38,8 +38,8 @@ test('the browser job of the sites builds every application whose output their t
 	)
 	assert.ok(applications.has('i18n') && applications.has('ui'))
 	const build = stepOf(job, 'Build the sites')
-	for (const app of applications) assert.ok(build.includes(`pnpm -F ${manifestOf(app).name} run build`), `the job builds apps/${app}`)
-	assert.ok(job.indexOf('Build the sites') < job.indexOf('run test:e2e'))
+	for (const app of applications) assert.ok(build.includes(`bun run --filter ${manifestOf(app).name} build`), `the job builds apps/${app}`)
+	assert.ok(job.indexOf('Build the sites') < job.indexOf(' test:e2e'))
 })
 
 test('each matrix of shards runs every shard of its total', () => {
@@ -79,7 +79,7 @@ test('the tests of scripts/ run on the Ubuntu runner of test-support, which incl
 	const job = workflow.split('\n  test-support:\n')[1]?.split(/\n {2}[\w-]+:\n/)[0]
 	assert.ok(job, 'the workflow keeps the test-support job')
 	assert.match(job, /os: \[windows-latest, ubuntu-24\.04\]/)
-	assert.match(stepOf(job, 'Scripts tests'), /if: runner\.os == 'Linux'\n {8}run: pnpm run test:scripts/)
+	assert.match(stepOf(job, 'Scripts tests'), /if: runner\.os == 'Linux'\n {8}run: bun run test:scripts/)
 })
 
 test('the checks that main requires report on every pull request', () => {
@@ -101,12 +101,12 @@ test('a pull request runs the verification once: publish.yml does not run on pul
 
 test('workspace setup keeps frozen installs and reusable build/cache behind explicit inputs', () => {
 	const action = read('.github/actions/setup-workspace/action.yml')
-	assert.match(action, /pnpm\/action-setup@[0-9a-f]{40} # v6\./)
-	const { packageManager } = JSON.parse(read('package.json'))
-	assert.ok(action.includes(`version: ${packageManager.replace(/^pnpm@/, '')}`), 'CI pins the pnpm version declared by the workspace')
+	assert.match(action, /oven-sh\/setup-bun@[0-9a-f]{40} # v2\./)
+	assert.match(read('package.json'), /"packageManager": "bun@\d+\.\d+\.\d+"/)
+	assert.match(action, /bun-version-file: package\.json/, 'CI installs the Bun version declared by the workspace')
 	assert.match(action, /actions\/setup-node@[0-9a-f]{40} # v7\./)
 	assert.match(action, /node-version: '24'/)
-	assert.match(action, /pnpm install --frozen-lockfile/)
+	assert.match(action, /bun install --frozen-lockfile/)
 	assert.match(action, /if: inputs\.build == 'true'\n {6}uses: \.\/\.github\/actions\/build-workspace/)
 	for (const name of ['ci', 'publish']) {
 		assert.match(read(`.github/workflows/${name}.yml`), /uses: \.\/\.github\/actions\/setup-workspace/)
@@ -117,7 +117,7 @@ test('the Turborepo cache is saved only by a job that builds, and restored by al
 	const setup = read('.github/actions/setup-workspace/action.yml')
 	const build = read('.github/actions/build-workspace/action.yml')
 	// `actions/cache` would save in the last step of every job, and the first to finish (one that built nothing) would own the key.
-	assert.doesNotMatch(setup, /uses: actions\/cache@/)
+	assert.doesNotMatch(setup, /uses: actions\/cache@[^\n]*\n {6}with:\n {8}path: \.turbo/)
 	assert.match(setup, /uses: actions\/cache\/restore@[0-9a-f]{40}[^\n]*\n {6}with:\n {8}path: \.turbo/)
 	assert.match(setup, /turbo-cache-key: \$\{\{ steps\.turbo\.outputs\.key \}\}\$\{\{ github\.sha \}\}/)
 	assert.match(build, /uses: actions\/cache\/save@[0-9a-f]{40}[^\n]*\n {6}with:\n {8}key: \$\{\{ inputs\.turbo-cache-key \}\}\n {8}path: \.turbo/)
@@ -128,7 +128,7 @@ test('npm OIDC publication cannot invoke workspace setup or build code', () => {
 	const publish = workflow.split('\n  publish:\n')[1]?.split('\n  github-release:\n')[0]
 	assert.ok(publish, 'the isolated npm publish job exists')
 	assert.match(publish, /id-token: write/)
-	assert.doesNotMatch(publish, /setup-workspace|pnpm|build-workspace/)
+	assert.doesNotMatch(publish, /setup-workspace|setup-bun|\bbun (?:run|install|pm)\b|build-workspace/)
 	assert.match(publish, /actions\/setup-node@[0-9a-f]{40} # v7\./)
 })
 
@@ -151,8 +151,8 @@ test('verify shards use prepared artifacts after the shared build', () => {
 		const verify = workflow.split('\n  verify:\n')[1]?.split(/\n {2}[\w-]+:\n/)[0]
 		assert.ok(verify, `${name} keeps the verify job`)
 		assert.match(verify, /uses: \.\/\.github\/actions\/setup-workspace\n {8}with:\n {10}build: 'true'/)
-		assert.match(verify, /pnpm run verify:prepared/)
-		assert.doesNotMatch(verify, /pnpm run verify(?:\s|$)/m)
+		assert.match(verify, /bun run verify:prepared/)
+		assert.doesNotMatch(verify, /bun run verify(?:\s|$)/m)
 	}
 })
 
@@ -198,8 +198,7 @@ test('no job of a workflow writes a log to .meeko/ci-logs before it creates the 
 	}
 })
 
-test('npm runs outside the checkout, whose devEngines ask for pnpm', () => {
-	assert.equal(JSON.parse(read('package.json')).devEngines.packageManager.name, 'pnpm', 'the reason for this test')
+test('npm runs outside the checkout, whose configuration it must not read', () => {
 	const publish = read('.github/workflows/publish.yml')
 	const install = publish.indexOf('npm install --global npm@')
 	const before = publish.slice(publish.lastIndexOf('run: |', install), install)

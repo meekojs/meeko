@@ -11,19 +11,23 @@
 
 ## Dependencias
 
-Cada dependencia externa se declara como `"catalog:"` en su `package.json` y su versión vive una sola vez en `catalog` de `pnpm-workspace.yaml`. `catalogMode: strict` hace que `pnpm add` rechace versiones ajenas al catálogo y `catalogPrune` elimina las entradas sin uso.
+Cada dependencia externa se declara como `"catalog:"` en su `package.json` y su versión vive una sola vez en `workspaces.catalog` del `package.json` raíz. Bun no rechaza una versión literal ni quita del catálogo las entradas sin uso: revísalo tú.
 
-- Para añadir o actualizar, cambia la versión en el catálogo, usa `"catalog:"` en cada consumidor y ejecuta `pnpm install` desde la raíz. Nunca escribas una versión literal en un `package.json`. Hay un único `pnpm-lock.yaml`.
+- Para añadir o actualizar, cambia la versión en el catálogo, usa `"catalog:"` en cada consumidor y ejecuta `bun install` desde la raíz. Nunca escribas una versión literal en un `package.json`. Hay un único `bun.lock`.
 - `@meekojs/ui`, `@meekojs/i18n` y `@meekojs/icon` son dependencias externas como las demás: van por el catálogo. Subirlas tiene pasos propios ([releasing.md](releasing.md#traer-aquí-una-versión-nueva)).
 - Excepciones: paquetes internos con `workspace:*`; `peerDependencies` con rangos explícitos, porque son el contrato con los consumidores; y variantes deliberadas en catálogos con nombre, como `catalog:typescript6` (API de TypeScript 6 para ESLint y Prettier).
-- `@types/node` sigue el mínimo de `engines.node`; no lo subas de versión mayor por `pnpm outdated`.
-- En dependencias publicadas usa rangos (`^x.y.z`) salvo que la versión exacta sea necesaria: `pnpm pack` sustituye `catalog:` por ese valor en el paquete publicado.
+- El catálogo `tooling` fija el `@meekojs/meeko` 1.16.0 de la raíz: es el núcleo que piden los plugins de ESLint y Prettier (`>=1.8 <2`), que así no dependen del `dist` del workspace.
+- `overrides` lleva dos correcciones de seguridad que el paquete intermedio aún no admite: `remark-math`, de Crepe, pide KaTeX 0.16, y esta es la versión que usa Crepe; typescript-eslint 8.72, que fija `@meekojs/eslint-plugin`, pide minimatch 10, y la 8.73 pide la 11. Quítalas cuando dejen de hacer falta.
+- `trustedDependencies` son los únicos paquetes que ejecutan su script de instalación.
+- Dependabot no lee `bun.lock`: `.github/workflows/audit.yml` ejecuta `bun audit` cada día. `bun audit fix` sube lo que admiten los rangos.
+- `@types/node` sigue el mínimo de `engines.node`; no lo subas de versión mayor por `bun outdated`.
+- En dependencias publicadas usa rangos (`^x.y.z`) salvo que la versión exacta sea necesaria: `bun pm pack` sustituye `catalog:` por ese valor en el paquete publicado.
 
 ## Desarrollo local
 
-- Con el proxy de portless en marcha (`pnpm exec portless proxy start`), `pnpm dev` y `dev:site`, `dev:ui`, `dev:i18n` y `dev:dashboard` responden también por nombre (`https://ui.meeko.localhost`). Cada app lo declara con `dev.portless` en su `meeko.config.ts`: no hace falta envolver el script ni mantener una lista de nombres. `PORTLESS=0` lo desactiva.
-- `pnpm styles` escribe `.meeko/styles/main.css` de cada app sin arrancar el servidor, con el mismo contenido que `meeko dev`; `pnpm -F <app> exec meeko styles .` lo hace para una sola. Necesita los paquetes construidos. `meeko check` también la escribe.
-- El script `check` de los paquetes y las comprobaciones de tipos de `verify:prepared` pasan por `scripts/typecheck.mjs`, que comprueba los tipos con `bun check` si hay Bun 1.4.3 o posterior en el `PATH`: da los errores de `tsc --noEmit` unas cuatro veces más rápido. Cada Bun aplica las reglas del TypeScript que lleva dentro, no las del catálogo: el 1.5 de la CI, las de la 7.1, como el catálogo. Sube los dos a la vez. Sin Bun usa el tsc del paquete, así que Bun no es obligatorio. `MEEKO_TYPECHECK=tsc` fuerza tsc y `MEEKO_TYPECHECK=bun` exige Bun, como en el job de tipos y en el primer shard de `verify` de la CI. No sustituye a `meeko check`, que comprueba los `.meeko` de las apps, ni al tsc del build, que emite las declaraciones.
+- Con el proxy de portless en marcha (`bun run portless proxy start`), `bun run dev` y `dev:site`, `dev:ui`, `dev:i18n` y `dev:dashboard` responden también por nombre (`https://ui.meeko.localhost`). Cada app lo declara con `dev.portless` en su `meeko.config.ts`: no hace falta envolver el script ni mantener una lista de nombres. `PORTLESS=0` lo desactiva.
+- `bun run styles` escribe `.meeko/styles/main.css` de cada app sin arrancar el servidor, con el mismo contenido que `meeko dev`; `bun run --filter <app> styles` lo hace para una sola. Necesita los paquetes construidos. `meeko check` también la escribe.
+- El script `check` de los paquetes y las comprobaciones de tipos de `verify:prepared` pasan por `scripts/typecheck.mjs`, que comprueba los tipos con `bun check` si hay Bun 1.4.3 o posterior en el `PATH`: da los errores de `tsc --noEmit` unas cuatro veces más rápido. Cada Bun aplica las reglas del TypeScript que lleva dentro, no las del catálogo: el 1.5 de la CI, las de la 7.1, como el catálogo. Sube los dos a la vez. `MEEKO_TYPECHECK=tsc` fuerza tsc y `MEEKO_TYPECHECK=bun` exige Bun, como en el job de tipos y en el primer shard de `verify` de la CI. No sustituye a `meeko check`, que comprueba los `.meeko` de las apps, ni al tsc del build, que emite las declaraciones.
 - La raíz no declara `@meekojs/meeko` a propósito: Turborepo metería el núcleo en la clave global y cualquier cambio suyo invalidaría la caché de todas las tareas.
 
 ## Commits y pull requests

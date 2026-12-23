@@ -47,8 +47,8 @@ function packagesToBuild(app) {
 /** Los `--filter` de la orden que construye los paquetes en el paso `workspace` de `deploy/Dockerfile`. */
 function dockerfileFilters() {
 	const dockerfile = readFileSync(join(root, 'deploy', 'Dockerfile'), 'utf8')
-	const command = /^RUN pnpm -r (--filter .*) run build$/m.exec(dockerfile)?.[1]
-	assert.ok(command, 'deploy/Dockerfile ya no construye los paquetes con `pnpm -r --filter … run build`: revisa esta prueba')
+	const command = /^RUN bun run (--filter .*) build$/m.exec(dockerfile)?.[1]
+	assert.ok(command, 'deploy/Dockerfile ya no construye los paquetes con `bun run --filter … build`: revisa esta prueba')
 	return new Set([...command.matchAll(/--filter\s+(\S+)/g)].map(([, name]) => name))
 }
 
@@ -66,6 +66,11 @@ test('deploy/Dockerfile construye todos los paquetes del workspace que cargan o 
 		const missing = required.filter((name) => !filters.has(name))
 		assert.deepEqual(missing, [], `${readManifest(app).name} necesita estos paquetes construidos, y faltan en los filtros de deploy/Dockerfile`)
 	}
+})
+
+test('deploy/Dockerfile usa la versión de Bun de packageManager', () => {
+	const [, version] = /^ARG BUN=oven\/bun:(\S+)$/m.exec(readFileSync(join(root, 'deploy', 'Dockerfile'), 'utf8')) ?? []
+	assert.equal(`bun@${version}`, readManifest(root).packageManager)
 })
 
 /** Las instrucciones de la etapa `name` de `deploy/Dockerfile`, hasta la siguiente `FROM`. */

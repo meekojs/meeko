@@ -24,4 +24,4 @@ Administración privada de la documentación y de los errores de las aplicacione
 
 ## Comandos
 
-`pnpm dev:dashboard` y `pnpm -F meeko-dashboard check`. Una prueba: `pnpm -F meeko-dashboard exec tsx --test tests/<archivo>.test.ts`; las que usan la base necesitan `DATABASE_URL` de desarrollo.
+`bun run dev:dashboard` y `bun run --filter meeko-dashboard check`. Una prueba: `bun run --cwd apps/dashboard tsx --test tests/<archivo>.test.ts`; las que usan la base necesitan `DATABASE_URL` de desarrollo.

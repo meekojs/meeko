@@ -6,7 +6,7 @@ El texto de las guías y de la referencia vive en la base de datos: se edita en 
 
 La web consume `@meekojs/ui` y `meeko-docs` como módulos y **no tiene diseño propio**: colores, tamaños y fuentes salen de los tokens de UI, y sólo sus imágenes y efectos son suyos ([DESIGN.md](DESIGN.md)). `app/layouts/docs.meeko` y `app/layouts/default.meeko` pintan `SiteShell`, el adaptador del snapshot sobre `<DocsShell>`; las páginas del snapshot le pasan sus datos con `layoutProps`, y el Shell sigue montado al navegar entre ellas. Véase la [guía de UI](https://meekojs.com/docs/ui).
 
-Se necesita Node.js 24, pnpm y una base PostgreSQL **dedicada al sitio**. La URL de conexión va en `apps/meeko/.env`, ignorado por Git:
+Se necesita Bun 1.5, Node.js 24 y una base PostgreSQL **dedicada al sitio**. La URL de conexión va en `apps/meeko/.env`, ignorado por Git:
 
 ```dotenv
 DATABASE_URL=postgresql://USUARIO:CLAVE@HOST:5432/BASE_DE_DATOS
@@ -14,24 +14,24 @@ DATABASE_URL=postgresql://USUARIO:CLAVE@HOST:5432/BASE_DE_DATOS
 
 Desde la raíz del repositorio:
 
-`pnpm dev` inicia los cuatro sitios en paralelo. Este sitio escucha en `http://127.0.0.1:4173`; para iniciarlo solo usa `pnpm dev:site`.
+`bun run dev` inicia los cuatro sitios en paralelo. Este sitio escucha en `http://127.0.0.1:4173`; para iniciarlo solo usa `bun run dev:site`.
 
 ```powershell
-pnpm install
-pnpm run build
-pnpm -F meeko-site run db:migrate
-pnpm -F meeko-site run docs:import
-pnpm -F meeko-site run docs:sync
-pnpm -F meeko-site run check
-pnpm -F meeko-site run test
-pnpm -F meeko-site run dev
+bun install
+bun run build
+bun run --filter meeko-site db:migrate
+bun run --filter meeko-site docs:import
+bun run --filter meeko-site docs:sync
+bun run --filter meeko-site check
+bun run --filter meeko-site test
+bun run --filter meeko-site dev
 ```
 
 El render y el acceso a datos viven en el paquete privado [`meeko-docs-content`](../../packages/docs-content/README.md); el site solo lee el snapshot activo con `meeko-docs-content/snapshots`. Los scripts cargan el paquete con Vite y toman `DATABASE_URL` de `apps/meeko/.env` si el entorno no la define:
 
 - `db:migrate` aplica las migraciones pendientes del paquete (`packages/docs-content/migrations/`) en una transacción y las registra en `docs_schema_migrations`. Repetirlo no aplica nada.
 - `docs:import` guarda como fuentes base lo que sigue siendo del repositorio: el changelog del paquete y las páginas de `apps/ui` y `apps/i18n`. Es idempotente y nunca crea, modifica ni retira las guías, la referencia y las traducciones (los documentos de la base) ni toca revisiones.
-- `docs:seed-skill` guarda en la base el `SKILL.md` del skill de agentes (`plugins/meeko/skills/meeko`) si aún no está, y nunca actualiza uno existente. `skill:export` (`pnpm skill:build` desde la raíz) hace el camino inverso: escribe en esa carpeta el `SKILL.md` que la base muestra ahora, sin las guías (`--check` solo compara, `--out <carpeta>` cambia el destino).
+- `docs:seed-skill` guarda en la base el `SKILL.md` del skill de agentes (`plugins/meeko/skills/meeko`) si aún no está, y nunca actualiza uno existente. `skill:export` (`bun run skill:build` desde la raíz) hace el camino inverso: escribe en esa carpeta el `SKILL.md` que la base muestra ahora, sin las guías (`--check` solo compara, `--out <carpeta>` cambia el destino).
 - `docs:sync` genera todas las páginas leyendo el Markdown de la base (la revisión publicada desde el dashboard o, si no hay, el texto base) y el resto —JSDoc, taxonomía, código— de los archivos locales, y activa el nuevo snapshot en una transacción; si falla, la versión anterior sigue visible. La base conserva los últimos snapshots y el que estaba activo para una posible reversión.
 - `docs:translation-origins` guarda, para cada traducción desactualizada, la versión del original de la que salió cuando la base no la tiene (una traducción adoptada de Git se hizo sobre una versión anterior a la adopción), leída del historial de Git; así `translation_diff` y el dashboard muestran sólo lo que cambió desde entonces. Necesita un checkout con el historial completo, porque las imágenes no lo llevan; es idempotente.
 
@@ -46,7 +46,7 @@ El sitio está en español, sin prefijo (las URL de siempre), y en inglés bajo 
 - **Moderación, búsqueda y métricas por idioma.** Las reglas y los avisos de cada idioma se suman a los globales (`/_meeko-docs/moderation/site/en` para el banner inglés); la búsqueda recibe `locale=en`; las vistas y el feedback de `/en/…` cuentan en inglés (`localized`) y las búsquedas llevan su `locale`.
 - **Archivos de texto.** `/sitemap.xml`, escrito con `sitemapXml` de Meeko, lista las dos versiones de cada página con sus alternativas `xhtml:link` (`es`, `en`, `x-default`); `/en/llms.txt` y `/en/llms-full.txt` son la versión inglesa.
 
-`pnpm run test:e2e` incluye `tests/i18n.e2e.mjs`: HTML inglés sin textos de interfaz en español, `hreflang`, selector, enlaces que conservan `/en`, aviso de las páginas sin traducir, sitemap y sugerencia.
+`bun run test:e2e` incluye `tests/i18n.e2e.mjs`: HTML inglés sin textos de interfaz en español, `hreflang`, selector, enlaces que conservan `/en`, aviso de las páginas sin traducir, sitemap y sugerencia.
 
 ## Moderación y avisos
 
@@ -59,7 +59,7 @@ El dashboard (`apps/dashboard`, pantalla «Moderación») oculta o destaca pági
 
 El site no usa la caché de páginas de Meeko (`definePage({ cache })`): cada página se renderiza por petición, así que una regla nueva se aplica, como mucho, a los 30 s. `/sitemap.xml`, `/llms.txt` y `/llms-full.txt` llevan `public, no-cache` y un `ETag` débil: un navegador o una CDN pueden guardarlos, pero los revalidan en cada uso (`304` si no cambiaron), así que no suman frescura a los 30 s del lector. El banner de avisos vuelve a pedir los avisos tras cada navegación en el navegador (`/_meeko-docs/moderation/site`, `server/middleware/20-moderation.ts`, sin caché), así que una sesión larga ve los que empiezan, terminan o cambian sin recargar.
 
-`pnpm -F meeko-site run test:e2e` arranca `meeko dev` contra un esquema temporal, con una copia del snapshot activo de la base dev (solo lectura de sus tablas), una regla `hide`, una `feature` y dos avisos, y comprueba todo lo anterior en Chrome. Borra el esquema al terminar.
+`bun run --filter meeko-site test:e2e` arranca `meeko dev` contra un esquema temporal, con una copia del snapshot activo de la base dev (solo lectura de sus tablas), una regla `hide`, una `feature` y dos avisos, y comprueba todo lo anterior en Chrome. Borra el esquema al terminar.
 
 ## Métricas y «¿Te sirvió?»
 
@@ -74,21 +74,21 @@ El site cuenta vistas y búsquedas y recoge el «¿Te sirvió?» de cada página
 - **Sin base o con la base caída.** No se guarda nada, el endpoint responde igual (`204`, o el agradecimiento) y el servidor registra una sola línea `[docs-metrics]`, sin la URL. Sin `DATABASE_URL` el widget no se muestra.
 - **Desactivarlas.** `DOCS_METRICS=off` (también `0`, `false` o `no`): el plugin no envía beacons, el widget desaparece y los endpoints no escriben.
 
-`tests/metrics.e2e.mjs` (dentro de `pnpm -F meeko-site run test:e2e`) arranca `meeko dev` contra un esquema temporal con una copia del snapshot activo y comprueba en Chrome la vista al cargar y al navegar (no al cambiar el hash), una búsqueda sin resultados guardada una sola vez, el «¿Te sirvió?» con y sin JavaScript, la falta de cookies, y los `403` sin `Origin` o con uno ajeno; borra el esquema al terminar.
+`tests/metrics.e2e.mjs` (dentro de `bun run --filter meeko-site test:e2e`) arranca `meeko dev` contra un esquema temporal con una copia del snapshot activo y comprueba en Chrome la vista al cargar y al navegar (no al cambiar el hash), una búsqueda sin resultados guardada una sola vez, el «¿Te sirvió?» con y sin JavaScript, la falta de cookies, y los `403` sin `Origin` o con uno ajeno; borra el esquema al terminar.
 
 ## Build y publicación
 
 ```powershell
-pnpm build --filter=meeko-site
-pnpm -F meeko-site run docs:sync
-pnpm -F meeko-site run start
+bun run build --filter=meeko-site
+bun run --filter meeko-site docs:sync
+bun run --filter meeko-site start
 ```
 
 El build genera `.meeko/output/node`; `start` sirve las rutas SSR y los assets. El proceso necesita `DATABASE_URL` y una base ya migrada y sincronizada. En producción, configura la URL en el gestor de secretos del servicio, inicia Node detrás del proxy HTTPS y comprueba `/docs`, `/docs/reference`, `/api/docs/search?q=signal` y `/sitemap.xml` antes de dirigir tráfico. El antiguo despliegue de archivos `dist-static/` no sirve esta versión.
 
 El snapshot se construye con `scripts/sync-docs.mjs` y `publishDocumentation` de `meeko-docs-content`: las guías y la referencia escrita vienen de la base de datos; la referencia combina esas páginas con la taxonomía (`packages/docs-content/src/content/reference-taxonomy.json`) y las declaraciones TypeScript/JSDoc públicas. Una revisión publicada sustituye al texto base del documento. Los tipos y las firmas se generan desde el código del paquete, no se duplican en PostgreSQL como una segunda fuente editable.
 
-La búsqueda consulta el texto del mismo snapshot activo. Los fragmentos que devuelve son texto plano y el cliente los escapa antes de mostrarlos. `/llms.txt`, `/llms-full.txt`, `/sitemap.xml` y `/robots.txt` también salen del servidor Node. `pnpm run test` comprueba la taxonomía contra el código; las reglas de las páginas escritas (símbolos, secciones, ejemplos que compilan) las revisa el informe de salud del dashboard y la compuerta del agente, porque las páginas están en la base.
+La búsqueda consulta el texto del mismo snapshot activo. Los fragmentos que devuelve son texto plano y el cliente los escapa antes de mostrarlos. `/llms.txt`, `/llms-full.txt`, `/sitemap.xml` y `/robots.txt` también salen del servidor Node. `bun run test` comprueba la taxonomía contra el código; las reglas de las páginas escritas (símbolos, secciones, ejemplos que compilan) las revisa el informe de salud del dashboard y la compuerta del agente, porque las páginas están en la base.
 
 ## Servidor MCP
 

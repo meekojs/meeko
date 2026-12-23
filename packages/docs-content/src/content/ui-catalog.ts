@@ -23,7 +23,7 @@ export const uiCatalogPath = 'packages/docs-content/src/content/ui-components.md
 export const uiCatalogGroupsPath = 'packages/docs-content/src/content/ui-catalog.json'
 
 /** The command that writes the catalog; the generated file names it on its first line. */
-export const uiCatalogCommand = 'pnpm skill:catalog'
+export const uiCatalogCommand = 'bun run skill:catalog'
 
 /** The groups of the catalog, in the order they are written. */
 export const uiCatalogGroups = [

@@ -122,7 +122,7 @@ describe('memory-guard', () => {
 	})
 	const high = JSON.stringify({ freeKb: 64 * gb, totalKb: 128 * gb })
 
-	for (const command of ['node scripts/build.mjs', 'pnpm test', 'npx prettier --check .', 'tsx tests/a.test.ts', '$env:CI=1; pnpm -F @meekojs/meeko test', 'pwsh -Command "pnpm run build"', 'C:\\tools\\node.exe -v']) {
+	for (const command of ['node scripts/build.mjs', 'bun run test', 'pnpm test', 'npx prettier --check .', 'tsx tests/a.test.ts', '$env:CI=1; pnpm -F @meekojs/meeko test', 'pwsh -Command "pnpm run build"', 'C:\\tools\\node.exe -v']) {
 		test(`blocks Node launchers when committed memory is low: ${command}`, () => {
 			const reason = runHook('memory-guard.mjs', command, { env: { MEEKO_MEMORY_GUARD_SAMPLE: low } })
 			assert.match(reason ?? '', /3\.1 %/)

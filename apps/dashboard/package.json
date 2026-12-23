@@ -4,14 +4,15 @@
 	"type": "module",
 	"scripts": {
 		"assets": "node ../../packages/docs/scripts/assets.mjs",
-		"build": "pnpm run assets && meeko build .",
-		"check": "pnpm run assets && meeko check .",
+		"build": "bun run assets && meeko build .",
+		"check": "bun run assets && meeko check .",
 		"dev": "node ../../packages/docs/scripts/assets.mjs && meeko dev .",
 		"lint": "eslint .",
 		"monitoring:project": "tsx scripts/monitoring-project.ts",
 		"start": "meeko start .",
+		"styles": "meeko styles .",
 		"test": "tsx --test --test-concurrency=1 tests/*.test.ts",
-		"test:e2e": "pnpm run assets && node --test --test-concurrency=1 tests/*.e2e.mjs"
+		"test:e2e": "bun run assets && node --test --test-concurrency=1 tests/*.e2e.mjs"
 	},
 	"dependencies": {
 		"@meekojs/i18n": "catalog:",

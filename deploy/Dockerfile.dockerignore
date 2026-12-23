@@ -8,7 +8,6 @@
 **/coverage
 **/.vite
 **/*.tsbuildinfo
-.pnpm-store
 .claude
 .codex
 .serena

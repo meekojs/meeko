@@ -4,21 +4,21 @@ Aplicación de documentación de `@meekojs/ui`, construida con Meeko y el propio
 
 ## Desarrollo
 
-Desde la raíz del repositorio, con Node.js 24+ y pnpm 12:
+Desde la raíz del repositorio, con Bun 1.5 y Node.js 24+:
 
 ```powershell
-pnpm install
-pnpm dev:ui
+bun install
+bun run dev:ui
 ```
 
-Esta web escucha en `http://127.0.0.1:4174`. `pnpm dev` inicia los cuatro sitios en paralelo; `pnpm dev:ui` inicia solo esta web.
+Esta web escucha en `http://127.0.0.1:4174`. `bun run dev` inicia los cuatro sitios en paralelo; `bun run dev:ui` inicia solo esta web.
 
-Los componentes son los de `@meekojs/ui` publicado, en la versión del catálogo de pnpm: un cambio suyo se hace en [`meekojs/ui`](https://github.com/meekojs/ui) y llega al subir esa versión.
+Los componentes son los de `@meekojs/ui` publicado, en la versión del catálogo del monorepo: un cambio suyo se hace en [`meekojs/ui`](https://github.com/meekojs/ui) y llega al subir esa versión.
 
 ```powershell
-pnpm -F meeko-ui-site check
-pnpm build --filter=meeko-ui-site
-pnpm -F meeko-ui-site start
+bun run --filter meeko-ui-site check
+bun run build --filter=meeko-ui-site
+bun run --filter meeko-ui-site start
 ```
 
 El build usa el adaptador Node de Meeko y genera `.meeko/output/node`. Para cambiar de adaptador o configurar el dominio, usa `meeko.config.ts` y la guía de despliegue del framework. Estos comandos preparan y sirven el sitio; no lo publican automáticamente.
@@ -59,8 +59,8 @@ Con `DATABASE_URL`, la web cuenta vistas, registra las búsquedas del filtro de 
 Cada guía debe explicar el contrato real, mostrar un ejemplo interactivo, incluir código copiable y documentar props, snippets y eventos relevantes. Mantén los ejemplos sincronizados con la versión instalada de `@meekojs/ui` y actualiza el catálogo al añadir una ruta. Las comprobaciones de tipos validan los componentes vivos; las pruebas de navegador cubren navegación, tema, colores, idiomas y View Transitions, y las de los componentes están en su repositorio.
 
 ```powershell
-pnpm build --filter=meeko-i18n-site --filter=meeko-ui-site
-pnpm -F meeko-ui-site run test:e2e
+bun run build --filter=meeko-i18n-site --filter=meeko-ui-site
+bun run --filter meeko-ui-site test:e2e
 ```
 
 El sitio se migró de `apps/ui-demo` a `apps/ui`; el nombre del paquete de workspace es `meeko-ui-site`.

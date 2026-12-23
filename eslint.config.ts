@@ -37,7 +37,7 @@ export default defineEslint(
 			'.codex/**',
 			'.worktrees/**',
 			'.impeccable/**',
-			'.pnpm-store/**',
+
 			'.serena/**',
 			// Temporary agent scratch tests, ignored by Git.
 			'.hc-reports/**',
@@ -45,7 +45,7 @@ export default defineEslint(
 			'**/*.generated.ts',
 			'**/*.d.meeko.ts',
 			'**/*.bundle.js',
-			// Meeko's own components compiled from their .meeko (`pnpm run builtins`): committed, and a
+			// Meeko's own components compiled from their .meeko (`bun run builtins`): committed, and a
 			// test fails when one is out of date with its source.
 			'**/*.compiled.ts',
 			'**/tests/fixtures/**',

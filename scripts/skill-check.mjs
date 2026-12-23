@@ -3,7 +3,7 @@
 // las versiones y el catálogo generado de `@meekojs/ui`, que sirve el MCP público. También comprueba el manifiesto
 // `catalog.json` de `@meekojs/meeko`, que escribe la misma orden que el catálogo. Las guías (`references/*.md`) viven en la
 // base: su versión y los códigos de diagnóstico los comprueba la compuerta al publicarlas.
-// Uso: `node scripts/skill-check.mjs` (`pnpm skill:check`); sale con 1 y lista los problemas.
+// Uso: `node scripts/skill-check.mjs` (`bun run skill:check`); sale con 1 y lista los problemas.
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -18,7 +18,7 @@ const PLUGIN_MANIFEST = 'plugins/meeko/.claude-plugin/plugin.json'
 const PLUGIN_README = 'plugins/meeko/README.md'
 const CORE_MANIFEST = 'packages/meeko/package.json'
 const CATALOG_FILE = 'packages/docs-content/src/content/ui-components.md'
-const CATALOG_COMMAND = 'pnpm skill:catalog'
+const CATALOG_COMMAND = 'bun run skill:catalog'
 /** El manifiesto de `@meekojs/meeko` (`packages/docs-content/src/content/package-catalog.ts`). */
 const MANIFEST_FILE = 'packages/meeko/catalog.json'
 
@@ -58,7 +58,7 @@ function readTree(folder, extensions) {
 }
 
 /**
- * El catálogo que `pnpm skill:catalog` escribiría ahora y lo que le falta a `catalog.json`, pedidos al generador con el cargador de
+ * El catálogo que `bun run skill:catalog` escribiría ahora y lo que le falta a `catalog.json`, pedidos al generador con el cargador de
  * TypeScript de su paquete.
  */
 function generatedReferences(root) {

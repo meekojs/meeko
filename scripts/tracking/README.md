@@ -10,9 +10,9 @@ Línea de tiempo de los commits de Meeko por versión y por área, con las incid
 Los datos son una foto del momento en que se generan. Para actualizarlos:
 
 ```bash
-pnpm tracking:data <carpeta de salida>                    # lee las incidencias con `gh` (basta el permiso `repo`)
-pnpm tracking:data <carpeta de salida> --issues datos.json  # o de un JSON exportado
-pnpm tracking:data --check                                # sólo comprueba que el roadmap cite incidencias que existen
+bun run tracking:data <carpeta de salida>                    # lee las incidencias con `gh` (basta el permiso `repo`)
+bun run tracking:data <carpeta de salida> --issues datos.json  # o de un JSON exportado
+bun run tracking:data --check                                # sólo comprueba que el roadmap cite incidencias que existen
 ```
 
 El JSON exportado es la salida de `gh issue list -R meekojs/meeko --state all --limit 2000 --json number,title,state,stateReason,labels,createdAt,closedAt,closedByPullRequestsReferences`, o la de `meeko-feedback board --json` (que no distingue fusionada de publicada por la PR: usa el estado «Released» del tablero).

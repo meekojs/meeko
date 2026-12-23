@@ -16,4 +16,4 @@ La orden `npm create meeko` (`pnpm create meeko`, `bun create meeko`, `yarn crea
 
 ## Pruebas
 
-`pnpm -F create-meeko test` construye y ejecuta `tests/cli.test.mjs`, que copia el paquete a una carpeta temporal sin `node_modules` y lo lanza como lo haría npm.
+`bun run --filter create-meeko test` construye y ejecuta `tests/cli.test.mjs`, que copia el paquete a una carpeta temporal sin `node_modules` y lo lanza como lo haría npm.

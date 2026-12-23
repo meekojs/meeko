@@ -14,12 +14,12 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. Los paquetes opciona
 
 ## Apps
 
-| Carpeta          | Filtro de pnpm    | Puerto | Qué es                                                       |
-| ---------------- | ----------------- | ------ | ------------------------------------------------------------ |
-| `apps/meeko`     | `meeko-site`      | 4173   | Web y documentación del framework. Sirve el snapshot activo. |
-| `apps/ui`        | `meeko-ui-site`   | 4174   | Documentación de `@meekojs/ui`.                              |
-| `apps/i18n`      | `meeko-i18n-site` | 4175   | Documentación de `@meekojs/i18n`.                            |
-| `apps/dashboard` | `meeko-dashboard` | 4310   | Administración privada de la documentación y de los errores. |
+| Carpeta          | Filtro (`--filter`) | Puerto | Qué es                                                       |
+| ---------------- | ------------------- | ------ | ------------------------------------------------------------ |
+| `apps/meeko`     | `meeko-site`        | 4173   | Web y documentación del framework. Sirve el snapshot activo. |
+| `apps/ui`        | `meeko-ui-site`     | 4174   | Documentación de `@meekojs/ui`.                              |
+| `apps/i18n`      | `meeko-i18n-site`   | 4175   | Documentación de `@meekojs/i18n`.                            |
+| `apps/dashboard` | `meeko-dashboard`   | 4310   | Administración privada de la documentación y de los errores. |
 
 ## Dependencias entre piezas
 
@@ -38,10 +38,10 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. Los paquetes opciona
 | `meekojs/icon` | `@meekojs/icon` | Iconos de Iconify y SVG propios, resueltos al compilar.                | `apps/ui`                                                                                  |
 | `meekojs/ai`   | `@meekojs/ai`   | Chat con Claude: cliente de servidor y `useChat`. En desarrollo (0.x). | Nadie                                                                                      |
 
-Las webs los instalan de npm, con la versión del catálogo de `pnpm-workspace.yaml`, y su dependencia par `@meekojs/meeko` resuelve al núcleo del workspace: las webs prueban el núcleo de hoy con los paquetes publicados. De cada uno sólo puede haber una instancia, porque dos rompen el contexto y la hidratación:
+Las webs los instalan de npm, con la versión del catálogo del `package.json` raíz, y su dependencia par `@meekojs/meeko` resuelve al núcleo del workspace: las webs prueban el núcleo de hoy con los paquetes publicados. De cada uno sólo puede haber una instancia, porque dos rompen el contexto y la hidratación:
 
-- pnpm crea una copia de un paquete por cada combinación distinta de sus dependencias pares. Las del editor de `@meekojs/ui` (Milkdown y CodeMirror) sólo las declaran `apps/ui` y `apps/dashboard`, que lo usan; `overrides` de `pnpm-workspace.yaml` las quita del contrato de UI para que las cuatro apps compartan la misma copia y las imágenes de las demás no lleven 100 MB del editor.
-- `ls -d node_modules/.pnpm/@meekojs+ui@*` debe dar una sola carpeta tras cambiar una versión.
+- Bun crea una copia de un paquete por cada combinación distinta de sus dependencias pares. Las del editor de `@meekojs/ui` (Milkdown y CodeMirror) sólo las declaran `apps/ui` y `apps/dashboard`, que lo usan: las cuatro apps comparten la misma copia de UI, y `bun install --production --filter <app>` deja los 100 MB del editor fuera de las imágenes de las demás.
+- `ls -d node_modules/.bun/@meekojs+ui@*` debe dar una sola carpeta tras cambiar una versión.
 
 `packages/docs-content` lee del paquete instalado las props, los tipos y el catálogo de `@meekojs/ui`, en un solo módulo: `src/content/ui-package.ts`. Las traducciones de sus descripciones están en `apps/ui/translations/props`. Cómo se publica cada paquete y cómo llega aquí su versión nueva está en [releasing.md](releasing.md#núcleo-y-paquetes-opcionales).
 
@@ -51,7 +51,7 @@ Las webs los instalan de npm, con la versión del catálogo de `pnpm-workspace.y
 
 ## Otras carpetas
 
-- `assets/brand/`: recursos de marca. `meeko-logo.svg` es la fuente de todos los logos: tras editarlo, `pnpm brand:assets` regenera los iconos PNG y las copias del paquete. `meeko-logo.png` es el dibujo original y nada lo usa.
+- `assets/brand/`: recursos de marca. `meeko-logo.svg` es la fuente de todos los logos: tras editarlo, `bun run brand:assets` regenera los iconos PNG y las copias del paquete. `meeko-logo.png` es el dibujo original y nada lo usa.
 - `scripts/`: automatización del monorepo.
 - `deploy/`: despliegue de las webs ([deploy-meekojs.md](deploy-meekojs.md)).
 - `plugins/meeko/`: plugin con el skill para agentes ([agent-skill.md](agent-skill.md)).

@@ -1,6 +1,6 @@
 node_modules/
 .meeko/
 .env
-# Copied from assets/brand by `pnpm run assets`.
+# Copied from assets/brand by `bun run assets`.
 /public/brand/
 /public/fonts/

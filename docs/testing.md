@@ -4,10 +4,10 @@
 
 Ejecuta sólo las pruebas de lo que editaste: los archivos de prueba que tocaste o añadiste y los que cubren directamente el código modificado.
 
-- `pnpm test:changed` las elige y las ejecuta. Opciones: `--base <ref>` para una rama, `--list` para ver el plan, `--no-build`, `--timeout <s>` y `--max-transitive <n>`. Nunca lanza `*.e2e.*` ni la suite completa.
+- `bun run test:changed` las elige y las ejecuta. Opciones: `--base <ref>` para una rama, `--list` para ver el plan, `--no-build`, `--timeout <s>` y `--max-transitive <n>`. Nunca lanza `*.e2e.*` ni la suite completa.
 - A mano, desde el paquete: `node --import tsx --test tests/<archivo>.test.ts`.
 
-No ejecutes la suite completa de un paquete, `pnpm test`, `pnpm verify`, `pnpm e2e` ni `pnpm ci:local` salvo que se pida explícitamente. Si un cambio puede afectar a algo que no probaste, dilo en el resumen en vez de ejecutarlo todo.
+No ejecutes la suite completa de un paquete, `bun run test`, `bun run verify`, `bun run e2e` ni `bun run ci:local` salvo que se pida explícitamente. Si un cambio puede afectar a algo que no probaste, dilo en el resumen en vez de ejecutarlo todo.
 
 ## Cómo escribirlas
 
@@ -20,12 +20,12 @@ No ejecutes la suite completa de un paquete, `pnpm test`, `pnpm verify`, `pnpm e
 
 ## Suites amplias, sólo cuando se pidan
 
-- `pnpm test`: pruebas del núcleo.
-- `pnpm -F <paquete> test`: pruebas de un paquete.
-- `pnpm verify`: pruebas del núcleo y de los scripts, `design:check`, `skill:check`, ejemplos y compilación.
-- `pnpm ci:local`: los jobs de `.github/workflows/ci.yml` y los gates de publicación (`--only package-gates`), normalmente antes de una PR. No se detiene en el primer fallo y resume al final los fallidos y los omitidos por falta de una herramienta (`pwsh`, `bun`, `deno`, Redis). Se acota con `--only checks,core-tests`, `--skip performance`, `--no-build` y `--list`.
-- `pnpm package:smoke` y `pnpm package:workspace-smoke`: humos de los paquetes. Son scripts de Node y no necesitan `pwsh`; los `.ps1` homónimos son envoltorios por compatibilidad.
+- `bun run test`: pruebas del núcleo.
+- `bun run --filter <paquete> test`: pruebas de un paquete.
+- `bun run verify`: pruebas del núcleo y de los scripts, `design:check`, `skill:check`, ejemplos y compilación.
+- `bun run ci:local`: los jobs de `.github/workflows/ci.yml` y los gates de publicación (`--only package-gates`), normalmente antes de una PR. No se detiene en el primer fallo y resume al final los fallidos y los omitidos por falta de una herramienta (`pwsh`, `bun`, `deno`, Redis). Se acota con `--only checks,core-tests`, `--skip performance`, `--no-build` y `--list`.
+- `bun run package:smoke` y `bun run package:workspace-smoke`: humos de los paquetes. Son scripts de Node y no necesitan `pwsh`; los `.ps1` homónimos son envoltorios por compatibilidad.
 
-- `pnpm -F meeko-ui-site run test:e2e` y `pnpm -F meeko-i18n-site run test:e2e`: las webs en el navegador, con `pnpm build` hecho. Los componentes de `@meekojs/ui` se prueban en su repositorio.
+- `bun run --filter meeko-ui-site test:e2e` y `bun run --filter meeko-i18n-site test:e2e`: las webs en el navegador, con `bun run build` hecho. Los componentes de `@meekojs/ui` se prueban en su repositorio.
 
 Los tiempos y el reparto de CI están en [ci-performance.md](ci-performance.md).

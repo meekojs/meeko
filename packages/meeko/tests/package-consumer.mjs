@@ -57,6 +57,9 @@ function write(path, content) {
 	writeFileSync(path, content)
 }
 
+/** pnpm, que usan muchos proyectos con Meeko; este repositorio no lo instala. */
+const pnpm = ['--yes', 'pnpm@12.14.0']
+
 /** Lee un manifiesto JSON. */
 const readManifest = (path) => JSON.parse(readFileSync(path, 'utf8'))
 
@@ -68,8 +71,8 @@ function check(testRoot) {
 	const env = childEnv()
 	const consumer = join(testRoot, 'consumer')
 	mkdirSync(consumer, { recursive: true })
-	// pnpm pack, not npm pack: it replaces the catalog: and workspace: versions, which npm cannot install.
-	const packageName = lastLine(run('pnpm', ['-C', packageRoot, 'pack', '--pack-destination', testRoot], { env, failure: 'No se pudo empaquetar Meeko.', capture: true }))
+	// bun pm pack, not npm pack: it replaces the catalog: and workspace: versions, which npm cannot install.
+	const packageName = lastLine(run('bun', ['pm', 'pack', '--cwd', packageRoot, '--destination', testRoot, '--quiet'], { env, failure: 'No se pudo empaquetar Meeko.', capture: true }))
 	if (!packageName) throw new StepError('No se pudo empaquetar Meeko.')
 	const tarball = join(testRoot, leafName(packageName))
 
@@ -121,8 +124,8 @@ function check(testRoot) {
 	}
 	preparedManifest.dependencies['@meekojs/meeko'] = tarball
 	writeFileSync(preparedManifestPath, `${JSON.stringify(preparedManifest, null, 2)}\n`)
-	run('pnpm', ['-C', prepared, 'install', '--no-frozen-lockfile'], { env, failure: 'No se pudo instalar el proyecto preparado con pnpm.' })
-	run('pnpm', ['-C', prepared, 'run', 'build'], { env, failure: 'Falló el build SSR del proyecto preparado con pnpm.' })
+	run('npx', [...pnpm, '-C', prepared, 'install', '--no-frozen-lockfile'], { env, failure: 'No se pudo instalar el proyecto preparado con pnpm.' })
+	run('npx', [...pnpm, '-C', prepared, 'run', 'build'], { env, failure: 'Falló el build SSR del proyecto preparado con pnpm.' })
 
 	console.log('Consumidor externo: CLI, tipos, Vite e init SSR OK.')
 }

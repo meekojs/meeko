@@ -1,6 +1,6 @@
 // Requests per second, latency and memory of the Node production server, measured on the
-// production build of tests/fixtures/fullstack-consumer. Needs the package built (`pnpm run build`):
-//   pnpm run benchmark:http --seconds 10 --runs 3 --pause 30
+// production build of tests/fixtures/fullstack-consumer. Needs the package built (`bun run build`):
+//   bun run benchmark:http --seconds 10 --runs 3 --pause 30
 // Each scenario gets a fresh server, so its memory is its own. `--consumer` and `--entry` measure a
 // build prepared elsewhere, e.g. a patched entry beside the original one for an A/B comparison.
 //
@@ -11,7 +11,7 @@
 // (`--build base=../base --build control=../base`) shows the noise: a change within it is not one.
 // On a busy machine, compare the CPU time per request, which other processes barely affect.
 //   mkdir ../base && cp -r dist package.json ../base   # before the change
-//   pnpm run build                                      # after it
+//   bun run build                                      # after it
 //   node --import tsx benchmarks/http.ts --build base=../base --build change=. --rounds 3 --scenarios users,api --pause 0
 // `--build [label=]<dir>` is a built @meekojs/meeko (its package.json and dist/), copied into a
 // consumer of its own and built with its own CLI; `--consumer [label=]<dir>` repeats as well.
@@ -277,7 +277,7 @@ async function workspaceDependency(name: string): Promise<string | undefined> {
  * the build measured stays the one there was when the benchmark started.
  */
 async function prepareConsumer(build: string): Promise<{ readonly directory: string; remove(): Promise<void> }> {
-	if (!existsSync(join(build, 'dist/cli.js'))) throw new Error(`${build} is not a built @meekojs/meeko; run pnpm run build first`)
+	if (!existsSync(join(build, 'dist/cli.js'))) throw new Error(`${build} is not a built @meekojs/meeko; run bun run build first`)
 	const project = await createTempProject('http-benchmark')
 	try {
 		await cp(fixture, project.root, { recursive: true })

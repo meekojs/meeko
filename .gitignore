@@ -1,6 +1,5 @@
 .impeccable/
 .meeko/
-.pnpm-store/
 .serena/
 .env
 *.bundle.js
