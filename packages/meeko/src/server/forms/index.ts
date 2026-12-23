@@ -136,9 +136,14 @@ export function formObject(entries: Iterable<[string, FormDataEntryValue]>, file
 			continue
 		}
 		if (list && slot[leaf] === undefined) slot[leaf] = []
-		if (typeof value !== 'string') {
-			if (value.name === '' && value.size === 0) continue
-			if (files === false || (files !== true && !files.has(name))) {
+		const declaredFile = typeof files === 'object' && files.has(name)
+		if (typeof value === 'string') {
+			// workerd reads an empty file input as an empty text.
+			if (value === '' && declaredFile) continue
+		} else {
+			// Bun leaves `name` undefined where the others give an empty string.
+			if (!value.name && value.size === 0) continue
+			if (files !== true && !declaredFile) {
 				rejectedFile = true
 				continue
 			}
