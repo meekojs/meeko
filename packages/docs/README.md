@@ -9,7 +9,7 @@
 - `scripts/assets.mjs` copia el logo y los iconos de `assets/brand/` (raíz del repositorio) al `public/brand/` de la aplicación que lo ejecuta.
 - `scripts/build.mjs` genera declaraciones adyacentes de los componentes externos mediante la CLI de Meeko y el rebase común del monorepo. Las declaraciones se ignoran y se actualizan sólo si cambia su contenido.
 
-`pnpm build` lo prepara después del núcleo y UI. Las aplicaciones también ejecutan su preparación antes de `dev`, `build` y `check`. `meeko.config.ts` del paquete describe las dependencias de sus plantillas durante esa generación.
+`bun run build` lo prepara después del núcleo y UI. Las aplicaciones también ejecutan su preparación antes de `dev`, `build` y `check`. `meeko.config.ts` del paquete describe las dependencias de sus plantillas durante esa generación.
 
 `meeko-docs/site-config` comparte los defaults de tema, origen, documento, cookie y catálogo `shell` de UI e i18n. Cada llamada devuelve objetos nuevos. Cada web mantiene sus módulos en el orden original y define sus catálogos, `global`, rutas y opciones de idioma particulares. `meeko-docs/health` comparte el middleware de `/healthz`; las rutas `server/api/docs/*.post.ts` siguen declarando directamente `defineApiRoute({...})` porque el generador de contratos lee sus schemas en esos archivos.
 

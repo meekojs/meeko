@@ -3,8 +3,8 @@
 // @meekojs/meeko with a line per module (packages/meeko/catalog.json, see src/content/package-catalog.ts), which needs
 // the tags of the repository.
 //
-//   pnpm skill:catalog                  writes both files
-//   pnpm skill:catalog --json           prints the catalog of components it would write and why the manifest is out of
+//   bun run skill:catalog                  writes both files
+//   bun run skill:catalog --json           prints the catalog of components it would write and why the manifest is out of
 //                                       date, without the tags (scripts/skill-check.mjs compares them with the files)
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'

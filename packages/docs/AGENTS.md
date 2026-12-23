@@ -11,4 +11,4 @@ Base documental privada que comparten las webs y la vista previa del dashboard: 
 
 ## Pruebas
 
-`pnpm -F meeko-docs exec tsx --test tests/<archivo>.test.ts`. Un cambio aquí afecta a varias apps: compruébalo al menos en UI e i18n y di qué E2E quedan sin ejecutar.
+`bun run --cwd packages/docs tsx --test tests/<archivo>.test.ts`. Un cambio aquí afecta a varias apps: compruébalo al menos en UI e i18n y di qué E2E quedan sin ejecutar.

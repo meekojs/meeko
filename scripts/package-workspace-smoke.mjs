@@ -4,7 +4,7 @@
 // Windows, macOS y Linux.
 //
 // Uso: node scripts/package-workspace-smoke.mjs [--offline] [--keep]
-//   --offline  instala sin red (el store de pnpm debe contener las dependencias); `-Offline` también se admite.
+//   --offline  instala sin red (la caché de Bun debe contener las dependencias); `-Offline` también se admite.
 //   --keep     conserva el consumidor temporal en vez de eliminarlo, para inspeccionarlo.
 // Termina con código 1 si falla un paso.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -54,7 +54,7 @@ assert.match(formatted, /Save/);
 console.log('All public package entry points and Prettier work with the installed core tarball.');
 `
 
-// Meeko references a module's components by their real path, where pnpm puts the module's own dependencies
+// Meeko references a module's components by their real path, where Bun puts the module's own dependencies
 // (tailwind-variants): through the node_modules/@meekojs/ui link, TypeScript would look for them next to the consumer.
 const componentDeclarations = String.raw`import { readdir, realpath, writeFile } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
@@ -158,7 +158,7 @@ function check(consumerRoot, { offline, keep }) {
 		// The consumer compiles the entry of UI with its own Tailwind: `@import 'tailwindcss'` resolves from it.
 		tailwindcss: '4.3.5',
 	}
-	run('pnpm', ['--dir', join(workspace, core), 'pack', '--pack-destination', tarballs], { env, failure: `Packing failed: ${core}` })
+	run('bun', ['pm', 'pack', '--cwd', join(workspace, core), '--destination', tarballs], { env, failure: `Packing failed: ${core}` })
 	dependencies['@meekojs/meeko'] = `file:../tarballs/meekojs-meeko-${readManifest(join(workspace, core, 'package.json')).version}.tgz`
 	const installed = published.map((name) => readManifest(join(workspace, 'apps/ui/node_modules/@meekojs', name, 'package.json')))
 	for (const { name, version, peerDependencies, peerDependenciesMeta = {} } of installed) {
@@ -181,20 +181,20 @@ function check(consumerRoot, { offline, keep }) {
 	write(join(consumer, 'tsconfig.json'), '{"compilerOptions":{"strict":true,"exactOptionalPropertyTypes":true,"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","skipLibCheck":true}}')
 	write(join(consumer, '.prettierrc.json'), '{"plugins":["@meekojs/meeko/prettier"],"useTabs":true}')
 
-	const pnpm = (args, failure, timeout = quick) => run('pnpm', args, { cwd: consumer, env, failure, timeout })
+	const bun = (args, failure, timeout = quick) => run('bun', args, { cwd: consumer, env, failure, timeout })
 	const node = (script, failure) => run(process.execPath, [script], { cwd: consumer, env, failure, timeout: quick })
 	// A genuinely external consumer cannot rely on workspace resolution or cached registry metadata.
-	pnpm(['install', '--prefer-offline', '--ignore-scripts', ...(offline ? ['--offline'] : [])], 'Consumer installation failed', defaultTimeout)
+	bun(['install', '--linker', 'isolated', '--ignore-scripts', offline ? '--offline' : '--prefer-offline'], 'Consumer installation failed', defaultTimeout)
 	node('smoke.mjs', 'Installed exports smoke failed')
 	node('component-declarations.mjs', 'Installed component declaration inventory failed')
 	// These are the actual adjacent declarations from the tarball, not regenerated app stubs.
-	pnpm(['exec', 'tsc', '--ignoreConfig', '--noEmit', '--strict', '--exactOptionalPropertyTypes', '--allowImportingTsExtensions', '--allowArbitraryExtensions', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', 'component-declarations.ts'], 'Installed UI component declarations do not resolve in strict NodeNext')
+	bun(['run', 'tsc', '--ignoreConfig', '--noEmit', '--strict', '--exactOptionalPropertyTypes', '--allowImportingTsExtensions', '--allowArbitraryExtensions', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', 'component-declarations.ts'], 'Installed UI component declarations do not resolve in strict NodeNext')
 	// TS 7 consumers use skipLibCheck, as in Meeko's generated app configuration. User code stays strict.
-	pnpm(['exec', 'tsc', '--ignoreConfig', '--noEmit', '--strict', '--exactOptionalPropertyTypes', '--skipLibCheck', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', 'main.ts'], 'NodeNext consumer type check failed')
-	pnpm(['exec', 'meeko', 'check', '.'], 'Installed UI check failed')
-	pnpm(['exec', 'prettier', '--write', 'app/pages/index.meeko'], 'The Prettier plugin of the installed core failed from its CLI')
-	pnpm(['exec', 'meeko', 'check', '.'], 'A page formatted by the Prettier plugin of the installed core no longer checks')
-	pnpm(['exec', 'meeko', 'build', '.'], 'Installed UI build failed', defaultTimeout)
+	bun(['run', 'tsc', '--ignoreConfig', '--noEmit', '--strict', '--exactOptionalPropertyTypes', '--skipLibCheck', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', 'main.ts'], 'NodeNext consumer type check failed')
+	bun(['run', 'meeko', 'check', '.'], 'Installed UI check failed')
+	bun(['run', 'prettier', '--write', 'app/pages/index.meeko'], 'The Prettier plugin of the installed core failed from its CLI')
+	bun(['run', 'meeko', 'check', '.'], 'A page formatted by the Prettier plugin of the installed core no longer checks')
+	bun(['run', 'meeko', 'build', '.'], 'Installed UI build failed', defaultTimeout)
 	node('styles-smoke.mjs', 'Installed UI stylesheet smoke failed')
 	node('icon-smoke.mjs', 'Installed icon smoke failed')
 	console.log(keep ? `Workspace package smoke passed: ${consumer}` : 'Workspace package smoke passed.')

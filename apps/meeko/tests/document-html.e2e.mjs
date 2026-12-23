@@ -216,7 +216,7 @@ async function readerJourney(page, problems, base, label) {
 
 test('production: the HTML travels once and every feature of a guide still works', { skip: url ? false : 'DATABASE_URL is not set', timeout: 420_000 }, async (context) => {
 	const { schema, db } = await temporarySnapshot(context)
-	execSync('pnpm run build', { cwd: app, stdio: 'pipe', timeout: 240_000, env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=8192' } })
+	execSync('bun run build', { cwd: app, stdio: 'pipe', timeout: 240_000, env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=8192' } })
 	const base = await serve(context, 'start', schema)
 
 	const response = await fetch(base + guide, { headers: { accept: 'text/html' } })

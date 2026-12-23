@@ -24,7 +24,7 @@ let root: string | undefined
 /** Whether `directory` is the root of the Meeko repository: the workspace and the package `@meekojs/meeko`. */
 function isRepository(directory: string): boolean {
 	const manifest = join(directory, ...packageFolder.split('/'), 'package.json')
-	if (!existsSync(join(directory, 'pnpm-workspace.yaml')) || !existsSync(manifest)) return false
+	if (!existsSync(join(directory, 'bun.lock')) || !existsSync(manifest)) return false
 	try {
 		return (JSON.parse(readFileSync(manifest, 'utf8')) as { name?: unknown }).name === '@meekojs/meeko'
 	} catch {

@@ -22,10 +22,10 @@ try {
   if ($Tarball) {
     $archive = (Resolve-Path -LiteralPath $Tarball).Path
   } else {
-    # pnpm pack runs the package's prepack build. Nothing is published.
-    # pnpm pack, not npm pack: it replaces the catalog: and workspace: versions, which npm cannot install.
-    $filename = (& pnpm -C $packageRoot pack --pack-destination $runRoot | Select-Object -Last 1)
-    if ($LASTEXITCODE -ne 0 -or !$filename) { throw 'pnpm pack failed.' }
+    # bun pm pack runs the package's prepack build. Nothing is published.
+    # bun pm pack, not npm pack: it replaces the catalog: and workspace: versions, which npm cannot install.
+    $filename = (& bun pm pack --cwd $packageRoot --destination $runRoot --quiet | Select-Object -Last 1)
+    if ($LASTEXITCODE -ne 0 -or !$filename) { throw 'bun pm pack failed.' }
     $archive = Join-Path $runRoot (Split-Path -Leaf $filename)
   }
 

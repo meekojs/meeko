@@ -1,5 +1,5 @@
 name: Set up workspace
-description: Instala Node.js 24 y pnpm 12.14.0, dependencias frozen y las cachés necesarias.
+description: Instala Bun (la versión de packageManager) y Node.js 24, dependencias frozen y las cachés necesarias.
 inputs:
   build:
     description: Reutilizar o construir los paquetes del workspace.
@@ -8,22 +8,27 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       with:
-        version: 12.14.0
+        bun-version-file: package.json
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: '24'
-        cache: pnpm
+    - name: Reutilizar los paquetes descargados
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.bun/install/cache
+        key: bun-v1-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        restore-keys: bun-v1-${{ runner.os }}-
     - shell: pwsh
-      run: pnpm install --frozen-lockfile
+      run: bun install --frozen-lockfile
     # La caché de Turborepo se restaura en todos los jobs, pero sólo la guarda un job que construye (`build-workspace`):
     # guardada en el paso final de cualquier job, la reservaba el primero en terminar aunque no hubiera construido
     # nada (3 MB, «0 cached»), y los demás ya no podían escribirla.
     - id: turbo
       shell: pwsh
       run: |
-        "key=turbo-v1-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', 'package.json', 'packages/*/package.json', 'apps/*/package.json') }}-" >> $env:GITHUB_OUTPUT
+        "key=turbo-v1-${{ runner.os }}-${{ hashFiles('bun.lock', 'turbo.json', 'package.json', 'packages/*/package.json', 'apps/*/package.json') }}-" >> $env:GITHUB_OUTPUT
     - name: Reutilizar la caché local de Turborepo
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:

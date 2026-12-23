@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-Meeko es un monorepo pnpm con el framework, `create-meeko` y sus webs. Los paquetes opcionales (`@meekojs/ui`, `i18n`, `icon` y `ai`) tienen su propio repositorio. Aquí está lo que aplica siempre; cada carpeta de `packages/` y `apps/` tiene su propio `AGENTS.md`, y los temas transversales están en `docs/`.
+Meeko es un monorepo de Bun con el framework, `create-meeko` y sus webs. Los paquetes opcionales (`@meekojs/ui`, `i18n`, `icon` y `ai`) tienen su propio repositorio. Aquí está lo que aplica siempre; cada carpeta de `packages/` y `apps/` tiene su propio `AGENTS.md`, y los temas transversales están en `docs/`.
 
 ## Antes de editar
 
@@ -32,28 +32,28 @@ Si cambias algo que estos archivos describen, actualízalos en el mismo commit. 
 
 ## Comandos
 
-Requiere Node.js 24+ y pnpm 12.14.0. En Windows usa PowerShell 7. Ejecuta desde la raíz.
+Requiere Bun 1.5.0 y Node.js 24+. En Windows usa PowerShell 7. Ejecuta desde la raíz.
 
-- `pnpm install`: instala el workspace.
-- `pnpm build`: construye todo; `pnpm build:packages` y `pnpm build:apps` seleccionan.
-- `pnpm dev`: las cuatro apps en paralelo; `pnpm dev:site`, `dev:ui`, `dev:i18n` y `dev:dashboard`, una sola.
-- `pnpm check`: tipos de los paquetes públicos. Para otro, `pnpm -F <paquete> check`. Usa `bun check` si Bun está instalado ([docs/conventions.md](docs/conventions.md#desarrollo-local)).
-- `pnpm test:changed`: sólo las pruebas asociadas a los archivos editados.
-- `pnpm lint` y `pnpm format:check`: lint y formato.
+- `bun install`: instala el workspace.
+- `bun run build`: construye todo; `bun run build:packages` y `bun run build:apps` seleccionan.
+- `bun run dev`: las cuatro apps en paralelo; `bun run dev:site`, `dev:ui`, `dev:i18n` y `dev:dashboard`, una sola.
+- `bun run check`: tipos de los paquetes públicos. Para otro, `bun run --filter <paquete> check`. Usa `bun check` si Bun está instalado ([docs/conventions.md](docs/conventions.md#desarrollo-local)).
+- `bun run test:changed`: sólo las pruebas asociadas a los archivos editados.
+- `bun run lint` y `bun run format:check`: lint y formato.
 
 ## Reglas básicas
 
 - TypeScript, identificadores en inglés y JSDoc público en español. Los imports relativos no llevan `.js`.
 - No edites a mano `dist/` ni archivos generados: cambia su fuente y regenera.
-- Las dependencias externas van siempre por el catálogo de pnpm (`"catalog:"`), nunca con una versión literal.
-- Ejecuta sólo las pruebas de lo que editaste. No lances la suite completa de un paquete, `pnpm test`, `pnpm verify`, `pnpm e2e` ni `pnpm ci:local` salvo que se pida; si algo que no probaste puede verse afectado, dilo.
-- Al subir `@meekojs/ui` en el catálogo o cambiar las entradas públicas del núcleo ejecuta `pnpm skill:catalog`; tras eso, un diagnóstico o una versión, `pnpm skill:check`.
+- Las dependencias externas van siempre por el catálogo del `package.json` raíz (`"catalog:"`), nunca con una versión literal.
+- Ejecuta sólo las pruebas de lo que editaste. No lances la suite completa de un paquete, `bun run test`, `bun run verify`, `bun run e2e` ni `bun run ci:local` salvo que se pida; si algo que no probaste puede verse afectado, dilo.
+- Al subir `@meekojs/ui` en el catálogo o cambiar las entradas públicas del núcleo ejecuta `bun run skill:catalog`; tras eso, un diagnóstico o una versión, `bun run skill:check`.
 
 ## Git y recursos seguros
 
 Los hooks de `.claude/settings.json` (`.claude/hooks/`) aplican parte de estas reglas en Claude Code; Codex debe cumplirlas por su cuenta.
 
-- No uses `--ignored`, `-x` ni `-X` con `git status`, `ls-files` o `clean` en la raíz ni sobre carpetas con `node_modules`: recorren los enlaces de pnpm durante minutos. Usa `git check-ignore -v <ruta>` o limita la orden a un subdirectorio.
+- No uses `--ignored`, `-x` ni `-X` con `git status`, `ls-files` o `clean` en la raíz ni sobre carpetas con `node_modules`: recorren los enlaces de `node_modules` durante minutos. Usa `git check-ignore -v <ruta>` o limita la orden a un subdirectorio.
 - En lecturas automáticas usa `git --no-optional-locks ...`. No interrumpas un git que escribe (`add`, `commit`, `checkout`, `stash`, `worktree` o `status` sin `--no-optional-locks`).
 - Si aparece `.git/index.lock`, no lo borres: avisa al coordinador, que comprueba que no queda ningún `git.exe` escritor vivo antes de quitarlo.
 - No cambies el cwd ni ejecutes herramientas que escanean el disco (Tailwind/oxide, Vite, `find`, git con `--ignored`) fuera de la raíz del proyecto o de un directorio temporal propio: un `process.chdir('D:/')` hizo que el escáner nativo de Tailwind recorriera todo el disco y llegara a 97 GB.

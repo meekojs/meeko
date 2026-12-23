@@ -13,4 +13,4 @@ Documentación de `@meekojs/i18n` (puerto 4175). El detalle está en [README.md]
 
 ## Comandos
 
-`pnpm dev:i18n`, `pnpm -F meeko-i18n-site check` y `pnpm build --filter=meeko-i18n-site`, que genera su build Node.
+`bun run dev:i18n`, `bun run --filter meeko-i18n-site check` y `bun run build --filter=meeko-i18n-site`, que genera su build Node.

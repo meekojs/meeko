@@ -64,7 +64,7 @@
 		{ key: 'status', label: t('monitoring.columns.status') },
 	] satisfies TableColumn<Row>[]
 
-	const registerCommand = 'pnpm -F meeko-dashboard run monitoring:project <nombre>'
+	const registerCommand = 'bun run --filter meeko-dashboard monitoring:project <nombre>'
 </script>
 
 <template>

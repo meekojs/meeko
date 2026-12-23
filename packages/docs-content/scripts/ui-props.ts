@@ -2,7 +2,7 @@
 // A missing or outdated English description is a warning here, so that dev and build go on, and an error in
 // tests/ui-props.test.ts.
 //
-//   pnpm -F meeko-docs-content ui-props
+//   bun run --filter meeko-docs-content ui-props
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 

@@ -1,0 +1,5 @@
+[install]
+# A package only sees the dependencies that it declares.
+linker = "isolated"
+# To take a newer version of a package of our own: `bun update <package> --minimum-release-age-excludes <package>`.
+minimumReleaseAge = "1d"

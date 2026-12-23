@@ -75,7 +75,7 @@ test('the image workflow runs when the build context of an image changes', () =>
 		.exec(images)[1]
 		.match(/'(.*)'/g)
 		.map((path) => path.slice(1, -1))
-	for (const path of ['apps/**', 'packages/**', 'deploy/**', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.base.json', '.github/workflows/images.yml']) {
+	for (const path of ['apps/**', 'packages/**', 'deploy/**', 'package.json', 'bun.lock', 'bunfig.toml', 'tsconfig.base.json', '.github/workflows/images.yml']) {
 		assert.ok(paths.includes(path), `${path} starts the build`)
 	}
 	// What the builds of the image read outside their own folder: the shared scripts and the logo of the sites.
@@ -114,7 +114,7 @@ test('the delivery workflow gives each job the least it needs', () => {
 		assert.match(job(name), /permissions:\n {6}contents: read\n {6}id-token: write\n/)
 		assert.doesNotMatch(job(name), /packages: write/)
 		// These jobs run no code of the repository besides the composite action.
-		assert.doesNotMatch(job(name), /pnpm|setup-workspace|docker /)
+		assert.doesNotMatch(job(name), /setup-bun|\bbun (?:run|install|pm)\b|setup-workspace|docker /)
 	}
 	// Production only follows green gates, published images and their attestations.
 	assert.match(job('deploy'), /^ {4}needs: \[plan, gates, images, attest\]\n {4}if: needs\.plan\.outputs\.mode == 'deploy'\n/m)
@@ -125,7 +125,7 @@ test('the delivery workflow gives each job the least it needs', () => {
 
 test('every image of the delivery is attested before production and the attestation is least-privilege', () => {
 	assert.match(job('attest'), /permissions:\n {6}contents: read\n {6}packages: write\n {6}id-token: write\n {6}attestations: write\n/)
-	assert.doesNotMatch(job('attest'), /environment:|secrets\.|vars\.|checkout|pnpm/)
+	assert.doesNotMatch(job('attest'), /environment:|secrets\.|vars\.|checkout|setup-bun|\bbun (?:run|install|pm)\b/)
 	// One attestation per image, named and digested as the server will verify it, pushed next to the image.
 	assert.match(job('attest'), /matrix:\n {8}image: \$\{\{ fromJSON\(needs\.images\.outputs\.attest\) \}\}\n/)
 	assert.match(job('attest'), /uses: actions\/attest-build-provenance@[0-9a-f]{40} # v[\d.]+\n/)

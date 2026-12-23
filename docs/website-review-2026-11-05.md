@@ -15,7 +15,7 @@ Estado: implementación local integrada; sin commit, publicación de snapshot ni
 
 ## Cobertura y evidencia
 
-`public-routes.generated.json` se genera con `pnpm -F meeko-docs-content inventory`: 1.354 rutas localizadas, 59 fuentes de guía, 172 símbolos curados, 574 generados, 134 compartidos y 612 destinos distintos de referencia.
+`public-routes.generated.json` se genera con `bun run --filter meeko-docs-content inventory`: 1.354 rutas localizadas, 59 fuentes de guía, 172 símbolos curados, 574 generados, 134 compartidos y 612 destinos distintos de referencia.
 
 La revisión automática de fuentes españolas comprobó 59 guías, 172 fichas y 1.274 enlaces: cero rotos. La comprobación de enlaces renderizados hacia fragmentos de guías dio cero fragmentos inexistentes en ambos idiomas. Esto verifica estructura y contratos; no equivale a una revisión editorial individual de las 612 fichas.
 

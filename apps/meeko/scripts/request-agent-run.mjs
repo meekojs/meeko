@@ -3,7 +3,7 @@
 // has the key of the Claude API serves it. Does nothing without DOCS_AGENT_RELEASE_TOKENS, the tokens
 // (weighted by their price) that the runs of the releases may spend in a day.
 //
-//   pnpm -F meeko-site run docs:agent-request
+//   bun run --filter meeko-site docs:agent-request
 import { withContent } from './content.mjs'
 
 const reasons = {

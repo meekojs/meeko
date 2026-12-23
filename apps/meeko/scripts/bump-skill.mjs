@@ -1,16 +1,16 @@
 // Raise the version that the skill for agents declares, without editing the database by hand: after raising
-// the core (`packages/meeko`), `pnpm skill:check` fails on every hand-written file until each one declares the new
+// the core (`packages/meeko`), `bun run skill:check` fails on every hand-written file until each one declares the new
 // major and minor. This publishes one revision per file in the database (the skill documents live there, see
 // docs/agent-skill.md), exports the files to plugins/meeko/skills/meeko and aligns the plugin: its manifest
 // version (the full version of the core) and the version its README declares.
 //
-//   pnpm skill:bump [<version>] [--dry-run] [--database-only]
+//   bun run skill:bump [<version>] [--dry-run] [--database-only]
 //
 // <version> is the full version of the core (by default the one in packages/meeko/package.json; the files only
 // declare its major and minor). --dry-run reports what would change and writes nothing. --database-only only
 // publishes the revisions, for running it where the database lives (the `content` image against the production
 // database, see docs/releasing.md): export afterwards with `skill:export --out`. Needs DATABASE_URL, like
-// pnpm skill:build, and the core already at that version: the publication of each file checks it.
+// bun run skill:build, and the core already at that version: the publication of each file checks it.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

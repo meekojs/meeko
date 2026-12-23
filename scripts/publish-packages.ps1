@@ -55,7 +55,7 @@ function Get-RegistryState([string]$Name, [string]$Version) {
   return 'missing-version'
 }
 
-# The root package.json asks for pnpm in devEngines, and npm 11 refuses to run under it (EBADDEVENGINES):
+# npm publishes ready tarballs and must not read the configuration of the checkout:
 # every npm command runs from the temporary folder, and the tarballs travel as absolute paths.
 # On Windows, npm.ps1 rebuilds its arguments from the text of the calling statement, and inside this
 # function it finds none: npm.cmd (an application, like npm on Linux and macOS) takes them as given.
@@ -171,14 +171,14 @@ try {
     New-Item -ItemType Directory -Force -Path $ArtifactDirectory | Out-Null
     $ArtifactDirectory = (Resolve-Path -LiteralPath $ArtifactDirectory).Path
   }
-  # Every artifact must be ready before the first registry mutation. pnpm resolves workspace:*.
+  # Every artifact must be ready before the first registry mutation. bun pm pack resolves workspace:* and catalog:.
   foreach ($manifest in $pending) {
     $folder = $manifest.folder
     if (!$Trusted) {
-      & pnpm --dir "packages/$folder" pack --pack-destination $ArtifactDirectory
+      & bun pm pack --cwd "packages/$folder" --destination $ArtifactDirectory
       if ($LASTEXITCODE -ne 0) { throw "Packing failed: $folder. Nothing was published." }
     }
-    # The name pnpm gives the tarball: @meekojs/meeko -> meekojs-meeko-<version>.tgz, create-meeko -> create-meeko-<version>.tgz.
+    # The name bun pm pack gives the tarball: @meekojs/meeko -> meekojs-meeko-<version>.tgz, create-meeko -> create-meeko-<version>.tgz.
     $tarball = ($manifest.name -replace '^@', '') -replace '/', '-'
     $path = Join-Path $ArtifactDirectory "$tarball-$version.tgz"
     Assert-Tarball $path $manifest

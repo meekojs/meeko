@@ -1,4 +1,4 @@
-// Derives every copy of the Meeko logo from assets/brand/meeko-logo.svg. Run `pnpm brand:assets` after editing it.
+// Derives every copy of the Meeko logo from assets/brand/meeko-logo.svg. Run `bun run brand:assets` after editing it.
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -22,7 +22,7 @@ export const pngAssets = [
 /** The logo as a module of the package: DevTools and the default error page load no file of their own. */
 function logoModule(svg) {
 	const compact = svg.replace(/>\s+</g, '><').trim()
-	return `/** Meeko's logo. Generated from \`assets/brand/meeko-logo.svg\` by \`pnpm brand:assets\`: do not edit. */\nexport const meekoLogo =\n\t'${compact}'\n`
+	return `/** Meeko's logo. Generated from \`assets/brand/meeko-logo.svg\` by \`bun run brand:assets\`: do not edit. */\nexport const meekoLogo =\n\t'${compact}'\n`
 }
 
 export const readLogo = () => readFile(source, 'utf8')

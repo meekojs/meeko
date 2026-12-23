@@ -7,24 +7,24 @@ Lee y escribe la misma base de datos que el site, a través de `meeko-docs-conte
 ## Arranque
 
 ```powershell
-pnpm install
-pnpm build                     # núcleo, UI y meeko-docs, la primera vez
+bun install
+bun run build                     # núcleo, UI y meeko-docs, la primera vez
 Copy-Item apps/dashboard/.env.example apps/dashboard/.env   # y rellena DATABASE_URL
-pnpm -F meeko-dashboard exec meeko auth hash                # ADMIN_PASSWORD_HASH=…; añade también ADMIN_USERNAME
-pnpm dev:dashboard             # http://127.0.0.1:4310, que pide iniciar sesión
+bun run --cwd apps/dashboard meeko auth hash                # ADMIN_PASSWORD_HASH=…; añade también ADMIN_USERNAME
+bun run dev:dashboard             # http://127.0.0.1:4310, que pide iniciar sesión
 ```
 
 Todas las pantallas exigen la sesión del administrador (véase «F5: autenticación»). Sin `ADMIN_USERNAME` y `ADMIN_PASSWORD_HASH`, el desarrollo arranca pero nadie puede entrar, y la página de inicio de sesión lo explica.
 
-La base debe tener el esquema aplicado (`pnpm -F meeko-site run db:migrate`). Si faltan las tablas o la conexión, cada pantalla muestra el error y cómo resolverlo; el servidor arranca igualmente.
+La base debe tener el esquema aplicado (`bun run --filter meeko-site db:migrate`). Si faltan las tablas o la conexión, cada pantalla muestra el error y cómo resolverlo; el servidor arranca igualmente.
 
-| Comando                                       | Qué hace                                                                                                                                                                                                                                                                                   |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm -F meeko-dashboard run dev`             | Servidor de desarrollo en `127.0.0.1:4310`. Prepara antes los recursos de `meeko-docs` (logo, Inter y declaraciones).                                                                                                                                                                      |
-| `pnpm -F meeko-dashboard run check`           | `meeko check`: tipos de páginas, RPC y contratos.                                                                                                                                                                                                                                          |
-| `pnpm -F meeko-dashboard run test`            | Ejecutor de trabajos, worker de vista previa, procesos hijo que mueren con el dashboard, control de `Host` y reglas del login; con `DATABASE_URL`, también lecturas, revisiones, moderación, métricas, el script hijo y el login sobre HTTP (`tests/auth.test.ts`) en un esquema temporal. |
-| `pnpm -F meeko-dashboard run test:e2e`        | Chrome con Playwright contra un esquema temporal, con una cuenta de prueba: login, navegación y logout (también sin JavaScript); resumen, filtros, detalle y rollback; el editor, la moderación y las métricas. Se salta sin `DATABASE_URL`.                                               |
-| `pnpm -F meeko-dashboard run build` / `start` | Build Node y su servidor. Los trabajos se lanzan desde `scripts/` de la raíz que da `ServerRuntimeContext.root` (la carpeta del proyecto, o `MEEKO_ROOT`), así que `start` funciona desde cualquier carpeta.                                                                               |
+| Comando                                            | Qué hace                                                                                                                                                                                                                                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bun run --filter meeko-dashboard dev`             | Servidor de desarrollo en `127.0.0.1:4310`. Prepara antes los recursos de `meeko-docs` (logo, Inter y declaraciones).                                                                                                                                                                      |
+| `bun run --filter meeko-dashboard check`           | `meeko check`: tipos de páginas, RPC y contratos.                                                                                                                                                                                                                                          |
+| `bun run --filter meeko-dashboard test`            | Ejecutor de trabajos, worker de vista previa, procesos hijo que mueren con el dashboard, control de `Host` y reglas del login; con `DATABASE_URL`, también lecturas, revisiones, moderación, métricas, el script hijo y el login sobre HTTP (`tests/auth.test.ts`) en un esquema temporal. |
+| `bun run --filter meeko-dashboard test:e2e`        | Chrome con Playwright contra un esquema temporal, con una cuenta de prueba: login, navegación y logout (también sin JavaScript); resumen, filtros, detalle y rollback; el editor, la moderación y las métricas. Se salta sin `DATABASE_URL`.                                               |
+| `bun run --filter meeko-dashboard build` / `start` | Build Node y su servidor. Los trabajos se lanzan desde `scripts/` de la raíz que da `ServerRuntimeContext.root` (la carpeta del proyecto, o `MEEKO_ROOT`), así que `start` funciona desde cualquier carpeta.                                                                               |
 
 ## Variables de entorno
 
@@ -57,8 +57,8 @@ Las respuestas llevan `noindex`, una CSP sin scripts externos y `frame-ancestors
 
 Las aplicaciones Meeko envían sus errores del servidor y del navegador al dashboard con `MEEKO_MONITORING_URL` y `MEEKO_MONITORING_KEY` (desde `@meekojs/meeko` 1.16; véase `docs/framework-server.md`, «Monitorización de errores»). La pantalla **Errores** (`/errors`) los muestra.
 
-1. Aplica la migración `009_monitoring` (`pnpm -F meeko-site run db:migrate`).
-2. Registra la aplicación: `pnpm -F meeko-dashboard run monitoring:project <nombre>`. Escribe una sola vez las dos variables que hay que añadir al entorno de la aplicación; la base guarda sólo el SHA-256 de la clave, así que una clave perdida es un proyecto nuevo. Con `MEEKO_PUBLIC_ORIGIN` definido, la URL sale completa.
+1. Aplica la migración `009_monitoring` (`bun run --filter meeko-site db:migrate`).
+2. Registra la aplicación: `bun run --filter meeko-dashboard monitoring:project <nombre>`. Escribe una sola vez las dos variables que hay que añadir al entorno de la aplicación; la base guarda sólo el SHA-256 de la clave, así que una clave perdida es un proyecto nuevo. Con `MEEKO_PUBLIC_ORIGIN` definido, la URL sale completa.
 3. `POST /api/monitoring/ingest` valida el lote con `shared/schemas/monitoring.ts` (como mucho 100 errores, textos acotados), responde `401 INVALID_KEY` igual para una clave desconocida que para una ausente y limita a 120 lotes por minuto e IP.
 
 Cada error se agrupa por proyecto, entorno y huella en `monitoring_issues`. La huella la calcula el núcleo y no cambia entre despliegues: ignora la línea, los directorios y el hash de contenido de los archivos construidos, también en el mensaje de un error sin pila, como un chunk que no carga. Los problemas ya guardados conservan su huella, así que un fallo agrupado así abre uno nuevo una sola vez ([#533](https://github.com/meekojs/meeko/issues/533)). Cada problema guarda su última muestra (mensaje, pila, versión, plataforma, `requestId` y, en los del navegador, la ruta de la página) y el total; `monitoring_issue_days` guarda cuántas veces ocurrió cada día (UTC). La hora es la del dashboard, no la del lote. Un problema resuelto que vuelve a ocurrir se reabre; uno ignorado sigue ignorado. Cada proyecto abre como mucho 500 problemas nuevos en 24 horas (`maxNewIssuesPerDay`): cualquier visitante puede enviar errores del navegador inventados, así que, pasado el tope, sólo suman los que ya existen. El núcleo quita antes de enviar la query y el fragmento de las URL y las direcciones de correo del mensaje y de la pila.
@@ -79,7 +79,7 @@ Con `MEEKO_MONITORING_SAMPLE` (de `0` a `1`, desde `@meekojs/meeko` 2.0), la apl
 
 Se conecta con OAuth (`mcpOAuthServer` de Meeko, en `server/dashboard/mcp.ts`), sin claves que crear ni copiar:
 
-1. Aplica la migración `023_mcp_oauth` (`pnpm -F meeko-site run db:migrate`; el release de una entrega lo hace solo).
+1. Aplica la migración `023_mcp_oauth` (`bun run --filter meeko-site db:migrate`; el release de una entrega lo hace solo).
 2. En claude.ai, **Ajustes → Conectores → Añadir conector personalizado**, con la URL `https://dashboard.meekojs.com/api/mcp`. Sale en la web, el escritorio, el móvil, Claude Code y las tareas en la nube. Solo en Claude Code, sin claude.ai: `claude mcp add --scope user --transport http meeko-dashboard https://dashboard.meekojs.com/api/mcp`, y `/mcp` para conectarlo.
 3. El cliente abre el dashboard en el navegador: inicia sesión si hace falta y acepta en la página de consentimiento.
 
@@ -206,7 +206,7 @@ Una cuenta de administrador con las piezas de Meeko, sin Cloudflare Access: `ver
 1. Genera el hash. Pide la contraseña dos veces sin mostrarla y escribe en stdout solo la línea del hash:
 
    ```powershell
-   pnpm -F meeko-dashboard exec meeko auth hash
+   bun run --cwd apps/dashboard meeko auth hash
    ```
 
 2. Guárdala junto al usuario en `apps/dashboard/.env` (desarrollo, no versionado) o en los secretos del despliegue (`dashboard.env` del proyecto compose, véase `docs/deploy-meekojs.md`): `ADMIN_USERNAME=…` y `ADMIN_PASSWORD_HASH=scrypt$131072$8$1$…`. **Nunca** escribas credenciales ni hashes reales en archivos versionados; `.env.example` solo lleva el formato.
@@ -255,13 +255,13 @@ Un valor no válido (una duración, un límite, un `SameSite` o el hash) detiene
 
 `007_dashboard_session_users.sql` (Meeko 1.15) añade a `dashboard_sessions` las columnas opcionales `subject_id` (el dueño de la sesión, con índice), `idle_ms` (la inactividad propia de una sesión; el dashboard no la usa) y `user_agent` (el dispositivo); `last_seen_at`, que ya existía, pasa a leerla `SessionManager`. Es aditiva y no reescribe filas:
 
-- **Orden del despliegue.** Aplícala con `pnpm -F meeko-site run db:migrate` y después despliega: la versión anterior del dashboard sigue funcionando con las columnas nuevas, así que el paso se puede deshacer, pero la nueva no arranca en producción sin ellas.
+- **Orden del despliegue.** Aplícala con `bun run --filter meeko-site db:migrate` y después despliega: la versión anterior del dashboard sigue funcionando con las columnas nuevas, así que el paso se puede deshacer, pero la nueva no arranca en producción sin ellas.
 - **Sesiones abiertas.** Las anteriores a la migración siguen siendo válidas, con el usuario vacío, y terminan por inactividad o caducidad como antes; no se pueden listar ni revocar por usuario (`revokeAll`, `listSessions`) hasta que el administrador vuelva a iniciar sesión. Nadie tiene que hacerlo para seguir trabajando.
 - **Sin cambios de variables.** `DASHBOARD_SESSION_IDLE` y los límites de inicio de sesión se leen igual; sólo cambia quién aplica la inactividad.
 
 `008_dashboard_session_signed_in.sql` (Meeko 1.15) añade a `dashboard_sessions` la columna opcional `signed_in_at`: el inicio de sesión, que `SessionInfo.signedInAt` enseña y que, a diferencia de `created_at`, la rotación conserva. Es aditiva y no reescribe filas:
 
-- **Orden del despliegue.** Da igual: el driver comprueba la columna en su primera consulta y, sin ella, ni la lee ni la escribe, así que esta versión arranca y funciona con o sin la 008, y la anterior ignora la columna. Lo recomendable sigue siendo aplicarla antes (`pnpm -F meeko-site run db:migrate`); un proceso que arrancó sin ella no la usa hasta que se reinicia. La comprobación de arranque no la exige.
+- **Orden del despliegue.** Da igual: el driver comprueba la columna en su primera consulta y, sin ella, ni la lee ni la escribe, así que esta versión arranca y funciona con o sin la 008, y la anterior ignora la columna. Lo recomendable sigue siendo aplicarla antes (`bun run --filter meeko-site db:migrate`); un proceso que arrancó sin ella no la usa hasta que se reinicia. La comprobación de arranque no la exige.
 - **Sesiones abiertas.** Las anteriores (o las de un proceso sin la columna) tienen `signed_in_at` vacío y toman `created_at` como inicio de sesión; su primera rotación lo guarda así.
 
 ### Pruebas

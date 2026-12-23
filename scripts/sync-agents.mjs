@@ -139,7 +139,7 @@ if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? '')).href) {
 	const check = process.argv.includes('--check')
 	const stale = await syncAgents({ check })
 	if (check && stale.length > 0) {
-		console.error(`Agentes de Claude desactualizados; ejecuta pnpm agents:sync:\n${stale.join('\n')}`)
+		console.error(`Agentes de Claude desactualizados; ejecuta bun run agents:sync:\n${stale.join('\n')}`)
 		process.exitCode = 1
 	} else {
 		console.log(stale.length > 0 ? `Actualizados:\n${stale.join('\n')}` : 'Agentes de Claude sincronizados.')

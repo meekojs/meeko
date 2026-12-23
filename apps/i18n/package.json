@@ -9,6 +9,7 @@
 		"lint": "eslint .",
 		"preview": "meeko preview .",
 		"start": "meeko start .",
+		"styles": "meeko styles .",
 		"test:e2e": "node --test tests/*.e2e.mjs"
 	},
 	"dependencies": {

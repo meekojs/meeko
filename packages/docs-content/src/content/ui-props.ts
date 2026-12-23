@@ -132,7 +132,7 @@ export function uiPropsModule(tables: UIPropTables['tables']): string {
 			.map((component) => `\t\t${component}: [\n${rows(tables[name][component]!)}\t\t],\n`)
 			.join('')}\t},\n`
 	return [
-		'// Generado a partir del JSDoc de @meekojs/ui y de apps/ui/translations por `pnpm -F meeko-docs-content ui-props`, que',
+		'// Generado a partir del JSDoc de @meekojs/ui y de apps/ui/translations por `bun run --filter meeko-docs-content ui-props`, que',
 		'// ejecutan dev, build y check de apps/ui; git lo ignora. Para cambiar una tabla, cambia el JSDoc de las props del',
 		'// componente (su types.ts) y su traducción.',
 		`export const uiComponentProps = {\n${locale('en')}${locale('es')}} as const\n`,

@@ -12,7 +12,7 @@ const tolerance = 8
 
 for (const { file, render } of textAssets) {
 	test(`${file} matches the logo`, async () => {
-		assert.equal(String(await committed(file)), render(await readLogo()), 'run pnpm brand:assets')
+		assert.equal(String(await committed(file)), render(await readLogo()), 'run bun run brand:assets')
 	})
 }
 
@@ -22,7 +22,7 @@ for (const { file, size } of pngAssets) {
 		assert.equal(actual.length, expected.length)
 		assert.ok(
 			actual.every((value, index) => Math.abs(value - expected[index]) <= tolerance),
-			'run pnpm brand:assets',
+			'run bun run brand:assets',
 		)
 	})
 }

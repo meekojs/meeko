@@ -1,5 +1,5 @@
 // Hook PreToolUse (Bash y PowerShell): red de seguridad contra el agotamiento de la memoria comprometida.
-// Si la memoria comprometida libre baja del umbral, bloquea órdenes nuevas de Node (node, pnpm, npx, tsx...)
+// Si la memoria comprometida libre baja del umbral, bloquea órdenes nuevas de Node (node, bun, npx, tsx...)
 // y lista los procesos con más memoria privada. Solo consulta el sistema cuando la orden lanza Node.
 //
 // Variables de entorno:
@@ -10,7 +10,7 @@ import { freemem, totalmem } from 'node:os'
 
 import { deny, readHookInput, visitSegments } from './shell.mjs'
 
-const NODE_COMMANDS = new Set(['corepack', 'node', 'npm', 'npx', 'pnpm', 'pnpx', 'tsx', 'vite', 'vitest'])
+const NODE_COMMANDS = new Set(['bun', 'bunx', 'corepack', 'node', 'npm', 'npx', 'pnpm', 'pnpx', 'tsx', 'vite', 'vitest'])
 const DEFAULT_THRESHOLD = 10
 const QUERY_TIMEOUT_MS = 5000
 
@@ -84,7 +84,7 @@ export function memoryReason(sample, threshold) {
 		if (percent >= threshold) return null
 		lines.push(`Bloqueado por .claude/hooks/memory-guard.mjs: la memoria comprometida libre es ${gigabytes(sample.freeKb * 1024)} de ${gigabytes(sample.totalKb * 1024)} (${percent.toFixed(1)} %), por debajo del umbral del ${threshold} %.`)
 	}
-	lines.push('No lances procesos nuevos de node, pnpm, npx ni tsx hasta liberar memoria; con el sistema agotado fallan git, PowerShell y los propios agentes.')
+	lines.push('No lances procesos nuevos de node, bun, npx ni tsx hasta liberar memoria; con el sistema agotado fallan git, PowerShell y los propios agentes.')
 	const processes = sample.processes ?? []
 	if (processes.length) {
 		lines.push('Procesos con más memoria privada:')

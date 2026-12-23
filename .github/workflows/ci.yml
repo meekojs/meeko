@@ -75,8 +75,8 @@ jobs:
               - '.prettierignore'
               - 'eslint.config.ts'
               - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
+              - 'bun.lock'
+              - 'bunfig.toml'
               - 'prettier.config.ts'
               - 'scripts/**'
               - 'tsconfig.base.json'
@@ -168,25 +168,25 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
-          pnpm run test:packages 2>&1 | Tee-Object -FilePath .meeko/ci-logs/packages.log
+          bun run test:packages 2>&1 | Tee-Object -FilePath .meeko/ci-logs/packages.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test public documentation site
-        run: pnpm -F meeko-site run test
+        run: bun run --filter meeko-site test
       - name: Test public UI site
-        run: pnpm -F meeko-ui-site run test
+        run: bun run --filter meeko-ui-site test
       - name: Test documentation content package
-        run: pnpm -F meeko-docs-content run test
+        run: bun run --filter meeko-docs-content test
       - name: Test shared documentation module
-        run: pnpm -F meeko-docs run test
+        run: bun run --filter meeko-docs test
       # Without DATABASE_URL the integration tests and the browser E2E of the dashboard are skipped.
       - name: Check and test the documentation dashboard
-        run: pnpm -F meeko-dashboard run check && pnpm -F meeko-dashboard run test
+        run: bun run --filter meeko-dashboard check && bun run --filter meeko-dashboard test
       - name: Node adapter conformance
         if: needs.changes.outputs.core == 'true'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
-          pnpm run conformance:node 2>&1 | Tee-Object -FilePath .meeko/ci-logs/conformance-node.log
+          bun run conformance:node 2>&1 | Tee-Object -FilePath .meeko/ci-logs/conformance-node.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Diagnostic logs on failure
         if: failure()
@@ -215,26 +215,26 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
           $env:MEEKO_E2E_ARTIFACTS = Join-Path $PWD '.meeko/ci-logs/browser-artifacts'
-          pnpm -F @meekojs/meeko run e2e:prepared 2>&1 | Tee-Object -FilePath .meeko/ci-logs/browser-e2e.log
+          bun run --filter @meekojs/meeko e2e:prepared 2>&1 | Tee-Object -FilePath .meeko/ci-logs/browser-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Pilot multimotor E2E
         shell: pwsh
         run: |
           $env:MEEKO_E2E_ARTIFACTS = Join-Path $PWD '.meeko/ci-logs/browser-artifacts'
-          pnpm run pilot:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/pilot-e2e.log
+          bun run pilot:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/pilot-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - run: pnpm run package:smoke
+      - run: bun run package:smoke
       - name: Installed workspace packages consumer
         shell: pwsh
         run: |
-          pnpm run package:workspace-smoke 2>&1 | Tee-Object -FilePath .meeko/ci-logs/workspace-consumer.log
+          bun run package:workspace-smoke 2>&1 | Tee-Object -FilePath .meeko/ci-logs/workspace-consumer.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Pack public artifact
         shell: pwsh
         working-directory: packages/meeko
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-artifacts | Out-Null
-          pnpm pack --pack-destination .meeko/ci-artifacts
+          bun pm pack --destination .meeko/ci-artifacts
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Full-stack tarball consumer and browser
         shell: pwsh
@@ -272,13 +272,10 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
-      - run: pnpm lint
+      - run: bun run lint
       # `bun check` comprueba los tipos de los paquetes; MEEKO_TYPECHECK=bun falla si falta en vez de volver a tsc.
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.5.0
       - name: Check every public package and application
-        run: pnpm run check && pnpm run check:apps
+        run: bun run check && bun run check:apps
         env:
           MEEKO_TYPECHECK: bun
 
@@ -303,7 +300,7 @@ jobs:
       # permissions) was seen by no gate. `verify` (shard 1) runs the same suite on Windows; this step covers Ubuntu.
       - name: Scripts tests
         if: runner.os == 'Linux'
-        run: pnpm run test:scripts
+        run: bun run test:scripts
 
   verify:
     name: Verify package (${{ matrix.shard }}/4)
@@ -326,17 +323,13 @@ jobs:
         with:
           build: 'true'
       # Sólo el primer shard comprueba tipos (scripts/verify-prepared.mjs): con `bun check`, y sin volver a tsc si falta Bun.
-      - if: matrix.shard == 1
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.5.0
       - name: Verify package
         shell: pwsh
         env:
           MEEKO_TYPECHECK: ${{ matrix.shard == 1 && 'bun' || 'auto' }}
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
-          pnpm run verify:prepared 2>&1 | Tee-Object -FilePath .meeko/ci-logs/verify.log
+          bun run verify:prepared 2>&1 | Tee-Object -FilePath .meeko/ci-logs/verify.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Diagnostic log on failure
         if: failure()
@@ -364,19 +357,19 @@ jobs:
       - run: node packages/meeko/node_modules/playwright-core/cli.js install chromium
       # Antes que las pruebas: arrancan su salida, y markdown-editor.e2e.mjs lee la de las dos.
       - name: Build the sites
-        run: pnpm -F meeko-i18n-site run build && pnpm -F meeko-ui-site run build
+        run: bun run --filter meeko-i18n-site build && bun run --filter meeko-ui-site build
       - name: i18n public site E2E
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
           $env:MEEKO_CHROME_PATH = node -p "require('./apps/i18n/node_modules/playwright-core').chromium.executablePath()"
-          pnpm -F meeko-i18n-site run test:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/i18n-site-e2e.log
+          bun run --filter meeko-i18n-site test:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/i18n-site-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: UI public site E2E
         shell: pwsh
         run: |
           $env:MEEKO_CHROME_PATH = node -p "require('./apps/ui/node_modules/playwright-core').chromium.executablePath()"
-          pnpm -F meeko-ui-site run test:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/ui-site-e2e.log
+          bun run --filter meeko-ui-site test:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/ui-site-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Diagnostic logs on failure
         if: failure()
@@ -450,7 +443,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - run: node packages/meeko/node_modules/playwright-core/cli.js install chromium
       - name: Measure and compare reproducible performance budgets
-        run: pnpm -F @meekojs/meeko run benchmark:budget
+        run: bun run --filter @meekojs/meeko benchmark:budget
         env:
           MEEKO_BROWSER_CHANNEL: chromium
       - name: Performance report
@@ -482,7 +475,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - name: Measure main and the pull request in alternating rounds
         continue-on-error: true
-        run: pnpm -F @meekojs/meeko run benchmark:http:base --base HEAD^1 --summary "$GITHUB_STEP_SUMMARY"
+        run: bun run --filter @meekojs/meeko benchmark:http:base --base HEAD^1 --summary "$GITHUB_STEP_SUMMARY"
       - name: HTTP performance report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -518,7 +511,7 @@ jobs:
         run: |
           mkdir -p .meeko/ci-logs
           set -o pipefail
-          pnpm -F @meekojs/meeko exec tsx --test tests/redis.integration.ts tests/auth-redis.integration.ts 2>&1 | tee .meeko/ci-logs/redis.log
+          bun run --cwd packages/meeko tsx --test tests/redis.integration.ts tests/auth-redis.integration.ts 2>&1 | tee .meeko/ci-logs/redis.log
         env:
           MEEKO_REDIS_URL: redis://127.0.0.1:6379
       - name: Redis diagnostic log on failure
@@ -545,9 +538,6 @@ jobs:
           persist-credentials: false
       - id: workspace
         uses: ./.github/actions/setup-workspace
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.5.0
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: 2.9.8
@@ -556,7 +546,7 @@ jobs:
         run: |
           mkdir -p .meeko/ci-logs
           set -o pipefail
-          pnpm run conformance:bun 2>&1 | tee .meeko/ci-logs/conformance-bun.log
+          bun run conformance:bun 2>&1 | tee .meeko/ci-logs/conformance-bun.log
         env:
           MEEKO_CONFORMANCE_REQUIRE: bun
       - name: Deno adapter conformance
@@ -564,7 +554,7 @@ jobs:
         run: |
           mkdir -p .meeko/ci-logs
           set -o pipefail
-          pnpm run conformance:deno 2>&1 | tee .meeko/ci-logs/conformance-deno.log
+          bun run conformance:deno 2>&1 | tee .meeko/ci-logs/conformance-deno.log
         env:
           MEEKO_CONFORMANCE_REQUIRE: deno
       # wrangler (devDependency) brings workerd; D1 and Durable Objects run locally.
@@ -573,7 +563,7 @@ jobs:
         run: |
           mkdir -p .meeko/ci-logs
           set -o pipefail
-          pnpm run conformance:workerd 2>&1 | tee .meeko/ci-logs/conformance-workerd.log
+          bun run conformance:workerd 2>&1 | tee .meeko/ci-logs/conformance-workerd.log
         env:
           MEEKO_CONFORMANCE_REQUIRE: workerd
           WRANGLER_SEND_METRICS: 'false'
@@ -615,7 +605,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
-      - run: pnpm format:check
+      - run: bun run format:check
       - name: Empaquetar y comprobar los dos tarballs
         shell: pwsh
         run: ./scripts/publish-packages.ps1 -PackOnly -ExpectedVersion $env:RELEASE_VERSION -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'npm-tarballs')

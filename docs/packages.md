@@ -8,7 +8,7 @@
 
 Las herramientas viven también en repositorios propios y consumen el núcleo por sus subrutas públicas (`@meekojs/meeko/eslint`, `/prettier`, `/vscode` y `/devtools`, más `/grammar` y `/package.json` para la extensión): `meekojs/eslint-plugin` (`@meekojs/eslint-plugin`), `meekojs/prettier-plugin` (`@meekojs/prettier-plugin`), `meekojs/vscode` (la extensión de VS Code) y `meekojs/devtools` (la extensión de Chrome). Este workspace usa las versiones publicadas de los plugins para su lint y su formato.
 
-Desde la raíz, `pnpm build` construye los paquetes en orden de dependencias y `pnpm check` comprueba sus tipos. Los tres paquetes compartieron el número de versión del núcleo de `1.8.0`, la primera publicada, a `2.7.0`; desde entonces cada uno se publica desde su repositorio con su propio ciclo. Todos declaran `@meekojs/meeko` `>=2 <3` en `peerDependencies`.
+Desde la raíz, `bun run build` construye los paquetes en orden de dependencias y `bun run check` comprueba sus tipos. Los tres paquetes compartieron el número de versión del núcleo de `1.8.0`, la primera publicada, a `2.7.0`; desde entonces cada uno se publica desde su repositorio con su propio ciclo. Todos declaran `@meekojs/meeko` `>=2 <3` en `peerDependencies`.
 
 ## Entradas de compatibilidad del núcleo
 

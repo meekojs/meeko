@@ -111,15 +111,15 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
-      - run: pnpm format:check
-      - run: pnpm design:check
-      - run: pnpm lint
-      - run: pnpm check:apps
-      - run: pnpm -F meeko-dashboard run check
+      - run: bun run format:check
+      - run: bun run design:check
+      - run: bun run lint
+      - run: bun run check:apps
+      - run: bun run --filter meeko-dashboard check
       # Sin DATABASE_URL las pruebas de integración se saltan; nunca apuntan a producción.
-      - run: pnpm -F meeko-site run test
-      - run: pnpm -F meeko-docs-content run test
-      - run: pnpm -F meeko-docs run test
+      - run: bun run --filter meeko-site test
+      - run: bun run --filter meeko-docs-content test
+      - run: bun run --filter meeko-docs test
 
   images:
     name: Imágenes en GHCR

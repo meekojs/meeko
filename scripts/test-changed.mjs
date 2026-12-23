@@ -1,4 +1,4 @@
-// pnpm test:changed: ejecuta sólo las pruebas asociadas a los archivos editados.
+// bun run test:changed: ejecuta sólo las pruebas asociadas a los archivos editados.
 //
 // Uso: node scripts/test-changed.mjs [--base <ref>] [--list] [--no-build] [--timeout <segundos>] [rutas...]
 //   (sin argumentos)  archivos cambiados respecto a HEAD: staged, unstaged y sin seguimiento.
@@ -323,15 +323,15 @@ export async function main(argv = process.argv.slice(2), root = resolve(dirname(
 		const files = [...map.keys()].map((test) => relative(cwd, join(root, test)))
 		const label = pkg.dir === '.' ? 'scripts' : pkg.dir
 		if (options.build && pkg.builds && needsBuild(root, [...map.keys()])) {
-			console.log(`\n> ${label}: pnpm -F ${pkg.name} build`)
-			if (run('pnpm', ['-F', pkg.name, 'build'], root, options.timeout) !== 0) {
+			console.log(`\n> ${label}: bun run --filter ${pkg.name} build`)
+			if (run('bun', ['run', '--filter', pkg.name, 'build'], root, options.timeout) !== 0) {
 				failures.push(`${label} (build)`)
 				continue
 			}
 		}
 		const [command, ...rest] = pkg.runner
 		console.log(`\n> ${label}: ${pkg.runner.join(' ')} ${files.length} archivo(s)`)
-		const status = command === 'node' ? run(process.execPath, [...rest, ...files], cwd, options.timeout) : run('pnpm', ['exec', command, ...rest, ...files], cwd, options.timeout)
+		const status = command === 'node' ? run(process.execPath, [...rest, ...files], cwd, options.timeout) : run('bun', ['run', command, ...rest, ...files], cwd, options.timeout)
 		executed.push({ label, count: files.length, status })
 		if (status !== 0) failures.push(label)
 	}

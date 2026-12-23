@@ -2,7 +2,7 @@
 // edits through the Claude API, and the gate publishes what passes its checks and keeps the rest as
 // drafts. It first takes up what the last run left unfinished. Needs DATABASE_URL and ANTHROPIC_API_KEY (DOCS_AGENT_MODEL picks another model).
 //
-//   pnpm -F meeko-site run docs:agent [--dry-run] [--no-publish] [--trigger <name>] [--if-configured] [--requests | --review]
+//   bun run --filter meeko-site docs:agent [--dry-run] [--no-publish] [--trigger <name>] [--if-configured] [--requests | --review]
 //
 // --dry-run only reports what the gate would decide; --no-publish stores the revisions without
 // rendering a snapshot; --if-configured exits 0 without a key, so a release step can always call it.

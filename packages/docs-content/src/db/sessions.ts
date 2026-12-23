@@ -147,9 +147,9 @@ export function dashboardSessionDriver(db: Queryable): SqlSessionDriver {
 export async function dashboardSessionSchemaProblem(db: Queryable): Promise<string | undefined> {
 	const result = await db.query<{ column_name: string }>(`SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'dashboard_sessions'`)
 	const present = new Set(result.rows.map((row) => row.column_name))
-	if (present.size === 0) return 'Falta la tabla dashboard_sessions: aplica las migraciones del paquete meeko-docs-content (005_dashboard_auth y 007_dashboard_session_users) con `pnpm -F meeko-site run db:migrate`.'
+	if (present.size === 0) return 'Falta la tabla dashboard_sessions: aplica las migraciones del paquete meeko-docs-content (005_dashboard_auth y 007_dashboard_session_users) con `bun run --filter meeko-site db:migrate`.'
 	const missing = requiredColumns.filter((column) => !present.has(column))
-	if (missing.length) return `A dashboard_sessions le faltan las columnas ${missing.join(', ')}: aplica la migración 007_dashboard_session_users con \`pnpm -F meeko-site run db:migrate\` antes de arrancar esta versión del dashboard.`
+	if (missing.length) return `A dashboard_sessions le faltan las columnas ${missing.join(', ')}: aplica la migración 007_dashboard_session_users con \`bun run --filter meeko-site db:migrate\` antes de arrancar esta versión del dashboard.`
 	return undefined
 }
 

@@ -39,7 +39,7 @@ export interface KnownSubpath {
 /**
  * Label and description of the known subpaths, in reading order. A subpath that the package adds
  * later still gets a group, after these, with a generic description, and fails the check of the manifest
- * (`pnpm skill:check`) until it has an entry here. `./internal` and `./builtins/*`, which only compiled
+ * (`bun run skill:check`) until it has an entry here. `./internal` and `./builtins/*`, which only compiled
  * components import, have none: neither the reference nor the manifest lists them.
  */
 export const knownSubpaths: Readonly<Record<string, KnownSubpath>> = {

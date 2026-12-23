@@ -39,7 +39,7 @@ const journeys = [
 
 test('links navigate in the client between the root layouts, also from a 404', { skip: process.env.DATABASE_URL ? false : 'DATABASE_URL is not set', timeout: 240_000 }, async (context) => {
 	// The production build: with `meeko dev`, import.meta.hot lets two <UIApp> overlap as an HMR handover.
-	execSync('pnpm run build', { cwd: app, stdio: 'pipe', timeout: 180_000, env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=8192' } })
+	execSync('bun run build', { cwd: app, stdio: 'pipe', timeout: 180_000, env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=8192' } })
 	const httpPort = await port()
 	const server = spawn(process.execPath, [cli, 'start', app], {
 		cwd: app,

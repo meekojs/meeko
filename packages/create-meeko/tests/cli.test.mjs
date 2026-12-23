@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-// The tests read dist/: `pnpm -F create-meeko run build` first (the `test` script does it). They run a copy
+// The tests read dist/: `bun run --filter create-meeko build` first (the `test` script does it). They run a copy
 // of the package in a temporary folder, away from any node_modules, as npm installs it: no dependency can leak in.
 const scratch = await mkdtemp(join(tmpdir(), 'create-meeko-'))
 after(() => rm(scratch, { recursive: true, force: true }))

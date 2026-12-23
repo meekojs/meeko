@@ -6,7 +6,7 @@ import test from 'node:test'
 
 // `@meekojs/meeko/auth` must run wherever `./server` runs (Node, Bun, Deno, workerd) using only
 // Web APIs and Web Crypto. Unlike `./server`, it does not even need node:async_hooks.
-const tooling = /(?:^|\/)node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:typescript|@typescript\/typescript6|postcss|ws|esbuild|vite|rolldown)\//
+const tooling = /(?:^|\/)node_modules\/(?:\.(?:pnpm|bun)\/[^/]+\/node_modules\/)?(?:typescript|@typescript\/typescript6|postcss|ws|esbuild|vite|rolldown)\//
 
 async function entry(subpath: string): Promise<string> {
 	const manifest = JSON.parse(await readFile(resolve('package.json'), 'utf8')) as { exports: Record<string, { default: string }> }

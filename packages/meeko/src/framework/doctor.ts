@@ -74,7 +74,7 @@ export async function diagnoseProject(directory: string): Promise<DoctorReport> 
 	const root = resolve(directory)
 	const found = await stat(root).catch(() => undefined)
 	if (!found?.isDirectory()) throw new TypeError(`No existe el directorio ${root}`)
-	const workspace = existsSync(join(root, 'pnpm-workspace.yaml')) && existsSync(join(root, 'packages', 'meeko', 'package.json'))
+	const workspace = existsSync(join(root, 'bun.lock')) && existsSync(join(root, 'packages', 'meeko', 'package.json'))
 	const application = existsSync(join(root, 'app'))
 	const checks: DoctorCheck[] = []
 	const major = Number(process.versions.node.split('.')[0])

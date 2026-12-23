@@ -1,4 +1,4 @@
-// Exercises the release scripts for real under PowerShell 7, with `npm` and `pnpm` replaced by mocks
+// Exercises the release scripts for real under PowerShell 7, with `npm` and `bun` replaced by mocks
 // on the PATH and the registry by a local server. Nothing here can reach npmjs.com: the mock npm
 // refuses any registry that is not this machine.
 import assert from 'node:assert/strict'
@@ -14,7 +14,7 @@ const scripts = fileURLToPath(new URL('./', import.meta.url))
 // Folders under packages/, in release order. Every package is @meekojs/<folder> except create-meeko, which keeps its own name.
 const order = ['meeko', 'create-meeko']
 const packageName = (short) => (short === 'create-meeko' ? short : `@meekojs/${short}`)
-// The folder of a tarball as pnpm names it: meekojs-meeko-1.8.0.tgz -> meeko, create-meeko-1.8.0.tgz -> create-meeko.
+// The folder of a tarball as bun pm pack names it: meekojs-meeko-1.8.0.tgz -> meeko, create-meeko-1.8.0.tgz -> create-meeko.
 const tarballFolder = (path) => path.match(/(?:meekojs-)?([^\\/]+)-\d+\.\d+\.\d+[^\\/]*\.tgz$/)[1]
 const hasPwsh = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0'], { timeout: 60_000 }).status === 0
 
@@ -40,13 +40,13 @@ if (args[0] === 'publish') {
 fail('MOCK_UNKNOWN_COMMAND')
 `
 
-const mockPnpm = `import { spawnSync } from 'node:child_process'
+const mockBun = `import { spawnSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 const args = process.argv.slice(2)
-appendFileSync(process.env.MOCK_LOG, JSON.stringify(['pnpm', ...args]) + '\\n')
-const directory = args[args.indexOf('--dir') + 1]
-const destination = args[args.indexOf('--pack-destination') + 1]
+appendFileSync(process.env.MOCK_LOG, JSON.stringify(['bun', ...args]) + '\\n')
+const directory = args[args.indexOf('--cwd') + 1]
+const destination = args[args.indexOf('--destination') + 1]
 const short = directory.split('/').pop()
 if (process.env.MOCK_PACK_FAIL === short) process.exit(1)
 const manifest = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'))
@@ -63,7 +63,7 @@ process.exit(tar.status ?? 1)
 `
 
 function writeShim(bin, name) {
-	writeFileSync(join(bin, `${name}.mjs`), name === 'npm' ? mockNpm : mockPnpm)
+	writeFileSync(join(bin, `${name}.mjs`), name === 'npm' ? mockNpm : mockBun)
 	writeFileSync(join(bin, `${name}.cmd`), `@node "%~dp0${name}.mjs" %*\r\n`)
 	writeFileSync(join(bin, name), `#!/bin/sh\nexec node "$(dirname "$0")/${name}.mjs" "$@"\n`)
 	chmodSync(join(bin, name), 0o755)
@@ -158,7 +158,7 @@ function run(repo, script, args = [], env = {}) {
 				calls,
 				// PowerShell wraps long error messages at the console width.
 				output: output.replace(/\r?\n\s*\|\s+/g, ' '),
-				packs: calls.filter((call) => call[0] === 'pnpm'),
+				packs: calls.filter((call) => call[0] === 'bun'),
 				published: publishes.map((call) => tarballFolder(call[2])),
 				publishes,
 				status,
@@ -173,7 +173,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 	before(async () => {
 		mkdirSync(bin)
 		writeShim(bin, 'npm')
-		writeShim(bin, 'pnpm')
+		writeShim(bin, 'bun')
 	})
 	after(() => rmSync(root, { force: true, recursive: true }))
 
@@ -362,7 +362,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 		const result = await run(createRepo(), 'publish-packages.ps1', ['-PackOnly', '-ExpectedVersion', '1.8.0', '-ArtifactDirectory', directory])
 		assert.equal(result.status, 0, result.output)
 		assert.deepEqual(
-			result.packs.map((call) => call[2].split('/').pop()),
+			result.packs.map((call) => call[call.indexOf('--cwd') + 1].split('/').pop()),
 			order,
 		)
 		assert.ok(result.calls.every((call) => call[0] !== 'npm'))
@@ -374,7 +374,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 		assert.deepEqual(result.calls, [])
 	})
 
-	/** Lo que hace el workflow: empaqueta en el job de gates y publica en otro job, sin pnpm. */
+	/** Lo que hace el workflow: empaqueta en el job de gates y publica en otro job, sin Bun. */
 	async function packForWorkflow(version = '1.8.0') {
 		const repo = createRepo(version)
 		const directory = join(root, `artifacts-${fixtureId++}`)
@@ -520,7 +520,7 @@ describe('workflow de publicación', () => {
 				.split(',')
 				.map((name) => name.trim()) ?? []
 		assert.deepEqual(new Set(dependencies), new Set(['package-gates', 'verify', 'redis-integration', 'bun', 'deno', 'workerd']))
-		assert.doesNotMatch(publish, /pnpm|upload-artifact|\.\/\.github\/actions\//)
+		assert.doesNotMatch(publish, /setup-bun|\bbun (?:run|install|pm)\b|upload-artifact|\.\/\.github\/actions\//)
 		assert.match(publish, /publish-packages\.ps1 -Trusted -Execute/)
 	})
 
@@ -530,7 +530,7 @@ describe('workflow de publicación', () => {
 		assert.match(job('verify'), /MEEKO_TEST_SHARD: \$\{\{ matrix.shard \}\}\/3/)
 		assert.match(gates, /fetch-depth: 0/)
 		assert.match(gates, /merge-base --is-ancestor \$env:GITHUB_SHA origin\/main/)
-		for (const check of ['pnpm lint', 'pnpm format:check', 'pnpm -F meeko-site run test', 'pnpm -F meeko-docs-content run test']) {
+		for (const check of ['bun run lint', 'bun run format:check', 'bun run --filter meeko-site test', 'bun run --filter meeko-docs-content test']) {
 			assert.ok(gates.includes(check), `release gate missing ${check}`)
 			assert.ok(gates.indexOf(check) < gates.indexOf('-PackOnly'), `${check} must run before packing`)
 		}
@@ -554,7 +554,7 @@ describe('workflow de publicación', () => {
 		assert.match(job('publish'), /^ {4}if: github\.ref_type == 'tag'$/m)
 		const rehearsal = job('publish-dry-run')
 		assert.match(rehearsal, /^ {4}if: github\.ref_type != 'tag'$/m)
-		assert.doesNotMatch(rehearsal, /environment:|id-token|-Execute|pnpm|\.\/\.github\/actions\//)
+		assert.doesNotMatch(rehearsal, /environment:|id-token|-Execute|setup-bun|\bbun (?:run|install|pm)\b|\.\/\.github\/actions\//)
 		assert.match(rehearsal, /publish-packages\.ps1 -Trusted -ExpectedVersion/)
 		assert.equal(/needs: \[([^\]]+)\]/.exec(rehearsal)?.[1], /needs: \[([^\]]+)\]/.exec(job('publish'))?.[1], 'it waits for the same gates')
 		assert.match(workflow, /^ {2}workflow_dispatch:$/m)

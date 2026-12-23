@@ -15,7 +15,7 @@
 //
 // A document that exists gets a published revision (history is kept and the previous one is
 // archived); a guide that the catalog lists and has no document yet is created. Nothing is rendered
-// unless `--snapshot` (or `pnpm docs:sync` afterwards): the site changes when the snapshot is active.
+// unless `--snapshot` (or `bun run docs:sync` afterwards): the site changes when the snapshot is active.
 //
 // `--scratch` copies the sources and revisions of DATABASE_URL into a temporary schema, runs the
 // whole thing there (also the render with `--snapshot`) and drops it: the rehearsal writes nothing
@@ -216,7 +216,7 @@ async function publish(db, i18n, target, items, writes, snapshot) {
 		console.log(`Rendered ${result.pages} records as snapshot ${result.snapshotId}`)
 		for (const [locale, { pages, translation }] of Object.entries(result.locales)) console.log(`  ${locale}: ${pages} pages${locale === 'es' ? '' : `, ${translation.translated} translated, ${translation.outdated} outdated, ${translation.missing} missing`}`)
 	}
-	if (writes && !snapshot && !scratchRun) console.log('Not rendered: run `pnpm -F meeko docs:sync` to publish the snapshot (`node scripts/snapshots.mjs activate <id>` goes back).')
+	if (writes && !snapshot && !scratchRun) console.log('Not rendered: run `bun run --filter meeko docs:sync` to publish the snapshot (`node scripts/snapshots.mjs activate <id>` goes back).')
 	return ledger
 }
 
@@ -247,5 +247,5 @@ async function undo(db, target, ledger, writes) {
 		console.log(`${writes ? '' : 'would '}restore document ${id}`)
 		if (writes) await target.query("UPDATE docs_sources SET removed_at = NULL WHERE id = $1 AND origin = 'database'", [id])
 	}
-	if (writes) console.log('Reverted. Render again with `pnpm -F meeko docs:sync`, or activate the snapshot that was active before.')
+	if (writes) console.log('Reverted. Render again with `bun run --filter meeko docs:sync`, or activate the snapshot that was active before.')
 }

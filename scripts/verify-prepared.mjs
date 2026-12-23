@@ -1,4 +1,4 @@
-// Fase preparada de `pnpm verify`: lo que ejecuta cada shard de `verify` en CI y, sin shard, todo seguido.
+// Fase preparada de `bun run verify`: lo que ejecuta cada shard de `verify` en CI y, sin shard, todo seguido.
 //
 // Sólo `test:prepared` del núcleo se reparte con `MEEKO_TEST_SHARD`. El resto (pruebas de `scripts/`, tokens
 // de diseño, skill, tipos, ejemplos, Vite y piloto) no depende del shard: repetirlo en los tres sumaba unos
@@ -9,21 +9,21 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { commandSpec, nodeOptions } from './process-utils.mjs'
 
-/** Pasos de la parte que no depende del shard, en el orden de `pnpm verify`. */
+/** Pasos de la parte que no depende del shard, en el orden de `bun run verify`. */
 const sharedSteps = [
 	['run', 'test:scripts'],
 	['run', 'design:check'],
 	['run', 'skill:check'],
 ]
 /** Verificación del núcleo: tipos, sus pruebas (repartidas por `MEEKO_TEST_SHARD`) y las comprobaciones finales. */
-const coreVerification = ['-F', '@meekojs/meeko', 'run', 'verify:prepared']
+const coreVerification = ['run', '--filter', '@meekojs/meeko', 'verify:prepared']
 /** Sólo las pruebas del núcleo de un shard. */
-const coreTests = ['-F', '@meekojs/meeko', 'run', 'test:prepared']
+const coreTests = ['run', '--filter', '@meekojs/meeko', 'test:prepared']
 
 /**
- * Los comandos `pnpm` de un shard, en orden.
+ * Los comandos `bun` de un shard, en orden.
  * @param {string | undefined} shard `índice/total` de `MEEKO_TEST_SHARD`, o `undefined` para todo.
- * @returns {string[][]} Argumentos de cada llamada a `pnpm`.
+ * @returns {string[][]} Argumentos de cada llamada a `bun`.
  */
 export function planVerification(shard) {
 	if (shard === undefined || shard === '') return [...sharedSteps, coreVerification]
@@ -37,8 +37,8 @@ function main() {
 	const cwd = fileURLToPath(new URL('../', import.meta.url))
 	const env = { ...process.env, NODE_OPTIONS: process.env.NODE_OPTIONS || nodeOptions }
 	for (const args of plan) {
-		const spec = commandSpec('pnpm', args)
-		console.log(`[verify] pnpm ${args.join(' ')}`)
+		const spec = commandSpec('bun', args)
+		console.log(`[verify] bun ${args.join(' ')}`)
 		const result = spawnSync(spec.command, spec.args, { cwd, env, shell: spec.shell, stdio: 'inherit', windowsHide: true })
 		if (result.error) throw result.error
 		if (result.status !== 0) process.exit(result.status ?? 1)

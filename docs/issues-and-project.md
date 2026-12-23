@@ -81,7 +81,7 @@ Buscar antes de crear no es atómico: dos agentes pueden no ver la incidencia de
 
 ## Roadmap y página de seguimiento
 
-El plan con fechas es [roadmap.md](roadmap.md) y cada punto es el número de una incidencia (`- #123`): el estado, el título y la prioridad salen de GitHub, no de un texto del archivo. `pnpm tracking:data` genera la página de seguimiento (`scripts/tracking`) leyendo las incidencias con `gh` o de un JSON exportado (`--issues`), y distingue la incidencia abierta de la fusionada y de la publicada (su PR está en una etiqueta de versión). `pnpm tracking:data --check` falla si el roadmap cita una incidencia que no existe.
+El plan con fechas es [roadmap.md](roadmap.md) y cada punto es el número de una incidencia (`- #123`): el estado, el título y la prioridad salen de GitHub, no de un texto del archivo. `bun run tracking:data` genera la página de seguimiento (`scripts/tracking`) leyendo las incidencias con `gh` o de un JSON exportado (`--issues`), y distingue la incidencia abierta de la fusionada y de la publicada (su PR está en una etiqueta de versión). `bun run tracking:data --check` falla si el roadmap cita una incidencia que no existe.
 
 ## Privacidad
 
