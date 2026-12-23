@@ -1,5 +1,5 @@
 name: Build workspace with exact cache
-description: Reutiliza únicamente builds del mismo árbol Git, Node, sistema y arquitectura.
+description: Reutiliza únicamente builds del mismo árbol Git, Bun, sistema y arquitectura.
 inputs:
   turbo-cache-key:
     description: Clave con la que guardar la caché local de Turborepo tras construir; si está vacía, no se guarda.
@@ -13,8 +13,8 @@ runs:
       run: |
         $tree = git rev-parse 'HEAD^{tree}'
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        $node = node --version
-        "key=workspace-v2-${{ runner.os }}-${{ runner.arch }}-$node-$tree" >> $env:GITHUB_OUTPUT
+        $bun = bun --version
+        "key=workspace-v3-${{ runner.os }}-${{ runner.arch }}-$bun-$tree" >> $env:GITHUB_OUTPUT
     - id: cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:

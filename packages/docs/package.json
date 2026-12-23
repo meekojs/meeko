@@ -8,6 +8,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/module.ts",
+		"./import-typescript": "./src/import-typescript.ts",
 		"./site-config": "./src/site-config.ts",
 		"./clarity": "./src/clarity.ts",
 		"./server": "./src/server.ts",
@@ -20,8 +21,8 @@
 		"./state": "./src/runtime/state.ts"
 	},
 	"scripts": {
-		"build": "node scripts/build.mjs",
-		"lint": "eslint .",
+		"build": "bun scripts/build.mjs",
+		"lint": "bun --bun eslint .",
 		"test": "tsx --test tests/*.test.ts"
 	},
 	"dependencies": {

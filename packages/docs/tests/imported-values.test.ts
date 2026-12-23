@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, realpath, rm, utimes, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { tsImport } from 'tsx/esm/api'
 
+import { importTypeScript } from '../src/import-typescript'
 import { importedValues } from '../src/imported-values'
 
 /** A directory with `files`, and the function that reads the values of `source` as the transform does. */
@@ -19,9 +19,9 @@ async function project(context: { after(fn: () => Promise<void>): void }, files:
 		importedValues(
 			source,
 			join(root, 'page.meeko'),
-			(module) => {
+			(module, chain) => {
 				loads++
-				return tsImport(module, import.meta.url)
+				return importTypeScript(module, import.meta.url, chain)
 			},
 			(file) => watched.add(file),
 		)

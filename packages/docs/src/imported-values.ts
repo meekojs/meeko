@@ -45,9 +45,10 @@ function localChain(module: string): Map<string, number | undefined> {
 /**
  * The values of the named relative imports of a component, such as `examples`, read from their
  * modules: plain data that the template passes to `bind:code`. A change of those modules, or of any
- * local file they import, invalidates the component, so `meeko dev` shows the new text.
+ * local file they import, invalidates the component, so `meeko dev` shows the new text. `load` also gets that chain of files,
+ * for a runtime that would answer from its module cache.
  */
-export async function importedValues(source: string, file: string, load: (module: string) => Promise<unknown>, watch: (source: string) => void): Promise<Map<string, unknown>> {
+export async function importedValues(source: string, file: string, load: (module: string, chain: Iterable<string>) => Promise<unknown>, watch: (source: string) => void): Promise<Map<string, unknown>> {
 	const values = new Map<string, unknown>()
 	for (const [, names, specifier] of source.matchAll(/^\s*import\s*\{([^}]+)\}\s*from\s*['"](\.[^'"]+)['"]/gm)) {
 		const module = join(dirname(file), `${specifier}.ts`)
@@ -56,7 +57,7 @@ export async function importedValues(source: string, file: string, load: (module
 		for (const [path, modified] of chain) if (modified !== undefined) watch(path)
 		const version = JSON.stringify([...chain])
 		let cached = dataModules.get(module)
-		if (cached?.version !== version) dataModules.set(module, (cached = { version, exports: load(pathToFileURL(module).href) as Promise<Record<string, unknown>> }))
+		if (cached?.version !== version) dataModules.set(module, (cached = { version, exports: load(pathToFileURL(module).href, chain.keys()) as Promise<Record<string, unknown>> }))
 		const loaded = await cached.exports
 		for (const part of names!.split(',')) {
 			const [name, alias] = part.trim().split(/\s+as\s+/)

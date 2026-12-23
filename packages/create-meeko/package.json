@@ -30,9 +30,9 @@
 		"CHANGELOG.md"
 	],
 	"scripts": {
-		"build": "node scripts/build.mjs",
-		"check": "node ../../scripts/typecheck.mjs -p tsconfig.json",
-		"lint": "eslint .",
+		"build": "bun scripts/build.mjs",
+		"check": "bun ../../scripts/typecheck.mjs -p tsconfig.json",
+		"lint": "bun --bun eslint .",
 		"prepack": "bun run build",
 		"test": "bun run build && node --test tests/*.test.mjs"
 	},

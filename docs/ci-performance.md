@@ -26,7 +26,7 @@ El filtrado vive dentro del workflow, nunca en `on.pull_request.paths`: un check
 ## Cachés
 
 - **Dependencias:** los paquetes descargados (`~/.bun/install/cache`), con `bun.lock` como clave; la instalación siempre usa `--frozen-lockfile`.
-- **Build del workspace:** `.github/actions/build-workspace` utiliza `actions/cache/restore` y `save`. La clave incluye el árbol Git completo, la versión exacta de Node, sistema y arquitectura. No hay coincidencias parciales. Se guardan `dist` y declaraciones generadas inmediatamente después de compilar, antes de que las pruebas puedan modificarlos. Main y una etiqueta con el mismo árbol pueden reutilizar ese build, sujeto al alcance de cachés de GitHub.
+- **Build del workspace:** `.github/actions/build-workspace` utiliza `actions/cache/restore` y `save`. La clave incluye el árbol Git completo, la versión exacta de Bun, sistema y arquitectura. No hay coincidencias parciales. Se guardan `dist` y declaraciones generadas inmediatamente después de compilar, antes de que las pruebas puedan modificarlos. Main y una etiqueta con el mismo árbol pueden reutilizar ese build, sujeto al alcance de cachés de GitHub.
 - **Turborepo (`.turbo`):** `setup-workspace` la restaura en todos los jobs (`actions/cache/restore`, con la clave del lockfile y los manifiestos y el SHA, y como respaldo la última del mismo lockfile) y `build-workspace` la guarda tras construir (`actions/cache/save`). Antes la guardaba el paso final de cualquier job: la reservaba el primero en terminar, que no construía (3 MB y «0 cached, 9 total» en todos los demás).
 - **ESLint:** caché de resultados con comparación por contenido; el cambio de lockfile o configuración invalida su familia de claves.
 

@@ -13,6 +13,23 @@ import { exitWithParent } from './parent-guard.mjs'
  * `load`, which loads a module, and `openDatabase`, which opens the pool of the documentation.
  */
 export async function serveWorker(setup) {
+	const setupDone = Promise.withResolvers()
+	let handle
+	let queue = setupDone.promise
+	// Before `disconnect`: Bun reads the channel from the first listener of either, and drops a message without its own.
+	process.on('message', (message) => {
+		queue = queue.then(async () => {
+			const { id, ...request } = message ?? {}
+			let reply
+			try {
+				reply = { id, ok: true, result: await handle(request) }
+			} catch (error) {
+				reply = { id, ok: false, error: error instanceof Error ? error.message : String(error) }
+			}
+			globalThis.gc?.()
+			process.send?.({ ...reply, rss: process.memoryUsage().rss })
+		})
+	})
 	exitWithParent({ keepAlive: true })
 	const vite = await createServer({
 		root: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
@@ -33,21 +50,7 @@ export async function serveWorker(setup) {
 		pool.on('error', (error) => console.error('database client error:', error.message))
 		return pool
 	}
-	const handle = await setup({ load, openDatabase })
-
-	let queue = Promise.resolve()
-	process.on('message', (message) => {
-		queue = queue.then(async () => {
-			const { id, ...request } = message ?? {}
-			let reply
-			try {
-				reply = { id, ok: true, result: await handle(request) }
-			} catch (error) {
-				reply = { id, ok: false, error: error instanceof Error ? error.message : String(error) }
-			}
-			globalThis.gc?.()
-			process.send?.({ ...reply, rss: process.memoryUsage().rss })
-		})
-	})
+	handle = await setup({ load, openDatabase })
+	setupDone.resolve()
 	process.send?.({ ready: true })
 }
