@@ -6,6 +6,7 @@ import type * as Highlight from 'meeko-docs-content/content/highlight'
 import { defineMeekoModule } from '@meekojs/meeko/framework'
 import { docsLocales } from 'meeko-docs-content/locale'
 import { moderationEndpoint } from 'meeko-docs-content/moderation/shared'
+import { importTypeScript } from 'meeko-docs/import-typescript'
 
 import type * as ImportedValues from './imported-values'
 
@@ -66,12 +67,12 @@ function addCodeHighlighting(meeko: MeekoModuleContext): void {
 			async handler(this: { addWatchFile(file: string): void }, code: string, id: string) {
 				const file = id.split('?')[0]!
 				if (!file.endsWith('.meeko') || !code.includes('<DocsCode')) return undefined
-				const { blockLanguage, codeAliases, codeLanguage, createHighlight, importedValues, transformCodeTags, tsImport } = await (tools ??= loadCodeTools())
+				const { blockLanguage, codeAliases, codeLanguage, createHighlight, importedValues, transformCodeTags } = await (tools ??= loadCodeTools())
 				const highlight = await createHighlight()
 				const values = await importedValues(
 					code,
 					file,
-					(module) => tsImport(module, import.meta.url),
+					(module, chain) => importTypeScript(module, import.meta.url, chain),
 					(source) => this.addWatchFile(source),
 				)
 				// `const code = locale === 'en' ? englishExamples : examples`: the example in the page's language.
@@ -110,15 +111,13 @@ function addCodeHighlighting(meeko: MeekoModuleContext): void {
 
 /**
  * The highlighter and the tag transform of `meeko-docs-content` and the values of `./imported-values`,
- * whose TypeScript sources Node cannot load by itself because their relative imports have no
- * extension. Only a build or `meeko dev` get here, where the workspace has `tsx`; `meeko start` never
- * transforms a component.
+ * which `./import-typescript` loads. Only a build or `meeko dev` get here; `meeko start` never transforms a
+ * component.
  */
 async function loadCodeTools() {
-	const { tsImport } = await import('tsx/esm/api')
 	const parent = import.meta.url
-	const [{ blockLanguage, createHighlight }, { codeAliases, codeLanguage, transformCodeTags }, { importedValues }] = (await Promise.all([tsImport('meeko-docs-content/content/highlight', parent), tsImport('meeko-docs-content/content/code-tags', parent), tsImport(new URL('./imported-values.ts', parent).href, parent)])) as [typeof Highlight, typeof CodeTags, typeof ImportedValues]
-	return { blockLanguage, codeAliases, codeLanguage, createHighlight, importedValues, transformCodeTags, tsImport }
+	const [{ blockLanguage, createHighlight }, { codeAliases, codeLanguage, transformCodeTags }, { importedValues }] = (await Promise.all([importTypeScript('meeko-docs-content/content/highlight', parent), importTypeScript('meeko-docs-content/content/code-tags', parent), importTypeScript(new URL('./imported-values.ts', parent).href, parent)])) as [typeof Highlight, typeof CodeTags, typeof ImportedValues]
+	return { blockLanguage, codeAliases, codeLanguage, createHighlight, importedValues, transformCodeTags }
 }
 
 const sitemapModule = 'virtual:meeko-docs-sitemap'

@@ -362,13 +362,13 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
-          $env:MEEKO_CHROME_PATH = node -p "require('./apps/i18n/node_modules/playwright-core').chromium.executablePath()"
+          $env:MEEKO_CHROME_PATH = bun -p "require('./apps/i18n/node_modules/playwright-core').chromium.executablePath()"
           bun run --filter meeko-i18n-site test:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/i18n-site-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: UI public site E2E
         shell: pwsh
         run: |
-          $env:MEEKO_CHROME_PATH = node -p "require('./apps/ui/node_modules/playwright-core').chromium.executablePath()"
+          $env:MEEKO_CHROME_PATH = bun -p "require('./apps/ui/node_modules/playwright-core').chromium.executablePath()"
           bun run --filter meeko-ui-site test:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/ui-site-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Diagnostic logs on failure

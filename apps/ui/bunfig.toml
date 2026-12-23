@@ -1,0 +1,2 @@
+# Meeko and the scripts read .env themselves. Bun would load it first and expand each `$`, which breaks a hash of `meeko auth hash`.
+env = false

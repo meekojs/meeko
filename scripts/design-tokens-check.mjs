@@ -215,10 +215,12 @@ export function scanMeeko(source) {
 }
 
 /**
- * Reads the files with `node:fs`, never with a glob, so that a name such as `[id].meeko` counts.
+ * Reads the files with `node:fs`, never with a glob, so that a name such as `[id].meeko` counts. Sorted by path: Bun lists
+ * a directory in the order of the disk.
  */
 function sourceFiles(directory) {
-	return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+	const entries = readdirSync(directory, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))
+	return entries.flatMap((entry) => {
 		if (skippedDirectories.has(entry.name)) return []
 		const path = join(directory, entry.name)
 		if (entry.isDirectory()) return sourceFiles(path)

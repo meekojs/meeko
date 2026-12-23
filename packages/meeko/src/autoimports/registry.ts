@@ -1,5 +1,5 @@
 import ts from '@typescript/typescript6'
-import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { type Dirent, existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import { realpath } from 'node:fs/promises'
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -78,13 +78,16 @@ function autoImportSource(name: string): boolean {
 	return /\.(?:meeko|[cm]?ts)$/.test(name) && !/\.(?:test|spec|d)\.[cm]?ts$/.test(name) && !name.endsWith('.d.meeko.ts')
 }
 
+/** By name: Node lists a directory sorted, and Bun in the order of the disk. The digest of the generated types covers the order. */
+const byName = (a: Dirent, b: Dirent): number => (a.name < b.name ? -1 : 1)
+
 async function filesIn(path: string): Promise<string[]> {
 	const entries = await readdir(path, { withFileTypes: true }).catch((error: unknown) => {
 		if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
 		throw error
 	})
 	const files: string[] = []
-	for (const entry of entries) {
+	for (const entry of entries.sort(byName)) {
 		const filename = join(path, entry.name)
 		if (entry.isDirectory()) files.push(...(await filesIn(filename)))
 		else if (autoImportSource(entry.name)) files.push(filename)
@@ -101,7 +104,7 @@ function filesInSync(path: string): string[] {
 		throw error
 	}
 	const files: string[] = []
-	for (const entry of entries) {
+	for (const entry of entries.sort(byName)) {
 		const filename = join(path, entry.name)
 		if (entry.isDirectory()) files.push(...filesInSync(filename))
 		else if (autoImportSource(entry.name)) files.push(filename)

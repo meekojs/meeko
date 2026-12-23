@@ -58,11 +58,11 @@ function readTree(folder, extensions) {
 }
 
 /**
- * El catálogo que `bun run skill:catalog` escribiría ahora y lo que le falta a `catalog.json`, pedidos al generador con el cargador de
- * TypeScript de su paquete.
+ * El catálogo que `bun run skill:catalog` escribiría ahora y lo que le falta a `catalog.json`, pedidos al generador, que Bun ejecuta
+ * sin compilar.
  */
 function generatedReferences(root) {
-	const output = execFileSync(process.execPath, ['--import', 'tsx', 'scripts/ui-catalog.ts', '--json'], {
+	const output = execFileSync(process.versions.bun ? process.execPath : 'bun', ['scripts/ui-catalog.ts', '--json'], {
 		cwd: join(root, 'packages/docs-content'),
 		encoding: 'utf8',
 		maxBuffer: 16 * 1024 * 1024,

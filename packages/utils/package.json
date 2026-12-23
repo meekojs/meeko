@@ -19,8 +19,8 @@
 		"./server": "./src/server/ssrf.ts"
 	},
 	"scripts": {
-		"check": "node ../../scripts/typecheck.mjs -p tsconfig.json",
-		"lint": "eslint .",
+		"check": "bun ../../scripts/typecheck.mjs -p tsconfig.json",
+		"lint": "bun --bun eslint .",
 		"test": "node --import tsx --test tests/*.test.ts"
 	},
 	"dependencies": {

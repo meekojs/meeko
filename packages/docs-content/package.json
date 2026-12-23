@@ -23,12 +23,12 @@
 		"./agent-docs": "./src/agent-docs/index.ts"
 	},
 	"scripts": {
-		"check": "node ../../scripts/typecheck.mjs -p tsconfig.json",
-		"lint": "eslint .",
+		"check": "bun ../../scripts/typecheck.mjs -p tsconfig.json",
+		"lint": "bun --bun eslint .",
 		"test": "tsx --test --test-concurrency=1 tests/*.test.ts",
-		"translations": "tsx scripts/translations.ts",
-		"ui-catalog": "tsx scripts/ui-catalog.ts",
-		"ui-props": "tsx scripts/ui-props.ts"
+		"translations": "bun scripts/translations.ts",
+		"ui-catalog": "bun scripts/ui-catalog.ts",
+		"ui-props": "bun scripts/ui-props.ts"
 	},
 	"dependencies": {
 		"@meekojs/meeko": "workspace:*",
