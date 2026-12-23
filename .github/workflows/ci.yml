@@ -409,7 +409,7 @@ jobs:
   # mientras que `failure` y `cancelled` fallan. `changes` debe terminar en `success`: si falla, el resto
   # queda omitido y sin esta comprobación `test` daría verde sin haber probado nada.
   test:
-    needs: [changes, core-tests, core-browser, site-browser, checks, test-support, verify, changelog]
+    needs: [changes, core-tests, core-browser, site-browser, checks, test-support, verify, runtimes, changelog]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -422,12 +422,13 @@ jobs:
           CORE: ${{ needs.core-tests.result }}
           CORE_BROWSER: ${{ needs.core-browser.result }}
           VERIFY: ${{ needs.verify.result }}
+          RUNTIMES: ${{ needs.runtimes.result }}
           SITE_BROWSER: ${{ needs.site-browser.result }}
           CHANGELOG: ${{ needs.changelog.result }}
         run: |
           failed=0
           test "$CHANGES" = success || { echo "::error::changes ended as $CHANGES"; failed=1; }
-          for job in CHECKS TEST_SUPPORT CORE CORE_BROWSER SITE_BROWSER VERIFY CHANGELOG; do
+          for job in CHECKS TEST_SUPPORT CORE CORE_BROWSER SITE_BROWSER VERIFY RUNTIMES CHANGELOG; do
             result="${!job}"
             case "$result" in
               success | skipped) ;;
