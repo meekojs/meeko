@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
@@ -11,6 +11,7 @@ import { compile } from '../src/compiler.ts'
 import { signal } from '../src/core/reactivity.ts'
 import { directiveNameCompletion } from '../src/language-server/features.ts'
 import { valueSiteAt } from '../src/language-server/template-values.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 /** Clicks the element of `root` that `selector` names: happy-dom's elements are not the DOM types of `lib`. */
 function click(root: { querySelector(selector: string): unknown }, selector: string): void {
@@ -40,7 +41,7 @@ async function load(files: Record<string, string>, run: (component: Component) =
 		}
 		await run((await import(pathToFileURL(join(directory, 'Page.ts')).href)) as Component)
 	} finally {
-		await rm(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+		await removeDirectory(directory)
 	}
 }
 

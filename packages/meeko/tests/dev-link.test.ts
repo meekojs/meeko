@@ -9,6 +9,7 @@ import test, { mock } from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 import { createSettleDebounce, findLinkedMeeko, findLinkedPackages, linkWatchEnabled, warnLinkedMeekoRebuilds, watchLinkedMeeko } from '../src/framework/dev-link.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 /** A junction on Windows (no privilege needed), a directory symlink elsewhere. */
 const link = (target: string, path: string) => symlink(target, path, process.platform === 'win32' ? 'junction' : 'dir')
@@ -22,7 +23,7 @@ async function fakeMeeko(directory: string): Promise<void> {
 
 async function sandbox(context: { after(fn: () => Promise<void>): void }): Promise<string> {
 	const root = await realpath(await mkdtemp(join(tmpdir(), 'meeko-dev-link-')))
-	context.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
+	context.after(() => removeDirectory(root))
 	return root
 }
 

@@ -3,13 +3,14 @@ import type { ChildProcess } from 'node:child_process'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
-import { cp, mkdir, mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, rename, symlink, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 
 import { prepareFrameworkTypes } from '../../src/framework/check-project.ts'
 import { initFrameworkProject } from '../../src/framework/init.ts'
 import { buildProject } from '../../src/framework/project.ts'
+import { removeDirectory } from '../helpers/remove-directory.ts'
 
 /** Windows antivirus or indexing can briefly hold a just-written file open. */
 async function renameWithRetry(from: string, to: string): Promise<void> {
@@ -194,7 +195,7 @@ export async function startConformanceOutput(adapter: ConformanceAdapter): Promi
 			await exited
 		}
 		await workerd?.stop()
-		await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+		await removeDirectory(root)
 	}
 	try {
 		await initFrameworkProject(root)

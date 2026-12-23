@@ -2,7 +2,7 @@ import type { Position } from 'vscode-languageserver/node'
 
 import ts from '@typescript/typescript6'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { TextDocument } from 'vscode-languageserver-textdocument'
@@ -10,6 +10,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument'
 import type { FeatureContext, LocatedDocument } from '../src/language-server/features.ts'
 
 import { MeekoProject } from '../src/language-server/project.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 /** A component opened in a test project, with helpers to find positions in its text. */
 export interface OpenedComponent extends FeatureContext {
@@ -101,7 +102,7 @@ export async function languageProject(prefix: string, files: Record<string, stri
 		},
 		async dispose() {
 			project.dispose()
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		},
 	}
 }

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 import { compile } from '../src/compiler.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const source = (script: string): string => `<script lang="ts">\n${script}\n</script>\n<template><p ref:box>x</p></template>`
 
@@ -33,7 +34,7 @@ async function setupErrors(scripts: readonly string[], props: Record<string, unk
 			}),
 		)
 	} finally {
-		await rm(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+		await removeDirectory(directory)
 	}
 }
 

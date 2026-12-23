@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { pathToFileURL } from 'node:url'
@@ -8,6 +8,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument'
 import { checkSource } from '../src/check.ts'
 import { componentDiagnostics } from '../src/language-server/diagnostics.ts'
 import { MeekoProject } from '../src/language-server/project.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const children: Record<string, string> = {
 	Plain: `<script lang="ts">
@@ -67,7 +68,7 @@ describe('interface Props extends the ComponentProps of a component', () => {
 
 	after(async () => {
 		project?.service.dispose()
-		if (root) await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+		if (root) await removeDirectory(root)
 	})
 
 	/** What `meeko check` and the editor report for a new component, each as `code: message`. */
