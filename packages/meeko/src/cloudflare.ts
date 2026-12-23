@@ -655,6 +655,8 @@ interface SocketAttachment {
 	readonly room: string | null
 	readonly url: string
 	readonly headers: Readonly<Record<string, string>>
+	/** ID of a connection that ran `onOpen` and not yet `onClose`, for the channels that declare them. */
+	readonly connectionId?: string
 }
 
 /** Largest serialized WebSocket attachment accepted by Durable Objects. */
@@ -676,7 +678,8 @@ function serializedStringBytes(value: string): number {
 
 /** Upper bound of the attachment's structured-clone size. */
 function attachmentBytes(attachment: SocketAttachment): number {
-	let total = 64
+	// The fixed part includes the `connectionId`, which is added once the connection opens.
+	let total = 128
 	for (const value of [attachment.name, attachment.room ?? '', attachment.url]) total += serializedStringBytes(value)
 	for (const [name, value] of Object.entries(attachment.headers)) total += serializedStringBytes(name) + serializedStringBytes(value)
 	return total
@@ -873,18 +876,24 @@ export function createSocketRoomClass<Env = Record<string, unknown>>(app: Cloudf
 		}
 
 		/** Connects a WebSocket to the hub, which authorizes it again; runs inside this room. */
-		#open(socket: CloudflareWebSocket, attachment: SocketAttachment, instance: ServerApp): OpenedSocketSession | undefined {
+		#open(socket: CloudflareWebSocket, { connectionId: resume, ...attachment }: SocketAttachment, instance: ServerApp): OpenedSocketSession | undefined {
 			const hub = instance.socket?.hub
 			if (!hub) {
 				closeQuietly(socket, 1011, 'Socket unavailable')
 				return undefined
 			}
+			let ended = false
+			let stored = resume !== undefined
 			const peer: SocketPeer = {
 				send(message) {
 					if (socket.readyState !== 1) throw new Error('Socket is disconnected')
 					socket.send(message)
 				},
 				close(code, reason) {
+					ended = true
+					// Its `onClose` already ran: a room that sleeps before the peer answers must not run it again.
+					if (stored) socket.serializeAttachment(attachment)
+					stored = false
 					if (socket.readyState <= 1) socket.close(code, reason)
 				},
 			}
@@ -898,11 +907,18 @@ export function createSocketRoomClass<Env = Record<string, unknown>>(app: Cloudf
 					roomId: attachment.room ?? undefined,
 					peer,
 					maxPendingBytes,
+					resume,
 					onError: (error) => this.#report(error, instance),
 				}),
 			)
-			// Keep the object in memory until the room subscription exists.
-			this.#ctx.waitUntil(session.ready)
+			const saved = session.ready.then(() => {
+				const { connectionId } = session
+				if (ended || stored || connectionId === undefined) return
+				socket.serializeAttachment({ ...attachment, connectionId } satisfies SocketAttachment)
+				stored = true
+			})
+			// Keep the object in memory until the room subscription exists and the connection can be resumed.
+			this.#ctx.waitUntil(saved)
 			return session
 		}
 
@@ -951,6 +967,14 @@ export function createSocketRoomClass<Env = Record<string, unknown>>(app: Cloudf
 			return session
 		}
 
+		/** Ends the session of a WebSocket. One that slept is rebuilt only if its channel still has to run `onClose`. */
+		async #end(socket: CloudflareWebSocket): Promise<void> {
+			const open = this.#sessions.get(socket) ?? (attachmentOf(socket.deserializeAttachment())?.connectionId === undefined ? undefined : this.#session(socket))
+			this.#sessions.delete(socket)
+			const session = await open?.catch(() => undefined)
+			session?.closed()
+		}
+
 		async webSocketMessage(socket: CloudflareWebSocket, message: string | ArrayBuffer): Promise<void> {
 			if (typeof message !== 'string') {
 				closeQuietly(socket, 1003, 'Text messages required')
@@ -979,17 +1003,13 @@ export function createSocketRoomClass<Env = Record<string, unknown>>(app: Cloudf
 		}
 
 		async webSocketClose(socket: CloudflareWebSocket, code: number, reason: string): Promise<void> {
-			const session = this.#sessions.get(socket)
-			this.#sessions.delete(socket)
-			;(await session?.catch(() => undefined))?.closed()
+			await this.#end(socket)
 			// Reserved codes cannot be sent back; the runtime may already have replied.
 			closeQuietly(socket, code === 1005 || code === 1006 || code === 1015 ? 1000 : code, reason)
 		}
 
 		async webSocketError(socket: CloudflareWebSocket, error: unknown): Promise<void> {
-			const session = this.#sessions.get(socket)
-			this.#sessions.delete(socket)
-			;(await session?.catch(() => undefined))?.closed()
+			await this.#end(socket)
 			this.#report(error)
 		}
 
