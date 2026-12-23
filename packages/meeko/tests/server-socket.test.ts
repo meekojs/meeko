@@ -253,3 +253,82 @@ test('a Socket session refused by the hub closes with 4401/4403 and never delive
 	}
 	assert.equal(handled, 0)
 })
+
+test('onOpen and onClose run once per connection, with a distinct connectionId, and close on every path', async () => {
+	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
+	const log: string[] = []
+	const ids = new Set<string>()
+	const channel = defineSocketChannel({
+		clientToServer: { message: messageSchema },
+		serverToClient: { message: messageSchema },
+		onOpen: async ({ roomId, connectionId, emit }) => {
+			ids.add(connectionId)
+			log.push(`open:${roomId}`)
+			await emit('message', { text: 'welcome' })
+		},
+		onClose: ({ roomId, connectionId, code }) => {
+			assert.ok(ids.has(connectionId))
+			log.push(`close:${roomId}:${code ?? 'none'}`)
+		},
+	})
+	const hub = createSocketHub({ channels: { chat: channel }, sessions, services: {} })
+	const request = new Request('https://example.test/socket/chat', { headers: { origin: 'https://example.test' } })
+	const a = peer()
+	const b = peer()
+	const first = await hub.accept('chat', request, a.socket, 'room')
+	const second = await hub.accept('chat', request, b.socket, 'room')
+	assert.equal(ids.size, 2)
+	assert.deepEqual(JSON.parse(a.sent[0]!) as unknown, { event: 'message', payload: { text: 'welcome' } })
+	first.close(1001)
+	first.close(1001)
+	second.close()
+	assert.deepEqual(log, ['open:room', 'open:room', 'close:room:1001', 'close:room:none'])
+})
+
+test('a failing onOpen closes the connection, calls onClose once and rejects accept', async () => {
+	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
+	let closes = 0
+	const channel = defineSocketChannel({
+		clientToServer: { message: messageSchema },
+		serverToClient: { message: messageSchema },
+		onOpen: () => {
+			throw new Error('boom')
+		},
+		onClose: () => {
+			closes++
+		},
+	})
+	const hub = createSocketHub({ channels: { chat: channel }, sessions, services: {} })
+	const request = new Request('https://example.test/socket/chat', { headers: { origin: 'https://example.test' } })
+	const a = peer()
+	await assert.rejects(hub.accept('chat', request, a.socket, 'room'), /boom/)
+	assert.deepEqual(a.closed, [1011])
+	assert.equal(closes, 1)
+})
+
+test('onClose errors are reported without interrupting the close, and a delivery failure still triggers it', async () => {
+	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
+	const errors: unknown[] = []
+	let closes = 0
+	const channel = defineSocketChannel({
+		clientToServer: { message: messageSchema },
+		serverToClient: { message: messageSchema },
+		onOpen: () => {},
+		onClose: async () => {
+			closes++
+			throw new Error('late')
+		},
+	})
+	const hub = createSocketHub({ channels: { chat: channel }, sessions, services: {}, onDeliveryError: (error) => errors.push(error) })
+	const request = new Request('https://example.test/socket/chat', { headers: { origin: 'https://example.test' } })
+	const a = peer()
+	a.socket.send = () => {
+		throw new Error('send failed')
+	}
+	await hub.accept('chat', request, a.socket, 'room')
+	await hub.broadcast('chat', 'room', 'message', { text: 'x' })
+	await new Promise((resolve) => setTimeout(resolve, 10))
+	assert.equal(closes, 1)
+	assert.equal(errors.length >= 2, true)
+	assert.deepEqual(a.closed, [1011])
+})
