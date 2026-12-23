@@ -16,8 +16,10 @@ export class PropAliasWriteError extends Error {
 	}
 }
 
+/** The functions of a compiled component that hold the code of its template. */
+const templateScopes: readonly string[] = ['renderWithState', 'renderToString', 'hydrateScope']
 /** The functions of a compiled component whose code sees the setup bindings. */
-const bindingScopes = new Set(['__setup', 'renderWithState', 'renderToString', 'hydrateScope'])
+const bindingScopes: readonly string[] = ['__setup', ...templateScopes]
 
 const identifierKey = (key: string): boolean => /^[A-Za-z_$][\w$]*$/.test(key)
 
@@ -67,6 +69,18 @@ interface Replacement {
 	pieces: ReadonlyArray<{ start: number; end: number }>
 }
 
+interface ReadRewrite {
+	/** The property of `object` that each name reads. */
+	readonly names: ReadonlyMap<string, string>
+	readonly object: string
+	/** The functions of the generated module to rewrite. */
+	readonly scopes: readonly string[]
+	/** Throws on a write of a name. */
+	readonly onWrite?: (name: string, key: string, original: number | undefined) => never
+	/** Keeps a call of the name (`handle()`) without a receiver, as a call of the variable is. */
+	readonly detachCalls?: boolean
+}
+
 /**
  * Reads of a destructured `defineProps` (`const { label, class: className } = defineProps<Props>()`)
  * become reads of the props view, `__meeko_props.label`, so they follow the parent's props in the
@@ -77,7 +91,40 @@ interface Replacement {
  * prop name of each read maps to the destructured name, so hover and errors land on it.
  */
 export function rewritePropAliases(code: string, mappings: readonly SourceMapping[], aliases: ReadonlyMap<string, string>, object: string): { code: string; mappings: SourceMapping[] } {
-	if (aliases.size === 0) return { code, mappings: [...mappings] }
+	return rewriteReads(code, mappings, {
+		names: aliases,
+		object,
+		scopes: bindingScopes,
+		onWrite: (name, key, original) => {
+			throw new PropAliasWriteError(name, key, original)
+		},
+	})
+}
+
+/**
+ * Reads in the template of the `names` that the script writes after the setup, `handle`, become
+ * `__bindings.handle`: a getter of the setup's result, so each one gives the value of that moment.
+ * The setup keeps its own variables, and shadowed names stay as they are, as in {@link rewritePropAliases}.
+ */
+export function rewriteLaterWrittenReads(code: string, mappings: readonly SourceMapping[], names: ReadonlySet<string>): { code: string; mappings: SourceMapping[] } {
+	return rewriteReads(code, mappings, { names: new Map([...names].map((name) => [name, name])), object: '__bindings', scopes: templateScopes, detachCalls: true })
+}
+
+/** Whether `node` is called directly: `handle()`, `handle?.()`, `(handle)!()` or a template tag. */
+function isCallee(node: ts.Identifier): boolean {
+	let child: ts.Node = node
+	while (ts.isParenthesizedExpression(child.parent) || ts.isNonNullExpression(child.parent) || ts.isAsExpression(child.parent) || ts.isSatisfiesExpression(child.parent)) child = child.parent
+	return (ts.isCallExpression(child.parent) && child.parent.expression === child) || (ts.isTaggedTemplateExpression(child.parent) && child.parent.tag === child)
+}
+
+/** Whether `node` is the first token of an expression statement. */
+function startsStatement(node: ts.Identifier, file: ts.SourceFile): boolean {
+	const statement = ts.findAncestor(node, ts.isExpressionStatement)
+	return statement !== undefined && statement.getStart(file) === node.getStart(file)
+}
+
+function rewriteReads(code: string, mappings: readonly SourceMapping[], { names, object, scopes, onWrite, detachCalls }: ReadRewrite): { code: string; mappings: SourceMapping[] } {
+	if (names.size === 0) return { code, mappings: [...mappings] }
 	const file = ts.createSourceFile('component.ts', code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
 	const verbatimOriginal = (start: number, end: number): number | undefined => {
 		let best: SourceMapping | undefined
@@ -90,14 +137,14 @@ export function rewritePropAliases(code: string, mappings: readonly SourceMappin
 	}
 	const replacements: Replacement[] = []
 	for (const statement of file.statements) {
-		if (!ts.isFunctionDeclaration(statement) || !statement.name || !bindingScopes.has(statement.name.text)) continue
+		if (!ts.isFunctionDeclaration(statement) || !statement.name || !scopes.includes(statement.name.text)) continue
 		// `typeof label` in a type names the prop too: the destructured name no longer exists.
-		for (const reference of rootReferences(statement, (name) => aliases.has(name), true)) {
-			const key = aliases.get(reference.text)!
+		for (const reference of rootReferences(statement, (name) => names.has(name), true)) {
+			const key = names.get(reference.text)!
 			const start = reference.getStart(file)
 			const end = reference.getEnd()
 			const original = verbatimOriginal(start, end)
-			if (isWriteTarget(reference)) throw new PropAliasWriteError(reference.text, key, original)
+			if (onWrite && isWriteTarget(reference)) onWrite(reference.text, key, original)
 			const indexed = indexedTypeQuery(reference, object, key, file)
 			if (indexed) {
 				replacements.push({ ...indexed, original, originalLength: end - start })
@@ -105,8 +152,10 @@ export function rewritePropAliases(code: string, mappings: readonly SourceMappin
 			}
 			const read = propertyRead(object, key)
 			const shorthand = ts.isShorthandPropertyAssignment(reference.parent) && reference.parent.name === reference
-			const prefix = shorthand ? `${reference.text}: ` : ''
-			const text = prefix + read.text
+			const detached = detachCalls === true && isCallee(reference)
+			// `0, ` keeps the parenthesis from continuing a line above that has no semicolon.
+			const prefix = shorthand ? `${reference.text}: ` : detached ? `${startsStatement(reference, file) ? '0, ' : ''}(0, ` : ''
+			const text = prefix + read.text + (detached ? ')' : '')
 			const pieces = [
 				{ start: 0, end: text.length },
 				{ start: prefix.length + read.keyStart, end: prefix.length + read.keyStart + key.length + (read.text.endsWith(']') ? 2 : 0) },
