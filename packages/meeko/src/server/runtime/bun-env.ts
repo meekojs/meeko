@@ -3,11 +3,14 @@ import type * as Util from 'node:util'
 
 import { builtinModule } from '../safe-fetch/node-transport'
 
+/** Not `NodeJS.ProcessEnv`: this reaches the published types, and a project may not have `@types/node`. */
+type Environment = Record<string, string | undefined>
+
 /** What Bun replaces in a value: `\$`, `${NAME}`, `${NAME:-default}` and `$NAME`. */
 const reference = /\\\$|\$\{(\w*)(?::-([^}]*))?\}|\$(\w+)/g
 
 /** `text` as Bun expands it, and whether a name without a value or a default was lost. */
-function expand(text: string, env: NodeJS.ProcessEnv): { readonly value: string; readonly lost: boolean } {
+function expand(text: string, env: Environment): { readonly value: string; readonly lost: boolean } {
 	let lost = false
 	const value = text.replace(reference, (match, braced: string | undefined, fallback: string | undefined, plain: string | undefined) => {
 		if (match === '\\$') return '$'
@@ -36,7 +39,7 @@ function loadedFiles(execArgv: readonly string[], mode: string | undefined): str
  * is not one of Bun's: its value is not what the file expands to. It must run before the working
  * directory changes and before anything reads the environment. Returns `process.env`.
  */
-export function restoreBunEnv(): NodeJS.ProcessEnv {
+export function restoreBunEnv(): Environment {
 	const { env, execArgv } = process
 	const { readFileSync } = builtinModule<typeof Fs>('node:fs')!
 	const { parseEnv } = builtinModule<typeof Util>('node:util')!
