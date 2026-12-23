@@ -1074,7 +1074,16 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		const committedData = new ResourceScope('read', Object.fromEntries(pageData.loadedData()), undefined, pageData.usedFailures())
 		// A region that the loaded data does not cover, such as an if: that an onMounted shows, mounts once its own data loads.
 		// onMounted callbacks of the new tree run once the commit has finished.
-		const commit = () => withResourceScope(committedData, () => lateRender(() => mountBatch(commitTree)))
+		const commit = () =>
+			withResourceScope(committedData, () =>
+				lateRender(() =>
+					mountBatch(() => {
+						commitTree()
+						// The URL of the new page is in the history before its onMounted callbacks run.
+						context.commitHistory?.()
+					}),
+				),
+			)
 		const commitTree = () => {
 			if (retained) {
 				const outlet = layouts[retained - 1]!.outlet
