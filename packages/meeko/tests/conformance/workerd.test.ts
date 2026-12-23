@@ -100,6 +100,30 @@ conformanceSuite('workerd', ({ server, session, track }) => {
 		assert.deepEqual(await Promise.all(both), [[said('from api')], [said('from api')]])
 	})
 
+	it('runs onOpen and onClose once for a connection whose room hibernates', async () => {
+		const { origin, workerd } = server()
+		const watcher = await opened(track(connect(origin, 'room', { room: 'presence' })))
+		const joined = messages(watcher, 1)
+		const peer = await opened(track(connect(origin, 'presence', { room: 'presence' })))
+		const [message] = await joined
+		const id = /^open (.+)$/.exec(String(message!.payload.text))?.[1]
+		assert.ok(id)
+
+		await workerd!.hibernate('presence', 'presence')
+		await silent([watcher], async () => {
+			const reply = messages(peer, 1)
+			send(peer, 'say', { text: 'awake' })
+			assert.deepEqual(await reply, [said('awake')])
+		})
+
+		// The close itself wakes the room.
+		await workerd!.hibernate('presence', 'presence')
+		const left = messages(watcher, 1)
+		peer.close()
+		assert.deepEqual(await left, [said(`close ${id}`)])
+		await silent([watcher], () => workerd!.hibernate('presence', 'presence'))
+	})
+
 	it('bundles the Worker into one module next to its configuration and assets', async () => {
 		const { output } = server()
 		// .wrangler holds the local runtime's state, created when the output runs.

@@ -188,6 +188,12 @@ export interface OpenSocketSessionOptions {
 	readonly peer: SocketPeer
 	/** Bytes entrantes retenidos mientras el hub autoriza la conexión. */
 	readonly maxPendingBytes: number
+	/**
+	 * `connectionId` de una conexión ya abierta que el host reconstruye: conserva ese ID y no repite `onOpen`.
+	 *
+	 * @since 2.8.0
+	 */
+	readonly resume?: string | undefined
 	/** Observador de los fallos de la sesión. */
 	onError?(error: unknown): void
 }
@@ -206,6 +212,12 @@ export interface OpenSocketSessionOptions {
 export interface OpenedSocketSession extends SocketSession {
 	/** Se resuelve con `true` cuando el hub acepta el peer y con `false` si lo rechaza; nunca rechaza. */
 	readonly ready: Promise<boolean>
+	/**
+	 * El de {@link SocketConnection}, cuando `ready` se resuelve con `true`; guárdalo para reanudar la conexión con `resume`.
+	 *
+	 * @since 2.8.0
+	 */
+	readonly connectionId?: string | undefined
 	/** Se resuelve cuando se han procesado todos los mensajes recibidos hasta ahora; nunca rechaza. */
 	settled(): Promise<void>
 }
@@ -228,7 +240,7 @@ export interface OpenedSocketSession extends SocketSession {
  * ```
  */
 export function openSocketSession(options: OpenSocketSessionOptions): OpenedSocketSession {
-	const { hub, name, request, roomId, peer, maxPendingBytes } = options
+	const { hub, name, request, roomId, peer, maxPendingBytes, resume } = options
 	const observeError = (error: unknown): void => observeErrorCallback(error, options.onError)
 	let connection: SocketConnection | undefined
 	let ended = false
@@ -243,7 +255,7 @@ export function openSocketSession(options: OpenSocketSessionOptions): OpenedSock
 	}
 	// Messages that arrive while the hub authorizes the connection wait on
 	// this chain, then run in arrival order like every later message.
-	const ready = hub.accept(name, request, peer, roomId).then(
+	const ready = hub.accept(name, request, peer, roomId, resume).then(
 		(accepted) => {
 			connection = accepted
 			pendingBytes = 0
@@ -266,6 +278,9 @@ export function openSocketSession(options: OpenSocketSessionOptions): OpenedSock
 	let delivery: Promise<unknown> = ready
 	return {
 		ready,
+		get connectionId() {
+			return connection?.connectionId
+		},
 		settled: () => delivery.then(() => undefined),
 		receive(message) {
 			if (refused || ended) return
