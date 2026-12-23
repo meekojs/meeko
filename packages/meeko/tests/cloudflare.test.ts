@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -14,6 +14,7 @@ import { cloudflareEntrySource } from '../src/framework/adapter-templates.ts'
 import { cloudflareCompatibilityDate, taskTrigger, wranglerConfig } from '../src/framework/cloudflare-build.ts'
 import { initFrameworkProject } from '../src/framework/init.ts'
 import { assertBuildAdapter, buildProject } from '../src/framework/project.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
 /** D1's prepared statement surface over node:sqlite, enough for the session driver. */
@@ -461,7 +462,7 @@ test('wranglerConfig adds the Cron Trigger of the tasks to the application trigg
 		assert.deepEqual((await wranglerConfig(root, { adapter: 'cloudflare', wrangler: { triggers: own } })).triggers, own)
 		await assert.rejects(wranglerConfig(root, { adapter: 'cloudflare', wrangler: { triggers: { crons: '0 3 * * *' } } }, tasks), /server\.wrangler\.triggers\.crons must be an array/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -523,7 +524,7 @@ test("wranglerConfig owns the Worker bundle and assets and combines the applicat
 		}
 		await assert.rejects(wranglerConfig(root, { adapter: 'cloudflare', wrangler: { durable_objects: { bindings: [{ name: 'MEEKO_SOCKET', class_name: 'Other' }] } } }), /cannot redefine MEEKO_SOCKET/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -551,7 +552,7 @@ test('wranglerConfig never rewrites an existing Durable Object migration history
 		await assert.rejects(wranglerConfig(root, { adapter: 'cloudflare', wrangler: { exports: { MeekoSocketRoom: { type: 'durable-object', state: 'deleted' } } } }), /exports\.MeekoSocketRoom must be a live Durable Object entry/)
 		await assert.rejects(wranglerConfig(root, { adapter: 'cloudflare', wrangler: { exports: { Counter: { type: 'durable-object', storage: 'sqlite' } }, migrations: history } }), /cannot combine Durable Object exports with migrations/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 

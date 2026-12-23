@@ -1,6 +1,6 @@
 import { Window as HappyWindow } from 'happy-dom'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
@@ -15,6 +15,7 @@ import { compile } from '../src/compiler.ts'
 import { createServerApp, defineApiRoute, defineServerRuntime } from '../src/framework-server.ts'
 import { ClientError, useForm } from '../src/framework.ts'
 import { createRoot, provideErrorHandler } from '../src/index.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 type Issue = { readonly message: string; readonly path?: readonly (PropertyKey | { readonly key: PropertyKey })[] }
 type Result<O> = { readonly value: O; readonly issues?: undefined } | { readonly issues: readonly Issue[] }
@@ -346,7 +347,7 @@ async function loadPages(): Promise<{ components: Record<string, ClientComponent
 		await writeFile(join(directory, file.replace(/\.meeko$/, '.ts')), code)
 	}
 	for (const file of Object.keys(pages)) components[file] = (await import(pathToFileURL(join(directory, file.replace(/\.meeko$/, '.ts'))).href)) as ClientComponent
-	return { components, cleanup: () => rm(directory, { recursive: true, force: true }) }
+	return { components, cleanup: () => removeDirectory(directory) }
 }
 
 test('a .meeko form with bind="form.formAttrs.value" renders method, action, enctype and novalidate in SSR', { timeout: 60_000 }, async () => {

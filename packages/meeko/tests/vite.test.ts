@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { build, createLogger, createServer } from 'vite'
 
 import { meeko } from '../src/vite.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 import { createTempProject, linkRepositoryPackages } from './helpers/temp-project.ts'
 
 test('Vite carga el mismo componente .meeko en el entorno SSR', async () => {
@@ -282,7 +283,7 @@ test('Vite rejects a transitive server import in the client graph', async () => 
 		await assert.rejects(server.transformRequest('/app/browser.client.ts', { ssr: true }), /Client-only module/)
 	} finally {
 		await server.close()
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -320,7 +321,7 @@ test('Vite reloads routes and autoimports in a configured source directory', asy
 		assert.equal(invalidations, 2)
 		assert.deepEqual(sent, [{ type: 'full-reload' }, { type: 'full-reload' }])
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 

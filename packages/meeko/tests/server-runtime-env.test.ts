@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -9,6 +9,7 @@ import { inspect } from 'node:util'
 import type { AppManifest, Schema } from '../src/framework-server.ts'
 
 import { createServerApp, defineServerRuntime } from '../src/framework-server.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const manifest: AppManifest = { version: 1, routes: [], server: { api: [], rpc: [], socket: [] }, routeMiddleware: [], serverMiddleware: [], client: { entry: '/assets/entry.js', css: [], preload: [] } }
 
@@ -124,6 +125,6 @@ export const plain = defineServerRuntime(({ env }) => ({ services: { url: env.DA
 			const result = spawnSync(process.execPath, [compiler, '-p', join(root, 'tsconfig.json')], { encoding: 'utf8', windowsHide: true, timeout: 300_000 })
 			assert.equal(result.status, 0, `${result.stdout}${result.stderr}`)
 		} finally {
-			await rm(root, { recursive: true, force: true })
+			await removeDirectory(root)
 		}
 	})

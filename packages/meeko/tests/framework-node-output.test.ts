@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rename, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -9,6 +9,7 @@ import { prepareFrameworkTypes } from '../src/framework/check-project.ts'
 import { initFrameworkProject } from '../src/framework/init.ts'
 import { assetManifest, buildProject } from '../src/framework/project.ts'
 import { createNodeAssetReader } from '../src/node.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 import { repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 test('asset keys match the URL pathname browsers request and only Vite build files are immutable', async () => {
@@ -51,7 +52,7 @@ test('asset keys match the URL pathname browsers request and only Vite build fil
 		assert.equal(assets['/assets/plain.png']?.immutable, undefined, 'public/assets files are not content-hashed')
 		assert.equal(assets['/a@2x.png']?.immutable, undefined)
 	} finally {
-		await rm(directory, { recursive: true, force: true })
+		await removeDirectory(directory)
 	}
 })
 

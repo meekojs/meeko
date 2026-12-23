@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { promisify } from 'node:util'
 
 import { generateServerContracts } from '../src/framework/contracts-generate.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const execFileAsync = promisify(execFile)
 
@@ -100,7 +101,7 @@ rpc.users.get({ wrong: true });
 		assert.match(cli.stdout, /server-contracts\.d\.ts/)
 		assert.match(cli.stdout, /server\.json/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -145,7 +146,7 @@ rpc.users.get();
 		)
 		await execFileAsync(process.execPath, [resolve('node_modules/typescript/bin/tsc'), '-p', join(root, 'tsconfig.json')])
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -173,7 +174,7 @@ void rpc.users.update({ name: "Ada" });
 		)
 		await execFileAsync(process.execPath, [resolve('node_modules/typescript/bin/tsc'), '-p', join(root, 'tsconfig.json')])
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -200,7 +201,7 @@ export default defineApiRoute({ params: userIdParams, response: userSchema, hand
 		await writeFile(shared, `${await readFile(shared, 'utf8')}\nexport type Hidden = import("../../server/private.js").Secret;\n`)
 		await assert.rejects(generateServerContracts(root), /dependencia de un schema público sale de shared/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -214,7 +215,7 @@ test('server contract generator rejects path parameter schemas that cannot accep
 		await writeFile(shared, source.replace('schema<{ id: string }>();', 'schema<{ id: string; extra?: string }>();'))
 		await assert.rejects(generateServerContracts(root), /params.*cadenas de URL/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -247,7 +248,7 @@ export default defineApiRoute({ params: emptyParams, response: userSchema, handl
 		)
 		await assert.rejects(generateServerContracts(root), /ruta de API estática no puede declarar params/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -268,7 +269,7 @@ export default defineApiRoute({ query: badQuery, response: userSchema, handler: 
 		await writeFile(shared, `${source}\nexport const badQuery = schema<{ page?: string; tags?: readonly string[] }>();\n`)
 		await generateServerContracts(root)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -363,7 +364,7 @@ export default defineRpc({ input: unsafeNeverProperty, output: userSchema, handl
 		)
 		await assert.rejects(generateServerContracts(root), /input debe exponer tipos de entrada y salida de Standard Schema concretos/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -434,7 +435,7 @@ export default defineApiRoute({ params: userIdParams, handler: async () => {} })
 		)
 		await assert.rejects(generateServerContracts(root), /la API requiere un schema público response/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -472,7 +473,7 @@ test('server contract generator declares the POST routes that accept a native fo
 		assert.equal([...entries.keys()].filter((key) => key === '/api/posts/[id]').length, 1)
 		assert.doesNotMatch(declaration, /"\/api\/posts\/\[id\]": \{ body: undefined; result: undefined/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -482,7 +483,7 @@ test('server contract generator writes no GeneratedFormActions without a route t
 		const generated = await generateServerContracts(root)
 		assert.doesNotMatch(await readFile(generated.types, 'utf8'), /GeneratedFormActions/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -577,7 +578,7 @@ export default defineRpc({ input: getUserInput, output: userSchema, handler: asy
 		await generateServerContracts(root)
 		await assert.rejects(readFile(join(composed, 'rpc.users.list.output.ts'), 'utf8'), { code: 'ENOENT' })
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -626,7 +627,7 @@ export default defineRpc({ input: getUserInput, output: s.array(userSchema), han
 		)
 		await assert.rejects(generateServerContracts(root), unresolved('output'))
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -642,7 +643,7 @@ export default defineMcpServer({ name: "shop", version: "1.0.0", authorize: () =
 		await writeFile(join(root, 'server/api/mcp.get.ts'), source)
 		await assert.rejects(generateServerContracts(root), /defineMcpServer va en un handler POST/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -681,7 +682,7 @@ test('server contract generator accepts the schemas of the shared/ of a layer', 
 		assert.match(declaration, /"products\.total": \{ get: import\("@meekojs\/meeko\/framework"\)\.ApiOperation<undefined, undefined, undefined, __Output<typeof import\("[^"]*layers\/shop\/shared\/schemas\/products\.js"\)\["productsResponse"\]>>/)
 		assert.match(declaration, /"products\.get": import\("@meekojs\/meeko\/framework"\)\.RpcOperation<__Input<typeof import\("[^"]*products\.js"\)\["productsInput"\]>/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -695,7 +696,7 @@ export const productsInput = { "~standard": { version: 1 as const, types: undefi
 	try {
 		await assert.rejects(() => generateServerContracts(root), /sale de shared\//)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -709,6 +710,6 @@ export default defineApiRoute({ response: local, handler: async () => ({ total: 
 	try {
 		await assert.rejects(() => generateServerContracts(root), /debe venir de shared\//)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
