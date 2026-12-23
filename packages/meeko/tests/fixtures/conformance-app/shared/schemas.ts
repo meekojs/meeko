@@ -22,3 +22,4 @@ export const echo = object<{ text: string; platform: string }>((value) => typeof
 export const sum = object<{ a: number; b: number }>((value) => typeof value.a === "number" && typeof value.b === "number");
 export const total = object<{ total: number }>((value) => typeof value.total === "number");
 export const empty = object<{ ok: true }>((value) => value.ok === true);
+export const upload = object<{ note?: File }>((value) => value.note === undefined || value.note instanceof File);

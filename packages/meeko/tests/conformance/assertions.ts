@@ -193,6 +193,21 @@ export function conformanceSuite(adapter: ConformanceAdapter, extra?: (suite: Co
 			assert.equal(echo.headers.get('x-robots-tag'), 'none', 'server.headers path patterns apply')
 		})
 
+		it('reads the file fields of a native form, also without a chosen file or a name', async () => {
+			const cases: [label: string, filename: string, content: string, files: string[]][] = [
+				['a file', 'note.txt', 'hello', ['note.txt']],
+				['no file chosen', '', '', []],
+				// workerd reads it as text, which is not a file. No browser sends it.
+				...(adapter === 'workerd' ? [] : [['a file without a name', '', 'hello', ['file']] satisfies [string, string, string, string[]]]),
+			]
+			for (const [label, filename, content, files] of cases) {
+				// The body by hand: the FormData of Node sends an empty file input as text, unlike a browser.
+				const body = `--part\r\nContent-Disposition: form-data; name="note"; filename="${filename}"\r\nContent-Type: application/octet-stream\r\n\r\n${content}\r\n--part--\r\n`
+				const response = await fetch(`${origin}/api/upload`, { method: 'POST', headers: { origin, 'content-type': 'multipart/form-data; boundary=part' }, body })
+				assert.deepEqual({ status: response.status, body: await response.text() }, { status: 200, body: JSON.stringify({ files }) }, label)
+			}
+		})
+
 		it('requires Origin and CSRF token for authenticated mutations', async () => {
 			const body = JSON.stringify({ text: 'secure' })
 			const headers = { 'content-type': 'application/json', cookie }

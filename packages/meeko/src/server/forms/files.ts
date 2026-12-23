@@ -173,8 +173,10 @@ export class UploadedFile extends File {
 	 * @param type Tipo detectado por sus bytes, o `application/octet-stream`.
 	 */
 	constructor(file: File, type: string) {
-		super([file], safeFileName(file.name), { type, lastModified: file.lastModified })
-		this.originalName = file.name
+		// Bun leaves `name` undefined in a file sent without one.
+		const name = (file.name as string | undefined) ?? ''
+		super([file], safeFileName(name), { type, lastModified: file.lastModified })
+		this.originalName = name
 		this.clientType = file.type
 	}
 }
