@@ -39,7 +39,7 @@ const namespaceOf = (route: string) => {
 
 export default defineMeekoConfig({
 	...docsSiteDefaults('ui', 'Componentes tipados, temas y documentación para construir interfaces con Meeko.'),
-	server: { adapter: 'node', port: 4174 },
+	server: { adapter: 'bun', port: 4174 },
 	// URL con nombre de portless (https://ui.meeko.localhost) sin envolver el script; ver dev.portless.
 	dev: { portless: { name: 'ui.meeko' } },
 	modules: ['@meekojs/ui', '@meekojs/ui/editor', '@meekojs/icon', 'meeko-docs', '@meekojs/i18n'],

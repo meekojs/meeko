@@ -29,13 +29,11 @@ set -eu
 : "${DATABASE_URL:?DATABASE_URL is required}"
 cd "$(dirname "$0")/.."
 
-export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=8192}"
-
 step() {
 	name=$1
 	shift
 	echo "[release] $name"
-	timeout "${RELEASE_STEP_TIMEOUT:-900}" node "$@"
+	timeout "${RELEASE_STEP_TIMEOUT:-900}" bun "$@"
 }
 
 step db:migrate apps/meeko/scripts/migrate-docs.mjs

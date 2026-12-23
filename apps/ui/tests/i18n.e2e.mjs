@@ -26,10 +26,9 @@ async function freePort() {
 test('the English UI documentation has an English interface, hreflang, a switcher, /en links, an English 404 and sitemap', { timeout: 180_000 }, async (context) => {
 	const port = await freePort()
 	const root = fileURLToPath(new URL('../', import.meta.url))
-	const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 	const output = fileURLToPath(new URL('../.meeko/screenshots/', import.meta.url))
 	await mkdir(output, { recursive: true })
-	const server = spawn(process.execPath, [cli, 'start', root], { cwd: root, env: { ...process.env, PORT: String(port), MEEKO_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+	const server = spawn('bun', ['.meeko/output/bun/index.js'], { cwd: root, env: { ...process.env, PORT: String(port), MEEKO_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 	context.after(() => server.kill())
 	let logs = ''
 	server.stdout.on('data', (chunk) => {

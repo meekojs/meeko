@@ -54,7 +54,7 @@ export default defineMeekoConfig({
 		cookie: { name: 'meeko-dashboard-locale' },
 	},
 	server: {
-		adapter: 'node',
+		adapter: 'bun',
 		// F5: in production (`NODE_ENV=production` when building) it listens on every interface, behind
 		// Caddy and the tunnel; server/runtime.ts refuses to start production without the
 		// administrator login. Development stays on loopback. MEEKO_HOST overrides both; see README.

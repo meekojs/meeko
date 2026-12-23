@@ -1,6 +1,6 @@
 # Meeko Dashboard
 
-Herramienta de administración de la documentación pública de las tres webs del monorepo: el framework (`apps/meeko`), UI (`apps/ui`) e i18n (`apps/i18n`). Es una aplicación Meeko full-stack con el adaptador Node y `@meekojs/ui`, con la misma identidad que las webs documentales: no escribe diseño, sólo la disposición de sus pantallas (`app/styles/main.css`) y el dibujo de sus datos, siempre sobre los tokens `--ui-*`.
+Herramienta de administración de la documentación pública de las tres webs del monorepo: el framework (`apps/meeko`), UI (`apps/ui`) e i18n (`apps/i18n`). Es una aplicación Meeko full-stack con el adaptador `bun` y `@meekojs/ui`, con la misma identidad que las webs documentales: no escribe diseño, sólo la disposición de sus pantallas (`app/styles/main.css`) y el dibujo de sus datos, siempre sobre los tokens `--ui-*`.
 
 Lee y escribe la misma base de datos que el site, a través de `meeko-docs-content`. El site sirve siempre el snapshot activo; el dashboard decide cuál es.
 
@@ -24,7 +24,7 @@ La base debe tener el esquema aplicado (`bun run --filter meeko-site db:migrate`
 | `bun run --filter meeko-dashboard check`           | `meeko check`: tipos de páginas, RPC y contratos.                                                                                                                                                                                                                                          |
 | `bun run --filter meeko-dashboard test`            | Ejecutor de trabajos, worker de vista previa, procesos hijo que mueren con el dashboard, control de `Host` y reglas del login; con `DATABASE_URL`, también lecturas, revisiones, moderación, métricas, el script hijo y el login sobre HTTP (`tests/auth.test.ts`) en un esquema temporal. |
 | `bun run --filter meeko-dashboard test:e2e`        | Chrome con Playwright contra un esquema temporal, con una cuenta de prueba: login, navegación y logout (también sin JavaScript); resumen, filtros, detalle y rollback; el editor, la moderación y las métricas. Se salta sin `DATABASE_URL`.                                               |
-| `bun run --filter meeko-dashboard build` / `start` | Build Node y su servidor. Los trabajos se lanzan desde `scripts/` de la raíz que da `ServerRuntimeContext.root` (la carpeta del proyecto, o `MEEKO_ROOT`), así que `start` funciona desde cualquier carpeta.                                                                               |
+| `bun run --filter meeko-dashboard build` / `start` | Build para Bun y su servidor. Los trabajos se lanzan desde `scripts/` de la raíz que da `ServerRuntimeContext.root` (la carpeta del proyecto, o `MEEKO_ROOT`), así que `start` funciona desde cualquier carpeta.                                                                           |
 
 ## Variables de entorno
 

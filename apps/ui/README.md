@@ -21,7 +21,7 @@ bun run build --filter=meeko-ui-site
 bun run --filter meeko-ui-site start
 ```
 
-El build usa el adaptador Node de Meeko y genera `.meeko/output/node`. Para cambiar de adaptador o configurar el dominio, usa `meeko.config.ts` y la guía de despliegue del framework. Estos comandos preparan y sirven el sitio; no lo publican automáticamente.
+El build usa el adaptador `bun` de Meeko y genera `.meeko/output/bun`, que no necesita `node_modules`. Para cambiar de adaptador o configurar el dominio, usa `meeko.config.ts` y la guía de despliegue del framework. Estos comandos preparan y sirven el sitio; no lo publican automáticamente.
 
 ## Moderación y avisos del dashboard
 

@@ -14,7 +14,7 @@ const schemaCheckMs = 15_000
 // PostgreSQL, in the same database as the documentation. Production refuses to start without it, or
 // without the columns of migration 007 in `dashboard_sessions`.
 // The pool and the jobs live once per process. `root` is the project's folder in `meeko dev`, in the
-// build (the folder three levels above `.meeko/output/node`) and with `MEEKO_ROOT`, so the scripts of
+// build (the folder three levels above `.meeko/output/bun`) and with `MEEKO_ROOT`, so the scripts of
 // the jobs are found from any cwd.
 export default defineServerRuntime(async ({ env, production, prerendering, root }) => {
 	const serving = production && !prerendering

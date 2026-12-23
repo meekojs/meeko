@@ -69,8 +69,9 @@ test('deploy/Dockerfile construye todos los paquetes del workspace que cargan o 
 })
 
 test('deploy/Dockerfile usa la versión de Bun de packageManager', () => {
-	const [, version] = /^ARG BUN=oven\/bun:(\S+)$/m.exec(readFileSync(join(root, 'deploy', 'Dockerfile'), 'utf8')) ?? []
-	assert.equal(`bun@${version}`, readManifest(root).packageManager)
+	const dockerfile = readFileSync(join(root, 'deploy', 'Dockerfile'), 'utf8')
+	const versions = [...dockerfile.matchAll(/^ARG \w+=oven\/bun:([\d.]+)(?:-slim)?$/gm)].map(([, version]) => `bun@${version}`)
+	assert.deepEqual(versions, [readManifest(root).packageManager, readManifest(root).packageManager])
 })
 
 /** Las instrucciones de la etapa `name` de `deploy/Dockerfile`, hasta la siguiente `FROM`. */

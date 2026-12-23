@@ -26,7 +26,7 @@ test('an app with UI but without the editor module has no Crepe, CodeMirror or V
 })
 
 test('the server bundle of an app with the editor module has no Crepe, CodeMirror or Vue', async () => {
-	// node/client is a copy of the assets for the browser. The guide names @milkdown/crepe in its install command.
-	const server = (await builtFiles('../../../apps/ui/.meeko/output/node/')).filter((file) => !file.replaceAll('\\', '/').includes('/node/client/'))
+	// bun/client is a copy of the assets for the browser. The guide names @milkdown/crepe in its install command.
+	const server = (await builtFiles('../../../apps/ui/.meeko/output/bun/')).filter((file) => !file.replaceAll('\\', '/').includes('/bun/client/'))
 	for (const file of server) assert.doesNotMatch(await readFile(file, 'utf8'), /ProseMirror|cm-editor|__VUE_/, file)
 })

@@ -13,10 +13,9 @@ test('production i18n documentation renders guides, translates, switches locale 
 	const port = socket.address().port
 	await new Promise((done) => socket.close(done))
 	const root = fileURLToPath(new URL('../', import.meta.url))
-	const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 	const output = fileURLToPath(new URL('../.meeko/screenshots/', import.meta.url))
 	await mkdir(output, { recursive: true })
-	const server = spawn(process.execPath, [cli, 'start', root], { cwd: root, env: { ...process.env, PORT: String(port), MEEKO_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+	const server = spawn('bun', ['.meeko/output/bun/index.js'], { cwd: root, env: { ...process.env, PORT: String(port), MEEKO_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 	context.after(() => server.kill())
 	let logs = ''
 	server.stdout.on('data', (chunk) => {
@@ -232,8 +231,7 @@ test('the English site has an English interface, hreflang, a switcher, /en links
 	const port = socket.address().port
 	await new Promise((done) => socket.close(done))
 	const root = fileURLToPath(new URL('../', import.meta.url))
-	const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
-	const server = spawn(process.execPath, [cli, 'start', root], { cwd: root, env: { ...process.env, PORT: String(port), MEEKO_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+	const server = spawn('bun', ['.meeko/output/bun/index.js'], { cwd: root, env: { ...process.env, PORT: String(port), MEEKO_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 	context.after(() => server.kill())
 	let logs = ''
 	server.stdout.on('data', (chunk) => {

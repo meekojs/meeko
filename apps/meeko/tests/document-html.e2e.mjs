@@ -63,11 +63,12 @@ async function temporarySnapshot(context) {
 	return { schema, db }
 }
 
-/** Starts the app with `command` and stops it when the test ends. */
+/** Starts the app with `command` (`dev`, or `start` for the built output) and stops it when the test ends. */
 async function serve(context, command, schema) {
 	const httpPort = await port()
 	const hmrPort = await port()
-	const server = spawn(process.execPath, [cli, command, app], {
+	const [executable, args] = command === 'dev' ? [process.execPath, [cli, 'dev', app]] : ['bun', ['.meeko/output/bun/index.js']]
+	const server = spawn(executable, args, {
 		cwd: app,
 		env: { ...process.env, DATABASE_URL: inSchema(schema), DOCS_MODERATION_TTL_MS: '300', PORT: String(httpPort), MEEKO_PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
 		windowsHide: true,

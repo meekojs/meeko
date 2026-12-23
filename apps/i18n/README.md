@@ -18,7 +18,7 @@ bun run build --filter=meeko-i18n-site
 bun run --filter meeko-i18n-site start
 ```
 
-El build genera `.meeko/output/node`. Estos comandos preparan y sirven el sitio; no lo despliegan automáticamente. El dominio y el adaptador se configuran mediante `meeko.config.ts`.
+El build genera `.meeko/output/bun`. Estos comandos preparan y sirven el sitio; no lo despliegan automáticamente. El dominio y el adaptador se configuran mediante `meeko.config.ts`.
 
 ## Moderación y avisos del dashboard
 

@@ -14,7 +14,6 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
-const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
 
 async function port() {
@@ -41,7 +40,7 @@ test('links navigate in the client between the root layouts, also from a 404', {
 	// The production build: with `meeko dev`, import.meta.hot lets two <UIApp> overlap as an HMR handover.
 	execSync('bun run build', { cwd: app, stdio: 'pipe', timeout: 180_000, env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=8192' } })
 	const httpPort = await port()
-	const server = spawn(process.execPath, [cli, 'start', app], {
+	const server = spawn('bun', ['.meeko/output/bun/index.js'], {
 		cwd: app,
 		// DOCS_METRICS stays as in .env: an automated browser never counts views (meeko-docs/metrics).
 		env: { ...process.env, PORT: String(httpPort), MEEKO_PORT: String(httpPort), NODE_OPTIONS: '--max-old-space-size=8192' },
