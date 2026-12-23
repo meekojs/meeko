@@ -41,7 +41,8 @@ export interface SocketChannelDefinition<C extends SchemaMap, S extends SchemaMa
 	/** Filtra cada envío a un peer: con `false` no lo recibe y sigue conectado. */
 	authorizeSend?: (args: { event: keyof S & string; payload: unknown; context: RequestContext<TServices>; roomId?: string }) => boolean | Promise<boolean>
 	/**
-	 * Se ejecuta una vez por conexión, cuando ya está suscrita a su sala (desde `2.8`). `connectionId`
+	 * Se ejecuta una vez por conexión, cuando ya está suscrita a su sala (desde `2.8`); una sala de
+	 * Cloudflare que despierta de la hibernación conserva sus conexiones y no lo repite. `connectionId`
 	 * distingue dos pestañas de la misma persona; `emit` escribe a esa conexión y `socket.<canal>.broadcast()`
 	 * funciona dentro. Si lanza, la conexión se cierra con `1011` y el error se rechaza en `accept`.
 	 */
@@ -49,7 +50,7 @@ export interface SocketChannelDefinition<C extends SchemaMap, S extends SchemaMa
 	/**
 	 * Se ejecuta exactamente una vez por cada `onOpen` (desde `2.8`), cuando la conexión se cierra por
 	 * cualquier causa: cierre del cliente, sesión revocada, entrega fallida o red cortada. `code` es el
-	 * código de cierre si lo hubo. Un error se informa con `onDeliveryError` y no interrumpe el cierre.
+	 * código con el que la cierra el servidor; falta si la cerró el cliente o la red. Un error se informa con `onDeliveryError` y no interrumpe el cierre.
 	 */
 	onClose?: (args: { context: RequestContext<TServices>; roomId?: string; connectionId: string; code?: number }) => void | Promise<void>
 	/** Handlers de los eventos del cliente, con el payload validado y `emit` hacia ese cliente. */

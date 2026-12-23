@@ -186,6 +186,13 @@ export class LocalSocketPubSub implements SocketPubSub {
  * ```
  */
 export interface SocketConnection {
+	/**
+	 * El ID que reciben `onOpen` y `onClose`; sólo existe si el canal declara alguno. Un host que
+	 * reconstruye conexiones lo guarda para reanudarla con `accept`.
+	 *
+	 * @since 2.8.0
+	 */
+	readonly connectionId?: string
 	/** Procesa un mensaje del cliente en JSON (texto o bytes UTF-8); uno demasiado grande cierra con `1009` y uno inválido con `1008`. */
 	receive(message: string | Uint8Array): Promise<void>
 	/** Valida y envía un evento del servidor a este peer. */
@@ -283,8 +290,12 @@ export interface SocketDeliveryErrorContext {
 export interface SocketHub {
 	/** Comprueba canal, Origin, sesión y autorización antes del upgrade; rechaza con `ApiError`. */
 	preflight(name: string, request: Request, roomId?: string): Promise<void>
-	/** Acepta un peer; se resuelve cuando la conexión ya está suscrita a su canal y sala. */
-	accept(name: string, request: Request, peer: SocketPeer, roomId?: string): Promise<SocketConnection>
+	/**
+	 * Acepta un peer; se resuelve cuando la conexión ya está suscrita a su canal y sala. Con `resume`,
+	 * el `connectionId` de una conexión que ya se abrió y que el host reconstruye (desde `2.8`), la
+	 * vuelve a autorizar sin repetir `onOpen`, y ejecuta `onClose` también si la rechaza.
+	 */
+	accept(name: string, request: Request, peer: SocketPeer, roomId?: string, resume?: string): Promise<SocketConnection>
 	/**
 	 * Valida el evento y se resuelve cuando el broker lo acepta. Rechaza con
 	 * `SOCKET_LIMIT_EXCEEDED` (413), antes de publicar, si el mensaje serializado supera
@@ -349,6 +360,7 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 		const sessions = options.sessions
 		return typeof sessions[loadWithoutActivity] === 'function' ? sessions[loadWithoutActivity](request) : sessions.load(request)
 	}
+	const servicesFor = async (request: Request): Promise<TServices> => (typeof options.services === 'function' ? await (options.services as (request: Request) => TServices | Promise<TServices>)(request) : options.services)
 	const authorizeHandshake = async (name: string, request: Request, roomId?: string) => {
 		const definition = getDefinition(name)
 		// In `meeko dev`, the sessions' manager also carries the hosts of `dev.allowedHosts`.
@@ -357,7 +369,7 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 		// Without the application's own check, a missing session is refused before any service runs.
 		const ownCheck = hasAuthenticator(options.sessions)
 		if (requiresUser(definition.auth) && !ownCheck && !(await isAuthenticated(undefined, session, options.sessions))) throw new ApiError('UNAUTHENTICATED', 401)
-		const services = typeof options.services === 'function' ? await (options.services as (request: Request) => TServices | Promise<TServices>)(request) : options.services
+		const services = await servicesFor(request)
 		const context = socketContext(request, services, session)
 		if (requiresUser(definition.auth) && ownCheck && !(await isAuthenticated(context, session, options.sessions))) throw new ApiError('UNAUTHENTICATED', 401)
 		await enforcePermissions(definition.auth, context, options.sessions)
@@ -379,14 +391,34 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 		async preflight(name, request, roomId) {
 			await authorizeHandshake(name, request, roomId)
 		},
-		async accept(name: string, request: Request, peer: SocketPeer, roomId?: string): Promise<SocketConnection> {
-			const { definition, services, session } = await authorizeHandshake(name, request, roomId)
-			if (session.signal.aborted) throw new SessionRevokedError()
+		async accept(name: string, request: Request, peer: SocketPeer, roomId?: string, resume?: string): Promise<SocketConnection> {
 			const room = roomId ?? ''
 			const scope = roomId === undefined ? {} : { roomId }
+			const connectionId = resume ?? crypto.randomUUID()
+			/** Runs `onClose`; its errors are reported and never interrupt the close. */
+			const notifyClose = async (onClose: NonNullable<SocketChannelDefinition<SchemaMap, SchemaMap>['onClose']>, services: TServices, session: SessionHandle, code?: number): Promise<void> => {
+				try {
+					await withSocketHub(hub, () => onClose({ context: socketContext(request, services, session), ...scope, connectionId, ...(code === undefined ? {} : { code }) }))
+				} catch (error) {
+					reportDelivery(error, { channel: name, room })
+				}
+			}
+			/** A resumed connection already ran `onOpen`, so refusing it is its close. */
+			const refuse = async (error: unknown): Promise<never> => {
+				const onClose = resume === undefined ? undefined : getDefinition(name).onClose
+				if (onClose) {
+					try {
+						await notifyClose(onClose, await servicesFor(request), await options.sessions.load(request))
+					} catch (failure) {
+						reportDelivery(failure, { channel: name, room })
+					}
+				}
+				throw error
+			}
+			const { definition, services, session } = await authorizeHandshake(name, request, roomId).catch(refuse)
+			if (session.signal.aborted) return refuse(new SessionRevokedError())
 			let closed = false
-			let opened = false
-			const connectionId = crypto.randomUUID()
+			let opened = resume !== undefined
 			let release: Unsubscribe | undefined
 			// Revocations arrive through `signal`; other changes (expiry, rotation, a
 			// deletion without notice) are seen when the session is reloaded.
@@ -508,17 +540,7 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 				closed = true
 				session.signal.removeEventListener('abort', onRevoked)
 				const failures: unknown[] = []
-				if (opened && definition.onClose) {
-					const onClose = definition.onClose
-					try {
-						const result = withSocketHub(hub, () => onClose({ context: socketContext(request, services, deliverySession), ...scope, connectionId, ...(code === undefined ? {} : { code }) }))
-						if (result && typeof (result as Promise<void>).then === 'function') {
-							void (result as Promise<void>).then(undefined, (error: unknown) => reportDelivery(error, { channel: name, room }))
-						}
-					} catch (error) {
-						reportDelivery(error, { channel: name, room })
-					}
-				}
+				if (opened && definition.onClose) void notifyClose(definition.onClose, services, deliverySession, code)
 				try {
 					unsubscribe()
 				} catch (error) {
@@ -546,11 +568,12 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 				const disconnected = closed
 				closed = true
 				unsubscribe()
-				throw disconnected ? new ApiError('SOCKET_DISCONNECTED', 409) : new SessionRevokedError()
+				if (disconnected) throw new ApiError('SOCKET_DISCONNECTED', 409)
+				return refuse(new SessionRevokedError())
 			}
 			// Revoking the handshake session's family closes the connection immediately.
 			session.signal.addEventListener('abort', onRevoked, { once: true })
-			if (definition.onOpen) {
+			if (definition.onOpen && resume === undefined) {
 				const onOpen = definition.onOpen
 				opened = true
 				try {
@@ -565,6 +588,7 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 				}
 			} else opened = true
 			return {
+				...(definition.onOpen || definition.onClose ? { connectionId } : {}),
 				emit,
 				close,
 				async receive(raw) {

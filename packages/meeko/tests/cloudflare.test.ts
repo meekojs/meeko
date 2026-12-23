@@ -645,6 +645,10 @@ interface SocketRoomFixture {
 	readonly sockets?: FakeSocket[]
 	readonly room?: SocketRoomOptions
 	readonly slow?: Promise<void>
+	/** Receives what `onOpen` and `onClose` report; without it, the channel does not declare them. */
+	readonly log?: string[]
+	/** Whether the channel refuses the connections it authorizes from now on. */
+	readonly refused?: () => boolean
 }
 
 /**
@@ -671,8 +675,14 @@ function socketRoom(options: SocketRoomFixture = {}) {
 						serverToClient: { said: text },
 						authorize: async ({ context }) => {
 							if (context.request.headers.get('authorization') === 'slow') await options.slow
-							return true
+							return !options.refused?.()
 						},
+						...(options.log
+							? {
+									onOpen: ({ connectionId, roomId }) => void options.log!.push(`open ${roomId} ${connectionId}`),
+									onClose: ({ connectionId, roomId }) => void options.log!.push(`close ${roomId} ${connectionId}`),
+								}
+							: {}),
 						handlers: {
 							say: async ({ payload, roomId }) => {
 								await pubsub.publish('room', roomId ?? '', { event: 'said', payload })
@@ -776,6 +786,57 @@ test("a slow authorization does not hold the room's publications", async () => {
 		assert.deepEqual(fast.received(), [said('first'), said('second')])
 		// A connection receives the publications made after its authorization.
 		assert.deepEqual(pending.received(), [said('second')])
+	})
+})
+
+/** A connection opened in a room that then hibernates, and the room that wakes with it. */
+async function openedAndHibernated(refused?: () => boolean) {
+	const log: string[] = []
+	const { connect } = socketRoom({ log })
+	const socket = await connect()
+	await settle()
+	const id = log[0]?.split(' ')[2]
+	assert.deepEqual(log, [`open lobby ${id}`])
+	return { log, socket, id, ...socketRoom({ log, sockets: [socket], ...(refused ? { refused } : {}) }) }
+}
+
+test('a connection that hibernates keeps its connectionId and does not run onOpen again', async () => {
+	await withWorkersGlobals(async () => {
+		const { log, socket, id, room } = await openedAndHibernated()
+		await room.webSocketMessage(socket, JSON.stringify({ event: 'say', payload: { text: 'awake' } }))
+		await settle()
+		assert.deepEqual(socket.received(), [said('awake')])
+		await room.webSocketClose(socket, 1000, '', true)
+		await settle()
+		assert.deepEqual(log, [`open lobby ${id}`, `close lobby ${id}`])
+	})
+})
+
+for (const [name, end] of [
+	['close', (room: MeekoSocketRoom, socket: FakeSocket) => room.webSocketClose(socket, 1006, '', false)],
+	['error', (room: MeekoSocketRoom, socket: FakeSocket) => room.webSocketError(socket, new Error('reset'))],
+] as const) {
+	test(`the ${name} that wakes a room runs onClose once`, async () => {
+		await withWorkersGlobals(async () => {
+			const { log, socket, id, room } = await openedAndHibernated()
+			socket.readyState = 3
+			await end(room, socket)
+			await settle()
+			// The runtime can report the same end twice, even to a room that slept in between.
+			await socketRoom({ log, sockets: [socket] }).room.webSocketClose(socket, 1006, '', false)
+			await settle()
+			assert.deepEqual(log, [`open lobby ${id}`, `close lobby ${id}`])
+		})
+	})
+}
+
+test('a connection that the channel no longer authorizes when the room wakes runs onClose', async () => {
+	await withWorkersGlobals(async () => {
+		const { log, socket, id, room } = await openedAndHibernated(() => true)
+		await room.webSocketMessage(socket, JSON.stringify({ event: 'say', payload: { text: 'awake' } }))
+		await settle()
+		assert.equal(socket.closed?.code, 4403)
+		assert.deepEqual(log, [`open lobby ${id}`, `close lobby ${id}`])
 	})
 })
 
