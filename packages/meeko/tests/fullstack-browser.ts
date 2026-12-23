@@ -6,7 +6,7 @@ const channel = process.env.MEEKO_BROWSER_CHANNEL ?? 'chrome'
 const browser = await chromium.launch({ channel, headless: true })
 try {
 	const page = await browser.newPage()
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	page.on('console', (message) => {
 		if (message.type() === 'error') errors.push(`${message.text()} @ ${message.location().url}`)

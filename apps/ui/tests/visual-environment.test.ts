@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { baselineSkipReason, forceBaselinesVariable, isWsl } from './helpers/visual-environment.mjs'
+import { baselineSkipReason, forceBaselinesVariable, isWsl } from './helpers/visual-environment.ts'
 
-const cases = [
+const cases: [name: string, environment: NonNullable<Parameters<typeof baselineSkipReason>[0]>, expected: false | RegExp][] = [
 	['Linux outside WSL compares', { platform: 'linux', wsl: false }, false],
 	['Windows is skipped', { platform: 'win32', wsl: false }, /Linux Chromium \(this is win32\)/],
 	['WSL is skipped', { platform: 'linux', wsl: true }, /not of WSL/],
@@ -15,7 +15,10 @@ for (const [name, environment, expected] of cases) {
 	test(`baselines: ${name}`, () => {
 		const reason = baselineSkipReason({ env: {}, ...environment })
 		if (expected === false) assert.equal(reason, false)
-		else assert.match(reason, expected)
+		else {
+			assert.ok(typeof reason === 'string', 'the baselines are skipped')
+			assert.match(reason, expected)
+		}
 	})
 }
 

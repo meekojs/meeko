@@ -9,7 +9,42 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { designExceptions } from './design-tokens-exceptions.mjs'
+import type { DesignException } from './design-tokens-exceptions.ts'
+
+import { designExceptions } from './design-tokens-exceptions.ts'
+
+export interface Finding {
+	rule: string
+	value: string
+	offset: number
+}
+
+export interface Violation {
+	file: string
+	line: number
+	rule: string
+	value: string
+}
+
+interface CssSegment {
+	kind: 'prelude' | 'declaration'
+	text: string
+	offset: number
+}
+
+interface Attribute {
+	name: string
+	valueStart: number
+	valueEnd: number
+}
+
+export interface TemplateToken {
+	type: 'comment' | 'open' | 'close' | 'self' | 'raw' | 'text'
+	start: number
+	end: number
+	name?: string
+	attributes?: Attribute[]
+}
 
 /** Roots of the check, relative to the repository. */
 export const designRoots = ['apps', 'packages/docs']
@@ -25,14 +60,14 @@ const trailingPunctuation = /[(«“¿¡]\s*\n\s*$/u
 const hexColor = /(?<![\w&-])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/gi
 const colorFunction = /(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/gi
 
-function lineOf(text, index) {
+function lineOf(text: string, index: number) {
 	let line = 1
 	for (let position = text.indexOf('\n'); position !== -1 && position < index; position = text.indexOf('\n', position + 1)) line++
 	return line
 }
 
 /** Blanks the comments keeping every offset, so that a line number stays true. */
-function blankComments(css) {
+function blankComments(css: string) {
 	return css.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
 }
 
@@ -40,11 +75,11 @@ function blankComments(css) {
  * The preludes and declarations of a stylesheet, with nesting: what ends in `{` is a prelude and what
  * ends in `;` or `}` is a declaration. A `;` or a brace inside a string or `url()` does not end anything.
  */
-function cssSegments(source) {
+function cssSegments(source: string) {
 	const css = blankComments(source)
-	const segments = []
+	const segments: CssSegment[] = []
 	let start = 0
-	let quote = null
+	let quote: string | null = null
 	let parentheses = 0
 	for (let index = 0; index < css.length; index++) {
 		const char = css[index]
@@ -67,7 +102,7 @@ function cssSegments(source) {
 }
 
 /** A font value is fine if, without its `var(--ui-*)` and `calc()` wrappers, only a CSS-wide keyword remains or nothing. */
-function readsFontToken(value) {
+function readsFontToken(value: string) {
 	const clean = value.replace(/\s*!important\s*$/i, '').trim()
 	if (/^(?:inherit|initial|unset|revert|revert-layer)$/i.test(clean)) return true
 	if (!/var\(\s*--ui-/.test(clean)) return false
@@ -77,9 +112,9 @@ function readsFontToken(value) {
 }
 
 /** Findings of one piece of real CSS, a stylesheet or a style attribute; `offset` is where it starts in the file. */
-export function scanCss(css, offset = 0) {
-	const findings = []
-	const add = (rule, text, at) => findings.push({ rule, value: text.replace(/\s+/g, ' ').trim(), offset: offset + at })
+export function scanCss(css: string, offset = 0) {
+	const findings: Finding[] = []
+	const add = (rule: string, text: string, at: number) => findings.push({ rule, value: text.replace(/\s+/g, ' ').trim(), offset: offset + at })
 	for (const segment of cssSegments(css)) {
 		if (segment.text.includes('--meeko-ui-')) add('meeko-ui-variable', segment.text, segment.offset)
 		if (segment.kind === 'prelude') {
@@ -103,8 +138,8 @@ export function scanCss(css, offset = 0) {
  * The tags, text and raw content of a template. A `>` inside an attribute value does not end its tag,
  * and a `<` inside `{expression}` does not start one.
  */
-export function templateTokens(template) {
-	const tokens = []
+export function templateTokens(template: string) {
+	const tokens: TemplateToken[] = []
 	let index = 0
 	while (index < template.length) {
 		if (template.startsWith('<!--', index)) {
@@ -115,12 +150,13 @@ export function templateTokens(template) {
 		}
 		const tag = /^<(\/?)([A-Za-z][\w:.-]*)/.exec(template.slice(index, index + 128))
 		if (tag) {
-			let cursor = index + tag[0].length
-			let quote = null
-			const attributes = []
+			const [matched, slash, name = ''] = tag
+			let cursor = index + matched.length
+			let quote: string | null = null
+			const attributes: Attribute[] = []
 			let attributeStart = -1
 			for (; cursor < template.length; cursor++) {
-				const char = template[cursor]
+				const char = template.charAt(cursor)
 				if (quote) {
 					if (char === quote) {
 						attributes.push({ name: template.slice(attributeStart, template.indexOf('=', attributeStart)).trim(), valueStart: template.indexOf('=', attributeStart) + 2, valueEnd: cursor })
@@ -134,19 +170,19 @@ export function templateTokens(template) {
 			}
 			const selfClosing = template[cursor - 1] === '/'
 			const end = cursor + 1
-			tokens.push({ type: tag[1] ? 'close' : selfClosing ? 'self' : 'open', name: tag[2], start: index, end, attributes })
+			tokens.push({ type: slash ? 'close' : selfClosing ? 'self' : 'open', name, start: index, end, attributes })
 			index = end
-			if (!tag[1] && !selfClosing && rawElements.has(tag[2])) {
-				const close = template.indexOf(`</${tag[2]}`, index)
+			if (!slash && !selfClosing && rawElements.has(name)) {
+				const close = template.indexOf(`</${name}`, index)
 				const stop = close === -1 ? template.length : close
-				tokens.push({ type: 'raw', name: tag[2], start: index, end: stop })
+				tokens.push({ type: 'raw', name, start: index, end: stop })
 				index = stop
 			}
 			continue
 		}
 		let cursor = index
 		let depth = 0
-		let quote = null
+		let quote: string | null = null
 		for (; cursor < template.length; cursor++) {
 			const char = template[cursor]
 			if (depth) {
@@ -168,14 +204,14 @@ export function templateTokens(template) {
 }
 
 /** The string literals of a `bind:style` expression, and an object key such as `fontSize` with its value. */
-function scanStyleExpression(expression, offset) {
-	const findings = []
+function scanStyleExpression(expression: string, offset: number) {
+	const findings: Finding[] = []
 	for (const match of expression.matchAll(/'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)) {
-		const literal = match[1] ?? match[2]
+		const literal = match[1] ?? match[2] ?? ''
 		const before = expression.slice(0, match.index)
 		const key = /(?:^|[{,\s])(?:'?)(font-size|font-family|fontSize|fontFamily)(?:'?)\s*:\s*$/.exec(before)
 		if (key) {
-			const property = key[1].replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+			const property = (key[1] ?? '').replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 			if (!readsFontToken(literal)) findings.push({ rule: property, value: `${property}: ${literal}`, offset: offset + match.index })
 			continue
 		}
@@ -186,9 +222,9 @@ function scanStyleExpression(expression, offset) {
 }
 
 /** Findings of a `.meeko`: its `<style>`, the style and colour attributes of its template and the text around its elements. */
-export function scanMeeko(source) {
-	const findings = []
-	for (const match of source.matchAll(/^<style\b[^>]*>([\s\S]*?)^<\/style>/gm)) findings.push(...scanCss(match[1], match.index + match[0].indexOf('>') + 1))
+export function scanMeeko(source: string) {
+	const findings: Finding[] = []
+	for (const match of source.matchAll(/^<style\b[^>]*>([\s\S]*?)^<\/style>/gm)) findings.push(...scanCss(match[1] ?? '', match.index + match[0].indexOf('>') + 1))
 	const open = /^<template\b[^>]*>/m.exec(source)
 	const close = source.lastIndexOf('</template>')
 	if (!open || close === -1) return findings
@@ -218,7 +254,7 @@ export function scanMeeko(source) {
  * Reads the files with `node:fs`, never with a glob, so that a name such as `[id].meeko` counts. Sorted by path: Bun lists
  * a directory in the order of the disk.
  */
-function sourceFiles(directory) {
+function sourceFiles(directory: string): string[] {
 	const entries = readdirSync(directory, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))
 	return entries.flatMap((entry) => {
 		if (skippedDirectories.has(entry.name)) return []
@@ -232,9 +268,9 @@ function sourceFiles(directory) {
  * Runs the check on a repository. An exception covers one rule and one exact value of one file, and
  * one that nothing uses any more is an error too: the list cannot go stale.
  */
-export function checkDesignTokens(root, { roots = designRoots, exceptions = designExceptions } = {}) {
-	const violations = []
-	const used = new Set()
+export function checkDesignTokens(root: string, { roots = designRoots, exceptions = designExceptions }: { roots?: readonly string[]; exceptions?: readonly DesignException[] } = {}) {
+	const violations: Violation[] = []
+	const used = new Set<DesignException>()
 	let files = 0
 	for (const directory of roots) {
 		for (const path of sourceFiles(resolve(root, directory))) {
@@ -259,7 +295,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
 	const root = fileURLToPath(new URL('../', import.meta.url))
 	const { files, violations, stale } = checkDesignTokens(root)
 	for (const { file, line, rule, value } of violations) console.error(`${file}:${line} ${rule}: ${value}`)
-	for (const { file, rule, value } of stale) console.error(`scripts/design-tokens-exceptions.mjs: exception no longer used: ${file} ${rule}: ${value}`)
+	for (const { file, rule, value } of stale) console.error(`scripts/design-tokens-exceptions.ts: exception no longer used: ${file} ${rule}: ${value}`)
 	if (violations.length || stale.length) {
 		console.error(`\ndesign-tokens: ${violations.length} violation(s), ${stale.length} stale exception(s). Read the --ui-* tokens of the DESIGN.md of @meekojs/ui; if something is missing, add it to UI (github.com/meekojs/ui).`)
 		process.exit(1)

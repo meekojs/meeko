@@ -2,22 +2,28 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-import { isChromium } from './helpers/browser.mjs'
-import { startDemo } from './helpers/demo.mjs'
+import { isChromium } from './helpers/browser.ts'
+import { startDemo } from './helpers/demo.ts'
+
+declare global {
+	/** What the copy buttons write, in the engines without clipboard permissions. */
+	var copiedTexts: string[] | undefined
+	var uiDocsNavigationMarker: string | undefined
+}
 
 /**
  * Every page of the navigation (guides and one page per component), read from the same literal that builds the sidebar:
  * a component added there is visited here without touching the test.
  */
 const navigationSource = readFileSync(new URL('../app/utils/navigation.ts', import.meta.url), 'utf8')
-const routes = [...navigationSource.matchAll(/href: '([^']+)'/g)].map((match) => match[1])
+const routes = [...navigationSource.matchAll(/href: '([^']+)'/g)].flatMap((match) => match[1] ?? [])
 
 /** Single source of the components: `ui-catalog.json` lists every `UI*` piece; a new one there must also get its page. */
 const catalog = JSON.parse(readFileSync(new URL('../../../packages/docs-content/src/content/ui-catalog.json', import.meta.url), 'utf8'))
 /** Pieces documented inside their parent's page, and the page that documents a component of another package. */
 const pieceWithoutPage = new Set(['UIAttachmentGroup', 'UIBubbleGroup', 'UIItemGroup'])
 const pageWithoutPiece = new Set(['/components/icon'])
-const pageOf = (name) =>
+const pageOf = (name: string) =>
 	'/components/' +
 	name
 		.replace(/^UI/, '')
@@ -31,17 +37,17 @@ test('the navigation lists the guides and one page per component', () => {
 	const expected = Object.keys(catalog)
 		.filter((name) => !pieceWithoutPage.has(name))
 		.map(pageOf)
-	assert.deepEqual(componentRoutes.toSorted(), expected.toSorted(), 'the navigation has one page per component of ui-catalog.json')
+	assert.deepEqual([...componentRoutes].sort(), [...expected].sort(), 'the navigation has one page per component of ui-catalog.json')
 })
 
 test('public UI documentation renders every guide, navigates, copies code and validates forms on mobile', { timeout: isChromium ? 240_000 : 300_000 }, async (context) => {
 	const { browser, origin, output } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	for (const route of [...routes, '/transitions/project']) {
 		const response = await page.goto(origin + route)
-		assert.equal(response.status(), 200, route)
+		assert.equal(response?.status(), 200, route)
 		assert.equal(await page.locator('main h1').count(), 1, route)
 		assert.match(await page.title(), / · Meeko UI$/, route)
 		assert.ok(await page.locator('meta[name="description"]').getAttribute('content'), route)
@@ -56,7 +62,7 @@ test('public UI documentation renders every guide, navigates, copies code and va
 			globalThis.copiedTexts = []
 			const write = globalThis.navigator.clipboard.writeText.bind(globalThis.navigator.clipboard)
 			globalThis.navigator.clipboard.writeText = (text) => {
-				globalThis.copiedTexts.push(text)
+				globalThis.copiedTexts?.push(text)
 				return write(text)
 			}
 		})

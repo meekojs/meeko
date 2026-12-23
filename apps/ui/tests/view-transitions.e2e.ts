@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { startDemo } from './helpers/demo.mjs'
+import { startDemo } from './helpers/demo.ts'
+
+declare global {
+	var meekoLarge: { started: { skipped: boolean | string; done: boolean }[]; growInUpdate: boolean; grow: () => void }
+	var meekoViewTransitions: (ViewTransition & { namesAtReady?: Promise<string[]> })[]
+}
 
 test('a page above the element limit does not animate, as the source or as the destination, and a normal one does', { timeout: 150_000 }, async (context) => {
 	const { browser, origin } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' })
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	await page.addInitScript(() => {
-		const state = (globalThis.meekoLarge = { started: [], growInUpdate: false })
 		const grow = () => {
 			const block = globalThis.document.createElement('div')
 			block.id = 'large-page'
@@ -17,17 +21,18 @@ test('a page above the element limit does not animate, as the source or as the d
 			block.append(...Array.from({ length: 4100 }, () => globalThis.document.createElement('i')))
 			globalThis.document.body.append(block)
 		}
-		state.grow = grow
+		const state: typeof globalThis.meekoLarge = (globalThis.meekoLarge = { started: [], growInUpdate: false, grow })
 		const native = globalThis.Document.prototype.startViewTransition
 		globalThis.Document.prototype.startViewTransition = function (argument) {
-			const update = typeof argument === 'function' ? argument : argument.update
+			const update = typeof argument === 'function' ? argument : argument?.update
 			// The new page arrives inside the callback, like the DOM of a long guide.
 			const wrapped = () => {
 				if (state.growInUpdate) grow()
+				if (!update) throw new Error('a view transition without an update')
 				return update()
 			}
 			const transition = native.call(this, typeof argument === 'function' ? wrapped : { ...argument, update: wrapped })
-			const record = { skipped: false, done: false }
+			const record: (typeof state.started)[number] = { skipped: false, done: false }
 			state.started.push(record)
 			transition.ready.catch((error) => (record.skipped = error.name))
 			void transition.finished.then(() => (record.done = true))
@@ -41,7 +46,11 @@ test('a page above the element limit does not animate, as the source or as the d
 	const changeTheme = async () => {
 		const before = await themeButton.getAttribute('aria-label')
 		await themeButton.click()
-		await page.waitForFunction((before) => globalThis.document.querySelector('[data-meeko-theme-toggle] button').getAttribute('aria-label') !== before, before)
+		await page.waitForFunction((before) => {
+			const button = globalThis.document.querySelector('[data-meeko-theme-toggle] button')
+			if (!button) throw new Error('no theme button')
+			return button.getAttribute('aria-label') !== before
+		}, before)
 	}
 	await page.goto(origin + '/transitions', { waitUntil: 'networkidle' })
 
@@ -53,7 +62,7 @@ test('a page above the element limit does not animate, as the source or as the d
 	await page.getByRole('heading', { name: 'Un proyecto, dos vistas', exact: true }).waitFor()
 	await settled()
 	assert.equal(await started(), 2, 'a navigation animates between normal pages')
-	assert.equal(await page.evaluate(() => globalThis.meekoLarge.started[1].skipped), false)
+	assert.equal(await page.evaluate(() => globalThis.meekoLarge.started[1]?.skipped), false)
 
 	// From a large page: neither the theme nor the navigation start a transition, and both still happen.
 	await page.evaluate(() => globalThis.meekoLarge.grow())
@@ -62,7 +71,11 @@ test('a page above the element limit does not animate, as the source or as the d
 	await page.getByRole('link', { name: 'Volver a proyectos', exact: true }).click()
 	await page.getByRole('heading', { name: 'View Transitions', exact: true }).waitFor()
 	assert.equal(await started(), 2, 'a navigation from a large page does not animate')
-	await page.evaluate(() => globalThis.document.getElementById('large-page').remove())
+	await page.evaluate(() => {
+		const block = globalThis.document.getElementById('large-page')
+		if (!block) throw new Error('no large page')
+		block.remove()
+	})
 
 	// To a large page: the transition starts on the short one and is skipped when the new content is in.
 	await page.evaluate(() => (globalThis.meekoLarge.growInUpdate = true))
@@ -70,16 +83,16 @@ test('a page above the element limit does not animate, as the source or as the d
 	await page.getByRole('heading', { name: 'Un proyecto, dos vistas', exact: true }).waitFor()
 	await settled()
 	assert.equal(await started(), 3)
-	assert.equal(await page.evaluate(() => globalThis.meekoLarge.started[2].skipped), 'AbortError', 'the animation is skipped, the navigation is not')
+	assert.equal(await page.evaluate(() => globalThis.meekoLarge.started[2]?.skipped), 'AbortError', 'the animation is skipped, the navigation is not')
 	assert.equal(new URL(page.url()).pathname, '/transitions/project')
-	assert.equal(await page.evaluate(() => globalThis.document.getAnimations().filter((animation) => animation.effect.pseudoElement?.startsWith('::view-transition')).length), 0, 'no frame of the transition is left to paint')
+	assert.equal(await page.evaluate(() => globalThis.document.getAnimations().filter((animation) => animation.effect instanceof globalThis.KeyframeEffect && animation.effect.pseudoElement?.startsWith('::view-transition')).length), 0, 'no frame of the transition is left to paint')
 	assert.deepEqual(errors, [])
 })
 
 test('native view transitions wrap client commits, history and shared elements with opt-out and reduced-motion fallbacks', { timeout: 150_000 }, async (context) => {
 	const { browser, origin, output } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' })
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	page.on('console', (message) => {
 		if (message.type() === 'error') errors.push(message.text())
@@ -89,7 +102,7 @@ test('native view transitions wrap client commits, history and shared elements w
 		const prototype = globalThis.Document.prototype
 		const native = prototype.startViewTransition
 		prototype.startViewTransition = function (update) {
-			const transition = native.call(this, update)
+			const transition: (typeof globalThis.meekoViewTransitions)[number] = native.call(this, update)
 			globalThis.meekoViewTransitions.push(transition)
 			// Read when the animation starts, in the page: the slow CI reaches it from Node after the 220 ms are over.
 			transition.namesAtReady = transition.ready.then(
@@ -106,7 +119,7 @@ test('native view transitions wrap client commits, history and shared elements w
 	await page.getByRole('link', { name: 'Ver proyecto', exact: true }).click()
 	await page.getByRole('heading', { name: 'Un proyecto, dos vistas', exact: true }).waitFor()
 	assert.equal(await count(), 1)
-	assert.deepEqual(await page.evaluate(() => globalThis.meekoViewTransitions.at(-1).namesAtReady), ['ui-demo-project'], 'the card has its name during the navigation')
+	assert.deepEqual(await page.evaluate(() => globalThis.meekoViewTransitions.at(-1)?.namesAtReady), ['ui-demo-project'], 'the card has its name during the navigation')
 	const transitionName = () => page.locator('.view-transition-demo-project').evaluate((element) => globalThis.getComputedStyle(element).viewTransitionName)
 	await page.screenshot({ path: output + '/view-transition-native.png', fullPage: true })
 	await finished()
@@ -131,10 +144,10 @@ test('native view transitions wrap client commits, history and shared elements w
 	await page.screenshot({ path: output + '/view-transition-mobile.png', fullPage: true })
 	assert.deepEqual(errors, [])
 	const fallback = await browser.newPage()
-	const fallbackErrors = []
+	const fallbackErrors: string[] = []
 	fallback.on('pageerror', (error) => fallbackErrors.push(error.message))
 	await fallback.addInitScript(() => {
-		globalThis.Document.prototype.startViewTransition = undefined
+		Reflect.set(globalThis.Document.prototype, 'startViewTransition', undefined)
 	})
 	await fallback.goto(origin + '/transitions', { waitUntil: 'networkidle' })
 	await fallback.getByRole('link', { name: 'Ver proyecto', exact: true }).click()

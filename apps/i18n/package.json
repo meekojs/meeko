@@ -3,14 +3,14 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "bun ../../packages/docs/scripts/assets.mjs && bun --bun meeko build .",
+		"build": "bun ../../packages/docs/scripts/assets.ts && bun --bun meeko build .",
 		"check": "bun --bun meeko check .",
-		"dev": "bun ../../packages/docs/scripts/assets.mjs && bun --bun meeko dev .",
+		"dev": "bun ../../packages/docs/scripts/assets.ts && bun --bun meeko dev .",
 		"lint": "bun --bun eslint .",
 		"preview": "bun --bun meeko preview .",
 		"start": "bun --bun meeko preview .",
 		"styles": "bun --bun meeko styles .",
-		"test:e2e": "node --test tests/*.e2e.mjs"
+		"test:e2e": "node --test tests/*.e2e.ts"
 	},
 	"dependencies": {
 		"@meekojs/i18n": "catalog:",

@@ -3,7 +3,7 @@
 // las versiones y el catálogo generado de `@meekojs/ui`, que sirve el MCP público. También comprueba el manifiesto
 // `catalog.json` de `@meekojs/meeko`, que escribe la misma orden que el catálogo. Las guías (`references/*.md`) viven en la
 // base: su versión y los códigos de diagnóstico los comprueba la compuerta al publicarlas.
-// Uso: `node scripts/skill-check.mjs` (`bun run skill:check`); sale con 1 y lista los problemas.
+// Uso: `bun scripts/skill-check.ts` (`bun run skill:check`); sale con 1 y lista los problemas.
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -22,19 +22,26 @@ const CATALOG_COMMAND = 'bun run skill:catalog'
 /** El manifiesto de `@meekojs/meeko` (`packages/docs-content/src/content/package-catalog.ts`). */
 const MANIFEST_FILE = 'packages/meeko/catalog.json'
 
+/** Lo que imprime `scripts/ui-catalog.ts --json`. */
+interface GeneratedReferences {
+	catalog: string
+	/** Por qué `catalog.json` no está al día. */
+	manifest: string[]
+}
+
 /** El catálogo generado debe ser exactamente lo que el generador escribiría hoy. */
-export function checkCatalog(current, generated) {
+export function checkCatalog(current: string | undefined, generated: string): string[] {
 	if (current === undefined) return [`${CATALOG_FILE} no existe: ejecuta \`${CATALOG_COMMAND}\``]
 	return current === generated ? [] : [`${CATALOG_FILE} está desactualizado respecto al @meekojs/ui instalado: ejecuta \`${CATALOG_COMMAND}\``]
 }
 
 /** El manifiesto de `@meekojs/meeko` tiene una línea por cada entrada de `exports` de hoy; `reasons` dice por qué no, según el generador. */
-export function checkPackageCatalog(reasons) {
+export function checkPackageCatalog(reasons: readonly string[]): string[] {
 	return reasons.length ? [`${MANIFEST_FILE} está desactualizado (${reasons.join('; ')}): ejecuta \`${CATALOG_COMMAND}\``] : []
 }
 
 /** La versión del plugin sigue a la del paquete principal. */
-export function checkPluginVersion(pluginVersion, coreVersion) {
+export function checkPluginVersion(pluginVersion: string, coreVersion: string): string[] {
 	return pluginVersion === coreVersion ? [] : [`${PLUGIN_MANIFEST}: version ${pluginVersion} no coincide con ${CORE_MANIFEST} (${coreVersion})`]
 }
 
@@ -42,7 +49,7 @@ export function checkPluginVersion(pluginVersion, coreVersion) {
  * Cada archivo escrito a mano declara la mayor.menor del paquete principal. `files` va de nombre a texto.
  * `lines` limita dónde se busca la declaración.
  */
-export function checkDeclaredVersions(coreVersion, files, lines = versionHeaderLines) {
+export function checkDeclaredVersions(coreVersion: string, files: Record<string, string>, lines: number = versionHeaderLines): string[] {
 	const expected = majorMinor(coreVersion)
 	return Object.entries(files).flatMap(([name, text]) => {
 		const declared = declaredVersion(text, lines)
@@ -51,17 +58,17 @@ export function checkDeclaredVersions(coreVersion, files, lines = versionHeaderL
 	})
 }
 
-function readTree(folder, extensions) {
-	return readdirSync(folder, { recursive: true })
+function readTree(folder: string, extensions: string[]) {
+	return readdirSync(folder, { encoding: 'utf8', recursive: true })
 		.filter((entry) => extensions.some((extension) => entry.endsWith(extension)))
-		.map((entry) => ({ name: String(entry).replaceAll('\\', '/'), text: readFileSync(join(folder, entry), 'utf8') }))
+		.map((entry) => ({ name: entry.replaceAll('\\', '/'), text: readFileSync(join(folder, entry), 'utf8') }))
 }
 
 /**
  * El catálogo que `bun run skill:catalog` escribiría ahora y lo que le falta a `catalog.json`, pedidos al generador, que Bun ejecuta
  * sin compilar.
  */
-function generatedReferences(root) {
+function generatedReferences(root: string): GeneratedReferences {
 	const output = execFileSync(process.versions.bun ? process.execPath : 'bun', ['scripts/ui-catalog.ts', '--json'], {
 		cwd: join(root, 'packages/docs-content'),
 		encoding: 'utf8',
@@ -72,18 +79,18 @@ function generatedReferences(root) {
 }
 
 /** Ejecuta todas las comprobaciones sobre el repositorio de `root` y devuelve los problemas. */
-export function collectProblems(root = process.cwd()) {
-	const coreVersion = JSON.parse(readFileSync(join(root, CORE_MANIFEST), 'utf8')).version
-	const pluginVersion = JSON.parse(readFileSync(join(root, PLUGIN_MANIFEST), 'utf8')).version
+export function collectProblems(root: string = process.cwd()) {
+	const { version: coreVersion }: { version: string } = JSON.parse(readFileSync(join(root, CORE_MANIFEST), 'utf8'))
+	const { version: pluginVersion }: { version: string } = JSON.parse(readFileSync(join(root, PLUGIN_MANIFEST), 'utf8'))
 	const skill = readTree(join(root, SKILL_FOLDER), ['.md'])
 	const versioned = Object.fromEntries(skill.map(({ name, text }) => [`${SKILL_FOLDER}/${name}`, text]))
-	let catalog
+	let catalog: string | undefined
 	try {
 		catalog = readFileSync(join(root, CATALOG_FILE), 'utf8')
 	} catch {
 		catalog = undefined
 	}
-	let catalogProblems
+	let catalogProblems: string[]
 	try {
 		const generated = generatedReferences(root)
 		catalogProblems = [...checkCatalog(catalog, generated.catalog), ...checkPackageCatalog(generated.manifest)]

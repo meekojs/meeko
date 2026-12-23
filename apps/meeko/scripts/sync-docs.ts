@@ -1,7 +1,7 @@
 // Materialize the documentation into one database snapshot, in Spanish and in English: the
 // documents of the database (the published revision of each, or its base text), the JSDoc and
 // taxonomy of the repository. The public server reads the published snapshot, never the sources.
-import { withContent } from './content.mjs'
+import { withContent } from './content.ts'
 
 await withContent(async (load) => {
 	const { publishDocumentation } = await load('meeko-docs-content/db')

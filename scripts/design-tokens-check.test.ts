@@ -2,16 +2,16 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { checkDesignTokens, scanCss, scanMeeko } from './design-tokens-check.mjs'
-import { designExceptions } from './design-tokens-exceptions.mjs'
+import { checkDesignTokens, scanCss, scanMeeko } from './design-tokens-check.ts'
+import { designExceptions } from './design-tokens-exceptions.ts'
 
-const rules = (findings) => findings.map((finding) => finding.rule)
+const rules = (findings: { rule: string }[]) => findings.map((finding) => finding.rule)
 
 /** A throwaway repository with these files, removed when the test ends. */
-function repository(context, files) {
+function repository(context: TestContext, files: Record<string, string>) {
 	const root = mkdtempSync(join(tmpdir(), 'design-tokens-'))
 	context.after(() => rmSync(root, { recursive: true, force: true }))
 	for (const [name, content] of Object.entries(files)) {
@@ -64,7 +64,7 @@ test('accepts tokens and what is not a colour or a value', () => {
 })
 
 test('in a component it reads <style>, style, bind:style and the SVG colours, and ignores example code', () => {
-	const source = (template, style = '') => `<template>\n${template}\n</template>\n${style}`
+	const source = (template: string, style = '') => `<template>\n${template}\n</template>\n${style}`
 	assert.deepEqual(rules(scanMeeko(source('<p />', '<style>\n.a { color: #fff }\n</style>\n'))), ['hex-color'])
 	assert.deepEqual(rules(scanMeeko(source('<p style="font-size: 12px" />'))), ['font-size'])
 	assert.deepEqual(rules(scanMeeko(source('<p hidden style="color: var(--meeko-ui-text)" />'))), ['meeko-ui-variable'])
@@ -79,7 +79,7 @@ test('in a component it reads <style>, style, bind:style and the SVG colours, an
 })
 
 test('reports a space before punctuation after an element, in the guides of every language', () => {
-	const source = (template) => `<template>\n${template}\n</template>\n`
+	const source = (template: string) => `<template>\n${template}\n</template>\n`
 	assert.deepEqual(rules(scanMeeko(source('<p>\n\t<code>x</code>\n\t.\n</p>'))), ['space-before-punctuation'])
 	assert.deepEqual(rules(scanMeeko(source('<p>\n\t<code>x</code>\n\t, otro\n</p>'))), ['space-before-punctuation'])
 	assert.deepEqual(rules(scanMeeko(source('<p>\n\tuno (\n\t<code>x</code>)\n</p>'))), ['space-before-punctuation'])

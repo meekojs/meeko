@@ -8,17 +8,23 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
+declare global {
+	var uiDocumentMarker: string | undefined
+}
+
 /** Spanish interface texts of the shell and of this site that an /en/ page must never contain. */
 const spanishInterface = ['Saltar al contenido', 'Buscar en la guía', 'Filtrar documentación', 'Ecosistema', 'Documentación', 'Menú', 'Paquete de Meeko', 'Licencia MIT', 'Destacado', 'No hay coincidencias', 'Copiar', 'Ejemplo .meeko', 'Propiedades', 'Tipo / valor inicial', 'Descripción', '¿Te sirvió', 'Añadir un comentario', 'Cerrar aviso', 'Cerrar modal', 'Cambiar tema', 'Tema:', 'Claro', 'Oscuro', 'Sistema', 'Idioma', 'Seguir en', 'Primeros pasos', 'Componentes', 'Integración con Meeko', 'Esta página no existe', 'Ver componentes', 'Quitar selección', 'Sin resultados', 'No hay datos']
 
 /** Every page of the navigation, guides and components, read from the literal that builds the sidebar, plus the sample project of the transitions. */
 const navigation = readFileSync(new URL('../app/utils/navigation.ts', import.meta.url), 'utf8')
-const guides = [...[...navigation.matchAll(/href: '([^']+)'/g)].map((match) => match[1]), '/transitions/project']
+const guides = [...[...navigation.matchAll(/href: '([^']+)'/g)].flatMap((match) => match[1] ?? []), '/transitions/project']
 
 async function freePort() {
 	const socket = createServer().listen(0, '127.0.0.1')
 	await once(socket, 'listening')
-	const port = socket.address().port
+	const address = socket.address()
+	assert.ok(address && typeof address === 'object', 'a TCP address')
+	const port = address.port
 	await new Promise((done) => socket.close(done))
 	return port
 }
@@ -52,14 +58,14 @@ test('the English UI documentation has an English interface, hreflang, a switche
 	context.after(() => browser.close())
 	// A Spanish reader on the English site: the shell suggests Spanish, without redirecting.
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: 'es-ES' })
-	const warnings = []
+	const warnings: string[] = []
 	page.on('console', (message) => {
 		if (/\[meeko:i18n\]/.test(message.text())) warnings.push(message.text())
 	})
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	// Crepe weighs 347 KB: only the guide of the editor may download it.
-	const editorAssets = []
+	const editorAssets: string[] = []
 	page.on('request', (request) => {
 		if (/\/(?:crepe|MarkdownEditor)-[^/]*$/.test(new URL(request.url()).pathname)) editorAssets.push(request.url())
 	})
@@ -67,7 +73,7 @@ test('the English UI documentation has an English interface, hreflang, a switche
 	// accessible and placeholder texts.
 	const interfaceTexts = () =>
 		page.evaluate(() => {
-			const body = globalThis.document.body.cloneNode(true)
+			const body = globalThis.document.body.cloneNode(true) as HTMLElement
 			for (const element of body.querySelectorAll('pre, code, .api-default, [lang]:not([lang="en"])')) element.remove()
 			const attributes = [...globalThis.document.querySelectorAll('[aria-label], [placeholder], [title]')].filter((element) => !element.closest('[lang]:not([lang="en"])')).flatMap((element) => ['aria-label', 'placeholder', 'title'].map((name) => element.getAttribute(name) ?? ''))
 			return [body.innerText, ...attributes].join('\n')
@@ -75,7 +81,7 @@ test('the English UI documentation has an English interface, hreflang, a switche
 	for (const guide of guides) {
 		const route = guide === '/' ? '/en' : '/en' + guide
 		const response = await page.goto(origin + route, { waitUntil: 'networkidle' })
-		assert.equal(response.status(), 200, route)
+		assert.equal(response?.status(), 200, route)
 		assert.equal(await page.locator('html').getAttribute('lang'), 'en', route)
 		assert.equal(await page.locator('main h1').count(), 1, route)
 		assert.match(await page.title(), / · Meeko UI$/, route)
@@ -94,12 +100,12 @@ test('the English UI documentation has an English interface, hreflang, a switche
 		assert.equal(await page.locator('.docs-untranslated').count(), 0, route)
 		assert.equal(await page.locator('.docs-page[lang]').count(), 0, route)
 		assert.deepEqual(
-			await page.locator('link[rel="alternate"][hreflang]').evaluateAll((links) => links.map((link) => `${link.getAttribute('hreflang')} ${link.href}`)),
+			await page.locator('link[rel="alternate"][hreflang]').evaluateAll((links: HTMLLinkElement[]) => links.map((link) => `${link.getAttribute('hreflang')} ${link.href}`)),
 			['es', 'en', 'x-default'].map((hreflang) => `${hreflang} https://ui.meekojs.com${hreflang === 'en' ? route : guide}`),
 			route,
 		)
 		const internal = await page.locator('a[href^="/"]:not([hreflang])').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
-		for (const href of internal) assert.match(href, /^\/en(\/|$|\?|#)/, `${route} links to ${href}`)
+		for (const href of internal) assert.match(href ?? '', /^\/en(\/|$|\?|#)/, `${route} links to ${href}`)
 	}
 	await page.goto(origin + '/en/components/button', { waitUntil: 'networkidle' })
 	const switcher = page.getByRole('navigation', { name: 'Language', exact: true })
@@ -117,12 +123,12 @@ test('the English UI documentation has an English interface, hreflang, a switche
 	// On a phone it covers one row, with both choices at hand and the message for a screen reader.
 	await page.setViewportSize({ width: 390, height: 844 })
 	const phone = await suggestion.evaluate((element) => {
-		const inside = (node) => {
+		const inside = (node: Element) => {
 			const box = node.getBoundingClientRect()
 			return box.top >= 0 && box.bottom <= globalThis.innerHeight && box.left >= 0 && box.right <= globalThis.innerWidth
 		}
 		const box = element.getBoundingClientRect()
-		return { height: box.height, actions: [...element.querySelectorAll('a, button')].map((action) => [inside(action), action.getBoundingClientRect().top]) }
+		return { height: box.height, actions: [...element.querySelectorAll('a, button')].map((action): [boolean, number] => [inside(action), action.getBoundingClientRect().top]) }
 	})
 	assert.ok(phone.height <= 72, `the suggestion is ${phone.height}px tall on a phone`)
 	assert.equal(phone.actions.length, 2)
@@ -130,7 +136,7 @@ test('the English UI documentation has an English interface, hreflang, a switche
 		phone.actions.every(([inside]) => inside),
 		'both choices are on the screen',
 	)
-	assert.equal(phone.actions[0][1], phone.actions[1][1], 'both choices are in one row')
+	assert.equal(phone.actions[0]?.[1], phone.actions[1]?.[1], 'both choices are in one row')
 	assert.equal(await suggestion.getByRole('status').textContent(), 'Esta página también está en español.')
 	await page.screenshot({ path: output + '/en-button-phone.png' })
 	await page.setViewportSize({ width: 1440, height: 1000 })
@@ -138,7 +144,7 @@ test('the English UI documentation has an English interface, hreflang, a switche
 	await suggestion.waitFor({ state: 'detached' })
 	await page.reload({ waitUntil: 'networkidle' })
 	assert.equal(await suggestion.count(), 0, 'a remembered choice hides the suggestion')
-	assert.match(await page.getByRole('banner').locator('[data-meeko-theme-toggle] button').getAttribute('aria-label'), /^Theme: \w+\. Switch to \w+$/)
+	assert.match((await page.getByRole('banner').locator('[data-meeko-theme-toggle] button').getAttribute('aria-label')) ?? '', /^Theme: \w+\. Switch to \w+$/)
 	// Same-locale navigation stays in the document and in English.
 	await page.evaluate(() => {
 		globalThis.uiDocumentMarker = 'same-locale'
@@ -156,7 +162,7 @@ test('the English UI documentation has an English interface, hreflang, a switche
 	assert.equal(await page.getByRole('navigation', { name: 'Idioma', exact: true }).getByRole('link', { name: 'English', exact: true }).getAttribute('href'), '/en/components/select')
 	// The 404 page of an English URL is English.
 	const missing = await page.goto(origin + '/en/does-not-exist')
-	assert.equal(missing.status(), 404)
+	assert.equal(missing?.status(), 404)
 	assert.equal(await page.locator('html').getAttribute('lang'), 'en')
 	assert.equal(await page.getByRole('heading', { name: 'This page does not exist', level: 1 }).count(), 1)
 	assert.equal(await page.title(), 'This page does not exist · Meeko UI')
@@ -198,7 +204,7 @@ test('the English UI documentation has an English interface, hreflang, a switche
 	await page.keyboard.press('Escape')
 	await confirm.waitFor({ state: 'detached' })
 	await page.goto(origin + '/en/components/theme-toggle', { waitUntil: 'networkidle' })
-	assert.match(await page.locator('#theme-cycle button').getAttribute('aria-label'), /^Theme: (light|dark|system)\. Switch to (light|dark|system)$/)
+	assert.match((await page.locator('#theme-cycle button').getAttribute('aria-label')) ?? '', /^Theme: (light|dark|system)\. Switch to (light|dark|system)$/)
 	assert.deepEqual(await page.locator('#theme-select').getByRole('radiogroup', { name: 'Theme', exact: true }).getByRole('radio').allInnerTexts(), ['Light', 'Dark', 'System'])
 	// UILinkCard to: localized, and a navigation of the client that keeps the document.
 	await page.goto(origin + '/en/components/link-card', { waitUntil: 'networkidle' })

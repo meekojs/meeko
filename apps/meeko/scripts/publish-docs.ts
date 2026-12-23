@@ -1,11 +1,11 @@
 // Publish a folder of Markdown texts as documents of the documentation database, with the same
 // functions as the dashboard (createDocument, createRevision, publishRevision), and undo it.
 //
-//   node scripts/publish-docs.mjs <folder> [--skill] [--author <name>] [--ledger <file>]    plan only
+//   bun scripts/publish-docs.ts <folder> [--skill] [--author <name>] [--ledger <file>]    plan only
 //   (a `retire.txt` in the folder lists, one per line, documents of the database to retire: `docs/reference/...md`)
-//   node scripts/publish-docs.mjs <folder> [--skill] --scratch [--snapshot] [--rehearse-undo]  rehearsal
-//   node scripts/publish-docs.mjs <folder> [--skill] --apply <database> [--ledger <file>]    write
-//   node scripts/publish-docs.mjs --undo <ledger.json> --apply <database>                    undo
+//   bun scripts/publish-docs.ts <folder> [--skill] --scratch [--snapshot] [--rehearse-undo]  rehearsal
+//   bun scripts/publish-docs.ts <folder> [--skill] --apply <database> [--ledger <file>]    write
+//   bun scripts/publish-docs.ts --undo <ledger.json> --apply <database>                    undo
 //
 // <folder> holds `es/<id>.md` and `en/<id>.md`: the id is the path of the guide under docs/
 // (`migration-2.0`, `reference/reactivity/signal`). `es/x.md` is `docs/x.md` and `en/x.md` is
@@ -21,40 +21,59 @@
 // whole thing there (also the render with `--snapshot`) and drops it: the rehearsal writes nothing
 // to the schema in use. `--apply <database>` writes to DATABASE_URL and needs the name of its
 // database as a confirmation, so a wrong URL in the environment cannot be written by accident.
+import type { Database } from 'meeko-docs-content/db'
+
 import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 
-import { withContent } from './content.mjs'
+import { type ContentModules, withContent } from './content.ts'
 
 const AUTHOR = 'docs-2.0'
 const SKILL_FOLDER = 'plugins/meeko/skills/meeko'
 const GENERATED_SKILL_FILE = 'references/ui-components.md'
 
 const args = process.argv.slice(2)
-const flag = (name) => args.includes(name)
-const option = (name) => {
+const flag = (name: string) => args.includes(name)
+const option = (name: string) => {
 	const index = args.indexOf(name)
 	return index === -1 ? undefined : args[index + 1]
 }
-const positional = args.filter((value, index) => !value.startsWith('--') && !['--author', '--ledger', '--apply', '--undo'].includes(args[index - 1]))
+const positional = args.filter((value, index) => !value.startsWith('--') && !['--author', '--ledger', '--apply', '--undo'].includes(args[index - 1] ?? ''))
 
 const undoFile = option('--undo')
 const folder = positional[0]
 if (!undoFile && !folder) {
-	console.error('Usage: node scripts/publish-docs.mjs <folder> [--skill] [--scratch [--snapshot] | --apply <database>] [--author <name>] [--ledger <file>]\n       node scripts/publish-docs.mjs --undo <ledger.json> --apply <database>')
+	console.error('Usage: bun scripts/publish-docs.ts <folder> [--skill] [--scratch [--snapshot] | --apply <database>] [--author <name>] [--ledger <file>]\n       bun scripts/publish-docs.ts --undo <ledger.json> --apply <database>')
 	process.exit(2)
 }
 
-const normalize = (text) => text.replace(/\r\n?/g, '\n')
-const hash = (text) => createHash('sha256').update(normalize(text), 'utf8').digest('hex')
-const withFinalNewline = (text) => `${normalize(text).replace(/\n*$/, '')}\n`
+const normalize = (text: string) => text.replace(/\r\n?/g, '\n')
+const hash = (text: string) => createHash('sha256').update(normalize(text), 'utf8').digest('hex')
+const withFinalNewline = (text: string) => `${normalize(text).replace(/\n*$/, '')}\n`
+
+/** A text to publish as the document of `file`. */
+interface Item {
+	readonly file: string
+	readonly markdown: string
+	readonly kind: 'es' | 'en' | 'skill'
+}
+
+/** What a publication wrote, so that `--undo` can revert it. */
+interface Ledger {
+	database: string
+	at: string
+	created: number[]
+	revisions: { file: string; sourceId: number; revisionId: number; previous: number | null }[]
+	/** Absent in the ledgers written before documents could be retired. */
+	retired?: number[]
+}
 
 /** The Markdown files of `root`, by path without `.md`. */
-function readFolder(root) {
-	const found = new Map()
+function readFolder(root: string) {
+	const found = new Map<string, string>()
 	if (!existsSync(root)) return found
-	const walk = (directory) => {
+	const walk = (directory: string) => {
 		for (const name of readdirSync(directory).sort()) {
 			const path = join(directory, name)
 			if (statSync(path).isDirectory()) walk(path)
@@ -67,7 +86,7 @@ function readFolder(root) {
 
 /** What to publish: the Spanish guides, then their translations, then the skill. */
 function collect() {
-	const items = []
+	const items: Item[] = []
 	if (folder) {
 		for (const [id, markdown] of readFolder(resolve(folder, 'es'))) items.push({ file: `docs/${id}.md`, markdown, kind: 'es' })
 		for (const [id, markdown] of readFolder(resolve(folder, 'en'))) items.push({ file: `docs/en/${id}.md`, markdown, kind: 'en' })
@@ -97,15 +116,21 @@ function retireList() {
 }
 
 /** The name of a database from a connection string, never its password. */
-function databaseName(url) {
+function databaseName(url: string) {
 	return decodeURIComponent(new URL(url).pathname.slice(1))
+}
+
+/** DATABASE_URL, which withContent loads from apps/meeko/.env when the environment does not set it. */
+function currentUrl(): string {
+	const url = process.env.DATABASE_URL
+	if (!url) throw new Error('DATABASE_URL is not set')
+	return url
 }
 
 await withContent(async (load) => {
 	const db = await load('meeko-docs-content/db')
 	const i18n = await load('meeko-docs-content/content/i18n')
-	const url = process.env.DATABASE_URL
-	if (!url) throw new Error('DATABASE_URL is not set')
+	const url = currentUrl()
 	const confirmed = option('--apply')
 	const scratch = flag('--scratch')
 	if (confirmed !== undefined && confirmed !== databaseName(url)) throw new Error(`--apply needs the name of the database in DATABASE_URL (${databaseName(url)}) as its value`)
@@ -152,7 +177,7 @@ await withContent(async (load) => {
 	}
 })
 
-async function publish(db, i18n, target, items, writes, snapshot) {
+async function publish(db: ContentModules['meeko-docs-content/db'], i18n: ContentModules['meeko-docs-content/content/i18n'], target: Database, items: readonly Item[], writes: boolean, snapshot: boolean): Promise<Ledger> {
 	const scratchRun = flag('--scratch')
 	const author = option('--author') ?? AUTHOR
 	const ledgerFile = option('--ledger') ?? (writes ? resolve(`publish-docs-ledger-${new Date().toISOString().replace(/[:.]/g, '-')}.json`) : undefined)
@@ -161,15 +186,15 @@ async function publish(db, i18n, target, items, writes, snapshot) {
 	for (const [file, text] of await db.skillDocuments(target)) shown.set(file, text)
 	const listed = [...(await db.listSources(target, { site: 'site' })), ...(await db.listSources(target, { site: 'site', kind: 'skill' }))]
 	const sources = new Map(listed.filter((source) => !source.removedAt && source.file).map((source) => [source.file, source]))
-	const ledger = { database: databaseName(process.env.DATABASE_URL), at: new Date().toISOString(), created: [], revisions: [], retired: [] }
-	const rows = []
-	const finalSpanish = new Map()
+	const ledger: Ledger & { retired: number[] } = { database: databaseName(currentUrl()), at: new Date().toISOString(), created: [], revisions: [], retired: [] }
+	const rows: [action: string, file: string][] = []
+	const finalSpanish = new Map<string, string>()
 
 	for (const item of items) {
 		let markdown = item.markdown
 		if (item.kind === 'en') {
 			const original = i18n.originalFile(item.file)
-			const spanish = finalSpanish.get(original) ?? shown.get(original)
+			const spanish = original === null ? undefined : (finalSpanish.get(original) ?? shown.get(original))
 			if (spanish === undefined) throw new Error(`${item.file}: ${original} is not a document and is not in the folder`)
 			markdown = withFinalNewline(i18n.stampTranslation(markdown, hash(spanish)))
 		}
@@ -216,13 +241,13 @@ async function publish(db, i18n, target, items, writes, snapshot) {
 		console.log(`Rendered ${result.pages} records as snapshot ${result.snapshotId}`)
 		for (const [locale, { pages, translation }] of Object.entries(result.locales)) console.log(`  ${locale}: ${pages} pages${locale === 'es' ? '' : `, ${translation.translated} translated, ${translation.outdated} outdated, ${translation.missing} missing`}`)
 	}
-	if (writes && !snapshot && !scratchRun) console.log('Not rendered: run `bun run --filter meeko docs:sync` to publish the snapshot (`node scripts/snapshots.mjs activate <id>` goes back).')
+	if (writes && !snapshot && !scratchRun) console.log('Not rendered: run `bun run --filter meeko docs:sync` to publish the snapshot (`bun scripts/snapshots.ts activate <id>` goes back).')
 	return ledger
 }
 
 /** Reverts a ledger: the previous revision is published again (or the new one archived), and the documents it created are marked as removed. */
-async function undo(db, target, ledger, writes) {
-	if (ledger.database !== databaseName(process.env.DATABASE_URL)) throw new Error(`The ledger is of ${ledger.database}, not of this database`)
+async function undo(db: ContentModules['meeko-docs-content/db'], target: Database, ledger: Ledger, writes: boolean) {
+	if (ledger.database !== databaseName(currentUrl())) throw new Error(`The ledger is of ${ledger.database}, not of this database`)
 	for (const { file, revisionId, previous } of [...ledger.revisions].reverse()) {
 		console.log(`${writes ? '' : 'would '}${previous === null ? `archive revision ${revisionId}` : `publish revision ${previous} again`} (${file})`)
 		if (!writes) continue
@@ -232,8 +257,8 @@ async function undo(db, target, ledger, writes) {
 				await db.publishRevision(target, previous)
 			} catch (error) {
 				// The rules of the skill refuse an older version than the package: its revision is archived instead.
-				if (!file.startsWith(`${SKILL_FOLDER}/`)) throw error
-				console.log(`  ${file}: the previous revision is refused (${error.cause?.message ?? error.message}); the new one is archived and the text shown is the base`)
+				if (!file.startsWith(`${SKILL_FOLDER}/`) || !(error instanceof Error)) throw error
+				console.log(`  ${file}: the previous revision is refused (${error.cause instanceof Error ? error.cause.message : error.message}); the new one is archived and the text shown is the base`)
 				await db.archiveRevision(target, revisionId)
 			}
 		}

@@ -1,4 +1,4 @@
-// The child processes of the dashboard (scripts/content-job.mjs and scripts/preview-worker.mjs)
+// The child processes of the dashboard (scripts/content-job.ts and scripts/preview-worker.ts)
 // must not outlive it. On Windows a child keeps running when its parent is killed, so the dashboard
 // opens an IPC channel to each one and the child ends as soon as that channel closes: a crash, a
 // kill or a closed terminal of the dashboard all close it.

@@ -270,7 +270,7 @@ export async function undocumentedExports(): Promise<UndocumentedExport[]> {
 /**
  * The fallback URLs of the taxonomy and the guide sections that written pages relate to, which the
  * site links from the sidebar and the «Relacionado» section: the checks of
- * `apps/meeko/tests/reference.test.mjs`, as a list instead of an assertion.
+ * `apps/meeko/tests/reference.test.ts`, as a list instead of an assertion.
  */
 export async function referenceTargetLinks(targets: LinkTargets): Promise<BrokenLink[]> {
 	const broken: BrokenLink[] = []

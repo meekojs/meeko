@@ -15,9 +15,9 @@
 				".env*",
 				"!tests/**",
 				"$TURBO_ROOT$/tsconfig.base.json",
-				"$TURBO_ROOT$/scripts/build-package.mjs",
-				"$TURBO_ROOT$/scripts/rebase-component-declaration.mjs",
-				"$TURBO_ROOT$/packages/docs/scripts/assets.mjs",
+				"$TURBO_ROOT$/scripts/build-package.ts",
+				"$TURBO_ROOT$/scripts/rebase-component-declaration.ts",
+				"$TURBO_ROOT$/packages/docs/scripts/assets.ts",
 				"$TURBO_ROOT$/assets/brand/**"
 			],
 			"outputs": ["dist/**", ".meeko/output/**", "public/brand/**", "public/fonts/**", "src/app/components/**/*.d.meeko.ts", "src/**/*.generated.ts"]
@@ -25,7 +25,7 @@
 		"check": {
 			"dependsOn": ["^build"],
 			"env": ["MEEKO_TYPECHECK"],
-			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json", "$TURBO_ROOT$/scripts/typecheck.mjs", "$TURBO_ROOT$/scripts/process-utils.mjs"],
+			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json", "$TURBO_ROOT$/scripts/typecheck.ts", "$TURBO_ROOT$/scripts/process-utils.ts"],
 			"outputs": []
 		},
 		"lint": {

@@ -2,7 +2,7 @@
 // package and the pages of apps/ui and apps/i18n. The guides, the reference and the translations of
 // the site are documents of the database: they are edited in the dashboard or by the agent, and
 // this import never creates, changes or removes them. Revisions are never changed.
-import { withContent } from './content.mjs'
+import { withContent } from './content.ts'
 
 await withContent(async (load) => {
 	const { countTranslations, importRepositorySources, listTranslations } = await load('meeko-docs-content/db')

@@ -3,10 +3,10 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import sharp from 'sharp'
 
-import { pngAssets, readLogo, renderPng, textAssets } from './brand-assets.mjs'
+import { pngAssets, readLogo, renderPng, textAssets } from './brand-assets.ts'
 
-const committed = (file) => readFile(new URL(`../${file}`, import.meta.url))
-const pixels = (image) => sharp(image).ensureAlpha().raw().toBuffer()
+const committed = (file: string) => readFile(new URL(`../${file}`, import.meta.url))
+const pixels = (image: Buffer) => sharp(image).ensureAlpha().raw().toBuffer()
 /** The rasterizer may round an edge differently on another platform. */
 const tolerance = 8
 
@@ -21,7 +21,7 @@ for (const { file, size } of pngAssets) {
 		const [actual, expected] = await Promise.all([committed(file).then(pixels), renderPng(await readLogo(), size).then(pixels)])
 		assert.equal(actual.length, expected.length)
 		assert.ok(
-			actual.every((value, index) => Math.abs(value - expected[index]) <= tolerance),
+			actual.every((value, index) => Math.abs(value - expected[index]!) <= tolerance),
 			'run bun run brand:assets',
 		)
 	})

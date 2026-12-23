@@ -12,19 +12,21 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-import { adminEnv, login, startDashboard, testAdmin } from './fixtures/auth.mjs'
+import { moduleLoader } from '../scripts/modules.ts'
+import { adminEnv, login, startDashboard, testAdmin } from './fixtures/auth.ts'
+import { textOf } from './support/page.ts'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 const screenshots = join(app, '.meeko', 'screenshots')
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-const url = process.env.DATABASE_URL
+const url = process.env.DATABASE_URL ?? ''
 
 test('the error screens list, filter and open the issues, and change their status', { skip: url ? false : 'DATABASE_URL is not set', timeout: 240_000 }, async (context) => {
 	const vite = await createServer({ root: app, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	const { createDatabase, createMonitoringProject, migrate } = await vite.ssrLoadModule('meeko-docs-content/db')
+	const { createDatabase, createMonitoringProject, migrate } = await moduleLoader(vite)('meeko-docs-content/db')
 	const schema = `dash_mon_e2e_${process.pid}_${randomBytes(4).toString('hex')}`
 	const admin = createDatabase({ connectionString: url })
-	const cleanups = []
+	const cleanups: (() => unknown)[] = []
 	context.after(async () => {
 		for (const cleanup of cleanups.reverse()) await cleanup()
 		try {
@@ -47,7 +49,7 @@ test('the error screens list, filter and open the issues, and change their statu
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
 	cleanups.push(() => browser.close())
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	page.on('console', (message) => {
 		if (message.type() === 'error') errors.push(message.text())
@@ -61,7 +63,7 @@ test('the error screens list, filter and open the issues, and change their statu
 		await page.goto(origin + '/errors', { waitUntil: 'networkidle' })
 		assert.equal(await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Errores' }).getAttribute('aria-current'), 'page', 'the section of the header')
 		await page.getByText('Todavía no hay aplicaciones registradas').waitFor()
-		assert.match(await page.locator('pre').first().textContent(), /monitoring:project/)
+		assert.match(await textOf(page.locator('pre').first()), /monitoring:project/)
 
 		// A project receives two server errors (one of them twice) and one of the browser.
 		const { key } = await createMonitoringProject(db, 'shop')
@@ -74,22 +76,15 @@ test('the error screens list, filter and open the issues, and change their statu
 
 		await page.goto(origin + '/errors', { waitUntil: 'networkidle' })
 		await hydrated()
-		assert.equal(
-			await page
-				.getByRole('navigation', { name: 'Errores por estado' })
-				.locator('[aria-current="page"]')
-				.textContent()
-				.then((text) => text.trim()),
-			'Abiertos',
-		)
-		assert.match(await page.getByRole('status').first().textContent(), /3 de 3 errores/)
+		assert.equal((await textOf(page.getByRole('navigation', { name: 'Errores por estado' }).locator('[aria-current="page"]'))).trim(), 'Abiertos')
+		assert.match(await textOf(page.getByRole('status').first()), /3 de 3 errores/)
 		const rows = page.locator('table tbody tr')
 		assert.equal(await rows.count(), 3)
 		const typeRow = rows.filter({ hasText: 'TypeError' })
-		assert.match(await typeRow.textContent(), /x is undefined/)
-		assert.match(await typeRow.textContent(), /shop · production · Petición/)
-		assert.match(await typeRow.locator('td').nth(1).textContent(), /^\s*2\s*$/)
-		assert.match(await rows.filter({ hasText: 'SyntaxError' }).textContent(), /Navegador · \/cart/)
+		assert.match(await textOf(typeRow), /x is undefined/)
+		assert.match(await textOf(typeRow), /shop · production · Petición/)
+		assert.match(await textOf(typeRow.locator('td').nth(1)), /^\s*2\s*$/)
+		assert.match(await textOf(rows.filter({ hasText: 'SyntaxError' })), /Navegador · \/cart/)
 		await page.screenshot({ path: join(screenshots, 'errors-list.png'), fullPage: true })
 
 		// The search is a GET form: the filter lives in the address.
@@ -97,7 +92,7 @@ test('the error screens list, filter and open the issues, and change their statu
 		await Promise.all([page.waitForURL((address) => address.searchParams.get('q') === 'too'), page.getByRole('button', { name: 'Filtrar' }).click()])
 		await page.waitForLoadState('networkidle')
 		assert.equal(await page.locator('table tbody tr').count(), 1)
-		assert.match(await page.locator('table tbody tr').textContent(), /RangeError/)
+		assert.match(await textOf(page.locator('table tbody tr')), /RangeError/)
 
 		// The detail: totals, the task for Claude Code, the chart, the stack and the facts.
 		await page.goto(origin + '/errors', { waitUntil: 'networkidle' })
@@ -106,12 +101,12 @@ test('the error screens list, filter and open the issues, and change their statu
 		await hydrated()
 		const id = Number(new URL(page.url()).pathname.split('/').at(-1))
 		await page.getByRole('heading', { name: 'TypeError: x is undefined' }).waitFor()
-		const prompt = await page.locator('.issue-prompt pre').textContent()
+		const prompt = await textOf(page.locator('.issue-prompt pre'))
 		assert.match(prompt, /Corrige este error de producción de la aplicación «shop» \(production\)/)
 		assert.match(prompt, /Versión desplegada: abc123\./)
 		assert.match(prompt, /TypeError: x is undefined/)
 		assert.ok(await page.getByRole('img', { name: 'Veces por día del error en los últimos 30 días' }).isVisible(), 'the chart of the last 30 days')
-		assert.match(await page.getByText('Huella', { exact: true }).locator('xpath=..').textContent(), /[0-9a-f]{8}/)
+		assert.match(await textOf(page.getByText('Huella', { exact: true }).locator('xpath=..')), /[0-9a-f]{8}/)
 		await page.screenshot({ path: join(screenshots, 'errors-detail.png'), fullPage: true })
 
 		// Resolving it changes the page and the database; reopening it brings it back.
@@ -125,7 +120,7 @@ test('the error screens list, filter and open the issues, and change their statu
 		assert.equal(await page.locator('table tbody tr').filter({ hasText: 'TypeError' }).count(), 0, 'not among the open ones')
 		await page.goto(origin + '/errors?status=resolved', { waitUntil: 'networkidle' })
 		assert.equal(await page.locator('table tbody tr').count(), 1)
-		assert.match(await page.locator('table tbody tr').textContent(), /TypeError[\s\S]*Resuelto/)
+		assert.match(await textOf(page.locator('table tbody tr')), /TypeError[\s\S]*Resuelto/)
 
 		await page.goto(`${origin}/errors/${id}`, { waitUntil: 'networkidle' })
 		await hydrated()
@@ -146,14 +141,14 @@ test('the error screens list, filter and open the issues, and change their statu
 			['lcp', '/', 900],
 			['server', 'GET /api/products/[id]', 18],
 			['server', 'rpc cart.total', 1400],
-		])
+		] as const)
 			measures.measure(metric, route, value)
 		await measures.close()
 		await page.goto(origin + '/performance', { waitUntil: 'networkidle' })
 		await hydrated()
 		const product = page.getByRole('row').filter({ hasText: '/products/[id]' }).first()
-		assert.match(await product.textContent(), /1,\d+ s\s*\(bueno\)[\s\S]*3\d\d ms\s*\(mejorable\)[\s\S]*0,\d+\s*\(malo\)/)
-		assert.match(await page.getByRole('row').filter({ hasText: 'rpc cart.total' }).textContent(), /1,\d+ s/)
+		assert.match(await textOf(product), /1,\d+ s\s*\(bueno\)[\s\S]*3\d\d ms\s*\(mejorable\)[\s\S]*0,\d+\s*\(malo\)/)
+		assert.match(await textOf(page.getByRole('row').filter({ hasText: 'rpc cart.total' })), /1,\d+ s/)
 		await page.screenshot({ path: join(screenshots, 'performance.png'), fullPage: true })
 		await page.setViewportSize({ width: 390, height: 844 })
 		await page.screenshot({ path: join(screenshots, 'performance-mobile.png'), fullPage: true })
@@ -162,8 +157,8 @@ test('the error screens list, filter and open the issues, and change their statu
 		await page.getByRole('row').filter({ hasText: 'rpc cart.total' }).waitFor()
 
 		// An unknown issue is a 404; a malformed id fails the params of the route (400) before the database.
-		assert.equal((await page.goto(`${origin}/errors/999999`)).status(), 404)
-		assert.equal((await page.goto(`${origin}/errors/abc`)).status(), 400)
+		assert.equal((await page.goto(`${origin}/errors/999999`))?.status(), 404)
+		assert.equal((await page.goto(`${origin}/errors/abc`))?.status(), 400)
 
 		assert.deepEqual(
 			errors.filter((message) => !/status of 40[04]/.test(message)),

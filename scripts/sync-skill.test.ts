@@ -14,7 +14,7 @@ const sandbox = mkdtempSync(join(tmpdir(), 'meeko-sync-skill-'))
 after(() => rmSync(sandbox, { force: true, recursive: true }))
 
 /** Crea una carpeta de destino con los archivos indicados y devuelve su ruta. */
-function makeTarget(name, files = {}) {
+function makeTarget(name: string, files: Record<string, string> = {}) {
 	const target = join(mkdtempSync(join(sandbox, 'case-')), name)
 	for (const [file, content] of Object.entries(files)) {
 		mkdirSync(target, { recursive: true })
@@ -24,7 +24,7 @@ function makeTarget(name, files = {}) {
 }
 
 /** Ejecuta el script con los destinos dados, sin leer ni tocar la configuración del repositorio. */
-function syncSkill(targets, args = ['--force']) {
+function syncSkill(targets: string[], args = ['--force']) {
 	const env = { ...process.env, MEEKO_SKILL_DIRS: targets.join('\n') }
 	return spawnSync('sh', [script, ...args], { encoding: 'utf8', env })
 }

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { PreviewRunner } from '../server/dashboard/preview'
 
 const fixtures = fileURLToPath(new URL('./fixtures/', import.meta.url))
-const worker = `${fixtures}echo-worker.mjs`
+const worker = `${fixtures}echo-worker.ts`
 
 function runner(options: { readonly timeoutMs?: number; readonly maxRequests?: number; readonly maxRssBytes?: number; readonly rss?: number } = {}) {
 	const spawned: Record<string, string>[] = []
@@ -144,6 +144,6 @@ test('without the guard a job outlives a killed dashboard, except on Windows', {
 })
 
 test('the real job and worker scripts use the guard', () => {
-	for (const script of ['content-job.mjs', 'worker.mjs']) assert.match(readFileSync(new URL(`../scripts/${script}`, import.meta.url), 'utf8'), /exitWithParent\(/, script)
-	for (const script of ['docs-worker.mjs', 'preview-worker.mjs']) assert.match(readFileSync(new URL(`../scripts/${script}`, import.meta.url), 'utf8'), /serveWorker\(/, script)
+	for (const script of ['content-job.ts', 'worker.ts']) assert.match(readFileSync(new URL(`../scripts/${script}`, import.meta.url), 'utf8'), /exitWithParent\(/, script)
+	for (const script of ['docs-worker.ts', 'preview-worker.ts']) assert.match(readFileSync(new URL(`../scripts/${script}`, import.meta.url), 'utf8'), /serveWorker[<(]/, script)
 })

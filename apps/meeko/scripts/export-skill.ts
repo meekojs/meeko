@@ -11,18 +11,21 @@
 // absolute path). Needs DATABASE_URL.
 import { resolve } from 'node:path'
 
-import { withContent } from './content.mjs'
+import { withContent } from './content.ts'
 
 const usage = 'Usage: skill:export [--check] [--out <dir>]'
 
 /** The flags of the command line, or `null` after printing why they are wrong. */
-function parseArguments(args) {
-	const options = { check: false, outDir: undefined }
+function parseArguments(args: readonly string[]) {
+	const options: { check: boolean; outDir: string | undefined } = { check: false, outDir: undefined }
 	for (let index = 0; index < args.length; index++) {
 		const arg = args[index]
+		const next = args[index + 1]
 		if (arg === '--check') options.check = true
-		else if (arg === '--out' && args[index + 1]) options.outDir = resolve(args[++index])
-		else {
+		else if (arg === '--out' && next) {
+			options.outDir = resolve(next)
+			index++
+		} else {
 			console.error(`Unknown argument: ${arg}\n${usage}`)
 			return null
 		}

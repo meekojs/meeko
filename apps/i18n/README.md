@@ -41,7 +41,7 @@ Con `DATABASE_URL`, la web cuenta vistas, registra las búsquedas del filtro de 
 - **Sin base o con la base caída.** No se guarda nada y la página no cambia; el servidor registra una línea `[docs-metrics]`. Sin `DATABASE_URL`, el widget no aparece.
 - **Desactivarlas.** `DOCS_METRICS=off`.
 
-`tests/metrics.e2e.mjs` arranca `meeko dev` tres veces: con una base que no responde (páginas en 200, widget con y sin JavaScript y un solo log sin la contraseña), con `DOCS_METRICS=off` (ni beacons ni widget) y, con `DATABASE_URL`, contra un esquema temporal donde comprueba vistas, alias, el filtro y el «¿Te sirvió?».
+`tests/metrics.e2e.ts` arranca `meeko dev` tres veces: con una base que no responde (páginas en 200, widget con y sin JavaScript y un solo log sin la contraseña), con `DOCS_METRICS=off` (ni beacons ni widget) y, con `DATABASE_URL`, contra un esquema temporal donde comprueba vistas, alias, el filtro y el «¿Te sirvió?».
 
 ## Contenido
 
@@ -67,8 +67,8 @@ bun run --filter meeko-i18n-site test:e2e
 
 El E2E arranca el build de producción en un puerto libre y verifica las guías, copia de código, interpolación, plurales, selectores, formatos, navegación entre idiomas, namespace diferido, RTL, menú móvil, 404 y lectura sin JavaScript. Requiere Chrome o `MEEKO_CHROME_PATH` apuntando a Chromium. Capturas y logs quedan bajo `.meeko/`.
 
-`tests/moderation.e2e.mjs` arranca `meeko dev` dos veces: con una base que no responde (todas las páginas en 200, la navegación completa, sin avisos y un solo log) y, con `DATABASE_URL`, contra un esquema temporal con una regla `hide` (`/playground` y sus alias en 404), una `feature` y un aviso, que borra al terminar:
+`tests/moderation.e2e.ts` arranca `meeko dev` dos veces: con una base que no responde (todas las páginas en 200, la navegación completa, sin avisos y un solo log) y, con `DATABASE_URL`, contra un esquema temporal con una regla `hide` (`/playground` y sus alias en 404), una `feature` y un aviso, que borra al terminar:
 
 ```powershell
-node --test tests/moderation.e2e.mjs
+node --test tests/moderation.e2e.ts
 ```

@@ -9,7 +9,7 @@ const source = resolve(root, 'assets/brand/meeko-logo.svg')
 
 /** The copies that are text: compared byte by byte with the committed ones. */
 export const textAssets = [
-	{ file: 'packages/meeko/examples/vite/public/meeko-logo.svg', render: (svg) => svg },
+	{ file: 'packages/meeko/examples/vite/public/meeko-logo.svg', render: (svg: string) => svg },
 	{ file: 'packages/meeko/src/shared/meeko-logo.ts', render: logoModule },
 ]
 
@@ -20,14 +20,14 @@ export const pngAssets = [
 ]
 
 /** The logo as a module of the package: DevTools and the default error page load no file of their own. */
-function logoModule(svg) {
+function logoModule(svg: string) {
 	const compact = svg.replace(/>\s+</g, '><').trim()
 	return `/** Meeko's logo. Generated from \`assets/brand/meeko-logo.svg\` by \`bun run brand:assets\`: do not edit. */\nexport const meekoLogo =\n\t'${compact}'\n`
 }
 
 export const readLogo = () => readFile(source, 'utf8')
 
-export const renderPng = (svg, size) => sharp(Buffer.from(svg)).resize(size, size).png({ compressionLevel: 9 }).toBuffer()
+export const renderPng = (svg: string, size: number) => sharp(Buffer.from(svg)).resize(size, size).png({ compressionLevel: 9 }).toBuffer()
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 	const svg = await readLogo()

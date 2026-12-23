@@ -4,7 +4,7 @@
 // (weighted by their price) that the runs of the releases may spend in a day.
 //
 //   bun run --filter meeko-site docs:agent-request
-import { withContent } from './content.mjs'
+import { withContent } from './content.ts'
 
 const reasons = {
 	'already-requested': 'this code was already requested',

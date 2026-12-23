@@ -6,9 +6,11 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const importPattern = /from\s+['"](\.[^'"]*?\.generated)(?:\.js)?['"]/g
+/** El script `.ts` que lanza una orden de `package.json`. */
+const generatorPattern = /\b(?:bun|node)\s+(\S+\.ts)\b/
 
 /** Lista recursivamente los `.ts` de un directorio, sin entrar en `node_modules`. */
-function sourcesIn(directory) {
+function sourcesIn(directory: string): string[] {
 	return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
 		if (entry.name === 'node_modules') return []
 		const path = join(directory, entry.name)
@@ -26,14 +28,14 @@ test('los paquetes que importan fuentes generadas las generan en build y check',
 		for (const name of readdirSync(join(root, group))) {
 			const directory = join(root, group, name)
 			if (!existsSync(join(directory, 'package.json')) || !existsSync(join(directory, 'src'))) continue
-			const scripts = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).scripts ?? {}
-			const generated = new Set()
+			const scripts: Record<string, string> = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).scripts ?? {}
+			const generated = new Set<string>()
 			for (const file of sourcesIn(join(directory, 'src'))) {
 				for (const [, specifier] of readFileSync(file, 'utf8').matchAll(importPattern)) generated.add(resolve(file, '..', `${specifier}.ts`))
 			}
 			for (const file of generated) {
 				const base = basename(file)
-				const generator = Object.entries(scripts).find(([, command]) => /node\s+(\S+\.mjs)/.test(command) && readFileSync(join(directory, command.match(/node\s+(\S+\.mjs)/)[1]), 'utf8').includes(base))
+				const generator = Object.entries(scripts).find(([, command]) => generatorPattern.test(command) && readFileSync(join(directory, command.match(generatorPattern)![1]!), 'utf8').includes(base))
 				assert.ok(generator, `${group}/${name}: ningún script genera ${base}`)
 				for (const phase of ['build', 'check']) {
 					assert.ok(

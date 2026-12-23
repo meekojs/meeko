@@ -46,7 +46,7 @@ El sitio está en español, sin prefijo (las URL de siempre), y en inglés bajo 
 - **Moderación, búsqueda y métricas por idioma.** Las reglas y los avisos de cada idioma se suman a los globales (`/_meeko-docs/moderation/site/en` para el banner inglés); la búsqueda recibe `locale=en`; las vistas y el feedback de `/en/…` cuentan en inglés (`localized`) y las búsquedas llevan su `locale`.
 - **Archivos de texto.** `/sitemap.xml`, escrito con `sitemapXml` de Meeko, lista las dos versiones de cada página con sus alternativas `xhtml:link` (`es`, `en`, `x-default`); `/en/llms.txt` y `/en/llms-full.txt` son la versión inglesa.
 
-`bun run test:e2e` incluye `tests/i18n.e2e.mjs`: HTML inglés sin textos de interfaz en español, `hreflang`, selector, enlaces que conservan `/en`, aviso de las páginas sin traducir, sitemap y sugerencia.
+`bun run test:e2e` incluye `tests/i18n.e2e.ts`: HTML inglés sin textos de interfaz en español, `hreflang`, selector, enlaces que conservan `/en`, aviso de las páginas sin traducir, sitemap y sugerencia.
 
 ## Moderación y avisos
 
@@ -74,7 +74,7 @@ El site cuenta vistas y búsquedas y recoge el «¿Te sirvió?» de cada página
 - **Sin base o con la base caída.** No se guarda nada, el endpoint responde igual (`204`, o el agradecimiento) y el servidor registra una sola línea `[docs-metrics]`, sin la URL. Sin `DATABASE_URL` el widget no se muestra.
 - **Desactivarlas.** `DOCS_METRICS=off` (también `0`, `false` o `no`): el plugin no envía beacons, el widget desaparece y los endpoints no escriben.
 
-`tests/metrics.e2e.mjs` (dentro de `bun run --filter meeko-site test:e2e`) arranca `meeko dev` contra un esquema temporal con una copia del snapshot activo y comprueba en Chrome la vista al cargar y al navegar (no al cambiar el hash), una búsqueda sin resultados guardada una sola vez, el «¿Te sirvió?» con y sin JavaScript, la falta de cookies, y los `403` sin `Origin` o con uno ajeno; borra el esquema al terminar.
+`tests/metrics.e2e.ts` (dentro de `bun run --filter meeko-site test:e2e`) arranca `meeko dev` contra un esquema temporal con una copia del snapshot activo y comprueba en Chrome la vista al cargar y al navegar (no al cambiar el hash), una búsqueda sin resultados guardada una sola vez, el «¿Te sirvió?» con y sin JavaScript, la falta de cookies, y los `403` sin `Origin` o con uno ajeno; borra el esquema al terminar.
 
 ## Build y publicación
 
@@ -86,7 +86,7 @@ bun run --filter meeko-site start
 
 El build genera `.meeko/output/bun`; `start` sirve las rutas SSR y los assets. El proceso necesita `DATABASE_URL` y una base ya migrada y sincronizada. En producción, configura la URL en el gestor de secretos del servicio, inicia Bun detrás del proxy HTTPS y comprueba `/docs`, `/docs/reference`, `/api/docs/search?q=signal` y `/sitemap.xml` antes de dirigir tráfico. El antiguo despliegue de archivos `dist-static/` no sirve esta versión.
 
-El snapshot se construye con `scripts/sync-docs.mjs` y `publishDocumentation` de `meeko-docs-content`: las guías y la referencia escrita vienen de la base de datos; la referencia combina esas páginas con la taxonomía (`packages/docs-content/src/content/reference-taxonomy.json`) y las declaraciones TypeScript/JSDoc públicas. Una revisión publicada sustituye al texto base del documento. Los tipos y las firmas se generan desde el código del paquete, no se duplican en PostgreSQL como una segunda fuente editable.
+El snapshot se construye con `scripts/sync-docs.ts` y `publishDocumentation` de `meeko-docs-content`: las guías y la referencia escrita vienen de la base de datos; la referencia combina esas páginas con la taxonomía (`packages/docs-content/src/content/reference-taxonomy.json`) y las declaraciones TypeScript/JSDoc públicas. Una revisión publicada sustituye al texto base del documento. Los tipos y las firmas se generan desde el código del paquete, no se duplican en PostgreSQL como una segunda fuente editable.
 
 La búsqueda consulta el texto del mismo snapshot activo. Los fragmentos que devuelve son texto plano y el cliente los escapa antes de mostrarlos. `/llms.txt`, `/llms-full.txt`, `/sitemap.xml` y `/robots.txt` también salen del servidor. `bun run test` comprueba la taxonomía contra el código; las reglas de las páginas escritas (símbolos, secciones, ejemplos que compilan) las revisa el informe de salud del dashboard y la compuerta del agente, porque las páginas están en la base.
 
@@ -116,7 +116,7 @@ MEEKO_PUBLIC_ORIGIN=https://meekojs.com     # el origen tras el proxy HTTPS; los
 SITE_CANONICAL_ORIGIN=https://meekojs.com   # activa la redirección de www
 ```
 
-Con `SITE_CANONICAL_ORIGIN`, `server/middleware/00-canonical-host.ts` responde `301` a `https://meekojs.com` con la misma ruta y query cuando la petición llega a `www.meekojs.com`, antes que cualquier otro middleware. Sin la variable, como en local, no actúa; un valor que no sea un origen `http:` o `https:` sin ruta detiene el arranque. El host es el de la cabecera `Host`, no el de `request.url`, que Meeko rehace sobre `MEEKO_PUBLIC_ORIGIN`. `X-Forwarded-Host` solo cuenta con `MEEKO_TRUST_PROXY`, y entonces se lee su entrada como Meeko lee `X-Forwarded-For`: la del proxy de confianza más externo. Lo comprueba `tests/canonical-host.test.mjs`.
+Con `SITE_CANONICAL_ORIGIN`, `server/middleware/00-canonical-host.ts` responde `301` a `https://meekojs.com` con la misma ruta y query cuando la petición llega a `www.meekojs.com`, antes que cualquier otro middleware. Sin la variable, como en local, no actúa; un valor que no sea un origen `http:` o `https:` sin ruta detiene el arranque. El host es el de la cabecera `Host`, no el de `request.url`, que Meeko rehace sobre `MEEKO_PUBLIC_ORIGIN`. `X-Forwarded-Host` solo cuenta con `MEEKO_TRUST_PROXY`, y entonces se lee su entrada como Meeko lee `X-Forwarded-For`: la del proxy de confianza más externo. Lo comprueba `tests/canonical-host.test.ts`.
 
 Meeko sirve los archivos de `public/` (fuentes e imágenes de marca) antes del middleware, así que siguen respondiendo en `www`. Para redirigir todo sin que la petición llegue al servidor, la alternativa es una regla de Cloudflare en la zona `meekojs.com` (**Rules → Redirect Rules → Single Redirect**), con el registro `www` proxied:
 

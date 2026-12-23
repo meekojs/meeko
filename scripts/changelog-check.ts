@@ -1,10 +1,10 @@
 // Comprobaciones de los CHANGELOG.md que no dependen de una revisión humana.
 //
 // Uso:
-//   node scripts/changelog-check.mjs [--base <ref>]      falla si el cambio añade líneas nuevas (netas) bajo una
+//   node scripts/changelog-check.ts [--base <ref>]      falla si el cambio añade líneas nuevas (netas) bajo una
 //                                                        sección `## x.y.z — fecha` cuya etiqueta `vx.y.z` ya existe,
 //                                                        o enlaces relativos a un archivo que no existe
-//   node scripts/changelog-check.mjs --fix-links <md…>   sustituye `../../docs/<página>.md` por su URL de meekojs.com/docs
+//   node scripts/changelog-check.ts --fix-links <md…>   sustituye `../../docs/<página>.md` por su URL de meekojs.com/docs
 //
 // Una entrada escrita bajo una versión ya publicada no se anuncia nunca: pasó con nueve entradas de @meekojs/ui, que
 // hubo que mover a mano al preparar la 1.16.0. Reescribir una línea de una sección publicada (una errata, un enlace)
@@ -27,14 +27,20 @@ const relativeLink = /\]\(((?:\.\.?\/)[^)\s#]*)(#[^)]*)?\)/g
 /** `../../docs/<página>.md`: las páginas de primer nivel de la documentación que se borraron del repositorio. */
 const retiredDocsLink = /\]\((?:\.\.\/)+docs\/([\w.-]+)\.md(#[^)]*)?\)/g
 
+/** Un bloque de `git diff`: las líneas añadidas (número en el archivo nuevo) y cuántas se quitaron. */
+export interface Hunk {
+	added: { line: number; text: string }[]
+	removed: number
+}
+
 /**
  * Los cambios de un archivo a partir de `git diff -U0`.
- * @param {string} diff Salida de `git diff -U0 -- <archivo>`.
- * @returns {{ added: { line: number, text: string }[], removed: number }[]} Un elemento por bloque, con las líneas añadidas (número en el archivo nuevo) y cuántas se quitaron.
+ * @param diff Salida de `git diff -U0 -- <archivo>`.
+ * @returns Un elemento por bloque, con las líneas añadidas (número en el archivo nuevo) y cuántas se quitaron.
  */
-export function parseHunks(diff) {
-	const hunks = []
-	let hunk
+export function parseHunks(diff: string): Hunk[] {
+	const hunks: Hunk[] = []
+	let hunk: Hunk | undefined
 	let line = 0
 	for (const text of diff.split('\n')) {
 		const header = hunkHeader.exec(text)
@@ -49,8 +55,8 @@ export function parseHunks(diff) {
 }
 
 /** La versión de la sección de `## x.y.z` que contiene la línea (empezando en 1), o `undefined` si está antes de la primera. */
-export function versionAt(markdown, line) {
-	let version
+export function versionAt(markdown: string, line: number) {
+	let version: string | undefined
 	for (const [index, text] of markdown.split('\n').entries()) {
 		if (index + 1 > line) break
 		const heading = releaseHeading.exec(text)
@@ -63,11 +69,11 @@ export function versionAt(markdown, line) {
 /**
  * Las líneas nuevas que cayeron en una sección ya publicada. Un bloque que quita tantas líneas como añade es una
  * reescritura y no cuenta.
- * @param {string} markdown El CHANGELOG nuevo.
- * @param {ReturnType<typeof parseHunks>} hunks Sus cambios.
- * @param {ReadonlySet<string>} released Versiones con etiqueta, sin la `v`.
+ * @param markdown El CHANGELOG nuevo.
+ * @param hunks Sus cambios.
+ * @param released Versiones con etiqueta, sin la `v`.
  */
-export function entriesInReleasedSections(markdown, hunks, released) {
+export function entriesInReleasedSections(markdown: string, hunks: Hunk[], released: ReadonlySet<string>) {
 	return hunks
 		.filter((hunk) => hunk.added.length > hunk.removed)
 		.flatMap((hunk) => hunk.added.map(({ line, text }) => ({ line, text, version: versionAt(markdown, line) })))
@@ -75,18 +81,17 @@ export function entriesInReleasedSections(markdown, hunks, released) {
 }
 
 /** Los enlaces relativos de las líneas añadidas que no llevan a ningún archivo. */
-export function brokenLinks(hunks, directory, exists = existsSync) {
-	return hunks.flatMap((hunk) => hunk.added).flatMap(({ line, text }) => [...text.matchAll(relativeLink)].filter((match) => !exists(resolve(directory, match[1]))).map((match) => ({ line, target: match[1] })))
+export function brokenLinks(hunks: Hunk[], directory: string, exists: (path: string) => boolean = existsSync) {
+	return hunks.flatMap((hunk) => hunk.added).flatMap(({ line, text }) => [...text.matchAll(relativeLink)].map((match) => ({ line, target: match[1] ?? '' })).filter(({ target }) => !exists(resolve(directory, target))))
 }
 
 /**
  * Sustituye los enlaces a las páginas retiradas de `docs/` por su URL pública. Las páginas de la referencia
  * (`docs/reference/…`) no tienen una URL que se pueda deducir del archivo y se devuelven sin tocar.
- * @returns {{ text: string, fixed: number }}
  */
-export function fixRetiredLinks(text, exists = existsSync, directory = repository) {
+export function fixRetiredLinks(text: string, exists: (path: string) => boolean = existsSync, directory = repository): { text: string; fixed: number } {
 	let fixed = 0
-	const result = text.replace(retiredDocsLink, (link, page, fragment = '') => {
+	const result = text.replace(retiredDocsLink, (link: string, page: string, fragment: string = '') => {
 		if (exists(resolve(directory, 'docs', `${page}.md`))) return link
 		fixed++
 		return `](${DOCS_URL}${page}${fragment})`
@@ -94,11 +99,11 @@ export function fixRetiredLinks(text, exists = existsSync, directory = repositor
 	return { text: result, fixed }
 }
 
-function git(args) {
+function git(args: string[]) {
 	return execFileSync('git', ['--no-optional-locks', ...args], { cwd: repository, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 }
 
-function tryGit(args) {
+function tryGit(args: string[]) {
 	try {
 		return git(args).trim()
 	} catch {
@@ -112,7 +117,7 @@ function defaultBase() {
 	return tryGit(['merge-base', 'HEAD', 'origin/main']) ?? tryGit(['merge-base', 'HEAD', 'main'])
 }
 
-function check(base) {
+function check(base: string | undefined) {
 	if (!base) throw new Error('No hay con qué comparar: pasa --base <ref> o trae origin/main')
 	const released = new Set(
 		git(['tag', '--list', 'v[0-9]*'])
@@ -121,7 +126,7 @@ function check(base) {
 			.map((tag) => tag.slice(1)),
 	)
 	const files = git(['diff', '--name-only', '--diff-filter=AM', base, '--', '*CHANGELOG.md']).split('\n').filter(Boolean)
-	const problems = []
+	const problems: string[] = []
 	for (const file of files) {
 		const hunks = parseHunks(git(['diff', '-U0', base, '--', file]))
 		const markdown = readFileSync(resolve(repository, file), 'utf8')

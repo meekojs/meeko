@@ -3,8 +3,8 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
-import { launchBrowser } from './helpers/browser.mjs'
-import { prepareDemo } from './helpers/demo.mjs'
+import { launchBrowser } from './helpers/browser.ts'
+import { prepareDemo } from './helpers/demo.ts'
 
 test('the appearance playground hydrates, copies its recipe and follows the theme', { timeout: 90_000 }, async (context) => {
 	const root = fileURLToPath(new URL('../', import.meta.url))
@@ -18,12 +18,12 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 	const ssr = await browser.newPage({ javaScriptEnabled: false, colorScheme: 'light' })
 	await ssr.goto(`${origin}/theming`)
 	const ssrClass = await ssr.getByRole('button', { name: 'Botón de ejemplo' }).getAttribute('class')
-	assert.match(ssrClass, /(?:^|\s)tone-neutral(?:\s|$)/)
-	assert.match(ssrClass, /(?:^|\s)bg-tone-9(?:\s|$)/)
+	assert.match(ssrClass ?? '', /(?:^|\s)tone-neutral(?:\s|$)/)
+	assert.match(ssrClass ?? '', /(?:^|\s)bg-tone-9(?:\s|$)/)
 	await ssr.close()
 
 	const page = await browser.newPage({ colorScheme: 'light', reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'], viewport: { width: 390, height: 844 } })
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	const samples = [
 		['components/button', '[class~="tone-primary"][class~="bg-tone-9"]'],
@@ -103,14 +103,14 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 	const soft = await background()
 	assert.notEqual(soft, danger)
 	await playground.getByLabel('Radio').selectOption('full')
-	assert.match(await preview.getAttribute('class'), /rounded-full/)
+	assert.match((await preview.getAttribute('class')) ?? '', /rounded-full/)
 	await playground.getByRole('radio', { name: 'Oscuro' }).click()
 	await page.waitForFunction(() => globalThis.document.documentElement.dataset.theme === 'dark')
 	assert.notEqual(await background(), soft)
 
 	const code = await playground.locator('pre code').textContent()
-	assert.match(code, /"color": "danger"/)
-	assert.match(code, /"variant": "soft"/)
+	assert.match(code ?? '', /"color": "danger"/)
+	assert.match(code ?? '', /"variant": "soft"/)
 	await playground.getByRole('button', { name: 'Copiar', exact: true }).click()
 	await page.waitForFunction(async (expected) => (await globalThis.navigator.clipboard.readText()) === expected, code)
 

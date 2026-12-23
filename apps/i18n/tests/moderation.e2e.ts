@@ -7,6 +7,9 @@
 //    moderation without a reload, and later changes arrive the same way. Equivalent URLs of a
 //    hidden page (encoded, repeated slashes, aliases, query, trailing slash) answer 404, in SSR and
 //    in the navigation payload. Skipped without DATABASE_URL.
+import type * as DocsDb from 'meeko-docs-content/db'
+import type { TestContext } from 'node:test'
+
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -26,16 +29,22 @@ const output = join(app, '.meeko', 'screenshots')
 async function port() {
 	const server = createNetServer().listen(0, '127.0.0.1')
 	await once(server, 'listening')
-	const value = server.address().port
+	const address = server.address()
+	assert.ok(address && typeof address === 'object', 'a TCP address')
+	const value = address.port
 	await new Promise((done) => server.close(done))
 	return value
 }
 
+declare global {
+	var __e2eSession: string | undefined
+}
+
 /** Starts `meeko dev` with `env` and waits for its home page. */
-async function start(context, env) {
+async function start(context: TestContext, env: NodeJS.ProcessEnv) {
 	const httpPort = await port()
 	const hmrPort = await port()
-	const server = spawn(process.execPath, [cli, 'dev', app], {
+	const server = spawn('bun', ['--bun', cli, 'dev', app], {
 		cwd: app,
 		env: { ...process.env, ...env, PORT: String(httpPort), MEEKO_PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
 		windowsHide: true,
@@ -61,7 +70,7 @@ async function start(context, env) {
 	return state
 }
 
-async function launch(context) {
+async function launch(context: TestContext) {
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
 	context.after(() => browser.close())
 	return browser
@@ -72,11 +81,11 @@ test('without a database the site works with its whole navigation and no announc
 	const server = await start(context, { DATABASE_URL: 'postgresql://nobody:secret-e2e@127.0.0.1:9/none' })
 	const browser = await launch(context)
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	for (const route of ['/', '/playground', '/en/playground', '/messages']) {
 		const response = await page.goto(server.base + route, { waitUntil: 'networkidle' })
-		assert.equal(response.status(), 200, route)
+		assert.equal(response?.status(), 200, route)
 	}
 	assert.equal(await page.locator('#docs-navigation a[href="/playground"]').count(), 1)
 	assert.equal(await page.locator('.docs-announcement').count(), 0)
@@ -100,8 +109,9 @@ if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvF
 const url = process.env.DATABASE_URL
 
 test('the shell hides, features and announces what the dashboard moderates', { skip: url ? false : 'DATABASE_URL is not set', timeout: 240_000 }, async (context) => {
+	assert.ok(url)
 	const vite = await createServer({ root: app, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	const { createAnnouncement, createDatabase, migrate, saveModerationRule } = await vite.ssrLoadModule('meeko-docs-content/db')
+	const { createAnnouncement, createDatabase, migrate, saveModerationRule } = (await vite.ssrLoadModule('meeko-docs-content/db')) as typeof DocsDb
 	const schema = `i18n_e2e_${process.pid}_${randomBytes(4).toString('hex')}`
 	const admin = createDatabase({ connectionString: url })
 	context.after(async () => {
@@ -118,7 +128,7 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	const server = await start(context, { DATABASE_URL: target.href, DOCS_MODERATION_TTL_MS: '300', DOCS_MODERATION_RETRY_MS: '300' })
 	const browser = await launch(context)
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	const nav = page.locator('#docs-navigation')
 	const wait = () => new Promise((done) => setTimeout(done, 700))
@@ -185,10 +195,10 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 		assert.equal((await fetch(server.base + variant, { headers: { accept: 'application/meeko+json' } })).status, 404, `${variant} (navigation payload)`)
 	}
 	assert.equal((await fetch(server.base + '/messages', { headers: { accept: 'application/meeko+json' } })).status, 200, 'a visible page keeps its payload')
-	for (const route of ['/playground', '/ar/playground']) assert.equal((await page.goto(server.base + route)).status(), 404, route)
+	for (const route of ['/playground', '/ar/playground']) assert.equal((await page.goto(server.base + route))?.status(), 404, route)
 	// A rule belongs to its language: the Spanish one leaves the English page in place.
 	assert.equal((await fetch(server.base + '/en/playground')).status, 200, 'a Spanish rule does not hide the English page')
-	assert.equal((await page.goto(server.base + '/messages', { waitUntil: 'networkidle' })).status(), 200, 'a rule of another site does not apply')
+	assert.equal((await page.goto(server.base + '/messages', { waitUntil: 'networkidle' }))?.status(), 200, 'a rule of another site does not apply')
 	assert.equal(await nav.locator('a[href="/playground"]').count(), 0, 'not in the navigation')
 	assert.equal(await nav.locator('a[href="/messages"]').getByText('Destacado', { exact: true }).count(), 1)
 	const status = page.getByRole('status').filter({ hasText: notice.message })
@@ -197,7 +207,9 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	await status.getByRole('button', { name: 'Cerrar aviso' }).click()
 	await status.waitFor({ state: 'detached' })
 	await page.waitForFunction(() => globalThis.document.activeElement?.id === 'contenido')
-	const html = await page.goto(server.base + '/installation').then((response) => response.text())
+	const closed = await page.goto(server.base + '/installation')
+	assert.ok(closed)
+	const html = await closed.text()
 	assert.ok(!html.includes(notice.message), 'the closed announcement is not rendered again')
 
 	// English rules and announcements use the /en URLs and stay out of the Spanish site; a global one
@@ -221,11 +233,11 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	const siteOrigin = 'https://i18n.meekojs.com'
 	const sitemapResponse = await fetch(server.base + '/sitemap.xml')
 	assert.equal(sitemapResponse.status, 200)
-	assert.match(sitemapResponse.headers.get('content-type'), /^application\/xml/)
+	assert.match(sitemapResponse.headers.get('content-type') ?? '', /^application\/xml/)
 	assert.equal(sitemapResponse.headers.get('cache-control'), 'public, no-cache')
 	const sitemap = await sitemapResponse.text()
-	const listed = (route) => sitemap.includes(`<loc>${siteOrigin}${route}</loc>`)
-	const linked = (route) => sitemap.includes(`href="${siteOrigin}${route}"`)
+	const listed = (route: string) => sitemap.includes(`<loc>${siteOrigin}${route}</loc>`)
+	const linked = (route: string) => sitemap.includes(`href="${siteOrigin}${route}"`)
 	for (const route of ['/validation', '/en/validation']) assert.ok(!listed(route) && !linked(route), `a global rule: ${route}`)
 	assert.ok(!listed('/en/plurals') && !linked('/en/plurals'), 'an English rule hides the English URL')
 	assert.ok(listed('/plurals'), 'an English rule leaves the Spanish URL')
@@ -236,6 +248,7 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	assert.ok(sitemap.includes(`<loc>${siteOrigin}/rtl</loc><xhtml:link rel="alternate" hreflang="es"`), 'a visible page keeps its alternates')
 	assert.equal((await fetch(server.base + '/sitemap.xml', { method: 'POST' })).status, 405)
 	const etag = sitemapResponse.headers.get('etag')
+	assert.ok(etag, 'the sitemap has an ETag')
 	assert.equal((await fetch(server.base + '/sitemap.xml', { headers: { 'if-none-match': etag } })).status, 304)
 	const endpoint = await (await fetch(server.base + '/_meeko-docs/moderation/i18n/en')).json()
 	assert.ok(endpoint.hidden.includes('/en/plurals'), JSON.stringify(endpoint.hidden))

@@ -1,14 +1,18 @@
-// A job of the dashboard, in its own process: `node scripts/content-job.mjs import|publish|health|agent`.
+// A job of the dashboard, in its own process: `node scripts/content-job.ts import|publish|health|agent`.
 // The modules of meeko-docs-content are TypeScript with extensionless imports, so Vite loads them
-// as `meeko build` does, without a server (as apps/meeko/scripts/content.mjs). Its last line is the
+// as `meeko build` does, without a server (as apps/meeko/scripts/content.ts). Its last line is the
 // result as JSON after the marker of server/dashboard/jobs.ts: a technical summary in English and the
 // facts, which the dashboard says in the language of its page. The log itself is English.
+import type { DocsAgentEvent, DocsAgentRunResult } from 'meeko-docs-content/agent/run'
+import type { SnapshotConflictError } from 'meeko-docs-content/db'
+
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 
-import { exitWithParent } from './parent-guard.mjs'
+import { moduleLoader } from './modules.ts'
+import { exitWithParent } from './parent-guard.ts'
 
 // Started by the dashboard with an IPC channel: end with it, even in the middle of a render.
 exitWithParent()
@@ -18,7 +22,7 @@ const marker = '@@dashboard-result '
 const interruptGraceMs = 8_000
 const app = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const kind = process.argv[2]
-if (!['import', 'publish', 'health', 'agent'].includes(kind)) {
+if (!['import', 'publish', 'health', 'agent'].includes(kind ?? '')) {
 	console.error(`Unknown job: ${kind}. Use import, publish, health or agent.`)
 	process.exit(2)
 }
@@ -35,7 +39,7 @@ const vite = await createServer({
 	server: { middlewareMode: true, hmr: false, ws: false, watch: null },
 	optimizeDeps: { noDiscovery: true, include: [] },
 })
-const load = (id) => vite.ssrLoadModule(id)
+const load = moduleLoader(vite)
 
 /** The database of the job, in the schema of DASHBOARD_DATABASE_SCHEMA when it is set. */
 async function openDatabase() {
@@ -45,10 +49,10 @@ async function openDatabase() {
 }
 
 /** Text for the log without control characters: the summary of a run quotes model text. */
-const clean = (text) => String(text).replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, '')
+const clean = (text: unknown) => String(text).replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, '')
 
 /** How many proposals of a run ended in each action. */
-function countOutcomes(outcomes) {
+function countOutcomes(outcomes: DocsAgentRunResult['outcomes']) {
 	const counts = { published: 0, created: 0, draft: 0, rejected: 0, unchanged: 0 }
 	for (const outcome of outcomes) if (outcome.action in counts) counts[outcome.action]++
 	return counts
@@ -59,7 +63,7 @@ function countOutcomes(outcomes) {
  * (`applyProposals`): a document that exists is published or, with problems, left as a draft; one
  * that does not exist is created or, with problems, kept as a draft, unless its file may not be created.
  */
-function countChecks(checks) {
+function countChecks(checks: DocsAgentRunResult['checks']) {
 	const counts = { published: 0, created: 0, draft: 0, rejected: 0, unchanged: 0 }
 	for (const check of checks) {
 		if (check.unchanged) counts.unchanged++
@@ -70,14 +74,14 @@ function countChecks(checks) {
 }
 
 /** What the run did with each proposal, one line each with its problems: the live log is all a dry run leaves. */
-function reportProposals(run) {
-	const problems = (list) => list.map((problem) => `\n      - ${clean(problem)}`).join('')
+function reportProposals(run: DocsAgentRunResult) {
+	const problems = (list: readonly string[]) => list.map((problem) => `\n      - ${clean(problem)}`).join('')
 	if (run.dryRun) for (const check of run.checks) console.log(`  ${clean(check.file)}: ${check.unchanged ? 'unchanged' : check.problems.length ? `would not pass${problems(check.problems)}` : 'would pass'}`)
 	else for (const outcome of run.outcomes) console.log(`  ${clean(outcome.file)}: ${outcome.action}${problems(outcome.problems)}`)
 }
 
 /** The progress of a run of the agent, as a line of the log: never the text of a document or of the model. */
-function reportAgentEvent(event) {
+function reportAgentEvent(event: DocsAgentEvent) {
 	if (event.type === 'start') {
 		const changed = event.changedFacts === null ? 'no baseline of code facts yet' : `${event.changedFacts} code facts changed since the last completed run`
 		console.log(`Run ${event.runId} with ${event.model}: ${changed}`)
@@ -87,10 +91,13 @@ function reportAgentEvent(event) {
 	else if (event.type === 'published') console.log(`Published snapshot ${event.snapshotId}`)
 }
 
-let db
+/** Whether another activation of a snapshot won while this publication rendered. */
+const isSnapshotConflict = (error: unknown): error is SnapshotConflictError => error instanceof Error && error.name === 'SnapshotConflictError'
+
+let db: Awaited<ReturnType<typeof openDatabase>> | undefined
 try {
 	const started = Date.now()
-	let result
+	let result: { summary: string; facts: Record<string, unknown>; health?: unknown } | null
 	if (kind === 'health') {
 		console.log('Checking the reference, the exports and the links of the documentation…')
 		db = await openDatabase()
@@ -124,7 +131,7 @@ try {
 			const facts = { kind: 'agent', runId: run.runId, dryRun, counts: dryRun ? countChecks(run.checks) : countOutcomes(run.outcomes), snapshotId: run.snapshotId }
 			result = { summary: `Run ${run.runId} ${dryRun ? '(dry run) ' : ''}ended by ${run.stoppedBy}: ${dryRun ? run.checks.length : run.outcomes.length} proposals${run.snapshotId === null ? ', no snapshot published' : `, snapshot ${run.snapshotId} published`}`, facts }
 		} catch (error) {
-			if (error?.name !== 'AgentRunBusyError') throw error
+			if (!(error instanceof Error && error.name === 'AgentRunBusyError')) throw error
 			console.error('Another run of the documentation agent is in progress.')
 			console.log(marker + JSON.stringify({ summary: 'Another run of the documentation agent is in progress; nothing was started.', facts: { kind: 'agentBusy' } }))
 			process.exitCode = 5
@@ -145,7 +152,7 @@ try {
 		db = await openDatabase()
 		const { publishDocumentation } = await load('meeko-docs-content/db')
 		// After this line a rollback or another publication makes this one a conflict (the e2e waits for it).
-		const onRender = ({ activeSnapshotId, revisions }) => console.log(`Over the active snapshot ${activeSnapshotId === null ? '(none)' : '#' + activeSnapshotId}, with ${revisions} published ${revisions === 1 ? 'revision' : 'revisions'}.`)
+		const onRender = ({ activeSnapshotId, revisions }: { activeSnapshotId: number | null; revisions: number }) => console.log(`Over the active snapshot ${activeSnapshotId === null ? '(none)' : '#' + activeSnapshotId}, with ${revisions} published ${revisions === 1 ? 'revision' : 'revisions'}.`)
 		const published = await publishDocumentation(db, { publishedBy, onRender, ...(note ? { note } : {}) })
 		const english = published.locales?.en ?? { pages: 0, translation: { translated: 0, outdated: 0, missing: 0 } }
 		const facts = {
@@ -162,7 +169,7 @@ try {
 	console.log(`Finished in ${((Date.now() - started) / 1000).toFixed(1)} s.`)
 	if (result) console.log(marker + JSON.stringify(result))
 } catch (error) {
-	if (error instanceof Error && error.name === 'SnapshotConflictError') {
+	if (isSnapshotConflict(error)) {
 		// A rollback or another publication changed the active snapshot during the render: nothing
 		// was stored, and the dashboard offers to publish again over the new state.
 		const from = error.expected === null ? 'none' : `#${error.expected}`

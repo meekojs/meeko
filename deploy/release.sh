@@ -36,11 +36,11 @@ step() {
 	timeout "${RELEASE_STEP_TIMEOUT:-900}" bun "$@"
 }
 
-step db:migrate apps/meeko/scripts/migrate-docs.mjs
-step docs:import apps/meeko/scripts/import-docs.mjs
-step docs:seed-skill apps/meeko/scripts/seed-skill.mjs
-step docs:sync apps/meeko/scripts/sync-docs.mjs
+step db:migrate apps/meeko/scripts/migrate-docs.ts
+step docs:import apps/meeko/scripts/import-docs.ts
+step docs:seed-skill apps/meeko/scripts/seed-skill.ts
+step docs:sync apps/meeko/scripts/sync-docs.ts
 if [ -n "${DOCS_AGENT_RELEASE_TOKENS:-}" ]; then
-	step docs:agent-request apps/meeko/scripts/request-agent-run.mjs || echo "[release] docs:agent-request failed; the daily run of the agent covers this release" >&2
+	step docs:agent-request apps/meeko/scripts/request-agent-run.ts || echo "[release] docs:agent-request failed; the daily run of the agent covers this release" >&2
 fi
 echo "[release] done"

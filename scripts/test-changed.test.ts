@@ -4,15 +4,15 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 
-import { importsOf, mapChanged, parseArguments, parseRunner, resolveImport } from './test-changed.mjs'
+import { importsOf, mapChanged, parseArguments, parseRunner, resolveImport } from './test-changed.ts'
 
 /** Árbol temporal con un paquete `alpha` (`bun test` tras el build), uno `beta` (node --test) y uno `gamma` sin runner. */
-async function withTree(files, action) {
+async function withTree(files: Record<string, unknown>, action: (root: string) => unknown) {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-test-changed-'))
 	try {
 		const manifests = {
 			'packages/alpha/package.json': { name: '@x/alpha', scripts: { test: 'bun run build && bun test --isolate ./tests/*.test.ts' } },
-			'packages/beta/package.json': { name: '@x/beta', scripts: { test: 'node --test tests/*.test.mjs' } },
+			'packages/beta/package.json': { name: '@x/beta', scripts: { test: 'node --test tests/*.test.ts' } },
 			'packages/gamma/package.json': { name: '@x/gamma', scripts: {} },
 		}
 		for (const [path, content] of Object.entries({ ...manifests, ...files })) {
@@ -25,7 +25,7 @@ async function withTree(files, action) {
 	}
 }
 
-const testsOf = (result, name) => [...(result.runs.get(result.packages.find((pkg) => pkg.name === name)) ?? [])].map(([file]) => file).sort()
+const testsOf = (result: ReturnType<typeof mapChanged>, name: string) => [...([...result.runs].find(([pkg]) => pkg.name === name)?.[1] ?? [])].map(([file]) => file).sort()
 
 test('reads the runner of a test script', () => {
 	assert.deepEqual(parseRunner('bun run build && bun test --isolate ./tests/*.test.ts'), ['bun', 'test', '--isolate'])
@@ -110,17 +110,17 @@ test('never schedules e2e files and does not run the full suite for unmatched fi
 	await withTree(
 		{
 			'packages/beta/src/zzz.ts': '',
-			'packages/beta/tests/zzz.e2e.mjs': '',
-			'packages/beta/tests/other.test.mjs': '',
+			'packages/beta/tests/zzz.e2e.ts': '',
+			'packages/beta/tests/other.test.ts': '',
 			'packages/gamma/src/qqqq.ts': '',
 			'docs/readme.md': '',
 		},
 		(root) => {
-			const result = mapChanged(root, ['packages/beta/tests/zzz.e2e.mjs', 'packages/beta/src/zzz.ts', 'packages/gamma/src/qqqq.ts', 'docs/readme.md', 'packages/beta/src/gone.ts'])
+			const result = mapChanged(root, ['packages/beta/tests/zzz.e2e.ts', 'packages/beta/src/zzz.ts', 'packages/gamma/src/qqqq.ts', 'docs/readme.md', 'packages/beta/src/gone.ts'])
 			assert.deepEqual(testsOf(result, '@x/beta'), [])
 			assert.deepEqual(
 				result.skipped.map(({ file }) => file),
-				['packages/beta/tests/zzz.e2e.mjs'],
+				['packages/beta/tests/zzz.e2e.ts'],
 			)
 			assert.deepEqual(result.unmatched.map(({ file }) => file).sort(), ['docs/readme.md', 'packages/beta/src/gone.ts', 'packages/beta/src/zzz.ts', 'packages/gamma/src/qqqq.ts'])
 			assert.equal(result.runs.size, 0)

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
@@ -13,9 +13,13 @@ import { fileURLToPath } from 'node:url'
 const scripts = fileURLToPath(new URL('./', import.meta.url))
 // Folders under packages/, in release order. Every package is @meekojs/<folder> except create-meeko, which keeps its own name.
 const order = ['meeko', 'create-meeko']
-const packageName = (short) => (short === 'create-meeko' ? short : `@meekojs/${short}`)
+const packageName = (short: string) => (short === 'create-meeko' ? short : `@meekojs/${short}`)
 // The folder of a tarball as bun pm pack names it: meekojs-meeko-1.8.0.tgz -> meeko, create-meeko-1.8.0.tgz -> create-meeko.
-const tarballFolder = (path) => path.match(/(?:meekojs-)?([^\\/]+)-\d+\.\d+\.\d+[^\\/]*\.tgz$/)[1]
+const tarballFolder = (path: string) => {
+	const folder = path.match(/(?:meekojs-)?([^\\/]+)-\d+\.\d+\.\d+[^\\/]*\.tgz$/)?.[1]
+	assert.ok(folder, path)
+	return folder
+}
 const hasPwsh = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0'], { timeout: 60_000 }).status === 0
 
 const mockNpm = `import { appendFileSync } from 'node:fs'
@@ -62,22 +66,36 @@ rmSync(work, { force: true, recursive: true })
 process.exit(tar.status ?? 1)
 `
 
-function writeShim(bin, name) {
+function writeShim(bin: string, name: string) {
 	writeFileSync(join(bin, `${name}.mjs`), name === 'npm' ? mockNpm : mockBun)
 	writeFileSync(join(bin, `${name}.cmd`), `@node "%~dp0${name}.mjs" %*\r\n`)
 	writeFileSync(join(bin, name), `#!/bin/sh\nexec node "$(dirname "$0")/${name}.mjs" "$@"\n`)
 	chmodSync(join(bin, name), 0o755)
 }
 
+function portOf(server: Server) {
+	const address = server.address()
+	assert.ok(address && typeof address === 'object')
+	return address.port
+}
+
+interface Registry {
+	add: (name: string, version: string) => void
+	has: (name: string, version: string) => boolean
+	server: Server
+	state: { forcedStatus: number; rootName: string | undefined }
+	url: string
+}
+
 /** Registro npm mínimo: 404 real para lo que no existe y respuestas forzadas para simular fallos. */
-function startRegistry(core) {
-	const versions = new Map()
-	const distTags = new Map()
-	const state = { forcedStatus: 0, rootName: undefined }
+function startRegistry(core?: string | null): Promise<Registry> {
+	const versions = new Map<string, Set<string>>()
+	const distTags = new Map<string, Record<string, string>>()
+	const state: Registry['state'] = { forcedStatus: 0, rootName: undefined }
 	const server = createServer((request, response) => {
-		const parts = request.url.split('/').filter(Boolean).map(decodeURIComponent)
+		const parts = request.url!.split('/').filter(Boolean).map(decodeURIComponent)
 		if (parts[0] === '__mock') {
-			add(packageName(parts[2]), process.env.MOCK_VERSION ?? '1.8.0')
+			add(packageName(parts[2]!), process.env.MOCK_VERSION ?? '1.8.0')
 			response.end('{}')
 			return
 		}
@@ -86,11 +104,11 @@ function startRegistry(core) {
 			response.end('{}')
 			return
 		}
-		const [name, version] = parts
+		const [name = '', version] = parts
 		const known = versions.get(name)
 		// As in npm, a dist-tag exists only once a publication created it: a prerelease creates `next`.
-		const resolved = distTags.get(name)?.[version] ?? version
-		if (!known || (version !== undefined && !known.has(resolved))) {
+		const resolved = version === undefined ? undefined : (distTags.get(name)?.[version] ?? version)
+		if (!known || (version !== undefined && !known.has(resolved!))) {
 			response.statusCode = 404
 			response.end('{"error":"not found"}')
 			return
@@ -98,18 +116,18 @@ function startRegistry(core) {
 		response.setHeader('content-type', 'application/json')
 		response.end(JSON.stringify(version === undefined ? { name: state.rootName ?? name, 'dist-tags': distTags.get(name), versions: Object.fromEntries([...known].map((item) => [item, { name, version: item }])) } : { name, version: resolved }))
 	})
-	function add(name, version) {
+	function add(name: string, version: string) {
 		if (!versions.has(name)) versions.set(name, new Set())
-		versions.get(name).add(version)
+		versions.get(name)!.add(version)
 		distTags.set(name, { ...distTags.get(name), [version.includes('-') ? 'next' : 'latest']: version })
 	}
 	if (core) add('@meekojs/meeko', core)
 	return new Promise((resolve) => {
-		server.listen(0, '127.0.0.1', () => resolve({ add, has: (name, version) => versions.get(name)?.has(version) ?? false, server, state, url: `http://127.0.0.1:${server.address().port}/` }))
+		server.listen(0, '127.0.0.1', () => resolve({ add, has: (name: string, version: string) => versions.get(name)?.has(version) ?? false, server, state, url: `http://127.0.0.1:${portOf(server)}/` }))
 	})
 }
 
-function git(cwd, ...args) {
+function git(cwd: string, ...args: string[]) {
 	const result = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'core.hooksPath=/dev/null', ...args], { cwd, encoding: 'utf8' })
 	assert.equal(result.status, 0, result.stderr)
 }
@@ -117,7 +135,7 @@ function git(cwd, ...args) {
 const root = mkdtempSync(join(tmpdir(), 'meeko-publish-'))
 const bin = join(root, 'bin')
 let fixtureId = 0
-let registry
+let registry: Registry
 
 /** Un monorepo mínimo y limpio en git, con los scripts reales y `origin/main` en su commit. */
 function createRepo(version = '1.8.0') {
@@ -135,11 +153,20 @@ function createRepo(version = '1.8.0') {
 	return repo
 }
 
+interface RunResult {
+	calls: string[][]
+	output: string
+	packs: string[][]
+	published: string[]
+	publishes: string[][]
+	status: number | null
+}
+
 /** Ejecuta un script sin bloquear el registro simulado, que vive en este mismo proceso. */
-function run(repo, script, args = [], env = {}) {
+function run(repo: string, script: string, args: string[] = [], env: Record<string, string> = {}): Promise<RunResult> {
 	const log = join(repo, '..', `log-${fixtureId++}.jsonl`)
 	writeFileSync(log, '')
-	const childEnv = { ...process.env, MOCK_LOG: log, NO_COLOR: '1', PATH: `${bin}${delimiter}${process.env.PATH}`, ...env }
+	const childEnv: NodeJS.ProcessEnv = { ...process.env, MOCK_LOG: log, NO_COLOR: '1', PATH: `${bin}${delimiter}${process.env.PATH}`, ...env }
 	for (const key of ['GITHUB_ACTIONS', 'GITHUB_REF_TYPE', 'GITHUB_REF_NAME']) if (!(key in env)) delete childEnv[key]
 	if (process.platform === 'win32') childEnv.Path = childEnv.PATH
 	return new Promise((resolve, reject) => {
@@ -152,14 +179,14 @@ function run(repo, script, args = [], env = {}) {
 			const calls = readFileSync(log, 'utf8')
 				.split('\n')
 				.filter(Boolean)
-				.map((line) => JSON.parse(line))
+				.map((line) => JSON.parse(line) as string[])
 			const publishes = calls.filter((call) => call[0] === 'npm' && call[1] === 'publish')
 			resolve({
 				calls,
 				// PowerShell wraps long error messages at the console width.
 				output: output.replace(/\r?\n\s*\|\s+/g, ' '),
 				packs: calls.filter((call) => call[0] === 'bun'),
-				published: publishes.map((call) => tarballFolder(call[2])),
+				published: publishes.map((call) => tarballFolder(call[2]!)),
 				publishes,
 				status,
 			})
@@ -177,7 +204,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 	})
 	after(() => rmSync(root, { force: true, recursive: true }))
 
-	async function withRegistry(body, core) {
+	async function withRegistry(body: () => Promise<void>, core?: string | null) {
 		registry = await startRegistry(core)
 		try {
 			await body()
@@ -187,7 +214,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 	}
 	// Each test starts from core at 1.7.1 and create-meeko missing. With `emptyRegistry` both are new to npm, which is what
 	// a first publication of several packages needs.
-	const scenario = (name, body, { core = '1.7.1' } = {}) => test(name, () => withRegistry(body, core))
+	const scenario = (name: string, body: () => Promise<void>, { core = '1.7.1' }: { core?: string | null } = {}) => test(name, () => withRegistry(body, core))
 	const emptyRegistry = { core: null }
 
 	scenario('el dry-run no publica nada y deja core al flujo confiable', async () => {
@@ -263,8 +290,8 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 
 	scenario('un registro inalcanzable no equivale a un 404', async () => {
 		const closed = createServer()
-		await new Promise((resolve) => closed.listen(0, '127.0.0.1', resolve))
-		const url = `http://127.0.0.1:${closed.address().port}/`
+		await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve))
+		const url = `http://127.0.0.1:${portOf(closed)}/`
 		await new Promise((resolve) => closed.close(resolve))
 		const result = await run(createRepo(), 'publish-first.ps1', ['-Execute', '-Registry', url])
 		assert.notEqual(result.status, 0)
@@ -329,12 +356,13 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 		assert.equal(dryRun.status, 0, dryRun.output)
 	})
 
-	for (const [label, env, message] of [
+	const brokenPackings: [string, Record<string, string>, RegExp][] = [
 		['un fallo de empaquetado', { MOCK_PACK_FAIL: 'create-meeko' }, /Packing failed: create-meeko/],
 		['un rango workspace sin resolver', { MOCK_PACK_WORKSPACE: 'create-meeko' }, /unresolved workspace/],
 		['un tarball con otra versión', { MOCK_PACK_WRONG_VERSION: 'create-meeko' }, /contains create-meeko@0\.0\.1/],
 		['un npm antiguo', { MOCK_NPM_VERSION: '11.4.0' }, /npm >=11\.5\.1/],
-	]) {
+	]
+	for (const [label, env, message] of brokenPackings) {
 		scenario(`${label} no deja ninguna publicación`, async () => {
 			const result = await run(createRepo(), 'publish-first.ps1', ['-Execute', ...registryArgs()], env)
 			assert.notEqual(result.status, 0)
@@ -362,7 +390,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 		const result = await run(createRepo(), 'publish-packages.ps1', ['-PackOnly', '-ExpectedVersion', '1.8.0', '-ArtifactDirectory', directory])
 		assert.equal(result.status, 0, result.output)
 		assert.deepEqual(
-			result.packs.map((call) => call[call.indexOf('--cwd') + 1].split('/').pop()),
+			result.packs.map((call) => call[call.indexOf('--cwd') + 1]!.split('/').pop()),
 			order,
 		)
 		assert.ok(result.calls.every((call) => call[0] !== 'npm'))
@@ -389,8 +417,8 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 		const result = await run(repo, 'publish-packages.ps1', trusted, actions())
 		assert.equal(result.status, 0, result.output)
 		assert.deepEqual(result.published, ['meeko'])
-		assert.ok(result.publishes[0].includes('--provenance'))
-		assert.ok(!result.publishes[0].includes('--dry-run'))
+		assert.ok(result.publishes[0]!.includes('--provenance'))
+		assert.ok(!result.publishes[0]!.includes('--dry-run'))
 		assert.deepEqual(result.packs, [])
 		assert.ok(!result.calls.some((call) => call[1] === 'whoami'))
 		assert.equal(registry.has('@meekojs/meeko', '1.8.0'), true)
@@ -432,11 +460,12 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 		assert.match(result.output, /rerun this workflow/)
 	})
 
-	for (const [label, env] of [
+	const refusals: [string, Record<string, string>][] = [
 		['fuera de GitHub Actions', {}],
 		['con otra etiqueta', actions('v1.8.1')],
 		['en una rama', { GITHUB_ACTIONS: 'true', GITHUB_REF_NAME: 'v1.8.0', GITHUB_REF_TYPE: 'branch' }],
-	]) {
+	]
+	for (const [label, env] of refusals) {
 		scenario(`-Trusted se niega ${label}`, async () => {
 			const { repo, trusted } = await packForWorkflow()
 			const result = await run(repo, 'publish-packages.ps1', trusted, env)
@@ -502,7 +531,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 
 describe('workflow de publicación', () => {
 	const workflow = readFileSync(new URL('../.github/workflows/publish.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
-	const job = (name) => {
+	const job = (name: string) => {
 		const start = workflow.indexOf(`\n  ${name}:\n`)
 		assert.notEqual(start, -1, name)
 		const end = workflow.slice(start + 1).search(/\n {2}[\w-]+:\n/)
@@ -510,14 +539,14 @@ describe('workflow de publicación', () => {
 	}
 
 	test('sólo el job sin código del proyecto recibe el token OIDC', () => {
-		assert.equal(workflow.match(/^\s+id-token: write$/gm).length, 1)
+		assert.equal(workflow.match(/^\s+id-token: write$/gm)?.length, 1)
 		const publish = job('publish')
 		assert.match(publish, /id-token: write/)
 		assert.match(publish, /environment: npm/)
 		const dependencies =
 			/needs: \[([^\]]+)\]/
 				.exec(publish)?.[1]
-				.split(',')
+				?.split(',')
 				.map((name) => name.trim()) ?? []
 		assert.deepEqual(new Set(dependencies), new Set(['package-gates', 'verify', 'node-tests', 'redis-integration', 'bun', 'deno', 'workerd']))
 		assert.doesNotMatch(publish, /setup-bun|\bbun (?:run|install|pm)\b|upload-artifact|\.\/\.github\/actions\//)

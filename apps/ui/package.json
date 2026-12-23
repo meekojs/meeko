@@ -3,15 +3,15 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "bun run --filter meeko-docs-content ui-props && bun ../../packages/docs/scripts/assets.mjs && bun --bun meeko build .",
+		"build": "bun run --filter meeko-docs-content ui-props && bun ../../packages/docs/scripts/assets.ts && bun --bun meeko build .",
 		"check": "bun run --filter meeko-docs-content ui-props && bun --bun meeko check .",
-		"dev": "bun run --filter meeko-docs-content ui-props && bun ../../packages/docs/scripts/assets.mjs && bun --bun meeko dev .",
+		"dev": "bun run --filter meeko-docs-content ui-props && bun ../../packages/docs/scripts/assets.ts && bun --bun meeko dev .",
 		"lint": "bun --bun eslint .",
 		"preview": "bun --bun meeko preview .",
 		"start": "bun --bun meeko preview .",
 		"styles": "bun --bun meeko styles .",
-		"test": "bun test --timeout=120000 --isolate ./tests/*.test.mjs",
-		"test:e2e": "node --test --test-concurrency=1 tests/*.e2e.mjs"
+		"test": "bun test --timeout=120000 --isolate ./tests/*.test.ts",
+		"test:e2e": "node --test --test-concurrency=1 tests/*.e2e.ts"
 	},
 	"dependencies": {
 		"@meekojs/i18n": "catalog:",

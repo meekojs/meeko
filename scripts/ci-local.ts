@@ -9,6 +9,8 @@
 //
 // A step that needs a tool this machine lacks (pwsh, bun, deno, Redis) or another OS is skipped and listed at the end. Logs go to
 // .meeko/ci-local/. Windows and macOS runners remain CI's: timing and paths may still differ there.
+import type { ChildProcess } from 'node:child_process'
+
 import { spawn, spawnSync } from 'node:child_process'
 import { createWriteStream, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { mkdir, rm } from 'node:fs/promises'
@@ -17,23 +19,50 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const minutes = (value) => value * 60_000
+const minutes = (value: number) => value * 60_000
 
 /** Whether `command` runs on this machine. */
-function available(command) {
+function available(command: string) {
 	return spawnSync(command, ['--version'], { shell: process.platform === 'win32', stdio: 'ignore' }).status === 0
 }
 
 /** Chromium of the Playwright that a package uses, as CI passes it in MEEKO_CHROME_PATH. */
-function chromiumOf(folder) {
+function chromiumOf(folder: string): string | undefined {
 	try {
-		return createRequire(join(root, folder, 'package.json'))('playwright-core').chromium.executablePath()
+		const playwright: { chromium: { executablePath(): string } } = createRequire(join(root, folder, 'package.json'))('playwright-core')
+		return playwright.chromium.executablePath()
 	} catch {
 		return undefined
 	}
 }
 
-const requirements = {
+type Requirement = 'bun' | 'deno' | 'pwsh' | 'redis' | 'windows'
+type Command = [string, ...string[]]
+
+export interface Step {
+	name: string
+	command: Command | (() => Command)
+	cwd?: string
+	env?: () => NodeJS.ProcessEnv
+	before?: () => Promise<unknown>
+	needs?: Requirement[]
+	/** What the step skips by itself. */
+	partial?: { name: string; skipped: (env: NodeJS.ProcessEnv) => string | false | undefined }[]
+	/** In minutes. */
+	timeout?: number
+}
+
+export interface Job {
+	id: string
+	steps: Step[]
+}
+
+type StepStatus = 'passed' | 'failed' | 'timeout'
+
+type StepResult = { label: string; status: 'skipped'; reason: string; setup?: undefined } | { label: string; status: StepStatus; log: string; setup: boolean; time: number }
+
+/** `true`, or why the requirement is missing. */
+const requirements: Record<Requirement, () => true | string> = {
 	bun: () => available('bun') || 'bun no está instalado',
 	deno: () => available('deno') || 'deno no está instalado',
 	pwsh: () => available('pwsh') || 'pwsh (PowerShell 7) no está instalado',
@@ -41,7 +70,7 @@ const requirements = {
 	windows: () => process.platform === 'win32' || 'sólo funciona en Windows (Start-Process -WindowStyle)',
 }
 
-const bun = (...args) => ['bun', ...args]
+const bun = (...args: string[]): Command => ['bun', ...args]
 const uiChrome = () => ({ MEEKO_CHROME_PATH: chromiumOf('apps/ui') })
 const i18nChrome = () => ({ MEEKO_CHROME_PATH: chromiumOf('apps/i18n') })
 const ciArtifacts = join(root, 'packages/meeko/.meeko/ci-artifacts')
@@ -50,7 +79,7 @@ const ciArtifacts = join(root, 'packages/meeko/.meeko/ci-artifacts')
  * Jobs of ci.yml (their ids) and their steps, in the order of the workflow. `needs` names requirements; `timeout` is in
  * minutes; `partial` lists what a step skips by itself, each with the `skipped(env)` that gives the reason, so that the summary reports it as skipped too.
  */
-export const jobs = [
+export const jobs: Job[] = [
 	{
 		id: 'checks',
 		steps: [
@@ -69,7 +98,7 @@ export const jobs = [
 	{
 		// Locally it compares with the merge base with origin/main, and the tags are the ones the clone has.
 		id: 'changelog',
-		steps: [{ name: 'entradas bajo versiones ya publicadas', command: ['node', 'scripts/changelog-check.mjs'] }],
+		steps: [{ name: 'entradas bajo versiones ya publicadas', command: ['node', 'scripts/changelog-check.ts'] }],
 	},
 	{
 		id: 'core-tests',
@@ -161,16 +190,19 @@ export const jobs = [
 ]
 
 /** The parts of `step` that skip themselves with the environment `env`, each with the reason. */
-export function skippedParts(step, env = process.env) {
-	return (step.partial ?? []).map((part) => ({ name: part.name, reason: part.skipped(env) })).filter((part) => part.reason)
+export function skippedParts(step: Step, env: NodeJS.ProcessEnv = process.env) {
+	return (step.partial ?? []).flatMap((part) => {
+		const reason = part.skipped(env)
+		return reason ? [{ name: part.name, reason }] : []
+	})
 }
 
 /** Kills `child` and everything it started. */
-function killTree(child) {
+function killTree(child: ChildProcess) {
 	if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
 	else {
 		try {
-			process.kill(-child.pid, 'SIGKILL')
+			if (child.pid !== undefined) process.kill(-child.pid, 'SIGKILL')
 		} catch {
 			child.kill('SIGKILL')
 		}
@@ -178,7 +210,7 @@ function killTree(child) {
 }
 
 /** Runs one step with its output in `log`; resolves to `'passed'`, `'failed'` or `'timeout'`. */
-function run(step, log) {
+function run(step: Step, log: string): Promise<StepStatus> {
 	const [command, ...args] = typeof step.command === 'function' ? step.command() : step.command
 	const env = { ...process.env, NODE_OPTIONS: process.env.NODE_OPTIONS ?? '--max-old-space-size=8192', ...step.env?.() }
 	const out = createWriteStream(log)
@@ -195,7 +227,7 @@ function run(step, log) {
 			},
 			minutes(step.timeout ?? 30),
 		)
-		const finish = (result) => {
+		const finish = (result: StepStatus) => {
 			clearTimeout(timer)
 			out.end(`\n[ci-local] ${result}\n`, () => resolve(result))
 		}
@@ -208,12 +240,12 @@ function run(step, log) {
 }
 
 /** The last lines of `log`, for the summary. */
-function tail(log) {
+function tail(log: string) {
 	return readFileSync(log, 'utf8').trimEnd().split('\n').slice(-25).join('\n')
 }
 
-function parse(argv) {
-	const options = { build: true, install: false, list: false, only: undefined, skip: new Set() }
+function parse(argv: string[]) {
+	const options: { build: boolean; install: boolean; list: boolean; only: Set<string> | undefined; skip: Set<string> } = { build: true, install: false, list: false, only: undefined, skip: new Set() }
 	for (let index = 0; index < argv.length; index++) {
 		const argument = argv[index]
 		const value = () => (argv[++index] ?? '').split(',').filter(Boolean)
@@ -228,7 +260,7 @@ function parse(argv) {
 	return options
 }
 
-const format = (milliseconds) => `${Math.floor(milliseconds / 60_000)}m${String(Math.round((milliseconds % 60_000) / 1000)).padStart(2, '0')}s`
+const format = (milliseconds: number) => `${Math.floor(milliseconds / 60_000)}m${String(Math.round((milliseconds % 60_000) / 1000)).padStart(2, '0')}s`
 
 async function main() {
 	const options = parse(process.argv.slice(2))
@@ -240,9 +272,9 @@ async function main() {
 	const logs = join(root, '.meeko/ci-local')
 	await rm(logs, { force: true, recursive: true })
 	await mkdir(logs, { recursive: true })
-	const setup = [...(options.install ? [{ name: 'bun install --frozen-lockfile', command: bun('install', '--frozen-lockfile') }] : []), ...(options.build ? [{ name: 'bun run build:packages', command: bun('run', 'build:packages'), timeout: 30 }] : [])]
+	const setup: Step[] = [...(options.install ? [{ name: 'bun install --frozen-lockfile', command: bun('install', '--frozen-lockfile') }] : []), ...(options.build ? [{ name: 'bun run build:packages', command: bun('run', 'build:packages'), timeout: 30 }] : [])]
 	const plan = [...setup.map((step) => ({ job: 'setup', step })), ...selected.flatMap((job) => job.steps.map((step) => ({ job: job.id, step })))]
-	const results = []
+	const results: StepResult[] = []
 	const started = Date.now()
 	for (const [index, { job, step }] of plan.entries()) {
 		const label = `${job} › ${step.name}`
@@ -269,7 +301,7 @@ async function main() {
 			console.log(`○ ${label} › ${part.name}: omitido (${part.reason})`)
 		}
 	}
-	const failed = results.filter((result) => result.status === 'failed' || result.status === 'timeout')
+	const failed = results.flatMap((result) => (result.status === 'failed' || result.status === 'timeout' ? [result] : []))
 	const skipped = results.filter((result) => result.status === 'skipped')
 	console.log(`\n${results.length - failed.length - skipped.length} correctos, ${failed.length} fallidos, ${skipped.length} omitidos en ${format(Date.now() - started)}. Registros: ${logs}`)
 	for (const result of failed) console.log(`\n✖ ${result.label} (${result.status}) — ${result.log}\n${tail(result.log)}`)

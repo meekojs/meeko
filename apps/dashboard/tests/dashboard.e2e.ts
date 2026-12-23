@@ -5,32 +5,23 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-import { adminEnv, login, testAdmin } from './fixtures/auth.mjs'
+import { type LoadModule, moduleLoader } from '../scripts/modules.ts'
+import { adminEnv, freePort, login, testAdmin } from './fixtures/auth.ts'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-const url = process.env.DATABASE_URL
-
-async function port() {
-	const server = createNetServer().listen(0, '127.0.0.1')
-	await once(server, 'listening')
-	const value = server.address().port
-	await new Promise((done) => server.close(done))
-	return value
-}
+const url = process.env.DATABASE_URL ?? ''
 
 /** Creates the temporary schema with its data, and returns the ids the test checks. */
-async function seed(load, schema) {
+async function seed(load: LoadModule, schema: string) {
 	const { createDatabase, createRevision, getSource, importSources, migrate, publishRevision } = await load('meeko-docs-content/db')
 	const { publishSnapshot } = await load('meeko-docs-content/snapshots')
 	const admin = createDatabase({ connectionString: url })
@@ -53,6 +44,7 @@ async function seed(load, schema) {
 		)
 		await db.query("UPDATE docs_sources SET origin = 'database' WHERE site = 'site'")
 		const source = await getSource(db, { site: 'site', path: '/docs/doctor' })
+		assert.ok(source, 'the doctor guide was imported')
 		const revision = await createRevision(db, { sourceId: source.id, markdown: `${doctor}\nUna línea editada desde el dashboard.\n`, author: 'e2e' })
 		await publishRevision(db, revision.id)
 		const first = await publishSnapshot([{ path: '/docs', payload: { title: 'uno' } }], { db, publishedBy: 'e2e', note: 'primero' })
@@ -65,11 +57,11 @@ async function seed(load, schema) {
 
 test('the dashboard shows the overview, filters the sources, opens a detail and rolls back a snapshot', { skip: url ? false : 'DATABASE_URL is not set', timeout: 180_000 }, async (context) => {
 	const vite = await createServer({ root: app, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	const load = (id) => vite.ssrLoadModule(id)
+	const load = moduleLoader(vite)
 	const { createDatabase } = await load('meeko-docs-content/db')
 	const schema = `dash_e2e_${process.pid}_${randomBytes(4).toString('hex')}`
 	// One cleanup, in order: the browser and the server first, then the schema, then Vite.
-	const cleanups = []
+	const cleanups: (() => unknown)[] = []
 	context.after(async () => {
 		for (const cleanup of cleanups.reverse()) await cleanup()
 		const admin = createDatabase({ connectionString: url })
@@ -82,10 +74,10 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 	})
 	const { first, second } = await seed(load, schema)
 
-	const httpPort = await port()
-	const hmrPort = await port()
+	const httpPort = await freePort()
+	const hmrPort = await freePort()
 	const account = await testAdmin()
-	const server = spawn(process.execPath, [cli, 'dev', app], {
+	const server = spawn('bun', ['--bun', cli, 'dev', app], {
 		cwd: app,
 		env: { ...process.env, ...adminEnv(account), DASHBOARD_DATABASE_SCHEMA: schema, PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
 		windowsHide: true,
@@ -111,10 +103,10 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 	cleanups.push(() => browser.close())
 	// A Spanish reader, like the dashboard's own text: without a locale Chrome sends en-US, and the
 	// language suggestion of an English reader would float over the buttons the test clicks. That
-	// suggestion has its own scenario in i18n.e2e.mjs.
+	// suggestion has its own scenario in i18n.e2e.ts.
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' })
 	await login(page, origin, account)
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	page.on('console', (message) => {
 		if (message.type() === 'error') errors.push(message.text())
@@ -179,7 +171,8 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 	await page.setViewportSize({ width: 1920, height: 900 })
 	const contentLeavesRoom = () =>
 		page.evaluate(() => {
-			const content = globalThis.document.querySelector('main').parentElement
+			const content = globalThis.document.querySelector('main')?.parentElement
+			if (!content?.parentElement) throw new Error('the page has no content box')
 			return content.clientWidth < content.parentElement.clientWidth
 		})
 	await page.goto(`${origin}/sources/new`, { waitUntil: 'networkidle' })

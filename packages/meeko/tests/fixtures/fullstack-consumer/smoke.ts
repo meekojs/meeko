@@ -4,18 +4,24 @@ import { resolve } from "node:path";
 import WebSocket from "ws";
 
 const origin = `http://127.0.0.1:${process.env.MEEKO_TEST_PORT ?? "4387"}`;
-const login = async (user) => {
+interface Identity {
+  readonly cookie: string;
+  readonly csrf: string;
+}
+const login = async (user: string): Promise<Identity> => {
   const response = await fetch(`${origin}/api/auth/login`, {
     method: "POST", headers: { "content-type": "application/json", origin }, body: JSON.stringify({ user }),
   });
   assert.equal(response.status, 200, response.status === 200 ? "" : await response.text());
-  const body = await response.json();
-  return { cookie: response.headers.get("set-cookie")?.split(";")[0], csrf: body.csrfToken };
+  const body = (await response.json()) as { csrfToken: string };
+  const cookie = response.headers.get("set-cookie")?.split(";")[0];
+  assert.ok(cookie, "the login must set the session cookie");
+  return { cookie, csrf: body.csrfToken };
 };
 const [alice, bob] = await Promise.all([login("alice"), login("bob")]);
 assert.notEqual(alice.cookie, bob.cookie);
-const get = async (path, cookie) => fetch(`${origin}${path}`, { headers: cookie ? { cookie } : {}, redirect: "manual" });
-for (const [path, marker] of [["/", "Welcome"], ["/users", "Ada"], ["/layer-demo", "Layer route works"]]) {
+const get = async (path: string, cookie?: string) => fetch(`${origin}${path}`, { headers: cookie ? { cookie } : {}, redirect: "manual" });
+for (const [path, marker] of [["/", "Welcome"], ["/users", "Ada"], ["/layer-demo", "Layer route works"]] as const) {
   const response = await get(path);
   assert.equal(response.status, 200, path);
   assert.equal(response.headers.get("x-meeko-fixture-middleware"), "active");
@@ -70,7 +76,7 @@ assert.equal((await get("/dashboard")).status, 302);
 const [aDashboard, bDashboard] = await Promise.all([get("/dashboard", alice.cookie), get("/dashboard", bob.cookie)]);
 assert.match(await aDashboard.text(), /alice/);
 assert.match(await bDashboard.text(), /bob/);
-const rpc = async (identity) => fetch(`${origin}/_meeko/rpc/users/get`, {
+const rpc = async (identity: Identity) => fetch(`${origin}/_meeko/rpc/users/get`, {
   method: "POST",
   headers: { cookie: identity.cookie, origin, "x-meeko-csrf": identity.csrf, "content-type": "application/json" },
   body: JSON.stringify({ id: "x" }),

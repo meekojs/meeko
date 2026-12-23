@@ -7,34 +7,26 @@ import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-import { adminEnv, login, testAdmin } from './fixtures/auth.mjs'
+import { moduleLoader } from '../scripts/modules.ts'
+import { adminEnv, freePort, login, testAdmin } from './fixtures/auth.ts'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-const url = process.env.DATABASE_URL
-
-async function port() {
-	const server = createNetServer().listen(0, '127.0.0.1')
-	await once(server, 'listening')
-	const value = server.address().port
-	await new Promise((done) => server.close(done))
-	return value
-}
+const url = process.env.DATABASE_URL ?? ''
 
 test('the moderation screen hides, features and announces, and asks first', { skip: url ? false : 'DATABASE_URL is not set', timeout: 240_000 }, async (context) => {
 	const vite = await createServer({ root: app, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	const { createDatabase, importSources, migrate } = await vite.ssrLoadModule('meeko-docs-content/db')
+	const { createDatabase, importSources, migrate } = await moduleLoader(vite)('meeko-docs-content/db')
 	const schema = `dash_mod_e2e_${process.pid}_${randomBytes(4).toString('hex')}`
 	const admin = createDatabase({ connectionString: url })
-	const cleanups = []
+	const cleanups: (() => unknown)[] = []
 	context.after(async () => {
 		for (const cleanup of cleanups.reverse()) await cleanup()
 		try {
@@ -58,10 +50,10 @@ test('the moderation screen hides, features and announces, and asks first', { sk
 		['ui'],
 	)
 
-	const httpPort = await port()
-	const hmrPort = await port()
+	const httpPort = await freePort()
+	const hmrPort = await freePort()
 	const account = await testAdmin('Moderadora')
-	const server = spawn(process.execPath, [cli, 'dev', app], {
+	const server = spawn('bun', ['--bun', cli, 'dev', app], {
 		cwd: app,
 		env: { ...process.env, ...adminEnv(account), DASHBOARD_DATABASE_SCHEMA: schema, PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
 		windowsHide: true,
@@ -90,9 +82,9 @@ test('the moderation screen hides, features and announces, and asks first', { sk
 	cleanups.push(() => browser.close())
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 	await login(page, origin, account)
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
-	const rows = (table) => page.locator(`table:has(caption:text("${table}")) tbody tr`)
+	const rows = (table: string) => page.locator(`table:has(caption:text("${table}")) tbody tr`)
 	const notice = page.getByRole('status')
 
 	try {
@@ -242,12 +234,15 @@ test('the moderation screen hides, features and announces, and asks first', { sk
 			await page.setViewportSize({ width, height: 1000 })
 			const { lines, overflow } = await rule.evaluate((group) => {
 				const form = group.closest('form')
+				if (!form) throw new Error('the rule is outside a form')
 				return {
 					// A range over a text has one box per line.
 					lines: [...group.querySelectorAll('label')].map((label) => {
-						const walker = globalThis.document.createTreeWalker(label, globalThis.NodeFilter.SHOW_TEXT, (text) => (text.data.trim() ? globalThis.NodeFilter.FILTER_ACCEPT : globalThis.NodeFilter.FILTER_SKIP))
+						const walker = globalThis.document.createTreeWalker(label, globalThis.NodeFilter.SHOW_TEXT, (text) => (text.textContent?.trim() ? globalThis.NodeFilter.FILTER_ACCEPT : globalThis.NodeFilter.FILTER_SKIP))
 						const range = globalThis.document.createRange()
-						range.selectNodeContents(walker.nextNode())
+						const text = walker.nextNode()
+						if (!text) throw new Error('the label has no text')
+						range.selectNodeContents(text)
 						return range.getClientRects().length
 					}),
 					overflow: form.scrollWidth > form.clientWidth,
@@ -299,14 +294,14 @@ test('the moderation screen hides, features and announces, and asks first', { sk
 		await page.screenshot({ path: join(app, '.meeko', 'screenshots', 'moderation-desktop.png'), fullPage: true })
 
 		// Without its own Origin, no change runs.
-		const send = (rpc, body, headers = {}) => fetch(`${origin}/_meeko/rpc/${rpc}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
+		const send = (rpc: string, body: object, headers: Record<string, string> = {}) => fetch(`${origin}/_meeko/rpc/${rpc}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
 		for (const [rpc, body] of [
 			['moderation/rules/save', { site: 'ui', path: '/buttons', action: 'hide', author: 'evil', id: null, version: null }],
 			['moderation/rules/delete', { id: 1, version: 1 }],
 			['moderation/announcements/save', { site: 'ui', message: 'x', tone: 'info', startsAt: null, endsAt: null, active: true, author: 'evil' }],
 			['moderation/announcements/active', { id: 1, version: 1, active: true }],
 			['moderation/announcements/delete', { id: 1, version: 1 }],
-		]) {
+		] as const) {
 			for (const headers of [{}, { origin: 'null' }, { origin: 'https://evil.example' }]) {
 				const refused = await send(rpc, body, headers)
 				assert.equal(refused.status, 403, `${rpc} with Origin ${headers.origin ?? '(none)'}`)

@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-import { jobs } from './ci-local.mjs'
+import { jobs } from './ci-local.ts'
 
 const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 
 /** `package:script` of the arguments of `bun run` (`lint`, `--filter name test`, `--cwd folder tsx`). */
-function scriptOf(words) {
-	return words[0].startsWith('--') ? `${words[1]}:${words[2]}` : `:${words[0]}`
+function scriptOf(words: string[]) {
+	return words[0]!.startsWith('--') ? `${words[1]}:${words[2]}` : `:${words[0]}`
 }
 
 test('every job of ci.yml has a local job, except the aggregate check and the path filter', () => {
@@ -23,7 +23,7 @@ test('every job of ci.yml has a local job, except the aggregate check and the pa
 })
 
 test('every bun script that ci.yml runs is run locally too', () => {
-	const remote = new Set([...workflow.matchAll(/\bbun run ((?:--(?:filter|cwd) \S+ )?[\w:-]+)/g)].map((match) => scriptOf(match[1].split(' '))))
+	const remote = new Set([...workflow.matchAll(/\bbun run ((?:--(?:filter|cwd) \S+ )?[\w:-]+)/g)].map((match) => scriptOf(match[1]!.split(' '))))
 	const local = new Set(
 		jobs
 			.flatMap((job) => job.steps)

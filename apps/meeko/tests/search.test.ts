@@ -5,7 +5,7 @@ import { searchDocs } from '../app/utils/search.ts'
 
 test('search highlights accents safely and keeps the requested locale', async () => {
 	const original = globalThis.fetch
-	let requested
+	let requested: Parameters<typeof fetch>[0] | undefined
 	globalThis.fetch = async (url) => {
 		requested = url
 		return Response.json([
@@ -15,6 +15,7 @@ test('search highlights accents safely and keeps the requested locale', async ()
 	try {
 		const [result] = await searchDocs('hidratacion', 'en')
 		assert.equal(requested, '/api/docs/search?q=hidratacion&locale=en')
+		assert.ok(result)
 		assert.equal(result.excerpt, 'Para <mark>hidratación</mark> usa &lt;script&gt; y señales.')
 	} finally {
 		globalThis.fetch = original
@@ -40,11 +41,11 @@ test('search marks hydrate and tareas without changing the result URLs', async (
 		])
 	try {
 		const hydrate = await searchDocs('hydrate')
-		assert.equal(hydrate[0].excerpt, 'Use <mark>hydrate</mark> en el cliente.')
-		assert.equal(hydrate[0].url, '/docs/hydrate')
+		assert.equal(hydrate[0]?.excerpt, 'Use <mark>hydrate</mark> en el cliente.')
+		assert.equal(hydrate[0]?.url, '/docs/hydrate')
 		const tasks = await searchDocs('tareas')
-		assert.equal(tasks[1].excerpt, 'Las <mark>tareas</mark> se ejecutan al cargar.')
-		assert.equal(tasks[1].url, '/docs/tareas')
+		assert.equal(tasks[1]?.excerpt, 'Las <mark>tareas</mark> se ejecutan al cargar.')
+		assert.equal(tasks[1]?.url, '/docs/tareas')
 	} finally {
 		globalThis.fetch = original
 	}

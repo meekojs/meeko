@@ -11,13 +11,14 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-import { adminEnv, logout, sessionHeaders, startDashboard, testAdmin } from './fixtures/auth.mjs'
+import { type LoadModule, moduleLoader } from '../scripts/modules.ts'
+import { adminEnv, logout, sessionHeaders, startDashboard, testAdmin } from './fixtures/auth.ts'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-const url = process.env.DATABASE_URL
+const url = process.env.DATABASE_URL ?? ''
 
-const hash = (text) => createHash('sha256').update(text.replace(/\r\n?/g, '\n')).digest('hex')
+const hash = (text: string) => createHash('sha256').update(text.replace(/\r\n?/g, '\n')).digest('hex')
 
 /** Text a page of /en must never contain: the Spanish of the interface. */
 const spanish = /[áéíóúñ¿¡]|\b(Resumen|Fuentes?|Traducciones|Moderación|Métricas|Salud|Cerrar|Saltar|Buscar|Todas?|Todos|Revisiones|Publicar|Importar|Guardad[oa]s?|Página|Web de|Estado|Acciones|Autor|Sin |Nota|Enlace|Idioma|Avisos?)\b/
@@ -31,7 +32,7 @@ const newParagraph = '\nNuevo parrafo del original.\n'
 const api = '# API\n\nTexto de la API.\n'
 
 /** The translations of the temporary schema: one in each status. */
-async function seed(load, schema) {
+async function seed(load: LoadModule, schema: string) {
 	const { createDatabase, createRevision, importSources, migrate, publishRevision } = await load('meeko-docs-content/db')
 	const { publishSnapshot } = await load('meeko-docs-content/snapshots')
 	const admin = createDatabase({ connectionString: url })
@@ -67,7 +68,7 @@ async function seed(load, schema) {
 		)
 		await db.query(`INSERT INTO docs_page_views (site, locale, path, day, views) VALUES ('site', 'en', '/docs/doctor', current_date, 5), ('site', 'es', '/docs/testing', current_date, 3)`)
 		const ids = await db.query(`SELECT id, path, locale FROM docs_sources WHERE site = 'site'`)
-		const id = (path, locale) => Number(ids.rows.find((row) => row.path === path && row.locale === locale).id)
+		const id = (path: string, locale: string) => Number(ids.rows.find((row) => row.path === path && row.locale === locale).id)
 		return { snapshot, doctor: id('/docs/doctor', 'es'), testing: id('/docs/testing', 'es'), testingEn: id('/docs/testing', 'en'), api: id('/docs/api', 'es') }
 	} finally {
 		await db.end()
@@ -76,10 +77,10 @@ async function seed(load, schema) {
 
 test('the dashboard in English: login, pages, language switch, translations, moderation and metrics', { skip: url ? false : 'DATABASE_URL is not set', timeout: 420_000 }, async (context) => {
 	const vite = await createServer({ root: app, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	const load = (id) => vite.ssrLoadModule(id)
+	const load = moduleLoader(vite)
 	const { createDatabase } = await load('meeko-docs-content/db')
 	const schema = `dash_i18n_${process.pid}_${randomBytes(4).toString('hex')}`
-	const cleanups = []
+	const cleanups: (() => unknown)[] = []
 	context.after(async () => {
 		for (const cleanup of cleanups.reverse()) await cleanup()
 		const admin = createDatabase({ connectionString: url })
@@ -101,15 +102,15 @@ test('the dashboard in English: login, pages, language switch, translations, mod
 	// A reader whose browser prefers English; the context of the suggestion prefers it on a Spanish page.
 	const browserContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-US' })
 	const page = await browserContext.newPage()
-	const errors = []
-	const missing = []
+	const errors: string[] = []
+	const missing: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	page.on('console', (message) => {
 		if (message.type() === 'error') errors.push(message.text())
 		if (message.text().includes('[meeko:i18n]')) missing.push(message.text())
 	})
 	const hydrated = () => page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0, undefined, { timeout: 60_000 })
-	const open = async (path) => {
+	const open = async (path: string) => {
 		await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' })
 		try {
 			await hydrated()
@@ -155,7 +156,7 @@ ${server.logs().slice(-2000)}`,
 
 	// CSRF: a mutation of an English page with the session's token; without it, 403.
 	const headers = await sessionHeaders(page, origin)
-	const rpc = (name, body, extra = headers) => fetch(`${origin}/_meeko/rpc/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', ...extra }, body: JSON.stringify(body) })
+	const rpc = (name: string, body: object, extra: Record<string, string> = headers) => fetch(`${origin}/_meeko/rpc/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', ...extra }, body: JSON.stringify(body) })
 	assert.equal((await rpc('moderation/rules/save', { site: 'site', locale: 'en', path: '/docs/doctor', action: 'hide', id: null, version: null }, { origin, cookie: headers.cookie })).status, 403)
 
 	// Every page in English, without a word of the Spanish interface ------------------------------
@@ -167,15 +168,16 @@ ${server.logs().slice(-2000)}`,
 		const report = await page.evaluate(() => {
 			// The content of the documentation is data: the originals in Spanish are marked with lang="es".
 			const clone = globalThis.document.body.cloneNode(true)
+			if (!(clone instanceof globalThis.HTMLElement)) throw new Error('the body has no copy')
 			for (const node of clone.querySelectorAll('[lang="es"], script, style, code, pre, textarea, iframe')) node.remove()
 			const attributes = [...globalThis.document.querySelectorAll('[aria-label], [title], [placeholder]')].filter((node) => !node.closest('[lang="es"]')).flatMap((node) => ['aria-label', 'title', 'placeholder'].map((name) => node.getAttribute(name) ?? ''))
 			return {
 				text: clone.textContent ?? '',
 				attributes,
 				title: globalThis.document.title,
-				alternates: [...globalThis.document.querySelectorAll('link[rel="alternate"][hreflang]')].map((link) => [link.getAttribute('hreflang'), new URL(link.href).pathname]),
-				links: [...globalThis.document.querySelectorAll('a[href^="/"]:not([hreflang])')].map((link) => link.getAttribute('href')),
-				selector: [...globalThis.document.querySelectorAll('header nav a[hreflang]')].map((link) => [link.getAttribute('hreflang'), new URL(link.href).pathname, link.getAttribute('aria-current')]),
+				alternates: [...globalThis.document.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]')].map((link): [string | null, string] => [link.getAttribute('hreflang'), new URL(link.href).pathname]),
+				links: [...globalThis.document.querySelectorAll('a[href^="/"]:not([hreflang])')].map((link) => link.getAttribute('href') ?? ''),
+				selector: [...globalThis.document.querySelectorAll<HTMLAnchorElement>('header nav a[hreflang]')].map((link) => [link.getAttribute('hreflang'), new URL(link.href).pathname, link.getAttribute('aria-current')]),
 			}
 		})
 		assert.doesNotMatch(report.text, spanish, `${path}: Spanish text in the page`)
@@ -233,7 +235,7 @@ ${server.logs().slice(-2000)}`,
 		['Translated', 1],
 		['Outdated', 1],
 		['Not translated', 1],
-	]) {
+	] as const) {
 		assert.match((await tabs.getByRole('link', { name: new RegExp(`^${name}`) }).textContent()) ?? '', new RegExp(`${count}`), name)
 	}
 	await tabs.getByRole('link', { name: /^Not translated/ }).click()
@@ -251,6 +253,7 @@ ${server.logs().slice(-2000)}`,
 	assert.equal(await page.getByText('Outdated', { exact: true }).count(), 1)
 	// The three actions of its header wrap on a phone instead of widening the page.
 	const viewport = page.viewportSize()
+	assert.ok(viewport, 'the page has a viewport')
 	await page.setViewportSize({ width: 390, height: 844 })
 	assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), true, 'the actions stay inside a 390 px page')
 	await page.setViewportSize(viewport)
@@ -263,7 +266,7 @@ ${server.logs().slice(-2000)}`,
 	await hydrated()
 	await page.getByRole('button', { name: 'Mark as translated' }).click()
 	const original = `${testing}${newParagraph}`
-	await page.waitForFunction((expected) => globalThis.document.querySelector('#frontmatter-source-hash')?.value === expected, hash(original), { timeout: 30_000 })
+	await page.waitForFunction((expected) => globalThis.document.querySelector<HTMLInputElement>('#frontmatter-source-hash')?.value === expected, hash(original), { timeout: 30_000 })
 	await page.getByRole('button', { name: 'Create draft' }).click()
 	await page
 		.getByRole('status')

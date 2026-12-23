@@ -13,19 +13,25 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
+declare global {
+	var sameDocument: boolean | undefined
+}
+
 const app = fileURLToPath(new URL('../', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
 
 async function port() {
 	const server = createNetServer().listen(0, '127.0.0.1')
 	await once(server, 'listening')
-	const value = server.address().port
+	const address = server.address()
+	assert.ok(address && typeof address === 'object')
+	const value = address.port
 	await new Promise((done) => server.close(done))
 	return value
 }
 
 /** From, to and whether the destination is in the docs layout, with its navigation tree. */
-const journeys = [
+const journeys: [from: string, to: string, docs: boolean][] = [
 	['/docs/framework', '/', false],
 	['/', '/docs/framework', true],
 	['/docs/framework', '/docs/api', true],
@@ -71,7 +77,7 @@ test('links navigate in the client between the root layouts, also from a 404', {
 	for (const [from, to, docs] of journeys) {
 		const journey = `${from} → ${to}`
 		const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-		const problems = []
+		const problems: string[] = []
 		page.on('pageerror', (error) => problems.push(error.message))
 		page.on('console', (message) => {
 			// The 404 page answers 404, which Chrome logs as a failed resource.

@@ -5,23 +5,30 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const readManifest = (directory) => JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'))
+interface Manifest {
+	name: string
+	packageManager?: string
+	scripts?: Record<string, string>
+	dependencies?: Record<string, string>
+	peerDependencies?: Record<string, string>
+}
+const readManifest = (directory: string): Manifest => JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'))
 
 /** Los proyectos con `package.json` de un grupo del workspace (`apps` o `packages`). */
-function projectsIn(group) {
+function projectsIn(group: string) {
 	return readdirSync(join(root, group))
 		.map((name) => join(root, group, name))
 		.filter((directory) => existsSync(join(directory, 'package.json')))
 }
 
 /** Los paquetes de `modules` en `meeko.config.ts`, sin subrutas: `@meekojs/ui/editor` es `@meekojs/ui`. */
-function configuredModules(app) {
+function configuredModules(app: string) {
 	const config = readFileSync(join(app, 'meeko.config.ts'), 'utf8')
 	const list = /\bmodules:\s*\[([^\]]*)\]/.exec(config)?.[1] ?? ''
 	return [...list.matchAll(/['"]([^'"]+)['"]/g)].map(([, specifier]) =>
-		specifier
+		specifier!
 			.split('/')
-			.slice(0, specifier.startsWith('@') ? 2 : 1)
+			.slice(0, specifier!.startsWith('@') ? 2 : 1)
 			.join('/'),
 	)
 }
@@ -30,18 +37,18 @@ function configuredModules(app) {
 const workspace = new Map(projectsIn('packages').map((directory) => [readManifest(directory).name, readManifest(directory)]))
 
 /** Lo que una app necesita construido: sus `modules` y sus dependencias del workspace, transitivas. */
-function packagesToBuild(app) {
-	const required = new Set()
+function packagesToBuild(app: string) {
+	const required = new Set<string>()
 	const manifest = readManifest(app)
 	const pending = [...configuredModules(app), ...Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies })]
 	while (pending.length > 0) {
-		const name = pending.pop()
+		const name = pending.pop()!
 		const dependency = workspace.get(name)
 		if (!dependency || required.has(name)) continue
 		required.add(name)
 		pending.push(...Object.keys({ ...dependency.dependencies, ...dependency.peerDependencies }))
 	}
-	return [...required].filter((name) => workspace.get(name).scripts?.build)
+	return [...required].filter((name) => workspace.get(name)?.scripts?.build)
 }
 
 /** Los `--filter` de la orden que construye los paquetes en el paso `workspace` de `deploy/Dockerfile`. */
@@ -75,7 +82,7 @@ test('deploy/Dockerfile usa la versión de Bun de packageManager', () => {
 })
 
 /** Las instrucciones de la etapa `name` de `deploy/Dockerfile`, hasta la siguiente `FROM`. */
-function dockerfileStage(name) {
+function dockerfileStage(name: string) {
 	const dockerfile = readFileSync(join(root, 'deploy', 'Dockerfile'), 'utf8')
 	const stage = new RegExp(`^FROM \\S+ AS ${name}\\n([\\s\\S]*?)(?=^FROM |(?![\\s\\S]))`, 'm').exec(dockerfile)?.[1]
 	assert.ok(stage, `deploy/Dockerfile no tiene la etapa ${name}: revisa esta prueba`)

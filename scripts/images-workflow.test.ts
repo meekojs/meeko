@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 /** A workflow or script without its comments, which name what it must not do. */
-const code = (path) => read(path).replace(/^\s*#.*$/gm, '')
+const code = (path: string) => read(path).replace(/^\s*#.*$/gm, '')
 const images = code('.github/workflows/images.yml')
 const deliver = code('.github/workflows/deliver.yml')
 const action = code('.github/actions/voidcat-deliver/action.yml')
@@ -12,8 +12,20 @@ const build = code('deploy/build-images.sh')
 
 const buildx = 'docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1'
 const pinnedCheckout = /uses: actions\/checkout@[0-9a-f]{40} # v[\d.]+\n {8}with:\n {10}persist-credentials: false\n/g
+/** The first group of `pattern` in `text`, which must match. */
+function capture(pattern: RegExp, text: string) {
+	const group = pattern.exec(text)?.[1]
+	assert.ok(group, `${pattern} matches`)
+	return group
+}
+/** Every match of a global `pattern` in `text`, at least one. */
+function matches(pattern: RegExp, text: string) {
+	const found = text.match(pattern)
+	assert.ok(found, `${pattern} matches`)
+	return found
+}
 /** The body of one job of the delivery workflow. */
-const job = (name) => new RegExp(`^ {2}${name}:\\n((?: {4}.*\\n|\\n)+)`, 'm').exec(deliver)[1]
+const job = (name: string) => capture(new RegExp(`^ {2}${name}:\\n((?: {4}.*\\n|\\n)+)`, 'm'), deliver)
 
 test('the image workflow only validates: a pull request cannot publish, read a secret or reach production', () => {
 	assert.match(images, /^on:\n {2}pull_request:\n {4}paths:/m)
@@ -26,7 +38,7 @@ test('the image workflow only validates: a pull request cannot publish, read a s
 	assert.doesNotMatch(images, /self-hosted/)
 	assert.equal(images.match(pinnedCheckout)?.length, 1)
 	assert.deepEqual(
-		images.match(/uses: .*/g).filter((use) => !use.includes('actions/checkout@')),
+		matches(/uses: .*/g, images).filter((use) => !use.includes('actions/checkout@')),
 		[`uses: ${buildx}`],
 		'no other action runs',
 	)
@@ -44,10 +56,7 @@ test('the image workflow only validates: a pull request cannot publish, read a s
 
 test('the build script builds every image of the Dockerfile with its target and only publishes when asked', () => {
 	const dockerfile = read('deploy/Dockerfile')
-	const apps = /case "\$\{APP:-\}" in \\\n((?:\t\t\w+\) .*\n)+)/
-		.exec(dockerfile)[1]
-		.match(/^\t\t(\w+)\)/gm)
-		.map((line) => line.trim().slice(0, -1))
+	const apps = matches(/^\t\t(\w+)\)/gm, capture(/case "\$\{APP:-\}" in \\\n((?:\t\t\w+\) .*\n)+)/, dockerfile)).map((line) => line.trim().slice(0, -1))
 	assert.match(build, new RegExp(`\\t\\t${apps.join(' \\| ')}\\) build "\\$target" --target web --build-arg "APP=\\$target" ;;\\n`))
 	for (const target of ['content', 'dashboard']) assert.match(dockerfile, new RegExp(`^FROM \\S+ AS ${target}$`, 'm'))
 	assert.match(build, /\t\tcontent \| dashboard\) build "\$target" --target "\$target" ;;\n/)
@@ -71,23 +80,20 @@ test('the layer cache is written only by the delivery of main and a build never 
 })
 
 test('the image workflow runs when the build context of an image changes', () => {
-	const paths = /paths:\n((?:(?: {6}- '.*')?\n)+)/
-		.exec(images)[1]
-		.match(/'(.*)'/g)
-		.map((path) => path.slice(1, -1))
+	const paths = matches(/'(.*)'/g, capture(/paths:\n((?:(?: {6}- '.*')?\n)+)/, images)).map((path) => path.slice(1, -1))
 	for (const path of ['apps/**', 'packages/**', 'deploy/**', 'package.json', 'bun.lock', 'bunfig.toml', 'tsconfig.base.json', '.github/workflows/images.yml']) {
 		assert.ok(paths.includes(path), `${path} starts the build`)
 	}
 	// What the builds of the image read outside their own folder: the shared scripts and the logo of the sites.
-	const shared = [
-		['packages/meeko/package.json', 'scripts/build-package.mjs'],
-		['packages/docs/scripts/build.mjs', 'scripts/rebase-component-declaration.mjs'],
+	const shared: [string, string][] = [
+		['packages/meeko/package.json', 'scripts/build-package.ts'],
+		['packages/docs/scripts/build.ts', 'scripts/rebase-component-declaration.ts'],
 	]
 	for (const [consumer, script] of shared) {
 		assert.ok(read(consumer).includes(script), `${consumer} uses ${script}`)
 		assert.ok(paths.includes(script), `${script} starts the build`)
 	}
-	assert.match(read('packages/docs/scripts/assets.mjs'), /assets\/brand\//)
+	assert.match(read('packages/docs/scripts/assets.ts'), /assets\/brand\//)
 	assert.ok(paths.includes('assets/brand/**'), 'the logo starts the build')
 })
 
@@ -143,7 +149,7 @@ test('every image of the delivery is attested before production and the attestat
 
 test('every action of the delivery is pinned to a commit and the server key is checked', () => {
 	for (const source of [deliver, action, images]) {
-		for (const use of source.match(/uses: .*/g)) assert.match(use, /^uses: (\.\/\.github\/actions\/[\w-]+|[\w-]+\/[\w./-]+@[0-9a-f]{40} # v[\d.]+)$/)
+		for (const use of matches(/uses: .*/g, source)) assert.match(use, /^uses: (\.\/\.github\/actions\/[\w-]+|[\w-]+\/[\w./-]+@[0-9a-f]{40} # v[\d.]+)$/)
 	}
 	assert.equal(deliver.match(pinnedCheckout)?.length, 4, 'no checkout keeps the token')
 	assert.match(action, /oauth-client-id: \$\{\{ inputs\.tailscale-client-id \}\}\n {8}audience: /)

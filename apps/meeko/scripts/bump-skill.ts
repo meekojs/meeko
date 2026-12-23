@@ -15,14 +15,14 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { withContent } from './content.mjs'
+import { withContent } from './content.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const usage = 'Usage: skill:bump [<version>] [--dry-run] [--database-only]'
 
 /** The version and flags of the command line, or `null` after printing why they are wrong. */
-function parseArguments(args) {
-	const options = { databaseOnly: false, dryRun: false, version: undefined }
+function parseArguments(args: readonly string[]) {
+	const options: { databaseOnly: boolean; dryRun: boolean; version: string | undefined } = { databaseOnly: false, dryRun: false, version: undefined }
 	for (const arg of args) {
 		if (arg === '--dry-run') options.dryRun = true
 		else if (arg === '--database-only') options.databaseOnly = true
@@ -42,7 +42,7 @@ if (!options) {
 	await withContent(async (load) => {
 		const { bumpSkillVersion, exportSkill } = await load('meeko-docs-content/db')
 		const { declaredVersion, majorMinor, withDeclaredVersion, withPluginVersion } = await load('meeko-docs-content/agent/skill-check')
-		const coreVersion = JSON.parse(readFileSync(join(root, 'packages/meeko/package.json'), 'utf8')).version
+		const coreVersion: string = JSON.parse(readFileSync(join(root, 'packages/meeko/package.json'), 'utf8')).version
 		const version = options.version ?? coreVersion
 		if (version !== coreVersion) {
 			console.error(`The core is ${coreVersion}, not ${version}: raise packages/meeko first, the publication of each file checks it.`)
@@ -70,7 +70,7 @@ if (!options) {
 		// The plugin is not in the database: its manifest follows the full version of the core and its README declares the major and minor.
 		const manifest = join(root, 'plugins/meeko/.claude-plugin/plugin.json')
 		const readme = join(root, 'plugins/meeko/README.md')
-		const edits = [
+		const edits: [file: string, edit: (text: string) => string][] = [
 			[manifest, (text) => withPluginVersion(text, version)],
 			[readme, (text) => (declaredVersion(text, Number.POSITIVE_INFINITY) === undefined ? text : withDeclaredVersion(text, majorMinor(version), Number.POSITIVE_INFINITY))],
 		]

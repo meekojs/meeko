@@ -21,7 +21,8 @@
 		"./state": "./src/runtime/state.ts"
 	},
 	"scripts": {
-		"build": "bun scripts/build.mjs",
+		"build": "bun scripts/build.ts",
+		"check": "bun ../../scripts/typecheck.ts -p tsconfig.json",
 		"lint": "bun --bun eslint .",
 		"test": "bun test --timeout=120000 --isolate ./tests/*.test.ts"
 	},

@@ -1,3 +1,5 @@
+import type { ChildProcess } from 'node:child_process'
+
 import { build } from 'esbuild'
 import { spawn } from 'node:child_process'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
@@ -17,14 +19,14 @@ const origin = `http://127.0.0.1:${process.env.MEEKO_TEST_PORT ?? '4387'}`
 const rounds = 7
 const warmups = 2
 
-function summary(values) {
+function summary(values: readonly number[]) {
 	const sorted = [...values].sort((a, b) => a - b)
-	const value = (p) => sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p))]
+	const value = (p: number) => sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p))]
 	return { samples: sorted.length, median: value(0.5), p10: value(0.1), p90: value(0.9), minimum: sorted[0], maximum: sorted.at(-1) }
 }
 
-async function repeated(run, iterations = 1) {
-	const values = []
+async function repeated(run: () => unknown, iterations = 1) {
+	const values: number[] = []
 	for (let round = 0; round < warmups + rounds; round++) {
 		const start = performance.now()
 		for (let index = 0; index < iterations; index++) await run()
@@ -33,12 +35,12 @@ async function repeated(run, iterations = 1) {
 	return summary(values)
 }
 
-function compileInFreshWorker(source, file) {
+function compileInFreshWorker(source: string, file: string) {
 	const compiler = pathToFileURL(join(root, 'dist', 'compiler.js')).href
 	const code = `const { parentPort, workerData } = require("node:worker_threads");
 const { performance } = require("node:perf_hooks");
 (async () => { const { compile } = await import(workerData.compiler); const start = performance.now(); compile(workerData.source, workerData.file); parentPort.postMessage(performance.now() - start); })().catch(error => { throw error; });`
-	return new Promise((done, reject) => {
+	return new Promise<number>((done, reject) => {
 		const worker = new Worker(code, { eval: true, workerData: { compiler, source, file } })
 		worker.once('message', done)
 		worker.once('error', reject)
@@ -50,7 +52,7 @@ const { performance } = require("node:perf_hooks");
 
 async function freePort() {
 	const server = createServer()
-	await new Promise((done, reject) => {
+	await new Promise<void>((done, reject) => {
 		server.once('error', reject)
 		server.listen(0, '127.0.0.1', done)
 	})
@@ -60,7 +62,7 @@ async function freePort() {
 	return address.port
 }
 
-async function waitReady(url, process) {
+async function waitReady(url: string, process: ChildProcess) {
 	for (let attempt = 0; attempt < 100; attempt++) {
 		if (process.exitCode !== null) throw new Error(`Development server exited ${process.exitCode}`)
 		try {
@@ -73,8 +75,8 @@ async function waitReady(url, process) {
 	throw new Error('Development server did not become ready')
 }
 
-async function files(directory) {
-	const result = []
+async function files(directory: string): Promise<string[]> {
+	const result: string[] = []
 	for (const entry of await readdir(directory, { withFileTypes: true })) {
 		const file = join(directory, entry.name)
 		if (entry.isDirectory()) result.push(...(await files(file)))
@@ -83,7 +85,7 @@ async function files(directory) {
 	return result
 }
 
-async function bundleSize(directory) {
+async function bundleSize(directory: string) {
 	const assets = await files(directory)
 	let bytes = 0
 	let gzipBytes = 0
@@ -101,7 +103,7 @@ async function main() {
 	}
 	const sourceFile = join(consumer, 'app', 'pages', 'users', 'index.meeko')
 	const source = await readFile(sourceFile, 'utf8')
-	const cold = []
+	const cold: number[] = []
 	for (let i = 0; i < rounds; i++) cold.push(await compileInFreshWorker(source, sourceFile))
 	const { compile } = await import(pathToFileURL(join(root, 'dist', 'compiler.js')).href)
 	let edit = 0
@@ -118,14 +120,15 @@ async function main() {
 
 	const oldCwd = process.cwd()
 	process.chdir(consumer)
-	let runtime
+	let runtime: { fetch(request: Request): Promise<Response>; close(): Promise<void> } | undefined
 	try {
 		const entry = await import(pathToFileURL(join(consumer, '.meeko', 'output', 'node', 'index.mjs')).href)
-		runtime = await entry.createNodeApp()
+		const app: NonNullable<typeof runtime> = await entry.createNodeApp()
+		runtime = app
 		// A search parameter bypasses the prerendered copy of `/`, so this measures SSR.
 		const request = () => new Request(`${origin}/?benchmark=ssr`)
 		const render = async () => {
-			const response = await runtime.fetch(request())
+			const response = await app.fetch(request())
 			if (response.status !== 200) throw new Error(`SSR ${response.status}`)
 			await response.text()
 		}
@@ -141,11 +144,11 @@ async function main() {
 		const heapAfter = process.memoryUsage().heapUsed
 		const memory = { heapBeforeBytes: heapBefore, heapAfterBytes: heapAfter, heapDeltaBytes: heapAfter - heapBefore, peakRssBytes: peakRss, requests: 500 }
 		const apiMs = await repeated(async () => {
-			const response = await runtime.fetch(new Request(`${origin}/api/users`))
+			const response = await app.fetch(new Request(`${origin}/api/users`))
 			if (response.status !== 200) throw new Error(`API ${response.status}`)
 			await response.text()
 		}, 100)
-		const login = await runtime.fetch(
+		const login = await app.fetch(
 			new Request(`${origin}/api/auth/login`, {
 				method: 'POST',
 				headers: { origin, 'content-type': 'application/json' },
@@ -154,9 +157,10 @@ async function main() {
 		)
 		if (login.status !== 200) throw new Error(`Benchmark login ${login.status}`)
 		const cookie = login.headers.get('set-cookie')?.split(';')[0]
-		const token = (await login.json()).csrfToken
+		if (!cookie) throw new Error('Benchmark login did not set the session cookie')
+		const token = ((await login.json()) as { csrfToken: string }).csrfToken
 		const rpcMs = await repeated(async () => {
-			const response = await runtime.fetch(
+			const response = await app.fetch(
 				new Request(`${origin}/_meeko/rpc/users/get`, {
 					method: 'POST',
 					headers: { origin, cookie, 'x-meeko-csrf': token, 'content-type': 'application/json' },
@@ -174,15 +178,15 @@ async function main() {
 		let hmrMs
 		try {
 			const page = await browser.newPage()
-			const hydration = []
+			const hydration: number[] = []
 			for (let i = 0; i < warmups + rounds; i++) {
 				await page.goto(`${origin}/`, { waitUntil: 'load' })
 				await page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
-				const duration = await page.evaluate(() => performance.getEntriesByName('meeko-hydration')[0].duration)
+				const duration = await page.evaluate(() => performance.getEntriesByName('meeko-hydration')[0]!.duration)
 				if (i >= warmups) hydration.push(duration)
 			}
 			hydrationMs = summary(hydration)
-			const navigation = []
+			const navigation: number[] = []
 			for (let i = 0; i < warmups + rounds; i++) {
 				const pathname = i % 2 === 0 ? '/users' : '/'
 				const elapsed = await page.evaluate(async (path) => {
@@ -204,7 +208,7 @@ async function main() {
 
 			const indexFile = join(root, 'examples', 'vite', 'Hot.meeko')
 			const original = await readFile(indexFile, 'utf8')
-			const hmr = []
+			const hmr: number[] = []
 			for (let i = 0; i < warmups + rounds; i++) {
 				const devPort = await freePort()
 				const dev = spawn(process.execPath, [join(root, 'node_modules', 'vite', 'bin', 'vite.js'), 'examples/vite', '--config', 'examples/vite/vite.config.ts', '--host', '127.0.0.1', '--port', String(devPort), '--strictPort'], {
@@ -216,7 +220,7 @@ async function main() {
 				try {
 					await waitReady(`http://127.0.0.1:${devPort}/`, dev)
 					const devPage = await browser.newPage()
-					const hmrErrors = []
+					const hmrErrors: string[] = []
 					devPage.on('console', (message) => {
 						if (message.type() === 'error') hmrErrors.push(message.text())
 					})
@@ -236,9 +240,9 @@ async function main() {
 				} finally {
 					await writeFile(indexFile, original)
 					dev.kill('SIGINT')
-					await new Promise((done) => {
+					await new Promise<void>((done) => {
 						if (dev.exitCode !== null) done()
-						else dev.once('exit', done)
+						else dev.once('exit', () => done())
 					})
 				}
 			}

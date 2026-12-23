@@ -4,6 +4,9 @@
 // starts `meeko dev` with DATABASE_URL pointed at that schema and a moderation cache of 300 ms
 // (DOCS_MODERATION_TTL_MS), so rules added during the test apply at once. The schema is dropped at
 // the end. Skipped without DATABASE_URL.
+import type { Database, SearchResult } from 'meeko-docs-content/db'
+import type { SiteModeration } from 'meeko-docs-content/moderation/shared'
+
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -16,10 +19,17 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
+import { type ContentModules, type LoadModule, moduleLoader } from '../scripts/content.ts'
+
+declare global {
+	var __e2eSession: string | undefined
+}
+
 const app = fileURLToPath(new URL('../', import.meta.url))
 const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-const url = process.env.DATABASE_URL
+/** Empty without a database: the tests are then skipped. */
+const url = process.env.DATABASE_URL ?? ''
 const origin = 'https://meekojs.com'
 const hidden = '/docs/doctor'
 const featured = '/docs/testing'
@@ -34,20 +44,22 @@ const cacheWait = () => new Promise((done) => setTimeout(done, 600))
 async function port() {
 	const server = createNetServer().listen(0, '127.0.0.1')
 	await once(server, 'listening')
-	const value = server.address().port
+	const address = server.address()
+	assert.ok(address && typeof address === 'object')
+	const value = address.port
 	await new Promise((done) => server.close(done))
 	return value
 }
 
 /** The connection string of `url` with `schema` as its search path, for the server under test. */
-function inSchema(schema) {
+function inSchema(schema: string) {
 	const target = new URL(url)
 	target.searchParams.set('options', `-c search_path=${schema}`)
 	return target.href
 }
 
 /** Migrates the schema, copies the active snapshot into it and adds the moderation. */
-async function seed(load, schema) {
+async function seed(load: LoadModule, schema: string) {
 	const { createAnnouncement, createDatabase, migrate, saveModerationRule } = await load('meeko-docs-content/db')
 	const admin = createDatabase({ connectionString: url })
 	try {
@@ -83,7 +95,7 @@ async function seed(load, schema) {
 }
 
 /** Runs `change` on the schema under test, as the dashboard would, and returns what it returns. */
-async function moderate(load, schema, change) {
+async function moderate<T>(load: LoadModule, schema: string, change: (db: Database, content: ContentModules['meeko-docs-content/db']) => Promise<T>): Promise<T> {
 	const module = await load('meeko-docs-content/db')
 	const db = module.createDatabase({ connectionString: url, searchPath: schema })
 	try {
@@ -95,10 +107,10 @@ async function moderate(load, schema, change) {
 
 test('the site hides, features and announces what the dashboard moderates', { skip: url ? false : 'DATABASE_URL is not set', timeout: 240_000 }, async (context) => {
 	const vite = await createServer({ root: app, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	const load = (id) => vite.ssrLoadModule(id)
+	const load = moduleLoader(vite)
 	const { createDatabase } = await load('meeko-docs-content/db')
 	const schema = `site_e2e_${process.pid}_${randomBytes(4).toString('hex')}`
-	const cleanups = []
+	const cleanups: (() => Promise<void>)[] = []
 	context.after(async () => {
 		for (const cleanup of cleanups.reverse()) await cleanup()
 		const admin = createDatabase({ connectionString: url })
@@ -113,7 +125,7 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 
 	const httpPort = await port()
 	const hmrPort = await port()
-	const server = spawn(process.execPath, [cli, 'dev', app], {
+	const server = spawn('bun', ['--bun', cli, 'dev', app], {
 		cwd: app,
 		env: { ...process.env, DATABASE_URL: inSchema(schema), DOCS_MODERATION_TTL_MS: '300', PORT: String(httpPort), MEEKO_PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
 		windowsHide: true,
@@ -150,7 +162,7 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 		const full = await (await fetch(base + '/llms-full.txt')).text()
 		assert.ok(!full.includes(`<!-- ${origin}${hidden} -->`), 'not in llms-full.txt')
 		assert.ok(full.includes(`<!-- ${origin}${featured} -->`))
-		const results = await (await fetch(base + '/api/docs/search?q=doctor')).json()
+		const results: SearchResult[] = await (await fetch(base + '/api/docs/search?q=doctor')).json()
 		assert.ok(results.length > 0, 'the search still answers')
 		assert.ok(!results.some((result) => result.url.split('#')[0] === hidden), 'not in the search')
 
@@ -167,12 +179,12 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 			assert.equal((await fetch(base + path, { headers: { accept: 'application/meeko+json' } })).status, 404, `a global rule hides ${path} (navigation)`)
 			assert.ok(!sitemap.includes(`${origin}${path}<`) && !sitemap.includes(`href="${origin}${path}"`), `a global rule takes ${path} out of the sitemap`)
 		}
-		const spanishModeration = await (await fetch(base + '/_meeko-docs/moderation/site')).json()
+		const spanishModeration: SiteModeration = await (await fetch(base + '/_meeko-docs/moderation/site')).json()
 		assert.ok(spanishModeration.hidden.includes(hiddenEverywhere), 'in the moderation of the Spanish site')
 		assert.ok((await (await fetch(base + '/_meeko-docs/moderation/site/en')).json()).hidden.includes('/en' + hiddenEverywhere), 'and of the English site')
-		const englishResults = await (await fetch(base + '/api/docs/search?q=benchmarks&locale=en')).json()
+		const englishResults: SearchResult[] = await (await fetch(base + '/api/docs/search?q=benchmarks&locale=en')).json()
 		assert.ok(!englishResults.some((result) => result.url.split('#')[0] === '/en' + hiddenInEnglish), 'not in the English search')
-		const englishModeration = await (await fetch(base + '/_meeko-docs/moderation/site/en')).json()
+		const englishModeration: SiteModeration = await (await fetch(base + '/_meeko-docs/moderation/site/en')).json()
 		assert.ok(englishModeration.hidden.includes('/en' + hiddenInEnglish))
 		assert.deepEqual(
 			englishModeration.announcements.map((item) => item.message),
@@ -197,9 +209,11 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 		assert.equal(indexed.headers.get('cache-control'), 'public, no-cache')
 		const etag = indexed.headers.get('etag')
 		assert.match(etag ?? '', /^W\/"/)
+		assert.ok(etag)
 		assert.ok((await indexed.text()).includes(`${origin}${exportsIndex}<`))
 		assert.equal((await fetch(base + '/sitemap.xml', { headers: { 'if-none-match': etag } })).status, 304)
 		const llmsTag = (await fetch(base + '/llms.txt')).headers.get('etag')
+		assert.ok(llmsTag)
 		assert.equal((await fetch(base + '/llms.txt', { headers: { 'if-none-match': llmsTag } })).status, 304)
 		await moderate(load, schema, async (db, { saveModerationRule }) => saveModerationRule(db, { site: 'site', path: exportsIndex, action: 'hide', author: 'e2e' }))
 		await cacheWait()
@@ -218,7 +232,7 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 		const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
 		cleanups.push(() => browser.close())
 		const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-		const errors = []
+		const errors: string[] = []
 		page.on('pageerror', (error) => errors.push(error.message))
 
 		// A translation older than its original stays published, with a warning and a link to the original.
@@ -231,11 +245,11 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 
 		// The hidden page answers 404 with the error page.
 		const missing = await page.goto(base + hidden)
-		assert.equal(missing.status(), 404)
+		assert.equal(missing?.status(), 404)
 
 		// The sidebar and the index: no hidden page, one featured badge.
 		const guide = await page.goto(base + '/docs/framework', { waitUntil: 'networkidle' })
-		assert.equal(guide.status(), 200)
+		assert.equal(guide?.status(), 200)
 		const sidebar = page.locator('#docs-navigation')
 		assert.equal(await sidebar.locator(`a[href="${hidden}"]`).count(), 0, 'not in the sidebar')
 		assert.equal(await sidebar.locator(`a[href="${featured}"]`).getByText('Destacado', { exact: true }).count(), 1)
@@ -294,6 +308,7 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 		const cookies = await page.context().cookies(base)
 		assert.equal(cookies.find((cookie) => cookie.name === 'meeko-docs-notices')?.value, String(warning.id))
 		const reloaded = await page.goto(base + '/docs', { waitUntil: 'networkidle' })
+		assert.ok(reloaded)
 		const again = await reloaded.text()
 		assert.ok(!again.includes(warning.message), 'a closed announcement is not rendered again')
 		assert.ok(again.includes(danger.message))

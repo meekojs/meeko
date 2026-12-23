@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-import { normalizeIssues, parseLog, parsePullRequestVersions, parseRoadmap, resolveRoadmap } from './extract.mjs'
+import { normalizeIssues, parseLog, parsePullRequestVersions, parseRoadmap, resolveRoadmap } from './extract.ts'
 
 test('parses commits oldest first with kind, scope, stats and version', () => {
 	const log = ['@bbbbbbbb|200|sin formato | con barra', ' 1 file changed, 3 deletions(-)', '', '@aaaaaaaa|100|feat(ui)!: añade UITabs', ' 2 files changed, 10 insertions(+), 4 deletions(-)'].join('\n')
@@ -15,8 +15,8 @@ test('parses commits oldest first with kind, scope, stats and version', () => {
 	])
 })
 
-const labels = (...names) => names.map((name) => ({ name }))
-const issue = (number, fields = {}) => ({ closedByPullRequestsReferences: [], createdAt: '2026-12-07T10:00:00Z', labels: [], number, state: 'OPEN', title: `Incidencia ${number}`, ...fields })
+const labels = (...names: string[]) => names.map((name) => ({ name }))
+const issue = (number: number, fields: Record<string, unknown> = {}) => ({ closedByPullRequestsReferences: [], createdAt: '2026-12-07T10:00:00Z', labels: [], number, state: 'OPEN', title: `Incidencia ${number}`, ...fields })
 
 test('maps each merged PR to the first version that contains it, by its merge or squash subject', () => {
 	const log = ['aaaaaaaa|Merge pull request #12 from meekojs/fix/a', 'bbbbbbbb|fix(ui): corrige el foco (#13)', 'cccccccc|Merge pull request #14 from meekojs/fix/c', 'dddddddd|chore: sin PR'].join('\n')
@@ -64,14 +64,16 @@ test('an issue is open, merged (closed, its PR in no version) or released (with 
 })
 
 test('the board export of meeko-feedback is read too: Done is merged and Released is released', () => {
-	const issues = normalizeIssues({
+	// En una constante: la exportación trae campos, como `priority`, que no se leen.
+	const board = {
 		items: [
 			{ number: 7, priority: 'High', status: 'Done', title: 'Hecha' },
 			{ number: 8, status: 'Released', title: 'Publicada' },
 			{ number: 9, status: 'Ready', title: 'Pendiente' },
 			{ status: 'Ready', title: 'Sin número' },
 		],
-	})
+	}
+	const issues = normalizeIssues(board)
 
 	assert.deepEqual(
 		issues.map(({ number, stage }) => [number, stage]),
@@ -101,10 +103,11 @@ test('reads each milestone with its issue numbers, and the text after the number
 	])
 })
 
-for (const [name, item, message] of [
+const rejectedRoadmaps: [string, string, RegExp][] = [
 	['an item that is a title instead of an issue number', '- Falta `size`', /no es el número de una incidencia/],
 	['an issue listed twice', '- #1\n- #1', /#1 aparece más de una vez/],
-]) {
+]
+for (const [name, item, message] of rejectedRoadmaps) {
 	test(`the roadmap rejects ${name}`, () => {
 		assert.throws(() => parseRoadmap(`## 1.16 — Bloqueos\n\n${item}\n`), message)
 	})
@@ -115,6 +118,7 @@ test('an item is done when its issue is closed, and an issue that does not exist
 
 	const [milestone] = resolveRoadmap(parseRoadmap(roadmap), issues)
 
+	assert.ok(milestone)
 	assert.deepEqual(milestone.items, [
 		{ done: false, dropped: false, number: 1, stage: 'open', title: 'Incidencia 1', version: '' },
 		{ done: true, dropped: false, number: 2, stage: 'released', title: 'Cerrada', version: 'v1.1.0' },

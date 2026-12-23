@@ -4,6 +4,23 @@ import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, resolve } from 'node:path'
 
+export interface HookInput {
+	command: string
+	cwd: string
+}
+
+export interface Word {
+	quoted: boolean
+	value: string
+}
+
+export interface Segment {
+	args: string[]
+	cwd: string
+	name: string
+	words: string[]
+}
+
 const SEPARATORS = new Set([';', '|', '&', '\n', '\r', '(', ')', '{', '}'])
 const PREFIXES = new Set(['call', 'command', 'env', 'exec', 'nice', 'nohup', 'start', 'sudo', 'time'])
 const CHANGE_DIRECTORY = new Set(['cd', 'chdir', 'pushd', 'set-location', 'sl'])
@@ -11,24 +28,21 @@ const SHELLS = new Set(['bash', 'cmd', 'dash', 'iex', 'invoke-expression', 'powe
 
 /**
  * Lee la entrada JSON del hook desde stdin. Devuelve `null` si no es válida.
- * @returns {{ command: string, cwd: string } | null}
  */
-export function readHookInput() {
+export function readHookInput(): HookInput | null {
 	try {
-		const input = JSON.parse(readFileSync(0, 'utf8'))
+		const input: { cwd?: unknown; tool_input?: { command?: unknown } } | null = JSON.parse(readFileSync(0, 'utf8'))
 		const command = input?.tool_input?.command
 		if (typeof command !== 'string' || !command.trim()) return null
-		return { command, cwd: typeof input.cwd === 'string' && input.cwd ? input.cwd : process.cwd() }
+		const cwd = input?.cwd
+		return { command, cwd: typeof cwd === 'string' && cwd ? cwd : process.cwd() }
 	} catch {
 		return null
 	}
 }
 
-/**
- * Escribe la decisión de bloqueo con el formato de PreToolUse y termina.
- * @param {string} reason
- */
-export function deny(reason) {
+/** Escribe la decisión de bloqueo con el formato de PreToolUse y termina. */
+export function deny(reason: string): never {
 	process.stdout.write(
 		JSON.stringify({
 			hookSpecificOutput: {
@@ -45,12 +59,10 @@ export function deny(reason) {
  * Divide una orden de Bash o PowerShell en segmentos de palabras.
  * Es una aproximación deliberadamente conservadora: respeta comillas y separa en `;`, `|`, `&`,
  * saltos de línea, paréntesis y llaves para detectar también órdenes anidadas.
- * @param {string} command
- * @returns {{ quoted: boolean, value: string }[][]}
  */
-export function splitSegments(command) {
-	const segments = []
-	let words = []
+export function splitSegments(command: string): Word[][] {
+	const segments: Word[][] = []
+	let words: Word[] = []
 	let word = ''
 	let quoted = false
 	let started = false
@@ -66,7 +78,7 @@ export function splitSegments(command) {
 		words = []
 	}
 	for (let index = 0; index < command.length; index++) {
-		const char = command[index]
+		const char = command.charAt(index)
 		if (char === "'" || char === '"') {
 			const end = findClosingQuote(command, index)
 			word += unescapeQuoted(command.slice(index + 1, end), char)
@@ -78,7 +90,7 @@ export function splitSegments(command) {
 		} else if (/\s/.test(char)) {
 			pushWord()
 		} else if ((char === '\\' || char === '`') && (command[index + 1] === '"' || command[index + 1] === "'")) {
-			word += command[++index]
+			word += command.charAt(++index)
 			started = true
 		} else {
 			word += char
@@ -89,7 +101,7 @@ export function splitSegments(command) {
 	return segments
 }
 
-function findClosingQuote(command, start) {
+function findClosingQuote(command: string, start: number) {
 	const quote = command[start]
 	for (let index = start + 1; index < command.length; index++) {
 		const char = command[index]
@@ -99,15 +111,14 @@ function findClosingQuote(command, start) {
 	return command.length
 }
 
-function unescapeQuoted(text, quote) {
+function unescapeQuoted(text: string, quote: string) {
 	return quote === '"' ? text.replace(/[\\`]"/g, '"') : text
 }
 
 /**
  * Nombre normalizado de un ejecutable: sin ruta, en minúsculas y sin `.exe`, `.cmd`, `.bat` ni `.ps1`.
- * @param {string} value
  */
-export function executableName(value) {
+export function executableName(value: string) {
 	return basename(value.replace(/\\/g, '/'))
 		.toLowerCase()
 		.replace(/\.(?:exe|cmd|bat|ps1)$/, '')
@@ -116,19 +127,16 @@ export function executableName(value) {
 /**
  * Recorre los segmentos de una orden (y las órdenes entre comillas que contienen, como
  * `pwsh -Command "..."` o `bash -c '...'`) siguiendo los `cd` para estimar el directorio de cada uno.
- * @param {string} command
- * @param {string} cwd
- * @param {(segment: { args: string[], cwd: string, name: string, words: string[] }) => void} visit
- * @param {number} [depth]
  */
-export function visitSegments(command, cwd, visit, depth = 0) {
+export function visitSegments(command: string, cwd: string, visit: (segment: Segment) => void, depth = 0) {
 	let current = cwd
 	for (const segment of splitSegments(command)) {
-		let start = 0
-		while (start < segment.length && (/^[A-Za-z_]\w*=/.test(segment[start].value) || PREFIXES.has(executableName(segment[start].value)))) start++
+		const first = segment.findIndex(({ value }) => !/^[A-Za-z_]\w*=/.test(value) && !PREFIXES.has(executableName(value)))
+		const start = first === -1 ? segment.length : first
 		const words = segment.slice(start).map((word) => word.value)
-		if (!words.length) continue
-		const name = executableName(words[0])
+		const [executable] = words
+		if (executable === undefined) continue
+		const name = executableName(executable)
 		if (CHANGE_DIRECTORY.has(name)) current = changeDirectory(current, words.slice(1))
 		else visit({ args: words.slice(1), cwd: current, name, words })
 		// Solo se analizan las cadenas que otra shell va a ejecutar; así un mensaje de commit o un `echo`
@@ -141,7 +149,7 @@ export function visitSegments(command, cwd, visit, depth = 0) {
 	}
 }
 
-function changeDirectory(cwd, args) {
+function changeDirectory(cwd: string, args: string[]) {
 	const target = args.find((arg) => !arg.startsWith('-'))
 	if (!target || target === '-') return cwd
 	if (target === '~') return homedir()

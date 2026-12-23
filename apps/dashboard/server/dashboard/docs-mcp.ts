@@ -1,6 +1,6 @@
 // The tools of the documentation of the MCP server (`mcp.ts`): Claude, with the change it has just
 // made at hand, documents it with the tools and the publication gate of the maintainer agent. The
-// work runs in a worker process (scripts/docs-worker.mjs).
+// work runs in a worker process (scripts/docs-worker.ts).
 import type { McpToolArguments } from '@meekojs/meeko/server'
 import type { RemoteReadTool, RemoteReply, RemoteRequest } from 'meeko-docs-content/agent/remote'
 import type * as v from 'valibot'

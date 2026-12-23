@@ -7,38 +7,31 @@ import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { existsSync, mkdirSync } from 'node:fs'
-import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-import { adminEnv, login, sessionHeaders, testAdmin } from './fixtures/auth.mjs'
+import { moduleLoader } from '../scripts/modules.ts'
+import { adminEnv, freePort, login, sessionHeaders, testAdmin } from './fixtures/auth.ts'
+import { textOf } from './support/page.ts'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 const screenshots = join(app, '.meeko', 'screenshots')
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-const url = process.env.DATABASE_URL
-
-async function port() {
-	const server = createNetServer().listen(0, '127.0.0.1')
-	await once(server, 'listening')
-	const value = server.address().port
-	await new Promise((done) => server.close(done))
-	return value
-}
+const url = process.env.DATABASE_URL ?? ''
 
 /** A UTC day `offset` days before today, as `YYYY-MM-DD`. */
-const day = (offset) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10)
+const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10)
 
 test('the metrics screen charts the views, ranks pages and searches, and reviews the comments', { skip: url ? false : 'DATABASE_URL is not set', timeout: 240_000 }, async (context) => {
 	const vite = await createServer({ root: app, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	const { createDatabase, migrate } = await vite.ssrLoadModule('meeko-docs-content/db')
+	const { createDatabase, migrate } = await moduleLoader(vite)('meeko-docs-content/db')
 	const schema = `dash_met_e2e_${process.pid}_${randomBytes(4).toString('hex')}`
 	const admin = createDatabase({ connectionString: url })
-	const cleanups = []
+	const cleanups: (() => unknown)[] = []
 	context.after(async () => {
 		for (const cleanup of cleanups.reverse()) await cleanup()
 		try {
@@ -71,11 +64,13 @@ test('the metrics screen charts the views, ranks pages and searches, and reviews
 			RETURNING id, comment`,
 		)
 	).rows.filter((row) => row.comment)
+	const [firstComment] = comments
+	assert.ok(firstComment, 'there is a comment to delete')
 
-	const httpPort = await port()
-	const hmrPort = await port()
+	const httpPort = await freePort()
+	const hmrPort = await freePort()
 	const account = await testAdmin()
-	const server = spawn(process.execPath, [cli, 'dev', app], {
+	const server = spawn('bun', ['--bun', cli, 'dev', app], {
 		cwd: app,
 		env: { ...process.env, ...adminEnv(account), DASHBOARD_DATABASE_SCHEMA: schema, PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
 		windowsHide: true,
@@ -104,37 +99,37 @@ test('the metrics screen charts the views, ranks pages and searches, and reviews
 	cleanups.push(() => browser.close())
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 	await login(page, origin, account)
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	mkdirSync(screenshots, { recursive: true })
 
 	try {
 		// The mutations of the comments need the dashboard's Origin.
 		for (const headers of [{}, { origin: 'null' }, { origin: 'https://otro.example' }]) {
-			const response = await fetch(`${origin}/_meeko/rpc/metrics/feedback/delete`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ id: comments[0].id }) })
+			const response = await fetch(`${origin}/_meeko/rpc/metrics/feedback/delete`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ id: firstComment.id }) })
 			assert.equal(response.status, 403, JSON.stringify(headers))
 		}
 
 		await page.goto(origin + '/metrics', { waitUntil: 'networkidle' })
 		assert.equal(await page.getByRole('link', { name: 'Métricas' }).getAttribute('aria-current'), 'page', 'the section of the header')
-		assert.equal((await page.getByRole('navigation', { name: 'Rango de fechas' }).locator('a[aria-current]').textContent()).trim(), '30 días')
+		assert.equal((await textOf(page.getByRole('navigation', { name: 'Rango de fechas' }).locator('a[aria-current]'))).trim(), '30 días')
 
 		// Totals, the chart (30 days, one column each) and its table.
 		const totals = page.getByRole('region', { name: 'Totales del rango' })
-		assert.match(await totals.textContent(), /53/)
-		assert.match(await totals.textContent(), /3 sin resultados/)
-		assert.match(await totals.textContent(), /50\s%\ssí/)
+		assert.match(await textOf(totals), /53/)
+		assert.match(await textOf(totals), /3 sin resultados/)
+		assert.match(await textOf(totals), /50\s%\ssí/)
 		const plot = page.getByRole('img', { name: /Vistas por día de Framework/ })
-		assert.match(await plot.getAttribute('aria-label'), /Máximo: 38/)
+		assert.match((await plot.getAttribute('aria-label')) ?? '', /Máximo: 38/)
 		assert.equal(await page.locator('.views-chart .column').count(), 30)
 		await plot.hover({ position: { x: 5, y: 100 } })
 		await page.locator('.views-chart .tooltip').waitFor()
 		await plot.focus()
 		await page.keyboard.press('End')
-		assert.match(await page.locator('.views-chart .tooltip').textContent(), /^\s*12\s+vistas/)
+		assert.match(await textOf(page.locator('.views-chart .tooltip')), /^\s*12\s+vistas/)
 		await page.keyboard.press('ArrowLeft')
 		await page.keyboard.press('ArrowLeft')
-		assert.match(await page.locator('.views-chart .tooltip').textContent(), /^\s*38\s+vistas/)
+		assert.match(await textOf(page.locator('.views-chart .tooltip')), /^\s*38\s+vistas/)
 		await page.getByText('Ver los valores como tabla').click()
 		assert.equal(await page.locator('.views-chart table tbody tr').count(), 30)
 
@@ -144,9 +139,9 @@ test('the metrics screen charts the views, ranks pages and searches, and reviews
 		const empty = page.getByRole('region', { name: 'Búsquedas sin resultados' })
 		assert.deepEqual(await empty.locator('.metrics-query').allTextContents(), ['nada parecido', 'otra cosa'])
 		const searches = page.getByRole('region', { name: 'Búsquedas más frecuentes', exact: true })
-		assert.match(await searches.locator('tbody tr').first().textContent(), /nada parecido\s*2\s*Ninguno/)
+		assert.match(await textOf(searches.locator('tbody tr').first()), /nada parecido\s*2\s*Ninguno/)
 		const helpful = page.getByRole('region', { name: '¿Te sirvió? por página' })
-		assert.match(await helpful.locator('tbody tr').first().textContent(), /\/docs\/signal\s*33\s*%\s*1 sí · 2 no\s*1/)
+		assert.match(await textOf(helpful.locator('tbody tr').first()), /\/docs\/signal\s*33\s*%\s*1 sí · 2 no\s*1/)
 		await page.screenshot({ path: join(screenshots, 'metrics-desktop.png'), fullPage: true })
 
 		// Comments: pending by default, filtered by answer and by page.
@@ -154,7 +149,7 @@ test('the metrics screen charts the views, ranks pages and searches, and reviews
 		assert.equal(await list.count(), 2)
 		await page.getByRole('radio', { name: 'Respondió no' }).click()
 		await page.waitForFunction(() => globalThis.document.querySelectorAll('.metrics-comment-items > li').length === 1)
-		assert.match(await list.first().textContent(), /Falta un ejemplo con effect\./)
+		assert.match(await textOf(list.first()), /Falta un ejemplo con effect\./)
 		await page.getByRole('radio', { name: 'Sí y no' }).click()
 		await page.locator('#comment-path').fill('api')
 		await page.waitForFunction(() => globalThis.document.querySelector('.metrics-comment-items')?.textContent?.includes('Muy clara') && globalThis.document.querySelectorAll('.metrics-comment-items > li').length === 1)
@@ -177,7 +172,7 @@ test('the metrics screen charts the views, ranks pages and searches, and reviews
 			.click()
 		const dialog = page.getByRole('dialog', { name: '¿Borrar este comentario?' })
 		await dialog.waitFor()
-		assert.match(await dialog.textContent(), /Falta un ejemplo con effect\./)
+		assert.match(await textOf(dialog), /Falta un ejemplo con effect\./)
 		await dialog.getByRole('button', { name: 'Cancelar' }).click()
 		await dialog.waitFor({ state: 'hidden' })
 		assert.equal((await db.query('SELECT count(*)::int AS count FROM docs_feedback WHERE id = $1', [comments[0].id])).rows[0].count, 1)
@@ -205,7 +200,7 @@ test('the metrics screen charts the views, ranks pages and searches, and reviews
 		await page.getByRole('link', { name: '7 días' }).click()
 		await page.waitForURL(/from=/)
 		await page.getByRole('navigation', { name: 'Rango de fechas' }).locator('a[aria-current]').filter({ hasText: '7 días' }).waitFor()
-		assert.match(await page.getByRole('region', { name: 'Totales del rango' }).textContent(), /50/)
+		assert.match(await textOf(page.getByRole('region', { name: 'Totales del rango' })), /50/)
 		await page.goto(`${origin}/metrics?from=${day(1)}&to=${day(5)}`, { waitUntil: 'networkidle' })
 		await page.getByRole('alert').filter({ hasText: 'No se pudieron cargar las métricas' }).waitFor()
 
@@ -219,7 +214,7 @@ test('the metrics screen charts the views, ranks pages and searches, and reviews
 		assert.doesNotMatch(html, /Invalid time value/)
 		await page.goto(broken, { waitUntil: 'networkidle' })
 		await page.getByRole('alert').filter({ hasText: 'El rango de fechas no es válido' }).first().waitFor()
-		assert.match(await page.locator('#comments-heading').locator('xpath=..').textContent(), /Rango no válido/)
+		assert.match(await textOf(page.locator('#comments-heading').locator('xpath=..')), /Rango no válido/)
 
 		// Reviewing, or reopening, the only comment of the last page shows the page that is left
 		// instead of an empty one without a pager.
@@ -228,7 +223,7 @@ test('the metrics screen charts the views, ranks pages and searches, and reviews
 			SELECT 'ui', '/buttons', false, 'Comentario ' || n, now() - n * interval '1 minute' FROM generate_series(1, 26) AS n`,
 		)
 		const pager = page.getByRole('navigation', { name: 'Páginas de comentarios' })
-		const lastOf = async (filter) => {
+		const lastOf = async (filter: string) => {
 			await pager.filter({ hasText: 'Página 1 de 2' }).waitFor()
 			await pager.getByRole('button', { name: 'Más antiguos' }).click()
 			await pager.filter({ hasText: 'Página 2 de 2' }).waitFor()

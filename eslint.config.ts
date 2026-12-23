@@ -195,7 +195,7 @@ export default defineEslint(
 	{
 		// Node scripts that also hold callbacks evaluated in a browser page (Playwright `evaluate`).
 		name: 'meeko/browser-automation',
-		files: ['packages/meeko/tests/fullstack-browser.mjs', 'packages/meeko/benchmarks/stability-baseline.mjs'],
+		files: ['packages/meeko/tests/fullstack-browser.ts', 'packages/meeko/benchmarks/stability-baseline.ts'],
 		languageOptions: { globals: { ...globals.node, ...globals.browser } },
 	},
 	{

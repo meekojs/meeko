@@ -1,6 +1,6 @@
 // bun run test:changed: ejecuta sólo las pruebas asociadas a los archivos editados.
 //
-// Uso: node scripts/test-changed.mjs [--base <ref>] [--list] [--no-build] [--timeout <segundos>] [rutas...]
+// Uso: bun scripts/test-changed.ts [--base <ref>] [--list] [--no-build] [--timeout <segundos>] [rutas...]
 //   (sin argumentos)  archivos cambiados respecto a HEAD: staged, unstaged y sin seguimiento.
 //   --base <ref>      compara con `git merge-base <ref> HEAD` (una rama entera).
 //   --list            sólo imprime qué ejecutaría.
@@ -27,11 +27,55 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, posix, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+export interface TestPackage {
+	name: string
+	dir: string
+	testDirectory: string
+	/** Ejecutor de pruebas y sus opciones: `['bun', 'test', '--isolate']`. */
+	runner: string[] | undefined
+	builds: boolean
+}
+
+export interface FileReason {
+	file: string
+	reason: string
+}
+
+export interface CappedFile {
+	file: string
+	count: number
+}
+
+/** Cada prueba con los motivos por los que se ejecuta, agrupadas por paquete. */
+export type TestRuns = Map<TestPackage, Map<string, Set<string>>>
+
+export interface ChangedMapping {
+	runs: TestRuns
+	skipped: FileReason[]
+	unmatched: FileReason[]
+	capped: CappedFile[]
+	packages: TestPackage[]
+}
+
+export interface Options {
+	base: string | undefined
+	list: boolean
+	build: boolean
+	timeout: number
+	maxTransitive: number
+	paths: string[]
+}
+
+interface PackageManifest {
+	name?: string
+	scripts?: { build?: string; test?: string }
+}
+
 /**
  * Mapa manual para casos que ni el grafo ni el nombre resuelven. Clave: ruta (o prefijo de carpeta
  * terminado en `/`) relativa a la raíz; valor: globs (`*` sólo en el nombre) de pruebas a ejecutar.
  */
-export const MANUAL_MAP = {
+export const MANUAL_MAP: Record<string, string[]> = {
 	'packages/meeko/src/cli.ts': ['packages/meeko/tests/cli*.test.ts'],
 	'packages/meeko/src/check.ts': ['packages/meeko/tests/check*.test.ts'],
 	'packages/meeko/src/build.ts': ['packages/meeko/tests/build*.test.ts'],
@@ -41,7 +85,7 @@ export const MANUAL_MAP = {
 
 const BUN_TEST = ['bun', 'test', '--timeout=120000', '--isolate']
 /** Runners que no se pueden leer del script `test`: el de meeko lo delega en `scripts/run-tests.ts`. */
-const RUNNER_OVERRIDES = { '@meekojs/meeko': BUN_TEST }
+const RUNNER_OVERRIDES: Record<string, string[]> = { '@meekojs/meeko': BUN_TEST }
 
 const GENERIC_STEMS = new Set(['index', 'types', 'utils', 'util', 'main', 'constants', 'shared', 'core', 'config', 'internal', 'src', 'app', 'tests'])
 const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.mjs', '.js', '.cjs']
@@ -49,13 +93,13 @@ const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', '.meeko', '.git', '
 const TEST_FILE = /\.test\.(?:ts|mjs)$/
 const E2E_FILE = /\.e2e\.[cm]?[jt]sx?$/
 
-const toPosix = (path) => path.split(sep).join('/')
+const toPosix = (path: string) => path.split(sep).join('/')
 
 /** Archivos (rutas relativas a `root`, con `/`) bajo `directory`, sin carpetas generadas. */
-function walk(root, directory, maxDepth = Infinity, depth = 0) {
+function walk(root: string, directory: string, maxDepth = Infinity, depth = 0): string[] {
 	const base = join(root, directory)
 	if (!existsSync(base)) return []
-	const files = []
+	const files: string[] = []
 	for (const entry of readdirSync(base, { withFileTypes: true })) {
 		if (entry.isDirectory()) {
 			if (SKIPPED_DIRECTORIES.has(entry.name) || depth >= maxDepth) continue
@@ -66,7 +110,7 @@ function walk(root, directory, maxDepth = Infinity, depth = 0) {
 }
 
 /** Tokens del ejecutor de un script `test`: `bun test --isolate ./tests/*.test.ts` → `['bun', 'test', '--isolate']`. */
-export function parseRunner(script) {
+export function parseRunner(script: string) {
 	for (const segment of script.split('&&')) {
 		const tokens = segment.trim().split(/\s+/)
 		const index = tokens[0] === 'bun' && tokens[1] === 'test' ? 1 : tokens.indexOf('--test')
@@ -81,15 +125,15 @@ export function parseRunner(script) {
 }
 
 /** Paquetes con pruebas: `packages/*` y `apps/*` con runner legible, más `scripts/` como paquete raíz. */
-export function discoverPackages(root) {
-	const packages = [{ name: '(scripts)', dir: '.', testDirectory: 'scripts', runner: BUN_TEST, builds: false }]
+export function discoverPackages(root: string): TestPackage[] {
+	const packages: TestPackage[] = [{ name: '(scripts)', dir: '.', testDirectory: 'scripts', runner: BUN_TEST, builds: false }]
 	for (const group of ['packages', 'apps']) {
 		if (!existsSync(join(root, group))) continue
 		for (const entry of readdirSync(join(root, group), { withFileTypes: true })) {
 			const manifest = join(root, group, entry.name, 'package.json')
 			if (!entry.isDirectory() || !existsSync(manifest)) continue
-			const metadata = JSON.parse(readFileSync(manifest, 'utf8'))
-			const runner = RUNNER_OVERRIDES[metadata.name] ?? (metadata.scripts?.test ? parseRunner(metadata.scripts.test) : undefined)
+			const metadata: PackageManifest = JSON.parse(readFileSync(manifest, 'utf8'))
+			const runner = RUNNER_OVERRIDES[metadata.name ?? ''] ?? (metadata.scripts?.test ? parseRunner(metadata.scripts.test) : undefined)
 			packages.push({ name: metadata.name ?? entry.name, dir: `${group}/${entry.name}`, testDirectory: `${group}/${entry.name}/tests`, runner, builds: Boolean(metadata.scripts?.build) })
 		}
 	}
@@ -97,14 +141,14 @@ export function discoverPackages(root) {
 }
 
 /** Imports relativos estáticos de un texto: `from './x'`, `import './x'`, `import('./x')`, `require('./x')`. */
-export function importsOf(text) {
-	const found = new Set()
-	for (const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)(['"])(\.{1,2}(?:\/[^'"\n]*)?)\1/g)) found.add(match[2])
+export function importsOf(text: string) {
+	const found = new Set<string>()
+	for (const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)(['"])(\.{1,2}(?:\/[^'"\n]*)?)\1/g)) found.add(match[2] ?? '')
 	return [...found]
 }
 
 /** Archivo de `files` al que apunta `specifier` desde `importer` (extensión `.js`→`.ts`, `.ts`, `.mjs`, `/index`). */
-export function resolveImport(specifier, importer, files) {
+export function resolveImport(specifier: string, importer: string, files: ReadonlySet<string>) {
 	const target = posix.normalize(posix.join(posix.dirname(importer), specifier))
 	const swapped = target.replace(/\.(?:js|mjs|cjs)$/, '')
 	const candidates = [target, ...SOURCE_EXTENSIONS.map((extension) => target + extension), ...SOURCE_EXTENSIONS.map((extension) => swapped + extension), ...SOURCE_EXTENSIONS.map((extension) => `${target}/index${extension}`)]
@@ -112,25 +156,25 @@ export function resolveImport(specifier, importer, files) {
 }
 
 /** Grafo inverso de imports: archivo → archivos que lo importan. Cubre `src/`, `tests/` y `scripts/` de cada paquete. */
-export function buildReverseGraph(root, packages) {
+export function buildReverseGraph(root: string, packages: TestPackage[]) {
 	const directories = new Set(packages.flatMap((pkg) => (pkg.dir === '.' ? ['scripts'] : [`${pkg.dir}/src`, `${pkg.dir}/tests`])))
 	const files = new Set([...directories].flatMap((directory) => walk(root, directory).filter((file) => SOURCE_EXTENSIONS.includes(posix.extname(file)))))
-	const reverse = new Map()
+	const reverse = new Map<string, Set<string>>()
 	for (const file of files) {
 		for (const specifier of importsOf(readFileSync(join(root, file), 'utf8'))) {
 			const imported = resolveImport(specifier, file, files)
 			if (!imported || imported === file) continue
-			if (!reverse.has(imported)) reverse.set(imported, new Set())
-			reverse.get(imported).add(file)
+			const importers = reverse.get(imported) ?? new Set<string>()
+			reverse.set(imported, importers.add(file))
 		}
 	}
 	return reverse
 }
 
 /** Pruebas ejecutables de cada paquete: `*.test.ts|mjs` de primer nivel (como los globs de sus scripts `test`), sin e2e. */
-function collectTests(root, packages) {
-	const tests = new Map()
-	const nested = new Set()
+function collectTests(root: string, packages: TestPackage[]) {
+	const tests = new Map<TestPackage, string[]>()
+	const nested = new Set<string>()
 	for (const pkg of packages) {
 		const all = walk(root, pkg.testDirectory).filter((file) => TEST_FILE.test(file) && !E2E_FILE.test(file))
 		const direct = all.filter((file) => posix.dirname(file) === pkg.testDirectory)
@@ -140,7 +184,7 @@ function collectTests(root, packages) {
 	return { tests, nested }
 }
 
-function globToRegExp(glob) {
+function globToRegExp(glob: string) {
 	return new RegExp(
 		`^${glob
 			.split('*')
@@ -150,32 +194,34 @@ function globToRegExp(glob) {
 }
 
 /** Nombre base en minúsculas sin ninguna extensión: `Counter.generated.ts` → `counter`. */
-function nameOf(file) {
-	return posix.basename(file).split('.')[0].toLowerCase()
+function nameOf(file: string) {
+	const [stem = ''] = posix.basename(file).split('.')
+	return stem.toLowerCase()
 }
 
-const usable = (stem) => stem.length >= 4 && !GENERIC_STEMS.has(stem)
+const usable = (stem: string) => stem.length >= 4 && !GENERIC_STEMS.has(stem)
 
 /**
  * Decide qué pruebas ejecutar para `changed` (rutas relativas a `root`).
  * Devuelve `{ runs: Map<paquete, Map<prueba, Set<motivo>>>, skipped, unmatched }`.
  */
-export function mapChanged(root, changed, { maxTransitive = 25 } = {}) {
+export function mapChanged(root: string, changed: string[], { maxTransitive = 25 }: { maxTransitive?: number } = {}): ChangedMapping {
 	const packages = discoverPackages(root)
 	const reverse = buildReverseGraph(root, packages)
 	const { tests, nested } = collectTests(root, packages)
-	const packageOf = (file) => packages.filter((pkg) => pkg.dir !== '.' && file.startsWith(`${pkg.dir}/`)).sort((a, b) => b.dir.length - a.dir.length)[0] ?? (file.startsWith('scripts/') ? packages[0] : undefined)
+	const packageOf = (file: string) => packages.filter((pkg) => pkg.dir !== '.' && file.startsWith(`${pkg.dir}/`)).sort((a, b) => b.dir.length - a.dir.length)[0] ?? (file.startsWith('scripts/') ? packages[0] : undefined)
 	const testToPackage = new Map([...tests].flatMap(([pkg, list]) => list.map((file) => [file, pkg])))
-	const runs = new Map()
-	const skipped = []
-	const unmatched = []
-	const capped = []
-	const add = (test, reason) => {
+	const runs: TestRuns = new Map()
+	const skipped: FileReason[] = []
+	const unmatched: FileReason[] = []
+	const capped: CappedFile[] = []
+	const add = (test: string, reason: string) => {
 		const pkg = testToPackage.get(test)
-		if (!pkg.runner) return false
-		if (!runs.has(pkg)) runs.set(pkg, new Map())
-		if (!runs.get(pkg).has(test)) runs.get(pkg).set(test, new Set())
-		runs.get(pkg).get(test).add(reason)
+		if (!pkg?.runner) return false
+		const tests = runs.get(pkg) ?? new Map<string, Set<string>>()
+		runs.set(pkg, tests)
+		const reasons = tests.get(test) ?? new Set<string>()
+		tests.set(test, reasons.add(reason))
 		return true
 	}
 
@@ -207,9 +253,9 @@ export function mapChanged(root, changed, { maxTransitive = 25 } = {}) {
 		// demasiados: un módulo central (config, utilidades) arrastraría casi toda la suite.
 		const seen = new Set([file])
 		const queue = [file]
-		const transitive = []
-		while (queue.length) {
-			const current = queue.shift()
+		const transitive: string[] = []
+		// El iterador también recorre lo que se añade a la cola mientras tanto.
+		for (const current of queue) {
 			for (const importer of reverse.get(current) ?? []) {
 				if (seen.has(importer)) continue
 				seen.add(importer)
@@ -244,26 +290,26 @@ export function mapChanged(root, changed, { maxTransitive = 25 } = {}) {
 }
 
 /** ¿Alguna de las pruebas lee el `dist` del paquete? */
-export function needsBuild(root, tests) {
+export function needsBuild(root: string, tests: string[]) {
 	return tests.some((test) => /\bdist\//.test(readFileSync(join(root, test), 'utf8')))
 }
 
-function git(root, ...args) {
+function git(root: string, ...args: string[]) {
 	const result = spawnSync('git', ['--no-optional-locks', ...args], { cwd: root, encoding: 'utf8', windowsHide: true })
 	if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr.trim()}`)
 	return result.stdout.split('\n').filter(Boolean)
 }
 
 /** Archivos cambiados respecto a HEAD (o al merge-base con `base`), más los sin seguimiento. */
-export function changedFiles(root, base) {
-	const from = base ? git(root, 'merge-base', base, 'HEAD')[0] : 'HEAD'
+export function changedFiles(root: string, base?: string) {
+	const [from = 'HEAD'] = base ? git(root, 'merge-base', base, 'HEAD') : []
 	return [...new Set([...git(root, 'diff', '--name-only', from), ...git(root, 'ls-files', '--others', '--exclude-standard', '--', '.')])].sort()
 }
 
-export function parseArguments(argv) {
-	const options = { base: undefined, list: false, build: true, timeout: 600, maxTransitive: 25, paths: [] }
+export function parseArguments(argv: string[]): Options {
+	const options: Options = { base: undefined, list: false, build: true, timeout: 600, maxTransitive: 25, paths: [] }
 	for (let index = 0; index < argv.length; index++) {
-		const argument = argv[index]
+		const argument = argv[index] ?? ''
 		if (argument === '--list') options.list = true
 		else if (argument === '--no-build') options.build = false
 		else if (argument === '--base') options.base = argv[++index]
@@ -277,12 +323,12 @@ export function parseArguments(argv) {
 	return options
 }
 
-function describe(runs, skipped, unmatched, capped, root, withBuild) {
+function describe({ runs, skipped, unmatched, capped }: ChangedMapping, root: string, withBuild: boolean) {
 	const lines = ['Pruebas a ejecutar:']
 	if (!runs.size) lines.push('  (ninguna)')
 	for (const [pkg, map] of runs) {
 		const build = pkg.builds && needsBuild(root, [...map.keys()])
-		lines.push(`  ${pkg.dir === '.' ? 'scripts' : pkg.dir} [${pkg.runner.join(' ')}]${build && withBuild ? ' (construye dist antes)' : ''}`)
+		lines.push(`  ${pkg.dir === '.' ? 'scripts' : pkg.dir} [${pkg.runner?.join(' ')}]${build && withBuild ? ' (construye dist antes)' : ''}`)
 		for (const [test, reasons] of map) lines.push(`    ${relative(pkg.dir === '.' ? '' : pkg.dir, test) || test}  <- ${[...reasons][0]}${reasons.size > 1 ? ` (+${reasons.size - 1})` : ''}`)
 	}
 	if (capped.length) lines.push('Dependientes transitivos omitidos por ser demasiados (--max-transitive):', ...capped.map(({ file, count }) => `  ${file}  (${count} pruebas)`))
@@ -291,7 +337,7 @@ function describe(runs, skipped, unmatched, capped, root, withBuild) {
 	return lines
 }
 
-function run(command, args, cwd, timeoutSeconds) {
+function run(command: string, args: string[], cwd: string, timeoutSeconds: number) {
 	const result = spawnSync(command, args, {
 		cwd,
 		stdio: 'inherit',
@@ -301,24 +347,26 @@ function run(command, args, cwd, timeoutSeconds) {
 		killSignal: 'SIGKILL',
 		env: { ...process.env, NODE_OPTIONS: [process.env.NODE_OPTIONS, '--max-old-space-size=8192'].filter(Boolean).join(' ') },
 	})
-	if (result.error) {
-		console.error(`  ${command}: ${result.error.code === 'ETIMEDOUT' ? `tiempo agotado (${timeoutSeconds} s)` : result.error.message}`)
+	const error: NodeJS.ErrnoException | undefined = result.error
+	if (error) {
+		console.error(`  ${command}: ${error.code === 'ETIMEDOUT' ? `tiempo agotado (${timeoutSeconds} s)` : error.message}`)
 		return 1
 	}
 	return result.status ?? 1
 }
 
-export async function main(argv = process.argv.slice(2), root = resolve(dirname(fileURLToPath(import.meta.url)), '..')) {
+export async function main(argv: string[] = process.argv.slice(2), root: string = resolve(dirname(fileURLToPath(import.meta.url)), '..')) {
 	const options = parseArguments(argv)
 	const changed = options.paths.length ? [...new Set(options.paths.map((path) => toPosix(relative(root, resolve(path)))))].sort() : changedFiles(root, options.base)
 	console.log(`Archivos cambiados (${changed.length})${options.base ? ` respecto a ${options.base}` : ''}`)
 	if (!changed.length) return 0
-	const { runs, skipped, unmatched, capped } = mapChanged(root, changed, { maxTransitive: options.maxTransitive })
-	console.log(describe(runs, skipped, unmatched, capped, root, options.build).join('\n'))
+	const mapping = mapChanged(root, changed, { maxTransitive: options.maxTransitive })
+	const { runs, skipped, unmatched } = mapping
+	console.log(describe(mapping, root, options.build).join('\n'))
 	if (options.list) return 0
 
-	const failures = []
-	const executed = []
+	const failures: string[] = []
+	const executed: { label: string; count: number; status: number }[] = []
 	for (const [pkg, map] of runs) {
 		const cwd = join(root, pkg.dir)
 		// `./`: sin él, `bun test` toma la ruta como un filtro.
@@ -331,8 +379,8 @@ export async function main(argv = process.argv.slice(2), root = resolve(dirname(
 				continue
 			}
 		}
-		const [command, ...rest] = pkg.runner
-		console.log(`\n> ${label}: ${pkg.runner.join(' ')} ${files.length} archivo(s)`)
+		const [command = '', ...rest] = pkg.runner ?? []
+		console.log(`\n> ${label}: ${pkg.runner?.join(' ')} ${files.length} archivo(s)`)
 		const status = run(command === 'bun' ? process.execPath : command, [...rest, ...files], cwd, options.timeout)
 		executed.push({ label, count: files.length, status })
 		if (status !== 0) failures.push(label)
@@ -348,8 +396,8 @@ export async function main(argv = process.argv.slice(2), root = resolve(dirname(
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-	process.exitCode = await main().catch((error) => {
-		console.error(error.message)
+	process.exitCode = await main().catch((error: unknown) => {
+		console.error(error instanceof Error ? error.message : error)
 		return 1
 	})
 }

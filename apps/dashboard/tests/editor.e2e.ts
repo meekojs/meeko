@@ -13,27 +13,24 @@ import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
+import { chromium, type Locator, type Page } from 'playwright-core'
 import { createServer } from 'vite'
 
-import { adminEnv, login, sessionHeaders, testAdmin } from './fixtures/auth.mjs'
+import { type LoadModule, moduleLoader } from '../scripts/modules.ts'
+import { adminEnv, freePort, login, sessionHeaders, testAdmin } from './fixtures/auth.ts'
+
+declare global {
+	// Set by the hostile draft of the test if its script ran.
+	var __pwned: number | undefined
+}
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-const url = process.env.DATABASE_URL
-
-async function port() {
-	const server = createNetServer().listen(0, '127.0.0.1')
-	await once(server, 'listening')
-	const value = server.address().port
-	await new Promise((done) => server.close(done))
-	return value
-}
+const url = process.env.DATABASE_URL ?? ''
 
 // The guide and the reference page live only in the database (the repository has no docs/ pages): they
 // are written here, as the documents that the dashboard edits.
@@ -46,7 +43,7 @@ const olderTitle = '# Cambios (versión antigua)'
  * The temporary schema: two documents of the database, the changelog that Git owns with a revision
  * written from an older Git, and two tiny snapshots.
  */
-async function seed(load, schema) {
+async function seed(load: LoadModule, schema: string) {
 	const { createDatabase, createRevision, getSource, importSources, migrate } = await load('meeko-docs-content/db')
 	const { publishSnapshot } = await load('meeko-docs-content/snapshots')
 	const { readGitFile } = await load('meeko-docs-content/content/repository')
@@ -68,17 +65,18 @@ async function seed(load, schema) {
 			['site'],
 		)
 		await db.query("UPDATE docs_sources SET origin = 'database' WHERE site = 'site' AND source_file <> $1", [changelogFile])
-		const ids = {}
-		for (const [key, path] of [
-			['doctor', '/docs/doctor'],
-			['signal', '/docs/reference/signal'],
-			['changelog', '/docs/changelog'],
-		])
-			ids[key] = (await getSource(db, { site: 'site', path })).id
-		await createRevision(db, { sourceId: ids.changelog, markdown: `${older}\nLínea de la revisión antigua.\n`, author: 'e2e', note: 'escrita sobre un Git antiguo' })
-		ids.first = await publishSnapshot([{ path: '/docs', payload: { title: 'uno' } }], { db, publishedBy: 'e2e' })
-		ids.second = await publishSnapshot([{ path: '/docs', payload: { title: 'dos' } }], { db, publishedBy: 'e2e' })
-		return { ids }
+		const sourceId = async (path: string) => {
+			const source = await getSource(db, { site: 'site', path })
+			assert.ok(source, path)
+			return source.id
+		}
+		const doctorId = await sourceId('/docs/doctor')
+		const signal = await sourceId('/docs/reference/signal')
+		const changelog = await sourceId('/docs/changelog')
+		await createRevision(db, { sourceId: changelog, markdown: `${older}\nLínea de la revisión antigua.\n`, author: 'e2e', note: 'escrita sobre un Git antiguo' })
+		const first = await publishSnapshot([{ path: '/docs', payload: { title: 'uno' } }], { db, publishedBy: 'e2e' })
+		const second = await publishSnapshot([{ path: '/docs', payload: { title: 'dos' } }], { db, publishedBy: 'e2e' })
+		return { ids: { doctor: doctorId, signal, changelog, first, second } }
 	} finally {
 		await db.end()
 	}
@@ -86,11 +84,11 @@ async function seed(load, schema) {
 
 test('edit a source with its preview, save the draft and publish it; rejections, export, conflicts and a retried publication', { skip: url ? false : 'DATABASE_URL is not set', timeout: 420_000 }, async (context) => {
 	const vite = await createServer({ root: app, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	const load = (id) => vite.ssrLoadModule(id)
+	const load = moduleLoader(vite)
 	const { createDatabase } = await load('meeko-docs-content/db')
 	const { activateSnapshot } = await load('meeko-docs-content/snapshots')
 	const schema = `dash_e2e_${process.pid}_${randomBytes(4).toString('hex')}`
-	const cleanups = []
+	const cleanups: (() => unknown)[] = []
 	context.after(async () => {
 		for (const cleanup of cleanups.reverse()) await cleanup()
 		const admin = createDatabase({ connectionString: url })
@@ -103,10 +101,10 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	})
 	const { ids } = await seed(load, schema)
 
-	const httpPort = await port()
-	const hmrPort = await port()
+	const httpPort = await freePort()
+	const hmrPort = await freePort()
 	const account = await testAdmin('E2E')
-	const server = spawn(process.execPath, [cli, 'dev', app], {
+	const server = spawn('bun', ['--bun', cli, 'dev', app], {
 		cwd: app,
 		env: { ...process.env, ...adminEnv(account), DASHBOARD_DATABASE_SCHEMA: schema, PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
 		windowsHide: true,
@@ -135,7 +133,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	cleanups.push(() => browser.close())
 	const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })
 	await login(page, origin, account)
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	page.on('console', (message) => {
 		// With the URL of a failed resource, so an unexpected one says what it was.
@@ -148,7 +146,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 			.catch((error) => {
 				throw new Error([error.message, page.url(), ...errors].join('\n'))
 			})
-	const status = (text) => page.getByRole('status').filter({ hasText: text }).waitFor({ timeout: 60_000 })
+	const status = (text: string | RegExp) => page.getByRole('status').filter({ hasText: text }).waitFor({ timeout: 60_000 })
 	// The two faces of UIMarkdownEditor: Crepe, and the text area of the code mode.
 	const crepe = page.locator('.ui-markdown-editor .ProseMirror')
 	const editor = page.locator('#draft-markdown')
@@ -162,13 +160,17 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		await crepe.waitFor({ timeout: 60_000 })
 	}
 	/** Puts the caret at the end of the first element of a kind, with a real click and a real key. */
-	const caretAtEndOf = async (locator) => {
+	const caretAtEndOf = async (locator: Locator) => {
 		await locator.scrollIntoViewIfNeeded()
 		await locator.click()
 		// `End` stops at the end of the visual line, and an Enter there would split a wrapped paragraph.
-		await locator.evaluate((element) => globalThis.getSelection().collapse(element, element.childNodes.length))
+		await locator.evaluate((element) => {
+			const selection = globalThis.getSelection()
+			if (!selection) throw new Error('the page has no selection')
+			selection.collapse(element, element.childNodes.length)
+		})
 		// ProseMirror reads the selection of the page some frames after the focus, with no signal outside: a key
-		// before that would go to its previous caret. markdown-editor.e2e.mjs of @meekojs/ui waits the same.
+		// before that would go to its previous caret. markdown-editor.e2e.ts of @meekojs/ui waits the same.
 		await page.waitForTimeout(150)
 	}
 	// The preview is the document of a sandboxed iframe: its content is read through the frame.
@@ -198,19 +200,20 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		const fonts = body.ownerDocument.fonts
 		// Geist is the whole font plus one face per unicode-range; these are the ones that cover the text.
 		const needed = await fonts.load('1rem "Geist Variable"', 'Diagnóstico')
-		return { origin: body.ownerDocument.defaultView.origin, faces: needed.map((face) => face.status), family: globalThis.getComputedStyle(body).fontFamily }
+		return { origin: body.ownerDocument.defaultView?.origin, faces: needed.map((face) => face.status), family: globalThis.getComputedStyle(body).fontFamily }
 	})
 	assert.deepEqual(geist.faces, ['loaded', 'loaded'], JSON.stringify(geist))
 	assert.equal(geist.origin, 'null')
 	assert.match(geist.family, /^"?Geist Variable/)
 	const dressed = await preview.evaluate((body) => {
 		const heading = body.querySelector('h1')
+		if (!heading) throw new Error('the preview has no heading')
 		return { text: globalThis.getComputedStyle(body).color, heading: globalThis.getComputedStyle(heading).color, background: globalThis.getComputedStyle(body).backgroundColor, weight: globalThis.getComputedStyle(heading).fontWeight }
 	})
 	const tokens = await page.evaluate(() => {
 		const probe = globalThis.document.createElement('div')
 		globalThis.document.body.append(probe)
-		const read = (property, value) => {
+		const read = (property: string, value: string) => {
 			probe.style.setProperty(property, value)
 			return globalThis.getComputedStyle(probe).getPropertyValue(property)
 		}
@@ -387,7 +390,8 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await crepe.waitFor({ timeout: 60_000 })
 	assert.equal(await crepe.getByText('source-hash').count(), 0)
 	assert.equal(await crepe.locator('hr').first().count(), 0, 'its delimiters are not a rule of the editor')
-	const [, referenceHead, referenceBody] = /^(---\n[\s\S]*?\n---\n\s*)([\s\S]*)$/.exec(reference)
+	const [, referenceHead, referenceBody] = /^(---\n[\s\S]*?\n---\n\s*)([\s\S]*)$/.exec(reference) ?? []
+	assert.ok(referenceHead !== undefined && referenceBody !== undefined, 'the reference page has a frontmatter')
 	await page.locator('#draft-frontmatter summary').click()
 	assert.equal(await page.getByLabel('title', { exact: true }).inputValue(), 'signal')
 	assert.equal(await page.getByLabel('since', { exact: true }).inputValue(), '1.0.0')
@@ -405,14 +409,16 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	const { getRevision } = await load('meeko-docs-content/db')
 	const reader = createDatabase({ connectionString: url, searchPath: schema })
 	try {
-		const stored = (await getRevision(reader, fromCrepe)).markdown
+		const revision = await getRevision(reader, fromCrepe)
+		assert.ok(revision, `revision ${fromCrepe}`)
+		const stored = revision.markdown
 		assert.equal(stored.startsWith(referenceHead), true, 'the frontmatter is the same')
 		const before = reference.split('\n')
 		const after = stored.split('\n')
 		assert.equal(after.length, before.length)
 		const changedLines = after.filter((line, index) => line !== before[index])
 		assert.equal(changedLines.length, 1, changedLines.join('\n'))
-		assert.ok(changedLines[0].endsWith(' Con Crepe.'))
+		assert.ok(changedLines[0]?.endsWith(' Con Crepe.'))
 	} finally {
 		await reader.end()
 	}
@@ -438,7 +444,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await brokenWarning.getByRole('button', { name: /^Línea \d+$/ }).click()
 	await editor.waitFor()
 	assert.equal(await editor.evaluate((element) => element === globalThis.document.activeElement), true, 'the caret goes to the code')
-	assert.equal(await editor.evaluate((element) => element.value.slice(element.selectionStart, element.selectionEnd)), broken)
+	assert.equal(await editor.evaluate((element: HTMLTextAreaElement) => element.value.slice(element.selectionStart, element.selectionEnd)), broken)
 	await editor.fill(referenceBody)
 	await status('Sin cambios todavía')
 
@@ -502,7 +508,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		.filter({ hasText: `Over the active snapshot #${ids.second}` })
 		.waitFor({ timeout: 120_000 })
 		.catch(async (error) => {
-			const text = async (selector) => ((await page.locator(selector).allTextContents()).join(' | ') || '(none)').replace(/\s+/g, ' ')
+			const text = async (selector: string) => ((await page.locator(selector).allTextContents()).join(' | ') || '(none)').replace(/\s+/g, ' ')
 			throw new Error([error.message, `failure: ${await text('[role="alert"]')}`, `job: ${await text('[role="log"]')}`, `server: ${logs.slice(-1500)}`].join(' // '))
 		})
 	// The rollback commits while the publication renders, in the temporary schema.
@@ -516,7 +522,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		.getByText('Otro cambio se publicó mientras tanto')
 		.waitFor({ timeout: 180_000 })
 		.catch(async (error) => {
-			const text = async (selector) => ((await page.locator(selector).allTextContents()).join(' | ') || '(none)').replace(/\s+/g, ' ')
+			const text = async (selector: string) => ((await page.locator(selector).allTextContents()).join(' | ') || '(none)').replace(/\s+/g, ' ')
 			throw new Error([error.message, `notice: ${await text('[role="status"]')}`, `failure: ${await text('[role="alert"]')}`, `job: ${await text('[role="log"]')}`].join(' // '))
 		})
 	await page.reload({ waitUntil: 'networkidle' })
@@ -531,7 +537,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		.first()
 		.waitFor({ timeout: 180_000 })
 		.catch(async (error) => {
-			const text = async (selector) => ((await page.locator(selector).allTextContents()).join(' | ') || '(none)').replace(/\s+/g, ' ')
+			const text = async (selector: string) => ((await page.locator(selector).allTextContents()).join(' | ') || '(none)').replace(/\s+/g, ' ')
 			throw new Error([error.message, `notice: ${await text('[role="status"]')}`, `failure: ${await text('[role="alert"]')}`, `job: ${await text('[role="log"]')}`, `server:\n${logs}`].join('\n'))
 		})
 	await page.getByText(/incluye todas las revisiones publicadas/).waitFor({ timeout: 30_000 })
@@ -568,7 +574,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await hydrated()
 	await crepe.waitFor({ timeout: 60_000 })
 	// The surface is the last box of the editor, under its bar and its notice.
-	const box = async (target) => target.locator('.ui-markdown-editor > div:last-child').boundingBox()
+	const box = async (target: Page) => target.locator('.ui-markdown-editor > div:last-child').boundingBox()
 	const hydratedBox = await box(page)
 	const noScript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 }, storageState: await page.context().storageState() })
 	const firstPaint = await noScript.newPage()
@@ -599,7 +605,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 
 	// Without its own Origin, no action runs: absent, `null` (a sandboxed or opaque document) or
 	// another site. Meeko checks the Origin before the session, so these are 403 even without one.
-	const send = (rpc, body, headers = {}) => fetch(`${origin}/_meeko/rpc/${rpc}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
+	const send = (rpc: string, body: object, headers: Record<string, string> = {}) => fetch(`${origin}/_meeko/rpc/${rpc}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
 	for (const [rpc, body] of [
 		['revisions/save', { sourceId: ids.doctor, markdown: '# x', author: 'evil' }],
 		['revisions/publish', { id: draft }],
@@ -609,7 +615,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		['preview/render', { sourceId: ids.doctor, markdown: '# x' }],
 		['snapshots/activate', { id: ids.first }],
 		['jobs/start', { kind: 'health' }],
-	]) {
+	] as const) {
 		for (const headers of [{}, { origin: 'null' }, { origin: 'https://evil.example' }]) {
 			const refused = await send(rpc, body, headers)
 			assert.equal(refused.status, 403, `${rpc} with Origin ${headers.origin ?? '(none)'}`)
@@ -645,7 +651,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await crepe.waitFor({ timeout: 60_000 })
 	await codeMode()
 	// Typing 900 kB through fill() takes longer than the test allows: set it as one input.
-	await editor.evaluate((element, value) => {
+	await editor.evaluate((element: HTMLTextAreaElement, value) => {
 		element.value = value
 		element.dispatchEvent(new Event('input', { bubbles: true }))
 	}, over)

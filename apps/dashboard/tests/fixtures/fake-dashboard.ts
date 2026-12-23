@@ -1,6 +1,6 @@
 // A dashboard process with the real JobRunner and PreviewRunner, whose children are the fixtures:
 // it starts a job and a preview, prints both pids and waits for the test to kill it. With
-// `unguarded`, the job does not use scripts/parent-guard.mjs, to show what the guard prevents.
+// `unguarded`, the job does not use scripts/parent-guard.ts, to show what the guard prevents.
 import { fileURLToPath } from 'node:url'
 
 import { JobRunner } from '../../server/dashboard/jobs'
@@ -8,8 +8,8 @@ import { PreviewRunner } from '../../server/dashboard/preview'
 
 const fixtures = fileURLToPath(new URL('./', import.meta.url))
 const env = process.argv.includes('unguarded') ? { FIXTURE_UNGUARDED: '1' } : {}
-const jobs = new JobRunner({ script: `${fixtures}sleepy-job.mjs`, cwd: fixtures, env })
-const preview = new PreviewRunner({ script: `${fixtures}echo-worker.mjs`, cwd: fixtures, env })
+const jobs = new JobRunner({ script: `${fixtures}sleepy-job.ts`, cwd: fixtures, env })
+const preview = new PreviewRunner({ script: `${fixtures}echo-worker.ts`, cwd: fixtures, env })
 
 jobs.start({ kind: 'import' })
 await preview.render({ file: 'docs/doctor.md', kind: 'guide', markdown: 'hola' })

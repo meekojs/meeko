@@ -1,38 +1,43 @@
+import type { Page } from 'playwright-core'
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { launchBrowser } from './helpers/browser.mjs'
-import { startDemo } from './helpers/demo.mjs'
+import { launchBrowser } from './helpers/browser.ts'
+import { startDemo } from './helpers/demo.ts'
 
 // 82% of the browser's 16px plus 0.2vw, between 100% and 137.5%.
-const expected = [
+const expected: [width: number, height: number, root: number][] = [
 	[390, 844, 16],
 	[1440, 900, 16],
 	[2560, 1440, 18.24],
 	[3840, 2160, 20.8],
 ]
 
-const measure = (page) =>
+const measure = (page: Page) =>
 	page.evaluate(() => {
-		const size = (element) => Number.parseFloat(globalThis.getComputedStyle(element).fontSize)
+		const size = (element: Element) => Number.parseFloat(globalThis.getComputedStyle(element).fontSize)
 		const root = size(globalThis.document.documentElement)
 		const prose = globalThis.document.querySelector('.meeko-ui-prose')
-		const text = prose.querySelector(':scope > p')
+		const text = prose?.querySelector(':scope > p')
+		const body = globalThis.document.querySelector('main')?.parentElement?.parentElement
+		// The bar of the site header, the first <header> of the page.
+		const header = globalThis.document.querySelector('header > div')
+		if (!text || !body || !header) throw new Error('the page has no prose, main or header')
 		const character = globalThis.document.createElement('span')
 		character.style.cssText = 'position: absolute; visibility: hidden; width: 75ch'
 		text.append(character)
 		const measure75 = character.getBoundingClientRect().width
 		character.remove()
-		const visible = (selector) => [...globalThis.document.querySelectorAll(selector)].find((element) => element.getBoundingClientRect().width > 0)
+		const visible = (selector: string) => [...globalThis.document.querySelectorAll(selector)].find((element) => element.getBoundingClientRect().width > 0)
 		const link = visible('#docs-navigation nav a')
 		return {
 			root,
 			// Without the gutter that the base keeps for a classic scrollbar, which is not page.
 			available: globalThis.document.body.getBoundingClientRect().width,
 			overflow: globalThis.document.documentElement.scrollWidth > globalThis.innerWidth,
-			body: globalThis.document.querySelector('main').parentElement.parentElement.getBoundingClientRect().width,
-			// The bar of the site header, the first <header> of the page.
-			header: globalThis.document.querySelector('header > div').getBoundingClientRect().width,
+			body: body.getBoundingClientRect().width,
+			header: header.getBoundingClientRect().width,
 			prose: size(text),
 			textWidth: text.getBoundingClientRect().width,
 			measure75,
@@ -64,7 +69,7 @@ test('the root grows with the screen, and everything in rem with it, without a h
 test('a page title is 3xl with tight tracking at every width, in UIPageHeader and in UIProse; a landing keeps its own', { timeout: 180_000 }, async (context) => {
 	const { browser, origin } = await startDemo(context)
 	const page = await browser.newPage()
-	const title = (selector) =>
+	const title = (selector: string) =>
 		page
 			.locator(selector)
 			.first()
@@ -81,7 +86,9 @@ test('a page title is 3xl with tight tracking at every width, in UIPageHeader an
 			prose.className = 'meeko-ui-prose'
 			prose.id = 'title-probe'
 			prose.innerHTML = '<h1>Título</h1>'
-			globalThis.document.querySelector('main').append(prose)
+			const main = globalThis.document.querySelector('main')
+			if (!main) throw new Error('the page has no main')
+			main.append(prose)
 		})
 		// The first h1 of <main> is that of its UIPageHeader.
 		for (const selector of ['main h1', '#title-probe h1']) {
@@ -106,7 +113,7 @@ test("the scale starts from the reader's font size, on every screen", { timeout:
 		[390, 844, 20],
 		[1440, 900, 20],
 		[3840, 2160, 24.08],
-	]) {
+	] as const) {
 		await page.setViewportSize({ width, height })
 		await page.goto(origin + '/installation', { waitUntil: 'networkidle' })
 		const sizes = await measure(page)

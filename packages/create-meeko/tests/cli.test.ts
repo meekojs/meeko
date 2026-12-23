@@ -20,7 +20,7 @@ const { version } = JSON.parse(await readFile(join(installed, 'package.json'), '
 
 let folders = 0
 /** Runs the CLI in a new empty folder, as `npm create meeko` would, without a terminal. */
-async function create(args, userAgent) {
+async function create(args: readonly string[], userAgent?: string) {
 	const cwd = join(scratch, String(folders++))
 	await mkdir(cwd)
 	const env = { ...process.env, npm_config_user_agent: userAgent ?? '' }
@@ -79,11 +79,12 @@ test('refuses a directory that holds other files and leaves them untouched', asy
 	assert.ok(!existsSync(join(cwd, 'mi-app', 'package.json')))
 })
 
-for (const [args, message] of [
+const refused: readonly (readonly [args: readonly string[], message: RegExp])[] = [
 	[['mi-app', '--template', 'x'], /Unknown option '--template'/],
 	[['mi-app', 'otra'], /sobra otra/],
 	[['mi-app', '--deploy', 'fly'], /destino desconocido en --deploy: fly/],
-]) {
+]
+for (const [args, message] of refused) {
 	test(`rejects ${args.join(' ')} with a usage error and creates nothing`, async () => {
 		const { cwd, code, stderr } = await create(args)
 

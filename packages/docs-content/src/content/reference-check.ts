@@ -1,5 +1,5 @@
 // The rules the written pages of the API reference follow, checked against the package and the
-// taxonomy: what `apps/meeko/tests/reference.test.mjs` asserted when the pages were files of the
+// taxonomy: what `apps/meeko/tests/reference.test.ts` asserted when the pages were files of the
 // repository. The pages live in the database now, so the check is a function of the current source
 // context that the health report and the gate of the agent run over the documents they hold.
 import type TS from '@typescript/typescript6'

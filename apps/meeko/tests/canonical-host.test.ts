@@ -8,7 +8,7 @@ import middleware, { canonicalHostRedirect } from '../server/middleware/00-canon
 const env = { SITE_CANONICAL_ORIGIN: 'https://meekojs.com' }
 
 /** A request to `url` with `headers`; `Host` is the URL's host unless `headers` sets it. */
-function request(url, headers = {}) {
+function request(url: string, headers: Record<string, string> = {}) {
 	return new Request(url, { headers: { host: new URL(url).host, ...headers } })
 }
 
@@ -30,6 +30,7 @@ test('the Host header decides, with any case, port or final dot, not the rebased
 
 test('a path that starts with // stays on the canonical origin', () => {
 	const location = canonicalHostRedirect(request('https://www.meekojs.com//evil.example/x'), env)?.headers.get('location')
+	assert.ok(location)
 	assert.equal(new URL(location).origin, 'https://meekojs.com')
 	assert.equal(location, 'https://meekojs.com//evil.example/x')
 })
@@ -48,7 +49,7 @@ test('an origin with a path, query or another protocol is an error', () => {
 })
 
 test('X-Forwarded-Host counts only with MEEKO_TRUST_PROXY, from the outermost trusted proxy', () => {
-	const forwarded = (value, trust) =>
+	const forwarded = (value: string, trust: string | undefined) =>
 		canonicalHostRedirect(request('http://meeko-site:4173/docs', { host: 'meeko-site:4173', 'x-forwarded-host': value }), {
 			...env,
 			...(trust === undefined ? {} : { MEEKO_TRUST_PROXY: trust }),

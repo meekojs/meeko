@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { planVerification } from './verify-prepared.mjs'
+import { planVerification } from './verify-prepared.ts'
 
-const commands = (shard) => planVerification(shard).map((args) => args.join(' '))
+const commands = (shard?: string) => planVerification(shard).map((args) => args.join(' '))
 
 test('without a shard it runs the whole verification', () => {
 	assert.deepEqual(commands(undefined), ['run test:scripts', 'run design:check', 'run skill:check', 'run --filter @meekojs/meeko verify:prepared'])

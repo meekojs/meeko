@@ -14,21 +14,22 @@ const outdir = join(root, 'dist')
 const config = existsSync(join(root, 'tsconfig.build.json')) ? 'tsconfig.build.json' : 'tsconfig.json'
 const requireFromPackage = createRequire(join(root, 'package.json'))
 const compilerPackage = requireFromPackage.resolve('typescript/package.json')
-const compilerMetadata = JSON.parse(await readFile(compilerPackage, 'utf8'))
+/** What is read from the `package.json` of TypeScript. */
+const compilerMetadata: { bin: { tsc: string; tsc6?: string } | { tsc?: undefined; tsc6: string } } = JSON.parse(await readFile(compilerPackage, 'utf8'))
 const compiler = resolve(dirname(compilerPackage), compilerMetadata.bin.tsc ?? compilerMetadata.bin.tsc6)
 
-async function filesIn(directory) {
+async function filesIn(directory: string): Promise<string[]> {
 	const entries = await readdir(directory, { withFileTypes: true })
 	return (await Promise.all(entries.map((entry) => (entry.isDirectory() ? filesIn(join(directory, entry.name)) : [join(directory, entry.name)])))).flat()
 }
 
-function sourceFor(specifier, importer) {
+function sourceFor(specifier: string, importer: string) {
 	if (!specifier.startsWith('.')) return
 	const path = resolve(dirname(importer), specifier.replace(/\.js$/, '.ts'))
 	return [path, `${path}.ts`, join(path, 'index.ts')].find((candidate) => candidate.endsWith('.ts') && existsSync(candidate))
 }
 
-function outputSpecifier(specifier, importer) {
+function outputSpecifier(specifier: string, importer: string) {
 	const source = sourceFor(specifier, importer)
 	if (!source) return
 	const path = relative(dirname(importer), source).split(sep).join('/').replace(/\.ts$/, '.js')
@@ -87,8 +88,8 @@ for (const file of (await filesIn(building)).filter((file) => file.endsWith('.d.
 	const sourceFile = join(sourceRoot, relative(building, file).replace(/\.d\.ts$/, '.ts'))
 	const text = await readFile(file, 'utf8')
 	const ast = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
-	const edits = []
-	function visit(node) {
+	const edits: { start: number; end: number; replacement: string }[] = []
+	function visit(node: ts.Node) {
 		if (ts.isStringLiteral(node) && (((ts.isImportDeclaration(node.parent) || ts.isExportDeclaration(node.parent)) && node.parent.moduleSpecifier === node) || (ts.isLiteralTypeNode(node.parent) && ts.isImportTypeNode(node.parent.parent)) || (ts.isModuleDeclaration(node.parent) && node.text.startsWith('.')))) {
 			const replacement = outputSpecifier(node.text, sourceFile)
 			if (replacement) edits.push({ start: node.getStart(ast) + 1, end: node.end - 1, replacement })
@@ -102,7 +103,7 @@ for (const file of (await filesIn(building)).filter((file) => file.endsWith('.d.
 }
 
 /** Removes empty directories below `directory`, leaves first; `directory` itself stays. Returns whether it ended up empty. */
-async function pruneEmptyDirectories(directory) {
+async function pruneEmptyDirectories(directory: string): Promise<boolean> {
 	let empty = true
 	for (const entry of await readdir(directory, { withFileTypes: true })) {
 		const path = join(directory, entry.name)
@@ -113,12 +114,13 @@ async function pruneEmptyDirectories(directory) {
 }
 
 /** Windows refuses a rename over a file that something holds open for a moment. */
-async function moveWithRetries(from, to) {
+async function moveWithRetries(from: string, to: string): Promise<void> {
 	for (let attempt = 0; ; attempt++) {
 		try {
 			return await rename(from, to)
 		} catch (error) {
-			if (!['EPERM', 'EBUSY', 'EACCES'].includes(error.code)) throw error
+			const code = error instanceof Error && 'code' in error ? String(error.code) : ''
+			if (!['EPERM', 'EBUSY', 'EACCES'].includes(code)) throw error
 			if (attempt >= 10) return writeFile(to, await readFile(from))
 			await new Promise((done) => setTimeout(done, 50 * (attempt + 1)))
 		}

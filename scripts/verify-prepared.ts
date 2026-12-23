@@ -7,7 +7,7 @@
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { commandSpec, nodeOptions } from './process-utils.mjs'
+import { commandSpec, nodeOptions } from './process-utils.ts'
 
 /** Pasos de la parte que no depende del shard, en el orden de `bun run verify`. */
 const sharedSteps = [
@@ -22,10 +22,10 @@ const coreTests = ['run', '--filter', '@meekojs/meeko', 'test:prepared']
 
 /**
  * Los comandos `bun` de un shard, en orden.
- * @param {string | undefined} shard `índice/total` de `MEEKO_TEST_SHARD`, o `undefined` para todo.
- * @returns {string[][]} Argumentos de cada llamada a `bun`.
+ * @param shard `índice/total` de `MEEKO_TEST_SHARD`, o `undefined` para todo.
+ * @returns Argumentos de cada llamada a `bun`.
  */
-export function planVerification(shard) {
+export function planVerification(shard: string | undefined): string[][] {
 	if (shard === undefined || shard === '') return [...sharedSteps, coreVerification]
 	const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard)
 	if (!match || Number(match[1]) > Number(match[2])) throw new Error('MEEKO_TEST_SHARD must have the form index/total, with 1 <= index <= total')

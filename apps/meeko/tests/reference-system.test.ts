@@ -2,19 +2,22 @@ import assert from 'node:assert/strict'
 import { dirname, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { createServer } from 'vite'
+import { createServer, type ViteDevServer } from 'vite'
+
+import { type ContentModules, moduleLoader } from '../scripts/content.ts'
 
 const site = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-let vite
-let reference
-let api
-let apiGroups
+let vite: ViteDevServer | undefined
+let reference: ContentModules['meeko-docs-content/content/reference']
+let api: ContentModules['meeko-docs-content/content/api']
+let apiGroups: ContentModules['meeko-docs-content/content/api-groups']
 
 before(async () => {
 	vite = await createServer({ root: site, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	reference = await vite.ssrLoadModule('meeko-docs-content/content/reference')
-	api = await vite.ssrLoadModule('meeko-docs-content/content/api')
-	apiGroups = await vite.ssrLoadModule('meeko-docs-content/content/api-groups')
+	const load = moduleLoader(vite)
+	reference = await load('meeko-docs-content/content/reference')
+	api = await load('meeko-docs-content/content/api')
+	apiGroups = await load('meeko-docs-content/content/api-groups')
 })
 
 after(async () => {

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { parseCodexAgent, renderClaudeAgent, syncAgents } from './sync-agents.mjs'
+import { parseCodexAgent, renderClaudeAgent, syncAgents } from './sync-agents.ts'
 
 test('parses the TOML subset used by Codex agents', () => {
 	const agent = parseCodexAgent('\n# comment\nname = "demo"\ndescription = "Uses \\"quotes\\" and \\u00e9"\n\ndeveloper_instructions = """\nLine one\nLine \\\n   two\n"""\n', 'demo.toml')
@@ -23,7 +23,7 @@ test('rejects unsupported or incomplete definitions', () => {
 
 test('renders a Claude subagent with escaped YAML frontmatter', () => {
 	const output = renderClaudeAgent({ description: 'Say "hi": now', developer_instructions: '\nBody\n\n', name: 'demo' }, 'demo.toml')
-	assert.equal(output, '---\n# Generado por scripts/sync-agents.mjs desde .codex/agents/demo.toml; no lo edites a mano.\nname: "demo"\ndescription: "Say \\"hi\\": now"\n---\n\nBody\n')
+	assert.equal(output, '---\n# Generado por scripts/sync-agents.ts desde .codex/agents/demo.toml; no lo edites a mano.\nname: "demo"\ndescription: "Say \\"hi\\": now"\n---\n\nBody\n')
 })
 
 test('syncs, checks and prunes only generated agents', async () => {
@@ -33,7 +33,7 @@ test('syncs, checks and prunes only generated agents', async () => {
 		await mkdir(join(root, '.claude/agents'), { recursive: true })
 		await writeFile(join(root, '.codex/agents/demo.toml'), 'name = "demo"\ndescription = "d"\ndeveloper_instructions = """\nBody\n"""\n')
 		await writeFile(join(root, '.claude/agents/manual.md'), '---\nname: manual\n---\n')
-		await writeFile(join(root, '.claude/agents/old.md'), '---\n# Generado por scripts/sync-agents.mjs desde .codex/agents/old.toml\n---\n')
+		await writeFile(join(root, '.claude/agents/old.md'), '---\n# Generado por scripts/sync-agents.ts desde .codex/agents/old.toml\n---\n')
 
 		assert.deepEqual((await syncAgents({ check: true, root })).sort(), [join('.claude/agents', 'demo.md'), join('.claude/agents', 'old.md')])
 		await syncAgents({ root })
@@ -52,7 +52,7 @@ test('a repository without Codex agents is in sync and prunes the generated ones
 		assert.deepEqual(await syncAgents({ check: true, root }), [])
 		await mkdir(join(root, '.claude/agents'), { recursive: true })
 		await writeFile(join(root, '.claude/agents/manual.md'), '---\nname: manual\n---\n')
-		await writeFile(join(root, '.claude/agents/old.md'), '---\n# Generado por scripts/sync-agents.mjs desde .codex/agents/old.toml\n---\n')
+		await writeFile(join(root, '.claude/agents/old.md'), '---\n# Generado por scripts/sync-agents.ts desde .codex/agents/old.toml\n---\n')
 
 		assert.deepEqual(await syncAgents({ check: true, root }), [join('.claude/agents', 'old.md')])
 		await syncAgents({ root })

@@ -11,15 +11,24 @@ import { once } from 'node:events'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
-import test from 'node:test'
+import test, { type TestContext } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
+import { type Browser, chromium, type Page } from 'playwright-core'
 import { createServer } from 'vite'
+
+import { moduleLoader } from '../scripts/content.ts'
+
+declare global {
+	var __e2eDocument: string | undefined
+	var __violations: string[]
+	var __article: { node: Element; heading: Element | null; html: string; changes: number }
+}
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-const url = process.env.DATABASE_URL
+/** Empty without a database: the tests are then skipped. */
+const url = process.env.DATABASE_URL ?? ''
 const guide = '/docs/framework'
 const other = '/docs/api'
 const article = 'main article[data-pagefind-body]'
@@ -28,22 +37,24 @@ const payloadScript = /<script id="meeko-payload" type="application\/json">([^<]
 async function port() {
 	const server = createNetServer().listen(0, '127.0.0.1')
 	await once(server, 'listening')
-	const value = server.address().port
+	const address = server.address()
+	assert.ok(address && typeof address === 'object')
+	const value = address.port
 	await new Promise((done) => server.close(done))
 	return value
 }
 
 /** The connection string of `url` with `schema` as its search path, for the server under test. */
-function inSchema(schema) {
+function inSchema(schema: string) {
 	const target = new URL(url)
 	target.searchParams.set('options', `-c search_path=${schema}`)
 	return target.href
 }
 
 /** A temporary schema with a copy of the active snapshot, dropped when the test ends. */
-async function temporarySnapshot(context) {
+async function temporarySnapshot(context: TestContext) {
 	const vite = await createServer({ root: app, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	const { createDatabase, migrate } = await vite.ssrLoadModule('meeko-docs-content/db')
+	const { createDatabase, migrate } = await moduleLoader(vite)('meeko-docs-content/db')
 	const schema = `guide_e2e_${process.pid}_${randomBytes(4).toString('hex')}`
 	const admin = createDatabase({ connectionString: url })
 	const db = createDatabase({ connectionString: url, searchPath: schema })
@@ -64,11 +75,11 @@ async function temporarySnapshot(context) {
 }
 
 /** Starts the app with `command` (`dev`, or `start` for the built output) and stops it when the test ends. */
-async function serve(context, command, schema) {
+async function serve(context: TestContext, command: 'dev' | 'start', schema: string) {
 	const httpPort = await port()
 	const hmrPort = await port()
-	const [executable, args] = command === 'dev' ? [process.execPath, [cli, 'dev', app]] : ['bun', ['.meeko/output/bun/index.js']]
-	const server = spawn(executable, args, {
+	const args = command === 'dev' ? ['--bun', cli, 'dev', app] : ['.meeko/output/bun/index.js']
+	const server = spawn('bun', args, {
 		cwd: app,
 		env: { ...process.env, DATABASE_URL: inSchema(schema), DOCS_MODERATION_TTL_MS: '300', PORT: String(httpPort), MEEKO_PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
 		windowsHide: true,
@@ -99,11 +110,11 @@ async function serve(context, command, schema) {
  * A page that records what happens to the article from the moment the parser ends, before Meeko's
  * deferred module runs: its first heading and its content, and every change to them.
  */
-async function watchedPage(browser, context) {
+async function watchedPage(browser: Browser, context: TestContext) {
 	const browserContext = await browser.newContext({ viewport: { width: 1440, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'] })
 	context.after(() => browserContext.close())
 	const page = await browserContext.newPage()
-	const problems = []
+	const problems: string[] = []
 	page.on('pageerror', (error) => problems.push(error.message))
 	page.on('console', (message) => {
 		const text = message.text()
@@ -125,7 +136,7 @@ async function watchedPage(browser, context) {
 }
 
 /** Hydration, over once the network is idle, kept every node of the article and wrote nothing. */
-async function assertAdopted(page, label) {
+async function assertAdopted(page: Page, label: string) {
 	const result = await page.evaluate((selector) => {
 		const { node, heading, html, changes } = globalThis.__article
 		return { sameNode: globalThis.document.querySelector(selector) === node, sameHeading: node.querySelector('h2') === heading, sameHtml: node.innerHTML === html, changes, length: html.length }
@@ -138,7 +149,7 @@ async function assertAdopted(page, label) {
  * The article of the page ends up showing what a navigation payload of `path` says. Through the history the address
  * changes before the content arrives, so it waits for the article and not only for the address.
  */
-async function assertArticleOf(page, path, label) {
+async function assertArticleOf(page: Page, path: string, label: string) {
 	await page.waitForFunction((target) => globalThis.location.pathname === target, path)
 	const same = await page.evaluate(
 		async ({ path, selector, timeout }) => {
@@ -157,7 +168,7 @@ async function assertArticleOf(page, path, label) {
 }
 
 /** Everything a reader does on a guide; `page` starts on no page at all. */
-async function readerJourney(page, problems, base, label) {
+async function readerJourney(page: Page, problems: string[], base: string, label: string) {
 	await page.goto(base + guide, { waitUntil: 'networkidle' })
 	await assertAdopted(page, label)
 	await page.evaluate(() => {
@@ -167,6 +178,7 @@ async function readerJourney(page, problems, base, label) {
 	// The table of contents and its anchors, which the browser resolves in the adopted HTML.
 	const entry = page.locator('div:has(> main) ~ aside nav a').nth(2)
 	const anchor = await entry.getAttribute('href')
+	assert.ok(anchor, `${label}: the entry links an anchor`)
 	await entry.click()
 	await page.waitForFunction((hash) => globalThis.location.hash === hash, anchor)
 	const heading = page.locator(`${article} [id="${decodeURIComponent(anchor.slice(1))}"]`)
@@ -222,7 +234,8 @@ test('production: the HTML travels once and every feature of a guide still works
 
 	const response = await fetch(base + guide, { headers: { accept: 'text/html' } })
 	const documentHtml = await response.text()
-	const payload = payloadScript.exec(documentHtml)[1]
+	const payload = payloadScript.exec(documentHtml)?.[1]
+	assert.ok(payload, 'the document has the payload')
 	assert.ok(payload.length < documentHtml.length / 20, `the payload (${payload.length}) is a small part of the document (${documentHtml.length})`)
 	const identities = JSON.parse(payload).documentHtml
 	assert.equal(identities.length, 1, 'the document names the value it left out')
@@ -233,8 +246,9 @@ test('production: the HTML travels once and every feature of a guide still works
 	// Nothing new in the policy: the payload is a data block, and scripts stay without unsafe-inline.
 	const scripts = response.headers
 		.get('content-security-policy')
-		.split(';')
+		?.split(';')
 		.find((directive) => directive.trim().startsWith('script-src'))
+	assert.ok(scripts, 'the policy has script-src')
 	assert.ok(!scripts.includes("'unsafe-inline'"), scripts)
 
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
@@ -305,10 +319,10 @@ test('meeko dev: hydration, every feature of a guide and a hot update that reads
 	await page.evaluate(() => {
 		globalThis.__e2eDocument = 'same'
 	})
-	assert.equal(await page.evaluate(() => JSON.parse(globalThis.document.getElementById('meeko-payload').textContent).props.data.written.body), '<!--meeko:document-html:0-->')
+	assert.equal(await page.evaluate(() => JSON.parse(globalThis.document.getElementById('meeko-payload')?.textContent ?? '').props.data.written.body), '<!--meeko:document-html:0-->')
 	const file = join(app, 'app/components/ReferenceArticle.meeko')
 	const original = readFileSync(file, 'utf8')
-	const requests = []
+	const requests: string[] = []
 	page.on('request', (request) => {
 		if (request.headers().accept === 'application/meeko+json') requests.push(new URL(request.url()).pathname)
 	})
@@ -323,7 +337,7 @@ test('meeko dev: hydration, every feature of a guide and a hot update that reads
 				const payload = await (await fetch(path, { headers: { accept: 'application/meeko+json' } })).json()
 				const holder = globalThis.document.createElement('template')
 				holder.innerHTML = payload.props.data.written.body
-				return holder.innerHTML === globalThis.document.querySelector(selector).innerHTML
+				return holder.innerHTML === globalThis.document.querySelector(selector)?.innerHTML
 			},
 			{ path: reference, selector: body },
 		)

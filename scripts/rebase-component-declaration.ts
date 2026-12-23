@@ -3,10 +3,10 @@ import { dirname, relative, resolve } from 'node:path'
 import ts from 'typescript'
 
 /** Relocates generated declaration imports while retaining the component's original .meeko imports. */
-export function rebaseComponentDeclaration(text, generatedFile, destinationFile) {
+export function rebaseComponentDeclaration(text: string, generatedFile: string, destinationFile: string) {
 	const source = ts.createSourceFile(generatedFile, text, ts.ScriptTarget.Latest, true)
-	const edits = []
-	function visit(node) {
+	const edits: { start: number; end: number; replacement: string }[] = []
+	function visit(node: ts.Node) {
 		if (ts.isStringLiteral(node) && (((ts.isImportDeclaration(node.parent) || ts.isExportDeclaration(node.parent)) && node.parent.moduleSpecifier === node) || (ts.isLiteralTypeNode(node.parent) && ts.isImportTypeNode(node.parent.parent)) || (ts.isModuleDeclaration(node.parent) && node.text.startsWith('.')))) {
 			const specifier = node.text
 			// generateTypes leaves .meeko imports relative to the original component, next to destinationFile.

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { childEnv, commandSpec, lastLine, leafName, legacyArguments, nodeOptions, removeTemporaryDirectory, run, runMain, shellArgument, StepError, withTemporaryDirectory } from './process-utils.mjs'
+import { childEnv, commandSpec, lastLine, leafName, legacyArguments, nodeOptions, removeTemporaryDirectory, run, runMain, shellArgument, StepError, withTemporaryDirectory } from './process-utils.ts'
 
 test('quotes only the arguments cmd.exe would split or interpret', () => {
 	assert.equal(shellArgument('plain'), 'plain')
@@ -66,7 +66,7 @@ test('fails when the executable does not exist', () => {
 test('removes the temporary directory when the work succeeds and when it fails', async () => {
 	const base = mkdtempSync(join(tmpdir(), 'meeko-utils-test-'))
 	try {
-		let created
+		let created = ''
 		const result = await withTemporaryDirectory({ prefix: 'ok-', base }, (directory) => {
 			created = directory
 			writeFileSync(join(directory, 'file.txt'), 'x')
@@ -111,8 +111,8 @@ test('refuses to remove a directory outside its base', () => {
 
 test('the entry point reports a failed step on stderr and sets exit code 1', async (context) => {
 	const previous = process.exitCode
-	const messages = []
-	context.mock.method(console, 'error', (message) => messages.push(message))
+	const messages: unknown[] = []
+	context.mock.method(console, 'error', (message: unknown) => messages.push(message))
 	await runMain(() => {
 		throw new StepError('Falló el paso.')
 	})

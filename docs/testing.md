@@ -12,7 +12,7 @@ No ejecutes la suite completa de un paquete, `bun run test`, `bun run verify`, `
 
 ## Cómo escribirlas
 
-- Se escriben con `node:test` y `node:assert`, nunca con `bun:test`: las ejecuta `bun test`, y las del núcleo también Node. Las pruebas unitarias se llaman `*.test.ts` o `*.test.mjs`; los escenarios de navegador, `*.e2e.ts` o `*.e2e.mjs`.
+- Se escriben con `node:test` y `node:assert`, nunca con `bun:test`: las ejecuta `bun test`, y las del núcleo también Node. Las pruebas unitarias se llaman `*.test.ts`; los escenarios de navegador, `*.e2e.ts`.
 - Añade regresiones de comportamiento: un error corregido lleva la prueba que lo reproduce.
 - Un cambio del compilador cubre SSR, hidratación, actualizaciones y liberación de recursos cuando corresponda.
 - Un proyecto Meeko con `node:test` usa `node --import @meekojs/meeko/test-loader --test <archivos>`: resuelve imports sin extensión, de directorio y los alias del proyecto (código en `packages/meeko/src/test-loader/`).

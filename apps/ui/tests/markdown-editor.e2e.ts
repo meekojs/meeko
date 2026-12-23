@@ -7,12 +7,12 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 /** Every file of a folder, recursively. */
-async function filesIn(directory) {
+async function filesIn(directory: string): Promise<string[]> {
 	const entries = await readdir(directory, { withFileTypes: true })
 	return (await Promise.all(entries.map((entry) => (entry.isDirectory() ? filesIn(join(directory, entry.name)) : [join(directory, entry.name)])))).flat()
 }
 
-async function builtFiles(directory) {
+async function builtFiles(directory: string) {
 	const output = fileURLToPath(new URL(directory, import.meta.url))
 	assert.ok((await stat(output)).isDirectory(), directory + ' was built')
 	const files = (await filesIn(output)).filter((file) => /\.(?:m?js|css)$/.test(file))

@@ -4,6 +4,10 @@
 // 2. with DOCS_METRICS=off, nothing is counted and the widget is not shown;
 // 3. against a temporary schema (dropped at the end), views (an alias counts as its page), the
 //    local filter once it settles and «¿Te sirvió?» land in that schema. Skipped without DATABASE_URL.
+import type * as DocsDb from 'meeko-docs-content/db'
+import type { TestContext } from 'node:test'
+import type { Request } from 'playwright-core'
+
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -23,16 +27,18 @@ const unreachable = 'postgresql://nobody:secret-e2e@127.0.0.1:9/none'
 async function port() {
 	const server = createNetServer().listen(0, '127.0.0.1')
 	await once(server, 'listening')
-	const value = server.address().port
+	const address = server.address()
+	assert.ok(address && typeof address === 'object', 'a TCP address')
+	const value = address.port
 	await new Promise((done) => server.close(done))
 	return value
 }
 
 /** Starts `meeko dev` with `env`, waits for its home page and for its log to be quiet for 3 s. */
-async function start(context, env) {
+async function start(context: TestContext, env: NodeJS.ProcessEnv) {
 	const httpPort = await port()
 	const hmrPort = await port()
-	const server = spawn(process.execPath, [cli, 'dev', app], {
+	const server = spawn('bun', ['--bun', cli, 'dev', app], {
 		cwd: app,
 		env: { ...process.env, DOCS_METRICS: 'all', ...env, PORT: String(httpPort), MEEKO_PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
 		windowsHide: true,
@@ -63,14 +69,14 @@ async function start(context, env) {
 	return state
 }
 
-async function launch(context) {
+async function launch(context: TestContext) {
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
 	context.after(() => browser.close())
 	return browser
 }
 
 /** Waits until `read` returns a truthy value, or fails with `message`. */
-async function until(read, message, timeout = 15_000) {
+async function until<T>(read: () => T | Promise<T>, message: string, timeout = 15_000) {
 	const started = Date.now()
 	while (true) {
 		const value = await read()
@@ -84,11 +90,11 @@ test('with a database that does not answer, the pages and the widget keep workin
 	const server = await start(context, { DATABASE_URL: unreachable })
 	const browser = await launch(context)
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
-	const beacons = []
+	const beacons: Request[] = []
 	page.on('request', (request) => request.url().endsWith('/api/docs/views') && beacons.push(request))
-	for (const route of ['/messages', '/plurals']) assert.equal((await page.goto(server.base + route, { waitUntil: 'networkidle' })).status(), 200, route)
+	for (const route of ['/messages', '/plurals']) assert.equal((await page.goto(server.base + route, { waitUntil: 'networkidle' }))?.status(), 200, route)
 	await until(() => beacons.length >= 2, 'a beacon per page')
 	const widget = page.locator('#docs-feedback')
 	await widget.getByRole('button', { name: 'Sí' }).click()
@@ -101,7 +107,7 @@ test('with a database that does not answer, the pages and the widget keep workin
 	await noScript.goto(server.base + '/messages')
 	await noScript.locator('#docs-feedback').getByRole('button', { name: 'No' }).click()
 	await noScript.waitForURL(`${server.base}/messages#docs-feedback`)
-	assert.match(await noScript.locator('#docs-feedback').textContent(), /Gracias por tu respuesta/)
+	assert.match((await noScript.locator('#docs-feedback').textContent()) ?? '', /Gracias por tu respuesta/)
 
 	await until(() => /\[docs-metrics\] cannot store a metric \(ECONNREFUSED\)/.test(server.logs), 'the failure is logged')
 	assert.equal(server.logs.match(/\[docs-metrics\] cannot store/g)?.length, 1, 'logged once')
@@ -113,7 +119,7 @@ test('with DOCS_METRICS=off nothing is counted and the widget is not shown', { t
 	const server = await start(context, { DATABASE_URL: unreachable, DOCS_METRICS: 'off' })
 	const browser = await launch(context)
 	const page = await browser.newPage()
-	const collected = []
+	const collected: string[] = []
 	page.on('request', (request) => request.url().includes('/api/docs/') && collected.push(request.url()))
 	await page.goto(server.base + '/plurals', { waitUntil: 'networkidle' })
 	await page.locator('#docs-search').fill('plurales')
@@ -128,7 +134,7 @@ test('an automated browser is an evident bot: it sends no beacon unless DOCS_MET
 	const server = await start(context, { DATABASE_URL: unreachable, DOCS_METRICS: '' })
 	const browser = await launch(context)
 	const page = await browser.newPage()
-	const collected = []
+	const collected: string[] = []
 	page.on('request', (request) => request.url().includes('/api/docs/') && collected.push(request.url()))
 	await page.goto(server.base + '/plurals', { waitUntil: 'networkidle' })
 	assert.equal(await page.evaluate(() => globalThis.navigator.webdriver), true)
@@ -143,8 +149,9 @@ if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvF
 const url = process.env.DATABASE_URL
 
 test('views, the local filter and «¿Te sirvió?» land in the database', { skip: url ? false : 'DATABASE_URL is not set', timeout: 240_000 }, async (context) => {
+	assert.ok(url)
 	const vite = await createServer({ root: app, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	const { createDatabase, migrate } = await vite.ssrLoadModule('meeko-docs-content/db')
+	const { createDatabase, migrate } = (await vite.ssrLoadModule('meeko-docs-content/db')) as typeof DocsDb
 	const schema = `i18n_e2e_${process.pid}_${randomBytes(4).toString('hex')}`
 	const admin = createDatabase({ connectionString: url })
 	const db = createDatabase({ connectionString: url, searchPath: schema })
@@ -166,7 +173,7 @@ test('views, the local filter and «¿Te sirvió?» land in the database', { ski
 
 	const browser = await launch(context)
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	await page.goto(server.base + '/plurals', { waitUntil: 'networkidle' })
 	await page.goto(server.base + '/en/playground', { waitUntil: 'networkidle' })
@@ -192,14 +199,14 @@ test('views, the local filter and «¿Te sirvió?» land in the database', { ski
 	// Equivalent URLs, as a client could send them: an encoded segment, repeated slashes and an alias
 	// with them count as the canonical page of the navigation; nothing else is stored.
 	const agent = await page.evaluate(() => globalThis.navigator.userAgent)
-	const post = (path, body) => fetch(server.base + path, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': agent, origin: server.base }, body: JSON.stringify(body) })
+	const post = (path: string, body: object) => fetch(server.base + path, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': agent, origin: server.base }, body: JSON.stringify(body) })
 	const before = await views()
 	for (const path of ['/%70lurals', '//plurals/', '/en//playground', '/%65n/%70layground', '/en//nada']) assert.equal((await post('/api/docs/views', { path })).status, 204, path)
 	assert.deepEqual(await views(), { ...before, '/plurals': before['/plurals'] + 2, '/playground': before['/playground'] + 2 })
 	assert.deepEqual(await (await post('/api/docs/feedback', { path: '/en//playground', helpful: false })).json(), { saved: true })
 	assert.deepEqual((await db.query('SELECT path, helpful, locale FROM docs_feedback ORDER BY id DESC LIMIT 1')).rows, [{ path: '/playground', helpful: false, locale: 'en' }])
 	// /en/… counts as English without the prefix; the Arabic demo counts as the Spanish page.
-	const localeViews = async (locale) => (await db.query("SELECT coalesce(sum(views), 0)::int AS views FROM docs_page_views WHERE site = 'i18n' AND path = '/playground' AND locale = $1", [locale])).rows[0].views
+	const localeViews = async (locale: string) => (await db.query("SELECT coalesce(sum(views), 0)::int AS views FROM docs_page_views WHERE site = 'i18n' AND path = '/playground' AND locale = $1", [locale])).rows[0].views
 	const [spanish, english] = [await localeViews('es'), await localeViews('en')]
 	assert.ok(english >= 3, `English views of /playground: ${english}`)
 	assert.equal((await post('/api/docs/views', { path: '/ar/playground' })).status, 204)

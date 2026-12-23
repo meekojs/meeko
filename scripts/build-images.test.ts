@@ -26,7 +26,7 @@ exit 0
 chmodSync(join(folder, 'docker'), 0o755)
 
 /** Runs the script with the fake docker and returns what it did. */
-function run(args, env = {}) {
+function run(args: string[], env: Record<string, string> = {}) {
 	const log = join(folder, `log-${Math.random().toString(36).slice(2)}`)
 	writeFileSync(log, '')
 	const output = join(folder, `output-${Math.random().toString(36).slice(2)}`)
@@ -43,10 +43,10 @@ describe('deploy/build-images.sh layer cache', { skip: process.platform === 'win
 		const { builds, status } = run(['--push', 'ghcr.io/x/y', 'meeko'])
 		assert.equal(status, 0)
 		assert.equal(builds.length, 1)
-		assert.doesNotMatch(builds[0], /--cache-/)
+		assert.doesNotMatch(builds[0]!, /--cache-/)
 	})
 
-	for (const [name, args, env, expected] of [
+	const cacheCases: [string, string[], Record<string, string>, string[]][] = [
 		['validating only reads the cache of the target', ['content'], {}, ['--cache-from type=registry,ref=ghcr.io/x/cache:content']],
 		['publishing without IMAGE_CACHE_WRITE only reads it', ['--push', 'p', 'content'], {}, ['--cache-from type=registry,ref=ghcr.io/x/cache:content']],
 		[
@@ -56,13 +56,14 @@ describe('deploy/build-images.sh layer cache', { skip: process.platform === 'win
 			['--cache-from type=registry,ref=ghcr.io/x/cache:content', '--cache-to type=registry,ref=ghcr.io/x/cache:content,mode=max,ignore-error=true'],
 		],
 		['validating never writes it, even when asked', ['content'], { IMAGE_CACHE_WRITE: 'true' }, ['--cache-from type=registry,ref=ghcr.io/x/cache:content']],
-	]) {
+	]
+	for (const [name, args, env, expected] of cacheCases) {
 		test(name, () => {
 			const { builds, status } = run(args, { IMAGE_CACHE: 'ghcr.io/x/cache', ...env })
 			assert.equal(status, 0)
 			assert.equal(builds.length, 1)
-			for (const flag of expected) assert.ok(builds[0].includes(flag), `${flag} in ${builds[0]}`)
-			assert.equal(builds[0].includes('--cache-to'), expected.length > 1)
+			for (const flag of expected) assert.ok(builds[0]!.includes(flag), `${flag} in ${builds[0]}`)
+			assert.equal(builds[0]!.includes('--cache-to'), expected.length > 1)
 		})
 	}
 

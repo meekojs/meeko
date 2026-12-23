@@ -3,24 +3,24 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
 
-import { copyIncludedFiles, findMainCheckout } from './setup-worktree.mjs'
+import { copyIncludedFiles, findMainCheckout } from './setup-worktree.ts'
 
-function write(root, file, content) {
+function write(root: string, file: string, content: string) {
 	mkdirSync(dirname(join(root, file)), { recursive: true })
 	writeFileSync(join(root, file), content)
 }
 
 /** Crea un repositorio con un worktree enlazado y lo borra al terminar la prueba. */
-function createRepository(t) {
+function createRepository(t: TestContext) {
 	// La variante nativa amplía los nombres cortos de Windows (RUNNER~1), como hace git.
 	const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'meeko-setup-worktree-')))
 	t.after(() => rmSync(root, { force: true, recursive: true }))
 	const main = join(root, 'main')
 	const worktree = join(root, 'linked')
 	write(main, '.worktreeinclude', '# comentario\n\n/apps/*/.env\n')
-	const git = (...args) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd: main, stdio: 'pipe' })
+	const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd: main, stdio: 'pipe' })
 	git('init')
 	git('add', '.')
 	git('commit', '-m', 'init')

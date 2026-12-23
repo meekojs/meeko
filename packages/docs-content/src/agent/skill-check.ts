@@ -1,9 +1,9 @@
 // The text rules of the agent skill (`plugins/meeko/skills/meeko`): what a hand-written file must
 // keep so the skill does not fall behind the framework. The publication gate of the documentation
-// agent applies them to its proposals, and `scripts/skill-check.mjs` applies them to the files of the
+// agent applies them to its proposals, and `scripts/skill-check.ts` applies them to the files of the
 // repository, so both read the version and the diagnostic codes the same way.
 //
-// `scripts/skill-check.mjs` is plain JavaScript that Node runs without a build and imports this file
+// `scripts/skill-check.ts` is plain JavaScript that Node runs without a build and imports this file
 // as it is (Node strips the types): keep it free of imports and of syntax that needs a transform,
 // such as enums or parameter properties.
 

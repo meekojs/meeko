@@ -11,11 +11,17 @@ const root = mkdtempSync(join(tmpdir(), 'meeko-git-guard-'))
 for (const directory of ['.git', 'node_modules/pkg', 'packages/app/node_modules', 'packages/app/src']) mkdirSync(join(root, directory), { recursive: true })
 after(() => rmSync(root, { force: true, recursive: true }))
 
+interface HookOptions {
+	cwd?: string
+	env?: Record<string, string>
+	tool?: string
+}
+
 /**
  * Ejecuta un hook como lo hace Claude Code: JSON de PreToolUse por stdin y decisión por stdout.
  * @returns {string | null} motivo del bloqueo o `null` si la orden se permite
  */
-function runHook(script, command, { cwd = root, env = {}, tool = 'PowerShell' } = {}) {
+function runHook(script: string, command: string, { cwd = root, env = {}, tool = 'PowerShell' }: HookOptions = {}): string | null {
 	const input = { cwd, hook_event_name: 'PreToolUse', tool_input: { command }, tool_name: tool }
 	const result = spawnSync(process.execPath, [join(hooks, script)], {
 		encoding: 'utf8',
@@ -32,7 +38,7 @@ function runHook(script, command, { cwd = root, env = {}, tool = 'PowerShell' } 
 }
 
 describe('git-guard', () => {
-	const blockedScans = [
+	const blockedScans: [string, HookOptions][] = [
 		['git status --ignored', {}],
 		['git status --ignored --porcelain', { tool: 'Bash' }],
 		['git status --ignored', { cwd: join(root, 'packages/app/src') }],
@@ -57,11 +63,11 @@ describe('git-guard', () => {
 	]
 	for (const [command, options] of blockedScans) {
 		test(`blocks: ${command}`, () => {
-			assert.match(runHook('git-guard.mjs', command, options) ?? '', /--no-optional-locks status --porcelain/)
+			assert.match(runHook('git-guard.ts', command, options) ?? '', /--no-optional-locks status --porcelain/)
 		})
 	}
 
-	const allowed = [
+	const allowed: [string, HookOptions][] = [
 		['git status', {}],
 		['git --no-optional-locks status --porcelain', {}],
 		['git status --ignored=no', {}],
@@ -81,11 +87,11 @@ describe('git-guard', () => {
 	]
 	for (const [command, options] of allowed) {
 		test(`allows: ${command}`, () => {
-			assert.equal(runHook('git-guard.mjs', command, options), null)
+			assert.equal(runHook('git-guard.ts', command, options), null)
 		})
 	}
 
-	const blockedLocks = [
+	const blockedLocks: [string, HookOptions][] = [
 		['rm .git/index.lock', { tool: 'Bash' }],
 		['rm -f "./.git/index.lock"', { tool: 'Bash' }],
 		['Remove-Item -Force .git\\index.lock', {}],
@@ -99,12 +105,12 @@ describe('git-guard', () => {
 	]
 	for (const [command, options] of blockedLocks) {
 		test(`blocks lock removal: ${command}`, () => {
-			assert.match(runHook('git-guard.mjs', command, options) ?? '', /coordinador/)
+			assert.match(runHook('git-guard.ts', command, options) ?? '', /coordinador/)
 		})
 	}
 
 	test('ignores invalid input', () => {
-		const result = spawnSync(process.execPath, [join(hooks, 'git-guard.mjs')], { encoding: 'utf8', input: 'not json' })
+		const result = spawnSync(process.execPath, [join(hooks, 'git-guard.ts')], { encoding: 'utf8', input: 'not json' })
 		assert.equal(result.status, 0)
 		assert.equal(result.stdout, '')
 	})
@@ -122,39 +128,39 @@ describe('memory-guard', () => {
 	})
 	const high = JSON.stringify({ freeKb: 64 * gb, totalKb: 128 * gb })
 
-	for (const command of ['node scripts/build.mjs', 'bun run test', 'pnpm test', 'npx prettier --check .', 'tsx tests/a.test.ts', '$env:CI=1; pnpm -F @meekojs/meeko test', 'pwsh -Command "pnpm run build"', 'C:\\tools\\node.exe -v']) {
+	for (const command of ['node scripts/build.ts', 'bun run test', 'pnpm test', 'npx prettier --check .', 'tsx tests/a.test.ts', '$env:CI=1; pnpm -F @meekojs/meeko test', 'pwsh -Command "pnpm run build"', 'C:\\tools\\node.exe -v']) {
 		test(`blocks Node launchers when committed memory is low: ${command}`, () => {
-			const reason = runHook('memory-guard.mjs', command, { env: { MEEKO_MEMORY_GUARD_SAMPLE: low } })
+			const reason = runHook('memory-guard.ts', command, { env: { MEEKO_MEMORY_GUARD_SAMPLE: low } })
 			assert.match(reason ?? '', /3\.1 %/)
-			assert.match(reason, /node \(PID 4242\): 97\.0 GB — node\.exe node_modules\/vite\/bin\/vite\.js dev/)
-			assert.match(reason, /Code \(PID 7\): 2\.0 GB/)
+			assert.match(reason!, /node \(PID 4242\): 97\.0 GB — node\.exe node_modules\/vite\/bin\/vite\.js dev/)
+			assert.match(reason!, /Code \(PID 7\): 2\.0 GB/)
 		})
 	}
 
 	test('allows commands that do not launch Node even when memory is low', () => {
 		for (const command of ['git status', 'Get-Process | Sort-Object PrivateMemorySize64', 'Stop-Process -Id 4242', 'echo "pnpm test"']) {
-			assert.equal(runHook('memory-guard.mjs', command, { env: { MEEKO_MEMORY_GUARD_SAMPLE: low } }), null, command)
+			assert.equal(runHook('memory-guard.ts', command, { env: { MEEKO_MEMORY_GUARD_SAMPLE: low } }), null, command)
 		}
 	})
 
 	test('allows Node launchers when there is enough committed memory', () => {
-		assert.equal(runHook('memory-guard.mjs', 'pnpm test', { env: { MEEKO_MEMORY_GUARD_SAMPLE: high } }), null)
+		assert.equal(runHook('memory-guard.ts', 'pnpm test', { env: { MEEKO_MEMORY_GUARD_SAMPLE: high } }), null)
 	})
 
 	test('honours a custom threshold and can be disabled', () => {
 		const env = { MEEKO_MEMORY_GUARD_SAMPLE: high }
-		assert.match(runHook('memory-guard.mjs', 'pnpm test', { env: { ...env, MEEKO_MEMORY_GUARD_MIN_FREE_PERCENT: '60' } }) ?? '', /umbral del 60 %/)
-		assert.equal(runHook('memory-guard.mjs', 'pnpm test', { env: { MEEKO_MEMORY_GUARD_MIN_FREE_PERCENT: '0', MEEKO_MEMORY_GUARD_SAMPLE: low } }), null)
+		assert.match(runHook('memory-guard.ts', 'pnpm test', { env: { ...env, MEEKO_MEMORY_GUARD_MIN_FREE_PERCENT: '60' } }) ?? '', /umbral del 60 %/)
+		assert.equal(runHook('memory-guard.ts', 'pnpm test', { env: { MEEKO_MEMORY_GUARD_MIN_FREE_PERCENT: '0', MEEKO_MEMORY_GUARD_SAMPLE: low } }), null)
 	})
 
 	test('blocks when memory cannot even be measured', () => {
 		const sample = JSON.stringify({ freeKb: 0, totalKb: 0, unavailable: true })
-		assert.match(runHook('memory-guard.mjs', 'pnpm test', { env: { MEEKO_MEMORY_GUARD_SAMPLE: sample } }) ?? '', /no se pudo ni medir/)
+		assert.match(runHook('memory-guard.ts', 'pnpm test', { env: { MEEKO_MEMORY_GUARD_SAMPLE: sample } }) ?? '', /no se pudo ni medir/)
 	})
 
 	test('reads the real committed memory quickly', { skip: process.platform !== 'win32' }, () => {
 		const started = performance.now()
-		assert.equal(runHook('memory-guard.mjs', 'pnpm test', { env: { MEEKO_MEMORY_GUARD_MIN_FREE_PERCENT: '0.0001' } }), null)
+		assert.equal(runHook('memory-guard.ts', 'pnpm test', { env: { MEEKO_MEMORY_GUARD_MIN_FREE_PERCENT: '0.0001' } }), null)
 		assert.ok(performance.now() - started < 5000)
 	})
 })

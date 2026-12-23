@@ -3,27 +3,28 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import test from 'node:test'
+import test, { type TestContext } from 'node:test'
 
-import { chooseChecker, parseBunVersion } from './typecheck.mjs'
+import { chooseChecker, parseBunVersion } from './typecheck.ts'
 
-const script = resolve(import.meta.dirname, 'typecheck.mjs')
+const script = resolve(import.meta.dirname, 'typecheck.ts')
 // A package whose `typescript` is the one the packages check with.
 const packageDirectory = resolve(import.meta.dirname, '../packages/utils')
 const hasBun = spawnSync('bun', ['--version'], { shell: process.platform === 'win32', stdio: 'ignore' }).status === 0
 
-for (const [output, expected] of [
+const bunVersions: [string, number[] | null][] = [
 	['1.4.5\n', [1, 4, 5]],
 	['1.4.5-canary.20261218.1', [1, 4, 5]],
 	['', null],
 	['bun: command not found', null],
-]) {
+]
+for (const [output, expected] of bunVersions) {
 	test(`parseBunVersion reads ${JSON.stringify(output)}`, () => {
 		assert.deepEqual(parseBunVersion(output), expected)
 	})
 }
 
-for (const [mode, version, expected] of [
+const checkerChoices: [string | undefined, number[] | null, string][] = [
 	[undefined, [1, 4, 3], 'bun'],
 	['auto', [2, 0, 0], 'bun'],
 	[undefined, [1, 4, 2], 'tsc'],
@@ -31,7 +32,8 @@ for (const [mode, version, expected] of [
 	[undefined, null, 'tsc'],
 	['tsc', [1, 4, 5], 'tsc'],
 	['bun', [1, 4, 4], 'bun'],
-]) {
+]
+for (const [mode, version, expected] of checkerChoices) {
 	test(`chooseChecker picks ${expected} with MEEKO_TYPECHECK=${mode ?? ''} and Bun ${version?.join('.') ?? 'missing'}`, () => {
 		assert.equal(chooseChecker(mode, version), expected)
 	})
@@ -47,7 +49,7 @@ test('chooseChecker rejects an unknown MEEKO_TYPECHECK', () => {
 })
 
 /** A project with one type error, removed after the test. */
-function brokenProject(t) {
+function brokenProject(t: TestContext) {
 	const root = mkdtempSync(join(tmpdir(), 'meeko-typecheck-'))
 	t.after(() => rmSync(root, { force: true, recursive: true }))
 	writeFileSync(join(root, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, types: [] }, files: ['bad.ts'] }))
@@ -55,7 +57,7 @@ function brokenProject(t) {
 	return join(root, 'tsconfig.json')
 }
 
-function runTypecheck(project, checker) {
+function runTypecheck(project: string, checker: string) {
 	return spawnSync(process.execPath, [script, '-p', project], {
 		cwd: packageDirectory,
 		encoding: 'utf8',

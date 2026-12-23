@@ -8,10 +8,10 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const repository = new URL('../', import.meta.url)
-const read = (path) => readFileSync(new URL(path, repository), 'utf8').replaceAll('\r\n', '\n')
+const read = (path: string) => readFileSync(new URL(path, repository), 'utf8').replaceAll('\r\n', '\n')
 
 /** The text of a step of the workflow, up to the next step. */
-function stepOf(workflow, name) {
+function stepOf(workflow: string, name: string) {
 	const start = workflow.indexOf(`- name: ${name}\n`)
 	assert.notEqual(start, -1, `the workflow has a step named ${name}`)
 	const end = workflow.indexOf('\n      - ', start)
@@ -24,7 +24,7 @@ test('the browser job of the sites builds every application whose output their t
 		?.split(/\n {2}(?:#|[\w-]+:)/)[0]
 	assert.ok(job, 'the workflow keeps the site-browser job')
 	const suites = [...job.matchAll(/bun run --filter (meeko-[\w-]+) test:e2e/g)].map((match) => match[1])
-	const manifestOf = (app) => JSON.parse(read(`apps/${app}/package.json`))
+	const manifestOf = (app: string) => JSON.parse(read(`apps/${app}/package.json`))
 	const sites = readdirSync(new URL('apps/', repository)).filter((app) => suites.includes(manifestOf(app).name))
 	assert.equal(sites.length, suites.length, 'every suite is of an application')
 	// The tests serve the output of the site itself; a test may read the one of another too.
@@ -32,8 +32,8 @@ test('the browser job of the sites builds every application whose output their t
 		sites.flatMap((app) => [
 			app,
 			...readdirSync(new URL(`apps/${app}/tests/`, repository))
-				.filter((file) => file.endsWith('.e2e.mjs'))
-				.flatMap((file) => [...read(`apps/${app}/tests/${file}`).matchAll(/apps\/([\w-]+)\/\.meeko\/output/g)].map((match) => match[1])),
+				.filter((file) => file.endsWith('.e2e.ts'))
+				.flatMap((file) => [...read(`apps/${app}/tests/${file}`).matchAll(/apps\/([\w-]+)\/\.meeko\/output/g)].map((match) => match[1]!)),
 		]),
 	)
 	assert.ok(applications.has('i18n') && applications.has('ui'))
@@ -46,8 +46,8 @@ test('each matrix of shards runs every shard of its total', () => {
 	for (const file of ['ci.yml', 'publish.yml']) {
 		const workflow = read(`.github/workflows/${file}`)
 		for (const [, list, rest] of workflow.matchAll(/\n {8}shard: \[([\d, ]+)\]\n([\s\S]*?)(?=\n {2}[\w-]+:\n|$)/g)) {
-			const shards = list.split(', ').map(Number)
-			const totals = new Set([...rest.matchAll(/\$\{\{ matrix\.shard \}\}\/(\d+)/g)].map((match) => Number(match[1])))
+			const shards = list!.split(', ').map(Number)
+			const totals = new Set([...rest!.matchAll(/\$\{\{ matrix\.shard \}\}\/(\d+)/g)].map((match) => Number(match[1])))
 			assert.deepEqual([...totals], [shards.length], `${file}: shards ${list}`)
 			assert.deepEqual(
 				shards,
@@ -85,7 +85,7 @@ test('the tests of scripts/ run on the Ubuntu runner of test-support, which incl
 test('the checks that main requires report on every pull request', () => {
 	const workflow = read('.github/workflows/ci.yml')
 	/** The text of a job, up to the next one. */
-	const job = (name) => workflow.slice(workflow.indexOf(`\n  ${name}:\n`) + 1).split(/\n {2}[\w-]+:\n/)[0]
+	const job = (name: string) => workflow.slice(workflow.indexOf(`\n  ${name}:\n`) + 1).split(/\n {2}[\w-]+:\n/)[0]!
 	// No workflow-level path filter: a required check of a workflow that never starts is never reported.
 	assert.doesNotMatch(workflow.slice(0, workflow.indexOf('\njobs:\n')), /^\s+paths(?:-ignore)?:/m)
 	assert.match(job('test'), /^ {4}if: always\(\)$/m)
@@ -135,7 +135,11 @@ test('npm OIDC publication cannot invoke workspace setup or build code', () => {
 test('the notice of the npm approval can neither publish nor hold the publication', () => {
 	const workflow = read('.github/workflows/publish.yml')
 	/** The text of a job, up to the next one. */
-	const job = (name) => workflow.split(`\n  ${name}:\n`)[1]?.split(/\n {2}[\w-]+:\n/)[0]
+	const job = (name: string) => {
+		const text = workflow.split(`\n  ${name}:\n`)[1]?.split(/\n {2}[\w-]+:\n/)[0]
+		assert.ok(text, `the workflow keeps the ${name} job`)
+		return text
+	}
 	for (const name of ['request-approval', 'close-approval-request']) {
 		assert.match(job(name), /permissions:\n {6}issues: write\n {4}steps:/, name)
 		assert.match(job(name), /if: github\.ref_type == 'tag'/, name)

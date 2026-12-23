@@ -1,4 +1,4 @@
-// Imports, publications and health checks run in a child process (scripts/content-job.mjs): the
+// Imports, publications and health checks run in a child process (scripts/content-job.ts): the
 // render keeps the overlay of revisions and its caches in module state, and it compiles the package
 // with TypeScript, so a long-lived dashboard never loads it. One import or publication runs at a
 // time, one health check, and one run of the documentation agent: three slots that never wait for each other.
@@ -114,7 +114,7 @@ export class JobRunner {
 		const publication = input.kind === 'publish' ? { publishedBy: input.publishedBy, note: input.note || null } : { publishedBy: null, note: null }
 		const job: MutableJob = { id: this.#nextId++, kind: input.kind, status: 'running', startedAt: new Date().toISOString(), finishedAt: null, exitCode: null, output: [], dropped: 0, summary: null, facts: null, conflict: false, ...publication }
 		// The IPC channel ties the child to this process: the child ends when it closes, so a crash or
-		// a kill of the dashboard never leaves an import or a publication running (scripts/parent-guard.mjs).
+		// a kill of the dashboard never leaves an import or a publication running (scripts/parent-guard.ts).
 		const child = this.#options.spawnJob?.(input.kind, env) ?? spawn(process.execPath, [this.#options.script, input.kind], { cwd: this.#options.cwd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] })
 		this.#last[slot] = job
 		const done = this.#watch(slot, job, child)

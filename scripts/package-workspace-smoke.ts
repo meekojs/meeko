@@ -3,7 +3,7 @@
 // entradas públicas, tipos, Prettier (el plugin del núcleo), `meeko check`, `meeko build`, CSS e iconos. Funciona en
 // Windows, macOS y Linux.
 //
-// Uso: node scripts/package-workspace-smoke.mjs [--offline] [--keep]
+// Uso: node scripts/package-workspace-smoke.ts [--offline] [--keep]
 //   --offline  instala sin red (la caché de Bun debe contener las dependencias); `-Offline` también se admite.
 //   --keep     conserva el consumidor temporal en vez de eliminarlo, para inspeccionarlo.
 // Termina con código 1 si falla un paso.
@@ -13,7 +13,15 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
-import { childEnv, defaultTimeout, legacyArguments, run, runMain, withTemporaryDirectory } from './process-utils.mjs'
+import { childEnv, defaultTimeout, legacyArguments, run, runMain, withTemporaryDirectory } from './process-utils.ts'
+
+/** Lo que se lee de un `package.json`. */
+interface PackageManifest {
+	name: string
+	version: string
+	peerDependencies: Record<string, string>
+	peerDependenciesMeta?: Record<string, unknown>
+}
 
 const workspace = fileURLToPath(new URL('../', import.meta.url))
 /** Pasos que sólo ejecutan Node o TypeScript sobre archivos ya instalados. */
@@ -129,27 +137,27 @@ console.log('Installed icon module inlines the icon in the build.');
 `
 
 /** Escribe `content` en `path`, creando las carpetas que falten. */
-function write(path, content) {
+function write(path: string, content: string) {
 	mkdirSync(join(path, '..'), { recursive: true })
 	writeFileSync(path, content)
 }
 
 /** Lee un manifiesto JSON. */
-const readManifest = (path) => JSON.parse(readFileSync(path, 'utf8'))
+const readManifest = (path: string): PackageManifest => JSON.parse(readFileSync(path, 'utf8'))
 
 /**
  * Empaqueta, instala y comprueba todo en `consumerRoot`.
- * @param {string} consumerRoot Directorio temporal propio, fuera del workspace: así una dependencia sin declarar no se cuela por un `node_modules` ancestro.
- * @param {{ offline: boolean, keep: boolean }} options `offline` instala sin red; `keep` conserva el consumidor.
+ * @param consumerRoot Directorio temporal propio, fuera del workspace: así una dependencia sin declarar no se cuela por un `node_modules` ancestro.
+ * @param options `offline` instala sin red; `keep` conserva el consumidor.
  */
-function check(consumerRoot, { offline, keep }) {
+function check(consumerRoot: string, { offline, keep }: { offline: boolean; keep: boolean }) {
 	const env = childEnv()
 	const tarballs = join(consumerRoot, 'tarballs')
 	const consumer = join(consumerRoot, 'consumer')
 	mkdirSync(tarballs, { recursive: true })
 	mkdirSync(consumer, { recursive: true })
 
-	const dependencies = {
+	const dependencies: Record<string, string | undefined> = {
 		prettier: '3.9.10',
 		vite: '8.3.5',
 		typescript: '7.0.2',
@@ -167,7 +175,7 @@ function check(consumerRoot, { offline, keep }) {
 	}
 	write(join(consumer, 'package.json'), `${JSON.stringify({ name: 'meeko-build-consumer', private: true, type: 'module', dependencies }, null, 2)}\n`)
 
-	write(join(consumer, 'smoke.mjs'), exportsSmoke)
+	write(join(consumer, 'smoke.ts'), exportsSmoke)
 	write(join(consumer, 'component-declarations.mjs'), componentDeclarations)
 	write(join(consumer, 'main.ts'), mainTs)
 	write(join(consumer, 'app/styles/main.css'), "@import 'tailwindcss';\n@import '@meekojs/ui';\n")
@@ -181,11 +189,11 @@ function check(consumerRoot, { offline, keep }) {
 	write(join(consumer, 'tsconfig.json'), '{"compilerOptions":{"strict":true,"exactOptionalPropertyTypes":true,"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","skipLibCheck":true}}')
 	write(join(consumer, '.prettierrc.json'), '{"plugins":["@meekojs/meeko/prettier"],"useTabs":true}')
 
-	const bun = (args, failure, timeout = quick) => run('bun', args, { cwd: consumer, env, failure, timeout })
-	const node = (script, failure) => run(process.execPath, [script], { cwd: consumer, env, failure, timeout: quick })
+	const bun = (args: string[], failure: string, timeout = quick) => run('bun', args, { cwd: consumer, env, failure, timeout })
+	const node = (script: string, failure: string) => run(process.execPath, [script], { cwd: consumer, env, failure, timeout: quick })
 	// A genuinely external consumer cannot rely on workspace resolution or cached registry metadata.
 	bun(['install', '--linker', 'isolated', '--ignore-scripts', offline ? '--offline' : '--prefer-offline'], 'Consumer installation failed', defaultTimeout)
-	node('smoke.mjs', 'Installed exports smoke failed')
+	node('smoke.ts', 'Installed exports smoke failed')
 	node('component-declarations.mjs', 'Installed component declaration inventory failed')
 	// These are the actual adjacent declarations from the tarball, not regenerated app stubs.
 	bun(['run', 'tsc', '--ignoreConfig', '--noEmit', '--strict', '--exactOptionalPropertyTypes', '--allowImportingTsExtensions', '--allowArbitraryExtensions', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', 'component-declarations.ts'], 'Installed UI component declarations do not resolve in strict NodeNext')

@@ -8,7 +8,21 @@
 import { spawnSync } from 'node:child_process'
 import { freemem, totalmem } from 'node:os'
 
-import { deny, readHookInput, visitSegments } from './shell.mjs'
+import { deny, readHookInput, visitSegments } from './shell.ts'
+
+interface ProcessSample {
+	commandLine?: string | null
+	name: string
+	pid: number
+	privateBytes: number
+}
+
+export interface MemorySample {
+	freeKb: number
+	processes?: ProcessSample[]
+	totalKb: number
+	unavailable?: boolean
+}
 
 const NODE_COMMANDS = new Set(['bun', 'bunx', 'corepack', 'node', 'npm', 'npx', 'pnpm', 'pnpx', 'tsx', 'vite', 'vitest'])
 const DEFAULT_THRESHOLD = 10
@@ -30,12 +44,8 @@ if ($total -gt 0 -and ($free / $total * 100) -lt [double]$env:MEEKO_MEMORY_GUARD
 @{ freeKb = $free; processes = $processes; totalKb = $total } | ConvertTo-Json -Compress -Depth 4
 `
 
-/**
- * Indica si la orden lanza un proceso de Node.
- * @param {string} command
- * @param {string} cwd
- */
-export function launchesNode(command, cwd) {
+/** Indica si la orden lanza un proceso de Node. */
+export function launchesNode(command: string, cwd: string) {
 	let found = false
 	visitSegments(command, cwd, (segment) => {
 		if (NODE_COMMANDS.has(segment.name)) found = true
@@ -45,10 +55,8 @@ export function launchesNode(command, cwd) {
 
 /**
  * Lee la memoria comprometida del sistema. Devuelve `null` si no se puede medir.
- * @param {number} threshold
- * @returns {{ freeKb: number, processes?: { commandLine?: string, name: string, pid: number, privateBytes: number }[], totalKb: number, unavailable?: boolean } | null}
  */
-export function sampleMemory(threshold) {
+export function sampleMemory(threshold: number): MemorySample | null {
 	const simulated = process.env.MEEKO_MEMORY_GUARD_SAMPLE
 	if (simulated) return JSON.parse(simulated)
 	if (process.platform !== 'win32') return { freeKb: freemem() / 1024, totalKb: totalmem() / 1024 }
@@ -59,7 +67,8 @@ export function sampleMemory(threshold) {
 		windowsHide: true,
 	})
 	// Si ni siquiera se puede lanzar la consulta por falta de memoria, el sistema ya está agotado.
-	if (result.error?.code === 'ENOMEM' || /OutOfMemory|out of memory/i.test(result.stderr ?? '')) return { freeKb: 0, totalKb: 0, unavailable: true }
+	const error: NodeJS.ErrnoException | undefined = result.error
+	if (error?.code === 'ENOMEM' || /OutOfMemory|out of memory/i.test(result.stderr ?? '')) return { freeKb: 0, totalKb: 0, unavailable: true }
 	if (result.error || result.status !== 0) return null
 	try {
 		return JSON.parse(result.stdout)
@@ -70,19 +79,17 @@ export function sampleMemory(threshold) {
 
 /**
  * Devuelve el motivo de bloqueo según la muestra de memoria, o `null` si hay margen suficiente.
- * @param {ReturnType<typeof sampleMemory>} sample
- * @param {number} threshold
  */
-export function memoryReason(sample, threshold) {
+export function memoryReason(sample: MemorySample | null, threshold: number) {
 	if (!sample) return null
 	const lines = []
 	if (sample.unavailable) {
-		lines.push('Bloqueado por .claude/hooks/memory-guard.mjs: no se pudo ni medir la memoria del sistema por falta de memoria.')
+		lines.push('Bloqueado por .claude/hooks/memory-guard.ts: no se pudo ni medir la memoria del sistema por falta de memoria.')
 	} else {
 		if (!(sample.totalKb > 0)) return null
 		const percent = (sample.freeKb / sample.totalKb) * 100
 		if (percent >= threshold) return null
-		lines.push(`Bloqueado por .claude/hooks/memory-guard.mjs: la memoria comprometida libre es ${gigabytes(sample.freeKb * 1024)} de ${gigabytes(sample.totalKb * 1024)} (${percent.toFixed(1)} %), por debajo del umbral del ${threshold} %.`)
+		lines.push(`Bloqueado por .claude/hooks/memory-guard.ts: la memoria comprometida libre es ${gigabytes(sample.freeKb * 1024)} de ${gigabytes(sample.totalKb * 1024)} (${percent.toFixed(1)} %), por debajo del umbral del ${threshold} %.`)
 	}
 	lines.push('No lances procesos nuevos de node, bun, npx ni tsx hasta liberar memoria; con el sistema agotado fallan git, PowerShell y los propios agentes.')
 	const processes = sample.processes ?? []
@@ -97,11 +104,11 @@ export function memoryReason(sample, threshold) {
 	return lines.join('\n')
 }
 
-function gigabytes(bytes) {
+function gigabytes(bytes: number) {
 	return `${(bytes / 1024 ** 3).toFixed(1)} GB`
 }
 
-function truncate(text, length) {
+function truncate(text: string, length: number) {
 	return text.length > length ? `${text.slice(0, length - 1)}…` : text
 }
 

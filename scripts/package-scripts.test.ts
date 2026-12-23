@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 
 /** Cada script de los `package.json` del monorepo, con la carpeta desde la que se ejecuta. */
 const scripts = globSync(['package.json', 'packages/*/package.json', 'apps/*/package.json'], { cwd: root }).flatMap((manifest) => {
-	const { scripts = {} } = JSON.parse(readFileSync(join(root, manifest), 'utf8'))
+	const { scripts = {} }: { scripts?: Record<string, string> } = JSON.parse(readFileSync(join(root, manifest), 'utf8'))
 	return Object.entries(scripts).map(([name, command]) => ({ command, cwd: join(root, dirname(manifest)), label: `${manifest} ${name}` }))
 })
 

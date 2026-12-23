@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { brokenLinks, DOCS_URL, entriesInReleasedSections, fixRetiredLinks, parseHunks, versionAt } from './changelog-check.mjs'
+import { brokenLinks, DOCS_URL, entriesInReleasedSections, fixRetiredLinks, parseHunks, versionAt } from './changelog-check.ts'
 
 const changelog = ['# Cambios', '', '## 2.0.0 — 2026-12-12', '', '- Nueva entrada.', '- Otra nueva.', '', '## 1.18.0 — 2026-12-12', '', '- Vieja entrada, con errata.', '- Entrada tardía.', '', '## Fuentes', '', '- Sin versión.'].join('\n')
 const released = new Set(['1.18.0'])
-const diffOf = (...hunks) => hunks.map(([header, ...lines]) => [header, ...lines].join('\n')).join('\n')
+const diffOf = (...hunks: [string, ...string[]][]) => hunks.map(([header, ...lines]) => [header, ...lines].join('\n')).join('\n')
 
 test('parses the added lines with their number in the new file and counts the removed ones', () => {
 	const hunks = parseHunks(diffOf(['@@ -9 +9,2 @@', '-- Vieja entrada.', '+- Vieja entrada, con errata.', '+- Entrada tardía.']))
@@ -27,7 +27,7 @@ test('the section of a line is the last release heading before it, and a heading
 	assert.equal(versionAt(changelog, 1), undefined)
 })
 
-const cases = [
+const cases: [string, [string, ...string[]], number[]][] = [
 	['an entry added to the version being prepared passes', ['@@ -6,0 +6 @@', '+- Otra nueva.'], []],
 	['an entry added under a published version fails', ['@@ -10,0 +11 @@', '+- Entrada tardía.'], [11]],
 	['a line rewritten under a published version (a typo, a link) passes', ['@@ -10 +10 @@', '-- Vieja entrada.', '+- Vieja entrada, con errata.'], []],

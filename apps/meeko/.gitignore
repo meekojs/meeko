@@ -1,5 +1,5 @@
 node_modules/
 .meeko/
 dist-static/
-# Generated from ../../assets/brand by scripts/assets.mjs.
+# Generated from ../../assets/brand by scripts/assets.ts.
 public/brand/

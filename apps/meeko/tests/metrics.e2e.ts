@@ -16,10 +16,17 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
+import { moduleLoader } from '../scripts/content.ts'
+
+declare global {
+	var __e2eDocument: string | undefined
+}
+
 const app = fileURLToPath(new URL('../', import.meta.url))
 const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-const url = process.env.DATABASE_URL
+/** Empty without a database: the tests are then skipped. */
+const url = process.env.DATABASE_URL ?? ''
 const first = '/docs/framework'
 const second = '/docs/testing'
 const nothing = 'zzqx sin resultados'
@@ -28,20 +35,22 @@ const chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KH
 async function port() {
 	const server = createNetServer().listen(0, '127.0.0.1')
 	await once(server, 'listening')
-	const value = server.address().port
+	const address = server.address()
+	assert.ok(address && typeof address === 'object')
+	const value = address.port
 	await new Promise((done) => server.close(done))
 	return value
 }
 
 /** The connection string of `url` with `schema` as its search path, for the server under test. */
-function inSchema(schema) {
+function inSchema(schema: string) {
 	const target = new URL(url)
 	target.searchParams.set('options', `-c search_path=${schema}`)
 	return target.href
 }
 
 /** Waits until `read` returns a truthy value, or fails with `message` after `timeout` ms. */
-async function until(read, message, timeout = 15_000) {
+async function until<T>(read: () => Promise<T>, message: string, timeout = 15_000): Promise<NonNullable<T>> {
 	const started = Date.now()
 	while (true) {
 		const value = await read()
@@ -53,11 +62,11 @@ async function until(read, message, timeout = 15_000) {
 
 test('the site counts views, confirmed searches and «¿Te sirvió?» without cookies', { skip: url ? false : 'DATABASE_URL is not set', timeout: 300_000 }, async (context) => {
 	const vite = await createServer({ root: app, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	const load = (id) => vite.ssrLoadModule(id)
+	const load = moduleLoader(vite)
 	const { createDatabase, migrate } = await load('meeko-docs-content/db')
 	const schema = `site_e2e_${process.pid}_${randomBytes(4).toString('hex')}`
 	const admin = createDatabase({ connectionString: url })
-	const cleanups = []
+	const cleanups: (() => Promise<void>)[] = []
 	context.after(async () => {
 		for (const cleanup of cleanups.reverse()) await cleanup()
 		try {
@@ -78,11 +87,11 @@ test('the site counts views, confirmed searches and «¿Te sirvió?» without co
 	assert.ok(active, 'the development database has an active snapshot (run docs:sync)')
 	const snapshot = (await db.query("INSERT INTO docs_snapshots (active, published_by) VALUES (true, 'e2e') RETURNING id")).rows[0].id
 	await admin.query(`INSERT INTO ${schema}.docs_pages (snapshot_id, locale, path, payload, searchable_text, translation) SELECT $1, locale, path, payload, searchable_text, translation FROM ${source}.docs_pages WHERE snapshot_id = $2`, [snapshot, active.id])
-	const views = async (path) => Number((await db.query('SELECT coalesce(sum(views), 0) AS views FROM docs_page_views WHERE site = $1 AND path = $2', ['site', path])).rows[0].views)
+	const views = async (path: string) => Number((await db.query('SELECT coalesce(sum(views), 0) AS views FROM docs_page_views WHERE site = $1 AND path = $2', ['site', path])).rows[0].views)
 
 	const httpPort = await port()
 	const hmrPort = await port()
-	const server = spawn(process.execPath, [cli, 'dev', app], {
+	const server = spawn('bun', ['--bun', cli, 'dev', app], {
 		cwd: app,
 		env: { ...process.env, DATABASE_URL: inSchema(schema), DOCS_METRICS: 'all', PORT: String(httpPort), MEEKO_PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
 		windowsHide: true,
@@ -116,7 +125,7 @@ test('the site counts views, confirmed searches and «¿Te sirvió?» without co
 	try {
 		// The collection endpoints by hand: Origin of the site required, strict body, bots and
 		// made-up pages ignored with the same 204.
-		const post = (path, body, headers = {}) => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': chrome, origin: base, ...headers }, body: JSON.stringify(body) })
+		const post = (path: string, body: object, headers: Record<string, string> = {}) => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': chrome, origin: base, ...headers }, body: JSON.stringify(body) })
 		assert.equal((await post('/api/docs/views', { path: first }, { origin: '' })).status, 403, 'a view without Origin')
 		assert.equal((await post('/api/docs/feedback', { path: first, helpful: true }, { origin: 'https://otro.example' })).status, 403, 'feedback from another site')
 		assert.equal((await post('/api/docs/feedback', { path: first, helpful: true, comment: 'x'.repeat(2001) })).status, 400, 'a comment longer than 2000 characters')
@@ -129,7 +138,7 @@ test('the site counts views, confirmed searches and «¿Te sirvió?» without co
 		const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
 		cleanups.push(() => browser.close())
 		const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-		const errors = []
+		const errors: string[] = []
 		page.on('pageerror', (error) => errors.push(error.message))
 
 		// One view on load, one more after a client navigation, none for a hash change.
@@ -192,7 +201,7 @@ test('the site counts views, confirmed searches and «¿Te sirvió?» without co
 		const [redirect] = await Promise.all([noScript.waitForResponse((response) => response.url().endsWith('/api/docs/feedback')), form.getByRole('button', { name: 'Sí' }).click()])
 		assert.equal(redirect.status(), 303)
 		await noScript.waitForURL(`${base}${first}#docs-feedback`)
-		assert.match(await form.textContent(), /Gracias por tu respuesta/)
+		assert.match((await form.textContent()) ?? '', /Gracias por tu respuesta/)
 		assert.equal(await form.locator('form').count(), 0, 'the form is replaced by the thanks')
 		const stored = (await db.query('SELECT path, helpful, comment FROM docs_feedback ORDER BY id')).rows
 		assert.deepEqual(stored.at(-1), { path: first, helpful: true, comment: 'Sin JavaScript también.' })

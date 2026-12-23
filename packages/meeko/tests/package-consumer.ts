@@ -1,12 +1,12 @@
 // Instala el paquete @meekojs/meeko empaquetado en un consumidor externo temporal y comprueba CLI, SSR, tipos,
-// Vite y `meeko init`. Funciona en Windows, macOS y Linux. Uso: node tests/package-consumer.mjs
+// Vite y `meeko init`. Funciona en Windows, macOS y Linux. Uso: node tests/package-consumer.ts
 // Termina con código 1 si falla un paso; el directorio temporal se elimina siempre.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { childEnv, lastLine, leafName, run, runMain, StepError, withTemporaryDirectory } from '../../../scripts/process-utils.mjs'
+import { childEnv, lastLine, leafName, run, runMain, StepError, withTemporaryDirectory } from '../../../scripts/process-utils.ts'
 
 const packageRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 /** Pasos que sólo ejecutan Node o TypeScript sobre archivos ya instalados. */
@@ -52,7 +52,7 @@ if (tailwind.length) throw new Error("El paquete instalado depende de " + tailwi
 `
 
 /** Escribe `content` en `path`, creando las carpetas que falten. */
-function write(path, content) {
+function write(path: string, content: string) {
 	mkdirSync(join(path, '..'), { recursive: true })
 	writeFileSync(path, content)
 }
@@ -60,14 +60,20 @@ function write(path, content) {
 /** pnpm, que usan muchos proyectos con Meeko; este repositorio no lo instala. */
 const pnpm = ['--yes', 'pnpm@12.14.0']
 
+interface Manifest {
+	version: string
+	scripts?: Record<string, string>
+	dependencies?: Record<string, string>
+	devDependencies?: Record<string, string>
+}
+
 /** Lee un manifiesto JSON. */
-const readManifest = (path) => JSON.parse(readFileSync(path, 'utf8'))
+const readManifest = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as Manifest
 
 /**
- * Ejecuta toda la comprobación en `testRoot`.
- * @param {string} testRoot Directorio temporal propio.
+ * Ejecuta toda la comprobación en `testRoot`, un directorio temporal propio.
  */
-function check(testRoot) {
+function check(testRoot: string) {
 	const env = childEnv()
 	const consumer = join(testRoot, 'consumer')
 	mkdirSync(consumer, { recursive: true })
@@ -90,8 +96,8 @@ function check(testRoot) {
 	// `.bin/meeko` es un enlace en macOS y Linux y `meeko.cmd` en Windows.
 	const cli = join(consumer, 'node_modules/.bin', process.platform === 'win32' ? 'meeko.cmd' : 'meeko')
 	if (!existsSync(cli)) throw new StepError('El paquete no instaló el comando meeko.')
-	const node = (script, failure, args = []) => run(process.execPath, [script, ...args], { cwd: consumer, env, failure, timeout: quick })
-	const meeko = (args, failure, cwd = consumer) => run(cli, args, { cwd, env, failure, timeout: quick })
+	const node = (script: string, failure: string, args: readonly string[] = []) => run(process.execPath, [script, ...args], { cwd: consumer, env, failure, timeout: quick })
+	const meeko = (args: readonly string[], failure: string, cwd = consumer) => run(cli, args, { cwd, env, failure, timeout: quick })
 
 	meeko(['check', 'Counter.meeko'], 'Falló meeko check desde el paquete instalado.')
 	meeko(['compile', 'Counter.meeko', 'Counter.generated.ts'], 'Falló meeko compile desde el paquete instalado.')

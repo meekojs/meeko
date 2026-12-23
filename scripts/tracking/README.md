@@ -2,7 +2,7 @@
 
 Línea de tiempo de los commits de Meeko por versión y por área, con las incidencias abiertas por prioridad y el plan por versión. Se publica como artifact privado de Claude.
 
-- `extract.mjs` lee el historial de git, las etiquetas `v*`, las incidencias de GitHub y `docs/roadmap.md` y escribe `data.json`.
+- `extract.ts` lee el historial de git, las etiquetas `v*`, las incidencias de GitHub y `docs/roadmap.md` y escribe `data.json`.
 - Cada punto de `docs/roadmap.md` es el número de una incidencia (`- #123`). El título, el estado y la prioridad salen de GitHub: renombrar o fusionar una incidencia no cambia el plan, y un número que no existe es un error, no un punto hecho.
 - La página distingue **abierta**, **fusionada** (incidencia cerrada cuya PR aún no está en ninguna etiqueta `v*`) y **publicada** (la PR está en una etiqueta; se muestra la versión). Una incidencia cerrada como «no planificada», `duplicate`, `wontfix` o `invalid` se muestra como descartada.
 - `page.html` es la página: carga `data.json` de su misma carpeta.

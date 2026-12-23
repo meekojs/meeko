@@ -1,13 +1,16 @@
+import type { TestContext } from 'node:test'
+import type { Browser } from 'playwright-core'
+
 import { execFile } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
 import { startDevServer } from '../../../../scripts/test-support/dev-server.ts'
-import { launchBrowser } from './browser.mjs'
+import { launchBrowser } from './browser.ts'
 
 const run = promisify(execFile)
-let prepared
+let prepared: Promise<unknown> | undefined
 
 /**
  * What the `dev` script of apps/ui does before `meeko dev`, for the tests that start it by themselves: the props
@@ -17,14 +20,14 @@ let prepared
 export function prepareDemo() {
 	const options = { timeout: 120_000, windowsHide: true }
 	prepared ??= Promise.all([
-		run(process.execPath, ['--import', 'tsx', 'scripts/ui-props.ts'], { ...options, cwd: fileURLToPath(new URL('../../../../packages/docs-content/', import.meta.url)) }),
-		run(process.execPath, [fileURLToPath(new URL('../../../../packages/docs/scripts/assets.mjs', import.meta.url))], { ...options, cwd: fileURLToPath(new URL('../../', import.meta.url)) }),
+		run('bun', ['scripts/ui-props.ts'], { ...options, cwd: fileURLToPath(new URL('../../../../packages/docs-content/', import.meta.url)) }),
+		run('bun', [fileURLToPath(new URL('../../../../packages/docs/scripts/assets.ts', import.meta.url))], { ...options, cwd: fileURLToPath(new URL('../../', import.meta.url)) }),
 	])
 	return prepared
 }
 
 /** Starts `meeko dev` of apps/ui and the browser; both stop with the test. `output` is where a test leaves its screenshots. */
-export async function startDemo(context, { launch = launchBrowser } = {}) {
+export async function startDemo(context: TestContext, { launch = launchBrowser }: { launch?: () => Promise<Browser> } = {}) {
 	const demo = fileURLToPath(new URL('../../', import.meta.url))
 	const output = fileURLToPath(new URL('../../.meeko/screenshots/', import.meta.url))
 	const cli = fileURLToPath(new URL('../../../../packages/meeko/dist/cli.js', import.meta.url))

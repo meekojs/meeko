@@ -4,7 +4,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
-import { rebaseComponentDeclaration } from '../../../scripts/rebase-component-declaration.mjs'
+import { rebaseComponentDeclaration } from '../../../scripts/rebase-component-declaration.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const directory = join(root, 'src/app/components/Docs')
@@ -22,11 +22,11 @@ for (const file of components) {
 	if (!printed.has(generated)) throw new Error(`meeko types did not declare ${file} at ${generated}:\n${stdout}`)
 	const destination = file.replace(/\.meeko$/, '.d.meeko.ts')
 	const declaration = rebaseComponentDeclaration(await readFile(generated, 'utf8'), generated, destination)
-	let previous
+	let previous: string | undefined
 	try {
 		previous = await readFile(destination, 'utf8')
 	} catch (error) {
-		if (error.code !== 'ENOENT') throw error
+		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
 	}
 	if (previous !== declaration) await writeFile(destination, declaration)
 }

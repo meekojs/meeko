@@ -1,12 +1,18 @@
+import type { Page } from 'playwright-core'
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { startDemo } from './helpers/demo.mjs'
+import { startDemo } from './helpers/demo.ts'
+
+declare global {
+	var iconNavigationMarker: string | undefined
+}
 
 /** What Chrome paints for each icon of the page. */
-function icons(page) {
+function icons(page: Page) {
 	return page.evaluate(() =>
-		[...globalThis.document.querySelectorAll('main svg.meeko-icon')].map((svg) => {
+		[...globalThis.document.querySelectorAll<SVGSVGElement>('main svg.meeko-icon')].map((svg) => {
 			const box = svg.getBoundingClientRect()
 			const shape = svg.querySelector('path, circle, ellipse, rect, line, polyline, polygon')
 			const paint = shape ? globalThis.getComputedStyle(shape) : undefined
@@ -29,7 +35,7 @@ function icons(page) {
 test('UIIcon on the UI site: visible in light and dark, accessible label, client navigation and no CSP violations', { timeout: 180_000 }, async (context) => {
 	const { browser, origin, output } = await startDemo(context)
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-	const problems = []
+	const problems: string[] = []
 	page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`))
 	page.on('console', (message) => {
 		if (message.type() === 'error' || /Content Security Policy|\[@meekojs\/icon\]/i.test(message.text())) problems.push(`${message.type()}: ${message.text()}`)
@@ -40,10 +46,13 @@ test('UIIcon on the UI site: visible in light and dark, accessible label, client
 
 	// SSR: the icons are in the HTML, without inline styles.
 	const html = await (await fetch(`${origin}/components/icon`)).text()
-	const main = /<main[\s\S]*<\/main>/.exec(html)[0]
+	const main = /<main[\s\S]*<\/main>/.exec(html)?.[0]
+	assert.ok(main, 'the page has a <main>')
 	assert.match(main, /<svg[^>]*data-icon="lucide:search"[^>]*>/)
 	assert.match(main, /<svg[^>]*role="img"[^>]*aria-label="Eliminar"[^>]*data-icon="lucide:trash-2"/)
-	assert.doesNotMatch(main.match(/<svg\b[^>]*class="meeko-icon[^>]*>/g).join(''), /style=/)
+	const tags = main.match(/<svg\b[^>]*class="meeko-icon[^>]*>/g)
+	assert.ok(tags, 'the icons are in the HTML')
+	assert.doesNotMatch(tags.join(''), /style=/)
 
 	// Client navigation from another guide keeps the icons and their attributes.
 	await page.goto(`${origin}/components/badge`, { waitUntil: 'networkidle' })
@@ -54,8 +63,8 @@ test('UIIcon on the UI site: visible in light and dark, accessible label, client
 	await page.getByRole('heading', { name: 'Icon', exact: true, level: 1 }).waitFor()
 	assert.equal(await page.evaluate(() => globalThis.iconNavigationMarker), 'kept', 'the guide opens with client navigation')
 
-	const colors = {}
-	for (const theme of ['light', 'dark']) {
+	const colors: { light?: string; dark?: string } = {}
+	for (const theme of ['light', 'dark'] as const) {
 		await page.evaluate((value) => {
 			globalThis.document.documentElement.dataset.theme = value
 		}, theme)
@@ -67,7 +76,9 @@ test('UIIcon on the UI site: visible in light and dark, accessible label, client
 			assert.equal(icon.style, false)
 			assert.ok(icon.viewBox && icon.viewBox !== '0x0', `${icon.name} keeps its viewBox`)
 		}
-		colors[theme] = painted.find((icon) => icon.name === 'lucide:search').color
+		const magnifier = painted.find((icon) => icon.name === 'lucide:search')
+		assert.ok(magnifier)
+		colors[theme] = magnifier.color
 		// After the view transition of the navigation, the first screen of the guide.
 		await page.evaluate(() => globalThis.document.getAnimations().map((animation) => animation.finished.catch(() => {})))
 		await page.waitForTimeout(400)
@@ -78,6 +89,7 @@ test('UIIcon on the UI site: visible in light and dark, accessible label, client
 	// Accessibility: decorative by default, named with label.
 	const painted = await icons(page)
 	const search = painted.find((icon) => icon.name === 'lucide:search')
+	assert.ok(search)
 	assert.deepEqual([search.hidden, search.role, search.label], ['true', null, null])
 	assert.equal(await page.getByRole('img', { name: 'Eliminar', exact: true }).count(), 1)
 	assert.equal(await page.getByRole('img', { name: 'Meeko', exact: true }).count(), 1)
@@ -107,10 +119,11 @@ test('UIIcon gives way to the spinner of a busy UIButton, in an icon-only button
 	// The icon-only <UIButton> of the states example: its <UIIcon> is a direct child.
 	const button = page.locator('button[aria-label="Eliminar"]:has(> svg.meeko-icon)').first()
 	const paint = () =>
-		button.evaluate((element) => ({
-			icon: globalThis.getComputedStyle(element.querySelector('svg.meeko-icon')).display,
-			spinner: globalThis.getComputedStyle(element, '::before').animationName,
-		}))
+		button.evaluate((element) => {
+			const icon = element.querySelector('svg.meeko-icon')
+			if (!icon) throw new Error('the button has no icon')
+			return { icon: globalThis.getComputedStyle(icon).display, spinner: globalThis.getComputedStyle(element, '::before').animationName }
+		})
 	const idle = await paint()
 	assert.notEqual(idle.icon, 'none', 'the icon shows while the button is idle')
 	assert.equal(idle.spinner, 'none')

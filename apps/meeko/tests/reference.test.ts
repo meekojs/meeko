@@ -9,17 +9,16 @@ import assert from 'node:assert/strict'
 import { dirname, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { createServer } from 'vite'
+import { createServer, type ViteDevServer } from 'vite'
+
+import { type ContentModules, moduleLoader } from '../scripts/content.ts'
 
 const site = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-let vite
-/** @type {import("meeko-docs-content/content/reference")} */
-let reference
-/** @type {import("meeko-docs-content/content/reference-taxonomy")} */
-let taxonomyModule
-/** @type {import("meeko-docs-content/content/api")} */
-let api
+let vite: ViteDevServer | undefined
+let reference: ContentModules['meeko-docs-content/content/reference']
+let taxonomyModule: ContentModules['meeko-docs-content/content/reference-taxonomy']
+let api: ContentModules['meeko-docs-content/content/api']
 
 before(async () => {
 	vite = await createServer({
@@ -30,9 +29,10 @@ before(async () => {
 		server: { middlewareMode: true, hmr: false, ws: false, watch: null },
 		optimizeDeps: { noDiscovery: true, include: [] },
 	})
-	reference = await vite.ssrLoadModule('meeko-docs-content/content/reference')
-	taxonomyModule = await vite.ssrLoadModule('meeko-docs-content/content/reference-taxonomy')
-	api = await vite.ssrLoadModule('meeko-docs-content/content/api')
+	const load = moduleLoader(vite)
+	reference = await load('meeko-docs-content/content/reference')
+	taxonomyModule = await load('meeko-docs-content/content/reference-taxonomy')
+	api = await load('meeko-docs-content/content/api')
 })
 
 after(async () => {
@@ -40,12 +40,13 @@ after(async () => {
 })
 
 test('every symbol of the taxonomy exists in the package', async () => {
-	const missing = []
-	const seen = new Map()
+	const missing: string[] = []
+	const seen = new Map<string, string>()
 	for (const group of taxonomyModule.taxonomy()) {
 		for (const entry of group.entries) {
 			for (const id of entry.symbols) if (!(await reference.referenceSymbol(id))) missing.push(`${group.id}/${entry.name}: ${id}`)
 			const first = entry.symbols[0]
+			assert.ok(first, `${group.id}/${entry.name} has no symbol`)
 			assert.ok(!seen.has(first), `${first} is the symbol of two entries: ${seen.get(first)} and ${entry.name}`)
 			seen.set(first, entry.name)
 		}
@@ -57,8 +58,10 @@ test('an entry has a slug when its symbol has no generated page, and never one t
 	const generated = await api.apiSlugSet()
 	for (const group of taxonomyModule.taxonomy()) {
 		for (const entry of group.entries) {
-			const symbol = await reference.referenceSymbol(entry.symbols[0])
-			if (!symbol?.info) assert.ok(entry.slug, `${entry.name}: ${entry.symbols[0]} has no generated page; give the entry a "slug"`)
+			const first = entry.symbols[0]
+			assert.ok(first, `${group.id}/${entry.name} has no symbol`)
+			const symbol = await reference.referenceSymbol(first)
+			if (!symbol?.info) assert.ok(entry.slug, `${entry.name}: ${first} has no generated page; give the entry a "slug"`)
 			if (entry.slug) assert.ok(!generated.has(entry.slug), `${entry.name}: slug ${entry.slug} is already a generated page`)
 		}
 	}

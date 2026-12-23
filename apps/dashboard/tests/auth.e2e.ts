@@ -12,21 +12,22 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-import { adminEnv, logout, startDashboard, testAdmin } from './fixtures/auth.mjs'
+import { moduleLoader } from '../scripts/modules.ts'
+import { adminEnv, logout, startDashboard, testAdmin } from './fixtures/auth.ts'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-const url = process.env.DATABASE_URL
+const url = process.env.DATABASE_URL ?? ''
 // Outside the repository: a screenshot is evidence of the run, not a file of the project.
 const screenshots = process.env.DASHBOARD_SCREENSHOTS ?? join(tmpdir(), 'meeko-dashboard-e2e')
 
 test('the administrator logs in, navigates and logs out', { skip: url ? false : 'DATABASE_URL is not set', timeout: 240_000 }, async (context) => {
 	const vite = await createServer({ root: app, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
-	const { createDatabase, migrate } = await vite.ssrLoadModule('meeko-docs-content/db')
+	const { createDatabase, migrate } = await moduleLoader(vite)('meeko-docs-content/db')
 	const schema = `dash_auth_e2e_${process.pid}_${randomBytes(4).toString('hex')}`
 	const admin = createDatabase({ connectionString: url })
 	const db = createDatabase({ connectionString: url, searchPath: schema })
-	const cleanups = []
+	const cleanups: (() => unknown)[] = []
 	context.after(async () => {
 		for (const cleanup of cleanups.reverse()) await cleanup()
 		try {
@@ -49,7 +50,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
 	cleanups.push(() => browser.close())
 	const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	page.on('console', (message) => {
 		// The 401 of the wrong password is the expected answer of the login, not a failure of the page.
@@ -122,10 +123,8 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 
 		// The credentials typed or autofilled before the JavaScript arrives are the ones the form sends.
 		const slow = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-		let release
-		const held = new Promise((resolve) => {
-			release = resolve
-		})
+		let release = () => {}
+		const held = new Promise<void>((resolve) => (release = resolve))
 		await slow.route('**/entry-client.ts*', async (route) => {
 			await held
 			await route.continue()

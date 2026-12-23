@@ -3,7 +3,7 @@
 // from a version older than the one the original was adopted with. The version is read from the
 // history of Git, so run it from a checkout with the whole history (the images of the agent and the
 // dashboard have none). Idempotent: run it again and it only looks up what is still missing.
-import { withContent } from './content.mjs'
+import { withContent } from './content.ts'
 
 await withContent(async (load) => {
 	const { recordTranslationOrigins } = await load('meeko-docs-content/db')

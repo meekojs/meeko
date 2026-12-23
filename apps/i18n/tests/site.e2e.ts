@@ -7,10 +7,16 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
+declare global {
+	var i18nDocumentMarker: string | undefined
+}
+
 test('production i18n documentation renders guides, translates, switches locale and supports RTL, mobile and no JavaScript', { timeout: 120_000 }, async (context) => {
 	const socket = createServer().listen(0, '127.0.0.1')
 	await once(socket, 'listening')
-	const port = socket.address().port
+	const address = socket.address()
+	assert.ok(address && typeof address === 'object', 'a TCP address')
+	const port = address.port
 	await new Promise((done) => socket.close(done))
 	const root = fileURLToPath(new URL('../', import.meta.url))
 	const output = fileURLToPath(new URL('../.meeko/screenshots/', import.meta.url))
@@ -39,12 +45,12 @@ test('production i18n documentation renders guides, translates, switches locale 
 	context.after(() => browser.close())
 	// An English browser: the Spanish pages suggest English, without redirecting.
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: 'en-US' })
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	const guides = ['/', '/installation', '/messages', '/plurals', '/formatting', '/routing', '/namespaces', '/rtl', '/api', '/validation', '/playground']
 	for (const route of [...guides, ...guides.map((guide) => (guide === '/' ? '/en' : '/en' + guide)), '/ar/playground']) {
 		const response = await page.goto(origin + route)
-		assert.equal(response.status(), 200, route)
+		assert.equal(response?.status(), 200, route)
 		assert.equal(await page.locator('main h1').count(), 1, route)
 		assert.match(await page.title(), / · Meeko i18n$/, route)
 		assert.equal(await page.locator('figure:has(pre:not(.shiki))').count(), 0, route)
@@ -63,7 +69,7 @@ test('production i18n documentation renders guides, translates, switches locale 
 	for (const width of [390, 1024, 1440, 1920, 2560, 3840]) {
 		await page.setViewportSize({ width, height: 1000 })
 		const rows = await page.locator('.docs-grid').evaluate((grid) => {
-			const tops = {}
+			const tops: Record<number, number> = {}
 			for (const card of grid.children) {
 				const top = Math.round(card.getBoundingClientRect().top)
 				tops[top] = (tops[top] ?? 0) + 1
@@ -74,14 +80,14 @@ test('production i18n documentation renders guides, translates, switches locale 
 	}
 	await page.setViewportSize({ width: 1440, height: 1000 })
 	// The generated /en and /ar routes reuse the pages; each localized page declares its versions.
-	const alternates = async () => page.locator('link[rel="alternate"][hreflang]').evaluateAll((links) => links.map((link) => `${link.getAttribute('hreflang')} ${new URL(link.href).pathname}`))
+	const alternates = async () => page.locator('link[rel="alternate"][hreflang]').evaluateAll((links: HTMLLinkElement[]) => links.map((link) => `${link.getAttribute('hreflang')} ${new URL(link.href).pathname}`))
 	await page.goto(origin + '/routing')
 	assert.equal(await page.locator('html').getAttribute('lang'), 'es')
 	assert.deepEqual(await alternates(), ['es /routing', 'en /en/routing', 'x-default /routing'])
 	await page.goto(origin + '/en/routing')
 	assert.equal(await page.locator('html').getAttribute('lang'), 'en')
 	assert.deepEqual(await alternates(), ['es /routing', 'en /en/routing', 'x-default /routing'])
-	for (const route of ['/es/playground', '/ar/routing']) assert.equal((await page.goto(origin + route)).status(), 404, route)
+	for (const route of ['/es/playground', '/ar/routing']) assert.equal((await page.goto(origin + route))?.status(), 404, route)
 	// The locale suggestion comes from the browser languages and never redirects.
 	await page.goto(origin + '/playground?tab=demo#messages', { waitUntil: 'networkidle' })
 	assert.equal(new URL(page.url()).pathname, '/playground')
@@ -129,7 +135,7 @@ test('production i18n documentation renders guides, translates, switches locale 
 	await page.waitForFunction(() => globalThis.document.querySelector('[data-output="plural"]')?.textContent?.trim() === '2 items in your cart')
 	// A <UISelect>: its list opens with a click and its options are elements of the page. The option is chosen with the
 	// keyboard, which the focus on the trigger receives: a click could land while the list is still entering and moving.
-	const choose = async (name, label) => {
+	const choose = async (name: string, label: string) => {
 		const select = page.getByRole('combobox', { name, exact: true })
 		await select.click()
 		const option = page.getByRole('option', { name: label, exact: true })
@@ -154,7 +160,7 @@ test('production i18n documentation renders guides, translates, switches locale 
 	assert.equal(await page.locator('html').getAttribute('dir'), 'rtl')
 	assert.equal(await page.getByRole('region', { name: 'Resultado traducido' }).getAttribute('lang'), 'ar')
 	// The demo locale keeps the Spanish shell (its catalog), marked as Spanish and LTR.
-	assert.equal(await page.getByRole('banner').evaluate((element) => [element.closest('[lang]').getAttribute('lang'), globalThis.getComputedStyle(element).direction].join(' ')), 'es ltr')
+	assert.equal(await page.getByRole('banner').evaluate((element) => [element.closest('[lang]')?.getAttribute('lang'), globalThis.getComputedStyle(element).direction].join(' ')), 'es ltr')
 	assert.equal(await page.locator('.docs-untranslated').count(), 0, 'a demo locale shows the original without the notice')
 	// Arabic only has the playground (partial): its links point to the default version.
 	assert.equal(await page.getByRole('link', { name: 'idiomas y rutas', exact: true }).getAttribute('href'), '/routing')
@@ -199,14 +205,14 @@ test('production i18n documentation renders guides, translates, switches locale 
 	assert.equal(await page.evaluate(() => globalThis.i18nDocumentMarker), 'same-locale', 'a link in the same locale is a client navigation')
 	assert.equal(await page.locator('html').getAttribute('lang'), 'en')
 	const missing = await page.goto(origin + '/fr/playground')
-	assert.equal(missing.status(), 404)
+	assert.equal(missing?.status(), 404)
 	assert.equal(await page.getByRole('heading', { name: 'Esta página no existe', level: 1 }).count(), 1)
 	assert.equal(await page.title(), 'Esta página no existe · Meeko i18n')
 	await page.getByRole('link', { name: 'Ir a la instalación', exact: true }).click()
 	await page.getByRole('heading', { name: 'Instalación', level: 1 }).waitFor()
 	// A client navigation brings the highlighted code too, with the colors of the documentation of the site in each theme.
 	const keyword = page.locator('figure .shiki span', { hasText: /^import$/ }).first()
-	const keywordColor = (theme) =>
+	const keywordColor = (theme: string) =>
 		keyword.evaluate((span, value) => {
 			globalThis.document.documentElement.dataset.theme = value
 			return globalThis.getComputedStyle(span).color
@@ -228,7 +234,9 @@ const spanishCode = /[áéíóúñ¿¡]|\b(?:Por|por|defecto|Dentro|dentro|Sin|s
 test('the English site has an English interface, hreflang, a switcher, /en links and an English sitemap', { timeout: 120_000 }, async (context) => {
 	const socket = createServer().listen(0, '127.0.0.1')
 	await once(socket, 'listening')
-	const port = socket.address().port
+	const address = socket.address()
+	assert.ok(address && typeof address === 'object', 'a TCP address')
+	const port = address.port
 	await new Promise((done) => socket.close(done))
 	const root = fileURLToPath(new URL('../', import.meta.url))
 	const server = spawn('bun', ['.meeko/output/bun/index.js'], { cwd: root, env: { ...process.env, PORT: String(port), MEEKO_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
@@ -254,23 +262,23 @@ test('the English site has an English interface, hreflang, a switcher, /en links
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
 	context.after(() => browser.close())
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: 'es-ES' })
-	const warnings = []
+	const warnings: string[] = []
 	page.on('console', (message) => {
 		if (/\[meeko:i18n\]/.test(message.text())) warnings.push(message.text())
 	})
-	const errors = []
+	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	// Visible text without code blocks, plus the accessible and placeholder texts of the page.
 	const interfaceTexts = () =>
 		page.evaluate(() => {
-			const body = globalThis.document.body.cloneNode(true)
+			const body = globalThis.document.body.cloneNode(true) as HTMLElement
 			for (const code of body.querySelectorAll('pre, code, [lang]:not([lang="en"])')) code.remove()
 			const attributes = [...globalThis.document.querySelectorAll('[aria-label], [placeholder], [title]')].filter((element) => !element.closest('[lang]:not([lang="en"])')).flatMap((element) => ['aria-label', 'placeholder', 'title'].map((name) => element.getAttribute(name) ?? ''))
 			return [body.innerText, ...attributes].join('\n')
 		})
 	for (const route of ['/en', '/en/installation', '/en/messages', '/en/plurals', '/en/formatting', '/en/routing', '/en/namespaces', '/en/rtl', '/en/api', '/en/validation', '/en/playground']) {
 		const response = await page.goto(origin + route, { waitUntil: 'networkidle' })
-		assert.equal(response.status(), 200, route)
+		assert.equal(response?.status(), 200, route)
 		assert.equal(await page.locator('html').getAttribute('lang'), 'en', route)
 		const texts = await interfaceTexts()
 		for (const spanish of spanishInterface) assert.ok(!texts.includes(spanish), `${route} shows the Spanish interface text «${spanish}»`)
@@ -283,14 +291,14 @@ test('the English site has an English interface, hreflang, a switcher, /en links
 		assert.equal(await page.locator('.docs-untranslated').count(), 0, route)
 		const base = route === '/en' ? '/' : route.slice(3)
 		assert.deepEqual(
-			await page.locator('link[rel="alternate"][hreflang]').evaluateAll((links) => links.map((link) => `${link.getAttribute('hreflang')} ${link.href}`)),
+			await page.locator('link[rel="alternate"][hreflang]').evaluateAll((links: HTMLLinkElement[]) => links.map((link) => `${link.getAttribute('hreflang')} ${link.href}`)),
 			// Arabic (partial) only has the playground.
 			[...(base === '/playground' ? ['es', 'en', 'ar'] : ['es', 'en']), 'x-default'].map((hreflang) => `${hreflang} https://i18n.meekojs.com${hreflang === 'en' ? route : hreflang === 'ar' ? '/ar' + base : base}`),
 			route,
 		)
 		// Internal links of the shell keep /en (the Arabic playground link of the lab is the exception).
 		const internal = await page.locator('header:not(main header) a[href^="/"]:not([hreflang]), #docs-navigation a[href^="/"], main a[href^="/"]:not([hreflang])').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
-		for (const href of internal) assert.match(href, /^\/en(\/|$|\?)/, `${route} links to ${href}`)
+		for (const href of internal) assert.match(href ?? '', /^\/en(\/|$|\?)/, `${route} links to ${href}`)
 	}
 	// The switcher remembers the language from the client router: click it once the page has hydrated.
 	await page.goto(origin + '/en/routing', { waitUntil: 'networkidle' })
@@ -308,11 +316,11 @@ test('the English site has an English interface, hreflang, a switcher, /en links
 	assert.match(await page.evaluate(() => globalThis.document.cookie), /meeko-locale=es/)
 	// The theme switcher of the shell speaks English under /en.
 	await page.goto(origin + '/en/installation', { waitUntil: 'networkidle' })
-	assert.match(await page.getByRole('banner').locator('[data-meeko-theme-toggle] button').getAttribute('aria-label'), /^Theme: \w+\. Switch to \w+$/)
+	assert.match((await page.getByRole('banner').locator('[data-meeko-theme-toggle] button').getAttribute('aria-label')) ?? '', /^Theme: \w+\. Switch to \w+$/)
 	await page.getByRole('button', { name: 'Copy code' }).first().click()
 	// The 404 page of an English URL is English.
 	const missing = await page.goto(origin + '/en/does-not-exist')
-	assert.equal(missing.status(), 404)
+	assert.equal(missing?.status(), 404)
 	assert.equal(await page.locator('html').getAttribute('lang'), 'en')
 	assert.equal(await page.getByRole('heading', { name: 'This page does not exist', level: 1 }).count(), 1)
 	assert.equal(await page.title(), 'This page does not exist · Meeko i18n')

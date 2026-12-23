@@ -47,9 +47,9 @@ export function createDashboard(env: DashboardEnv, options: { readonly jobs?: Jo
 	// (`ServerRuntimeContext.root`, which `server/runtime.ts` passes), not import.meta.url. Without it
 	// (a test, Cloudflare), the working directory, where `meeko dev` and `meeko start` run.
 	const root = options.root ?? process.cwd()
-	const jobs = options.jobs ?? new JobRunner({ script: join(root, 'scripts', 'content-job.mjs'), cwd: root, env: { ...process.env, ...env } })
-	const preview = options.preview ?? new PreviewRunner({ script: join(root, 'scripts', 'preview-worker.mjs'), cwd: root, env: { ...process.env, ...env } })
-	const docs = options.docs ?? new DocsRunner({ script: join(root, 'scripts', 'docs-worker.mjs'), cwd: root, env: { ...process.env, ...env } })
+	const jobs = options.jobs ?? new JobRunner({ script: join(root, 'scripts', 'content-job.ts'), cwd: root, env: { ...process.env, ...env } })
+	const preview = options.preview ?? new PreviewRunner({ script: join(root, 'scripts', 'preview-worker.ts'), cwd: root, env: { ...process.env, ...env } })
+	const docs = options.docs ?? new DocsRunner({ script: join(root, 'scripts', 'docs-worker.ts'), cwd: root, env: { ...process.env, ...env } })
 	return {
 		database() {
 			const connectionString = env.DATABASE_URL?.trim()

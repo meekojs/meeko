@@ -1,5 +1,5 @@
 // Apply the pending migrations of meeko-docs-content to the site's database, in one transaction.
-import { withContent } from './content.mjs'
+import { withContent } from './content.ts'
 
 await withContent(async (load) => {
 	const { migrate } = await load('meeko-docs-content/db')
