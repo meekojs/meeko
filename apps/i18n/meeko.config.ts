@@ -4,7 +4,7 @@ import { docsLocaleDefaults, docsShellCatalog, docsSiteDefaults } from 'meeko-do
 export default defineMeekoConfig({
 	...docsSiteDefaults('i18n', 'Traducciones tipadas, catálogos, plurales y formatos para aplicaciones Meeko.'),
 	server: {
-		adapter: 'node',
+		adapter: 'bun',
 		port: 4175,
 	},
 	// URL con nombre de portless (https://i18n.meeko.localhost) sin envolver el script; ver dev.portless.

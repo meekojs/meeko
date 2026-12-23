@@ -24,9 +24,9 @@ test('every unquoted glob of a package script matches a file', () => {
 	assert.deepEqual(unmatched, [])
 })
 
-/** Sin `--bun`, una orden con `#!/usr/bin/env node` arranca Node aunque la lance `bun run`. Las webs se sirven aún en Node. */
+/** Sin `--bun`, una orden con `#!/usr/bin/env node` arranca Node aunque la lance `bun run`. */
 test('the tools of a package script run on Bun', () => {
-	const onNode = scripts.filter(({ command, label }) => !/ (?:start|preview)$/.test(label) && command.split(' && ').some((step) => /^(?:meeko|eslint|prettier|vite|esbuild) /.test(step)))
+	const onNode = scripts.filter(({ command }) => command.split(' && ').some((step) => /^(?:meeko|eslint|prettier|vite|esbuild) /.test(step)))
 	assert.deepEqual(
 		onNode.map(({ label }) => label),
 		[],

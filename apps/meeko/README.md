@@ -84,11 +84,11 @@ bun run --filter meeko-site docs:sync
 bun run --filter meeko-site start
 ```
 
-El build genera `.meeko/output/node`; `start` sirve las rutas SSR y los assets. El proceso necesita `DATABASE_URL` y una base ya migrada y sincronizada. En producción, configura la URL en el gestor de secretos del servicio, inicia Node detrás del proxy HTTPS y comprueba `/docs`, `/docs/reference`, `/api/docs/search?q=signal` y `/sitemap.xml` antes de dirigir tráfico. El antiguo despliegue de archivos `dist-static/` no sirve esta versión.
+El build genera `.meeko/output/bun`; `start` sirve las rutas SSR y los assets. El proceso necesita `DATABASE_URL` y una base ya migrada y sincronizada. En producción, configura la URL en el gestor de secretos del servicio, inicia Bun detrás del proxy HTTPS y comprueba `/docs`, `/docs/reference`, `/api/docs/search?q=signal` y `/sitemap.xml` antes de dirigir tráfico. El antiguo despliegue de archivos `dist-static/` no sirve esta versión.
 
 El snapshot se construye con `scripts/sync-docs.mjs` y `publishDocumentation` de `meeko-docs-content`: las guías y la referencia escrita vienen de la base de datos; la referencia combina esas páginas con la taxonomía (`packages/docs-content/src/content/reference-taxonomy.json`) y las declaraciones TypeScript/JSDoc públicas. Una revisión publicada sustituye al texto base del documento. Los tipos y las firmas se generan desde el código del paquete, no se duplican en PostgreSQL como una segunda fuente editable.
 
-La búsqueda consulta el texto del mismo snapshot activo. Los fragmentos que devuelve son texto plano y el cliente los escapa antes de mostrarlos. `/llms.txt`, `/llms-full.txt`, `/sitemap.xml` y `/robots.txt` también salen del servidor Node. `bun run test` comprueba la taxonomía contra el código; las reglas de las páginas escritas (símbolos, secciones, ejemplos que compilan) las revisa el informe de salud del dashboard y la compuerta del agente, porque las páginas están en la base.
+La búsqueda consulta el texto del mismo snapshot activo. Los fragmentos que devuelve son texto plano y el cliente los escapa antes de mostrarlos. `/llms.txt`, `/llms-full.txt`, `/sitemap.xml` y `/robots.txt` también salen del servidor. `bun run test` comprueba la taxonomía contra el código; las reglas de las páginas escritas (símbolos, secciones, ejemplos que compilan) las revisa el informe de salud del dashboard y la compuerta del agente, porque las páginas están en la base.
 
 ## Servidor MCP
 

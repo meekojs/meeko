@@ -7,8 +7,8 @@
 		"check": "bun --bun meeko check .",
 		"dev": "bun ../../packages/docs/scripts/assets.mjs && bun --bun meeko dev .",
 		"lint": "bun --bun eslint .",
-		"preview": "meeko preview .",
-		"start": "meeko start .",
+		"preview": "bun --bun meeko preview .",
+		"start": "bun --bun meeko preview .",
 		"styles": "bun --bun meeko styles .",
 		"test:e2e": "node --test tests/*.e2e.mjs"
 	},

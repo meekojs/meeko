@@ -27,7 +27,7 @@ test('the browser job of the sites builds every application whose output their t
 	const manifestOf = (app) => JSON.parse(read(`apps/${app}/package.json`))
 	const sites = readdirSync(new URL('apps/', repository)).filter((app) => suites.includes(manifestOf(app).name))
 	assert.equal(sites.length, suites.length, 'every suite is of an application')
-	// `meeko start` serves the output of the site itself; a test may read the one of another too.
+	// The tests serve the output of the site itself; a test may read the one of another too.
 	const applications = new Set(
 		sites.flatMap((app) => [
 			app,
