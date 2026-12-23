@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`meeko check` y `meeko build` comprueban con TypeScript 7.1.** El paquete pasa de TypeScript 7.0.2 a 7.1.2. Un proyecto que antes pasaba puede ver errores nuevos: la 7.1 es más estricta con el parámetro de un tipo condicional distributivo (`TS2344`) y actualiza los tipos del DOM ([notas de la versión](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/)). Las declaraciones publicadas de Meeko no cambian ([#762](https://github.com/meekojs/meeko/issues/762)).
+
 ## 2.7.0 — 2026-12-22
 
 - **Los contratos de API y RPC de un layer pueden usar los schemas de su propio `shared/`.** Un layer (o un módulo con `meeko.addLayer`) registra sus `server/api` y `server/rpc`, pero el generador de contratos sólo aceptaba los schemas del `shared/` del proyecto y fallaba con «debe venir de shared/». Ahora el `shared/` de cada layer vale igual para `response`, `input`, `output`, `params`, `query` y `body`, también en composiciones como `v.array(schema)`. La regla no cambia: un schema público sólo depende de archivos de un `shared/` (del proyecto o de un layer) y de paquetes, para que el navegador pueda importarlo sin código de servidor ([#696](https://github.com/meekojs/meeko/issues/696)).
