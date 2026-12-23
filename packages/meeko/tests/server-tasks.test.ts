@@ -43,7 +43,7 @@ test('a task runs every interval with its services until the application closes'
 	assert.equal(runs.length, 0)
 	await tick(1)
 	await tick(10_000)
-	assert.deepEqual(runs, Array(2).fill(['purge', 'node', '/_meeko/tasks/purge']))
+	assert.deepEqual(runs, Array(2).fill(['purge', process.versions.bun ? 'bun' : 'node', '/_meeko/tasks/purge']))
 
 	await app.close()
 	await tick(60_000)

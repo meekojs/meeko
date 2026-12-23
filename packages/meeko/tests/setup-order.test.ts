@@ -83,8 +83,11 @@ const deferred: Record<string, string> = {
 
 test('MEEK154 stays silent when the read runs later, and the setup does not fail', async () => {
 	for (const [name, script] of Object.entries(deferred)) assert.deepEqual(warningsOf(script), [], name)
-	const errors = await setupErrors(Object.values(deferred), { items: [1], on: true })
-	for (const [index, name] of Object.keys(deferred).entries()) assert.equal(errors[index], undefined, name)
+	// JavaScriptCore reads `later` before the await of `later = await …` and fails, against the specification (#784).
+	const { 'a value that an await produces': assigned, ...others } = deferred
+	const running = process.versions.bun ? others : { ...others, assigned: assigned! }
+	const errors = await setupErrors(Object.values(running), { items: [1], on: true })
+	for (const [index, name] of Object.keys(running).entries()) assert.equal(errors[index], undefined, name)
 })
 
 test('MEEK154 points to the read or to the call that leads to it, and says how to fix it', () => {

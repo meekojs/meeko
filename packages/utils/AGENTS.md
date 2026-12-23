@@ -12,4 +12,4 @@ Utilidades y constantes genéricas. Privado; se consume como TypeScript (`export
 
 ## Pruebas
 
-`node --import tsx --test tests/<archivo>.test.ts`; `tests/ssrf.test.ts` necesita antes `bun run --filter @meekojs/meeko build`. `bun run check` de la raíz no incluye este paquete: usa `bun run --filter @meekojs/utils check`.
+`bun test --timeout=120000 --isolate ./tests/<archivo>.test.ts`; `tests/ssrf.test.ts` necesita antes `bun run --filter @meekojs/meeko build`. `bun run check` de la raíz no incluye este paquete: usa `bun run --filter @meekojs/utils check`.

@@ -72,7 +72,7 @@ function versionOf(command: string): string | undefined {
  * not active in this directory (`mise where <tool>`).
  */
 export function runtimeCommand(adapter: ConformanceAdapter): string | undefined {
-	if (adapter === 'node') return process.execPath
+	if (adapter === 'node') return process.versions.bun ? 'node' : process.execPath
 	if (adapter === 'workerd') return wranglerManifest()
 	if (resolvedRuntimes.has(adapter)) return resolvedRuntimes.get(adapter)
 	const configured = process.env[runtimeVariables[adapter]]

@@ -21,7 +21,7 @@
 	"scripts": {
 		"check": "bun ../../scripts/typecheck.mjs -p tsconfig.json",
 		"lint": "bun --bun eslint .",
-		"test": "node --import tsx --test tests/*.test.ts"
+		"test": "bun test --timeout=120000 --isolate ./tests/*.test.ts"
 	},
 	"dependencies": {
 		"@meekojs/meeko": "workspace:*"
@@ -29,7 +29,6 @@
 	"devDependencies": {
 		"@meekojs/ui": "catalog:",
 		"@types/node": "catalog:",
-		"tsx": "catalog:",
 		"typescript": "catalog:"
 	}
 }

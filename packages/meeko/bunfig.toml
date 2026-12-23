@@ -1,0 +1,9 @@
+# Options of `bun test` in this package. Bun reads only the bunfig.toml of the folder it runs in.
+
+[define]
+# Only `bun test` defines `import.meta.env.DEV`, always `true`. The tests choose the mode with NODE_ENV, as in Node.
+"import.meta.env" = "process.env"
+
+[test]
+preload = ["./tests/helpers/bun-setup.ts"]
+isolate = true

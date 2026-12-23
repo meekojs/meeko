@@ -39,8 +39,9 @@ export const MANUAL_MAP = {
 	'packages/meeko/src/language-server/': ['packages/meeko/tests/language-server*.test.ts'],
 }
 
-/** Runners que no se pueden leer del script `test` (el de meeko lo delega en `scripts/run-tests.ts`, que usa `node --import tsx --test`). */
-const RUNNER_OVERRIDES = { '@meekojs/meeko': ['node', '--import', 'tsx', '--test', '--test-concurrency=1'] }
+const BUN_TEST = ['bun', 'test', '--timeout=120000', '--isolate']
+/** Runners que no se pueden leer del script `test`: el de meeko lo delega en `scripts/run-tests.ts`. */
+const RUNNER_OVERRIDES = { '@meekojs/meeko': BUN_TEST }
 
 const GENERIC_STEMS = new Set(['index', 'types', 'utils', 'util', 'main', 'constants', 'shared', 'core', 'config', 'internal', 'src', 'app', 'tests'])
 const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.mjs', '.js', '.cjs']
@@ -64,11 +65,11 @@ function walk(root, directory, maxDepth = Infinity, depth = 0) {
 	return files
 }
 
-/** Tokens del ejecutor de un script `test`: `tsx --test --test-concurrency=1 tests/*.test.ts` → `['tsx', '--test', '--test-concurrency=1']`. */
+/** Tokens del ejecutor de un script `test`: `bun test --isolate ./tests/*.test.ts` → `['bun', 'test', '--isolate']`. */
 export function parseRunner(script) {
 	for (const segment of script.split('&&')) {
 		const tokens = segment.trim().split(/\s+/)
-		const index = tokens.indexOf('--test')
+		const index = tokens[0] === 'bun' && tokens[1] === 'test' ? 1 : tokens.indexOf('--test')
 		if (index < 0) continue
 		const runner = tokens.slice(0, index + 1)
 		for (const token of tokens.slice(index + 1)) {
@@ -81,7 +82,7 @@ export function parseRunner(script) {
 
 /** Paquetes con pruebas: `packages/*` y `apps/*` con runner legible, más `scripts/` como paquete raíz. */
 export function discoverPackages(root) {
-	const packages = [{ name: '(scripts)', dir: '.', testDirectory: 'scripts', runner: ['node', '--test'], builds: false }]
+	const packages = [{ name: '(scripts)', dir: '.', testDirectory: 'scripts', runner: BUN_TEST, builds: false }]
 	for (const group of ['packages', 'apps']) {
 		if (!existsSync(join(root, group))) continue
 		for (const entry of readdirSync(join(root, group), { withFileTypes: true })) {
@@ -320,7 +321,8 @@ export async function main(argv = process.argv.slice(2), root = resolve(dirname(
 	const executed = []
 	for (const [pkg, map] of runs) {
 		const cwd = join(root, pkg.dir)
-		const files = [...map.keys()].map((test) => relative(cwd, join(root, test)))
+		// `./`: sin él, `bun test` toma la ruta como un filtro.
+		const files = [...map.keys()].map((test) => `./${toPosix(relative(cwd, join(root, test)))}`)
 		const label = pkg.dir === '.' ? 'scripts' : pkg.dir
 		if (options.build && pkg.builds && needsBuild(root, [...map.keys()])) {
 			console.log(`\n> ${label}: bun run --filter ${pkg.name} build`)
@@ -331,7 +333,7 @@ export async function main(argv = process.argv.slice(2), root = resolve(dirname(
 		}
 		const [command, ...rest] = pkg.runner
 		console.log(`\n> ${label}: ${pkg.runner.join(' ')} ${files.length} archivo(s)`)
-		const status = command === 'node' ? run(process.execPath, [...rest, ...files], cwd, options.timeout) : run('bun', ['run', command, ...rest, ...files], cwd, options.timeout)
+		const status = run(command === 'bun' ? process.execPath : command, [...rest, ...files], cwd, options.timeout)
 		executed.push({ label, count: files.length, status })
 		if (status !== 0) failures.push(label)
 	}

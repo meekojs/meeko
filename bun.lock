@@ -46,7 +46,6 @@
         "@types/node": "catalog:",
         "playwright-core": "catalog:",
         "tailwindcss": "catalog:",
-        "tsx": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
       },
@@ -225,7 +224,6 @@
       "devDependencies": {
         "@meekojs/ui": "catalog:",
         "@types/node": "catalog:",
-        "tsx": "catalog:",
         "typescript": "catalog:",
       },
     },

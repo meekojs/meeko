@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -14,6 +15,7 @@ import { checkApp } from '../src/framework/check-app.ts'
 import { browserOnlyGlobals, cleanupAfterAwaitMessage, cleanupBrowserApiMessage, cleanupFixes, cleanupOutsideRootMessage, componentCleanupDiagnostics, moduleCleanupDiagnostics } from '../src/language-server/cleanup.ts'
 import { componentDiagnostics } from '../src/language-server/diagnostics.ts'
 import { cleanupActions } from '../src/language-server/quick-fixes.ts'
+import { nodeCommand } from './helpers/node-command.ts'
 import { languageProject } from './language-server-workspace.ts'
 
 /** The user's report: browser cleanups at the top level of the setup, which also run after SSR. */
@@ -109,7 +111,8 @@ describe('MEEK128: onCleanup with browser APIs that also runs during SSR', () =>
 	})
 
 	test('the browser-only globals do not exist in this Node', () => {
-		for (const name of browserOnlyGlobals) assert.equal(typeof (globalThis as Record<string, unknown>)[name], 'undefined', name)
+		const script = 'console.log(JSON.stringify(process.argv.slice(1).filter((name) => typeof globalThis[name] !== "undefined")))'
+		assert.deepEqual(JSON.parse(execFileSync(nodeCommand, ['-e', script, ...browserOnlyGlobals], { encoding: 'utf8' })), [])
 	})
 })
 

@@ -14,4 +14,4 @@ Web y documentación del framework (puerto 4173). Sirve el snapshot activo de Po
 
 - `bun run dev:site`: desarrollo. `bun run --filter meeko-site check`: tipos y contratos.
 - `db:migrate`, `docs:import`, `docs:sync` y `docs:seed-skill`: escriben en la base de `DATABASE_URL`; comprueba cuál es antes de ejecutarlos.
-- `node --test tests/<archivo>.test.mjs`, desde esta carpeta: una prueba.
+- `bun test --timeout=120000 --isolate ./tests/<archivo>.test.mjs`, desde esta carpeta: una prueba.

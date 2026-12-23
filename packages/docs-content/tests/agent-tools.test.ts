@@ -16,8 +16,9 @@ import { referencePage } from './support/database'
 
 const marker = 'needle-4c1d'
 
-let base: string
-let root: string
+// Not in `before`: the cases of the tests below use them while the file loads.
+const base = mkdtempSync(join(tmpdir(), 'docs-agent-tools-'))
+const root = join(base, 'repo')
 
 /** Writes `files` under `folder`, creating their folders. */
 function writeFiles(folder: string, files: Readonly<Record<string, string>>): void {
@@ -28,8 +29,6 @@ function writeFiles(folder: string, files: Readonly<Record<string, string>>): vo
 }
 
 before(() => {
-	base = mkdtempSync(join(tmpdir(), 'docs-agent-tools-'))
-	root = join(base, 'repo')
 	writeFiles(root, {
 		'packages/core/src/index.ts': `export const value = '${marker}'\n`,
 		'packages/core/src/server/env.ts': 'export const port = 3000\n',

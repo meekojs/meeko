@@ -171,7 +171,8 @@ test('a valid upload reaches the schema and the handler with a safe name, the de
 	assert.equal(avatar.name, 'agnp.exe')
 	assert.equal(avatar.originalName, '../../a\u202Egnp.exe')
 	assert.equal(avatar.type, 'image/png', 'the detected type, not the declared one')
-	assert.equal(avatar.clientType, 'text/html')
+	// Bun adds the charset to a text file when it writes the body.
+	assert.equal(avatar.clientType.replace(';charset=utf-8', ''), 'text/html')
 	assert.deepEqual(new Uint8Array(await avatar.arrayBuffer()), bytes(png))
 	assert.deepEqual(
 		docs!.map((file) => file.name),

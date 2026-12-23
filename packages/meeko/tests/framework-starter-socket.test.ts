@@ -6,6 +6,7 @@ import { ServerResponse } from 'node:http'
 import { connect, createServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
+import { format } from 'node:util'
 import { chromium } from 'playwright-core'
 import WebSocket from 'ws'
 
@@ -96,7 +97,7 @@ test('production asset write failure is reported once per observer with one requ
 	const port = await freePort()
 	const previousPort = process.env.PORT
 	const originalWriteHead = ServerResponse.prototype.writeHead
-	const originalStderrWrite = process.stderr.write
+	const originalConsoleError = console.error
 	let server: Awaited<ReturnType<typeof startProject>> | undefined
 	let logs = ''
 	try {
@@ -128,10 +129,7 @@ export default defineServerRuntime(({ production }) => {
 		const asset = (await readdir(join(root, '.meeko', 'output', 'node', 'client', 'assets'))).find((file) => file.endsWith('.js'))
 		assert.ok(asset, 'the client build must list a JavaScript asset')
 		process.env.PORT = String(port)
-		process.stderr.write = ((chunk: string | Uint8Array) => {
-			logs += typeof chunk === 'string' ? chunk : new TextDecoder().decode(chunk)
-			return true
-		}) as typeof process.stderr.write
+		console.error = (...values: unknown[]) => void (logs += `${format(...values)}\n`)
 		ServerResponse.prototype.writeHead = function () {
 			throw new Error('asset fallback write failed')
 		} as typeof ServerResponse.prototype.writeHead
@@ -143,7 +141,7 @@ export default defineServerRuntime(({ production }) => {
 		assert.equal(new Set(requestIds).size, 1, logs)
 	} finally {
 		ServerResponse.prototype.writeHead = originalWriteHead
-		process.stderr.write = originalStderrWrite
+		console.error = originalConsoleError
 		if (server?.listening) {
 			const closed = once(server, 'close')
 			process.emit('SIGINT')

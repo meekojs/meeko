@@ -11,4 +11,4 @@ Base documental privada que comparten las webs y la vista previa del dashboard: 
 
 ## Pruebas
 
-`bun run --cwd packages/docs tsx --test tests/<archivo>.test.ts`. Un cambio aquí afecta a varias apps: compruébalo al menos en UI e i18n y di qué E2E quedan sin ejecutar.
+`bun test --timeout=120000 --isolate ./tests/<archivo>.test.ts`, desde esta carpeta. Un cambio aquí afecta a varias apps: compruébalo al menos en UI e i18n y di qué E2E quedan sin ejecutar.
