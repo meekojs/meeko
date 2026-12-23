@@ -4,7 +4,7 @@
 //   (sin argumentos)  archivos cambiados respecto a HEAD: staged, unstaged y sin seguimiento.
 //   --base <ref>      compara con `git merge-base <ref> HEAD` (una rama entera).
 //   --list            sólo imprime qué ejecutaría.
-//   --no-build        no construye el `dist` que necesiten las pruebas.
+//   --no-build        no construye el `dist` que necesiten las pruebas y omite `package:smoke`, que empaqueta.
 //   --max-transitive <n>  tope de pruebas por dependencia transitiva (25); los directos nunca se recortan.
 //   --timeout <s>     tope por paquete (por defecto 600 s).
 //   rutas             sustituyen a la detección con git.
@@ -18,6 +18,8 @@
 //      nada más coincidió), y el mapa manual MANUAL_MAP de abajo.
 //   4. Sin coincidencias: «sin pruebas asociadas». Nunca se ejecuta la suite completa.
 // Los `*.e2e.*` jamás se ejecutan; se listan como omitidos.
+// Si cambia lo que publica el núcleo (PUBLISHED_CORE), ejecuta además su `package:smoke`: el consumidor externo
+// del paquete ve lo que las pruebas del monorepo no, como un tipo sin declarar en las `.d.ts`.
 //
 // Límites conocidos: no sigue imports por nombre de paquete (`@meekojs/meeko`), ni rutas construidas en
 // tiempo de ejecución, ni lecturas de archivos (fixtures); un cambio en un paquete del que depende otro no
@@ -54,6 +56,8 @@ export interface ChangedMapping {
 	skipped: FileReason[]
 	unmatched: FileReason[]
 	capped: CappedFile[]
+	/** Archivos cambiados que obligan a ejecutar `package:smoke`. */
+	smoke: string[]
 	packages: TestPackage[]
 }
 
@@ -82,6 +86,10 @@ export const MANUAL_MAP: Record<string, string[]> = {
 	'packages/meeko/src/init.ts': ['packages/meeko/tests/init*.test.ts'],
 	'packages/meeko/src/language-server/': ['packages/meeko/tests/language-server*.test.ts'],
 }
+
+const CORE_DIRECTORY = 'packages/meeko'
+/** Lo que se publica del núcleo (menos sus textos) y el script que lo construye. */
+const PUBLISHED_CORE = /^(?:packages\/meeko\/(?:src\/(?!.*\.md$)|bin\/|package\.json$|tsconfig(?:\.build)?\.json$)|scripts\/build-package\.ts$)/
 
 const BUN_TEST = ['bun', 'test', '--timeout=120000', '--isolate']
 /** Runners que no se pueden leer del script `test`: el de meeko lo delega en `scripts/run-tests.ts`. */
@@ -205,7 +213,7 @@ const usable = (stem: string) => stem.length >= 4 && !GENERIC_STEMS.has(stem)
  * Decide qué pruebas ejecutar para `changed` (rutas relativas a `root`).
  * Devuelve `{ runs: Map<paquete, Map<prueba, Set<motivo>>>, skipped, unmatched }`.
  */
-export function mapChanged(root: string, changed: string[], { maxTransitive = 25 }: { maxTransitive?: number } = {}): ChangedMapping {
+export function mapChanged(root: string, changed: string[], { maxTransitive = 25, build = true }: { maxTransitive?: number; build?: boolean } = {}): ChangedMapping {
 	const packages = discoverPackages(root)
 	const reverse = buildReverseGraph(root, packages)
 	const { tests, nested } = collectTests(root, packages)
@@ -286,7 +294,10 @@ export function mapChanged(root: string, changed: string[], { maxTransitive = 25
 
 		if (!matched) unmatched.push({ file, reason: pkg.runner ? 'sin pruebas asociadas' : 'sin pruebas asociadas (el paquete no tiene runner de pruebas)' })
 	}
-	return { runs, skipped, unmatched, capped, packages }
+	const smoke = changed.filter((file) => PUBLISHED_CORE.test(file))
+	// `bun pm pack` construye `dist` antes de empaquetar, así que no hay forma de probarlo sin construir.
+	if (!build && smoke.length) skipped.push({ file: 'package:smoke', reason: '--no-build: empaquetar construye dist' })
+	return { runs, skipped, unmatched, capped, smoke: build ? smoke : [], packages }
 }
 
 /** ¿Alguna de las pruebas lee el `dist` del paquete? */
@@ -323,14 +334,21 @@ export function parseArguments(argv: string[]): Options {
 	return options
 }
 
-function describe({ runs, skipped, unmatched, capped }: ChangedMapping, root: string, withBuild: boolean) {
+/** El primer motivo y cuántos más hay. */
+const firstOf = (reasons: Iterable<string>) => {
+	const [first, ...others] = reasons
+	return `${first}${others.length ? ` (+${others.length})` : ''}`
+}
+
+function describe({ runs, skipped, unmatched, capped, smoke }: ChangedMapping, root: string, withBuild: boolean) {
 	const lines = ['Pruebas a ejecutar:']
 	if (!runs.size) lines.push('  (ninguna)')
 	for (const [pkg, map] of runs) {
 		const build = pkg.builds && needsBuild(root, [...map.keys()])
 		lines.push(`  ${pkg.dir === '.' ? 'scripts' : pkg.dir} [${pkg.runner?.join(' ')}]${build && withBuild ? ' (construye dist antes)' : ''}`)
-		for (const [test, reasons] of map) lines.push(`    ${relative(pkg.dir === '.' ? '' : pkg.dir, test) || test}  <- ${[...reasons][0]}${reasons.size > 1 ? ` (+${reasons.size - 1})` : ''}`)
+		for (const [test, reasons] of map) lines.push(`    ${relative(pkg.dir === '.' ? '' : pkg.dir, test) || test}  <- ${firstOf(reasons)}`)
 	}
+	if (smoke.length) lines.push('Consumidor externo del paquete:', `  ${CORE_DIRECTORY}: bun run package:smoke  <- ${firstOf(smoke)}`)
 	if (capped.length) lines.push('Dependientes transitivos omitidos por ser demasiados (--max-transitive):', ...capped.map(({ file, count }) => `  ${file}  (${count} pruebas)`))
 	if (skipped.length) lines.push('Omitidos:', ...skipped.map(({ file, reason }) => `  ${file}  (${reason})`))
 	if (unmatched.length) lines.push('Sin pruebas asociadas:', ...unmatched.map(({ file, reason }) => `  ${file}  (${reason})`))
@@ -360,13 +378,13 @@ export async function main(argv: string[] = process.argv.slice(2), root: string 
 	const changed = options.paths.length ? [...new Set(options.paths.map((path) => toPosix(relative(root, resolve(path)))))].sort() : changedFiles(root, options.base)
 	console.log(`Archivos cambiados (${changed.length})${options.base ? ` respecto a ${options.base}` : ''}`)
 	if (!changed.length) return 0
-	const mapping = mapChanged(root, changed, { maxTransitive: options.maxTransitive })
+	const mapping = mapChanged(root, changed, { maxTransitive: options.maxTransitive, build: options.build })
 	const { runs, skipped, unmatched } = mapping
 	console.log(describe(mapping, root, options.build).join('\n'))
 	if (options.list) return 0
 
 	const failures: string[] = []
-	const executed: { label: string; count: number; status: number }[] = []
+	const executed: { label: string; detail: string; status: number }[] = []
 	for (const [pkg, map] of runs) {
 		const cwd = join(root, pkg.dir)
 		// `./`: sin él, `bun test` toma la ruta como un filtro.
@@ -382,13 +400,20 @@ export async function main(argv: string[] = process.argv.slice(2), root: string 
 		const [command = '', ...rest] = pkg.runner ?? []
 		console.log(`\n> ${label}: ${pkg.runner?.join(' ')} ${files.length} archivo(s)`)
 		const status = run(command === 'bun' ? process.execPath : command, [...rest, ...files], cwd, options.timeout)
-		executed.push({ label, count: files.length, status })
+		executed.push({ label, detail: `${files.length} archivo(s) de prueba`, status })
 		if (status !== 0) failures.push(label)
+	}
+	// Al final: es el paso más lento, y las pruebas dan antes su resultado.
+	if (mapping.smoke.length) {
+		console.log(`\n> ${CORE_DIRECTORY}: bun run package:smoke`)
+		const status = run(process.execPath, ['run', 'package:smoke'], join(root, CORE_DIRECTORY), options.timeout)
+		executed.push({ label: CORE_DIRECTORY, detail: 'package:smoke', status })
+		if (status !== 0) failures.push(`${CORE_DIRECTORY} (package:smoke)`)
 	}
 
 	console.log('\nResumen')
 	console.log(`  Archivos cambiados: ${changed.length}`)
-	for (const { label, count, status } of executed) console.log(`  ${status === 0 ? 'ok   ' : 'FALLA'} ${label}: ${count} archivo(s) de prueba`)
+	for (const { label, detail, status } of executed) console.log(`  ${status === 0 ? 'ok   ' : 'FALLA'} ${label}: ${detail}`)
 	console.log(`  Omitidos: ${skipped.length}`)
 	console.log(`  Sin pruebas asociadas: ${unmatched.length}${unmatched.length ? ` (${unmatched.map(({ file }) => basename(file)).join(', ')})` : ''}`)
 	if (failures.length) console.log(`  Fallos: ${failures.join(', ')}`)

@@ -5,6 +5,7 @@
 Ejecuta sólo las pruebas de lo que editaste: los archivos de prueba que tocaste o añadiste y los que cubren directamente el código modificado.
 
 - `bun run test:changed` las elige y las ejecuta. Opciones: `--base <ref>` para una rama, `--list` para ver el plan, `--no-build`, `--timeout <s>` y `--max-transitive <n>`. Nunca lanza `*.e2e.*` ni la suite completa.
+- Si cambia lo que publica el núcleo (`packages/meeko/src/` sin sus textos, `bin/`, `package.json`, `tsconfig.json`, `tsconfig.build.json` o `scripts/build-package.ts`), `test:changed` ejecuta también `package:smoke` al final, que prueba el paquete en un consumidor fuera del monorepo. Tarda bastante más que las pruebas, necesita red y `--no-build` lo omite, porque empaquetar construye `dist`.
 - A mano, desde la carpeta del paquete: `bun test --timeout=120000 --isolate ./tests/<archivo>.test.ts`. Sin `./`, Bun toma la ruta como un filtro; sin `--timeout`, cada prueba tiene 5 s.
 - El núcleo se prueba con Bun en cada PR y con Node cada noche y antes de publicar (`node-tests.yml`), porque los proyectos lo usan en los dos. Para repetir una en Node: `node --import tsx --test tests/<archivo>.test.ts`.
 
