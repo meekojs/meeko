@@ -157,6 +157,17 @@ test('meeko dev keeps the processed global stylesheet in .meeko/styles/main.css'
 	)
 	assert.deepEqual(fullReloads(), [], JSON.stringify(payloads))
 
+	// An edit may give two updates, one for the emptied file and one for its content: wait for the last one. A loop never ends.
+	let last = -1
+	await until(
+		async () => {
+			const before = last
+			last = payloads.length
+			if (before !== last) await delay(1_000)
+			return before === last
+		},
+		() => `The updates do not end: ${JSON.stringify(payloads)}`,
+	)
 	// The snapshot does not trigger anything: no further write, no further payload.
 	const settled = (await stat(snapshotFile)).mtimeMs
 	const seen = payloads.length
