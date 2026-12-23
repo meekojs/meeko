@@ -10,6 +10,15 @@ import { fileURLToPath } from 'node:url'
 const repository = new URL('../', import.meta.url)
 const read = (path: string) => readFileSync(new URL(path, repository), 'utf8').replaceAll('\r\n', '\n')
 
+/** The `site-browser` job of ci.yml. */
+function siteBrowserJob() {
+	const job = read('.github/workflows/ci.yml')
+		.split('\n  site-browser:\n')[1]
+		?.split(/\n {2}(?:#|[\w-]+:)/)[0]
+	assert.ok(job, 'the workflow keeps the site-browser job')
+	return job
+}
+
 /** The text of a step of the workflow, up to the next step. */
 function stepOf(workflow: string, name: string) {
 	const start = workflow.indexOf(`- name: ${name}\n`)
@@ -19,10 +28,7 @@ function stepOf(workflow: string, name: string) {
 }
 
 test('the browser job of the sites builds every application whose output their tests read before it runs them', () => {
-	const job = read('.github/workflows/ci.yml')
-		.split('\n  site-browser:\n')[1]
-		?.split(/\n {2}(?:#|[\w-]+:)/)[0]
-	assert.ok(job, 'the workflow keeps the site-browser job')
+	const job = siteBrowserJob()
 	const suites = [...job.matchAll(/bun run --filter (meeko-[\w-]+) test:e2e/g)].map((match) => match[1])
 	const manifestOf = (app: string) => JSON.parse(read(`apps/${app}/package.json`))
 	const sites = readdirSync(new URL('apps/', repository)).filter((app) => suites.includes(manifestOf(app).name))
@@ -40,6 +46,55 @@ test('the browser job of the sites builds every application whose output their t
 	const build = stepOf(job, 'Build the sites')
 	for (const app of applications) assert.ok(build.includes(`bun run --filter ${manifestOf(app).name} build`), `the job builds apps/${app}`)
 	assert.ok(job.indexOf('Build the sites') < job.indexOf(' test:e2e'))
+	assert.doesNotMatch(build, /^ {8}if:/m, 'every part of the matrix builds them')
+})
+
+test('the parts of the browser job of the sites run every suite, and every file of the UI one, exactly once', () => {
+	const job = siteBrowserJob()
+	assert.match(job, /^ {6}fail-fast: false$/m)
+	assert.match(job, /^ {8}shard: \[1, 2, 3\]$/m)
+	assert.match(job, /name: meeko-site-browser-logs-\$\{\{ matrix\.shard \}\}\n/, 'each part uploads its own artifact')
+	assert.deepEqual(
+		[...job.matchAll(/bun run --filter (meeko-[\w-]+) test:e2e/g)].map((match) => match[1]),
+		['meeko-i18n-site', 'meeko-ui-site'],
+	)
+	// The i18n suite is whole, in one part.
+	assert.match(stepOf(job, 'i18n public site E2E'), /^ {8}if: matrix\.shard == 1$/m)
+	// The UI one is split by files among all the parts, each with its log folder: the i18n step does not run in all.
+	const ui = stepOf(job, 'UI public site E2E')
+	assert.doesNotMatch(ui, /^ {8}if:/m)
+	assert.match(ui, /^ {10}MEEKO_E2E_FLAGS: --test-shard=\$\{\{ matrix\.shard \}\}\/3$/m)
+	assert.match(ui, /New-Item -ItemType Directory -Force \.meeko\/ci-logs[\s\S]*Tee-Object/)
+})
+
+// A script that ignored the variable would run the whole suite in every part; one that lost files would skip them.
+test('the test:e2e script of apps/ui runs each file in one shard, and every file without shards', () => {
+	const parent = fileURLToPath(new URL('.meeko/', repository))
+	mkdirSync(parent, { recursive: true })
+	const fixture = mkdtempSync(join(parent, 'e2e-shards-'))
+	const files = readdirSync(new URL('apps/ui/tests/', repository)).filter((file) => file.endsWith('.e2e.ts'))
+	const environment = { ...process.env }
+	delete environment.NODE_TEST_CONTEXT
+	delete environment.MEEKO_E2E_FLAGS
+	const executed = (flags?: string) => {
+		writeFileSync(join(fixture, 'executed.txt'), '')
+		const env = flags ? { ...environment, MEEKO_E2E_FLAGS: flags } : environment
+		const result = spawnSync(process.execPath, ['run', 'test:e2e'], { cwd: fixture, env, timeout: 30_000, encoding: 'utf8' })
+		assert.equal(result.status, 0, result.error?.message ?? `${result.stdout}\n${result.stderr}`)
+		return readFileSync(join(fixture, 'executed.txt'), 'utf8').split('\n').filter(Boolean)
+	}
+	try {
+		const { scripts } = JSON.parse(read('apps/ui/package.json'))
+		writeFileSync(join(fixture, 'package.json'), JSON.stringify({ type: 'module', scripts: { 'test:e2e': scripts['test:e2e'] } }))
+		mkdirSync(join(fixture, 'tests'))
+		for (const file of files) writeFileSync(join(fixture, 'tests', file), `import { appendFileSync } from 'node:fs'; appendFileSync('executed.txt', '${file}\\n')`)
+		assert.deepEqual(executed().sort(), [...files].sort())
+		const shards = [1, 2, 3].map((shard) => executed(`--test-shard=${shard}/3`))
+		assert.ok(shards.every((shard) => shard.length > 0 && shard.length < files.length))
+		assert.deepEqual(shards.flat().sort(), [...files].sort())
+	} finally {
+		rmSync(fixture, { recursive: true, force: true })
+	}
 })
 
 test('each matrix of shards runs every shard of its total', () => {

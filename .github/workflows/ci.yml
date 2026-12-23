@@ -360,11 +360,17 @@ jobs:
   # Las webs de UI e i18n, construidas y en un navegador. Los componentes se prueban en su repositorio
   # (meekojs/ui, meekojs/i18n, meekojs/icon); aquí, las páginas y que el núcleo del workspace las hidrata.
   site-browser:
-    name: Webs en el navegador
+    name: Webs en el navegador (${{ matrix.shard }}/3)
     needs: changes
     if: needs.changes.outputs.sites == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
+    # Casi todo el tiempo es la suite de UI: sus archivos se reparten entre las partes (`--test-shard`) y la de
+    # i18n, corta, va entera en la primera.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -373,10 +379,11 @@ jobs:
         with:
           build: 'true'
       - run: node packages/meeko/node_modules/playwright-core/cli.js install chromium
-      # Antes que las pruebas: arrancan su salida, y markdown-editor.e2e.ts lee la de las dos.
+      # Antes que las pruebas y en todas las partes: arrancan su salida, y markdown-editor.e2e.ts lee la de las dos.
       - name: Build the sites
         run: bun run --filter meeko-i18n-site build && bun run --filter meeko-ui-site build
       - name: i18n public site E2E
+        if: matrix.shard == 1
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
@@ -385,7 +392,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: UI public site E2E
         shell: pwsh
+        env:
+          MEEKO_E2E_FLAGS: --test-shard=${{ matrix.shard }}/3
         run: |
+          New-Item -ItemType Directory -Force .meeko/ci-logs | Out-Null
           $env:MEEKO_CHROME_PATH = bun -p "require('./apps/ui/node_modules/playwright-core').chromium.executablePath()"
           bun run --filter meeko-ui-site test:e2e 2>&1 | Tee-Object -FilePath .meeko/ci-logs/ui-site-e2e.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -393,7 +403,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: meeko-site-browser-logs
+          name: meeko-site-browser-logs-${{ matrix.shard }}
           path: .meeko/ci-logs/
           if-no-files-found: ignore
 
