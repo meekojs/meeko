@@ -1,7 +1,7 @@
 import { Window } from 'happy-dom'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
@@ -13,6 +13,7 @@ import { createServer } from 'vite'
 import { compile } from '../src/compiler.ts'
 import { loadMeekoConfig } from '../src/framework/config.ts'
 import { meeko } from '../src/vite.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 import { createTempProject } from './helpers/temp-project.ts'
 
 // `<style scoped>` puts its attribute only on the elements that a scoped compound may match, or,
@@ -227,7 +228,7 @@ const raw = "<p class=\\"inner\\">raw</p>";
 		release()
 	} finally {
 		await window.happyDOM.close()
-		await rm(directory, { recursive: true, force: true })
+		await removeDirectory(directory)
 	}
 })
 
@@ -334,7 +335,7 @@ ${rules.map((rule, index) => `${rule} { --r${index}: ${index}; }`).join('\n')}
 		})
 	} finally {
 		await window.happyDOM.close()
-		await rm(directory, { recursive: true, force: true })
+		await removeDirectory(directory)
 	}
 })
 
@@ -356,7 +357,7 @@ test('meeko.config valida css.scopeAttribute', async () => {
 			await assert.rejects(loadMeekoConfig(root), message)
 		}
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 

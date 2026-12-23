@@ -2,7 +2,7 @@ import type { ViteDevServer } from 'vite'
 
 import { Window as HappyWindow } from 'happy-dom'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { createServer as createViteServer } from 'vite'
@@ -26,6 +26,7 @@ import { usePage } from '../src/server/composables/usePage.ts'
 import { createFrameworkHandler } from '../src/server/runtime/framework-render.ts'
 import { definePageBody, notFound, redirect } from '../src/server/runtime/page-body.ts'
 import { meeko } from '../src/vite.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const page = (server: string, script = '', template = '<p>Page</p>') =>
 	[
@@ -325,7 +326,7 @@ test('prerender runs top-level code at build time', async () => {
 		assert.match(await readFile(join(root, 'prerender', 'index.html'), 'utf8'), /built 1/)
 		assert.ok(runs >= 1)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -503,7 +504,7 @@ test('a page with top-level server code renders, navigates, redirects and 404s t
 		await assert.rejects(load.call({ addWatchFile() {} }, routeBlockId(pageId), { ssr: false }), /reached the client bundle/)
 	} finally {
 		await dev.close()
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -557,7 +558,7 @@ test('meeko check types exports in the page, rejects misuse and checks usePage a
 			return true
 		})
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -616,6 +617,6 @@ test('top-level useHead and useSeoMeta in <script server> pass meeko check and r
 			await dev.close()
 		}
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })

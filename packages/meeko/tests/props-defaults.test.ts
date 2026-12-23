@@ -1,7 +1,7 @@
 import { Window } from 'happy-dom'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { promisify } from 'node:util'
@@ -11,6 +11,7 @@ import { checkSource } from '../src/check.ts'
 import { compile } from '../src/compiler.ts'
 import { generateTypes } from '../src/types.ts'
 import { meeko } from '../src/vite.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const run = promisify(execFile)
 const fixture = resolve('tests/fixtures/PropsDefaults.meeko')
@@ -135,7 +136,7 @@ void defaultKind; void otherKind; void omittedKind;
 		)
 		await run(process.execPath, [resolve('node_modules/typescript/bin/tsc'), '-p', join(root, 'tsconfig.json')])
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
