@@ -23,7 +23,7 @@ import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/al
 import { clientMiddlewareSource, clientPluginsSource, clientRoutesSource, clientSidecarsSource, portableErrorPage, readBuildAppData, serverAppSource } from './framework/app-manifest'
 import { generateAppTypeForFile, generateAppTypes } from './framework/check-app'
 import { componentDirectories, discoverConfiguredRoutes, loadConfiguredModules, loadMeekoConfig, resolveConfigSources } from './framework/config'
-import { devScanIgnored, invalidateDevModules, isComponentSource, isDevWatchIgnored, isDiscoverySource, isModuleScript, meekoOptimizeInclude } from './framework/dev-watch'
+import { type ChangeEmitter, completeSaveEvents, devScanIgnored, invalidateDevModules, isComponentSource, isDevWatchIgnored, isDiscoverySource, isModuleScript, meekoOptimizeInclude } from './framework/dev-watch'
 import { editorBridgeDirectory } from './framework/editor-bridge'
 import { extractRouteRender } from './framework/routes-discovery'
 import { frameworkStylesheets, globalStylesheetFile, globalStylesheetsModule, stylesheetUrl } from './framework/styles'
@@ -544,6 +544,7 @@ export function meeko(options: { /** @internal La CLI ya generó las declaracion
 			},
 		},
 		async configureServer(server) {
+			completeSaveEvents(server.watcher as ChangeEmitter)
 			// Registered before any other listener: a transform after the event reads the registry again.
 			server.watcher.on('all', resetAutoImportRegistry)
 			const directories = await componentWatchDirectories()

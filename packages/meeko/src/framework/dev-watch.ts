@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs'
 import { isAbsolute, relative, resolve } from 'node:path'
 
 import { builtinComponentModules, linkComponentModule } from '../compiler'
@@ -421,4 +422,53 @@ export function meekoOptimizeInclude(runtime: string, exclude: readonly string[]
 	if (!runtime.replaceAll('\\', '/').includes('/node_modules/')) return []
 	if (exclude?.some((entry) => entry === '@meekojs/meeko' || entry.startsWith('@meekojs/meeko/'))) return []
 	return [...runtimeEntryPoints, ...[...Object.values(builtinComponentModules), linkComponentModule].map((module) => module.specifier)]
+}
+
+/** How long after a `change` a file is looked at again: past the 50 ms in which chokidar drops the changes that follow it. */
+const droppedChangeDelay = 60
+/** How often, and how many times, a file announced empty is looked at until it has its contents. */
+const emptyFileDelay = 5
+const emptyFileAttempts = 20
+
+/** The part of Vite's watcher that {@link completeSaveEvents} uses, without the types of each event. */
+export interface ChangeEmitter {
+	emit(event: string, ...args: unknown[]): boolean
+}
+
+/**
+ * Makes each `change` of `watcher` reach its listeners, Vite's included, once the file holds what was
+ * saved. Saving a file empties it and then writes it. Chokidar announces the first of the two and drops
+ * the changes of the next 50 ms without a last one, so a slow write, or a second save right after the
+ * first (a formatter), left the page with the empty file or the previous one until the next save.
+ *
+ * An empty file is announced when it gets its contents, or as it is after 100 ms. Once announced, it is
+ * looked at again when chokidar no longer drops changes, and announced again only if it is different.
+ */
+export function completeSaveEvents(watcher: ChangeEmitter): void {
+	const emit = watcher.emit.bind(watcher)
+	const timers = new Map<string, NodeJS.Timeout>()
+	const later = (file: string, delay: number, run: () => void): void => {
+		clearTimeout(timers.get(file))
+		timers.set(file, setTimeout(run, delay).unref())
+	}
+	const readStats = (file: string) => statSync(file, { throwIfNoEntry: false })
+	const announce = (file: string, attempts = emptyFileAttempts): void => {
+		const stats = readStats(file)
+		if (stats?.size === 0 && attempts > 0) return later(file, emptyFileDelay, () => announce(file, attempts - 1))
+		// Before the listeners: what they read is this version of the file or a later one.
+		later(file, droppedChangeDelay, () => {
+			timers.delete(file)
+			const current = readStats(file)
+			if (stats && current && (current.mtimeMs !== stats.mtimeMs || current.size !== stats.size)) announce(file)
+		})
+		emit('change', file, stats)
+		emit('all', 'change', file, stats)
+	}
+	watcher.emit = (event, ...args) => {
+		// Chokidar emits `all` after each event: `announce` already did it for a change.
+		if (event === 'all' && args[0] === 'change') return true
+		if (event !== 'change') return emit(event, ...args)
+		announce(String(args[0]))
+		return true
+	}
 }

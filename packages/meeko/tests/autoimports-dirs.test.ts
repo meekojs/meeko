@@ -240,6 +240,7 @@ test('meeko dev reloads when a file of an imports folder changes, is added or is
 				add: (directories: string[]) => {
 					watched.push(...directories)
 				},
+				emit: () => true,
 			},
 			config: {
 				logger: {
