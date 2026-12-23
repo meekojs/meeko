@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import test from 'node:test'
+import test, { type TestContext } from 'node:test'
 
-import { importsOf, mapChanged, parseArguments, parseRunner, resolveImport } from './test-changed.ts'
+import { importsOf, main, mapChanged, parseArguments, parseRunner, resolveImport } from './test-changed.ts'
 
 /** Árbol temporal con un paquete `alpha` (`bun test` tras el build), uno `beta` (node --test) y uno `gamma` sin runner. */
 async function withTree(files: Record<string, unknown>, action: (root: string) => unknown) {
@@ -127,6 +128,62 @@ test('never schedules e2e files and does not run the full suite for unmatched fi
 		},
 	)
 })
+
+/** Paquete del núcleo cuyo `package:smoke` deja un marcador y termina con `status`. */
+const core = (status = 0) => ({
+	'packages/meeko/package.json': { name: '@meekojs/meeko', scripts: { 'package:smoke': `node smoke.mjs ${status}` } },
+	'packages/meeko/smoke.mjs': "import { writeFileSync } from 'node:fs'\nwriteFileSync('smoke-ran', '')\nprocess.exitCode = Number(process.argv[2])",
+})
+
+/** Ejecuta la orden sobre `paths` y devuelve su código de salida y lo que imprime. */
+async function runCommand(context: TestContext, root: string, argv: string[], paths: string[]) {
+	const output: string[] = []
+	context.mock.method(console, 'log', (line: string) => output.push(line))
+	const status = await main([...argv, ...paths.map((path) => join(root, path))], root)
+	return { status, output: output.join('\n') }
+}
+
+test('runs the package smoke only for changes to what the core publishes', async () => {
+	const published = ['src/index.ts', 'src/framework/removed.ts', 'package.json', 'bin/meeko.js', 'tsconfig.json', 'tsconfig.build.json'].map((file) => `packages/meeko/${file}`)
+	const builders = ['scripts/build-package.ts']
+	const unpublished = ['packages/meeko/tests/package-consumer.ts', 'packages/meeko/tsconfig.test.json', 'packages/meeko/scripts/run-tests.ts', 'packages/meeko/src/notes.md', 'packages/meeko/README.md', 'apps/meeko/src/index.ts', 'docs/testing.md']
+	await withTree(core(), (root) => {
+		for (const file of [...published, ...builders]) assert.deepEqual(mapChanged(root, [file]).smoke, [file], file)
+		for (const file of unpublished) assert.deepEqual(mapChanged(root, [file]).smoke, [], file)
+	})
+})
+
+test('lists the package smoke in the plan without running it', async (context) => {
+	await withTree(core(1), async (root) => {
+		const { status, output } = await runCommand(context, root, ['--list'], ['packages/meeko/src/index.ts'])
+		assert.equal(status, 0)
+		assert.match(output, /bun run package:smoke {2}<- packages\/meeko\/src\/index\.ts/)
+		assert.equal(existsSync(join(root, 'packages/meeko/smoke-ran')), false)
+	})
+})
+
+test('omits the package smoke with --no-build, because packing builds dist', async (context) => {
+	await withTree(core(1), async (root) => {
+		const { status, output } = await runCommand(context, root, ['--no-build'], ['packages/meeko/src/index.ts'])
+		assert.equal(status, 0)
+		assert.match(output, /package:smoke {2}\(--no-build/)
+		assert.equal(existsSync(join(root, 'packages/meeko/smoke-ran')), false)
+	})
+})
+
+for (const [result, smokeStatus] of [
+	['succeeds', 0],
+	['fails', 1],
+] as const) {
+	test(`runs the package smoke after failing tests and reports that it ${result}`, async (context) => {
+		await withTree({ ...core(smokeStatus), 'packages/beta/tests/broken.test.ts': "throw new Error('broken')" }, async (root) => {
+			const { status, output } = await runCommand(context, root, [], ['packages/beta/tests/broken.test.ts', 'packages/meeko/src/index.ts'])
+			assert.equal(status, 1)
+			assert.equal(existsSync(join(root, 'packages/meeko/smoke-ran')), true)
+			assert.match(output, smokeStatus ? /FALLA packages\/meeko: package:smoke/ : /ok {4}packages\/meeko: package:smoke/)
+		})
+	})
+}
 
 test('parses the command line', () => {
 	assert.deepEqual(parseArguments(['--list', '--no-build', '--base', 'main', '--timeout', '30', 'a.ts']), { base: 'main', list: true, build: false, timeout: 30, maxTransitive: 25, paths: ['a.ts'] })
