@@ -1,5 +1,5 @@
 {
-	"version": "2.7.0",
+	"version": "2.8.0",
 	"pieces": [
 		{ "id": "@meekojs/meeko", "kind": "module", "audience": "app", "since": "1.2.0", "summary": "El motor de componentes: señales, efectos, ciclo de vida, contexto, observador de errores, serialización y los tipos de componentes, snippets y DevTools.", "guide": "reactivity" },
 		{ "id": "@meekojs/meeko/framework", "kind": "module", "audience": "app", "since": "1.2.0", "summary": "La aplicación: configuración, módulos y plugins, rutas y páginas, navegación, head del documento, estado, formularios y almacenamiento, y los clientes de API, RPC y Socket.", "guide": "framework-routing" },
