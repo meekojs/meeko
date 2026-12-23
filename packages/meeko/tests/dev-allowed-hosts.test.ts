@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -12,6 +12,7 @@ import { loadMeekoConfig } from '../src/framework/config.ts'
 import { devViteAllowedHosts } from '../src/framework/project.ts'
 import { blockedDevHostMessage, isDevHostAllowed, isDevOriginAllowed, mergeDevAllowedHosts, normalizeDevAllowedHost, parseAllowedHostsEnv, rejectedDevOriginMessage, viteAllowedHosts } from '../src/server/runtime/dev-hosts.ts'
 import { allowDevHosts } from '../src/server/runtime/sessions.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 // `dev.allowedHosts` opens `meeko dev` to a proxy or a tunnel (tailscale serve, ngrok, a LAN name):
 // Vite's host check and the Origin checks of API, RPC, forms, sessions and Socket, only in dev.
@@ -143,7 +144,7 @@ test('loadMeekoConfig validates dev.allowedHosts', async () => {
 			await assert.rejects(loadMeekoConfig(root), error, value)
 		}
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 

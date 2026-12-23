@@ -11,6 +11,7 @@ import { type DevModuleGraph, type DevModuleNode, hotFileKey, type HotModuleNode
 import { initFrameworkProject } from '../src/framework/init.ts'
 import { installedModulePackages } from '../src/framework/module-loader.ts'
 import { withSourcePackages } from '../src/framework/project.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 import { repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 /**
@@ -228,7 +229,7 @@ test('the packages compiled as source are the installed packages that own files 
 		)
 		assert.deepEqual(installedModulePackages([]), [])
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 

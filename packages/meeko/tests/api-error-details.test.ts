@@ -1,6 +1,6 @@
 import ts from '@typescript/typescript6'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 
@@ -11,6 +11,7 @@ import { ApiError, createLocalServerFetch, createRequestContext, createServerCli
 import { ClientError, createApiClient, createRpcClient, isClientError } from '../src/framework.ts'
 import { normalizeServerError } from '../src/server/errors.ts'
 import { withRequestContext } from '../src/server/runtime/request-context.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const anything: Schema<{ version: number }> = { '~standard': { version: 1, validate: (value) => ({ value: value as { version: number } }) } }
 const text: Schema<string> = { '~standard': { version: 1, validate: (value) => ({ value: value as string }) } }
@@ -221,6 +222,6 @@ new ApiError("X", 409, { details: [1] });
 		const diagnostics = [...program.getSemanticDiagnostics(source), ...program.getSyntacticDiagnostics(source)].map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'))
 		assert.deepEqual(diagnostics, [])
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })

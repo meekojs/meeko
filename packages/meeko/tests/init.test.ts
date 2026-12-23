@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 import { nodeCommand } from './helpers/node-command.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 test('CLI init creates an SSR project and refuses to overwrite it', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-init-'))
@@ -28,7 +29,7 @@ test('CLI init creates an SSR project and refuses to overwrite it', async () => 
 		assert.equal(second.status, 1)
 		assert.match(second.stderr, /El destino no está vacío/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -68,7 +69,7 @@ test('CLI init reutiliza el directorio preparado por pnpm sin perder sus archivo
 		assert.equal(await readFile(join(root, 'node_modules', 'sentinel'), 'utf8'), 'original')
 		assert.match(await readFile(join(root, 'src', 'App.meeko'), 'utf8'), /<template>/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -85,7 +86,7 @@ test('CLI init no transforma un proyecto que ya contiene código', async () => {
 		assert.equal(await readFile(join(root, 'package.json'), 'utf8'), manifest)
 		assert.equal(await readFile(join(root, 'src', 'index.ts'), 'utf8'), 'export const existing = true;\n')
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -149,6 +150,6 @@ syncBuiltinESMExports();
 		assert.doesNotMatch(stderr, /UnhandledPromiseRejection|triggerUncaughtException/)
 	} finally {
 		if (child?.exitCode === null) child.kill()
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })

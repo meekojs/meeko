@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 
 import { MeekoWorkspace } from '../src/language-server/project.ts'
 import { applicationRoots } from '../src/language-server/server.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 describe('language server: warm-up of the workspace applications', () => {
 	let root: string
@@ -28,7 +29,7 @@ describe('language server: warm-up of the workspace applications', () => {
 	})
 
 	after(async () => {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	})
 
 	test('finds the applications two levels below a folder, skipping dependencies and hidden folders', () => {

@@ -2,7 +2,7 @@ import type { Server } from 'node:http'
 
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -20,6 +20,7 @@ import { createServerApp, defineApiRoute, defineRpc, defineServerMiddleware, def
 import { prerenderRoutes } from '../src/framework/prerender.ts'
 import { createNodeAssetReader, serveNode, toNodeListener } from '../src/node.ts'
 import { DOCUMENT_HEAD_PREFIX } from '../src/server/runtime/framework-render.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const idSchema: Schema<{ id: string }> = {
 	'~standard': {
@@ -464,14 +465,14 @@ test('the Node asset reader serves only manifest files with validators, HEAD and
 		}
 		assert.equal(await get('/status.txt', { method: 'POST', body: 'x' }), null)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
 /** A build folder with `files`, its manifest and a reader over it. */
 async function assetReader(context: { after(fn: () => Promise<void>): void }, files: Record<string, string>, options: { readonly maxMemoryBytes?: number } = {}) {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-assets-'))
-	context.after(() => rm(root, { recursive: true, force: true }))
+	context.after(() => removeDirectory(root))
 	for (const [name, text] of Object.entries(files)) await writeFile(join(root, name), text)
 	const assets = Object.fromEntries(Object.entries(files).map(([name, text]) => [`/${name}`, { type: 'text/plain; charset=utf-8', etag: `"${name}"`, size: Buffer.byteLength(text) }]))
 	const reader = createNodeAssetReader({ root, assets, ...options })
@@ -938,7 +939,7 @@ test('prerendered HTML with non-ASCII head content receives the CSRF meta tag be
 		assert.equal(personal, `<!doctype html><html><head><title>${title}</title><meta name="meeko-csrf-token" content="${csrf}"></head><body>${title}</body></html>`)
 		await app.close()
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
