@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 
@@ -7,6 +7,7 @@ import type { ApiEndpoint, Schema } from '../src/framework-server.ts'
 
 import { discoverServerManifest } from '../src/build.ts'
 import { createRequestContext, createServerDispatcher, defineApiRoute, defineRpc, dispatchRpc, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const textSchema: Schema<string> = {
 	'~standard': {
@@ -36,7 +37,7 @@ const idSchema: Schema<{ id: string }> = {
 async function fixture(t: { after: (fn: () => Promise<void>) => void }, paths: string[]): Promise<{ root: string; files: string[] }> {
 	await mkdir(join(process.cwd(), '.meeko'), { recursive: true })
 	const root = await mkdtemp(join(process.cwd(), '.meeko', 'server-discovery-'))
-	t.after(() => rm(root, { recursive: true, force: true }))
+	t.after(() => removeDirectory(root))
 	const files: string[] = []
 	for (const path of paths) {
 		const file = join(root, 'server', path)

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { EventEmitter, once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
 import { createServer, request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -20,6 +20,7 @@ import { registerDevtoolsInstance } from '../src/app/runtime/devtools.ts'
 import { signal } from '../src/core/reactivity.ts'
 import { editorBridgeDirectory, editorBridgeFile, editorBridgeFilePattern, editorBridgeHost, editorBridgeOffReason, editorBridgePath, startEditorBridge } from '../src/framework/editor-bridge.ts'
 import { meeko } from '../src/vite.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 type Listener = (data: unknown, client: EditorBridgeHotClient) => void
 
@@ -225,7 +226,7 @@ async function setup(t: test.TestContext, options: { channel?: EditorBridgeOptio
 		await bridge.close()
 		server.closeAllConnections()
 		server.close()
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	})
 	const descriptor = JSON.parse(await readFile(join(options.root ?? root, editorBridgeFile(new URL(origin).port)), 'utf8')) as EditorBridgeDescriptor
 	return { root: options.root ?? root, hot, bridge, origin, descriptor, auth: { authorization: `Bearer ${descriptor.token}` } }
@@ -373,7 +374,7 @@ test('el puente sólo activa el navegador con editores, publica valores y reenv�
 test('dos meeko dev del mismo proyecto publican un descriptor cada uno y el editor llega a la pestaña de cualquiera', async (t) => {
 	await withBrowser(async (browser) => {
 		const root = await mkdtemp(join(tmpdir(), 'meeko-editor-bridge-two-'))
-		t.after(() => rm(root, { recursive: true, force: true }))
+		t.after(() => removeDirectory(root))
 		// The page is open on the first server; then a second `meeko dev` of the same project starts.
 		const link = linkedHot()
 		const first = await setup(t, { channel: link.channel, root })

@@ -1,6 +1,6 @@
 import { Window as HappyWindow } from 'happy-dom'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
@@ -18,6 +18,7 @@ import { clientRoutesSource, discoverAppManifest } from '../src/framework/app-ma
 import { discoverErrorPage, discoverRoutes } from '../src/framework/routes-discovery.ts'
 import { createServerApp } from '../src/server/runtime/app.ts'
 import { createFrameworkHandler } from '../src/server/runtime/framework-render.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 async function project(files: readonly string[]): Promise<string> {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-error-page-'))
@@ -161,7 +162,7 @@ test('app/error.meeko backs routes without +error.meeko and conflicts with app/p
 		await assert.rejects(discoverRoutes(root), /error\.meeko y .*\+error\.meeko definen los dos la página de error raíz/)
 		await assert.rejects(discoverErrorPage(root), /la página de error raíz/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -175,7 +176,7 @@ test('the generated manifest uses the default error page until app/error.meeko e
 		await writeFile(join(root, 'app/error.meeko'), '')
 		assert.deepEqual((await discoverErrorPage(root))?.layouts, [join(root, 'app/pages/+layout.meeko')])
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 
@@ -573,6 +574,6 @@ test('page contracts check app/error.meeko props', async () => {
 		const output = await readFile(await generatePageContracts(root), 'utf8')
 		assert.match(output, /__CheckShell<import\("\.\.\/\.\.\/app\/error\.meeko"\)\.ComponentProps, \{ status: number; message: string \}, "app\/error\.meeko", "Las props de la página de error">/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })

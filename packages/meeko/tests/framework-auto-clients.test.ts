@@ -1,7 +1,7 @@
 import { Window } from 'happy-dom'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { promisify } from 'node:util'
@@ -23,6 +23,7 @@ import { createLocalServerFetch, createServerDispatcher } from '../src/server/ru
 import { applyResponseState, createRequestContext, getRequestContext, withRequestContext } from '../src/server/runtime/request-context.ts'
 import { MemorySessionStore, SessionManager } from '../src/server/runtime/sessions.ts'
 import { createApiClient, createRpcClient, isClientError } from '../src/shared/clients.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const execFileAsync = promisify(execFile)
 
@@ -116,7 +117,7 @@ privateService();
 		await writeFile(duplicate, `export const layerGreeting = () => "collision";`)
 		await assert.rejects(generateAutoImportTypes(root), /Autoimport ambiguo layerGreeting/)
 	} finally {
-		await rm(root, { recursive: true, force: true })
+		await removeDirectory(root)
 	}
 })
 

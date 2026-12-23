@@ -59,6 +59,8 @@ interface ActiveInstance extends DevtoolsRegistration {
 	owner: object | undefined
 	breakpoint: boolean
 	stopSignals: Array<() => void>
+	/** Editable signals it registered: a binding that the script reassigns may hold another one later. */
+	signals: Set<object>
 }
 
 const active = new Map<string, ActiveInstance>()
@@ -483,13 +485,10 @@ interface SignalBinding {
 const bindingsBySignal = new Map<object, SignalBinding[]>()
 
 function forgetBindings(entry: ActiveInstance): void {
-	for (const value of Object.values(entry.bindings)) {
-		if (!isWritableSignal(value)) continue
-		const list = bindingsBySignal.get(value)
-		if (!list) continue
-		const kept = list.filter((binding) => binding.entry !== entry)
-		if (kept.length) bindingsBySignal.set(value, kept)
-		else bindingsBySignal.delete(value)
+	for (const signal of entry.signals) {
+		const kept = bindingsBySignal.get(signal)!.filter((binding) => binding.entry !== entry)
+		if (kept.length) bindingsBySignal.set(signal, kept)
+		else bindingsBySignal.delete(signal)
 	}
 }
 
@@ -534,12 +533,13 @@ export function registerDevtoolsInstance(input: DevtoolsRegistration): () => voi
 	identities.set(key, identity)
 	const existing = active.get(identity.id)
 	if (existing) unregister(existing)
-	const entry: ActiveInstance = { ...input, id: identity.id, key, owner: currentEffectOwner(), breakpoint: identity.breakpoint, stopSignals: [] }
+	const entry: ActiveInstance = { ...input, id: identity.id, key, owner: currentEffectOwner(), breakpoint: identity.breakpoint, stopSignals: [], signals: new Set() }
 	active.set(entry.id, entry)
 	const borrowed = (input.bindings as { [borrowedKey]?: ReadonlySet<unknown> })[borrowedKey]
 	for (const [name, value] of Object.entries(input.bindings)) {
 		if (!isWritableSignal(value)) continue
 		const signal = value as Signal<unknown>
+		entry.signals.add(signal)
 		const shared = bindingsBySignal.get(signal)
 		const binding: SignalBinding = { entry, name, borrowed: borrowed?.has(signal) ?? false }
 		if (shared) shared.push(binding)

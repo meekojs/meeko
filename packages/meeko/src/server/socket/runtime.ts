@@ -385,6 +385,8 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 			const room = roomId ?? ''
 			const scope = roomId === undefined ? {} : { roomId }
 			let closed = false
+			let opened = false
+			const connectionId = crypto.randomUUID()
 			let release: Unsubscribe | undefined
 			// Revocations arrive through `signal`; other changes (expiry, rotation, a
 			// deletion without notice) are seen when the session is reloaded.
@@ -506,6 +508,17 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 				closed = true
 				session.signal.removeEventListener('abort', onRevoked)
 				const failures: unknown[] = []
+				if (opened && definition.onClose) {
+					const onClose = definition.onClose
+					try {
+						const result = withSocketHub(hub, () => onClose({ context: socketContext(request, services, deliverySession), ...scope, connectionId, ...(code === undefined ? {} : { code }) }))
+						if (result && typeof (result as Promise<void>).then === 'function') {
+							void (result as Promise<void>).then(undefined, (error: unknown) => reportDelivery(error, { channel: name, room }))
+						}
+					} catch (error) {
+						reportDelivery(error, { channel: name, room })
+					}
+				}
 				try {
 					unsubscribe()
 				} catch (error) {
@@ -537,6 +550,20 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 			}
 			// Revoking the handshake session's family closes the connection immediately.
 			session.signal.addEventListener('abort', onRevoked, { once: true })
+			if (definition.onOpen) {
+				const onOpen = definition.onOpen
+				opened = true
+				try {
+					await withSocketHub(hub, () => onOpen({ context: socketContext(request, services, deliverySession), ...scope, connectionId, emit }))
+				} catch (error) {
+					try {
+						close(1011, 'Open failed')
+					} catch (closeError) {
+						reportDelivery(closeError, { channel: name, room })
+					}
+					throw error
+				}
+			} else opened = true
 			return {
 				emit,
 				close,

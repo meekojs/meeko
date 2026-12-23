@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -656,7 +656,7 @@ describe('Prettier in the language server', () => {
 				assert.deepEqual(texts(roots[1]!), texts(roots[0]!), 'the text nodes after releasing')
 			} finally {
 				await window.happyDOM.close()
-				await rm(directory, { recursive: true, force: true })
+				await removeDirectory(directory)
 			}
 		})
 
@@ -705,7 +705,7 @@ describe('What a component renders after saving it', () => {
 				return (await import(pathToFileURL(join(directory, `${name}.ts`)).href)) as LoadedComponent
 			})
 		} finally {
-			await rm(directory, { recursive: true, force: true })
+			await removeDirectory(directory)
 		}
 	}
 
