@@ -61,10 +61,12 @@ test('the required CI test check waits for every parallel test job and for the p
 	const workflow = read('.github/workflows/ci.yml')
 	const gate = workflow.split('\n  test:\n')[1]?.split('\n  performance:\n')[0]
 	assert.ok(gate, 'the workflow keeps the required test check')
-	assert.match(gate, /needs: \[changes, core-tests, core-browser, site-browser, checks, test-support, verify, changelog\]/)
+	assert.match(gate, /needs: \[changes, core-tests, core-browser, site-browser, checks, test-support, verify, runtimes, changelog\]/)
 	assert.match(gate, /if: always\(\)/)
-	for (const result of ['changes', 'core-tests', 'core-browser', 'site-browser', 'checks', 'test-support', 'verify', 'changelog']) {
-		assert.ok(gate.includes(`needs.${result}.result`), `${result} must contribute to the test result`)
+	for (const result of ['changes', 'core-tests', 'core-browser', 'site-browser', 'checks', 'test-support', 'verify', 'runtimes', 'changelog']) {
+		const variable = gate.match(new RegExp(`(\\w+): \\$\\{\\{ needs\\.${result}\\.result \\}\\}`))?.[1]
+		assert.ok(variable, `${result} must contribute to the test result`)
+		if (result !== 'changes') assert.match(gate, new RegExp(`for job in [^;]*\\b${variable}\\b`), `the gate checks ${variable}`)
 	}
 	// A job skipped by the path filter passes; a failed or cancelled one does not. The filter itself must succeed:
 	// if it fails every other job is skipped, and `test` would turn green without having tested anything.
