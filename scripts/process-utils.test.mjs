@@ -118,5 +118,6 @@ test('the entry point reports a failed step on stderr and sets exit code 1', asy
 	})
 	assert.deepEqual(messages, ['Falló el paso.'])
 	assert.equal(process.exitCode, 1)
-	process.exitCode = previous
+	// `undefined` no borra el código en Bun: la suite saldría con 1 aunque todas las pruebas pasen.
+	process.exitCode = previous ?? 0
 })
