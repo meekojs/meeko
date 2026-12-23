@@ -362,7 +362,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 		const result = await run(createRepo(), 'publish-packages.ps1', ['-PackOnly', '-ExpectedVersion', '1.8.0', '-ArtifactDirectory', directory])
 		assert.equal(result.status, 0, result.output)
 		assert.deepEqual(
-			result.packs.map((call) => call[2].split('/').pop()),
+			result.packs.map((call) => call[call.indexOf('--cwd') + 1].split('/').pop()),
 			order,
 		)
 		assert.ok(result.calls.every((call) => call[0] !== 'npm'))
