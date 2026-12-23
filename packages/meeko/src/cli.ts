@@ -26,6 +26,7 @@ import { writeGlobalStylesheetSnapshot } from './framework/stylesheet-snapshot'
 import { prepareFrameworkTypeDeclarations } from './framework/type-declarations'
 import { formatUiMigrationReport, migrateUiProject, uiMigrationName } from './framework/ui-migration'
 import { initProject } from './init'
+import { restoreBunEnv } from './server/runtime/bun-env'
 import { generateTypes } from './types'
 
 const usage =
@@ -153,6 +154,8 @@ async function readComponent(path: string): Promise<string> {
 function writeDiagnostics(diagnostics: readonly CompileDiagnostic[]): void {
 	for (const diagnostic of diagnostics) process.stderr.write(`${formatDiagnostic(diagnostic)}\n`)
 }
+// Before `enterProject` changes the working directory, whose .env files Bun loaded.
+if (process.versions.bun) restoreBunEnv()
 const argv = process.argv.slice(2)
 /** First problem with the command line, reported before the usage. */
 let problem: string | undefined

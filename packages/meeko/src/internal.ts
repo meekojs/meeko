@@ -45,6 +45,7 @@ export type { Snippet, SnippetArgs, SnippetMap, SnippetTypes } from './app/runti
 export type { Signal } from './core/reactivity'
 export { definePageBody, pageData, pageDataView } from './server/runtime/page-body'
 export type { JsonShape, SerializableExport, ServerData } from './server/runtime/page-body'
+export { restoreBunEnv } from './server/runtime/bun-env'
 export { meekoEnv, meekoWorkers } from './server/runtime/env'
 export { restartWithMemoryFlags } from './server/runtime/node-memory'
 export { listeningMessage } from './server/runtime/listen-address'

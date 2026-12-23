@@ -1,6 +1,6 @@
 import type { MeekoAdapterName } from '../modules/define-meeko-config'
 
-import { bunEntrySource, denoEntrySource } from './adapter-templates'
+import { bunEntrySource, bunEnvSource, denoEntrySource } from './adapter-templates'
 
 export const clientOutput = '.meeko/output/client'
 export const nodeOutput = '.meeko/output/node'
@@ -18,8 +18,8 @@ const adapters: readonly MeekoAdapterName[] = ['node', 'cloudflare', 'deno', 'bu
 
 /** Self-contained bundles for runtimes that do not read node_modules. */
 export const bundledAdapters = {
-	bun: { entry: '.meeko/generated/entry-bun.ts', source: bunEntrySource, file: 'index.js' },
-	deno: { entry: '.meeko/generated/entry-deno.ts', source: denoEntrySource, file: 'main.js' },
+	bun: { entry: '.meeko/generated/entry-bun.ts', source: bunEntrySource, file: 'index.js', modules: { '.meeko/generated/bun-env.ts': bunEnvSource } },
+	deno: { entry: '.meeko/generated/entry-deno.ts', source: denoEntrySource, file: 'main.js', modules: {} },
 } as const
 
 /** Directory written by `meeko build` for an adapter. */
