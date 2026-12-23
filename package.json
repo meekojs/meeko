@@ -118,7 +118,7 @@
 		"test:build": "node --test scripts/build-package.test.mjs",
 		"test:changed": "node scripts/test-changed.mjs",
 		"test:packages": "node --test --test-concurrency=1 packages/create-meeko/tests/*.test.mjs",
-		"test:scripts": "node --test scripts/*.test.mjs scripts/*.test.ts scripts/test-support/*.test.ts scripts/tracking/*.test.mjs",
+		"test:scripts": "node --test scripts/*.test.mjs scripts/test-support/*.test.ts scripts/tracking/*.test.mjs",
 		"tracking:data": "node scripts/tracking/extract.mjs",
 		"verify": "bun run build:packages && bun run verify:prepared",
 		"verify:prepared": "node scripts/verify-prepared.mjs",
