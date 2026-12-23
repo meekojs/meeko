@@ -73,7 +73,7 @@ catalog:
   vscode-languageserver: 11.0.0
   vscode-languageserver-textdocument: 1.0.16
   vue: 3.5.45
-  wrangler: 4.162.0
+  wrangler: 4.173.1
   ws: 8.23.0
 
 # `@meekojs/ui` declares the editor of `@meekojs/ui/editor` as optional peers. pnpm resolves them for every project as soon as
@@ -90,6 +90,10 @@ overrides:
   '@meekojs/ui>@lezer/highlight': '-'
   '@meekojs/ui>@milkdown/crepe': '-'
   '@meekojs/ui>@milkdown/kit': '-'
+  # Security fixes that the package in between does not allow yet. `remark-math`, from Crepe, asks for KaTeX 0.16; this is the
+  # version Crepe itself uses. typescript-eslint 8.72, pinned by `@meekojs/eslint-plugin`, asks for minimatch 10; 8.73 asks for 11.
+  'micromark-extension-math>katex': ^0.19.0
+  '@typescript-eslint/typescript-estree>minimatch': ^11.0.10
 
 catalogs:
   # The `typescript` name resolved to TypeScript 6, for tools that need its JavaScript API (ESLint, Prettier).
