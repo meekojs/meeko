@@ -47,9 +47,10 @@ import { prepareConditionals } from './compiler/transforms/conditionals'
 import { contentModelHints } from './compiler/transforms/content-model'
 import { branchTakes, correlatedBind, importedComponents, isBranchCondition, isCandidates, isComponentName, isLeaves, scriptValueNames, typeOnlyImports } from './compiler/transforms/dynamic-tag'
 import { templateEventType } from './compiler/transforms/events'
+import { namesWrittenLater } from './compiler/transforms/later-writes'
 import { layoutShiftHints } from './compiler/transforms/layout-shift'
 import { dropLazyOnlyImports, lazyDirective, namespaceImports } from './compiler/transforms/lazy-load'
-import { PropAliasWriteError, rewritePropAliases } from './compiler/transforms/prop-aliases'
+import { PropAliasWriteError, rewriteLaterWrittenReads, rewritePropAliases } from './compiler/transforms/prop-aliases'
 import { propAliasReadsOnce, propsReadsOnce } from './compiler/transforms/props-reactivity'
 import { scopeCss } from './compiler/transforms/scoped-css'
 import { analyzeServerScript, bindingIdentifiers, checkClientScript } from './compiler/transforms/server-script'
@@ -374,6 +375,8 @@ interface TemplateContext {
 	refs: Map<string, RefBinding>
 	/** Refs that the script reads; only these are bound when the component hydrates. */
 	usedRefs: ReadonlySet<string>
+	/** Names that the template reads through a getter, because the script writes them after the setup. */
+	currentNames: ReadonlySet<string>
 	nextSnippet: number
 	/** Depth of `<snippet>` content around the node being compiled. */
 	snippetDepth: number
@@ -2356,6 +2359,8 @@ interface ScriptParts {
 	types: string[]
 	setup: string[]
 	names: string[]
+	/** The `let` and `var` of `names` that the script may write after the setup returns. */
+	writtenLater: ReadonlySet<string>
 	/** Offset in the `.meeko` source of each setup binding's declared name. */
 	declarations: ReadonlyMap<string, number>
 	propsType: string
@@ -2820,7 +2825,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 			severity: 'warning',
 		})
 	}
-	return { borrows, imports, types, setup, names, declarations, propsType: propsType ?? 'Record<string, never>', propsTypeOffset, ...(defaults ? { defaults } : {}), ...(emits ? { emits } : {}), exposed: exposeDeclaration !== undefined, usedRefs, continuationNames, models, ...(snippets ? { snippets } : {}), dataAwait, ...(propsName ? { propsName } : {}), ...(propAliases ? { propAliases } : {}), ...(defaultTexts?.size ? { defaultTexts } : {}), warnings }
+	return { borrows, imports, types, setup, names, writtenLater: namesWrittenLater(file, split), declarations, propsType: propsType ?? 'Record<string, never>', propsTypeOffset, ...(defaults ? { defaults } : {}), ...(emits ? { emits } : {}), exposed: exposeDeclaration !== undefined, usedRefs, continuationNames, models, ...(snippets ? { snippets } : {}), dataAwait, ...(propsName ? { propsName } : {}), ...(propAliases ? { propAliases } : {}), ...(defaultTexts?.size ? { defaultTexts } : {}), warnings }
 }
 
 /**
@@ -3008,7 +3013,10 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 	/** The checked props, models and snippets of a component tag, read by its binding. */
 	const componentInput = (entry: ComponentBinding, reference: string): string => {
 		const props = entry.props.map((prop) => {
-			const value = mappedExpression(prop.expression, prop.offset)
+			const read = mappedExpression(prop.expression, prop.offset)
+			const handler = prop.expression.trim()
+			// `on:press="handle"` runs the handler of that moment, as on an element, not the one of the mount.
+			const value = !context.narrow && prop.attribute.startsWith('on:') && context.currentNames.has(handler) && !locals.has(handler) ? `(...__meeko_args: unknown[]) => ${read}?.(...__meeko_args)` : read
 			// A static attribute never changes and a function literal reads nothing when evaluated, so
 			// DevTools has no read to track; unwrapped, a handler's parameters keep the types that the
 			// tag call infers for a generic child.
@@ -3170,18 +3178,10 @@ function templateChildren(bindings: TemplateBindings, setupNames: ReadonlySet<st
 	return dynamic ? null : [...children.values()]
 }
 
-/**
- * MEEK057: the template only sees the setup bindings declared before the first browser await;
- * the statements after it run later, in the browser.
- */
-function checkTemplateNames(bindings: TemplateBindings, late: ReadonlyMap<string, number>, context: TemplateContext): void {
+/** Calls `use` with each name of the setup or of the module in an expression of the template, its offset and whether it is written. */
+function visitTemplateNames(bindings: TemplateBindings, use: (name: string, offset: number, written: boolean) => void): void {
 	const check = (expression: string, offset: number, locals: ReadonlySet<string>): void => {
-		for (const identifier of freeIdentifiers(expression)) {
-			const declared = late.get(identifier.name)
-			if (declared === undefined || locals.has(identifier.name)) continue
-			const point = locate(context.source, declared)
-			throw compileError(context.source, context.filename, 'MEEK057', `La plantilla no puede usar ${identifier.name}: se declara en la línea ${point.line}, después del primer await de navegador, y sólo existe en el navegador una vez montado el componente. Declara ese nombre antes de ese await`, decodedSourceOffset(context, offset + identifier.offset))
-		}
+		for (const identifier of freeIdentifiers(expression)) if (!locals.has(identifier.name)) use(identifier.name, offset + identifier.offset, identifier.written)
 	}
 	const visit = (current: TemplateBindings, locals: ReadonlySet<string>): void => {
 		for (const entry of current.texts) check(entry.expression, entry.offset, locals)
@@ -3238,6 +3238,34 @@ function checkTemplateNames(bindings: TemplateBindings, late: ReadonlyMap<string
 		}
 	}
 	visit(bindings, new Set())
+}
+
+/**
+ * MEEK057: the template only sees the setup bindings declared before the first browser await;
+ * the statements after it run later, in the browser.
+ */
+function checkTemplateNames(bindings: TemplateBindings, late: ReadonlyMap<string, number>, context: TemplateContext): void {
+	visitTemplateNames(bindings, (name, offset) => {
+		const declared = late.get(name)
+		if (declared === undefined) return
+		const point = locate(context.source, declared)
+		throw compileError(context.source, context.filename, 'MEEK057', `La plantilla no puede usar ${name}: se declara en la línea ${point.line}, después del primer await de navegador, y sólo existe en el navegador una vez montado el componente. Declara ese nombre antes de ese await`, decodedSourceOffset(context, offset))
+	})
+}
+
+/**
+ * Names of `writtenLater` that the template reads: only these need a getter. One that the template
+ * itself writes stays a constant, so the type check and the bundler still reject that write.
+ */
+function namesReadCurrent(bindings: TemplateBindings, writtenLater: ReadonlySet<string>): Set<string> {
+	const read = new Set<string>()
+	if (writtenLater.size === 0) return read
+	const rejected = new Set<string>()
+	visitTemplateNames(bindings, (name, _offset, written) => {
+		if (writtenLater.has(name)) (written ? rejected : read).add(name)
+	})
+	for (const name of rejected) read.delete(name)
+	return read
 }
 
 /** Compila una parte tipada de .meeko para SSR e hidratación del HTML existente. */
@@ -3297,7 +3325,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		}
 		return options.componentSpecifier?.(name)
 	}
-	const context: TemplateContext = { componentNames, branchComponents: new WeakSet(), source, filename, templateOffset: template.contentStart, scopeAttribute, scopeTargets: targets, nextText: 0, nextRegion: 0, nextRef: 0, nextHtml: 0, nextElement: 0, listDepth: 0, refs: new Map(), usedRefs: new Set(), nextSnippet: 0, snippetDepth: 0, selectModel: undefined, narrow: options.typeCheck === true, strictAttributeValues: options.strictAttributeValues === true, guards: [], shadowedTags, shadowedUses: new Map(), strayDirectives: new Map(), replacedAttributes: new Map(), knownComponents, builtinModules: new Set(), decodedRegions: [], lazySpecifier }
+	const context: TemplateContext = { componentNames, branchComponents: new WeakSet(), source, filename, templateOffset: template.contentStart, scopeAttribute, scopeTargets: targets, nextText: 0, nextRegion: 0, nextRef: 0, nextHtml: 0, nextElement: 0, listDepth: 0, refs: new Map(), usedRefs: new Set(), currentNames: new Set(), nextSnippet: 0, snippetDepth: 0, selectModel: undefined, narrow: options.typeCheck === true, strictAttributeValues: options.strictAttributeValues === true, guards: [], shadowedTags, shadowedUses: new Map(), strayDirectives: new Map(), replacedAttributes: new Map(), knownComponents, builtinModules: new Set(), decodedRegions: [], lazySpecifier }
 	const html = renderNode(parsed, bindingsForTemplate, context)
 	const hot = options.hot === true
 	const scriptParts = compileScript(script, source, filename, hot, context.refs, generic, context.narrow)
@@ -3363,6 +3391,8 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	}
 	context.usedRefs = scriptParts.usedRefs
 	if (scriptParts.continuationNames.size) checkTemplateNames(bindingsForTemplate, scriptParts.continuationNames, context)
+	const currentNames = namesReadCurrent(bindingsForTemplate, scriptParts.writtenLater)
+	context.currentNames = currentNames
 	const usesRefs = scriptParts.usedRefs.size > 0
 	// A component ref outside a list takes its exposed value from a copy of the tag check, so a
 	// generic child's type parameters come from the props; the copy is never called.
@@ -3384,10 +3414,13 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	}
 	// Types of the refs the script reads, declared in the setup so a component ref can name a setup binding.
 	const refsType = usesRefs ? `type __MeekoRefs = { ${[...scriptParts.usedRefs].map(refEntry).join('; ')} };\n` : ''
-	const bindings = scriptParts.names.join(', ')
+	// The type check destructures every name, so an `if:when` still narrows it inside a callback; the
+	// getter gives it the declared type, not the one it has when the setup ends.
+	const bindings = (context.narrow ? scriptParts.names : scriptParts.names.filter((name) => !currentNames.has(name))).join(', ')
+	const returned = scriptParts.names.map((name) => (currentNames.has(name) ? `get ${name}() { return ${markSource(name, scriptParts.declarations.get(name)!)}; }` : name)).join(', ')
 	// defineExpose: the setup also returns the value under a symbol, which no binding reads.
 	const setupEntries = [
-		...(bindings ? [bindings] : []),
+		...(returned ? [returned] : []),
 		...(scriptParts.exposed ? ['[__meeko.exposedKey]: __meeko_exposed'] : []),
 		// defineModel and destructured bindings: signals owned by the parent or by whatever returned
 		// them, which this instance's state snapshots skip.
@@ -3452,6 +3485,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 			throw compileError(source, filename, 'MEEK125', `${error.binding} es un export del <script server> de la página y es de sólo lectura: no se puede asignar ni borrar con delete. Para un valor propio que empieza con él, usa signal(${error.binding})`, error.offset ?? script.contentStart)
 		}
 	}
+	if (!context.narrow) ({ code, mappings } = rewriteLaterWrittenReads(code, mappings, currentNames))
 	// MEEK106: the project's component keeps a built-in tag's name; renaming it adopts the built-in.
 	const warnings = [
 		...scriptParts.warnings,

@@ -2,6 +2,7 @@ import ts from '@typescript/typescript6'
 
 import type { ElementRefCall } from '../app/definitions/use-element-ref'
 
+import { isWriteTarget } from '../app/definitions/scope'
 import { analyzeElementRefCall } from '../app/definitions/use-element-ref'
 
 /**
@@ -162,13 +163,14 @@ export function nodeDepth(node: ts.Node, statement: ts.Node): number {
 }
 
 /**
- * Free identifiers of a template expression, with their offset inside it. Property names,
- * object keys and parameters of arrow functions in the expression are not references.
+ * Free identifiers of a template expression, with their offset inside it and whether it writes
+ * them. Property names, object keys and parameters of arrow functions in the expression are not
+ * references.
  */
-export function freeIdentifiers(expression: string): Array<{ name: string; offset: number }> {
+export function freeIdentifiers(expression: string): Array<{ name: string; offset: number; written: boolean }> {
 	const prefix = 'const __value = ('
 	const file = ts.createSourceFile('template-expression.ts', `${prefix}${expression});`, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
-	const result: Array<{ name: string; offset: number }> = []
+	const result: Array<{ name: string; offset: number; written: boolean }> = []
 	const shadowed = (node: ts.Identifier): boolean => {
 		for (let parent = node.parent; parent; parent = parent.parent) {
 			if ((ts.isArrowFunction(parent) || ts.isFunctionExpression(parent)) && parent.parameters.some((parameter) => ts.isIdentifier(parameter.name) && parameter.name.text === node.text)) return true
@@ -181,7 +183,7 @@ export function freeIdentifiers(expression: string): Array<{ name: string; offse
 			const parent = node.parent
 			const reference = parent && !(ts.isPropertyAccessExpression(parent) && parent.name === node) && !(ts.isPropertyAssignment(parent) && parent.name === node) && !(ts.isParameter(parent) && parent.name === node) && !(ts.isVariableDeclaration(parent) && parent.name === node) && !ts.isTypeReferenceNode(parent)
 			const offset = node.getStart(file) - prefix.length
-			if (reference && offset >= 0 && !shadowed(node)) result.push({ name: node.text, offset })
+			if (reference && offset >= 0 && !shadowed(node)) result.push({ name: node.text, offset, written: isWriteTarget(node) })
 		}
 		ts.forEachChild(node, visit)
 	}
