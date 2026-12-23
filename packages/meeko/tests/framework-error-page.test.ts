@@ -13,7 +13,7 @@ import type { PageModule } from '../src/server/runtime/framework-render.ts'
 import { mountClientApp } from '../src/app/runtime/client.ts'
 import { bindComponent, renderComponent } from '../src/app/runtime/renderer.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
-import { href } from '../src/framework.ts'
+import { ClientError, href } from '../src/framework.ts'
 import { clientRoutesSource, discoverAppManifest } from '../src/framework/app-manifest.ts'
 import { discoverErrorPage, discoverRoutes } from '../src/framework/routes-discovery.ts'
 import { createServerApp } from '../src/server/runtime/app.ts'
@@ -253,6 +253,34 @@ test('a failing route without +error.meeko renders app/error.meeko and the neare
 	assert.match(body, /app:500/)
 	assert.doesNotMatch(body, /private failure/)
 	assert.match(await (await handler(new Request('https://example.test/nested/broken'))).text(), /nearest:500/)
+})
+
+test('a 4xx ClientError of a query keeps its status in the error page, and a 5xx stays 500', async () => {
+	const failing = (error: Error): PageModule => ({
+		renderWithState: () => {
+			throw error
+		},
+	})
+	const modules: Record<string, PageModule> = {
+		'forbidden.meeko': failing(new ClientError('FORBIDDEN', 403)),
+		'broken.meeko': failing(new ClientError('UPSTREAM', 502)),
+		'error.meeko': { renderWithState: (props) => ({ html: `<h1>app:${String(props.status)}:${String(props.message)}</h1>`, state: {} }) },
+	}
+	const handler = createFrameworkHandler({
+		routes: createRouteManifest([
+			{ id: '/forbidden', file: 'forbidden.meeko', layouts: [] },
+			{ id: '/broken', file: 'broken.meeko', layouts: [] },
+		]),
+		errorPage: { file: 'error.meeko', layouts: [] },
+		loadPage: async (file) => modules[file]!,
+		onError: () => {},
+	})
+	const forbidden = await handler(new Request('https://example.test/forbidden'))
+	assert.equal(forbidden.status, 403)
+	assert.match(await forbidden.text(), /app:403:FORBIDDEN/)
+	const broken = await handler(new Request('https://example.test/broken'))
+	assert.equal(broken.status, 500)
+	assert.match(await broken.text(), /app:500:Internal Server Error/)
 })
 
 test('createServerApp passes the manifest error page to the page handler', async () => {

@@ -39,6 +39,7 @@ import { renderWithSuspense } from '../../app/runtime/suspense'
 import { collectTeleports, TeleportCollector } from '../../app/runtime/teleport'
 import { assertJson, collectRenderedHtml, escapeHtml, serializeJson } from '../../core/server'
 import { isAbortOf } from '../../shared/abort'
+import { isClientError } from '../../shared/clients'
 import { errorTitleEntry, resolveHead, resolveSeo, routeHeadInput } from '../../shared/head'
 import { checkDataKey } from '../../shared/invalidation'
 import { resolveThemeConfig, THEME_ENDPOINT, withThemeAttributes } from '../../shared/theme'
@@ -1847,7 +1848,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					}
 				} else error = earlyResponseError(error)
 			}
-			const known = error instanceof PageInputError ? new ApiError(error.code, 400) : normalizeServerError(error)
+			// A 4xx `ClientError` of a query keeps its status, as the browser does when it navigates.
+			const known = error instanceof PageInputError ? new ApiError(error.code, 400) : isClientError(error) && error.status >= 400 && error.status < 500 ? new ApiError(error.code, error.status) : normalizeServerError(error)
 			const requestId = requestContext?.requestId ?? fallbackRequestId
 			const report = (failure: unknown): void => {
 				observe(failure, requestId)
