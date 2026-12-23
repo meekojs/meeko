@@ -300,9 +300,14 @@ export function mapChanged(root: string, changed: string[], { maxTransitive = 25
 	return { runs, skipped, unmatched, capped, smoke: build ? smoke : [], packages }
 }
 
-/** ¿Alguna de las pruebas lee el `dist` del paquete? */
-export function needsBuild(root: string, tests: string[]) {
-	return tests.some((test) => /\bdist\//.test(readFileSync(join(root, test), 'utf8')))
+/**
+ * ¿Hay que construir el paquete antes de sus pruebas? Los de `packages/`, siempre: tardan alrededor de un segundo y
+ * muchas pruebas usan su `dist` sin nombrarlo, al enlazarlo en un proyecto temporal. Una web, que tarda más, sólo si
+ * alguna de sus pruebas nombra `dist/`.
+ */
+function needsBuild(root: string, pkg: TestPackage, tests: string[]) {
+	if (!pkg.builds) return false
+	return pkg.dir.startsWith('packages/') || tests.some((test) => /\bdist\//.test(readFileSync(join(root, test), 'utf8')))
 }
 
 function git(root: string, ...args: string[]) {
@@ -344,7 +349,7 @@ function describe({ runs, skipped, unmatched, capped, smoke }: ChangedMapping, r
 	const lines = ['Pruebas a ejecutar:']
 	if (!runs.size) lines.push('  (ninguna)')
 	for (const [pkg, map] of runs) {
-		const build = pkg.builds && needsBuild(root, [...map.keys()])
+		const build = needsBuild(root, pkg, [...map.keys()])
 		lines.push(`  ${pkg.dir === '.' ? 'scripts' : pkg.dir} [${pkg.runner?.join(' ')}]${build && withBuild ? ' (construye dist antes)' : ''}`)
 		for (const [test, reasons] of map) lines.push(`    ${relative(pkg.dir === '.' ? '' : pkg.dir, test) || test}  <- ${firstOf(reasons)}`)
 	}
@@ -390,7 +395,7 @@ export async function main(argv: string[] = process.argv.slice(2), root: string 
 		// `./`: sin él, `bun test` toma la ruta como un filtro.
 		const files = [...map.keys()].map((test) => `./${toPosix(relative(cwd, join(root, test)))}`)
 		const label = pkg.dir === '.' ? 'scripts' : pkg.dir
-		if (options.build && pkg.builds && needsBuild(root, [...map.keys()])) {
+		if (options.build && needsBuild(root, pkg, [...map.keys()])) {
 			console.log(`\n> ${label}: bun run --filter ${pkg.name} build`)
 			if (run('bun', ['run', '--filter', pkg.name, 'build'], root, options.timeout) !== 0) {
 				failures.push(`${label} (build)`)

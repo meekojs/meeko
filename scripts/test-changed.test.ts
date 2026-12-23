@@ -143,6 +143,25 @@ async function runCommand(context: TestContext, root: string, argv: string[], pa
 	return { status, output: output.join('\n') }
 }
 
+test('builds a package before its tests, and an app only when a test names dist', async (context) => {
+	const manifest = (name: string) => ({ name, scripts: { build: 'exit 0', test: 'bun test' } })
+	const files = {
+		'packages/core/package.json': manifest('@x/core'),
+		'packages/core/tests/linked.test.ts': '',
+		'apps/site/package.json': manifest('@x/site'),
+		'apps/site/tests/unit.test.ts': '',
+		'apps/shop/package.json': manifest('@x/shop'),
+		'apps/shop/tests/output.test.ts': "read('dist/index.html')",
+	}
+	await withTree(files, async (root) => {
+		const tests = Object.keys(files).filter((file) => file.endsWith('.test.ts'))
+		const { output } = await runCommand(context, root, ['--list'], tests)
+		assert.match(output, /packages\/core \[.*\(construye dist antes\)/)
+		assert.match(output, /apps\/shop \[.*\(construye dist antes\)/)
+		assert.doesNotMatch(output, /apps\/site \[.*construye/)
+	})
+})
+
 test('runs the package smoke only for changes to what the core publishes', async () => {
 	const published = ['src/index.ts', 'src/framework/removed.ts', 'package.json', 'bin/meeko.js', 'tsconfig.json', 'tsconfig.build.json'].map((file) => `packages/meeko/${file}`)
 	const builders = ['scripts/build-package.ts']
