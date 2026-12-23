@@ -8,12 +8,13 @@ import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 const repository = resolve('.')
-// tsx by absolute URL: the child runs from a folder where it cannot be resolved by name.
-const tsx = pathToFileURL(createRequire(import.meta.url).resolve('tsx')).href
+// Bun runs TypeScript by itself. Node needs tsx, by absolute URL: the child runs from a folder where it cannot
+// be resolved by name.
+const loader = process.versions.bun ? [] : ['--import', pathToFileURL(createRequire(import.meta.url).resolve('tsx')).href]
 
 /** Runs the CLI from source, from `cwd`, so the suite does not depend on a built dist/. */
 function cli(cwd: string, ...args: string[]) {
-	return spawnSync(process.execPath, ['--import', tsx, join(repository, 'src', 'cli.ts'), ...args], { cwd, encoding: 'utf8' })
+	return spawnSync(process.execPath, [...loader, join(repository, 'src', 'cli.ts'), ...args], { cwd, encoding: 'utf8' })
 }
 
 /** A project whose config records the cwd it was loaded with, next to an unrelated folder to launch from. */

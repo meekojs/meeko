@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -7,6 +7,7 @@ import test from 'node:test'
 import { discoverAutoImports } from '../src/autoimports/registry.ts'
 import { applyAutoImports } from '../src/autoimports/transform.ts'
 import { createId } from '../src/index.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
@@ -80,6 +81,6 @@ test('createId is autoimported in app, shared and server code and yields to an e
 		assert.match(code, /utils\/id/)
 		assert.doesNotMatch(code, /from "@meekojs\/meeko"/)
 	} finally {
-		await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+		await removeDirectory(root)
 	}
 })

@@ -18,6 +18,7 @@ import { compile } from '../src/compiler.ts'
 import { formatWithPrettier } from '../src/formatters/prettier/editor.ts'
 import { startLanguageServer } from '../src/language-server/server.ts'
 import plugin from '../src/prettier.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const fixtures = resolve('tests/fixtures/prettier')
 
@@ -491,8 +492,8 @@ describe('Prettier in the language server', () => {
 	// Inside the package, so that `prettier` resolves from the file; not under `.meeko/`, which the repository's `.prettierignore` excludes.
 	const workspaces = resolve('tests/.prettier-workspaces')
 	after(async () => {
-		await Promise.all(roots.map((root) => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })))
-		await rm(workspaces, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+		await Promise.all(roots.map((root) => removeDirectory(root)))
+		await removeDirectory(workspaces)
 	})
 
 	const source = component('<p   class="x" bind:title="count.value?\'a\':\'b\'">{count.value}</p>', 'const count = signal("x");\n')

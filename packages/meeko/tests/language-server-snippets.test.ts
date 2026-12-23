@@ -2,7 +2,7 @@ import type { MarkupContent, TextEdit } from 'vscode-languageserver/node'
 
 import ts from '@typescript/typescript6'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { pathToFileURL } from 'node:url'
@@ -13,6 +13,7 @@ import type { FeatureContext } from '../src/language-server/features.ts'
 import { componentDiagnostics } from '../src/language-server/diagnostics.ts'
 import { completion, hover } from '../src/language-server/features.ts'
 import { MeekoProject } from '../src/language-server/project.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const dialog = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
@@ -53,7 +54,7 @@ describe('language server: defineModel, defineSnippets, <snippet>, <render> and 
 
 	after(async () => {
 		project?.service.dispose()
-		if (root) await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+		if (root) await removeDirectory(root)
 	})
 
 	function open(name: string, text: string): FeatureContext & { at(needle: string, delta?: number): { line: number; character: number } } {

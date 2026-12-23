@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { appendFile, chmod, cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, symlink, unlink, utimes, writeFile } from 'node:fs/promises'
+import { appendFile, chmod, cp, mkdir, mkdtemp, readdir, readFile, realpath, stat, symlink, unlink, utimes, writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:net'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
@@ -12,6 +12,7 @@ import type { EditorBridgeDescriptor } from '../src/shared/devtools-bridge-proto
 import { hmrPortFor, isPortFree } from '../src/framework/dev-port.ts'
 import { editorBridgeFile } from '../src/framework/editor-bridge.ts'
 import { initFrameworkProject } from '../src/framework/init.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 import { linkRepositoryDependencies, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 /** A junction on Windows (no privilege needed), a directory symlink elsewhere. */
@@ -73,7 +74,7 @@ test('meeko dev restarts when a linked Meeko is rebuilt', { timeout: 240_000 }, 
 		await release(blocker)
 		// Remove the links first, so deleting the sandbox never reaches the repository.
 		for (const path of links) await unlink(path).catch(() => undefined)
-		await rm(sandbox, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+		await removeDirectory(sandbox)
 	})
 	await mkdir(meeko, { recursive: true })
 	await cp(join(repositoryRoot, 'dist'), join(meeko, 'dist'), { recursive: true })
@@ -236,7 +237,7 @@ async function linkedApp(context: { after(fn: () => Promise<void>): void }, pref
 		} finally {
 			// Remove the links first, so deleting the sandbox never reaches the repository.
 			for (const path of links) await unlink(path).catch(() => undefined)
-			await rm(sandbox, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+			await removeDirectory(sandbox)
 		}
 	})
 	await mkdir(meeko, { recursive: true })

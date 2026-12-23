@@ -1,10 +1,11 @@
 import ts from '@typescript/typescript6'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 
 import { MeekoProject } from '../src/language-server/project.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 /** A component that reads `field` of the user, with useAuth() autoimported. */
 const menu = (field: string) => `<script lang="ts">
@@ -68,6 +69,6 @@ declare module "@meekojs/meeko/server" {
 		assert.ok(diagnostics(pageFile, page('email')).some((message) => /Property 'email' does not exist on type 'MeekoUser'/.test(message)))
 	} finally {
 		project?.service.dispose()
-		await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+		await removeDirectory(root)
 	}
 })

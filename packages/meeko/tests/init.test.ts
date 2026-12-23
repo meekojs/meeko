@@ -7,6 +7,8 @@ import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
+import { nodeCommand } from './helpers/node-command.ts'
+
 test('CLI init creates an SSR project and refuses to overwrite it', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-init-'))
 	const target = join(root, 'starter-app')
@@ -127,7 +129,7 @@ http.createServer = (...args) => {
 syncBuiltinESMExports();
 `,
 		)
-		child = spawn(process.execPath, ['--import', pathToFileURL(preload).href, join(target, 'server.mjs')], {
+		child = spawn(nodeCommand, ['--import', pathToFileURL(preload).href, join(target, 'server.mjs')], {
 			cwd: target,
 			env: { ...process.env, PORT: '0' },
 			stdio: ['ignore', 'pipe', 'pipe'],

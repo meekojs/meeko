@@ -1,7 +1,7 @@
 import type { CompletionList, ConfigurationParams, ProtocolConnection } from 'vscode-languageserver/node'
 
 import assert from 'node:assert/strict'
-import { rm, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { after, before, test } from 'node:test'
@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { CancellationTokenSource, CompletionRequest, ConfigurationRequest, createConnection, createProtocolConnection, DidOpenTextDocumentNotification, InitializedNotification, InitializeRequest, ShutdownRequest, StreamMessageReader, StreamMessageWriter } from 'vscode-languageserver/node'
 
 import { startLanguageServer } from '../src/language-server/server.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 import { createTempProject, linkRepositoryPackages } from './helpers/temp-project.ts'
 
 const text = '<script lang="ts">\nconst user = { name: "a", age: 1 };\nuser.\n</script>\n<template><p>{user.name}</p></template>\n'
@@ -54,7 +55,7 @@ after(async () => {
 	await client.sendRequest(ShutdownRequest.type)
 	client.dispose()
 	dispose()
-	await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+	await removeDirectory(root)
 })
 
 test('a completion cancelled while it waits is not computed, and the next one is', async () => {
