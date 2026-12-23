@@ -63,7 +63,7 @@ export async function startDevServer({ root, cli, path = '/', port, timeout = 36
 		const httpPort = port ?? (await availablePort())
 		const hmrPort = await availablePort(new Set([httpPort]))
 		const origin = `http://127.0.0.1:${httpPort}`
-		const child = spawn(process.execPath, [cli, 'dev', root], {
+		const child = spawn('bun', ['--bun', cli, 'dev', root], {
 			cwd: root,
 			detached: process.platform !== 'win32',
 			env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=8192', PORT: String(httpPort), MEEKO_PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0' },

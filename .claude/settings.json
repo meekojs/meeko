@@ -8,7 +8,7 @@
 					{
 						"type": "command",
 						"command": "node",
-						"args": ["${CLAUDE_PROJECT_DIR}/scripts/setup-worktree.mjs", "--hook"],
+						"args": ["${CLAUDE_PROJECT_DIR}/scripts/setup-worktree.ts", "--hook"],
 						"timeout": 300,
 						"statusMessage": "Preparando el worktree"
 					}
@@ -22,13 +22,13 @@
 					{
 						"type": "command",
 						"command": "node",
-						"args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/git-guard.mjs"],
+						"args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/git-guard.ts"],
 						"timeout": 10
 					},
 					{
 						"type": "command",
 						"command": "node",
-						"args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/memory-guard.mjs"],
+						"args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/memory-guard.ts"],
 						"timeout": 10
 					}
 				]

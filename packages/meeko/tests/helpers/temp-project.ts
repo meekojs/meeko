@@ -5,7 +5,7 @@ import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, symlink
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { testTempRoot } from '../../scripts/test-tmp-root.mjs'
+import { testTempRoot } from '../../scripts/test-tmp-root.ts'
 import { removeDirectory } from './remove-directory.ts'
 
 /** The repository root, independent of the working directory of the test run. */
@@ -13,12 +13,12 @@ export const repositoryRoot = resolve(fileURLToPath(new URL('../..', import.meta
 
 /**
  * Parent of every temporary test project: a directory of this checkout in the system's
- * temporary directory (see `scripts/test-tmp-root.mjs`). Outside the repository no editor
+ * temporary directory (see `scripts/test-tmp-root.ts`). Outside the repository no editor
  * or watcher of a workspace sees the projects, and their `meeko dev` bridges, contracts and
  * generated files stay theirs. Its `node_modules` mirrors the repository's (see
  * {@link linkRepositoryDependencies}), so projects resolve the repository's dependencies as
  * they would inside it; `@meekojs/meeko` itself is linked by each project with
- * {@link linkRepositoryPackages}. `scripts/clean-test-tmp.mjs` empties it before each test
+ * {@link linkRepositoryPackages}. `scripts/clean-test-tmp.ts` empties it before each test
  * run, so an interrupted run leaves nothing behind.
  */
 export const tempProjectsRoot = testTempRoot(repositoryRoot)

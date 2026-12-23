@@ -6,7 +6,7 @@ La orden `npm create meeko` (`pnpm create meeko`, `bun create meeko`, `yarn crea
 
 - `src/cli.ts`: argumentos, la pregunta del directorio y los siguientes pasos según el gestor (`npm_config_user_agent`).
 - `src/index.ts`: el bin; pasa a `run` la versión del paquete.
-- `scripts/build.mjs`: empaqueta todo con esbuild en `dist/index.js`.
+- `scripts/build.ts`: empaqueta todo con esbuild en `dist/index.js`.
 
 ## Reglas
 
@@ -16,4 +16,4 @@ La orden `npm create meeko` (`pnpm create meeko`, `bun create meeko`, `yarn crea
 
 ## Pruebas
 
-`bun run --filter create-meeko test` construye y ejecuta `tests/cli.test.mjs`, que copia el paquete a una carpeta temporal sin `node_modules` y lo lanza como lo haría npm.
+`bun run --filter create-meeko test` construye y ejecuta `tests/cli.test.ts`, que copia el paquete a una carpeta temporal sin `node_modules` y lo lanza como lo haría npm.

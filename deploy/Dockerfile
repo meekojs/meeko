@@ -19,7 +19,7 @@
 # - dashboard: content más el build del dashboard. Sus trabajos de importación, publicación, salud y
 #   vista previa son procesos hijo que cargan meeko-docs-content con Vite sobre el mismo árbol.
 
-# La versión de `packageManager` del package.json raíz (scripts/deploy-dockerfile.test.mjs lo comprueba). Su usuario
+# La versión de `packageManager` del package.json raíz (scripts/deploy-dockerfile.test.ts lo comprueba). Su usuario
 # `bun` tiene el uid 1000, y su orden `node` es Bun: así funcionan los `node …` de voidcat-infra.
 ARG BUN=oven/bun:1.5.0
 ARG BUN_RUNTIME=oven/bun:1.5.0-slim
@@ -41,7 +41,7 @@ COPY . .
 # Otra vez con el código delante: enlaza las órdenes de los paquetes del workspace, como `meeko`.
 RUN bun install --frozen-lockfile
 # El núcleo y la base documental, en orden topológico. UI, i18n e icon llegan de npm ya construidos. Cada módulo
-# del workspace que carga una app debe estar aquí: `meeko build` lo lee de su dist (scripts/deploy-dockerfile.test.mjs lo comprueba).
+# del workspace que carga una app debe estar aquí: `meeko build` lo lee de su dist (scripts/deploy-dockerfile.test.ts lo comprueba).
 RUN bun run --filter @meekojs/meeko --filter meeko-docs build
 
 # ---------------------------------------------------------------------------------------------------

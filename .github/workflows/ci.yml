@@ -322,7 +322,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
-      # Sólo el primer shard comprueba tipos (scripts/verify-prepared.mjs): con `bun check`, y sin volver a tsc si falta Bun.
+      # Sólo el primer shard comprueba tipos (scripts/verify-prepared.ts): con `bun check`, y sin volver a tsc si falta Bun.
       - name: Verify package
         shell: pwsh
         env:
@@ -355,7 +355,7 @@ jobs:
         with:
           build: 'true'
       - run: node packages/meeko/node_modules/playwright-core/cli.js install chromium
-      # Antes que las pruebas: arrancan su salida, y markdown-editor.e2e.mjs lee la de las dos.
+      # Antes que las pruebas: arrancan su salida, y markdown-editor.e2e.ts lee la de las dos.
       - name: Build the sites
         run: bun run --filter meeko-i18n-site build && bun run --filter meeko-ui-site build
       - name: i18n public site E2E
@@ -379,7 +379,7 @@ jobs:
           path: .meeko/ci-logs/
           if-no-files-found: ignore
 
-  # Una entrada nueva no puede caer bajo una versión que ya tiene etiqueta (scripts/changelog-check.mjs). Sin
+  # Una entrada nueva no puede caer bajo una versión que ya tiene etiqueta (scripts/changelog-check.ts). Sin
   # dependencias: usa el Node del runner. El checkout trae el commit y su primer padre (la base de la PR en el
   # merge de prueba) y las etiquetas `v*`, sin su historia.
   changelog:
@@ -395,7 +395,7 @@ jobs:
           fetch-depth: 2
       - name: Fetch the release tags
         run: git fetch --no-tags --depth=1 origin 'refs/tags/v*:refs/tags/v*'
-      - run: node scripts/changelog-check.mjs
+      - run: node scripts/changelog-check.ts
 
   # Conserva el check `test` como resultado único de todos los gates anteriores. Es obligatorio en `main`,
   # así que se ejecuta siempre (`always()`): un job omitido por los filtros de `changes` cuenta como éxito,

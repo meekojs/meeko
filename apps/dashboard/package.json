@@ -3,16 +3,16 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"assets": "bun ../../packages/docs/scripts/assets.mjs",
+		"assets": "bun ../../packages/docs/scripts/assets.ts",
 		"build": "bun run assets && bun --bun meeko build .",
-		"check": "bun run assets && bun --bun meeko check .",
-		"dev": "bun ../../packages/docs/scripts/assets.mjs && bun --bun meeko dev .",
+		"check": "bun run assets && bun --bun meeko check . && bun ../../scripts/typecheck.ts -p tsconfig.scripts.json",
+		"dev": "bun ../../packages/docs/scripts/assets.ts && bun --bun meeko dev .",
 		"lint": "bun --bun eslint .",
 		"monitoring:project": "bun scripts/monitoring-project.ts",
 		"start": "bun --bun meeko preview .",
 		"styles": "bun --bun meeko styles .",
 		"test": "bun test --timeout=120000 --isolate ./tests/*.test.ts",
-		"test:e2e": "bun run assets && node --test --test-concurrency=1 tests/*.e2e.mjs"
+		"test:e2e": "bun run assets && node --test --test-concurrency=1 tests/*.e2e.ts"
 	},
 	"dependencies": {
 		"@meekojs/i18n": "catalog:",

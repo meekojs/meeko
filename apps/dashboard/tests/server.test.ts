@@ -129,7 +129,7 @@ describe('dashboard server', { skip: skipWithoutDatabase }, () => {
 			await elsewhere.jobs.settled('health')
 			const job = elsewhere.jobs.status().health!
 			assert.equal(job.status, 'failed')
-			assert.match(job.output.join('\n'), /content-job\.mjs/)
+			assert.match(job.output.join('\n'), /content-job\.ts/)
 		} finally {
 			await elsewhere.close()
 		}

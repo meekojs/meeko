@@ -1,6 +1,6 @@
 // The documentation agent as the dashboard shows it: its history, the detail of a run and the
 // sources that hold its drafts. The runs come from `docs_agent_runs` (meeko-docs-content/db); the
-// agent itself runs in a child process of the job runner (scripts/content-job.mjs), never here.
+// agent itself runs in a child process of the job runner (scripts/content-job.ts), never here.
 import type { AgentRun, AgentRunRecord, AgentRunRequest, Queryable } from 'meeko-docs-content/db'
 
 import { ApiError } from '@meekojs/meeko/server'

@@ -1,4 +1,4 @@
-// A worker process that answers one request at a time over IPC (scripts/worker.mjs): the render and
+// A worker process that answers one request at a time over IPC (scripts/worker.ts): the render and
 // the documentation tools compile the package with TypeScript and grow by hundreds of megabytes, so
 // the dashboard's server never loads them. The worker is retired when its memory grows past a limit
 // or after a number of requests, and stopped after a while without them.

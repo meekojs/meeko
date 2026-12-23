@@ -16,8 +16,8 @@ on:
       - 'deploy/**'
       # Lo que los builds de paquetes y apps leen fuera de su carpeta: los scripts compartidos y el logo.
       - 'assets/brand/**'
-      - 'scripts/build-package.mjs'
-      - 'scripts/rebase-component-declaration.mjs'
+      - 'scripts/build-package.ts'
+      - 'scripts/rebase-component-declaration.ts'
       - 'package.json'
       - 'bun.lock'
       - 'bunfig.toml'

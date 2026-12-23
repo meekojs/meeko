@@ -1,4 +1,4 @@
-// The rules of the agent skill that the gate and `scripts/skill-check.mjs` share, the code of the
+// The rules of the agent skill that the gate and `scripts/skill-check.ts` share, the code of the
 // core package they read, and the names of the skill files. No database.
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'

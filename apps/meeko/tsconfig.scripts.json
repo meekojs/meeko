@@ -1,0 +1,6 @@
+{
+	// `scripts/`, que `meeko check` no comprueba. Usa los alias que genera Meeko.
+	"extends": "./.meeko/tsconfig.tests.json",
+	"compilerOptions": { "lib": ["ESNext", "DOM", "DOM.Iterable"] },
+	"include": [".meeko/types/modules/**/*.d.ts", ".meeko/types/autoimports/client.d.ts", ".meeko/types/autoimports/server.d.ts", ".meeko/types/routes.d.ts", ".meeko/types/i18n.d.ts", ".meeko/types/services.d.ts", "scripts/**/*.ts"]
+}

@@ -8,6 +8,7 @@
         "@meekojs/eslint-plugin": "catalog:",
         "@meekojs/meeko": "catalog:tooling",
         "@meekojs/prettier-plugin": "catalog:",
+        "@types/node": "catalog:",
         "esbuild": "catalog:",
         "eslint": "catalog:",
         "eslint-config-turbo": "catalog:",

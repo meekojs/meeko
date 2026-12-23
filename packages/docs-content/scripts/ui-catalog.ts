@@ -5,7 +5,7 @@
 //
 //   bun run skill:catalog                  writes both files
 //   bun run skill:catalog --json           prints the catalog of components it would write and why the manifest is out of
-//                                       date, without the tags (scripts/skill-check.mjs compares them with the files)
+//                                       date, without the tags (scripts/skill-check.ts compares them with the files)
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 

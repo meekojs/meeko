@@ -1,0 +1,12 @@
+{
+	// Los scripts, sus pruebas y los hooks. Los ejecuta Bun, y algunos Node, que sólo quita los tipos: los imports
+	// relativos llevan `.ts`, y no vale la sintaxis que genera código (`enum`, `namespace`).
+	"extends": "../tsconfig.base.json",
+	"compilerOptions": {
+		"allowImportingTsExtensions": true,
+		"erasableSyntaxOnly": true,
+		"noUncheckedIndexedAccess": true,
+		"types": ["node"]
+	},
+	"include": ["**/*.ts", "../.claude/hooks/*.ts"]
+}

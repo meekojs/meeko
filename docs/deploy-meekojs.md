@@ -72,7 +72,7 @@ El `.env` del host usa comillas simples en `ADMIN_PASSWORD_HASH`, porque el hash
 En el servidor no se ejecuta código del repositorio fuera de las imágenes. Los jobs `deploy` y `docs-agent` usan el environment `production` de GitHub (limitado a la rama `main`), entran en la red de Tailscale con una identidad federada OIDC (sin secreto de larga duración; etiqueta `tag:ci`) y abren SSH como `deploy-meekojs@<DELIVER_HOST>` con la clave de `DELIVER_SSH_KEY`, comprobando la clave del servidor con `DELIVER_KNOWN_HOSTS` (acción `.github/actions/voidcat-deliver`). Esa clave está restringida en el servidor a una orden forzada, `/opt/voidcat/projects/meekojs/deliver.sh` (del repositorio privado `voidcat-infra`), que sudo ejecuta como root. Acepta dos órdenes:
 
 - `deliver <sha> <nombre>@<digest>…`: toma un cerrojo, comprueba la [atestación](#atestación-de-las-imágenes) de cada imagen, la descarga de GHCR y comprueba que su digest es el que anunció el workflow, anota el snapshot de documentación activo, ejecuta el release de contenido (la imagen `content`, cuyo `CMD` es `deploy/release.sh`, en la red interna `voidcat-data`, con la URL del rol propietario construida a partir de `/opt/voidcat/projects/meekojs/.env`) y llama a `/opt/voidcat/scripts/deploy.sh meekojs APP_TAG=<sha>` (y `DASHBOARD_TAG=<sha>` si el dashboard está entre las imágenes). Si el deploy falla, `deploy.sh` vuelve a las imágenes anteriores y `deliver.sh` reactiva el snapshot anterior.
-- `docs-agent <schedule|manual|requests>` (`requests` es la del [temporizador de las peticiones](#release-migrar-importar-y-sincronizar), que pasa `--requests` en lugar de `--trigger <origen>`): ejecuta `apps/meeko/scripts/agent-docs.mjs --if-configured --trigger <origen>` con la imagen `content` de la release en curso (`APP_TAG`), con un límite de una hora, en `voidcat-data` más la red `meekojs_egress`, con salida a Internet para la API de Claude.
+- `docs-agent <schedule|manual|requests>` (`requests` es la del [temporizador de las peticiones](#release-migrar-importar-y-sincronizar), que pasa `--requests` en lugar de `--trigger <origen>`): ejecuta `apps/meeko/scripts/agent-docs.ts --if-configured --trigger <origen>` con la imagen `content` de la release en curso (`APP_TAG`), con un límite de una hora, en `voidcat-data` más la red `meekojs_egress`, con salida a Internet para la API de Claude.
 
 ## Atestación de las imágenes
 
@@ -146,7 +146,7 @@ ssh voidcat-local 'sudo /opt/voidcat/scripts/compose.sh meekojs logs --since 10m
 
 **La copia de seguridad de la base es la única copia del texto.** Antes del primer release de esta versión, comprueba que la copia diaria cubre la base `meekojs` y que la última restauración de prueba terminó bien.
 
-**Agente de mantenimiento.** `docs:agent` (`apps/meeko/scripts/agent-docs.mjs`) revisa con la API de Claude lo que el código cambió desde su última ejecución, publica como revisiones del agente lo que pasa la compuerta y deja el resto como borrador para el dashboard. Nunca borra una página. No corre en `release.sh` ni con cada push, para no retrasar el deploy y para que su gasto en la API no dependa del número de pushes: lo lanza el job `docs-agent` de `.github/workflows/deliver.yml`, que corre cada día a las 09:30 UTC (sobre `main`) y no ejecuta nada más. Ese job llama a la orden `docs-agent` del servidor, que usa la imagen `content` de la release en curso. El contenedor se une a dos redes: `voidcat-data`, que es interna y solo llega a la base, y `meekojs_egress`, una red propia con salida a Internet por la que llega a la API de Claude (`deliver.sh` la crea si falta; Docker no permite mezclar la red `bridge` por defecto con una red definida por el usuario).
+**Agente de mantenimiento.** `docs:agent` (`apps/meeko/scripts/agent-docs.ts`) revisa con la API de Claude lo que el código cambió desde su última ejecución, publica como revisiones del agente lo que pasa la compuerta y deja el resto como borrador para el dashboard. Nunca borra una página. No corre en `release.sh` ni con cada push, para no retrasar el deploy y para que su gasto en la API no dependa del número de pushes: lo lanza el job `docs-agent` de `.github/workflows/deliver.yml`, que corre cada día a las 09:30 UTC (sobre `main`) y no ejecuta nada más. Ese job llama a la orden `docs-agent` del servidor, que usa la imagen `content` de la release en curso. El contenedor se une a dos redes: `voidcat-data`, que es interna y solo llega a la base, y `meekojs_egress`, una red propia con salida a Internet por la que llega a la API de Claude (`deliver.sh` la crea si falta; Docker no permite mezclar la red `bridge` por defecto con una red definida por el usuario).
 
 - La clave está en `agent.env` del servidor. Sin ella, el script termina bien sin hacer nada.
 - Para lanzarlo fuera de hora: `gh workflow run deliver.yml --ref main -f action=docs-agent`, o **Run workflow** con `action=docs-agent` en GitHub.
@@ -188,7 +188,7 @@ A mano en el servidor, con la imagen `content` del commit y la URL del propietar
 ssh voidcat-local 'sudo sh -c ". /opt/voidcat/projects/meekojs/.env; export DATABASE_URL=postgres://\$POSTGRES_USER:\$POSTGRES_PASSWORD@voidcat-postgres:5432/\$POSTGRES_DB; docker run --rm --network voidcat-data --memory 3g -e DATABASE_URL ghcr.io/meekojs/meeko/content:<sha>"'
 ```
 
-Para listar o activar snapshots, el mismo comando con `node apps/meeko/scripts/snapshots.mjs list` (o `activate <id>`) al final; para ejecutar el agente a mano, con `--env-file /opt/voidcat/projects/meekojs/agent.env`, un segundo `--network meekojs_egress` y `node apps/meeko/scripts/agent-docs.mjs` al final.
+Para listar o activar snapshots, el mismo comando con `node apps/meeko/scripts/snapshots.ts list` (o `activate <id>`) al final; para ejecutar el agente a mano, con `--env-file /opt/voidcat/projects/meekojs/agent.env`, un segundo `--network meekojs_egress` y `node apps/meeko/scripts/agent-docs.ts` al final.
 
 **Verificación**: la salida termina en `[release] done`, con `Documentation schema is ready|up to date`, `Imported documentation sources: …` y `Published N documentation records as snapshot <id>`.
 
@@ -235,7 +235,7 @@ Esperado: `{"status":"ok","database":"up"}` en las tres; `301` con la `location`
 
   Para una release concreta: `sudo /opt/voidcat/scripts/deploy.sh meekojs APP_TAG=<sha>`.
 
-- **Contenido**: volver al snapshot anterior sin redeploy, con `snapshots.mjs activate <id>` (ver «Release»; es la misma operación que el botón del dashboard).
+- **Contenido**: volver al snapshot anterior sin redeploy, con `snapshots.ts activate <id>` (ver «Release»; es la misma operación que el botón del dashboard).
 - **Base**: copia diaria con restic (`/opt/voidcat/scripts/backup.sh`) y prueba de restauración semanal. Restaurar en producción (`restore.sh meekojs --live --confirm=meekojs`) solo con autorización explícita, tras identificar la copia.
 
 Después de cualquier rollback, repetir la comprobación de dominios y anotar qué revisión quedó activa.

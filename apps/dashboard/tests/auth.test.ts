@@ -19,7 +19,7 @@ import { assertProductionAuth, authConfig, loginLocation, logoutLocation, parseD
 import { mcpResource } from '../server/dashboard/mcp'
 import { createDashboardSessions } from '../server/dashboard/sessions'
 import runtime from '../server/runtime'
-import { startDashboard, testAdmin } from './fixtures/auth.mjs'
+import { startDashboard, testAdmin } from './fixtures/auth.ts'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))

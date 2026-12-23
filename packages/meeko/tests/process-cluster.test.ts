@@ -9,7 +9,7 @@ import { workersSuite } from './helpers/workers-suite.ts'
 // few globals of each runtime replaced by Node's, because neither runtime is a dependency of the
 // repository. tests/conformance runs the same suite in the real ones.
 
-const globals = pathToFileURL(join(repositoryRoot, 'tests', 'fixtures', 'runtime-globals.mjs')).href
+const globals = pathToFileURL(join(repositoryRoot, 'tests', 'fixtures', 'runtime-globals.ts')).href
 
 for (const adapter of ['bun', 'deno'] as const) {
 	// The forked workers inherit NODE_OPTIONS, and so the globals.

@@ -21,7 +21,7 @@ import type { IssueDetail } from '../shared/schemas/monitoring'
 import { fenced, issuePrompt } from '../app/utils/issues'
 import { bearerKey, changeIssueStatus, readIssue, readIssues, readProjectPerformance } from '../server/dashboard/monitoring'
 import { errorBatchSchema, maxReportsPerBatch } from '../shared/schemas/monitoring'
-import { startDashboard } from './fixtures/auth.mjs'
+import { startDashboard } from './fixtures/auth.ts'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))

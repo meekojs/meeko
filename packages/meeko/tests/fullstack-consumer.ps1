@@ -12,7 +12,7 @@ $serverProcess = $null
 
 try {
   # The build of the package, not a bare tsc: only this one writes the explicit ESM extensions of dist.
-  & node (Join-Path $repo '../../scripts/build-package.mjs') $repo
+  & node (Join-Path $repo '../../scripts/build-package.ts') $repo
   if ($LASTEXITCODE -ne 0) { throw 'Meeko package build failed.' }
   New-Item -ItemType Directory -Path $consumer -Force | Out-Null
   $env:npm_config_cache = Join-Path $scratch 'npm-cache'
@@ -80,10 +80,10 @@ try {
   if (!$ready) { throw "External server did not become ready: $lastHealthError. stdout: $(Get-Content -LiteralPath $out -Raw -ErrorAction SilentlyContinue) stderr: $(Get-Content -LiteralPath $err -Raw -ErrorAction SilentlyContinue)" }
   Push-Location $consumer
   try {
-    & node smoke.mjs
+    & node smoke.ts
     if ($LASTEXITCODE -ne 0) { throw 'External HTTP/WebSocket smoke failed.' }
   } finally { Pop-Location }
-  & node (Join-Path $PSScriptRoot 'fullstack-browser.mjs')
+  & node (Join-Path $PSScriptRoot 'fullstack-browser.ts')
   if ($LASTEXITCODE -ne 0) { throw 'External Chrome smoke failed.' }
   foreach ($entry in Get-ChildItem -LiteralPath $sources) {
     Move-Item -LiteralPath $entry.FullName -Destination (Join-Path $consumer $entry.Name)
@@ -96,7 +96,7 @@ try {
     $previousErrorAction = $ErrorActionPreference
     try {
       $ErrorActionPreference = 'Continue'
-      & node --expose-gc (Join-Path $repo 'benchmarks/stability-baseline.mjs')
+      & node --expose-gc (Join-Path $repo 'benchmarks/stability-baseline.ts')
     } finally { $ErrorActionPreference = $previousErrorAction }
     if ($LASTEXITCODE -ne 0) { throw 'Stability benchmark failed.' }
   }

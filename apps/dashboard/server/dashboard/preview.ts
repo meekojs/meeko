@@ -1,4 +1,4 @@
-// Previews of a draft, rendered in a worker process (scripts/preview-worker.mjs). While one renders, a
+// Previews of a draft, rendered in a worker process (scripts/preview-worker.ts). While one renders, a
 // newer request replaces the one that waits, since only the last text of the editor matters.
 import type { Preview } from '../../shared/schemas/dashboard'
 import type { WorkerRunnerOptions } from './worker-runner'
