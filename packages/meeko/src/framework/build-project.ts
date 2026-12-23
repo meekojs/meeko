@@ -279,7 +279,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	}
 	if (adapter === 'bun' || adapter === 'deno') {
 		const target = bundledAdapters[adapter]
-		await writeFile(resolve(root, target.entry), target.source, 'utf8')
+		for (const [file, source] of Object.entries({ ...target.modules, [target.entry]: target.source })) await writeFile(resolve(root, file), source, 'utf8')
 		await build({
 			root,
 			configFile: false,

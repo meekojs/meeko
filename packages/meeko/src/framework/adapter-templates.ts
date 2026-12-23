@@ -56,8 +56,15 @@ export async function start() {
     // Once, from the primary process with several.
     onListening(url, count) {`
 
+/** Imported first by the Bun entry: the modules of the application may read the environment as they load. */
+export const bunEnvSource = `import { restoreBunEnv } from "@meekojs/meeko/internal";
+
+export const env = restoreBunEnv();
+`
+
 /** Bun adapter entry; \`meeko build --adapter bun\` bundles it to .meeko/output/bun/index.js. */
-export const bunEntrySource = `import { fork } from "node:child_process";
+export const bunEntrySource = `import { env } from "./bun-env.ts";
+import { fork } from "node:child_process";
 import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -71,7 +78,6 @@ import { createApp, load, manifest } from "./entry-server.ts";
 export { load, manifest };
 
 interface BunRuntime {
-  readonly env: Record<string, string | undefined>;
   file(path: URL): { text(): Promise<string> };
   serve(options: object): { readonly port: number; stop(closeActiveConnections?: boolean): void | Promise<void> };
 }
@@ -79,20 +85,20 @@ interface BunRuntime {
 const bun = (globalThis as unknown as { Bun: BunRuntime }).Bun;
 const output = new URL("./", import.meta.url);
 // The project root: MEEKO_ROOT for an output deployed elsewhere, or the folder three levels up (.meeko/output/bun).
-const projectRoot = bun.env.MEEKO_ROOT ? resolve(bun.env.MEEKO_ROOT) : resolve(fileURLToPath(output), "../../..");
+const projectRoot = env.MEEKO_ROOT ? resolve(env.MEEKO_ROOT) : resolve(fileURLToPath(output), "../../..");
 const readText = (file: URL) => bun.file(file).text();
 
 ${prerenderSource}
 /** Creates the built application. */
 export async function createBunApp() {
   const prerender = await prerenderSource();
-  const publicOrigin = meekoEnv(bun.env, "PUBLIC_ORIGIN");
+  const publicOrigin = meekoEnv(env, "PUBLIC_ORIGIN");
   return createApp({
     production: true,
     root: projectRoot,
     platform: {
       name: "bun",
-      env: bun.env,
+      env,
       waitUntil(promise) {
         void Promise.resolve(promise).catch((error: unknown) => console.error("[meeko] background task failed", error));
       },
@@ -103,12 +109,12 @@ export async function createBunApp() {
   });
 }
 
-const host = meekoEnv(bun.env, "HOST") || "127.0.0.1";
+const host = meekoEnv(env, "HOST") || "127.0.0.1";
 
 /** Serves the application in this process; \`listen\` says how it shares the port with the others. */
 async function serve(listen: { readonly port?: number; readonly reusePort: boolean }) {
   const app = await createBunApp();
-  const port = meekoEnv(bun.env, "PORT");
+  const port = meekoEnv(env, "PORT");
   const server = bun.serve({ hostname: host, port: listen.port ?? (port ? Number(port) : 4173), ...(listen.reusePort ? { reusePort: true } : {}), ...createBunServer(app) });
   let closing: Promise<void> | undefined;
   const close = () => closing ??= (async () => {
@@ -128,7 +134,7 @@ async function serve(listen: { readonly port?: number; readonly reusePort: boole
   return { server, url: \`http://localhost:\${server.port}\`, close };
 }
 
-${workersSource('bun.env')}
+${workersSource('env')}
       // Shows localhost for loopback and the network addresses with 0.0.0.0 or ::.
       process.stdout.write(listeningMessage(host, Number(new URL(url).port) || 80, networkInterfaces));
       if (count > 1) process.stdout.write(\`[meeko] \${count} procesos atienden las peticiones (server.workers).\\n\`);
