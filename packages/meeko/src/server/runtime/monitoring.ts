@@ -189,10 +189,10 @@ function hash(value: string): string {
 }
 
 /**
- * A frame of the runtime, not of the application: Node internals, built-ins and `Promise.all`. They
- * change with the path to the error (before or after an `await`), so the same failure would split.
+ * A frame of the runtime, not of the application: Node and Bun internals (`(native:7:39)`, `(unknown)`), built-ins and
+ * `Promise.all`. They change with the path to the error (before or after an `await`), so the same failure would split.
  */
-const RUNTIME_FRAME = /\(node:|^at node:|\((?:native|<anonymous>|index \d+)\)$|\[native code\]/
+const RUNTIME_FRAME = /\(node:|^at node:|\((?:native(?::\d+)*|unknown|<anonymous>|index \d+)\)$|\[native code\]/
 
 /** The content hash of a built file name, which changes with every deploy: `page-a1B2c3D4.js` → `page.js`. */
 const CONTENT_HASH = /[-.][\w-]{8,}(\.[cm]?js)/g

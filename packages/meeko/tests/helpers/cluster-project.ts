@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { prepareFrameworkTypes } from '../../src/framework/check-project.ts'
 import { initFrameworkProject } from '../../src/framework/init.ts'
 import { buildProject } from '../../src/framework/project.ts'
+import { nodeCommand } from './node-command.ts'
 import { createTempProject, repositoryRoot, stopChild } from './temp-project.ts'
 
 const pollTimeout = 20_000
@@ -79,7 +80,7 @@ export interface StartedServer {
 const running = new Set<ChildProcess>()
 
 /** Runs `command ...args` on a free port in `project`; `env` is added to the environment. */
-export function run(project: ClusterProject, args: readonly string[], env: Record<string, string> = {}, command = process.execPath): StartedServer {
+export function run(project: ClusterProject, args: readonly string[], env: Record<string, string> = {}, command = nodeCommand): StartedServer {
 	const child = spawn(command, args, {
 		cwd: project.root,
 		env: { ...process.env, MEEKO_PORT: '0', MEEKO_HOST: '127.0.0.1', ...env },

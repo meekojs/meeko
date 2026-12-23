@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { nodeCommand } from './helpers/node-command.ts'
 import { repositoryRoot } from './helpers/temp-project.ts'
 import { workersSuite } from './helpers/workers-suite.ts'
 
@@ -12,5 +13,5 @@ const globals = pathToFileURL(join(repositoryRoot, 'tests', 'fixtures', 'runtime
 
 for (const adapter of ['bun', 'deno'] as const) {
 	// The forked workers inherit NODE_OPTIONS, and so the globals.
-	workersSuite(adapter, { command: process.execPath, env: { NODE_OPTIONS: `--import=${globals}`, MEEKO_TEST_RUNTIME: adapter } })
+	workersSuite(adapter, { command: nodeCommand, env: { NODE_OPTIONS: `--import=${globals}`, MEEKO_TEST_RUNTIME: adapter } })
 }

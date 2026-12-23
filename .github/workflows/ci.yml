@@ -295,7 +295,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
       - name: Fixture and process lifecycle contracts
-        run: node --test scripts/test-support/test-support.test.ts
+        run: bun test --timeout=120000 --isolate ./scripts/test-support/test-support.test.ts
       # The scripts of the repository are used mostly on Linux, and what only fails there (tool detection, paths,
       # permissions) was seen by no gate. `verify` (shard 1) runs the same suite on Windows; this step covers Ubuntu.
       - name: Scripts tests
@@ -511,7 +511,7 @@ jobs:
         run: |
           mkdir -p .meeko/ci-logs
           set -o pipefail
-          bun run --cwd packages/meeko tsx --test tests/redis.integration.ts tests/auth-redis.integration.ts 2>&1 | tee .meeko/ci-logs/redis.log
+          (cd packages/meeko && bun test --timeout=120000 --isolate ./tests/redis.integration.ts ./tests/auth-redis.integration.ts) 2>&1 | tee .meeko/ci-logs/redis.log
         env:
           MEEKO_REDIS_URL: redis://127.0.0.1:6379
       - name: Redis diagnostic log on failure

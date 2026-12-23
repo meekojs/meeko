@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
+import { nodeCommand } from './helpers/node-command.ts'
 import { tempProject } from './helpers/temp-project.ts'
 
 /** A project whose tests import with no extension, from directories and through aliases, as Meeko projects do. */
@@ -48,7 +49,7 @@ test('the test loader resolves extensionless, directory and alias imports under 
 	// Inside this suite's runner that variable would make the child run the file as a worker of ours.
 	const env = { ...process.env }
 	delete env.NODE_TEST_CONTEXT
-	const run = (file: string) => spawnSync(process.execPath, ['--import', loader, '--test', file], { cwd: root, encoding: 'utf8', timeout: 45_000, env })
+	const run = (file: string) => spawnSync(nodeCommand, ['--import', loader, '--test', file], { cwd: root, encoding: 'utf8', timeout: 45_000, env })
 
 	const passed = run('tests/imports.test.ts')
 	assert.equal(passed.status, 0, passed.stdout + passed.stderr)

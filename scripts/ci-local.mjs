@@ -131,7 +131,7 @@ export const jobs = [
 	},
 	{
 		id: 'redis-integration',
-		steps: [{ name: 'sesiones y auth reales en Redis', command: bun('run', '--cwd', 'packages/meeko', 'tsx', '--test', 'tests/redis.integration.ts', 'tests/auth-redis.integration.ts'), needs: ['redis'] }],
+		steps: [{ name: 'sesiones y auth reales en Redis', command: bun('test', '--timeout=120000', '--isolate', './tests/redis.integration.ts', './tests/auth-redis.integration.ts'), cwd: 'packages/meeko', needs: ['redis'] }],
 	},
 	{
 		// One job in ci.yml, as there: each step skips itself without its runtime.

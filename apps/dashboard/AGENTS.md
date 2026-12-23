@@ -24,4 +24,4 @@ Administración privada de la documentación y de los errores de las aplicacione
 
 ## Comandos
 
-`bun run dev:dashboard` y `bun run --filter meeko-dashboard check`. Una prueba: `bun run --cwd apps/dashboard tsx --test tests/<archivo>.test.ts`; las que usan la base necesitan `DATABASE_URL` de desarrollo.
+`bun run dev:dashboard` y `bun run --filter meeko-dashboard check`. Una prueba: `bun test --timeout=120000 --isolate ./tests/<archivo>.test.ts`, desde esta carpeta; las que usan la base necesitan `DATABASE_URL` de desarrollo.

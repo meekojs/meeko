@@ -12,6 +12,7 @@ import type { FeatureContext } from '../src/language-server/features.ts'
 
 import { completion, hover } from '../src/language-server/features.ts'
 import { MeekoProject } from '../src/language-server/project.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const list = `<script lang="ts" generic="T extends { id: string }">
 const props = defineProps<{ rows: T[] }>();
@@ -70,7 +71,7 @@ describe('language server: generated component declarations', () => {
 
 	after(async () => {
 		project?.service.dispose()
-		if (root) await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+		if (root) await removeDirectory(root)
 	})
 
 	function open(name: string, text: string): FeatureContext & { at(needle: string, delta?: number): { line: number; character: number } } {

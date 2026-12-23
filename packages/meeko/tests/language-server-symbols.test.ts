@@ -1,7 +1,7 @@
 import type { DocumentSymbol, Range } from 'vscode-languageserver/node'
 
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
@@ -9,6 +9,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument'
 
 import { documentSymbols } from '../src/language-server/features.ts'
 import { MeekoProject } from '../src/language-server/project.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const source = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
@@ -61,6 +62,6 @@ test('document symbols keep every selectionRange inside its range, also for prop
 		assert.match(document.getText(value.range), /^value = async \(\) => \{[\s\S]*\}$/)
 	} finally {
 		project.service.dispose()
-		await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+		await removeDirectory(root)
 	}
 })

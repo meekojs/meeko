@@ -7,6 +7,7 @@ import test from 'node:test'
 import { buildProjectAliases } from '../src/framework/aliases.ts'
 import { checkFrameworkProject } from '../src/framework/check-project.ts'
 import { initFrameworkProject } from '../src/framework/init.ts'
+import { nodeCommand } from './helpers/node-command.ts'
 import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
 const subpathImports = { '#shared/*': './shared/*', '#server/*': './server/*', '#app/*': './app/*' }
@@ -93,7 +94,7 @@ test('a project from init-framework runs tests through #shared/, #server/ and #a
 	// Inside this suite's runner that variable would make the child run the file as a worker of ours.
 	const env = { ...process.env }
 	delete env.NODE_TEST_CONTEXT
-	const run = spawnSync(process.execPath, ['--test', 'tests/shared/greeting.test.ts'], { cwd: root, encoding: 'utf8', env })
+	const run = spawnSync(nodeCommand, ['--test', 'tests/shared/greeting.test.ts'], { cwd: root, encoding: 'utf8', env })
 	assert.equal(run.status, 0, `${run.stdout}${run.stderr}`)
 	// What runs in Node also type-checks: the same specifiers, extension included.
 	await checkFrameworkProject(root)

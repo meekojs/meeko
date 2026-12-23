@@ -1,7 +1,7 @@
 import type { CodeAction, CompletionItem, CompletionList, Diagnostic, Hover, MarkupContent, Position, ProtocolConnection, Range } from 'vscode-languageserver/node'
 
 import assert from 'node:assert/strict'
-import { rm, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { after, before, describe, test } from 'node:test'
@@ -10,6 +10,7 @@ import { CodeActionRequest, CompletionItemTag, CompletionRequest, createConnecti
 
 import { doubleBracesMessage } from '../src/compiler/double-braces.ts'
 import { startLanguageServer } from '../src/language-server/server.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 import { createTempProject, linkRepositoryPackages } from './helpers/temp-project.ts'
 
 const card = `<script lang="ts">
@@ -149,7 +150,7 @@ describe('language server: completion from the script, by directive', () => {
 		await client.sendRequest(ShutdownRequest.type)
 		client.dispose()
 		dispose()
-		await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+		await removeDirectory(root)
 	})
 
 	test('bind: offers every attribute of the element, with its type, after the generic bind: and bind', async () => {

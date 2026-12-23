@@ -1,7 +1,7 @@
 import type { CompletionItem, CompletionList, ProtocolConnection } from 'vscode-languageserver/node'
 
 import assert from 'node:assert/strict'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { after, before, describe, test } from 'node:test'
@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { CompletionRequest, CompletionTriggerKind, createConnection, createProtocolConnection, DidOpenTextDocumentNotification, InitializedNotification, InitializeRequest, InsertTextFormat, ShutdownRequest, StreamMessageReader, StreamMessageWriter } from 'vscode-languageserver/node'
 
 import { startLanguageServer } from '../src/language-server/server.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 import { createTempProject, linkRepositoryPackages } from './helpers/temp-project.ts'
 
 const card = `<script lang="ts">
@@ -127,7 +128,7 @@ describe('language server: what template completion inserts', () => {
 		await client.sendRequest(ShutdownRequest.type)
 		client.dispose()
 		dispose()
-		await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+		await removeDirectory(root)
 	})
 
 	test('a component tag offers its props as text or with bind:, as their types admit, before the directives', async () => {

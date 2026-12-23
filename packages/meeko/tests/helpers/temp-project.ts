@@ -6,6 +6,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { testTempRoot } from '../../scripts/test-tmp-root.mjs'
+import { removeDirectory } from './remove-directory.ts'
 
 /** The repository root, independent of the working directory of the test run. */
 export const repositoryRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)))
@@ -142,7 +143,7 @@ export async function removeTempProject(directory: string): Promise<void> {
 		throw new Error(`Refusing to remove ${directory}: it is not a temporary test project`)
 	}
 	// A dev server or browser that just exited can keep handles open for a moment on Windows.
-	await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+	await removeDirectory(directory)
 }
 
 /** Creates `<tempProjectsRoot>/<prefix>-<random>`; the caller removes it in `finally` or an `after` hook. */

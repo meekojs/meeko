@@ -103,7 +103,7 @@ const alive = (pid: number) => {
 
 /** Starts the fixture dashboard, kills it without closing anything and reports its children. */
 async function killDashboard(mode: 'guarded' | 'unguarded') {
-	const dashboard = spawn(process.execPath, ['--import', import.meta.resolve('tsx'), `${fixtures}fake-dashboard.ts`, mode], { cwd: fixtures, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=8192' } })
+	const dashboard = spawn(process.execPath, [`${fixtures}fake-dashboard.ts`, mode], { cwd: fixtures, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=8192' } })
 	let output = ''
 	dashboard.stdout.on('data', (chunk) => (output += chunk))
 	dashboard.stderr.on('data', (chunk) => (output += chunk))

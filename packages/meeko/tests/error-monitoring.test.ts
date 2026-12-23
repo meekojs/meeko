@@ -18,6 +18,8 @@ function reporter(overrides: Partial<ErrorReporterOptions> = {}) {
 /** Frames of the runtime under the application: they change with the path to the error, such as an `await`. */
 const syncRuntime = '\n    at Module._compile (node:internal/modules/cjs/loader:1554:14)\n    at Array.forEach (<anonymous>)'
 const asyncRuntime = '\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Promise.all (index 0)'
+/** Bun gives its own frames a position, or `unknown`. */
+const bunRuntime = '\n    at parse (unknown)\n    at forEach (native:1:11)\n    at processTicksAndRejections (native:7:39)'
 
 function errorAt(functionName: string, chunk: string, line: number, runtime = syncRuntime): Error {
 	const error = new TypeError('Cannot read properties of undefined')
@@ -63,6 +65,7 @@ test('the query and fragment of every URL and the email addresses never leave th
 for (const { title, other, same } of [
 	{ title: 'another deploy (line, chunk hash and query change)', other: errorAt('loadUser', 'page-Z9y8X7w6.js', 40), same: true },
 	{ title: 'another way through the runtime (after an await)', other: errorAt('loadUser', 'page-a1B2c3D4.js', 12, asyncRuntime), same: true },
+	{ title: 'another way through the runtime of Bun', other: errorAt('loadUser', 'page-a1B2c3D4.js', 12, bunRuntime), same: true },
 	{ title: 'another function', other: errorAt('saveCart', 'page-a1B2c3D4.js', 12), same: false },
 ]) {
 	test(`the fingerprint ${same ? 'stays' : 'changes'} with ${title}`, async () => {

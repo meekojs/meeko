@@ -2,13 +2,14 @@
 // promises the test resolves itself: every namespace of a document or a navigation is requested at once, and the
 // result (merge order, the error of a failed catalog) does not depend on which one arrives first.
 import assert from 'node:assert/strict'
-import { registerHooks } from 'node:module'
 import test from 'node:test'
 
 import type { Message } from '../src/modules/i18n/messages.ts'
+import type * as Plugin from '../src/modules/i18n/plugin.ts'
 
 import { compileCatalog } from '../src/modules/i18n/messages.ts'
 import { i18nContext } from '../src/shared/i18n.ts'
+import { importWithVirtualModule } from './helpers/virtual-module.ts'
 
 type Module = { default: Record<string, Message> }
 interface Loader {
@@ -19,14 +20,7 @@ interface Loader {
 
 const catalogs: Record<string, Record<string, Loader>> = {}
 ;(globalThis as { __meekoI18nTestCatalogs?: unknown }).__meekoI18nTestCatalogs = catalogs
-const manifest = registerHooks({
-	resolve(specifier, context, next) {
-		if (specifier === 'virtual:meeko-i18n') return { url: 'data:text/javascript,export const catalogs = globalThis.__meekoI18nTestCatalogs', shortCircuit: true }
-		return next(specifier, context)
-	},
-})
-const { default: plugin } = await import('../src/modules/i18n/plugin.ts')
-manifest.deregister()
+const { default: plugin } = await importWithVirtualModule<typeof Plugin>(new URL('../src/modules/i18n/plugin.ts', import.meta.url).href, 'virtual:meeko-i18n', 'export const catalogs = globalThis.__meekoI18nTestCatalogs')
 
 /** A catalog whose module arrives when the test says so; `requests` records its imports. */
 function deferred(name: string, requests: string[]): Loader {

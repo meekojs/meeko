@@ -519,7 +519,7 @@ describe('workflow de publicación', () => {
 				.exec(publish)?.[1]
 				.split(',')
 				.map((name) => name.trim()) ?? []
-		assert.deepEqual(new Set(dependencies), new Set(['package-gates', 'verify', 'redis-integration', 'bun', 'deno', 'workerd']))
+		assert.deepEqual(new Set(dependencies), new Set(['package-gates', 'verify', 'node-tests', 'redis-integration', 'bun', 'deno', 'workerd']))
 		assert.doesNotMatch(publish, /setup-bun|\bbun (?:run|install|pm)\b|upload-artifact|\.\/\.github\/actions\//)
 		assert.match(publish, /publish-packages\.ps1 -Trusted -Execute/)
 	})

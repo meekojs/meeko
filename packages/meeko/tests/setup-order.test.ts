@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 import { compile } from '../src/compiler.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 
 const source = (script: string): string => `<script lang="ts">\n${script}\n</script>\n<template><p ref:box>x</p></template>`
 
@@ -33,7 +34,7 @@ async function setupErrors(scripts: readonly string[], props: Record<string, unk
 			}),
 		)
 	} finally {
-		await rm(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+		await removeDirectory(directory)
 	}
 }
 
@@ -83,8 +84,11 @@ const deferred: Record<string, string> = {
 
 test('MEEK154 stays silent when the read runs later, and the setup does not fail', async () => {
 	for (const [name, script] of Object.entries(deferred)) assert.deepEqual(warningsOf(script), [], name)
-	const errors = await setupErrors(Object.values(deferred), { items: [1], on: true })
-	for (const [index, name] of Object.keys(deferred).entries()) assert.equal(errors[index], undefined, name)
+	// JavaScriptCore reads `later` before the await of `later = await …` and fails, against the specification (#784).
+	const { 'a value that an await produces': assigned, ...others } = deferred
+	const running = process.versions.bun ? others : { ...others, assigned: assigned! }
+	const errors = await setupErrors(Object.values(running), { items: [1], on: true })
+	for (const [index, name] of Object.keys(running).entries()) assert.equal(errors[index], undefined, name)
 })
 
 test('MEEK154 points to the read or to the call that leads to it, and says how to fix it', () => {

@@ -6,12 +6,12 @@ import test from 'node:test'
 
 import { importsOf, mapChanged, parseArguments, parseRunner, resolveImport } from './test-changed.mjs'
 
-/** Árbol temporal con un paquete `alpha` (runner tsx), uno `beta` (node --test) y uno `gamma` sin runner. */
+/** Árbol temporal con un paquete `alpha` (`bun test` tras el build), uno `beta` (node --test) y uno `gamma` sin runner. */
 async function withTree(files, action) {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-test-changed-'))
 	try {
 		const manifests = {
-			'packages/alpha/package.json': { name: '@x/alpha', scripts: { test: 'pnpm run build && tsx --test --test-concurrency=1 tests/*.test.ts' } },
+			'packages/alpha/package.json': { name: '@x/alpha', scripts: { test: 'bun run build && bun test --isolate ./tests/*.test.ts' } },
 			'packages/beta/package.json': { name: '@x/beta', scripts: { test: 'node --test tests/*.test.mjs' } },
 			'packages/gamma/package.json': { name: '@x/gamma', scripts: {} },
 		}
@@ -28,7 +28,7 @@ async function withTree(files, action) {
 const testsOf = (result, name) => [...(result.runs.get(result.packages.find((pkg) => pkg.name === name)) ?? [])].map(([file]) => file).sort()
 
 test('reads the runner of a test script', () => {
-	assert.deepEqual(parseRunner('pnpm run build && tsx --test --test-concurrency=1 tests/*.test.ts'), ['tsx', '--test', '--test-concurrency=1'])
+	assert.deepEqual(parseRunner('bun run build && bun test --isolate ./tests/*.test.ts'), ['bun', 'test', '--isolate'])
 	assert.deepEqual(parseRunner('node --import tsx --test tests/*.test.ts'), ['node', '--import', 'tsx', '--test'])
 	assert.equal(parseRunner('vitest run'), undefined)
 })

@@ -3,7 +3,7 @@ import type { CodeAction, CompletionItem, Diagnostic, DocumentSymbol, Initialize
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { after, before, describe, test } from 'node:test'
@@ -51,6 +51,7 @@ import { checkSource } from '../src/check.ts'
 import { checkApp } from '../src/framework/check-app.ts'
 import { prepareFrameworkTypes } from '../src/framework/check-project.ts'
 import { startLanguageServer } from '../src/language-server/server.ts'
+import { removeDirectory } from './helpers/remove-directory.ts'
 import { createTempProject, linkRepositoryPackages, repositoryRoot } from './helpers/temp-project.ts'
 
 /** Cliente LSP mínimo que registra diagnósticos y documentos abiertos. */
@@ -260,7 +261,7 @@ const short = href("/about", { params: { id: "1" } });
 
 	after(async () => {
 		await client?.close()
-		if (root) await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+		if (root) await removeDirectory(root)
 	})
 
 	test('announces every capability and registers file watchers', async () => {
@@ -549,7 +550,7 @@ describe('Meeko language server configuration and contracts', () => {
 				await untrusted.close()
 			}
 		} finally {
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 
@@ -595,7 +596,7 @@ describe('Meeko language server configuration and contracts', () => {
 				await trusted.close()
 			}
 		} finally {
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 
@@ -624,7 +625,7 @@ describe('Meeko language server configuration and contracts', () => {
 				if (!closed) await client.close()
 			}
 		} finally {
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 
@@ -659,7 +660,7 @@ describe('Meeko language server configuration and contracts', () => {
 				}
 			}
 		} finally {
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 
@@ -697,7 +698,7 @@ describe('Meeko language server configuration and contracts', () => {
 				await trusted.close()
 			}
 		} finally {
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 
@@ -734,7 +735,7 @@ describe('Meeko language server configuration and contracts', () => {
 				await untrusted.close()
 			}
 		} finally {
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 })
@@ -828,7 +829,7 @@ const text = "widget";
 
 	after(async () => {
 		await client?.close()
-		if (root) await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+		if (root) await removeDirectory(root)
 	})
 
 	test('reports TypeScript errors inside the block at their .meeko line and column', async () => {
@@ -1112,7 +1113,7 @@ const props = defineProps<{ data: { name: number } }>();
 				await trusted.close()
 			}
 		} finally {
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 })
@@ -1149,7 +1150,7 @@ describe('meeko lsp --stdio', () => {
 		} finally {
 			client.connection.dispose()
 			child.kill()
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 
@@ -1227,7 +1228,7 @@ ${body}
 
 	after(async () => {
 		await client?.close()
-		if (root) await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+		if (root) await removeDirectory(root)
 	})
 
 	test('on:event diagnostics cover the directive of a PascalCase tag', async () => {
@@ -1428,7 +1429,7 @@ describe('Meeko language server built-in tags, component hover and completion', 
 			assert.ok(!attributes.includes('href') && !attributes.includes('to') && !attributes.includes('bind:params'), JSON.stringify(attributes))
 		} finally {
 			await client.close()
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 
@@ -1470,7 +1471,7 @@ describe('Meeko language server built-in tags, component hover and completion', 
 			assert.deepEqual(checkedLines, lines, JSON.stringify(checked))
 		} finally {
 			await client.close()
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 
@@ -1487,7 +1488,7 @@ describe('Meeko language server built-in tags, component hover and completion', 
 			)
 		} finally {
 			await client.close()
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 
@@ -1505,7 +1506,7 @@ describe('Meeko language server built-in tags, component hover and completion', 
 			assert.doesNotMatch(value, /ninguno|Eventos|Modelos|\(componente\)/)
 		} finally {
 			await client.close()
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 
@@ -1573,7 +1574,7 @@ describe('Meeko language server built-in tags, component hover and completion', 
 				assert.match(resolved.additionalTextEdits[0]!.newText, /^import \{ (?:type )?MeekoModule \} from "@meekojs\/meeko\/framework";\n$/)
 			} finally {
 				await client.close()
-				await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+				await removeDirectory(root)
 			}
 		})
 	}
@@ -1635,7 +1636,7 @@ describe('Meeko language server project check', () => {
 
 			// A removed folder checks the project again too.
 			await client.connection.sendNotification(DidCloseTextDocumentNotification.type, { textDocument: { uri: navbarUri } })
-			await rm(dirname(navbar), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(dirname(navbar))
 			await watched('app/components/Layout', FileChangeType.Deleted)
 			await eventually(
 				() => !existsSync(join(root, '.meeko', 'types', 'app', 'components', 'Layout', 'LayoutNavbar.d.meeko.ts')),
@@ -1643,7 +1644,7 @@ describe('Meeko language server project check', () => {
 			)
 		} finally {
 			await client.close()
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 	})
 })
@@ -1690,7 +1691,7 @@ describe('Meeko language server requests to the client', () => {
 			// Unhandled rejections are reported after the microtask queue drains.
 			await new Promise((done) => setTimeout(done, 50))
 			process.off('unhandledRejection', onRejection)
-			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+			await removeDirectory(root)
 		}
 		assert.deepEqual(rejections, [])
 	})
@@ -1737,6 +1738,6 @@ test('meeko.classes settings are asked once per document, until a configuration 
 		assert.equal(asked, 3, 'a reopened document asks again')
 	} finally {
 		await client.close()
-		await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+		await removeDirectory(root)
 	}
 })
