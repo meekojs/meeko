@@ -124,6 +124,46 @@ test('temporarySchema creates a schema of its own and drops it at the end, even 
 	assert.ok(broken.log.some((entry) => entry.startsWith('base: DROP SCHEMA IF EXISTS "meeko_test_')))
 })
 
+test('temporarySchema rewrites the schema the migrations name, outside text and comments, and only when asked', async () => {
+	const cleanups: (() => Promise<void>)[] = []
+	const scope = { after: (cleanup: () => Promise<void>) => void cleanups.push(cleanup) }
+	const url = 'postgresql://app:secret@localhost:5432/app_dev'
+	const sql = [
+		'CREATE TYPE "public"."role" AS ENUM (\'admin\');',
+		'ALTER TABLE "posts" ADD CONSTRAINT "fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id");',
+		'CREATE INDEX i ON public.posts (id); -- "public"."users" in a comment',
+		'INSERT INTO notes VALUES (\'see "public"."users" and public.users\');',
+		'CREATE TABLE "mypublic"."x" (id int); /* public.users */ CREATE TABLE "other_public".y (id int);',
+	].join('\n')
+	const recorded = async (rewriteSchema?: string) => {
+		const statements: string[] = []
+		const connect = (target: string): TemporarySchemaPool => {
+			const records: Record<string, unknown>[] = []
+			const query = async (text: string, params?: unknown[]) => {
+				if (target.includes('search_path')) statements.push(text)
+				if (text.startsWith('INSERT INTO')) records.push({ version: params![0], name: params![1], checksum: params![2] })
+				return { rows: text.startsWith('SELECT version') ? [...records] : [] }
+			}
+			return { query, connect: async () => ({ query, release: () => {} }), end: async () => {} }
+		}
+		const { schema } = await temporarySchema(scope, { url, connect, migrations: { '001_init.sql': sql }, ...(rewriteSchema ? { rewriteSchema } : {}) })
+		return { schema, applied: statements.filter((text) => text.includes('CREATE TYPE')) }
+	}
+	const plain = await recorded()
+	assert.ok(
+		plain.applied.some((text) => text.includes(sql)),
+		'without the option, the SQL goes as it is',
+	)
+	const rewritten = await recorded('public')
+	const expected = sql.replace('CREATE TYPE "public"."role"', `CREATE TYPE "${rewritten.schema}"."role"`).replace('REFERENCES "public"."users"', `REFERENCES "${rewritten.schema}"."users"`).replace('ON public.posts', `ON "${rewritten.schema}".posts`)
+	assert.ok(
+		rewritten.applied.some((text) => text.includes(expected)),
+		rewritten.applied.join('\n'),
+	)
+	await assert.rejects(temporarySchema(scope, { url, connect: recordedPools().connect, migrations: { '001_init.sql': sql }, rewriteSchema: 'Public"' }), /rewriteSchema must be a lowercase identifier/)
+	while (cleanups.length) await cleanups.pop()!()
+})
+
 test('temporarySchema only connects to a development database, and its errors do not show the password', async () => {
 	const { log, connect } = recordedPools()
 	const cleanups: (() => Promise<void>)[] = []
