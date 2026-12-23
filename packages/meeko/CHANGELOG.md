@@ -3,6 +3,7 @@
 ## Sin publicar
 
 - **`meeko check` y `meeko build` comprueban con TypeScript 7.1.** El paquete pasa de TypeScript 7.0.2 a 7.1.2. Un proyecto que antes pasaba puede ver errores nuevos: la 7.1 es más estricta con el parámetro de un tipo condicional distributivo (`TS2344`) y actualiza los tipos del DOM ([notas de la versión](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/)). Las declaraciones publicadas de Meeko no cambian ([#762](https://github.com/meekojs/meeko/issues/762)).
+- **La conformidad del adaptador `bun` se prueba con Bun 1.5.0.** Antes, con la 1.4.4. Con Bun 1.5, un rechazo sin manejar durante una petición llega a `onError` con el `requestId` de esa petición e `inRequest: true`, como en Node; Bun 1.4 le daba un ID nuevo. No hay que cambiar nada en Meeko ([#754](https://github.com/meekojs/meeko/issues/754), [#769](https://github.com/meekojs/meeko/issues/769)).
 
 ## 2.7.0 — 2026-12-22
 

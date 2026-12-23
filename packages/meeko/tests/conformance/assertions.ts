@@ -539,8 +539,8 @@ export function conformanceSuite(adapter: ConformanceAdapter, extra?: (suite: Co
 			const { requestId } = (await response.json()) as { requestId: string }
 			const entry = await observedFailure(server, 'conformance unhandled rejection')
 			assert.equal(entry.info?.kind, 'unhandledRejection')
-			// The request's ID when the runtime keeps the async context up to the event.
-			if (requestScopeReachesRejections[adapter]) assert.deepEqual({ requestId: entry.requestId, inRequest: entry.info?.inRequest }, { requestId, inRequest: true })
+			// Every runtime keeps the request's async context up to the event; Bun, since 1.5.
+			assert.deepEqual({ requestId: entry.requestId, inRequest: entry.info?.inRequest }, { requestId, inRequest: true })
 			assert.equal((await fetch(`${origin}/about`)).status, 200, server.logs())
 		})
 		extra?.({ server: () => server, session: () => ({ cookie, csrf }), track })
@@ -558,12 +558,6 @@ export function conformanceSuite(adapter: ConformanceAdapter, extra?: (suite: Co
 		}
 	})
 }
-
-/**
- * Whether the runtime keeps the request's async context up to its `unhandledrejection` event.
- * Bun 1.4 runs the `process` listener without it, so the failure arrives with a new ID.
- */
-const requestScopeReachesRejections: Readonly<Record<ConformanceAdapter, boolean>> = { node: true, deno: true, bun: false, workerd: true }
 
 interface ObservedFailure {
 	message: string
