@@ -47,6 +47,8 @@ jobs:
       checks: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.code == 'true' }}
       # Pruebas pesadas de core-tests y core-browser (navegador, empaquetado, conformidad Node).
       core: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.core == 'true' }}
+      # Las webs y sus paquetes de documentación: sus pruebas de core-tests, sin las del núcleo.
+      web: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.web == 'true' }}
       # Cambios sólo de documentación: core-tests ejecuta únicamente las pruebas que leen esos archivos.
       prose: ${{ github.event_name != 'pull_request' || steps.filter.outputs.prose == 'true' }}
       verify: ${{ github.event_name != 'pull_request' || steps.filter.outputs.global == 'true' || steps.filter.outputs.verify == 'true' || steps.filter.outputs.verify_extra == 'true' }}
@@ -94,6 +96,12 @@ jobs:
               - '!.vscode/**'
               - '!plugins/**'
               - '!skills-lock.json'
+            # El núcleo no lee las webs ni sus paquetes de documentación. Lo que instalan cambia `bun.lock`, que es
+            # `global`; `design:check` y `skill:check`, que sí los leen, pasan a `checks` cuando `verify` se omite.
+            web_ignored: &web_ignored
+              - '!apps/**'
+              - '!packages/docs/**'
+              - '!packages/docs-content/**'
 
             # Prosa: lo leen las pruebas de contenido de documentación (core-tests) y poco más.
             prose:
@@ -104,17 +112,23 @@ jobs:
             code:
               - '**'
               - *prose_ignored
-            # Pruebas pesadas: todo salvo la prosa y el despliegue.
+            web:
+              - 'apps/**'
+              - 'packages/docs/**'
+              - 'packages/docs-content/**'
+            # Pruebas pesadas: todo salvo la prosa, las webs y el despliegue.
             core:
               - '**'
               - *prose_ignored
               - *tooling_ignored
+              - *web_ignored
               - '!deploy/**'
             # Núcleo, scripts, despliegue y diseño. Los hooks de `.claude` los lee alguna prueba.
             verify:
               - '**'
               - *prose_ignored
               - *tooling_ignored
+              - *web_ignored
             verify_extra:
               - '.claude/hooks/**'
             # E2E de las webs de UI e i18n: las construyen con el núcleo del workspace. Sus paquetes (`@meekojs/ui`,
@@ -152,8 +166,8 @@ jobs:
 
   core-tests:
     needs: changes
-    # Sin cambios que pruebe, no arranca; con sólo prosa, ejecuta únicamente las pruebas de documentación.
-    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.prose == 'true'
+    # Sin cambios que pruebe, no arranca; con sólo prosa o webs, ejecuta únicamente las pruebas de las webs y la documentación.
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.prose == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -278,6 +292,10 @@ jobs:
         run: bun run check && bun run check:apps
         env:
           MEEKO_TYPECHECK: bun
+      # El primer shard de `verify` ya los ejecuta; un cambio sólo de las webs o del skill lo omite, y los dos los leen.
+      - name: Design tokens and agent skill
+        if: needs.changes.outputs.verify != 'true'
+        run: bun run design:check && bun run skill:check
 
   test-support:
     name: Test support (${{ matrix.os }})

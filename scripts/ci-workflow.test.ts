@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, matchesGlob } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -72,6 +72,51 @@ test('the required CI test check waits for every parallel test job and for the p
 	// if it fails every other job is skipped, and `test` would turn green without having tested anything.
 	assert.match(gate, /test "\$CHANGES" = success/)
 	assert.match(gate, /success \| skipped\) ;;/)
+})
+
+/** The outputs of the `changes` job that are true for a pull request with these files, as `paths-filter` decides them. */
+function outputsFor(workflow: string, files: readonly string[]): Set<string> {
+	const job = workflow.split('\n  changes:\n')[1]!.split('\n  core-tests:\n')[0]!
+	const patterns = new Map<string, string[]>()
+	let current: string[] = []
+	for (const line of job.split('filters: |\n')[1]!.split('\n')) {
+		const name = /^ {12}(\w+):/.exec(line)?.[1]
+		if (name) patterns.set(name, (current = []))
+		const item = /^ {14}- (?:'(.+)'|\*(\w+))$/.exec(line)
+		if (item) current.push(...(item[1] === undefined ? patterns.get(item[2]!)! : [item[1]]))
+	}
+	const matches = (name: string) => {
+		const [excluded, included] = [true, false].map((negative) => patterns.get(name)!.filter((pattern) => pattern.startsWith('!') === negative))
+		return files.some((file) => included!.some((pattern) => matchesGlob(file, pattern)) && !excluded!.some((pattern) => matchesGlob(file, pattern.slice(1))))
+	}
+	const outputs = [...job.matchAll(/^ {6}(\w+): \$\{\{ github\.event_name != 'pull_request' (.*)\}\}$/gm)]
+	return new Set(outputs.filter(([, , condition]) => [...condition!.matchAll(/steps\.filter\.outputs\.(\w+)/g)].some((match) => matches(match[1]!))).map((match) => match[1]!))
+}
+
+test('a pull request runs only the jobs that its files can break', () => {
+	const workflow = read('.github/workflows/ci.yml')
+	for (const [file, expected] of [
+		// The sites and the documentation do not run the tests of the core.
+		['apps/dashboard/app/pages/index.meeko', ['checks', 'web']],
+		['apps/ui/app/pages/index.meeko', ['checks', 'sites', 'web']],
+		['packages/docs/src/docs.css', ['checks', 'sites', 'web']],
+		['packages/docs-content/src/content/api-groups.ts', ['checks', 'sites', 'web']],
+		// The core runs everything but the publication, the sites included: they use the one of the workspace.
+		['packages/meeko/src/cli.ts', ['checks', 'core', 'performance', 'runtimes', 'sites', 'verify']],
+		['packages/meeko/tests/cli-cwd.test.ts', ['checks', 'core', 'verify']],
+		['packages/create-meeko/src/index.ts', ['checks', 'core', 'verify']],
+		['docs/testing.md', ['prose']],
+		['plugins/meeko/skills/meeko/SKILL.md', ['checks']],
+		['bun.lock', ['changelog', 'checks', 'core', 'performance', 'publish', 'runtimes', 'sites', 'verify', 'web']],
+	] as const)
+		assert.deepEqual([...outputsFor(workflow, [file])].sort(), expected, file)
+	// One file of the core among those of a site is enough.
+	assert.ok(outputsFor(workflow, ['apps/ui/app/app.meeko', 'packages/meeko/src/cli.ts']).has('core'))
+})
+
+test('the checks that read the sites run when `verify`, which includes them, is skipped', () => {
+	const step = stepOf(read('.github/workflows/ci.yml'), 'Design tokens and agent skill')
+	assert.match(step, /if: needs\.changes\.outputs\.verify != 'true'\n {8}run: bun run design:check && bun run skill:check/)
 })
 
 test('the tests of scripts/ run on the Ubuntu runner of test-support, which includes the Linux regressions of ci:local', () => {
