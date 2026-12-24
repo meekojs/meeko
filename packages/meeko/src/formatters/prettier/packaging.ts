@@ -10,6 +10,7 @@ export { scanInterpolations } from '../../compiler/parser/interpolation'
 export { locate, maskComponentTags, MeekoCompileError, parseSfc } from '../../compiler/parser/sfc'
 export type { SfcSection } from '../../compiler/parser/sfc'
 export { isCustomElementTag } from '../../compiler/parser/template'
+export { isBlockElement } from '../../compiler/transforms/whitespace'
 
 /** Marca del printer `estree` de Meeko, para no delegar en sí mismo ni en otra copia de Meeko cargada. */
 export const ownPrinterMarker = Symbol.for('meeko.prettier.estree')

@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **Prettier: `meekoBreakBlockChildren` separa siempre los hijos de un elemento de bloque.** Con `htmlWhitespaceSensitivity: "ignore"`, Prettier sólo parte un elemento si no cabe en `printWidth` o si tiene varios hijos, así que `<header><MeekoLink to="/">Meeko</MeekoLink></header>` se quedaba en una línea. Con la opción en `true`, un elemento de bloque (`<header>`, `<main>`, `<div>`, `<li>`…) que sólo contiene elementos pone cada uno en su línea. El contenido con texto o interpolaciones, el de los componentes y el de los elementos en línea no cambian. Con `"css"` y `"strict"` no hace nada, porque esos modos no añaden espacios. Por defecto `false`: sin la opción, la salida es la de siempre ([#840](https://github.com/meekojs/meeko/issues/840)).
+
 ## 2.8.0 — 2026-12-23
 
 - **`defineSocketChannel` avisa de cuándo se abre y se cierra cada conexión.** `onOpen({ context, roomId, connectionId, emit })` se ejecuta una vez, cuando la conexión ya está suscrita a su sala, y `onClose({ context, roomId, connectionId, code })`, una vez por cada `onOpen`, la cierre quien la cierre. `connectionId` distingue dos pestañas de la misma persona, así que la presencia ya no necesita señales periódicas. Si `onOpen` lanza, la conexión se cierra con `1011`; un error de `onClose` llega a `onDeliveryError` y no interrumpe el cierre. En Cloudflare, una sala que hiberna conserva el `connectionId` de sus conexiones y no repite `onOpen`; un host propio que las reconstruye hace lo mismo con la opción `resume` de `accept` y de `openSocketSession` ([#753](https://github.com/meekojs/meeko/issues/753)).
