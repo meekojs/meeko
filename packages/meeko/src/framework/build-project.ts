@@ -93,6 +93,12 @@ export interface BuildProjectResult {
 	readonly output: string
 }
 
+/** `server.shutdownTimeout` of the configuration as the field of `nodeServer`; its validation rejects it outside the node adapter. */
+function configuredShutdownTimeout(config: MeekoConfig): { readonly shutdownTimeout?: number } {
+	const timeout = config.server && 'shutdownTimeout' in config.server ? config.server.shutdownTimeout : undefined
+	return timeout === undefined ? {} : { shutdownTimeout: timeout }
+}
+
 /** `server.workers` of the configuration, whatever adapter declares it; its validation rejects it in the others. */
 function configuredWorkers(config: MeekoConfig): number | 'auto' | undefined {
 	return config.server && 'workers' in config.server ? config.server.workers : undefined
@@ -210,7 +216,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		const data: BuildAppData = {
 			client: clientAssets(viteManifest, clientEntry, hydrated),
 			assets: await assetManifest(clientDirectory, viteManifest, modules.publicFileImmutable, publicCache),
-			node: { host: server?.host ?? '127.0.0.1', port: server?.port ?? 4173, workers: configuredWorkers(config) ?? 1 },
+			node: { host: server?.host ?? '127.0.0.1', port: server?.port ?? 4173, workers: configuredWorkers(config) ?? 1, ...configuredShutdownTimeout(config) },
 			buildId,
 		}
 		await mkdir(resolve(root, '.meeko/build'), { recursive: true })

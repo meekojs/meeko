@@ -181,6 +181,16 @@ export type MeekoServerConfig =
 			 * @since 1.18.0
 			 */
 			readonly workers?: number | 'auto'
+			/**
+			 * Milisegundos que el servidor espera, tras `SIGINT` o `SIGTERM`, a que terminen las
+			 * peticiones en curso antes de cerrar sus conexiones (y, con `workers` mayor que 1, antes de
+			 * terminar con `SIGKILL` cada proceso). Un entero entre 0 y 2147483647. Por defecto,
+			 * 10000; `MEEKO_SHUTDOWN_TIMEOUT` lo sustituye al arrancar. Súbelo si una petición larga,
+			 * como la llamada a un modelo de IA, debe terminar durante un despliegue. El trabajo de
+			 * `waitUntil` se espera siempre, sin este límite.
+			 * @since 2.9.0
+			 */
+			readonly shutdownTimeout?: number
 	  } & ServerResponseConfig)
 	| ({
 			/** Worker de Cloudflare con su `wrangler.jsonc`, en `.meeko/output/cloudflare/`. */

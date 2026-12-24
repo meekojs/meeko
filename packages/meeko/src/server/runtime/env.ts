@@ -399,6 +399,14 @@ export function addressBucket(address: string): string {
 		.join(':')}::/64`
 }
 
+/** `server.shutdownTimeout` of a build output, or `MEEKO_SHUTDOWN_TIMEOUT` (milliseconds) when it is set. */
+export function meekoShutdownTimeout(env: unknown, configured: number | undefined): number | undefined {
+	const value = envString(env, 'MEEKO_SHUTDOWN_TIMEOUT')
+	if (value === undefined) return configured
+	if (!/^\d{1,10}$/.test(value) || Number(value) > 2_147_483_647) throw new RangeError(`MEEKO_SHUTDOWN_TIMEOUT must be an integer of milliseconds between 0 and 2147483647, not ${JSON.stringify(value)}`)
+	return Number(value)
+}
+
 /** `server.workers` of a build output, or `MEEKO_WORKERS` when it is set. */
 export function meekoWorkers(env: unknown, configured: number | 'auto'): number | 'auto' {
 	const value = envString(env, 'MEEKO_WORKERS')

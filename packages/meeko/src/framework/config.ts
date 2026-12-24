@@ -260,6 +260,7 @@ export async function loadMeekoConfig(projectRoot: string): Promise<MeekoConfig>
 			throw new TypeError(`${file}: server.adapter debe ser "node", "cloudflare", "deno", "bun" o "static"`)
 		}
 		if (server.workers !== undefined) validateServerWorkers(server.adapter as string, server.workers, file)
+		if (server.shutdownTimeout !== undefined) validateShutdownTimeout(server.adapter as string, server.shutdownTimeout, file)
 		if (server.secureDefaults !== undefined) {
 			if (server.adapter === 'static') throw new TypeError(`${file}: server.secureDefaults sólo se aplica a los adaptadores con servidor; el adaptador static escribe las cabeceras de server.contentSecurityPolicy y server.headers`)
 			if (typeof server.secureDefaults !== 'boolean') throw new TypeError(`${file}: server.secureDefaults debe ser un booleano`)
@@ -447,6 +448,12 @@ function validateServerWorkers(adapter: string, workers: unknown, file: string):
 	const elsewhere = workersElsewhere[adapter]
 	if (elsewhere) throw new TypeError(`${file}: server.workers sólo se aplica a los adaptadores node, bun y deno: ${elsewhere}`)
 	if (workers !== 'auto' && (!Number.isSafeInteger(workers) || (workers as number) < 1)) throw new TypeError(`${file}: server.workers debe ser un entero positivo o "auto"`)
+}
+
+/** Checks `server.shutdownTimeout`: milliseconds that `setTimeout` accepts, and only with the node adapter. */
+function validateShutdownTimeout(adapter: string, timeout: unknown, file: string): void {
+	if (adapter !== 'node') throw new TypeError(`${file}: server.shutdownTimeout sólo se aplica al adaptador node`)
+	if (!Number.isSafeInteger(timeout) || (timeout as number) < 0 || (timeout as number) > 2_147_483_647) throw new TypeError(`${file}: server.shutdownTimeout debe ser un entero de milisegundos entre 0 y 2147483647`)
 }
 
 /** Checks the options of `server: { adapter: "static" }`. */
