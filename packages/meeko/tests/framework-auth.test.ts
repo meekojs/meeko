@@ -18,6 +18,7 @@ import { compile } from '../src/compiler.ts'
 import { createServerApp, defineApiRoute, defineServerRuntime, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
 import { getAuth, requireUser } from '../src/framework.ts'
 import { staticAppDiagnostics } from '../src/framework/static-adapter.ts'
+import { ApiError } from '../src/server/errors.ts'
 import { defineServerRouteMiddleware } from '../src/server/middleware/definitions.ts'
 import { renderPage } from '../src/server/runtime/app.ts'
 import { isSecretKey, resolveServerAuth } from '../src/server/runtime/auth.ts'
@@ -54,6 +55,7 @@ const sources: Record<string, string> = {
 	'app.meeko': layout,
 	'index.meeko': '<template><p id="home">home</p></template>',
 	'account.meeko': '<template><p id="account">account</p></template>',
+	'error.meeko': '<script lang="ts">\nconst props = defineProps<{ status: number; message: string }>();\n</script>\n<template><p id="error">{props.status}</p></template>',
 }
 
 let compiled: Promise<{ modules: Record<string, ClientComponent>; remove: () => Promise<void> }> | undefined
@@ -89,6 +91,7 @@ const routes = createRouteManifest([
 	{ id: '/cached', file: '/app/pages/index.meeko', layouts, sidecar: '/app/pages/cached.route.ts' },
 	{ id: '/stream', file: '/app/pages/index.meeko', layouts, sidecar: '/app/pages/stream.route.ts', render: 'stream' },
 	{ id: '/plain', file: '/app/pages/account.meeko', layouts: [] },
+	{ id: '/forbidden', file: '/app/pages/account.meeko', layouts, sidecar: '/app/pages/forbidden.route.ts', error: '/app/pages/error.meeko' },
 ])
 
 const manifest: AppManifest = {
@@ -127,6 +130,13 @@ async function serve(runtime: Partial<ServerRuntime<{ user?: () => { name: strin
 		'/app/pages/account.route.ts': { route: { load: async () => ({ auth: loaded[loaded.push(await getAuth()) - 1] }) } },
 		'/app/pages/cached.route.ts': { route: { cache: { etag: () => 'v1' } } },
 		'/app/pages/stream.route.ts': { route: { render: 'stream', earlyHead: true, load: () => ({ ok: true }) } },
+		'/app/pages/forbidden.route.ts': {
+			route: {
+				load: ({ context }: { context: RequestContext }) => {
+					throw new ApiError('FORBIDDEN', 403, JSON.stringify(context.session.current))
+				},
+			},
+		},
 		'/app/middleware/auth.server.ts': {
 			default: defineServerRouteMiddleware(
 				async () => {
@@ -257,6 +267,23 @@ test('auth.user is the only projection that reaches the browser, escaped in the 
 		assert.equal(crossSite.status, 403)
 		assert.deepEqual(await crossSite.json(), { code: 'INVALID_ORIGIN', status: 403 })
 		assert.equal((await app.fetch(new Request(`${origin}/_meeko/session`, { method: 'POST', headers: { origin } }))).status, 405)
+	} finally {
+		await app.close()
+	}
+})
+
+test('the 403 of a page keeps the layout of the signed-in user, with only its projection in the document', { timeout: 60_000 }, async () => {
+	const { app } = await serve({ auth: { user: ({ session }) => ({ name: (session.current!.data as { user: string }).user }) } })
+	try {
+		const { cookie, token } = await login(app)
+		const response = await app.fetch(new Request(`${origin}/forbidden`, { headers: { ...html, cookie } }))
+		const document = await response.text()
+		assert.equal(response.status, 403)
+		assert.equal(who(document), 'in:ada')
+		assert.match(document, /<p id="error"[^>]*>(?:<!--[^>]*-->)?403/)
+		assert.ok(document.includes(`<meta name="meeko-csrf-token" content="${token}">`))
+		assert.deepEqual(payloadOf(document).sharedState, { 'meeko:auth': { loggedIn: true, user: { name: 'ada' } } })
+		assert.doesNotMatch(document, /hunter2|owner/)
 	} finally {
 		await app.close()
 	}

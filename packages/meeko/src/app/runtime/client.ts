@@ -147,7 +147,7 @@ export interface ClientAppOptions {
 	readonly routes: readonly RouteRecord[]
 	/**
 	 * Página de error de la aplicación (`app/error.meeko`) y sus layouts raíz. Hidrata una página
-	 * `404` del servidor y respalda las rutas `render: "client"` sin `+error.meeko`.
+	 * `404` del servidor y respalda las rutas sin `+error.meeko`, también al hidratar su error.
 	 * @since 1.1.0
 	 */
 	readonly errorPage?: ErrorPageRecord | undefined
@@ -334,11 +334,12 @@ interface NavigationStream {
 	readonly outcome: NavigationOutcome
 }
 
-/** Props of `+error.meeko`, with the same public messages as the server error page. */
-function errorPageProps(error: unknown): { status: number; message: string } {
+/** Props of `+error.meeko`, with the same public messages as the server error page and the ID of the request that failed. */
+function errorPageProps(error: unknown): { status: number; message: string; requestId?: string } {
 	if (error instanceof PageInputError) return { status: 400, message: error.code }
-	if (error instanceof ClientError && error.status >= 400 && error.status < 500) return { status: error.status, message: error.code }
-	return { status: 500, message: 'Internal Server Error' }
+	const requestId = error instanceof ClientError && error.requestId ? { requestId: error.requestId } : {}
+	if (error instanceof ClientError && error.status >= 400 && error.status < 500) return { status: error.status, message: error.code, ...requestId }
+	return { status: 500, message: 'Internal Server Error', ...requestId }
 }
 
 interface LayoutInstance {
@@ -480,12 +481,14 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	// another URL its rewrite rules send there: it hydrates as its own route, without parameters, and
 	// the first navigation below loads the route of the browser's URL.
 	const shellRoute = payload.shell ? options.routes.find((route) => route.id === payload.route) : undefined
-	// An error payload renders app/error.meeko, whatever the URL: a server answers it for a URL
-	// without a route, and a static host's 404.html for any missing file, including a URL that
-	// matches a dynamic route whose page was not prerendered.
-	const initial = payload.error ? undefined : shellRoute ? { route: shellRoute, params: {} } : matched
+	// An error payload without a route renders app/error.meeko, whatever the URL: a server answers it
+	// for a URL without a route, and a static host's 404.html for any missing file, including a URL
+	// that matches a dynamic route whose page was not prerendered. With a route, the server failed to
+	// render its page and answered its error page inside its layouts.
+	const initial = payload.error && !payload.route ? undefined : shellRoute ? { route: shellRoute, params: {} } : matched
+	const initialError = payload.error ? (initial?.route.error ?? appError?.file) : undefined
 	if (payload.error) {
-		if (!appError) throw new Error('Meeko route hydration mismatch')
+		if (!initialError || (initial?.route.id ?? '') !== payload.route) throw new Error('Meeko route hydration mismatch')
 	} else if (payload.shell) {
 		if (!shellRoute || shellRoute.render !== 'client') throw new Error('Meeko route hydration mismatch')
 	} else {
@@ -498,7 +501,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	// page whatever the query). The browser's URL and its fragment arrive right after hydration.
 	const initialUrl = new URL(browser.location.href)
 	const serverUrl = renderedUrl(payload.url, initialUrl)
-	let committedRoute: LiveRoute = liveRoute(payload.error ? routeSnapshot(serverUrl, null, {}, pageSearchObject(serverUrl.searchParams), false) : routeSnapshot(serverUrl, payload.route, payload.props.params as Record<string, unknown>, payload.props.search as Record<string, unknown>, false))
+	let committedRoute: LiveRoute = liveRoute(payload.error ? routeSnapshot(serverUrl, initial?.route.id ?? null, initial?.params ?? {}, pageSearchObject(serverUrl.searchParams), false) : routeSnapshot(serverUrl, payload.route, payload.props.params as Record<string, unknown>, payload.props.search as Record<string, unknown>, false))
 	const resourceCache = new ResourceCache(200, () => traceResourceCacheHit(browser))
 	// The route of the plugins follows the committed route, also when a navigation replaces the
 	// whole tree (and its live route): reading it also reads `routeGeneration`.
@@ -672,8 +675,9 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	try {
 		// The named layout hydrates with the props the server rendered it with.
 		const initialLayout = initial ? initial.route.layout : appError!.layout
+		const initialLayouts = initial ? initial.route.layouts : appError!.layouts
 		const named: TreeLayout = { record: initialLayout, declared: payload.layoutProps ?? { ...initialLayout?.props } }
-		first = initial ? await createTree(initial.route.layouts, initialProps.props, options.loadPage, 0, clientFirst ? emptyOutlet : initial.route.file, named) : await createTree(appError!.layouts, initialProps.props, options.loadPage, 0, appError!.file, named)
+		first = await createTree(initialLayouts, initialProps.props, options.loadPage, 0, initialError ?? (clientFirst ? emptyOutlet : initial!.route.file), named)
 		// Awaited data comes from the payload: hydration stays synchronous and never requests it again.
 		const initialData = new ResourceScope('read', payload.resources, undefined, payload.resourceErrors)
 		// onMounted callbacks run once the whole tree has hydrated. The head adopts the SSR tags once,
@@ -681,7 +685,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		release = documentHead.hold(() => {
 			// An error page without its own title has the one of its SSR error document.
 			// The document's payload only adopts the head SSR wrote: page content could forge it.
-			if (payload.error) documentHead.adoptRoute(routeHeadInput(payload.head), undefined, errorTitleEntry(ERROR_PAGE_TITLE, appError!.layouts.length))
+			if (payload.error) documentHead.adoptRoute(routeHeadInput(payload.head), undefined, errorTitleEntry(ERROR_PAGE_TITLE, initialLayouts.length))
 			else documentHead.adoptRoute(routeHeadInput(payload.head), initialUrl.pathname)
 			return withResourceScope(initialData, () => hydrateApp(committedRoute.state, () => mountBatch(() => withIdRoot(options.document?.idPrefix, () => first.component.hydrateScope({ root: options.root }, {}, payload.state)))))
 		})
@@ -969,10 +973,10 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			const notFoundPage = response.status === 404 ? (route.error ?? appError?.file) : undefined
 			if (notFoundPage) {
 				// The public `{ code, status }` of the failure; the server document shows the same code.
-				const failure = (await response.json().catch(() => undefined)) as { code?: unknown } | undefined
+				const failure = (await response.json().catch(() => undefined)) as { code?: unknown; requestId?: unknown } | undefined
 				if (context.signal.aborted || disposed) return
 				serverCsrfToken = response.headers.get('x-meeko-csrf-token')
-				props = { status: 404, message: typeof failure?.code === 'string' && failure.code ? failure.code : 'NOT_FOUND' }
+				props = { status: 404, message: typeof failure?.code === 'string' && failure.code ? failure.code : 'NOT_FOUND', ...(typeof failure?.requestId === 'string' ? { requestId: failure.requestId } : {}) }
 				errorPage = notFoundPage
 				layoutDeclared = groupLayoutProps()
 			} else {
@@ -1448,7 +1452,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			}
 		}
 	}
-	const navigator = createAppNavigator(options.routes, run, browser, observeNavigationError, appError ? { layouts: appError.layouts, hydrated: Boolean(payload.error), render: run } : undefined, syncUrl, shellRoute?.layouts)
+	const navigator = createAppNavigator(options.routes, run, browser, observeNavigationError, appError ? { layouts: appError.layouts, hydrated: !initial, render: run } : undefined, syncUrl, shellRoute?.layouts)
 	ready = navigator.navigate
 	resolveReady(ready)
 	/** El `<a href>` más cercano de un evento, que puede ser el propio destino o uno de sus ancestros. */
@@ -1538,7 +1542,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	// The code of a route starts downloading when the reader points at one of its links, before the
 	// click. Only the imports of the page and its layouts: no loader runs and no data is requested.
 	// The route of the first render is already loaded.
-	const prefetched = new Set<string>(initial ? [initial.route.id] : [])
+	const prefetched = new Set<string>(initial && !payload.error ? [initial.route.id] : [])
 	const prefetchRoute = (anchor: HTMLAnchorElement): void => {
 		if (disposed || anchor.getAttribute('data-meeko-prefetch') === 'false' || saveDataActive(browser)) return
 		const link = internalLink(anchor)

@@ -127,6 +127,11 @@ const table: Record<string, unknown> = {
 		},
 	},
 	'/app/error.meeko': page('error'),
+	'/app/broken.meeko': {
+		renderWithState: () => {
+			throw new Error('broken layout')
+		},
+	},
 }
 
 /** `/about` with a sidecar: its page and layouts, so its preloads, stay those of {@link routes}. */
@@ -209,8 +214,8 @@ test('the document of a route announces its own modules from the end of the body
 })
 
 test('an error document that does not hydrate has no route preload script', async () => {
-	// Its layout is in the graph: the document of the route would preload it.
-	const broken = { id: '/broken', file: '/app/pages/about.meeko', layouts: ['/app/app.meeko'], sidecar: '/app/pages/broken.route.ts' }
+	// A layout fails around the error page too, so it goes alone. The other one is in the graph: the document of the route would preload it.
+	const broken = { id: '/broken', file: '/app/pages/about.meeko', layouts: ['/app/broken.meeko', '/app/app.meeko'], sidecar: '/app/pages/broken.route.ts' }
 	const server = await app({ routes: [...routes, broken] }, true)
 	try {
 		const response = await html(server, '/broken')

@@ -225,7 +225,8 @@ export interface FrameworkHandlerOptions<Route = PageRoute> {
 	/**
 	 * Página de error de la aplicación (`app/error.meeko`) y sus layouts raíz. Una petición de página
 	 * sin ruta la renderiza con estado `404` y payload de hidratación; una ruta sin `error` que falla
-	 * la usa como página de error.
+	 * la usa como página de error, dentro de los layouts de la ruta. Recibe `status`, `message` y,
+	 * desde `2.11`, `requestId`, el de la cabecera `x-request-id`.
 	 * @since 1.1.0
 	 */
 	readonly errorPage?: ErrorPageRecord | undefined
@@ -565,8 +566,11 @@ function checkLayoutProps(props: Record<string, unknown>, page: string, layout: 
 	return props
 }
 
-/** Wraps a page in its layouts (outermost first) and collects their CSS in document order. */
-async function wrapInLayouts(loadPage: (file: string) => Promise<PageModule>, page: PageModule, props: Record<string, unknown>, layouts: readonly string[], styles: string[], named: ServerNamedLayout = { file: undefined, props: {}, writer: serverLayoutWriter(undefined, {}) }): Promise<{ module: PageModule; input: Record<string, unknown> }> {
+/**
+ * Wraps a page in its layouts (outermost first) and collects their CSS in document order.
+ * `pageFailed` receives what the page throws while it renders, which its layouts then rethrow.
+ */
+async function wrapInLayouts(loadPage: (file: string) => Promise<PageModule>, page: PageModule, props: Record<string, unknown>, layouts: readonly string[], styles: string[], named: ServerNamedLayout = { file: undefined, props: {}, writer: serverLayoutWriter(undefined, {}) }, pageFailed?: (error: unknown) => void): Promise<{ module: PageModule; input: Record<string, unknown> }> {
 	const namedIndex = named.file === undefined ? -1 : layouts.indexOf(named.file)
 	// useHead of the page and its components outranks its layouts', and a layout's outranks app.meeko's.
 	let module = withHeadLevel(page, layouts.length)
@@ -576,9 +580,17 @@ async function wrapInLayouts(loadPage: (file: string) => Promise<PageModule>, pa
 	for (const [index, layout] of [...layouts.entries()].reverse()) {
 		const child = index === namedIndex ? withLayoutWriter(module, named.writer) : module
 		const childInput = input
+		const observed = <T>(render: () => T): T => {
+			try {
+				return render()
+			} catch (error) {
+				if (index === layouts.length - 1) pageFailed?.(error)
+				throw error
+			}
+		}
 		const outlet = {
-			renderWithState: () => child.renderWithState(childInput),
-			renderToString: () => child.renderToString?.(childInput) ?? child.renderWithState(childInput).html,
+			renderWithState: () => observed(() => child.renderWithState(childInput)),
+			renderToString: () => observed(() => child.renderToString?.(childInput) ?? child.renderWithState(childInput).html),
 			hydrateScope: () => {
 				throw new Error('Server outlet cannot hydrate')
 			},
@@ -694,8 +706,14 @@ function documentStyleTags(styles: readonly string[], nonceAttribute: string): s
 		.join('')
 }
 
-/** Props of the application error page for a URL without a route. */
-const notFoundProps = { status: 404, message: 'NOT_FOUND' } as const
+/** What an error page says of its failure. */
+interface ErrorPageFailure {
+	readonly status: number
+	readonly message: string
+}
+
+/** The failure of a URL without a route, or of a page that is not found. */
+const notFoundFailure: ErrorPageFailure = { status: 404, message: 'NOT_FOUND' }
 
 /**
  * The manifest render is read from the sidecar at build time. A different
@@ -1240,6 +1258,13 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		if (!memory) memories.set(routeId, (memory = new PageMemory(limits)))
 		return memory
 	}
+	/** The error page of each route inside its layouts: one record per route, since `modulePreload` caches by record. */
+	const routeErrorPages = new WeakMap<RouteRecord, ErrorPageRecord>()
+	const routeErrorPage = (route: RouteRecord, file: string): ErrorPageRecord => {
+		let record = routeErrorPages.get(route)
+		if (!record) routeErrorPages.set(route, (record = { file, layouts: route.layouts, ...(route.layout ? { layout: route.layout } : {}) }))
+		return record
+	}
 	/** `sent` receives the start of a stream document that goes out before its loader (`earlyHead`). */
 	const handle = async (request: Request, sent: (document: EarlyDocument) => void): Promise<Response> => {
 		const fallbackRequestId = crypto.randomUUID()
@@ -1260,7 +1285,9 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		const deferredWork = new AbortController()
 		let errorRoute: string | undefined
 		/** The route of this request, for the layouts of its error page. */
-		let matched: RouteRecord | undefined
+		let matched: RouteMatch | undefined
+		/** Whether the render failed outside its page: a layout that failed is not rendered again around the error page. */
+		let layoutFailed = false
 		let requestContext: RequestContext | undefined
 		/** The request state of the render that completed; a suspended pass replaces it. */
 		let pageStore = stateStore
@@ -1326,63 +1353,70 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			}
 			return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
 		}
-		/** app/error.meeko with status 404 inside the root layouts, hydrated like a page: a URL without a route, or a page that is not found. */
-		const renderNotFound = async (initial: StateStore): Promise<Response> => {
-			const page = await options.loadPage(options.errorPage!.file)
+		/** The props of an error page. The `404.html` of a static build answers any request, so it names none. */
+		const errorPageProps = (failure: ErrorPageFailure): Record<string, unknown> => ({ ...failure, ...(options.notFoundOnly ? {} : { requestId: requestContext?.requestId ?? fallbackRequestId }) })
+		/**
+		 * An error page inside its layouts, hydrated like a page: app/error.meeko in the root layouts for a
+		 * URL without a route or a page that is not found, or the error page of the route `routeId` in
+		 * those of the route. The payload has the state of `initial` and what this render reads.
+		 */
+		const renderErrorPage = async (record: ErrorPageRecord, failure: ErrorPageFailure, initial: StateStore, routeId?: string): Promise<Response> => {
+			const page = await options.loadPage(record.file)
+			const props = errorPageProps(failure)
 			const plugins = await startPlugins()
 			const { tree, layoutProps } = await renderWithLayoutProps(
-				options.errorPage!.layout?.name,
+				record.layout?.name,
 				{},
 				initial,
 				async (named, store, seed) => {
 					const treeStyles: string[] = page.css ? [page.css] : []
-					const { module, input } = await wrapInLayouts(options.loadPage, page, { ...notFoundProps }, options.errorPage!.layouts, treeStyles, named)
+					const { module, input } = await wrapInLayouts(options.loadPage, page, props, record.layouts, treeStyles, named)
 					return { ...(await renderPageTree(module, input, store, route!, plugins, request.signal, theme, options.document?.config?.idPrefix, seed)), treeStyles }
 				},
-				options.errorPage!.layout?.file,
-				options.errorPage!.file,
+				record.layout?.file,
+				record.file,
 			)
 			const { rendered, store, data: readData, head: collected, teleports } = tree
 			const styles = [...tree.treeStyles, ...tree.styles]
-			pageStore = store
 			store.seal()
 			const payload = serializeJson({
 				v: PAYLOAD_VERSION,
 				error: true,
+				...(routeId === undefined ? {} : { route: routeId }),
 				render: 'ssr',
 				url: route!.url,
-				props: notFoundProps,
+				props,
 				state: rendered.state,
 				sharedState: store.snapshot(),
 				head: {},
 				...payloadData(readData),
-				...(options.errorPage!.layout ? { layoutProps } : {}),
+				...(record.layout ? { layoutProps } : {}),
 			})
 			const headRequest = request.method === 'HEAD'
 			if (wantsPayload(request)) {
 				return finish(
 					new Response(headRequest ? null : payload, {
-						status: 404,
+						status: failure.status,
 						headers: { 'content-type': 'application/meeko+json; charset=utf-8', 'cache-control': 'no-store' },
 					}),
 				)
 			}
-			const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(options.errorPage))
+			const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(record))
 			const styleTags = documentStyleTags(styles, host.nonceAttribute)
 			const script = options.clientEntry ? `<script type="module"${host.nonceAttribute} src="${escapeHtml(options.clientEntry)}"></script>` : ''
 			const csrfMeta = csrfMetaOf(requestContext)
 			// Titled like the error document of a matched route; hydration resolves the same title, so
 			// it still finds the host <title> after the managed head.
-			const head = headDocument(options.document, host.nonce, collected, {}, undefined, theme, errorTitleEntry(ERROR_PAGE_TITLE, options.errorPage!.layouts.length))
+			const head = headDocument(options.document, host.nonce, collected, {}, undefined, theme, errorTitleEntry(ERROR_PAGE_TITLE, record.layouts.length))
 			const placed = documentBody(rendered.html, teleports, options.production ?? true)
 			const rest = `${styleTags}</head>${head.bodyOpen}<div id="app">${placed.app}</div>${placed.body}<script id="meeko-payload" type="application/json">${payload}</script>${script}${host.routePreload}${host.bodyEnd}</body></html>`
-			// The start of an early document already carries `<html>` and the host's head: the page that
-			// was not found completes it, with status 200.
-			if (early) return early.end(`${head.fallback}${NOINDEX_META}${csrfMeta}${head.head}${rest}`)
+			// The start of an early document already carries `<html>` and the host's head: the error page
+			// completes it, with status 200.
+			if (early) return early.end(`${head.fallback}${NOINDEX_META}${csrfMeta}${head.head}${earlyHostTitles}${rest}`)
 			const document = `${head.prefix}${csrfMeta}${head.head}${host.head}${rest}`
 			return finish(
 				new Response(headRequest ? null : document, {
-					status: 404,
+					status: failure.status,
 					headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
 				}),
 				true,
@@ -1392,7 +1426,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 		try {
 			const url = new URL(request.url)
 			const match = options.notFoundOnly ? undefined : options.clientShell ? clientShellMatch(options.routes, url.pathname) : matchRoute(options.routes, url.pathname)
-			matched = match?.route
+			matched = match
 			route = routeSnapshot(url, match?.route.id ?? null, match ? match.params : {}, pageSearchObject(url.searchParams), false)
 			const errorPage = options.errorPage
 			if (!match && !(errorPage && wantsPage(request, url.pathname)))
@@ -1408,7 +1442,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			if (requestContext && requestContext.request !== request) throw new TypeError('Request context belongs to another request')
 			if (!match) {
 				// A URL without a route: app/error.meeko inside the root layouts, hydrated like a page.
-				return requestContext ? await withRequestContext(requestContext, options.serverFetch, () => renderNotFound(stateStore)) : await renderNotFound(stateStore)
+				const renderNotFound = (): Promise<Response> => renderErrorPage(errorPage!, notFoundFailure, stateStore)
+				return requestContext ? await withRequestContext(requestContext, options.serverFetch, renderNotFound) : await renderNotFound()
 			}
 			const render = async (): Promise<Response> => {
 				// A client shell serves any URL of its route: the browser runs the route middleware.
@@ -1646,6 +1681,10 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						}
 					: {}
 				const plugins = await startPlugins()
+				let pageFailure: { readonly error: unknown } | undefined
+				const pageFailed = (error: unknown): void => {
+					pageFailure = { error }
+				}
 				// Top-level data awaits load before the HTML, also before the first byte of a stream.
 				const { tree, layoutProps } = await renderWithLayoutProps(
 					namedLayout?.name,
@@ -1653,12 +1692,15 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					stateStore,
 					async (named, initial, seed) => {
 						const treeStyles: string[] = page.css ? [page.css] : []
-						const { module, input } = await wrapInLayouts(options.loadPage, page, clientPage ? {} : props, match.route.layouts, treeStyles, named)
+						const { module, input } = await wrapInLayouts(options.loadPage, page, clientPage ? {} : props, match.route.layouts, treeStyles, named, pageFailed)
 						return { ...(await renderPageTree(module, input, initial, route!, plugins, driverSignal, theme, options.document?.config?.idPrefix, seed)), treeStyles }
 					},
 					namedLayout?.file,
 					match.route.id,
-				)
+				).catch((error: unknown) => {
+					layoutFailed = match.route.layouts.length > 0 && pageFailure?.error !== error
+					throw error
+				})
 				const { rendered, store, data: readData, head: collected, teleports } = tree
 				// A document places its teleports before the first byte, also in a stream; a navigation payload renders them in the browser.
 				const placed = wantsPayload(request) ? { app: rendered.html, body: '' } : documentBody(rendered.html, teleports, options.production ?? true)
@@ -1867,21 +1909,12 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				)
 			const errorFile = errorRoute
 			if (errorFile) {
-				const renderError = async (layouts: readonly string[], layout?: RouteRecord['layout']): Promise<Response> => {
+				const failure: ErrorPageFailure = { status: known.status, message: known.status >= 500 ? 'Internal Server Error' : known.code }
+				/** The error page alone: no layouts, payload nor client entry, so it depends on nothing that may have failed. */
+				const renderBare = async (): Promise<Response> => {
 					const errorPage = await options.loadPage(errorFile)
 					const treeStyles: string[] = errorPage.css ? [errorPage.css] : []
-					const named = layout ? { file: layout.file, props: layout.props ?? {}, writer: serverLayoutWriter(layout.name, layout.props ?? {}) } : undefined
-					const { module, input } = await wrapInLayouts(
-						options.loadPage,
-						errorPage,
-						{
-							status: known.status,
-							message: known.status >= 500 ? 'Internal Server Error' : known.code,
-						},
-						layouts,
-						treeStyles,
-						named,
-					)
+					const { module, input } = await wrapInLayouts(options.loadPage, errorPage, errorPageProps(failure), [], treeStyles)
 					// A failure after the render sealed the page state still renders its error page.
 					const {
 						rendered: errorRendered,
@@ -1901,7 +1934,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					)
 					// Not hydrated: only the entry's imports, as in every document, and no route preload script.
 					const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.())
-					const head = headDocument(options.document, host.nonce, collected, {}, undefined, theme, errorTitleEntry(ERROR_PAGE_TITLE, layouts.length))
+					const head = headDocument(options.document, host.nonce, collected, {}, undefined, theme, errorTitleEntry(ERROR_PAGE_TITLE, 0))
 					// The error page is not hydrated, so a missing target only keeps its teleport in place.
 					const placed = documentBody(errorRendered.html, teleports, true)
 					// Nor does its CSS arrive later: the document inlines it, as for a page.
@@ -1919,23 +1952,40 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						noncePolicy(),
 					)
 				}
-				// A page that is not found keeps the frame of the site, as in a client navigation: with
-				// app/error.meeko, the document of a URL without a route, which hydrates; with a nearer
-				// +error.meeko, which the browser would not find, the page's layouts without hydration. A layout
-				// that fails here, or any other status (a layout may be what failed), leaves the bare error page.
+				// The layouts would show a user that is no longer signed in, or nobody when the session could not be read.
+				const unknownUser = known.code === 'SESSION_REVOKED' || (requestContext ? requestContext.signal.aborted : options.createContext !== undefined)
+				// An error page keeps the frame of the site and hydrates, as in a client navigation: a page that
+				// is not found with app/error.meeko is the document of a URL without a route, and any other
+				// failure shows the nearest error page inside the route's layouts. If that fails, or a layout is
+				// what failed, the error page goes alone.
 				const attempts: Array<() => Promise<Response>> = []
+				const url = new URL(request.url)
+				const search = pageSearchObject(url.searchParams)
 				if (known.status === 404 && errorFile === options.errorPage?.file) {
 					attempts.push(() => {
-						route = routeSnapshot(new URL(request.url), null, {}, pageSearchObject(new URL(request.url).searchParams), false)
-						return renderNotFound(pageStore.sealed ? new StateStore() : pageStore)
+						route = routeSnapshot(url, null, {}, search, false)
+						return renderErrorPage(options.errorPage!, notFoundFailure, new StateStore())
 					})
-				} else if (known.status === 404 && matched?.layouts.length) attempts.push(() => renderError(matched!.layouts, matched!.layout))
-				attempts.push(() => renderError([]))
+				} else if (matched && !layoutFailed && !unknownUser) {
+					const { route: record, params } = matched
+					attempts.push(() => {
+						// Only what the URL says, and an empty state: neither the values that the page's schemas
+						// computed nor what its loader wrote may reach a visitor who was refused the page.
+						route = routeSnapshot(url, record.id, params, search, false)
+						return renderErrorPage(routeErrorPage(record, errorFile), failure, new StateStore(), record.id)
+					})
+				}
+				attempts.push(renderBare)
+				let previous: string | null | undefined = null
 				for (const attempt of attempts) {
 					try {
 						return requestContext ? await withRequestContext(requestContext, options.serverFetch, attempt) : await attempt()
-					} catch (failure) {
-						report(failure)
+					} catch (attemptError) {
+						// One report per failure: not again the one this error page shows (a plugin's, or the user's
+						// data) nor the one of an error page that fails with its layouts and alone.
+						const message = (attemptError as Error | undefined)?.message
+						if (attemptError !== error && message !== previous) report(attemptError)
+						previous = message
 						// The error route failed; keep private errors out of the response.
 					}
 				}

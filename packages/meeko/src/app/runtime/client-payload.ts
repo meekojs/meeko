@@ -7,9 +7,12 @@ import { PAYLOAD_VERSION, payloadHead } from '../definitions/define-page'
 import { isRecord, readDeferredEntries } from './client-deferred'
 
 export interface HydrationPayload {
-	/** Empty in an application error page payload (`error: true`), which has no route. */
+	/** Empty in the error page payload (`error: true`) of a URL without a route or a page that is not found. */
 	route: string
-	/** The payload renders `app/error.meeko` for a URL without a route; props are `{ status, message }`. */
+	/**
+	 * The payload renders an error page, with props `{ status, message, requestId? }`: the one of
+	 * `route` inside its layouts or, without a route, `app/error.meeko` inside the root layouts.
+	 */
 	error: boolean
 	render: PageRender
 	/**
@@ -80,11 +83,11 @@ export function readPayload(value: unknown): HydrationPayload {
 		throw new TypeError(`Unsupported Meeko payload version ${String(parsed.v)}; the server and browser bundles must come from the same build`)
 	}
 	const error = isRecord(parsed) && parsed.error === true
-	if (!isRecord(parsed) || (!error && typeof parsed.route !== 'string') || !isRecord(parsed.props) || !isRecord(parsed.state)) {
+	if (!isRecord(parsed) || (typeof parsed.route !== 'string' && !(error && parsed.route === undefined)) || !isRecord(parsed.props) || !isRecord(parsed.state)) {
 		throw new TypeError('Invalid Meeko hydration payload')
 	}
 	if (error) {
-		if (typeof parsed.props.status !== 'number' || !Number.isInteger(parsed.props.status) || typeof parsed.props.message !== 'string') {
+		if (typeof parsed.props.status !== 'number' || !Number.isInteger(parsed.props.status) || typeof parsed.props.message !== 'string' || (parsed.props.requestId !== undefined && typeof parsed.props.requestId !== 'string')) {
 			throw new TypeError('Invalid Meeko error page props')
 		}
 	} else if (!isRecord(parsed.props.params) || !isRecord(parsed.props.search)) throw new TypeError('Invalid Meeko route props')
@@ -106,7 +109,7 @@ export function readPayload(value: unknown): HydrationPayload {
 		throw new TypeError('Invalid Meeko page head', { cause })
 	}
 	return {
-		route: error ? '' : (parsed.route as string),
+		route: (parsed.route as string | undefined) ?? '',
 		error,
 		render: render as PageRender,
 		shell: parsed.shell === true,
