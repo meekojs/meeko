@@ -2359,7 +2359,7 @@ interface ScriptParts {
 	types: string[]
 	setup: string[]
 	names: string[]
-	/** The `const` of `names` that the script writes, without the ones of a macro. */
+	/** The `const` of `names` that the script writes without a type annotation, except the ones of a macro. */
 	constants: ReadonlySet<string>
 	/** The `let` and `var` of `names` that the script may write after the setup returns. */
 	writtenLater: ReadonlySet<string>
@@ -2714,8 +2714,9 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		}
 		if (ts.isVariableStatement(statement)) {
 			if (statement.declarationList.declarations.length !== 1) throw compileError(source, filename, 'MEEK014', 'Declara una variable por sentencia en los scripts .meeko', section.contentStart + statement.getStart(file))
-			const constant = (statement.declarationList.flags & ts.NodeFlags.BlockScoped) === ts.NodeFlags.Const
 			for (const declaration of statement.declarationList.declarations) {
+				// A type annotation asks for that type (`const beta: boolean = false`), not for the literal.
+				const constant = (statement.declarationList.flags & ts.NodeFlags.BlockScoped) === ts.NodeFlags.Const && !declaration.type
 				if (!ts.isIdentifier(declaration.name) && definePropsInitializer(declaration)) {
 					// `const { label, size = "md", class: className, ...rest } = defineProps<Props>()`: each
 					// name reads its prop wherever it is used (see `rewritePropAliases`), and `rest` is a view.
@@ -3422,7 +3423,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	const refsType = usesRefs ? `type __MeekoRefs = { ${[...scriptParts.usedRefs].map(refEntry).join('; ')} };\n` : ''
 	// The type check destructures every name, so an `if` still narrows it inside a callback; the
 	// getter gives it the declared type, not the one it has when the setup ends.
-	// A `const` travels wrapped there: the returned object would widen its literal type (`'sm'` to `string`).
+	// A `const` without a type annotation travels wrapped there: the returned object would widen its literal type (`'sm'` to `string`).
 	const bindings = (context.narrow ? scriptParts.names.map((name) => (scriptParts.constants.has(name) ? `${name}: { value: ${name} }` : name)) : scriptParts.names.filter((name) => !currentNames.has(name))).join(', ')
 	const returned = scriptParts.names
 		.map((name) => {

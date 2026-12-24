@@ -70,6 +70,10 @@ ${script}
 		{ name: 'a type parameter inferred from a constant, which widens', script: 'const size = "sm"', template: `<Choice bind:value="size" on:change="(value) => { const wide: (text: string) => void = (text: typeof value) => { void text }; void wide }" />` },
 		{ name: 'a type parameter inferred from `as const`, which does not', script: 'const size = "sm" as const', template: `<Choice bind:value="size" on:change="(value) => { const exact: 'sm' = value; void exact }" />` },
 		{ name: 'a `let` of a handler that starts with a constant', script: 'const size = "sm"', template: `<button on:click="() => { let next = size; next = 'other'; void next }">x</button>` },
+		{ name: 'a constant annotated with the union of the prop', script: 'const size: "sm" | "md" = "sm"', template: '<Box bind:size="size" />' },
+		// The annotation asks for the wide type: a flag that changes by hand compares with both values.
+		{ name: 'a constant annotated as `boolean` compared with `true`', script: 'const beta: boolean = false', template: '<p if="beta === true">x</p>' },
+		{ name: 'an annotated union compared with each value', script: 'const mode: "a" | "b" | "c" = "a"', template: `<p if="mode === 'a'">a</p><p else-if="mode === 'b'">b</p><p else-if="mode === 'c'">c</p>` },
 		{ name: 'values of any other type', script: 'const nothing = null\nconst missing = undefined\nconst value: unknown = 1\nconst loose: any = 1\nconst list = signal([1])\nconst greet = (name: string) => name', template: `<Choice bind:value="nothing" /><Choice bind:value="missing" /><Choice bind:value="value" /><Choice bind:value="loose.a" /><p>{greet(String(list.value[0]))}</p>` },
 	]
 
