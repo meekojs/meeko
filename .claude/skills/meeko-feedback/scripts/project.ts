@@ -1,7 +1,7 @@
 // GitHub Project (v2) operations. Every function may throw MissingScopeError (no `project` scope)
 // or ProjectMissingError; `tryProject` turns those into warnings so callers can degrade.
 import { MissingScopeError, requireJson, run, runJson } from './gh.ts'
-import { AUTH_REFRESH_COMMAND, FIELD, FIELD_OPTIONS, PROJECT_TITLE, REPO_NAME, REPO_OWNER, STATUS_BACKLOG, STATUS_OPTIONS, MUTATION_GAP_MS, TEXT_FIELDS, capitalize, createPacer, errorMessage } from './lib.ts'
+import { AUTH_REFRESH_COMMAND, CliError, boardTruncation, FIELD, FIELD_OPTIONS, PROJECT_TITLE, REPO_NAME, REPO_OWNER, STATUS_BACKLOG, STATUS_OPTIONS, MUTATION_GAP_MS, TEXT_FIELDS, capitalize, createPacer, errorMessage } from './lib.ts'
 
 interface Project {
 	number: number
@@ -19,7 +19,8 @@ export interface ProjectItem {
 }
 
 const OWNER = REPO_OWNER
-const MAX_ITEMS = 500
+/** Upper bound of one read of the board; `gh` pages internally up to it. Above it, `listItems` fails instead of truncating (#826). */
+const MAX_ITEMS = 5000
 /** Every Project write waits its turn, so a loop over many issues does not burst (#663). */
 const paceMutation = createPacer(MUTATION_GAP_MS)
 
@@ -55,8 +56,12 @@ export async function listFields(number: number) {
 /** Project items (raw JSON from gh). */
 export async function listItems(limit = MAX_ITEMS) {
 	const { number } = await requireProject()
-	const data = await runJson<{ items?: ProjectItem[] }>(['project', 'item-list', String(number), '--owner', OWNER, '--format', 'json', '--limit', String(limit)])
-	return data?.items ?? []
+	const data = await runJson<{ items?: ProjectItem[]; totalCount?: number }>(['project', 'item-list', String(number), '--owner', OWNER, '--format', 'json', '--limit', String(limit)])
+	const items = data?.items ?? []
+	// Only a read of the whole board must be complete: `board --limit N` asks for a prefix on purpose.
+	const truncated = limit >= MAX_ITEMS ? boardTruncation(items.length, data?.totalCount) : null
+	if (truncated) throw new CliError(truncated)
+	return items
 }
 
 /** Adds an issue/PR URL to the Project (idempotent). */
