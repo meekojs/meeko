@@ -27,7 +27,7 @@ import { contentTypes } from './content-types'
 import { devtoolsPanelPlugin, devtoolsPanelScript, resolveDevtoolsConfig } from './dev-devtools'
 import { supervisedHmrPortEnv, supervisedPortEnv } from './dev-link'
 import { recordEditorBridgeOff } from './dev-lock'
-import { devHmrHost, devPortInUse, resolveDevPorts } from './dev-port'
+import { devHmrHost, devPortInUse, listenHmrServer, parseHmrOrigin, resolveDevPorts } from './dev-port'
 import { startPortless } from './dev-portless'
 import { createDevServerLogs } from './dev-server-logs'
 import { createDevAppReloader, hotFileKey, isDiscoverySource, isLayoutClaimSource, isModuleWatchSource, isRouteOptionsSource, keepServerModules, layoutClaimKey, onServerGraphReset, reachesEagerModule, routeOptionsKey } from './dev-watch'
@@ -113,6 +113,8 @@ export async function startDevelopment(root: string, options: { readonly appType
 	// kept, and listening reports it when in use; otherwise dev takes the first free one from 4173 up.
 	const named = process.env[supervisedPortEnv] || meekoEnv(process.env, 'PORT') || server?.port
 	const namedHmr = process.env[supervisedHmrPortEnv] || process.env.MEEKO_HMR_PORT
+	// Only the address of the browser; read before anything starts, so an invalid one just fails.
+	const hmrOrigin = parseHmrOrigin(process.env.MEEKO_HMR_ORIGIN)
 	const { port, hmrPort, busy } = await resolveDevPorts({
 		host,
 		...(named ? { port: Number(named) } : {}),
@@ -133,6 +135,9 @@ export async function startDevelopment(root: string, options: { readonly appType
 	let vite: ViteDevServer | undefined
 	let app: ServerApp | undefined
 	let socketServer: ReturnType<typeof attachNodeWebSocketServer> | undefined
+	/** Server of Vite's HMR WebSocket when `MEEKO_HMR_ORIGIN` names another address for the browser. */
+	let hmrServer: Server | undefined
+	const closeHmrServer = (): Promise<void> => new Promise((done) => (hmrServer ? hmrServer.close(() => done()) : done()))
 	let bridge: EditorBridge | undefined
 	/** Forwards server `console` calls to the browser; `dev.serverLogs: false` turns it off. */
 	let serverLogs: DevServerLogs | undefined
@@ -148,7 +153,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 	let onEagerChange: (() => void) | undefined
 	/** Whether the app's replacement invalidates the server modules itself, which needs no other rebuild. */
 	let resettingModules = false
-	/** Runs the modules again and rebuilds the app when a file of `addWatchFile` changes; set once the app exists. */
+	/** Runs the modules again and rebuilds the app when the configuration or a file of `addWatchFile` changes; set once the app exists. */
 	let onModuleSourceChange: ((file: string) => void) | undefined
 	// The class providers next to it, for the editor of an untrusted workspace, which does not run the modules.
 	await writeClassProvidersManifest(root, await configuredClassProviders(root)).catch((error: unknown) => process.stderr.write(`[meeko] ${classProvidersManifestFile} no se pudo escribir: ${error instanceof Error ? error.message : String(error)}\n`))
@@ -173,6 +178,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 		}
 		// `devtools` mounts the in-page panel; only here, never in a build or `meeko start`.
 		const devtools = resolveDevtoolsConfig(config.devtools)
+		if (hmrOrigin) hmrServer = listenHmrServer(hmrPort, (error) => process.stderr.write(`[meeko] El WebSocket de HMR no puede escuchar en ${devHmrHost}:${hmrPort}: ${error.message}\n`))
 		vite = await createViteServer(
 			withModules(
 				modules,
@@ -262,7 +268,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 						// Middleware mode opens a separate Vite WebSocket server, on a port derived
 						// from the app port so concurrent projects do not share 24678. It speaks plain `ws`
 						// on loopback: without `protocol`, a page served through an HTTPS proxy asks for `wss`.
-						hmr: { protocol: 'ws', host: devHmrHost, port: hmrPort },
+						hmr: hmrOrigin && hmrServer ? { ...hmrOrigin, server: hmrServer } : { protocol: 'ws', host: devHmrHost, port: hmrPort },
 						// Like Vite's own `server.host` and `server.origin`, the listening host and the public
 						// origin are allowed too. Meeko checks the result first, with its own message (below).
 						allowedHosts: devViteAllowedHosts(allowedHosts, host, publicOrigin),
@@ -396,7 +402,9 @@ export async function startDevelopment(root: string, options: { readonly appType
 		// memory (sessions in a `MemorySessionStore`, caches, module state) starts empty, and
 		// Socket connections close when the previous Socket server does.
 		const sourceRoots = (await resolveConfigSources(root)).map((source) => source.root)
-		/** Whether a file of `addWatchFile` changed since the modules last ran. */
+		/** The app bakes `theme`, `document`, the headers… of these into its manifest. */
+		const configFiles = ['ts', 'mts', 'js', 'mjs'].map((extension) => join(root, `meeko.config.${extension}`))
+		/** Whether the configuration or a file of `addWatchFile` changed since the modules last ran. */
 		let modulesStale = false
 		/**
 		 * Runs the modules again from the files as they are now, for every reader of this process
@@ -452,7 +460,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 		// Synchronously, from the watcher's event: requests wait for the new app from here on, so the
 		// browser never reloads onto the messages or types of the previous run.
 		onModuleSourceChange = (file) => {
-			if (!isModuleWatchSource(file, modules.watchFiles)) return
+			if (!isModuleWatchSource(file, [...configFiles, ...modules.watchFiles])) return
 			modulesStale = true
 			reloader.rebuild()
 		}
@@ -550,6 +558,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 					() => new Promise<void>((done, fail) => httpServer.close((error) => (error ? fail(error) : done()))),
 					async () => (await reloader.current).close(),
 					() => devServer.close(),
+					closeHmrServer,
 					async () => serverLogs?.close(),
 					() => portless?.release() ?? Promise.resolve(),
 				]
@@ -583,7 +592,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 		return httpServer
 	} catch (error) {
 		serverLogs?.close()
-		const cleanup = await Promise.allSettled([stylesheetSnapshot.close(), bridge?.close(), socketServer?.close(), app?.close(), vite?.close(), portless?.release()])
+		const cleanup = await Promise.allSettled([stylesheetSnapshot.close(), bridge?.close(), socketServer?.close(), app?.close(), vite?.close(), closeHmrServer(), portless?.release()])
 		for (const result of cleanup) {
 			if (result.status === 'rejected') reportError(result.reason, randomUUID())
 		}

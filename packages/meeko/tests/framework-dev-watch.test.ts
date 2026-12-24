@@ -12,7 +12,7 @@ import { createDevAppReloader, isComponentSource, isDevWatchIgnored, isDiscovery
 import { initFrameworkProject } from '../src/framework/init.ts'
 import { prepareProject } from '../src/framework/project.ts'
 import { meeko } from '../src/vite.ts'
-import { createTempProject, overwriteFile, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
+import { createTempProject, linkRepositoryPackages, overwriteFile, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
 	const server = createNetServer()
@@ -632,6 +632,58 @@ test('meeko dev serves a page added or removed while it runs', { timeout: 60_000
 	await writeFile(join(root, '.meeko', 'check', 'probe', 'tsconfig.json'), '{}\n')
 	await new Promise((done) => setTimeout(done, 300))
 	assert.doesNotMatch(logs, /tsconfig file detected/)
+})
+
+// The server app bakes the configuration into its manifest; the browser reads it from a virtual
+// module. Both must take a change, or hydration fails on what depends on it (`theme`).
+test('meeko dev gives the server and the browser the options of a changed meeko.config.ts', { timeout: 60_000 }, async (context) => {
+	let child: ChildProcess | undefined
+	const root = await tempProject(context, 'dev-config-change', () => stopChild(child))
+	await initFrameworkProject(root)
+	const config = join(root, 'meeko.config.ts')
+	await writeFile(config, 'export default { theme: true };\n')
+	await writeFile(join(root, 'app', 'pages', 'choice.meeko'), '<script lang="ts">\nconst theme = useTheme();\n</script>\n<template><p id="choice">{theme.theme.value}</p></template>\n')
+	await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
+	const port = await freePort()
+	const origin = `http://127.0.0.1:${port}`
+	const running = spawn(process.execPath, [join(repositoryRoot, 'dist', 'cli.js'), 'dev', root], {
+		cwd: root,
+		env: { ...process.env, PORT: String(port), MEEKO_HMR_PORT: String(await freePort()), MEEKO_EDITOR_BRIDGE: '0' },
+		stdio: ['ignore', 'pipe', 'pipe'],
+		windowsHide: true,
+	})
+	child = running
+	let logs = ''
+	running.stdout.on('data', (chunk: Buffer) => {
+		logs += chunk.toString()
+	})
+	running.stderr.on('data', (chunk: Buffer) => {
+		logs += chunk.toString()
+	})
+	const until = async (condition: () => boolean | Promise<boolean>, message: () => string): Promise<void> => {
+		const start = Date.now()
+		while (!(await condition())) {
+			if (Date.now() - start > 30_000) throw new Error(message())
+			await new Promise((done) => setTimeout(done, 50))
+		}
+	}
+	await until(
+		() => logs.includes(`http://localhost:${port}\n`) || running.exitCode !== null,
+		() => `meeko dev did not listen: ${logs}`,
+	)
+	const text = async (path: string): Promise<string> => (await fetch(`${origin}${path}`, { headers: { accept: path.startsWith('/@') ? '*/*' : 'text/html' } })).text()
+	const browserManifest = (): Promise<string> => text('/@id/__x00__virtual:meeko-manifest/client')
+	assert.match(await text('/choice'), /<p id="choice"[^>]*>system<\/p>/, logs)
+	assert.match(await browserManifest(), /"default":"system"/)
+
+	await writeFile(config, 'export default { theme: { default: "light", system: false } };\n')
+	let html = ''
+	await until(
+		async () => /<p id="choice"[^>]*>light<\/p>/.test((html = await text('/choice'))),
+		() => `The server kept the previous theme: ${html}\n${logs}`,
+	)
+	assert.match(await browserManifest(), /"default":"light"/)
+	assert.doesNotMatch(logs, /request error/)
 })
 
 test('meeko dev makes a file added to an imports.appDirs folder available', { timeout: 60_000 }, async (context) => {

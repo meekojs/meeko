@@ -1,3 +1,6 @@
+import type { Server } from 'node:http'
+
+import { createServer as createHttpServer } from 'node:http'
 import { createServer } from 'node:net'
 
 /** Port `meeko dev` tries first when neither `PORT` nor `server.port` names one. */
@@ -33,6 +36,41 @@ export function isPortFree(port: number, host: string): Promise<boolean> {
 		})
 		probe.listen({ port, host, exclusive: true }, () => probe.close(() => done(true)))
 	})
+}
+
+/** Address of Vite's HMR WebSocket as the browser reaches it, in the names of Vite's `server.hmr`. */
+export interface HmrOrigin {
+	readonly protocol: 'ws' | 'wss'
+	readonly host: string
+	readonly clientPort: number
+}
+
+/**
+ * Reads `MEEKO_HMR_ORIGIN`; `undefined` without it. The error does not repeat the value, which may
+ * hold a password.
+ */
+export function parseHmrOrigin(value: string | undefined): HmrOrigin | undefined {
+	if (!value) return undefined
+	const url = URL.canParse(value) ? new URL(value) : undefined
+	const protocol = url?.protocol === 'ws:' ? 'ws' : url?.protocol === 'wss:' ? 'wss' : undefined
+	if (!url || !protocol || url.username || url.password || url.pathname !== '/' || url.search || url.hash || url.port === '0') {
+		throw new TypeError('MEEKO_HMR_ORIGIN debe ser un origen ws: o wss: sin usuario, ruta, query ni fragmento, como "wss://dev.example.test:4174"')
+	}
+	return { protocol, host: url.hostname, clientPort: Number(url.port) || (protocol === 'wss' ? 443 : 80) }
+}
+
+/**
+ * The server of Vite's HMR WebSocket for an {@link HmrOrigin}, on loopback only. Vite listens on
+ * `server.hmr.host`, which is also the host the browser asks for, unless it gets a server.
+ */
+export function listenHmrServer(port: number, onError: (error: Error) => void): Server {
+	const server = createHttpServer((_request, response) => {
+		response.writeHead(426, { 'content-type': 'text/plain; charset=utf-8' })
+		response.end('Upgrade Required')
+	})
+	server.on('error', onError)
+	server.listen(port, devHmrHost)
+	return server
 }
 
 /** Ports `meeko dev` listens on; see {@link resolveDevPorts}. */

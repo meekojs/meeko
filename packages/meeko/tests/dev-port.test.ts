@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:net'
 import test from 'node:test'
 
-import { devPortInUse, hmrPortFor, isPortFree, resolveDevPorts } from '../src/framework/dev-port.ts'
+import { devPortInUse, hmrPortFor, isPortFree, parseHmrOrigin, resolveDevPorts } from '../src/framework/dev-port.ts'
 
 /** A probe over a fixed set of busy `host:port` pairs. */
 const busy = (...pairs: string[]) => {
@@ -145,4 +145,26 @@ test('a meeko dev without editor bridge notes it in its own record, and only in 
 	await write(lock, JSON.stringify(other))
 	recordEditorBridgeOff(root, 'MEEKO_EDITOR_BRIDGE=0')
 	assert.deepEqual(JSON.parse(await read(lock, 'utf8')), other)
+})
+
+test('MEEKO_HMR_ORIGIN names the protocol, host and port the browser uses', () => {
+	for (const [value, expected] of [
+		[undefined, undefined],
+		['', undefined],
+		['wss://dev.example.test:4174', { protocol: 'wss', host: 'dev.example.test', clientPort: 4174 }],
+		['wss://dev.example.test', { protocol: 'wss', host: 'dev.example.test', clientPort: 443 }],
+		['ws://[::1]/', { protocol: 'ws', host: '[::1]', clientPort: 80 }],
+	] as const) {
+		assert.deepEqual(parseHmrOrigin(value), expected, String(value))
+	}
+})
+
+test('an invalid MEEKO_HMR_ORIGIN fails without repeating the value, which may hold a password', () => {
+	for (const value of ['https://dev.example.test', 'dev.example.test:4174', 'wss://', 'wss://user:secret@dev.example.test', 'wss://dev.example.test/hmr', 'wss://dev.example.test?token=secret', 'wss://dev.example.test#secret', 'ws://dev.example.test:0']) {
+		assert.throws(
+			() => parseHmrOrigin(value),
+			(error: unknown) => error instanceof TypeError && /^MEEKO_HMR_ORIGIN debe ser un origen ws: o wss:/.test(error.message) && !error.message.includes('secret'),
+			value,
+		)
+	}
 })

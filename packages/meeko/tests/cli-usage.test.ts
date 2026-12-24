@@ -52,6 +52,7 @@ test('the help names the environment variables that dev, start and preview read'
 	assert.match(result.stdout, /MEEKO_PUBLIC_ORIGIN {2}origen público de dev, start y preview/)
 	assert.match(result.stdout, /HOST y PUBLIC_ORIGIN no se leen/)
 	assert.match(result.stdout, /MEEKO_HMR_PORT/)
+	assert.match(result.stdout, /MEEKO_HMR_ORIGIN {2}dirección del WebSocket de HMR que usa el navegador/)
 	assert.match(result.stdout, /MEEKO_EDITOR_BRIDGE=0/)
 	assert.match(result.stdout, /MEEKO_TSC_CHECKERS=<n>/)
 	assert.match(result.stdout, /MEEKO_TSC_SINGLE_THREADED=1/)

@@ -43,6 +43,8 @@ const usage =
 	'     MEEKO_TRUSTED_PROXIES  redes (CIDR) de los proxies con cloudflare; por defecto, privadas\n' +
 	'     MEEKO_TASKS=0    no ejecuta las tareas periódicas de server/tasks en esta instancia\n' +
 	'     MEEKO_HMR_PORT   puerto del WebSocket de HMR de dev\n' +
+	'     MEEKO_HMR_ORIGIN  dirección del WebSocket de HMR que usa el navegador (wss://host:puerto)\n' +
+	'                      tras un proxy; dev sigue escuchando sólo en 127.0.0.1\n' +
 	'     MEEKO_ALLOWED_HOSTS  hosts de dev además de localhost (proxy, túnel, red local),\n' +
 	'                      separados por comas, o true; se suman a dev.allowedHosts\n' +
 	'     MEEKO_EDITOR_BRIDGE=0  desactiva el puente con el editor de dev\n' +
