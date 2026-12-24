@@ -28,7 +28,7 @@
 		},
 		"header": {
 			"title": "With UIHeader and on narrow screens",
-			"text": "A panel with three columns does not fit on a phone, so below <code>tablet</code> the bar is hidden and the menu of <header>UIHeader</header> takes over. Put <code>UINavigationMenu</code> in the <code>nav</code> snippet, with <code>class=\"max-tablet:hidden\"</code>, and pass the flat list of the same links to <code>items</code> of the header: the menu of the phone shows them, and the panels of the bar, which stay hidden, are out of the way. Shrinking the window of this example shows it.",
+			"text": "A panel with three columns does not fit on a phone, so below <code>tablet</code> the bar is hidden and the menu of <header>UIHeader</header> takes over. Put <code>UINavigationMenu</code> in the <code>nav</code> snippet, with a class that hides it there (<code>max-tablet:hidden</code> with Tailwind), and pass the flat list of the same links to <code>items</code> of the header: the menu of the phone shows them, and the panels of the bar, which stay hidden, are out of the way. Shrinking the window of this example shows it.",
 			"label": "Demo header",
 			"menuLabel": "Header menu",
 			"nav": "Header navigation"

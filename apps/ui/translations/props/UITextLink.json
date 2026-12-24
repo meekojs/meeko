@@ -60,7 +60,7 @@
 		"en": "Notice for screen readers of an external link, after the text; by default, the one of `ui.messages` (`textLink.external`)."
 	},
 	"class": {
-		"es": "Clases adicionales de la raíz, fusionadas con Tailwind Merge; equivale a `ui.base`.",
-		"en": "Additional classes of the root, merged with Tailwind Merge; the same as `ui.base`."
+		"es": "Clases adicionales de la raíz; equivale a `ui.base`.",
+		"en": "Additional classes of the root; the same as `ui.base`."
 	}
 }

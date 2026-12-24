@@ -20,7 +20,7 @@ test('the preview document carries its policy before the draft, the theme and on
 	assert.match(html, /^<!doctype html>\n<html lang="es" data-theme="light">/)
 	assert.match(html, /:root \{ color-scheme: light; --ui-color-bg: #fff; \}/)
 	assert.doesNotMatch(html, /--ui-color-text:|--ui-color-border:|not-a-token/, 'a value that would close the rule is dropped')
-	assert.match(html, /<body class="dash-preview meeko-ui-prose">\n<style>body/)
+	assert.match(html, /<body class="dash-preview ui-prose">\n<style>body/)
 	assert.match(previewPolicy, /script-src 'none'/)
 	assert.match(previewPolicy, /frame-src 'none'/)
 	assert.match(previewPolicy, /form-action 'none'/)
@@ -29,7 +29,7 @@ test('the preview document carries its policy before the draft, the theme and on
 test('the preview is dressed by the sheets of UI, on their tokens, and writes no design of its own', () => {
 	const tokens = previewTokens(styles)
 	for (const token of ['--ui-color-bg', '--ui-color-text', '--ui-color-text-soft', '--ui-color-primary-text', '--ui-color-bg-subtle', '--ui-font-mono', '--ui-font-sans']) assert.ok(tokens.includes(token), token)
-	assert.match(previewDocument({ html: '', theme: 'dark', styles, tokens: {} }), /@scope \(\.meeko-ui-prose\)/)
+	assert.match(previewDocument({ html: '', theme: 'dark', styles, tokens: {} }), /@scope \(\.ui-prose\)/)
 	assert.doesNotMatch(previewPageStyles, /#[0-9a-f]{3,8}\b|font-family|font-weight/i, 'the page around the prose only reads tokens')
 	assert.doesNotMatch(styles + previewPageStyles, /<\/style/i, 'the styles cannot close their element')
 })

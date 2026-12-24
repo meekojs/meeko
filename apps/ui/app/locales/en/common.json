@@ -24,6 +24,16 @@
 	"componentPage": {
 		"api": "API",
 		"apiCaption": "{name} props",
+		"styles": {
+			"title": "Classes and variables",
+			"intro": "Your unlayered CSS wins over these classes. The variables are declared on the component or on any element that contains it.",
+			"partsCaption": "Parts of {name}",
+			"part": "Part of ui",
+			"class": "Class",
+			"variablesCaption": "CSS variables of {name}",
+			"variable": "Variable",
+			"default": "Default"
+		},
 		"related": "Related"
 	}
 }

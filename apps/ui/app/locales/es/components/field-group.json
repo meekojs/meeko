@@ -57,6 +57,6 @@
 			"title": "Accesibilidad",
 			"text": "Un grupo con leyenda es un <code>fieldset</code>, y su <code>legend</code> es su nombre accesible: un lector de pantalla lo anuncia al entrar en el grupo. <code>description</code> se enlaza con <code>aria-describedby</code>. Sin leyenda el grupo es un <code>div</code> sin rol ni nombre: no lo uses para campos que forman un conjunto con significado propio, como una pregunta con varias respuestas; para eso, dale una leyenda (aunque sea con <code>hideLegend</code>) o usa <code>UIRadioGroup</code>."
 		},
-		"types": "Los tipos <code>UIFieldGroupProps</code> y <code>FieldGroupSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code> y la receta <code>fieldGroupTheme</code>, desde <code>@meekojs/ui/theme</code>. Su <code>class</code>, sus slots y la separación por aplicación están en <code>ui.defaults.fieldGroup</code>."
+		"types": "Los tipos <code>UIFieldGroupProps</code> y <code>FieldGroupSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>. Su <code>class</code>, sus partes y la separación por aplicación están en <code>ui.defaults.fieldGroup</code>."
 	}
 }

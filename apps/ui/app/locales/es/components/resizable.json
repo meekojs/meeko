@@ -3,7 +3,7 @@
 		"title": "Resizable",
 		"description": "Paneles que se redimensionan arrastrando los separadores, o con el teclado.",
 		"intro": "Paneles repartidos en una rejilla CSS, con un separador entre cada par que se arrastra con el puntero (ratón, lápiz o dedo) o se mueve con el teclado. Sigue el patrón <em>window splitter</em> de WAI-ARIA, y sin JavaScript los paneles se ven con sus tamaños por defecto.",
-		"types": "Los tipos <code>UIResizableProps</code>, <code>UIResizablePanel</code> y <code>ResizableSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>resizableTheme</code> desde <code>@meekojs/ui/theme</code>; <code>ui</code> añade clases a sus slots: <code>base</code>, <code>panel</code>, <code>handle</code> y <code>grip</code>.",
+		"types": "Los tipos <code>UIResizableProps</code>, <code>UIResizablePanel</code> y <code>ResizableSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>; <code>ui</code> añade clases a sus partes: <code>base</code>, <code>panel</code>, <code>handle</code> y <code>grip</code>.",
 		"usage": {
 			"title": "Uso",
 			"text": "<code>panels</code> son los paneles, en orden: cada uno con un <code>id</code> (el nombre de su snippet, <code>panel-</code> seguido de su <code>id</code>), un <code>defaultSize</code> en porcentaje y, si hace falta, <code>minSize</code> y <code>maxSize</code>. El modelo <code>model:sizes</code> es la lista de tamaños en el mismo orden. Un separador mueve sólo el par de paneles que toca. El grupo necesita una altura: ponla con una clase. Con <kbd>←</kbd> y <kbd>→</kbd> se mueve de <code>step</code> en <code>step</code>, y <kbd>Inicio</kbd> y <kbd>Fin</kbd> van a los límites del panel.",

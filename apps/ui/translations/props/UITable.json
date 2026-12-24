@@ -12,28 +12,28 @@
 		"en": "Data rows."
 	},
 	"density": {
-		"es": "Densidad de celdas.",
-		"en": "Density of the cells."
+		"es": "Densidad de celdas; `\"normal\"` por defecto.",
+		"en": "Density of the cells; `\"normal\"` by default."
 	},
 	"columns": {
-		"es": "Columnas correlacionadas con la fila.",
-		"en": "Columns correlated with the row."
+		"es": "Las columnas, en orden: cada una con la `key` de una propiedad de la fila y su `label`.",
+		"en": "The columns, in order: each one with the `key` of a property of the row and its `label`."
 	},
 	"emptyText": {
 		"es": "Texto sin filas.",
 		"en": "Text without rows."
 	},
 	"layout": {
-		"es": "Layout nativo o subgrid progresivo.",
-		"en": "Native layout or progressive subgrid."
+		"es": "Layout nativo o subgrid progresivo; `\"native\"` por defecto.",
+		"en": "Native layout or progressive subgrid; `\"native\"` by default."
 	},
 	"hideCaption": {
-		"es": "Oculta el título a la vista, cuando un encabezado ya lo dice; sigue nombrando la tabla y su región.",
-		"en": "Hides the title from view, when a heading already says it; it still names the table and its region."
+		"es": "Oculta el título a la vista, cuando un encabezado ya lo dice; sigue nombrando la tabla y su región. `false` por defecto.",
+		"en": "Hides the title from view, when a heading already says it; it still names the table and its region. `false` by default."
 	},
 	"rowKey": {
-		"es": "Identidad estable de cada fila.",
-		"en": "Stable identity of each row."
+		"es": "Identidad estable de cada fila: el nombre de una propiedad de texto o número, o una función que la devuelve.",
+		"en": "Stable identity of each row: the name of a text or number property, or a function that returns it."
 	},
 	"gridColumns": {
 		"es": "Plantilla de columnas para el layout grid.",

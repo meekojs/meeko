@@ -24,7 +24,7 @@
 		},
 		"columns": {
 			"title": "Columns and spacing",
-			"text": "<code>columns</code> shares the width from <code>lg</code>: <code>list-narrow</code> (default), <code>balanced</code> or <code>list-wide</code>. No pane goes below its minimum, <code>--ui-split-view-list-min-width</code> and <code>--ui-split-view-detail-min-width</code>; for another share, pass your own columns in <code>ui.body</code>, which win over those of the recipe. <code>padding</code> (<code>sm</code>, <code>md</code> or <code>lg</code>) is the one of the card and sets <code>--card-padding</code>, the space of the headers, the body of the detail and the footer; the rows of the list reach the edges. With <code>ui.detailBody</code> set to <code>p-0</code> the detail paints its own padding."
+			"text": "<code>columns</code> shares the width from <code>lg</code>: <code>list-narrow</code> (default), <code>balanced</code> or <code>list-wide</code>. No pane goes below its minimum, <code>--ui-split-view-list-min-width</code> and <code>--ui-split-view-detail-min-width</code>; for another share, pass your own columns in <code>ui.body</code>, which win over those of the component. <code>padding</code> (<code>sm</code>, <code>md</code> or <code>lg</code>) is the one of the card and sets <code>--card-padding</code>, the space of the headers, the body of the detail and the footer; the rows of the list reach the edges. With <code>ui.detailBody</code> set to <code>p-0</code> the detail paints its own padding."
 		},
 		"a11y": {
 			"title": "Accessibility",

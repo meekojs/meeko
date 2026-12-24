@@ -1,7 +1,7 @@
 {
 	"href": {
-		"es": "URL de destino.",
-		"en": "Destination URL."
+		"es": "La URL del enlace, interna o externa.",
+		"en": "The URL of the link, internal or external."
 	},
 	"to": {
 		"es": "Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`.",

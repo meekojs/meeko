@@ -68,7 +68,7 @@ test('public UI documentation renders every guide, navigates, copies code and va
 		})
 	await page.getByRole('button', { name: 'Copiar código' }).first().click()
 	await page.getByRole('status').filter({ hasText: 'Copiado' }).waitFor()
-	assert.equal(await page.evaluate(() => (globalThis.copiedTexts ? globalThis.copiedTexts.at(-1) : navigator.clipboard.readText())), 'pnpm add @meekojs/ui tailwindcss')
+	assert.equal(await page.evaluate(() => (globalThis.copiedTexts ? globalThis.copiedTexts.at(-1) : navigator.clipboard.readText())), 'pnpm add @meekojs/ui')
 	await page.getByRole('searchbox', { name: 'Buscar en la guía', exact: true }).fill('badge')
 	const navigation = page.getByRole('navigation', { name: 'Documentación de UI', exact: true })
 	assert.equal(await navigation.getByRole('link').count(), 1)

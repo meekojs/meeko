@@ -60,7 +60,7 @@
 				</snippet>
 				<UIContainer
 					if:when="props.view.announcements.length > 0"
-					class="pt-3"
+					class="docs-shell-announcements"
 					width="2xl"
 				>
 					<DocsAnnouncements
@@ -71,7 +71,7 @@
 				<UIPage>
 					<UIContainer
 						if:when="notice.value"
-						class="pt-6"
+						class="docs-shell-notice"
 						width="2xl"
 					>
 						<DocsUntranslated

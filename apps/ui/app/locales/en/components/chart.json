@@ -35,7 +35,7 @@
 		"a11y": {
 			"title": "Accessibility",
 			"text": "The chart is an image (<code>role=\"img\"</code>) whose name sums it up: the type, the series, how many categories there are and the range of the values (or the total, in a pie), in the language of the document; <code>label</code> replaces it. Below, “Show data” opens the table with every value, which is the way to read them with a screen reader. Once hydrated, the chart joins the Tab order: the arrows, Home and End go through the categories, Escape hides the tooltip and a live region reads the values. The entrance only animates without <code>prefers-reduced-motion</code>.",
-			"messages": "The texts of the summary and of the table are in <code>chart</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>). The <code>UIChartProps</code> type is exported from <code>@meekojs/ui/runtime</code> and the <code>chartTheme</code> recipe from <code>@meekojs/ui/theme</code>."
+			"messages": "The texts of the summary and of the table are in <code>chart</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>). The <code>UIChartProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
 		},
 		"demo": {
 			"revenue": "Revenue",

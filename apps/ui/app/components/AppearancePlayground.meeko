@@ -1,25 +1,32 @@
 <script lang="ts">
-	/* eslint-disable meeko/prefer-ui-components -- Los controles nativos permiten probar el catálogo con el teclado sin añadir otra receta a la demostración. */
-	import { buttonTheme, type ButtonThemeProps } from '@meekojs/ui/theme'
+	/* eslint-disable meeko/prefer-ui-components -- Los controles nativos permiten probar el catálogo con el teclado sin añadir otro componente a la demostración. */
+	import type { UIButtonProps } from '@meekojs/ui/runtime'
 
 	const { english = false } = defineProps<{ english?: boolean }>()
 
 	const id = useId()
-	const variant = signal<NonNullable<ButtonThemeProps['variant']>>('solid')
-	const color = signal<NonNullable<ButtonThemeProps['color']>>('neutral')
-	const size = signal<NonNullable<ButtonThemeProps['size']>>('md')
-	const radius = signal<NonNullable<ButtonThemeProps['radius']>>('md')
-	const elevation = signal<NonNullable<ButtonThemeProps['elevation']>>('sm')
-
 	const options = {
-		variant: Object.keys(buttonTheme.variants.variant),
-		color: Object.keys(buttonTheme.variants.color),
-		size: Object.keys(buttonTheme.variants.size),
-		radius: Object.keys(buttonTheme.variants.radius),
-		elevation: Object.keys(buttonTheme.variants.elevation),
-	}
-	const appearance = computed(() => ({ variant: variant.value, color: color.value, size: size.value, radius: radius.value, elevation: elevation.value }))
-	const code = computed(() => `buttonTheme(${JSON.stringify(appearance.value, null, 2)})`)
+		variant: ['solid', 'soft', 'outline', 'ghost', 'surface', 'subtle', 'link'],
+		color: ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger', 'auto'],
+		size: ['xs', 'sm', 'md', 'lg', 'xl'],
+		radius: ['none', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', 'full'],
+		elevation: ['none', 'xs', 'sm', 'md', 'lg', 'xl', '2xl'],
+	} satisfies { [Prop in 'color' | 'elevation' | 'radius' | 'size' | 'variant']: NonNullable<UIButtonProps[Prop]>[] }
+
+	const variant = signal<NonNullable<UIButtonProps['variant']>>('solid')
+	const color = signal<NonNullable<UIButtonProps['color']>>('neutral')
+	const size = signal<NonNullable<UIButtonProps['size']>>('md')
+	const radius = signal<NonNullable<UIButtonProps['radius']>>('md')
+	const elevation = signal<NonNullable<UIButtonProps['elevation']>>('sm')
+
+	const label = computed(() => (english ? 'Preview button' : 'Botón de ejemplo'))
+	const code = computed(() =>
+		[
+			'<UIButton',
+			...Object.entries({ variant, color, size, radius, elevation }).map(([name, value]) => `  ${name}="${value.value}"`),
+			`>${label.value}</UIButton>`,
+		].join('\n'),
+	)
 </script>
 
 <template>
@@ -122,7 +129,7 @@
 				bind:size="size.value"
 				bind:radius="radius.value"
 				bind:elevation="elevation.value"
-				>{english ? 'Preview button' : 'Botón de ejemplo'}</UIButton
+				>{label.value}</UIButton
 			>
 		</div>
 		<pre><code>{code.value}</code></pre>

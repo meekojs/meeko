@@ -28,8 +28,8 @@
 		"en": "Side where the bar is: `\"start\"` (default) or `\"end\"`; it is also the one of the panel of narrow screens."
 	},
 	"groups": {
-		"es": "Grupos de ítems, en orden.",
-		"en": "Groups of items, in order."
+		"es": "Los grupos, en orden: cada uno con sus `items` (enlaces, botones o submenús) y, si quieres, `title` y `only`.",
+		"en": "The groups, in order: each one with its `items` (links, buttons or submenus) and, if you want, `title` and `only`."
 	},
 	"shortcut": {
 		"es": "Atajo de teclado que la pliega y despliega (en una pantalla estrecha, abre y cierra el panel): `true` es `Ctrl`/`Cmd` + `B`, y una letra es `Ctrl`/`Cmd` + esa letra. No actúa dentro de un elemento `contenteditable`, que usa esas teclas.",
@@ -44,16 +44,16 @@
 		"en": "Saves the folded state in a cookie when it changes, with the name given or, with `true`, `ui-sidebar`; its value is `collapsed` or `expanded`. For the server to paint the bar right, read it in the request and pass it to the `collapsed` model. Otherwise the bar reads it when it mounts, and a change is seen."
 	},
 	"openLabel": {
-		"es": "Texto del botón que abre el panel en una pantalla estrecha.",
-		"en": "Text of the button that opens the panel on a narrow screen."
+		"es": "Nombre accesible del botón que abre el panel en una pantalla estrecha; por defecto, el de los mensajes de UI.",
+		"en": "Accessible name of the button that opens the panel on a narrow screen; by default, the one of the UI messages."
 	},
 	"collapseLabel": {
-		"es": "Nombre del botón que pliega la barra.",
-		"en": "Name of the button that folds the bar."
+		"es": "Nombre accesible del botón que pliega la barra; por defecto, el de los mensajes de UI.",
+		"en": "Accessible name of the button that folds the bar; by default, the one of the UI messages."
 	},
 	"expandLabel": {
-		"es": "Nombre del botón que despliega la barra.",
-		"en": "Name of the button that unfolds the bar."
+		"es": "Nombre accesible del botón que despliega la barra; por defecto, el de los mensajes de UI.",
+		"en": "Accessible name of the button that unfolds the bar; by default, the one of the UI messages."
 	},
 	"bar": {
 		"es": "Pinta, en una pantalla estrecha, la barra con el botón que abre el panel; `true` por defecto. Con `false`, por debajo del punto de ruptura `sidebar` la barra lateral no ocupa sitio en la fila y el panel se abre desde fuera: con el modelo `open` (`model:open`) o con un botón `command=\"show-modal\"` cuyo `commandfor` es el `id` de la barra seguido de `-drawer`. Sirve para poner ese botón en la cabecera de la aplicación.",

@@ -42,6 +42,6 @@
 			"title": "Accessibility",
 			"text": "The group does not change the accessible name: it comes from the <code>label</code> of the <code>UIField</code>, which points at the <code>id</code> of the control. The text of a complement is not part of that name; for a screen reader to say it on entering the field (\"https://\"), give it an <code>id</code> and pass it in <code>describedBy</code> of the control, as in the first example. A decorative icon carries <code>aria-hidden=\"true\"</code> (those of <code>UIIcon</code> already do) and a button needs its name. It is not a <code>role=\"group\"</code>: the group is a box, not a set with a name of its own. To join buttons and fields in a row without a common box, <buttonGroup>UIButtonGroup</buttonGroup>."
 		},
-		"types": "The types <code>UIInputGroupProps</code> and <code>InputGroupSnippets</code> are exported from <code>@meekojs/ui/runtime</code> and the recipe <code>inputGroupTheme</code>, from <code>@meekojs/ui/theme</code>. Its application <code>class</code> and slots are in <code>ui.defaults.inputGroup</code>."
+		"types": "The types <code>UIInputGroupProps</code> and <code>InputGroupSnippets</code> are exported from <code>@meekojs/ui/runtime</code>. Its application <code>class</code> and parts are in <code>ui.defaults.inputGroup</code>."
 	}
 }

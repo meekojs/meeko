@@ -1,0 +1,6 @@
+{
+	"toastMax": {
+		"es": "Cuántos avisos de `useToast()` muestra el host a la vez; `5` por defecto. Al pasar de ahí cierra el más antiguo que no sea persistente (`duration: 0`), nunca el último añadido. `0` y `Infinity` quitan el límite; un valor negativo o `NaN` vuelve al de por defecto, y uno con decimales se redondea hacia abajo (mínimo 1). Si lo bajas con avisos a la vista, el host retira los que sobran al momento.",
+		"en": "How many `useToast()` notices the host shows at once; `5` by default. Past that, it closes the oldest one that is not persistent (`duration: 0`), never the last one added. `0` and `Infinity` remove the limit; a negative value or `NaN` goes back to the default, and a decimal one is rounded down (minimum 1). If you lower it with notices in view, the host removes the extra ones at once."
+	}
+}

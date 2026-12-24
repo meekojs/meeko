@@ -17,7 +17,7 @@
 		},
 		"layout": {
 			"title": "Disposición",
-			"text": "<code>layout</code> es <code>divided</code>, filas separadas por líneas (por defecto), o <code>card</code>, las mismas filas dentro de una caja con borde. <code>headingLevel</code> envuelve cada título en un encabezado del nivel que le toque, para que las secciones aparezcan en la lista de encabezados de la página, y el snippet <code>title</code> sustituye el texto de un título. Es la receta <code>accordionTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a sus slots: <code>base</code>, <code>item</code>, <code>summary</code>, <code>title</code>, <code>icon</code> y <code>body</code>."
+			"text": "<code>layout</code> es <code>divided</code>, filas separadas por líneas (por defecto), o <code>card</code>, las mismas filas dentro de una caja con borde. <code>headingLevel</code> envuelve cada título en un encabezado del nivel que le toque, para que las secciones aparezcan en la lista de encabezados de la página, y el snippet <code>title</code> sustituye el texto de un título. <code>ui</code> añade clases a sus partes: <code>base</code>, <code>item</code>, <code>summary</code>, <code>title</code>, <code>icon</code> y <code>body</code>."
 		},
 		"byHand": {
 			"title": "Componerlo a mano",

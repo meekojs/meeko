@@ -20,8 +20,8 @@
 		"en": "Size of the boxes: `sm`, `md` or `lg`, on the control heights; `\"md\"` by default."
 	},
 	"invalid": {
-		"es": "Marca el código como inválido: `aria-invalid` y los bordes de peligro.",
-		"en": "Marks the code as invalid: `aria-invalid` and the danger borders."
+		"es": "Marca el código como inválido: `aria-invalid` y los bordes de peligro; `false` por defecto.",
+		"en": "Marks the code as invalid: `aria-invalid` and the danger borders; `false` by default."
 	},
 	"describedBy": {
 		"es": "Identificadores de los mensajes de ayuda (`aria-describedby`).",

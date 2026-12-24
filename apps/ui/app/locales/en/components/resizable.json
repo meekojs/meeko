@@ -3,7 +3,7 @@
 		"title": "Resizable",
 		"description": "Panels that are resized by dragging the separators, or with the keyboard.",
 		"intro": "Panels laid out in a CSS grid, with a separator between each pair that is dragged with the pointer (mouse, pen or finger) or moved with the keyboard. It follows the WAI-ARIA <em>window splitter</em> pattern, and without JavaScript the panels show with their default sizes.",
-		"types": "The types <code>UIResizableProps</code>, <code>UIResizablePanel</code> and <code>ResizableSnippets</code> are exported from <code>@meekojs/ui/runtime</code>, and the <code>resizableTheme</code> recipe from <code>@meekojs/ui/theme</code>; <code>ui</code> adds classes to its slots: <code>base</code>, <code>panel</code>, <code>handle</code> and <code>grip</code>.",
+		"types": "The types <code>UIResizableProps</code>, <code>UIResizablePanel</code> and <code>ResizableSnippets</code> are exported from <code>@meekojs/ui/runtime</code>; <code>ui</code> adds classes to its parts: <code>base</code>, <code>panel</code>, <code>handle</code> and <code>grip</code>.",
 		"usage": {
 			"title": "Usage",
 			"text": "<code>panels</code> are the panels, in order: each with an <code>id</code> (the name of its snippet, <code>panel-</code> followed by its <code>id</code>), a <code>defaultSize</code> as a percentage and, if needed, <code>minSize</code> and <code>maxSize</code>. The <code>model:sizes</code> model is the list of sizes in the same order. A separator moves only the pair of panels it touches. The group needs a height: give it one with a class. <kbd>←</kbd> and <kbd>→</kbd> move it by <code>step</code>, and <kbd>Home</kbd> and <kbd>End</kbd> go to the limits of the panel.",

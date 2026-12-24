@@ -81,7 +81,7 @@
 
 <template>
 	<UISection
-		class="pt-16"
+		class="home-hero"
 		headingId="hero-title"
 		padding="none"
 		width="2xl"
@@ -798,6 +798,9 @@
 		}
 	}
 
+	:global(.home-hero) {
+		padding-block-start: var(--ui-space-16);
+	}
 	.hero-copy-details,
 	.hero-copy {
 		max-width: var(--ui-container-lg);

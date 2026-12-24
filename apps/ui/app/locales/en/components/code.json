@@ -19,7 +19,7 @@
 		},
 		"defaults": {
 			"title": "By default in the whole application",
-			"intro": "<code>ui.defaults.code</code> takes <code>class</code>, <code>variant</code>, <code>color</code> and <code>size</code>; the prop of each instance wins. It is the <code>codeTheme</code> recipe of <code>@meekojs/ui/theme</code>."
+			"intro": "<code>ui.defaults.code</code> takes <code>class</code>, <code>variant</code>, <code>color</code> and <code>size</code>; the prop of each instance wins."
 		},
 		"a11y": {
 			"title": "Accessibility",

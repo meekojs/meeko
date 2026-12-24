@@ -35,7 +35,6 @@
 		"@modelcontextprotocol/sdk": "catalog:",
 		"@types/node": "catalog:",
 		"playwright-core": "catalog:",
-		"tailwindcss": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:"
 	},

@@ -18,7 +18,7 @@
 		},
 		"scrollbar": {
 			"title": "La barra",
-			"text": "El pulgar es <code>--ui-scroll-area-thumb</code> y la pista, <code>--ui-scroll-area-track</code>; sin ellos, el borde fuerte de la superficie en la que está y ninguna pista. Son tokens opcionales: se declaran en la caja o en cualquier ancestro. La receta es la <code>scrollAreaTheme</code> de <code>@meekojs/ui/theme</code>. La barra de la página la sigue marcando la base de UI."
+			"text": "El pulgar es <code>--ui-scroll-area-thumb</code> y la pista, <code>--ui-scroll-area-track</code>; sin ellos, el borde fuerte de la superficie en la que está y ninguna pista. Son tokens opcionales: se declaran en la caja o en cualquier ancestro. La barra de la página la sigue marcando la base de UI."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

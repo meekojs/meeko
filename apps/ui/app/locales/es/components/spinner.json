@@ -11,7 +11,7 @@
 		},
 		"appearance": {
 			"title": "Tamaño y color",
-			"intro": "<code>size</code> es <code>sm</code>, <code>md</code> o <code>lg</code> y sale de los tokens <code>--ui-spinner-size-*</code>; <code>sm</code> mide lo mismo que el anillo de un botón. <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> o <code>auto</code>, el acento de la superficie en la que está) lo pinta con el paso 9 de su tono. Es la receta <code>spinnerTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a su slot <code>base</code>."
+			"intro": "<code>size</code> es <code>sm</code>, <code>md</code> o <code>lg</code> y sale de los tokens <code>--ui-spinner-size-*</code>; <code>sm</code> mide lo mismo que el anillo de un botón. <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> o <code>auto</code>, el acento de la superficie en la que está) lo pinta con el paso 9 de su tono. <code>ui</code> añade clases a su parte <code>base</code>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

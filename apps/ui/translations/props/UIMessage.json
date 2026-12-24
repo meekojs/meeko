@@ -28,8 +28,8 @@
 		"en": "Delivery state, for your own message: `sending`, `sent`, `delivered`, `read` or `failed`. It is written in the footer."
 	},
 	"continued": {
-		"es": "Mensaje que sigue a otro del mismo autor: sin avatar (deja su hueco) y con la cabecera sólo para los lectores de pantalla.",
-		"en": "A message that follows another one of the same author: no avatar (its space is kept) and the header only for screen readers."
+		"es": "Mensaje que sigue a otro del mismo autor: sin avatar (deja su hueco) y con la cabecera sólo para los lectores de pantalla; `false` por defecto.",
+		"en": "A message that follows another one of the same author: no avatar (its space is kept) and the header only for screen readers; `false` by default."
 	},
 	"label": {
 		"es": "Nombre accesible del artículo cuando no hay `author`.",

@@ -2,15 +2,15 @@
 	"marker": {
 		"title": "Marker",
 		"description": "A status line or a system note inside a conversation.",
-		"intro": "A status line or a system note between messages: \"Luis joined\", \"Yesterday\", \"Thinking…\". It is the piece of a conversation that belongs to nobody. Its <code>separator</code> variant reuses the recipe of <separator>UISeparator</separator> with a label; for the message of a person, see <message>UIMessage</message>.",
+		"intro": "A status line or a system note between messages: \"Luis joined\", \"Yesterday\", \"Thinking…\". It is the piece of a conversation that belongs to nobody. Its <code>separator</code> variant reuses the look of <separator>UISeparator</separator> with a label; for the message of a person, see <message>UIMessage</message>.",
 		"types": "The types <code>UIMarkerProps</code> and <code>MarkerSnippets</code> are exported from <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Usage",
-			"text": "The text is <code>label</code> or the default snippet; the icon is <code>icon</code> (the name of an icon of the package or the <code>d</code> stroke of a 16 by 16 <code>path</code>) or the <code>icon</code> snippet. The icon is decorative, with <code>aria-hidden</code>. The recipe is <code>markerTheme</code> of <code>@meekojs/ui/theme</code> and <code>ui</code> adds classes to its slots: <code>base</code>, <code>icon</code>, <code>label</code> and <code>dots</code>."
+			"text": "The text is <code>label</code> or the default snippet; the icon is <code>icon</code> (the name of an icon of the package or the <code>d</code> stroke of a 16 by 16 <code>path</code>) or the <code>icon</code> snippet. The icon is decorative, with <code>aria-hidden</code>. <code>ui</code> adds classes to its parts: <code>base</code>, <code>icon</code>, <code>label</code> and <code>dots</code>."
 		},
 		"variants": {
 			"title": "Variants",
-			"text": "<code>default</code> is small muted centered text; <code>border</code>, the same text in a row with a border, and <code>separator</code>, the text centered between two lines, the recipe of <separator>UISeparator</separator> with a label. They read the muted text and the border of their context and declare none."
+			"text": "<code>default</code> is small muted centered text; <code>border</code>, the same text in a row with a border, and <code>separator</code>, the text centered between two lines, the look of <separator>UISeparator</separator> with a label. They read the muted text and the border of their context and declare none."
 		},
 		"status": {
 			"title": "Live markers",

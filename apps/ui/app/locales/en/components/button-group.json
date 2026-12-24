@@ -46,6 +46,6 @@
 			"title": "Accessibility",
 			"text": "The group is a <code>role=\"group\"</code>: <code>label</code> or <code>labelledBy</code> give it a name when the set means something (\"Pagination\"), and a purely visual group does not need one. The order of <code>Tab</code> is the document's and each child keeps its name, its focus and its keyboard: the group only changes its look. Since the focus border sits above its neighbors, a contiguous child never covers it."
 		},
-		"types": "The type <code>UIButtonGroupProps</code> is exported from <code>@meekojs/ui/runtime</code> and the recipe <code>buttonGroupTheme</code>, from <code>@meekojs/ui/theme</code>. Its application <code>class</code> is in <code>ui.defaults.buttonGroup</code>."
+		"types": "The type <code>UIButtonGroupProps</code> is exported from <code>@meekojs/ui/runtime</code>. Its application <code>class</code> is in <code>ui.defaults.buttonGroup</code>."
 	}
 }

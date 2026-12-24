@@ -25,7 +25,7 @@
 			"context": "3. Contextual",
 			"contextText": "What every surface declares for its content: the background, the text, the borders, the focus and the scale of the accent. Descendants inherit them.",
 			"component": "4. Component",
-			"componentText": "The local tone of a control, `tone-primary`, `tone-auto`…, and the own tokens of a component."
+			"componentText": "The local tone of a control, `ui-tone-primary`, `ui-tone-auto`…, and the own tokens of a component."
 		},
 		"tokens": {
 			"title": "The contextual tokens",

@@ -39,10 +39,6 @@
 		"es": "Nombre accesible del grupo cuando no tiene leyenda: el `aria-label` del `<fieldset>`.",
 		"en": "Accessible name of the group when it has no legend: the `aria-label` of the `<fieldset>`."
 	},
-	"ariaLabel": {
-		"es": "Nombre anterior de `label`; `label` gana.",
-		"en": "Former name of `label`; `label` wins."
-	},
 	"atributos": {
 		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
 		"en": "The other attributes, such as `lang` or `dir`, reach the root."

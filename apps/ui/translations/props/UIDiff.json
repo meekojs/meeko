@@ -8,12 +8,12 @@
 		"en": "Accessible name of the block."
 	},
 	"emptyText": {
-		"es": "Mensaje sin cambios.",
-		"en": "Message without changes."
+		"es": "Lo que se escribe en lugar del bloque cuando no hay cambios; por defecto, el de los mensajes de UI.",
+		"en": "What is written instead of the block when there are no changes; by default, the text of the UI messages."
 	},
 	"lineLabels": {
-		"es": "Texto para lectores de pantalla ante cada tipo de línea.",
-		"en": "Text for screen readers for each type of line."
+		"es": "Texto para lectores de pantalla delante de las líneas de cada tipo; las añadidas y las quitadas ya traen el de los mensajes de UI.",
+		"en": "Text for screen readers before the lines of each type; the added and removed ones already have the one of the UI messages."
 	},
 	"wrap": {
 		"es": "Parte las líneas largas en lugar de desplazarlas en horizontal, y el color de cada línea cubre todo el ancho del bloque. Útil al comparar prosa o Markdown, donde cada párrafo es una línea. Como `wrap` de `UICodeBlock`; `false` por defecto.",

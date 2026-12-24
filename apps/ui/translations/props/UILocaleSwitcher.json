@@ -1,11 +1,11 @@
 {
 	"items": {
-		"es": "Idiomas.",
-		"en": "Languages."
+		"es": "Los idiomas, cada uno con su `code`, su `label` y el destino de esta página (`href` o `to`); `current` marca el de la página.",
+		"en": "The languages, each one with its `code`, its `label` and the destination of this page (`href` or `to`); `current` marks the one of the page."
 	},
 	"label": {
-		"es": "`aria-label` de la navegación.",
-		"en": "`aria-label` of the navigation."
+		"es": "Nombre accesible de la navegación (`aria-label`), en lugar del de los mensajes de UI.",
+		"en": "Accessible name of the navigation (`aria-label`), instead of the one of the UI messages."
 	},
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",

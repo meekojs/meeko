@@ -6,22 +6,18 @@ import { catalogEntry } from '../src/content/catalog'
 import { stampTranslation } from '../src/content/i18n'
 import { documentHeadings, renderSource } from '../src/content/markdown'
 import { createSourceContext, withSourceContext } from '../src/content/repository'
-import { documentedComponents, uiPackageFolder } from '../src/content/ui-package'
+import { uiComponentNames, uiPackageFolder } from '../src/content/ui-package'
 import { readUIPropTranslations, uiApiMarker, uiApiReference, uiPropsModule, uiPropsModulePath, uiPropsTranslationsPath, uiPropTables, withUIApiReference } from '../src/content/ui-props'
 import { contentHash, createOverlay } from '../src/sources/overlay'
 
-const components = documentedComponents()
+const components = uiComponentNames()
 const translations = readUIPropTranslations()
-const { tables, missing, outdated, undeclared, members, shapes } = uiPropTables(components, translations)
+const { tables, missing, outdated, members, shapes, styles } = uiPropTables(components, translations)
 
-test('the package is named as TypeScript names its files: without links and with the separators of every system', () => {
+test('the package is found without links and with the separators of every system', () => {
 	const folder = uiPackageFolder()
 	assert.equal(folder, realpathSync(folder).replaceAll('\\', '/'))
-	assert.ok(existsSync(`${folder}/dist/runtime.d.ts`))
-})
-
-test('every variant of a recipe that a component takes as a prop is declared with JSDoc', () => {
-	assert.deepEqual(undeclared, [], 'declare them in the types.ts of their component, with JSDoc, as UIActionAppearance does')
+	assert.ok(existsSync(`${folder}/api.json`))
 })
 
 test('every prop of a documented UI component has JSDoc', () => {
@@ -41,21 +37,20 @@ test('every description has a current English translation', () => {
 })
 
 test('the module of the site of UI has both languages, in the style of the repository', () => {
-	const module = uiPropsModule(tables)
+	const module = uiPropsModule(tables, styles)
 	for (const locale of ['en', 'es']) assert.match(module, new RegExp(`^\\t${locale}: \\{$`, 'm'))
 	for (const component of components) assert.equal(module.split('\n').filter((line) => line === `\t\t${component}: [`).length, 2)
 	// Single quotes and escapes: a description with a quote stays one string.
-	const lines = uiPropsModule({ en: {}, es: { UIX: [{ name: 'a', type: 'string', description: "it's `a\\b`" }] } }).split('\n')
+	const lines = uiPropsModule({ en: {}, es: { UIX: [{ name: 'a', type: 'string', description: "it's `a\\b`" }] } }, {}).split('\n')
 	assert.ok(lines.includes("\t\t\t{ description: 'it\\'s `a\\\\b`', name: 'a', type: 'string' },"))
 	assert.ok(uiPropsModulePath.endsWith('.generated.ts'), 'git ignores it: apps/ui generates it before dev, build and check')
 })
 
-test('a table has the type, the default and the slots of the component', () => {
+test('a table has the type, the default and the parts of the component', () => {
 	const page = new Map(tables.es.UIPage!.map((row) => [row.name, row]))
-	assert.equal(page.get('as')?.type, 'div | main', 'a union of literals is written out, not by the name of its alias')
+	assert.equal(page.get('as')?.type, 'main | div', 'a union of literals is written out, not by the name of its alias')
 	assert.equal(page.get('as')?.default, 'main', 'the default of a destructuring in defineProps')
 	assert.equal(page.get('class')?.default, undefined)
-	assert.equal(page.get('id')?.default, undefined, 'the name of a constant is not shown')
 	assert.match(tables.es.UILayoutDocs!.find((row) => row.name === 'ui')?.type ?? '', /^\{ base\?, skip\?, .*aside\? \}$/)
 	assert.ok(!page.has('lang') && !page.has('onClick'), 'the attributes of the element are one row, not hundreds')
 	assert.equal(tables.es.UIPage!.at(-1)?.name, 'atributos')
@@ -127,8 +122,10 @@ test('the reference lists the snippets and events of each component, also those 
 	assert.deepEqual(names('UIThemeToggle', 'snippets'), ['<key>'], 'one per theme, from a type of the core')
 	assert.ok(names('UITabs', 'snippets').includes('panel-<value>'), 'one per tab, named after the key of its index')
 	assert.ok(names('UIResizable', 'snippets').includes('panel-<id>(panel, size)'), 'one per panel, named after the key of its index')
-	const reference = uiApiReference(tables, members, 'es')
+	const reference = uiApiReference({ tables, members, styles }, 'es')
 	assert.match(reference, /### Props de UIPage\n\n\| Prop \| Tipo \| Por defecto \| Descripción \|/)
-	assert.match(reference, /\| `as` \| `div \\\| main` \| `main` \|/, 'a pipe of a type is escaped in the table')
+	assert.match(reference, /\| `as` \| `main \\\| div` \| `main` \|/, 'a pipe of a type is escaped in the table')
+	assert.match(reference, /Clases: `\.ui-card`, `\.ui-card__header`/)
+	assert.match(reference, /Variables CSS: `--ui-card-description-size`/)
 	assert.match(reference, /Snippets: `default`, `header`, `notices`/)
 })

@@ -1,7 +1,7 @@
 {
 	"mode": {
-		"es": "`\"auto\"` (por defecto), `\"manual\"` o `\"hint\"`; véase {@link PopoverMode}.",
-		"en": "`\"auto\"` (the default), `\"manual\"` or `\"hint\"`; see {@link PopoverMode}."
+		"es": "`\"auto\"` (por defecto), `\"manual\"` o `\"hint\"`; véase `PopoverMode`.",
+		"en": "`\"auto\"` (the default), `\"manual\"` or `\"hint\"`; see `PopoverMode`."
 	},
 	"placement": {
 		"es": "Dónde se abre respecto al disparador; `\"bottom-start\"` por defecto.",
@@ -23,17 +23,13 @@
 		"es": "Clases del contenido, el elemento con `popover`; equivale a `ui.base`.",
 		"en": "Classes of the content, the element with `popover`; the same as `ui.base`."
 	},
-	"triggerClass": {
-		"es": "Nombre anterior de `ui.trigger`: clases del `<button>` disparador que pinta Meeko, que se suman a las de `ui.trigger`.",
-		"en": "Former name of `ui.trigger`: classes of the trigger `<button>` that Meeko paints, added to those of `ui.trigger`."
-	},
 	"triggerId": {
 		"es": "`id` del disparador; por defecto, uno de `useId`. Con un disparador propio, el `id` que lleva.",
 		"en": "`id` of the trigger; by default, one from `useId`. With a trigger of your own, the `id` it carries."
 	},
 	"matchWidth": {
-		"es": "Con `true`, el contenido mide al menos lo que el disparador (`anchor-size(width)`).",
-		"en": "With `true`, the content is at least as wide as the trigger (`anchor-size(width)`)."
+		"es": "Con `true`, el contenido mide al menos lo que el disparador (`anchor-size(width)`); `false` por defecto.",
+		"en": "With `true`, the content is at least as wide as the trigger (`anchor-size(width)`); `false` by default."
 	},
 	"openDelay": {
 		"es": "Con `mode=\"hint\"`, milisegundos que el puntero espera sobre el disparador antes de abrir; `300` por defecto.",
@@ -48,8 +44,8 @@
 		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`) instead of the raised surface: the content is a solid of that color, with the text that contrasts with it most, and what it holds takes colors derived from it. It goes in `--ui-surface-source`, with the `ui-surface` class."
 	},
 	"tooltip": {
-		"es": "Texto de un tooltip en el disparador (el botón que pinta Meeko o el del snippet `anchor`): lo envuelve con `<UITooltip>` y añade a {@link PopoverTrigger} su `aria-describedby` e `interestfor`, que el disparador propio debe llevar. No es el nombre accesible: un disparador de sólo icono necesita su `aria-label`.",
-		"en": "Text of a tooltip on the trigger (the button Meeko renders or the one of the `anchor` snippet): wraps it with `<UITooltip>` and adds its `aria-describedby` and `interestfor` to {@link PopoverTrigger}, which a custom trigger must carry. It is not the accessible name: an icon-only trigger needs its `aria-label`."
+		"es": "Texto de un tooltip en el disparador (el botón que pinta Meeko o el del snippet `anchor`): lo envuelve con `<UITooltip>` y añade a `PopoverTrigger` su `aria-describedby` e `interestfor`, que el disparador propio debe llevar. No es el nombre accesible: un disparador de sólo icono necesita su `aria-label`.",
+		"en": "Text of a tooltip on the trigger (the button Meeko renders or the one of the `anchor` snippet): wraps it with `<UITooltip>` and adds its `aria-describedby` and `interestfor` to `PopoverTrigger`, which a custom trigger must carry. It is not the accessible name: an icon-only trigger needs its `aria-label`."
 	},
 	"tooltipPlacement": {
 		"es": "Dónde se abre el tooltip del disparador; `\"top\"` por defecto.",

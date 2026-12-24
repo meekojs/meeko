@@ -1,23 +1,23 @@
 {
 	"previous": {
-		"es": "Página anterior.",
-		"en": "Previous page."
+		"es": "La página anterior: su `label` y su destino (`to` o `href`).",
+		"en": "The previous page: its `label` and its destination (`to` or `href`)."
 	},
 	"next": {
-		"es": "Página siguiente.",
-		"en": "Next page."
+		"es": "La página siguiente: su `label` y su destino (`to` o `href`).",
+		"en": "The next page: its `label` and its destination (`to` or `href`)."
 	},
 	"label": {
-		"es": "`aria-label` de la navegación.",
-		"en": "`aria-label` of the navigation."
+		"es": "Nombre accesible de la navegación (`aria-label`), en lugar del de los mensajes de UI.",
+		"en": "Accessible name of the navigation (`aria-label`), instead of the one of the UI messages."
 	},
 	"previousLabel": {
-		"es": "Texto sobre el enlace anterior.",
-		"en": "Text above the previous link."
+		"es": "Texto pequeño sobre el enlace anterior, en lugar del de los mensajes de UI.",
+		"en": "Small text above the previous link, instead of the one of the UI messages."
 	},
 	"nextLabel": {
-		"es": "Texto sobre el enlace siguiente.",
-		"en": "Text above the next link."
+		"es": "Texto pequeño sobre el enlace siguiente, en lugar del de los mensajes de UI.",
+		"en": "Small text above the next link, instead of the one of the UI messages."
 	},
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",

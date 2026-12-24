@@ -3,7 +3,7 @@
 		"title": "Section",
 		"description": "A full-bleed band of a page, with its background, its vertical rhythm and centered content.",
 		"intro": "A full-bleed band of a page: the background goes edge to edge, the vertical padding follows a scale that grows with the screen and the content is centered inside with the width and margin of <container>Container</container>. It replaces <code>&lt;section class=\"py-16\"&gt;&lt;UIContainer&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>, which every landing repeats by hand. It goes inside the <code>main</code> of <default>LayoutDefault</default> or of any page.",
-		"types": "The types <code>UISectionProps</code>, <code>UISectionTag</code>, <code>UISectionPadding</code> and <code>UISectionVariant</code> are exported from <code>@meekojs/ui/runtime</code>, and the recipe <code>sectionTheme</code> from <code>@meekojs/ui/theme</code>.",
+		"types": "The types <code>UISectionProps</code>, <code>UISectionTag</code>, <code>UISectionPadding</code> and <code>UISectionVariant</code> are exported from <code>@meekojs/ui/runtime</code>.",
 		"demo": {
 			"title": "A plan for every team",
 			"text": "The content is centered inside the band.",

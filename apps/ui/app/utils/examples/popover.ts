@@ -51,7 +51,7 @@ export const popoverExamples = {
   </snippet>
   <ProjectSummary bind:id="projectId" />
 </UIPopover>`,
-	popoverUi: `<!-- ui.base va al contenido y ui.trigger, al botón que pinta Meeko (triggerClass está obsoleta) -->
+	popoverUi: `<!-- ui.base va al contenido y ui.trigger, al botón que pinta Meeko -->
 <UIPopover bind:ui="{ base: 'w-80', trigger: 'font-semibold' }">
   <snippet name="trigger">Filtrar</snippet>
   ...
@@ -111,7 +111,7 @@ export const popoverEnglishExamples = {
   </snippet>
   <ProjectSummary bind:id="projectId" />
 </UIPopover>`,
-	popoverUi: `<!-- ui.base goes to the content and ui.trigger to the button Meeko paints (triggerClass is deprecated) -->
+	popoverUi: `<!-- ui.base goes to the content and ui.trigger to the button Meeko paints -->
 <UIPopover bind:ui="{ base: 'w-80', trigger: 'font-semibold' }">
   <snippet name="trigger">Filter</snippet>
   ...

@@ -29,7 +29,7 @@
 		},
 		"defaults": {
 			"title": "By default in the whole application",
-			"intro": "<code>ui.defaults.textLink</code> takes <code>class</code>, <code>ui</code> (with the <code>base</code>, <code>start</code>, <code>end</code> and <code>icon</code> slots), <code>color</code> and <code>underline</code>; the prop of each instance wins. It is the <code>textLinkTheme</code> recipe of <code>@meekojs/ui/theme</code>, which also gives the look of a text link to an element of your own."
+			"intro": "<code>ui.defaults.textLink</code> takes <code>class</code>, <code>ui</code> (with the <code>base</code>, <code>start</code>, <code>end</code> and <code>icon</code> parts), <code>color</code> and <code>underline</code>; the prop of each instance wins. To give the look of a text link to an element of your own, use its classes: <code>ui-component ui-text-link ui-text-link--color-tone ui-text-link--underline-always ui-tone-auto ui-focus-ring</code>."
 		},
 		"a11y": {
 			"title": "Accessibility",

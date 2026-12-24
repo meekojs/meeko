@@ -46,6 +46,6 @@
 			"title": "Accesibilidad",
 			"text": "El grupo es un <code>role=\"group\"</code>: <code>label</code> o <code>labelledBy</code> le dan nombre cuando el conjunto significa algo («Paginación»), y un grupo meramente visual no lo necesita. El orden de <code>Tab</code> es el del documento y cada hijo conserva su nombre, su foco y su teclado: el grupo sólo cambia su aspecto. Como el borde de foco queda por encima de los vecinos, nunca lo tapa un hijo contiguo."
 		},
-		"types": "El tipo <code>UIButtonGroupProps</code> se exporta desde <code>@meekojs/ui/runtime</code> y la receta <code>buttonGroupTheme</code>, desde <code>@meekojs/ui/theme</code>. Su <code>class</code> por aplicación está en <code>ui.defaults.buttonGroup</code>."
+		"types": "El tipo <code>UIButtonGroupProps</code> se exporta desde <code>@meekojs/ui/runtime</code>. Su <code>class</code> por aplicación está en <code>ui.defaults.buttonGroup</code>."
 	}
 }

@@ -529,7 +529,7 @@
 				>
 					<h2
 						id="markdown-heading"
-						class="meeko-ui-sr-only"
+						class="ui-sr-only"
 					>
 						Markdown
 					</h2>
@@ -548,7 +548,7 @@
 					</div>
 					<p
 						id="draft-size"
-						class="meeko-ui-sr-only"
+						class="ui-sr-only"
 					>
 						{sizeLabel.value}
 					</p>

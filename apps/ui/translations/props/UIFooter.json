@@ -1,31 +1,27 @@
 {
 	"brand": {
-		"es": "Marca; el snippet `brand` la sustituye.",
-		"en": "The brand; the `brand` snippet replaces it."
+		"es": "La marca, sobre la descripción: un enlace con su logotipo y su nombre. El snippet `brand` la sustituye.",
+		"en": "The brand, above the description: a link with its logo and its name. The `brand` snippet replaces it."
 	},
 	"description": {
 		"es": "Texto bajo la marca; el snippet `about` lo sustituye.",
 		"en": "Text under the brand; the `about` snippet replaces it."
 	},
 	"groups": {
-		"es": "Columnas de enlaces.",
-		"en": "Columns of links."
+		"es": "Las columnas de enlaces, cada una con su `title`, sus `items` y, si quieres, una `description`.",
+		"en": "The columns of links, each one with its `title`, its `items` and, if you want, a `description`."
 	},
 	"items": {
-		"es": "Fila de enlaces, sin columnas.",
-		"en": "A row of links, without columns."
+		"es": "Los enlaces de la fila final, junto al texto legal; no van en columnas.",
+		"en": "The links of the last row, next to the legal text; they do not go in columns."
 	},
 	"label": {
-		"es": "`aria-label` de la navegación de las columnas.",
-		"en": "`aria-label` of the columns navigation."
+		"es": "Nombre accesible de la navegación de las columnas (`aria-label`); por defecto, el de los mensajes de UI.",
+		"en": "Accessible name of the navigation of the columns (`aria-label`); by default, the one of the UI messages."
 	},
 	"width": {
 		"es": "Ancho máximo del contenido, como en `<UIContainer>`; `\"2xl\"` por defecto, el de `<UILayoutDocs>`.",
 		"en": "Maximum width of the content, as in `<UIContainer>`; `\"2xl\"` by default, the one of `<UILayoutDocs>`."
-	},
-	"size": {
-		"es": "Nombre anterior de `width`; `width` gana.",
-		"en": "Former name of `width`; `width` wins."
 	},
 	"gutter": {
 		"es": "Margen lateral del contenido, como en `<UIContainer>`; `\"md\"` por defecto. `\"none\"` deja el margen a las clases de `ui.inner`.",

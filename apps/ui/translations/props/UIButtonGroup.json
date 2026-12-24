@@ -8,15 +8,15 @@
 		"en": "`id` of a visible title that names the group: its `aria-labelledby`."
 	},
 	"orientation": {
-		"es": "Dirección: `horizontal` (por defecto) o `vertical`.",
-		"en": "Direction: `horizontal` (the default) or `vertical`."
+		"es": "Dirección en la que se unen los hijos: `horizontal` (por defecto), en fila, o `vertical`, apilados.",
+		"en": "Direction in which the children are joined: `horizontal` (the default), in a row, or `vertical`, stacked."
 	},
 	"divided": {
-		"es": "Dibuja una línea entre los hijos que no tienen borde propio (`solid`, `soft`, `subtle`, `ghost`).",
-		"en": "Draws a line between the children that have no border of their own (`solid`, `soft`, `subtle`, `ghost`)."
+		"es": "Dibuja una línea entre los hijos que no tienen borde propio (`solid`, `soft`, `subtle`, `ghost`); `false` por defecto.",
+		"en": "Draws a line between the children that have no border of their own (`solid`, `soft`, `subtle`, `ghost`); `false` by default."
 	},
 	"class": {
-		"es": "Clases adicionales del elemento raíz, fusionadas tras las de la receta: ganan en un conflicto.",
-		"en": "Additional classes of the root element, merged after those of the recipe: they win in a conflict."
+		"es": "Clases adicionales del elemento raíz, ganan a las del componente.",
+		"en": "Additional classes of the root element; they win over those of the component."
 	}
 }

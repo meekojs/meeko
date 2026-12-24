@@ -12,8 +12,8 @@
 		"en": "Soft halo in the color of the dot; `false` by default."
 	},
 	"pulse": {
-		"es": "Anillo que se expande, sólo con `motion-safe` (quieto con `prefers-reduced-motion`); `false` por defecto.",
-		"en": "Ring that spreads, only under `motion-safe` (still with `prefers-reduced-motion`); `false` by default."
+		"es": "Anillo que se expande desde el punto, quieto con `prefers-reduced-motion`; `false` por defecto.",
+		"en": "Ring that spreads from the dot, still with `prefers-reduced-motion`; `false` by default."
 	},
 	"label": {
 		"es": "Texto sólo para lectores de pantalla (por ejemplo, «En línea»). Sin él, el punto es decorativo y se oculta con `aria-hidden`: el estado debe estar entonces en el texto visible cercano.",

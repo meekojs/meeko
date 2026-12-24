@@ -2,14 +2,14 @@
 	"card": {
 		"title": "Card",
 		"description": "A container with a header, body and actions.",
-		"intro": "A <code>section</code> that groups related content, with an optional header (title, description and actions), body and footer. It is the surface that <stat>Stat</stat>, <table>Table</table> and the forms of this guide rest on; its look comes from the <code>cardTheme</code> recipe and its inner space from <code>density</code> and <code>padding</code>.",
+		"intro": "A <code>section</code> that groups related content, with an optional header (title, description and actions), body and footer. It is the surface that <stat>Stat</stat>, <table>Table</table> and the forms of this guide rest on; its look comes from <code>variant</code> and <code>color</code>, and its inner space from <code>density</code> and <code>padding</code>.",
 		"usage": {
 			"title": "Usage and snippets",
 			"intro": "The header can come from <code>title</code> and <code>description</code> or from the <code>header</code> snippet, which takes priority. <code>default</code> holds the body and <code>footer</code> the actions."
 		},
 		"appearance": {
 			"title": "Appearance",
-			"intro": "The look combines a treatment, <code>variant</code> (<code>surface</code>, <code>outline</code>, <code>soft</code>, <code>subtle</code>, <code>solid</code>, <code>glass</code> or <code>plain</code>), with a semantic color, <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> or <code>danger</code>). Without them it is <code>surface</code> and <code>neutral</code>. <code>radius</code> goes from <code>none</code> to <code>full</code> (<code>lg</code> by default) and <code>elevation</code> adds a shadow. It is the <code>cardTheme</code> recipe of <code>@meekojs/ui/theme</code>: your <code>class</code> is merged with Tailwind Merge and wins over the utility of the recipe that sets the same property."
+			"intro": "The look combines a treatment, <code>variant</code> (<code>surface</code>, <code>outline</code>, <code>soft</code>, <code>subtle</code>, <code>solid</code>, <code>glass</code> or <code>plain</code>), with a semantic color, <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> or <code>danger</code>). Without them it is <code>surface</code> and <code>neutral</code>. <code>radius</code> goes from <code>none</code> to <code>full</code> (<code>lg</code> by default) and <code>elevation</code> adds a shadow. Your <code>class</code> always wins over the style of the component."
 		},
 		"density": "<code>density</code> (<code>compact</code>, <code>normal</code> or <code>comfortable</code>) sets the space between the content and the edge, and <code>padding</code> replaces it with an explicit size. With <code>surface</code> you can pass any CSS color: the card is painted as a solid of that color, with the highest-contrast text. A lone <table>UITable</table> in the body reaches the edge of the card.",
 		"content": "The <code>default</code> snippet is required. <code>header</code> and <code>footer</code> are optional. The component uses a section with an accessible name when a title is given.",

@@ -56,16 +56,16 @@
 		"en": "Format of the categories: options of `Intl.DateTimeFormat` if they are dates (`{ month: 'short' }`) or of `Intl.NumberFormat` if they are numbers."
 	},
 	"legend": {
-		"es": "Muestra la leyenda; por defecto, con dos series o más, y siempre en un gráfico circular.",
-		"en": "Shows the legend; by default, with two series or more, and always in a pie chart."
+		"es": "Muestra la leyenda; por defecto, con dos series o más y en los gráficos circulares.",
+		"en": "Shows the legend; by default, with two series or more and in pie charts."
 	},
 	"grid": {
 		"es": "Dibuja la rejilla de los valores; `true` por defecto.",
 		"en": "Draws the grid of the values; `true` by default."
 	},
 	"markers": {
-		"es": "Marca cada punto de las líneas; por defecto, con varias series o hasta 16 puntos.",
-		"en": "Marks each point of the lines; by default, with several series or up to 16 points."
+		"es": "Marca cada punto de líneas y áreas; por defecto, sólo en líneas, con varias series o hasta 16 puntos.",
+		"en": "Marks each point of lines and areas; by default, only in lines, with several series or up to 16 points."
 	},
 	"table": {
 		"es": "Ofrece la tabla de los datos en un `<UIDisclosure>` bajo el gráfico; `true` por defecto.",

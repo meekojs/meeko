@@ -2,15 +2,15 @@
 	"marker": {
 		"title": "Marker",
 		"description": "Una línea de estado o una nota de sistema dentro de una conversación.",
-		"intro": "Una línea de estado o una nota de sistema entre los mensajes: «Luis se unió», «Ayer», «Pensando…». Es la pieza de una conversación que no es de nadie. Su variante <code>separator</code> reutiliza la receta de <separator>UISeparator</separator> con etiqueta; para el mensaje de una persona, véase <message>UIMessage</message>.",
+		"intro": "Una línea de estado o una nota de sistema entre los mensajes: «Luis se unió», «Ayer», «Pensando…». Es la pieza de una conversación que no es de nadie. Su variante <code>separator</code> reutiliza el aspecto de <separator>UISeparator</separator> con etiqueta; para el mensaje de una persona, véase <message>UIMessage</message>.",
 		"types": "Los tipos <code>UIMarkerProps</code> y <code>MarkerSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Uso",
-			"text": "El texto es <code>label</code> o el snippet por defecto; el icono, <code>icon</code> (el nombre de un icono del paquete o el trazo <code>d</code> de un <code>path</code> de 16 por 16) o el snippet <code>icon</code>. El icono es decorativo, con <code>aria-hidden</code>. La receta es <code>markerTheme</code> de <code>@meekojs/ui/theme</code> y <code>ui</code> añade clases a sus slots: <code>base</code>, <code>icon</code>, <code>label</code> y <code>dots</code>."
+			"text": "El texto es <code>label</code> o el snippet por defecto; el icono, <code>icon</code> (el nombre de un icono del paquete o el trazo <code>d</code> de un <code>path</code> de 16 por 16) o el snippet <code>icon</code>. El icono es decorativo, con <code>aria-hidden</code>. <code>ui</code> añade clases a sus partes: <code>base</code>, <code>icon</code>, <code>label</code> y <code>dots</code>."
 		},
 		"variants": {
 			"title": "Variantes",
-			"text": "<code>default</code> es texto pequeño atenuado y centrado; <code>border</code>, el mismo texto en una fila con borde, y <code>separator</code>, el texto centrado entre dos líneas, la receta de <separator>UISeparator</separator> con etiqueta. Leen el texto atenuado y el borde de su contexto y no declaran ninguno."
+			"text": "<code>default</code> es texto pequeño atenuado y centrado; <code>border</code>, el mismo texto en una fila con borde, y <code>separator</code>, el texto centrado entre dos líneas, el aspecto de <separator>UISeparator</separator> con etiqueta. Leen el texto atenuado y el borde de su contexto y no declaran ninguno."
 		},
 		"status": {
 			"title": "Marcadores vivos",

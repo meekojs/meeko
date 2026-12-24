@@ -24,7 +24,7 @@
 		"en": "Milliseconds that `openOnHover` waits before closing, to cross the gap to the panel; `200` by default."
 	},
 	"class": {
-		"es": "Clases adicionales del `<nav>`; equivale a `ui.base`. Con `<UIHeader>`, `max-tablet:hidden` la oculta en una pantalla estrecha.",
-		"en": "Additional classes of the `<nav>`; the same as `ui.base`. With `<UIHeader>`, `max-tablet:hidden` hides it on a narrow screen."
+		"es": "Clases adicionales del `<nav>`; equivale a `ui.base`.",
+		"en": "Additional classes of the `<nav>`; the same as `ui.base`."
 	}
 }

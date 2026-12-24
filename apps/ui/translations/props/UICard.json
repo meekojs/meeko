@@ -1,15 +1,15 @@
 {
 	"title": {
-		"es": "Título de la sección.",
-		"en": "Title of the section."
+		"es": "Título visible de la card, en un encabezado que además la nombra.",
+		"en": "Visible title of the card, in a heading that also names it."
 	},
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."
 	},
 	"description": {
-		"es": "Descripción de la sección.",
-		"en": "Description of the section."
+		"es": "Texto secundario debajo del título.",
+		"en": "Secondary text under the title."
 	},
 	"color": {
 		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`, el acento de la superficie en la que está; `\"neutral\"` por defecto.",
@@ -32,20 +32,20 @@
 		"en": "Default space between the content and the edge."
 	},
 	"padding": {
-		"es": "Padding explícito; gana sobre density.",
-		"en": "Explicit padding; wins over density."
+		"es": "Padding explícito; gana sobre density. `\"md\"` por defecto.",
+		"en": "Explicit padding; it wins over density. `\"md\"` by default."
 	},
 	"actionsWrap": {
-		"es": "Dónde van las acciones del snippet `actions` respecto al título: `inline` (por defecto) a su lado, `below` siempre debajo y `auto` debajo cuando la cabecera es más estrecha que el tamaño de contenedor `card-narrow` del tema (24rem). Es CSS puro, con una container query sobre la cabecera, así que no salta al hidratar, y el orden del DOM no cambia: título, descripción y acciones. Con `auto` la cabecera no aporta ancho intrínseco a la card. Admite `ui.defaults.card.actionsWrap`.",
-		"en": "Where the actions of the `actions` snippet go relative to the title: `inline` (default) beside it, `below` always underneath and `auto` underneath when the header is narrower than the `card-narrow` container size of the theme (24rem). It is pure CSS, with a container query on the header, so it does not jump on hydration, and the DOM order does not change: title, description and actions. With `auto` the header adds no intrinsic width to the card. Supports `ui.defaults.card.actionsWrap`."
+		"es": "Dónde van las acciones del snippet `actions` respecto al título: `inline` (por defecto) a su lado, `below` siempre debajo y `auto` debajo cuando la cabecera mide menos de 24rem. Es CSS puro, con una container query sobre la cabecera, así que no salta al hidratar, y el orden del DOM no cambia: título, descripción y acciones. Con `auto` la cabecera no aporta ancho intrínseco a la card. Admite `ui.defaults.card.actionsWrap`.",
+		"en": "Where the actions of the `actions` snippet go relative to the title: `inline` (default) beside it, `below` always underneath and `auto` underneath when the header is narrower than 24rem. It is pure CSS, with a container query on the header, so it does not jump on hydration, and the DOM order does not change: title, description and actions. With `auto` the header adds no intrinsic width to the card. Supports `ui.defaults.card.actionsWrap`."
 	},
 	"headingId": {
 		"es": "`id` del título, que también recibe `tabindex=\"-1\"`: sirve para llevarle el foco desde código.",
 		"en": "`id` of the title, which also gets `tabindex=\"-1\"`: it lets you move focus to it from code."
 	},
 	"surface": {
-		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la card es un sólido de ese color, con el texto que más contraste le da, y su contenido toma colores derivados de él. Gana a `variant` y `color`, que no pintan el fondo. Va en `--ui-surface-source`: la card se pinta como `variant=\"solid\"` con el tono `tone-custom`. En un contenedor propio, la clase `ui-surface` con la misma variable.",
-		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the card is a solid of that color, with the text that contrasts with it most, and its content takes colors derived from it. It wins over `variant` and `color`, which do not paint the background. It goes in `--ui-surface-source`: the card paints as `variant=\"solid\"` with the `tone-custom` tone. In a container of your own, the `ui-surface` class with the same variable."
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la card es un sólido de ese color, con el texto que más contraste le da, y su contenido toma colores derivados de él. Gana a `variant` y `color`, que no pintan el fondo. Va en `--ui-surface-source`: la card se pinta como `variant=\"solid\"` con el tono `ui-tone-custom`. En un contenedor propio, la clase `ui-surface` con la misma variable.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the card is a solid of that color, with the text that contrasts with it most, and its content takes colors derived from it. It wins over `variant` and `color`, which do not paint the background. It goes in `--ui-surface-source`: the card paints as `variant=\"solid\"` with the `ui-tone-custom` tone. In a container of your own, the `ui-surface` class with the same variable."
 	},
 	"headingLevel": {
 		"es": "Nivel del encabezado del título, de `2` a `6`; `2` por defecto. Elige el que sigue al de la sección donde está la card: una card dentro de un `<h2>` lleva `3`. La card sigue nombrada por su título con `aria-labelledby`.",

@@ -7,7 +7,7 @@ export const englishExamples = {
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
-@import '@meekojs/ui';`,
+@import '@meekojs/ui/tailwind.css';`,
 	button: `<script lang="ts">
   const count = signal(0)
 </script>
@@ -94,8 +94,6 @@ export default defineMeekoConfig({
   --ui-color-primary-9: #3b96ff;
 }`,
 	themeColor: `/* app/styles/main.css: primary takes step 9 of crimson; its scale derives from it */
-@import 'tailwindcss';
-@import '@meekojs/ui';
 @import '@meekojs/ui/hues';
 
 /* With [data-theme] it also wins over step 9 of UI's dark theme */
@@ -103,7 +101,16 @@ export default defineMeekoConfig({
 :root[data-theme] {
   --ui-color-primary-9: var(--color-crimson-9);
 }`,
-	themeSlots: `<!-- class reaches the root; ui, each part by the name of its slot -->
+	themeFonts: `export default defineMeekoConfig({
+  modules: ['@meekojs/ui'],
+  ui: {
+    fonts: {
+      sans: '@fontsource-variable/open-sans',
+      mono: '@fontsource-variable/jetbrains-mono',
+    },
+  },
+})`,
+	themeSlots: `<!-- class reaches the root; ui, each part by its name -->
 <UICard title="Pro plan" class="pricing-card"
   bind:ui="{ header: 'pricing-header', title: 'pricing-title' }">
   <p>Everything in the basic plan, with no limits.</p>

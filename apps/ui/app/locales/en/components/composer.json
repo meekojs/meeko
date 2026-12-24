@@ -65,7 +65,7 @@
 		"a11y": {
 			"title": "Accessibility",
 			"text": "The <code>textarea</code> has an accessible name (<code>label</code>, or «Message») and, with <code>footer</code>, it is described by it. The icon buttons carry <code>aria-label</code>, and the send button is disabled when there is nothing to send, only after hydration. The focus ring is the one of the whole box when you write, not a double one, and the one of each button when you focus it. An <code>IME</code> never sends by mistake, and with <code>prefers-reduced-motion</code> there are no transitions. Through a <code>ref:</code> it exposes <code>focus()</code> and <code>clear()</code>.",
-			"types": "The type <code>UIComposerProps</code> is exported from <code>@meekojs/ui/runtime</code> and the recipe <code>composerTheme</code>, from <code>@meekojs/ui/theme</code>."
+			"types": "The type <code>UIComposerProps</code> is exported from <code>@meekojs/ui/runtime</code>."
 		}
 	}
 }

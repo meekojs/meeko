@@ -1,7 +1,7 @@
 {
 	"summary": {
-		"es": "Texto del elemento que lo abre.",
-		"en": "Text of the element that opens it."
+		"es": "El título que se ve siempre y que abre y cierra el bloque.",
+		"en": "The title that is always visible and that opens and closes the block."
 	},
 	"open": {
 		"es": "Abierto; el lector puede cambiarlo después. Es un modelo (`model:open`): al abrir o cerrar el `<details>`, o al cerrarlo el navegador porque se abre otro de su `name`, el modelo se actualiza; sin modelo, y como prop suelta, sigue valiendo como estado inicial.",

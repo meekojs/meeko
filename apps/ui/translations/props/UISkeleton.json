@@ -1,11 +1,11 @@
 {
 	"lines": {
-		"es": "Número de líneas con `shape=\"text\"` o `shape=\"line\"`. Tres con `text`, salvo que `class` o `ui.base` fijen una altura (`h-6`): entonces una sola barra que la llena. Una con `line`.",
-		"en": "Number of lines with `shape=\"text\"` or `shape=\"line\"`. Three with `text`, unless `class` or `ui.base` set a height (`h-6`): then a single bar that fills it. One with `line`."
+		"es": "Número de líneas con `shape=\"text\"` o `shape=\"line\"`. Con `line`, una; con `text`, tres, salvo que `class` o `ui.base` lleven una clase `h-*` o `size-*`: entonces es una sola barra que llena esa altura.",
+		"en": "Number of lines with `shape=\"text\"` or `shape=\"line\"`. With `line`, one; with `text`, three, unless `class` or `ui.base` have an `h-*` or `size-*` class: then it is a single bar that fills that height."
 	},
 	"widths": {
-		"es": "Anchos de la escala UI por línea, sin CSS arbitrario.",
-		"en": "Widths of the UI scale per line, without arbitrary CSS."
+		"es": "Ancho de cada línea, por su posición: `full`, `long` o `short`; sin él, `full`.",
+		"en": "Width of each line, by its position: `full`, `long` or `short`; without it, `full`."
 	},
 	"label": {
 		"es": "Nombre accesible; usa los mensajes de UI por defecto.",

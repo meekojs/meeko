@@ -192,7 +192,7 @@
 											bind:href="outcomeHref(outcome.action, outcome.file, outcome.sourceId, outcome.revisionId) ?? ''"
 										>
 											{outcome.sourceId === null ? t('agentDrafts.review') : outcome.action === 'draft' && outcome.revisionId !== null ? t('agent.detail.seeRevision', { id: outcome.revisionId }) : t('agent.detail.seeSource')}
-											<span class="meeko-ui-sr-only">{outcome.file}</span>
+											<span class="ui-sr-only">{outcome.file}</span>
 										</UILink>
 									</span>
 								</div>

@@ -20,8 +20,8 @@
 		"en": "Marks the field as invalid."
 	},
 	"describedBy": {
-		"es": "Identificadores de los mensajes de ayuda.",
-		"en": "Identifiers of the help messages."
+		"es": "`id` de los textos que describen el campo (`aria-describedby`).",
+		"en": "`id` of the texts that describe the field (`aria-describedby`)."
 	},
 	"field": {
 		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",

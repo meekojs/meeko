@@ -4,12 +4,12 @@
 		"en": "Common name; without it, the one of `field` or a generated one."
 	},
 	"legend": {
-		"es": "Etiqueta del grupo.",
-		"en": "Label of the group."
+		"es": "Título visible del grupo, en su `<legend>`, que lo nombra.",
+		"en": "Visible title of the group, in its `<legend>`, which names it."
 	},
 	"options": {
-		"es": "Opciones en orden de lectura.",
-		"en": "Options in reading order."
+		"es": "Las opciones, en orden de lectura: cada una con su `value` y su `label`.",
+		"en": "The options, in reading order: each one with its `value` and its `label`."
 	},
 	"required": {
 		"es": "Selección obligatoria; la leyenda lleva un asterisco.",

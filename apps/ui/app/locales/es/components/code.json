@@ -19,7 +19,7 @@
 		},
 		"defaults": {
 			"title": "Por defecto en toda la aplicación",
-			"intro": "<code>ui.defaults.code</code> acepta <code>class</code>, <code>variant</code>, <code>color</code> y <code>size</code>; la prop de cada instancia gana. Es la receta <code>codeTheme</code> de <code>@meekojs/ui/theme</code>."
+			"intro": "<code>ui.defaults.code</code> acepta <code>class</code>, <code>variant</code>, <code>color</code> y <code>size</code>; la prop de cada instancia gana."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

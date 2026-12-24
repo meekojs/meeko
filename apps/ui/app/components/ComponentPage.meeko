@@ -1,7 +1,8 @@
 <script lang="ts">
 	// <ComponentPage>: la plantilla de cada /components/<nombre>. Recibe el título y la descripción ya traducidos, pinta
 	// el contenido propio de la página (demos, ejemplos y notas) y cierra siempre igual: la API del componente, generada
-	// del JSDoc de sus props (uiComponentProps), y sus componentes relacionados.
+	// del JSDoc de sus props (uiComponentProps); las clases de sus partes y sus variables CSS (uiComponentStyles), y sus
+	// componentes relacionados.
 	import type { RouteId } from '@meekojs/meeko/framework'
 
 	const props = defineProps<{
@@ -22,6 +23,15 @@
 	const locale = i18n.locale === 'en' ? 'en' : 'es'
 
 	const rows = computed(() => (props.component ? uiComponentProps[locale][props.component] : undefined))
+	const styles = computed(() => (props.component ? uiComponentStyles[props.component] : undefined))
+	const partColumns = [
+		{ key: 'name' as const, label: t('componentPage.styles.part'), rowHeader: true },
+		{ key: 'class' as const, label: t('componentPage.styles.class') },
+	]
+	const variableColumns = [
+		{ key: 'name' as const, label: t('componentPage.styles.variable'), rowHeader: true },
+		{ key: 'default' as const, label: t('componentPage.styles.default') },
+	]
 </script>
 
 <template>
@@ -37,6 +47,38 @@
 				bind:caption="t('componentPage.apiCaption', { name: props.component ?? '' })"
 				bind:rows="rows.value ?? []"
 			/>
+		</template>
+		<template if:when="styles.value?.parts.length || styles.value?.variables.length">
+			<h2 id="styles">{t('componentPage.styles.title')}</h2>
+			<p>{t('componentPage.styles.intro')}</p>
+			<UITable
+				if:when="styles.value?.parts.length"
+				rowKey="name"
+				bind:rows="styles.value?.parts ?? []"
+				bind:columns="partColumns"
+				bind:caption="t('componentPage.styles.partsCaption', { name: props.component ?? '' })"
+			>
+				<snippet
+					name="cell"
+					params="_row, _column, value"
+				>
+					<code>{value}</code>
+				</snippet>
+			</UITable>
+			<UITable
+				if:when="styles.value?.variables.length"
+				rowKey="name"
+				bind:rows="styles.value?.variables ?? []"
+				bind:columns="variableColumns"
+				bind:caption="t('componentPage.styles.variablesCaption', { name: props.component ?? '' })"
+			>
+				<snippet
+					name="cell"
+					params="_row, _column, value"
+				>
+					<code if:when="value">{value}</code>
+				</snippet>
+			</UITable>
 		</template>
 		<template if:when="props.related?.length">
 			<h2 id="related">{t('componentPage.related')}</h2>

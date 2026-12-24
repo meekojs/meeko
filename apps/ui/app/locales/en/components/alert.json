@@ -24,7 +24,7 @@
 		},
 		"banner": {
 			"title": "Page strip",
-			"text": "With <code>layout=\"banner\"</code> the alert is a strip from side to side, with only its bottom border, and its content (icon, text and close button) lines up with the width of the page in a container of its own, the <code>container</code> slot. It suits the fixed notices of a panel: a test environment, a paused account or a pending payment.",
+			"text": "With <code>layout=\"banner\"</code> the alert is a strip from side to side, with only its bottom border, and its content (icon, text and close button) lines up with the width of the page in a container of its own, the <code>container</code> part. It suits the fixed notices of a panel: a test environment, a paused account or a pending payment.",
 			"bannerTitle": "Test server",
 			"bannerText": "What you change here does not reach production."
 		}

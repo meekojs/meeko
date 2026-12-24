@@ -35,7 +35,7 @@
 		},
 		"theme": {
 			"title": "Personalización",
-			"intro": "<code>ui</code> añade clases a los slots <code>base</code>, <code>highlight</code>, <code>panel</code>, <code>title</code>, <code>description</code>, <code>footer</code>, <code>progress</code> y <code>actions</code>; <code>ui.defaults.tour</code> las da a todas sus instancias. El ancho del panel es <code>--ui-tour-width</code> y los textos de los botones, <code>tour</code> de <code>ui.messages</code>. Disponible desde <code>2.1</code>."
+			"intro": "<code>ui</code> añade clases a las partes <code>base</code>, <code>highlight</code>, <code>panel</code>, <code>title</code>, <code>description</code>, <code>footer</code>, <code>progress</code> y <code>actions</code>; <code>ui.defaults.tour</code> las da a todas sus instancias. El ancho del panel es <code>--ui-tour-width</code> y los textos de los botones, <code>tour</code> de <code>ui.messages</code>. Disponible desde <code>2.1</code>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

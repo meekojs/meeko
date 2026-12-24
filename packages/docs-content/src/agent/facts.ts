@@ -13,7 +13,7 @@ import { apiConfigKeys, apiIndex, apiSymbolInfo, apiSymbolMarkdown } from '../co
 import { diagnosticTexts } from '../content/core-code'
 import { autoImportNames, cliCommands } from '../content/reference'
 import { createSourceContext, withSourceContext } from '../content/repository'
-import { documentedComponents } from '../content/ui-package'
+import { uiComponentNames } from '../content/ui-package'
 import { uiPropTables } from '../content/ui-props'
 
 /** What changed between two sets of facts, each list sorted. */
@@ -69,7 +69,7 @@ export async function codeFactTexts(): Promise<ReadonlyMap<string, string>> {
 	for (const key of await apiConfigKeys()) texts.set(`config:${key.name}`, `${key.line}\n\n${key.description}`)
 	for (const name of await autoImportNames()) texts.set(`autoimport:${name}`, name)
 	// The Spanish table is the one written from the JSDoc; the English one is a translation, not code.
-	const { tables, members, required } = uiPropTables(documentedComponents(), {})
+	const { tables, members, required } = uiPropTables(uiComponentNames(), {})
 	for (const [component, rows] of Object.entries(tables.es)) texts.set(`${uiFactPrefix}${component}`, JSON.stringify({ props: rows, members: members[component] ?? null, required: required[component] ?? [] }, null, 1))
 	return new Map([...texts].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
 }

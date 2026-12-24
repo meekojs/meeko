@@ -8,12 +8,12 @@
 		"en": "Help associated with the control."
 	},
 	"invalid": {
-		"es": "Estado de validación.",
-		"en": "Validation state."
+		"es": "Marca el control como inválido (`aria-invalid`), sin mensaje; para explicar por qué, `error`.",
+		"en": "Marks the control as invalid (`aria-invalid`), without a message; to explain why, `error`."
 	},
 	"describedBy": {
-		"es": "Identificadores de ayuda adicionales.",
-		"en": "Additional help identifiers."
+		"es": "`id` de otros textos de ayuda de la app, que se suman a `aria-describedby`.",
+		"en": "`id` of other help texts of the app, which are added to `aria-describedby`."
 	},
 	"field": {
 		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props. Admite el campo de una clave opcional (`boolean | undefined`), que se pinta desmarcado mientras vale `undefined`.",

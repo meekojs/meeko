@@ -16,7 +16,7 @@
 		"notifyPlan": "Notify with a title",
 		"titled": {
 			"title": "Title and description",
-			"text": "<code>add({ title, description })</code> shows a title and, below it, a secondary text. <code>text</code> is the shortcut of <code>title</code>: a notice with only <code>text</code> looks as it always did, and if both <code>text</code> and <code>title</code> come, <code>title</code> wins. The title is bold only when there is a description. Either <code>text</code> or <code>title</code> is required. The <code>title</code> and <code>description</code> slots of the recipe are adjusted with <code>ui</code>."
+			"text": "<code>add({ title, description })</code> shows a title and, below it, a secondary text. <code>text</code> is the shortcut of <code>title</code>: a notice with only <code>text</code> looks as it always did, and if both <code>text</code> and <code>title</code> come, <code>title</code> wins. The title is bold only when there is a description. Either <code>text</code> or <code>title</code> is required. The <code>title</code> and <code>description</code> parts are adjusted with <code>ui</code>."
 		},
 		"programmatic": {
 			"title": "From code",

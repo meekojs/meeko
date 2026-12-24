@@ -17,7 +17,7 @@
 		},
 		"sizes": {
 			"title": "Tamaño",
-			"intro": "<code>size</code> es <code>sm</code> o <code>md</code> (por defecto). Es la receta <code>kbdTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a sus slots <code>base</code>, <code>key</code> y <code>separator</code>."
+			"intro": "<code>size</code> es <code>sm</code> o <code>md</code> (por defecto). <code>ui</code> añade clases a sus partes <code>base</code>, <code>key</code> y <code>separator</code>."
 		},
 		"context": {
 			"title": "En un botón y en un tooltip",

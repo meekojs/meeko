@@ -3,7 +3,7 @@
 		"title": "SectionHeader",
 		"description": "El encabezado de una sección: antetítulo, título, descripción, metadatos y acciones.",
 		"intro": "El encabezado de un bloque de una página: un antetítulo, el título, una descripción, unos metadatos y unas acciones. Es distinto de <pageHeader>PageHeader</pageHeader>, el <code>h1</code> único de la página: éste va dentro de ella, en cada sección, y se repite. Su título es un <code>h2</code> por defecto.",
-		"types": "Los tipos <code>UISectionHeaderProps</code> y <code>SectionHeaderSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>sectionHeaderTheme</code>, desde <code>@meekojs/ui/theme</code>.",
+		"types": "Los tipos <code>UISectionHeaderProps</code> y <code>SectionHeaderSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Uso",
 			"text": "<code>title</code>, <code>eyebrow</code> y <code>description</code> son props; los snippets <code>title</code>, <code>eyebrow</code> y <code>description</code> las sustituyen por contenido con marcado. <code>leading</code> va antes del texto (un botón de volver, una marca), <code>meta</code> bajo la descripción y <code>actions</code>, después: en columna en una pantalla estrecha y en fila desde <code>sm</code>. <code>headingId</code> da un <code>id</code> al título para nombrar la sección con <code>aria-labelledby</code>."
@@ -14,7 +14,7 @@
 		},
 		"layout": {
 			"title": "Disposición y alineación",
-			"text": "<code>layout</code> es <code>stacked</code> (por defecto), en columna; <code>split</code>, el título a la izquierda y la descripción, los metadatos y las acciones a la derecha desde <code>lg</code>, o <code>inline</code>, el texto a la izquierda y las acciones a la derecha desde <code>sm</code>. <code>align=\"center\"</code> centra un bloque <code>stacked</code>. El orden del DOM es el mismo en todas: antetítulo, título, descripción, metadatos y acciones. Es la receta <code>sectionHeaderTheme</code>, y <code>ui</code> añade clases a sus slots: <code>base</code>, <code>leading</code>, <code>text</code>, <code>eyebrow</code>, <code>title</code>, <code>description</code>, <code>meta</code>, <code>actions</code> y <code>aside</code>, la columna derecha de <code>split</code>."
+			"text": "<code>layout</code> es <code>stacked</code> (por defecto), en columna; <code>split</code>, el título a la izquierda y la descripción, los metadatos y las acciones a la derecha desde <code>lg</code>, o <code>inline</code>, el texto a la izquierda y las acciones a la derecha desde <code>sm</code>. <code>align=\"center\"</code> centra un bloque <code>stacked</code>. El orden del DOM es el mismo en todas: antetítulo, título, descripción, metadatos y acciones. <code>ui</code> añade clases a sus partes: <code>base</code>, <code>leading</code>, <code>text</code>, <code>eyebrow</code>, <code>title</code>, <code>description</code>, <code>meta</code>, <code>actions</code> y <code>aside</code>, la columna derecha de <code>split</code>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

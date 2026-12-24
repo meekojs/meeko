@@ -18,7 +18,7 @@
 		},
 		"scrollbar": {
 			"title": "The scrollbar",
-			"text": "The thumb is <code>--ui-scroll-area-thumb</code> and the track is <code>--ui-scroll-area-track</code>; without them, the strong border of the surface it is on and no track. They are optional tokens: declare them on the box or on any ancestor. The recipe is <code>scrollAreaTheme</code> of <code>@meekojs/ui/theme</code>. The scrollbar of the page is still set by the UI base."
+			"text": "The thumb is <code>--ui-scroll-area-thumb</code> and the track is <code>--ui-scroll-area-track</code>; without them, the strong border of the surface it is on and no track. They are optional tokens: declare them on the box or on any ancestor. The scrollbar of the page is still set by the UI base."
 		},
 		"a11y": {
 			"title": "Accessibility",

@@ -8,12 +8,12 @@
 		"en": "The date already written, instead of the one `date` gives."
 	},
 	"author": {
-		"es": "Quien firma.",
-		"en": "Who signs it."
+		"es": "Quien firma: su `name` y, si quieres, `image` para el avatar y `href` o `to` para enlazarlo.",
+		"en": "Who signs it: its `name` and, if you want, `image` for the avatar and `href` or `to` to link it."
 	},
 	"readingMinutes": {
-		"es": "Minutos de lectura.",
-		"en": "Reading minutes."
+		"es": "Minutos de lectura, que se escriben en la frase de los mensajes de UI.",
+		"en": "Minutes of reading, written in the sentence of the UI messages."
 	},
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",

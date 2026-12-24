@@ -2,14 +2,14 @@
 	"button": {
 		"title": "Button",
 		"description": "Acciones con variantes, tamaños, carga y enlaces.",
-		"intro": "<code>UIButton</code> es la acción principal de la interfaz: ejecuta algo, abre una URL o navega a una ruta, y en los tres casos tiene el mismo aspecto. Elige el elemento correcto por ti (<code>button</code>, <code>a</code> o un enlace de Meeko) y comparte receta de tema con <link>UIIconButton</link> y <copy>UICopyButton</copy>.",
+		"intro": "<code>UIButton</code> es la acción principal de la interfaz: ejecuta algo, abre una URL o navega a una ruta, y en los tres casos tiene el mismo aspecto. Elige el elemento correcto por ti (<code>button</code>, <code>a</code> o un enlace de Meeko) y comparte aspecto con <link>UIIconButton</link> y <copy>UICopyButton</copy>.",
 		"usage": {
 			"title": "Uso",
 			"changes": "Cambios en este ejemplo: {count}"
 		},
 		"appearance": {
 			"title": "Apariencia",
-			"intro": "El aspecto combina un tratamiento, <code>variant</code> (<code>solid</code>, <code>soft</code>, <code>surface</code>, <code>outline</code>, <code>subtle</code>, <code>ghost</code> o <code>link</code>), con un color semántico, <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> o <code>danger</code>). Sin ellos es <code>solid</code> y <code>primary</code>. <code>size</code> va de <code>xs</code> a <code>xl</code>, <code>radius</code> de <code>none</code> a <code>full</code>, y <code>width=\"full\"</code> y <code>elevation</code> completan el catálogo. Es la receta <code>buttonTheme</code> de <code>@meekojs/ui/theme</code>: tu <code>class</code> se fusiona con Tailwind Merge y gana a la utilidad de la receta que fija la misma propiedad."
+			"intro": "El aspecto combina un tratamiento, <code>variant</code> (<code>solid</code>, <code>soft</code>, <code>surface</code>, <code>outline</code>, <code>subtle</code>, <code>ghost</code> o <code>link</code>), con un color semántico, <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> o <code>danger</code>). Sin ellos es <code>solid</code> y <code>primary</code>. <code>size</code> va de <code>xs</code> a <code>xl</code>, <code>radius</code> de <code>none</code> a <code>full</code>, y <code>width=\"full\"</code> y <code>elevation</code> completan el catálogo. Tu <code>class</code> gana siempre al estilo del componente."
 		},
 		"kinds": {
 			"title": "Ruta, enlace o botón",

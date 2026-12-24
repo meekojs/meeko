@@ -8,20 +8,20 @@
 		"en": "An already highlighted `<pre>`, instead of painting `code`."
 	},
 	"label": {
-		"es": "Título del bloque.",
-		"en": "Title of the block."
+		"es": "Título del bloque, en la cabecera; también nombra el `<pre>` que se pinta desde `code`.",
+		"en": "Title of the block, in the header; it also names the `<pre>` that is painted from `code`."
 	},
 	"lang": {
-		"es": "Lenguaje, junto al título.",
-		"en": "Language, next to the title."
+		"es": "Nombre del lenguaje que se escribe en la cabecera; no resalta el código.",
+		"en": "Name of the language written in the header; it does not highlight the code."
 	},
 	"verdict": {
 		"es": "Veredicto del ejemplo.",
 		"en": "Verdict of the example."
 	},
 	"verdictLabel": {
-		"es": "Texto del veredicto.",
-		"en": "Text of the verdict."
+		"es": "Texto del veredicto, en lugar del de los mensajes de UI.",
+		"en": "Text of the verdict, instead of the one of the UI messages."
 	},
 	"mode": {
 		"es": "Presentación; `\"code\"` por defecto.",
@@ -32,20 +32,20 @@
 		"en": "Shows the copy button; by default, except in `mode=\"log\"`."
 	},
 	"copyLabel": {
-		"es": "Texto del botón de copiar.",
-		"en": "Text of the copy button."
+		"es": "Texto del botón antes de copiar, en lugar del de los mensajes de UI.",
+		"en": "Text of the button before copying, instead of the one of the UI messages."
 	},
 	"copyAriaLabel": {
 		"es": "Nombre accesible del botón de copiar, si el texto visible no basta.",
 		"en": "Accessible name of the copy button, if the visible text is not enough."
 	},
 	"copiedLabel": {
-		"es": "Texto tras copiar.",
-		"en": "Text after copying."
+		"es": "Texto del botón y del aviso cuando se ha copiado.",
+		"en": "Text of the button and of the notice once it is copied."
 	},
 	"copyFailedLabel": {
-		"es": "Texto si la copia falla.",
-		"en": "Text if the copy fails."
+		"es": "Texto del botón y del aviso si la copia falla.",
+		"en": "Text of the button and of the notice if the copy fails."
 	},
 	"uiLang": {
 		"es": "Idioma del botón de copiar y de su aviso, si no es el del documento.",

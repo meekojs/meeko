@@ -22,6 +22,6 @@
 			"title": "Accesibilidad",
 			"text": "El aviso es un <code>role=\"alert\"</code>, así que un lector de pantalla lo anuncia al aparecer. Cada línea es un enlace real al <code>id</code> del campo: funciona también en la página que pinta el servidor sin JavaScript, y con él lleva el foco al control, o al primer radio de un grupo. Con <code>focusInvalid</code>, <code>useForm</code> lleva además el foco al primer campo con error. El título por defecto es el mensaje <code>formErrors.title</code> de <code>ui.messages</code>."
 		},
-		"types": "Los tipos <code>UIFormErrorsProps</code> y <code>UIErrorsForm</code> se exportan desde <code>@meekojs/ui/runtime</code> y la receta <code>formErrorsTheme</code>, desde <code>@meekojs/ui/theme</code>. Su <code>class</code> y sus slots por aplicación están en <code>ui.defaults.formErrors</code>."
+		"types": "Los tipos <code>UIFormErrorsProps</code> y <code>UIErrorsForm</code> se exportan desde <code>@meekojs/ui/runtime</code>. Su <code>class</code> y sus partes por aplicación están en <code>ui.defaults.formErrors</code>."
 	}
 }

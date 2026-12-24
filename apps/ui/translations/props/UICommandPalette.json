@@ -44,20 +44,16 @@
 		"en": "`name` of the field."
 	},
 	"trigger": {
-		"es": "Con `false`, no pinta el botón que abre la paleta: se abre con el modelo o con el teclado.",
-		"en": "With `false`, the button that opens the palette is not painted: it opens with the model or the keyboard."
+		"es": "Con `false`, no pinta el botón que abre la paleta: se abre con el modelo o con el teclado. `true` por defecto.",
+		"en": "With `false`, the button that opens the palette is not painted: it opens with the model or the keyboard. `true` by default."
 	},
 	"shortcut": {
-		"es": "Con `false`, ni `Ctrl` o `⌘` + `K` ni `/` abren la paleta.",
-		"en": "With `false`, neither `Ctrl` or `⌘` + `K` nor `/` open the palette."
+		"es": "Con `false`, ni `Ctrl` o `⌘` + `K` ni `/` abren la paleta. `true` por defecto.",
+		"en": "With `false`, neither `Ctrl` or `⌘` + `K` nor `/` open the palette. `true` by default."
 	},
 	"class": {
 		"es": "Clases del diálogo.",
 		"en": "Classes of the dialog."
-	},
-	"triggerClass": {
-		"es": "Nombre anterior de `ui.trigger`: clases del botón que abre la paleta, que se suman a las de `ui.trigger`.",
-		"en": "Former name of `ui.trigger`: classes of the button that opens the palette, added to those of `ui.trigger`."
 	},
 	"surface": {
 		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el diálogo es un sólido de ese color, con el texto que más contraste le da, y lo que lleva dentro toma colores derivados de él, en lugar de los de la superficie elevada. Va en `--ui-surface-source`, con la clase `ui-surface`.",

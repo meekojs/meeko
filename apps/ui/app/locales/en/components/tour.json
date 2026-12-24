@@ -35,7 +35,7 @@
 		},
 		"theme": {
 			"title": "Customization",
-			"intro": "<code>ui</code> adds classes to the slots <code>base</code>, <code>highlight</code>, <code>panel</code>, <code>title</code>, <code>description</code>, <code>footer</code>, <code>progress</code> and <code>actions</code>; <code>ui.defaults.tour</code> gives them to all its instances. The width of the panel is <code>--ui-tour-width</code> and the texts of the buttons, <code>tour</code> of <code>ui.messages</code>. Available since <code>2.1</code>."
+			"intro": "<code>ui</code> adds classes to the parts <code>base</code>, <code>highlight</code>, <code>panel</code>, <code>title</code>, <code>description</code>, <code>footer</code>, <code>progress</code> and <code>actions</code>; <code>ui.defaults.tour</code> gives them to all its instances. The width of the panel is <code>--ui-tour-width</code> and the texts of the buttons, <code>tour</code> of <code>ui.messages</code>. Available since <code>2.1</code>."
 		},
 		"a11y": {
 			"title": "Accessibility",

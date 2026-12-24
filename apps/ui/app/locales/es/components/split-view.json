@@ -24,7 +24,7 @@
 		},
 		"columns": {
 			"title": "Columnas y espacio",
-			"text": "<code>columns</code> reparte el ancho desde <code>lg</code>: <code>list-narrow</code> (por defecto), <code>balanced</code> o <code>list-wide</code>. Ningún panel baja de su mínimo, <code>--ui-split-view-list-min-width</code> y <code>--ui-split-view-detail-min-width</code>; para otro reparto, pasa tus columnas en <code>ui.body</code>, que ganan a las de la receta. <code>padding</code> (<code>sm</code>, <code>md</code> o <code>lg</code>) es el de la card y fija <code>--card-padding</code>, el espacio de las cabeceras, el cuerpo del detalle y el pie; las filas de la lista llegan a los bordes. Con <code>ui.detailBody</code> en <code>p-0</code> el detalle pinta su propio relleno."
+			"text": "<code>columns</code> reparte el ancho desde <code>lg</code>: <code>list-narrow</code> (por defecto), <code>balanced</code> o <code>list-wide</code>. Ningún panel baja de su mínimo, <code>--ui-split-view-list-min-width</code> y <code>--ui-split-view-detail-min-width</code>; para otro reparto, pasa tus columnas en <code>ui.body</code>, que ganan a las del componente. <code>padding</code> (<code>sm</code>, <code>md</code> o <code>lg</code>) es el de la card y fija <code>--card-padding</code>, el espacio de las cabeceras, el cuerpo del detalle y el pie; las filas de la lista llegan a los bordes. Con <code>ui.detailBody</code> en <code>p-0</code> el detalle pinta su propio relleno."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

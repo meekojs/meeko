@@ -8,12 +8,12 @@
 		"en": "Help text under the legend; in a `<fieldset>` it is linked with `aria-describedby`."
 	},
 	"hideLegend": {
-		"es": "Oculta visualmente la leyenda; sigue nombrando el grupo para las tecnologías de apoyo.",
-		"en": "Visually hides the legend; it still names the group for assistive technologies."
+		"es": "Oculta visualmente la leyenda; sigue nombrando el grupo para las tecnologías de apoyo; `false` por defecto.",
+		"en": "Visually hides the legend; it still names the group for assistive technologies; `false` by default."
 	},
 	"columns": {
-		"es": "Columnas de la rejilla de campos: `1`, `2` (desde `sm`) o `3` (dos desde `sm` y tres desde `lg`); un hijo ocupa dos con `sm:col-span-2`. Acepta número o cadena, como `columns` de `<UIDescriptionList>`; `\"1\"` por defecto, y siempre con `layout=\"horizontal\"`.",
-		"en": "Columns of the grid of fields: `1`, `2` (from `sm`) or `3` (two from `sm` and three from `lg`); a child takes two with `sm:col-span-2`. It accepts a number or a string, like `columns` of `<UIDescriptionList>`; `\"1\"` by default, and always with `layout=\"horizontal\"`."
+		"es": "Columnas de la rejilla de campos: `1`, `2` (desde 40rem) o `3` (dos desde 40rem y tres desde 64rem); para que un hijo ocupe dos, dale `grid-column: span 2` desde 40rem. Acepta número o cadena, como `columns` de `<UIDescriptionList>`; `\"1\"` por defecto, y siempre con `layout=\"horizontal\"`.",
+		"en": "Columns of the grid of fields: `1`, `2` (from 40rem) or `3` (two from 40rem and three from 64rem); for a child to take two, give it `grid-column: span 2` from 40rem. It accepts a number or a string, like `columns` of `<UIDescriptionList>`; `\"1\"` by default, and always with `layout=\"horizontal\"`."
 	},
 	"gap": {
 		"es": "Separación entre la cabecera, los campos y el pie: `sm`, `md` o `lg`; `\"md\"` por defecto.",

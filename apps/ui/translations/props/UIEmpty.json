@@ -1,11 +1,11 @@
 {
 	"title": {
-		"es": "Título; usa los mensajes de UI por defecto.",
-		"en": "Title; it uses the default UI messages."
+		"es": "Título del estado vacío; sin él, el de los mensajes de UI («no hay resultados»).",
+		"en": "Title of the empty state; without it, the one of the UI messages (“no results”)."
 	},
 	"description": {
-		"es": "Ayuda para continuar.",
-		"en": "Help to continue."
+		"es": "Segunda línea: por qué está vacío o cómo continuar.",
+		"en": "Second line: why it is empty or how to continue."
 	},
 	"layout": {
 		"es": "Disposición: dentro del contenido (`inline`, por defecto) o como panel (`panel`).",

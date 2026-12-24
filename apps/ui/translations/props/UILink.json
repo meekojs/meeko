@@ -1,7 +1,7 @@
 {
 	"href": {
-		"es": "URL de destino.",
-		"en": "Destination URL."
+		"es": "La URL del enlace, interna o externa.",
+		"en": "The URL of the link, internal or external."
 	},
 	"to": {
 		"es": "Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`.",
@@ -56,16 +56,12 @@
 		"en": "Shadow, from `none` to `2xl`."
 	},
 	"class": {
-		"es": "Clases adicionales, fusionadas tras las de la receta: ganan en un conflicto.",
-		"en": "Additional classes, merged after those of the recipe: they win in a conflict."
+		"es": "Clases adicionales del elemento: ganan a las del componente, que van en capas de CSS.",
+		"en": "Additional classes of the element: they win over those of the component, which are in CSS layers."
 	},
 	"label": {
 		"es": "Nombre accesible cuando el contenido visible no basta; equivale a `aria-label`.",
 		"en": "Accessible name when the visible content is not enough; the same as `aria-label`."
-	},
-	"ariaLabel": {
-		"es": "Nombre anterior de `label`; `label` gana.",
-		"en": "Former name of `label`; `label` wins."
 	},
 	"prefetch": {
 		"es": "Precarga los datos de la ruta al pasar el puntero por el enlace (`data-meeko-prefetch=\"data\"`), para que el clic los use sin esperar. Sólo con `to`, o con un `href` que sea una ruta de la aplicación; sin él, el enlace precarga sólo el código de la ruta.",

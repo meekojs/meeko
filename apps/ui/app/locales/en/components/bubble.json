@@ -10,7 +10,7 @@
 		},
 		"variants": {
 			"title": "Variants",
-			"text": "<code>default</code> is a neutral fill with a border; <code>primary</code>, a solid of the main color for your own messages; <code>soft</code> and <code>danger</code>, soft fills; <code>outline</code>, only the border, and <code>ghost</code>, neither fill nor border, like the reply of an assistant. A bubble with a color is a surface: its text and links take the colors of the context and keep their contrast, also inside <code>primary</code>. The recipe is <code>bubbleTheme</code> of <code>@meekojs/ui/theme</code> and <code>ui</code> adds classes to its slots: <code>base</code>, <code>content</code>, <code>toggle</code> and <code>reactions</code>. The maximum width is <code>--ui-bubble-max-width</code>."
+			"text": "<code>default</code> is a neutral fill with a border; <code>primary</code>, a solid of the main color for your own messages; <code>soft</code> and <code>danger</code>, soft fills; <code>outline</code>, only the border, and <code>ghost</code>, neither fill nor border, like the reply of an assistant. A bubble with a color is a surface: its text and links take the colors of the context and keep their contrast, also inside <code>primary</code>. <code>ui</code> adds classes to its parts: <code>base</code>, <code>content</code>, <code>toggle</code> and <code>reactions</code>. The maximum width is <code>--ui-bubble-max-width</code>."
 		},
 		"group": {
 			"title": "Bubbles in a row",

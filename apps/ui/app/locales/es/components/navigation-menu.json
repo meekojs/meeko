@@ -28,7 +28,7 @@
 		},
 		"header": {
 			"title": "Con UIHeader y en pantallas estrechas",
-			"text": "Un panel con tres columnas no cabe en un móvil, así que debajo de <code>tablet</code> se oculta la barra y se deja el menú propio de <header>UIHeader</header>. Pon <code>UINavigationMenu</code> en el snippet <code>nav</code>, con <code>class=\"max-tablet:hidden\"</code>, y pasa a <code>items</code> del encabezado la lista plana de los mismos enlaces: el menú del móvil los muestra, y los paneles de la barra, que quedan ocultos, no estorban. Reducir la ventana de este ejemplo lo comprueba.",
+			"text": "Un panel con tres columnas no cabe en un móvil, así que debajo de <code>tablet</code> se oculta la barra y se deja el menú propio de <header>UIHeader</header>. Pon <code>UINavigationMenu</code> en el snippet <code>nav</code>, con una clase que la oculte ahí (<code>max-tablet:hidden</code> con Tailwind), y pasa a <code>items</code> del encabezado la lista plana de los mismos enlaces: el menú del móvil los muestra, y los paneles de la barra, que quedan ocultos, no estorban. Reducir la ventana de este ejemplo lo comprueba.",
 			"label": "Encabezado de demostración",
 			"menuLabel": "Menú del encabezado",
 			"nav": "Navegación del encabezado"

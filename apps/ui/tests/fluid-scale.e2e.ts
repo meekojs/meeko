@@ -18,7 +18,7 @@ const measure = (page: Page) =>
 	page.evaluate(() => {
 		const size = (element: Element) => Number.parseFloat(globalThis.getComputedStyle(element).fontSize)
 		const root = size(globalThis.document.documentElement)
-		const prose = globalThis.document.querySelector('.meeko-ui-prose')
+		const prose = globalThis.document.querySelector('.ui-prose')
 		const text = prose?.querySelector(':scope > p')
 		const body = globalThis.document.querySelector('main')?.parentElement?.parentElement
 		// The bar of the site header, the first <header> of the page.
@@ -83,7 +83,7 @@ test('a page title is 3xl with tight tracking at every width, in UIPageHeader an
 		await page.goto(origin + '/installation', { waitUntil: 'networkidle' })
 		await page.evaluate(() => {
 			const prose = globalThis.document.createElement('div')
-			prose.className = 'meeko-ui-prose'
+			prose.className = 'ui-prose'
 			prose.id = 'title-probe'
 			prose.innerHTML = '<h1>Título</h1>'
 			const main = globalThis.document.querySelector('main')

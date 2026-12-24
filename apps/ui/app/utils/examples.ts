@@ -1,16 +1,15 @@
 /** Ejemplos copiables. Los controles de cada página ejercitan la misma API pública. */
 export const examples = {
-	install: 'pnpm add @meekojs/ui tailwindcss',
-	styles: `@import 'tailwindcss';
-@import '@meekojs/ui';`,
+	install: 'pnpm add @meekojs/ui',
+	installTailwind: 'pnpm add tailwindcss @tailwindcss/vite',
+	tailwind: `@import 'tailwindcss';
+@import '@meekojs/ui/tailwind.css';`,
 	stylesWithoutPreflight: `/* Tailwind sin su preflight: su tema y sus utilidades, en sus capas */
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
-@import '@meekojs/ui';`,
-	hues: `@import 'tailwindcss';
-@import '@meekojs/ui';
-@import '@meekojs/ui/hues';`,
+@import '@meekojs/ui/tailwind.css';`,
+	hues: `@import '@meekojs/ui/hues';`,
 	config: `import { defineMeekoConfig } from '@meekojs/meeko/framework'
 
 export default defineMeekoConfig({
@@ -109,8 +108,6 @@ export default defineMeekoConfig({
   --ui-color-primary-9: #3b96ff;
 }`,
 	themeColor: `/* app/styles/main.css: primary toma el paso 9 de crimson; su escala se deriva de él */
-@import 'tailwindcss';
-@import '@meekojs/ui';
 @import '@meekojs/ui/hues';
 
 /* Con [data-theme] gana también al paso 9 del tema oscuro de UI */
@@ -126,7 +123,16 @@ export default defineMeekoConfig({
   color: var(--ui-color-text-soft);
   font-size: var(--ui-font-size-md);
 }`,
-	themeSlots: `<!-- class llega a la raíz; ui, a cada parte por el nombre de su slot -->
+	themeFonts: `export default defineMeekoConfig({
+  modules: ['@meekojs/ui'],
+  ui: {
+    fonts: {
+      sans: '@fontsource-variable/open-sans',
+      mono: '@fontsource-variable/jetbrains-mono',
+    },
+  },
+})`,
+	themeSlots: `<!-- class llega a la raíz; ui, a cada parte por su nombre -->
 <UICard title="Plan Pro" class="pricing-card"
   bind:ui="{ header: 'pricing-header', title: 'pricing-title' }">
   <p>Todo lo del plan básico, sin límites.</p>

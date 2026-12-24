@@ -1,27 +1,27 @@
 {
 	"label": {
-		"es": "Etiqueta visible.",
-		"en": "Visible label."
+		"es": "Texto de la etiqueta del control.",
+		"en": "Text of the label of the control."
 	},
 	"description": {
-		"es": "Descripción del campo.",
-		"en": "Description of the field."
+		"es": "Explicación debajo del control; mientras hay un error, no se muestra.",
+		"en": "Explanation under the control; it is not shown while there is an error."
 	},
 	"hint": {
 		"es": "Ayuda adicional, conservada al mostrar un error.",
 		"en": "Additional help, kept when an error is shown."
 	},
 	"counter": {
-		"es": "Contador presentado por la aplicación.",
-		"en": "Counter painted by the application."
+		"es": "Contador que calcula la aplicación, como `10/200`, junto a `hint`.",
+		"en": "Counter that the application computes, such as `10/200`, next to `hint`."
 	},
 	"error": {
 		"es": "Mensaje de validación; gana al de `field`.",
 		"en": "Validation message; it wins over the one of `field`."
 	},
 	"required": {
-		"es": "Indicación visual de obligatoriedad.",
-		"en": "Visual indication that the field is required."
+		"es": "Pinta el asterisco de obligatorio en la etiqueta; no valida ni marca el control.",
+		"en": "Paints the asterisk of a required field in the label; it neither validates nor marks the control."
 	},
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",

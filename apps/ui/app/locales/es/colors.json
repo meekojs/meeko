@@ -25,7 +25,7 @@
 			"context": "3. Contextuales",
 			"contextText": "Lo que declara cada superficie para su contenido: el fondo, el texto, los bordes, el foco y la escala del acento. Los heredan los descendientes.",
 			"component": "4. De componente",
-			"componentText": "El tono local de un control, `tone-primary`, `tone-auto`…, y los tokens propios de un componente."
+			"componentText": "El tono local de un control, `ui-tone-primary`, `ui-tone-auto`…, y los tokens propios de un componente."
 		},
 		"tokens": {
 			"title": "Los tokens contextuales",

@@ -35,7 +35,7 @@
 		"a11y": {
 			"title": "Accesibilidad",
 			"text": "El gráfico es una imagen (<code>role=\"img\"</code>) cuyo nombre lo resume: el tipo, las series, cuántas categorías hay y el rango de valores (o el total, en uno circular), en el idioma del documento; <code>label</code> lo sustituye. Debajo, «Ver datos» despliega la tabla con todos los valores, que es la forma de leerlos con un lector de pantalla. Al hidratar, el gráfico entra en el orden de Tab: las flechas, Inicio y Fin recorren las categorías, Escape oculta el tooltip y una región en vivo lee los valores. La entrada se anima sólo sin <code>prefers-reduced-motion</code>.",
-			"messages": "Los textos del resumen y de la tabla están en <code>chart</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>). El tipo <code>UIChartProps</code> se exporta desde <code>@meekojs/ui/runtime</code> y la receta <code>chartTheme</code>, desde <code>@meekojs/ui/theme</code>."
+			"messages": "Los textos del resumen y de la tabla están en <code>chart</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>). El tipo <code>UIChartProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
 		},
 		"demo": {
 			"revenue": "Ingresos",

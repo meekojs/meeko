@@ -8,16 +8,16 @@
 		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`, the accent of the surface it is on; `\"neutral\"` by default."
 	},
 	"title": {
-		"es": "Título visible.",
-		"en": "Visible title."
+		"es": "Título visible, sobre la descripción.",
+		"en": "Visible title, above the description."
 	},
 	"description": {
 		"es": "Contenido breve del aviso.",
 		"en": "Short content of the notice."
 	},
 	"icon": {
-		"es": "Snippet de icono decorativo, sin depender de una biblioteca.",
-		"en": "Decorative icon snippet, without depending on a library."
+		"es": "Icono decorativo delante del texto, como snippet, sin depender de una biblioteca; si además hay un snippet `icon`, gana el snippet.",
+		"en": "Decorative icon before the text, as a snippet, without depending on a library; if there is also an `icon` snippet, the snippet wins."
 	},
 	"dismiss": {
 		"es": "Permite cerrar el aviso y emite `dismiss`.",
@@ -44,8 +44,8 @@
 		"en": "The other attributes, such as `lang` or `dir`, reach the root."
 	},
 	"surface": {
-		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el aviso es un sólido de ese color, con el texto que más contraste le da. Gana a `variant` y `color`, que no pintan el fondo. Va en `--ui-surface-source`: el aviso se pinta como `variant=\"solid\"` con el tono `tone-custom`.",
-		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the alert is a solid of that color, with the text that contrasts with it most. It wins over `variant` and `color`, which do not paint the background. It goes in `--ui-surface-source`: the alert paints as `variant=\"solid\"` with the `tone-custom` tone."
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): el aviso es un sólido de ese color, con el texto que más contraste le da. Gana a `variant` y `color`, que no pintan el fondo. Va en `--ui-surface-source`: el aviso se pinta como `variant=\"solid\"` con el tono `ui-tone-custom`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the alert is a solid of that color, with the text that contrasts with it most. It wins over `variant` and `color`, which do not paint the background. It goes in `--ui-surface-source`: the alert paints as `variant=\"solid\"` with the `ui-tone-custom` tone."
 	},
 	"layout": {
 		"es": "Disposición: `box`, una caja con borde y esquinas redondeadas, o `banner`, una franja de lado a lado con sólo el borde inferior, cuyo contenido (icono, texto y cierre) va en un contenedor del ancho de la página (`ui.container`); `\"box\"` por defecto.",

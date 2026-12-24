@@ -41,6 +41,6 @@
 			"title": "Accesibilidad y teclado",
 			"text": "La etiqueta de <code>UIField</code> nombra el selector y su valor en texto se lee junto a ella. Las muestras son un grupo de botones de radio nativos con nombre (<code>colorInput.swatches</code> en <code>ui.messages</code>, o <code>swatchesLabel</code>) y cada una se llama como su <code>label</code>, o como su valor si no lo tiene. La muestra elegida no depende del color: la marca una línea alrededor, que sigue visible con los colores forzados. El botón se llama «Quitar el color» (<code>colorInput.clear</code> o <code>clearLabel</code>) y devuelve el foco al selector. No hay canal alfa."
 		},
-		"types": "El tipo <code>UIColorInputProps</code> se exporta desde <code>@meekojs/ui/runtime</code> y la receta <code>colorInputTheme</code>, desde <code>@meekojs/ui/theme</code>. Su <code>class</code>, sus slots y su tamaño por aplicación están en <code>ui.defaults.colorInput</code>."
+		"types": "El tipo <code>UIColorInputProps</code> se exporta desde <code>@meekojs/ui/runtime</code>. Su <code>class</code>, sus partes y su tamaño por aplicación están en <code>ui.defaults.colorInput</code>."
 	}
 }
