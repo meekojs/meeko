@@ -65,12 +65,13 @@ test('a check in memory fails when its compiler dies, instead of waiting for it 
 	const { spawn } = childProcess
 	childProcess.spawn = ((...args: Parameters<typeof spawn>) => {
 		const child = spawn(...args)
-		const write = child.stdin!.write.bind(child.stdin) as (...chunk: unknown[]) => boolean
-		child.stdin!.write = ((...chunk: unknown[]) => {
+		const stdin = child.stdin!
+		const write = stdin.write.bind(stdin) as (...chunk: unknown[]) => boolean
+		stdin.write = ((...chunk: unknown[]) => {
 			const written = write(...chunk)
 			child.kill('SIGKILL')
 			return written
-		}) as typeof child.stdin.write
+		}) as typeof stdin.write
 		return child
 	}) as typeof spawn
 	try {
