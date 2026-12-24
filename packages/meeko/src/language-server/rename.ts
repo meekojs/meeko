@@ -15,7 +15,7 @@ import type { MeekoProject } from './project'
 
 import { componentNamePart } from '../autoimports/registry'
 import { parseSfc } from '../compiler/parser/sfc'
-import { componentNames, componentUses, programFiles, resolveSpecifier, writtenSpecifiers } from './component-uses'
+import { componentNames, componentUses, programFiles, resolveSpecifier, valueSymbol, writtenSpecifiers } from './component-uses'
 import { documentEdits, fileMoveChanges, mentions, textEdits } from './file-rename'
 import { t } from './l10n'
 import { declaredOffset, declaredRange, locationOf, sourceRange, toRange } from './locations'
@@ -72,11 +72,6 @@ function identifierAt(position: ProgramPosition): ts.Identifier | undefined {
 	return undefined
 }
 
-/** El símbolo de un identificador; en `{ greet }`, el del valor y no el de la propiedad. */
-function symbolOf(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol | undefined {
-	return ts.isShorthandPropertyAssignment(node.parent) ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node)
-}
-
 /** Si un tramo del programa no está en el texto del archivo: lo escribe Meeko, como un autoimport. */
 function generated(scope: RenameScope, fileName: string, { start, length }: ts.TextSpan): boolean {
 	const virtual = scope.project.virtualEntry(fileName)
@@ -113,7 +108,7 @@ function targetAt(position: ProgramPosition): Target {
 	const { project } = position
 	const node = identifierAt(position)
 	const checker = project.service.getProgram()?.getTypeChecker()
-	const symbol = node && checker && symbolOf(checker, node)
+	const symbol = node && checker && valueSymbol(checker, node)
 	if (!node || !symbol) return { kind: 'symbol', symbol: undefined, origin: undefined, starts: [position] }
 	const origin = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
 	const local: SymbolTarget = { kind: 'symbol', symbol, origin, starts: [position] }

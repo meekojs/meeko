@@ -314,6 +314,28 @@ test('a search does not change the program that gives the diagnostics', async ()
 	}
 })
 
+test('looking for the uses of a component does not search the program again for each file', async () => {
+	const pages = Object.fromEntries([1, 2, 3].map((page) => [`app/pages/page-${page}.meeko`, home]))
+	const opened = await languageProject('uses-', { ...project, ...pages })
+	try {
+		const context = await opened.open('app/pages/index.meeko')
+		const { service } = opened.project
+		let searches = 0
+		for (const method of ['findReferences', 'findRenameLocations'] as const) {
+			const search = service[method].bind(service) as (...parameters: unknown[]) => never
+			service[method] = (...parameters: unknown[]) => {
+				searches++
+				return search(...parameters)
+			}
+		}
+		// The file, two tags in each of the four pages, and the import and its two tags.
+		assert.equal(references(context, context.at('UserCard', 1), true)?.length, 1 + 2 * 4 + 3)
+		assert.equal(searches, 0)
+	} finally {
+		await opened.dispose()
+	}
+})
+
 test('a module that no component reaches is renamed too, without a tsconfig that lists it', async () => {
 	await withClient({ ...project, 'tsconfig.json': '{ "files": [], "references": [] }\n' }, async (client) => {
 		const renamed = client.apply(await renameAt(client, 'app/pages/index.meeko', 'greet("Ada")', 'salute'))

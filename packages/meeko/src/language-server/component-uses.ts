@@ -168,6 +168,13 @@ function registryName(checker: ts.TypeChecker | undefined, node: ts.StringLitera
 	return checker?.getContextualType(node)?.aliasSymbol?.name === 'ComponentName'
 }
 
+/** El símbolo del valor que nombra un identificador: en `{ greet }` y en `export { greet }`, no el de la propiedad ni el del export. */
+export function valueSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol | undefined {
+	const { parent } = node
+	if (ts.isShorthandPropertyAssignment(parent)) return checker.getShorthandAssignmentValueSymbol(parent)
+	return ts.isExportSpecifier(parent) ? checker.getExportSpecifierLocalTargetSymbol(parent) : checker.getSymbolAtLocation(node)
+}
+
 /**
  * Todos los usos de unos componentes en el proyecto: sus etiquetas de apertura y de cierre, su
  * nombre en scripts y expresiones, los tipos que da su nombre y los imports explícitos con sus usos.
@@ -183,13 +190,14 @@ export function componentUses(project: MeekoProject, files: readonly ProgramFile
 	}
 	for (const entry of files) {
 		const { file } = entry
-		/** Every use in this file of a name that an import declares, the import included. */
+		/** The symbols of the names that the imports of this file declare for the components. */
+		const locals = new Map<ts.Symbol, UseOrigin>()
+		const localNames = new Set<string>()
 		const addLocal = (name: ts.Identifier, origin: UseOrigin): void => {
-			const locations = entry.inProgram ? (project.service.findRenameLocations(file.fileName, name.getStart(file), false, false, { providePrefixAndSuffixTextForRename: true }) ?? []) : []
-			for (const { fileName, textSpan, prefixText } of locations) {
-				const range = fileName === file.fileName ? entry.toSource(textSpan.start, textSpan.start + textSpan.length) : undefined
-				if (range) add(entry, range[0], name.text, origin, prefixText?.endsWith(': ') ? prefixText : '')
-			}
+			const symbol = entry.inProgram ? checker?.getSymbolAtLocation(name) : undefined
+			if (!symbol) return
+			locals.set(symbol, origin)
+			localNames.add(name.text)
 		}
 		for (const statement of file.statements) {
 			if (!ts.isImportDeclaration(statement) || !statement.importClause || !ts.isStringLiteral(statement.moduleSpecifier)) continue
@@ -204,8 +212,14 @@ export function componentUses(project: MeekoProject, files: readonly ProgramFile
 			if (!target || !wanted.has(pathKey(target.file))) continue
 			for (const local of [name, namespace, ...elements.filter((element) => element.propertyName?.text === 'default').map((element) => element.name)]) if (local) addLocal(local, 'import')
 		}
+		// One walk for every name: asking the service for the uses of each one searches the whole program.
 		const visit = (node: ts.Node): void => {
-			if (ts.isStringLiteralLike(node) && targets.has(node.text) && registryName(entry.inProgram ? checker : undefined, node)) {
+			if (ts.isIdentifier(node) && localNames.has(node.text)) {
+				const origin = locals.get(valueSymbol(checker!, node)!)
+				const range = origin && entry.toSource(node.getStart(file), node.getEnd())
+				// `{ UserCard }` keeps the name of the property.
+				if (range) add(entry, range[0], node.text, origin, ts.isShorthandPropertyAssignment(node.parent) ? `${node.text}: ` : '')
+			} else if (ts.isStringLiteralLike(node) && targets.has(node.text) && registryName(entry.inProgram ? checker : undefined, node)) {
 				const range = entry.toSource(node.getStart(file) + 1, node.getEnd() - 1)
 				if (range) add(entry, range[0], node.text)
 			}
