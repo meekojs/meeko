@@ -2,8 +2,11 @@ import { statSync } from 'node:fs'
 import { dirname, join, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import type { AutoImport } from '../autoimports/registry'
 import type { PathAlias } from '../compiler/aliases'
 
+import { discoverAutoImportsSync } from '../autoimports/registry'
+import { moduleAutoImports, transformTypeScriptAutoImports } from '../autoimports/typescript'
 import { matchPathAlias } from '../compiler/aliases'
 import { projectRoot } from '../compiler/project-root'
 import { resolveProjectAliasesSync } from '../framework/aliases'
@@ -85,4 +88,48 @@ export async function resolve(specifier: string, context: ResolveContext, nextRe
 		if (!file) throw error
 		return nextResolve(pathToFileURL(file).href, context)
 	}
+}
+
+/** What Node passes to a `load` hook and gets from it. */
+interface LoadResult {
+	readonly format?: string | null
+	readonly source?: string | ArrayBuffer | ArrayBufferView | null
+	readonly shortCircuit?: boolean
+}
+type NextLoad = (url: string, context?: object) => LoadResult | Promise<LoadResult>
+
+const autoImportsByRoot = new Map<string, readonly AutoImport[]>()
+
+/**
+ * The autoimports of the project at `root`, read once without running its configuration; those of its
+ * modules come from the declarations on disk. A component is left out: Node does not load `.meeko`.
+ */
+function autoImportsOf(root: string): readonly AutoImport[] {
+	let entries = autoImportsByRoot.get(root)
+	if (!entries) {
+		const known = discoverAutoImportsSync(root)
+		const names = new Set(known.map((entry) => entry.name))
+		const modules = moduleAutoImports(root, []).filter((entry) => !names.has(entry.name))
+		autoImportsByRoot.set(root, (entries = [...known, ...modules].filter((entry) => !entry.component && entry.name !== 'resolveComponent')))
+	}
+	return entries
+}
+
+/**
+ * Hook `load` de `node:test` para un proyecto Meeko: añade a los módulos TypeScript de `app/`,
+ * `server/` y `shared/` los autoimports que les da la aplicación en el servidor. Van en la primera
+ * línea, así que los errores conservan la suya.
+ */
+export async function load(url: string, context: object, nextLoad: NextLoad): Promise<LoadResult> {
+	const result = await nextLoad(url, context)
+	if (!url.startsWith('file:') || !result.source || !result.format?.startsWith('module')) return result
+	const file = fileURLToPath(url)
+	// A dependency has a root of its own, which is no project of the user; an installed layer has the project's.
+	const root = projectRoot(file)
+	if (!/\.[cm]?tsx?$/.test(file) || /[\\/]node_modules[\\/]/.test(root)) return result
+	const source = typeof result.source === 'string' ? result.source : new TextDecoder().decode(result.source)
+	const transformed = transformTypeScriptAutoImports(source, file, root, autoImportsOf(root), undefined, undefined, true)
+	if (transformed === undefined) return result
+	const imports = transformed.slice(0, transformed.length - source.length)
+	return { ...result, source: `${imports.replaceAll('\n', ' ')}${source}` }
 }

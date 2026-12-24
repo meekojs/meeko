@@ -29,6 +29,6 @@
 		{ "id": "@meekojs/meeko/devtools", "kind": "module", "audience": "tool", "since": "1.17.0", "summary": "El contrato de tipos entre el runtime y la extensión de navegador Meeko DevTools: el hook de la página y sus mensajes." },
 		{ "id": "@meekojs/meeko/vscode", "kind": "module", "audience": "tool", "since": "1.17.0", "summary": "La API de la extensión de VS Code: regiones de un componente, servidor de lenguaje y puente con el servidor de desarrollo." },
 		{ "id": "@meekojs/meeko/grammar", "kind": "module", "audience": "tool", "since": "2.0.0", "summary": "La gramática TextMate de `.meeko`, para resaltar el código en editores y documentación." },
-		{ "id": "@meekojs/meeko/test-loader", "kind": "module", "audience": "tool", "since": "2.0.0", "summary": "El cargador para `node:test` que resuelve imports sin extensión, de directorio y los alias del proyecto: `node --import @meekojs/meeko/test-loader --test`.", "guide": "tooling" }
+		{ "id": "@meekojs/meeko/test-loader", "kind": "module", "audience": "tool", "since": "2.0.0", "summary": "El cargador para `node:test` que resuelve imports sin extensión, de directorio y los alias del proyecto, y añade sus autoimports: `node --import @meekojs/meeko/test-loader --test`.", "guide": "tooling" }
 	]
 }

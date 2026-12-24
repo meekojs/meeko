@@ -17,7 +17,7 @@ No ejecutes la suite completa de un paquete, `bun run test`, `bun run verify`, `
 - Se escriben con `node:test` y `node:assert`, nunca con `bun:test`: las ejecuta `bun test`, y las del núcleo también Node. Las pruebas unitarias se llaman `*.test.ts`; los escenarios de navegador, `*.e2e.ts`.
 - Añade regresiones de comportamiento: un error corregido lleva la prueba que lo reproduce.
 - Un cambio del compilador cubre SSR, hidratación, actualizaciones y liberación de recursos cuando corresponda.
-- Un proyecto Meeko con `node:test` usa `node --import @meekojs/meeko/test-loader --test <archivos>`: resuelve imports sin extensión, de directorio y los alias del proyecto (código en `packages/meeko/src/test-loader/`).
+- Un proyecto Meeko con `node:test` usa `node --import @meekojs/meeko/test-loader --test <archivos>`: resuelve imports sin extensión, de directorio y los alias del proyecto, y añade los autoimports a los módulos de `app/`, `server/` y `shared/` (código en `packages/meeko/src/test-loader/`).
 - Una prueba que lanza otro proceso con `process.execPath` lo lanza en el runtime que ejecuta las pruebas. Si necesita Node, usa `nodeCommand` de `packages/meeko/tests/helpers/node-command.ts`.
 - `bun test` no cuenta las subpruebas de `t.test`, pero las ejecuta y su fallo hace fallar la prueba.
 - Siguen en Node los E2E, porque Playwright no admite Bun, y la conformidad de workerd, porque Wrangler tampoco.
