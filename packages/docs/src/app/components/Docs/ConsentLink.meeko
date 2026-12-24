@@ -17,7 +17,7 @@
 
 <template>
 	<button
-		if:when="mounted.value && clarityLoaded()"
+		if="mounted.value && clarityLoaded()"
 		type="button"
 		class="ui-footer__link ui-focus-ring docs-consent-link"
 		bind:aria-expanded="consentOpen.value ? 'true' : 'false'"

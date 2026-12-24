@@ -116,7 +116,7 @@
 				d="M18 35.7L44.3 50.9"
 			/>
 			<text
-				if:when="props.note"
+				if="props.note"
 				x="-66"
 				y="104"
 				text-anchor="middle"

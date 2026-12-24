@@ -28,11 +28,11 @@
 		bind:aria-busy="props.job?.status === 'running' ? 'true' : undefined"
 	>
 		<UIEmpty
-			if:when="!props.job"
+			if="!props.job"
 			bind:title="props.empty"
 		/>
 		<header
-			if:when="props.job"
+			if="props.job"
 			class="dash-row"
 		>
 			<h3
@@ -51,21 +51,21 @@
 			</span>
 		</header>
 		<p
-			if:when="props.job"
+			if="props.job"
 			class="dash-meta"
 		>
 			{t('job.started', { date: format.date(props.job?.startedAt) })}
-			<span if:when="props.job?.finishedAt">· {props.job ? format.duration(props.job.startedAt, props.job.finishedAt) : ''}</span>
-			<span if:when="props.job?.exitCode !== null && props.job?.exitCode !== undefined && props.job?.exitCode !== 0">· {t('job.exitCode', { code: String(props.job?.exitCode) })}</span>
+			<span if="props.job?.finishedAt">· {props.job ? format.duration(props.job.startedAt, props.job.finishedAt) : ''}</span>
+			<span if="props.job?.exitCode !== null && props.job?.exitCode !== undefined && props.job?.exitCode !== 0">· {t('job.exitCode', { code: String(props.job?.exitCode) })}</span>
 		</p>
 		<p
-			if:when="summary.value"
+			if="summary.value"
 			class="dash-text"
 		>
 			{summary.value}
 		</p>
 		<UICodeBlock
-			if:when="props.job"
+			if="props.job"
 			mode="log"
 			bind:code="log.value"
 			bind:label="props.job ? t('job.output', { job: t(`labels.job.${props.job.kind}`).toLocaleLowerCase(i18n.locale) }) : t('job.outputFallback')"

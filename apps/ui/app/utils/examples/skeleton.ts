@@ -6,10 +6,10 @@ export const skeletonExamples = {
 
 <template>
   <UISkeleton
-    if:when="loading.value"
+    if="loading.value"
     bind:lines="3"
     bind:widths="['full', 'long', 'short']" />
-  <p if:when="!loading.value">Ya ha llegado el contenido.</p>
+  <p if="!loading.value">Ya ha llegado el contenido.</p>
 </template>`,
 	height: `<script lang="ts">
   const loading = signal(true)
@@ -19,8 +19,8 @@ export const skeletonExamples = {
   <!-- Mide lo mismo que la línea de texto que sustituye: no se mueve nada al llegar el dato. -->
   <div class="grid gap-1 text-sm">
     <div class="text-ui-muted">Estado del pedido</div>
-    <UISkeleton if:when="loading.value" shape="line" class="w-40" />
-    <div if:when="!loading.value">Ya ha llegado el contenido.</div>
+    <UISkeleton if="loading.value" shape="line" class="w-40" />
+    <div if="!loading.value">Ya ha llegado el contenido.</div>
     <div>Gracias por tu compra.</div>
   </div>
 
@@ -43,10 +43,10 @@ export const skeletonEnglishExamples = {
 
 <template>
   <UISkeleton
-    if:when="loading.value"
+    if="loading.value"
     bind:lines="3"
     bind:widths="['full', 'long', 'short']" />
-  <p if:when="!loading.value">The content has arrived.</p>
+  <p if="!loading.value">The content has arrived.</p>
 </template>`,
 	height: `<script lang="ts">
   const loading = signal(true)
@@ -56,8 +56,8 @@ export const skeletonEnglishExamples = {
   <!-- It is as tall as the line of text it replaces: nothing moves when the data arrives. -->
   <div class="grid gap-1 text-sm">
     <div class="text-ui-muted">Order status</div>
-    <UISkeleton if:when="loading.value" shape="line" class="w-40" />
-    <div if:when="!loading.value">The content has arrived.</div>
+    <UISkeleton if="loading.value" shape="line" class="w-40" />
+    <div if="!loading.value">The content has arrived.</div>
     <div>Thank you for your purchase.</div>
   </div>
 

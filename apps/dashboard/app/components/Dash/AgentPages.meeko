@@ -23,13 +23,13 @@
 				<code>{draft.file}</code>
 			</a>
 			<UIBadge
-				if:when="draft.overdue"
+				if="draft.overdue"
 				color="warning"
 			>
 				{t('agentDrafts.since', { date: format.date(draft.since) })}
 			</UIBadge>
 			<span
-				if:when="!draft.overdue"
+				if="!draft.overdue"
 				class="dash-soft"
 			>
 				{t('agentDrafts.since', { date: format.date(draft.since) })}

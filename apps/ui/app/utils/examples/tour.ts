@@ -20,7 +20,7 @@ export const tourExamples = {
 	content: `<UITour model="open" bind:items="items">
   <snippet name="step" params="item, index">
     <p>{item.description}</p>
-    <UIKbd if:when="index === 2">Ctrl K</UIKbd>
+    <UIKbd if="index === 2">Ctrl K</UIKbd>
   </snippet>
 </UITour>`,
 }
@@ -47,7 +47,7 @@ export const tourEnglishExamples = {
 	content: `<UITour model="open" bind:items="items">
   <snippet name="step" params="item, index">
     <p>{item.description}</p>
-    <UIKbd if:when="index === 2">Ctrl K</UIKbd>
+    <UIKbd if="index === 2">Ctrl K</UIKbd>
   </snippet>
 </UITour>`,
 }

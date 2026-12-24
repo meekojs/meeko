@@ -535,7 +535,7 @@ const mode = signal<"exact" | "prefix">("prefix");
 const inUsers = computed(() => route.isActive("/users/[id]", { params: { id: "1" }, prefix: true }) !== false);
 const links = [{ to: "/", label: "Inicio" }, { to: "/settings", label: "Ajustes" }] as const;
 </script>
-<template><nav>${nav}</nav><p if:when="inUsers.value">Usuarios</p><main><MeekoOutlet /></main></template>
+<template><nav>${nav}</nav><p if="inUsers.value">Usuarios</p><main><MeekoOutlet /></main></template>
 `
 
 test('meeko check types match of <MeekoLink> and the route and params of isActive', { timeout: 180_000 }, async () => {
@@ -635,7 +635,7 @@ const attributes = computed((): ForwardedAttributes => {
 </script>
 <template>
 	<MeekoLink
-		if:when="props.to !== undefined"
+		if="props.to !== undefined"
 		bind:to="props.to"
 		bind:params="props.params"
 		bind:search="props.search"
@@ -646,7 +646,7 @@ const attributes = computed((): ForwardedAttributes => {
 		<render snippet="snippets.default" />{props.label ?? ''}
 	</MeekoLink>
 	<component
-		if:when="props.to === undefined"
+		if="props.to === undefined"
 		is="props.href !== undefined ? 'a' : 'button'"
 		bind:class="props.class"
 		bind="attributes.value"

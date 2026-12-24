@@ -74,11 +74,11 @@
 	>
 		<DashMonitoringTabs current="errors" />
 		<DashFailure
-			if:when="!issues.ok"
+			if="!issues.ok"
 			bind:failure="issues.failure"
 		/>
 		<UICard
-			if:when="data && !data.projects.length"
+			if="data && !data.projects.length"
 			bind:title="t('monitoring.noProjects')"
 			bind:description="t('monitoring.noProjectsText')"
 		>
@@ -89,7 +89,7 @@
 			/>
 		</UICard>
 		<div
-			if:when="data && data.projects.length"
+			if="data && data.projects.length"
 			class="dash-stack"
 		>
 			<div class="dash-row">
@@ -108,7 +108,7 @@
 				bind:aria-label="t('monitoring.filter')"
 			>
 				<input
-					if:when="filter.status !== 'open'"
+					if="filter.status !== 'open'"
 					type="hidden"
 					name="status"
 					bind:value="filter.status"
@@ -168,12 +168,12 @@
 				</p>
 				<UICard>
 					<UIEmpty
-						if:when="!rows.length && !filtered && filter.status === 'open'"
+						if="!rows.length && !filtered && filter.status === 'open'"
 						bind:title="t('monitoring.emptyOpen')"
 						bind:description="t('monitoring.emptyOpenText')"
 					/>
 					<UITable
-						if:when="rows.length || filtered || filter.status !== 'open'"
+						if="rows.length || filtered || filter.status !== 'open'"
 						rowKey="actions"
 						bind:hideCaption="true"
 						bind:caption="t('monitoring.caption')"
@@ -186,7 +186,7 @@
 							params="row, column"
 						>
 							<span
-								if:when="column.key === 'name'"
+								if="column.key === 'name'"
 								class="dash-cell"
 							>
 								<a bind:href="localePath('/errors/' + row.id)">
@@ -194,21 +194,21 @@
 								</a>
 								<span class="dash-meta">{row.project} · {row.environment} · {t(`monitoring.kind.${row.kind}`)}{row.lastPath ? ' · ' + row.lastPath : ''}</span>
 							</span>
-							<span if:when="column.key === 'occurrences'">{format.number(row.occurrences)}</span>
+							<span if="column.key === 'occurrences'">{format.number(row.occurrences)}</span>
 							<UISparkline
-								if:when="column.key === 'trend'"
+								if="column.key === 'trend'"
 								color="danger"
 								bind:values="row.trend"
 								bind:label="t('monitoring.trendLabel')"
 							/>
 							<span
-								if:when="column.key === 'lastSeen'"
+								if="column.key === 'lastSeen'"
 								class="dash-nowrap"
 							>
 								{format.date(row.lastSeen)}
 							</span>
 							<UIBadge
-								if:when="column.key === 'status'"
+								if="column.key === 'status'"
 								bind:dot="true"
 								bind:color="issueTones[row.status]"
 							>
@@ -218,12 +218,12 @@
 					</UITable>
 				</UICard>
 				<nav
-					if:when="pages > 1"
+					if="pages > 1"
 					class="dash-row"
 					bind:aria-label="t('monitoring.pageOf', { page: filter.page, pages })"
 				>
 					<UILink
-						if:when="filter.page > 1"
+						if="filter.page > 1"
 						variant="outline"
 						color="neutral"
 						bind:href="listHref({ page: filter.page - 1 })"
@@ -232,7 +232,7 @@
 					</UILink>
 					<span class="dash-meta">{t('monitoring.pageOf', { page: filter.page, pages })}</span>
 					<UILink
-						if:when="filter.page < pages"
+						if="filter.page < pages"
 						variant="outline"
 						color="neutral"
 						bind:href="listHref({ page: filter.page + 1 })"

@@ -188,12 +188,12 @@
 					</div>
 					<p class="dash-meta">{t('snapshots.hint')}</p>
 					<DashFailure
-						if:when="jobFailure.value"
+						if="jobFailure.value"
 						bind:title="t('snapshots.cannotStart')"
 						bind:failure="jobFailure.value"
 					/>
 					<UIAlert
-						if:when="conflict.value"
+						if="conflict.value"
 						color="danger"
 						bind:title="t('snapshots.conflict')"
 						bind:description="conflictSummary.value ?? ''"
@@ -217,21 +217,21 @@
 
 			<UICard bind:title="t('snapshots.pending.title')">
 				<snippet
-					if:when="pending.value"
+					if="pending.value"
 					name="actions"
 				>
 					<UIBadge>{pending.value ? t('snapshots.pending.count', { count: pending.value.revisions.length }) : ''}</UIBadge>
 				</snippet>
 				<UIEmpty
-					if:when="!pending.value"
+					if="!pending.value"
 					bind:title="t('snapshots.pending.unreadable')"
 				/>
 				<UIEmpty
-					if:when="pending.value && !pending.value.revisions.length"
+					if="pending.value && !pending.value.revisions.length"
 					bind:title="pending.value?.activeSnapshotId ? t('snapshots.pending.allIncluded', { id: pending.value.activeSnapshotId }) : t('snapshots.pending.none')"
 				/>
 				<div
-					if:when="pending.value && pending.value.revisions.length"
+					if="pending.value && pending.value.revisions.length"
 					class="dash-tight"
 				>
 					<p class="dash-meta">{pendingLead.value}</p>
@@ -262,11 +262,11 @@
 				bind:description="t('snapshots.retention')"
 			>
 				<DashFailure
-					if:when="listFailure.value"
+					if="listFailure.value"
 					bind:failure="listFailure.value"
 				/>
 				<UITable
-					if:when="!listFailure.value"
+					if="!listFailure.value"
 					rowKey="id"
 					bind:hideCaption="true"
 					bind:caption="t('snapshots.caption')"
@@ -278,31 +278,31 @@
 						name="cell"
 						params="row, column"
 					>
-						<strong if:when="column.key === 'id'">#{String(row.id)}</strong>
+						<strong if="column.key === 'id'">#{String(row.id)}</strong>
 						<span
-							if:when="column.key === 'publishedAt'"
+							if="column.key === 'publishedAt'"
 							class="dash-nowrap"
 						>
 							{formatDate(row.publishedAt)}
 						</span>
-						<span if:when="column.key === 'publishedBy'">{row.publishedBy ?? '—'}</span>
+						<span if="column.key === 'publishedBy'">{row.publishedBy ?? '—'}</span>
 						<span
-							if:when="column.key === 'pages'"
+							if="column.key === 'pages'"
 							class="dash-cell"
 							bind:title="t('snapshots.byLocale', { es: formatNumber(row.pagesByLocale.es), en: formatNumber(row.pagesByLocale.en) })"
 						>
 							{formatNumber(row.pages)}
 							<span class="dash-meta dash-nowrap">{t('snapshots.split', { es: formatNumber(row.pagesByLocale.es), en: formatNumber(row.pagesByLocale.en) })}</span>
 						</span>
-						<span if:when="column.key === 'note'">{row.note ?? '—'}</span>
+						<span if="column.key === 'note'">{row.note ?? '—'}</span>
 						<UIBadge
-							if:when="column.key === 'active' && row.active"
+							if="column.key === 'active' && row.active"
 							color="primary"
 						>
 							{t('snapshots.activeBadge')}
 						</UIBadge>
 						<UIButton
-							if:when="column.key === 'active' && !row.active"
+							if="column.key === 'active' && !row.active"
 							size="sm"
 							variant="outline"
 							color="neutral"
@@ -323,12 +323,12 @@
 		>
 			<div class="dash-tight">
 				<UIDescriptionList
-					if:when="target.value"
+					if="target.value"
 					bind:columns="2"
 					bind:items="targetFacts.value"
 				/>
 				<DashFailure
-					if:when="activateFailure.value"
+					if="activateFailure.value"
 					bind:title="t('snapshots.confirm.failed')"
 					bind:failure="activateFailure.value"
 				/>
@@ -383,7 +383,7 @@
 					</UIField>
 				</form>
 				<DashFailure
-					if:when="jobFailure.value"
+					if="jobFailure.value"
 					bind:title="t('snapshots.publishModal.failed')"
 					bind:failure="jobFailure.value"
 				/>

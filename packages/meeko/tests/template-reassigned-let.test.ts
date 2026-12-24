@@ -123,7 +123,7 @@ function change(): void {
 <p id="shorthand">{JSON.stringify({ tick: tick.value, value })}</p>
 <p id="shadow">{tick.value + ['a', 'b'].map((value) => value).join()}</p>
 <ul id="list"><li each:of="[tick.value]" each:as="value">{value}</li></ul>
-<i id="branch" if:when="open.value">{value}</i>
+<i id="branch" if="open.value">{value}</i>
 <Child bind:label="tick.value + value" bind:read="() => value" on:press="onPress"><b id="slot">{tick.value + value}</b></Child>
 <p id="log">{log.value}</p>`,
 		),
@@ -304,7 +304,7 @@ test('meeko check reads a reassigned let with its declared type', { timeout: 120
 	const script = 'let handle: { go: () => void } | null = null\nfunction arm(): void { handle = { go: () => {} } }'
 	const cases = [
 		{ name: 'Optional', source: component(script, '<button on:click="() => handle?.go()">x</button><i on:click="arm">y</i>'), codes: [] },
-		{ name: 'Narrowed', source: component(script, '<button if:when="handle" on:click="() => handle.go()">x</button><i on:click="arm">y</i>'), codes: [] },
+		{ name: 'Narrowed', source: component(script, '<button if="handle" on:click="() => handle.go()">x</button><i on:click="arm">y</i>'), codes: [] },
 		{ name: 'Unchecked', source: component(script, '<button on:click="() => handle.go()">x</button><i on:click="arm">y</i>'), codes: ['TS18047'], at: 'handle.go()' },
 		{ name: 'Untyped', source: component('let timer\nfunction arm(): void { timer = 1 }', '<p on:click="arm">{String(timer)}</p>'), codes: ['TS7034', 'TS7005'], at: 'timer' },
 		{ name: 'Assigned', source: component(script, '<button on:click="() => { handle = null }">x</button><i on:click="arm">y</i>'), codes: ['TS2588'], at: 'handle = null }' },

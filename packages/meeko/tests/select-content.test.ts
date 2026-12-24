@@ -84,7 +84,7 @@ describe('<select> with rich content in the compiler', () => {
 	test('a component, <render> and directives inside a select stay in it', () => {
 		assert.equal(tree(`<select><Foo /><render snippet="s" /><option>A</option></select>`), 'select(Foo render option)')
 		assert.equal(tree(`<select><Foo><option>A</option></Foo><option>B</option></select>`), 'select(Foo(option) option)')
-		assert.match(html(`<select><button if:when="value.value"><selectedcontent></selectedcontent></button><option each:of="list" each:as="o" each:key="o" bind:value="o"><span>{o}</span></option></select>`), /renderFor/)
+		assert.match(html(`<select><button if="value.value"><selectedcontent></selectedcontent></button><option each:of="list" each:as="o" each:key="o" bind:value="o"><span>{o}</span></option></select>`), /renderFor/)
 	})
 
 	test('the output of a select without rich content does not change', () => {

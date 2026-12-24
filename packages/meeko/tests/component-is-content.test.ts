@@ -60,7 +60,7 @@ const props = defineProps<{ title: string }>();
 const snippets = defineSnippets<{ default: []; actions?: [close: () => void] }>();
 const closed = signal(0);
 </script>
-<template><aside class="panel"><h2>{props.title}</h2><render snippet="snippets.default" /><footer if:when="snippets.actions"><render snippet="snippets.actions" args="() => closed.value++" /></footer><em class="closed">{closed.value}</em></aside></template>`
+<template><aside class="panel"><h2>{props.title}</h2><render snippet="snippets.default" /><footer if="snippets.actions"><render snippet="snippets.actions" args="() => closed.value++" /></footer><em class="closed">{closed.value}</em></aside></template>`
 
 const sheet = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
@@ -113,7 +113,7 @@ const count = signal(0);
 const shown = signal(true);
 void views;
 </script>
-<template><main><component if:when="shown.value" is="${is}" bind:title="'T' + count.value"><p class="body">Cuenta {count.value}</p><Probe bind:n="count.value" /><snippet name="actions" params="close"><button type="button" class="close" on:click="close">Cerrar</button></snippet></component><button type="button" class="inc" on:click="() => count.value++">+</button><button type="button" class="swap" on:click="() => kind.value = kind.value === 'panel' ? 'sheet' : 'panel'">s</button><button type="button" class="hide" on:click="() => shown.value = false">h</button></main></template>`
+<template><main><component if="shown.value" is="${is}" bind:title="'T' + count.value"><p class="body">Cuenta {count.value}</p><Probe bind:n="count.value" /><snippet name="actions" params="close"><button type="button" class="close" on:click="close">Cerrar</button></snippet></component><button type="button" class="inc" on:click="() => count.value++">+</button><button type="button" class="swap" on:click="() => kind.value = kind.value === 'panel' ? 'sheet' : 'panel'">s</button><button type="button" class="hide" on:click="() => shown.value = false">h</button></main></template>`
 
 // `views[kind.value]` is decided at run time (it could be a tag); the ternary of imports is a component at compile time.
 for (const [label, is] of [
@@ -292,7 +292,7 @@ import * as Plain from "./Plain.meeko";
 const panel = signal<ReturnType<typeof withComponentProps<typeof Panel>> | undefined>(undefined);
 const plain = signal<typeof Plain | undefined>(undefined);
 </script>
-<template><component if:when="panel.value" is="panel.value"><p>a</p><snippet name="actions" params="close"><button type="button" on:click="() => close(1)">c</button></snippet></component><component if:when="plain.value" is="plain.value" bind:title="'x'"><p>b</p></component></template>`,
+<template><component if="panel.value" is="panel.value"><p>a</p><snippet name="actions" params="close"><button type="button" on:click="() => close(1)">c</button></snippet></component><component if="plain.value" is="plain.value" bind:title="'x'"><p>b</p></component></template>`,
 	}
 	const result = await checkAll(files, ['Page'])
 	assert.deepEqual(result['Page'], [

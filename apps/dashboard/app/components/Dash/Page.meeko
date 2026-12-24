@@ -15,7 +15,7 @@
 		bind:description="props.description"
 	>
 		<snippet
-			if:when="snippets.actions"
+			if="snippets.actions"
 			name="actions"
 		>
 			<render snippet="snippets.actions" />

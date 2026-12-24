@@ -111,15 +111,15 @@
 		bind:description="t('sources.description')"
 	>
 		<DashFailure
-			if:when="!sources.ok"
+			if="!sources.ok"
 			bind:failure="sources.failure"
 		/>
 		<div
-			if:when="sources.ok"
+			if="sources.ok"
 			class="dash-stack"
 		>
 			<UIAlert
-				if:when="overdue > 0"
+				if="overdue > 0"
 				color="warning"
 				bind:title="t('agentDrafts.overdue', { count: overdue, days: agentDraftReviewDays })"
 				bind:description="t('agentDrafts.overdueText')"
@@ -136,19 +136,19 @@
 				</snippet>
 			</UIAlert>
 			<DashFailure
-				if:when="!drafts.ok"
+				if="!drafts.ok"
 				bind:title="t('agentDrafts.newPages')"
 				bind:failure="drafts.failure"
 			/>
 			<UICard
-				if:when="newPages.length"
+				if="newPages.length"
 				bind:title="t('agentDrafts.newPages')"
 				bind:description="t('agentDrafts.newPagesLead')"
 			>
 				<DashAgentPages bind:drafts="newPages" />
 			</UICard>
 			<UICard
-				if:when="pending.ok && pending.data.length"
+				if="pending.ok && pending.data.length"
 				bind:title="t('sources.pending')"
 				bind:description="t('sources.pendingLead')"
 			>
@@ -259,7 +259,7 @@
 					bind:label="t('sources.agentDrafts')"
 				/>
 				<UIButton
-					if:when="filtered.value"
+					if="filtered.value"
 					variant="ghost"
 					color="neutral"
 					on:click="clear"
@@ -293,17 +293,17 @@
 							params="row, column"
 						>
 							<span
-								if:when="column.key === 'title'"
+								if="column.key === 'title'"
 								class="dash-cell"
 							>
 								<a bind:href="localePath('/sources/' + row.id)">{row.title}</a>
 								<code>{row.file ?? row.path}</code>
 								<DashOriginTag
-									if:when="row.state !== null && row.origin === 'repository'"
+									if="row.state !== null && row.origin === 'repository'"
 									bind:origin="row.origin"
 								/>
 								<span
-									if:when="row.agentDraft"
+									if="row.agentDraft"
 									bind:title="t('sources.agentDraftHelp')"
 								>
 									<UIBadge
@@ -313,19 +313,19 @@
 										{t('sources.agentDraft')}
 									</UIBadge>
 									<UIBadge
-										if:when="row.agentDraftOverdue"
+										if="row.agentDraftOverdue"
 										color="warning"
 									>
 										{t('agentDrafts.since', { date: format.date(row.agentDraftSince) })}
 									</UIBadge>
 									<span
-										if:when="!row.agentDraftOverdue"
+										if="!row.agentDraftOverdue"
 										class="dash-soft"
 									>
 										{t('agentDrafts.since', { date: format.date(row.agentDraftSince) })}
 									</span>
 									<span
-										if:when="row.agentDraftStale"
+										if="row.agentDraftStale"
 										bind:title="t('sources.agentDraftStaleHelp')"
 									>
 										<UIBadge
@@ -337,22 +337,22 @@
 									</span>
 								</span>
 							</span>
-							<span if:when="column.key === 'site'">{siteLabels[row.site]}</span>
+							<span if="column.key === 'site'">{siteLabels[row.site]}</span>
 							<DashLocaleTag
-								if:when="column.key === 'locale'"
+								if="column.key === 'locale'"
 								bind:locale="row.locale"
 								bind:name="t(`locale.${row.locale}`)"
 								bind:short="t(`locale.short.${row.locale}`)"
 							/>
-							<span if:when="column.key === 'kind'">{t(`labels.kind.${row.kind}`)}</span>
+							<span if="column.key === 'kind'">{t(`labels.kind.${row.kind}`)}</span>
 							<DashStateBadge
-								if:when="column.key === 'state'"
+								if="column.key === 'state'"
 								bind:state="row.state"
 								bind:importStale="row.importStale"
 								bind:removed="row.removedAt !== null"
 							/>
 							<span
-								if:when="column.key === 'importedAt'"
+								if="column.key === 'importedAt'"
 								class="dash-nowrap"
 							>
 								{format.date(row.importedAt)}

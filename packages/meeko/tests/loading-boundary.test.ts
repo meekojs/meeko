@@ -72,14 +72,14 @@ const more = signal(false);
 const live = signal(false);
 const view = signal<"notes" | "other">("notes");
 </script>
-<template><MeekoBoundary class="zone" bind:delay="props.delay"><snippet name="pending"><i class="skeleton">…</i></snippet><snippet name="default" params="ready"><b class="state">{ready ? "ready" : "waiting"}</b><template if:when="show.value"><Notes if:when="view.value === 'notes'" bind:q="'a'" /></template><Notes if:when="more.value" bind:q="'late'" /><Live if:when="live.value" /></snippet></MeekoBoundary><button class="show" on:click="() => show.value = !show.value">s</button><button class="more" on:click="() => more.value = true">m</button><button class="go-live" on:click="() => live.value = true">l</button></template>`,
+<template><MeekoBoundary class="zone" bind:delay="props.delay"><snippet name="pending"><i class="skeleton">…</i></snippet><snippet name="default" params="ready"><b class="state">{ready ? "ready" : "waiting"}</b><template if="show.value"><Notes if="view.value === 'notes'" bind:q="'a'" /></template><Notes if="more.value" bind:q="'late'" /><Live if="live.value" /></snippet></MeekoBoundary><button class="show" on:click="() => show.value = !show.value">s</button><button class="more" on:click="() => more.value = true">m</button><button class="go-live" on:click="() => live.value = true">l</button></template>`,
 	// The content is written here, and two boundaries nest: the outer one waits for the inner one.
 	Nested: `<script lang="ts">
 import { signal } from "@meekojs/meeko";
 import * as Notes from "./Notes.meeko";
 const show = signal(false);
 </script>
-<template><button class="show" on:click="() => show.value = true">s</button><div if:when="show.value"><MeekoBoundary class="outer"><snippet name="pending"><i class="outer-skeleton">…</i></snippet><snippet name="default" params="ready"><b class="outer-state">{ready ? "ready" : "waiting"}</b><MeekoBoundary class="inner"><snippet name="pending"><i class="inner-skeleton">…</i></snippet><Notes bind:q="'a'" /></MeekoBoundary></snippet></MeekoBoundary></div></template>`,
+<template><button class="show" on:click="() => show.value = true">s</button><div if="show.value"><MeekoBoundary class="outer"><snippet name="pending"><i class="outer-skeleton">…</i></snippet><snippet name="default" params="ready"><b class="outer-state">{ready ? "ready" : "waiting"}</b><MeekoBoundary class="inner"><snippet name="pending"><i class="inner-skeleton">…</i></snippet><Notes bind:q="'a'" /></MeekoBoundary></snippet></MeekoBoundary></div></template>`,
 	// A child of the page that registers a promise as its script runs, in SSR too.
 	Upload: `<script lang="ts">
 import { useBoundary } from "@meekojs/meeko/framework";
@@ -98,7 +98,7 @@ const props = defineProps<{ delay?: number }>();
 const show = signal(false);
 const q = signal("a");
 </script>
-<template><button class="show" on:click="() => show.value = !show.value">s</button><button class="change" on:click="() => q.value = 'b'">c</button><div if:when="show.value"><MeekoBoundary class="zone" bind:delay="props.delay"><snippet name="pending"><i class="skeleton">…</i></snippet><Notes bind:q="q.value" /></MeekoBoundary></div></template>`,
+<template><button class="show" on:click="() => show.value = !show.value">s</button><button class="change" on:click="() => q.value = 'b'">c</button><div if="show.value"><MeekoBoundary class="zone" bind:delay="props.delay"><snippet name="pending"><i class="skeleton">…</i></snippet><Notes bind:q="q.value" /></MeekoBoundary></div></template>`,
 }
 
 async function mount(name: keyof typeof components, props: Record<string, unknown> = {}) {

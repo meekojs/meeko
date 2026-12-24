@@ -85,7 +85,7 @@
 			</UIField>
 			<p aria-live="polite">{visibleCount.value === total ? t('docs.exports.total', { total }) : t('docs.exports.partial', { count: visibleCount.value, total })}</p>
 		</div>
-		<UIEmpty if:when="visibleCount.value === 0">
+		<UIEmpty if="visibleCount.value === 0">
 			<snippet name="title">
 				<I18nT
 					key="docs.exports.empty"
@@ -120,7 +120,7 @@
 					<UIBadge class="card-count">{group.entries.length}</UIBadge>
 				</UILinkCard>
 			</li>
-			<li if:when="exportsLink">
+			<li if="exportsLink">
 				<UILinkCard
 					bind:href="exportsLink!"
 					bind:title="t('docs.reference.allExports')"
@@ -167,7 +167,7 @@
 							<code>{entry.name}</code>
 						</a>
 						<UIBadge
-							if:when="entry.featured"
+							if="entry.featured"
 							color="primary"
 							class="featured"
 						>
@@ -182,7 +182,7 @@
 			</ul>
 		</section>
 
-		<section if:when="exportsLink && modules.length">
+		<section if="exportsLink && modules.length">
 			<h2
 				id="todos-los-exports"
 				class="group-title"
@@ -222,8 +222,8 @@
 					bind:id="module.id"
 				>
 					<a bind:href="module.href">
-						<code if:when="module.code">{module.label}</code>
-						<span if:when="!module.code">{module.label}</span>
+						<code if="module.code">{module.label}</code>
+						<span if="!module.code">{module.label}</span>
 					</a>
 				</li>
 			</ul>

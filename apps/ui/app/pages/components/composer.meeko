@@ -186,7 +186,7 @@
 			>
 				<snippet name="attachments">
 					<UIAttachmentGroup
-						if:when="files.value.length > 0"
+						if="files.value.length > 0"
 						layout="scroll"
 						bind:aria-label="t('composer.extras.files')"
 					>

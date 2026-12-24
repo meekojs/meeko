@@ -23,7 +23,7 @@ const open = defineModel<boolean>("open", { default: false });
 const label = signal("Close");
 function close(): void { open.value = false; }
 </script>
-<template><div><h2 if:when="snippets.title"><render snippet="snippets.title" /></h2><render snippet="snippets.default" /><input model="value" /><input type="checkbox" model="open" /><render snippet="snippets.actions" args="close, label.value" /></div></template>`
+<template><div><h2 if="snippets.title"><render snippet="snippets.title" /></h2><render snippet="snippets.default" /><input model="value" /><input type="checkbox" model="open" /><render snippet="snippets.actions" args="close, label.value" /></div></template>`
 
 const page = (template: string): string => `<script lang="ts">
 import { computed, signal } from "@meekojs/meeko";
@@ -140,7 +140,7 @@ describe('language server: defineModel, defineSnippets, <snippet>, <render> and 
 		open('Page.meeko', valid)
 	})
 
-	test("<snippet if:when> keeps the snippet's types and narrows its content in the editor model", () => {
+	test("<snippet if> keeps the snippet's types and narrows its content in the editor model", () => {
 		open('AppDialog.meeko', dialog)
 		const source = (condition: string): string => `<script lang="ts">
 import { signal } from "@meekojs/meeko";
@@ -149,18 +149,18 @@ const name = signal("x");
 const user = signal<{ name: string } | null>(null);
 </script>
 <template><AppDialog model="name">x<snippet name="actions" params="close, label"${condition}><button on:click="close">{label}{user.value.name}</button></snippet></AppDialog></template>`
-		const guarded = open('Conditional.meeko', source(` if:when="user.value"`))
+		const guarded = open('Conditional.meeko', source(` if="user.value"`))
 		assert.deepEqual(virtualErrors(guarded), [])
 		assert.match(hoverText(guarded, guarded.at('close, label', 1)), /\(parameter\) close: \(\) => void/)
 		assert.match(hoverText(guarded, guarded.at('name}', 1)), /\(property\) name: string/)
-		assert.match(hoverText(guarded, guarded.at('user.value"', 1)), /const user: Signal<\{\s*name: string;\s*\} \| null>[\s\S]*plantilla `if:when`/)
+		assert.match(hoverText(guarded, guarded.at('user.value"', 1)), /const user: Signal<\{\s*name: string;\s*\} \| null>[\s\S]*plantilla `if`/)
 		// The hover and the completion of the name and the parameters see through the condition.
 		assert.match(hoverText(guarded, guarded.at('actions" params', 2)), /\(snippet\) actions\?\(close: \(\) => void, label: string\)/)
 		assert.deepEqual(
 			(completion(guarded, guarded.at('actions" params', 3)) ?? []).map((item) => item.label),
 			['default', 'title', 'actions'],
 		)
-		const typing = open('Conditional.meeko', source(` if:when="user.value"`).replace('params="close, label"', 'params="close, la"'))
+		const typing = open('Conditional.meeko', source(` if="user.value"`).replace('params="close, label"', 'params="close, la"'))
 		assert.deepEqual(
 			(completion(typing, typing.at('la"', 2)) ?? []).map((item) => [item.label, item.detail]),
 			[['label', 'string']],
@@ -183,7 +183,7 @@ const user = signal<{ name: string } | null>(null);
 			{ template: `<AppDialog model="name">x<snippet name="actions" params="close, label">{label.nope}</snippet></AppDialog>`, code: 'TS2339', text: 'nope' },
 			{ template: `<AppDialog model="name"><snippet name="title">t</snippet></AppDialog>`, code: 'TS2741', text: '<AppDialog' },
 			{ template: `<div><snippet name="title">t</snippet></div>`, code: 'MEEK061', text: '<snippet' },
-			{ template: `<AppDialog model="name"><snippet name="default" if:when="visible.value">x</snippet></AppDialog>`, code: 'MEEK110', text: 'if:when' },
+			{ template: `<AppDialog model="name"><snippet name="default" if="visible.value">x</snippet></AppDialog>`, code: 'MEEK110', text: 'if' },
 			{ template: `<input type="checkbox" model="name" />`, code: 'TS2322', text: 'name' },
 		]
 		const filename = join(root, 'Page.meeko')
@@ -226,7 +226,7 @@ function cellOf(column: Column<Row>): Snippet<[row: Row, value: unknown]> | unde
   return byName[\`cell-\${column.key}\`] as Snippet<[row: Row, value: unknown]> | undefined;
 }
 </script>
-<template><p each:of="props.rows" each:as="row"><span each:of="props.columns" each:as="column"><render if:when="cellOf(column)" snippet="cellOf(column)" args="row, row[column.key]" /><render if:when="!cellOf(column)" snippet="snippets.cell" args="row, column, row[column.key]" /></span></p></template>`
+<template><p each:of="props.rows" each:as="row"><span each:of="props.columns" each:as="column"><render if="cellOf(column)" snippet="cellOf(column)" args="row, row[column.key]" /><render if="!cellOf(column)" snippet="snippets.cell" args="row, column, row[column.key]" /></span></p></template>`
 		await writeFile(join(root, 'Grid.meeko'), grid)
 		const child = open('Grid.meeko', grid)
 		assert.deepEqual(virtualErrors(child), [])

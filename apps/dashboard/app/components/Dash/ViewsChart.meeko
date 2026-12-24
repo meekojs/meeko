@@ -115,7 +115,7 @@
 				</div>
 			</div>
 			<div
-				if:when="current.value"
+				if="current.value"
 				class="tooltip"
 				aria-hidden="true"
 				bind:style="'left: ' + tooltipLeft.value + '%'"

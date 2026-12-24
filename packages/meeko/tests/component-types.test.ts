@@ -26,7 +26,7 @@ const open = defineModel<boolean>("open", { default: true });
 function toggle(): void { open.value = !open.value; }
 defineExpose({ toggle });
 </script>
-<template><article if:when="open.value"><h2 if:when="props.title">{props.title}</h2><header if:when="snippets.header"><render snippet="snippets.header" /></header><render snippet="snippets.default" /><footer if:when="snippets.footer"><render snippet="snippets.footer" /></footer></article></template>
+<template><article if="open.value"><h2 if="props.title">{props.title}</h2><header if="snippets.header"><render snippet="snippets.header" /></header><render snippet="snippets.default" /><footer if="snippets.footer"><render snippet="snippets.footer" /></footer></article></template>
 `
 
 const modal = (snippets: string, imports = ''): string => `<script lang="ts">
@@ -35,7 +35,7 @@ const open = defineModel<boolean>({ default: true });
 const snippets = defineSnippets<${snippets}>();
 function close(): void { open.value = false; }
 </script>
-<template><dialog bind:open="open.value" bind:aria-label="props.label"><AppCard bind:title="props.title"><snippet name="header" if:when="snippets.header"><render snippet="snippets.header" /></snippet><render snippet="snippets.default" /><snippet name="footer" if:when="snippets.actions"><render snippet="snippets.actions" args="close" /></snippet></AppCard></dialog></template>
+<template><dialog bind:open="open.value" bind:aria-label="props.label"><AppCard bind:title="props.title"><snippet name="header" if="snippets.header"><render snippet="snippets.header" /></snippet><render snippet="snippets.default" /><snippet name="footer" if="snippets.actions"><render snippet="snippets.actions" args="close" /></snippet></AppCard></dialog></template>
 `
 
 const plain = `<script lang="ts">

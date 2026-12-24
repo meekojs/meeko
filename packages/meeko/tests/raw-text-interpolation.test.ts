@@ -73,7 +73,7 @@ test('an interpolation inside a template <script> or <style> is MEEK140', () => 
 	const svgStyle = component('<svg><style>text {props.v}</style></svg>')
 	assertRawTextError(svgStyle, svgStyle.indexOf('{props.v}'), 'style')
 	// Also behind a condition, where the element is rendered in a region.
-	const conditional = component('<div><script if:when="props.v">go({props.v})</script></div>')
+	const conditional = component('<div><script if="props.v">go({props.v})</script></div>')
 	assertRawTextError(conditional, conditional.indexOf('{props.v}'), 'script')
 	// The message says what to use instead.
 	assert.throws(

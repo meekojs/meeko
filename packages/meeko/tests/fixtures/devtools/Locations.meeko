@@ -23,7 +23,7 @@ async function load(): Promise<void> {
 <template>
   <section>
     <p>{doubled.value}</p>
-    <div if:when="visible.value && count.value > 0"><span>on</span></div>
+    <div if="visible.value && count.value > 0"><span>on</span></div>
     <ul><li each:of="items.value.slice(0, count.value)" each:as="item" each:key="item">{item}</li></ul>
     <component is="Child" bind:label="String(count.value)"></component>
     <button on:click="bump">Bump</button>

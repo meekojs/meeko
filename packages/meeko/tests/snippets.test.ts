@@ -109,7 +109,7 @@ const label = signal("Close");
 const closes = signal(0);
 function close(): void { closes.value++; }
 </script>
-<template><div class="dialog"><h2 class="title"><render snippet="snippets.title" /></h2><div class="body"><render snippet="snippets.default" /></div><p class="count">{closes.value}</p><footer if:when="open.value"><render snippet="snippets.actions" args="close, label.value" /></footer><button type="button" class="relabel" on:click="() => label.value = 'Done'">l</button><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button></div></template>`
+<template><div class="dialog"><h2 class="title"><render snippet="snippets.title" /></h2><div class="body"><render snippet="snippets.default" /></div><p class="count">{closes.value}</p><footer if="open.value"><render snippet="snippets.actions" args="close, label.value" /></footer><button type="button" class="relabel" on:click="() => label.value = 'Done'">l</button><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button></div></template>`
 
 const page = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
@@ -118,7 +118,7 @@ const message = signal("Hello");
 const clicks = signal(0);
 const show = signal(true);
 </script>
-<template><main><template if:when="show.value"><AppDialog>
+<template><main><template if="show.value"><AppDialog>
   <p class="message">{message.value}</p>
   <snippet name="actions" params="close, label"><button type="button" class="action" on:click="() => { clicks.value++; close(); }">{label} {clicks.value}</button></snippet>
 </AppDialog></template><button type="button" class="change" on:click="() => message.value = 'Bye'">c</button><button type="button" class="hide" on:click="() => show.value = !show.value">h</button><span class="clicks">{clicks.value}</span></main></template>`
@@ -324,7 +324,7 @@ test('the content of a snippet sees what the component that renders it provides,
 	const leaf = `<script lang="ts">import { inject } from "@meekojs/meeko"; const name = inject<string>((globalThis as any).snippetContext)</script>
 <template><b>{name}</b></template>`
 	const page = `<script lang="ts">import { provide, signal } from "@meekojs/meeko"; import * as Box from "./Box.meeko"; import * as Leaf from "./Leaf.meeko"; const late = signal(false); provide((globalThis as any).snippetContext, "page")</script>
-<template><main><button on:click="() => late.value = true">Late</button><Leaf /><Box name="outer"><Leaf /><Box name="inner"><Leaf /></Box><Leaf if:when="late.value" /></Box><Box if:when="late.value" name="new"><Leaf /></Box></main></template>`
+<template><main><button on:click="() => late.value = true">Late</button><Leaf /><Box name="outer"><Leaf /><Box name="inner"><Leaf /></Box><Leaf if="late.value" /></Box><Box if="late.value" name="new"><Leaf /></Box></main></template>`
 	const { component, cleanup } = await load({ Box: box, Leaf: leaf, Page: page }, 'Page')
 	const window = new Window()
 	try {
@@ -370,7 +370,7 @@ test('a component forwards a snippet it received to its own child', async () => 
 const card = `<script lang="ts">
 const snippets = defineSnippets<{ default: []; title?: [] }>();
 </script>
-<template><article class="card"><header if:when="snippets.title"><render snippet="snippets.title" /></header><div class="content"><render snippet="snippets.default" /></div></article></template>`
+<template><article class="card"><header if="snippets.title"><render snippet="snippets.title" /></header><div class="content"><render snippet="snippets.default" /></div></article></template>`
 
 const cards = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
@@ -380,7 +380,7 @@ const suffix = signal("!");
 </script>
 <template><div><Card><snippet name="title"><i>T</i></snippet>first</Card><ul><li each:of="items.value" each:as="item" each:index="index"><Card>{index}:{item}{suffix.value}</Card></li></ul><button type="button" class="add" on:click="() => items.value = [...items.value, 'c']">+</button><button type="button" class="drop" on:click="() => items.value = items.value.slice(1)">-</button><button type="button" class="suffix" on:click="() => suffix.value = '?'">s</button></div></template>`
 
-test('an optional snippet is checked with if:when and list locals reach the snippet content', async () => {
+test('an optional snippet is checked with if and list locals reach the snippet content', async () => {
 	const { component, cleanup } = await load({ Card: card, Cards: cards }, 'Cards')
 	const window = new Window()
 	try {
@@ -414,7 +414,7 @@ import { signal } from "@meekojs/meeko";
 const snippets = defineSnippets<{ default: []; footer?: [] }>();
 const count = signal(0);
 </script>
-<template><article class="card"><input class="field" /><button type="button" class="bump" on:click="() => count.value++">{count.value}</button><div class="body"><render snippet="snippets.default" /></div><p class="has">{snippets.footer ? "yes" : "no"}</p><footer class="footer" if:when="snippets.footer"><render snippet="snippets.footer" /></footer><div class="always"><render snippet="snippets.footer" /></div></article></template>`
+<template><article class="card"><input class="field" /><button type="button" class="bump" on:click="() => count.value++">{count.value}</button><div class="body"><render snippet="snippets.default" /></div><p class="has">{snippets.footer ? "yes" : "no"}</p><footer class="footer" if="snippets.footer"><render snippet="snippets.footer" /></footer><div class="always"><render snippet="snippets.footer" /></div></article></template>`
 
 const panel = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
@@ -423,7 +423,7 @@ const snippets = defineSnippets<{ default: []; actions?: [close: () => void] }>(
 const closes = signal(0);
 function close(): void { closes.value++; }
 </script>
-<template><section class="panel"><span class="closes">{closes.value}</span><FooterCard><render snippet="snippets.default" /><snippet name="footer" if:when="snippets.actions"><render snippet="snippets.actions" args="close" /></snippet></FooterCard></section></template>`
+<template><section class="panel"><span class="closes">{closes.value}</span><FooterCard><render snippet="snippets.default" /><snippet name="footer" if="snippets.actions"><render snippet="snippets.actions" args="close" /></snippet></FooterCard></section></template>`
 
 const panelPage = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
@@ -432,9 +432,9 @@ const props = defineProps<{ actions: boolean }>();
 const show = signal(props.actions);
 const label = signal("Close");
 </script>
-<template><main><Panel><p class="text">body</p><snippet name="actions" params="close" if:when="show.value"><button type="button" class="act" on:click="close">{label.value}</button></snippet></Panel><button type="button" class="toggle" on:click="() => show.value = !show.value">t</button><button type="button" class="relabel" on:click="() => label.value = 'Done'">r</button></main></template>`
+<template><main><Panel><p class="text">body</p><snippet name="actions" params="close" if="show.value"><button type="button" class="act" on:click="close">{label.value}</button></snippet></Panel><button type="button" class="toggle" on:click="() => show.value = !show.value">t</button><button type="button" class="relabel" on:click="() => label.value = 'Done'">r</button></main></template>`
 
-test('<snippet if:when> compiles to a snippet that is passed only while its condition is true', () => {
+test('<snippet if> compiles to a snippet that is passed only while its condition is true', () => {
 	const parent = compile(panel, 'Panel.meeko').code
 	// SSR and hydration evaluate the same condition; `undefined!` keeps the snippet's type for the tag.
 	assert.match(parent, /"footer": \(!!\(snippets\.actions\) \? __meeko\.snippet\(\(\) => /)
@@ -582,13 +582,15 @@ test('snippets report MEEK059 to MEEK062 and children no longer give MEEK049', (
 	assertCompileError(conflict, 'MEEK061', conflict.indexOf(`default">`))
 	const directive = template(`<Child><snippet name="x" each:of="v">a</snippet></Child>`)
 	assertCompileError(directive, 'MEEK061', directive.indexOf('each:of'))
-	const emptyCondition = template(`<Child><snippet name="x" if:when="">a</snippet></Child>`)
-	assertCompileError(emptyCondition, 'MEEK061', emptyCondition.indexOf('if:when'))
-	const bareCondition = template(`<Child><snippet name="x" if:when>a</snippet></Child>`)
-	assertCompileError(bareCondition, 'MEEK061', bareCondition.indexOf('if:when'))
-	const blankCondition = template(`<Child><snippet name="x" if:when="  ">a</snippet></Child>`)
-	assertCompileError(blankCondition, 'MEEK061', blankCondition.indexOf('if:when'))
-	const badCondition = template(`<Child><snippet name="x" if:when="v +">a</snippet></Child>`)
+	const emptyCondition = template(`<Child><snippet name="x" if="">a</snippet></Child>`)
+	assertCompileError(emptyCondition, 'MEEK138', emptyCondition.indexOf('if'))
+	const bareCondition = template(`<Child><snippet name="x" if>a</snippet></Child>`)
+	assertCompileError(bareCondition, 'MEEK138', bareCondition.indexOf('if'))
+	const blankCondition = template(`<Child><snippet name="x" if="  ">a</snippet></Child>`)
+	assertCompileError(blankCondition, 'MEEK138', blankCondition.indexOf('if'))
+	const emptyAlias = template(`<Child><snippet name="x" if:when="">a</snippet></Child>`)
+	assertCompileError(emptyAlias, 'MEEK061', emptyAlias.indexOf('if:when'))
+	const badCondition = template(`<Child><snippet name="x" if="v +">a</snippet></Child>`)
 	assert.throws(
 		() => compile(badCondition, 'Snippets.meeko'),
 		(error: unknown) => error instanceof MeekoCompileError && error.diagnostic.code === 'MEEK020',
@@ -616,7 +618,7 @@ test('snippets report MEEK059 to MEEK062 and children no longer give MEEK049', (
 	const lateName = `<script lang="ts">\nimport * as Child from "./Child.meeko";\nconst input = await useElementRef("input");\nconst later = 1;\n</script><template><input ref:input /><Child><snippet name="x" params="p">{p}{later}</snippet></Child></template>`
 	assertCompileError(lateName, 'MEEK057', lateName.indexOf('later}'))
 	// The parent's template also reads the condition of a snippet.
-	const lateCondition = `<script lang="ts">\nimport * as Child from "./Child.meeko";\nconst input = await useElementRef("input");\nconst later = 1;\n</script><template><input ref:input /><Child><snippet name="x" if:when="later">a</snippet></Child></template>`
+	const lateCondition = `<script lang="ts">\nimport * as Child from "./Child.meeko";\nconst input = await useElementRef("input");\nconst later = 1;\n</script><template><input ref:input /><Child><snippet name="x" if="later">a</snippet></Child></template>`
 	assertCompileError(lateCondition, 'MEEK057', lateCondition.indexOf('later">'))
 })
 
@@ -670,9 +672,9 @@ const genericList = `<script lang="ts" generic="T extends { id: string }">
 const props = defineProps<{ rows: T[] }>();
 const snippets = defineSnippets<{ head: []; row?: [row: T] }>();
 </script>
-<template><ul><li if:when="snippets.head"><render snippet="snippets.head" /></li><li each:of="props.rows" each:as="row" each:key="row.id"><render snippet="snippets.row" args="row" /></li></ul></template>`
+<template><ul><li if="snippets.head"><render snippet="snippets.head" /></li><li each:of="props.rows" each:as="row" each:key="row.id"><render snippet="snippets.row" args="row" /></li></ul></template>`
 
-test('meeko check: if:when on a <snippet> needs an optional snippet and narrows its content', { timeout: 120_000 }, async () => {
+test('meeko check: if on a <snippet> needs an optional snippet and narrows its content', { timeout: 120_000 }, async () => {
 	const { root, cleanup } = await typeProject({ 'AppDialog.meeko': dialog, 'FooterCard.meeko': footerCard, 'Panel.meeko': panel, 'GenericList.meeko': genericList })
 	const parentWith = (template: string): string => `<script lang="ts">
 import { signal } from "@meekojs/meeko";
@@ -685,17 +687,17 @@ const rows = [{ id: "a" }];
 	const cases = [
 		{ name: 'Forward', source: panel, codes: [] as string[] },
 		{ name: 'PanelPage', source: panelPage, codes: [] },
-		{ name: 'Optional', source: parentWith(`<AppDialog>x<snippet name="title" if:when="flag.value">t</snippet></AppDialog>`), codes: [] },
-		{ name: 'OptionalParams', source: parentWith(`<AppDialog>x<snippet name="actions" params="close, label" if:when="flag.value"><button on:click="close">{label}</button></snippet></AppDialog>`), codes: [] },
-		{ name: 'Required', source: parentWith(`<AppDialog><snippet name="default" if:when="flag.value">x</snippet></AppDialog>`), codes: ['MEEK110'], at: 'if:when' },
-		{ name: 'Narrowed', source: parentWith(`<AppDialog>x<snippet name="title" if:when="user.value">{user.value.name}</snippet></AppDialog>`), codes: [] },
+		{ name: 'Optional', source: parentWith(`<AppDialog>x<snippet name="title" if="flag.value">t</snippet></AppDialog>`), codes: [] },
+		{ name: 'OptionalParams', source: parentWith(`<AppDialog>x<snippet name="actions" params="close, label" if="flag.value"><button on:click="close">{label}</button></snippet></AppDialog>`), codes: [] },
+		{ name: 'Required', source: parentWith(`<AppDialog><snippet name="default" if="flag.value">x</snippet></AppDialog>`), codes: ['MEEK110'], at: 'if' },
+		{ name: 'Narrowed', source: parentWith(`<AppDialog>x<snippet name="title" if="user.value">{user.value.name}</snippet></AppDialog>`), codes: [] },
 		{ name: 'NotNarrowed', source: parentWith(`<AppDialog>x<snippet name="title">{user.value.name}</snippet></AppDialog>`), codes: ['TS18047'], at: 'user.value.name' },
 		// A parameter with the name of a condition's variable hides it: there the condition does not narrow.
-		{ name: 'Shadowed', source: parentWith(`<AppDialog>x<snippet name="actions" params="close, user" if:when="flag.value && user.value">{user.value.name}</snippet></AppDialog>`), codes: ['TS2551'], at: 'value.name}' },
-		{ name: 'Unknown', source: parentWith(`<AppDialog>x<snippet name="nope" if:when="flag.value">t</snippet></AppDialog>`), codes: ['TS2353'], at: `nope"` },
-		{ name: 'BadCondition', source: parentWith(`<AppDialog>x<snippet name="title" if:when="missing.value">t</snippet></AppDialog>`), codes: ['TS2304'], at: 'missing' },
-		{ name: 'GenericOptional', source: parentWith(`<GenericList bind:rows="rows"><snippet name="head">h</snippet><snippet name="row" params="row" if:when="flag.value">{row.id}</snippet></GenericList>`), codes: [] },
-		{ name: 'GenericRequired', source: parentWith(`<GenericList bind:rows="rows"><snippet name="head" if:when="flag.value">h</snippet></GenericList>`), codes: ['MEEK110'], at: 'if:when' },
+		{ name: 'Shadowed', source: parentWith(`<AppDialog>x<snippet name="actions" params="close, user" if="flag.value && user.value">{user.value.name}</snippet></AppDialog>`), codes: ['TS2551'], at: 'value.name}' },
+		{ name: 'Unknown', source: parentWith(`<AppDialog>x<snippet name="nope" if="flag.value">t</snippet></AppDialog>`), codes: ['TS2353'], at: `nope"` },
+		{ name: 'BadCondition', source: parentWith(`<AppDialog>x<snippet name="title" if="missing.value">t</snippet></AppDialog>`), codes: ['TS2304'], at: 'missing' },
+		{ name: 'GenericOptional', source: parentWith(`<GenericList bind:rows="rows"><snippet name="head">h</snippet><snippet name="row" params="row" if="flag.value">{row.id}</snippet></GenericList>`), codes: [] },
+		{ name: 'GenericRequired', source: parentWith(`<GenericList bind:rows="rows"><snippet name="head" if="flag.value">h</snippet></GenericList>`), codes: ['MEEK110'], at: 'if' },
 	]
 	try {
 		for (const item of cases) {
@@ -715,7 +717,7 @@ const rows = [{ id: "a" }];
 				)
 			}
 		}
-		const required = await checkSource(parentWith(`<AppDialog><snippet name="default" if:when="flag.value">x</snippet></AppDialog>`), join(root, 'RequiredMessage.meeko'))
+		const required = await checkSource(parentWith(`<AppDialog><snippet name="default" if="flag.value">x</snippet></AppDialog>`), join(root, 'RequiredMessage.meeko'))
 		assert.equal(required.length, 1, JSON.stringify(required))
 		assert.match(required[0]!.message, /<snippet name="default">.*declara default como obligatorio.*default\?: \[\.\.\.\]/)
 	} finally {
@@ -745,7 +747,7 @@ function headerOf(column: Column<Row>): Snippet<[column: Column<Row>]> | undefin
   return byName[\`header-\${column.key}\`] as Snippet<[column: Column<Row>]> | undefined;
 }
 </script>
-<template><div class="grid"><p class="head"><span each:of="props.columns" each:as="column" each:key="column.key" class="h"><render if:when="headerOf(column)" snippet="headerOf(column)" args="column" /><b if:when="!headerOf(column)">{column.label}</b></span></p><p each:of="props.rows" each:as="row" each:key="props.rows.indexOf(row)" class="row"><span each:of="props.columns" each:as="column" each:key="column.key" class="c"><render if:when="cellOf(column)" snippet="cellOf(column)" args="row, row[column.key]" /><render if:when="!cellOf(column) && snippets.cell" snippet="snippets.cell" args="row, column, row[column.key]" /><i if:when="!cellOf(column) && !snippets.cell">{String(row[column.key])}</i></span></p></div></template>`
+<template><div class="grid"><p class="head"><span each:of="props.columns" each:as="column" each:key="column.key" class="h"><render if="headerOf(column)" snippet="headerOf(column)" args="column" /><b if="!headerOf(column)">{column.label}</b></span></p><p each:of="props.rows" each:as="row" each:key="props.rows.indexOf(row)" class="row"><span each:of="props.columns" each:as="column" each:key="column.key" class="c"><render if="cellOf(column)" snippet="cellOf(column)" args="row, row[column.key]" /><render if="!cellOf(column) && snippets.cell" snippet="snippets.cell" args="row, column, row[column.key]" /><i if="!cellOf(column) && !snippets.cell">{String(row[column.key])}</i></span></p></div></template>`
 
 const dynamicGridPage = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
@@ -846,9 +848,9 @@ const columns: Array<{ key: keyof User; label: string }> = [{ key: "email", labe
 const reusedCard = `<script lang="ts">
 const snippets = defineSnippets<{ header?: []; default: []; footer?: [] }>();
 </script>
-<template><article><header if:when="snippets.header"><render snippet="snippets.header" /></header><render snippet="snippets.default" /><footer if:when="snippets.footer"><render snippet="snippets.footer" /></footer></article></template>`
+<template><article><header if="snippets.header"><render snippet="snippets.header" /></header><render snippet="snippets.default" /><footer if="snippets.footer"><render snippet="snippets.footer" /></footer></article></template>`
 
-/** Reuses the card's snippets without `footer`, adds `actions` and forwards them with `<snippet if:when>`. */
+/** Reuses the card's snippets without `footer`, adds `actions` and forwards them with `<snippet if>`. */
 const reusingModal = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
 import type { Snippet } from "@meekojs/meeko";
@@ -860,7 +862,7 @@ const sameSnippets: Equal<typeof snippets, { header?: Snippet<[]>; default: Snip
 const open = signal(true);
 function close(): void { open.value = false; }
 </script>
-<template><Card if:when="open.value"><snippet name="header" if:when="snippets.header"><render snippet="snippets.header" /></snippet><render snippet="snippets.default" /><snippet name="footer" if:when="snippets.actions"><render snippet="snippets.actions" args="close" /></snippet></Card><p>{String(sameSnippets)}</p></template>`
+<template><Card if="open.value"><snippet name="header" if="snippets.header"><render snippet="snippets.header" /></snippet><render snippet="snippets.default" /><snippet name="footer" if="snippets.actions"><render snippet="snippets.actions" args="close" /></snippet></Card><p>{String(sameSnippets)}</p></template>`
 
 /** A generic list whose wrapper reuses its snippets with its own type parameter. */
 const reusingGenericList = `<script lang="ts" generic="T extends { id: string }">
@@ -869,7 +871,7 @@ import * as GenericList from "./GenericList.meeko";
 const props = defineProps<{ rows: T[] }>();
 const snippets = defineSnippets<Pick<ListSnippets<T>, "row"> & { empty?: [] }>();
 </script>
-<template><GenericList bind:rows="props.rows"><snippet name="head"><p if:when="snippets.empty"><render snippet="snippets.empty" /></p></snippet><snippet name="row" params="row" if:when="snippets.row"><render snippet="snippets.row" args="row" /></snippet></GenericList></template>`
+<template><GenericList bind:rows="props.rows"><snippet name="head"><p if="snippets.empty"><render snippet="snippets.empty" /></p></snippet><snippet name="row" params="row" if="snippets.row"><render snippet="snippets.row" args="row" /></snippet></GenericList></template>`
 
 test("defineSnippets accepts a map of Snippet<Args>: Omit, Pick and & keep each snippet's parameters and optionality", { timeout: 180_000 }, async () => {
 	const { root, cleanup } = await typeProject({ 'Card.meeko': reusedCard, 'Modal.meeko': reusingModal, 'GenericList.meeko': genericList, 'GenericWrap.meeko': reusingGenericList })
@@ -895,12 +897,12 @@ const same: Equal<typeof snippets, { a: Snippet<[n: number]>; b?: Snippet<[]>; c
 			codes: [],
 		},
 		{ name: 'Parent', source: parentWith(`<Modal><p>Body</p><snippet name="header">H</snippet><snippet name="actions" params="close"><button on:click="close">x</button></snippet></Modal>`), codes: [] },
-		{ name: 'ParentConditional', source: parentWith(`<Modal>Body<snippet name="actions" params="close" if:when="flag.value"><button on:click="close">x</button></snippet></Modal>`), codes: [] },
+		{ name: 'ParentConditional', source: parentWith(`<Modal>Body<snippet name="actions" params="close" if="flag.value"><button on:click="close">x</button></snippet></Modal>`), codes: [] },
 		{ name: 'ParentParamType', source: parentWith(`<Modal>Body<snippet name="actions" params="close">{close.nope}</snippet></Modal>`), codes: ['TS2339'], at: 'nope}' },
 		{ name: 'ParentTooManyParams', source: parentWith(`<Modal>Body<snippet name="actions" params="close, extra">{extra}</snippet></Modal>`), codes: ['TS2345'], at: 'close, extra' },
 		{ name: 'ParentOmitted', source: parentWith(`<Modal>Body<snippet name="footer">F</snippet></Modal>`), codes: ['TS2353'], at: `footer"` },
 		{ name: 'ParentMissingDefault', source: parentWith(`<Modal><snippet name="header">H</snippet></Modal>`), codes: ['TS2741'], at: '<Modal' },
-		{ name: 'ParentRequired', source: parentWith(`<Modal><snippet name="default" if:when="flag.value">x</snippet></Modal>`), codes: ['MEEK110'], at: 'if:when' },
+		{ name: 'ParentRequired', source: parentWith(`<Modal><snippet name="default" if="flag.value">x</snippet></Modal>`), codes: ['MEEK110'], at: 'if' },
 		{ name: 'GenericParent', source: parentWith(`<GenericWrap bind:rows="rows"><snippet name="row" params="row">{row.label}</snippet></GenericWrap>`), codes: [] },
 		{ name: 'GenericParentType', source: parentWith(`<GenericWrap bind:rows="rows"><snippet name="row" params="row">{row.nope}</snippet></GenericWrap>`), codes: ['TS2339'], at: 'nope}' },
 		{ name: 'NotSnippet', source: `<script lang="ts">\nconst snippets = defineSnippets<{ a: { length: number } }>();\n</script><template><p>{typeof snippets}</p></template>`, codes: ['TS2344'], at: '{ a: { length: number } }' },

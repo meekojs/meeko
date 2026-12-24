@@ -266,7 +266,7 @@ test('the editor completes the attributes of <MeekoLink> and the routes of to=""
 	assert.deepEqual(attributes.slice(0, 4), ['to', 'bind:params', 'bind:search', 'match'])
 	const match = directiveNameCompletion(document, document.positionAt(text.indexOf('MeekoLink c') + 11))!.find((item) => item.label === 'match')
 	assert.equal((match?.textEdit as { newText?: string } | undefined)?.newText, 'match="${1|exact,prefix|}"')
-	assert.ok(attributes.includes('on:') && attributes.includes('if:when') && attributes.includes('class'), JSON.stringify(attributes))
+	assert.ok(attributes.includes('on:') && attributes.includes('if') && attributes.includes('class'), JSON.stringify(attributes))
 	assert.ok(!attributes.includes('href') && !attributes.includes('model:'), 'the href is built; MeekoLink is not a component')
 	const routes: RouteRecord[] = [
 		{ id: '/', file: '/project/app/pages/index.meeko', layouts: [] },

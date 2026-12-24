@@ -67,18 +67,18 @@
 	>
 		<DashMonitoringTabs current="performance" />
 		<DashFailure
-			if:when="!report.ok"
+			if="!report.ok"
 			bind:failure="report.failure"
 		/>
 		<UICard
-			if:when="data && !data.projects.length"
+			if="data && !data.projects.length"
 			bind:title="t('performance.noProjects')"
 			bind:description="t('performance.noProjectsText')"
 		>
 			<UILink bind:href="localePath('/errors')">{t('performance.register')}</UILink>
 		</UICard>
 		<div
-			if:when="data && data.projects.length"
+			if="data && data.projects.length"
 			class="dash-stack"
 		>
 			<div class="dash-row">
@@ -93,7 +93,7 @@
 					bind:label="t('performance.range')"
 				/>
 				<UINavigationTabs
-					if:when="environmentTabs.length > 1"
+					if="environmentTabs.length > 1"
 					layout="segmented"
 					bind:items="environmentTabs"
 					bind:label="t('performance.environment')"
@@ -101,7 +101,7 @@
 			</div>
 
 			<UICard
-				if:when="!measured"
+				if="!measured"
 				bind:title="t('performance.empty')"
 				bind:description="t('performance.emptyText')"
 			>
@@ -113,7 +113,7 @@
 			</UICard>
 
 			<UICard
-				if:when="data?.pages.length"
+				if="data?.pages.length"
 				bind:title="t('performance.pages')"
 				bind:description="t('performance.pagesText')"
 			>
@@ -128,20 +128,20 @@
 						name="cell"
 						params="row, column"
 					>
-						<code if:when="column.key === 'route'">{row.route}</code>
+						<code if="column.key === 'route'">{row.route}</code>
 						<template
 							each:of="vitals"
 							each:as="vital"
 							each:key="vital"
 						>
 							<span
-								if:when="column.key === vital && !row[vital]"
+								if="column.key === vital && !row[vital]"
 								class="dash-meta"
 							>
 								—
 							</span>
 							<span
-								if:when="column.key === vital && row[vital]"
+								if="column.key === vital && row[vital]"
 								class="dash-cell-end"
 							>
 								<UIBadge
@@ -155,12 +155,12 @@
 							</span>
 						</template>
 						<span
-							if:when="column.key === 'server'"
+							if="column.key === 'server'"
 							class="dash-cell-end"
 						>
 							<span>{row.server ? milliseconds(row.server.p75) : '—'}</span>
 							<span
-								if:when="row.server"
+								if="row.server"
 								class="dash-meta"
 							>
 								{t('performance.requests', { count: row.server?.samples ?? 0, total: format.number(row.server?.samples ?? 0) })}
@@ -171,7 +171,7 @@
 			</UICard>
 
 			<UICard
-				if:when="endpoints.length"
+				if="endpoints.length"
 				bind:title="t('performance.endpoints')"
 				bind:description="t('performance.endpointsText')"
 			>

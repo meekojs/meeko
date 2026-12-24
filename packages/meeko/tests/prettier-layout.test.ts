@@ -93,7 +93,7 @@ ready?'Acceso disponible para el usuario actual':'Acceso pendiente de autorizaci
 <AuthCard>
 <!-- Acciones -->
 
-<snippet name="footer"><button if:when="ready">Entrar</button></snippet>
+<snippet name="footer"><button if="ready">Entrar</button></snippet>
 </AuthCard>
 </section>
 </template>`.replaceAll('\n', newline)

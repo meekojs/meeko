@@ -31,7 +31,7 @@ import { signal } from "@meekojs/meeko";
 const lines = useStorage("cart:lines", [] as string[]);
 const opened = signal(0);
 </script>
-<template><section><p class="empty" if:when="lines.value.length === 0">Vacío</p><p class="full" if:when="lines.value.length > 0">${label} {lines.value.join(",")}</p><button class="open" on:click="() => opened.value++">{opened.value}</button></section></template>
+<template><section><p class="empty" if="lines.value.length === 0">Vacío</p><p class="full" if="lines.value.length > 0">${label} {lines.value.join(",")}</p><button class="open" on:click="() => opened.value++">{opened.value}</button></section></template>
 <style scoped>.full { color: ${color}; }</style>`
 
 /** The header badge of the same cart: while it stays mounted, the stored lines stay loaded. */

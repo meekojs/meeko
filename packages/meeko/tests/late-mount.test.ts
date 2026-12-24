@@ -85,7 +85,7 @@ const show = signal(false);
 const q = signal("a");
 const rows = signal<string[]>([]);
 </script>
-<template><section><div class="shown" if:when="show.value"><Notes bind:q="q.value" bind:log="props.log" /></div><ul><li each:of="rows.value" each:as="row" each:key="row"><Notes bind:q="row" bind:log="props.log" /></li></ul><button class="toggle" on:click="() => show.value = !show.value">t</button><button class="add" on:click="() => rows.value = [...rows.value, 'r' + rows.value.length]">a</button><button class="boom" on:click="() => q.value = 'boom'">b</button></section></template>`
+<template><section><div class="shown" if="show.value"><Notes bind:q="q.value" bind:log="props.log" /></div><ul><li each:of="rows.value" each:as="row" each:key="row"><Notes bind:q="row" bind:log="props.log" /></li></ul><button class="toggle" on:click="() => show.value = !show.value">t</button><button class="add" on:click="() => rows.value = [...rows.value, 'r' + rows.value.length]">a</button><button class="boom" on:click="() => q.value = 'boom'">b</button></section></template>`
 
 const ready = `<script lang="ts">
 import { onMounted } from "@meekojs/meeko";
@@ -100,7 +100,7 @@ import * as Ready from "./Ready.meeko";
 const log = signal<string[]>([]);
 const more = signal(false);
 </script>
-<template><ol><li each:of="log.value" each:as="entry">{entry}</li></ol><Ready on:ready="() => log.value = [...log.value, 'x']" /><p class="summary">{log.value.join(", ") || "vacío"}</p><div if:when="more.value"><Ready on:ready="() => log.value = [...log.value, 'y']" /></div><p class="tail">{log.value.length}</p><button class="more" on:click="() => more.value = true">m</button></template>`
+<template><ol><li each:of="log.value" each:as="entry">{entry}</li></ol><Ready on:ready="() => log.value = [...log.value, 'x']" /><p class="summary">{log.value.join(", ") || "vacío"}</p><div if="more.value"><Ready on:ready="() => log.value = [...log.value, 'y']" /></div><p class="tail">{log.value.length}</p><button class="more" on:click="() => more.value = true">m</button></template>`
 
 const plainChild = `<script lang="ts">
 const props = defineProps<{ label: string }>();
@@ -460,7 +460,7 @@ import { signal } from "@meekojs/meeko";
 import * as Panel from "./Panel.meeko";
 const open = signal(true);
 </script>
-<template><div class="region" if:when="open.value"><Panel /></div><button class="toggle" on:click="() => open.value = !open.value">t</button></template>`
+<template><div class="region" if="open.value"><Panel /></div><button class="toggle" on:click="() => open.value = !open.value">t</button></template>`
 
 /** Loads the page with the panel open: its data comes from the SSR. */
 async function mountPanel(resource: string, hot = false) {

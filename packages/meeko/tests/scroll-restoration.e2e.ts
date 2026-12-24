@@ -80,7 +80,7 @@ import type { Deferred } from '@meekojs/meeko/framework'
 
 const props = defineProps<{ data: { more: Deferred<number> } }>()
 </script>
-<template>${nav}<h1 id="grow">grow</h1><div style="height:2000px"></div><div id="grown" if:when="props.data.more.status === 'resolved'" style="height:15000px"></div></template>
+<template>${nav}<h1 id="grow">grow</h1><div style="height:2000px"></div><div id="grown" if="props.data.more.status === 'resolved'" style="height:15000px"></div></template>
 `,
 }
 

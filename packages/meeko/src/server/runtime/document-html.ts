@@ -51,7 +51,7 @@ export function provideDocumentHtmlMarks(provider: () => Set<string> | undefined
  * @see https://meekojs.com/docs/api#html-que-viaja-una-vez-documenthtml
  */
 export function documentHtml(html: TrustedHtml): TrustedHtml {
-	// An empty value renders nothing and a placeholder would be truthy: `if:when="html"` would differ.
+	// An empty value renders nothing and a placeholder would be truthy: `if="html"` would differ.
 	if (html) marks?.()?.add(html)
 	return html
 }

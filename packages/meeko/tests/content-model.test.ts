@@ -77,7 +77,7 @@ test('MEEK139 warns about a block element inside an element that only admits phr
 	assert.deepEqual(warningsOf('<span><div>x</div></span>'), [['MEEK139', 'warning', '<div']])
 	assert.deepEqual(warningsOf('<h1><section>x</section></h1>'), [['MEEK139', 'warning', '<section']])
 	assert.deepEqual(warningsOf('<p><button><div>x</div></button></p>'), [['MEEK139', 'warning', '<div']])
-	assert.deepEqual(warningsOf('<span><template if:when="true"><div>x</div></template></span>'), [['MEEK139', 'warning', '<div']])
+	assert.deepEqual(warningsOf('<span><template if="true"><div>x</div></template></span>'), [['MEEK139', 'warning', '<div']])
 	const [paragraph] = compile('<template><p><div /></p></template>', 'Native.meeko').warnings ?? []
 	assert.match(paragraph!.message, /<div> dentro de <p>.*Hydration mismatch/)
 	const [span] = compile('<template><span><div>x</div></span></template>', 'Native.meeko').warnings ?? []

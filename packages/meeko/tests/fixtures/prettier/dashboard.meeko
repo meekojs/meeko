@@ -48,7 +48,7 @@ const activity = signal<Array<{ id: number; time: string; label: string; detail:
         <div><span>Socket</span><strong>{socketOpen.value ? "Conectado" : "Desconectado"}</strong><small>Canal con autorización</small></div>
       </section>
 
-      <section class="activity-section" aria-labelledby="activity-title"><div class="section-title"><div><h2 id="activity-title">Actividad de esta vista</h2><p>Resultados de tus acciones actuales, sin datos inventados.</p></div></div><p class="activity-empty" if:when="activity.value.length === 0">Aún no hay operaciones. Prueba una acción para ver su resultado aquí.</p><ol class="activity-list"><li each:of="activity.value" each:as="item" each:key="item.id"><span>{item.time}</span><div><strong>{item.label}</strong><small>{item.detail}</small></div></li></ol></section>
+      <section class="activity-section" aria-labelledby="activity-title"><div class="section-title"><div><h2 id="activity-title">Actividad de esta vista</h2><p>Resultados de tus acciones actuales, sin datos inventados.</p></div></div><p class="activity-empty" if="activity.value.length === 0">Aún no hay operaciones. Prueba una acción para ver su resultado aquí.</p><ol class="activity-list"><li each:of="activity.value" each:as="item" each:key="item.id"><span>{item.time}</span><div><strong>{item.label}</strong><small>{item.detail}</small></div></li></ol></section>
     </div>
   </div>
 </template>

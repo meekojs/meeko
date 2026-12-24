@@ -60,7 +60,7 @@ const selected = signal<ResolvedComponent<"FormUserCreate"> | undefined>(undefin
 async function open(): Promise<void> {
   selected.value = await resolveComponent("FormUserCreate", { name: "Diego", role: "admin" });
 }
-</script><template><main><button type="button" on:click="open">Open form</button><component if:when="selected.value" is="selected.value!" /></main></template>
+</script><template><main><button type="button" on:click="open">Open form</button><component if="selected.value" is="selected.value!" /></main></template>
 '@
   Write-Fixture 'app/utils/registry-positive.ts' @'
 import type { ComponentName as Name, ComponentProps as Props, ComponentOf as Of, ComponentArgs } from "@meekojs/meeko";

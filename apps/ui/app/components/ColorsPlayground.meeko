@@ -102,7 +102,7 @@
 		/>
 	</div>
 	<div
-		if:when="nested.value"
+		if="nested.value"
 		class="docs-actions colors-controls"
 	>
 		<UIField
@@ -157,7 +157,7 @@
 				bind:compare="compare.value"
 			/>
 			<UICard
-				if:when="nested.value"
+				if="nested.value"
 				class="colors-inner"
 				bind:title="t('colors.playground.innerTitle')"
 				bind:variant="innerVariant.value ?? 'soft'"

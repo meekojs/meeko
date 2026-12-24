@@ -47,7 +47,7 @@
 					bind:description="item.description"
 				>
 					<UIBadge
-						if:when="item.featured"
+						if="item.featured"
 						color="primary"
 					>
 						{t('components.featured')}

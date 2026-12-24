@@ -37,7 +37,7 @@ export const stats = defer(Promise.resolve({ visits: 3, items: [{ id: 1, name: "
 </script>
 
 <template>
-  <p if:when="stats.status === 'resolved'">{stats.value?.visits.toFixed()}</p>
+  <p if="stats.status === 'resolved'">{stats.value?.visits.toFixed()}</p>
   <ul><li each:of="stats.value?.items ?? []" each:as="item" each:key="item.id">{item.name.toUpperCase()}</li></ul>
 </template>
 `

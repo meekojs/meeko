@@ -658,7 +658,7 @@
 									class="text"
 									html="line.html"
 								/><span
-									if:when="line.count"
+									if="line.count"
 									class="live"
 								>count = 3</span></span></code></pre>
 					<div

@@ -62,13 +62,13 @@
 			</div>
 		</div>
 		<p
-			if:when="props.compare"
+			if="props.compare"
 			class="colors-sample-row-label"
 		>
 			<code>color="{props.compare}"</code>
 		</p>
 		<div
-			if:when="props.compare"
+			if="props.compare"
 			class="colors-sample-row"
 		>
 			<div

@@ -40,7 +40,7 @@ const show = signal(true);
 const rows = signal(["a", "b"]);
 onMounted(() => { props.log.push("mounted:parent"); });
 </script>
-<template><section><Child bind:name="'first'" bind:log="props.log" /><div if:when="show.value"><Child bind:name="'shown'" bind:log="props.log" /></div><ul><li each:of="rows.value" each:as="row" each:key="row"><Child bind:name="row" bind:log="props.log" /></li></ul><button class="toggle" on:click="() => show.value = !show.value">toggle</button><button class="add" on:click="() => rows.value = [...rows.value, 'c']">add</button><button class="drop" on:click="() => rows.value = rows.value.slice(1)">drop</button></section></template>`
+<template><section><Child bind:name="'first'" bind:log="props.log" /><div if="show.value"><Child bind:name="'shown'" bind:log="props.log" /></div><ul><li each:of="rows.value" each:as="row" each:key="row"><Child bind:name="row" bind:log="props.log" /></li></ul><button class="toggle" on:click="() => show.value = !show.value">toggle</button><button class="add" on:click="() => rows.value = [...rows.value, 'c']">add</button><button class="drop" on:click="() => rows.value = rows.value.slice(1)">drop</button></section></template>`
 
 const faulty = `<script lang="ts">
 import { onMounted, provideErrorHandler } from "@meekojs/meeko";

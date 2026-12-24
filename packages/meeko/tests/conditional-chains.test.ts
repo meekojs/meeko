@@ -10,6 +10,7 @@ import { bindIf, renderIf } from '../src/app/runtime/renderer.ts'
 import { compile } from '../src/compiler.ts'
 import { signal } from '../src/core/reactivity.ts'
 import { directiveNameCompletion } from '../src/language-server/features.ts'
+import { conditionalAliasActions } from '../src/language-server/quick-fixes.ts'
 import { valueSiteAt } from '../src/language-server/template-values.ts'
 import { removeDirectory } from './helpers/remove-directory.ts'
 
@@ -149,6 +150,31 @@ test('supports nested template chains inside keyed lists and legacy if:when as t
 	})
 })
 
+test('if:when compiles like if and warns with MEEK159 at each use', () => {
+	const template = (directive: string) => `<script lang="ts">const props=defineProps<{open:boolean}>();</script>
+<template><p ${directive}="props.open">a</p><p else>b</p><template ${directive}="props.open"><Card><snippet name="footer" ${directive}="props.open">c</snippet></Card></template></template>`
+	const alias = template('if:when')
+	const compiled = compile(alias, 'Alias.meeko')
+	const warnings = compiled.warnings?.filter((warning) => warning.code === 'MEEK159') ?? []
+	assert.deepEqual(
+		warnings.map((warning) => [warning.severity, warning.location.offset]),
+		[...alias.matchAll(/if:when/g)].map((match) => ['warning', match.index]),
+	)
+	const current = compile(template('if'), 'Alias.meeko')
+	assert.equal(current.warnings, undefined)
+	// The labels of the bindings carry their column, which moves with the length of the name.
+	const unlabelled = (code: string): string => code.replaceAll(/Alias\.meeko:\d+:\d+/g, 'Alias.meeko')
+	assert.equal(unlabelled(current.code), unlabelled(compiled.code))
+})
+
+test('the editor replaces one if:when, or every one of the file', () => {
+	const source = '<template><p if:when="true">a</p><p if:when="false">b</p></template>'
+	const document = TextDocument.create('file:///Alias.meeko', 'meeko', 1, source)
+	const diagnostics = (compile(source, 'Alias.meeko').warnings ?? []).map(({ code, message, location }) => ({ code, message, range: { start: document.positionAt(location.offset), end: document.positionAt(location.offset + 2) } }))
+	const results = conditionalAliasActions(document, diagnostics).map((action) => TextDocument.applyEdits(document, action.edit!.changes![document.uri]!))
+	assert.deepEqual(results, ['<template><p if="true">a</p><p if:when="false">b</p></template>', '<template><p if:when="true">a</p><p if="false">b</p></template>', '<template><p if="true">a</p><p if="false">b</p></template>'])
+})
+
 test('rejects orphan, conflicting, valued and misplaced branches with MEEK138', () => {
 	for (const body of ['<p else>x</p>', '<p else-if="true">x</p>', '<p if="true">a</p>text<p else>b</p>', '<p if="true">a</p><b>x</b><p else>b</p>', '<p if="true">a</p><p else>b</p><p else>c</p>', '<p if="true">a</p><p else="false">b</p>', '<p if="true" else>x</p>', '<p if="true" if:when="true">x</p>', '<p if="">x</p>', '<p if="false">a</p><p else-if="">b</p>', '<p if="false">a</p><p else each:of="[]" each:as="item">b</p>']) {
 		assert.throws(() => compile(`<template>${body}</template>`, 'Invalid.meeko'), /MEEK138/)
@@ -160,7 +186,7 @@ test('the editor offers short directives and treats if and else-if values as exp
 	const source = '<template><p ></p></template>'
 	const document = TextDocument.create('file:///Short.meeko', 'meeko', 1, source)
 	const items = directiveNameCompletion(document, document.positionAt(source.indexOf(' >') + 1)) ?? []
-	for (const name of ['if', 'else-if', 'else', 'if:when']) {
+	for (const name of ['if', 'else-if', 'else']) {
 		const item = items.find((entry) => entry.label === name)
 		assert.ok(item, name)
 		assert.equal(item.textEdit && 'newText' in item.textEdit ? item.textEdit.newText : undefined, name === 'else' ? 'else' : `${name}="$1"`)

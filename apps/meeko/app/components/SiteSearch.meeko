@@ -121,7 +121,7 @@
 			params="current, text"
 		>
 			<I18nT
-				if:when="current === 'idle'"
+				if="current === 'idle'"
 				key="search.hint"
 				bind:values="{ modifier: modifier.value }"
 			>
@@ -132,9 +132,9 @@
 					<kbd>{label}</kbd>
 				</snippet>
 			</I18nT>
-			<template if:when="current === 'loading'">{t('search.loading')}</template>
-			<template if:when="current === 'empty'">{t('search.empty', { query: text })}</template>
-			<template if:when="current === 'unavailable'">{t('search.unavailable')}</template>
+			<template if="current === 'loading'">{t('search.loading')}</template>
+			<template if="current === 'empty'">{t('search.empty', { query: text })}</template>
+			<template if="current === 'unavailable'">{t('search.unavailable')}</template>
 		</snippet>
 	</UICommandPalette>
 </template>

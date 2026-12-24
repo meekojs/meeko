@@ -17,7 +17,7 @@ const idle: NavigationState = /*#__PURE__*/ Object.freeze({ pending: /*#__PURE__
  * import { useNavigation } from "@meekojs/meeko/framework";
  * const navigation = useNavigation();
  * </script>
- * <template><p if:when="navigation.pending.value">Cargando…</p></template>
+ * <template><p if="navigation.pending.value">Cargando…</p></template>
  * ```
  * @see https://meekojs.com/docs/framework#estado-de-navegación
  */

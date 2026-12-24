@@ -489,7 +489,7 @@ export interface MeekoAwaitProps {
  * @example
  * ```html
  * <template>
- *   <div if:when="showDetail.value">
+ *   <div if="showDetail.value">
  *     <MeekoBoundary>
  *       <snippet name="pending"><DetailSkeleton /></snippet>
  *       <OrderDetail bind:id="orderId.value" />

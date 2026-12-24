@@ -40,7 +40,7 @@ import type { DeepPath, Form, FormField, Paths, PathValue } from './useForm'
  *   <form on:submit="form.submit" novalidate>
  *     <label bind:for="email.id">Correo</label>
  *     <input model="email.value" bind="email.attrs.value">
- *     <p if:when="email.touched.value && email.error.value" bind:id="email.errorId">{email.error.value}</p>
+ *     <p if="email.touched.value && email.error.value" bind:id="email.errorId">{email.error.value}</p>
  *     <button>Suscribirme</button>
  *   </form>
  * </template>

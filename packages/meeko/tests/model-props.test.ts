@@ -339,7 +339,7 @@ import { signal } from "@meekojs/meeko";
 import * as Counted from "./Counted.meeko";
 ${script}
 </script>
-<template><section><template if:when="show.value"><Counted bind:modelValue="name.value" bind:onRun="run" on:update:modelValue="() => seen.value++" /></template><p class="seen">{seen.value}</p><button type="button" class="hide" on:click="() => show.value = false">h</button><button type="button" class="rename" on:click="() => { name.value = name.value + '!'; }">r</button><button type="button" class="report" on:click="() => report.value = runs">c</button><p class="runs">{report.value}</p></section></template>`
+<template><section><template if="show.value"><Counted bind:modelValue="name.value" bind:onRun="run" on:update:modelValue="() => seen.value++" /></template><p class="seen">{seen.value}</p><button type="button" class="hide" on:click="() => show.value = false">h</button><button type="button" class="rename" on:click="() => { name.value = name.value + '!'; }">r</button><button type="button" class="report" on:click="() => report.value = runs">c</button><p class="runs">{report.value}</p></section></template>`
 	const { component, cleanup } = await load({ Counted: counted, Parent: parent }, 'Parent')
 	const window = new Window()
 	try {
@@ -452,7 +452,7 @@ const save = async (next: string): Promise<void> => {
   await new Promise<void>((resolve, reject) => { test.writes.push({ next, resolve, reject }); });
   ${after}
 };`,
-		`<template if:when="show.value"><Child bind:modelValue="name.value" on:update:modelValue="save" /></template><p class="outer">{name.value}</p><button type="button" class="rename" on:click="() => name.value = 'Grace'">r</button><button type="button" class="hide" on:click="() => show.value = false">h</button>`,
+		`<template if="show.value"><Child bind:modelValue="name.value" on:update:modelValue="save" /></template><p class="outer">{name.value}</p><button type="button" class="rename" on:click="() => name.value = 'Grace'">r</button><button type="button" class="hide" on:click="() => show.value = false">h</button>`,
 	)
 }
 

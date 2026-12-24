@@ -178,7 +178,7 @@ export interface UncertainMutation<Input> {
  * }
  * </script>
  * <template>
- *   <div role="alert" if:when="charge.uncertain.value">
+ *   <div role="alert" if="charge.uncertain.value">
  *     <p>Venta en verificación: se reintentará con la misma clave, sin cobrar dos veces.</p>
  *     <button bind:disabled="charge.pending.value" on:click="() => charge.retry().catch(() => {})">Reintentar</button>
  *     <button on:click="discard">Descartar</button>

@@ -121,7 +121,7 @@ describe('MEEK146–MEEK150: native forms', () => {
 			assert.deepEqual(codes(component(actionForm, valid.replace(csrf, `\t\t${content}`))), [], content)
 		}
 		// Inside a <template> or the content of a component, the input is found.
-		assert.deepEqual(codes(component(actionForm, valid.replace(csrf, `\t\t<template if:when="ready">${csrf}</template>`))), [])
+		assert.deepEqual(codes(component(actionForm, valid.replace(csrf, `\t\t<template if="ready">${csrf}</template>`))), [])
 		assert.deepEqual(codes(component(actionForm, valid.replace(csrf, `\t\t<Card>${csrf}</Card>`))), [])
 	})
 

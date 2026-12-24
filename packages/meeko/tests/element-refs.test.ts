@@ -75,7 +75,7 @@ onMounted(() => {
   props.log.push(\`mounted:\${field.value?.tagName}:\${String(box.value)}:\${items.value.length}:\${child.value?.shout()}\`);
 });
 </script>
-<template><section><input ref:field value="x"><div if:when="show.value"><p ref:box>box</p></div><ul><li each:of="rows.value" each:as="row" ref:item>{row}</li></ul><Child ref:child bind:label="'kid'" /><button class="toggle" on:click="() => show.value = !show.value">t</button><button class="add" on:click="() => rows.value = [...rows.value, 'c']">a</button></section></template>`
+<template><section><input ref:field value="x"><div if="show.value"><p ref:box>box</p></div><ul><li each:of="rows.value" each:as="row" ref:item>{row}</li></ul><Child ref:child bind:label="'kid'" /><button class="toggle" on:click="() => show.value = !show.value">t</button><button class="add" on:click="() => rows.value = [...rows.value, 'c']">a</button></section></template>`
 
 test('useElementRef reads refs: null in SSR, elements, lists and exposed values once hydrated', async () => {
 	const { modules, cleanup } = await load({ Child: child, Refs: refs })
@@ -105,7 +105,7 @@ props.log.push(\`box:\${box.textContent}\`);
 effect(() => { props.log.push(\`count:\${count.value}\`); });
 onCleanup(() => props.log.push("cleanup"));
 </script>
-<template><div if:when="show.value"><p ref:box>{count.value}</p></div><button class="toggle" on:click="() => show.value = !show.value">t</button><button class="bump" on:click="() => count.value++">b</button></template>`
+<template><div if="show.value"><p ref:box>{count.value}</p></div><button class="toggle" on:click="() => show.value = !show.value">t</button><button class="bump" on:click="() => count.value++">b</button></template>`
 
 test('await useElementRef continues in the browser once an if: shows the element, and the continuation is released with the component', async () => {
 	const { modules, cleanup } = await load({ Continuation: continuation })

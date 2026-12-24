@@ -26,7 +26,7 @@ import { nextId } from '../runtime/ids'
  * <template>
  *   <input type="checkbox" role="switch" bind:id="id" bind:aria-describedby="props.hint ? `${id}-hint` : null" model="on">
  *   <label bind:for="id">{props.label}</label>
- *   <p if:when="props.hint" bind:id="`${id}-hint`">{props.hint}</p>
+ *   <p if="props.hint" bind:id="`${id}-hint`">{props.hint}</p>
  * </template>
  * ```
  * @see https://meekojs.com/docs/api#ids-estables-useid

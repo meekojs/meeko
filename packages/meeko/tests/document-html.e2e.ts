@@ -50,7 +50,7 @@ export const route = definePage({
 const props = defineProps<{ data: { body: string } }>();
 const open = signal(true);
 </script>
-<template><section if:when="open.value"><article html="props.data.body"></article></section>${button}</template>
+<template><section if="open.value"><article html="props.data.body"></article></section>${button}</template>
 `,
 			}
 		: {
@@ -66,7 +66,7 @@ const text = { id: 2, kind: "text", body: "<b id='injected'>user text</b>" };
 export const items = globalThis.__documentHtmlE2e.reorder ? [text, trusted] : [trusted, text];
 </script>
 ${toggle}
-<template><section if:when="open.value"><article each:of="items" each:as="item" each:key="item.id"><div if:when="item.kind === 'html'" html="item.body"></div><p if:when="item.kind === 'text'">{item.body}</p></article></section>${button}</template>
+<template><section if="open.value"><article each:of="items" each:as="item" each:key="item.id"><div if="item.kind === 'html'" html="item.body"></div><p if="item.kind === 'text'">{item.body}</p></article></section>${button}</template>
 `,
 				'app/pages/guide.meeko': `<script server lang="ts">
 import { trustHtml } from "@meekojs/meeko";
@@ -78,7 +78,7 @@ if (guide.everyRequest) guide.version++;
 export const body = documentHtml(trustHtml("<h2 id='guide'>version " + guide.version + "</h2>"));
 </script>
 ${toggle}
-<template><section if:when="open.value"><article html="body"></article></section>${button}</template>
+<template><section if="open.value"><article html="body"></article></section>${button}</template>
 `,
 				'app/pages/signin.meeko': `<template><h1 id="signin">Sign in</h1></template>\n`,
 				'app/pages/slow.route.ts': `import { trustHtml } from "@meekojs/meeko";
@@ -99,7 +99,7 @@ export const route = definePage({
 const props = defineProps<{ data: { body: string } }>();
 const open = signal(true);
 </script>
-<template><section if:when="open.value"><article html="props.data.body"></article></section>${button}</template>
+<template><section if="open.value"><article html="props.data.body"></article></section>${button}</template>
 `,
 			}
 	for (const [file, contents] of Object.entries(files)) {

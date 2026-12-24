@@ -67,7 +67,7 @@ function replace(): void {
 </script>
 <template>
 <article class="doc" html="body.value"></article>
-<section if:when="show.value"><p html="'<u>' + clicks.value + '</u>'"></p></section>
+<section if="show.value"><p html="'<u>' + clicks.value + '</u>'"></p></section>
 <ul><li each:of="items.value" each:as="item" html="item"></li></ul>
 <button type="button" class="replace" on:click="replace">{clicks.value}</button>
 <button type="button" class="count" on:click="() => clicks.value++">+</button>
@@ -236,7 +236,7 @@ import { signal } from "@meekojs/meeko";
 const body = signal("<i>a</i><script>globalThis.meekoRan.push('initial')<\\/script>");
 const show = signal(false);
 </script>
-<template><div class="body" html="body.value"></div><section if:when="show.value"><div class="late" html="'<script>globalThis.meekoRan.push(\\'late\\')<\\/script><b>late</b>'"></div></section>
+<template><div class="body" html="body.value"></div><section if="show.value"><div class="late" html="'<script>globalThis.meekoRan.push(\\'late\\')<\\/script><b>late</b>'"></div></section>
 <button class="change" on:click="() => body.value = '<script>globalThis.meekoRan.push(\\'change\\')<\\/script><u>b</u>'">c</button>
 <button class="show" on:click="() => show.value = true">s</button></template>`
 	const { component: module, cleanup } = await load(source)
@@ -383,7 +383,7 @@ const page = { returns: Math.random() > 0.5 ? { type: trusted } : null };
 <div k="loose" html="loose"></div>
 <div k="pattern" html="\`<u>\${plain}</u>\`"></div>
 <div k="concat" html="'<u>' + plain + '</u>'"></div>
-<section if:when="optional"><div k="narrowed" html="optional"></div></section>
+<section if="optional"><div k="narrowed" html="optional"></div></section>
 <div k="widened" html="widened"></div>
 <div html="literal"></div>
 <div html="'<br>'"></div>

@@ -21,7 +21,7 @@ export interface BuiltinAttribute {
 
 /** A page of the syntax of `.meeko`. */
 export interface BuiltinEntry {
-	/** Display name, such as `defineProps`, `<MeekoLink>` or `if:when`. */
+	/** Display name, such as `defineProps`, `<MeekoLink>` or `if`. */
 	readonly name: string
 	readonly slug: string
 	readonly kind: BuiltinKind
@@ -180,7 +180,7 @@ export const builtins: readonly BuiltinEntry[] = [
 			'',
 			'Desde `1.4`, el valor de una clave también puede ser un `Snippet<Args>`, que cuenta como `Args`: `T` puede partir de los snippets de otro componente, `AppCardSnippets` (el tipo con nombre de cada componente autoimportado) o el `ComponentSnippets` de su módulo, recortados o ampliados con `Omit`, `Pick` o `&`. Cada snippet conserva sus parámetros y su `?`, y las declaraciones con tuplas no cambian.',
 		].join('\n'),
-		examples: [['```html', '<!-- app/components/App/Modal.meeko: reutiliza los snippets de <AppCard> salvo footer -->', '<script lang="ts">', 'const open = defineModel<boolean>();', 'const snippets = defineSnippets<Omit<AppCardSnippets, "footer"> & { actions?: [close: () => void] }>();', 'function close(): void {', '  open.value = false;', '}', '</script>', '<template>', '  <AppCard>', '    <snippet name="header" if:when="snippets.header"><render snippet="snippets.header" /></snippet>', '    <render snippet="snippets.default" />', '    <snippet name="footer" if:when="snippets.actions"><render snippet="snippets.actions" args="close" /></snippet>', '  </AppCard>', '</template>', '```'].join('\n')],
+		examples: [['```html', '<!-- app/components/App/Modal.meeko: reutiliza los snippets de <AppCard> salvo footer -->', '<script lang="ts">', 'const open = defineModel<boolean>();', 'const snippets = defineSnippets<Omit<AppCardSnippets, "footer"> & { actions?: [close: () => void] }>();', 'function close(): void {', '  open.value = false;', '}', '</script>', '<template>', '  <AppCard>', '    <snippet name="header" if="snippets.header"><render snippet="snippets.header" /></snippet>', '    <render snippet="snippets.default" />', '    <snippet name="footer" if="snippets.actions"><render snippet="snippets.actions" args="close" /></snippet>', '  </AppCard>', '</template>', '```'].join('\n')],
 		see: ['docs/api.md#snippets-con-definesnippets', 'docs/framework.md#tipos-de-cada-componente'],
 		related: ['<snippet>', '<render>', 'Snippet'],
 		source: { file: 'packages/meeko/src/compiler/snippets.ts', match: 'export function analyzeSnippets(' },
@@ -297,7 +297,7 @@ export const builtins: readonly BuiltinEntry[] = [
 			{ name: 'bind:messages', syntax: "bind:messages=\"{ error: 'No se pudo cargar el contenido.', retry: 'Reintentar' }\"" },
 			{ name: 'class', syntax: 'class="zone"' },
 		],
-		examples: [['```html', '<!-- app/components/OrderPanel.meeko -->', '<script lang="ts">', 'const props = defineProps<{ id: string | null }>();', '</script>', '<template>', '  <aside if:when="props.id">', '    <MeekoBoundary>', '      <snippet name="pending"><DetailSkeleton /></snippet>', '      <OrderDetail bind:id="props.id" />', '    </MeekoBoundary>', '  </aside>', '</template>', '```'].join('\n')],
+		examples: [['```html', '<!-- app/components/OrderPanel.meeko -->', '<script lang="ts">', 'const props = defineProps<{ id: string | null }>();', '</script>', '<template>', '  <aside if="props.id">', '    <MeekoBoundary>', '      <snippet name="pending"><DetailSkeleton /></snippet>', '      <OrderDetail bind:id="props.id" />', '    </MeekoBoundary>', '  </aside>', '</template>', '```'].join('\n')],
 		see: ['docs/framework.md#meekoawait'],
 		related: ['MeekoBoundaryProps', 'MeekoBoundarySnippets', 'useBoundary', 'provideBoundary', '<MeekoAwait>'],
 		source: { file: compiler, match: 'MeekoBoundary: { source:' },
@@ -313,7 +313,7 @@ export const builtins: readonly BuiltinEntry[] = [
 		description: [
 			'Pinta su contenido en otro lugar del documento sin sacarlo del componente que lo declara: `to="body"` lo añade al final de `<body>` y `to="#id"`, dentro del elemento con ese `id`. No se importa: el compilador la reconoce.',
 			'',
-			'El contenido conserva el ámbito del componente (señales, eventos, snippets, `provide`/`inject`, manejadores de errores y el atributo de `<style scoped>`) y se libera con él, también al cambiar de página, sin dejar nodos en el destino. El HTML de SSR, `"stream"` y `"prerender"` ya lo trae en su destino y la hidratación no cambia el DOM. Funciona dentro de `if:when` y `each:of`; varios teleports al mismo destino conservan su orden.',
+			'El contenido conserva el ámbito del componente (señales, eventos, snippets, `provide`/`inject`, manejadores de errores y el atributo de `<style scoped>`) y se libera con él, también al cambiar de página, sin dejar nodos en el destino. El HTML de SSR, `"stream"` y `"prerender"` ya lo trae en su destino y la hidratación no cambia el DOM. Funciona dentro de `if` y `each:of`; varios teleports al mismo destino conservan su orden.',
 			'',
 			'`to` sólo admite `"body"` y `"#id"` (una letra y luego letras ASCII, dígitos, `-` o `_`), que se busca con `getElementById`; otro valor estático, un atributo que no admite o `disabled` con valor dan `MEEK114`. `bind:to` se tipa como `MeekoTeleportTarget`. Con `disabled` o `bind:disabled` se pinta en su sitio, y cambiarlo mueve los mismos nodos. Un `#id` que la página no renderiza falla en desarrollo y, en producción, se pinta en su sitio con un aviso.',
 			'',
@@ -371,20 +371,20 @@ export const builtins: readonly BuiltinEntry[] = [
 		description: [
 			'Llena un snippet con nombre de un componente hijo que lo declara con `defineSnippets`. El contenido suelto de la etiqueta del hijo llena `default`. El contenido usa el ámbito del padre, sus señales y funciones, y sigue siendo reactivo, también ante cambios de los argumentos.',
 			'',
-			'Desde `1.4`, `if:when="expresión"` pasa el snippet sólo mientras la condición es verdadera: con ella falsa, para el hijo el snippet no existe (`snippets.x` es `undefined` y un `<render>` no pinta nada). Sirve para reenviar un snippet opcional. La condición se evalúa en el ámbito del padre, igual en SSR y al hidratar, y es reactiva sin volver a montar el hijo; estrecha los tipos dentro del contenido. Sólo vale si el hijo declara ese snippet opcional (`x?:`); en uno obligatorio es el error de tipos `MEEK110`.',
+			'Desde `1.4`, `if="expresión"` pasa el snippet sólo mientras la condición es verdadera: con ella falsa, para el hijo el snippet no existe (`snippets.x` es `undefined` y un `<render>` no pinta nada). Sirve para reenviar un snippet opcional. La condición se evalúa en el ámbito del padre, igual en SSR y al hidratar, y es reactiva sin volver a montar el hijo; estrecha los tipos dentro del contenido. Sólo vale si el hijo declara ese snippet opcional (`x?:`); en uno obligatorio es el error de tipos `MEEK110`.',
 			'',
-			'`MEEK061` señala un `<snippet>` que no es hijo directo de una etiqueta de componente, sin `name` o con un nombre o parámetros que no son identificadores, repetido, con atributos distintos de `name`, `params` e `if:when`, con un `if:when` vacío, o un `<snippet name="default">` junto a contenido suelto. Una `ref:` dentro de su contenido da `MEEK052`, porque el hijo puede pintarlo varias veces. Puede cerrarse solo.',
+			'`MEEK061` señala un `<snippet>` que no es hijo directo de una etiqueta de componente, sin `name` o con un nombre o parámetros que no son identificadores, repetido, con atributos distintos de `name`, `params` e `if`, o un `<snippet name="default">` junto a contenido suelto. Una `ref:` dentro de su contenido da `MEEK052`, porque el hijo puede pintarlo varias veces. Puede cerrarse solo.',
 		].join('\n'),
 		attributes: [
 			{ name: 'name', syntax: 'name="actions"', description: 'Nombre del snippet que declara el hijo.' },
 			{ name: 'params', syntax: 'params="a, b"', description: 'Nombres de sus parámetros, separados por comas, con los tipos de la tupla del hijo.' },
-			{ name: 'if:when', syntax: 'if:when="snippets.actions"', description: 'Desde `1.4`. Pasa el snippet sólo mientras la expresión es verdadera; el hijo debe declararlo opcional.' },
+			{ name: 'if', syntax: 'if="snippets.actions"', description: 'Desde `1.4`. Pasa el snippet sólo mientras la expresión es verdadera; el hijo debe declararlo opcional.' },
 		],
-		examples: [['```html', '<AppDialog>', '  <p>{message.value}</p>', '  <snippet name="title">Confirmar</snippet>', '  <snippet name="actions" params="close"><button on:click="close">Cerrar</button></snippet>', '</AppDialog>', '```'].join('\n'), ['```html', '<!-- Reenvía actions sólo si este componente lo recibió -->', '<AppCard>', '  <render snippet="snippets.default" />', '  <snippet name="footer" if:when="snippets.actions"><render snippet="snippets.actions" args="close" /></snippet>', '</AppCard>', '```'].join('\n')],
+		examples: [['```html', '<AppDialog>', '  <p>{message.value}</p>', '  <snippet name="title">Confirmar</snippet>', '  <snippet name="actions" params="close"><button on:click="close">Cerrar</button></snippet>', '</AppDialog>', '```'].join('\n'), ['```html', '<!-- Reenvía actions sólo si este componente lo recibió -->', '<AppCard>', '  <render snippet="snippets.default" />', '  <snippet name="footer" if="snippets.actions"><render snippet="snippets.actions" args="close" /></snippet>', '</AppCard>', '```'].join('\n')],
 		see: ['docs/api.md#snippets-con-definesnippets'],
 		related: ['defineSnippets', '<render>', 'Snippet'],
 		source: { file: compiler, match: 'function componentSnippets(' },
-		aliases: ['<snippet>', '<snippet name="x" params="a, b">', '<snippet if:when>'],
+		aliases: ['<snippet>', '<snippet name="x" params="a, b">', '<snippet if>'],
 	},
 	{
 		name: '<render>',
@@ -393,12 +393,12 @@ export const builtins: readonly BuiltinEntry[] = [
 		since: '1.1.0',
 		signatureLang: 'meeko',
 		signature: '<render snippet="snippets.actions" args="close" />',
-		description: ['Pinta, en el hijo, un snippet que le pasa el padre, con esos argumentos. Un `<render>` de un snippet opcional ausente no pinta nada; `if:when="snippets.title"` comprueba si el padre lo pasó. El snippet se pinta dentro del DOM del hijo, entre marcadores de comentario, pero pertenece al ámbito reactivo del padre.', '', '`MEEK062` señala un `<render>` sin `snippet`, con contenido o con atributos distintos de `snippet` y `args`. Puede cerrarse solo.'].join('\n'),
+		description: ['Pinta, en el hijo, un snippet que le pasa el padre, con esos argumentos. Un `<render>` de un snippet opcional ausente no pinta nada; `if="snippets.title"` comprueba si el padre lo pasó. El snippet se pinta dentro del DOM del hijo, entre marcadores de comentario, pero pertenece al ámbito reactivo del padre.', '', '`MEEK062` señala un `<render>` sin `snippet`, con contenido o con atributos distintos de `snippet` y `args`. Puede cerrarse solo.'].join('\n'),
 		attributes: [
 			{ name: 'snippet', syntax: 'snippet="snippets.title"', description: 'Expresión con el snippet, normalmente una clave de `defineSnippets`.' },
 			{ name: 'args', syntax: 'args="a, b"', description: 'Lista de expresiones con los argumentos del snippet.' },
 		],
-		examples: [['```html', '<!-- AppDialog.meeko -->', '<script lang="ts">', 'const snippets = defineSnippets<{ default: []; title?: []; actions?: [close: () => void] }>();', 'const open = signal(true);', 'function close(): void {', '  open.value = false;', '}', '</script>', '<template>', '  <section if:when="open.value">', '    <h2 if:when="snippets.title"><render snippet="snippets.title" /></h2>', '    <render snippet="snippets.default" />', '    <footer><render snippet="snippets.actions" args="close" /></footer>', '  </section>', '</template>', '```'].join('\n')],
+		examples: [['```html', '<!-- AppDialog.meeko -->', '<script lang="ts">', 'const snippets = defineSnippets<{ default: []; title?: []; actions?: [close: () => void] }>();', 'const open = signal(true);', 'function close(): void {', '  open.value = false;', '}', '</script>', '<template>', '  <section if="open.value">', '    <h2 if="snippets.title"><render snippet="snippets.title" /></h2>', '    <render snippet="snippets.default" />', '    <footer><render snippet="snippets.actions" args="close" /></footer>', '  </section>', '</template>', '```'].join('\n')],
 		see: ['docs/api.md#snippets-con-definesnippets'],
 		related: ['defineSnippets', '<snippet>', 'Snippet'],
 		source: { file: compiler, match: 'function renderSnippetTag(' },
@@ -419,17 +419,21 @@ export const builtins: readonly BuiltinEntry[] = [
 		aliases: ['{expression}', '{expresión}'],
 	},
 	{
-		name: 'if:when',
+		name: 'if',
 		slug: 'if-when',
 		kind: 'directive',
 		signatureLang: 'meeko',
-		signature: '<p if:when="user.value">{user.value.name}</p>',
-		description: ['La etiqueta, con su contenido, existe mientras la expresión es verdadera. Un nodo no puede tener `if:when` y `each:of` a la vez (`MEEK021`).', '', 'Desde `1.2`, `if:when` estrecha los tipos dentro de su elemento, como `v-if` en Vue: sus atributos, sus props, sus eventos y su contenido se comprueban sabiendo que la condición se cumple, en `meeko check` y en VS Code, sin `!`. TypeScript estrecha la misma referencia que comprueba la condición, también en las condiciones y listas anidadas y en los snippets de una etiqueta de componente. Dentro de una función flecha escrita en la plantilla no conserva el estrechamiento de una propiedad. Sólo cambia la comprobación: en ejecución el contenido nunca se evalúa con la condición falsa.'].join('\n'),
-		examples: [['```html', '<p if:when="user.value">{user.value.name}</p>', '<WorkspaceHeader if:when="session.data.value.staff" bind:staff="session.data.value.staff" />', '```'].join('\n')],
+		signature: '<p if="user.value">{user.value.name}</p>',
+		description: [
+			'La etiqueta, con su contenido, existe mientras la expresión es verdadera. Las etiquetas que la siguen pueden llevar `else-if` y `else` (`MEEK138` si no van justo detrás). Un nodo no puede tener `if` y `each:of` a la vez (`MEEK021`). `if:when` es su alias obsoleto: avisa con `MEEK159` y se eliminará en la 3.0.',
+			'',
+			'Desde `1.2`, `if` estrecha los tipos dentro de su elemento, como `v-if` en Vue: sus atributos, sus props, sus eventos y su contenido se comprueban sabiendo que la condición se cumple, en `meeko check` y en VS Code, sin `!`. TypeScript estrecha la misma referencia que comprueba la condición, también en las condiciones y listas anidadas y en los snippets de una etiqueta de componente. Dentro de una función flecha escrita en la plantilla no conserva el estrechamiento de una propiedad. Sólo cambia la comprobación: en ejecución el contenido nunca se evalúa con la condición falsa.',
+		].join('\n'),
+		examples: [['```html', '<p if="user.value">{user.value.name}</p>', '<WorkspaceHeader if="session.data.value.staff" bind:staff="session.data.value.staff" />', '```'].join('\n')],
 		see: ['docs/api.md#condiciones-con-ifwhen-y-tipos'],
 		related: ['each:of', '<render>'],
 		source: { file: compiler, match: 'const condition = attrsList.find((attribute) => attribute.name === "if:when")' },
-		aliases: ['if:when', 'if:when="expression"'],
+		aliases: ['if', 'if="expression"', 'else-if', 'else', 'if:when'],
 	},
 	{
 		name: 'each:of',
@@ -450,7 +454,7 @@ export const builtins: readonly BuiltinEntry[] = [
 		],
 		examples: [['```html', '<li each:of="tags.value" each:as="tag">{tag}</li>', '<li each:of="todos.value" each:as="todo" each:key="todo.id"><TodoItem bind:todo="todo" /></li>', '```'].join('\n')],
 		see: ['docs/api.md#listas-con-y-sin-eachkey'],
-		related: ['if:when', 'ref:nombre'],
+		related: ['if', 'ref:nombre'],
 		source: { file: compiler, match: 'const list = attrsList.find((attribute) => attribute.name === "each:of")' },
 		aliases: ['each:of', 'each:key', 'each:as', 'each:index'],
 	},

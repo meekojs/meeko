@@ -13,7 +13,7 @@ export const headerExamples = {
 </UIHeader>`,
 	headerIcons: `<UIHeader bind:items="[{ label: 'Inicio', to: '/', icon: 'house' }, { label: 'Blog', to: '/blog', icon: 'newspaper' }]">
   <snippet name="icon" params="item, menu">
-    <UIIcon if:when="menu" bind:name="'lucide:' + item.icon" />
+    <UIIcon if="menu" bind:name="'lucide:' + item.icon" />
   </snippet>
 </UIHeader>`,
 	headerAttributes: `<UIHeader width="full" gutter="none" bind:data-theme="dark ? 'dark' : undefined"
@@ -35,7 +35,7 @@ export const headerEnglishExamples = {
 </UIHeader>`,
 	headerIcons: `<UIHeader bind:items="[{ label: 'Home', to: '/', icon: 'house' }, { label: 'Blog', to: '/blog', icon: 'newspaper' }]">
   <snippet name="icon" params="item, menu">
-    <UIIcon if:when="menu" bind:name="'lucide:' + item.icon" />
+    <UIIcon if="menu" bind:name="'lucide:' + item.icon" />
   </snippet>
 </UIHeader>`,
 	headerAttributes: `<UIHeader width="full" gutter="none" bind:data-theme="dark ? 'dark' : undefined"

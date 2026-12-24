@@ -266,7 +266,7 @@
 						bind:value="site"
 					/>
 					<input
-						if:when="locale"
+						if="locale"
 						type="hidden"
 						name="lang"
 						bind:value="locale"
@@ -298,13 +298,13 @@
 			<DashNotice bind:text="notice.value" />
 
 			<DashFailure
-				if:when="summaryFailure"
+				if="summaryFailure"
 				bind:title="t('metrics.failed')"
 				bind:failure="summaryFailure!"
 			/>
 
 			<div
-				if:when="summary"
+				if="summary"
 				class="dash-stack metrics-body"
 				bind:aria-busy="navigation.pending.value ? 'true' : undefined"
 			>
@@ -333,11 +333,11 @@
 					bind:description="siteLabels[site] + ' · ' + localeText + ' · ' + rangeText(range)"
 				>
 					<UIEmpty
-						if:when="!hasViews"
+						if="!hasViews"
 						bind:title="t('metrics.noViews')"
 					/>
 					<DashViewsChart
-						if:when="hasViews"
+						if="hasViews"
 						bind:days="summary?.daily ?? []"
 						bind:label="t('metrics.chartLabel', { site: siteLabels[site], range: rangeText(range) })"
 					/>
@@ -349,11 +349,11 @@
 						bind:description="t('metrics.topPagesHint')"
 					>
 						<UIEmpty
-							if:when="!summary?.topPages.length"
+							if="!summary?.topPages.length"
 							bind:title="t('metrics.noPages')"
 						/>
 						<ol
-							if:when="summary?.topPages.length"
+							if="summary?.topPages.length"
 							class="metrics-ranking"
 						>
 							<li
@@ -378,11 +378,11 @@
 						bind:description="t('metrics.normalized')"
 					>
 						<UIEmpty
-							if:when="!summary?.topSearches.length"
+							if="!summary?.topSearches.length"
 							bind:title="t('metrics.noSearches')"
 						/>
 						<UITable
-							if:when="summary?.topSearches.length"
+							if="summary?.topSearches.length"
 							rowKey="query"
 							bind:hideCaption="true"
 							bind:caption="t('metrics.topSearchesCaption', { site: siteLabels[site] })"
@@ -394,12 +394,12 @@
 								params="row"
 							>
 								<UIBadge
-									if:when="row.results === 0"
+									if="row.results === 0"
 									color="danger"
 								>
 									{t('metrics.none')}
 								</UIBadge>
-								<span if:when="row.results > 0">{formatNumber(row.results)}</span>
+								<span if="row.results > 0">{formatNumber(row.results)}</span>
 							</snippet>
 						</UITable>
 					</UICard>
@@ -409,11 +409,11 @@
 						bind:description="t('metrics.emptySearchesHint')"
 					>
 						<UIEmpty
-							if:when="!summary?.emptySearches.length"
+							if="!summary?.emptySearches.length"
 							bind:title="t('metrics.allFoundRange')"
 						/>
 						<ol
-							if:when="summary?.emptySearches.length"
+							if="summary?.emptySearches.length"
 							class="metrics-ranking"
 						>
 							<li
@@ -438,11 +438,11 @@
 						bind:description="t('metrics.helpfulHint')"
 					>
 						<UIEmpty
-							if:when="!summary?.feedback.length"
+							if="!summary?.feedback.length"
 							bind:title="t('metrics.noAnswersRange')"
 						/>
 						<UITable
-							if:when="summary?.feedback.length"
+							if="summary?.feedback.length"
 							bind:rowKey="(row) => row.locale + row.path"
 							bind:hideCaption="true"
 							bind:caption="t('metrics.helpfulCaption', { site: siteLabels[site] })"
@@ -515,12 +515,12 @@
 						</UIField>
 					</div>
 					<DashFailure
-						if:when="commentsFailure.value"
+						if="commentsFailure.value"
 						bind:title="t('metrics.comments.failed')"
 						bind:failure="commentsFailure.value!"
 					/>
 					<DashFailure
-						if:when="actionFailure.value"
+						if="actionFailure.value"
 						bind:title="t('metrics.comments.notChanged')"
 						bind:failure="actionFailure.value!"
 					/>
@@ -529,11 +529,11 @@
 						bind:aria-busy="loadingComments.value ? 'true' : undefined"
 					>
 						<UIEmpty
-							if:when="comments.value && !comments.value.items.length"
+							if="comments.value && !comments.value.items.length"
 							bind:title="commentsEmpty.value"
 						/>
 						<ul
-							if:when="comments.value?.items.length"
+							if="comments.value?.items.length"
 							class="metrics-comment-items"
 						>
 							<li
@@ -546,7 +546,7 @@
 									<UIBadge bind:color="item.helpful ? 'neutral' : 'danger'">{item.helpful ? t('metrics.comments.helped') : t('metrics.comments.notHelped')}</UIBadge>
 									<span class="dash-meta">{formatDate(item.createdAt)}</span>
 									<span
-										if:when="item.reviewedAt"
+										if="item.reviewedAt"
 										class="dash-meta"
 									>
 										· {item.reviewedBy ? t('metrics.comments.reviewedBy', { date: formatDate(item.reviewedAt), user: item.reviewedBy }) : t('metrics.comments.reviewedOn', { date: formatDate(item.reviewedAt) })}
@@ -581,7 +581,7 @@
 							</li>
 						</ul>
 						<nav
-							if:when="pages.value > 1"
+							if="pages.value > 1"
 							class="dash-row"
 							bind:aria-label="t('metrics.comments.pages')"
 						>
@@ -616,13 +616,13 @@
 			bind:description="deleting.value ? t('metrics.comments.deleteText', { path: pagePath(deleting.value.path, deleting.value.locale) }) : ''"
 		>
 			<div class="dash-tight">
-				<UIProse if:when="deleting.value">
+				<UIProse if="deleting.value">
 					<blockquote class="metrics-comment">
 						<span class="metrics-comment-text">{deleting.value?.comment}</span>
 					</blockquote>
 				</UIProse>
 				<DashFailure
-					if:when="deleteFailure.value"
+					if="deleteFailure.value"
 					bind:title="t('metrics.comments.notDeleted')"
 					bind:failure="deleteFailure.value!"
 				/>

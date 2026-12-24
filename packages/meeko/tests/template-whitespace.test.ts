@@ -70,7 +70,7 @@ test('whitespace-only text goes at the edges, next to comments and next to a blo
 		Custom: '<div><x-tag>a</x-tag>\n\t<b>b</b></div>',
 		Inline: '<p><b>a</b> \t <i>b</i></p>',
 		Comment: '<p><b>a</b> <!-- note --> <i>b</i></p>',
-		Template: '<template if:when="true">\n  <b>a</b>\n</template><template each:of="[1, 2]" each:as="n">\n  <i>{n}</i>\n</template>',
+		Template: '<template if="true">\n  <b>a</b>\n</template><template each:of="[1, 2]" each:as="n">\n  <i>{n}</i>\n</template>',
 		Select: '<select>\n  <option>\n    Uno\n  </option>\n  <option>Dos</option>\n</select>',
 		Table: '<table>\n  <tbody>\n    <tr>\n      <td>a</td>\n    </tr>\n  </tbody>\n</table>',
 	})
@@ -82,7 +82,7 @@ test('whitespace-only text goes at the edges, next to comments and next to a blo
 	assert.equal(html.Custom, '<div><x-tag>a</x-tag> <b>b</b></div>', 'a custom element is inline, for the browser and for Prettier; so is a component')
 	assert.equal(html.Inline, '<p><b>a</b> <i>b</i></p>', 'on the same line it is one space')
 	assert.equal(html.Comment, '<p><b>a</b><!----><i>b</i></p>')
-	assert.equal(html.Template, '<b>a</b><i>1</i><i>2</i>', 'the content of an if:when or each:of template has edges too')
+	assert.equal(html.Template, '<b>a</b><i>1</i><i>2</i>', 'the content of an if or each:of template has edges too')
 	assert.equal(html.Select, '<select><option>Uno</option><option>Dos</option></select>', 'the text of an option, which typeahead reads')
 	assert.equal(html.Table, '<table><tbody><tr><td>a</td></tr></tbody></table>')
 })
@@ -208,7 +208,7 @@ test('component content, <snippet> and the default snippet condense as any conte
 		</snippet>
 		Cuerpo   del
 		<b>texto</b>
-		<snippet name="other" if:when="false"> </snippet>
+		<snippet name="other" if="false"> </snippet>
 	</Card>
 	<Card> <snippet name="title"> <i>t</i> </snippet> </Card>
 </template>`
@@ -235,7 +235,7 @@ function change(): void {
 </script>`
 
 const oneLine = `${script}
-<template><main><button type="button" id="save" on:click="change"><svg></svg><span>Guardar</span></button><p id="greeting">Hola, <b>{name.value}</b><!-- comment --> y adiós.</p><p id="inline"><b>a</b> <i>b</i></p><ul><li each:of="items.value" each:as="item">{item}</li></ul><template if:when="open.value"><em>abierto</em></template><Card><snippet name="title">Título de {name.value}</snippet><p>Cuerpo</p></Card><pre>
+<template><main><button type="button" id="save" on:click="change"><svg></svg><span>Guardar</span></button><p id="greeting">Hola, <b>{name.value}</b><!-- comment --> y adiós.</p><p id="inline"><b>a</b> <i>b</i></p><ul><li each:of="items.value" each:as="item">{item}</li></ul><template if="open.value"><em>abierto</em></template><Card><snippet name="title">Título de {name.value}</snippet><p>Cuerpo</p></Card><pre>
   uno
   dos  </pre></main></template>
 `

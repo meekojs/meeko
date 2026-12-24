@@ -22,15 +22,15 @@
 </script>
 
 <template><MeekoLink
-		if:when="props.href !== undefined && isRoute(props.href)"
+		if="props.href !== undefined && isRoute(props.href)"
 		bind:to="route(props.href)"
 		>{props.text}</MeekoLink
 	><a
-		if:when="props.href !== undefined && !isRoute(props.href)"
+		if="props.href !== undefined && !isRoute(props.href)"
 		bind:href="plainHref(props.href)"
 		>{props.text}</a
 	><component
-		if:when="props.href === undefined && element(props.tag)"
+		if="props.href === undefined && element(props.tag)"
 		is="element(props.tag)!"
 		>{props.text}</component
 	>{props.href === undefined && !element(props.tag) ? props.text : ''}</template>

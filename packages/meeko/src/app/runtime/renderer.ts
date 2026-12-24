@@ -121,7 +121,7 @@ export interface ComponentModule<Props extends object> {
  * const open = signal(true);
  * </script>
  * <template>
- *   <component if:when="open.value" is="props.dialog" bind:title="'Confirmar'">
+ *   <component if="open.value" is="props.dialog" bind:title="'Confirmar'">
  *     <p>¿Seguro?</p>
  *     <snippet name="actions" params="close"><button on:click="close">Cancelar</button></snippet>
  *   </component>
@@ -571,7 +571,7 @@ function acceptsReactiveProps(component: object): boolean {
  * Hidrata un hijo dentro de su rango y actualiza sus props reactivas.
  * A compiled child keeps its instance, its DOM and its focus: changed props are written into the
  * signals of its props view and only the bindings that read them update, also when a snippet
- * appears or disappears (`<snippet if:when>`). Another component or other models rebuild the range,
+ * appears or disappears (`<snippet if>`). Another component or other models rebuild the range,
  * keeping its editable signals by name, as does a snippet that appears or disappears for a child
  * without reactive props. `expose` receives the `exposed` value of each hydrated instance, with
  * `hydrated` set, and `null` once it is released.
@@ -682,7 +682,7 @@ export function bindComponent<Props extends object>(scope: DomScope, id: number,
 			const initial = first
 			first = false
 			// A compiled child with reactive props also receives a snippet that appears or disappears
-			// (`<snippet if:when>`) in place: its props view tracks the passed snippets.
+			// (`<snippet if>`) in place: its props view tracks the passed snippets.
 			if (nextComponent === component && sameChannels(props, next, source !== undefined)) {
 				if (sameProps(props, next, initial) && sameChannels(props, next)) return
 				// A mounted compiled child keeps its DOM: the bindings that read a changed prop update.

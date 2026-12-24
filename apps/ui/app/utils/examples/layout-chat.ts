@@ -14,8 +14,8 @@ export const layoutChatExamples = {
     </snippet>
     <snippet name="header"><strong>{chosen.value?.label}</strong></snippet>
     <UIPage fill>
-      <UIEmpty if:when="!chosen.value" title="Elige una conversación" />
-      <UIMessageScroller if:when="chosen.value" label="Mensajes" bind:items="messages.value">
+      <UIEmpty if="!chosen.value" title="Elige una conversación" />
+      <UIMessageScroller if="chosen.value" label="Mensajes" bind:items="messages.value">
         <snippet name="item" params="message">
           <UIMessage bind:author="message.author" bind:align="message.own ? 'end' : 'start'">
             <UIBubble>{message.text}</UIBubble>
@@ -88,8 +88,8 @@ export const layoutChatEnglishExamples = {
     </snippet>
     <snippet name="header"><strong>{chosen.value?.label}</strong></snippet>
     <UIPage fill>
-      <UIEmpty if:when="!chosen.value" title="Choose a conversation" />
-      <UIMessageScroller if:when="chosen.value" label="Messages" bind:items="messages.value">
+      <UIEmpty if="!chosen.value" title="Choose a conversation" />
+      <UIMessageScroller if="chosen.value" label="Messages" bind:items="messages.value">
         <snippet name="item" params="message">
           <UIMessage bind:author="message.author" bind:align="message.own ? 'end' : 'start'">
             <UIBubble>{message.text}</UIBubble>

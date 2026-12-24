@@ -64,7 +64,7 @@
 				{t('translations.detail.all')}
 			</UILink>
 			<UILink
-				if:when="data"
+				if="data"
 				variant="outline"
 				color="neutral"
 				bind:href="localePath('/sources/' + data?.original.id)"
@@ -72,18 +72,18 @@
 				{t('translations.detail.original')}
 			</UILink>
 			<UILink
-				if:when="editable"
+				if="editable"
 				bind:href="localePath('/sources/' + data?.translation?.id + '/edit')"
 			>
 				{t('translations.edit')}
 			</UILink>
 		</snippet>
 		<DashFailure
-			if:when="!detail.ok"
+			if="!detail.ok"
 			bind:failure="detail.failure"
 		/>
 		<div
-			if:when="data"
+			if="data"
 			class="dash-stack"
 		>
 			<UICard
@@ -105,14 +105,14 @@
 			</UICard>
 
 			<UIAlert
-				if:when="data?.status === 'missing'"
+				if="data?.status === 'missing'"
 				color="info"
 				bind:title="t('translations.detail.missingTitle')"
 				bind:description="t('translations.detail.missingText')"
 			>
 				<snippet name="actions">
 					<UILink
-						if:when="data?.draft"
+						if="data?.draft"
 						size="sm"
 						bind:href="localePath('/translations/' + data?.original.id + '/new')"
 					>
@@ -174,13 +174,13 @@
 						/>
 					</div>
 					<UICodeBlock
-						if:when="data?.translationMarkdown !== null"
+						if="data?.translationMarkdown !== null"
 						textLang="en"
 						bind:label="t('translations.detail.translationText')"
 						bind:code="data?.translationMarkdown ?? ''"
 					/>
 					<UIEmpty
-						if:when="data?.translationMarkdown === null"
+						if="data?.translationMarkdown === null"
 						bind:title="t('translations.detail.noTranslation')"
 					/>
 				</section>

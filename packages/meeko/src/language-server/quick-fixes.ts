@@ -1,5 +1,5 @@
 import type { TextDocument } from 'vscode-languageserver-textdocument'
-import type { CodeAction, Diagnostic } from 'vscode-languageserver/node'
+import type { CodeAction, Diagnostic, TextEdit } from 'vscode-languageserver/node'
 
 import ts from '@typescript/typescript6'
 import { existsSync } from 'node:fs'
@@ -14,6 +14,8 @@ import type { FeatureContext } from './features'
 import { doubleBraces } from '../compiler/double-braces'
 import { interpolationClose, scanInterpolations } from '../compiler/parser/interpolation'
 import { parseSfc } from '../compiler/parser/sfc'
+import { parseTemplate } from '../compiler/parser/template'
+import { prepareConditionals } from '../compiler/transforms/conditionals'
 import { cleanupFixes } from './cleanup'
 import { tagAt, templateRegion } from './embedded'
 import { usageEdits } from './features'
@@ -258,6 +260,29 @@ export function cleanupActions(document: TextDocument, diagnostics: readonly Dia
 			})
 		}
 	}
+	return actions
+}
+
+/** MEEK159, the deprecated `if:when`: replaces it with `if`, or every one of the file at once. */
+export function conditionalAliasActions(document: TextDocument, diagnostics: readonly Diagnostic[]): CodeAction[] {
+	const relevant = diagnostics.filter((diagnostic) => diagnostic.code === 'MEEK159')
+	if (!relevant.length) return []
+	const source = document.getText()
+	const rename = (offset: number): TextEdit => ({ range: { start: document.positionAt(offset), end: document.positionAt(offset + 'if:when'.length) }, newText: 'if' })
+	const actions = relevant.map((diagnostic): CodeAction => ({
+		title: t('Replace {0} with {1}', 'if:when', 'if'),
+		kind: CodeActionKind.QuickFix,
+		diagnostics: [diagnostic],
+		isPreferred: true,
+		edit: { changes: { [document.uri]: [rename(document.offsetAt(diagnostic.range.start))] } },
+	}))
+	let aliases: readonly number[]
+	try {
+		aliases = prepareConditionals(parseTemplate(source, parseSfc(source, document.uri).template, document.uri), source, document.uri, true)
+	} catch {
+		return actions
+	}
+	if (aliases.length > 1) actions.push({ title: t('Fix all in the file'), kind: CodeActionKind.QuickFix, diagnostics: relevant, edit: { changes: { [document.uri]: aliases.map(rename) } } })
 	return actions
 }
 

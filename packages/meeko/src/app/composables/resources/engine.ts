@@ -34,8 +34,8 @@ import { awaitSync, canSuspendLate, isRemounting, provideDeferredData, suspend, 
  * const users = useApi("/api/users");
  * </script>
  * <template>
- *   <p if:when="users.pending.value">Cargando…</p>
- *   <p if:when="users.error.value">No se pudieron cargar los usuarios.</p>
+ *   <p if="users.pending.value">Cargando…</p>
+ *   <p if="users.error.value">No se pudieron cargar los usuarios.</p>
  *   <ul><li each:of="users.data.value ?? []" each:as="user" each:key="user.id">{user.name}</li></ul>
  * </template>
  * ```
@@ -109,7 +109,7 @@ export interface LoadedResource<T> {
  * const q = signal("");
  * const hits = useRpcQuery("docs.search", () => ({ q: q.value }), { debounceMs: 200, enabled: () => q.value.length >= 2 });
  * </script>
- * <template><p if:when="list.refreshing.value">Actualizando…</p></template>
+ * <template><p if="list.refreshing.value">Actualizando…</p></template>
  * ```
  * @see https://meekojs.com/docs/framework#datos-anteriores-durante-una-recarga-keepprevious
  * @see https://meekojs.com/docs/framework#búsqueda-mientras-se-escribe-debouncems-y-enabled
@@ -193,7 +193,7 @@ export interface DataResourceOptions {
  * const audit = await useApi("/api/audit", {}, { optional: true });
  * </script>
  * <template>
- *   <section if:when="audit.data.value">{audit.data.value.length} cambios</section>
+ *   <section if="audit.data.value">{audit.data.value.length} cambios</section>
  * </template>
  * ```
  */
@@ -251,7 +251,7 @@ export interface RpcMutation<Input, Output> {
  *   await remove.mutate({ params: { id } });
  * }
  * </script>
- * <template><p if:when="remove.error.value">No se pudo borrar.</p></template>
+ * <template><p if="remove.error.value">No se pudo borrar.</p></template>
  * ```
  * @see https://meekojs.com/docs/framework#mutaciones
  */

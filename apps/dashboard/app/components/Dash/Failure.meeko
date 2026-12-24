@@ -16,7 +16,7 @@
 		bind:description="failureMessage(i18n, props.failure)"
 	>
 		<p
-			if:when="props.failure.detail"
+			if="props.failure.detail"
 			class="dash-failure-line"
 		>
 			<code>{issueText(i18n, props.failure.detail)}</code>

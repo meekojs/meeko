@@ -96,7 +96,7 @@ test('<MeekoTeleport> compiles its content in the template and renders it throug
 	assert.match(compile(`<template><MeekoTeleport to="body" disabled><b>x</b></MeekoTeleport></template>`, '/p/A.meeko').code, /renderTeleport\(0, "body", true, /)
 	assert.match(compile(`<template><MeekoTeleport to="body" /><p>after</p></template>`, '/p/A.meeko').code, /renderTeleport\(0, "body", false, \(\) => ""\) \+ "<p"/)
 	// A dynamic target, inside a condition and a list.
-	const dynamic = compile(`<script lang="ts">const where = "body" as const; const items = [1];</script><template><template if:when="where"><MeekoTeleport bind:to="where"><i each:of="items" each:as="item">{item}</i></MeekoTeleport></template></template>`, '/p/B.meeko').code
+	const dynamic = compile(`<script lang="ts">const where = "body" as const; const items = [1];</script><template><template if="where"><MeekoTeleport bind:to="where"><i each:of="items" each:as="item">{item}</i></MeekoTeleport></template></template>`, '/p/B.meeko').code
 	assert.match(dynamic, /renderIf\(\d+, where, \(\) => __meeko\.renderTeleport\(\d+, where, false, \(\) => __meeko\.renderFor/)
 	assert.match(dynamic, /bindTeleport\(__scope, \d+, \(\) => \(where\), \(\) => false/)
 })
@@ -222,15 +222,15 @@ test('a server document places the content in its targets, rendered before or af
 	}
 })
 
-/** Teleports that appear and disappear with if:when and each:of. */
+/** Teleports that appear and disappear with if and each:of. */
 const regions = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
 const open = signal(false);
 const items = signal(["a", "b"]);
 </script>
-<template><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button><button type="button" class="add" on:click="() => items.value = [...items.value, 'c']">a</button><button type="button" class="drop" on:click="() => items.value = items.value.slice(1)">d</button><MeekoTeleport if:when="open.value" to="body"><aside class="panel">{items.value.length}</aside></MeekoTeleport><MeekoTeleport each:of="items.value" each:as="item" each:key="item" to="#list"><i class="row">{item}</i></MeekoTeleport></template>`
+<template><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button><button type="button" class="add" on:click="() => items.value = [...items.value, 'c']">a</button><button type="button" class="drop" on:click="() => items.value = items.value.slice(1)">d</button><MeekoTeleport if="open.value" to="body"><aside class="panel">{items.value.length}</aside></MeekoTeleport><MeekoTeleport each:of="items.value" each:as="item" each:key="item" to="#list"><i class="row">{item}</i></MeekoTeleport></template>`
 
-test('teleports inside if:when and each:of appear and disappear in their targets without orphans', async () => {
+test('teleports inside if and each:of appear and disappear in their targets without orphans', async () => {
 	const { modules, cleanup } = await load({ 'Regions.meeko': regions })
 	const window = new Window()
 	try {
@@ -384,7 +384,7 @@ import { signal } from "@meekojs/meeko";
 const snippets = defineSnippets<{ header: []; default: [] }>();
 const open = signal(true);
 </script>
-<template><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button><header if:when="open.value"><render snippet="snippets.header" /></header><render snippet="snippets.default" /></template>`
+<template><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button><header if="open.value"><render snippet="snippets.header" /></header><render snippet="snippets.default" /></template>`
 
 const actions = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
@@ -392,7 +392,7 @@ import * as Shell from "./Shell.meeko";
 const count = signal(0);
 const present = signal(true);
 </script>
-<template><Shell><snippet name="header"><div id="actions"><i>own</i></div></snippet><button type="button" class="leave" on:click="() => present.value = false">x</button><section if:when="present.value"><MeekoTeleport to="#actions"><button type="button" class="save" on:click="() => count.value++">Guardar {count.value}</button><span id="nested"></span></MeekoTeleport><MeekoTeleport to="#nested"><b class="inner">{count.value}</b></MeekoTeleport><MeekoTeleport to="#actions"><b class="last">2</b></MeekoTeleport></section></Shell></template>`
+<template><Shell><snippet name="header"><div id="actions"><i>own</i></div></snippet><button type="button" class="leave" on:click="() => present.value = false">x</button><section if="present.value"><MeekoTeleport to="#actions"><button type="button" class="save" on:click="() => count.value++">Guardar {count.value}</button><span id="nested"></span></MeekoTeleport><MeekoTeleport to="#nested"><b class="inner">{count.value}</b></MeekoTeleport><MeekoTeleport to="#actions"><b class="last">2</b></MeekoTeleport></section></Shell></template>`
 
 test('content returns to its target when the target leaves the document and is rendered again', async () => {
 	const { modules, cleanup } = await load({ 'Shell.meeko': shell, 'Actions.meeko': actions })
@@ -578,7 +578,7 @@ test('the editor completes the attributes of <MeekoTeleport> and the targets of 
 	const attributes = teleportCompletion(document, document.positionAt(text.indexOf('MeekoTeleport t') + 15))!
 	assert.deepEqual(
 		attributes.map((item) => item.label),
-		['if', 'else-if', 'else', 'to', 'bind:to', 'disabled', 'bind:disabled', 'if:when', 'each:of'],
+		['if', 'else-if', 'else', 'to', 'bind:to', 'disabled', 'bind:disabled', 'if', 'each:of'],
 	)
 	const root = await mkdtemp(join(tmpdir(), 'meeko-teleport-editor-'))
 	try {

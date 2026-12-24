@@ -17,7 +17,7 @@ const dashboard = `<script lang="ts">
 export interface Props { title?: string; showAlert?: boolean }
 const props = defineProps<Props>({ showAlert: false });
 </script>
-<template><header>{props.title}</header><p if:when="props.showAlert">Alerta</p><main><MeekoOutlet /></main></template>
+<template><header>{props.title}</header><p if="props.showAlert">Alerta</p><main><MeekoOutlet /></main></template>
 `
 const connections = (options: string, script = 'layout.set({ showAlert: true });'): string => `<script server lang="ts">
 export const route = definePage(${options});

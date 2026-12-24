@@ -139,7 +139,7 @@
 				{count.value === total ? t('docs.exports.total', { total }) : t('docs.exports.partial', { count: count.value, total })}
 			</p>
 		</div>
-		<UIEmpty if:when="count.value === 0">
+		<UIEmpty if="count.value === 0">
 			<snippet name="title">
 				<I18nT
 					key="docs.exports.empty"
@@ -160,8 +160,8 @@
 			each:key="group.id"
 		>
 			<h2 bind:id="group.id">
-				<code if:when="group.specifier">{group.specifier}</code>
-				<span if:when="!group.specifier">{group.title}</span>
+				<code if="group.specifier">{group.specifier}</code>
+				<span if="!group.specifier">{group.title}</span>
 			</h2>
 			<p html="group.description" />
 			<div
@@ -179,7 +179,7 @@
 						<a bind:href="item.href">
 							<code>{item.name}</code>
 						</a>
-						<UIBadge if:when="item.deprecated">{t('docs.reference.deprecatedLower')}</UIBadge>
+						<UIBadge if="item.deprecated">{t('docs.reference.deprecatedLower')}</UIBadge>
 						<span
 							class="summary"
 							html="item.summary"

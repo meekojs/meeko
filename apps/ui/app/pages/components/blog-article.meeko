@@ -39,7 +39,7 @@
 		</p>
 		<DocsPreview layout="stack">
 			<UIBlogArticle
-				if:when="post"
+				if="post"
 				bind:headingLevel="2"
 				bind:title="post?.title ?? ''"
 				bind:description="post?.description"

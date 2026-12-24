@@ -22,7 +22,7 @@ const header = `<script lang="ts">
 const props = defineProps<{ staff: { name: string } }>();
 const snippets = defineSnippets<{ default: []; aside?: [note: string] }>();
 </script>
-<template><h1>{props.staff.name}</h1><render snippet="snippets.default" /><render if:when="snippets.aside" snippet="snippets.aside" args="'note'" /></template>`
+<template><h1>{props.staff.name}</h1><render snippet="snippets.default" /><render if="snippets.aside" snippet="snippets.aside" args="'note'" /></template>`
 
 const script = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
@@ -34,19 +34,19 @@ function greet(name: string): () => void { return () => void name; }
 </script>
 `
 
-// Every kind of binding inside an if:when reads the narrowed reference: text, attribute, event
+// Every kind of binding inside an if reads the narrowed reference: text, attribute, event
 // handler expression, component props and children, nested conditions, lists, keys and snippets.
 // As in TypeScript, the narrowing of a property does not reach inside an arrow function written in the template.
 const template = `<template>
-  <p if:when="user.value" bind:title="user.value.name" on:click="greet(user.value.name)">{user.value.name}</p>
-  <WorkspaceHeader bind:staff="session.data.value.staff" if:when="session.data.value.staff">
+  <p if="user.value" bind:title="user.value.name" on:click="greet(user.value.name)">{user.value.name}</p>
+  <WorkspaceHeader bind:staff="session.data.value.staff" if="session.data.value.staff">
     <b>{session.data.value.staff.name}</b>
     <snippet name="aside" params="note"><i>{note}{session.data.value.staff.name}</i></snippet>
   </WorkspaceHeader>
-  <template if:when="user.value">
-    <ul><li each:of="user.value.tags" each:as="tag" each:key="tag + user.value.name">{tag}:{user.value.name}<em if:when="user.value.name">{user.value.name.length}</em></li></ul>
+  <template if="user.value">
+    <ul><li each:of="user.value.tags" each:as="tag" each:key="tag + user.value.name">{tag}:{user.value.name}<em if="user.value.name">{user.value.name.length}</em></li></ul>
   </template>
-  <div each:of="rows.value" each:as="row" each:key="row.id"><span if:when="row.owner">{row.owner.name}</span></div>
+  <div each:of="rows.value" each:as="row" each:key="row.id"><span if="row.owner">{row.owner.name}</span></div>
 </template>`
 
 test('short conditional chains narrow positive and negative branches in the CLI and editor', { timeout: 120_000 }, async () => {
@@ -142,13 +142,13 @@ const snippets = defineSnippets<{ card: [card: Card] }>();
 	}
 })
 
-test("if:when narrows the types of its element's bindings and children in meeko check", { timeout: 120_000 }, async () => {
+test("if narrows the types of its element's bindings and children in meeko check", { timeout: 120_000 }, async () => {
 	const { root, cleanup } = await checkProject({ 'WorkspaceHeader.meeko': header })
 	try {
 		const source = `${script}${template}`
 		assert.deepEqual(await checkSource(source, join(root, 'Narrowed.meeko')), [])
 		// Without the condition each read is still an error, reported once where it is written.
-		const unguarded = source.replace(`<p if:when="user.value" `, '<p ').replace(` if:when="row.owner"`, '')
+		const unguarded = source.replace(`<p if="user.value" `, '<p ').replace(` if="row.owner"`, '')
 		const diagnostics = await checkSource(unguarded, join(root, 'Unguarded.meeko'))
 		const start = unguarded.indexOf('<p ')
 		const expected = [
@@ -181,15 +181,15 @@ test('a narrowing condition only changes the module that meeko check type-checks
 	assert.match(checked, /__meeko\.snippet\(\(note\) => \(!!\(session\.data\.value\.staff\) \? /)
 })
 
-test('the editor narrows the content of an if:when like the CLI', () => {
+test('the editor narrows the content of an if like the CLI', () => {
 	const source = `<script lang="ts">
 const WorkspaceHeader = {} as import("@meekojs/meeko").Component<{ staff: { name: string } }>;
 const user = { value: null as { name: string } | null };
 const session = { data: { value: { staff: null as { name: string } | null } } };
 </script>
 <template>
-  <p if:when="user.value" bind:title="user.value.name">{user.value.name}</p>
-  <WorkspaceHeader bind:staff="session.data.value.staff" if:when="session.data.value.staff" />
+  <p if="user.value" bind:title="user.value.name">{user.value.name}</p>
+  <WorkspaceHeader bind:staff="session.data.value.staff" if="session.data.value.staff" />
   <span>{user.value.name}</span>
 </template>`
 	const model = createEditorModel(source, resolve('examples/regions/Narrowed.meeko'))
@@ -209,7 +209,7 @@ const session = { data: { value: { staff: null as { name: string } | null } } };
 	}
 	// Children of a component tag are snippet functions: they repeat the conditions around the tag,
 	// except one that reads a snippet parameter, which shadows its name.
-	const withSnippets = source.replace(`<WorkspaceHeader bind:staff="session.data.value.staff" if:when="session.data.value.staff" />`, `<WorkspaceHeader bind:staff="session.data.value.staff" if:when="session.data.value.staff"><b>{session.data.value.staff.name}</b><snippet name="aside" params="session">{session}</snippet></WorkspaceHeader>`)
+	const withSnippets = source.replace(`<WorkspaceHeader bind:staff="session.data.value.staff" if="session.data.value.staff" />`, `<WorkspaceHeader bind:staff="session.data.value.staff" if="session.data.value.staff"><b>{session.data.value.staff.name}</b><snippet name="aside" params="session">{session}</snippet></WorkspaceHeader>`)
 	const nested = createEditorModel(withSnippets, resolve('examples/regions/Narrowed.meeko'))
 	try {
 		assert.deepEqual(

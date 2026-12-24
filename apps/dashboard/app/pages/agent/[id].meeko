@@ -75,7 +75,7 @@
 				{t('agent.detail.all')}
 			</UILink>
 			<UILink
-				if:when="data?.snapshotId"
+				if="data?.snapshotId"
 				variant="outline"
 				color="neutral"
 				bind:href="localePath('/snapshots')"
@@ -84,15 +84,15 @@
 			</UILink>
 		</snippet>
 		<DashFailure
-			if:when="!run.ok"
+			if="!run.ok"
 			bind:failure="run.failure"
 		/>
 		<div
-			if:when="data"
+			if="data"
 			class="dash-stack"
 		>
 			<UIAlert
-				if:when="data?.status === 'running'"
+				if="data?.status === 'running'"
 				color="info"
 				bind:title="t('agent.detail.running')"
 			/>
@@ -112,7 +112,7 @@
 			</UICard>
 
 			<UIAlert
-				if:when="data?.error"
+				if="data?.error"
 				color="danger"
 				bind:title="t('agent.detail.error')"
 			>
@@ -125,7 +125,7 @@
 			</UIAlert>
 
 			<UICard
-				if:when="data?.summary"
+				if="data?.summary"
 				bind:title="t('agent.detail.summary')"
 			>
 				<p class="agent-text">{data?.summary}</p>
@@ -144,7 +144,7 @@
 					</h2>
 					<p class="dash-meta">{t('agent.detail.outcomesLead')}</p>
 				</div>
-				<UICard if:when="!groups.length">
+				<UICard if="!groups.length">
 					<UIEmpty bind:title="t('agent.detail.noOutcomes')" />
 				</UICard>
 				<UICard
@@ -174,7 +174,7 @@
 									<code>{outcome.file}</code>
 									<span class="dash-actions">
 										<span
-											if:when="outcome.resumes"
+											if="outcome.resumes"
 											bind:title="t('agent.detail.resumesHelp')"
 										>
 											<UIBadge
@@ -185,7 +185,7 @@
 											</UIBadge>
 										</span>
 										<UILink
-											if:when="outcomeHref(outcome.action, outcome.file, outcome.sourceId, outcome.revisionId)"
+											if="outcomeHref(outcome.action, outcome.file, outcome.sourceId, outcome.revisionId)"
 											size="sm"
 											variant="outline"
 											color="neutral"
@@ -197,14 +197,14 @@
 									</span>
 								</div>
 								<p
-									if:when="outcome.note"
+									if="outcome.note"
 									class="agent-text"
 								>
 									<strong>{t('agent.detail.note')}:</strong>
 									{outcome.note}
 								</p>
 								<div
-									if:when="outcome.problems.length"
+									if="outcome.problems.length"
 									class="dash-tight"
 								>
 									<strong>{t('agent.detail.problems')}</strong>
@@ -230,11 +230,11 @@
 				bind:description="t('agent.detail.remainingLead')"
 			>
 				<UIEmpty
-					if:when="!data?.remaining.length"
+					if="!data?.remaining.length"
 					bind:title="t('agent.detail.noRemaining')"
 				/>
 				<ul
-					if:when="data?.remaining.length"
+					if="data?.remaining.length"
 					class="dash-list"
 				>
 					<li
@@ -253,11 +253,11 @@
 				bind:description="t('agent.detail.suggestionsLead')"
 			>
 				<UIEmpty
-					if:when="!data?.suggestions.length"
+					if="!data?.suggestions.length"
 					bind:title="t('agent.detail.noSuggestions')"
 				/>
 				<ul
-					if:when="data?.suggestions.length"
+					if="data?.suggestions.length"
 					class="dash-list"
 				>
 					<li

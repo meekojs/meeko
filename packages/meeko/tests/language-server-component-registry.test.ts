@@ -75,7 +75,7 @@ const emit = defineEmits<{ save: [value: number] }>();
 	const source = `<script lang="ts">
 const form = signal<ResolvedComponent<"Button"> | undefined>(undefined);
 async function open() { form.value = await resolveComponent("Button", { label: "Go", tone: "primary" }); }
-</script><template><button type="button" on:click="open">Open</button><component if:when="form.value" is="form.value!" on:save="(payload) => payload.toFixed()" /></template>`
+</script><template><button type="button" on:click="open">Open</button><component if="form.value" is="form.value!" on:save="(payload) => payload.toFixed()" /></template>`
 	await writeFile(page, source)
 	await generateAppTypes(root)
 	await generateComponentRegistryTypes(root)

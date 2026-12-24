@@ -251,7 +251,7 @@ test('la línea de tiempo integrada muestra la escritura y el tipo de cada lectu
 	const reads = [...row.querySelectorAll('.event-reads li')].map((item) => item.textContent)
 	assert.deepEqual(reads, [
 		'Parent.meeko:8:26 computed: () => count.value * 2',
-		'Parent.meeko:26:19 if:when: count.value > 0',
+		'Parent.meeko:26:19 if: count.value > 0',
 		'Parent.meeko:27:22 each:of: items.value',
 		'Parent.meeko:28:39 prop label: String(count.value)',
 	])

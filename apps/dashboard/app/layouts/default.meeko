@@ -70,14 +70,14 @@
 	>
 		<snippet name="header">
 			<span
-				if:when="current.value"
+				if="current.value"
 				class="dash-section-name"
 			>
 				{t(`nav.${current.value!}`)}
 			</span>
 			<DashPreferences />
 			<DashLogout
-				if:when="user.value"
+				if="user.value"
 				bind:id="logoutForm"
 			/>
 		</snippet>

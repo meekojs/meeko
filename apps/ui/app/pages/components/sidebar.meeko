@@ -116,9 +116,9 @@
 						name="header"
 						params="folded"
 					>
-						<strong if:when="!folded">{t('sidebar.usage.brand')}</strong>
+						<strong if="!folded">{t('sidebar.usage.brand')}</strong>
 						<strong
-							if:when="folded"
+							if="folded"
 							aria-hidden="true">M</strong>
 					</snippet>
 					<snippet
@@ -126,12 +126,12 @@
 						params="folded"
 					>
 						<UIAvatar
-							if:when="folded"
+							if="folded"
 							size="sm"
 							bind:name="t('sidebar.usage.user')"
 						/>
 						<div
-							if:when="!folded"
+							if="!folded"
 							class="flex items-center gap-2"
 						>
 							<UIAvatar

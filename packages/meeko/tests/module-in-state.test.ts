@@ -159,7 +159,7 @@ const options = signal([{ id: "a", component: Card }]);
 		await dated.cleanup()
 	}
 	// Starting with undefined, the server render fails nothing: the state lists it as undefined.
-	const empty = await load({ Card: card, Empty: `<script lang="ts">\nimport { signal } from "@meekojs/meeko";\nimport * as Card from "./Card.meeko";\nconst selected = signal<typeof Card | undefined>(undefined);\n</script>\n<template><component if:when="selected.value" is="selected.value!" title="x" /><p>vacío</p></template>` }, 'Empty')
+	const empty = await load({ Card: card, Empty: `<script lang="ts">\nimport { signal } from "@meekojs/meeko";\nimport * as Card from "./Card.meeko";\nconst selected = signal<typeof Card | undefined>(undefined);\n</script>\n<template><component if="selected.value" is="selected.value!" title="x" /><p>vacío</p></template>` }, 'Empty')
 	try {
 		const { html, state } = empty.component.renderWithState({})
 		assert.match(html, /<p>vacío<\/p>/)
