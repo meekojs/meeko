@@ -1,3 +1,5 @@
+import type { ChildProcess } from 'node:child_process'
+
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
@@ -50,7 +52,12 @@ function nativeCompiler(): string {
 export async function checkInMemory(tsconfig: string, files: ReadonlyMap<string, string>, cwd: string): Promise<string> {
 	const [{ API, formatDiagnostics }, { createFileSystemLayer }] = await Promise.all([import('typescript/async'), import('typescript/fs')])
 	const api = new API({ tsserverPath: nativeCompiler(), cwd })
+	// The requests of a compiler that dies, out of memory for example, only settle if its client is closed:
+	// the API does not watch the process, and its own `close` asks it first to release what it holds.
+	const { client } = api as unknown as { readonly client: { connect(): Promise<void>; close(): Promise<void>; readonly process?: ChildProcess } }
 	try {
+		await client.connect()
+		client.process?.once('exit', () => void client.close())
 		const snapshot = await api.createSnapshot({ fileSystem: createFileSystemLayer([...files]), openProjects: [tsconfig] })
 		const program = snapshot.getProjects()[0]!.program
 		// As `tsc`: each kind of error is only looked for in a program without the previous one.
@@ -60,6 +67,6 @@ export async function checkInMemory(tsconfig: string, files: ReadonlyMap<string,
 		diagnostics.sort((left, right) => (left.fileName ?? '').localeCompare(right.fileName ?? '') || left.pos - right.pos || left.end - right.end || left.code - right.code)
 		return formatDiagnostics(diagnostics, api)
 	} finally {
-		await api.close()
+		await client.close()
 	}
 }
