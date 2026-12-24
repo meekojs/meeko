@@ -8,6 +8,7 @@ import { LSPErrorCodes, ResponseError } from 'vscode-languageserver/node'
 
 import type { AutoImport } from '../autoimports/registry'
 import type { SfcSection } from '../compiler/parser/sfc'
+import type { UseOrigin } from './component-uses'
 import type { FeatureContext } from './features'
 import type { FileMove, FileMoveChanges } from './file-rename'
 
@@ -76,9 +77,9 @@ function symbolOf(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol | und
 }
 
 /** Si un tramo del programa no está en el texto del archivo: lo escribe Meeko, como un autoimport. */
-function generated(scope: RenameScope, fileName: string, start: number, end: number): boolean {
+function generated(scope: RenameScope, fileName: string, { start, length }: ts.TextSpan): boolean {
 	const virtual = scope.project.virtualEntry(fileName)
-	return virtual ? !sourceRange(virtual, start, end - start) : start < scope.project.autoImportOffset(fileName)
+	return virtual ? !sourceRange(virtual, start, length) : start < scope.project.autoImportOffset(fileName)
 }
 
 /**
@@ -116,7 +117,7 @@ function targetAt(position: ProgramPosition): Target {
 	const origin = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
 	const local: SymbolTarget = { kind: 'symbol', symbol, origin, starts: [position] }
 	const declaration = symbol.declarations?.find((item) => (ts.isImportSpecifier(item) || ts.isNamespaceImport(item)) && item.getSourceFile().fileName === position.fileName)
-	if (declaration && generated(position, position.fileName, declaration.getStart(), declaration.getEnd())) {
+	if (declaration && generated(position, position.fileName, ts.createTextSpanFromBounds(declaration.getStart(), declaration.getEnd()))) {
 		const entry = project.autoImports().find((item) => item.name === symbol.name && item.component === ts.isNamespaceImport(declaration))
 		if (entry?.component) return { kind: 'component', name: entry.name, file: entry.file }
 		if (ts.isImportSpecifier(declaration)) return { kind: 'symbol', symbol: origin, origin, starts: [{ ...position, offset: (declaration.propertyName ?? declaration.name).getStart() }], entry }
@@ -137,9 +138,16 @@ function importedComponent(position: ProgramPosition, symbol: ts.Symbol | undefi
 	return undefined
 }
 
-function dedupe(locations: readonly Location[]): Location[] {
-	return [...new Map(locations.map((location) => [`${location.uri}:${JSON.stringify(location.range)}`, location])).values()]
+/** Una referencia y cómo llega el nombre hasta ella. */
+interface Reference extends Location {
+	readonly origin: UseOrigin
 }
+
+function dedupe(references: readonly Reference[]): Reference[] {
+	return [...new Map(references.map((reference) => [`${reference.uri}:${JSON.stringify(reference.range)}`, reference])).values()]
+}
+
+const locationsOf = (references: readonly Reference[]): Location[] => references.map(({ uri, range }) => ({ uri, range }))
 
 /** Añade al programa los módulos que pueden usar un símbolo; lo que declara un `.meeko` no se importa por su nombre. */
 function includeUsers(position: ProgramPosition, { origin }: SymbolTarget, name: string | undefined): void {
@@ -148,18 +156,29 @@ function includeUsers(position: ProgramPosition, { origin }: SymbolTarget, name:
 }
 
 /** Las referencias de un símbolo o un componente en todo el proyecto. */
-function referencesOf(position: ProgramPosition, target: Target, includeDeclaration: boolean): Location[] {
+function referencesOf(position: ProgramPosition, target: Target, includeDeclaration: boolean): Reference[] {
 	const { project } = position
 	const component = target.kind === 'component' ? target.file : importedComponent(position, target.symbol)
 	if (component !== undefined || target.kind === 'component') return componentReferences(position, component!, includeDeclaration)
 	includeUsers(position, target, identifierAt(target.starts[0]!)?.text)
 	const symbols = target.starts.flatMap(({ fileName, offset }) => project.service.findReferences(fileName, offset) ?? [])
 	const declarations = new Set(symbols.map((symbol) => `${symbol.definition.fileName}:${symbol.definition.textSpan.start}`))
-	return dedupe(symbols.flatMap((symbol) => symbol.references.filter((reference) => includeDeclaration || (!reference.isDefinition && !declarations.has(`${reference.fileName}:${reference.textSpan.start}`))).flatMap((reference) => locationOf(position, reference.fileName, reference.textSpan) ?? [])))
+	return dedupe(
+		symbols.flatMap(({ definition, references }) => {
+			// TypeScript groups the uses of an import under it.
+			const origin = generated(position, definition.fileName, definition.textSpan) ? 'autoimport' : 'import'
+			return references
+				.filter((reference) => includeDeclaration || (!reference.isDefinition && !declarations.has(`${reference.fileName}:${reference.textSpan.start}`)))
+				.flatMap((reference) => {
+					const location = locationOf(position, reference.fileName, reference.textSpan)
+					return location ? [{ ...location, origin } as const] : []
+				})
+		}),
+	)
 }
 
 /** Los usos de un componente en etiquetas, scripts e imports; su declaración es el archivo. */
-function componentReferences(scope: RenameScope, file: string, includeDeclaration: boolean): Location[] {
+function componentReferences(scope: RenameScope, file: string, includeDeclaration: boolean): Reference[] {
 	const targets = componentNames(scope.project, file)
 	const words = [...targets.keys(), basename(file)]
 	const uses = componentUses(
@@ -169,10 +188,10 @@ function componentReferences(scope: RenameScope, file: string, includeDeclaratio
 	)
 	const declaration = includeDeclaration ? scope.locate(file) : undefined
 	return [
-		...(declaration ? [{ uri: declaration.uri, range: toRange(declaration.document, 0, 0) }] : []),
-		...uses.flatMap(({ filename, start, name }) => {
+		...(declaration ? [{ uri: declaration.uri, range: toRange(declaration.document, 0, 0), origin: 'import' } as const] : []),
+		...uses.flatMap(({ filename, start, name, origin }) => {
 			const located = scope.locate(filename)
-			return located ? [{ uri: located.uri, range: toRange(located.document, start, start + name.length) }] : []
+			return located ? [{ uri: located.uri, range: toRange(located.document, start, start + name.length), origin }] : []
 		}),
 	]
 }
@@ -200,8 +219,8 @@ function programPosition(base: FeatureContext, position: Position): { readonly a
  */
 export function references(base: FeatureContext, position: Position, includeDeclaration: boolean): Location[] | undefined {
 	const { at, tag } = programPosition(base, position)
-	if (tag?.file) return componentReferences(base, tag.file, includeDeclaration)
-	return at && referencesOf(at, targetAt(at), includeDeclaration)
+	if (tag?.file) return locationsOf(componentReferences(base, tag.file, includeDeclaration))
+	return at && locationsOf(referencesOf(at, targetAt(at), includeDeclaration))
 }
 
 /** Span of the destructuring of `defineProps` in the `<script>` (`{ label, size = "md" }`), if any. */
@@ -320,7 +339,7 @@ function symbolChanges(position: ProgramPosition, target: SymbolTarget, name: st
 			outside ||= !pathKey(location.fileName).startsWith(`${pathKey(join(project.root, '.meeko'))}/`)
 			continue
 		}
-		autoImported ||= !project.virtualEntry(location.fileName) && generated(position, location.fileName, location.textSpan.start, location.textSpan.start + location.textSpan.length)
+		autoImported ||= !project.virtualEntry(location.fileName) && generated(position, location.fileName, location.textSpan)
 		const found = locationOf(position, location.fileName, location.textSpan)
 		if (!found) continue
 		const edits = (changes[found.uri] ??= [])
@@ -432,9 +451,16 @@ export function rename(base: FeatureContext, position: Position, newName: string
 
 const inComponent = (uri: string): boolean => uri.endsWith('.meeko')
 
-/** Referencias en los `.meeko` de lo que hay en una posición de un módulo. */
+/**
+ * Las referencias de lo que hay en una posición de un módulo que TypeScript no da: las de los
+ * `.meeko` y las de otros módulos a los que el nombre llega de otra forma. Desde la declaración o un
+ * import explícito, TypeScript no ve los usos por autoimport. Desde uno de ellos ve los demás, por el
+ * global que declara `.meeko/types/`, pero no la declaración ni los imports explícitos.
+ */
 export function scriptReferences(position: ProgramPosition, includeDeclaration: boolean): Location[] {
-	return referencesOf(position, targetAt(position), includeDeclaration).filter(({ uri }) => inComponent(uri))
+	const target = targetAt(position)
+	const seen: UseOrigin = target.kind === 'component' || target.entry ? 'autoimport' : 'import'
+	return locationsOf(referencesOf(position, target, includeDeclaration).filter(({ uri, origin }) => inComponent(uri) || origin !== seen))
 }
 
 /**

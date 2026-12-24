@@ -12,9 +12,11 @@ import { languageClient } from './language-server-client.ts'
 const files = {
 	'app/components/UserCard.meeko': '<template><p>{greet("Ada")}</p></template>\n',
 	'app/pages/explicit.meeko': '<script lang="ts">\nimport { greet as hello } from "../utils/greet";\n</script>\n<template><p>{hello("Bob")}</p></template>\n',
+	'app/utils/card.ts': 'import UserCard from "../components/UserCard.meeko"\nexport const card = () => UserCard\n',
 	'app/utils/cards.ts': 'export const cards = () => [UserCard, greet("Eve")]\n',
 	'app/utils/explicit.ts': 'import { shout } from "./shout"\nexport const loud = () => shout("Eve")\n',
 	'app/utils/greet.ts': 'const plain = (text: string) => text\nexport function greet(name: string) { return plain(name) }\n',
+	'app/utils/hushed.ts': 'import { whisper } from "./whisper"\nexport const hushed = () => whisper("Bob")\n',
 	'app/utils/shout.ts': 'export const shout = (text: string) => text.toUpperCase()\n',
 	'app/utils/whisper.ts': 'export const whisper = (text: string) => text.toLowerCase()\n',
 	'app/utils/whispered.ts': 'export const whispered = () => whisper("Eve")\n',
@@ -35,11 +37,21 @@ describe('requests on a module of the project', () => {
 		assert.deepEqual(client.initialized.capabilities.experimental.meeko, { scriptReferences: true, scriptRename: true })
 	})
 
-	test('the references are only those of the components', async () => {
+	test('the references are those of the components and of the modules that TypeScript does not see', async () => {
 		// `hello` is the alias that a page gives to the same function.
 		const uses = ['app/components/UserCard.meeko:greet', 'app/pages/explicit.meeko:greet', 'app/pages/explicit.meeko:hello', 'app/pages/explicit.meeko:hello']
-		assert.deepEqual(client.texts(await references('app/utils/greet.ts', 'greet(')), uses)
-		assert.deepEqual(client.texts(await references('app/utils/cards.ts', 'greet(')), uses, 'from a use by autoimport')
+		assert.deepEqual(client.texts(await references('app/utils/greet.ts', 'greet(')), [...uses, 'app/utils/cards.ts:greet'])
+	})
+
+	test('from a declaration or an explicit import, TypeScript misses only the uses by autoimport', async () => {
+		assert.deepEqual(client.texts(await references('app/utils/whisper.ts', 'whisper')), ['app/utils/whispered.ts:whisper'])
+		assert.deepEqual(client.texts(await references('app/utils/hushed.ts', 'whisper("Bob")')), ['app/utils/whispered.ts:whisper'], 'from an explicit import')
+		assert.deepEqual(client.texts(await references('app/utils/card.ts', 'UserCard')), ['app/components/UserCard.meeko:', 'app/utils/cards.ts:UserCard'], 'of a component')
+	})
+
+	test('from a use by autoimport, TypeScript misses the declaration and the explicit imports', async () => {
+		assert.deepEqual(client.texts(await references('app/utils/whispered.ts', 'whisper("Eve")')), ['app/utils/hushed.ts:whisper', 'app/utils/hushed.ts:whisper', 'app/utils/whisper.ts:whisper'])
+		assert.deepEqual(client.texts(await references('app/utils/cards.ts', 'UserCard')), ['app/components/UserCard.meeko:', 'app/utils/card.ts:UserCard', 'app/utils/card.ts:UserCard'], 'of a component')
 	})
 
 	test('a rename changes the module, the other modules and the components', async () => {
@@ -59,7 +71,7 @@ describe('requests on a module of the project', () => {
 	})
 
 	test('a name that a module uses by autoimport is renamed here, also without components', async () => {
-		const expected = Object.fromEntries((['app/utils/whisper.ts', 'app/utils/whispered.ts'] as const).map((name) => [name, files[name].replace(/\bwhisper\b/, 'murmur')]))
+		const expected = Object.fromEntries((['app/utils/hushed.ts', 'app/utils/whisper.ts', 'app/utils/whispered.ts'] as const).map((name) => [name, files[name].replace(/\bwhisper\b(?!")/g, 'murmur')]))
 		assert.deepEqual(client.apply(await rename('app/utils/whisper.ts', 'whisper', 'murmur')), expected)
 		assert.deepEqual(client.apply(await rename('app/utils/whispered.ts', 'whisper("Eve")', 'murmur')), expected, 'from a use by autoimport')
 	})
@@ -67,6 +79,7 @@ describe('requests on a module of the project', () => {
 	test('a component used in a module renames its file', async () => {
 		assert.deepEqual(client.apply(await rename('app/utils/cards.ts', 'UserCard', 'PersonCard')), {
 			'app/components/PersonCard.meeko': files['app/components/UserCard.meeko'],
+			'app/utils/card.ts': files['app/utils/card.ts'].replaceAll('UserCard', 'PersonCard'),
 			'app/utils/cards.ts': files['app/utils/cards.ts'].replace('UserCard', 'PersonCard'),
 		})
 	})
@@ -85,6 +98,6 @@ describe('requests on a module of the project', () => {
 		const renamed = client.apply(await rename(name, 'salute', 'welcome', [{ uri: client.uri(name), text }]))
 		assert.deepEqual(renamed, { 'app/components/UserCard.meeko': card.replace('salute', 'welcome'), [name]: text.replace('salute', 'welcome') })
 		await client.open(name, files[name])
-		assert.deepEqual(client.texts(await references(name, 'greet(')), ['app/pages/explicit.meeko:greet', 'app/pages/explicit.meeko:hello', 'app/pages/explicit.meeko:hello'])
+		assert.deepEqual(client.texts(await references(name, 'greet(')), ['app/pages/explicit.meeko:greet', 'app/pages/explicit.meeko:hello', 'app/pages/explicit.meeko:hello', 'app/utils/cards.ts:greet'])
 	})
 })

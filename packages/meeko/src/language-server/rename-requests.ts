@@ -30,7 +30,12 @@ interface ScriptParams {
 	readonly documents?: readonly UnsavedDocument[]
 }
 
-/** `meeko/scriptReferences`: los usos en `.meeko` de lo que hay en una posición de un `.ts` del proyecto. */
+/**
+ * `meeko/scriptReferences`: las referencias que TypeScript no da de lo que hay en una posición de un
+ * `.ts` del proyecto, para sumarlas a las suyas sin repetir ninguna. Son las de los `.meeko` y, según
+ * de dónde se parta, las de los `.ts` que usan el nombre por autoimport (desde la declaración o un
+ * import explícito) o la declaración y los imports explícitos (desde un uso por autoimport).
+ */
 export const ScriptReferencesRequest = new RequestType<ScriptParams & { readonly context: { readonly includeDeclaration: boolean } }, Location[] | null, void>('meeko/scriptReferences')
 
 /**

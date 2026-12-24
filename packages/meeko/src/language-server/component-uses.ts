@@ -141,6 +141,9 @@ export function writtenSpecifiers(entry: ProgramFile): WrittenSpecifier[] {
 	return found
 }
 
+/** Cómo llega un nombre a su uso: por un import escrito, por un autoimport o como texto (una etiqueta, `resolveComponent("UserCard")`). */
+export type UseOrigin = 'autoimport' | 'import' | 'text'
+
 /** Un uso de un componente por su nombre. */
 export interface ComponentUse {
 	readonly filename: string
@@ -149,6 +152,7 @@ export interface ComponentUse {
 	readonly name: string
 	/** `UserCard: ` en `{ UserCard }`, para que un renombrado conserve la propiedad. */
 	readonly prefix: string
+	readonly origin: UseOrigin
 }
 
 /** Tipos de `@meekojs/meeko` cuyo argumento es el nombre de un componente. */
@@ -172,17 +176,17 @@ export function componentUses(project: MeekoProject, files: readonly ProgramFile
 	const wanted = new Set([...targets.values()].map(pathKey))
 	const checker = project.service.getProgram()?.getTypeChecker()
 	const found = new Map<string, ComponentUse>()
-	const add = (entry: ProgramFile, start: number, name: string, prefix = ''): void => {
-		if (entry.source.startsWith(name, start)) found.set(`${entry.filename}:${start}`, { filename: entry.filename, start, name, prefix })
+	const add = (entry: ProgramFile, start: number, name: string, origin: UseOrigin = 'text', prefix = ''): void => {
+		if (entry.source.startsWith(name, start)) found.set(`${entry.filename}:${start}`, { filename: entry.filename, start, name, prefix, origin })
 	}
 	for (const entry of files) {
 		const { file } = entry
 		/** Every use in this file of a name that an import declares, the import included. */
-		const addLocal = (name: ts.Identifier): void => {
+		const addLocal = (name: ts.Identifier, origin: UseOrigin): void => {
 			const locations = entry.inProgram ? (project.service.findRenameLocations(file.fileName, name.getStart(file), false, false, { providePrefixAndSuffixTextForRename: true }) ?? []) : []
 			for (const { fileName, textSpan, prefixText } of locations) {
 				const range = fileName === file.fileName ? entry.toSource(textSpan.start, textSpan.start + textSpan.length) : undefined
-				if (range) add(entry, range[0], name.text, prefixText?.endsWith(': ') ? prefixText : '')
+				if (range) add(entry, range[0], name.text, origin, prefixText?.endsWith(': ') ? prefixText : '')
 			}
 		}
 		for (const statement of file.statements) {
@@ -191,12 +195,12 @@ export function componentUses(project: MeekoProject, files: readonly ProgramFile
 			const elements = namedBindings && ts.isNamedImports(namedBindings) ? [...namedBindings.elements] : []
 			const namespace = namedBindings && ts.isNamespaceImport(namedBindings) ? namedBindings.name : undefined
 			if (!entry.toSource(statement.getStart(file), statement.getEnd())) {
-				for (const local of [namespace, ...elements.map((element) => element.name)]) if (local && targets.has(local.text)) addLocal(local)
+				for (const local of [namespace, ...elements.map((element) => element.name)]) if (local && targets.has(local.text)) addLocal(local, 'autoimport')
 				continue
 			}
 			const target = statement.moduleSpecifier.text.includes('.meeko') ? resolveSpecifier(project, entry.filename, statement.moduleSpecifier.text) : undefined
 			if (!target || !wanted.has(pathKey(target.file))) continue
-			for (const local of [name, namespace, ...elements.filter((element) => element.propertyName?.text === 'default').map((element) => element.name)]) if (local) addLocal(local)
+			for (const local of [name, namespace, ...elements.filter((element) => element.propertyName?.text === 'default').map((element) => element.name)]) if (local) addLocal(local, 'import')
 		}
 		const visit = (node: ts.Node): void => {
 			if (ts.isStringLiteralLike(node) && targets.has(node.text) && registryName(entry.inProgram ? checker : undefined, node)) {
