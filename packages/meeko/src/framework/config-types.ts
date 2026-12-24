@@ -89,8 +89,13 @@ export function configTypesSource(projectRoot: string, config: MeekoConfig): str
 	].join('\n')
 }
 
+/** The ambient types of the server runtime in the generated projects: `typescript.types`, or those of Node. */
+export function runtimeTypes(config: MeekoConfig): readonly string[] {
+	return config.typescript?.types ?? ['node']
+}
+
 /** Proyecto del editor para la configuración de Meeko y otros archivos TypeScript de la raíz. */
-export function configTsconfigSource(): string {
+export function configTsconfigSource(config: MeekoConfig): string {
 	return (
 		JSON.stringify(
 			{
@@ -99,7 +104,7 @@ export function configTsconfigSource(): string {
 					module: 'ESNext',
 					moduleResolution: 'Bundler',
 					lib: ['ES2022', 'DOM'],
-					types: ['node'],
+					types: runtimeTypes(config),
 					strict: true,
 					noEmit: true,
 					skipLibCheck: true,
@@ -139,6 +144,6 @@ export function writeConfigTypesSync(projectRoot: string, config: MeekoConfig): 
 	const tsconfig = join(root, ...configTsconfigPath.split('/'))
 	writeOwned(root, types, configTypesSource(root, config), (previous) => previous.startsWith(header))
 	// .meeko/ belongs to Meeko: its tsconfig files are rewritten as the others are.
-	writeOwned(root, tsconfig, configTsconfigSource(), () => true)
+	writeOwned(root, tsconfig, configTsconfigSource(config), () => true)
 	return [types, tsconfig]
 }

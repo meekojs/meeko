@@ -68,7 +68,7 @@ const deferred: Record<string, string> = {
 	'handlers, onMounted and timers': `const click = () => later.x\nonMounted(() => { console.assert(later.x) })\nconst timer = effect(() => { const id = setTimeout(() => later.x, 0); return () => { clearTimeout(id); console.assert(later) } })${laterObject}`,
 	'a function that the computed only returns or passes on': `const value = computed(() => ({ run: () => later.x, read }))\nfunction read() { return later.x }\neffect(() => { queueMicrotask(read) })${laterObject}`,
 	'after an await': `effect(() => { void load() })\nasync function load() { await null; console.assert(later.x) }${laterObject}`,
-	'a value that an await produces': 'effect(() => { void load() })\nasync function load() { later = await Promise.resolve(2) }\nlet later = 1',
+	'an assignment after an await': 'effect(() => { void load() })\nasync function load() { await null; later = await Promise.resolve(2) }\nlet later = 1',
 	'a generator that nobody consumes': `const value = computed(() => [list()])\nfunction* list() { yield later.x }${laterObject}`,
 	'a lazy iterator': `const value = computed(() => [new Map([[1, 2]]).values().map(() => later.x)])${laterObject}`,
 	'a name that a parameter or a local variable shadows': `const value = computed(() => [1].map((later) => later + 1))\nconst other = computed(() => { const later = 2; return later })${laterObject}`,
@@ -84,11 +84,8 @@ const deferred: Record<string, string> = {
 
 test('MEEK154 stays silent when the read runs later, and the setup does not fail', async () => {
 	for (const [name, script] of Object.entries(deferred)) assert.deepEqual(warningsOf(script), [], name)
-	// JavaScriptCore reads `later` before the await of `later = await …` and fails, against the specification (#784).
-	const { 'a value that an await produces': assigned, ...others } = deferred
-	const running = process.versions.bun ? others : { ...others, assigned: assigned! }
-	const errors = await setupErrors(Object.values(running), { items: [1], on: true })
-	for (const [index, name] of Object.keys(running).entries()) assert.equal(errors[index], undefined, name)
+	const errors = await setupErrors(Object.values(deferred), { items: [1], on: true })
+	for (const [index, name] of Object.keys(deferred).entries()) assert.equal(errors[index], undefined, name)
 })
 
 test('MEEK154 points to the read or to the call that leads to it, and says how to fix it', () => {
@@ -105,6 +102,15 @@ test('MEEK154 points to the read or to the call that leads to it, and says how t
 test('MEEK154 follows an async function until its first await', () => {
 	// Its promise keeps the error, so the setup goes on and nothing but the console tells.
 	assert.equal(warningsOf(`effect(() => { void load() })\nasync function load() { await Promise.resolve(later.x) }${laterObject}`).length, 1)
+})
+
+test('MEEK154 warns about `later = await …` before its declaration, which only Safari rejects', () => {
+	const value = (expression: string): string => `effect(() => { void load() })\nasync function load() { later = ${expression} }\nlet later = 1`
+	for (const expression of ['await Promise.resolve(2)', 'Math.max(await Promise.resolve(2), 1)']) {
+		const [warning, ...rest] = warningsOf(value(expression))
+		assert.equal(rest.length, 0, expression)
+		assert.match(warning?.message ?? 'no warning', /^later recibe a través de load\(\) el resultado de un await antes de declararse \(línea 4\): Safari/, expression)
+	}
 })
 
 test('MEEK154 follows the order of the browser continuation on its own', () => {

@@ -10,7 +10,8 @@ import { unwrapExpression as unwrap } from './server-script'
  * function, because it takes the rest as deferred.
  *
  * The analysis follows the code that runs at once and nothing else: a handler, `onMounted`, a timer,
- * a promise callback or what comes after an `await` runs later, when the declaration exists. A branch
+ * a promise callback or what comes after an `await` runs later, when the declaration exists. In
+ * `x = await …` only the write comes after: Safari checks `x` before it evaluates the value. A branch
  * whose condition the first run cannot meet (`if (!element.value) return`, a `signal([])` without
  * items) does not run either. A condition that depends on data does count.
  */
@@ -24,6 +25,8 @@ export interface EarlyRead {
 	readonly through: readonly string[]
 	/** The declaration holds a function, which a `function` declaration would hoist. */
 	readonly callable: boolean
+	/** An assignment whose value has the `await`: only Safari fails, before it evaluates the value. */
+	readonly awaited: boolean
 }
 
 type LocalFunction = ts.ArrowFunction | ts.FunctionExpression | ts.FunctionDeclaration
@@ -309,13 +312,13 @@ export function earlyReads(file: ts.SourceFile, statements: readonly ts.Statemen
 	for (const [current, statement] of statements.entries()) {
 		const reported = new Set<string>()
 		const entered = new Set<LocalFunction>()
-		const read = (node: ts.Identifier, frame: Frame): void => {
+		const read = (node: ts.Identifier, frame: Frame, awaited = false): void => {
 			if (!frame.nested || node.end > frame.limit || reported.has(node.text) || !isValueReference(node) || shadowedBelow(node, file)) return
 			const target = declared.get(node.text)
 			if (!target || target.index <= current) return
 			reported.add(node.text)
 			const { name, initializer } = target.declaration
-			found.push({ start: (frame.origin ?? node).getStart(file), name: node.text, declaration: target.declaration.getStart(file), through: frame.through, callable: ts.isIdentifier(name) && initializer !== undefined && isFunctionValue(unwrap(initializer)) })
+			found.push({ start: (frame.origin ?? node).getStart(file), name: node.text, declaration: target.declaration.getStart(file), through: frame.through, callable: ts.isIdentifier(name) && initializer !== undefined && isFunctionValue(unwrap(initializer)), awaited })
 		}
 		/** Follows a function that runs now: one literal, or the one that a name of the script holds. */
 		const run = (callee: ts.Expression, frame: Frame, nested = true): void => {
@@ -403,9 +406,9 @@ export function earlyReads(file: ts.SourceFile, statements: readonly ts.Statemen
 					return false
 				}
 				if (operator === ts.SyntaxKind.EqualsToken && ts.isIdentifier(node.left)) {
-					// The write comes after the value, which may be the `await` and end where its operand does.
 					evaluate(node.right, frame)
-					if (node.end < frame.limit) read(node.left, frame)
+					// A value with the `await` ends where its operand does, or later.
+					read(node.left, frame, node.end >= frame.limit)
 					return false
 				}
 			}
