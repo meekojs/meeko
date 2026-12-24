@@ -131,6 +131,7 @@ jobs:
               - *web_ignored
             verify_extra:
               - '.claude/hooks/**'
+              - '.claude/skills/meeko-feedback/**'
             # E2E de las webs de UI e i18n: las construyen con el núcleo del workspace. Sus paquetes (`@meekojs/ui`,
             # `i18n` e `icon`) vienen de npm, así que una versión nueva cambia el lockfile, que es `global`.
             sites:

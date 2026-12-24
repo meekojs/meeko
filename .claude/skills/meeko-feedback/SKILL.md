@@ -8,7 +8,7 @@ description: Reporta errores, mejoras y propuestas de Meeko (`@meekojs/*`) como 
 Las incidencias de Meeko viven en GitHub Issues de `meekojs/meeko` y se planifican en el GitHub Project «MeekoJS». Todo se hace con el CLI de este skill, que llama a `gh`: no hace falta el repo local de Meeko, ni commits, pulls o pushes.
 
 ```bash
-node ~/.claude/skills/meeko-feedback/scripts/meeko-feedback.mjs <orden> [opciones]
+node ~/.claude/skills/meeko-feedback/scripts/meeko-feedback.ts <orden> [opciones]
 ```
 
 Abajo, `mf` es esa orden. `--json` da salida para máquinas. `mf doctor` comprueba `gh`, los scopes (`repo` para incidencias, `project` para el tablero), la versión instalada de Meeko y la última publicada.
