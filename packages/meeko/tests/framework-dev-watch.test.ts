@@ -12,7 +12,7 @@ import { createDevAppReloader, isComponentSource, isDevWatchIgnored, isDiscovery
 import { initFrameworkProject } from '../src/framework/init.ts'
 import { prepareProject } from '../src/framework/project.ts'
 import { meeko } from '../src/vite.ts'
-import { createTempProject, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
+import { createTempProject, overwriteFile, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
 	const server = createNetServer()
@@ -801,7 +801,7 @@ test('meeko dev serves a page added after Vite restarts', { timeout: 60_000 }, a
 	// A changed `.env` restarts Vite: it closes the old watcher and creates a new one. Twice,
 	// so the listeners follow every restart and not only the first.
 	for (const restart of [1, 2]) {
-		await writeFile(join(root, '.env'), `MEEKO_TEST_RESTART=${restart + 1}\n`)
+		await overwriteFile(join(root, '.env'), `MEEKO_TEST_RESTART=${restart + 1}\n`)
 		await until(
 			() => logs.split('server restarted').length - 1 === restart,
 			() => `Vite did not restart (${restart}): ${logs}`,
@@ -891,11 +891,10 @@ test('meeko dev keeps serving pages across Vite restarts', { timeout: 90_000 }, 
 		}
 	})()
 	try {
-		// Twice, so the app follows every restart and not only the first. One write of `.env` is two
-		// change events, truncate and content: Vite restarts again if the second comes during a restart.
+		// Twice, so the app follows every restart and not only the first.
 		for (const restart of [1, 2]) {
 			const before = count('server restarted')
-			await writeFile(join(root, '.env'), `MEEKO_TEST_RESTART=${restart + 1}\n`)
+			await overwriteFile(join(root, '.env'), `MEEKO_TEST_RESTART=${restart + 1}\n`)
 			await until(
 				() => count('server restarted') > before,
 				() => `Vite did not restart (${restart}): ${logs}`,
@@ -917,7 +916,7 @@ test('meeko dev keeps serving pages across Vite restarts', { timeout: 90_000 }, 
 	const pageFile = join(root, 'app', 'pages', 'fresh.meeko')
 	await writeFile(pageFile, '<script lang="ts">\nconst label = "with restart";\n</script>\n<template><p>{label}</p></template>\n')
 	const restarted = count('server restarted')
-	await writeFile(join(root, '.env'), 'MEEKO_TEST_RESTART=4\n')
+	await overwriteFile(join(root, '.env'), 'MEEKO_TEST_RESTART=4\n')
 	await until(
 		() => count('server restarted') > restarted,
 		() => `Vite did not restart (3): ${logs}`,

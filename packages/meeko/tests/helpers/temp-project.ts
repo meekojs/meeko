@@ -1,7 +1,7 @@
 import type { ChildProcess } from 'node:child_process'
 
 import { once } from 'node:events'
-import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, open, readdir, readFile, realpath, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -126,6 +126,22 @@ export async function writeProjectFiles(root: string, files: Readonly<Record<str
 		const file = join(root, ...path.split('/'))
 		await mkdir(dirname(file), { recursive: true })
 		await writeFile(file, source)
+	}
+}
+
+/**
+ * Replaces the content of an existing file with one of the same size, without emptying it first.
+ * `writeFile` truncates and then writes: a watcher, on Windows above all, may report both, and Vite
+ * restarts twice for one change of `.env`.
+ */
+export async function overwriteFile(path: string, content: string): Promise<void> {
+	const file = await open(path, 'r+')
+	try {
+		const { size } = await file.stat()
+		if (size !== Buffer.byteLength(content)) throw new Error(`${path} has ${size} bytes: overwriteFile() keeps the size`)
+		await file.write(content, 0)
+	} finally {
+		await file.close()
 	}
 }
 
