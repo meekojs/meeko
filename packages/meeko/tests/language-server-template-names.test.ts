@@ -117,6 +117,27 @@ const cases: ReadonlyArray<readonly [title: string, sources: Files]> = [
 		},
 	],
 	[
+		'an event, with the texts that take their type from its map',
+		{
+			'app/components/Editor.meeko': page('<p></p>', "const emit = defineEmits<{ «name»: []; close: [] }>()\nemit('«name»')"),
+			'app/components/Wrapper.meeko': page('<p></p>', "const first: keyof EditorEmits = '«name»'\nconst both: (keyof EditorEmits | 'other')[] = ['«name»', 'other', 'close']\nconst rest: Exclude<keyof EditorEmits, '«name»'> = 'close'\nconst values = null! as EditorEmits['«name»' | 'close']\nconst call = <K extends keyof EditorEmits>(key: K) => key\ncall('«name»')\nconst label: 'name' | 'close' = 'name'\nconst fields: { name: string } = { name: 'name' }"),
+		},
+	],
+	[
+		'a snippet, with the texts that look for it in the snippets',
+		{
+			'app/components/Table.meeko': page('<p></p>', "const snippets = defineSnippets<{ «name»?: []; foot?: [] }>()\nconst has = '«name»' in snippets\nconst other = 'name' in { name: 1 }\nconst rows: (keyof TableSnippets)[] = ['«name»']"),
+		},
+	],
+	[
+		'an event, when another component gives its own one as a property',
+		{
+			'app/components/Editor.meeko': page('<p></p>', 'const emit = defineEmits<{ «name»: [] }>()'),
+			'app/components/Other.meeko': page('<p></p>', 'const emit = defineEmits<{ name: [] }>()'),
+			'app/pages/index.meeko': page('<Editor on:«name»="() => 1" />', 'const html = Other.renderToString({ onName: () => 1 })'),
+		},
+	],
+	[
 		'a model that the tag has to pass',
 		{
 			'app/components/Dialog.meeko': page('<p>{open.value}</p>', "const open = defineModel<boolean>('«name»')"),
@@ -188,6 +209,9 @@ describe('a shared name whose places are not all known is rejected with the reas
 		['a tag with two components', { 'app/components/Editor.meeko': editor, 'app/components/Other.meeko': other, 'app/pages/index.meeko': events, 'app/pages/two.meeko': page('<component is="ok ? Editor : Other" on:save="() => 1" />', 'const ok = Math.random() > 0.5') }, 'on:save', /two\.meeko lo escribe en una etiqueta que también puede ser otro componente/],
 		['a component known only at run time', { 'app/components/Editor.meeko': editor, 'app/pages/index.meeko': events, 'app/pages/any.meeko': page('<component is="current" on:save="() => 1" />', 'const current = null! as import("@meekojs/meeko").Component<{ onSave?: () => void }>') }, 'on:save', /any\.meeko lo escribe en un componente que sólo se conoce al ejecutar/],
 		['a component with a syntax error', { 'app/components/Editor.meeko': editor, 'app/pages/index.meeko': events, 'app/pages/broken.meeko': '<template><Editor bind:onSave="() => 1" <p></template>\n' }, 'on:save', /broken\.meeko tiene un error de sintaxis/],
+		['an event named in another type, which a type takes', { 'app/components/Editor.meeko': editor, 'app/pages/index.meeko': events, 'app/components/Wrapper.meeko': page('<p></p>', "type Keep = 'save'\nconst emit = defineEmits<Pick<EditorEmits, Keep>>()") }, 'on:save', /Wrapper\.meeko lo toma de otro tipo/],
+		['an event named in a type of a module, which a component leaves out', { 'app/components/Editor.meeko': editor, 'app/pages/index.meeko': events, 'app/components/Wrapper.meeko': page('<p></p>', 'const emit = defineEmits<Omit<EditorEmits, Dropped>>()'), 'app/types/dropped.ts': "export type Dropped = 'save'\n" }, 'on:save', /Wrapper\.meeko lo toma de otro tipo/],
+		['a snippet read by a name that is not a literal', { 'app/components/Editor.meeko': page('<p></p>', "const snippets = defineSnippets<{ save?: []; foot?: [] }>()\nconst pick = (key: 'save' | 'foot') => snippets[key]"), 'app/pages/index.meeko': page('<Editor><snippet name="save">x</snippet></Editor>') }, 'name="save', /Editor\.meeko lo lee con un nombre que no es un texto literal/],
 		['the content outside every snippet', { 'app/components/Editor.meeko': page('<render snippet="snippets.default" />', 'const snippets = defineSnippets<{ default: [] }>()'), 'app/pages/index.meeko': page('<Editor><snippet name="default">x</snippet></Editor>') }, 'name="default', /es el contenido de la etiqueta/],
 		['the model without a name', { 'app/components/Editor.meeko': page('<p></p>', 'const value = defineModel<string>()'), 'app/pages/index.meeko': page('<Editor bind:modelValue="\'x\'" />') }, 'bind:modelValue', /no tiene nombre/],
 	]
@@ -213,5 +237,49 @@ test('renaming a prop with the name of a callback keeps `on:` tags working', asy
 		})
 		assert.deepEqual(client.texts(await referencesAt(client, 'app/components/Editor.meeko', 'onSave', false)), ['app/pages/index.meeko:on:save', 'app/pages/index.meeko:onSave'])
 		assert.equal(client.apply(await renameAt(client, 'app/components/Editor.meeko', 'onSave', 'saved'))['app/pages/index.meeko'], page('<Editor bind:saved="() => 1" /><Editor bind:saved="() => 1" />'))
+	})
+})
+
+describe('a file that writes the name and has a syntax error rejects it, wherever the error is', () => {
+	const editor = (script = ''): string => page('<render if="snippets.row" snippet="snippets.row" />', `const open = defineModel<boolean>('open', { default: false })\nconst snippets = defineSnippets<{ row?: [] }>()\nconst emit = defineEmits<{ save: [n: number] }>()\nemit('save', 1)\n${script}`)
+	const home = (attribute = '', script = ''): string => page(`<Editor model:open="shown" on:save="(n) => n"${attribute}><snippet name="row">x</snippet></Editor>`, `const shown = signal(false)\n${script}`)
+	const broken: ReadonlyArray<readonly [title: string, editor: string, home: string]> = [
+		['an event with a hyphen', editor(), home(' on:row-click="() => 1"')],
+		['an unfinished expression', editor(), home(' bind:label="a +"')],
+		['a parenthesis that closes nothing', editor(), home(' bind:label="foo)"')],
+		['a brace without its end', editor(), home(' on:close="() => {"')],
+		['a directive without a name', editor(), home(' bind:')],
+		['a brace without its end in the script', editor(), home('', 'const z = {')],
+		['a text without its end in the script', editor(), home('', 'const z = `abc')],
+		['a brace without its end in the script that declares it', editor('const z = {'), home()],
+		['a text without its end in the script that declares it', editor('const z = `abc'), home()],
+	]
+	for (const [title, declaring, using] of broken) {
+		test(title, async () => {
+			const files = { 'app/components/Editor.meeko': declaring, 'app/pages/index.meeko': using, 'app/pages/other.meeko': page('<Editor on:save="(n) => n" model:open="shown"><snippet name="row">x</snippet></Editor>', 'const shown = signal(false)') }
+			await withClient(files, async (client) => {
+				for (const [needle, delta] of [
+					['on:save', 4],
+					['model:open', 7],
+					['name="row', 7],
+				] as const) {
+					for (const from of ['app/pages/other.meeko', 'app/pages/index.meeko']) await assert.rejects(renameAt(client, from, needle, 'fresh', delta), /tiene un error de sintaxis/, `${needle} from ${from}`)
+				}
+			})
+		})
+	}
+
+	test('but not one that has it and does not write the name', async () => {
+		const files = { 'app/components/Editor.meeko': editor(), 'app/pages/index.meeko': home().replace(/ model:open="shown"/, ''), 'app/pages/broken.meeko': page('<p>{a + }</p>') }
+		await withClient(files, async (client) => {
+			assert.deepEqual(Object.keys(client.apply(await renameAt(client, 'app/pages/index.meeko', 'on:save', 'fresh', 4))), ['app/components/Editor.meeko', 'app/pages/index.meeko'])
+		})
+	})
+})
+
+test('a prop whose only other use is in a file with a syntax error is rejected', async () => {
+	const files = { 'app/components/Editor.meeko': page('<p>{label}</p>', 'const { label } = defineProps<{ label: string }>()'), 'app/pages/index.meeko': page('<p>{ [ }</p><Editor label="x" />') }
+	await withClient(files, async (client) => {
+		await assert.rejects(renameAt(client, 'app/components/Editor.meeko', 'label: string', 'title'), /index\.meeko tiene un error de sintaxis/)
 	})
 })

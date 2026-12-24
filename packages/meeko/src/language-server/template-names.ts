@@ -183,6 +183,8 @@ interface TagChildren {
 	readonly children: readonly Channels[]
 	/** Si alguno es de un paquete. */
 	readonly external: boolean
+	/** El del proyecto que no se entiende, por un error de sintaxis. */
+	readonly broken: string | undefined
 	/** Si alguno sólo se conoce al ejecutar la página: `<component is>` con un valor `Component`. */
 	readonly unknown: boolean
 }
@@ -193,17 +195,22 @@ function tagChildren(reader: ChannelReader, { call }: TagKey): TagChildren {
 	while (ts.isParenthesizedExpression(value) || isCallTo(value, '__meeko_component_part')) value = ts.isParenthesizedExpression(value) ? value.expression : value.arguments[0]!
 	const type = checker!.getTypeAtLocation(value)
 	const children: Channels[] = []
+	const written = writtenTagFile(project, value)
 	let external = false
+	let broken: string | undefined
 	let unknown = false
 	for (const item of type.isUnion() ? type.types : [type]) {
 		if (item.flags & ts.TypeFlags.StringLike) continue
 		const file = item.getProperty('__meekoTag')?.declarations?.[0]?.getSourceFile().fileName
 		const child = file === undefined ? undefined : reader.of(file)
+		// A name that is no component of this application: the configuration gives it another one, or none.
+		if (child === undefined && ts.isIdentifier(value) && !checker!.getSymbolAtLocation(value)) continue
 		if (child) children.push(child)
-		else if (file !== undefined || writtenTagFile(project, value) !== undefined) external = true
+		else if (file === undefined && written !== undefined && project.owns(written)) broken = written
+		else if (file !== undefined || written !== undefined) external = true
 		else unknown = true
 	}
-	return { children, external, unknown }
+	return { children, external, broken, unknown }
 }
 
 /** El `.meeko` de una etiqueta cuyo módulo no tiene tipos: el de un paquete sin declaraciones. */
@@ -218,6 +225,11 @@ function tagMember({ types }: Channels, { channel, text }: Pick<TagKey, 'channel
 	if (channel === 2) return types.signals?.getProperty(text)
 	if (channel === 3) return types.snippets?.getProperty(text)
 	return types.events?.getProperties().find((event) => emitPropName(event.name) === text) ?? types.props?.getProperty(text)
+}
+
+/** Los tipos que pueden declarar una clave de una etiqueta. */
+function channelOf({ types }: Channels, { channel }: TagKey): (ts.Type | undefined)[] {
+	return channel === 2 ? [types.signals] : channel === 3 ? [types.snippets] : [types.events, types.props]
 }
 
 /** Los eventos de un `emit`, por el tipo que le da `defineEmits`. */
@@ -238,14 +250,85 @@ function results(node: ts.Expression): ts.Expression[] {
 	return [node]
 }
 
-/** La propiedad que nombra `"foot"` en `Omit<CardSnippets, "foot">`. */
+/** Los tipos cuyas claves da un nodo: el que escribe o, de `keyof T`, `T`. */
+function keyedType(checker: ts.TypeChecker, node: ts.TypeNode): ts.Type {
+	return isKeyof(node) || ts.isParenthesizedTypeNode(node) ? keyedType(checker, node.type) : checker.getTypeFromTypeNode(node)
+}
+
+/** Los `T` de los `keyof T` de un tipo, también dentro de una unión: TypeScript los guarda para mostrarlos. */
+function keyofTypes(type: ts.Type | undefined): ts.Type[] {
+	const { origin } = (type ?? {}) as { origin?: ts.Type }
+	const index = origin ?? type
+	if (index && index.flags & ts.TypeFlags.Index) return [(index as ts.IndexType).type]
+	return origin?.isUnion() ? origin.types.flatMap(keyofTypes) : []
+}
+
+/** Un nodo de tipo que toma claves de otro: `Omit<CardSnippets, "foot">` o `CardEmits["save"]`. */
+interface PickedKeys {
+	readonly from: readonly ts.TypeNode[]
+	readonly keys: readonly ts.TypeNode[]
+}
+
+const pickingTypes = /\b(?:Omit|Pick|Extract|Exclude)\s*</
+
+function pickedKeys(node: ts.Node): PickedKeys | undefined {
+	if (ts.isIndexedAccessTypeNode(node)) return { from: [node.objectType], keys: [node.indexType] }
+	if (!ts.isTypeReferenceNode(node) || node.typeArguments?.length !== 2 || !pickingTypes.test(`${node.typeName.getText()}<`)) return undefined
+	return { from: [node.typeArguments[0]!], keys: [node.typeArguments[1]!] }
+}
+
+/** Las partes de una unión de tipos. */
+const typeParts = (node: ts.TypeNode): ts.TypeNode[] => (ts.isUnionTypeNode(node) ? node.types.flatMap(typeParts) : ts.isParenthesizedTypeNode(node) ? typeParts(node.type) : [node])
+
+const isKeyof = (node: ts.Node): node is ts.TypeOperatorNode => ts.isTypeOperatorNode(node) && node.operator === ts.SyntaxKind.KeyOfKeyword
+
+/** Los `keyof` que se escriben en un nodo. */
+function keyofNodes(root: ts.Node | undefined): ts.TypeOperatorNode[] {
+	const found: ts.TypeOperatorNode[] = []
+	if (root) eachNode(root, (node) => void (isKeyof(node) && found.push(node)))
+	return found
+}
+
+/** Los tipos cuyas claves puede nombrar el argumento de una llamada: `T` de `(key: keyof T)` o de `<K extends keyof T>(key: K)`. */
+function argumentTypes(checker: ts.TypeChecker, node: ts.Expression): ts.Type[] {
+	const call = node.parent
+	const declaration = ts.isCallExpression(call) ? checker.getResolvedSignature(call)?.declaration : undefined
+	if (!declaration || ts.isJSDocSignature(declaration)) return []
+	const { type } = declaration.parameters[(call as ts.CallExpression).arguments.indexOf(node)] ?? {}
+	const generic = type && ts.isTypeReferenceNode(type) ? declaration.typeParameters?.find(({ name }) => name.text === type.typeName.getText())?.constraint : undefined
+	return [...keyofNodes(type), ...keyofNodes(generic)].flatMap((operator) => {
+		const keyed = keyedType(checker, operator)
+		// The type of another argument: `<T, K extends keyof T>(value: T, key: K)`.
+		return keyed.flags & ts.TypeFlags.TypeParameter ? (call as ts.CallExpression).arguments.map((argument) => checker.getTypeAtLocation(argument)) : [keyed]
+	})
+}
+
+/** Los tipos de los `keyof` de un archivo, por el tipo que da cada uno: TypeScript no guarda de dónde salen las claves de un tipo mapeado. */
+const writtenKeyofs = new WeakMap<ts.TypeChecker, Map<ts.SourceFile, Map<ts.Type, ts.Type>>>()
+
+function writtenKeyof(checker: ts.TypeChecker, file: ts.SourceFile, type: ts.Type): ts.Type[] {
+	if (!/\bkeyof\b/.test(file.text)) return []
+	const files = writtenKeyofs.get(checker) ?? new Map<ts.SourceFile, Map<ts.Type, ts.Type>>()
+	writtenKeyofs.set(checker, files)
+	const types = files.get(file) ?? new Map(keyofNodes(file).map((node) => [checker.getTypeFromTypeNode(node), keyedType(checker, node)]))
+	files.set(file, types)
+	return types.get(type) ? [types.get(type)!] : []
+}
+
+/** Lo que nombra un texto que es una clave de un tipo: `"foot"` en `Omit<CardSnippets, "foot">`, `"foot" in snippets` o un `keyof CardSnippets`. */
 function pickedMember(checker: ts.TypeChecker, node: ts.StringLiteralLike): ts.Symbol | undefined {
-	let type: ts.Node = node.parent
-	if (!ts.isLiteralTypeNode(type)) return undefined
-	if (ts.isUnionTypeNode(type.parent)) type = type.parent
-	const reference = type.parent
-	if (!ts.isTypeReferenceNode(reference) || !/^(?:Omit|Pick)$/.test(reference.typeName.getText()) || reference.typeArguments?.[1] !== type) return undefined
-	return checker.getTypeFromTypeNode(reference.typeArguments[0]!).getProperty(node.text)
+	let types: ts.Type[]
+	if (ts.isLiteralTypeNode(node.parent)) {
+		let type: ts.Node = node.parent
+		while (ts.isUnionTypeNode(type.parent) || ts.isParenthesizedTypeNode(type.parent)) type = type.parent
+		const picked = pickedKeys(type.parent)
+		types = picked?.keys.includes(type as ts.TypeNode) ? picked.from.map((from) => keyedType(checker, from)) : []
+	} else if (ts.isBinaryExpression(node.parent) && node.parent.operatorToken.kind === ts.SyntaxKind.InKeyword && node.parent.left === node) types = [checker.getTypeAtLocation(node.parent.right)]
+	else {
+		const expected = checker.getContextualType(node)
+		types = expected ? [...keyofTypes(expected), ...writtenKeyof(checker, node.getSourceFile(), expected), ...argumentTypes(checker, node)] : []
+	}
+	return types.map((type) => type.getProperty(node.text)).find((symbol) => symbol !== undefined)
 }
 
 /** La llamada a `emit` cuyo nombre de evento puede ser este texto. */
@@ -292,12 +375,13 @@ function candidateAt(reader: ChannelReader, node: ts.Identifier | ts.StringLiter
 		return symbol && symbol.flags & ts.SymbolFlags.Property && symbol.declarations?.length ? member(symbol) : undefined
 	}
 	const written = tagName(reader, key)
-	const { children, external, unknown } = tagChildren(reader, key)
+	const { children, external, broken, unknown } = tagChildren(reader, key)
 	const symbol = children.map((child) => tagMember(child, key)).find((item) => item !== undefined)
 	if (symbol) return symbol.declarations?.length || key.channel === 3 || key.text.startsWith('on') ? member(symbol) : undefined
+	if (broken !== undefined) return { problem: t('Cannot rename: {0} has a syntax error. Fix it first.', pathIn(reader, broken)) }
+	if (external) return { problem: t('Cannot rename {0}: it is declared outside this project, in a package or in generated code.', written) }
 	// A static prop or `bind:name` is not of a channel: TypeScript renames it.
 	if (key.channel < 2 && !key.text.startsWith('on')) return undefined
-	if (external) return { problem: t('Cannot rename {0}: it is declared outside this project, in a package or in generated code.', written) }
 	return { problem: unknown ? t('Cannot rename {0}: its component is only known at run time.', written) : t('Cannot rename {0}: its component does not declare it.', written) }
 }
 
@@ -345,7 +429,7 @@ function declaredName(reader: ChannelReader, first: readonly string[]): Template
 			const file = node.getSourceFile()
 			const offset = node.getStart(file)
 			if (starts.some((start) => start.fileName === file.fileName && start.offset === offset)) continue
-			outside ||= !reader.project.virtualEntry(file.fileName) && !reader.project.owns(file.fileName)
+			outside ||= !reader.project.owns(reader.project.virtualEntry(file.fileName)?.filename ?? file.fileName)
 			const copy = copiedOffset(file, offset)
 			for (const at of copy === undefined ? [offset] : [offset, copy]) starts.push({ fileName: file.fileName, offset: at })
 		}
@@ -404,10 +488,12 @@ export function writtenWords(target: TemplateName): string[] {
 export function templateNamePlaces(project: MeekoProject, target: TemplateName, only?: string): { readonly places: readonly NamePlace[]; readonly problem?: string } {
 	const { kind, name, owners } = target
 	const words = writtenWords(target)
+	// A type that picks some names may take them from another one that writes them in its own file.
+	const writes = (source: string): boolean => words.some((word) => source.includes(word)) || pickingTypes.test(source)
 	const files = programFiles(
 		project,
-		(source, filename) => (only === undefined || filename === only) && (kind === 'ref' ? filename === owners[0] : owners.includes(filename) || words.some((word) => source.includes(word))),
-		(source) => kind !== 'ref' && words.some((word) => source.includes(word)),
+		(source, filename) => (only === undefined || filename === only) && (kind === 'ref' ? filename === owners[0] : owners.includes(filename) || writes(source)),
+		(source) => kind !== 'ref' && writes(source),
 	)
 	const reader = new ChannelReader(project)
 	const places = new Map<string, NamePlace>()
@@ -462,6 +548,8 @@ function scan(reader: ChannelReader, entry: ProgramFile, target: TemplateName, a
 		if (!source) return
 		const { children, unknown } = tagChildren(reader, key)
 		const same = children.filter((child) => names(tagMember(child, key)))
+		// Its types come from a name that this application does not know, so they may be the ones of the event.
+		if (children.some((child) => !same.includes(child) && channelOf(child, key).some((type) => type && type.flags & ts.TypeFlags.Any))) return reject(t('Cannot rename {0}: {1} writes it on a component whose types are not known.', name, relative))
 		if (!same.length && !unknown) return
 		if (unknown) return reject(t('Cannot rename {0}: {1} writes it on a component that is only known at run time.', name, relative))
 		if (same.length < children.length) return reject(t('Cannot rename {0}: {1} writes it on a tag that may also be another component with that name.', name, relative))
@@ -485,7 +573,30 @@ function scan(reader: ChannelReader, entry: ProgramFile, target: TemplateName, a
 		}
 	}
 
+	/** If a property is the callback of the event, which a type computes from it, and not the one of another component. */
+	const ownCallback = (node: ts.Identifier | ts.StringLiteralLike): boolean => {
+		const property = computedMember(checker, node)
+		if (!property) return false
+		const declaring = reader.declared().filter(({ types }) => types.props?.getProperty(node.text) === property)
+		return !declaring.length || declaring.some(({ filename }) => owners.includes(filename))
+	}
+	const hasForm = (type: ts.Type): boolean => (type.isUnion() ? type.types : [type]).some((item) => item.isStringLiteral() && forms.some(({ text }) => text === item.value))
+	const hasName = (type: ts.Type): boolean => forms.some(({ text }) => names(type.getProperty(text)))
+	/** A type that takes the name from another one, which nothing relates with it. */
+	const pickedType = ({ from, keys: picked }: PickedKeys): void => {
+		const apart = picked.flatMap(typeParts).filter((part) => !ts.isLiteralTypeNode(part) && hasForm(checker.getTypeFromTypeNode(part)) && !derived(checker, part))
+		if (apart.length && from.some((type) => hasName(keyedType(checker, type)))) reject(t('Cannot rename {0}: {1} takes it from another type, in {2}. Write it there first.', name, relative, apart[0]!.parent.getText()))
+	}
+	/** `snippets[key]`, with a name that is known when it runs. */
+	const readByKey = ({ expression, argumentExpression: key }: ts.ElementAccessExpression): void => {
+		const type = ts.isStringLiteralLike(key) ? undefined : checker.getTypeAtLocation(key)
+		if (type && hasForm(type) && !keyofTypes(type).length && hasName(checker.getTypeAtLocation(expression))) reject(t('Cannot rename {0}: {1} reads it by a name that is not a literal text.', name, relative))
+	}
+
 	eachNode(entry.file, (node) => {
+		const picked = pickedKeys(node)
+		if (picked && written(node)) return pickedType(picked)
+		if (ts.isElementAccessExpression(node) && written(node)) return readByKey(node)
 		if (kind !== 'snippet' && ts.isVariableDeclaration(node) && node.initializer && isCallTo(node.initializer, 'defineEmits') && ts.isIdentifier(node.name)) emits.add(node.name.text)
 		if (ts.isCallExpression(node)) {
 			if (kind === 'model' && isCallTo(node, 'defineModel')) {
@@ -501,7 +612,7 @@ function scan(reader: ChannelReader, entry: ProgramFile, target: TemplateName, a
 		}
 		const key = tagKeyOf(node)
 		if (key) return tagKey(key)
-		if (node.text === callback && written(node) && computedMember(checker, node)) return reject(t('Cannot rename {0}: {1} writes its event as the property {2}. Change it there first.', name, relative, callback))
+		if (node.text === callback && written(node) && ownCallback(node)) return reject(t('Cannot rename {0}: {1} writes its event as the property {2}. Change it there first.', name, relative, callback))
 		if (emits.has(node.text) && ts.isIdentifier(node) && written(node) && escapes(node) && forms.some(({ text }) => names(emittedEvents(checker, node)?.getProperty(text)))) reject(t('Cannot rename {0}: {1} passes {2} as a value, and its calls elsewhere are not known.', name, relative, node.text))
 	})
 }
@@ -514,11 +625,18 @@ function escapes(node: ts.Identifier): boolean {
 	return !ts.isTypeQueryNode(parent) && !((ts.isVariableDeclaration(parent) || ts.isPropertyAssignment(parent)) && parent.name === node)
 }
 
-/** Si un nombre es el de una propiedad que da un tipo que la calcula, como `onSave` de los eventos de un componente. */
-function computedMember(checker: ts.TypeChecker, node: ts.Identifier | ts.StringLiteralLike): boolean {
+/** Si las claves de un nodo de tipo salen de las de otro, y cambian con ellas: `keyof T` o un tipo que lo usa. */
+function derived(checker: ts.TypeChecker, node: ts.TypeNode): boolean {
+	if (keyofTypes(checker.getTypeFromTypeNode(node)).length) return true
+	const declarations = ts.isTypeReferenceNode(node) ? checker.getSymbolAtLocation(node.typeName)?.declarations : undefined
+	return [node, ...(declarations ?? [])].some((item) => keyofNodes(item).length)
+}
+
+/** La propiedad que da un tipo que la calcula, como `onSave` de los eventos de un componente. */
+function computedMember(checker: ts.TypeChecker, node: ts.Identifier | ts.StringLiteralLike): ts.Symbol | undefined {
 	const { parent } = node
 	const property = (ts.isPropertyAssignment(parent) || ts.isShorthandPropertyAssignment(parent)) && parent.name === node ? checker.getContextualType(parent.parent)?.getProperty(node.text) : ts.isStringLiteralLike(node) ? (pickedMember(checker, node) ?? checker.getSymbolAtLocation(node)) : checker.getSymbolAtLocation(node)
-	return property !== undefined && !property.declarations?.length
+	return property?.declarations?.length ? undefined : property
 }
 
 /** Por qué un nombre nuevo no vale: su forma o porque un componente que lo declara ya lo tiene. */
