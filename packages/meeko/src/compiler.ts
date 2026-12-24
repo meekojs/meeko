@@ -2359,6 +2359,8 @@ interface ScriptParts {
 	types: string[]
 	setup: string[]
 	names: string[]
+	/** The `const` of `names` that the script writes, without the ones of a macro. */
+	constants: ReadonlySet<string>
 	/** The `let` and `var` of `names` that the script may write after the setup returns. */
 	writtenLater: ReadonlySet<string>
 	/** Offset in the `.meeko` source of each setup binding's declared name. */
@@ -2528,6 +2530,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 	const types: string[] = []
 	const setup: string[] = []
 	const names: string[] = []
+	const constants = new Set<string>()
 	/** Destructured setup bindings, which the setup marks as borrowed. */
 	const unowned: string[] = []
 	const declarations = new Map<string, number>()
@@ -2711,6 +2714,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 		}
 		if (ts.isVariableStatement(statement)) {
 			if (statement.declarationList.declarations.length !== 1) throw compileError(source, filename, 'MEEK014', 'Declara una variable por sentencia en los scripts .meeko', section.contentStart + statement.getStart(file))
+			const constant = (statement.declarationList.flags & ts.NodeFlags.BlockScoped) === ts.NodeFlags.Const
 			for (const declaration of statement.declarationList.declarations) {
 				if (!ts.isIdentifier(declaration.name) && definePropsInitializer(declaration)) {
 					// `const { label, size = "md", class: className, ...rest } = defineProps<Props>()`: each
@@ -2730,6 +2734,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 					// setup binding. Its value belongs to whatever returned it, so state snapshots skip it.
 					for (const identifier of declaredIdentifiers(declaration)) {
 						names.push(identifier.text)
+						if (constant) constants.add(identifier.text)
 						unowned.push(identifier.text)
 						declarations.set(identifier.text, section.contentStart + identifier.getStart(file))
 					}
@@ -2761,6 +2766,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 				} else if (definePropsInitializer(declaration)) {
 					declareProps(declaration, name, undefined)
 				} else {
+					if (constant) constants.add(name)
 					setup.push(setupStatement(statement))
 				}
 			}
@@ -2825,7 +2831,7 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 			severity: 'warning',
 		})
 	}
-	return { borrows, imports, types, setup, names, writtenLater: namesWrittenLater(file, split), declarations, propsType: propsType ?? 'Record<string, never>', propsTypeOffset, ...(defaults ? { defaults } : {}), ...(emits ? { emits } : {}), exposed: exposeDeclaration !== undefined, usedRefs, continuationNames, models, ...(snippets ? { snippets } : {}), dataAwait, ...(propsName ? { propsName } : {}), ...(propAliases ? { propAliases } : {}), ...(defaultTexts?.size ? { defaultTexts } : {}), warnings }
+	return { borrows, imports, types, setup, names, constants, writtenLater: namesWrittenLater(file, split), declarations, propsType: propsType ?? 'Record<string, never>', propsTypeOffset, ...(defaults ? { defaults } : {}), ...(emits ? { emits } : {}), exposed: exposeDeclaration !== undefined, usedRefs, continuationNames, models, ...(snippets ? { snippets } : {}), dataAwait, ...(propsName ? { propsName } : {}), ...(propAliases ? { propAliases } : {}), ...(defaultTexts?.size ? { defaultTexts } : {}), warnings }
 }
 
 /**
@@ -3416,8 +3422,14 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	const refsType = usesRefs ? `type __MeekoRefs = { ${[...scriptParts.usedRefs].map(refEntry).join('; ')} };\n` : ''
 	// The type check destructures every name, so an `if` still narrows it inside a callback; the
 	// getter gives it the declared type, not the one it has when the setup ends.
-	const bindings = (context.narrow ? scriptParts.names : scriptParts.names.filter((name) => !currentNames.has(name))).join(', ')
-	const returned = scriptParts.names.map((name) => (currentNames.has(name) ? `get ${name}() { return ${markSource(name, scriptParts.declarations.get(name)!)}; }` : name)).join(', ')
+	// A `const` travels wrapped there: the returned object would widen its literal type (`'sm'` to `string`).
+	const bindings = (context.narrow ? scriptParts.names.map((name) => (scriptParts.constants.has(name) ? `${name}: { value: ${name} }` : name)) : scriptParts.names.filter((name) => !currentNames.has(name))).join(', ')
+	const returned = scriptParts.names
+		.map((name) => {
+			if (currentNames.has(name)) return `get ${name}() { return ${markSource(name, scriptParts.declarations.get(name)!)}; }`
+			return context.narrow && scriptParts.constants.has(name) ? `${name}: __meeko.constantBinding(${name})` : name
+		})
+		.join(', ')
 	// defineExpose: the setup also returns the value under a symbol, which no binding reads.
 	const setupEntries = [
 		...(returned ? [returned] : []),
