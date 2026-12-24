@@ -424,3 +424,27 @@ export function rename(base: FeatureContext, position: Position, newName: string
 	}
 	return { edit: { changes } }
 }
+
+const inComponent = (uri: string): boolean => uri.endsWith('.meeko')
+
+/** Referencias en los `.meeko` de lo que hay en una posición de un módulo. */
+export function scriptReferences(position: ProgramPosition, includeDeclaration: boolean): Location[] {
+	return referencesOf(position, targetAt(position), includeDeclaration).filter(({ uri }) => inComponent(uri))
+}
+
+/**
+ * Renombra lo que hay en una posición de un módulo, con todos sus usos. `undefined` si no cambia
+ * ningún `.meeko`: entonces basta con el renombrado de TypeScript.
+ */
+export function scriptRename(position: ProgramPosition, newName: string, capabilities: RenameCapabilities): RenameResult | undefined {
+	const target = targetAt(position)
+	if (target.kind === 'component') {
+		const component = renameComponent(position, target.name, target.file, newName, capabilities)
+		return { edit: componentEdit(position, component), component }
+	}
+	const name = identifierAt(target.starts[0]!)?.text
+	const found = symbolChanges(position, target, name, newName)
+	if (!found || !Object.keys(found.changes).some(inComponent)) return undefined
+	const changes = renameSymbol(position, target, name, newName, found)
+	return changes && { edit: { changes } }
+}

@@ -344,6 +344,8 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	'Cannot rename: {0} already exists.': 'No se puede renombrar: {0} ya existe.',
 	'Cannot rename: {0}': 'No se puede renombrar: {0}',
 	'Cannot rename: the configuration of the project does not give the name {0} to {1}.': 'No se puede renombrar: la configuración del proyecto no da el nombre {0} a {1}.',
+	// rename-requests.ts
+	'{0}: the component tags were not renamed: {1}': '{0}: no se renombraron las etiquetas de componente: {1}',
 	// generate-fields.ts
 	'Generate fields from the schema': 'Generar campos desde el schema',
 	Submit: 'Enviar',

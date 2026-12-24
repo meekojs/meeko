@@ -30,7 +30,7 @@ import { codeLenses } from './lenses'
 import { documentLinks, inlayHints, linkRouteCompletion, workspaceSymbols } from './nav'
 import { MeekoProject, MeekoWorkspace, pathKey, staticClassProviders } from './project'
 import { cleanupActions, createComponentActions, doubleBraceActions, listItemActions, nativeFormActions, propsReadActions } from './quick-fixes'
-import { renameHandlers } from './rename-requests'
+import { registerRename, willRenameFilters } from './rename-requests'
 import { teleportCompletion, teleportHover } from './teleport'
 import { executionZones } from './zones'
 
@@ -628,6 +628,8 @@ export function startLanguageServer(connection: Connection): void {
 				codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.RefactorRewrite] },
 				codeLensProvider: { resolveProvider: false },
 				semanticTokensProvider: { legend: semanticTokensLegend, full: { delta: true }, range: true },
+				workspace: { fileOperations: { willRename: { filters: willRenameFilters } } },
+				experimental: { meeko: { scriptReferences: true, scriptRename: true } },
 			},
 			serverInfo: { name: 'meeko-language-server', ...(version ? { version } : {}) },
 		}
@@ -988,11 +990,13 @@ export function startLanguageServer(connection: Connection): void {
 		const document = documents.get(textDocument.uri)
 		return document ? colorPresentations(document, color, range) : []
 	})
-	const renames = renameHandlers({
+	const renames = registerRename(connection, {
 		documents,
 		locate,
 		documentPath,
 		documentProject,
+		projectOf: (filename) => (ignoredChange(filename, folders) || !projectCheckRoot(filename) ? undefined : workspace.projectFor(filename)),
+		projects: () => workspace.all(),
 		capabilities: () => ({ renameFiles }),
 		log,
 	})
