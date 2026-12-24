@@ -22,7 +22,7 @@ import { cloudflareAssetsDirectory, cloudflarePrerenderDirectory, cloudflareTask
 import { discoverConfiguredRoutes, loadConfiguredModules } from './config'
 import { configuredContentSecurityPolicy, configuredSite, warnBlockedResources } from './csp-build-warnings'
 import { resolvedDocument, resolveSiteOrigin } from './module-loader'
-import { writeModulePublicFiles } from './module-public-files'
+import { knownPublicFiles, writeModulePublicFiles } from './module-public-files'
 import { prepareProject } from './prepare-project'
 import { prerenderForBuild } from './prerender'
 import { staticClientEntrySource } from './project-templates'
@@ -183,7 +183,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	await modules.callHook('routes:resolved', { routes: await discoverConfiguredRoutes(root) })
 	const vite = await import('vite')
 	const { meeko } = await import('../vite')
-	const build = (base: InlineConfig): ReturnType<typeof vite.build> => vite.build(withModules(modules, base, 'build'))
+	const build = (base: InlineConfig): ReturnType<typeof vite.build> => vite.build(withModules(modules, { ...base, plugins: [...(base.plugins ?? []), knownPublicFiles(modules)] }, 'build'))
 	await build({
 		root,
 		configFile: false,

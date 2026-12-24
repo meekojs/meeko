@@ -72,3 +72,17 @@ test('meeko build marks the immutable public files of a module in the asset mani
 	assert.equal(await cacheControl('/logo.svg'), revalidate)
 	assert.equal(await readFile(join(result.output, 'client', '_fonts', 'inter-3f9a1c2b.woff2'), 'utf8'), 'hashed')
 })
+
+test('meeko build warns about a CSS url() that nobody serves, not about a public file of a module', { timeout: 180_000 }, async (context) => {
+	const root = await project(context, 'true')
+	const face = (path: string): string => `@font-face { font-family: x; src: url("${path}") }\n`
+	await mkdir(join(root, 'app', 'styles'), { recursive: true })
+	await writeFile(join(root, 'app', 'styles', 'main.css'), ['/_fonts/mutable.woff2', '/_fonts/font%20name-%C3%B1-9d8e7f6a.woff2', '/_fonts/inter-3f9a1c2b.woff2#x', '/_fonts/missing.woff2'].map(face).join(''))
+	const warnings: string[] = []
+	context.mock.method(console, 'warn', (message: unknown) => void warnings.push(String(message)))
+	await buildProject(root, { adapter: 'node' })
+	assert.deepEqual(
+		warnings.flatMap((warning) => /(\S+) referenced in/.exec(warning)?.[1] ?? []),
+		['/_fonts/missing.woff2'],
+	)
+})
