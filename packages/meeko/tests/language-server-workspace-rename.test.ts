@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { chmodSync } from 'node:fs'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { WillRenameFilesRequest } from 'vscode-languageserver/node'
+import { DidChangeTextDocumentNotification, WillRenameFilesRequest } from 'vscode-languageserver/node'
 
 import type { LanguageClient, LanguageClientOptions } from './language-server-client.ts'
 
@@ -492,5 +492,21 @@ test('moving a file in the explorer changes the applications that reach it throu
 			assert.deepEqual(client.apply(edit), sorted(replaced(files, [basePage, 'teams/one/two/three/server/app/pages/home.meeko'], (text) => text.replaceAll('UserCard', 'PersonCard'))))
 		},
 		{ trusted: true, links: { ...links('packages/theme'), 'teams/one/two/three/server/node_modules/@acme/theme': 'packages/theme' } },
+	)
+})
+
+test('a rename is refused if an open file changes before it ends', async () => {
+	const files: Files = { ...layer, ...application('web') }
+	await withClient(
+		files,
+		async (client) => {
+			const home = 'apps/web/app/pages/home.meeko'
+			const uri = await client.open(home)
+			const renaming = renameInScript(client, 'packages/base/app/composables/greet.ts', 'greet', 'salute')
+			const refused = assert.rejects(renaming, /changed while the rename/)
+			await client.connection.sendNotification(DidChangeTextDocumentNotification.type, { textDocument: { uri, version: 1000 }, contentChanges: [{ text: `<!-- moved -->\n${files[home]!}` }] })
+			await refused
+		},
+		{ trusted: true, links: links('apps/web') },
 	)
 })

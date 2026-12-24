@@ -199,6 +199,14 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 		throw new ResponseError(LSPErrorCodes.RequestFailed, t('Could not rename: {0}', message))
 	})
 
+	/** Refuses the edits if an open document changed while they were computed: their positions would be those of the old text. */
+	const unchanged = async <T>(action: () => Promise<T>): Promise<T> => {
+		const versions = new Map(documents.all().map(({ uri, version }) => [uri, version]))
+		const edit = await action()
+		for (const [uri, version] of versions) if ((documents.get(uri)?.version ?? version) !== version) throw new ResponseError(LSPErrorCodes.RequestFailed, t('An open file changed while the rename was being prepared. Try again.'))
+		return edit
+	}
+
 	/** The applications of the workspace that use a project as a layer, which contain it: the outermost first. */
 	const applicationsOf = async ({ root }: MeekoProject): Promise<MeekoProject[]> => {
 		const found: MeekoProject[] = []
@@ -487,7 +495,7 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 		for (const project of new Set([...owners, ...loaded])) if (!applications.includes(project)) await move(project)
 		return Object.keys(changes).length ? { changes } : null
 	}
-	const onWillRename: RequestHandler<RenameFilesParams, WorkspaceEdit | null, never> = (params, token) => withLinked(() => willRename(params, turnsOf(token)))
+	const onWillRename: RequestHandler<RenameFilesParams, WorkspaceEdit | null, never> = (params, token) => withLinked(() => unchanged(() => willRename(params, turnsOf(token))))
 	connection.workspace.onWillRenameFiles(onWillRename)
 	connection.onRequest(ScriptReferencesRequest, (params, token) => {
 		const { includeDeclaration } = params.context
@@ -505,12 +513,14 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 	connection.onRequest(ScriptRenameRequest, (params, token) => {
 		const turn = turnsOf(token)
 		return withLinked(() =>
-			inScript(
-				params,
-				turn,
-				(position) => issue(scriptRename(position, params.newName, host.capabilities()), position.locate),
-				async (own, named) => (await renameEverywhere(own, params, named, params.newName, turn))?.edit,
-				({ changes, documentChanges }) => documentChanges !== undefined || Object.keys(changes ?? {}).some((uri) => uri.endsWith('.meeko')),
+			unchanged(() =>
+				inScript(
+					params,
+					turn,
+					(position) => issue(scriptRename(position, params.newName, host.capabilities()), position.locate),
+					async (own, named) => (await renameEverywhere(own, params, named, params.newName, turn))?.edit,
+					({ changes, documentChanges }) => documentChanges !== undefined || Object.keys(changes ?? {}).some((uri) => uri.endsWith('.meeko')),
+				),
 			),
 		).catch(rejected)
 	})
@@ -532,12 +542,14 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 			).catch(nothing),
 		prepareRename: (uri, position) => inComponent(uri, position, {}, (context) => prepareRename(context, position, host.capabilities())).catch(nothing),
 		rename: (uri, position, newName, params, token) =>
-			inComponentAndUsers(
-				uri,
-				position,
-				params,
-				(context) => issue(rename(context, position, newName, host.capabilities()), context.locate),
-				async (own, named) => (await renameEverywhere(own, params, named, newName, turnsOf(token)))?.edit ?? null,
+			unchanged(() =>
+				inComponentAndUsers(
+					uri,
+					position,
+					params,
+					(context) => issue(rename(context, position, newName, host.capabilities()), context.locate),
+					async (own, named) => (await renameEverywhere(own, params, named, newName, turnsOf(token)))?.edit ?? null,
+				),
 			).catch(rejected),
 	}
 }

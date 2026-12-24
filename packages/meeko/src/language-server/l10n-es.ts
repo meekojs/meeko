@@ -370,6 +370,7 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	// turns.ts
 	'The request was cancelled.': 'La petición se canceló.',
 	// rename-requests.ts
+	'An open file changed while the rename was being prepared. Try again.': 'Un archivo abierto cambió mientras se preparaba el renombrado. Vuelve a intentarlo.',
 	'Cannot rename {0}: {1} cannot be read and may use it.': 'No se puede renombrar {0}: {1} no se puede leer y podría usarlo.',
 	'Cannot rename {0}: {1} writes it and the configuration of its application is not known: {2}': 'No se puede renombrar {0}: {1} lo escribe y no se conoce la configuración de su aplicación: {2}',
 	'the workspace is not trusted, so it does not run': 'el área de trabajo no es de confianza, así que no se ejecuta',
