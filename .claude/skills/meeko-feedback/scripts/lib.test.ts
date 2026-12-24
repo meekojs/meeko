@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CLAIM_TTL_MS, CliError, EXIT, buildBody, claimMarker, commentHash, findSecret, fingerprint, firstTrue, hasFingerprint, isContainedStatus, normalizeTitle, parseArgv, pickCanonical, redactPaths, resolveClaim, sanitize, significantWords, sortReleaseTags, unclaimMarker, createPacer, validateReportFlags } from './lib.ts'
+import { CLAIM_TTL_MS, CliError, EXIT, buildBody, claimMarker, commentHash, findSecret, fingerprint, firstTrue, hasFingerprint, isContainedStatus, normalizeTitle, parseArgv, pickCanonical, redactPaths, resolveClaim, sanitize, significantWords, sortReleaseTags, unclaimMarker, createPacer, validateReportFlags, boardTruncation } from './lib.ts'
 import type { IssueComment, IssueItem } from './lib.ts'
 
 const exitOf = (fn: () => unknown) => {
@@ -163,4 +163,10 @@ test('createPacer spaces the calls it lets through by the gap, and does not wait
 	clock += 5000
 	await pace()
 	assert.deepEqual(waits, [700])
+})
+
+test('boardTruncation avisa cuando la lectura del tablero se queda corta y calla cuando está completa', () => {
+	assert.equal(boardTruncation(527, 527), null)
+	assert.equal(boardTruncation(10, undefined), null)
+	assert.match(boardTruncation(500, 527) ?? '', /527 elementos.*500/)
 })
