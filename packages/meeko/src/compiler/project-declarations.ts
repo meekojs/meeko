@@ -58,13 +58,19 @@ export function generatedServicesDeclaration(root: string): readonly string[] {
 export const sharedCheckDeclarations = ['routes.d.ts', 'i18n.d.ts', 'modules.d.ts'] as const
 
 /**
- * Identifies the generated declarations that the check of a component reads from `.meeko/types`: it
+ * The loader of `resolveComponent`, which imports every component, and the list of the declarations
+ * that those imports find, relative to `.meeko/types`.
+ */
+const componentDeclarationFiles = ['../generated/components.ts', '../manifests/component-types.json'] as const
+
+/**
+ * Identifies the generated declarations that the check of a component reads from `.meeko`: it
  * changes when `meeko dev`, `meeko check` or the editor writes one of them. Their writers leave a file alone if its
  * text is the same.
  */
 export function generatedDeclarationsVersion(root: string): string {
 	const types = join(root, '.meeko', 'types')
-	const names = [...sharedCheckDeclarations, 'services.d.ts', 'server-runtime.ts']
+	const names = [...sharedCheckDeclarations, 'services.d.ts', 'server-runtime.ts', ...componentDeclarationFiles]
 	for (const folder of ['autoimports', 'modules']) {
 		const directory = join(types, folder)
 		if (existsSync(directory)) names.push(...readdirSync(directory, { recursive: true, encoding: 'utf8' }).map((name) => join(folder, name)))
