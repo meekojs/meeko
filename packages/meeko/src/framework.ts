@@ -335,6 +335,24 @@ type RuntimeHrefOptions = Parameters<typeof runtimeHref>[2]
 export type RouteId = RouteKey
 
 /**
+ * ID de una ruta sin segmentos dinámicos, como `"/pricing"`: las de {@link RouteId} que no piden
+ * `params`, o `string` sin las declaraciones generadas. Sirve para un componente que sólo recibe
+ * `to` (un menú, una tarjeta), porque el tipo rechaza las rutas que necesitan `params`. Se
+ * autoimporta como `RouteId`; un tipo propio del proyecto con el mismo nombre tiene prioridad.
+ *
+ * @since 2.11.0
+ * @example
+ * ```html
+ * <!-- app/components/NavItem.meeko -->
+ * <script lang="ts">
+ * const props = defineProps<{ to: StaticRouteId; label: string }>()
+ * </script>
+ * <template><MeekoLink bind:to="props.to">{props.label}</MeekoLink></template>
+ * ```
+ */
+export type StaticRouteId = keyof GeneratedRoutes extends never ? string : { [K in RouteKey]: keyof RouteParams<K> extends never ? K : never }[RouteKey]
+
+/**
  * Props de la etiqueta propia `<MeekoLink>`, que renderiza un `<a>` cuyo `href` construye
  * {@link href}. `to` es el ID de la ruta; `params` y `search` se escriben con `bind:`; `match`
  * elige si el enlace está activo sólo en su ruta o también por debajo (desde 1.5.0). El resto de

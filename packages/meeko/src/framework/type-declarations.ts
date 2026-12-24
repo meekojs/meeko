@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 
+import type { MeekoConfig } from '../modules/define-meeko-config'
 import type { AppTypesOptions } from './check-app'
 
 import { componentRegistryDeclaration, generateComponentRegistry } from '../autoimports/components'
@@ -15,7 +16,7 @@ import { frameworkTsconfigPaths, resolveProjectAliases } from './aliases'
 import { generateAppTypes } from './check-app'
 import { writeClassProvidersManifest } from './class-providers'
 import { configuredClassProviders, discoverConfiguredRoutes, loadConfiguredModules, loadMeekoConfig, resolveConfigSources } from './config'
-import { writeConfigTypesSync } from './config-types'
+import { runtimeTypes, writeConfigTypesSync } from './config-types'
 import { generateServerContracts } from './contracts-generate'
 import { isComponentSource } from './dev-watch'
 import { generateRoutes } from './generate'
@@ -34,13 +35,11 @@ export function frameworkProjectNames(projectRoot: string): Array<(typeof projec
 	return existsSync(join(resolve(projectRoot), testsDirectory)) ? [...projectNames, 'tests'] : [...projectNames]
 }
 
-/** The options of the generated projects, under those of `typescript.compilerOptions`. */
-export const frameworkCompilerOptions = {
+const defaultCompilerOptions = {
 	target: 'ES2022',
 	module: 'ESNext',
 	moduleResolution: 'Bundler',
 	lib: ['ES2022', 'DOM'],
-	types: ['node', 'vite/client'],
 	strict: true,
 	noEmit: true,
 	allowArbitraryExtensions: true,
@@ -49,6 +48,14 @@ export const frameworkCompilerOptions = {
 	verbatimModuleSyntax: true,
 	skipLibCheck: true,
 } as const
+
+/**
+ * The options of the generated projects: Meeko's, with `typescript` of the configuration over them.
+ * `app` takes the types of the server runtime too, because its contracts read the server's files.
+ */
+export function frameworkCompilerOptions(config: MeekoConfig): Record<string, unknown> {
+	return { ...defaultCompilerOptions, types: [...new Set([...runtimeTypes(config), 'vite/client'])], ...config.typescript?.compilerOptions }
+}
 
 /**
  * The projects list the `.meeko` files too. TypeScript ignores that extension, but Vite takes the
@@ -197,7 +204,7 @@ export async function generateFrameworkTsconfigs(projectRoot: string): Promise<s
 		const source =
 			JSON.stringify(
 				{
-					compilerOptions: { ...frameworkCompilerOptions, ...(name === 'tests' ? testsCompilerOptions : {}), ...config.typescript?.compilerOptions, rootDirs: name === 'shared' ? undefined : ['..', './types'], ...(Object.keys(paths).length ? { paths } : {}) },
+					compilerOptions: { ...frameworkCompilerOptions(config), ...(name === 'tests' ? testsCompilerOptions : {}), rootDirs: name === 'shared' ? undefined : ['..', './types'], ...(Object.keys(paths).length ? { paths } : {}) },
 					include: includes,
 					...(excludes.length ? { exclude: excludes } : {}),
 				},

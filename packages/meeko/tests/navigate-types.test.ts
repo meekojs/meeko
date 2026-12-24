@@ -30,7 +30,7 @@ test('navigate and useSearchParam are autoimported in app code, not on the serve
 	}
 })
 
-test('meeko check types the target of navigate() like <MeekoLink> and the value of useSearchParam() by its schema', { timeout: 180_000 }, async () => {
+test('meeko check types the target of navigate() like <MeekoLink>, the routes without params and the value of useSearchParam() by its schema', { timeout: 180_000 }, async () => {
 	const project = await createTempProject('navigate-types')
 	const root = project.root
 	try {
@@ -40,6 +40,8 @@ test('meeko check types the target of navigate() like <MeekoLink> and the value 
 		await mkdir(join(root, 'app', 'pages', 'users'), { recursive: true })
 		await writeFile(join(root, 'app', 'pages', 'about.meeko'), '<template><h1>x</h1></template>\n')
 		await writeFile(join(root, 'app', 'pages', 'users', '[id].meeko'), '<template><h1>x</h1></template>\n')
+		await mkdir(join(root, 'app', 'components'), { recursive: true })
+		await writeFile(join(root, 'app', 'components', 'NavItem.meeko'), '<script lang="ts">\nconst props = defineProps<{ to: StaticRouteId }>()\n</script>\n<template><MeekoLink bind:to="props.to">x</MeekoLink></template>\n')
 		await prepareFrameworkTypeDeclarations(root)
 		const schema = "const pageNumber = { '~standard': { version: 1 as const, validate: (value: unknown) => ({ value: Number(value) }) } }"
 		const check = async (script: string) => {
@@ -55,10 +57,11 @@ test('meeko check types the target of navigate() like <MeekoLink> and the value 
 }
 const tab = useSearchParam('tab', 'profile', { history: 'push' })
 const page = useSearchParam('page', 1, { schema: pageNumber })
+const about: StaticRouteId = '/about'
 const text: string = tab.value
 const count: number = page.value
 page.value = count + 1
-void [go, text]`),
+void [go, text, about]`),
 			[],
 		)
 		const wrong: Array<[string, RegExp]> = [
@@ -70,6 +73,7 @@ void [go, text]`),
 			["const page = useSearchParam('page', 'one', { schema: pageNumber })", /^TS2769:.*'string' is not assignable to parameter of type 'number'/s],
 			["const page = useSearchParam('page', 1, { schema: pageNumber }); const text: string = page.value", /^TS2322:/],
 			["const tab = useSearchParam('tab', 1)", /^TS2/],
+			["const user: StaticRouteId = '/users/[id]'; void user", /^TS2322:/],
 		]
 		for (const [script, message] of wrong) {
 			const diagnostics = await check(script)

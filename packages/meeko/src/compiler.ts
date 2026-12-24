@@ -2824,9 +2824,10 @@ function compileScript(section: SfcSection, source: string, filename: string, ho
 	// MEEK154: the setup and its browser continuation are two functions, each with its own order.
 	for (const read of [...earlyReads(file, file.statements.slice(0, split)), ...earlyReads(file, file.statements.slice(split))]) {
 		const through = read.through.length ? ` a través de ${read.through.map((name) => `${name}()`).join(' → ')}` : ''
+		const declared = locate(source, section.contentStart + read.declaration).line
 		warnings.push({
 			code: 'MEEK154',
-			message: `${read.name} se lee${through} antes de declararse (línea ${locate(source, section.contentStart + read.declaration).line}): este código se ejecuta durante el setup (computed y effect ejecutan su función al declararse) y, al llegar a esa lectura, lanza ReferenceError, aunque sea sólo con algunos datos. Mueve la declaración de ${read.name} más arriba${read.callable ? ` o escríbela como function ${read.name}(…), disponible desde el principio` : ''}`,
+			message: read.awaited ? `${read.name} recibe${through} el resultado de un await antes de declararse (línea ${declared}): Safari comprueba ${read.name} antes de esperar el valor y lanza ReferenceError, aunque los demás navegadores no fallen. Mueve la declaración de ${read.name} más arriba` : `${read.name} se lee${through} antes de declararse (línea ${declared}): este código se ejecuta durante el setup (computed y effect ejecutan su función al declararse) y, al llegar a esa lectura, lanza ReferenceError, aunque sea sólo con algunos datos. Mueve la declaración de ${read.name} más arriba${read.callable ? ` o escríbela como function ${read.name}(…), disponible desde el principio` : ''}`,
 			filename,
 			location: locate(source, section.contentStart + read.start),
 			severity: 'warning',

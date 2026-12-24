@@ -455,6 +455,10 @@ export interface MeekoConfig {
 	 * `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, `noUnusedParameters` y
 	 * `useUnknownInCatchVariables`; cualquier otra opción detiene `meeko check` con un error. `lib`
 	 * sustituye la lista entera: inclúyase `DOM` para el código del navegador.
+	 *
+	 * `types` (desde `2.11`) elige los tipos globales del runtime, por defecto `["node"]`: con
+	 * `["bun"]` y `@types/bun` instalado, `Bun.*` y `bun:test` tienen tipos en todos los proyectos.
+	 * Sustituye la lista; los de `vite/client` están siempre.
 	 * @since 1.10.0
 	 * @example
 	 * ```ts
@@ -468,6 +472,7 @@ export interface MeekoConfig {
 	 * ```
 	 */
 	readonly typescript?: {
+		readonly types?: readonly string[]
 		readonly compilerOptions?: MeekoTypeScriptCompilerOptions
 	}
 	/**
