@@ -370,6 +370,11 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	'A condition on another value gives `{0}` its type.': 'El tipo de `{0}` depende de una condición sobre otro valor.',
 	'The type of `{0}` cannot be written in another file.': 'El tipo de `{0}` no se puede escribir en otro archivo.',
 	'It needs the literal type of `{0}`, which the tag of a component passes as a wider one.': 'Necesita el tipo literal de `{0}`, que la etiqueta de un componente pasa como uno más amplio.',
+	'The `model` of the `<select>` only marks the options written inside it.': 'El `model` del `<select>` solo marca las opciones escritas dentro de él.',
+	'The expression of `{0}` has HTML entities: write their characters as they are.': 'La expresión de `{0}` tiene entidades HTML: escribe sus caracteres tal cual.',
+	'The use of `{0}` cannot be followed.': 'No se puede seguir el uso de `{0}`.',
+	'Its styles would load in another order: they depend on `:global(…)`, `@import` or `@layer` rules of this component.': 'Sus estilos se cargarían en otro orden: dependen de reglas `:global(…)`, `@import` o `@layer` de este componente.',
+	'The CSS of `<style scoped>` has an error.': 'El CSS de `<style scoped>` tiene un error.',
 	'The selection is not valid as a component of its own.': 'La selección no es válida como componente propio.',
 	'The project is not ready yet.': 'El proyecto aún no está listo.',
 	// <end>

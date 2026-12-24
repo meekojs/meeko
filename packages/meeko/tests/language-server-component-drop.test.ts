@@ -27,9 +27,9 @@ const props = defineProps<{ title: string; item: { id: string }; open: boolean; 
 const model = defineModel<string>()
 const page = defineModel<number>('page')
 const last = defineModel<string>('last', { default: '' })
-const snippets = defineSnippets<{ default: []; row: [item: string, index: number]; aside?: [] }>()
+const snippets = defineSnippets<{ default: []; row: [item: string, format: (amount: number, unit: string) => string]; aside?: [] }>()
 </script>
-<template><section bind:title="props.title"><render snippet="snippets.default" /><render snippet="snippets.row" args="props.item.id, 0" /></section></template>
+<template><section bind:title="props.title"><render snippet="snippets.default" /><render snippet="snippets.row" args="props.item.id, String" /></section></template>
 `,
 			'app/components/Panel.meeko': '<script lang="ts">\nconst snippets = defineSnippets<{ default?: [] }>()\n</script>\n<template><section><render snippet="snippets.default" /></section></template>\n',
 			'app/pages/_parts/user-row.meeko': '<template><p>a</p></template>\n',
@@ -42,7 +42,7 @@ const snippets = defineSnippets<{ default: []; row: [item: string, index: number
 		await workspace?.dispose()
 	})
 
-	const card = ['<UiCard', '\ttitle="$1"', '\tbind:item="$2"', '\tbind:open="$3"', '\tbind:data-id="$4"', '\ton:select="$5"', '\tmodel="$6"', '\tmodel:page="$7"', '>', '\t<snippet name="row" params="item, index">$8</snippet>', '\t$0', '</UiCard>'].join('\n')
+	const card = ['<UiCard', '\ttitle="$1"', '\tbind:item="$2"', '\tbind:open="$3"', '\tbind:data-id="$4"', '\ton:select="$5"', '\tmodel="$6"', '\tmodel:page="$7"', '>', '\t<snippet name="row" params="item, format">$8</snippet>', '\t$0', '</UiCard>'].join('\n')
 
 	const cases: ReadonlyArray<{ name: string; file: string; script?: string; tag: string; import?: string }> = [
 		{ name: 'without members', file: 'app/components/Plain.meeko', tag: '<Plain />' },
@@ -70,6 +70,21 @@ const snippets = defineSnippets<{ default: []; row: [item: string, index: number
 		for (const at of [context.at('{1}'), context.at('</main>'), context.at('</template>')]) assert.equal(componentDrop(context, at, plain)?.insertText, '<Plain />')
 		assert.equal(componentDrop(context, context.at('<main'), workspace.file('app/pages/index.meeko')), undefined)
 		assert.equal(componentDrop(context, context.at('<main'), workspace.file('app/components/Missing.meeko')), undefined)
+	})
+
+	test('on an empty line it takes the indentation of the content around it', { timeout: 120_000 }, async () => {
+		const drop = async (template: string): Promise<string | undefined> => {
+			const context = await workspace.open('app/pages/index.meeko', template.replace('|', ''))
+			return componentDrop(context, context.document.positionAt(template.indexOf('|')), workspace.file('app/components/Plain.meeko'))?.insertText
+		}
+		for (const [template, expected] of [
+			['<template>\n\t<main>\n|\n\t</main>\n</template>\n', '\t\t<Plain />'],
+			['<template>\n\t<main>\n\t|\n\t\t<p>a</p>\n\t</main>\n</template>\n', '\t<Plain />'],
+			['<template>\r\n  <p>a</p>\r\n|\r\n\r\n</template>\r\n', '  <Plain />'],
+			['<template>\n\t<main>\n\t\t|\n\t</main>\n</template>\n', '<Plain />'],
+			['<template>\n\t|<main></main>\n</template>\n', '<Plain />'],
+		] as const)
+			assert.equal(await drop(template), expected, JSON.stringify(template))
 	})
 
 	test('the server announces it and answers it, with the extraction', { timeout: 120_000 }, async () => {
