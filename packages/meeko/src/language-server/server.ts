@@ -30,6 +30,7 @@ import { codeLenses } from './lenses'
 import { documentLinks, inlayHints, linkRouteCompletion, workspaceSymbols } from './nav'
 import { MeekoProject, MeekoWorkspace, pathKey, staticClassProviders } from './project'
 import { cleanupActions, createComponentActions, doubleBraceActions, listItemActions, nativeFormActions, propsReadActions } from './quick-fixes'
+import { reactivityDependencies, ReactivityDependenciesRequest } from './reactivity-graph'
 import { teleportCompletion, teleportHover } from './teleport'
 import { executionZones } from './zones'
 
@@ -625,6 +626,8 @@ export function startLanguageServer(connection: Connection): void {
 				codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.RefactorRewrite] },
 				codeLensProvider: { resolveProvider: false },
 				semanticTokensProvider: { legend: semanticTokensLegend, full: { delta: true }, range: true },
+				// Requests of Meeko that the extension sends only to a server that announces them.
+				experimental: { meeko: { reactivityDependencies: true } },
 			},
 			serverInfo: { name: 'meeko-language-server', ...(version ? { version } : {}) },
 		}
@@ -1041,6 +1044,7 @@ export function startLanguageServer(connection: Connection): void {
 			})),
 		})),
 	)
+	connection.onRequest(ReactivityDependenciesRequest, ({ textDocument, position }) => withContext(textDocument.uri, (context) => reactivityDependencies(context, position)))
 	/** Tokens of the whole document, cached per version: the full and range requests share them. */
 	const documentTokens = async (uri: string): Promise<SemanticTokens> => {
 		const empty: SemanticTokens = { data: [] }
