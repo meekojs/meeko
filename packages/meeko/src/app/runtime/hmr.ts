@@ -1,7 +1,9 @@
+import type { IdBase } from './ids'
 import type { DomScope } from './renderer'
 
 import { captureParentOwner, isExternalSignal, isWritableSignal, restoreSignal } from '../../core/reactivity'
 import { assertJson } from '../../core/server'
+import { currentIdBase, withIdBase } from './ids'
 import { borrowedKey } from './models'
 import { parseRegionHtml } from './renderer'
 import { componentModulePath, stateModuleMessage } from './state-check'
@@ -37,6 +39,8 @@ interface HotInstance {
 	snapshot: () => HotState
 	dispose: () => void
 	withParent: <T>(work: () => T) => T
+	/** Position in the tree the instance had when it hydrated: a new render takes the same IDs. */
+	idBase: IdBase
 }
 
 interface HotSlot {
@@ -117,7 +121,7 @@ export function enableHotModule(id: string): void {
 
 function registerHotTarget<Props>(id: string, key: Element | Comment, target: HotInstance['target'], props: Props, component: HotComponent<Props>, snapshot: () => HotState, dispose: () => void): () => void {
 	if (!enabled.has(id)) return dispose
-	const entry: HotInstance = { target, props, component: component as HotComponent, snapshot, dispose, withParent: captureParentOwner() }
+	const entry: HotInstance = { target, props, component: component as HotComponent, snapshot, dispose, withParent: captureParentOwner(), idBase: currentIdBase() }
 	let group = instances.get(id)
 	if (!group) {
 		group = new Map()
@@ -198,7 +202,7 @@ export class HotRecoveryError extends AggregateError {}
  * have diverged from the SSR long ago, so it is never hydrated as is.
  */
 function renderHot(entry: HotInstance, component: HotComponent, state: HotState): string {
-	return entry.withParent(() => remountRender(() => component.renderToString(entry.props, state)))
+	return entry.withParent(() => withIdBase(entry.idBase, () => remountRender(() => component.renderToString(entry.props, state))))
 }
 
 function mountHot(entry: HotInstance, component: HotComponent, state: HotState, content: string | DocumentFragment): void {
@@ -206,7 +210,7 @@ function mountHot(entry: HotInstance, component: HotComponent, state: HotState, 
 		const { root } = entry.target
 		if (typeof content === 'string') root.innerHTML = content
 		else root.replaceChildren(content)
-		entry.withParent(() => component.hydrate(root, entry.props, state))
+		entry.withParent(() => withIdBase(entry.idBase, () => component.hydrate(root, entry.props, state)))
 		return
 	}
 	const hydrateScope = component.hydrateScope
@@ -218,7 +222,7 @@ function mountHot(entry: HotInstance, component: HotComponent, state: HotState, 
 		range.deleteContents()
 		range.insertNode(content)
 	}
-	entry.withParent(() => hydrateScope(scope, entry.props, state))
+	entry.withParent(() => withIdBase(entry.idBase, () => hydrateScope(scope, entry.props, state)))
 }
 
 /**

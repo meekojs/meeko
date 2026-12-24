@@ -6,6 +6,7 @@ import type { HotComponent } from '../src/app/runtime/hmr.ts'
 import type { DomScope } from '../src/app/runtime/renderer.ts'
 
 import { acceptHotModule, enableHotModule, HotRecoveryError, registerHotInstance, registerHotScope, replaceHotModule, replaceHotStyle, restoreSignals, snapshotSignals } from '../src/app/runtime/hmr.ts'
+import { childIdBase, enterIdInstance, nextId, withIdBase } from '../src/app/runtime/ids.ts'
 import { computed, createContext, createRoot, inject, provide, signal } from '../src/core/reactivity.ts'
 
 test('HMR conserva señales editables y omite valores derivados', () => {
@@ -632,4 +633,65 @@ test('acceptHotModule reloads the page when an instance cannot be restored, and 
 	} finally {
 		window.happyDOM.abort()
 	}
+})
+
+test('HMR mantiene la base de los id de cada fila de un each al reemplazar el módulo', () => {
+	const window = new Window()
+	const id = 'test:hot-ids'
+	enableHotModule(id)
+	const root = window.document.createElement('main')
+	root.innerHTML = ['a', 'b'].map((key) => `<!--${key}:start--><button></button><!--${key}:end-->`).join('')
+	const scopes: DomScope[] = [0, 1].map((row) => ({
+		root: root as unknown as Element,
+		start: root.childNodes[row * 3] as unknown as Comment,
+		end: root.childNodes[row * 3 + 2] as unknown as Comment,
+	}))
+	function component(label: string): HotComponent<Record<string, never>> {
+		const current: HotComponent<Record<string, never>> = {
+			renderToString() {
+				const restore = enterIdInstance()
+				try {
+					return `<button id="${nextId()}">${label}</button>`
+				} finally {
+					restore()
+				}
+			},
+			hydrate() {
+				throw new Error('Child must hydrate through its scope')
+			},
+			hydrateScope(inner, props) {
+				return registerHotScope(
+					id,
+					inner,
+					props,
+					current,
+					() => ({}),
+					() => {},
+				)
+			},
+		}
+		return current
+	}
+	const stops = scopes.map((scope, row) => withIdBase(childIdBase({ prefix: 'm', path: '' }, `f${row}`), () => component('old').hydrateScope!(scope, {})))
+	// The server render gave each row its own ID: the replacement keeps them apart.
+	const ids = (): string[] => [...root.querySelectorAll('button')].map((button) => button.getAttribute('id') ?? '')
+	replaceHotModule(id, component('new'))
+	const after = ids()
+	assert.equal(after.length, 2)
+	assert.notEqual(after[0], after[1])
+	assert.deepEqual(
+		after,
+		[0, 1].map((row) =>
+			withIdBase(childIdBase({ prefix: 'm', path: '' }, `f${row}`), () => {
+				const restore = enterIdInstance()
+				try {
+					return nextId()
+				} finally {
+					restore()
+				}
+			}),
+		),
+	)
+	for (const stop of stops) stop()
+	window.happyDOM.abort()
 })
