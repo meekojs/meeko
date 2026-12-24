@@ -193,19 +193,27 @@ function runEdit(file: ts.SourceFile, run: readonly ts.ImportDeclaration[], used
 
 const identifiers = (text: string): string[] => text.match(/[\p{ID_Start}$_][\p{ID_Continue}$\u200c\u200d]*/gu) ?? []
 
+/** Si el contenido de unas llaves de la plantilla es una expresión que TypeScript puede leer. */
+const readable = (code: string): boolean => !ts.transpileModule(`(${code})`, { reportDiagnostics: true }).diagnostics?.length
+
 /**
  * Los nombres del script que la sección `<script>` usa fuera de su código: etiquetas, expresiones y
- * valores de la plantilla y el atributo `generic`. Sobra antes que falta: un import de más no rompe nada.
+ * valores de la plantilla y el atributo `generic`. Sobra antes que falta: un import de más no rompe
+ * nada, así que ante la duda cuenta todo el texto de la plantilla.
  */
 function namesUsedOutside(source: string, filename: string): string[] {
 	const { script, template } = parseSfc(source, filename)
 	const markup = `<template>${template.content}</template>`
-	const expressions = templateExpressionRanges(markup)!.ranges.map(([start, end]) => markup.slice(start, end))
-	const written = template.content.replace(/<!--[\s\S]*?-->/g, '')
-	const tags = [...written.matchAll(/<\/?([^\s/>]+)/g)].map((match) => match[1]!)
-	const unquoted = [...written.matchAll(/=([^\s"'`=<>{}]+)/g)].map((match) => match[1]!)
+	const { ranges } = templateExpressionRanges(markup)!
+	const expressions = ranges.map(([start, end]) => markup.slice(start, end))
+	// Unas llaves ilegibles indican que no se ha sabido dónde acaban (un `}` en una expresión
+	// regular). Los valores entre comillas acaban en su comilla.
+	const doubtful = ranges.some(([start, end]) => markup[start] === '{' && !/["']/.test(markup[start - 1]!) && !readable(markup.slice(start + 1, end - 1)))
+	// Los comentarios no se quitan antes: un `<!--` dentro de un atributo escondería etiquetas.
+	const tags = [...template.content.matchAll(/<\/?([^\s/>]+)/g)].map((match) => match[1]!)
+	const unquoted = [...template.content.matchAll(/=([^\s"'`=<>{}]+)/g)].map((match) => match[1]!)
 	const generic = script.implicit ? undefined : sectionAttribute(source, script, 'generic')?.value
-	return [...expressions, ...tags, ...unquoted, generic ?? ''].flatMap(identifiers)
+	return [...(doubtful ? [template.content] : expressions), ...tags, ...unquoted, generic ?? ''].flatMap(identifiers)
 }
 
 /** Las ediciones de una sección; vacías si ya está como la dejaría la acción. */

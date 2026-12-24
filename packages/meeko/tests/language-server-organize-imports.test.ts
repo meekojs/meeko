@@ -41,6 +41,21 @@ describe('language server: organize imports', () => {
 		assert.equal(await run(source), component('import Card from "./Card.meeko";\nimport { label } from "./values";', '<template><Card /><p title="x">{label}</p></template>'))
 	})
 
+	test('an import is kept when the template cannot be read for sure', async () => {
+		const templates = [
+			"<p>{'x}'.replace(/}/g, label)}</p>",
+			'<p title="x">{ "}".replace(/[}]/, label) }</p>',
+			'<p>{ "a" /* } */ + label }</p>',
+			'<p title="<!--">x</p><p>{label}</p><p title="-->">y</p>',
+		]
+		for (const template of templates) {
+			const source = component('import { label } from "./values";', `<template>${template}</template>`)
+			assert.equal(await run(source, 'source.removeUnusedImports'), source, template)
+		}
+		const tag = component('import Card from "./Card.meeko";', '<template><p title="<!--">x</p><Card /><p title="-->">y</p></template>')
+		assert.equal(await run(tag, 'source.removeUnusedImports'), tag)
+	})
+
 	test('side-effect imports are neither removed nor moved', async () => {
 		const source = component('import { unused } from "./values";\nimport "./effect";\nimport "./Card.meeko";')
 		assert.equal(await run(source), component('import "./effect";\nimport "./Card.meeko";'))
