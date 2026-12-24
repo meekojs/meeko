@@ -317,16 +317,12 @@ export async function componentDiagnostics(project: MeekoProject, document: Text
 	const blockDiagnostics = current ? [...serverBlockDiagnostics(project, current, document), ...deprecatedDiagnostics(project, current, document)] : []
 	let found: CompileDiagnostic[]
 	try {
-		found = await checkSource(
-			source,
-			filename,
-			trusted
-				? { withinProject: true }
-				: {
-						withinProject: true,
-						autoImports: (root) => (pathKey(root) === pathKey(project.root) ? project.autoImports() : staticAutoImports(root)),
-					},
-		)
+		const memoryDeclarations = project.memoryDeclarations()
+		found = await checkSource(source, filename, {
+			withinProject: true,
+			...(trusted ? {} : { autoImports: (root) => (pathKey(root) === pathKey(project.root) ? project.autoImports() : staticAutoImports(root)) }),
+			...(memoryDeclarations ? { memoryDeclarations } : {}),
+		})
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error)
 		const placed = placement ? [compileDiagnostic(document, placement)] : []

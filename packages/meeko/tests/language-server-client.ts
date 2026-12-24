@@ -35,6 +35,8 @@ export interface LanguageClientOptions {
 	readonly trusted?: boolean
 	/** Checks the open components and their project, as in the editor; without it nothing is checked. */
 	readonly diagnostics?: boolean
+	/** `false` checks the open components but not their project, whose `.meeko/types` nobody writes then. */
+	readonly projectContracts?: boolean
 }
 
 /** A check starts several `tsc`; under load they take seconds. */
@@ -66,7 +68,7 @@ export async function languageClient(files: Record<string, string>, options: Lan
 		workspaceFolders: [{ uri: pathToFileURL(project.root).href, name: 'fixture' }],
 		capabilities: { workspace: { workspaceEdit: { documentChanges: true, resourceOperations: options.resourceOperations ?? ['create', 'rename', 'delete'] } } },
 		// Without diagnostics, a request has to bring the open documents up to date by itself.
-		initializationOptions: { trusted: options.trusted ?? false, projectContracts: options.diagnostics ?? false, warmup: false, diagnosticsDelay: options.diagnostics ? 0 : 60_000 },
+		initializationOptions: { trusted: options.trusted ?? false, projectContracts: options.projectContracts ?? options.diagnostics ?? false, warmup: false, diagnosticsDelay: options.diagnostics ? 0 : 60_000 },
 	})
 	await connection.sendNotification(InitializedNotification.type, {})
 	const texts = new Map<string, string>()
