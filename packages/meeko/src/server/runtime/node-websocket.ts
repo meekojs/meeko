@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 
 import type { NodeAcceptedSocket, NodeSocketUpgradeOptions } from './node-upgrade'
 
-import { observeErrorCallback } from '../errors'
+import { ApiError, observeErrorCallback } from '../errors'
 import { createNodeSocketUpgradeHandler } from './node-upgrade'
 
 /**
@@ -112,7 +112,7 @@ export function attachNodeWebSocketServer(options: NodeWebSocketOptions): NodeWe
 					resolve({
 						peer: {
 							send(message) {
-								if (peer.readyState !== WebSocketClass.OPEN) throw new Error('Socket is disconnected')
+								if (peer.readyState !== WebSocketClass.OPEN) throw new ApiError('SOCKET_DISCONNECTED', 409)
 								peer.send(message)
 							},
 							close(code, reason) {

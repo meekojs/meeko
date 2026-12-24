@@ -1,9 +1,10 @@
 import type { LazyLoadMode } from '../../shared/lazy-load'
 import type { DomScope } from './renderer'
 
-import { signal } from '../../core/reactivity'
+import { findContext, signal } from '../../core/reactivity'
 import { regionHtml, regionStart } from '../../shared/hydration-markers'
 import { componentErrorReporter } from './component-errors'
+import { chunkRecoveryKey } from './document-load'
 import { bindIf, markerRegion } from './renderer'
 
 export type { LazyLoadMode } from '../../shared/lazy-load'
@@ -77,10 +78,12 @@ function whenReady(mode: LazyLoadMode, anchor: Element | null, start: () => void
  *
  * Liberar el enlace antes de que el módulo llegue cancela la espera (temporizador, observador o
  * escuchas) y descarta una carga tardía sin montar nada. Un fallo al cargar el módulo va al
- * manejador de errores más cercano, como un `onMounted` que falla.
+ * manejador de errores más cercano, como un `onMounted` que falla, salvo que falte su archivo tras
+ * un despliegue y la aplicación pueda cargar de nuevo el documento sin que se pierda nada.
  */
 export function bindLazy<M>(scope: DomScope, id: number, mode: LazyLoadMode, load: () => PromiseLike<M>, render: (module: M) => string, hydrate: (module: M, scope: DomScope) => () => void): () => void {
 	const report = componentErrorReporter('mounted')
+	const recoverChunk = findContext(chunkRecoveryKey)
 	const ready = signal(false)
 	let module: M | undefined
 	let released = false
@@ -117,7 +120,7 @@ export function bindLazy<M>(scope: DomScope, id: number, mode: LazyLoadMode, loa
 				}
 			},
 			(error: unknown) => {
-				if (!released) report(error)
+				if (!released && !recoverChunk?.(error)) report(error)
 			},
 		)
 	}

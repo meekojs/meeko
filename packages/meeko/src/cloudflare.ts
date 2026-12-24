@@ -886,7 +886,7 @@ export function createSocketRoomClass<Env = Record<string, unknown>>(app: Cloudf
 			let stored = resume !== undefined
 			const peer: SocketPeer = {
 				send(message) {
-					if (socket.readyState !== 1) throw new Error('Socket is disconnected')
+					if (socket.readyState !== 1) throw new ApiError('SOCKET_DISCONNECTED', 409)
 					socket.send(message)
 				},
 				close(code, reason) {

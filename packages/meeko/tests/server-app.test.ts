@@ -11,12 +11,12 @@ import test from 'node:test'
 import WebSocket from 'ws'
 
 import type { BunServerLike } from '../src/bun.ts'
-import type { AppManifest, PrerenderedPage, Schema, ServerApp, ServerAppOptions, ServerPlatform, SocketHub } from '../src/framework-server.ts'
+import type { AppManifest, PrerenderedPage, Schema, ServerApp, ServerAppOptions, ServerPlatform, SocketHub, SocketPeer } from '../src/framework-server.ts'
 
 import { createBunServer } from '../src/bun.ts'
 import { createWorker } from '../src/cloudflare.ts'
 import { serveDeno } from '../src/deno.ts'
-import { createServerApp, defineApiRoute, defineRpc, defineServerMiddleware, defineServerRuntime, defineSocketChannel, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
+import { ApiError, createServerApp, defineApiRoute, defineRpc, defineServerMiddleware, defineServerRuntime, defineSocketChannel, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
 import { prerenderRoutes } from '../src/framework/prerender.ts'
 import { createNodeAssetReader, serveNode, toNodeListener } from '../src/node.ts'
 import { DOCUMENT_HEAD_PREFIX } from '../src/server/runtime/framework-render.ts'
@@ -366,6 +366,38 @@ test("Bun's Socket handshake keeps the listening address and accepts the localho
 			assert.equal(await handshake('http://localhost:4174'), 403, listening)
 			assert.equal(await handshake('http://evil.test'), 403, listening)
 		}
+	} finally {
+		await app.close()
+	}
+})
+
+test("Bun's Socket peer refuses a message with SOCKET_DISCONNECTED once its WebSocket is closed", async () => {
+	const { app } = await fixture()
+	let peer: SocketPeer | undefined
+	const hub: SocketHub = {
+		async preflight() {},
+		async accept(_name, _request, accepted) {
+			peer = accepted
+			return { async receive() {}, async emit() {}, close() {} }
+		},
+		async broadcast() {},
+	}
+	const bun = createBunServer({ ...app, socket: { hub, pathnamePrefix: '/_meeko/socket', maxMessageBytes: 1024 } }, { platform: platform({}) })
+	try {
+		let data: unknown
+		const server: BunServerLike = {
+			url: new URL('http://127.0.0.1:4173/'),
+			upgrade: (_request, options) => {
+				data = options?.data
+				return true
+			},
+		}
+		await bun.fetch(new Request('http://127.0.0.1:4173/_meeko/socket/chat', { headers: { upgrade: 'websocket', origin: 'http://127.0.0.1:4173' } }), server)
+		bun.websocket.open({ data, readyState: 3, send: () => 0, close() {} })
+		assert.throws(
+			() => peer!.send('late'),
+			(error: unknown) => error instanceof ApiError && error.code === 'SOCKET_DISCONNECTED',
+		)
 	} finally {
 		await app.close()
 	}
@@ -732,6 +764,42 @@ test('server.headers patterns reach every path the router serves for them', asyn
 		assert.equal(other.headers.get('x-frame-options'), null)
 	} finally {
 		await app.close()
+	}
+})
+
+test('toNodeListener cancels the response body when its headers cannot be written', async () => {
+	let cancelled = false
+	const listener = toNodeListener(
+		() =>
+			new Response(
+				new ReadableStream({
+					cancel() {
+						cancelled = true
+					},
+				}),
+			),
+		{ onError: () => {} },
+	)
+	const server = (await import('node:http')).createServer((incoming, outgoing) => {
+		const writeHead = outgoing.writeHead.bind(outgoing)
+		outgoing.writeHead = () => {
+			outgoing.writeHead = writeHead
+			throw new Error('invalid header')
+		}
+		listener(incoming, outgoing)
+	})
+	server.listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	const address = server.address()
+	assert.ok(address && typeof address !== 'string')
+	try {
+		const response = await fetch(`http://127.0.0.1:${address.port}/`)
+		await response.text()
+		assert.equal(response.status, 500)
+		assert.equal(cancelled, true)
+	} finally {
+		server.close()
+		await once(server, 'close')
 	}
 })
 

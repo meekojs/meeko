@@ -669,6 +669,7 @@ function socketRoom(options: SocketRoomFixture = {}) {
 				runtime: defineServerRuntime(() => ({
 					sessions: new SessionManager({ store: new MemorySessionStore(), production: false, secure: false }),
 					socket: { pubsub },
+					onError: (error) => void reported.push(error),
 				})),
 				load: async () => ({
 					default: defineSocketChannel({
@@ -866,6 +867,22 @@ test('a woken room bounds its pending publications and waits for rebuilt connect
 		await settle()
 		assert.deepEqual(fast.received(), [said('one'), said('two'), said('four')])
 		assert.deepEqual(late.received(), [said('four')])
+	})
+})
+
+test('a publication to a WebSocket that already closed runs its onClose and reports nothing', async () => {
+	await withWorkersGlobals(async () => {
+		const log: string[] = []
+		const { connect, room, reported } = socketRoom({ log })
+		const gone = await connect()
+		const here = await connect()
+		await settle()
+		gone.readyState = 3
+		await room.webSocketMessage(here, JSON.stringify({ event: 'say', payload: { text: 'hello' } }))
+		await settle()
+		assert.deepEqual(here.received(), [said('hello')])
+		assert.equal(log.filter((entry) => entry.startsWith('close')).length, 1)
+		assert.deepEqual(reported, [])
 	})
 })
 

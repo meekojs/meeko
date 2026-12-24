@@ -332,3 +332,112 @@ test('onClose errors are reported without interrupting the close, and a delivery
 	assert.equal(errors.length >= 2, true)
 	assert.deepEqual(a.closed, [1011])
 })
+
+/** A channel whose tab is gone: its transport refuses every message, as the adapters do, before the hub hears of the close. */
+function abandonedChannel(options: { onOpen?: 'emit' } = {}) {
+	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
+	const reported: unknown[] = []
+	const events: string[] = []
+	const tab = { gone: false }
+	const socket: SocketPeer = {
+		send() {
+			if (tab.gone) throw new ApiError('SOCKET_DISCONNECTED', 409)
+		},
+		close() {},
+	}
+	const other = { emit: async (): Promise<void> => {} }
+	const channel = defineSocketChannel({
+		clientToServer: { message: messageSchema },
+		serverToClient: { message: messageSchema },
+		handlers: {
+			message: async ({ payload, emit }) => {
+				events.push(payload.text)
+				await (payload.text === 'to another connection' ? other.emit() : emit('message', payload))
+			},
+		},
+		onOpen: async ({ emit }) => {
+			if (options.onOpen) await emit('message', { text: 'welcome' })
+		},
+		onClose: ({ code }) => void events.push(`closed:${code ?? 'none'}`),
+	})
+	const hub = createSocketHub({ channels: { chat: channel }, sessions, services: {}, onDeliveryError: (error) => void reported.push(error) })
+	const request = new Request('https://example.test/_meeko/socket/chat', { headers: { origin: 'https://example.test' } })
+	const open = () => openSocketSession({ hub, name: 'chat', request, roomId: 'room', peer: socket, maxPendingBytes: 1024, onError: (error) => void reported.push(error) })
+	return { hub, request, socket, tab, other, reported, events, open }
+}
+
+const clientMessage = (text: string): string => JSON.stringify({ event: 'message', payload: { text } })
+
+test('a tab that closes during a broadcast is closed once and nothing is reported', async () => {
+	const { hub, tab, reported, events, open } = abandonedChannel()
+	const session = open()
+	assert.equal(await session.ready, true)
+	tab.gone = true
+	await hub.broadcast('chat', 'room', 'message', { text: 'x' })
+	session.closed()
+	assert.deepEqual(events, ['closed:none'])
+	assert.deepEqual(reported, [])
+})
+
+const departures: ReadonlyArray<readonly [string, { onOpen?: 'emit' }, (channel: ReturnType<typeof abandonedChannel>) => Promise<void>]> = [
+	[
+		'a message still queued when the connection closed',
+		{},
+		async ({ open }) => {
+			const session = open()
+			await session.ready
+			session.receive(clientMessage('late'))
+			session.closed()
+			await session.settled()
+		},
+	],
+	[
+		'a handler that answers a tab that is gone, and the messages after it',
+		{},
+		async ({ open, tab }) => {
+			const session = open()
+			await session.ready
+			tab.gone = true
+			session.receive(clientMessage('first'))
+			session.receive(clientMessage('second'))
+			await session.settled()
+		},
+	],
+	[
+		'an onOpen that greets a tab that is gone',
+		{ onOpen: 'emit' },
+		async ({ open, tab }) => {
+			tab.gone = true
+			assert.equal(await open().ready, false)
+		},
+	],
+]
+
+for (const [name, options, leave] of departures) {
+	test(`a closed tab is not an error of the server: ${name}`, async () => {
+		const channel = abandonedChannel(options)
+		await leave(channel)
+		assert.deepEqual(channel.reported, [])
+		assert.equal(channel.events.filter((event) => event.startsWith('closed')).length, 1)
+	})
+}
+
+test('a direct emit to a tab that is gone still rejects with SOCKET_DISCONNECTED', async () => {
+	const { hub, request, socket, tab } = abandonedChannel()
+	const connection = await hub.accept('chat', request, socket, 'room')
+	tab.gone = true
+	const disconnected = (error: unknown): boolean => error instanceof ApiError && error.code === 'SOCKET_DISCONNECTED'
+	await assert.rejects(connection.emit('message', { text: 'x' }), disconnected)
+	await assert.rejects(connection.receive(clientMessage('x')), disconnected)
+})
+
+test('a handler that fails because another connection is gone is still reported', async () => {
+	const { other, reported, open } = abandonedChannel()
+	const failure = new ApiError('SOCKET_DISCONNECTED', 409)
+	other.emit = () => Promise.reject(failure)
+	const session = open()
+	await session.ready
+	session.receive(clientMessage('to another connection'))
+	await session.settled()
+	assert.deepEqual(reported, [failure])
+})

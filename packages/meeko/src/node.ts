@@ -156,7 +156,12 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 					await discard()
 					return
 				}
-				outgoing.writeHead(result.status, nodeResponseHeaders(result.headers))
+				try {
+					outgoing.writeHead(result.status, nodeResponseHeaders(result.headers))
+				} catch (error) {
+					await discard()
+					throw error
+				}
 				if (method === 'HEAD' || !result.body) {
 					await discard()
 					outgoing.end()

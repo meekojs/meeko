@@ -1,3 +1,5 @@
+import { createContext } from '../../core/reactivity'
+
 /** Where, in `sessionStorage`, a tab remembers its recovery loads: a JSON list of `[url, time]`. */
 const RELOAD_KEY = 'meeko:document-html-reload'
 
@@ -49,4 +51,37 @@ const MISSING_CHUNK = /^(?:Failed to fetch dynamically imported module|error loa
  */
 export function isMissingChunk(error: unknown): boolean {
 	return error instanceof Error && MISSING_CHUNK.test(error.message)
+}
+
+/**
+ * Handles the failed `import()` of a component that loads inside a mounted page: `true` when the
+ * document loads again, `false` when the failure is still to be reported.
+ */
+export const chunkRecoveryKey = /*#__PURE__*/ createContext<(error: unknown) => boolean>('Meeko chunk recovery')
+
+/** Whether the person wrote something in the page, which a document load they did not ask for would lose. */
+export interface PageEdits {
+	any(): boolean
+	/** Another page is shown: only the fields that are still in the document count, such as those of a kept layout. */
+	commit(): void
+	dispose(): void
+}
+
+export function watchPageEdits(browser: Window): PageEdits {
+	const edited = new Set<Node>()
+	// Nothing recorded what was typed in the server's HTML before it hydrated: any interaction counts.
+	let usedBefore = browser.navigator?.userActivation?.hasBeenActive === true
+	const onInput = (event: Event): void => void edited.add(event.target as Node)
+	browser.document.addEventListener('input', onInput, { capture: true, passive: true })
+	return {
+		any: () => usedBefore || edited.size > 0,
+		commit() {
+			usedBefore = false
+			for (const node of edited) if (!node.isConnected) edited.delete(node)
+		},
+		dispose() {
+			browser.document.removeEventListener('input', onInput, { capture: true })
+			edited.clear()
+		},
+	}
 }

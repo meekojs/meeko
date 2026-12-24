@@ -5,7 +5,10 @@ import test from 'node:test'
 import type { ClientAppOptions, ClientComponent } from '../src/app/runtime/client.ts'
 
 import { mountClientApp } from '../src/app/runtime/client.ts'
+import { bindLazy, renderLazy } from '../src/app/runtime/lazy.ts'
+import { leaveGuardsKey } from '../src/app/runtime/leave-guards.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
+import { findContext } from '../src/core/reactivity.ts'
 
 const ORIGIN = 'https://example.test'
 
@@ -24,11 +27,11 @@ interface StaleTab {
 }
 
 /** A tab at `/start` whose deployment is gone: the code of `/next` fails to load with `failure`. */
-async function withStaleTab(failure: unknown, run: (tab: StaleTab) => Promise<void>, options: Partial<ClientAppOptions> & { online?: boolean } = {}): Promise<void> {
-	const { online = true, ...appOptions } = options
+async function withStaleTab(failure: unknown, run: (tab: StaleTab) => Promise<void>, options: Partial<ClientAppOptions> & { html?: string; interacted?: boolean; online?: boolean } = {}): Promise<void> {
+	const { html = '<p>Start</p>', interacted = false, online = true, ...appOptions } = options
 	const browser = new HappyWindow({ url: `${ORIGIN}/start` })
 	const root = browser.document.createElement('main')
-	root.innerHTML = '<p>Start</p>'
+	root.innerHTML = html
 	browser.document.body.append(root)
 	const documents: Array<readonly [string, string]> = []
 	const errors: unknown[] = []
@@ -36,6 +39,7 @@ async function withStaleTab(failure: unknown, run: (tab: StaleTab) => Promise<vo
 	browser.location.replace = (url: string) => void documents.push(['replace', url])
 	browser.location.reload = () => void documents.push(['reload', browser.location.href])
 	Object.defineProperty(browser.navigator, 'onLine', { value: online })
+	Object.defineProperty(browser.navigator, 'userActivation', { value: { hasBeenActive: interacted } })
 	const app = await mountClientApp({
 		routes: createRouteManifest([
 			{ id: '/start', file: 'start.meeko', layouts: [] },
@@ -107,3 +111,113 @@ for (const [name, failure, options] of unrecovered) {
 			options,
 		))
 }
+
+/** A page with a field and `lazy` components that load when `open` is called and whose files are gone. */
+function pageWithLazy(failure: unknown, { lazy = 1, guarded = false } = {}): { page: ClientComponent; open: () => Promise<void> } {
+	let load!: () => void
+	const opened = new Promise<void>((resolve) => {
+		load = resolve
+	})
+	const ids = Array.from({ length: lazy }, (_, id) => id)
+	const html = `<div><input>${ids.map(renderLazy).join('')}</div>`
+	const page: ClientComponent = {
+		renderWithState: () => ({ html, state: {} }),
+		renderToString: () => html,
+		hydrateScope: (scope) => {
+			if (guarded) findContext(leaveGuardsKey)!.add({ active: () => true })
+			const releases = ids.map((id) =>
+				bindLazy(
+					scope,
+					id,
+					'mount',
+					() => opened.then(() => Promise.reject(failure)),
+					() => '',
+					() => () => {},
+				),
+			)
+			return () => releases.forEach((release) => release())
+		},
+	}
+	return {
+		page,
+		open: async () => {
+			load()
+			await new Promise((resolve) => setTimeout(resolve, 5))
+		},
+	}
+}
+
+/** Mounts `/start` with the page of `pageWithLazy`, whose HTML the server rendered. */
+const withLazyPage = (page: ClientComponent, run: (tab: StaleTab) => Promise<void>, options: Parameters<typeof withStaleTab>[2] = {}): Promise<void> => withStaleTab(undefined, run, { ...options, html: page.renderToString({}), loadPage: async (file) => (file === 'next.meeko' ? component('Next') : page) })
+
+test('components with load:lazy whose code is gone load the document again, once for all of them', () => {
+	const { page, open } = pageWithLazy(missingChunks[0][1], { lazy: 2 })
+	return withLazyPage(page, async ({ documents, errors }) => {
+		await open()
+		assert.deepEqual(documents, [['reload', `${ORIGIN}/start`]])
+		assert.deepEqual(errors, [])
+	})
+})
+
+test('a component with load:lazy that is still missing after the document load is reported', () => {
+	const { page, open } = pageWithLazy(missingChunks[0][1])
+	return withLazyPage(page, async ({ browser, documents, errors }) => {
+		browser.sessionStorage.setItem('meeko:document-html-reload', JSON.stringify([[`${ORIGIN}/start`, Date.now()]]))
+		await open()
+		assert.deepEqual(documents, [])
+		assert.deepEqual(errors, [missingChunks[0][1]])
+	})
+})
+
+function type(browser: HappyWindow): void {
+	browser.document.querySelector('input')!.dispatchEvent(new browser.Event('input', { bubbles: true }))
+}
+
+const keptPages: ReadonlyArray<readonly [string, unknown, { online?: boolean; guarded?: boolean; interacted?: boolean }, (browser: HappyWindow) => void]> = [
+	['the person has typed in the page', missingChunks[0][1], {}, type],
+	['the person used the page before it hydrated', missingChunks[0][1], { interacted: true }, () => {}],
+	['a leave guard is active', missingChunks[0][1], { guarded: true }, () => {}],
+	['the tab has no connection', missingChunks[0][1], { online: false }, () => {}],
+	['the component itself throws while its module runs', new Error('boom'), {}, () => {}],
+]
+
+for (const [name, failure, { guarded = false, ...options }, before] of keptPages) {
+	test(`a component with load:lazy that fails is reported without loading the document when ${name}`, () => {
+		const { page, open } = pageWithLazy(failure, { guarded })
+		return withLazyPage(
+			page,
+			async ({ browser, documents, errors }) => {
+				before(browser)
+				await open()
+				assert.deepEqual(documents, [])
+				assert.deepEqual(errors, [failure])
+			},
+			options,
+		)
+	})
+}
+
+test('what was typed in a page that is gone does not stop the recovery of the next one', () => {
+	const { page, open } = pageWithLazy(missingChunks[0][1])
+	return withStaleTab(
+		undefined,
+		async ({ app, browser, documents, errors }) => {
+			type(browser)
+			await app.navigate('/next')
+			await open()
+			assert.deepEqual(documents, [['reload', `${ORIGIN}/next`]])
+			assert.deepEqual(errors, [])
+		},
+		{ html: '<input>', loadPage: async (file) => (file === 'next.meeko' ? page : component('Start')) },
+	)
+})
+
+test('a component with load:lazy that fails after dispose neither loads the document nor is reported', () => {
+	const { page, open } = pageWithLazy(missingChunks[0][1])
+	return withLazyPage(page, async ({ app, documents, errors }) => {
+		app.dispose()
+		await open()
+		assert.deepEqual(documents, [])
+		assert.deepEqual(errors, [])
+	})
+})
