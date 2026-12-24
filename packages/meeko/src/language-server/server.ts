@@ -20,6 +20,7 @@ import { projectRoot } from '../compiler/project-root'
 import { mergeClassProviders } from '../framework/class-providers'
 import { checkFrameworkPageContracts } from '../framework/page-contracts-check'
 import { classCompletion, classDefinition, classHover, ClassIndex, classView, configuredClassView, isClassCompletionData, resolveClassCompletion, withItemDefaults } from './classes'
+import { componentDrop, ComponentDropRequest } from './component-drop'
 import { collectCssVariableProject, cssVariableReferences, prepareCssVariableRename, renameCssVariable } from './css-variable-refactor'
 import { cssVariableCompletion, cssVariableDefinition, cssVariableHover, cssVariableTokenAt, isCssVariableCompletionData, resolveCssVariableCompletion } from './css-variables'
 import { componentDiagnostics, contractRange, frameworkContractRoot, projectCheckRoot, tokenEnd } from './diagnostics'
@@ -628,6 +629,7 @@ export function startLanguageServer(connection: Connection): void {
 				codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.RefactorRewrite, extractComponentKind] },
 				codeLensProvider: { resolveProvider: false },
 				semanticTokensProvider: { legend: semanticTokensLegend, full: { delta: true }, range: true },
+				experimental: { meeko: { componentDrop: true } },
 			},
 			serverInfo: { name: 'meeko-language-server', ...(version ? { version } : {}) },
 		}
@@ -1031,6 +1033,10 @@ export function startLanguageServer(connection: Connection): void {
 		return only?.length ? actions.filter((action) => action.kind !== undefined && only.some((kind) => action.kind === kind || action.kind!.startsWith(`${kind}.`))) : actions
 	})
 	connection.onCodeLens(({ textDocument }) => withContext(textDocument.uri, (context) => codeLenses(context), true))
+	connection.onRequest(ComponentDropRequest, async ({ textDocument, position, file }) => {
+		const dropped = documentPath(file)
+		return dropped === undefined ? null : withContext(textDocument.uri, (context) => componentDrop(context, position, dropped))
+	})
 	connection.onRequest(ExecutionZonesRequest, ({ textDocument }) =>
 		withContext(textDocument.uri, (context) => ({
 			zones: executionZones(context.component, context.project.sourceRoots()).map((zone): ExecutionZoneItem => ({
