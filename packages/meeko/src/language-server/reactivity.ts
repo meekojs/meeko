@@ -91,7 +91,7 @@ export function nodeAt(file: ts.SourceFile, offset: number): ts.Node | undefined
 }
 
 /** `node` is written by an assignment (`=`) or read and written (`+=`, `++`). */
-function assignment(node: ts.Node): { read: boolean; write: boolean } | undefined {
+export function assignment(node: ts.Node): { read: boolean; write: boolean } | undefined {
 	let target = node
 	while (ts.isParenthesizedExpression(target.parent)) target = target.parent
 	const parent = target.parent
@@ -147,7 +147,8 @@ function expressionStart(component: VirtualComponent, offset: number): number {
 	return span?.sourceStart ?? offset
 }
 
-function templateSection(component: VirtualComponent): SfcDocument['template'] | undefined {
+/** The `<template>` of the component, if its text parses. */
+export function templateSection(component: VirtualComponent): SfcDocument['template'] | undefined {
 	try {
 		return parseSfc(component.source, component.filename).template
 	} catch {
@@ -205,7 +206,7 @@ const signalInterfaces = new Set(['ReadonlySignal', 'Signal'])
  * `props.value`, `input.value` or `event.currentTarget.value` are not.
  */
 export function isSignalValue(checker: ts.TypeChecker, access: ts.PropertyAccessExpression, component: VirtualComponent): boolean {
-	return access.name.text === 'value' && isSignalType(checker, checker.getTypeAtLocation(access.expression), component)
+	return access.name.text === 'value' && isSignalExpression(checker, access.expression, component)
 }
 
 /**
@@ -235,6 +236,11 @@ export function isSignalType(checker: ts.TypeChecker, candidate: ts.Type, compon
 	)
 }
 
+/** `expression` holds a Meeko signal, by its type (see {@link isSignalType}). */
+export function isSignalExpression(checker: ts.TypeChecker, expression: ts.Node, component: VirtualComponent): boolean {
+	return isSignalType(checker, checker.getTypeAtLocation(expression), component)
+}
+
 /** A mapped template expression reads the `.value` of a signal. */
 function readsSignalValue(file: ts.SourceFile, checker: ts.TypeChecker, component: VirtualComponent, span: { generatedStart: number; generatedEnd: number }): boolean {
 	let found = false
@@ -254,14 +260,27 @@ function literal(node: ts.Expression | undefined): string | undefined {
 	return node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) ? node.text : undefined
 }
 
+/** The last analysis of each component text, with the TypeScript program that answered it. */
+const analyses = new WeakMap<VirtualComponent, { readonly program: ts.Program | undefined; readonly analysis: ReactivityAnalysis }>()
+
 /**
  * Signals, computed values and data resources declared at the top level of the `<script>`, with
  * every read and write in the script and the template. It uses the editor's TypeScript project:
- * template expressions are part of the component's virtual document.
+ * template expressions are part of the component's virtual document. The same object is returned
+ * until the component or a file of the project changes: tokens, lenses, hovers and requests that
+ * follow the cursor share it.
  */
 export function analyzeReactivity(service: ts.LanguageService, component: VirtualComponent): ReactivityAnalysis {
-	const empty: ReactivityAnalysis = { declarations: [], reactiveExpressions: [] }
 	const program = service.getProgram()
+	const cached = analyses.get(component)
+	if (cached && cached.program === program) return cached.analysis
+	const analysis = analyze(service, program, component)
+	analyses.set(component, { program, analysis })
+	return analysis
+}
+
+function analyze(service: ts.LanguageService, program: ts.Program | undefined, component: VirtualComponent): ReactivityAnalysis {
+	const empty: ReactivityAnalysis = { declarations: [], reactiveExpressions: [] }
 	const file = program?.getSourceFile(component.virtualFilename)
 	const script = component.spans[0]
 	if (!program || !file || !script) return empty

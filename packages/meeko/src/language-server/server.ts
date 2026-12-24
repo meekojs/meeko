@@ -34,6 +34,7 @@ import { documentLinks, inlayHints, linkRouteCompletion, workspaceSymbols } from
 import { organizeImportsActions, organizeImportsKinds } from './organize-imports'
 import { MeekoProject, MeekoWorkspace, pathKey, staticClassProviders } from './project'
 import { cleanupActions, createComponentActions, doubleBraceActions, listItemActions, nativeFormActions, propsReadActions } from './quick-fixes'
+import { reactivityDependencies, ReactivityDependenciesRequest } from './reactivity-graph'
 import { registerRename, willRenameFilters } from './rename-requests'
 import { teleportCompletion, teleportHover } from './teleport'
 import { executionZones } from './zones'
@@ -636,7 +637,8 @@ export function startLanguageServer(connection: Connection): void {
 				codeLensProvider: { resolveProvider: false },
 				semanticTokensProvider: { legend: semanticTokensLegend, full: { delta: true }, range: true },
 				workspace: { fileOperations: { willRename: { filters: willRenameFilters } } },
-				experimental: { meeko: { scriptReferences: true, scriptRename: true, componentDrop: true } },
+				// Requests of Meeko that the extension sends only to a server that announces them.
+				experimental: { meeko: { scriptReferences: true, scriptRename: true, componentDrop: true, reactivityDependencies: true } },
 			},
 			serverInfo: { name: 'meeko-language-server', ...(version ? { version } : {}) },
 		}
@@ -1081,6 +1083,7 @@ export function startLanguageServer(connection: Connection): void {
 			})),
 		})),
 	)
+	connection.onRequest(ReactivityDependenciesRequest, ({ textDocument, position }) => withContext(textDocument.uri, (context) => reactivityDependencies(context, position)))
 	/** Tokens of the whole document, cached per version: the full and range requests share them. */
 	const documentTokens = async (uri: string): Promise<SemanticTokens> => {
 		const empty: SemanticTokens = { data: [] }
