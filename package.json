@@ -23,7 +23,7 @@
 			"@meekojs/i18n": "^2.7.0",
 			"@meekojs/icon": "^2.7.0",
 			"@meekojs/prettier-plugin": "^1.16.0",
-			"@meekojs/ui": "^3.0.0",
+			"@meekojs/ui": "^3.0.1",
 			"@milkdown/crepe": "7.23.0",
 			"@milkdown/kit": "7.23.0",
 			"@modelcontextprotocol/sdk": "1.32.2",
