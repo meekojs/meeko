@@ -356,5 +356,20 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	'Organize imports': 'Organizar imports',
 	'Sort imports': 'Ordenar imports',
 	'Remove unused imports': 'Quitar imports sin usar',
+	// extract-component.ts
+	'Extract to a component': 'Extraer a un componente',
+	'It cuts an `if`/`else` chain: select the whole chain or only one branch.': 'Corta una cadena `if`/`else`: selecciona la cadena entera o una sola rama.',
+	'It is inside `<{0}>`, which keeps its spaces.': 'Está dentro de `<{0}>`, que conserva sus espacios.',
+	'A `<snippet>` must stay in the tag of its component.': 'Un `<snippet>` debe seguir en la etiqueta de su componente.',
+	'`<{0}>` only works inside its `<svg>` or `<math>`.': '`<{0}>` solo funciona dentro de su `<svg>` o `<math>`.',
+	'`<{0}>` only works in this file.': '`<{0}>` solo funciona en este archivo.',
+	'It uses `{0}`, which belongs to this component.': 'Usa `{0}`, que pertenece a este componente.',
+	'It uses `{0}`, a variable that changes without being a signal.': 'Usa `{0}`, una variable que cambia sin ser una señal.',
+	'It uses all of `{0}`, not some of its props.': 'Usa `{0}` entero, no algunas de sus props.',
+	'A condition on another value gives `{0}` its type.': 'El tipo de `{0}` depende de una condición sobre otro valor.',
+	'The type of `{0}` cannot be written in another file.': 'El tipo de `{0}` no se puede escribir en otro archivo.',
+	'It needs the literal type of `{0}`, which the tag of a component passes as a wider one.': 'Necesita el tipo literal de `{0}`, que la etiqueta de un componente pasa como uno más amplio.',
+	'The selection is not valid as a component of its own.': 'La selección no es válida como componente propio.',
+	'The project is not ready yet.': 'El proyecto aún no está listo.',
 	// <end>
 }

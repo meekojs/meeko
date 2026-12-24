@@ -201,13 +201,19 @@ function classify(declaration: ts.VariableDeclaration, checker: ts.TypeChecker):
 const signalInterfaces = new Set(['ReadonlySignal', 'Signal'])
 
 /**
- * `access` reads or writes the `value` of a Meeko signal, by its type: every part of the object
- * type has a `value` declared by `Signal`/`ReadonlySignal` or by the component's generated
- * declarations (`useElementRef`). `props.value`, `input.value` or `event.currentTarget.value` are not.
+ * `access` reads or writes the `value` of a Meeko signal, by its type (see {@link isSignalType}).
+ * `props.value`, `input.value` or `event.currentTarget.value` are not.
  */
 export function isSignalValue(checker: ts.TypeChecker, access: ts.PropertyAccessExpression, component: VirtualComponent): boolean {
-	if (access.name.text !== 'value') return false
-	const type = checker.getNonNullableType(checker.getTypeAtLocation(access.expression))
+	return access.name.text === 'value' && isSignalType(checker, checker.getTypeAtLocation(access.expression), component)
+}
+
+/**
+ * Whether `candidate` is a Meeko signal: every part of the type has a `value` declared by
+ * `Signal`/`ReadonlySignal` or by the component's generated declarations (`useElementRef`).
+ */
+export function isSignalType(checker: ts.TypeChecker, candidate: ts.Type, component: VirtualComponent): boolean {
+	const type = checker.getNonNullableType(candidate)
 	const parts = type.isUnion() ? type.types : [type]
 	return (
 		parts.length > 0 &&

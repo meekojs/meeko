@@ -20,11 +20,13 @@ import { projectRoot } from '../compiler/project-root'
 import { mergeClassProviders } from '../framework/class-providers'
 import { checkFrameworkPageContracts } from '../framework/page-contracts-check'
 import { classCompletion, classDefinition, classHover, ClassIndex, classView, configuredClassView, isClassCompletionData, resolveClassCompletion, withItemDefaults } from './classes'
+import { componentDrop, ComponentDropRequest } from './component-drop'
 import { collectCssVariableProject, cssVariableReferences, prepareCssVariableRename, renameCssVariable } from './css-variable-refactor'
 import { cssVariableCompletion, cssVariableDefinition, cssVariableHover, cssVariableTokenAt, isCssVariableCompletionData, resolveCssVariableCompletion } from './css-variables'
 import { componentDiagnostics, contractRange, frameworkContractRoot, projectCheckRoot, tokenEnd } from './diagnostics'
 import { editorCapabilities, registerEditorRequests } from './editor-requests'
 import { colorPresentations, cssCompletion, cssHover, documentColors, htmlCompletion, htmlHover, linkedEditingRanges, specialTemplateHover, styleDiagnostics, tagCompletion } from './embedded'
+import { extractComponentActions, extractComponentKind } from './extract-component'
 import { codeActions, completionList, componentNameCompletion, componentTagMembers, definition, directiveNameCompletion, documentSymbols, foldingRanges, formatting, hover, resolveCompletion, semanticTokens, semanticTokensEdits, semanticTokensInRange, semanticTokensLegend, shadowedTagsOf, signatureHelp } from './features'
 import { setLocale, t } from './l10n'
 import { codeLenses } from './lenses'
@@ -256,6 +258,7 @@ export function startLanguageServer(connection: Connection): void {
 	let deleteFiles = false
 	let createFiles = false
 	let renameFiles = false
+	let disabledActions = false
 	let versionedEdits = false
 	/** The client reads `editRange` and `data` from `itemDefaults` of a completion list (LSP 3.17). */
 	let completionDefaults = false
@@ -593,6 +596,7 @@ export function startLanguageServer(connection: Connection): void {
 		deleteFiles = workspaceEdit?.documentChanges === true && (workspaceEdit.resourceOperations ?? []).includes('delete')
 		createFiles = workspaceEdit?.documentChanges === true && (workspaceEdit.resourceOperations ?? []).includes('create')
 		renameFiles = workspaceEdit?.documentChanges === true && (workspaceEdit.resourceOperations ?? []).includes('rename')
+		disabledActions = params.capabilities.textDocument?.codeAction?.disabledSupport === true
 		formatFallback = formatSettingsOf(options.format) ?? {}
 		classesFallback = options.classes ?? {}
 		variablesFallback = options.cssVariables ?? {}
@@ -628,11 +632,11 @@ export function startLanguageServer(connection: Connection): void {
 				foldingRangeProvider: true,
 				documentFormattingProvider: true,
 				...editorCapabilities,
-				codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.RefactorRewrite, ...organizeImportsKinds] },
+				codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.RefactorRewrite, extractComponentKind, ...organizeImportsKinds] },
 				codeLensProvider: { resolveProvider: false },
 				semanticTokensProvider: { legend: semanticTokensLegend, full: { delta: true }, range: true },
 				workspace: { fileOperations: { willRename: { filters: willRenameFilters } } },
-				experimental: { meeko: { scriptReferences: true, scriptRename: true } },
+				experimental: { meeko: { scriptReferences: true, scriptRename: true, componentDrop: true } },
 			},
 			serverInfo: { name: 'meeko-language-server', ...(version ? { version } : {}) },
 		}
@@ -1050,6 +1054,7 @@ export function startLanguageServer(connection: Connection): void {
 			...propsReadActions(context, request.diagnostics),
 			...createComponentActions(context, request.diagnostics, { createFiles }),
 			...organizeImportsActions(context, request.only),
+			...extractComponentActions(context, range, { createFiles, disabledActions }, request.only),
 		])
 		// A list without `each:as` and `{{ expr }}` do not compile: their fixes work on the text.
 		const document = documents.get(textDocument.uri)
@@ -1058,6 +1063,10 @@ export function startLanguageServer(connection: Connection): void {
 		return only?.length ? actions.filter((action) => action.kind !== undefined && only.some((kind) => action.kind === kind || action.kind!.startsWith(`${kind}.`))) : actions
 	})
 	connection.onCodeLens(({ textDocument }) => withContext(textDocument.uri, (context) => codeLenses(context), true))
+	connection.onRequest(ComponentDropRequest, async ({ textDocument, position, file }) => {
+		const dropped = documentPath(file)
+		return dropped === undefined ? null : withContext(textDocument.uri, (context) => componentDrop(context, position, dropped))
+	})
 	connection.onRequest(ExecutionZonesRequest, ({ textDocument }) =>
 		withContext(textDocument.uri, (context) => ({
 			zones: executionZones(context.component, context.project.sourceRoots()).map((zone): ExecutionZoneItem => ({
