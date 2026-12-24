@@ -337,7 +337,7 @@ const pick = (options: { model: string }) => options.model
 		{ name: 'a type that its module does not export', source: '<script lang="ts">\nimport { secret } from "../../shared/secret"\nconst value = secret()\n</script>\n<template><main>[[<p>{value.a}</p>]]</main></template>', reason: /`value`/ },
 		{
 			name: 'a name that the types do not follow',
-			source: `<script lang="ts">\nconst snippets = defineSnippets<{ row: [name: string] }>()\nconst prefix = 'a'\nconst names = ['b']\n</script>\n<template><main>[[<section><render each:of="names" each:as="name" each:key="prefix + name" snippet="snippets.row" args="name" /></section>]]</main></template>`,
+			source: `<script lang="ts">\nconst snippets = defineSnippets<{ row: [name: string] }>()\nconst prefix = 'a'\n</script>\n<template><main>[[<section><render snippet="snippets.row" args="'b'" bind:title="prefix" /></section>]]</main></template>`,
 			reason: /seguir el uso de `prefix`/,
 		},
 		{ name: 'an expression with entities', source: '<script lang="ts">\nconst max = 2\nconst n = 1\n</script>\n<template><main>[[<p if="n &lt; max">x</p>]]</main></template>', reason: /`if` tiene entidades/ },
