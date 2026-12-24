@@ -805,7 +805,13 @@ export class MeekoProject {
 		if (directory) {
 			if (!this.includes(path)) return false
 			if (!this.scanned) return true
-			let changed = this.filesUnder(path, (name) => /\.[cm]?ts$/.test(name), 1).length > 0
+			let changed =
+				codeFiles(
+					path,
+					(directory) => this.foreign(directory),
+					(name) => /\.[cm]?ts$/.test(name),
+					1,
+				).length > 0
 			for (const file of this.meekoFiles(path)) {
 				const entry = this.entries.get(pathKey(file))
 				if (entry?.open) continue
