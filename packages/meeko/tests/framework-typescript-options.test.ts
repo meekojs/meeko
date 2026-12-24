@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 import { checkSource } from '../src/check.ts'
+import { writeConfigTypesSync } from '../src/framework/config-types.ts'
 import { generateFrameworkTsconfigs } from '../src/framework/type-declarations.ts'
 import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
@@ -21,7 +22,7 @@ async function project(context: { after(fn: () => Promise<void>): void }, config
 	return root
 }
 
-async function generated(root: string, name: 'app' | 'server' | 'shared'): Promise<GeneratedTsconfig> {
+async function generated(root: string, name: 'app' | 'config' | 'server' | 'shared'): Promise<GeneratedTsconfig> {
 	return JSON.parse(await readFile(join(root, '.meeko', `tsconfig.${name}.json`), 'utf8')) as GeneratedTsconfig
 }
 
@@ -48,6 +49,15 @@ test('without typescript the generated tsconfigs keep Meeko defaults', async (co
 	assert.equal(compilerOptions.target, 'ES2022')
 	assert.equal(compilerOptions.exactOptionalPropertyTypes, true)
 	assert.equal(compilerOptions.noUncheckedIndexedAccess, true)
+	assert.deepEqual(compilerOptions.types, ['node', 'vite/client'])
+})
+
+test('typescript.types replaces the types of Node in every generated project and keeps those of Vite', async (context) => {
+	const root = await project(context, 'export default { typescript: { types: ["bun"] } };\n')
+	writeConfigTypesSync(root, { typescript: { types: ['bun'] } })
+	await generateFrameworkTsconfigs(root)
+	for (const name of ['app', 'server', 'shared'] as const) assert.deepEqual((await generated(root, name)).compilerOptions.types, ['bun', 'vite/client'], name)
+	assert.deepEqual((await generated(root, 'config')).compilerOptions.types, ['bun'])
 })
 
 test('an option Meeko owns, an unknown field or a wrong value stop with a clear error', async (context) => {
@@ -57,6 +67,7 @@ test('an option Meeko owns, an unknown field or a wrong value stop with a clear 
 		['{ tsconfig: "x" }', /typescript: campo desconocido tsconfig/],
 		['{ compilerOptions: { exactOptionalPropertyTypes: "no" } }', /exactOptionalPropertyTypes debe ser true o false/],
 		['{ compilerOptions: { lib: [] } }', /lib debe ser un array no vacío de textos/],
+		['{ types: "bun" }', /typescript\.types debe ser un array no vacío de textos/],
 		['"strict"', /typescript debe ser un objeto/],
 	]
 	for (const [value, message] of cases) {

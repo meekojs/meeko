@@ -446,7 +446,7 @@ export class MeekoProject {
 		const loader = ts.sys.readFile(generated('generated/components.ts'))
 		if (loader !== undefined) files.set(generated('generated/components.ts'), `// @ts-nocheck\n${loader}`)
 		// Before the first generation: the options of the project, and its components without types.
-		const compilerOptions = { ...frameworkCompilerOptions, ...config.typescript?.compilerOptions }
+		const compilerOptions = frameworkCompilerOptions(config)
 		for (const name of ['tsconfig.app.json', 'tsconfig.server.json']) if (!existsSync(generated(name))) files.set(generated(name), JSON.stringify({ compilerOptions }))
 		if (!existsSync(generated(moduleTypes)) && !existsSync(generated('manifests/component-types.json'))) files.set(generated(moduleTypes), untypedComponentDeclaration)
 		return files
