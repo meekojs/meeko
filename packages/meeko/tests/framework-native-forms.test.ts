@@ -484,7 +484,9 @@ test('without form.echo no submitted value travels back: only the code and the i
 	assert.equal(flash.code, 'INVALID_BODY')
 	assert.deepEqual(flash.issues, [{ path: 'rating', message: 'Elige de 1 a 5.' }])
 	assert.equal(flash.values, undefined)
-	assert.doesNotMatch(JSON.stringify(flash), /4111|1234|clave1/)
+	// The request id is a random UUID, which can contain 4111 or 1234 by chance.
+	assert.match(String(flash.requestId), /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
+	assert.doesNotMatch(JSON.stringify({ ...flash, requestId: undefined }), /4111|1234|clave1/)
 	await server.close()
 })
 
