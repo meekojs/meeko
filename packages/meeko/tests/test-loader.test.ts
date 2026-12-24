@@ -7,7 +7,7 @@ import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 import { nodeCommand } from './helpers/node-command.ts'
-import { tempProject } from './helpers/temp-project.ts'
+import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
 /** A project whose tests import with no extension, from directories and through aliases, as Meeko projects do. */
 const files: Readonly<Record<string, string>> = {
@@ -31,6 +31,39 @@ const files: Readonly<Record<string, string>> = {
 		'',
 	].join('\n'),
 	'tests/missing.test.ts': 'import "../shared/missing"\n',
+	// Files that count on the autoimports of the application.
+	'server/utils/fail.ts': 'export const fail = (code: string): never => {\n\tthrow new ApiError(code, 400)\n}\n',
+	'server/rpc/probe.ts': ['export default defineRpc({', '	handler: ({ context }) => (isSmall(context.requestId.length) ? "small" : fail("NOPE")),', '})', '', 'export const located = (): never => {', '	throw new Error("line 6")', '}', ''].join('\n'),
+	'shared/utils/size.ts': 'export const isSmall = (value: number): boolean => value < limit()\nconst limit = (): number => 3\n',
+	'app/components/Card.meeko': '<template><p>Card</p></template>\n',
+	'app/composables/usePath.ts': 'const path = signal("/")\nexport const usePath = (): string => path.value\nexport const card = (): unknown => Card\n',
+	// What `meeko check` writes for a module whose autoimports only its configuration knows.
+	'modules/audit/runtime.ts': 'export const audit = (event: string): string => `audited ${event}`\n',
+	'.meeko/types/autoimports/server.d.ts': 'declare global {\n  const audit: typeof import("../../../modules/audit/runtime.js")["audit"];\n}\nexport {};\n',
+	'server/services/orders.ts': 'export const order = (): string => audit("order")\n',
+	'tests/autoimports.test.ts': [
+		'import assert from "node:assert/strict"',
+		'import test from "node:test"',
+		'import { createRequestContext, executeRpc, MemorySessionStore, SessionManager } from "@meekojs/meeko/server"',
+		'import probe, { located } from "../server/rpc/probe"',
+		'import { order } from "../server/services/orders"',
+		'import { usePath } from "../app/composables/usePath"',
+		'test("server, shared and app modules have their autoimports", async () => {',
+		'	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })',
+		'	const request = new Request("https://example.test/", { headers: { origin: "https://example.test" } })',
+		'	const context = createRequestContext(request, {}, await sessions.load(request))',
+		'	await assert.rejects(executeRpc(probe, undefined, context, sessions), { code: "NOPE", status: 400 })',
+		'	assert.equal(usePath(), "/")',
+		'	assert.equal(order(), "audited order")',
+		'})',
+		'test("an error keeps its line", () => {',
+		'	assert.throws(located, (error: Error) => /probe\\.ts:6:/.test(error.stack ?? ""))',
+		'})',
+		'test("a test file has none", () => {',
+		'	assert.throws(() => (globalThis as { fail?: () => void }).fail!(), TypeError)',
+		'})',
+		'',
+	].join('\n'),
 }
 
 async function writeProject(root: string): Promise<void> {
@@ -40,9 +73,10 @@ async function writeProject(root: string): Promise<void> {
 	}
 }
 
-test('the test loader resolves extensionless, directory and alias imports under node:test', { timeout: 60_000 }, async (context) => {
+test('the test loader resolves imports as the project does and adds its autoimports under node:test', { timeout: 60_000 }, async (context) => {
 	const root = await tempProject(context, 'test-loader')
 	await writeProject(root)
+	await linkRepositoryPackages(root)
 	// The package publishes compiled files; here they are bundled from the sources with the dependencies external.
 	await build({ absWorkingDir: resolve('.'), entryPoints: ['src/test-loader.ts', 'src/test-loader/hooks.ts'], outdir: join(root, 'loader'), outbase: 'src', bundle: true, packages: 'external', platform: 'node', format: 'esm', logLevel: 'silent' })
 	const loader = pathToFileURL(join(root, 'loader/test-loader.js')).href
@@ -54,6 +88,10 @@ test('the test loader resolves extensionless, directory and alias imports under 
 	const passed = run('tests/imports.test.ts')
 	assert.equal(passed.status, 0, passed.stdout + passed.stderr)
 	assert.match(passed.stdout, /ℹ pass 1/)
+
+	const autoimported = run('tests/autoimports.test.ts')
+	assert.equal(autoimported.status, 0, autoimported.stdout + autoimported.stderr)
+	assert.match(autoimported.stdout, /ℹ pass 3/)
 
 	const failed = run('tests/missing.test.ts')
 	assert.notEqual(failed.status, 0, 'an import that names no file still fails')

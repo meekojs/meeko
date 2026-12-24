@@ -123,7 +123,7 @@ export const knownSubpaths: Readonly<Record<string, KnownSubpath>> = {
 	'./grammar': { label: 'Gramática', description: 'La gramática TextMate de `.meeko`, para resaltar el código en editores y documentación.', audience: 'tool' },
 	'./test-loader': {
 		label: 'Cargador de pruebas',
-		description: 'El cargador para `node:test` que resuelve imports sin extensión, de directorio y los alias del proyecto: `node --import @meekojs/meeko/test-loader --test`.',
+		description: 'El cargador para `node:test` que resuelve imports sin extensión, de directorio y los alias del proyecto, y añade sus autoimports: `node --import @meekojs/meeko/test-loader --test`.',
 		audience: 'tool',
 		guide: 'tooling',
 	},
