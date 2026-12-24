@@ -7,7 +7,8 @@ import type { FeatureContext, FormattingEnvironment, MeekoFormatSettings } from 
 import { formatting } from './features'
 
 // El formato de una selección: Prettier formatea el documento entero y de ese resultado sólo se
-// aplican los cambios de línea que caen dentro de la selección.
+// aplican los cambios de línea que caen dentro de la selección. Los dos textos se alinean por su
+// contenido (lo que el formateador conserva), no por líneas, y cada cambio quita y añade lo mismo.
 
 /** Cambio entre dos textos: las líneas `[oldStart, oldEnd)` pasan a ser las `[newStart, newEnd)`. */
 interface Hunk {
@@ -19,121 +20,179 @@ interface Hunk {
 
 const lines = (text: string): string[] => text.split(/(?<=\n)/)
 
-/**
- * Lo que identifica una línea aunque el formateador le cambie la indentación, los espacios, las
- * comillas, los paréntesis o la puntuación final.
- */
-function significant(line: string): string {
-	return line
-		.replace(/\s+/g, '')
-		.replaceAll('/>', '>')
-		.replace(/['`]/g, '"')
-		.replace(/[;,()]/g, '')
+/** La puntuación que el formateador puede añadir o quitar: `;`, comas, paréntesis, `|` y comillas. */
+const punctuation = /[;,()|"]/g
+
+/** Un texto reducido a lo que el formateador no cambia, con sus líneas como referencia. */
+interface Outline {
+	/** Los caracteres que ni son espacios ni puntuación, seguidos. */
+	readonly content: string
+	/** Cuántos de ellos hay antes de cada línea. */
+	readonly counts: readonly number[]
+	/** La puntuación que va desde el principio de cada línea hasta el siguiente carácter de `content`. */
+	readonly leading: readonly string[]
 }
 
-const lineKey = (line: string): string => significant(line) || line.trim()
+function outline(text: string): Outline {
+	// La `/` de `<br />` la pone el formateador; las comillas, sean cuales sean, son la misma.
+	const unified = text.replace(/\/(?=\s*>)/g, ' ').replace(/['`]/g, '"')
+	// Y los números los escribe a su manera: `.5` pasa a `0.5` y `1.50` a `1.5`.
+	const numbers = unified
+		.replace(/(?<![\w.])0+(?=\.\d)/g, '')
+		.replace(/(\.\d*?)0+(?!\d)/g, '$1')
+		.replace(/(\d)\.(?!\d)/g, '$1')
+	const written = lines(numbers).map((line) => line.replace(/\s+/g, ''))
+	const parts = written.map((line) => line.replace(punctuation, ''))
+	const counts = [0]
+	for (const part of parts) counts.push(counts.at(-1)! + part.length)
+	const leading = new Array<string>(written.length + 1).fill('')
+	for (let index = written.length - 1; index >= 0; index--) {
+		const first = parts[index]![0]
+		leading[index] = first === undefined ? written[index]! + leading[index + 1]! : written[index]!.slice(0, written[index]!.indexOf(first))
+	}
+	return { content: parts.join(''), counts, leading }
+}
 
-/** Las parejas de líneas que se corresponden (subsecuencia común más larga; las idénticas pesan más). */
-function matchingLines(before: readonly string[], after: readonly string[]): Array<readonly [number, number]> {
-	let head = 0
-	while (head < before.length && head < after.length && before[head] === after[head]) head++
-	let tail = 0
-	while (tail < before.length - head && tail < after.length - head && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++
-	const rows = before.length - head - tail
-	const columns = after.length - head - tail
-	const beforeKeys = before.slice(head, head + rows).map(lineKey)
-	const afterKeys = after.slice(head, head + columns).map(lineKey)
-	const weight = (row: number, column: number): number => (before[head + row] === after[head + column] ? 2 : beforeKeys[row] === afterKeys[column] ? 1 : 0)
-	const width = columns + 1
-	const best = new Uint32Array((rows + 1) * width)
-	for (let row = rows - 1; row >= 0; row--) {
-		for (let column = columns - 1; column >= 0; column--) {
-			const own = weight(row, column)
-			best[row * width + column] = Math.max(own ? own + best[(row + 1) * width + column + 1]! : 0, best[(row + 1) * width + column]!, best[row * width + column + 1]!)
+/** Caracteres que se comparan para volver a emparejar dos textos tras una diferencia. */
+const anchorLength = 8
+/** Lo más lejos que se busca ese punto. */
+const resyncDistance = 512
+
+/** La posición en `after` de cada carácter de `before`; -1 en los que no tienen pareja. */
+function correspondence(before: string, after: string): Int32Array {
+	const found = new Int32Array(before.length).fill(-1)
+	let left = 0
+	let right = 0
+	const resync = (): boolean => {
+		for (let distance = 1; distance <= resyncDistance; distance++) {
+			for (let skipped = 0; skipped <= distance; skipped++) {
+				const anchor = before.slice(left + skipped, left + skipped + anchorLength)
+				if (anchor && after.startsWith(anchor, right + distance - skipped)) {
+					left += skipped
+					right += distance - skipped
+					return true
+				}
+			}
 		}
+		return false
 	}
-	const pairs: Array<readonly [number, number]> = []
-	for (let index = 0; index < head; index++) pairs.push([index, index])
-	for (let row = 0, column = 0; row < rows && column < columns;) {
-		const own = weight(row, column)
-		if (own && best[row * width + column] === own + best[(row + 1) * width + column + 1]!) pairs.push([head + row++, head + column++])
-		else if (best[(row + 1) * width + column]! >= best[row * width + column + 1]!) row++
-		else column++
+	while (left < before.length && right < after.length) {
+		if (before[left] === after[right]) found[left++] = right++
+		else if (!resync()) break
 	}
-	for (let index = tail; index > 0; index--) pairs.push([before.length - index, after.length - index])
-	return pairs
+	return found
 }
 
 /**
- * Parte un bloque sin líneas correspondidas donde ambos lados han escrito lo mismo: dos etiquetas
- * seguidas que el formateador reparte en varias líneas son dos cambios, no uno.
+ * Los puntos, como parejas de líneas, por los que se pueden partir los dos textos: antes de ambas
+ * hay el mismo contenido y la puntuación no ha pasado de un lado al otro (el `;` que protege una
+ * línea, una coma que sube a la anterior).
  */
-function splitHunk(hunk: Hunk, before: readonly string[], after: readonly string[]): Hunk[] {
-	const parts: Hunk[] = []
-	let { oldStart, newStart } = hunk
-	let oldLine = oldStart
-	let newLine = newStart
-	let removed = ''
-	let added = ''
-	while (oldLine < hunk.oldEnd && newLine < hunk.newEnd) {
-		if (removed.length <= added.length) removed += significant(before[oldLine++]!)
-		else added += significant(after[newLine++]!)
-		if (removed && removed === added && oldLine < hunk.oldEnd && newLine < hunk.newEnd) {
-			parts.push({ oldStart, oldEnd: oldLine, newStart, newEnd: newLine })
-			oldStart = oldLine
-			newStart = newLine
-			removed = added = ''
+function cutPoints(before: Outline, after: Outline): Array<readonly [number, number]> {
+	const positions = correspondence(before.content, after.content)
+	const targets = new Map<number, { first: number; last: number }>()
+	after.counts.forEach((count, line) => {
+		const run = targets.get(count)
+		if (run) run.last = line
+		else targets.set(count, { first: line, last: line })
+	})
+	const cuts: Array<readonly [number, number]> = [[0, 0]]
+	const add = (oldLine: number, newLine: number): void => {
+		const [lastOld, lastNew] = cuts.at(-1)!
+		if (oldLine >= lastOld && newLine >= lastNew && (oldLine > lastOld || newLine > lastNew)) cuts.push([oldLine, newLine])
+	}
+	for (let first = 0, line = 0; line < before.counts.length; line++) {
+		const count = before.counts[line]!
+		if (before.counts[line + 1] === count) continue
+		const position = count === 0 ? 0 : positions[count - 1]! + 1
+		const target = count === 0 || position > 0 ? targets.get(position) : undefined
+		if (target) {
+			// Las líneas sin contenido (en blanco, `);`) quedan entre los dos cortes.
+			if (before.leading[first] === after.leading[target.first]) add(first, target.first)
+			if (before.leading[line] === after.leading[target.last]) add(line, target.last)
 		}
+		first = line + 1
 	}
-	return [...parts, { oldStart, oldEnd: hunk.oldEnd, newStart, newEnd: hunk.newEnd }]
-}
-
-/** Un cambio por línea correspondida que difiere y los de cada bloque sin correspondencia. */
-function lineHunks(before: readonly string[], after: readonly string[]): Hunk[] {
-	const hunks: Hunk[] = []
-	let oldStart = 0
-	let newStart = 0
-	for (const [oldLine, newLine] of [...matchingLines(before, after), [before.length, after.length] as const]) {
-		if (oldLine > oldStart || newLine > newStart) hunks.push(...splitHunk({ oldStart, oldEnd: oldLine, newStart, newEnd: newLine }, before, after))
-		if (oldLine < before.length && before[oldLine] !== after[newLine]) hunks.push({ oldStart: oldLine, oldEnd: oldLine + 1, newStart: newLine, newEnd: newLine + 1 })
-		oldStart = oldLine + 1
-		newStart = newLine + 1
-	}
-	return hunks
-}
-
-const brackets = ['()', '[]', '{}'] as const
-
-/** Cuántos paréntesis, corchetes y llaves abre de más un texto. */
-function openBrackets(text: string): number[] {
-	return brackets.map(([open, close]) => text.split(open!).length - text.split(close!).length)
+	add(before.counts.length - 1, after.counts.length - 1)
+	return cuts
 }
 
 /**
- * Une los cambios que no se pueden aplicar por separado: los paréntesis o llaves que el formateador
- * abre en uno y cierra en otro, y el `;` que protege una línea cuando quita el de la anterior.
+ * Lo que un cambio añade (positivo) o quita (negativo) de cada carácter del contenido y, en `(`,
+ * de los paréntesis que quedan abiertos.
  */
-function inseparableHunks(hunks: readonly Hunk[], before: readonly string[], after: readonly string[]): Hunk[] {
+type Difference = ReadonlyMap<string, number>
+
+function difference(removed: string, added: string): Difference {
+	const found = new Map<string, number>()
+	const count = (character: string, sign: number): void => void found.set(character, (found.get(character) ?? 0) + sign)
+	for (const [text, sign] of [
+		[removed, -1],
+		[added, 1],
+	] as const) {
+		for (const character of outline(text).content) count(character, sign)
+		for (const parenthesis of text.match(/[()]/g) ?? []) count('(', parenthesis === '(' ? sign : -sign)
+	}
+	return found
+}
+
+/** Para cada punto entre cambios, el siguiente en el que el balance acumulado vuelve a ser el mismo. */
+function nextBalanced(differences: readonly Difference[]): Array<number | undefined> {
+	const total = new Map<string, number>()
+	const balance = (): string => JSON.stringify([...total].sort())
+	const balances = [balance()]
+	for (const changes of differences) {
+		for (const [character, count] of changes) {
+			const sum = (total.get(character) ?? 0) + count
+			if (sum) total.set(character, sum)
+			else total.delete(character)
+		}
+		balances.push(balance())
+	}
+	const seen = new Map<string, number>()
+	const next = new Array<number | undefined>(balances.length)
+	for (let index = balances.length - 1; index >= 0; index--) {
+		next[index] = seen.get(balances[index]!)
+		seen.set(balances[index]!, index)
+	}
+	return next
+}
+
+/**
+ * Une cada cambio con los siguientes hasta que lo quitado y lo añadido coinciden (el contenido y los
+ * paréntesis: `return (` … `);` o una línea que cambia de sitio). Lo que no cuadra se descarta, así
+ * que aplicar cualquiera de los grupos no pierde ni duplica texto.
+ */
+function balancedGroups(hunks: readonly Hunk[], differences: readonly Difference[]): Hunk[] {
+	const next = nextBalanced(differences)
 	const groups: Hunk[] = []
-	let pending: Hunk | undefined
-	let balance = [0, 0, 0]
-	for (const hunk of hunks) {
-		const added = after.slice(hunk.newStart, hunk.newEnd)
-		const guarded = added.some((line) => line.trimStart().startsWith(';'))
-		// El `;` sólo protege de la línea anterior: se une al cambio que acaba justo antes.
-		const previous = groups.at(-1)
-		const follows = previous !== undefined && before.slice(previous.oldEnd, hunk.oldStart).every((line) => !line.trim())
-		pending ??= guarded && follows ? groups.pop()! : { ...hunk }
-		pending.oldEnd = hunk.oldEnd
-		pending.newEnd = hunk.newEnd
-		const removed = openBrackets(before.slice(hunk.oldStart, hunk.oldEnd).join(''))
-		balance = openBrackets(added.join('')).map((count, index) => balance[index]! + count - removed[index]!)
-		if (balance.every((count) => count === 0)) {
-			groups.push(pending)
-			pending = undefined
-		}
+	for (let first = 0; first < hunks.length; first++) {
+		const end = next[first]
+		// Un cambio que cierra más paréntesis de los que abre es la cola de otro: no empieza un grupo.
+		if (end === undefined || (differences[first]!.get('(') ?? 0) < 0) continue
+		groups.push({ oldStart: hunks[first]!.oldStart, oldEnd: hunks[end - 1]!.oldEnd, newStart: hunks[first]!.newStart, newEnd: hunks[end - 1]!.newEnd })
+		first = end - 1
 	}
-	return pending ? [...groups, pending] : groups
+	return groups
+}
+
+/** Los cambios de líneas que se pueden aplicar cada uno por su cuenta. */
+function lineChanges(source: string, formatted: string): Hunk[] {
+	const before = lines(source)
+	const after = lines(formatted)
+	const cuts = cutPoints(outline(source), outline(formatted))
+	const hunks: Hunk[] = []
+	const differences: Difference[] = []
+	for (let index = 1; index < cuts.length; index++) {
+		const [oldStart, newStart] = cuts[index - 1]!
+		const [oldEnd, newEnd] = cuts[index]!
+		const removed = before.slice(oldStart, oldEnd).join('')
+		const added = after.slice(newStart, newEnd).join('')
+		if (removed === added) continue
+		hunks.push({ oldStart, oldEnd, newStart, newEnd })
+		differences.push(difference(removed, added))
+	}
+	return balancedGroups(hunks, differences)
 }
 
 /**
@@ -154,7 +213,7 @@ export function editsWithin(document: TextDocument, formatted: string, range: Ra
 		// Líneas nuevas: entre dos seleccionadas, o en el extremo del archivo que la selección alcanza.
 		return (oldStart > first || first === 0) && (oldStart <= last || (oldStart === before.length && last >= before.length - 1))
 	}
-	return inseparableHunks(lineHunks(before, after), before, after)
+	return lineChanges(source, formatted)
 		.filter(selected)
 		.map((hunk) => ({ range: { start: document.positionAt(offsets[hunk.oldStart]!), end: document.positionAt(offsets[hunk.oldEnd]!) }, newText: after.slice(hunk.newStart, hunk.newEnd).join('') }))
 }

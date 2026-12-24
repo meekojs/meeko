@@ -6,6 +6,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument'
 
 import type { LanguageProject } from './language-server-workspace.ts'
 
+import { formatting } from '../src/language-server/features.ts'
 import { editsWithin, rangeFormatting } from '../src/language-server/range-format.ts'
 import { languageProject } from './language-server-workspace.ts'
 
@@ -29,6 +30,25 @@ const apply = (source: string, edits: readonly TextEdit[]): string => TextDocume
 /** `source` after formatting the lines `[start, end)` towards `formatted`. */
 const partly = (source: string, formatted: string, start: number, end: number): string => apply(source, editsWithin(TextDocument.create('file:///x', 'meeko', 1, source), formatted, lines(start, end)))
 
+/** Sources whose formatted text splits, joins or wraps lines in ways a selection can cut in half. */
+const rearranged: Record<string, string> = {
+	'blocks written on one line': '<template>\n\t<Page\n\t\ttitle="a long enough title to make the formatter keep attributes apart from each other"\n\t>\n\t\t<p>hint</p><div class="actions"><UILink to="/installation">back to the installation guide</UILink></div>\n\t</Page>\n</template>\n',
+	'a `>` on a line of its own': '<template>\n    <ul\n    >\n      <li>{ 1 }</li></ul>\n</template>\n',
+	'a closing tag next to the last child': '<template>\n\t<div>\n\t\t<Badge variant="outline" color="neutral" description="a description that is long enough to wrap">\n\t\t\t{label}</Badge></div>\n</template>\n',
+	'script statements and styles': '<script lang="ts">\nconst a = 1, b = [1,2,\n3]\n;[1].map(String)\nconst long = String(a) && String(b[0]) && String(b[1]) && String(b[2]) && String(a + 1) && true\n</script>\n<template><p>{long}</p></template>\n<style scoped>\np{margin:.5em 1.50em}\na,\nb{ color : blue }\n</style>\n',
+}
+
+/** The characters a formatter has to keep: all but spaces, punctuation it adds or removes and number zeros. */
+const kept = (text: string): string =>
+	[
+		...text
+			.replace(/\/(?=>)/g, '')
+			.replace(/(?<![\w.])0+(?=\.\d)|(?<=\.\d*[1-9])0+/g, '')
+			.replace(/[\s;,()|'"`]/g, ''),
+	]
+		.sort()
+		.join('')
+
 describe('language server: range formatting', () => {
 	let workspace: LanguageProject
 
@@ -48,6 +68,25 @@ describe('language server: range formatting', () => {
 		const page = await workspace.open('Page.meeko')
 		const edits = await rangeFormatting(page, lines(2, 3), options, {}, bundled)
 		assert.equal(apply(messy, edits), messy.replace("const second   = 'b'", 'const second = "b";'))
+	})
+
+	for (const [name, source] of Object.entries(rearranged)) {
+		test(`no selection loses or repeats text: ${name}`, async () => {
+			const page = await workspace.open('Page.meeko', source)
+			const formatted = apply(source, await formatting(page, { tabSize: 4, insertSpaces: false }, {}, bundled))
+			const count = source.split('\n').length
+			for (let start = 0; start < count; start++) {
+				for (let end = start + 1; end <= count; end++) assert.equal(kept(partly(source, formatted, start, end)), kept(source), `lines ${start} to ${end}`)
+			}
+			assert.equal(partly(source, formatted, 0, count), formatted)
+		})
+	}
+
+	test('a change that would lose or repeat text is never applied', () => {
+		const source = 'first\nsecond\nthird\n'
+		for (const formatted of ['first\nthird\n', 'first\nsecond\nsecond\nthird\n', 'first\nother\nthird\n']) {
+			assert.equal(partly(source, formatted, 0, 3), source, formatted)
+		}
 	})
 
 	test('a change that reaches outside the selection is left out whole', () => {
