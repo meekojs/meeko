@@ -1,6 +1,6 @@
 # @meekojs/utils
 
-Utilidades y constantes genéricas. Privado; se consume como TypeScript (`exports` apunta a `src/`), sin build. Su única dependencia de ejecución es el núcleo, y sólo en `./server`.
+Utilidades y constantes genéricas. Privado; se consume como TypeScript (`exports` apunta a `src/`), sin build. Su única dependencia de ejecución es el núcleo, en `./server` y `./helpers/relative-time` (reexporta `formatRelativeTime`, que vive en el núcleo).
 
 ## Reglas
 
@@ -12,4 +12,4 @@ Utilidades y constantes genéricas. Privado; se consume como TypeScript (`export
 
 ## Pruebas
 
-`bun test --timeout=120000 --isolate ./tests/<archivo>.test.ts`; `tests/ssrf.test.ts` necesita antes `bun run --filter @meekojs/meeko build`. `bun run check` de la raíz no incluye este paquete: usa `bun run --filter @meekojs/utils check`.
+`bun test --timeout=120000 --isolate ./tests/<archivo>.test.ts`; `tests/ssrf.test.ts` y `tests/relative-time.test.ts` necesitan antes `bun run --filter @meekojs/meeko build`. `bun run check` de la raíz no incluye este paquete: usa `bun run --filter @meekojs/utils check`.

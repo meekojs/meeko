@@ -31,6 +31,7 @@ import { provideHead, withHeadLevel } from '../../app/runtime/head'
 import { withIdRoot } from '../../app/runtime/ids'
 import { definedLayoutProps, resolveLayoutProps, serverLayoutWriter, withLayoutWriter } from '../../app/runtime/layout'
 import { fixedRoute, provideRoute, routeSnapshot } from '../../app/runtime/navigation'
+import { provideDocumentLang } from '../../app/runtime/relative-time-clock'
 import { collectStyles } from '../../app/runtime/renderer'
 import { matchRoute, provideServerRouteManifest } from '../../app/runtime/router'
 import { StateStore, withStateStore } from '../../app/runtime/state'
@@ -40,7 +41,7 @@ import { collectTeleports, TeleportCollector } from '../../app/runtime/teleport'
 import { assertJson, collectRenderedHtml, escapeHtml, serializeJson } from '../../core/server'
 import { isAbortOf } from '../../shared/abort'
 import { isClientError } from '../../shared/clients'
-import { errorTitleEntry, resolveHead, resolveSeo, routeHeadInput } from '../../shared/head'
+import { documentHeadInput, errorTitleEntry, resolveHead, resolveSeo, routeHeadInput } from '../../shared/head'
 import { checkDataKey } from '../../shared/invalidation'
 import { resolveThemeConfig, THEME_ENDPOINT, withThemeAttributes } from '../../shared/theme'
 import { providePageScope } from '../composables/usePage'
@@ -348,6 +349,12 @@ function headDocument(options: DocumentOptions | undefined, nonce: string | unde
 	return renderHeadDocument(theme ? { ...head, htmlAttrs: withThemeAttributes(head.htmlAttrs, theme) } : head, nonce)
 }
 
+/** The `lang` of `<html>` that the configuration writes. */
+function documentLang(config: DocumentConfig | undefined): string | undefined {
+	const lang = documentHeadInput(config)?.htmlAttrs?.lang
+	return typeof lang === 'string' ? lang : undefined
+}
+
 /** The resolved theme of each document configuration, validated once. */
 const documentThemes = new WeakMap<DocumentConfig, ResolvedThemeConfig | undefined>()
 
@@ -616,7 +623,7 @@ async function renderPageTree(
 	plugins: PluginState,
 	signal?: AbortSignal,
 	theme?: ServerTheme,
-	idPrefix?: string,
+	documentConfig?: DocumentConfig,
 	/** Data an earlier render of the same request already loaded. */
 	seed?: RenderedData,
 ): Promise<RenderedTree> {
@@ -650,9 +657,10 @@ async function renderPageTree(
 								provideRoute(routeState)
 								provideHead(head)
 								if (theme) provideServerTheme(theme)
+								provideDocumentLang(documentLang(documentConfig))
 								// Values of the app plugins, which ran for this request.
 								plugins.apply()
-								return withIdRoot(idPrefix, () => module.renderWithState(input))
+								return withIdRoot(documentConfig?.idPrefix, () => module.renderWithState(input))
 							}),
 						),
 					),
@@ -1371,7 +1379,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				async (named, store, seed) => {
 					const treeStyles: string[] = page.css ? [page.css] : []
 					const { module, input } = await wrapInLayouts(options.loadPage, page, props, record.layouts, treeStyles, named)
-					return { ...(await renderPageTree(module, input, store, route!, plugins, request.signal, theme, options.document?.config?.idPrefix, seed)), treeStyles }
+					return { ...(await renderPageTree(module, input, store, route!, plugins, request.signal, theme, options.document?.config, seed)), treeStyles }
 				},
 				record.layout?.file,
 				record.file,
@@ -1693,7 +1701,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					async (named, initial, seed) => {
 						const treeStyles: string[] = page.css ? [page.css] : []
 						const { module, input } = await wrapInLayouts(options.loadPage, page, clientPage ? {} : props, match.route.layouts, treeStyles, named, pageFailed)
-						return { ...(await renderPageTree(module, input, initial, route!, plugins, driverSignal, theme, options.document?.config?.idPrefix, seed)), treeStyles }
+						return { ...(await renderPageTree(module, input, initial, route!, plugins, driverSignal, theme, options.document?.config, seed)), treeStyles }
 					},
 					namedLayout?.file,
 					match.route.id,
@@ -1923,7 +1931,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						await startPlugins().catch(() => emptyPluginState),
 						request.signal,
 						theme,
-						options.document?.config?.idPrefix,
+						options.document?.config,
 					)
 					// Not hydrated: only the entry's imports, as in every document, and no route preload script.
 					const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.())
