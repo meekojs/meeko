@@ -2,7 +2,9 @@ import type { AstPath, Doc, Options, Parser, ParserOptions, Plugin, Printer } fr
 
 import { builders, utils } from 'prettier/doc'
 
-import { isCustomElementTag, maskComponentTags, scanInterpolations } from './packaging'
+import type { MeekoPrettierOptions } from './plugin'
+
+import { isBlockElement, isCustomElementTag, maskComponentTags, scanInterpolations } from './packaging'
 import { shieldExpression, unshield } from './shield'
 
 const { group, indent, label, softline } = builders
@@ -540,6 +542,17 @@ function keepsLineBreaks(node: HtmlNode): boolean {
 	return Boolean(first && last && (startsOnItsOwnLine(first, node) || endsOnItsOwnLine(last, node)))
 }
 
+/**
+ * `meekoBreakBlockChildren`: a block element that holds elements and no text puts them on their own lines.
+ * Only with `"ignore"`: the other modes promise not to add whitespace.
+ */
+function breaksBlockChildren(node: HtmlNode, options: ParserOptions<HtmlNode>): boolean {
+	if (!(options as MeekoPrettierOptions).meekoBreakBlockChildren || options.htmlWhitespaceSensitivity !== 'ignore') return false
+	if (node.kind !== 'element' || node.isWhitespaceSensitive || !isBlockElement(node.name ?? '')) return false
+	const children = node.children ?? []
+	return children.some((child) => child.kind === 'element') && !children.some(isTextLike)
+}
+
 const visitorKeys: Record<string, readonly string[]> = {
 	root: ['children'],
 	element: ['attrs', 'startTagComments', 'children'],
@@ -630,7 +643,7 @@ const templatePrinter: Printer<HtmlNode> = {
 		if (node.kind === 'text' && node.value === snippetEdgeSpace) return mapDoc(printed, (item) => (typeof item === 'string' ? item.replaceAll(snippetEdgeSpace, ' ') : item))
 		if (node.kind === 'root') return meekoBraces(printed)
 		if (isPrintedAsWritten(node)) return writtenElement(printed)
-		const breaks = keepsLineBreaks(node) && typeof printed === 'object' && !Array.isArray(printed) && printed.type === 'group'
+		const breaks = (keepsLineBreaks(node) || breaksBlockChildren(node, options)) && typeof printed === 'object' && !Array.isArray(printed) && printed.type === 'group'
 		return breaks ? { ...printed, break: true } : printed
 	},
 	embed(path: AstPath<HtmlNode>, options: Options) {
