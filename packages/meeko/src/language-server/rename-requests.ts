@@ -35,7 +35,8 @@ export const ScriptReferencesRequest = new RequestType<ScriptParams & { readonly
 
 /**
  * `meeko/scriptRename`: todas las ediciones, de `.ts` y de `.meeko`, de renombrar lo que hay en una
- * posición de un `.ts`. `null` si ningún `.meeko` cambia, para que lo haga TypeScript.
+ * posición de un `.ts`. `null` sólo si el renombrado de TypeScript sería completo: ningún `.meeko`
+ * cambia y todos los módulos importan el nombre de forma explícita.
  */
 export const ScriptRenameRequest = new RequestType<ScriptParams & { readonly newName: string }, WorkspaceEdit | null, void>('meeko/scriptRename')
 

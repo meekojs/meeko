@@ -280,10 +280,13 @@ function shorthandAffixes(scope: RenameScope, location: ts.RenameLocation, prope
 	return property ? { prefix: '', suffix: `: ${name}` } : { prefix: `${name}: `, suffix: '' }
 }
 
-/** Las ediciones de renombrar un símbolo, por URI, y si faltan las de archivos que no son del proyecto. */
+/** Las ediciones de renombrar un símbolo, por URI. */
 interface SymbolChanges {
 	readonly changes: Record<string, TextEdit[]>
+	/** Si faltan las de archivos que no son del proyecto. */
 	readonly outside: boolean
+	/** Si algún módulo lo usa por un autoimport, que la extensión de TypeScript no ve. */
+	readonly autoImported: boolean
 }
 
 /** Las ediciones que propone TypeScript, sin comprobar que sean todas; `undefined` si no admite el renombrado. */
@@ -310,12 +313,14 @@ function symbolChanges(position: ProgramPosition, target: SymbolTarget, name: st
 	const property = ((target.symbol?.flags ?? 0) & ts.SymbolFlags.Property) !== 0
 	const changes: Record<string, TextEdit[]> = {}
 	let outside = false
+	let autoImported = false
 	for (const location of locations) {
 		if (!project.virtualEntry(location.fileName) && !project.owns(location.fileName)) {
 			// Meeko writes the files of `.meeko/` again from the renamed sources.
 			outside ||= !pathKey(location.fileName).startsWith(`${pathKey(join(project.root, '.meeko'))}/`)
 			continue
 		}
+		autoImported ||= !project.virtualEntry(location.fileName) && generated(position, location.fileName, location.textSpan.start, location.textSpan.start + location.textSpan.length)
 		const found = locationOf(position, location.fileName, location.textSpan)
 		if (!found) continue
 		const edits = (changes[found.uri] ??= [])
@@ -323,7 +328,7 @@ function symbolChanges(position: ProgramPosition, target: SymbolTarget, name: st
 		const { prefix, suffix } = shorthandAffixes(position, location, property, name ?? '')
 		edits.push({ range: found.range, newText: `${prefix}${newName}${suffix}` })
 	}
-	return { changes, outside }
+	return { changes, outside, autoImported }
 }
 
 /** Renombra un símbolo en todo el proyecto y rechaza lo que lo dejaría a medias. */
@@ -433,8 +438,9 @@ export function scriptReferences(position: ProgramPosition, includeDeclaration: 
 }
 
 /**
- * Renombra lo que hay en una posición de un módulo, con todos sus usos. `undefined` si no cambia
- * ningún `.meeko`: entonces basta con el renombrado de TypeScript.
+ * Renombra lo que hay en una posición de un módulo, con todos sus usos. `undefined` sólo si el
+ * renombrado de TypeScript sería completo: no cambia ningún `.meeko` y ningún módulo usa el nombre
+ * por un autoimport.
  */
 export function scriptRename(position: ProgramPosition, newName: string, capabilities: RenameCapabilities): RenameResult | undefined {
 	const target = targetAt(position)
@@ -444,7 +450,7 @@ export function scriptRename(position: ProgramPosition, newName: string, capabil
 	}
 	const name = identifierAt(target.starts[0]!)?.text
 	const found = symbolChanges(position, target, name, newName)
-	if (!found || !Object.keys(found.changes).some(inComponent)) return undefined
+	if (!found || !(found.autoImported || Object.keys(found.changes).some(inComponent))) return undefined
 	const changes = renameSymbol(position, target, name, newName, found)
 	return changes && { edit: { changes } }
 }

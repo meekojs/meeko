@@ -13,7 +13,11 @@ const files = {
 	'app/components/UserCard.meeko': '<template><p>{greet("Ada")}</p></template>\n',
 	'app/pages/explicit.meeko': '<script lang="ts">\nimport { greet as hello } from "../utils/greet";\n</script>\n<template><p>{hello("Bob")}</p></template>\n',
 	'app/utils/cards.ts': 'export const cards = () => [UserCard, greet("Eve")]\n',
+	'app/utils/explicit.ts': 'import { shout } from "./shout"\nexport const loud = () => shout("Eve")\n',
 	'app/utils/greet.ts': 'const plain = (text: string) => text\nexport function greet(name: string) { return plain(name) }\n',
+	'app/utils/shout.ts': 'export const shout = (text: string) => text.toUpperCase()\n',
+	'app/utils/whisper.ts': 'export const whisper = (text: string) => text.toLowerCase()\n',
+	'app/utils/whispered.ts': 'export const whispered = () => whisper("Eve")\n',
 	'package.json': '{"private":true,"type":"module"}\n',
 }
 
@@ -47,6 +51,17 @@ describe('requests on a module of the project', () => {
 	test('a name that no component uses is left to TypeScript', async () => {
 		assert.equal(await rename('app/utils/greet.ts', 'plain', 'same'), null)
 		assert.deepEqual(await references('app/utils/greet.ts', 'plain'), [])
+	})
+
+	test('a name that only the modules use is left to TypeScript if all of them import it', async () => {
+		assert.equal(await rename('app/utils/shout.ts', 'shout', 'yell'), null)
+		assert.equal(await rename('app/utils/explicit.ts', 'shout("Eve")', 'yell'), null, 'from a use')
+	})
+
+	test('a name that a module uses by autoimport is renamed here, also without components', async () => {
+		const expected = Object.fromEntries((['app/utils/whisper.ts', 'app/utils/whispered.ts'] as const).map((name) => [name, files[name].replace(/\bwhisper\b/, 'murmur')]))
+		assert.deepEqual(client.apply(await rename('app/utils/whisper.ts', 'whisper', 'murmur')), expected)
+		assert.deepEqual(client.apply(await rename('app/utils/whispered.ts', 'whisper("Eve")', 'murmur')), expected, 'from a use by autoimport')
 	})
 
 	test('a component used in a module renames its file', async () => {
