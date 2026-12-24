@@ -50,7 +50,7 @@ export async function languageClient(files: Record<string, string>, options: Lan
 	server.listen()
 	const connection = createProtocolConnection(new StreamMessageReader(toClient), new StreamMessageWriter(toServer))
 	connection.onNotification('window/logMessage', () => undefined)
-	const published = new Map<string, readonly string[]>()
+	const published = new Map<string, readonly unknown[]>()
 	const waiting = new Set<() => void>()
 	connection.onNotification(PublishDiagnosticsNotification.type, ({ uri, diagnostics }) => {
 		published.set(
@@ -70,8 +70,10 @@ export async function languageClient(files: Record<string, string>, options: Lan
 	})
 	await connection.sendNotification(InitializedNotification.type, {})
 	const texts = new Map<string, string>()
+	// As an editor: the byte order mark is not part of the text, so it does not count in a position.
+	const saved = (file: string): string => readFileSync(file, 'utf8').replace(/^\uFEFF/, '')
 	const uri = (name: string): string => pathToFileURL(project.file(name)).href
-	const document = (target: string): TextDocument => TextDocument.create(target, 'meeko', 1, texts.get(target) ?? readFileSync(fileURLToPath(target), 'utf8'))
+	const document = (target: string): TextDocument => TextDocument.create(target, 'meeko', 1, texts.get(target) ?? saved(fileURLToPath(target)))
 	const nameOf = (target: string): string => relative(project.root, fileURLToPath(target)).replaceAll('\\', '/')
 	return {
 		connection,
@@ -79,7 +81,7 @@ export async function languageClient(files: Record<string, string>, options: Lan
 		uri,
 		async open(name, text) {
 			const target = uri(name)
-			texts.set(target, text ?? readFileSync(project.file(name), 'utf8'))
+			texts.set(target, text ?? saved(project.file(name)))
 			// A client only opens in the server the languages it registered; a `.ts` is not one of them.
 			if (name.endsWith('.meeko')) await connection.sendNotification(DidOpenTextDocumentNotification.type, { textDocument: { uri: target, languageId: 'meeko', version: 1, text: texts.get(target)! } })
 			return target

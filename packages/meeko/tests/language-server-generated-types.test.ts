@@ -1,3 +1,5 @@
+import type { FileEvent } from 'vscode-languageserver/node'
+
 import assert from 'node:assert/strict'
 import { access, rename, writeFile } from 'node:fs/promises'
 import { test } from 'node:test'
@@ -26,7 +28,7 @@ test('renaming an autoimported function on disk leaves no error in the component
 		const modules = { 'app/utils/greet.ts': greet, 'app/utils/shout.ts': shout }
 		for (const [name, text] of Object.entries(modules)) await writeFile(fileURLToPath(client.uri(name)), text.replace('greet', 'welcome'))
 		await client.connection.sendNotification(DidChangeTextDocumentNotification.type, { textDocument: { uri, version: 2 }, contentChanges: [{ text: template('welcome("Bob")') }] })
-		await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, { changes: Object.keys(modules).map((name) => ({ uri: client.uri(name), type: FileChangeType.Changed })) })
+		await client.connection.sendNotification(DidChangeWatchedFilesNotification.type, { changes: Object.keys(modules).map((name): FileEvent => ({ uri: client.uri(name), type: FileChangeType.Changed })) })
 		await client.diagnosed(page, [])
 	} finally {
 		await client.dispose()
