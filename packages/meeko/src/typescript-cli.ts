@@ -36,3 +36,30 @@ export function tscCommand(args: readonly string[]): { readonly file: string; re
 	const all = [...args, ...tscMemoryFlags()]
 	return nativeExecutable ? { file: nativeExecutable, args: all } : { file: process.execPath, args: [launcher, ...all] }
 }
+
+/** The native compiler, without the launcher: the TypeScript API starts it by its path. */
+function nativeCompiler(): string {
+	return nativeExecutable ?? join(dirname(createRequire(typescriptPackage).resolve(`@typescript/typescript-${process.platform}-${process.arch}/package.json`)), 'lib', 'tsc')
+}
+
+/**
+ * Checks the project of `tsconfig`, like `tsc --project` without writing anything: `files`, by their
+ * absolute path, take the place of those on disk, and the rest are read from there. Returns the output of
+ * `tsc --pretty false`, with the paths relative to `cwd`.
+ */
+export async function checkInMemory(tsconfig: string, files: ReadonlyMap<string, string>, cwd: string): Promise<string> {
+	const [{ API, formatDiagnostics }, { createFileSystemLayer }] = await Promise.all([import('typescript/async'), import('typescript/fs')])
+	const api = new API({ tsserverPath: nativeCompiler(), cwd })
+	try {
+		const snapshot = await api.createSnapshot({ fileSystem: createFileSystemLayer([...files]), openProjects: [tsconfig] })
+		const program = snapshot.getProjects()[0]!.program
+		// As `tsc`: each kind of error is only looked for in a program without the previous one.
+		let diagnostics = [...(await program.getConfigFileParsingDiagnostics()), ...(await program.getSyntacticDiagnostics())]
+		if (!diagnostics.length) diagnostics = [...(await program.getProgramDiagnostics()), ...(await program.getGlobalDiagnostics())]
+		if (!diagnostics.length) diagnostics = [...(await program.getSemanticDiagnostics())]
+		diagnostics.sort((left, right) => (left.fileName ?? '').localeCompare(right.fileName ?? '') || left.pos - right.pos || left.end - right.end || left.code - right.code)
+		return formatDiagnostics(diagnostics, api)
+	} finally {
+		await api.close()
+	}
+}

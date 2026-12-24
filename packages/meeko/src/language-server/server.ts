@@ -80,10 +80,11 @@ export const ClassProvidersRequest = new RequestType<{ textDocument?: TextDocume
 export interface LanguageServerInitializationOptions {
 	/**
 	 * `false` en workspaces no confiables: no se ejecuta la configuración del proyecto, se lee
-	 * su forma estática y no se comprueban los contratos de páginas. Por defecto es `true`.
+	 * su forma estática, no se comprueban los contratos de páginas y no se escribe nada en él; los
+	 * autoimports se declaran en memoria. Por defecto es `true`.
 	 */
 	readonly trusted?: boolean
-	/** Desactiva la comprobación de contratos de páginas al guardar. Por defecto está activa. */
+	/** Desactiva la comprobación de contratos de páginas al guardar, que escribe `.meeko/types`: los autoimports se declaran en memoria. Por defecto está activa. */
 	readonly projectContracts?: boolean
 	/** Espera en milisegundos antes de comprobar un documento editado. Por defecto 300. */
 	readonly diagnosticsDelay?: number
@@ -600,7 +601,7 @@ export function startLanguageServer(connection: Connection): void {
 		// The language of every user-facing text: the client's `locale`; Spanish (the original language) without one.
 		setLocale(params.locale)
 		const options = (params.initializationOptions ?? {}) as LanguageServerInitializationOptions
-		workspace = new MeekoWorkspace({ trusted: options.trusted !== false, log })
+		workspace = new MeekoWorkspace({ trusted: options.trusted !== false, projectContracts: options.projectContracts !== false, log })
 		folders = (params.workspaceFolders?.map((folder) => folder.uri) ?? (params.rootUri ? [params.rootUri] : [])).flatMap((uri) => uriToPath(uri) ?? [])
 		contracts = options.projectContracts !== false
 		if (typeof options.diagnosticsDelay === 'number' && options.diagnosticsDelay >= 0) delay = options.diagnosticsDelay
