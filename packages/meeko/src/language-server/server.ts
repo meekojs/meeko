@@ -1025,6 +1025,7 @@ export function startLanguageServer(connection: Connection): void {
 		documentPath,
 		documentProject,
 		projectOf: (filename) => (ignoredChange(filename, folders) || !projectCheckRoot(filename) ? undefined : workspace.projectFor(filename)),
+		temporaryProject: (root) => new MeekoProject(root, { trusted: false }),
 		projects: () => workspace.all(),
 		folders: () => folders,
 		capabilities: () => ({ renameFiles }),

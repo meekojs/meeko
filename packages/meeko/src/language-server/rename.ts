@@ -3,7 +3,7 @@ import type { Location, Position, Range, TextEdit, WorkspaceEdit } from 'vscode-
 import ts from '@typescript/typescript6'
 import { existsSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { LSPErrorCodes, ResponseError } from 'vscode-languageserver/node'
 
 import type { AutoImport } from '../autoimports/registry'
@@ -519,13 +519,24 @@ function renameSymbol(position: ProgramPosition, target: SymbolTarget, name: str
 	return collision ? failure(t('Cannot rename: {0} already uses the name {1} for something else.', pathIn(position, collision.filename), newName)) : changes
 }
 
-/** Renombra un nombre que comparten el script y la plantilla, con `written` como lo escribe el sitio `place`. */
-function renameTemplateName(position: ProgramPosition, target: TemplateName, written: string, place?: NamePlace): Record<string, TextEdit[]> {
+/** El nombre nuevo de una declaración, escrito en `place`: `Save` de `bind:onSave` es el evento `save`. */
+function declaredName({ name }: TemplateName, written: string, place: NamePlace | undefined): string {
+	return place?.capital && !/^[A-Z]/.test(name) ? `${written.charAt(0).toLowerCase()}${written.slice(1)}` : written
+}
+
+/** Renombra lo que nombra una posición, si no es un componente. */
+function renameTarget(position: ProgramPosition, target: Target, newName: string): Record<string, TextEdit[]> | undefined {
+	if (target.kind === 'component') return undefined
+	if (target.kind !== 'symbol') return renameTemplateName(position, target, newName)
+	const name = identifierAt(target.starts[0]!)?.text
+	return renameSymbol(position, target, name, newName, symbolChanges(position, target, name, newName))
+}
+
+/** Renombra un nombre que comparten el script y la plantilla. */
+function renameTemplateName(position: ProgramPosition, target: TemplateName, newName: string): Record<string, TextEdit[]> {
 	const { project } = position
 	const { name } = target
 	if (target.problem !== undefined) return failure(target.problem)
-	// `Save` of `bind:onSave` stands for the event `save`.
-	const newName = place?.capital && !/^[A-Z]/.test(name) ? `${written.charAt(0).toLowerCase()}${written.slice(1)}` : written
 	const invalid = newNameProblem(project, target, newName)
 	if (invalid !== undefined) return failure(invalid)
 	if (target.kind !== 'ref') checkBroken(position, name, writtenWords(target))
@@ -571,19 +582,162 @@ export interface ComponentRename {
 }
 
 function renameComponent(scope: RenameScope, name: string, file: string, newName: string, capabilities: RenameCapabilities): ComponentRename {
-	const { project } = scope
 	checkComponent(scope, name, file, capabilities)
 	const move = componentMove(scope, name, file, newName)
+	return { move, changes: movedComponentChanges(scope, move, [name, newName]) }
+}
+
+/** Lo que cambia en un proyecto al mover un componente, que en él puede tener otro nombre si no se da `renamed`. */
+function movedComponentChanges(scope: RenameScope, move: FileMove, renamed?: readonly [name: string, newName: string]): FileMoveChanges['changes'] {
+	const { project } = scope
 	const { changes, names, collisions, failure: problem } = fileMoveChanges(project, [move])
 	if (problem !== undefined) return failure(t('Cannot rename: {0}', problem))
-	if (names.get(name) !== newName) return failure(t('Cannot rename: the configuration of the project does not give the name {0} to {1}.', newName, pathIn(scope, move.to)))
+	if (renamed && names.get(renamed[0]) !== renamed[1]) return failure(t('Cannot rename: the configuration of the project does not give the name {0} to {1}.', renamed[1], pathIn(scope, move.to)))
 	for (const [old, next] of names) {
 		checkBroken(scope, old)
 		if (!names.has(next) && project.autoImports().some((entry) => entry.name === next && !entry.componentType)) return failure(t('Cannot rename: another autoimport is already called {0}.', next))
 	}
 	const [collision] = collisions
 	if (collision) return failure(t('Cannot rename: {0} already uses the name {1} for something else.', pathIn(scope, collision.filename), collision.name))
-	return { move, changes }
+	return changes
+}
+
+/** Un nombre que otros paquetes pueden usar, con su declaración. */
+export interface SharedName {
+	readonly name: string
+	/** Los textos que tiene un archivo que lo usa. */
+	readonly words: readonly string[]
+	/** El archivo que lo declara; de un componente, él mismo. */
+	readonly filename: string
+	/** Dónde empieza en el archivo; falta en un componente, que se llama como su archivo. */
+	readonly start?: number
+	/** Si es de una propiedad, una prop o un evento: se usa sin importarlo por su nombre. */
+	readonly member: boolean
+}
+
+/** Lo que nombra una posición, si puede usarlo otro paquete: un componente, un export o un miembro. */
+export function sharedNameAt(position: ProgramPosition): SharedName | undefined {
+	const { project } = position
+	const target = targetAt(position)
+	if (target.kind === 'component') return project.owns(target.file) ? sharedComponent(position, target.file) : undefined
+	if (target.kind === 'ref' || (target.kind !== 'symbol' && target.problem !== undefined)) return undefined
+	const name = target.kind === 'symbol' ? target.origin?.name : target.name
+	const declared = target.kind === 'symbol' ? (target.origin?.declarations ?? []).flatMap((declaration) => ts.getNameOfDeclaration(declaration) ?? []).map((node) => ({ fileName: node.getSourceFile().fileName, offset: node.getStart() })) : target.starts
+	// A copy that Meeko writes of a declaration is not in the text.
+	const location = name === undefined ? undefined : declared.map(({ fileName, offset }) => locationOf(position, fileName, { start: offset, length: name.length })).find((item) => item !== undefined)
+	const filename = location && fileURLToPath(location.uri)
+	if (!filename || !project.owns(filename)) return declaredModel(position, target)
+	const member = target.kind !== 'symbol' || ((target.origin?.flags ?? 0) & memberFlags) !== 0
+	if (!member && !exportsSymbol(project, filename, name!, target.kind === 'symbol' ? target.origin : undefined)) return undefined
+	const document = position.locate(filename)?.document
+	return document && { name: name!, words: target.kind === 'symbol' ? [name!] : writtenWords(target), filename, start: document.offsetAt(location.range.start), member }
+}
+
+/** Un modelo no tiene más declaración en el texto que su `defineModel('nombre')`. */
+function declaredModel({ project }: RenameScope, target: Target): SharedName | undefined {
+	if (target.kind !== 'model') return undefined
+	const place = templateNamePlaces(project, target).places.find(({ declaration, filename }) => declaration && project.owns(filename))
+	return place && { name: target.name, words: writtenWords(target), filename: place.filename, start: place.start, member: true }
+}
+
+/** Un componente de un proyecto, como lo pueden usar otros paquetes. */
+export function sharedComponent({ project }: RenameScope, file: string): SharedName {
+	const names = [...componentNames(project, file).keys()]
+	return { name: names[0] ?? basename(file, '.meeko'), words: [...names, basename(file, '.meeko')], filename: file, member: false }
+}
+
+/** La posición de un nombre compartido en el programa de otro proyecto que tiene su archivo. */
+function sharedPosition(scope: RenameScope, { filename, start }: SharedName): ProgramPosition | undefined {
+	const { project } = scope
+	const located = start === undefined ? undefined : scope.locate(filename)
+	if (!located) return undefined
+	if (!filename.endsWith('.meeko')) return modulePosition(scope, filename, start!)
+	const component = project.component(filename)
+	return component && programPosition({ ...scope, component, document: located.document }, located.document.positionAt(start!)).at
+}
+
+/** La posición en el programa de una de un módulo. */
+export function modulePosition({ project, locate }: RenameScope, filename: string, offset: number): ProgramPosition {
+	project.includeModules((_, file) => pathKey(file) === pathKey(filename))
+	// Reading the program first: it tells how many characters the autoimports add.
+	project.service.getProgram()
+	return { project, locate, fileName: filename.replaceAll('\\', '/'), offset: offset + project.autoImportOffset(filename) }
+}
+
+/** Si un import o un `export … from` trae un nombre, también con todo el módulo. */
+function bringsName({ parent }: ts.Node, name: string): boolean {
+	if (!ts.isImportDeclaration(parent) && !ts.isExportDeclaration(parent)) return true
+	const clause = ts.isImportDeclaration(parent) ? parent.importClause?.namedBindings : (parent.exportClause ?? parent)
+	return clause !== undefined && (!(ts.isNamedImports(clause) || ts.isNamedExports(clause)) || clause.elements.some((element) => (element.propertyName ?? element.name).text === name))
+}
+
+/** Un paquete cuyos nombres usan otros. */
+export interface SharedPackage {
+	readonly root: string
+	readonly name: string | undefined
+	/** Si el código de un archivo lo pueden usar a su vez otros paquetes. */
+	readonly republished: (filename: string) => boolean
+}
+
+/** Rechaza un import del paquete que no lleva a su código, y por tanto no se puede seguir ni cambiar. */
+function checkPackageImports(scope: RenameScope, shared: SharedName, { root, name, republished }: SharedPackage): void {
+	if (name === undefined) return
+	const { project } = scope
+	const component = shared.start === undefined ? basename(shared.filename) : undefined
+	const inside = (filename: string): boolean => pathKey(filename).startsWith(`${pathKey(root)}/`)
+	const files = programFiles(
+		project,
+		(source, filename) => source.includes(name) && shared.words.some((word) => hasWord(source, word)) && !inside(filename),
+		() => false,
+	)
+	for (const entry of files) {
+		for (const { node, text } of writtenSpecifiers(entry)) {
+			if (text !== name && !text.startsWith(`${name}/`)) continue
+			if (component === undefined ? !shared.member && !bringsName(node, shared.name) : !text.endsWith(`/${component}`)) continue
+			const file = ts.resolveModuleName(text, entry.filename, project.compilerOptions, ts.sys).resolvedModule?.resolvedFileName
+			const source = file !== undefined && inside(file) && project.moduleFiles().some((item) => pathKey(item) === pathKey(file))
+			const relative = pathIn(scope, entry.filename)
+			if (component !== undefined || (source && /\.[cm]?jsx?$/.test(entry.filename))) failure(t('Cannot rename {0}: {1} imports it from {2}, and the editor cannot change that import.', shared.name, relative, name))
+			if (!source) failure(t('Cannot rename {0}: {1} imports it from {2}, which does not lead to its source code.', shared.name, relative, name))
+			if (ts.isExportDeclaration(node.parent) && republished(entry.filename)) failure(t('Cannot rename {0}: {1} exports it again for other packages.', shared.name, relative))
+		}
+	}
+}
+
+/** Renombra en un proyecto un nombre que declara un paquete suyo, con todos sus usos; `move` es el del archivo de un componente. */
+export function renameShared(scope: RenameScope, shared: SharedName, from: SharedPackage, newName: string, move: FileMove | undefined): WorkspaceEdit | undefined {
+	checkPackageImports(scope, shared, from)
+	if (move) return { documentChanges: documentEdits(scope, movedComponentChanges(scope, move)) }
+	const position = sharedPosition(scope, shared)
+	const changes = position && renameTarget(position, targetAt(position), newName)
+	return changes && { changes }
+}
+
+/** Las referencias en un proyecto de un nombre que declara un paquete suyo. Con `script`, sólo las que no da TypeScript. */
+export function referencesToShared(scope: RenameScope, shared: SharedName, includeDeclaration: boolean, script: boolean): Location[] {
+	const position = sharedPosition(scope, shared)
+	const found = position ? referencesOf(position, targetAt(position), includeDeclaration) : shared.start === undefined ? componentReferences(scope, shared.filename, includeDeclaration) : []
+	return locationsOf(found.filter(({ uri, origin }) => !script || inComponent(uri) || origin !== 'import'))
+}
+
+/** Une dos ediciones sin repetir un cambio; las operaciones de archivos quedan al final. */
+export function mergeEdits(left: WorkspaceEdit, right: WorkspaceEdit): WorkspaceEdit {
+	const files = new Map<string, { version: number | null; edits: TextEdit[] }>()
+	const add = (uri: string, version: number | null, edits: readonly TextEdit[]): void => {
+		const file = files.get(uri) ?? { version, edits: [] }
+		files.set(uri, file)
+		for (const edit of edits) if (!file.edits.some(({ range }) => JSON.stringify(range) === JSON.stringify(edit.range))) file.edits.push(edit)
+	}
+	const operations = [left, right].flatMap(({ changes, documentChanges }) => {
+		for (const [uri, edits] of Object.entries(changes ?? {})) add(uri, null, edits)
+		return (documentChanges ?? []).filter((change) => {
+			if (!('textDocument' in change)) return true
+			add(change.textDocument.uri, change.textDocument.version, change.edits as TextEdit[])
+			return false
+		})
+	})
+	if (!left.documentChanges) return { changes: Object.fromEntries([...files].map(([uri, { edits }]) => [uri, edits])) }
+	return { documentChanges: [...[...files].map(([uri, { version, edits }]) => ({ textDocument: { uri, version }, edits })), ...operations] }
 }
 
 /** Una edición con el archivo renombrado al final: las de texto usan la ruta anterior. */
@@ -595,6 +749,8 @@ function componentEdit(scope: RenameScope, { move, changes }: ComponentRename): 
 export interface RenameResult {
 	readonly edit: WorkspaceEdit
 	readonly component?: ComponentRename
+	/** El nombre nuevo de la declaración, si la posición lo escribe de otra forma. */
+	readonly newName?: string
 }
 
 /** Renombra lo que hay en una posición de un `.meeko`, con todos sus usos del proyecto. */
@@ -609,7 +765,10 @@ export function rename(base: FeatureContext, position: Position, newName: string
 		const component = renameComponent(base, target.name, target.file, newName, capabilities)
 		return { edit: componentEdit(base, component), component }
 	}
-	if (target.kind !== 'symbol') return { edit: { changes: renameTemplateName(at, target, newName, placeAt(base, position, target)) } }
+	if (target.kind !== 'symbol') {
+		const declared = declaredName(target, newName, placeAt(base, position, target))
+		return { edit: { changes: renameTemplateName(at, target, declared) }, newName: declared }
+	}
 	const pattern = at.fileName === base.component.virtualFilename ? definePropsPatternSpan(base.component.source, base.component.filename) : undefined
 	const name = identifierAt(target.starts[0]!)?.text
 	const changes = renameSymbol(at, target, name, newName, symbolChanges(at, target, name, newName, pattern))

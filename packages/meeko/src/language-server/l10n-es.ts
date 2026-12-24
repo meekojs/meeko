@@ -345,6 +345,9 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	'Cannot rename: {0} already exists.': 'No se puede renombrar: {0} ya existe.',
 	'Cannot rename: {0}': 'No se puede renombrar: {0}',
 	'Cannot rename: the configuration of the project does not give the name {0} to {1}.': 'No se puede renombrar: la configuración del proyecto no da el nombre {0} a {1}.',
+	'Cannot rename {0}: {1} imports it from {2}, and the editor cannot change that import.': 'No se puede renombrar {0}: {1} lo importa de {2} y el editor no puede cambiar ese import.',
+	'Cannot rename {0}: {1} imports it from {2}, which does not lead to its source code.': 'No se puede renombrar {0}: {1} lo importa de {2}, que no lleva a su código fuente.',
+	'Cannot rename {0}: {1} exports it again for other packages.': 'No se puede renombrar {0}: {1} lo vuelve a exportar para otros paquetes.',
 	// template-names.ts
 	'Cannot rename {0}: its name comes from a type that computes it.': 'No se puede renombrar {0}: su nombre lo calcula un tipo.',
 	'Cannot rename {0}: its component is only known at run time.': 'No se puede renombrar {0}: su componente sólo se conoce al ejecutar la página.',

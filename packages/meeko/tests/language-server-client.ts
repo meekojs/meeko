@@ -1,8 +1,8 @@
 import type { InitializeResult, Location, Position, ProtocolConnection, TextEdit, WorkspaceEdit } from 'vscode-languageserver/node'
 
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { relative } from 'node:path'
+import { mkdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { dirname, relative } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { TextDocument } from 'vscode-languageserver-textdocument'
@@ -33,6 +33,8 @@ export interface LanguageClientOptions {
 	/** The operations the client accepts in a `WorkspaceEdit`; VS Code accepts them all. */
 	readonly resourceOperations?: ('create' | 'delete' | 'rename')[]
 	readonly trusted?: boolean
+	/** Folders linked as a package manager links the packages of a workspace: the link and its target. */
+	readonly links?: Readonly<Record<string, string>>
 	/** Checks the open components and their project, as in the editor; without it nothing is checked. */
 	readonly diagnostics?: boolean
 }
@@ -43,6 +45,10 @@ const diagnosticsTimeout = 60_000
 /** Starts the language server on a temporary project with `files`. */
 export async function languageClient(files: Record<string, string>, options: LanguageClientOptions = {}): Promise<LanguageClient> {
 	const project = await languageProject('lsp-client-', files)
+	for (const [link, target] of Object.entries(options.links ?? {})) {
+		mkdirSync(dirname(project.file(link)), { recursive: true })
+		symlinkSync(project.file(target), project.file(link), 'junction')
+	}
 	const toServer = new PassThrough()
 	const toClient = new PassThrough()
 	const server = createConnection(new StreamMessageReader(toServer), new StreamMessageWriter(toClient))
