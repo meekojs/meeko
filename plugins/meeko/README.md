@@ -42,4 +42,4 @@ claude mcp add --scope user --transport http meeko-docs https://meekojs.com/api/
 
 ## Maintenance
 
-The skill targets `@meekojs/meeko` 2.9. `SKILL.md` and the guides are maintained in the Meeko documentation database (by the documentation agent or in the dashboard). `SKILL.md` is exported to this folder with `bun run skill:build`, so do not edit it here; `bun run skill:build --check` reports a stale copy. Bump `version` in `.claude-plugin/plugin.json` alongside the core package. `bun run skill:check` reports a stale version or a stale catalog of `@meekojs/ui`, which `bun run skill:catalog` writes.
+The skill targets `@meekojs/meeko` 2.10. `SKILL.md` and the guides are maintained in the Meeko documentation database (by the documentation agent or in the dashboard). `SKILL.md` is exported to this folder with `bun run skill:build`, so do not edit it here; `bun run skill:build --check` reports a stale copy. Bump `version` in `.claude-plugin/plugin.json` alongside the core package. `bun run skill:check` reports a stale version or a stale catalog of `@meekojs/ui`, which `bun run skill:catalog` writes.

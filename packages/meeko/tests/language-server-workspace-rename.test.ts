@@ -514,3 +514,17 @@ test('a rename is refused if an open file changes before it ends', async () => {
 		{ trusted: true, links: links('apps/web') },
 	)
 })
+
+test('a layer that its module adds by its real path takes part as one linked in node_modules', async () => {
+	const module = layer['packages/base/module.mjs']!.replace(/meeko\.addLayer\(.*?`\)/, 'meeko.addLayer(new URL(".", import.meta.url))')
+	const files: Files = { ...layer, ...application('web'), 'packages/base/module.mjs': module }
+	await withClient(
+		files,
+		async (client) => {
+			const names = ['apps/web/app/pages/home.meeko', 'apps/web/app/utils/twice.ts', 'packages/base/app/composables/greet.ts', 'packages/base/app/pages/base.meeko']
+			const expected = replaced(files, names, (text) => text.replaceAll('greet', 'salute'))
+			assert.deepEqual(client.apply(await renameInScript(client, 'packages/base/app/composables/greet.ts', 'greet', 'salute')), sorted(expected))
+		},
+		{ trusted: true, links: links('apps/web') },
+	)
+})
