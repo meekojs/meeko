@@ -260,8 +260,8 @@ function literal(node: ts.Expression | undefined): string | undefined {
 	return node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) ? node.text : undefined
 }
 
-/** The last analysis of each component text, with the TypeScript program that answered it. */
-const analyses = new WeakMap<VirtualComponent, { readonly program: ts.Program | undefined; readonly analysis: ReactivityAnalysis }>()
+/** The analysis of each component text by the TypeScript program that answered it, which none of them keeps alive. */
+const analyses = new WeakMap<ts.Program, WeakMap<VirtualComponent, ReactivityAnalysis>>()
 
 /**
  * Signals, computed values and data resources declared at the top level of the `<script>`, with
@@ -272,10 +272,12 @@ const analyses = new WeakMap<VirtualComponent, { readonly program: ts.Program | 
  */
 export function analyzeReactivity(service: ts.LanguageService, component: VirtualComponent): ReactivityAnalysis {
 	const program = service.getProgram()
-	const cached = analyses.get(component)
-	if (cached && cached.program === program) return cached.analysis
+	const known = program && analyses.get(program)
+	const cached = known?.get(component)
+	if (cached) return cached
 	const analysis = analyze(service, program, component)
-	analyses.set(component, { program, analysis })
+	if (known) known.set(component, analysis)
+	else if (program) analyses.set(program, new WeakMap([[component, analysis]]))
 	return analysis
 }
 
