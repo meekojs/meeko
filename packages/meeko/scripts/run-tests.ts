@@ -14,8 +14,13 @@ if (shard && (!/^[1-9]\d*\/[1-9]\d*$/.test(shard) || Number(shard.split('/')[0])
 	throw new Error('MEEKO_TEST_SHARD must have the form index/total, with 1 <= index <= total')
 }
 
-/** Parallel processes; `MEEKO_TEST_CONCURRENCY=1` runs every file in series. */
-const concurrency = Number(process.env.MEEKO_TEST_CONCURRENCY ?? Math.max(1, Math.min(4, Math.floor(availableParallelism() / 4))))
+/**
+ * Parallel processes; `MEEKO_TEST_CONCURRENCY=1` runs every file in series. Bun gets at least two from 4 cores up, which
+ * is what the Windows runners of CI have: there it cuts this group by about a quarter (#866). Node is not measured.
+ */
+const cores = availableParallelism()
+const minimum = process.versions.bun && cores >= 4 ? 2 : 1
+const concurrency = Number(process.env.MEEKO_TEST_CONCURRENCY ?? Math.max(minimum, Math.min(4, Math.floor(cores / 4))))
 if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error('MEEKO_TEST_CONCURRENCY must be a positive integer')
 
 // `./`: without it, `bun test` takes the path for a filter.
