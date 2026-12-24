@@ -9,7 +9,7 @@ import { createServerApp, defineServerRuntime, MemorySessionStore, SessionManage
 import { clientAssets } from '../src/framework/build-assets.ts'
 import { renderNotFound, renderPage } from '../src/server/runtime/app.ts'
 import { documentHashes } from '../src/server/runtime/inline-sources.ts'
-import { createModulePreload, hydrationModules, ROUTE_PRELOAD_SCRIPT, routePreloadScript } from '../src/server/runtime/module-preload.ts'
+import { createModulePreload, documentModules, ROUTE_PRELOAD_SCRIPT, routePreloadScript } from '../src/server/runtime/module-preload.ts'
 
 /** A client build: the entry, a shared layout and two pages that share a UI chunk. */
 const viteManifest = {
@@ -29,6 +29,8 @@ const viteManifest = {
 	'app/pages/dashboard.meeko': { file: 'assets/dashboard-1.js', isDynamicEntry: true, imports: ['_runtime-1.js'] },
 	'app/pages/dashboard.route.ts': { file: 'assets/dashboard.route-1.js', isDynamicEntry: true, imports: ['_stats-1.js'] },
 	'_stats-1.js': { file: 'assets/stats-1.js' },
+	'app/pages/reports.meeko': { file: 'assets/reports-1.js', isDynamicEntry: true, imports: ['_team-1.js'] },
+	'app/pages/+error.meeko': { file: 'assets/near-error-1.js', isDynamicEntry: true, imports: ['_icon-1.js'] },
 	'app/error.meeko': { file: 'assets/error-1.js', isDynamicEntry: true, imports: ['_runtime-1.js', '_oops-1.js'] },
 	'_oops-1.js': { file: 'assets/oops-1.js' },
 }
@@ -38,9 +40,11 @@ const routes: AppManifest['routes'] = [
 	{ id: '/about', file: '/app/pages/about.meeko', layouts: ['/app/app.meeko'] },
 	{ id: '/dashboard', file: '/app/pages/dashboard.meeko', layouts: ['/app/app.meeko'], sidecar: '/app/pages/dashboard.route.ts', render: 'client' },
 ]
+/** A route with an error page of its own, whose loader fails. */
+const reports = { id: '/reports', file: '/app/pages/reports.meeko', layouts: ['/app/app.meeko'], sidecar: '/app/pages/broken.route.ts', error: '/app/pages/+error.meeko' }
 const errorPage = { file: '/app/error.meeko', layouts: ['/app/app.meeko'] }
 
-const client = clientAssets(viteManifest, '.meeko/generated/entry-client.ts', [...routes, errorPage].flatMap(hydrationModules))
+const client = clientAssets(viteManifest, '.meeko/generated/entry-client.ts', documentModules(routes, errorPage))
 
 const sha256 = (text: string): string => `'sha256-${createHash('sha256').update(text, 'utf8').digest('base64')}'`
 const decodeAttribute = (value: string): string => value.replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
@@ -127,6 +131,7 @@ const table: Record<string, unknown> = {
 		},
 	},
 	'/app/error.meeko': page('error'),
+	'/app/pages/+error.meeko': page('near-error'),
 	'/app/broken.meeko': {
 		renderWithState: () => {
 			throw new Error('broken layout')
@@ -208,6 +213,17 @@ test('the document of a route announces its own modules from the end of the body
 		const missingHtml = await missing.text()
 		assertEntryPreloadsOnly(missingHtml)
 		assert.deepEqual(routeUrlsOf(missingHtml), ['/assets/app-1.js', '/assets/nav-1.js', '/assets/error-1.js', '/assets/oops-1.js'])
+	} finally {
+		await server.close()
+	}
+})
+
+test('the document of the error page of a route announces the modules of that page, not those of the one that failed', async () => {
+	const server = await app({ routes: [...routes, reports], client: clientAssets(viteManifest, '.meeko/generated/entry-client.ts', documentModules([...routes, reports], errorPage)) }, true)
+	try {
+		const response = await html(server, '/reports')
+		assert.equal(response.status, 500)
+		assert.deepEqual(routeUrlsOf(await response.text()), ['/assets/app-1.js', '/assets/nav-1.js', '/assets/near-error-1.js', '/assets/icon-1.js', '/assets/button-1.js'])
 	} finally {
 		await server.close()
 	}

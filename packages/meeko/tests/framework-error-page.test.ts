@@ -324,6 +324,7 @@ function privateZone(options: { layout?: ClientComponent; createContext?: (reque
 		{ id: '/refused/[id]', file: 'panel.meeko', layouts, sidecar: 'refused', error: '+error.meeko' },
 		{ id: '/broken', file: 'broken.meeko', layouts, sidecar: 'secret' },
 		{ id: '/absent', file: 'panel.meeko', layouts, sidecar: 'absent' },
+		{ id: '/order/[id]', file: 'panel.meeko', layouts, sidecar: 'order' },
 	])
 	let visits = 0
 	const sidecars: Record<string, PageRoute> = {
@@ -335,6 +336,7 @@ function privateZone(options: { layout?: ClientComponent; createContext?: (reque
 				throw new ApiError('FORBIDDEN', 403, 'secret-detail')
 			},
 		},
+		order: { params: { '~standard': { version: 1, vendor: 'test', validate: () => ({ issues: [{ message: 'secret-detail' }] }) } } as never },
 		absent: {
 			load: ({ state }) => {
 				state.get('draft', () => 'secret-state')
@@ -356,7 +358,8 @@ function privateZone(options: { layout?: ClientComponent; createContext?: (reque
 		clientEntry: '/client.js',
 		onError: (error) => reported.push(error),
 	})
-	const mount = async (path: string) => {
+	const mount = async (path: string, fetch: (request: Request) => Promise<Response> = server) => {
+		const navigationErrors: unknown[] = []
 		const browser = new HappyWindow({ url: `https://example.test${path}` })
 		const response = await server(new Request(`https://example.test${path}`))
 		browser.document.write(await response.text())
@@ -368,10 +371,11 @@ function privateZone(options: { layout?: ClientComponent; createContext?: (reque
 			payload: browser.document.getElementById('meeko-payload')!.textContent!,
 			loadPage: async (file) => modules[file]!,
 			serverData: true,
-			fetch: ((input: RequestInfo | URL, init?: RequestInit) => server(new Request(input, init))) as typeof fetch,
+			fetch: ((input: RequestInfo | URL, init?: RequestInit) => fetch(new Request(input, init))) as typeof globalThis.fetch,
+			onNavigationError: (error) => navigationErrors.push(error),
 			browser: browser as unknown as Window,
 		})
-		return { app, browser, response, root }
+		return { app, browser, navigationErrors, response, root }
 	}
 	return { modules, mount, reported, server }
 }
@@ -380,6 +384,7 @@ for (const [path, route, status, text] of [
 	['/guarded', '/guarded', 403, 'app:403:FORBIDDEN'],
 	['/refused/7', '/refused/[id]', 403, 'near:403:FORBIDDEN'],
 	['/broken', '/broken', 500, 'app:500:Internal Server Error'],
+	['/order/abc', '/order/[id]', 400, 'app:400:INVALID_PARAMS'],
 ] as const) {
 	test(`${path} answers its error page in the layouts of the route, with a payload that says nothing of the page`, async () => {
 		const { server, reported } = privateZone()
@@ -430,6 +435,42 @@ test('the browser hydrates the 403 of a route, keeps its layout into the next pa
 	app.dispose()
 	browser.happyDOM.abort()
 })
+
+for (const [path, text, reported] of [
+	['/refused/7', 'near:403:FORBIDDEN', 0],
+	['/order/abc', 'app:400:INVALID_PARAMS', 0],
+	['/broken', 'app:500:Internal Server Error', 1],
+] as const) {
+	test(`a navigation to ${path} shows the same error page as its document, inside the layouts it keeps`, async () => {
+		const { mount } = privateZone()
+		const { app, browser, navigationErrors, root } = await mount('/panel')
+		const zone = root.querySelector('[data-layout="zone"]')
+		assert.equal(await app.navigate(path), true)
+		assert.match(root.querySelector('#error')!.textContent, new RegExp(`^${text}:[0-9a-f-]{36}$`))
+		assert.equal(root.querySelector('[data-layout="zone"]'), zone)
+		assert.equal(browser.location.pathname, path)
+		assert.equal(navigationErrors.length, reported)
+		assert.equal(await app.navigate('/panel'), true)
+		assert.equal(root.querySelector('#panel')?.textContent, '2')
+		app.dispose()
+		browser.happyDOM.abort()
+	})
+}
+
+for (const [name, response] of [
+	['the HTML of a proxy', () => new Response('<h1>Bad Gateway</h1>', { status: 502, headers: { 'content-type': 'text/html' } })],
+	['the JSON of another service', () => Response.json({ error: 'busy' }, { status: 503 })],
+] as const) {
+	test(`a navigation that fails with ${name} stays on the page and rejects`, async () => {
+		const { mount } = privateZone()
+		const { app, browser, root } = await mount('/panel', async () => response())
+		await assert.rejects(app.navigate('/broken'), /Route data request failed: HTTP 50[23]/)
+		assert.equal(root.querySelector('#panel')?.textContent, '1')
+		assert.equal(browser.location.pathname, '/panel')
+		app.dispose()
+		browser.happyDOM.abort()
+	})
+}
 
 test('a layout that fails leaves the error page alone, reported once and not rendered again when it was the cause', async () => {
 	let renders = 0

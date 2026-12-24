@@ -28,7 +28,7 @@ import { ERROR_PAGE_TITLE, PageInputError, pageSearchObject, validatePageInputs 
 import { notifyPluginErrorHandlers, runPlugins } from '../definitions/define-plugin'
 import { hasRouteMiddleware, routeMiddlewareChain, runRouteMiddleware } from '../middleware/runtime'
 import { BrowserAuth, registerBrowserAuth } from './auth-browser'
-import { deferredReceiver, driveClientDeferred, ndjsonLines, placePayloadDeferred, readDeferredLine, watchDeferredChunks } from './client-deferred'
+import { deferredReceiver, driveClientDeferred, isRecord, ndjsonLines, placePayloadDeferred, readDeferredLine, watchDeferredChunks } from './client-deferred'
 import { documentHtmlRecovery } from './client-document-html'
 import { readPayload } from './client-payload'
 import { createAppErrorChannel, provideAppErrorChannel } from './component-errors'
@@ -340,6 +340,20 @@ function errorPageProps(error: unknown): { status: number; message: string; requ
 	const requestId = error instanceof ClientError && error.requestId ? { requestId: error.requestId } : {}
 	if (error instanceof ClientError && error.status >= 400 && error.status < 500) return { status: error.status, message: error.code, ...requestId }
 	return { status: 500, message: 'Internal Server Error', ...requestId }
+}
+
+/**
+ * The error page props of a failed route data response, from the public `{ code, status, requestId }` of
+ * Meeko. Undefined for the answer of a proxy or another service, which says nothing of the page; a 404
+ * needs no body, as in a static host.
+ */
+async function routeFailure(response: Response): Promise<{ status: number; message: string; requestId?: string } | undefined> {
+	const { status } = response
+	const body: unknown = await response.json().catch(() => undefined)
+	const failure = isRecord(body) && typeof body.code === 'string' && body.code && (status === 404 || body.status === status) ? body : undefined
+	if (!failure && status !== 404) return undefined
+	const message = status >= 500 ? 'Internal Server Error' : ((failure?.code as string | undefined) ?? 'NOT_FOUND')
+	return { status, message, ...(typeof failure?.requestId === 'string' ? { requestId: failure.requestId } : {}) }
 }
 
 interface LayoutInstance {
@@ -969,15 +983,15 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				followRedirect(redirect, 'Route data')
 				return false
 			}
-			// notFound() in top-level server code, or a loader's 404: the nearest error page, as in SSR.
-			const notFoundPage = response.status === 404 ? (route.error ?? appError?.file) : undefined
-			if (notFoundPage) {
-				// The public `{ code, status }` of the failure; the server document shows the same code.
-				const failure = (await response.json().catch(() => undefined)) as { code?: unknown; requestId?: unknown } | undefined
-				if (context.signal.aborted || disposed) return
+			// The page failed on the server (a guard, its loader, notFound()): the nearest error page, as in SSR.
+			const failedPage = response.ok ? undefined : (route.error ?? appError?.file)
+			const failure = failedPage ? await routeFailure(response) : undefined
+			if (context.signal.aborted || disposed) return
+			if (failure) {
+				if (failure.status >= 500) reportErrorPage(new Error(`Route data request failed: HTTP ${response.status}`), stream.outcome)
 				serverCsrfToken = response.headers.get('x-meeko-csrf-token')
-				props = { status: 404, message: typeof failure?.code === 'string' && failure.code ? failure.code : 'NOT_FOUND', ...(typeof failure?.requestId === 'string' ? { requestId: failure.requestId } : {}) }
-				errorPage = notFoundPage
+				props = failure
+				errorPage = failedPage
 				layoutDeclared = groupLayoutProps()
 			} else {
 				if (!response.ok) throw new Error(`Route data request failed: HTTP ${response.status}`)
