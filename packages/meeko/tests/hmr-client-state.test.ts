@@ -176,3 +176,52 @@ test('the Vite plugin marks a <style>-only edit, so the update leaves the instan
 		await rm(root, { recursive: true, force: true })
 	}
 })
+
+/** A form that saves: its reference moves with `commit`, and `saved` is a signal next to it. */
+const note = (label: string, script = 'const form = useForm({ initial: { text: "a", tags: [{ name: "uno" }] }, submit: async ({ text }) => text });\nconst { fields } = form;'): string => `<script lang="ts">
+import { useField, useFieldArray, useForm } from "@meekojs/meeko/framework";
+import { signal } from "@meekojs/meeko";
+${script}
+const saved = signal("a");
+const save = (): void => { saved.value = fields.text.value; form.commit(); };
+const tags = useFieldArray(form, "tags");
+</script>
+<template><form><input id="text" bind:value="fields.text.value" on:input="(event) => (fields.text.value = event.currentTarget.value)"><ul><li each:of="tags.rows.value" each:as="row" each:key="row.key">{row.value.value.name}</li></ul><button id="save" type="button" on:click="save">save</button><button id="add" type="button" on:click="() => tags.push({ name: 'dos' })">add</button><p id="state">${label} {saved.value} {String(form.dirty.value)}</p></form></template>`
+
+test('HMR keeps the values and the reference of a form, as it keeps the signals next to it', async () => {
+	const { directory, root, restore } = await setup()
+	const mode = process.env.NODE_ENV
+	process.env.NODE_ENV = 'development'
+	const type = (text: string): void => {
+		const input = root.querySelector('#text') as unknown as HTMLInputElement
+		input.value = text
+		input.dispatchEvent(new (root.ownerDocument.defaultView as unknown as Window & typeof globalThis).Event('input', { bubbles: true }))
+	}
+	const shown = (): unknown[] => [(root.querySelector('#text') as HTMLInputElement).value, root.querySelector('ul')?.textContent, root.querySelector('#state')?.textContent]
+	const original = await load(directory, note('v1'), 'Note')
+	enableHotModule(original.__hotId)
+	const host = root.ownerDocument.createElement('section')
+	root.replaceChildren(host)
+	host.innerHTML = original.renderToString({})
+	const release = original.hydrate(host, {})
+	try {
+		type('b')
+		click(root, '#save')
+		replaceHotModule(original.__hotId, await load(directory, note('v2'), 'Note'))
+		assert.deepEqual(shown(), ['b', 'uno', 'v2 b false'])
+		type('c')
+		click(root, '#add')
+		replaceHotModule(original.__hotId, await load(directory, note('v3'), 'Note'))
+		assert.deepEqual(shown(), ['c', 'unodos', 'v3 b true'])
+		// The edit may add a field, which starts at its initial value.
+		replaceHotModule(original.__hotId, await load(directory, note('v4', 'const form = useForm({ initial: { text: "z", tags: [{ name: "uno" }], extra: 1 }, submit: async ({ text }) => text });\nconst { fields } = form;'), 'Note'))
+		assert.deepEqual(shown(), ['c', 'unodos', 'v4 b true'])
+		click(root, '#save')
+		assert.equal(root.querySelector('#state')?.textContent, 'v4 c false')
+	} finally {
+		if (mode === undefined) delete process.env.NODE_ENV
+		else process.env.NODE_ENV = mode
+		release()
+		await restore()
+	}
+})

@@ -3,6 +3,7 @@ import type { DomScope } from './renderer'
 
 import { captureParentOwner, isExternalSignal, isWritableSignal, restoreSignal } from '../../core/reactivity'
 import { assertJson } from '../../core/server'
+import { hotStateOf, SavedHotState } from './hot-state'
 import { currentIdBase, withIdBase } from './ids'
 import { borrowedKey } from './models'
 import { parseRegionHtml } from './renderer'
@@ -112,6 +113,35 @@ export function restoreSignals(bindings: Record<string, unknown>, state?: HotSta
 	// Signals that held `undefined` in the server render (see `transferState`).
 	const missing = state[undefinedKey]
 	if (Array.isArray(missing)) for (const name of missing) if (typeof name === 'string') restore(name, undefined)
+}
+
+/**
+ * What an edit of the component keeps: its editable signals and the state of its forms, in memory.
+ * Only HMR uses it; the SSR state and the rebuild of a child carry the signals alone.
+ */
+export function snapshotHotState(bindings: Record<string, unknown>): HotState {
+	const state = snapshotSignals(bindings)
+	for (const [name, value] of Object.entries(bindings)) {
+		const source = hotStateOf(value)
+		if (source) state[name] = new SavedHotState(source, source.save())
+	}
+	return state
+}
+
+/** `restoreSignals` of a hot module, which also restores what {@link snapshotHotState} saved. */
+export function restoreHotState(bindings: Record<string, unknown>, state?: HotState): void {
+	if (!state) return
+	const signals: HotState = {}
+	for (const [name, value] of Object.entries(state)) {
+		if (!(value instanceof SavedHotState)) {
+			signals[name] = value
+			continue
+		}
+		const target = hotStateOf(bindings[name])
+		// A form that the parent shares is still the same one: it kept its state.
+		if (target && target !== value.source) target.restore(value.state as never)
+	}
+	restoreSignals(bindings, signals)
 }
 
 /** Activa el seguimiento de instancias solo para módulos servidos por Vite. */

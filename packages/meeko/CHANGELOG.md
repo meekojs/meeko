@@ -16,6 +16,7 @@
 - **`StaticRouteId`: el tipo de las rutas sin parámetros.** Sirve para un componente que sólo recibe `to`. Se exporta en `@meekojs/meeko/framework` y llega por autoimport, como `RouteId` ([#744](https://github.com/meekojs/meeko/issues/744)).
 - **`typescript.types` elige los tipos globales de los `tsconfig` generados.** Con `typescript: { types: ["bun"] }` en `meeko.config.ts`, los de Bun sustituyen a los de Node; `vite/client` está siempre. Sin la opción, siguen los de Node ([#833](https://github.com/meekojs/meeko/issues/833)).
 - **`meeko build` ya no avisa de cada archivo de `addPublicFile` citado en CSS.** Con `@meekojs/ui` eran 13 avisos falsos, uno por fuente. Una ruta que nadie sirve sigue avisando ([#831](https://github.com/meekojs/meeko/issues/831)).
+- **Editar un componente con `meeko dev` en marcha conserva lo escrito en su `useForm`.** Las señales sobrevivían a la recarga en caliente y los campos volvían a `initial`, así que un guardado parecía perdido. Ahora siguen los valores, las filas y la referencia de `dirty`; los mensajes de validación se borran ([#907](https://github.com/meekojs/meeko/issues/907)).
 
 ## 2.10.0 — 2026-12-24
 
