@@ -17,7 +17,9 @@ export function scriptedClient(script: ReadonlyArray<ClaudeResponse | Error>): C
 		model: 'claude-test',
 		requests,
 		async messages(request) {
-			requests.push(structuredClone(request))
+			// A copy of the request as it was sent: the run goes on adding messages. An `AbortSignal` cannot be cloned.
+			const { signal, ...sent } = request
+			requests.push({ ...structuredClone(sent), ...(signal ? { signal } : {}) })
 			const next = script[Math.min(requests.length - 1, script.length - 1)]!
 			if (next instanceof Error) throw next
 			return next

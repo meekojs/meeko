@@ -23,6 +23,9 @@ import { createSkillRepository, generatedCatalog, resetSkillDocuments, skillFile
 
 const timeout = 120_000
 
+/** Rows by their first column, in code point order. */
+const byFirst = ([a]: readonly unknown[], [b]: readonly unknown[]): number => (String(a) < String(b) ? -1 : 1)
+
 describe('the skill as documents of the database', { skip: skipWithoutDatabase, timeout }, () => {
 	let testDatabase: TestDatabase
 	let db: Database
@@ -61,7 +64,8 @@ describe('the skill as documents of the database', { skip: skipWithoutDatabase, 
 
 		assert.deepEqual(result, { created: ['SKILL.md', 'references/forms.md', 'references/tooling.md'], skipped: [], ignored: ['references/ui-components.md'] })
 		const rows = (await listSources(db, { kind: 'skill' })).map((source) => [source.path, source.file, source.locale, source.origin, source.title])
-		assert.deepEqual(rows, [
+		// The listing sorts by path with the collation of the database, which differs between servers.
+		assert.deepEqual(rows.sort(byFirst), [
 			['/skill/SKILL', skillSourceFile('SKILL.md'), 'en', 'database', 'Meeko'],
 			['/skill/references/forms', skillSourceFile('references/forms.md'), 'en', 'database', 'Meeko forms'],
 			['/skill/references/tooling', skillSourceFile('references/tooling.md'), 'en', 'database', 'Tooling (core 1.15.x)'],
@@ -110,11 +114,12 @@ describe('the skill as documents of the database', { skip: skipWithoutDatabase, 
 
 			const result = await bumpSkillVersion(db, { root: repository.root })
 
-			assert.deepEqual(result, { version: '1.16', bumped: ['SKILL.md', 'references/forms.md', 'references/tooling.md'], current: [], undeclared: [] })
-			const out = emptyFolder()
-			await exportSkill(db, { outDir: out })
-			for (const [relative, original] of Object.entries(skillFiles)) assert.equal(read(out, relative), original.replace('1.15', '1.16'), relative)
-			assert.deepEqual(await bumpSkillVersion(db, { root: repository.root }), { version: '1.16', bumped: [], current: ['SKILL.md', 'references/forms.md', 'references/tooling.md'], undeclared: [] })
+			// The order of the files depends on the collation of the database.
+			assert.deepEqual({ ...result, bumped: [...result.bumped].sort() }, { version: '1.16', bumped: ['SKILL.md', 'references/forms.md', 'references/tooling.md'], current: [], undeclared: [] })
+			const documents = await skillDocuments(db)
+			for (const [relative, original] of Object.entries(skillFiles)) assert.equal(documents.get(skillSourceFile(relative)), original.replace('1.15', '1.16'), relative)
+			const again = await bumpSkillVersion(db, { root: repository.root })
+			assert.deepEqual({ ...again, current: [...again.current].sort() }, { version: '1.16', bumped: [], current: ['SKILL.md', 'references/forms.md', 'references/tooling.md'], undeclared: [] })
 		})
 
 		test('--dry-run lists the files and publishes nothing; a file with no declared version is reported and kept', async () => {
