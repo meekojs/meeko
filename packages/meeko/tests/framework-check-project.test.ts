@@ -105,6 +105,13 @@ test('framework project check generates scoped TS projects and reports server ty
 		await assert.rejects(checkFrameworkProject(root), /Las props de la página de error .* no pueden ser any, never ni unknown/)
 		await writeFile(errorPage, shell('{ status: string; message: string }'))
 		await assert.rejects(checkFrameworkProject(root), /Las props de la página de error .*\+error\.meeko no coinciden con los valores que aporta Meeko/)
+		// The request ID is optional: a stored 404.html has none.
+		for (const requestId of ['requestId: string', 'requestId?: number']) {
+			await writeFile(errorPage, shell(`{ status: number; message: string; ${requestId} }`))
+			await assert.rejects(checkFrameworkProject(root), /Las props de la página de error .*\+error\.meeko no coinciden con los valores que aporta Meeko/)
+		}
+		await writeFile(errorPage, shell('{ status: number; message: string; requestId?: string }'))
+		await checkFrameworkProject(root)
 		await writeFile(errorPage, shell('{ status: number; message: string }'))
 		await checkFrameworkProject(root)
 		const appConfig = await readFile(join(root, '.meeko', 'tsconfig.app.json'), 'utf8')

@@ -192,7 +192,7 @@ export async function generatePageContracts(projectRoot: string): Promise<string
 	for (const [index, error] of [...errors].entries()) {
 		const file = JSON.stringify(displayPath(root, error))
 		const props = `import(${JSON.stringify(importPath(output, error))}).ComponentProps`
-		lines.push(`type __error${index} = __RequireTrue<__CheckShell<${props}, { status: number; message: string }, ${file}, "Las props de la página de error">>;`)
+		lines.push(`type __error${index} = __RequireTrue<__CheckShell<${props}, { status: number; message: string; requestId?: string }, ${file}, "Las props de la página de error">>;`)
 	}
 	lines.push('export {};', '')
 	const source = lines.join('\n')

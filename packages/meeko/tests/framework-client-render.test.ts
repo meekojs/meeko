@@ -19,7 +19,9 @@ import { bindComponent, renderComponent } from '../src/app/runtime/renderer.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { prerenderRoutes } from '../src/framework/prerender.ts'
 import { discoverRoutes, extractRouteRender } from '../src/framework/routes-discovery.ts'
+import { ApiError } from '../src/server/errors.ts'
 import { createFrameworkHandler } from '../src/server/runtime/framework-render.ts'
+import { ClientError } from '../src/shared/clients.ts'
 import { meeko } from '../src/vite.ts'
 
 const numericId: PageSchema<unknown, { id: string }> = {
@@ -293,6 +295,33 @@ test('a client loader error renders the nearest error page in the browser', asyn
 	assert.equal(await app.navigate('/notes/500'), true)
 	assert.equal(browser.location.pathname, '/notes/500')
 	assert.equal(root.querySelector('#error')?.textContent, '500:Internal Server Error')
+	app.dispose()
+	browser.happyDOM.abort()
+})
+
+test('the error page of a navigation receives the ID of the request that failed', async () => {
+	const f = fixture()
+	f.modules['error.meeko'] = page((props) => `<p id="error">${String(props.status)}:${String(props.requestId)}</p>`)
+	f.routes = [...f.routes, ...createRouteManifest([{ id: '/lost', file: 'ssr.meeko', layouts: ['shell.meeko'], sidecar: 'lost.route.ts', error: 'error.meeko' }])]
+	f.sidecars['note.route.ts'] = {
+		...f.sidecars['note.route.ts']!,
+		load: ({ params }: { params: Record<string, unknown> }) => {
+			throw new ClientError('FAILED', Number(params.id), 'request-1')
+		},
+	} as unknown as PageRoute & ClientRoute
+	f.sidecars['lost.route.ts'] = {
+		load: () => {
+			throw new ApiError('NOT_FOUND', 404)
+		},
+	}
+	const { app, browser, root } = await boot(f, 'https://example.test/ssr', { onError: () => {} })
+	assert.equal(await app.navigate('/notes/403'), true)
+	assert.equal(root.querySelector('#error')?.textContent, '403:request-1')
+	assert.equal(await app.navigate('/notes/502'), true)
+	assert.equal(root.querySelector('#error')?.textContent, '500:request-1')
+	// The 404 of the server's data names its own request.
+	assert.equal(await app.navigate('/lost'), true)
+	assert.match(root.querySelector('#error')!.textContent, /^404:[0-9a-f-]{36}$/)
 	app.dispose()
 	browser.happyDOM.abort()
 })

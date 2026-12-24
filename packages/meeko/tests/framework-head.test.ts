@@ -475,7 +475,8 @@ test('error pages render the document config and their own useHead', { timeout: 
 		const broken = await server(page('https://example.test/broken'))
 		assert.equal(broken.status, 500)
 		const failure = await broken.text()
-		assert.match(failure, /^<!doctype html><html lang="es"><head><meta charset="utf-8">/)
+		// The layouts around the error page keep their own head too.
+		assert.match(failure, /^<!doctype html><html lang="es" class="app"><head><meta charset="utf-8">/)
 		assert.match(failure, /<title>Error · Site<\/title>/)
 		assert.match(failure, /<script nonce="n2">document.documentElement.dataset.boot = '1'<\/script>/)
 		assert.match(failure, /<body class="site">/)

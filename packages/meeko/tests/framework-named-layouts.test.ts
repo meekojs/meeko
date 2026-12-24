@@ -88,9 +88,9 @@ const props = defineProps<{ data: { text: string } }>();
 <template><p class="page">{props.data.text}</p></template>`
 
 const errorPage = `<script lang="ts">
-const props = defineProps<{ status: number; message: string }>();
+const props = defineProps<{ status: number; message: string; requestId?: string }>();
 </script>
-<template><p class="error">{props.status}</p></template>`
+<template><p class="error">{props.status}</p><p class="reference">{props.requestId ?? ""}</p></template>`
 
 const sources: Record<string, string> = {
 	'app.meeko': appShell,
@@ -247,7 +247,7 @@ test("SSR renders the named layout with the page's layoutProps and hydrates them
 	}
 })
 
-test('a page not found in SSR renders app/error.meeko inside the layouts and hydrates; another failure stays bare', { timeout: 30_000 }, async () => {
+test('a page not found in SSR renders app/error.meeko inside the layouts and hydrates, and so does another failure', { timeout: 30_000 }, async () => {
 	const { modules, cleanup } = await loadModules()
 	try {
 		const server = await serve(modules)
@@ -265,10 +265,18 @@ test('a page not found in SSR renders app/error.meeko inside the layouts and hyd
 		assert.equal(await app.navigate('/g'), true)
 		assert.equal(root.querySelector('.sidebar'), sidebar)
 		assert.equal(text(root, '.title'), 'Grupo')
-		// A 500 may come from the layout itself: the error document stays without layouts.
-		const failed = await page('/failing')
-		assert.equal(failed.status, 500)
-		assert.doesNotMatch(await failed.text(), /class="sidebar"|meeko-payload/)
+		// The 500 of a page: its error page inside its layouts, whose controls respond.
+		const failed = await boot(modules, 'https://example.test/failing')
+		assert.equal(failed.response.status, 500)
+		assert.doesNotMatch(failed.html, /private failure/)
+		assert.equal(text(failed.root, '.error'), '500')
+		assert.equal(text(failed.root, '.title'), 'Panel')
+		assert.equal(text(failed.root, '.reference'), failed.response.headers.get('x-request-id'))
+		const filter = failed.root.querySelector('.sidebar')
+		assert.equal(await failed.app.navigate('/a'), true)
+		assert.equal(failed.root.querySelector('.sidebar'), filter)
+		assert.equal(text(failed.root, '.title'), 'Conexiones')
+		assert.deepEqual(failed.errors, [])
 	} finally {
 		closeAll()
 		await cleanup()
@@ -312,16 +320,16 @@ test("a 404 falls back to the bare error page when the layout fails, and a neare
 		const response = await handler(new Request(`https://example.test${path}`, { headers: { accept: 'text/html' } }))
 		return { status: response.status, text: await response.text() }
 	}
-	// Nearer +error.meeko: inside the page's layouts, not hydrated.
+	// Nearer +error.meeko: inside the page's layouts, hydrated as the error of its route.
 	const near = await body('/near')
 	assert.equal(near.status, 404)
 	assert.match(near.text, /<main><p>near:404<\/p><\/main>/)
-	assert.doesNotMatch(near.text, /meeko-payload/)
+	assert.match(near.text, /"error":true,"route":"\/near"/)
 	// Its layout fails: the error page alone, never the failure.
 	const bad = await body('/near-bad')
 	assert.equal(bad.status, 404)
 	assert.match(bad.text, /<p>near:404<\/p>/)
-	assert.doesNotMatch(bad.text, /layout failed/)
+	assert.doesNotMatch(bad.text, /layout failed|meeko-payload/)
 	// The root layout of app/error.meeko fails: the same page, alone.
 	const root = await body('/root-bad')
 	assert.equal(root.status, 404)

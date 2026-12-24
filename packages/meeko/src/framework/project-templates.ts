@@ -182,7 +182,7 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
 export const defaultErrorPageSource = `<script lang="ts">
 	import logo from "./meeko-logo.svg?no-inline"
 
-	const props = defineProps<{ status: number; message: string }>()
+	const props = defineProps<{ status: number; message: string; requestId?: string }>()
 </script>
 
 <template>
