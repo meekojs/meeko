@@ -26,6 +26,8 @@ function fakeDatabase({ file, current, markdown }: Scenario): { readonly db: Dat
 	const revision = { id: '7', source_id: '1', author: 'ana', author_kind: 'human', status: 'draft', note: null, base_hash: null, created_at: new Date(0), published_at: null, archived_at: null, markdown }
 	const answer = (sql: string): unknown[] => {
 		if (sql.includes('pg_try_advisory_xact_lock_shared')) return [{ locked: true }]
+		// The title of the published text is not what this test looks at.
+		if (sql.includes('AS original_title')) return []
 		if (sql.startsWith('SELECT source_id')) return [{ source_id: '1' }]
 		if (sql.includes("SET status = 'published'")) return [{ ...revision, status: 'published' }]
 		if (sql.includes('FROM docs_revisions WHERE id = $1 FOR UPDATE')) return [revision]
