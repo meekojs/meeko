@@ -502,8 +502,10 @@ test('a rename is refused if an open file changes before it ends', async () => {
 		async (client) => {
 			const home = 'apps/web/app/pages/home.meeko'
 			const uri = await client.open(home)
-			const renaming = renameInScript(client, 'packages/base/app/composables/greet.ts', 'greet', 'salute')
-			const refused = assert.rejects(renaming, /changed while the rename/)
+			const greet = 'packages/base/app/composables/greet.ts'
+			const params = { textDocument: { uri: await client.open(greet) }, position: client.at(greet, 'greet', 1), newName: 'salute' }
+			// The change is sent right after the request, which still has to load the application.
+			const refused = assert.rejects(client.connection.sendRequest(ScriptRenameRequest, params), /cambió mientras se preparaba el renombrado/)
 			await client.connection.sendNotification(DidChangeTextDocumentNotification.type, { textDocument: { uri, version: 1000 }, contentChanges: [{ text: `<!-- moved -->\n${files[home]!}` }] })
 			await refused
 		},
