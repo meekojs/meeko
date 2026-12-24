@@ -116,9 +116,9 @@ test('the required CI test check waits for every parallel test job and for the p
 	const workflow = read('.github/workflows/ci.yml')
 	const gate = workflow.split('\n  test:\n')[1]?.split('\n  performance:\n')[0]
 	assert.ok(gate, 'the workflow keeps the required test check')
-	assert.match(gate, /needs: \[changes, core-tests, core-browser, site-browser, checks, test-support, verify, runtimes, changelog\]/)
+	assert.match(gate, /needs: \[changes, core-tests, core-browser, site-browser, checks, test-support, verify, runtimes, postgres-integration, changelog\]/)
 	assert.match(gate, /if: always\(\)/)
-	for (const result of ['changes', 'core-tests', 'core-browser', 'site-browser', 'checks', 'test-support', 'verify', 'runtimes', 'changelog']) {
+	for (const result of ['changes', 'core-tests', 'core-browser', 'site-browser', 'checks', 'test-support', 'verify', 'runtimes', 'postgres-integration', 'changelog']) {
 		const variable = gate.match(new RegExp(`(\\w+): \\$\\{\\{ needs\\.${result}\\.result \\}\\}`))?.[1]
 		assert.ok(variable, `${result} must contribute to the test result`)
 		if (result !== 'changes') assert.match(gate, new RegExp(`for job in [^;]*\\b${variable}\\b`), `the gate checks ${variable}`)
@@ -167,6 +167,39 @@ test('a pull request runs only the jobs that its files can break', () => {
 		assert.deepEqual([...outputsFor(workflow, [file])].sort(), expected, file)
 	// One file of the core among those of a site is enough.
 	assert.ok(outputsFor(workflow, ['apps/ui/app/app.meeko', 'packages/meeko/src/cli.ts']).has('core'))
+})
+
+test('the PostgreSQL job gives the database to the whole suites that need it', () => {
+	const job = read('.github/workflows/ci.yml')
+		.split('\n  postgres-integration:\n')[1]
+		?.split(/\n {2}(?:#|[\w-]+:)/)[0]
+	assert.ok(job, 'the workflow keeps the postgres-integration job')
+	// Without DATABASE_URL the database tests are skipped and the job would pass without testing anything.
+	assert.match(job, /^ {4}env:\n {6}DATABASE_URL: postgresql:\/\/\S+@127\.0\.0\.1:5432\/\w+$/m)
+	assert.match(job, /^ {8}image: postgres:17$/m)
+	assert.match(job, /--health-cmd "pg_isready /)
+	assert.deepEqual(
+		[...job.matchAll(/bun run --filter (meeko-[\w-]+) test\b/g)].map((match) => match[1]),
+		['meeko-docs-content', 'meeko-dashboard', 'meeko-site'],
+	)
+	assert.doesNotMatch(job, /test:e2e/)
+})
+
+test('the PostgreSQL job runs for the sites, the documentation and the server of the core', () => {
+	const workflow = read('.github/workflows/ci.yml')
+	assert.match(workflow, /\n {2}postgres-integration:\n(?: {4}.*\n)*? {4}if: needs\.changes\.outputs\.web == 'true' \|\| needs\.changes\.outputs\.runtimes == 'true'\n/)
+	for (const [file, runs] of [
+		['apps/dashboard/server/runtime.ts', true],
+		['apps/meeko/server/content/mcp.ts', true],
+		['packages/docs-content/src/db/pool.ts', true],
+		['packages/meeko/src/server/index.ts', true],
+		['bun.lock', true],
+		['docs/testing.md', false],
+		['packages/create-meeko/src/index.ts', false],
+	] as const) {
+		const outputs = outputsFor(workflow, [file])
+		assert.equal(outputs.has('web') || outputs.has('runtimes'), runs, file)
+	}
 })
 
 test('the checks that read the sites run when `verify`, which includes them, is skipped', () => {
