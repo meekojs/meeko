@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { PassThrough } from 'node:stream'
 import { after, before, describe, test } from 'node:test'
 import { pathToFileURL } from 'node:url'
-import { createConnection, createProtocolConnection, DidOpenTextDocumentNotification, DocumentHighlightRequest, DocumentRangeFormattingRequest, ImplementationRequest, InitializedNotification, InitializeRequest, SelectionRangeRequest, ShutdownRequest, StreamMessageReader, StreamMessageWriter, TypeDefinitionRequest } from 'vscode-languageserver/node'
+import { CodeActionRequest, createConnection, createProtocolConnection, DidOpenTextDocumentNotification, DocumentHighlightRequest, DocumentRangeFormattingRequest, ImplementationRequest, InitializedNotification, InitializeRequest, SelectionRangeRequest, ShutdownRequest, StreamMessageReader, StreamMessageWriter, TypeDefinitionRequest } from 'vscode-languageserver/node'
 
 import type { LanguageProject } from './language-server-workspace.ts'
 
@@ -62,6 +62,16 @@ describe('language server: standard editor requests', () => {
 		assert.ok(await client.sendRequest(ImplementationRequest.type, { textDocument, position: at }))
 		assert.ok((await client.sendRequest(SelectionRangeRequest.type, { textDocument, positions: [at] }))?.[0]?.parent)
 		assert.ok(Array.isArray(await client.sendRequest(DocumentRangeFormattingRequest.type, { textDocument, range: { start: at, end: at }, options: { tabSize: 2, insertSpaces: true } })))
+	})
+
+	test('organize imports is a source action, absent from the quick fixes', async () => {
+		const kinds = async (only?: string[]): Promise<string[]> => {
+			const line = { line: 1, character: 0 }
+			const actions = await client.sendRequest(CodeActionRequest.type, { textDocument: { uri }, range: { start: line, end: line }, context: { diagnostics: [], ...(only ? { only } : {}) } })
+			return (actions ?? []).flatMap((action) => ('kind' in action && action.kind?.startsWith('source') ? [action.kind] : []))
+		}
+		assert.deepEqual(await kinds(['source.organizeImports']), ['source.organizeImports'])
+		assert.deepEqual(await kinds(), [])
 	})
 
 	test('a component that does not compile still selects and highlights from its text', async () => {

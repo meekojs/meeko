@@ -29,6 +29,7 @@ import { codeActions, completionList, componentNameCompletion, componentTagMembe
 import { setLocale, t } from './l10n'
 import { codeLenses } from './lenses'
 import { documentLinks, inlayHints, linkRouteCompletion, workspaceSymbols } from './nav'
+import { organizeImportsActions, organizeImportsKinds } from './organize-imports'
 import { MeekoProject, MeekoWorkspace, pathKey, staticClassProviders } from './project'
 import { cleanupActions, createComponentActions, doubleBraceActions, listItemActions, nativeFormActions, propsReadActions } from './quick-fixes'
 import { teleportCompletion, teleportHover } from './teleport'
@@ -624,7 +625,7 @@ export function startLanguageServer(connection: Connection): void {
 				foldingRangeProvider: true,
 				documentFormattingProvider: true,
 				...editorCapabilities,
-				codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.RefactorRewrite] },
+				codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.RefactorRewrite, ...organizeImportsKinds] },
 				codeLensProvider: { resolveProvider: false },
 				semanticTokensProvider: { legend: semanticTokensLegend, full: { delta: true }, range: true },
 			},
@@ -1031,6 +1032,7 @@ export function startLanguageServer(connection: Connection): void {
 			...codeActions(context, range, request.diagnostics, { deleteFiles }, request.only),
 			...propsReadActions(context, request.diagnostics),
 			...createComponentActions(context, request.diagnostics, { createFiles }),
+			...organizeImportsActions(context, request.only),
 		])
 		// A list without `each:as` and `{{ expr }}` do not compile: their fixes work on the text.
 		const document = documents.get(textDocument.uri)

@@ -332,5 +332,9 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	Submit: 'Enviar',
 	Remove: 'Quitar',
 	Add: 'Añadir',
+	// organize-imports.ts
+	'Organize imports': 'Organizar imports',
+	'Sort imports': 'Ordenar imports',
+	'Remove unused imports': 'Quitar imports sin usar',
 	// <end>
 }
