@@ -61,7 +61,10 @@ test('sanitize blocks secrets with exit 4 and never echoes the value', () => {
 		exitOf(() => sanitize(`log ${secret}`, 'el cuerpo')),
 		EXIT.BLOCKED,
 	)
-	assert.throws(() => sanitize(secret, 'el cuerpo'), (e) => e instanceof Error && !e.message.includes(secret))
+	assert.throws(
+		() => sanitize(secret, 'el cuerpo'),
+		(e) => e instanceof Error && !e.message.includes(secret),
+	)
 })
 
 test('validateReportFlags rejects security (4) and invalid values (2)', () => {
