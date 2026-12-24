@@ -5,6 +5,7 @@ import type { SourceOverlay } from './sources/overlay'
 import { apiHref, apiIndex, apiKinds, apiPage, apiPager, apiSlugs } from './content/api'
 import { apiGroups, exportsHref, groupHref, referenceHref } from './content/api-groups'
 import { catalogEntry, catalogLabel, catalogSection, docsIndexSlugs, navigation, pager, publishedCatalog } from './content/catalog'
+import { readCoreVersion } from './content/core-code'
 import { createHighlight, createTokenizer } from './content/highlight'
 import { codeBlockHtml, escapeHtml, renderSource } from './content/markdown'
 import { messages } from './content/messages'
@@ -125,14 +126,15 @@ async function renderPages(): Promise<SnapshotPage[]> {
 		countLine: exampleLines.findIndex((line) => markOf(line) === 'count') + 1,
 		doubledLine: exampleLines.findIndex((line) => markOf(line) === 'doubled') + 1,
 	}
-	const command = `npm exec --yes --package=@meekojs/meeko@1.9.0 -- meeko init-framework ${text.appName}`
+	// `@latest` and not the version of the repository: a version bump deploys the site before npm has it.
+	const command = `npm create meeko@latest ${text.appName}`
 	const highlight = await createHighlight()
 	add('/', {
 		demo,
 		editorLines: demoLines.slice(9, 17).map((line, index) => ({ html: line.html, number: index + 10, count: 'mark' in line && line.mark === 'count' })),
 		command,
 		quickStart: codeBlockHtml('terminal', highlight([command, `cd ${text.appName}`, 'npm install', 'npm run dev'].join('\n'), 'shellscript')),
-		version: '1.9.0',
+		version: readCoreVersion(),
 		head: { title: text.homeTitle, description: text.homeDescription },
 	})
 
