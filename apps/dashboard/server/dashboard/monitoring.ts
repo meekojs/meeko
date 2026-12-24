@@ -79,9 +79,12 @@ export async function readIssue(db: Queryable, id: number): Promise<IssueDetail>
 	return { ...issueFields(issue), stack: issue.stack, fingerprint: issue.fingerprint, lastPlatform: issue.lastPlatform, lastRequestId: issue.lastRequestId, resolvedAt: iso(issue.resolvedAt), statusNote: issue.statusNote, days: [...issue.days] }
 }
 
-/** Opens, resolves or ignores an issue and returns it; `404 ISSUE_NOT_FOUND` if it does not exist. */
-export async function changeIssueStatus(db: Queryable, id: number, status: IssueStatus): Promise<IssueDetail> {
-	if (!(await setMonitoringIssuesStatus(db, [id], status)).length) throw new ApiError('ISSUE_NOT_FOUND', 404, `Issue ${id} does not exist`)
+/**
+ * Opens, resolves or ignores an issue with the reason, `null` to clear the previous one, and returns
+ * it; `404 ISSUE_NOT_FOUND` if it does not exist.
+ */
+export async function changeIssueStatus(db: Queryable, id: number, status: IssueStatus, note: string | null = null): Promise<IssueDetail> {
+	if ((await changeIssuesStatus(db, [id], status, note)).notFound.length) throw new ApiError('ISSUE_NOT_FOUND', 404, `Issue ${id} does not exist`)
 	return readIssue(db, id)
 }
 

@@ -112,6 +112,7 @@
 		"password": "Escribe tu contraseña.",
 		"max200": "Como mucho 200 caracteres.",
 		"max500": "Como mucho 500 caracteres.",
+		"max1000": "Como mucho 1000 caracteres.",
 		"max2000": "Como mucho 2000 caracteres.",
 		"max4096": "Como mucho 4096 caracteres.",
 		"markdownEmpty": "El Markdown no puede estar vacío.",

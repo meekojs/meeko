@@ -55,7 +55,7 @@ Las respuestas llevan `noindex`, una CSP sin scripts externos y `frame-ancestors
 
 ## Monitorización de errores
 
-Las aplicaciones Meeko envían sus errores del servidor y del navegador al dashboard con `MEEKO_MONITORING_URL` y `MEEKO_MONITORING_KEY` (desde `@meekojs/meeko` 1.16; véase `docs/framework-server.md`, «Monitorización de errores»). La pantalla **Errores** (`/errors`) los muestra.
+Las aplicaciones Meeko envían sus errores del servidor y del navegador al dashboard con `MEEKO_MONITORING_URL` y `MEEKO_MONITORING_KEY` (desde `@meekojs/meeko` 1.16; véase `docs/framework-server.md`, «Monitorización de errores»). La pantalla **Errores** (`/errors`) los muestra; en el detalle de cada uno se cambia su estado con una nota opcional, la misma que escribe `set_error_status` (vacía, borra la anterior).
 
 1. Aplica la migración `009_monitoring` (`bun run --filter meeko-site db:migrate`).
 2. Registra la aplicación: `bun run --filter meeko-dashboard monitoring:project <nombre>`. Escribe una sola vez las dos variables que hay que añadir al entorno de la aplicación; la base guarda sólo el SHA-256 de la clave, así que una clave perdida es un proyecto nuevo. Con `MEEKO_PUBLIC_ORIGIN` definido, la URL sale completa.

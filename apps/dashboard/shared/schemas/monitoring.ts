@@ -114,7 +114,15 @@ export const issueDetailSchema = v.object({
 	days: v.pipe(v.array(v.object({ day: v.string(), occurrences: v.number() })), v.readonly()),
 })
 
-export const issueStatusInput = v.object({ id, status: issueStatusSchema })
+/** Longest note of a status change, the same for the screen and the MCP server. */
+export const maxStatusNoteLength = 1000
+
+/** Why a status changed: plain text, which the change keeps and an empty one clears. */
+export const statusNoteSchema = v.pipe(v.string(), v.trim(), v.maxLength(maxStatusNoteLength, 'validation.max1000'))
+
+export const issueNoteInput = v.object({ note: statusNoteSchema })
+
+export const issueStatusInput = v.object({ id, status: issueStatusSchema, note: v.optional(statusNoteSchema) })
 
 export type IssueRow = v.InferOutput<typeof issueRowSchema>
 export type IssueList = v.InferOutput<typeof issueListSchema>
