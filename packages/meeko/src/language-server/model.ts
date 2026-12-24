@@ -97,6 +97,8 @@ export interface VirtualComponent {
 	 * definition read them, so the attributes get no tokens, hover or diagnostics of TypeScript.
 	 */
 	readonly listNames?: readonly ListName[]
+	/** Nombre de cada `ref:nombre`, con su entrada en el tipo de `useElementRef`. Como {@link listNames}, no está en `spans`. */
+	readonly refNames?: ReadonlyArray<SourceSpan & { readonly name: string }>
 	/** Etiquetas de componente (`<AppButton>`) de la plantilla, para hover, definición y completado. */
 	readonly componentTags?: readonly ComponentTag[]
 	/** Inicio de cada nombre de componente escrito como texto en `is` (`UserCard` en `is="'UserCard'"`). */
@@ -504,6 +506,7 @@ export function createVirtualComponent(source: string, filename: string, options
 	const htmlDirectives: Array<{ start: number; end: number }> = []
 	/** `ref:name` directives, typed like the compiler types `useElementRef("name")`. */
 	const refs = new Map<string, { type: string; list: boolean }>()
+	const refNames: Array<SourceSpan & { name: string }> = []
 	let listDepth = 0
 	let snippetDepth = 0
 	/** Variables of the tags of `<component is>`, and whether the template needs their helpers or those of `bind="obj"`. */
@@ -771,6 +774,7 @@ export function createVirtualComponent(source: string, filename: string, options
 				refHelpers.push(`const ${helper} = () => __meeko_tag((${reference}))(${tagProps(attrs)}, null!, null!, null!);\n`)
 				type = `__MeekoTagExposed<ReturnType<typeof ${helper}>>`
 			} else type = reference !== undefined ? (/^[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*$/.test(reference) ? `__MeekoExposedOf<typeof ${reference}>` : 'unknown') : `__MeekoElementOf<${JSON.stringify(builtin ? (builtin.element ?? '') : (node.tagName ?? ''))}, ${node.namespaceURI === 'http://www.w3.org/2000/svg'}>`
+			if (validIdentifier(name)) refNames.push({ name, sourceStart: refDirective.start + 4, sourceEnd: refDirective.start + 4 + name.length, generatedStart: 0, generatedEnd: 0 })
 			if (validIdentifier(name) && !refs.has(name)) refs.set(name, { type, list: listed })
 		}
 		if (list) listDepth++
@@ -1190,7 +1194,12 @@ export function createVirtualComponent(source: string, filename: string, options
 	// `useElementRef` is a compiler macro typed from the template, like the compiled component.
 	code += 'type __MeekoExposedOf<M> = M extends { readonly hydrateScope: (...args: never[]) => infer R } ? R extends { readonly exposed?: infer E } ? (unknown extends E ? null : E) : null : null;\n'
 	code += 'type __MeekoElementOf<Tag extends string, Svg extends boolean> = Svg extends true ? Tag extends keyof SVGElementTagNameMap ? SVGElementTagNameMap[Tag] : SVGElement : Tag extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[Tag] : HTMLElement;\n'
-	code += `type __MeekoRefs = { ${[...refs].map(([name, ref]) => `${JSON.stringify(name)}: ${ref.type}`).join('; ')} };\n`
+	code += 'type __MeekoRefs = { '
+	for (const [name, ref] of refs) {
+		for (const span of refNames) if (span.name === name) Object.assign(span, { generatedStart: code.length + 1, generatedEnd: code.length + 1 + name.length })
+		code += `${JSON.stringify(name)}: ${ref.type}; `
+	}
+	code += '};\n'
 	code += `type __MeekoListRefs = ${
 		[...refs]
 			.filter(([, ref]) => ref.list)
@@ -1268,9 +1277,10 @@ export function createVirtualComponent(source: string, filename: string, options
 	const resolved = { ...options, registry }
 	const files = componentTags.length ? componentFiles(scriptFile, filename, registry) : new Map<string, string>()
 	const component: VirtualComponent = {
-		...finishVirtual(filename, virtualFilenameOf(filename), source, code, spans, resolved, target, [...serverExports, ...listNames]),
+		...finishVirtual(filename, virtualFilenameOf(filename), source, code, spans, resolved, target, [...serverExports, ...listNames, ...refNames]),
 		...(serverExports.length ? { serverExports } : {}),
 		...(listNames.length ? { listNames } : {}),
+		...(refNames.length ? { refNames } : {}),
 		componentTags: componentTags.map((tag) => (!tag.builtin && files.has(tag.name) ? { ...tag, file: files.get(tag.name)! } : tag)),
 		componentLiterals,
 		componentEvents,

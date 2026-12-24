@@ -2,6 +2,8 @@ import type ts from '@typescript/typescript6'
 import type { TextDocument } from 'vscode-languageserver-textdocument'
 import type { Location, Range } from 'vscode-languageserver/node'
 
+import { relative } from 'node:path'
+
 import type { FeatureContext } from './features'
 import type { VirtualComponent } from './model'
 
@@ -30,6 +32,9 @@ export function declaredOffset(component: VirtualComponent, offset: number): num
 	const name = component.listNames?.find((item) => item.written && offset >= item.sourceStart && offset <= item.sourceEnd)
 	return name ? name.generatedStart + offset - name.sourceStart : component.toGenerated(offset)
 }
+
+/** Ruta de un archivo desde la raíz del proyecto, para un mensaje. */
+export const pathIn = ({ project }: Pick<FeatureContext, 'project'>, filename: string): string => relative(project.root, filename).replaceAll('\\', '/')
 
 export function toRange(document: TextDocument, start: number, end: number): Range {
 	return { start: document.positionAt(start), end: document.positionAt(end) }

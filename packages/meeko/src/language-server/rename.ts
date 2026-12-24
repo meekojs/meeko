@@ -2,7 +2,7 @@ import type { Location, Position, Range, TextEdit, WorkspaceEdit } from 'vscode-
 
 import ts from '@typescript/typescript6'
 import { existsSync } from 'node:fs'
-import { basename, dirname, join, relative } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { LSPErrorCodes, ResponseError } from 'vscode-languageserver/node'
 
@@ -12,15 +12,17 @@ import type { UseOrigin } from './component-uses'
 import type { FeatureContext } from './features'
 import type { FileMove, FileMoveChanges } from './file-rename'
 import type { MeekoProject } from './project'
+import type { NamePlace, TemplateName } from './template-names'
 
 import { componentNamePart } from '../autoimports/registry'
 import { parseSfc } from '../compiler/parser/sfc'
 import { componentNames, componentUses, programFiles, resolveSpecifier, valueSymbol, writtenSpecifiers } from './component-uses'
 import { documentEdits, fileMoveChanges, mentions, textEdits } from './file-rename'
 import { t } from './l10n'
-import { declaredOffset, declaredRange, locationOf, sourceRange, toRange } from './locations'
+import { declaredOffset, declaredRange, locationOf, pathIn, sourceRange, toRange } from './locations'
 import { pathKey } from './project'
 import { nodeAt } from './reactivity'
+import { copiedOffset, newNameProblem, templateNameAt, templateNamePlaces, writtenWords } from './template-names'
 
 /** Lo que admite el cliente en un `WorkspaceEdit`. */
 export interface RenameCapabilities {
@@ -38,7 +40,7 @@ export interface ProgramPosition extends RenameScope {
 }
 
 /** Lo que hay en una posición: un componente por su nombre de autoimport o un símbolo. */
-type Target = { readonly kind: 'component'; readonly name: string; readonly file: string } | SymbolTarget
+type Target = { readonly kind: 'component'; readonly name: string; readonly file: string } | SymbolTarget | TemplateName
 
 interface SymbolTarget {
 	readonly kind: 'symbol'
@@ -103,14 +105,6 @@ function pageDataCounterpart(position: ProgramPosition, symbol: ts.Symbol | unde
 	return undefined
 }
 
-/** El tipo de las props de un componente donde se escribe, en `defineProps<…>()`, y su copia, que es la que leen las etiquetas de otros. */
-function propsTypes(file: ts.SourceFile): readonly [ts.TypeNode, ts.TypeNode] | undefined {
-	const visit = (node: ts.Node): ts.TypeNode | undefined => (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'defineProps' ? node.typeArguments?.[0] : ts.forEachChild(node, visit))
-	const written = visit(file)
-	const copy = file.statements.find((statement) => ts.isTypeAliasDeclaration(statement) && statement.name.text === '__MeekoDeclaredProps') as ts.TypeAliasDeclaration | undefined
-	return written && copy?.type.getText(file) === written.getText(file) ? [written, copy.type] : undefined
-}
-
 /**
  * El otro lado de una prop cuyo tipo se escribe dentro de `defineProps<{ … }>()`: TypeScript no
  * relaciona esa declaración con la de la copia, a la que llevan los atributos de las etiquetas.
@@ -121,15 +115,17 @@ function propCounterparts(position: ProgramPosition, checker: ts.TypeChecker, no
 	return (property?.declarations ?? []).flatMap((declaration) => {
 		const file = declaration.getSourceFile()
 		if (!(ts.isPropertySignature(declaration) || ts.isMethodSignature(declaration)) || !position.project.virtualEntry(file.fileName)) return []
-		const types = propsTypes(file)
-		const start = declaration.name.getStart(file)
-		const side = types?.findIndex((type) => start >= type.getStart(file) && start < type.getEnd()) ?? -1
-		return types && side >= 0 ? [{ ...position, fileName: file.fileName, offset: start - types[side]!.getStart(file) + types[1 - side]!.getStart(file) }] : []
+		const offset = copiedOffset(file, declaration.name.getStart(file))
+		return offset === undefined ? [] : [{ ...position, fileName: file.fileName, offset }]
 	})
 }
 
 /** Qué nombra una posición. Un autoimport lleva a su declaración: su import no está en el archivo. */
 function targetAt(position: ProgramPosition): Target {
+	return templateNameAt(position.project, position) ?? symbolAt(position)
+}
+
+function symbolAt(position: ProgramPosition): Exclude<Target, TemplateName> {
 	const { project } = position
 	const node = identifierAt(position)
 	const checker = project.service.getProgram()?.getTypeChecker()
@@ -175,6 +171,7 @@ export function declarationAt(position: ProgramPosition | undefined): string | u
 	const target = position && targetAt(position)
 	if (!target) return undefined
 	if (target.kind === 'component') return pathKey(target.file)
+	if (target.kind !== 'symbol') return [...target.keys].sort()[0]
 	const declaration = target.origin?.declarations?.[0]
 	const name = declaration && (ts.getNameOfDeclaration(declaration) ?? declaration)
 	const location = name && locationOf(position, name.getSourceFile().fileName, ts.createTextSpanFromBounds(name.getStart(), name.getEnd()))
@@ -188,25 +185,37 @@ function includeUsers(position: ProgramPosition, { origin }: SymbolTarget, name:
 }
 
 /** Las referencias de un símbolo o un componente en todo el proyecto. */
-function referencesOf(position: ProgramPosition, target: Target, includeDeclaration: boolean): Reference[] {
+function referencesOf(position: ProgramPosition, found: Target, includeDeclaration: boolean): Reference[] {
 	const { project } = position
-	const component = target.kind === 'component' ? target.file : importedComponent(position, target.symbol)
+	// A name that no component of the project declares has the references of TypeScript.
+	const target = 'owners' in found && !found.owners.length ? symbolAt(position) : found
+	const component = target.kind === 'component' ? target.file : target.kind === 'symbol' ? importedComponent(position, target.symbol) : undefined
 	if (component !== undefined || target.kind === 'component') return componentReferences(position, component!, includeDeclaration)
-	includeUsers(position, target, identifierAt(target.starts[0]!)?.text)
+	// Looking for the places first adds to the program the modules that write the name.
+	const places = target.kind === 'symbol' ? [] : placeReferences(position, templateNamePlaces(project, target).places, includeDeclaration)
+	if (target.kind === 'symbol') includeUsers(position, target, identifierAt(target.starts[0]!)?.text)
 	const symbols = target.starts.flatMap(({ fileName, offset }) => project.service.findReferences(fileName, offset) ?? [])
 	const declarations = new Set(symbols.map((symbol) => `${symbol.definition.fileName}:${symbol.definition.textSpan.start}`))
-	return dedupe(
-		symbols.flatMap(({ definition, references }) => {
+	return dedupe([
+		...symbols.flatMap(({ definition, references }) => {
 			// TypeScript groups the uses of an import under it.
 			const origin = generated(position, definition.fileName, definition.textSpan) ? 'autoimport' : 'import'
 			return references
 				.filter((reference) => includeDeclaration || (!reference.isDefinition && !declarations.has(`${reference.fileName}:${reference.textSpan.start}`)))
 				.flatMap((reference) => {
-					const location = locationOf(position, reference.fileName, reference.textSpan)
-					return location ? [{ ...location, origin } as const] : []
+					const location = locationOf(position, reference.fileName, reference.textSpan) ?? eventAttribute(position, reference)
+					return location ? [{ uri: location.uri, range: location.range, origin } as const] : []
 				})
 		}),
-	)
+		...places,
+	])
+}
+
+function placeReferences(scope: RenameScope, places: readonly NamePlace[], includeDeclaration: boolean): Reference[] {
+	return places.flatMap(({ filename, start, end, declaration }) => {
+		const located = includeDeclaration || !declaration ? scope.locate(filename) : undefined
+		return located ? [{ uri: located.uri, range: toRange(located.document, start, end), origin: 'text' } as const] : []
+	})
 }
 
 /** Los usos de un componente en etiquetas, scripts e imports; su declaración es el archivo. */
@@ -238,6 +247,8 @@ export function programPosition(base: FeatureContext, position: Position): { rea
 		const generatedStart = base.component.toGenerated(tag.start)
 		return { ...(generatedStart === undefined ? {} : { at: { ...base, fileName: base.component.virtualFilename, offset: generatedStart } }), tag: { name: tag.name, start, file: tag.file, builtin: tag.builtin !== undefined } }
 	}
+	const ref = base.component.refNames?.find((item) => offset >= item.sourceStart && offset <= item.sourceEnd)
+	if (ref) return { at: { ...base, fileName: base.component.virtualFilename, offset: ref.generatedStart } }
 	for (const virtual of [base.component.server, base.component]) {
 		const generatedStart = virtual && declaredOffset(virtual, offset)
 		if (virtual && generatedStart !== undefined) return { at: { ...base, fileName: virtual.virtualFilename, offset: generatedStart } }
@@ -298,12 +309,19 @@ function checkSymbol(scope: RenameScope, written: string, target: SymbolTarget):
 	if (entry && entry.imported !== entry.name) failure(t('Cannot rename {0}: a module of the project registers this name for {1}. Change it there.', name, entry.imported))
 }
 
-const pathIn = ({ project }: RenameScope, filename: string): string => relative(project.root, filename).replaceAll('\\', '/')
-
 /** Rechaza un componente a medio escribir: su modelo es el del texto completado, con otras posiciones. */
 function checkFinished(base: FeatureContext): void {
 	const { filename } = base.component
 	if (base.project.componentError(filename) !== undefined) failure(t('Cannot rename: {0} has a syntax error. Fix it first.', pathIn(base, filename)))
+}
+
+/** El sitio de un nombre de la plantilla en una posición; `undefined` si el de TypeScript basta. Rechaza un nombre que no se puede renombrar entero. */
+function placeAt(base: FeatureContext, position: Position, target: TemplateName): NamePlace | undefined {
+	if (target.problem !== undefined) failure(target.problem)
+	const { places, problem } = templateNamePlaces(base.project, target, base.component.filename)
+	if (problem !== undefined) failure(problem)
+	const offset = base.document.offsetAt(position)
+	return places.find(({ start, end }) => offset >= start && offset <= end)
 }
 
 /** Lo que se puede renombrar en una posición, o un error si el resultado quedaría a medias. */
@@ -315,7 +333,10 @@ export function prepareRename(base: FeatureContext, position: Position, capabili
 	const target = targetAt(at)
 	const node = identifierAt(at)
 	if (target.kind === 'component') checkComponent(base, target.name, target.file, capabilities)
-	else if (node) checkSymbol(base, node.text, target)
+	else if (target.kind !== 'symbol') {
+		const place = placeAt(base, position, target)
+		if (place) return { range: toRange(base.document, place.start, place.end), placeholder: base.document.getText().slice(place.start, place.end) }
+	} else if (node) checkSymbol(base, node.text, target)
 	if (tag) return { range: toRange(base.document, tag.start, tag.start + tag.name.length), placeholder: tag.name }
 	const virtual = base.project.virtualEntry(at.fileName)
 	const info = base.project.service.getRenameInfo(at.fileName, at.offset, renamePreferences)
@@ -329,11 +350,11 @@ function takenAutoImport(scope: RenameScope, entry: AutoImport, name: string): b
 	return scope.project.autoImports().some((other) => other.name === name && !other.componentType && !separate(other))
 }
 
-/** Un componente con un error de sintaxis que usa `name`: sus usos no se conocen. */
-function checkBroken(scope: RenameScope, name: string): void {
+/** Un componente con un error de sintaxis que usa `name`, escrito de alguna de las formas `words`: sus usos no se conocen. */
+function checkBroken(scope: RenameScope, name: string, words: readonly string[] = [name]): void {
 	const { project } = scope
 	if (!project.complete()) failure(t('Cannot rename: the project has too many files to review them all.'))
-	const broken = project.componentSources().find(({ filename, source }) => project.componentError(filename) !== undefined && hasWord(source, name))
+	const broken = project.componentSources().find(({ filename, source }) => project.componentError(filename) !== undefined && words.some((word) => hasWord(source, word)))
 	if (broken) failure(t('Cannot rename: {0} has a syntax error and uses {1}. Fix it first.', pathIn(scope, broken.filename), name))
 }
 
@@ -424,7 +445,28 @@ function symbolChanges(position: ProgramPosition, target: SymbolTarget, name: st
 		})
 		if (keeps) locations = [...local]
 	}
-	const property = ((target.symbol?.flags ?? 0) & ts.SymbolFlags.Property) !== 0
+	const found = locationChanges(position, locations, ((target.symbol?.flags ?? 0) & ts.SymbolFlags.Property) !== 0, name ?? '', newName)
+	let { unseen } = found
+	for (const { filename, ...change } of name === undefined ? [] : javaScriptEdits(position, target, name, newName)) {
+		const edits = textEdits(position, filename, [change])
+		if (!edits) continue
+		unseen = true
+		found.changes[edits.uri] = [...(found.changes[edits.uri] ?? []), ...edits.edits]
+	}
+	return { ...found, unseen }
+}
+
+/** El `on:save` que escribe una prop `onSave` en una etiqueta: su mapa separa `on` y `Save`. */
+function eventAttribute(scope: RenameScope, { fileName, textSpan }: ts.DocumentSpan): (Location & { readonly event: true }) | undefined {
+	const component = scope.project.virtualEntry(fileName)
+	const range = component && sourceRange(component, textSpan.start, 2)
+	const located = range && component.source.startsWith('on:', range[0]) ? scope.locate(component.filename) : undefined
+	return located && { uri: located.uri, range: toRange(located.document, range![0], range![0] + textSpan.length + 1), event: true }
+}
+
+/** Las ediciones de unos sitios que da TypeScript. */
+function locationChanges(position: ProgramPosition, locations: readonly ts.RenameLocation[], property: boolean, name: string, newName: string): SymbolChanges {
+	const { project } = position
 	const changes: Record<string, TextEdit[]> = {}
 	let outside = false
 	let unseen = false
@@ -435,18 +477,14 @@ function symbolChanges(position: ProgramPosition, target: SymbolTarget, name: st
 			continue
 		}
 		unseen ||= !project.virtualEntry(location.fileName) && generated(position, location.fileName, location.textSpan)
-		const found = locationOf(position, location.fileName, location.textSpan)
+		const found = locationOf(position, location.fileName, location.textSpan) ?? eventAttribute(position, location)
 		if (!found) continue
 		const edits = (changes[found.uri] ??= [])
 		if (edits.some(({ range }) => range.start.line === found.range.start.line && range.start.character === found.range.start.character)) continue
-		const { prefix, suffix } = shorthandAffixes(position, location, property, name ?? '')
-		edits.push({ range: found.range, newText: `${prefix}${newName}${suffix}` })
-	}
-	for (const { filename, ...change } of name === undefined ? [] : javaScriptEdits(position, target, name, newName)) {
-		const found = textEdits(position, filename, [change])
-		if (!found) continue
-		unseen = true
-		changes[found.uri] = [...(changes[found.uri] ?? []), ...found.edits]
+		const { prefix, suffix } = shorthandAffixes(position, location, property, name)
+		// `on:save` sets the prop `onSave`.
+		const event = 'event' in found ? (/^on[A-Z]/.test(newName) ? `on:${newName.charAt(2).toLowerCase()}${newName.slice(3)}` : `bind:${newName}`) : undefined
+		edits.push({ range: found.range, newText: event ?? `${prefix}${newName}${suffix}` })
 	}
 	return { changes, outside, unseen }
 }
@@ -479,6 +517,32 @@ function renameSymbol(position: ProgramPosition, target: SymbolTarget, name: str
 	const uris = new Set(Object.keys(changes))
 	const collision = programFiles(project, (source) => hasWord(source, name) && hasWord(source, newName)).find(({ filename, file }) => uris.has(position.locate(filename)?.uri ?? '') && mentions(file, newName))
 	return collision ? failure(t('Cannot rename: {0} already uses the name {1} for something else.', pathIn(position, collision.filename), newName)) : changes
+}
+
+/** Renombra un nombre que comparten el script y la plantilla, con `written` como lo escribe el sitio `place`. */
+function renameTemplateName(position: ProgramPosition, target: TemplateName, written: string, place?: NamePlace): Record<string, TextEdit[]> {
+	const { project } = position
+	const { name } = target
+	if (target.problem !== undefined) return failure(target.problem)
+	// `Save` of `bind:onSave` stands for the event `save`.
+	const newName = place?.capital && !/^[A-Z]/.test(name) ? `${written.charAt(0).toLowerCase()}${written.slice(1)}` : written
+	const invalid = newNameProblem(project, target, newName)
+	if (invalid !== undefined) return failure(invalid)
+	if (target.kind !== 'ref') checkBroken(position, name, writtenWords(target))
+	const { places, problem } = templateNamePlaces(project, target)
+	if (problem !== undefined) return failure(problem)
+	const locations = target.starts.flatMap(({ fileName, offset }) => project.service.findRenameLocations(fileName, offset, false, false, renamePreferences) ?? [])
+	const { changes, outside } = locationChanges(position, locations, true, name, newName)
+	if (outside) return failure(t('Cannot rename {0}: it is declared outside this project, in a package or in generated code.', name))
+	for (const { filename, start, end, capital } of places) {
+		const text = capital ? `${newName.charAt(0).toUpperCase()}${newName.slice(1)}` : newName
+		const found = textEdits(position, filename, [{ start, end, text }])
+		if (!found) continue
+		const [edit] = found.edits
+		const edits = (changes[found.uri] ??= [])
+		if (!edits.some(({ range }) => range.start.line === edit!.range.start.line && range.start.character === edit!.range.start.character)) edits.push(edit!)
+	}
+	return changes
 }
 
 /** El archivo o la carpeta que hay que renombrar para que un componente se llame `newName`. */
@@ -545,6 +609,7 @@ export function rename(base: FeatureContext, position: Position, newName: string
 		const component = renameComponent(base, target.name, target.file, newName, capabilities)
 		return { edit: componentEdit(base, component), component }
 	}
+	if (target.kind !== 'symbol') return { edit: { changes: renameTemplateName(at, target, newName, placeAt(base, position, target)) } }
 	const pattern = at.fileName === base.component.virtualFilename ? definePropsPatternSpan(base.component.source, base.component.filename) : undefined
 	const name = identifierAt(target.starts[0]!)?.text
 	const changes = renameSymbol(at, target, name, newName, symbolChanges(at, target, name, newName, pattern))
@@ -571,7 +636,7 @@ const inComponent = (uri: string): boolean => uri.endsWith('.meeko')
  */
 export function scriptReferences(position: ProgramPosition, includeDeclaration: boolean): Location[] {
 	const target = targetAt(position)
-	const seen: UseOrigin = target.kind === 'component' || target.entry ? 'autoimport' : 'import'
+	const seen: UseOrigin = target.kind === 'component' || (target.kind === 'symbol' && target.entry) ? 'autoimport' : 'import'
 	return locationsOf(referencesOf(position, target, includeDeclaration).filter(({ uri, origin }) => inComponent(uri) || origin !== seen))
 }
 
@@ -586,6 +651,7 @@ export function scriptRename(position: ProgramPosition, newName: string, capabil
 		const component = renameComponent(position, target.name, target.file, newName, capabilities)
 		return { edit: componentEdit(position, component), component }
 	}
+	if (target.kind !== 'symbol') return { edit: { changes: renameTemplateName(position, target, newName) } }
 	const name = identifierAt(target.starts[0]!)?.text
 	const found = symbolChanges(position, target, name, newName)
 	if (!found || !(found.unseen || Object.keys(found.changes).some(inComponent))) return undefined
