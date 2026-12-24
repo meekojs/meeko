@@ -248,6 +248,26 @@ describe('a project inside another one', () => {
 			assert.deepEqual(client.texts(await referencesAt(client, 'app/pages/index.meeko', 'UserCard')), ['app/components/UserCard.meeko:', 'app/pages/index.meeko:UserCard'])
 		})
 	})
+
+	test('a layer with its own package.json is renamed together with the application that uses it, from either side', async () => {
+		const home = '<template><UserCard></UserCard>{greet()}</template>\n'
+		await withClient({ 'meeko.config.ts': 'export default { layers: ["layers/base"] }\n', 'app/pages/home.meeko': home, ...inside('layers/base', { 'package.json': '{}\n', ...sources }) }, async (client) => {
+			for (const [needle, newName] of renames) {
+				const name = needle.replace('()', '')
+				const renamed = client.apply(await renameAt(client, 'layers/base/app/pages/index.meeko', needle, newName))
+				assert.equal(renamed['app/pages/home.meeko'], home.replaceAll(name, newName), newName)
+				assert.equal(renamed['layers/base/app/pages/index.meeko'], page.replace(name, newName), newName)
+				assert.deepEqual(client.apply(await renameAt(client, 'app/pages/home.meeko', needle, newName)), renamed, newName)
+			}
+			assert.deepEqual(client.texts(await referencesAt(client, 'layers/base/app/pages/index.meeko', 'UserCard')), ['app/pages/home.meeko:UserCard', 'app/pages/home.meeko:UserCard', 'layers/base/app/components/UserCard.meeko:', 'layers/base/app/pages/index.meeko:UserCard'])
+		})
+	})
+
+	test('a component of a layer that the application replaces is renamed only in the layer', async () => {
+		await withClient({ 'meeko.config.ts': 'export default { layers: ["layers/base"] }\n', ...sources, ...inside('layers/base', { 'package.json': '{}\n', ...sources }) }, async (client) => {
+			assert.deepEqual(Object.keys(client.apply(await renameAt(client, 'layers/base/app/pages/index.meeko', 'UserCard', 'PersonCard'))), ['layers/base/app/components/PersonCard.meeko', 'layers/base/app/pages/index.meeko'])
+		})
+	})
 })
 
 test('a client that cannot rename files gets the reason instead of a partial edit', async () => {

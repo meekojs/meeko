@@ -1026,6 +1026,7 @@ export function startLanguageServer(connection: Connection): void {
 		documentProject,
 		projectOf: (filename) => (ignoredChange(filename, folders) || !projectCheckRoot(filename) ? undefined : workspace.projectFor(filename)),
 		projects: () => workspace.all(),
+		folders: () => folders,
 		capabilities: () => ({ renameFiles }),
 		log,
 	})

@@ -1,10 +1,10 @@
 import type { Connection, Location, Position, RenameFilesParams, RequestHandler, TextDocumentIdentifier, TextDocuments, TextEdit, WorkspaceEdit } from 'vscode-languageserver/node'
 
-import { statSync } from 'node:fs'
-import { extname } from 'node:path'
+import { existsSync, statSync } from 'node:fs'
+import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { TextDocument } from 'vscode-languageserver-textdocument'
-import { RequestType, ResponseError } from 'vscode-languageserver/node'
+import { LSPErrorCodes, RequestType, ResponseError } from 'vscode-languageserver/node'
 
 import type { FeatureContext, LocatedDocument } from './features'
 import type { FileMove, TextChange } from './file-rename'
@@ -14,7 +14,7 @@ import type { ProgramPosition, RenameCapabilities, RenameResult } from './rename
 import { fileMoveChanges, textEdits } from './file-rename'
 import { t } from './l10n'
 import { pathKey } from './project'
-import { prepareRename, references, rename, scriptReferences, scriptRename } from './rename'
+import { declarationAt, prepareRename, programPosition, references, rename, scriptReferences, scriptRename } from './rename'
 
 /** Un módulo abierto en el editor con cambios sin guardar, que el servidor no recibe de otra forma. */
 export interface UnsavedDocument {
@@ -62,6 +62,8 @@ export interface RenameHost {
 	readonly projectOf: (filename: string) => MeekoProject | undefined
 	/** Los proyectos ya abiertos. */
 	readonly projects: () => readonly MeekoProject[]
+	/** Las carpetas del workspace. */
+	readonly folders: () => readonly string[]
 	readonly capabilities: () => RenameCapabilities
 	readonly log: (message: string) => void
 }
@@ -76,7 +78,7 @@ export interface RenameHandlers {
 /** Un renombrado de componente ya enviado, para reconocerlo cuando el cliente anuncie su archivo. */
 interface IssuedRename {
 	readonly move: FileMove
-	/** Texto de cada `.meeko` con la edición aplicada, por URI. */
+	/** Texto de cada archivo con la edición aplicada. */
 	readonly expected: ReadonlyMap<string, string>
 }
 
@@ -106,13 +108,18 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 
 	/** Runs on a project whose open components and unsaved modules have the text of the editor. */
 	const run = async <T>(project: MeekoProject, params: object, action: (locate: RenameHost['locate']) => T | undefined): Promise<T | null> => {
+		const lent: string[] = []
 		try {
 			return (
 				(await project.withUnsaved(unsavedModules(params), () => {
 					// Another open component may still wait for its check to reach the project.
 					for (const document of documents.all()) {
 						const filename = host.documentPath(document.uri)
-						if (filename?.endsWith('.meeko') && host.documentProject(document.uri, filename) === project) project.setDocument(filename, document.getText())
+						if (!filename?.endsWith('.meeko')) continue
+						const own = host.documentProject(document.uri, filename) === project
+						if (!own && !project.includes(filename)) continue
+						project.setDocument(filename, document.getText())
+						if (!own) lent.push(filename)
 					}
 					return action((filename) => {
 						const located = host.locate(filename)
@@ -121,36 +128,92 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 					})
 				})) ?? null
 			)
-		} catch (error) {
-			// A refusal explains itself to the user; anything else is a failure of the server.
-			if (error instanceof ResponseError) throw error
-			host.log(`${project.root}: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`)
-			return null
+		} finally {
+			// A document only reaches its own project as it changes: here it would keep this text.
+			for (const filename of lent) project.closeDocument(filename)
 		}
 	}
 
-	const inComponent = async <T>(uri: string, params: object, action: (context: FeatureContext) => T | undefined): Promise<T | null> => {
+	/** What to answer when something fails that is not a refusal, which explains itself to the user. */
+	const onFailure =
+		<T>(answer: (message: string) => T) =>
+		(error: unknown): T => {
+			if (error instanceof ResponseError) throw error
+			host.log(error instanceof Error ? (error.stack ?? error.message) : String(error))
+			return answer(error instanceof Error ? error.message : String(error))
+		}
+	const nothing = onFailure(() => null)
+	/** For a rename, `null` means that there is nothing to change or, in a module, that TypeScript changes it all. */
+	const rejected = onFailure((message): never => {
+		throw new ResponseError(LSPErrorCodes.RequestFailed, t('Could not rename: {0}', message))
+	})
+
+	/** The applications of the workspace that use a project as a layer, which contain it: the outermost first. */
+	const applicationsOf = async ({ root }: MeekoProject): Promise<MeekoProject[]> => {
+		const found: MeekoProject[] = []
+		for (let folder = dirname(root); folder !== dirname(folder) && host.folders().some((item) => `${pathKey(folder)}/`.startsWith(`${pathKey(item)}/`)); folder = dirname(folder)) {
+			const project = existsSync(join(folder, 'package.json')) ? host.projectOf(join(folder, 'package.json')) : undefined
+			await project?.ready()
+			if (project?.sourceRoots().some((source) => pathKey(source) === pathKey(root))) found.unshift(project)
+		}
+		return found
+	}
+
+	/**
+	 * Runs on the outermost application where the position names the same as in its own project: a
+	 * layer does not know who uses it. It may name something else there, if the application has a
+	 * component with that name, or only there, if the application declares it.
+	 */
+	const runShared = async <T>(own: MeekoProject, params: object, positionIn: (project: MeekoProject, locate: RenameHost['locate']) => ProgramPosition | undefined, action: (project: MeekoProject, locate: RenameHost['locate']) => T | undefined): Promise<T | null> => {
+		const applications = await applicationsOf(own)
+		const declaration = applications.length ? await run(own, params, (locate) => declarationAt(positionIn(own, locate))) : null
+		for (const project of applications) {
+			const found = await run(project, params, (locate) => {
+				const named = declarationAt(positionIn(project, locate))
+				return named !== undefined && (declaration === null || named === declaration) ? { answer: action(project, locate) } : undefined
+			})
+			if (found) return found.answer ?? null
+		}
+		return run(own, params, (locate) => action(own, locate))
+	}
+
+	const inComponent = async <T>(uri: string, position: Position, params: object, action: (context: FeatureContext) => T | undefined): Promise<T | null> => {
 		const filename = host.documentPath(uri)
 		if (!documents.get(uri) || !filename?.endsWith('.meeko')) return null
-		const project = host.documentProject(uri, filename)
-		return run(project, params, (locate) => {
+		const contextIn = (project: MeekoProject, locate: RenameHost['locate']): FeatureContext | undefined => {
 			const document = documents.get(uri)
 			const component = document && project.component(filename)
-			return document && component ? action({ project, component, document, locate }) : undefined
-		})
+			return document && component && { project, component, document, locate }
+		}
+		return runShared(
+			host.documentProject(uri, filename),
+			params,
+			(project, locate) => {
+				const context = contextIn(project, locate)
+				return context && programPosition(context, position).at
+			},
+			(project, locate) => {
+				const context = contextIn(project, locate)
+				return context && action(context)
+			},
+		)
 	}
 
 	const inScript = async <T>(params: ScriptParams, action: (position: ProgramPosition) => T | undefined): Promise<T | null> => {
 		const filename = filePath(params.textDocument.uri)
-		const project = filename && /\.[cm]?tsx?$/.test(filename) ? host.projectOf(filename) : undefined
-		if (!filename || !project?.owns(filename)) return null
-		return run(project, params, (locate) => {
+		const own = filename && /\.[cm]?tsx?$/.test(filename) ? host.projectOf(filename) : undefined
+		if (!filename || !own?.owns(filename)) return null
+		const positionIn = (project: MeekoProject, locate: RenameHost['locate']): ProgramPosition | undefined => {
 			const document = locate(filename)?.document
 			if (!document) return undefined
 			project.includeModules((_, file) => pathKey(file) === pathKey(filename))
 			// Reading the program first: it tells how many characters the autoimports add.
 			project.service.getProgram()
-			return action({ project, locate, fileName: filename.replaceAll('\\', '/'), offset: document.offsetAt(params.position) + project.autoImportOffset(filename) })
+			return { project, locate, fileName: filename.replaceAll('\\', '/'), offset: document.offsetAt(params.position) + project.autoImportOffset(filename) }
+		}
+		return runShared(own, params, positionIn, (project, locate) => {
+			const position = positionIn(project, locate)
+			return position && action(position)
 		})
 	}
 
@@ -159,8 +222,8 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 			const { move, changes } = result.component
 			const expected = new Map<string, string>()
 			for (const [filename, list] of changes) {
-				const target = filename.endsWith('.meeko') ? textEdits({ locate }, filename, list) : undefined
-				if (target) expected.set(target.uri, TextDocument.applyEdits(locate(filename)!.document, target.edits))
+				const target = textEdits({ locate }, filename, list)
+				if (target) expected.set(filename, TextDocument.applyEdits(locate(filename)!.document, target.edits))
 			}
 			issued = { move, expected }
 		}
@@ -173,18 +236,17 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 	 * vscode.d.ts), and the rename provider applies its edit through the same bulk edit service,
 	 * whose rename operation runs the file participants. By then the text edits are applied and
 	 * nothing is left to change; the `.ts` ones may still be unsaved, so reading them from the disk
-	 * would edit them twice. A rename that the user discarded in the preview leaves the open
-	 * components as they were: a later move of the same file is then answered as any other.
+	 * would edit them twice. A rename that failed or was discarded in the preview changed no file: a
+	 * later move is then answered as any other.
 	 */
-	const alreadyApplied = (moves: readonly FileMove[]): boolean => {
+	const alreadyApplied = (moves: readonly FileMove[], params: object): boolean => {
 		const last = issued
 		if (!last || moves.length !== 1 || pathKey(moves[0]!.from) !== pathKey(last.move.from) || pathKey(moves[0]!.to) !== pathKey(last.move.to)) return false
 		issued = undefined
-		const open = [...last.expected].flatMap(([uri, text]) => {
-			const document = documents.get(uri)
-			return document ? [document.getText() === text] : []
-		})
-		return !open.length || open.includes(true)
+		const unsaved = new Map(unsavedModules(params).map(({ filename, text }) => [pathKey(filename), text]))
+		if ([...last.expected].some(([filename, text]) => (unsaved.get(pathKey(filename)) ?? host.locate(filename)?.document.getText()) === text)) return true
+		// The editor opens the components that it edits. Only a client that sends its unsaved modules lets the server see the other files.
+		return !('documents' in params) && ![...last.expected.keys()].some((filename) => filename.endsWith('.meeko'))
 	}
 
 	const willRename: RequestHandler<RenameFilesParams, WorkspaceEdit | null, never> = async (params) => {
@@ -194,8 +256,10 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 			if (!from || !to || !(/^\.(?:meeko|[cm]?[jt]s)$/.test(extname(from)) || statSync(from, { throwIfNoEntry: false })?.isDirectory())) return []
 			return [{ from: from.replace(/[\\/]$/, ''), to: to.replace(/[\\/]$/, '') }]
 		})
-		if (!moves.length || alreadyApplied(moves)) return null
-		const projects = new Set([...moves.flatMap(({ from }) => host.projectOf(from) ?? []), ...host.projects()])
+		if (!moves.length || alreadyApplied(moves, params)) return null
+		const owners = moves.flatMap(({ from }) => host.projectOf(from) ?? [])
+		// An application knows more about its layer than the layer itself: its edits go first.
+		const projects = new Set([...(await Promise.all(owners.map(applicationsOf))).flat(), ...owners, ...host.projects()])
 		const changes: Record<string, TextEdit[]> = {}
 		for (const project of projects) {
 			await run(project, params, (locate) => {
@@ -205,17 +269,17 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 					const target = textEdits({ locate }, filename, list as readonly TextChange[])
 					if (target) changes[target.uri] ??= target.edits
 				}
-			})
+			}).catch(nothing)
 		}
 		return Object.keys(changes).length ? { changes } : null
 	}
 	connection.workspace.onWillRenameFiles(willRename)
-	connection.onRequest(ScriptReferencesRequest, (params) => inScript(params, (position) => scriptReferences(position, params.context.includeDeclaration)))
-	connection.onRequest(ScriptRenameRequest, (params) => inScript(params, (position) => issue(scriptRename(position, params.newName, host.capabilities()), position.locate)))
+	connection.onRequest(ScriptReferencesRequest, (params) => inScript(params, (position) => scriptReferences(position, params.context.includeDeclaration)).catch(nothing))
+	connection.onRequest(ScriptRenameRequest, (params) => inScript(params, (position) => issue(scriptRename(position, params.newName, host.capabilities()), position.locate)).catch(rejected))
 
 	return {
-		references: (uri, position, includeDeclaration, params) => inComponent(uri, params, (context) => references(context, position, includeDeclaration)),
-		prepareRename: (uri, position) => inComponent(uri, {}, (context) => prepareRename(context, position, host.capabilities())),
-		rename: (uri, position, newName, params) => inComponent(uri, params, (context) => issue(rename(context, position, newName, host.capabilities()), context.locate)),
+		references: (uri, position, includeDeclaration, params) => inComponent(uri, position, params, (context) => references(context, position, includeDeclaration)).catch(nothing),
+		prepareRename: (uri, position) => inComponent(uri, position, {}, (context) => prepareRename(context, position, host.capabilities())).catch(nothing),
+		rename: (uri, position, newName, params) => inComponent(uri, position, params, (context) => issue(rename(context, position, newName, host.capabilities()), context.locate)).catch(rejected),
 	}
 }
