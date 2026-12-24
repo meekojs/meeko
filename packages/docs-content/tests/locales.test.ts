@@ -10,6 +10,7 @@ import type { SourceEntry } from '../src/sources/discover'
 
 import { splitLlmsFull } from '../src/agent-docs'
 import { catalogEntry } from '../src/content/catalog'
+import { readCoreVersion } from '../src/content/core-code'
 import { originalFile, readTranslation, stampTranslation, taxonomyPath, translationFile } from '../src/content/i18n'
 import { renderSource } from '../src/content/markdown'
 import { gitFileExists, pageLocale, withSourceOverlay } from '../src/content/repository'
@@ -149,9 +150,11 @@ test('the English render prefixes its links, marks each page and keeps Spanish a
 	assert.match(reference.payload.written.body, /<h2 id="related">/)
 	assert.match(reference.payload.written.body, /class="type-block"/)
 	assert.equal(reference.payload.written.editPath, 'docs/en/reference/reactivity/signal.md')
-	const home = at<{ head: { title: string }; i18n: unknown }>('/')
+	const home = at<{ command: string; version: string; head: { title: string }; i18n: unknown }>('/')
 	assert.equal(home.translation, null)
 	assert.match(home.payload.head.title, /Build web apps with TypeScript and \.meeko components/)
+	assert.equal(home.payload.command, 'npm create meeko@latest my-app')
+	assert.equal(home.payload.version, readCoreVersion(), 'the version of the home page follows the package')
 	assert.match(at<{ text: string }>('/llms.txt').payload.text, /\(https:\/\/meekojs\.com\/en\/docs\/doctor\)/)
 	const readable = splitLlmsFull(at<{ text: string }>('/llms-full.txt').payload.text)
 	const unreadable = pages.filter(({ path }) => path.startsWith('/docs') && !readable.has(`/en${path}`)).map(({ path }) => path)
