@@ -87,6 +87,8 @@ export interface VirtualComponent {
 	readonly serverExports?: readonly SourceSpan[]
 	/** Etiquetas de componente (`<AppButton>`) de la plantilla, para hover, definición y completado. */
 	readonly componentTags?: readonly ComponentTag[]
+	/** Inicio de cada nombre de componente escrito como texto en `is` (`UserCard` en `is="'UserCard'"`). */
+	readonly componentLiterals?: ReadonlyArray<{ readonly name: string; readonly start: number }>
 	/** Tramo fuente del nombre de evento de cada `on:evento` sobre un componente (`save` en `on:save`). */
 	readonly componentEvents?: ReadonlyArray<{ readonly start: number; readonly end: number }>
 	/** Tramo fuente del nombre de cada `model:nombre` sobre un componente (`open` en `model:open`). */
@@ -482,6 +484,7 @@ export function createVirtualComponent(source: string, filename: string, options
 	const builtinChecks = new Map<string, string>()
 	code += 'function __meeko_template() {\n'
 	const componentTags: ComponentTag[] = []
+	const componentLiterals: Array<{ name: string; start: number }> = []
 	const componentEvents: Array<{ start: number; end: number }> = []
 	const componentModels: Array<{ start: number; end: number }> = []
 	const snippetTags: SnippetTag[] = []
@@ -616,8 +619,10 @@ export function createVirtualComponent(source: string, filename: string, options
 		const rest: IsLeaf[] = []
 		for (const leaf of leaves) {
 			if (leaf.literal === undefined) continue
-			if (isComponentName(leaf.literal)) names.set(leaf.literal, [...(names.get(leaf.literal) ?? []), leaf])
-			else rest.push(leaf)
+			if (isComponentName(leaf.literal)) {
+				names.set(leaf.literal, [...(names.get(leaf.literal) ?? []), leaf])
+				componentLiterals.push({ name: leaf.literal, start: referenceStart + leaf.offset + 1 })
+			} else rest.push(leaf)
 		}
 		const tags = [...new Set(rest.map((leaf) => leaf.literal!))]
 		const elementChildren = (node.childNodes ?? []).filter((child) => child.tagName !== 'snippet')
@@ -1216,6 +1221,7 @@ export function createVirtualComponent(source: string, filename: string, options
 		...finishVirtual(filename, virtualFilenameOf(filename), source, code, spans, resolved, target, serverExports),
 		...(serverExports.length ? { serverExports } : {}),
 		componentTags: componentTags.map((tag) => (!tag.builtin && files.has(tag.name) ? { ...tag, file: files.get(tag.name)! } : tag)),
+		componentLiterals,
 		componentEvents,
 		componentModels,
 		snippetTags,

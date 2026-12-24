@@ -7,7 +7,8 @@ import type { LanguageProject } from './language-server-workspace.ts'
 
 import { componentSummary } from '../src/language-server/components.ts'
 import { componentDiagnostics } from '../src/language-server/diagnostics.ts'
-import { componentTagMembers, directiveNameCompletion, hover, prepareRename, rename } from '../src/language-server/features.ts'
+import { componentTagMembers, directiveNameCompletion, hover } from '../src/language-server/features.ts'
+import { prepareRename, rename } from '../src/language-server/rename.ts'
 import { languageProject } from './language-server-workspace.ts'
 
 /** Defaults in the destructuring, a renamed prop and a rest view. */
@@ -121,10 +122,10 @@ describe('language server: destructured defineProps', () => {
 
 	test('renaming a destructured name keeps the prop and renames its uses in script and template', async () => {
 		const context = await workspace.open('AppTag.meeko')
-		const prepared = prepareRename(context, context.at('label.toUpperCase', 1))
+		const prepared = prepareRename(context, context.at('label.toUpperCase', 1), { renameFiles: true })
 		assert.ok(prepared)
 		assert.equal(prepared.placeholder, 'label')
-		const edit = rename(context, context.at('{label}', 2), 'text')
+		const edit = rename(context, context.at('{label}', 2), 'text', { renameFiles: true })?.edit
 		const changes = Object.values(edit?.changes ?? {}).flat()
 		const applied = changes
 			.map((change) => ({ start: context.document.offsetAt(change.range.start), end: context.document.offsetAt(change.range.end), text: change.newText }))
@@ -136,7 +137,7 @@ describe('language server: destructured defineProps', () => {
 		// The prop keeps its name in the type.
 		assert.match(applied, /\n {2}label: string;\n/)
 		// A renamed prop renames only its local name.
-		const renamed = rename(context, context.at('className"', 1), 'classes')
+		const renamed = rename(context, context.at('className"', 1), 'classes', { renameFiles: true })?.edit
 		const ranges = Object.values(renamed?.changes ?? {})
 			.flat()
 			.map((change) => [context.document.getText(change.range), change.newText])

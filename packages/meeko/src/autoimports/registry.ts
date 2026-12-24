@@ -348,7 +348,8 @@ export interface DiscoveredComponent {
 	readonly conflictsWith?: ComponentConflict
 }
 
-interface ComponentDirectory {
+/** Una carpeta de componentes con las reglas que dan nombre a sus archivos. */
+export interface ComponentDirectory {
 	readonly dir: string
 	readonly prefix: string
 	readonly pathPrefix: boolean
@@ -357,6 +358,11 @@ interface ComponentDirectory {
 	readonly priority: number
 	readonly exclude?: readonly string[]
 	readonly rename?: Readonly<Record<string, string>>
+}
+
+/** What a folder or a file gives to the name of a component: `user-card` is `UserCard`. */
+export function componentNamePart(segment: string): string {
+	return segment.replace(/(^|[-_])(\w)/g, (_, _dash: string, letter: string) => letter.toUpperCase())
 }
 
 /**
@@ -371,7 +377,7 @@ function componentName(file: string, directory: ComponentDirectory): { readonly 
 	const renamed = directory.rename?.[relativeName]
 	if (renamed !== undefined) return { name: renamed }
 	const parts = relativeName.split('/')
-	const pascal = (list: readonly string[]): string => directory.prefix + list.map((part) => part.replace(/(^|[-_])(\w)/g, (_, _dash: string, letter: string) => letter.toUpperCase())).join('')
+	const pascal = (list: readonly string[]): string => directory.prefix + list.map(componentNamePart).join('')
 	const collapses = directory.pathPrefix && parts.length > 1 && /^[iI]ndex$/.test(parts.at(-1)!)
 	const name = pascal(directory.pathPrefix ? (collapses ? parts.slice(0, -1) : parts) : [parts.at(-1)!])
 	if (!/^[A-Z][A-Za-z0-9]*$/.test(name)) throw new Error(`Nombre de componente no válido ${name}: ${file}`)
@@ -438,30 +444,48 @@ async function collectComponents(directories: readonly ComponentDirectory[]): Pr
 	return catalog(files)
 }
 
-function collectComponentsSync(directories: readonly ComponentDirectory[]): readonly DiscoveredComponent[] {
+/**
+ * Los componentes de unas carpetas. Con `moved` (ruta actual → ruta nueva de cada archivo), los que
+ * habría después de mover esos archivos, sin tocarlos: el editor sabe así cómo se llamará cada uno.
+ */
+export function collectComponentsSync(directories: readonly ComponentDirectory[], moved: ReadonlyMap<string, string> = new Map()): readonly DiscoveredComponent[] {
 	const files: { directory: ComponentDirectory; file: string; identity: string }[] = []
 	for (const directory of directories) {
 		if (directory.sourceRoot && existsSync(directory.dir)) {
 			const path = relative(realpathSync(directory.sourceRoot), realpathSync(directory.dir))
 			if (path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)) throw new Error(`Directorio de componentes fuera de su fuente: ${directory.dir}`)
 		}
-		for (const file of filesInSync(directory.dir)) if (file.endsWith('.meeko') && !componentExcluded(file, directory)) files.push({ directory, file, identity: physicalIdentity(realpathSync(file)) })
+		const add = (file: string, identity: string): void => {
+			if (file.endsWith('.meeko') && !componentExcluded(file, directory)) files.push({ directory, file, identity: physicalIdentity(identity) })
+		}
+		for (const file of filesInSync(directory.dir)) if (!moved.has(file)) add(file, realpathSync(file))
+		for (const file of moved.values()) if (file.startsWith(`${directory.dir}${sep}`)) add(file, file)
 	}
 	return catalog(files)
 }
 
-/** Discover configured, layered and module-provided `.meeko` components. */
-export async function discoverComponents(root: string): Promise<readonly DiscoveredComponent[]> {
+/** The component folders of a project, its layers and its modules. */
+export async function discoverComponentDirectories(root: string): Promise<readonly ComponentDirectory[]> {
 	const config = await loadMeekoConfig(root)
 	const sources = await resolveConfigSources(root, config)
 	const modules = await resolveMeekoModules(root, config)
-	return collectComponents(componentDirectoriesForSources(sources, config, modules.componentsDirs))
+	return componentDirectoriesForSources(sources, config, modules.componentsDirs)
+}
+
+/** Static counterpart for an untrusted editor workspace; does not execute modules. */
+export function discoverComponentDirectoriesSync(root: string): readonly ComponentDirectory[] {
+	const config = readMeekoConfigSync(root)
+	return componentDirectoriesForSources(staticComponentSources(root, config), config)
+}
+
+/** Discover configured, layered and module-provided `.meeko` components. */
+export async function discoverComponents(root: string): Promise<readonly DiscoveredComponent[]> {
+	return collectComponents(await discoverComponentDirectories(root))
 }
 
 /** Static counterpart for an untrusted editor workspace; does not execute modules. */
 export function discoverComponentsSync(root: string): readonly DiscoveredComponent[] {
-	const config = readMeekoConfigSync(root)
-	return collectComponentsSync(componentDirectoriesForSources(staticComponentSources(root, config), config))
+	return collectComponentsSync(discoverComponentDirectoriesSync(root))
 }
 
 function staticComponentSources(root: string, config: MeekoConfig): readonly { root: string; name: string }[] {
@@ -489,9 +513,10 @@ function addComponentImports(result: AutoImport[], components: readonly Discover
 /**
  * Construye el registro a partir de exports sintácticos, sin ejecutar módulos de la aplicación. La
  * configuración sí se ejecuta, con sus módulos: sus carpetas de componentes y autoimports y sus
- * entradas de `addAutoImports` forman parte del registro.
+ * entradas de `addAutoImports` forman parte del registro. `unsaved` da el texto de un módulo abierto
+ * con cambios sin guardar.
  */
-export async function discoverAutoImports(root: string): Promise<AutoImport[]> {
+export async function discoverAutoImports(root: string, unsaved?: (file: string) => string | undefined): Promise<AutoImport[]> {
 	const result: AutoImport[] = builtins(root)
 	const config = await loadMeekoConfig(root)
 	const sources = await resolveConfigSources(root, config)
@@ -500,13 +525,13 @@ export async function discoverAutoImports(root: string): Promise<AutoImport[]> {
 	for (const source of sources) {
 		for (const directory of autoImportDirectories(config.imports)) {
 			for (const file of await filesIn(join(source.root, directory))) {
-				if (extname(file) !== '.meeko') addFileImports(result, source.root, directory, file, await readFile(file, 'utf8'))
+				if (extname(file) !== '.meeko') addFileImports(result, source.root, directory, file, unsaved?.(file) ?? (await readFile(file, 'utf8')))
 			}
 		}
 	}
 	for (const { dir, scope } of modules.autoImportsDirs) {
 		for (const file of await filesIn(dir)) {
-			if (extname(file) !== '.meeko') addFileImports(result, dir, '', file, await readFile(file, 'utf8'), { scope })
+			if (extname(file) !== '.meeko') addFileImports(result, dir, '', file, unsaved?.(file) ?? (await readFile(file, 'utf8')), { scope })
 		}
 	}
 	for (const entry of modules.autoImports) {
@@ -529,7 +554,7 @@ export async function discoverAutoImports(root: string): Promise<AutoImport[]> {
  * configuration: `layers`, `extends` and the layer folders listed in `modules` take part, the
  * modules do not.
  */
-export function discoverAutoImportsSync(root: string): AutoImport[] {
+export function discoverAutoImportsSync(root: string, unsaved?: (file: string) => string | undefined): AutoImport[] {
 	const result = builtins(root)
 	const config = readMeekoConfigSync(root)
 	addComponentImports(result, collectComponentsSync(componentDirectoriesForSources(staticComponentSources(root, config), config)))
@@ -543,7 +568,7 @@ export function discoverAutoImportsSync(root: string): AutoImport[] {
 	for (const sourceRoot of sourceRoots) {
 		for (const directory of autoImportDirectories(config.imports)) {
 			for (const file of filesInSync(join(sourceRoot, directory))) {
-				if (extname(file) !== '.meeko') addFileImports(result, sourceRoot, directory, file, readFileSync(file, 'utf8'))
+				if (extname(file) !== '.meeko') addFileImports(result, sourceRoot, directory, file, unsaved?.(file) ?? readFileSync(file, 'utf8'))
 			}
 		}
 	}

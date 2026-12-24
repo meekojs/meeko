@@ -24,12 +24,13 @@ import { collectCssVariableProject, cssVariableReferences, prepareCssVariableRen
 import { cssVariableCompletion, cssVariableDefinition, cssVariableHover, cssVariableTokenAt, isCssVariableCompletionData, resolveCssVariableCompletion } from './css-variables'
 import { componentDiagnostics, contractRange, frameworkContractRoot, projectCheckRoot, tokenEnd } from './diagnostics'
 import { colorPresentations, cssCompletion, cssHover, documentColors, htmlCompletion, htmlHover, linkedEditingRanges, specialTemplateHover, styleDiagnostics, tagCompletion } from './embedded'
-import { codeActions, completionList, componentNameCompletion, componentTagMembers, definition, directiveNameCompletion, documentSymbols, foldingRanges, formatting, hover, prepareRename, references, rename, resolveCompletion, semanticTokens, semanticTokensEdits, semanticTokensInRange, semanticTokensLegend, shadowedTagsOf, signatureHelp } from './features'
+import { codeActions, completionList, componentNameCompletion, componentTagMembers, definition, directiveNameCompletion, documentSymbols, foldingRanges, formatting, hover, resolveCompletion, semanticTokens, semanticTokensEdits, semanticTokensInRange, semanticTokensLegend, shadowedTagsOf, signatureHelp } from './features'
 import { setLocale, t } from './l10n'
 import { codeLenses } from './lenses'
 import { documentLinks, inlayHints, linkRouteCompletion, workspaceSymbols } from './nav'
 import { MeekoProject, MeekoWorkspace, pathKey, staticClassProviders } from './project'
 import { cleanupActions, createComponentActions, doubleBraceActions, listItemActions, nativeFormActions, propsReadActions } from './quick-fixes'
+import { renameHandlers } from './rename-requests'
 import { teleportCompletion, teleportHover } from './teleport'
 import { executionZones } from './zones'
 
@@ -252,6 +253,7 @@ export function startLanguageServer(connection: Connection): void {
 	let warmupFiles: readonly string[] = []
 	let deleteFiles = false
 	let createFiles = false
+	let renameFiles = false
 	let versionedEdits = false
 	/** The client reads `editRange` and `data` from `itemDefaults` of a completion list (LSP 3.17). */
 	let completionDefaults = false
@@ -588,6 +590,7 @@ export function startLanguageServer(connection: Connection): void {
 		versionedEdits = workspaceEdit?.documentChanges === true
 		deleteFiles = workspaceEdit?.documentChanges === true && (workspaceEdit.resourceOperations ?? []).includes('delete')
 		createFiles = workspaceEdit?.documentChanges === true && (workspaceEdit.resourceOperations ?? []).includes('create')
+		renameFiles = workspaceEdit?.documentChanges === true && (workspaceEdit.resourceOperations ?? []).includes('rename')
 		formatFallback = formatSettingsOf(options.format) ?? {}
 		classesFallback = options.classes ?? {}
 		variablesFallback = options.cssVariables ?? {}
@@ -985,26 +988,36 @@ export function startLanguageServer(connection: Connection): void {
 		const document = documents.get(textDocument.uri)
 		return document ? colorPresentations(document, color, range) : []
 	})
-	connection.onReferences(async ({ textDocument, position, context: options }) => {
+	const renames = renameHandlers({
+		documents,
+		locate,
+		documentPath,
+		documentProject,
+		capabilities: () => ({ renameFiles }),
+		log,
+	})
+	connection.onReferences(async (params) => {
+		const { textDocument, position, context: options } = params
 		if ((await variableSettingsFor(textDocument.uri)).references !== false) {
 			const variable = variableProjectOf(textDocument.uri, position)
 			if (variable) return cssVariableReferences(variable.project, variable.document, position, options.includeDeclaration) ?? null
 		}
-		return withContext(textDocument.uri, (context) => references(context, position, options.includeDeclaration))
+		return renames.references(textDocument.uri, position, options.includeDeclaration, params)
 	})
 	connection.onPrepareRename(async ({ textDocument, position }) => {
 		if ((await variableSettingsFor(textDocument.uri)).rename !== false) {
 			const variable = variableProjectOf(textDocument.uri, position)
 			if (variable) return prepareCssVariableRename(variable.project, variable.document, position) ?? null
 		}
-		return withContext(textDocument.uri, (context) => prepareRename(context, position))
+		return renames.prepareRename(textDocument.uri, position)
 	})
-	connection.onRenameRequest(async ({ textDocument, position, newName }) => {
+	connection.onRenameRequest(async (params) => {
+		const { textDocument, position, newName } = params
 		if ((await variableSettingsFor(textDocument.uri)).rename !== false) {
 			const variable = variableProjectOf(textDocument.uri, position)
 			if (variable) return renameCssVariable(variable.project, variable.document, position, newName, versionedEdits) ?? null
 		}
-		return withContext(textDocument.uri, (context) => rename(context, position, newName))
+		return renames.rename(textDocument.uri, position, newName, params)
 	})
 	connection.onSignatureHelp(({ textDocument, position }) => withContext(textDocument.uri, (context) => signatureHelp(context, position)))
 	connection.onDocumentSymbol(({ textDocument }) => withContext(textDocument.uri, (context) => documentSymbols(context)))

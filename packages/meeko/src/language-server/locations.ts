@@ -20,13 +20,15 @@ export function toRange(document: TextDocument, start: number, end: number): Ran
 }
 
 /** Ubicación LSP de un tramo de TypeScript, ya sea de un componente virtual o de un archivo real. */
-export function locationOf(context: FeatureContext, fileName: string, span: ts.TextSpan): Location | undefined {
+export function locationOf(context: Pick<FeatureContext, 'locate' | 'project'>, fileName: string, span: ts.TextSpan): Location | undefined {
 	const virtual = context.project.virtualEntry(fileName)
 	if (virtual) {
 		const range = sourceRange(virtual, span.start, span.length)
 		const target = range && context.locate(virtual.filename)
 		return range && target ? { uri: target.uri, range: toRange(target.document, range[0], range[1]) } : undefined
 	}
-	const target = context.locate(fileName)
-	return target ? { uri: target.uri, range: toRange(target.document, span.start, span.start + span.length) } : undefined
+	// The program has the module with its autoimports written before the text of the file.
+	const start = span.start - context.project.autoImportOffset(fileName)
+	const target = start < 0 ? undefined : context.locate(fileName)
+	return target ? { uri: target.uri, range: toRange(target.document, start, start + span.length) } : undefined
 }
