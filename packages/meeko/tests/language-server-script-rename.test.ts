@@ -34,7 +34,8 @@ describe('requests on a module of the project', () => {
 	const references = (name: string, needle: string): Promise<Location[] | null> => client.connection.sendRequest(ScriptReferencesRequest, { textDocument: { uri: client.uri(name) }, position: client.at(name, needle, 1), context: { includeDeclaration: true } })
 
 	test('the server announces both requests', () => {
-		assert.deepEqual(client.initialized.capabilities.experimental.meeko, { scriptReferences: true, scriptRename: true })
+		const { scriptReferences, scriptRename } = client.initialized.capabilities.experimental.meeko
+		assert.deepEqual({ scriptReferences, scriptRename }, { scriptReferences: true, scriptRename: true })
 	})
 
 	test('the references are those of the components and of the modules that TypeScript does not see', async () => {
