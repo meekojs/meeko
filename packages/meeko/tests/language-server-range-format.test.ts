@@ -38,6 +38,65 @@ const rearranged: Record<string, string> = {
 	'script statements and styles': '<script lang="ts">\nconst a = 1, b = [1,2,\n3]\n;[1].map(String)\nconst long = String(a) && String(b[0]) && String(b[1]) && String(b[2]) && String(a + 1) && true\n</script>\n<template><p>{long}</p></template>\n<style scoped>\np{margin:.5em 1.50em}\na,\nb{ color : blue }\n</style>\n',
 }
 
+/** Files indented unlike the formatter (tabs, no level inside a section): `selected` becomes `expected` and nothing else moves. */
+const indented: Array<{ name: string; source: string; selected: string; expected: string }> = [
+	{
+		name: 'one level more in the whole template',
+		source: '<template>\n\t\t<main>\n\t\t\t<p>a</p>\n<ul   id="x">\n<li>b</li>\n</ul>\n\t\t</main>\n</template>\n',
+		selected: '<ul   id="x">\n<li>b</li>\n</ul>\n',
+		expected: '\t\t\t<ul id="x">\n\t\t\t\t<li>b</li>\n\t\t\t</ul>\n',
+	},
+	{
+		name: 'a root element, by its siblings',
+		source: '<template>\n\t\t<h1>a</h1>\n<p   id="x">b</p>\n</template>\n',
+		selected: '<p   id="x">b</p>\n',
+		expected: '\t\t<p id="x">b</p>\n',
+	},
+	{
+		name: 'spaces instead of tabs',
+		source: '<script lang="ts">\nconst one = () => {\n    return 1;\n};\nconst two = () => { if (one()) { return 2 } };\n</script>\n<template>\n    <p>{one()}{two()}</p>\n</template>\n',
+		selected: 'const two = () => { if (one()) { return 2 } };\n',
+		expected: 'const two = () => {\n    if (one()) {\n        return 2;\n    }\n};\n',
+	},
+	{
+		name: 'spaces instead of tabs, with documentation comments',
+		source: '<script lang="ts">\n/**\n * One.\n * Two.\n */\nconst one = () => {\n    const a = 1;\nreturn   a\n};\n</script>\n<template>\n<p>{one()}</p>\n</template>\n',
+		selected: 'return   a\n',
+		expected: '    return a;\n',
+	},
+	{
+		name: 'a section with its own base',
+		source: '<script lang="ts">\n  const a = 1;\n  /**\n   * b\n   */\nconst b   = [a]\n</script>\n<template>\n<p>{b}</p>\n</template>\n<style scoped>\n    p {\n        color: red;\n    }\n</style>\n',
+		selected: 'const b   = [a]\n',
+		expected: '  const b = [a];\n',
+	},
+	{
+		name: 'around what keeps its spaces',
+		source: '<script lang="ts">\nconst a = 1;\n</script>\n<template>\n\t\t<main>\n\t\t\t<p>a</p>\n<pre   id="x">\n one\n   two\n</pre>\n<!-- c\n   d -->\n<p title="one\n  two"   id="y">{`k\n   l`}{   a}</p>\n\t\t</main>\n</template>\n',
+		selected: '<pre   id="x">\n one\n   two\n</pre>\n<!-- c\n   d -->\n<p title="one\n  two"   id="y">{`k\n   l`}{   a}</p>\n',
+		expected: '\t\t\t<pre id="x">\n one\n   two\n</pre>\n\t\t\t<!-- c\n   d -->\n\t\t\t<p\n\t\t\t\ttitle="one\n  two"\n\t\t\t\tid="y"\n\t\t\t\t>{\n\t\t\t\t\t`k\n   l`\n\t\t\t\t}{a}</p\n\t\t\t>\n',
+	},
+	{
+		name: 'around what the formatter ignores',
+		source: '<template>\n\t\t<main>\n\t\t\t<p>a</p>\n<!-- prettier-ignore -->\n<ul   id="x">\n     <li>b</li>\n</ul>\n<p   id="y">c</p>\n\t\t</main>\n</template>\n<style scoped>\n  .a {\n    color: red;\n  }\n/* prettier-ignore */\n.b   { color:   red;\n       top: 0 }\n.c{ color: red }\n</style>\n',
+		selected: '/* prettier-ignore */\n.b   { color:   red;\n       top: 0 }\n.c{ color: red }\n',
+		expected: '  /* prettier-ignore */\n  .b   { color:   red;\n       top: 0 }\n  .c {\n    color: red;\n  }\n',
+	},
+	{
+		name: 'around a block comment and a template string',
+		source: '<script lang="ts">\n  const a = 1;\nconst b   = `x\n y ${a}\n   z`\n/* one\n     two */\nconst c   = [b]\n  const d = 2;\n</script>\n<template>\n\t<p>{c}{d}</p>\n</template>\n',
+		selected: 'const b   = `x\n y ${a}\n   z`\n/* one\n     two */\nconst c   = [b]\n',
+		expected: '  const b = `x\n y ${a}\n   z`;\n  /* one\n     two */\n  const c = [b];\n',
+	},
+]
+
+/** Texts that the formatter quotes in another way, with the backslashes and references that it needs. */
+const requoted: ReadonlyArray<readonly [source: string, expected: string]> = [
+	[`const b   = 'it\\'s'`, `const b = "it's";`],
+	[`const b   = "say \\"hi\\""`, `const b = 'say "hi"';`],
+	[`const b   = 'a\\\\\\'b'`, `const b = "a\\\\'b";`],
+]
+
 /** The characters a formatter has to keep: all but spaces, punctuation it adds or removes and number zeros. */
 const kept = (text: string): string =>
 	[
@@ -113,6 +172,57 @@ describe('language server: range formatting', () => {
 		const formatted = 'run()\n;[1].map(String)\n'
 		assert.equal(partly(source, formatted, 0, 1), source)
 		assert.equal(partly(source, formatted, 0, 2), formatted)
+	})
+
+	for (const { name, source, selected, expected } of indented) {
+		test(`the formatted lines keep the indentation around them: ${name}`, async () => {
+			const page = await workspace.open('Page.meeko', source)
+			const first = source.slice(0, source.indexOf(selected)).split('\n').length - 1
+			const edits = await rangeFormatting(page, lines(first, first + selected.split('\n').length - 1), { tabSize: 4, insertSpaces: false }, {}, bundled)
+			assert.equal(
+				apply(source, edits),
+				source.replace(selected, () => expected),
+			)
+		})
+	}
+
+	for (const [name, neighbor] of [
+		['with another indentation', '     <li>b'],
+		['without indentation', '<li>b'],
+	] as const) {
+		test(`in a file indented like the formatter, a neighbor out of place does not count: ${name}`, () => {
+			const formatted = '<template>\n\t<ul>\n\t\t<li>a</li>\n\t</ul>\n\t<ol>\n\t\t<li>b</li>\n\t\t<li id="c">c</li>\n\t</ol>\n</template>\n'
+			const source = formatted.replace('\t\t<li>b', neighbor).replace('\t\t<li id', '<li   id')
+			assert.equal(partly(source, formatted, 6, 7), source.replace('<li   id', '\t\t<li id'))
+		})
+	}
+
+	test('without other nested lines, a level is the one of the editor', async () => {
+		const source = '<script lang="ts">\n  const a = () => { if (a) { return } };\n  const b = 1;\n</script>\n<template>\n<p>{b}</p>\n</template>\n'
+		// The project's Prettier configuration wins over the options of the editor, which come from the file.
+		const formatted = apply(source, await formatting(await workspace.open('Page.meeko', source), { tabSize: 4, insertSpaces: false }, {}, bundled))
+		const edits = editsWithin(TextDocument.create('file:///x', 'meeko', 1, source), formatted, lines(1, 2), '  ')
+		assert.equal(apply(source, edits), source.replace('{ if (a) { return } };', '{\n    if (a) {\n      return;\n    }\n  };'))
+	})
+
+	test('lines without the indentation of their level are not a way to indent', () => {
+		const formatted = '<template>\n<ul>\n\t<li>\n\t\t<b>a</b>\n\t\t<i id="b">b</i>\n\t</li>\n</ul>\n</template>\n'
+		const source = formatted.replaceAll('\t', '').replace('<i id', '<i   id')
+		assert.equal(partly(source, formatted, 4, 5), source.replace('<i   id', '\t\t<i id'))
+	})
+
+	for (const [source, expected] of requoted) {
+		test(`a string with other quotes is formatted in a selection: ${source}`, async () => {
+			const file = (statement: string): string => messy.replace("const second   = 'b'", statement).replace('{second}', '')
+			const page = await workspace.open('Page.meeko', file(source))
+			assert.equal(apply(file(source), await rangeFormatting(page, lines(2, 3), options, {}, bundled)), file(expected))
+		})
+	}
+
+	test('an attribute with other quotes is formatted in a selection', async () => {
+		const source = messy.replace('title="x"', 'title="a &quot;b&quot;"')
+		const page = await workspace.open('Page.meeko', source)
+		assert.equal(apply(source, await rangeFormatting(page, lines(5, 6), options, {}, bundled)), source.replace('<p   title="a &quot;b&quot;">', '<p title=\'a "b"\'>'))
 	})
 
 	test('a file that does not compile has no edits', async () => {
