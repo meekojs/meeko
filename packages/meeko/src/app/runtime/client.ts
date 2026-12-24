@@ -16,7 +16,7 @@ import type { Component, DomScope } from './renderer'
 import type { ErrorPageRecord, NamedLayoutRecord, NavigationContext, Navigator, RouteMatch, RouteRecord, UnmatchedNavigationContext } from './router'
 
 import { markingObserver } from '../../core/error-observer'
-import { batch, finishWithCleanup, runDry, signal, untrack } from '../../core/reactivity'
+import { batch, finishWithCleanup, provide, runDry, signal, untrack } from '../../core/reactivity'
 import { AUTH_STATE_KEY } from '../../shared/auth'
 import { ClientError } from '../../shared/clients'
 import { errorTitleEntry, routeHeadInput } from '../../shared/head'
@@ -33,7 +33,7 @@ import { documentHtmlRecovery } from './client-document-html'
 import { readPayload } from './client-payload'
 import { createAppErrorChannel, provideAppErrorChannel } from './component-errors'
 import { traceNavigation, traceResourceCacheHit } from './devtools-activity'
-import { claimDocumentLoad, isMissingChunk } from './document-load'
+import { chunkRecoveryKey, claimDocumentLoad, isMissingChunk, watchPageEdits } from './document-load'
 import { watchGlobalErrors } from './global-errors'
 import { BrowserHead, provideHead, withHeadLevel } from './head'
 import { withIdRoot } from './ids'
@@ -621,6 +621,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			provideAppErrorChannel(errorChannel)
 			provideNavigation(navigationState)
 			provideLeaveGuards(leaveGuards)
+			provide(chunkRecoveryKey, (error) => recoverLazyChunk(error))
 			provideRoute(routeState)
 			provideResourceCache(resourceCache)
 			provideBrowserWindow(browser)
@@ -698,6 +699,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		releaseAuth()
 		throw error
 	}
+	const pageEdits = watchPageEdits(browser)
 	let layouts = first.layouts
 	let committedPage: CommittedPage = { url: initialUrl, route: initial?.route, error: Boolean(payload.error) || clientFirst, props: initialProps, keys: payload.keys }
 	/** Counts the commits, so a refresh that started before one never applies its data. */
@@ -1202,6 +1204,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		if (!committed) return false
 		committedPage = { url: context.url, route, error: errorPage !== undefined, props: nextProps, keys: errorPage === undefined ? pageKeys : [] }
 		commits++
+		pageEdits.commit()
 		resourceCache.merge(pageData.loadedData())
 		// The previous route is gone: stop reading its stream, then read this one's.
 		stream.committed = true
@@ -1338,16 +1341,20 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		}
 	}
 	const releaseRouteData = registerDataDependent({ keys: () => committedPage.keys, refresh: refreshRoute })
+	/** Whether a new document would bring the code that `error` misses; offline, it would only replace the page with the browser's error. */
+	const missesChunk = (error: unknown): boolean => !disposed && isMissingChunk(error) && browser.navigator?.onLine !== false
+	/** A recovery already asked for a document, which replaces this one. */
+	let documentRequested = false
 	/**
 	 * Loads the target as a document when the code of its route is gone, because a deployment replaced
-	 * the files this tab knows: the new document brings the new ones. Once per URL in a short window,
-	 * and never offline, where it would only replace the page with the browser's error.
+	 * the files this tab knows: the new document brings the new ones. Once per URL in a short window.
 	 */
 	const recoverMissingChunk = (error: unknown, context: RenderContext): boolean => {
-		if (context.signal.aborted || disposed || !isMissingChunk(error) || browser.navigator?.onLine === false) return false
+		if (context.signal.aborted || !missesChunk(error)) return false
 		const target = context.url.href
 		if (!claimDocumentLoad(browser, target)) return false
 		if (browser.location.href !== target) {
+			documentRequested = true
 			browser.location.assign(target)
 			return true
 		}
@@ -1356,9 +1363,24 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		const navigation = navigationCount
 		browser.setTimeout(() => {
 			if (disposed || navigation !== navigationCount) return
+			documentRequested = true
 			if (browser.location.href === target) browser.location.reload()
 			else browser.location.replace(target)
 		}, 0)
+		return true
+	}
+	/**
+	 * The same for a component that loads inside the page (`load:lazy`). Nobody asked to leave this
+	 * page, so it only loads again when that loses nothing: no leave guard is active, nothing was
+	 * typed in it and no navigation is on its way.
+	 */
+	const recoverLazyChunk = (error: unknown): boolean => {
+		if (!missesChunk(error)) return false
+		// Its other components fail for the same reason while the new document arrives.
+		if (documentRequested) return true
+		if (pending.value || pageEdits.any() || leaveGuards.blocking() || !claimDocumentLoad(browser, browser.location.href)) return false
+		documentRequested = true
+		browser.location.reload()
 		return true
 	}
 	const run = async (context: RenderContext): Promise<void | boolean> => {
@@ -1587,6 +1609,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			disposed = true
 			releaseRouteData()
 			leaveGuards.dispose()
+			pageEdits.dispose()
 			refreshControl?.abort()
 			viewTransitions.skip()
 			// The document keeps the head of the last page.
