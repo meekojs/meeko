@@ -277,6 +277,18 @@ const rows = signal(['a'])
 			child: ['const props2 = defineProps<Props>()', 'each:of="props2.rows"', '(props) => props + 1'],
 		},
 		{
+			name: 'an expression in several lines of a file with `\\r\\n`',
+			source: `<script lang="ts">
+const low = 1
+const high = 2
+</script>
+<template><main>[[<p
+	if="low > 0
+		&& high > 1">a</p>]]</main></template>`.replaceAll('\n', '\r\n'),
+			tag: '<NewComponent bind:low="low" bind:high="high" />',
+			child: ['if="props.low > 0\r\n', '&& props.high > 1"'],
+		},
+		{
 			name: 'a type parameter of the component goes as its constraint',
 			file: 'app/components/List.meeko',
 			source: `<script lang="ts" generic="T extends { id: string }">
@@ -313,6 +325,16 @@ const pick = (options: { model: string }) => options.model
 		{ name: 'a `let` that changes', source: '<script lang="ts">\nlet total = 0\nconst add = () => { total++ }\n</script>\n<template><main on:click="add">[[<p>{total}</p>]]</main></template>', reason: /`total`/ },
 		{ name: 'a constant whose literal type it needs', source: '<script lang="ts">\nconst size = "sm"\nconst scale = (value: "sm" | "md") => value.length\n</script>\n<template><main>[[<p>{scale(size)}</p>]]</main></template>', reason: /`size`/ },
 		{ name: 'a type that its module does not export', source: '<script lang="ts">\nimport { secret } from "../../shared/secret"\nconst value = secret()\n</script>\n<template><main>[[<p>{value.a}</p>]]</main></template>', reason: /`value`/ },
+		{
+			name: 'a key that the types do not follow',
+			source: `<script lang="ts">\nimport Row from '../components/Row.meeko'\nconst prefix = 'a'\nconst names = ['b']\n</script>\n<template><main>[[<Row each:of="names" each:as="name" each:key="prefix + name" bind:label="name" />]]</main></template>`,
+			reason: /seguir el uso de `prefix`/,
+		},
+		{ name: 'an expression with entities', source: '<script lang="ts">\nconst max = 2\nconst n = 1\n</script>\n<template><main>[[<p if="n &lt; max">x</p>]]</main></template>', reason: /`if` tiene entidades/ },
+		{ name: 'the options of a `<select model>`', source: '<script lang="ts">\nconst size = signal("b")\n</script>\n<template><select model="size"><optgroup label="x">[[<option value="b">B</option>]]</optgroup></select></template>', reason: /`<select>`/ },
+		{ name: 'a style that does not parse', source: '<template><main>[[<p class="a">a</p>]]</main></template>\n<style scoped>\n.a { color: red;\n</style>', reason: /CSS/ },
+		{ name: 'a global rule that ties with a scoped one', source: '<template><main class="box">[[<p class="a">a</p>]]</main></template>\n<style scoped>\n:global(.box .a) { color: red }\n.a { color: blue }\n</style>', reason: /otro orden/ },
+		{ name: 'a layer that would come before the others', source: '<template><main>[[<p class="a">a</p>]]</main></template>\n<style scoped>\n@layer base, theme;\n@layer theme { .a { color: blue } }\n</style>', reason: /otro orden/ },
 		{ name: 'all the props', source: '<script lang="ts">\nconst props = defineProps<{ a: string }>()\n</script>\n<template><main>[[<p>{JSON.stringify(props)}</p>]]</main></template>', reason: /`props`/ },
 		{ name: 'a snippet of the parent', source: '<Card>[[<snippet name="default"><p>a</p></snippet>]]</Card>', reason: /`<snippet>`/ },
 		{ name: 'the inside of a `<pre>`', source: '<pre>[[<b>a</b>]]\n</pre>', reason: /`<pre>`/ },

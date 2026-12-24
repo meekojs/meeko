@@ -72,7 +72,7 @@ export class PortableNames {
 				if (bindings && ts.isNamespaceImport(bindings)) add(bindings.name.text, bindings)
 				else if (bindings && ts.isNamedImports(bindings)) for (const element of bindings.elements) add(element.name.text, element)
 			} else if (ts.isVariableStatement(statement)) for (const declaration of statement.declarationList.declarations) bind(declaration.name, declaration)
-			else if ((ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement) || ts.isFunctionDeclaration(statement)) && statement.name) add(statement.name.text, statement)
+			else if ((ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement) || ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isEnumDeclaration(statement)) && statement.name) add(statement.name.text, statement)
 		}
 	}
 

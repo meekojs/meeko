@@ -17,7 +17,7 @@ import { parseSfc } from '../compiler/parser/sfc'
 import { attributeValueStart, parseTemplate, templateElements } from '../compiler/parser/template'
 import { isComponentName, isLeaves, scriptValueNames } from '../compiler/transforms/dynamic-tag'
 import { builtinTag } from './builtin-tags'
-import { extractedStyle } from './extract-style'
+import { extractedStyle, StyleOrderError } from './extract-style'
 import { importEdit, importStatement, shadowedTagsOf } from './features'
 import { camelPath, findString, freeName, nameUse, tag as tagLines, usableName } from './generate-fields'
 import { t } from './l10n'
@@ -25,6 +25,7 @@ import { sourceRange, toRange } from './locations'
 import { indentUnit, lineIndent, startTagEnd } from './native-forms'
 import { PortableNames, UnportableName } from './portable-types'
 import { isSignalType } from './reactivity'
+import { templateExpressionRanges } from './regions'
 
 /** Kind of the «Extract to a component» refactoring. */
 export const extractComponentKind = `${CodeActionKind.RefactorExtract}.component`
@@ -109,6 +110,8 @@ function movedMarkup(source: string, { nodes, siblings, start, end }: TemplateSe
 function rejectOwnFeatures(selection: TemplateSelection, target: string, shadowed: ReadonlySet<string>): void {
 	const preserved = selection.ancestors.find((node) => ['pre', 'textarea', 'listing'].includes(node.tagName ?? ''))
 	if (preserved) throw new NotExtractable(t('It is inside `<{0}>`, which keeps its spaces.', preserved.tagName!))
+	const select = selection.ancestors.find((node) => node.tagName === 'select' && node.componentName === undefined)
+	if (select?.attrs?.some((attribute) => attribute.name === 'model')) throw new NotExtractable(t('The `model` of the `<select>` only marks the options written inside it.'))
 	for (const node of selection.nodes) {
 		if (node.tagName === 'snippet') throw new NotExtractable(t('A `<snippet>` must stay in the tag of its component.'))
 		if (node.componentName === undefined && /\/(?:svg|MathML)$/.test(node.namespaceURI ?? '') && node.tagName !== 'svg' && node.tagName !== 'math') throw new NotExtractable(t('`<{0}>` only works inside its `<svg>` or `<math>`.', node.tagName ?? ''))
@@ -145,7 +148,7 @@ interface Use {
 	/** It is in an `is` with conditions, whose generated code checks each branch: its type there is the one of a branch. */
 	readonly branched: boolean
 	/** Attribute whose value holds it, or `undefined` in an interpolation. */
-	readonly attribute?: { readonly element: TemplateNode; readonly name: string; readonly value: string; readonly valueStart: number }
+	readonly attribute?: { readonly element: TemplateNode; readonly name: string; readonly value: string; readonly valueStart: number; /** The value as the source writes it, with its entities and line breaks. */ readonly raw: string }
 }
 
 /** A value that one use reads: `count.value`, `props.user` or the name itself. */
@@ -166,6 +169,12 @@ interface Interface {
 	/** Names of the `defineProps` and `defineEmits` variables. */
 	readonly locals: { readonly props: string; readonly emit: string }
 }
+
+/** The name that a list gives to its item or its index. */
+const listName = (element: TemplateNode, attribute: string, byDefault: string): string => element.attrs?.find(({ name }) => name === attribute)?.value || byDefault
+
+/** Attributes whose value is an expression that reads names. */
+const expressionAttribute = /^(?:bind|model|if|if:when|else-if|each:of|each:key|html|is|snippet|args|(?:bind|on|model):.+)$/
 
 /** Attribute names of a component tag that are not a prop of their own. */
 const reservedProps = ['is', 'ref', 'html', 'bind', 'model', 'modelValue']
@@ -200,7 +209,9 @@ class InterfaceBuilder {
 			for (const element of templateElements(node)) {
 				for (const attribute of element.attrs ?? []) {
 					const valueStart = attributeValueStart(source, attribute)
-					if (valueStart !== undefined) this.attributes.push({ element, name: /^[^\s=]+/.exec(source.slice(attribute.start, attribute.end))![0], value: attribute.value, valueStart })
+					if (valueStart === undefined) continue
+					const raw = source.slice(valueStart, /["']/.test(source[valueStart - 1]!) ? attribute.end - 1 : attribute.end)
+					this.attributes.push({ element, name: /^[^\s=]+/.exec(source.slice(attribute.start, attribute.end))![0], value: attribute.value, valueStart, raw })
 				}
 			}
 		}
@@ -227,7 +238,7 @@ class InterfaceBuilder {
 		const visit = (node: ts.Node): void => {
 			ts.forEachChild(node, visit)
 			if (!ts.isIdentifier(node) || !nameUse(node)) return
-			const range = sourceRange(component, node.getStart(this.file), node.getWidth(this.file))
+			const range = this.locate(node.getStart(this.file), node.getWidth(this.file))
 			if (!range || !this.moves(range[0]) || seen.has(range[0]) || component.source.slice(range[0], range[1]) !== node.text) return
 			seen.add(range[0])
 			const symbol = ts.isShorthandPropertyAssignment(node.parent) ? this.checker.getShorthandAssignmentValueSymbol(node.parent) : this.checker.getSymbolAtLocation(node)
@@ -239,8 +250,52 @@ class InterfaceBuilder {
 			else if (origin === 'component') groups.set(symbol, [...(groups.get(symbol) ?? []), this.referenceAt(node, range[0])])
 		}
 		for (const statement of this.file.statements) if (ts.isFunctionDeclaration(statement) && statement.name?.text === templateFunction) visit(statement)
+		this.checkLocated(seen)
 		for (const uses of groups.values()) uses.sort((a, b) => a.start - b.start)
 		return { groups: new Map([...groups].sort(([, a], [, b]) => a[0]!.start - b[0]!.start)), kept }
+	}
+
+	/**
+	 * Where the source writes a piece of the generated code. The code of an attribute has its decoded
+	 * value: with `\r\n` it is shorter than the source, and with entities its places are not known.
+	 */
+	private locate(start: number, length: number): [number, number] | undefined {
+		const range = sourceRange(this.context.component, start, length)
+		const attribute = range && this.attributes.find(({ value, valueStart }) => range[0] >= valueStart && range[0] < valueStart + value.length)
+		if (!attribute || attribute.raw === attribute.value) return range
+		const { name, value, valueStart, raw } = attribute
+		if (raw.replaceAll('\r\n', '\n') !== value) throw new NotExtractable(t('The expression of `{0}` has HTML entities: write their characters as they are.', name))
+		const inSource = (offset: number): number => {
+			let at = 0
+			for (let left = offset - valueStart; left > 0; left--) at += raw.startsWith('\r\n', at) ? 2 : 1
+			return valueStart + at
+		}
+		return [inSource(range[0]), inSource(range[1])]
+	}
+
+	/** Every name in the expressions of the markup has been read: one that the generated code hides would stay without its value. */
+	private checkLocated(seen: ReadonlySet<number>): void {
+		const { source } = this.context.component
+		// The ranges are the interpolations and the quoted values, which may also start with a brace.
+		const quoted = new Set(this.attributes.map(({ valueStart }) => valueStart))
+		const interpolations = (templateExpressionRanges(source)?.ranges ?? []).filter(([start]) => source[start] === '{' && !quoted.has(start)).map(([start, end]) => ({ start: start + 1, text: source.slice(start + 1, end - 1), own: [] as string[] }))
+		const values = this.attributes
+			.filter(({ name }) => expressionAttribute.test(name))
+			.map(({ element, name, valueStart, raw }) => ({
+				start: valueStart,
+				text: raw,
+				// The generated code leaves out the `each:key` of a component tag: the names of its own list need nothing.
+				own: name === 'each:key' ? [listName(element, 'each:as', 'item'), listName(element, 'each:index', 'index')] : [],
+			}))
+		for (const { start, text, own } of [...interpolations, ...values]) {
+			if (!this.moves(start)) continue
+			const file = ts.createSourceFile('expression.ts', `(${text.replace(/&#?\w+;/g, (entity) => ' '.repeat(entity.length))})`, ts.ScriptTarget.Latest, true)
+			const visit = (node: ts.Node): void => {
+				if (ts.isIdentifier(node) && node.text && nameUse(node) && !own.includes(node.text) && !seen.has(start + node.getStart(file) - 1)) throw new NotExtractable(t('The use of `{0}` cannot be followed.', node.text))
+				ts.forEachChild(node, visit)
+			}
+			visit(file)
+		}
 	}
 
 	private moves(offset: number): boolean {
@@ -254,7 +309,7 @@ class InterfaceBuilder {
 		const { component } = this.context
 		const name = ts.getNameOfDeclaration(declaration)
 		if (!name) return 'generated'
-		const own = sourceRange(component, name.getStart(this.file), name.getWidth(this.file))
+		const own = this.locate(name.getStart(this.file), name.getWidth(this.file))
 		if (own) return this.moves(own[0]) ? 'inside' : 'component'
 		if (component.serverExports?.some((span) => span.generatedStart === name.getStart(this.file))) return 'component'
 		// The item and the index of a list are declared by generated code around its expression.
@@ -270,7 +325,7 @@ class InterfaceBuilder {
 		for (let node: ts.Node = id.parent; !ts.isSourceFile(node) && !closure; node = node.parent) {
 			closure = ts.isFunctionLike(node) && sourceRange(this.context.component, node.getStart(this.file), node.getWidth(this.file)) !== undefined
 		}
-		const attribute = this.attributes.find(({ value, valueStart }) => start >= valueStart && start < valueStart + value.length)
+		const attribute = this.attributes.find(({ raw, valueStart }) => start >= valueStart && start < valueStart + raw.length)
 		const branched = attribute?.name === 'is' && isLeaves(attribute.value).length > 1
 		return { id, start, closure, branched, ...(attribute ? { attribute } : {}) }
 	}
@@ -403,7 +458,7 @@ class InterfaceBuilder {
 	/** `save(id)` as `emit('save', id)`. */
 	private emitCall(use: Use, call: ts.CallExpression, literal: string): void {
 		this.replace(use, use.id, this.built.locals.emit)
-		const at = sourceRange(this.context.component, call.arguments.pos, 0)![0]
+		const at = this.locate(call.arguments.pos, 0)![0]
 		this.built.edits.push({ start: at, end: at, text: call.arguments.length ? `${literal}, ` : literal })
 	}
 
@@ -535,15 +590,15 @@ class InterfaceBuilder {
 	}
 
 	private replace(use: Use, node: ts.Node, text: string): void {
-		const [start, end] = sourceRange(this.context.component, node.getStart(this.file), node.getWidth(this.file)) ?? [use.start, use.start + use.id.text.length]
+		const [start, end] = this.locate(node.getStart(this.file), node.getWidth(this.file)) ?? [use.start, use.start + use.id.text.length]
 		this.built.edits.push({ start, end, text: ts.isShorthandPropertyAssignment(node.parent) ? `${use.id.text}: ${text}` : text })
 	}
 
 	/** An unquoted value (`on:click=save`) gets quotes when its new text needs them. */
 	private quoteEditedValues(): void {
 		const { source } = this.context.component
-		for (const { value, valueStart } of this.attributes) {
-			const end = valueStart + value.length
+		for (const { raw, valueStart } of this.attributes) {
+			const end = valueStart + raw.length
 			if (/["']/.test(source[valueStart - 1]!) || !this.built.edits.some((edit) => edit.start >= valueStart && edit.end <= end && /[\s"'=<>`]/.test(edit.text))) continue
 			this.built.edits.unshift({ start: valueStart, end: valueStart, text: '"' })
 			this.built.edits.push({ start: end, end, text: '"' })
@@ -627,6 +682,15 @@ function componentText(built: Interface, names: PortableNames, markup: string, c
 	return `${sections.join('\n\n')}\n`
 }
 
+/** The scoped rules that go with the markup. */
+function movedStyle(css: string, nodes: readonly TemplateNode[]): string | undefined {
+	try {
+		return extractedStyle(css, nodes)
+	} catch (error) {
+		throw new NotExtractable(error instanceof StyleOrderError ? t('Its styles would load in another order: they depend on `:global(…)`, `@import` or `@layer` rules of this component.') : t('The CSS of `<style scoped>` has an error.'))
+	}
+}
+
 /** The new file and the edits of the component it comes from. */
 function extraction(context: FeatureContext, sfc: SfcDocument, selection: TemplateSelection): { readonly file: string; readonly text: string; readonly edits: TextEdit[] } {
 	const { component, document, project } = context
@@ -642,7 +706,7 @@ function extraction(context: FeatureContext, sfc: SfcDocument, selection: Templa
 	rejectOwnFeatures(selection, target, shadowedTagsOf(project, source))
 
 	const markup = movedMarkup(source, selection)
-	const css = sfc.style?.attributes.some((attribute) => attribute.name === 'scoped') ? extractedStyle(sfc.style.content, selection.nodes) : undefined
+	const css = sfc.style?.attributes.some((attribute) => attribute.name === 'scoped') ? movedStyle(sfc.style.content, selection.nodes) : undefined
 	const style: ScriptStyle = { quote: findString(ts.createSourceFile('script.ts', sfc.script.content, ts.ScriptTarget.Latest, true))?.startsWith("'") ? "'" : '"', semicolon: /;[ \t]*\r?$/m.test(sfc.script.content) || !sfc.script.content.trim() ? ';' : '' }
 	const names = new PortableNames(context, program, file, target, style)
 	const built = new InterfaceBuilder(context, program, file, sfc, names, markup, selection).build()
