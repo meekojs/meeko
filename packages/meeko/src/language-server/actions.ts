@@ -20,6 +20,8 @@ export interface EditCapabilities {
 	readonly deleteFiles?: boolean
 	/** `documentChanges` with `create` resource operations. */
 	readonly createFiles?: boolean
+	/** Code actions that are shown disabled, with their reason. */
+	readonly disabledActions?: boolean
 }
 
 function intersects(range: Range, start: { line: number }, end: { line: number }): boolean {

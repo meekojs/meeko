@@ -24,6 +24,7 @@ import { collectCssVariableProject, cssVariableReferences, prepareCssVariableRen
 import { cssVariableCompletion, cssVariableDefinition, cssVariableHover, cssVariableTokenAt, isCssVariableCompletionData, resolveCssVariableCompletion } from './css-variables'
 import { componentDiagnostics, contractRange, frameworkContractRoot, projectCheckRoot, tokenEnd } from './diagnostics'
 import { colorPresentations, cssCompletion, cssHover, documentColors, htmlCompletion, htmlHover, linkedEditingRanges, specialTemplateHover, styleDiagnostics, tagCompletion } from './embedded'
+import { extractComponentActions, extractComponentKind } from './extract-component'
 import { codeActions, completionList, componentNameCompletion, componentTagMembers, definition, directiveNameCompletion, documentSymbols, foldingRanges, formatting, hover, prepareRename, references, rename, resolveCompletion, semanticTokens, semanticTokensEdits, semanticTokensInRange, semanticTokensLegend, shadowedTagsOf, signatureHelp } from './features'
 import { setLocale, t } from './l10n'
 import { codeLenses } from './lenses'
@@ -252,6 +253,7 @@ export function startLanguageServer(connection: Connection): void {
 	let warmupFiles: readonly string[] = []
 	let deleteFiles = false
 	let createFiles = false
+	let disabledActions = false
 	let versionedEdits = false
 	/** The client reads `editRange` and `data` from `itemDefaults` of a completion list (LSP 3.17). */
 	let completionDefaults = false
@@ -588,6 +590,7 @@ export function startLanguageServer(connection: Connection): void {
 		versionedEdits = workspaceEdit?.documentChanges === true
 		deleteFiles = workspaceEdit?.documentChanges === true && (workspaceEdit.resourceOperations ?? []).includes('delete')
 		createFiles = workspaceEdit?.documentChanges === true && (workspaceEdit.resourceOperations ?? []).includes('create')
+		disabledActions = params.capabilities.textDocument?.codeAction?.disabledSupport === true
 		formatFallback = formatSettingsOf(options.format) ?? {}
 		classesFallback = options.classes ?? {}
 		variablesFallback = options.cssVariables ?? {}
@@ -622,7 +625,7 @@ export function startLanguageServer(connection: Connection): void {
 				documentSymbolProvider: true,
 				foldingRangeProvider: true,
 				documentFormattingProvider: true,
-				codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.RefactorRewrite] },
+				codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.RefactorRewrite, extractComponentKind] },
 				codeLensProvider: { resolveProvider: false },
 				semanticTokensProvider: { legend: semanticTokensLegend, full: { delta: true }, range: true },
 			},
@@ -1019,6 +1022,7 @@ export function startLanguageServer(connection: Connection): void {
 			...codeActions(context, range, request.diagnostics, { deleteFiles }, request.only),
 			...propsReadActions(context, request.diagnostics),
 			...createComponentActions(context, request.diagnostics, { createFiles }),
+			...extractComponentActions(context, range, { createFiles, disabledActions }, request.only),
 		])
 		// A list without `each:as` and `{{ expr }}` do not compile: their fixes work on the text.
 		const document = documents.get(textDocument.uri)
