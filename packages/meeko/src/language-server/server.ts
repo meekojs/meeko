@@ -23,6 +23,7 @@ import { classCompletion, classDefinition, classHover, ClassIndex, classView, co
 import { collectCssVariableProject, cssVariableReferences, prepareCssVariableRename, renameCssVariable } from './css-variable-refactor'
 import { cssVariableCompletion, cssVariableDefinition, cssVariableHover, cssVariableTokenAt, isCssVariableCompletionData, resolveCssVariableCompletion } from './css-variables'
 import { componentDiagnostics, contractRange, frameworkContractRoot, projectCheckRoot, tokenEnd } from './diagnostics'
+import { editorCapabilities, registerEditorRequests } from './editor-requests'
 import { colorPresentations, cssCompletion, cssHover, documentColors, htmlCompletion, htmlHover, linkedEditingRanges, specialTemplateHover, styleDiagnostics, tagCompletion } from './embedded'
 import { codeActions, completionList, componentNameCompletion, componentTagMembers, definition, directiveNameCompletion, documentSymbols, foldingRanges, formatting, hover, prepareRename, references, rename, resolveCompletion, semanticTokens, semanticTokensEdits, semanticTokensInRange, semanticTokensLegend, shadowedTagsOf, signatureHelp } from './features'
 import { setLocale, t } from './l10n'
@@ -622,6 +623,7 @@ export function startLanguageServer(connection: Connection): void {
 				documentSymbolProvider: true,
 				foldingRangeProvider: true,
 				documentFormattingProvider: true,
+				...editorCapabilities,
 				codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.RefactorRewrite] },
 				codeLensProvider: { resolveProvider: false },
 				semanticTokensProvider: { legend: semanticTokensLegend, full: { delta: true }, range: true },
@@ -1013,6 +1015,16 @@ export function startLanguageServer(connection: Connection): void {
 		const settings = await formatSettingsFor(textDocument.uri)
 		// formatting() never rejects: a file that does not compile yields no edits.
 		return withContext(textDocument.uri, (context) => formatting(context, options, settings, { trusted: workspace.options.trusted !== false, log }))
+	})
+	registerEditorRequests(connection, {
+		component: (uri) => {
+			const document = documents.get(uri)
+			const filename = documentPath(uri)
+			return document && filename?.endsWith('.meeko') ? { document, filename } : undefined
+		},
+		withContext,
+		formatSettings: formatSettingsFor,
+		environment: () => ({ trusted: workspace.options.trusted !== false, log }),
 	})
 	connection.onCodeAction(async ({ textDocument, range, context: request }) => {
 		const compiled = await withContext(textDocument.uri, (context) => [

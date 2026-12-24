@@ -126,7 +126,8 @@ export function specialTemplateDocumentation(tag: 'render' | 'snippet', attribut
 }
 
 /** The document with only `region` kept: positions and offsets stay those of the `.meeko`. */
-function masked(document: TextDocument, region: Region, language: string): TextDocument {
+/** Document with everything outside `region` replaced by spaces; positions stay the same. */
+export function masked(document: TextDocument, region: Region, language: string): TextDocument {
 	const source = document.getText()
 	const blank = (text: string): string => text.replace(/[^\r\n]/g, ' ')
 	const text = blank(source.slice(0, region.contentStart)) + source.slice(region.contentStart, region.contentEnd) + blank(source.slice(region.contentEnd))

@@ -127,7 +127,7 @@ function contextAtPosition(context: FeatureContext, position: Position): Feature
 	return contextAt(context, context.document.offsetAt(position))
 }
 
-function dedupeLocations(locations: readonly Location[]): Location[] {
+export function dedupeLocations(locations: readonly Location[]): Location[] {
 	const seen = new Set<string>()
 	return locations.filter((location) => {
 		const key = `${location.uri}:${location.range.start.line}:${location.range.start.character}:${location.range.end.line}:${location.range.end.character}`
@@ -1338,7 +1338,7 @@ function componentTypeDeclaration(source: string, type: string): { start: number
 }
 
 /** A page-data declaration goes to the export of `<script server>` that it stands for. */
-function serverExportLocation(context: FeatureContext, fileName: string, span: ts.TextSpan): Location | undefined {
+export function serverExportLocation(context: FeatureContext, fileName: string, span: ts.TextSpan): Location | undefined {
 	const virtual = context.project.virtualEntry(fileName)
 	const declaration = virtual?.serverExports?.find((entry) => span.start >= entry.generatedStart && span.start < entry.generatedEnd)
 	const target = declaration && context.locate(virtual!.filename)
@@ -1626,7 +1626,7 @@ const navigationKinds: Record<string, SymbolKind> = {
 	alias: SymbolKind.Variable,
 }
 
-function sections(source: string, filename: string): SfcSection[] {
+export function sections(source: string, filename: string): SfcSection[] {
 	const parsed = parseSfc(source, filename)
 	// The implicit script of a file without `<script lang="ts">` has no text to edit or navigate.
 	return [...(parsed.script.implicit ? [] : [parsed.script]), ...(parsed.server ? [parsed.server] : []), parsed.template, ...(parsed.style ? [parsed.style] : [])].sort((left, right) => left.start - right.start)
@@ -1762,7 +1762,7 @@ export interface FormattingEnvironment {
  * del proyecto con su configuración si el workspace es confiable y lo tiene, o el incluido con las
  * opciones del editor. El formateador anterior sólo se usa si no hay ningún Prettier disponible.
  * Un archivo que no compila no se formatea, ni uno que `.prettierignore` o `.gitignore` excluyen
- * (como en la CLI de Prettier; tampoco cae al formateador anterior). No admite formateo de rango.
+ * (como en la CLI de Prettier; tampoco cae al formateador anterior). El formato de una selección (`range-format.ts`) parte de este resultado.
  */
 export async function formatting(context: FeatureContext, options: FormattingOptions, settings: MeekoFormatSettings = {}, environment: FormattingEnvironment = {}): Promise<TextEdit[]> {
 	const { component, document } = context
