@@ -318,6 +318,22 @@ const pick = (options: { model: string }) => options.model
 			tag: '<NewComponent bind:pick="pick" bind:value="model" />',
 			child: ["bind:title='props.pick({ model: props.value })'"],
 		},
+		{
+			name: 'a constant is a `string`, unless the markup needs its literal type',
+			source: `<script lang="ts">
+const title = 'Boxes'
+const size = 'sm'
+const icon = '<b>x</b>'
+const tone = 'info'
+const tones = { info: 'blue', error: 'red' }
+const first = 0
+const names = ['a']
+const scale = (value: 'sm' | 'md') => value.length
+</script>
+<template><main>[[<p html="icon"></p><p>{title} {size} {scale(size)} {tones[tone]} {names[first]}</p>]]</main></template>`,
+			tag: '<NewComponent bind:icon="icon" bind:title="title" bind:size="size" bind:scale="scale" bind:tones="tones" bind:tone="tone" bind:names="names" bind:first="first" />',
+			child: ['title: string', /size: ["']sm["']/, /icon: ["']<b>x<\/b>["']/, /tone: ["']info["']/, 'first: number'],
+		},
 	]
 
 	for (const { name, file, source, tag, child, not } of cases) {
@@ -333,7 +349,6 @@ const pick = (options: { model: string }) => options.model
 		{ name: 'part of a chain', source: '<p if="1 > 0">a</p>[[<p else-if="2 > 1">b</p><p else>c</p>]]', reason: /cadena `if`/ },
 		{ name: 'a `ref:`', source: '<script lang="ts">\nconst box = useElementRef("box")\n</script>\n<template><main>[[<p ref:box>a</p>]]{box.value?.tagName}</main></template>', reason: /`ref:box`/ },
 		{ name: 'a `let` that changes', source: '<script lang="ts">\nlet total = 0\nconst add = () => { total++ }\n</script>\n<template><main on:click="add">[[<p>{total}</p>]]</main></template>', reason: /`total`/ },
-		{ name: 'a constant whose literal type it needs', source: '<script lang="ts">\nconst size = "sm"\nconst scale = (value: "sm" | "md") => value.length\n</script>\n<template><main>[[<p>{scale(size)}</p>]]</main></template>', reason: /`size`/ },
 		{ name: 'a type that its module does not export', source: '<script lang="ts">\nimport { secret } from "../../shared/secret"\nconst value = secret()\n</script>\n<template><main>[[<p>{value.a}</p>]]</main></template>', reason: /`value`/ },
 		{
 			name: 'a name that the types do not follow',
