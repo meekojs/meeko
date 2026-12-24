@@ -1,5 +1,9 @@
 # Cambios de create-meeko
 
+## 2.9.0 — 2026-12-24
+
+- Publicación coordinada con `@meekojs/meeko` 2.9.0, sin cambios funcionales en este paquete.
+
 ## 2.8.0 — 2026-12-23
 
 - Publicación coordinada con `@meekojs/meeko` 2.8.0, sin cambios funcionales en este paquete.

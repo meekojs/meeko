@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 2.9.0 — 2026-12-24
 
 - **El editor extrae parte de una plantilla a un componente nuevo.** Con uno o varios elementos seleccionados, «Extraer a un componente» (`refactor.extract.component`) crea `app/components/NewComponent.meeko` y deja su etiqueta en el sitio. Las señales que se escriben o van en `model` pasan con `defineModel`, los manejadores como eventos y lo demás como props con su tipo; las reglas de `<style scoped>` que afectan a la selección se copian. Si no se puede hacer sin cambiar el comportamiento, la acción aparece desactivada con su motivo ([#859](https://github.com/meekojs/meeko/issues/859)).
 - **El servidor de lenguaje da la etiqueta de un componente que se suelta en la plantilla.** La petición propia `meeko/componentDrop`, anunciada en `capabilities.experimental.meeko`, devuelve la etiqueta con lo obligatorio como campos y el import si el autoimport no lo cubre ([#860](https://github.com/meekojs/meeko/issues/860)).
@@ -19,6 +19,8 @@
 - **El contenido de `<MeekoTeleport>` vuelve a su destino cuando éste reaparece.** Si el elemento del `#id` salía del documento con la página abierta, por ejemplo con un `if` del layout, el contenido desaparecía con él y no volvía, sin ningún aviso. Ahora se queda en su sitio mientras falta el destino y pasa al elemento nuevo en cuanto se pinta, con los mismos nodos y su estado ([#852](https://github.com/meekojs/meeko/issues/852)).
 - **Una prop con guion en una etiqueta de componente (`<UICard bind:aria-label="…">`) ya no estropea el análisis de la plantilla en el editor.** El servidor de lenguaje generaba código con un error de sintaxis, y desde ahí fallaban el hover, la navegación y «Extraer a un componente» ([#881](https://github.com/meekojs/meeko/issues/881)).
 - **`each:key` en una etiqueta de componente tiene hover, navegación y renombrado en el editor.** Antes, renombrar un nombre que se usaba en la clave la dejaba sin cambiar ([#882](https://github.com/meekojs/meeko/issues/882)).
+- **`server.shutdownTimeout` configura cuánto espera el servidor de Node a que terminen las peticiones al apagarse.** Tras `SIGINT` o `SIGTERM`, la aplicación construida esperaba siempre 10 segundos, y una petición más larga, como la llamada a un modelo de IA, se cortaba en cada despliegue. Es un entero de milisegundos entre 0 y 2147483647, sólo con el adaptador `node`; `MEEKO_SHUTDOWN_TIMEOUT` lo sustituye al arrancar. Con `workers` mayor que 1, es también el plazo de cada proceso. Por defecto siguen siendo 10 segundos, y el trabajo de `waitUntil` se espera siempre, sin límite ([#816](https://github.com/meekojs/meeko/issues/816)).
+- **`meeko build` avisa si la aplicación no va a arrancar en producción por falta de un almacén de sesiones.** Pasa con los adaptadores `node`, `bun` y `deno` si no hay `server/runtime.ts` ni `MEEKO_REDIS_URL` al construir, aunque la aplicación no use sesiones. El aviso no detiene el build y dice qué hacer: definir `MEEKO_REDIS_URL` o, sin sesiones, crear `server/runtime.ts` con `sessions: false` ([#814](https://github.com/meekojs/meeko/issues/814)).
 
 ## 2.8.0 — 2026-12-23
 
