@@ -548,13 +548,15 @@ test('broadcast deliveries rely on the revocation signal and re-read the session
 	const channel = defineSocketChannel({ clientToServer: {}, serverToClient: { message: messageSchema }, auth: 'required', authorizeSend: () => true })
 	const hub = createSocketHub({ channels: { chat: channel }, sessions, services: {}, pubsub: new RedisSocketPubSub(fakePair(new FakeBroker(), 'reads')) })
 	const target = peer()
-	await hub.accept('chat', request(`meeko.sid=${record.id}`), target.socket, 'room')
+	const connection = await hub.accept('chat', request(`meeko.sid=${record.id}`), target.socket, 'room')
 	const afterHandshake = store.reads
 	for (let index = 0; index < 20; index++) await hub.broadcast('chat', 'room', 'message', { text: `m${index}` })
 	await until(() => target.sent.length === 20, 'throttled deliveries')
 	assert.ok(store.reads - afterHandshake <= 1, `expected at most one store read for 20 deliveries, got ${store.reads - afterHandshake}`)
 	await (await sessions.load(request(`meeko.sid=${record.id}`))).revoke()
 	assert.deepEqual(target.closed, [1008], 'revocation closes the peer through the session signal')
+	// A server holds its connections. Without this, the garbage collector may take the hub before the revocation.
+	connection.close()
 })
 
 test('a delivery after sessionRefreshMs re-reads the session and closes a peer whose record disappeared', async () => {
