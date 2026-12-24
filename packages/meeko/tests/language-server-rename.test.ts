@@ -6,7 +6,9 @@ import { DefinitionRequest, PrepareRenameRequest, ReferencesRequest, RenameReque
 
 import type { LanguageClient, LanguageClientOptions } from './language-server-client.ts'
 
+import { references } from '../src/language-server/rename.ts'
 import { languageClient } from './language-server-client.ts'
+import { languageProject } from './language-server-workspace.ts'
 
 const greet = 'export function greet(name: string): string { return name }\n'
 const userCard = '<script lang="ts">\nconst { name } = defineProps<{ name: string }>();\n</script>\n<template><p>{greet(name)}</p></template>\n'
@@ -162,6 +164,46 @@ test('a component with a syntax error stops the rename of a name it uses', async
 	})
 })
 
+test('a closed component with a byte order mark is edited in its place', async () => {
+	const page = '<script lang="ts">\nimport { greet } from "../utils/greet";\n</script>\n<template><UserCard></UserCard>{greet("x")}</template>\n'
+	await withClient({ ...project, 'app/pages/marked.meeko': `\uFEFF${page}` }, async (client) => {
+		const cases: ReadonlyArray<readonly [name: string, newName: string]> = [
+			['greet("Ada")', 'salute("Ada")'],
+			['UserCard', 'PersonCard'],
+		]
+		for (const [needle, renamed] of cases) {
+			const [name, newName] = [needle, renamed].map((text) => text.replace(/\(.*/, '')) as [string, string]
+			assert.equal(client.apply(await renameAt(client, 'app/pages/index.meeko', needle, newName))['app/pages/marked.meeko'], page.replaceAll(new RegExp(`\\b${name}\\b(?!")`, 'g'), newName), name)
+		}
+	})
+})
+
+describe('a project inside another one', () => {
+	const card = '<template><p></p></template>\n'
+	const page = '<template><UserCard />{greet()}</template>\n'
+	const sources = { 'app/components/UserCard.meeko': card, 'app/pages/index.meeko': page, 'app/utils/greet.ts': 'export const greet = () => 1\n' }
+	const inside = (folder: string, files: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(files).map(([name, text]) => [`${folder}/${name}`, text]))
+	const renames: ReadonlyArray<readonly [needle: string, newName: string]> = [
+		['UserCard', 'PersonCard'],
+		['greet()', 'salute'],
+	]
+
+	test('an application keeps its own names when the outer one is renamed', async () => {
+		await withClient({ ...sources, ...inside('examples/demo', { 'package.json': '{}\n', 'meeko.config.ts': 'export default {}\n', ...sources }) }, async (client) => {
+			for (const [needle, newName] of renames) {
+				const renamed = client.apply(await renameAt(client, 'app/pages/index.meeko', needle, newName))
+				assert.deepEqual(
+					Object.keys(renamed).filter((name) => name.startsWith('examples/')),
+					[],
+					newName,
+				)
+				assert.equal(Object.keys(renamed).length, 2, newName)
+			}
+			assert.deepEqual(client.texts(await referencesAt(client, 'app/pages/index.meeko', 'UserCard')), ['app/components/UserCard.meeko:', 'app/pages/index.meeko:UserCard'])
+		})
+	})
+})
+
 test('a client that cannot rename files gets the reason instead of a partial edit', async () => {
 	await withClient(
 		project,
@@ -188,6 +230,22 @@ test('a rename reads the unsaved text of the open components and of the modules 
 		assert.equal(renamed['app/components/UserCard.meeko'], card.replace('greet', 'salute'))
 		assert.equal(renamed['app/utils/greet.ts'], module.replace('greet', 'salute'))
 	})
+})
+
+test('a search does not change the program that gives the diagnostics', async () => {
+	const page = 'app/pages/index.meeko'
+	// `seed.ts` is a script, not a module: in the program, its names would be global.
+	const opened = await languageProject('rename-', { 'tsconfig.json': '{ "files": [] }\n', 'app/utils/greet.ts': greet, [page]: '<template><p>{greet("Ada")}{undeclared}</p></template>\n', 'scripts/seed.ts': '// greet\nvar undeclared = 1\n' })
+	try {
+		const context = await opened.open(page)
+		const messages = (): string[] => opened.project.service.getSemanticDiagnostics(context.component.virtualFilename).map(({ messageText }) => String(messageText))
+		const before = messages()
+		assert.ok(await opened.project.withUnsaved([], () => references(context, context.at('greet', 1), true)))
+		assert.deepEqual(messages(), before)
+		assert.deepEqual(before, ["Cannot find name 'undeclared'."])
+	} finally {
+		await opened.dispose()
+	}
 })
 
 test('a module that no component reaches is renamed too, without a tsconfig that lists it', async () => {
