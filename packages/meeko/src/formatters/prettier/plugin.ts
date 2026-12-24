@@ -75,6 +75,23 @@ export interface MeekoPrettierOptions {
 	 * ```
 	 */
 	meekoPreserveExpressionBreaks?: boolean
+	/**
+	 * Pone siempre en su propia línea los hijos de un elemento HTML de bloque (`<header>`, `<main>`,
+	 * `<div>`, `<li>`…) que sólo contiene elementos, aunque quepan en `printWidth`. Un contenido con
+	 * texto o interpolaciones, el de un componente y el de un elemento en línea quedan como los
+	 * imprime Prettier. Sólo actúa con `htmlWhitespaceSensitivity: "ignore"`: con los demás valores el
+	 * formato nunca añade espacios. Por defecto `false`.
+	 *
+	 * @since 2.9.0
+	 * @example
+	 * ```html
+	 * <!-- `<header><MeekoLink to="/">Meeko</MeekoLink></header>` pasa a ser: -->
+	 * <header>
+	 *   <MeekoLink to="/">Meeko</MeekoLink>
+	 * </header>
+	 * ```
+	 */
+	meekoBreakBlockChildren?: boolean
 }
 
 interface MeekoSectionNode {
@@ -294,7 +311,7 @@ export const printers: Record<string, Printer> = {
 
 /**
  * Opciones propias del plugin para Prettier: `meekoIndentSections` (booleana, `false` por
- * defecto) y, desde 1.3.0, `meekoPreserveArrayBreaks` (booleana, `true` por defecto) y, desde 2.0.0, `meekoPreserveExpressionBreaks` (booleana, `false` por defecto). Los nombres
+ * defecto), desde 1.3.0, `meekoPreserveArrayBreaks` (booleana, `true` por defecto), desde 2.0.0, `meekoPreserveExpressionBreaks` (booleana, `false` por defecto) y, desde 2.9.0, `meekoBreakBlockChildren` (booleana, `false` por defecto). Los nombres
  * de las opciones son estables. Meeko no ordena clases: lo hace un plugin como
  * `prettier-plugin-tailwindcss`, que desde 2.0.0 también alcanza la plantilla.
  *
@@ -323,6 +340,12 @@ export const options: SupportOptions = {
 		category: 'Meeko',
 		default: false,
 		description: 'Keep a ternary, a method chain or a call split when the source has a line break before its first ?, its first . or its first argument.',
+	},
+	meekoBreakBlockChildren: {
+		type: 'boolean',
+		category: 'Meeko',
+		default: false,
+		description: 'Put the children of a block element that holds only elements on their own lines, even if they fit. Needs htmlWhitespaceSensitivity: "ignore".',
 	},
 }
 

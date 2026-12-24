@@ -86,8 +86,11 @@ const blockElements = new Set([
 	'xmp',
 ])
 
+/** Whether the browser does not lay out inline the HTML element with this name; the name of a component is not in the list. */
+export const isBlockElement = (tagName: string): boolean => blockElements.has(tagName)
+
 /** Whether a node is an HTML element the browser does not lay out inline; components and custom elements are inline. */
-const isBlock = (node: TemplateNode): boolean => node.componentName === undefined && node.tagName !== undefined && blockElements.has(node.tagName)
+const isBlock = (node: TemplateNode): boolean => node.componentName === undefined && node.tagName !== undefined && isBlockElement(node.tagName)
 
 /** ASCII whitespace of HTML: never U+00A0, which `\s` would match. */
 const whitespaceOnly = /^[\t\n\f\r ]*$/

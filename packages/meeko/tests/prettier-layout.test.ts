@@ -233,3 +233,48 @@ describe('meekoPreserveExpressionBreaks', () => {
 		assert.deepEqual({ type: option?.type, default: option?.default }, { type: 'boolean', default: false })
 	})
 })
+
+describe('meekoBreakBlockChildren', () => {
+	const options: FormatOptions = { printWidth: 800, meekoBreakBlockChildren: true }
+	const templateOf = (content: string): string => `<template>\n\t${content.replaceAll('\n', '\n\t')}\n</template>\n`
+
+	const broken: Array<[name: string, source: string, expected: string]> = [
+		['a single component', '<header><MeekoLink to="/">Meeko</MeekoLink></header>', '<header>\n\t<MeekoLink to="/">Meeko</MeekoLink>\n</header>'],
+		['a single element without content', '<main><img src="a.png" /></main>', '<main>\n\t<img src="a.png" />\n</main>'],
+		['nested blocks', '<ul><li><a href="/">a</a></li></ul>', '<ul>\n\t<li>\n\t\t<a href="/">a</a>\n\t</li>\n</ul>'],
+	]
+	for (const [name, source, expected] of broken) {
+		test(`puts ${name} on its own line`, async () => {
+			assert.equal(await stable(templateOf(source), options), templateOf(expected))
+		})
+	}
+
+	const kept: Array<[name: string, source: string]> = [
+		['a text', '<p>Hello</p>'],
+		['a text with an inline element', '<p>Hello <b>world</b></p>'],
+		['an interpolation next to an element', '<p>{1 + 1}<b>x</b></p>'],
+		['the content of an inline element', '<span><b>x</b></span>'],
+		['the content of a component', '<MeekoLink to="/"><b>x</b></MeekoLink>'],
+		['preformatted content', '<pre><b>x</b></pre>'],
+		['ignored code', '<!-- prettier-ignore -->\n<div><b>x</b></div>'],
+	]
+	for (const [name, source] of kept) {
+		test(`leaves ${name} to Prettier`, async () => {
+			assert.equal(await stable(templateOf(source), options), await stable(templateOf(source), { printWidth: 800 }))
+		})
+	}
+
+	for (const htmlWhitespaceSensitivity of ['css', 'strict'] as const) {
+		test(`adds no whitespace with htmlWhitespaceSensitivity "${htmlWhitespaceSensitivity}"`, async () => {
+			const source = templateOf('<header><MeekoLink to="/">Meeko</MeekoLink></header>')
+			assert.equal(await stable(source, { ...options, htmlWhitespaceSensitivity }), source)
+		})
+	}
+
+	test('is a boolean option off by default', async () => {
+		const source = templateOf('<header><MeekoLink to="/">Meeko</MeekoLink></header>')
+		const option = plugin.options?.meekoBreakBlockChildren as { type?: string; default?: unknown } | undefined
+		assert.deepEqual({ type: option?.type, default: option?.default }, { type: 'boolean', default: false })
+		assert.equal(await stable(source, { printWidth: 800 }), source)
+	})
+})
