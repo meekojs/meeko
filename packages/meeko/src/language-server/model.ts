@@ -703,6 +703,20 @@ export function createVirtualComponent(source: string, filename: string, options
 		code += ' undefined'
 	}
 
+	/** The expression of `each:key`, on an element or on a component tag. */
+	const listKey = (value: string, start: number): void => {
+		code += 'void (((__meeko_key: string | number) => __meeko_key)('
+		mapped(value, start)
+		code += '));\n'
+	}
+
+	/** {@link listKey} of a component tag, whose other directives are not visited one by one. */
+	const componentListKey = (attrs: NonNullable<TemplateNode['attrs']>): void => {
+		const key = attrs.find((attribute) => attribute.name === 'each:key')
+		const start = key && attributeValueStart(source, key)
+		if (key && start !== undefined) listKey(key.value, start)
+	}
+
 	const root = parseTemplate(source, document.template, filename)
 	prepareConditionals(root, source, filename, true)
 
@@ -815,6 +829,7 @@ export function createVirtualComponent(source: string, filename: string, options
 			}
 		}
 		if (componentName !== undefined || reference) {
+			componentListKey(attrs)
 			// An empty `if:when=""` still completes expressions, as on an element.
 			if (condition && !narrows && conditionStart !== undefined) {
 				code += 'void ('
@@ -1004,13 +1019,10 @@ export function createVirtualComponent(source: string, filename: string, options
 					code += `void (((__meeko_handler: (event: ${eventType}) => unknown) => __meeko_handler)(`
 					mapped(attr.value, start)
 					code += '));\n'
-				} else if (attr.name === 'each:key') {
-					code += 'void (((__meeko_key: string | number) => __meeko_key)('
-					mapped(attr.value, start)
-					code += '));\n'
-				} else expression(attr.value, start)
+				} else if (attr.name === 'each:key') listKey(attr.value, start)
+				else expression(attr.value, start)
 			}
-		}
+		} else componentListKey(attrs)
 
 		if (node.nodeName === '#text') {
 			// El CLI informa de interpolaciones vacías o sin cerrar; aquí sólo se modelan las válidas.

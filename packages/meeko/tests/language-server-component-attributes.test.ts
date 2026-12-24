@@ -7,6 +7,7 @@ import type { LanguageProject, OpenedComponent } from './language-server-workspa
 
 import { definition, hover } from '../src/language-server/features.ts'
 import { sourceRange } from '../src/language-server/locations.ts'
+import { references } from '../src/language-server/rename.ts'
 import { languageProject } from './language-server-workspace.ts'
 
 const card = `<script lang="ts">
@@ -18,10 +19,12 @@ const props = defineProps<{ title: string; 'aria-label'?: string }>();
 const page = `<script lang="ts">
 import * as Card from "../components/Card.meeko";
 const label = "a";
+const users = [{ id: "a" }];
 </script>
 <template>
   <Card bind:aria-label="label" bind:title="label" />
   <p>{label}</p>
+  <Card each:of="users" each:as="user" each:key="user.id + label" title="a" />
 </template>
 `
 
@@ -35,11 +38,18 @@ describe('language server: attributes of a component tag', () => {
 	})
 	after(() => workspace.dispose())
 
-	test('hover on a prop with a hyphen', () => {
-		const found = hover(opened, opened.at('bind:aria-label', 7))
-		assert.ok((found?.contents as MarkupContent).value.includes("(property) 'aria-label'?: string"), JSON.stringify(found))
-		assert.equal(opened.document.getText(found!.range), 'aria-label')
-	})
+	const textAt = (range: Parameters<OpenedComponent['document']['getText']>[0]): string => opened.document.getText(range)
+
+	for (const { name, needle, delta, info, text } of [
+		{ name: 'a prop with a hyphen', needle: 'bind:aria-label', delta: 7, info: "(property) 'aria-label'?: string", text: 'aria-label' },
+		{ name: 'the item in the key of a list', needle: 'user.id', delta: 1, info: 'const user: {', text: 'user' },
+	]) {
+		test(`hover on ${name}`, () => {
+			const found = hover(opened, opened.at(needle, delta))
+			assert.ok((found?.contents as MarkupContent).value.includes(info), JSON.stringify(found))
+			assert.equal(textAt(found!.range), text)
+		})
+	}
 
 	test('a prop with a hyphen leaves the rest of the template with its types', () => {
 		const { service } = workspace.project
@@ -56,5 +66,16 @@ describe('language server: attributes of a component tag', () => {
 		} finally {
 			opened = await workspace.open('app/pages/index.meeko')
 		}
+	})
+
+	test('the key of a list of components takes part in definition and references', () => {
+		assert.deepEqual(
+			definition(opened, opened.at('user.id', 1))?.map(({ range }) => range.start),
+			[opened.at('each:as="user"', 9)],
+		)
+		assert.deepEqual(
+			references(opened, opened.at('const label', 7), false)?.map(({ range }) => range.start),
+			['aria-label="label"', 'title="label"', '{label}', 'id + label'].map((needle) => opened.at(needle, needle.indexOf('label', needle.startsWith('aria') ? 10 : 0))),
+		)
 	})
 })

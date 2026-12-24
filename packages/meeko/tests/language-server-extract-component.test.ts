@@ -289,6 +289,16 @@ const high = 2
 			child: ['if="props.low > 0\r\n', '&& props.high > 1"'],
 		},
 		{
+			name: 'the key of a list of components',
+			source: `<script lang="ts">
+const prefix = 'a'
+const names = ['b']
+</script>
+<template><main>[[<Rows each:of="names" each:as="name" each:key="prefix + name" bind:items="[{ id: name, label: name }]"><snippet name="row" params="item">{item.label}</snippet></Rows>]]</main></template>`,
+			tag: '<NewComponent bind:names="names" bind:prefix="prefix" />',
+			child: ['each:key="props.prefix + name"'],
+		},
+		{
 			name: 'a type parameter of the component goes as its constraint',
 			file: 'app/components/List.meeko',
 			source: `<script lang="ts" generic="T extends { id: string }">
@@ -326,8 +336,8 @@ const pick = (options: { model: string }) => options.model
 		{ name: 'a constant whose literal type it needs', source: '<script lang="ts">\nconst size = "sm"\nconst scale = (value: "sm" | "md") => value.length\n</script>\n<template><main>[[<p>{scale(size)}</p>]]</main></template>', reason: /`size`/ },
 		{ name: 'a type that its module does not export', source: '<script lang="ts">\nimport { secret } from "../../shared/secret"\nconst value = secret()\n</script>\n<template><main>[[<p>{value.a}</p>]]</main></template>', reason: /`value`/ },
 		{
-			name: 'a key that the types do not follow',
-			source: `<script lang="ts">\nimport Row from '../components/Row.meeko'\nconst prefix = 'a'\nconst names = ['b']\n</script>\n<template><main>[[<Row each:of="names" each:as="name" each:key="prefix + name" bind:label="name" />]]</main></template>`,
+			name: 'a name that the types do not follow',
+			source: `<script lang="ts">\nconst snippets = defineSnippets<{ row: [name: string] }>()\nconst prefix = 'a'\nconst names = ['b']\n</script>\n<template><main>[[<section><render each:of="names" each:as="name" each:key="prefix + name" snippet="snippets.row" args="name" /></section>]]</main></template>`,
 			reason: /seguir el uso de `prefix`/,
 		},
 		{ name: 'an expression with entities', source: '<script lang="ts">\nconst max = 2\nconst n = 1\n</script>\n<template><main>[[<p if="n &lt; max">x</p>]]</main></template>', reason: /`if` tiene entidades/ },

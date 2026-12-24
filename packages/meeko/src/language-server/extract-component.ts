@@ -170,9 +170,6 @@ interface Interface {
 	readonly locals: { readonly props: string; readonly emit: string }
 }
 
-/** The name that a list gives to its item or its index. */
-const listName = (element: TemplateNode, attribute: string, byDefault: string): string => element.attrs?.find(({ name }) => name === attribute)?.value || byDefault
-
 /** Attributes whose value is an expression that reads names. */
 const expressionAttribute = /^(?:bind|model|if|if:when|else-if|each:of|each:key|html|is|snippet|args|(?:bind|on|model):.+)$/
 
@@ -278,20 +275,13 @@ class InterfaceBuilder {
 		const { source } = this.context.component
 		// The ranges are the interpolations and the quoted values, which may also start with a brace.
 		const quoted = new Set(this.attributes.map(({ valueStart }) => valueStart))
-		const interpolations = (templateExpressionRanges(source)?.ranges ?? []).filter(([start]) => source[start] === '{' && !quoted.has(start)).map(([start, end]) => ({ start: start + 1, text: source.slice(start + 1, end - 1), own: [] as string[] }))
-		const values = this.attributes
-			.filter(({ name }) => expressionAttribute.test(name))
-			.map(({ element, name, valueStart, raw }) => ({
-				start: valueStart,
-				text: raw,
-				// The generated code leaves out the `each:key` of a component tag: the names of its own list need nothing.
-				own: name === 'each:key' ? [listName(element, 'each:as', 'item'), listName(element, 'each:index', 'index')] : [],
-			}))
-		for (const { start, text, own } of [...interpolations, ...values]) {
+		const interpolations = (templateExpressionRanges(source)?.ranges ?? []).filter(([start]) => source[start] === '{' && !quoted.has(start)).map(([start, end]) => ({ start: start + 1, text: source.slice(start + 1, end - 1) }))
+		const values = this.attributes.filter(({ name }) => expressionAttribute.test(name)).map(({ valueStart, raw }) => ({ start: valueStart, text: raw }))
+		for (const { start, text } of [...interpolations, ...values]) {
 			if (!this.moves(start)) continue
 			const file = ts.createSourceFile('expression.ts', `(${text.replace(/&#?\w+;/g, (entity) => ' '.repeat(entity.length))})`, ts.ScriptTarget.Latest, true)
 			const visit = (node: ts.Node): void => {
-				if (ts.isIdentifier(node) && node.text && nameUse(node) && !own.includes(node.text) && !seen.has(start + node.getStart(file) - 1)) throw new NotExtractable(t('The use of `{0}` cannot be followed.', node.text))
+				if (ts.isIdentifier(node) && node.text && nameUse(node) && !seen.has(start + node.getStart(file) - 1)) throw new NotExtractable(t('The use of `{0}` cannot be followed.', node.text))
 				ts.forEachChild(node, visit)
 			}
 			visit(file)
