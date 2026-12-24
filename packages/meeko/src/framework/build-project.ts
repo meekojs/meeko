@@ -10,7 +10,7 @@ import type { BuildAppData } from './app-manifest'
 import type { PrerenderIndex } from './prerender'
 
 import { envString } from '../server/runtime/env'
-import { hydrationModules } from '../server/runtime/module-preload'
+import { documentModules } from '../server/runtime/module-preload'
 import { documentHeadInput } from '../shared/head'
 import { cloudflareEntrySource } from './adapter-templates'
 import { buildDataFile, findRuntimeFile, frameworkClientEntry, frameworkNodeEntry, portableErrorPage, portableRoutes } from './app-manifest'
@@ -216,7 +216,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	const server = config.server?.adapter === 'node' ? config.server : undefined
 	const viteManifest = await readViteManifest(root)
 	// The modules each document hydrates with: their static imports are preloaded by route.
-	const hydrated = [...portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: 'client' }), await portableErrorPage(root)].flatMap(hydrationModules)
+	const hydrated = documentModules(portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: 'client' }), await portableErrorPage(root))
 	// One id for the whole build, also when the Node server is built twice (with a sitemap).
 	const buildId = randomUUID()
 	const publicCache = await publicCacheControl(resolve(root, 'public'), config.server && config.server.adapter !== 'static' ? config.server.publicCache : undefined)

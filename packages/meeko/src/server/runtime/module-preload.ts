@@ -6,11 +6,17 @@ import { escapeHtml, serializeJson } from '../../core/server'
 /**
  * Modules the browser imports to hydrate the document of a route or of the error page, as the
  * client entry loads them: the layouts, from the outside in, the page and, in a `render: "client"`
- * route, its sidecar. The route's `+error.meeko` and its named middleware load only when needed.
+ * route, its sidecar. The route's `+error.meeko`, which hydrates in its own document, and its named
+ * middleware load only when needed.
  */
 export function hydrationModules(record: RouteRecord | ErrorPageRecord): string[] {
 	const sidecar = 'sidecar' in record && record.render === 'client' && record.sidecar ? [record.sidecar] : []
 	return [...record.layouts, record.file, ...sidecar]
+}
+
+/** The modules of every document of an application, for the graph of the build: those of each route, of its `+error.meeko` and of the error page. */
+export function documentModules(routes: readonly RouteRecord[], errorPage?: ErrorPageRecord): string[] {
+	return [...routes.flatMap((route) => [...hydrationModules(route), ...(route.error ? [route.error] : [])]), ...(errorPage ? hydrationModules(errorPage) : [])]
 }
 
 /**
