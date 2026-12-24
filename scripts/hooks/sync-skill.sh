@@ -1,9 +1,11 @@
 #!/bin/sh
-# Copia el skill de Meeko (plugins/meeko/skills/meeko) a las carpetas de skills
-# que cada persona declara en su configuración local de git, para que una copia
-# instalada fuera del repositorio no se quede atrás:
+# Copia los skills del repositorio (`meeko`, el del plugin, y `meeko-feedback`, el de
+# las incidencias) a las carpetas que cada persona declara en su configuración local
+# de git, para que una copia instalada fuera del repositorio no se quede atrás. El
+# nombre de la carpeta dice qué skill recibe:
 #
 #   git config --add meeko.skillDir /mnt/c/Users/<usuario>/.claude/skills/meeko
+#   git config --add meeko.skillDir /mnt/c/Users/<usuario>/.claude/skills/meeko-feedback
 #   sh scripts/hooks/sync-skill.sh --install   # hooks post-commit y post-merge
 #
 # Sin destinos configurados no hace nada. Sólo copia desde la rama main, salvo
@@ -31,7 +33,16 @@ say() {
 }
 
 root=$(git rev-parse --show-toplevel)
-source_dir="$root/plugins/meeko/skills/meeko"
+
+# La carpeta de origen del skill que se llama como el destino; falla si no es ninguno.
+source_of() {
+	case "$(basename "$1")" in
+		meeko) echo "$root/plugins/meeko/skills/meeko" ;;
+		meeko-feedback) echo "$root/.claude/skills/meeko-feedback" ;;
+		*) return 1 ;;
+	esac
+}
+
 hook_line='sh "$(git rev-parse --show-toplevel)/scripts/hooks/sync-skill.sh" --quiet || true'
 
 install_hooks() {
@@ -53,12 +64,12 @@ install_hooks() {
 	done
 }
 
-# Un destino sólo se acepta si se llama «meeko» y, cuando ya existe, si es una
-# copia del skill (contiene SKILL.md) o está vacío: así una ruta mal escrita
+# Un destino sólo se acepta si se llama como un skill y, cuando ya existe, si es una
+# copia suya (contiene SKILL.md) o está vacío: así una ruta mal escrita
 # nunca borra otra carpeta.
 safe_target() {
 	target=$1
-	[ "$(basename "$target")" = "meeko" ] || return 1
+	source_of "$target" >/dev/null || return 1
 	[ ! -e "$target" ] && return 0
 	[ -d "$target" ] || return 1
 	[ -L "$target" ] && return 1
@@ -68,6 +79,11 @@ safe_target() {
 
 copy_skill() {
 	target=$1
+	source_dir=$(source_of "$target")
+	if [ ! -f "$source_dir/SKILL.md" ]; then
+		echo "sync-skill: no existe $source_dir/SKILL.md" >&2
+		return 1
+	fi
 	if command -v rsync >/dev/null 2>&1; then
 		mkdir -p "$target"
 		rsync -a --delete "$source_dir/" "$target/"
@@ -101,11 +117,6 @@ if [ "$force" -eq 0 ] && [ "$branch" != "main" ]; then
 	exit 0
 fi
 
-if [ ! -f "$source_dir/SKILL.md" ]; then
-	echo "sync-skill: no existe $source_dir/SKILL.md" >&2
-	exit 1
-fi
-
 status=0
 # Una ruta por línea: admite espacios en la ruta.
 old_ifs=$IFS
@@ -114,10 +125,9 @@ IFS='
 for target in $targets; do
 	IFS=$old_ifs
 	if safe_target "$target"; then
-		copy_skill "$target"
-		say "copiado a $target"
+		if copy_skill "$target"; then say "copiado a $target"; else status=1; fi
 	else
-		echo "sync-skill: destino rechazado (debe llamarse «meeko» y ser una copia del skill o estar vacío): $target" >&2
+		echo "sync-skill: destino rechazado (debe llamarse «meeko» o «meeko-feedback» y ser una copia de ese skill o estar vacío): $target" >&2
 		status=1
 	fi
 done

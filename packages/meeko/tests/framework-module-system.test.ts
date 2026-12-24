@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
@@ -549,4 +549,37 @@ test('module setup and server plugins never reach the client bundle', { timeout:
 	await put(root, 'modules/hello/runtime/leak.ts', 'import { defineMeekoModule } from "@meekojs/meeko/framework";\nexport const leak = defineMeekoModule;\n')
 	await writeFile(page, original.replace('<script lang="ts">', '<script lang="ts">\nimport { leak } from "../../modules/hello/runtime/leak.ts";\nconsole.log(leak);'))
 	await assert.rejects(buildProject(root, { adapter: 'node' }), /Meeko module setup reached the client bundle: .*leak\.ts/)
+})
+
+test('a module in a linked package can add its own folder as a layer with import.meta.url', async (context) => {
+	const root = await tempProject(context, 'module-linked-layer')
+	const external = await tempProject(context, 'module-linked-package')
+	await linkRepositoryPackages(root)
+	await linkRepositoryPackages(external)
+	await put(root, 'app/pages/index.meeko', '<template><p>Home</p></template>\n')
+	await put(external, 'layer/app/pages/linked.meeko', '<template><p>Linked</p></template>\n')
+	await put(
+		external,
+		'index.ts',
+		`import { defineMeekoModule } from "@meekojs/meeko/framework";
+export default defineMeekoModule({
+  meta: { name: "linked-layer" },
+  setup(_options, meeko) {
+    meeko.addLayer(new URL("./layer", import.meta.url));
+  },
+});
+`,
+	)
+	await mkdir(join(root, 'modules'), { recursive: true })
+	await symlink(external, join(root, 'modules', 'linked'), 'junction')
+	await put(root, 'meeko.config.ts', `import { defineMeekoConfig } from "@meekojs/meeko/framework";\nexport default defineMeekoConfig({ modules: ["./modules/linked"] });\n`)
+	const sources = await resolveConfigSources(root)
+	assert.deepEqual(
+		sources.map((source) => [source.kind, source.name]),
+		[
+			['app', 'app'],
+			['module', 'layer'],
+		],
+	)
+	assert.ok((await discoverConfiguredRoutes(root)).some((route) => route.id === '/linked'))
 })

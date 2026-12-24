@@ -715,7 +715,8 @@ export async function resolveConfigSources(projectRoot: string, config?: MeekoCo
 	] as const) {
 		for (const entry of entries ?? []) {
 			const target = resolve(root, entry)
-			if (!inside(root, target)) throw new Error(`${kind} ${entry} sale de la raíz del proyecto ${root}`)
+			// A layer that a module adds may be in the real folder of a linked package, outside the project.
+			if (!linked && !inside(root, target)) throw new Error(`${kind} ${entry} sale de la raíz del proyecto ${root}`)
 			let actualTarget: string
 			try {
 				actualTarget = await realpath(target)
