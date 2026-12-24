@@ -10,7 +10,7 @@ import type { EditorBridgeDescriptor, EditorBridgeEvent, LiveServerMessage } fro
 
 import { editorBridgeFile } from '../src/framework/editor-bridge.ts'
 import { initFrameworkProject } from '../src/framework/init.ts'
-import { repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
+import { overwriteFile, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
 	const server = createServer()
@@ -182,7 +182,7 @@ test('meeko dev keeps the editor bridge working after Vite restarts', { timeout:
 	await until(updated('1'), () => `The first value did not reach the editor: ${JSON.stringify(events)} ${logs}`)
 
 	// A changed `.env` restarts Vite, which closes its HMR clients and opens a new WebSocket server.
-	await writeFile(join(root, '.env'), 'MEEKO_TEST_RESTART=2\n')
+	await overwriteFile(join(root, '.env'), 'MEEKO_TEST_RESTART=2\n')
 	await until(
 		() => first.closed,
 		() => `Vite did not restart: ${logs}`,
