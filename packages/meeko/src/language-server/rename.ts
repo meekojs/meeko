@@ -103,6 +103,31 @@ function pageDataCounterpart(position: ProgramPosition, symbol: ts.Symbol | unde
 	return undefined
 }
 
+/** El tipo de las props de un componente donde se escribe, en `defineProps<…>()`, y su copia, que es la que leen las etiquetas de otros. */
+function propsTypes(file: ts.SourceFile): readonly [ts.TypeNode, ts.TypeNode] | undefined {
+	const visit = (node: ts.Node): ts.TypeNode | undefined => (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'defineProps' ? node.typeArguments?.[0] : ts.forEachChild(node, visit))
+	const written = visit(file)
+	const copy = file.statements.find((statement) => ts.isTypeAliasDeclaration(statement) && statement.name.text === '__MeekoDeclaredProps') as ts.TypeAliasDeclaration | undefined
+	return written && copy?.type.getText(file) === written.getText(file) ? [written, copy.type] : undefined
+}
+
+/**
+ * El otro lado de una prop cuyo tipo se escribe dentro de `defineProps<{ … }>()`: TypeScript no
+ * relaciona esa declaración con la de la copia, a la que llevan los atributos de las etiquetas.
+ */
+function propCounterparts(position: ProgramPosition, checker: ts.TypeChecker, node: ts.Identifier, symbol: ts.Symbol): ProgramPosition[] {
+	const { parent } = node
+	const property = ts.isPropertyAssignment(parent) && parent.name === node ? checker.getContextualType(parent.parent)?.getProperty(node.text) : symbol
+	return (property?.declarations ?? []).flatMap((declaration) => {
+		const file = declaration.getSourceFile()
+		if (!(ts.isPropertySignature(declaration) || ts.isMethodSignature(declaration)) || !position.project.virtualEntry(file.fileName)) return []
+		const types = propsTypes(file)
+		const start = declaration.name.getStart(file)
+		const side = types?.findIndex((type) => start >= type.getStart(file) && start < type.getEnd()) ?? -1
+		return types && side >= 0 ? [{ ...position, fileName: file.fileName, offset: start - types[side]!.getStart(file) + types[1 - side]!.getStart(file) }] : []
+	})
+}
+
 /** Qué nombra una posición. Un autoimport lleva a su declaración: su import no está en el archivo. */
 function targetAt(position: ProgramPosition): Target {
 	const { project } = position
@@ -119,7 +144,7 @@ function targetAt(position: ProgramPosition): Target {
 		if (ts.isImportSpecifier(declaration)) return { kind: 'symbol', symbol: origin, origin, starts: [{ ...position, offset: (declaration.propertyName ?? declaration.name).getStart() }], entry }
 	}
 	const counterpart = pageDataCounterpart(position, symbol)
-	return counterpart ? { ...local, starts: [position, counterpart] } : local
+	return { ...local, starts: [position, ...(counterpart ? [counterpart] : propCounterparts(position, checker, node, symbol))] }
 }
 
 /** El `.meeko` de un nombre que declara un import explícito del mismo archivo. */

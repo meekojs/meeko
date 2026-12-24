@@ -368,6 +368,40 @@ test('the data of a page is renamed on both sides of its server block', async ()
 	})
 })
 
+describe('a prop', () => {
+	const child = (declaration: string, body = '{props.label}'): string => `<script lang="ts">\n${declaration}\n</script>\n<template><p>${body}</p></template>\n`
+	const page = '<script lang="ts">\nconst label = "x";\nconst card: UserCardProps = { label: "y" };\n</script>\n<template><UserCard label="a" /><UserCard bind:label="label" /><p title="label">{card.label}</p></template>\n'
+	const renamedPage = page.replace('{ label: "y"', '{ title: "y"').replace('label="a"', 'title="a"').replace('bind:label', 'bind:title').replace('card.label', 'card.title')
+	const cases: ReadonlyArray<readonly [title: string, before: string, after: string]> = [
+		['written in defineProps', child('const props = defineProps<{ label: string; open?: boolean }>();'), child('const props = defineProps<{ title: string; open?: boolean }>();', '{props.title}')],
+		['with a default', child('const props = defineProps<{ open?: boolean; label?: string }>({ label: "z" });'), child('const props = defineProps<{ open?: boolean; title?: string }>({ title: "z" });', '{props.title}')],
+		['of an interface', child('interface Props { label: string }\nconst props = defineProps<Props>();'), child('interface Props { title: string }\nconst props = defineProps<Props>();', '{props.title}')],
+	]
+	for (const [title, before, after] of cases) {
+		test(`${title} is renamed with the attributes of its tags, from either side`, async () => {
+			await withClient({ 'app/components/UserCard.meeko': before, 'app/pages/index.meeko': page }, async (client) => {
+				const expected = { 'app/components/UserCard.meeko': after, 'app/pages/index.meeko': renamedPage }
+				const places: ReadonlyArray<readonly [name: string, needle: string, delta?: number]> = [
+					['app/components/UserCard.meeko', 'label'],
+					['app/components/UserCard.meeko', 'props.label', 7],
+					['app/pages/index.meeko', 'label="a"'],
+					['app/pages/index.meeko', 'bind:label', 6],
+					['app/pages/index.meeko', 'card.label', 6],
+				]
+				for (const [name, needle, delta] of places) assert.deepEqual(client.apply(await renameAt(client, name, needle, 'title', delta)), expected, `from ${needle}`)
+			})
+		})
+	}
+
+	test('destructured keeps its name outside when its variable is renamed', async () => {
+		const card = child('const { label } = defineProps<{ label: string }>();', '{label}')
+		await withClient({ 'app/components/UserCard.meeko': card, 'app/pages/index.meeko': page }, async (client) => {
+			assert.deepEqual(client.apply(await renameAt(client, 'app/components/UserCard.meeko', '{label}', 'title', 2)), { 'app/components/UserCard.meeko': child('const { label: title } = defineProps<{ label: string }>();', '{title}') })
+			assert.equal(client.apply(await renameAt(client, 'app/pages/index.meeko', 'label="a"', 'title'))['app/pages/index.meeko'], renamedPage)
+		})
+	})
+})
+
 describe('names that the template declares', () => {
 	const name = 'app/pages/index.meeko'
 	const list = '<p each:of="users" each:as="user" each:index="position" each:key="user.name">{user.name}{position}<b each:of="user.tags" each:as="tag">{tag}{user.name}</b></p>'
