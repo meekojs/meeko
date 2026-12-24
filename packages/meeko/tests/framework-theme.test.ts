@@ -6,10 +6,11 @@ import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
-import type { ClientComponent } from '../src/app/runtime/client.ts'
+import type { ClientComponent, ClientRoute } from '../src/app/runtime/client.ts'
 import type * as client_tsTypes from '../src/app/runtime/client.ts'
 import type { RouteRecord } from '../src/app/runtime/router.ts'
 import type * as theme_browser_tsTypes from '../src/app/runtime/theme-browser.ts'
+import type { FrameworkHandlerOptions, PageRoute } from '../src/server/runtime/framework-render.ts'
 import type * as framework_render_tsTypes from '../src/server/runtime/framework-render.ts'
 import type * as theme_tsTypes from '../src/server/runtime/theme.ts'
 import type { DocumentConfig } from '../src/shared/head.ts'
@@ -18,6 +19,7 @@ import type { ResolvedThemeConfig } from '../src/shared/theme.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { discoverAutoImports } from '../src/autoimports/registry.ts'
 import { applyAutoImports } from '../src/autoimports/transform.ts'
+import { checkSource } from '../src/check.ts'
 import { compile } from '../src/compiler.ts'
 import { clientRoutesSource, discoverAppManifest } from '../src/framework/app-manifest.ts'
 import { checkApp } from '../src/framework/check-app.ts'
@@ -55,7 +57,14 @@ const { theme, resolved, themes, set } = useTheme();
 
 const plainPage = `<template><p id="plain">plain</p></template>`
 
-const sources: Record<string, string> = { 'app.meeko': appShell, 'toggle.meeko': togglePage, 'plain.meeko': plainPage }
+/** A page whose own toggle tells which theme its route options fix. */
+const pinnedPage = `<script lang="ts">
+import { useThemeToggle } from "@meekojs/meeko/framework";
+const { theme, pinned } = useThemeToggle();
+</script>
+<template><button id="pinned" type="button" bind:disabled="pinned.value !== undefined" on:click="() => theme.set('light')">{pinned.value ?? "none"}</button><p id="shown">{theme.resolved.value}</p><p id="kept">{theme.theme.value}</p></template>`
+
+const sources: Record<string, string> = { 'app.meeko': appShell, 'toggle.meeko': togglePage, 'plain.meeko': plainPage, 'pinned.meeko': pinnedPage }
 
 async function loadModules(): Promise<{ modules: Record<string, ClientComponent>; cleanup: () => Promise<void> }> {
 	const project = await createTempProject('theme-test')
@@ -83,7 +92,7 @@ const routes: readonly RouteRecord[] = createRouteManifest([
 
 const resolved = (value: unknown = true): ResolvedThemeConfig => resolveThemeConfig(value)!
 
-async function serve(modules: Record<string, ClientComponent>, config: DocumentConfig, nonce?: string, pageRoutes: readonly RouteRecord[] = routes) {
+async function serve(modules: Record<string, ClientComponent>, config: DocumentConfig, nonce?: string, pageRoutes: readonly RouteRecord[] = routes, options: Partial<FrameworkHandlerOptions> = {}) {
 	const { createFrameworkHandler } = await runtime()
 	return createFrameworkHandler({
 		routes: pageRoutes,
@@ -91,6 +100,7 @@ async function serve(modules: Record<string, ClientComponent>, config: DocumentC
 		clientEntry: '/entry.js',
 		onError: () => {},
 		document: { config, ...(nonce ? { nonce: () => nonce } : {}) },
+		...options,
 	})
 }
 
@@ -100,11 +110,12 @@ const page = (url: string, headers: Record<string, string> = {}) => new Request(
 const bare = (html: string): string => stripMarkers(html)
 
 /** Runs the inline script against a happy-dom window, as the browser runs it while it parses `<head>`. */
-function runScript(config: ResolvedThemeConfig, setup: { cookie?: string; stored?: string; dark?: boolean; className?: string } = {}) {
+function runScript(config: ResolvedThemeConfig, setup: { cookie?: string; stored?: string; dark?: boolean; className?: string; pinned?: string } = {}) {
 	const browser = new HappyWindow({ url: 'https://example.test/', settings: { device: { prefersColorScheme: setup.dark ? 'dark' : 'light' } } })
 	if (setup.cookie !== undefined) browser.document.cookie = setup.cookie
 	if (setup.stored !== undefined) browser.localStorage.setItem('meeko-theme', setup.stored)
 	if (setup.className) browser.document.documentElement.className = setup.className
+	if (setup.pinned) browser.document.documentElement.setAttribute('data-theme-pinned', setup.pinned)
 	new Function('window', 'document', 'localStorage', 'matchMedia', themeScript(config))(browser, browser.document, browser.localStorage, browser.matchMedia.bind(browser))
 	const root = browser.document.documentElement
 	const result = { theme: root.getAttribute('data-theme'), className: root.className, scheme: root.style.colorScheme }
@@ -299,18 +310,20 @@ function closeAll(): void {
 	}
 }
 
-async function boot(modules: Record<string, ClientComponent>, config: DocumentConfig, options: { cookie?: string; serverCookie?: string; dark?: boolean; stored?: string; hint?: string; routes?: readonly RouteRecord[]; withoutInlineScript?: boolean; beforeMount?: (document: Document) => void }) {
+async function boot(modules: Record<string, ClientComponent>, config: DocumentConfig, options: { cookie?: string; serverCookie?: string; dark?: boolean; stored?: string; hint?: string; routes?: readonly RouteRecord[]; withoutInlineScript?: boolean; url?: string; pageOptions?: Record<string, ClientRoute & PageRoute>; beforeMount?: (document: Document) => void }) {
 	const { mountClientApp } = await runtime()
 	const pageRoutes = options.routes ?? routes
-	const server = await serve(modules, config, undefined, pageRoutes)
-	const browser = new HappyWindow({ url: 'https://example.test/', settings: { device: { prefersColorScheme: options.dark ? 'dark' : 'light' } } })
+	const url = options.url ?? 'https://example.test/'
+	const loadRoute = async (file: string) => options.pageOptions![file]!
+	const server = await serve(modules, config, undefined, pageRoutes, options.pageOptions ? { loadRoute } : {})
+	const browser = new HappyWindow({ url, settings: { device: { prefersColorScheme: options.dark ? 'dark' : 'light' } } })
 	if (options.cookie) browser.document.cookie = options.cookie
 	if (options.stored) browser.localStorage.setItem('meeko-theme', options.stored)
 	const headers: Record<string, string> = {}
 	const serverCookie = options.serverCookie ?? options.cookie
 	if (serverCookie) headers.cookie = serverCookie
 	if (options.hint) headers['sec-ch-prefers-color-scheme'] = options.hint
-	let html = await (await server(page('https://example.test/', headers))).text()
+	let html = await (await server(page(url, headers))).text()
 	// happy-dom stops parsing at the `<` of the class-mode script; the cookie already gave SSR the class.
 	if (options.withoutInlineScript) html = html.replace(/<script>\(function\(\)\{[\s\S]*?<\/script>/, '')
 	browser.document.write(html)
@@ -329,6 +342,7 @@ async function boot(modules: Record<string, ClientComponent>, config: DocumentCo
 		payload: browser.document.getElementById('meeko-payload')!.textContent!,
 		loadPage: async (file) => modules[file]!,
 		serverData: true,
+		...(options.pageOptions ? { loadClientRoute: loadRoute } : {}),
 		fetch: ((input: RequestInfo | URL, init?: RequestInit) => server(new Request(input, init))) as typeof fetch,
 		onError: (error) => {
 			errors.push(error)
@@ -456,6 +470,130 @@ test('system mode with the hint hydrates without changes; a page the server coul
 	}
 })
 
+/** `/night` fixes the dark theme on the server and `/night-client` in the browser; `/broken` fails. */
+const pinnedRoutes: readonly RouteRecord[] = createRouteManifest([
+	{ id: '/', file: 'toggle.meeko', layouts: ['app.meeko'] },
+	{ id: '/night', file: 'pinned.meeko', layouts: ['app.meeko'], sidecar: 'night' },
+	{ id: '/night-client', file: 'pinned.meeko', layouts: ['app.meeko'], sidecar: 'night-client', render: 'client' },
+	{ id: '/broken', file: 'pinned.meeko', layouts: ['app.meeko'], sidecar: 'broken', error: 'toggle.meeko' },
+])
+const pinnedOptions: Record<string, ClientRoute & PageRoute> = {
+	night: { theme: 'dark' },
+	'night-client': { render: 'client', theme: 'dark' },
+	broken: {
+		theme: 'dark',
+		load: () => {
+			throw new Error('broken')
+		},
+	},
+}
+const themeOf = (document: { documentElement: { getAttribute(name: string): string | null } }): (string | null)[] => ['data-theme', 'data-theme-choice', 'data-theme-pinned'].map((name) => document.documentElement.getAttribute(name))
+
+test('definePage({ theme }) fixes the theme of the document over the cookie, the script and the client hint', { timeout: 30_000 }, async () => {
+	const { modules, cleanup } = await loadModules()
+	try {
+		const server = await serve(modules, { theme: resolved() }, undefined, pinnedRoutes, { loadRoute: async (file) => pinnedOptions[file]! })
+		const chosen = await server(page('https://example.test/night', { cookie: 'meeko-theme=light' }))
+		const html = await chosen.text()
+		assert.match(html, /^<!doctype html><html [^>]*data-theme="dark" data-theme-choice="light" data-theme-pinned="dark"/)
+		assert.match(bare(html), /<button id="pinned"[^>]* disabled[^>]*>dark<\/button><p id="shown"[^>]*>dark<\/p><p id="kept"[^>]*>light<\/p>/)
+		assert.equal(chosen.headers.get('set-cookie'), null)
+		// Nobody needs the hint of a page that does not follow the system.
+		const unknown = await server(page('https://example.test/night'))
+		assert.equal(unknown.headers.get('critical-ch'), null)
+		assert.match(await unknown.text(), /<html [^>]*data-theme="dark" data-theme-pinned="dark"/)
+		// The error page is another page: it has the choice of the user.
+		const failed = await server(page('https://example.test/broken', { cookie: 'meeko-theme=light' }))
+		assert.equal(failed.status, 500)
+		const failure = await failed.text()
+		assert.match(failure, /<html [^>]*data-theme="light" data-theme-choice="light"/)
+		assert.doesNotMatch(failure, /<html [^>]*data-theme-pinned/)
+	} finally {
+		await cleanup()
+	}
+	for (const setup of [{ cookie: 'meeko-theme=light' }, { stored: 'light' }, {}]) {
+		assert.deepEqual(runScript(resolved(), { ...setup, pinned: 'dark' }), { theme: 'dark', className: '', scheme: 'dark' })
+	}
+	assert.equal(runScript(resolved(), { cookie: 'meeko-theme=light', pinned: 'purple' }).theme, 'light')
+})
+
+test('a page theme outside the configuration fails with the names it admits', { timeout: 30_000 }, async () => {
+	const { modules, cleanup } = await loadModules()
+	const failureOf = async (config: DocumentConfig, theme: string): Promise<string> => {
+		const errors: unknown[] = []
+		const server = await serve(modules, config, undefined, pinnedRoutes, { loadRoute: async () => ({ theme }), onError: (error) => void errors.push(error) })
+		assert.equal((await server(page('https://example.test/night'))).status, 500)
+		return String(errors[0])
+	}
+	try {
+		assert.match(await failureOf({ theme: resolved() }, 'purple'), /Route \/night: theme must be one of "light", "dark", not "purple"/)
+		assert.match(await failureOf({ theme: resolved() }, 'system'), /theme must be one of "light", "dark", not "system"/)
+		assert.match(await failureOf({}, 'dark'), /Route \/night: theme needs theme in meeko\.config\.ts/)
+	} finally {
+		await cleanup()
+	}
+})
+
+for (const path of ['/night', '/night-client']) {
+	test(`navigating to ${path} shows its fixed theme and leaving it restores the choice, which nothing overwrites`, { timeout: 30_000 }, async () => {
+		const { modules, cleanup } = await loadModules()
+		try {
+			const { app, browser, document, errors } = await boot(modules, { theme: resolved() }, { cookie: 'meeko-theme=light', routes: pinnedRoutes, pageOptions: pinnedOptions })
+			assert.deepEqual(themeOf(document), ['light', 'light', null])
+			await app.navigate(`https://example.test${path}`)
+			assert.deepEqual(themeOf(document), ['dark', 'light', 'dark'])
+			assert.equal(document.documentElement.style.colorScheme, 'dark')
+			assert.equal(document.getElementById('pinned')!.textContent, 'dark')
+			assert.equal(document.getElementById('shown')!.textContent, 'dark')
+			assert.equal(document.getElementById('kept')!.textContent, 'light')
+			assert.match(document.cookie, /meeko-theme=light/)
+			assert.equal(browser.localStorage.getItem('meeko-theme'), 'light')
+			await app.navigate('https://example.test/')
+			assert.deepEqual(themeOf(document), ['light', 'light', null])
+			assert.equal(document.documentElement.style.colorScheme, 'light')
+			assert.deepEqual(errors, [])
+		} finally {
+			closeAll()
+			await cleanup()
+		}
+	})
+
+	test(`${path} hydrates with its fixed theme and a choice made there shows on the next page`, { timeout: 30_000 }, async () => {
+		const { modules, cleanup } = await loadModules()
+		try {
+			const { app, document, ssr, errors } = await boot(modules, { theme: resolved() }, { cookie: 'meeko-theme=system', url: `https://example.test${path}`, routes: pinnedRoutes, pageOptions: pinnedOptions })
+			assert.equal(ssr.html, 'dark')
+			await flush()
+			assert.deepEqual(themeOf(document), ['dark', 'system', 'dark'])
+			assert.equal(document.getElementById('shown')!.textContent, 'dark')
+			;(document.getElementById('pinned') as unknown as HTMLButtonElement).disabled = false
+			;(document.getElementById('pinned') as unknown as HTMLElement).click()
+			assert.deepEqual(themeOf(document), ['dark', 'light', 'dark'])
+			assert.match(document.cookie, /meeko-theme=light/)
+			await app.navigate('https://example.test/')
+			assert.deepEqual(themeOf(document), ['light', 'light', null])
+			assert.deepEqual(errors, [])
+		} finally {
+			closeAll()
+			await cleanup()
+		}
+	})
+}
+
+test('navigating from a page with a fixed theme to one that fails shows the choice in its error page', { timeout: 30_000 }, async () => {
+	const { modules, cleanup } = await loadModules()
+	try {
+		const { app, document } = await boot(modules, { theme: resolved() }, { cookie: 'meeko-theme=light', url: 'https://example.test/night', routes: pinnedRoutes, pageOptions: pinnedOptions })
+		assert.deepEqual(themeOf(document), ['dark', 'light', 'dark'])
+		await app.navigate('https://example.test/broken')
+		assert.ok(document.getElementById('toggle'))
+		assert.deepEqual(themeOf(document), ['light', 'light', null])
+	} finally {
+		closeAll()
+		await cleanup()
+	}
+})
+
 test('useTheme() rejects an unknown theme, and fails clearly without theme in the configuration', { timeout: 30_000 }, async () => {
 	const { modules, cleanup } = await loadModules()
 	try {
@@ -568,6 +706,13 @@ test('meeko check types useTheme() with the literal themes of meeko.config.ts', 
 			invalid.some((item) => item.filename === file && item.code === 'TS2345' && /purple/.test(item.message)),
 			JSON.stringify(invalid),
 		)
+		const pageWith = (theme: string): string => `<script server lang="ts">\nexport const route = definePage({ theme: ${JSON.stringify(theme)} });\n</script>\n<template><p>x</p></template>`
+		assert.deepEqual(await checkSource(pageWith('sepia'), file), [])
+		const system = await checkSource(pageWith('system'), file)
+		assert.ok(
+			system.some((item) => /"system"/.test(item.message)),
+			JSON.stringify(system),
+		)
 	} finally {
 		await project.remove()
 	}
@@ -576,8 +721,10 @@ test('meeko check types useTheme() with the literal themes of meeko.config.ts', 
 test('the static adapter prerenders the theme script and allows it by its hash in the CSP', { timeout: 180_000 }, async (context) => {
 	const root = await tempProject(context, 'theme-static')
 	await writeStaticApp(root, staticAppConfig.replace('sitemap: true,', 'sitemap: true,\n  theme: true,'))
+	await writeFile(join(root, 'app', 'pages', 'night.meeko'), `<script server lang="ts">\nexport const route = definePage({ render: "prerender", theme: "dark" });\n</script>\n<template><p>night</p></template>`)
 	const result = await buildProject(root)
 	const read = (file: string): Promise<string> => readFile(join(result.output, ...file.split('/')), 'utf8')
+	assert.match(await read('night/index.html'), /<html [^>]*data-theme="dark" data-theme-pinned="dark"/)
 	const script = themeScript(resolved())
 	for (const file of ['index.html', 'docs/a/index.html', '404.html']) {
 		const html = await read(file)

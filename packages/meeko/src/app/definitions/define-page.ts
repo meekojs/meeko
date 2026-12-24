@@ -3,6 +3,7 @@ import type { PageHeaders } from '../../shared/csp'
 import type { SitemapEntriesContext, SitemapEntry } from '../../shared/definitions/sitemap'
 import type { HeadInput } from '../../shared/head'
 import type { LayoutProps, PageLayoutOptions } from '../../shared/layout'
+import type { ThemeName } from '../../shared/theme'
 import type { ClientRouteMiddlewareName, RouteMiddlewareName } from '../middleware/runtime'
 import type { StateStore } from '../runtime/state'
 
@@ -486,6 +487,22 @@ export interface PageDefinition<P extends PageSchema | undefined, S extends Page
 	 * ```
 	 */
 	readonly headers?: PageHeaders
+	/**
+	 * Tema de `theme` en `meeko.config.ts` con el que se ve siempre la página, sea cual sea la elección
+	 * de la persona: en el HTML del servidor o prerenderizado, antes del primer frame y al navegar. No
+	 * cambia la cookie ni `localStorage`: `useTheme().theme` conserva la elección, que vuelve a verse al
+	 * salir, `useTheme().resolved` es este tema y `useThemeToggle().pinned` lo indica para desactivar el
+	 * selector. La página de error de la ruta no lo hereda.
+	 *
+	 * @throws {TypeError} Al servir la página, si no es uno de los `themes` o falta `theme` en la
+	 * configuración.
+	 * @since 2.11.0
+	 * @example
+	 * ```ts
+	 * export const route = definePage({ theme: "dark" });
+	 * ```
+	 */
+	readonly theme?: ThemeName
 }
 
 /**
@@ -568,6 +585,11 @@ export interface ClientPageDefinition<P extends PageSchema | undefined, S extend
 	 * @since 1.18.0
 	 */
 	readonly headers?: PageHeaders
+	/**
+	 * Tema con el que se ve siempre la página, como en {@link PageDefinition.theme}.
+	 * @since 2.11.0
+	 */
+	readonly theme?: ThemeName
 }
 
 /** `layout` and `layoutProps` of server route options, typed against the chosen layout. */
