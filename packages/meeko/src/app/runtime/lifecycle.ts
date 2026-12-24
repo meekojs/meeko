@@ -140,12 +140,38 @@ export function afterMountBatch(fn: () => void): () => void {
 	}
 }
 
+/** Checks of the bindings whose nodes live outside their region; see {@link afterEachMountBatch}. */
+const placements = new Set<() => boolean>()
+
+/**
+ * Runs `check` at the end of every mount batch, after the work of `afterMountBatch` and before the
+ * `onMounted` callbacks. Every region that changes the document does it in a batch, so a binding
+ * that keeps nodes in an element of another region learns here that the element left or came back.
+ * `check` runs untracked, handles its own errors and says whether it moved nodes. The returned
+ * function removes it.
+ */
+export function afterEachMountBatch(check: () => boolean): () => void {
+	placements.add(check)
+	return () => void placements.delete(check)
+}
+
+/** Repeats the checks while one moves nodes, which may hold the element another waits for. */
+function settlePlacements(): void {
+	// Each pass settles at least one placement, so more passes than placements is a cycle.
+	for (let pass = 0; pass < placements.size; pass++) {
+		let moved = false
+		for (const check of placements) moved = untrack(check) || moved
+		if (!moved) return
+	}
+}
+
 /**
  * Runs a hydration or a mount as one batch: the `onMounted` callbacks of every component that
  * hydrates inside it run only once `work` has finished, children before their parent, each inside
  * its component root. So a callback that writes the state of an ancestor, such as an `emit` in a
  * child's `onMounted`, never meets bindings that are still hydrating. Work deferred with
- * `afterMountBatch` runs first, so those callbacks already see it. A nested batch joins the
+ * `afterMountBatch` and the checks of `afterEachMountBatch` run first, so those callbacks already
+ * see it. A nested batch joins the
  * outer one; a batch that throws drops its callbacks, and a component released before the end of
  * its batch skips them. The generated `hydrateScope` and the bindings that mount regions use it.
  */
@@ -163,6 +189,7 @@ export function mountBatch<T>(work: () => T): T {
 		settling = undefined
 	}
 	for (const run of pending) run()
+	settlePlacements()
 	for (const entry of queue) {
 		if (entry.released) continue
 		const restore = switchOwner(entry.owner)

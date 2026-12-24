@@ -364,13 +364,69 @@ test('content that the server rendered in place because its target was missing h
 		click(root, '.save')
 		assert.equal(root.querySelector('.save')!.textContent, 'Guardar 1')
 		assert.deepEqual(warnings, ['<MeekoTeleport to="#toolbar">: the target is not in the document, so the content stays in its place'])
-		// A target that appears later receives it with the next change of to or disabled.
+		// A target inserted by hand, outside any Meeko update, receives it with the next one.
 		window.document.body.insertAdjacentHTML('afterbegin', `<div id="toolbar"></div>`)
 		click(root, '.dock')
 		click(root, '.dock')
 		assert.ok(window.document.getElementById('toolbar')!.querySelector('.save'))
 		release()
 		assert.equal(window.document.querySelector('.save'), null)
+	} finally {
+		console.warn = warn
+		window.happyDOM.abort()
+		await cleanup()
+	}
+})
+
+/** A shell that can hide the header where a parent's snippet renders the target of its teleports. */
+const shell = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+const snippets = defineSnippets<{ header: []; default: [] }>();
+const open = signal(true);
+</script>
+<template><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button><header if:when="open.value"><render snippet="snippets.header" /></header><render snippet="snippets.default" /></template>`
+
+const actions = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+import * as Shell from "./Shell.meeko";
+const count = signal(0);
+const present = signal(true);
+</script>
+<template><Shell><snippet name="header"><div id="actions"><i>own</i></div></snippet><button type="button" class="leave" on:click="() => present.value = false">x</button><section if:when="present.value"><MeekoTeleport to="#actions"><button type="button" class="save" on:click="() => count.value++">Guardar {count.value}</button><span id="nested"></span></MeekoTeleport><MeekoTeleport to="#nested"><b class="inner">{count.value}</b></MeekoTeleport><MeekoTeleport to="#actions"><b class="last">2</b></MeekoTeleport></section></Shell></template>`
+
+test('content returns to its target when the target leaves the document and is rendered again', async () => {
+	const { modules, cleanup } = await load({ 'Shell.meeko': shell, 'Actions.meeko': actions })
+	const window = new Window()
+	const warn = console.warn
+	const warnings: string[] = []
+	console.warn = (message: string) => {
+		warnings.push(message)
+	}
+	try {
+		const document = window.document
+		const root = document.createElement('main')
+		document.body.appendChild(root)
+		root.innerHTML = modules['Actions']!.renderToString({})
+		const release = modules['Actions']!.hydrate(root as unknown as Element, {})
+		const save = root.querySelector('.save')!
+		const layout = (selector: string): string => Array.from(root.querySelector(selector)!.children, (element) => element.className || element.localName).join(' ')
+		assert.equal(layout('#actions'), 'i save span last')
+		click(root, '.toggle')
+		assert.equal(document.getElementById('actions'), null)
+		assert.equal(layout('section'), 'save span last', 'without its target, the content stays in its place')
+		click(root, '.save')
+		assert.equal(save.textContent, 'Guardar 1')
+		click(root, '.toggle')
+		assert.equal(layout('#actions'), 'i save span last', 'the new target receives it, in order')
+		assert.equal(root.querySelector('#actions .save'), save, 'with the same nodes')
+		assert.equal(root.querySelector('#nested .inner')!.textContent, '1', 'also the content whose target is in another teleport')
+		assert.equal(layout('section'), '')
+		click(root, '.toggle')
+		click(root, '.leave')
+		click(root, '.toggle')
+		assert.equal(document.getElementById('actions')!.innerHTML, '<i>own</i>', 'a released teleport does not return')
+		assert.deepEqual(warnings, [])
+		release()
 	} finally {
 		console.warn = warn
 		window.happyDOM.abort()
