@@ -767,6 +767,42 @@ test('server.headers patterns reach every path the router serves for them', asyn
 	}
 })
 
+test('toNodeListener cancels the response body when its headers cannot be written', async () => {
+	let cancelled = false
+	const listener = toNodeListener(
+		() =>
+			new Response(
+				new ReadableStream({
+					cancel() {
+						cancelled = true
+					},
+				}),
+			),
+		{ onError: () => {} },
+	)
+	const server = (await import('node:http')).createServer((incoming, outgoing) => {
+		const writeHead = outgoing.writeHead.bind(outgoing)
+		outgoing.writeHead = () => {
+			outgoing.writeHead = writeHead
+			throw new Error('invalid header')
+		}
+		listener(incoming, outgoing)
+	})
+	server.listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	const address = server.address()
+	assert.ok(address && typeof address !== 'string')
+	try {
+		const response = await fetch(`http://127.0.0.1:${address.port}/`)
+		await response.text()
+		assert.equal(response.status, 500)
+		assert.equal(cancelled, true)
+	} finally {
+		server.close()
+		await once(server, 'close')
+	}
+})
+
 test('toNodeListener cancels the response body when the client leaves before headers or mid-stream', async () => {
 	const cancelled: string[] = []
 	let entered!: () => void
