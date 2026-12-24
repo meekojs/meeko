@@ -80,10 +80,11 @@ export const ClassProvidersRequest = new RequestType<{ textDocument?: TextDocume
 export interface LanguageServerInitializationOptions {
 	/**
 	 * `false` en workspaces no confiables: no se ejecuta la configuración del proyecto, se lee
-	 * su forma estática y no se comprueban los contratos de páginas. Por defecto es `true`.
+	 * su forma estática, no se comprueban los contratos de páginas y no se escribe nada en él; los
+	 * autoimports se declaran en memoria. Por defecto es `true`.
 	 */
 	readonly trusted?: boolean
-	/** Desactiva la comprobación de contratos de páginas al guardar. Por defecto está activa. */
+	/** Desactiva la comprobación de contratos de páginas al guardar, que escribe `.meeko/types`: los autoimports se declaran en memoria. Por defecto está activa. */
 	readonly projectContracts?: boolean
 	/** Espera en milisegundos antes de comprobar un documento editado. Por defecto 300. */
 	readonly diagnosticsDelay?: number
@@ -600,7 +601,7 @@ export function startLanguageServer(connection: Connection): void {
 		// The language of every user-facing text: the client's `locale`; Spanish (the original language) without one.
 		setLocale(params.locale)
 		const options = (params.initializationOptions ?? {}) as LanguageServerInitializationOptions
-		workspace = new MeekoWorkspace({ trusted: options.trusted !== false, log })
+		workspace = new MeekoWorkspace({ trusted: options.trusted !== false, projectContracts: options.projectContracts !== false, log })
 		folders = (params.workspaceFolders?.map((folder) => folder.uri) ?? (params.rootUri ? [params.rootUri] : [])).flatMap((uri) => uriToPath(uri) ?? [])
 		contracts = options.projectContracts !== false
 		if (typeof options.diagnosticsDelay === 'number' && options.diagnosticsDelay >= 0) delay = options.diagnosticsDelay
@@ -1025,18 +1026,21 @@ export function startLanguageServer(connection: Connection): void {
 		documentPath,
 		documentProject,
 		projectOf: (filename) => (ignoredChange(filename, folders) || !projectCheckRoot(filename) ? undefined : workspace.projectFor(filename)),
+		applicationRoot: (filename) => (ignoredChange(filename, folders) ? undefined : projectCheckRoot(filename)),
+		linkedProject: (root, packages, application) => workspace.linkedProject(root, packages, application),
+		releaseLinked: (keep) => workspace.releaseLinked(keep),
 		projects: () => workspace.all(),
 		folders: () => folders,
 		capabilities: () => ({ renameFiles }),
 		log,
 	})
-	connection.onReferences(async (params) => {
+	connection.onReferences(async (params, token) => {
 		const { textDocument, position, context: options } = params
 		if ((await variableSettingsFor(textDocument.uri)).references !== false) {
 			const variable = variableProjectOf(textDocument.uri, position)
 			if (variable) return cssVariableReferences(variable.project, variable.document, position, options.includeDeclaration) ?? null
 		}
-		return renames.references(textDocument.uri, position, options.includeDeclaration, params)
+		return renames.references(textDocument.uri, position, options.includeDeclaration, params, token)
 	})
 	connection.onPrepareRename(async ({ textDocument, position }) => {
 		if ((await variableSettingsFor(textDocument.uri)).rename !== false) {
@@ -1045,13 +1049,13 @@ export function startLanguageServer(connection: Connection): void {
 		}
 		return renames.prepareRename(textDocument.uri, position)
 	})
-	connection.onRenameRequest(async (params) => {
+	connection.onRenameRequest(async (params, token) => {
 		const { textDocument, position, newName } = params
 		if ((await variableSettingsFor(textDocument.uri)).rename !== false) {
 			const variable = variableProjectOf(textDocument.uri, position)
 			if (variable) return renameCssVariable(variable.project, variable.document, position, newName, versionedEdits) ?? null
 		}
-		return renames.rename(textDocument.uri, position, newName, params)
+		return renames.rename(textDocument.uri, position, newName, params, token)
 	})
 	connection.onSignatureHelp(({ textDocument, position }) => withContext(textDocument.uri, (context) => signatureHelp(context, position)))
 	connection.onDocumentSymbol(({ textDocument }) => withContext(textDocument.uri, (context) => documentSymbols(context)))

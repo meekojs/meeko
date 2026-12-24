@@ -3,13 +3,16 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'n
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import type { AutoImport, ComponentDirectory, DiscoveredComponent } from '../autoimports/registry'
+import type { TypeTargets } from '../autoimports/typescript'
 import type { ProjectAliases } from '../framework/aliases'
 import type { ResolvedClassProvider } from '../framework/class-providers'
+import type { MeekoConfig } from '../framework/config'
 import type { AppIndex } from './app-index'
 import type { ProjectCompilerOptions, VirtualComponent } from './model'
+import type { Turn } from './turns'
 
-import { collectComponentsSync, discoverAutoImports, discoverAutoImportsSync, discoverComponentDirectories, discoverComponentDirectoriesSync } from '../autoimports/registry'
-import { transformTypeScriptAutoImports, typeScriptScope } from '../autoimports/typescript'
+import { autoImportDirectories, collectComponentsSync, discoverAutoImports, discoverAutoImportsSync, discoverComponentDirectories, discoverComponentDirectoriesSync } from '../autoimports/registry'
+import { autoImportDeclarations, exportedAgainTargets, moduleAutoImports, transformTypeScriptAutoImports, typeScriptScope, untypedComponentDeclaration } from '../autoimports/typescript'
 import { generatedServicesDeclaration, projectDeclarationFiles } from '../compiler/project-declarations'
 import { projectRoot } from '../compiler/project-root'
 import { resolveProjectAliases, resolveProjectAliasesSync } from '../framework/aliases'
@@ -17,6 +20,7 @@ import { classProvidersManifestFile, mergeClassProviders, readClassProvidersMani
 import { configuredClassProviders, readClassProvidersSync, readMeekoConfigSync, readThemeOptionSync, resolveConfigSources } from '../framework/config'
 import { writeConfigTypesSync } from '../framework/config-types'
 import { generatedThemeLines } from '../framework/generate'
+import { frameworkCompilerOptions } from '../framework/type-declarations'
 import { resolveThemeConfig } from '../shared/theme'
 import { emptyAppIndex, loadAppIndex } from './app-index'
 import { t } from './l10n'
@@ -30,6 +34,8 @@ export interface WorkspaceOptions {
 	 * Si no, sólo se lee su forma estática y nunca se importa código del proyecto.
 	 */
 	readonly trusted: boolean
+	/** `false` si no se comprueba el proyecto: entonces nadie escribe `.meeko/types`. Por defecto es `true`. */
+	readonly projectContracts?: boolean
 	readonly log?: (message: string) => void
 }
 
@@ -43,7 +49,10 @@ interface ComponentEntry {
 	error?: unknown
 }
 
-const ignoredDirectories = new Set(['node_modules', 'dist', '.output'])
+/** Index of the declarations of the modules, relative to `.meeko`: the check of every component loads it. */
+const moduleTypes = 'types/modules.d.ts'
+/** Carpetas sin código del proyecto: dependencias y salidas de build. */
+export const ignoredDirectories: ReadonlySet<string> = new Set(['node_modules', 'dist', '.output'])
 const maximumComponents = 2000
 const maximumModules = 10_000
 
@@ -137,6 +146,22 @@ export function packageCompletion(project: MeekoProject, entry: ts.CompletionEnt
 	return specifier !== undefined && !/^[.#~]|^@\/|^[a-zA-Z]:[\\/]|^\//.test(specifier) && !project.isPathAlias(specifier)
 }
 
+/** Una carpeta sin los enlaces de su ruta; la misma si no existe. */
+function realFolder(folder: string): string {
+	try {
+		return realpathSync(folder)
+	} catch {
+		return folder
+	}
+}
+
+let lastVersion = 0
+/**
+ * Una versión que ningún otro texto tiene: los proyectos comparten los archivos analizados, y dos con
+ * el mismo componente y distintos autoimports le dan textos distintos.
+ */
+const nextVersion = (): number => ++lastVersion
+
 /** A path with forward slashes, lowercase where the file system ignores case. */
 const comparablePath = (file: string): string => {
 	const normalized = file.replaceAll('\\', '/')
@@ -182,6 +207,40 @@ function createSpecifierCache(root: string): SpecifierCache | undefined {
 	return create({ toPath: (file) => toPath(file, root, canonical), watchNodeModulesForPackageJsonChanges: () => ({ close() {} }) })
 }
 
+const moduleName = (name: string): boolean => /\.[cm]?[jt]sx?$/.test(name) && !/\.d\.(?:\w+\.)?[cm]?ts$/.test(name)
+
+/** Si un archivo es un componente o un módulo, no una declaración ni una salida generada. */
+export const isCodeFile = (name: string): boolean => name.endsWith('.meeko') || moduleName(name)
+
+/** Los archivos de código de una carpeta, sin dependencias, salidas de build ni carpetas ocultas o que cumplan `skip`. */
+export function codeFiles(folder: string, skip: (directory: string) => boolean, matches: (name: string) => boolean, limit: number = maximumModules): string[] {
+	const found: string[] = []
+	const visit = (directory: string): void => {
+		if (skip(directory)) return
+		let items
+		try {
+			items = readdirSync(directory, { withFileTypes: true })
+		} catch {
+			return
+		}
+		for (const item of items) {
+			if (found.length >= limit) return
+			const path = join(directory, item.name)
+			if (item.isDirectory()) {
+				if (!item.name.startsWith('.') && !ignoredDirectories.has(item.name)) visit(path)
+			} else if (matches(item.name)) found.push(path)
+		}
+	}
+	visit(folder)
+	return found
+}
+
+/** Si una ruta está dentro de una carpeta, sin contar sus dependencias ni lo que genera Meeko en `.meeko/`. */
+function codeInside(folder: string, file: string): boolean {
+	const path = relative(folder, resolve(file))
+	return path !== '' && !isAbsolute(path) && !path.split(/[\\/]/).some((part, index) => part === 'node_modules' || (index === 0 && (part === '.meeko' || part === '..')))
+}
+
 /**
  * Proyecto TypeScript compartido por los componentes de un paquete. Incluye los archivos del
  * tsconfig y todos los `.meeko` del proyecto para que referencias y renombrados crucen archivos.
@@ -213,6 +272,8 @@ export class MeekoProject {
 	private registry: readonly AutoImport[] = []
 	private registryKey = ''
 	private registryVersion = 0
+	/** Where the autoimported types of a version of the registry are declared, until {@link filesChanged}. */
+	private typeTargets: { readonly version: number; readonly targets: TypeTargets } | undefined
 	/** The path aliases in the compiler options: read statically first, then as the configuration gives them. */
 	private aliases: ProjectAliases
 	private roots: readonly string[]
@@ -228,8 +289,10 @@ export class MeekoProject {
 	/** Text of the modules open with unsaved changes, by {@link pathKey}, while {@link withUnsaved} runs. */
 	private unsaved: ReadonlyMap<string, string> = new Map()
 	private unsavedVersion = 0
+	/** The real folders of {@link packages}, and the package that each link of the project leads to. */
+	private readonly packageFolders: readonly { readonly root: string; readonly real: string }[]
+	private readonly links = new Map<string, string>()
 	private loading: Promise<void>
-	private counter = 0
 	private scanned = false
 	private index: Promise<AppIndex> | undefined
 	private packageFiles: PackageFiles | undefined | null = null
@@ -245,8 +308,15 @@ export class MeekoProject {
 		root: string,
 		private readonly options: WorkspaceOptions,
 		registry?: ts.DocumentRegistry,
+		/**
+		 * Paquetes del workspace que son parte de este proyecto, aunque los alcance por un enlace de
+		 * `node_modules`: sus archivos cuentan por su ruta real y se pueden editar. Es para buscar y
+		 * renombrar entre paquetes, así que el programa conserva los módulos que se le añaden.
+		 */
+		private readonly packages?: readonly string[],
 	) {
 		this.root = resolve(root)
+		this.packageFolders = (packages ?? []).map((folder) => ({ root: folder, real: realFolder(folder) }))
 		this.aliases = resolveProjectAliasesSync(this.root)
 		this.compiler = resolveProjectCompilerOptions(this.root, this.aliases)
 		this.theme = editorThemeDeclaration(this.root, this.compiler, undefined)
@@ -294,7 +364,7 @@ export class MeekoProject {
 			readDirectory: ts.sys.readDirectory,
 			directoryExists: ts.sys.directoryExists,
 			getDirectories: ts.sys.getDirectories,
-			realpath: (file) => ts.sys.realpath?.(file) ?? file,
+			realpath: (file) => this.packageFile(ts.sys.realpath?.(file) ?? file),
 			useCaseSensitiveFileNames: () => ts.sys.useCaseSensitiveFileNames,
 			getNewLine: () => ts.sys.newLine,
 			// With NodeNext or Bundler resolution TypeScript prefers the `X.d.meeko.ts` that `meeko dev` or
@@ -321,6 +391,13 @@ export class MeekoProject {
 		})
 	}
 
+	/** El archivo al que lleva un especificador escrito en otro; de un componente, su documento virtual. */
+	resolveModule(specifier: string, importer: string): string | undefined {
+		const host: ts.ModuleResolutionHost = { ...ts.sys, fileExists: (file) => this.virtualEntry(file) !== undefined || ts.sys.fileExists(file), realpath: (file) => this.packageFile(ts.sys.realpath?.(file) ?? file) }
+		const found = ts.resolveModuleName(specifier, importer, this.compiler.options, host).resolvedModule?.resolvedFileName
+		return found === undefined ? undefined : (this.declarationOwner(found) ?? found)
+	}
+
 	/** Espera la configuración y el registro de autoimports vigentes. */
 	async ready(): Promise<void> {
 		for (;;) {
@@ -345,6 +422,45 @@ export class MeekoProject {
 	/** Registro de autoimports vigente, dinámico o estático según la confianza. */
 	autoImports(): readonly AutoImport[] {
 		return this.registry
+	}
+
+	/**
+	 * The files of `.meeko` with the autoimports, by their path, for the check of a component where the
+	 * server does not write them: an untrusted workspace or one without the project check. They take the
+	 * place of those that an earlier `meeko dev` left. `undefined` if the project check writes them;
+	 * empty if there is nothing better than what is on disk.
+	 */
+	memoryDeclarations(): ReadonlyMap<string, string> | undefined {
+		if (this.options.trusted && this.options.projectContracts !== false) return undefined
+		if (this.configError !== undefined || !existsSync(join(this.root, 'app'))) return new Map()
+		let config: MeekoConfig = {}
+		try {
+			config = readMeekoConfigSync(this.root)
+		} catch {
+			/* Only running this configuration tells its options. */
+		}
+		const registry = this.options.trusted ? this.registry : [...this.registry, ...moduleAutoImports(this.root, this.autoImportFolders(config))]
+		const files = autoImportDeclarations(this.root, registry, this.autoImportTargets())
+		const generated = (name: string): string => join(this.root, '.meeko', name)
+		// Its types never change, but it imports every component there was when it was written.
+		const loader = ts.sys.readFile(generated('generated/components.ts'))
+		if (loader !== undefined) files.set(generated('generated/components.ts'), `// @ts-nocheck\n${loader}`)
+		// Before the first generation: the options of the project, and its components without types.
+		const compilerOptions = { ...frameworkCompilerOptions, ...config.typescript?.compilerOptions }
+		for (const name of ['tsconfig.app.json', 'tsconfig.server.json']) if (!existsSync(generated(name))) files.set(generated(name), JSON.stringify({ compilerOptions }))
+		if (!existsSync(generated(moduleTypes)) && !existsSync(generated('manifests/component-types.json'))) files.set(generated(moduleTypes), untypedComponentDeclaration)
+		return files
+	}
+
+	/** The folders whose files the registry already knows. */
+	private autoImportFolders(config: MeekoConfig): readonly string[] {
+		const directories = autoImportDirectories(config.imports)
+		return [join(this.root, '.meeko'), ...this.componentDirectories.map(({ dir }) => dir), ...this.roots.flatMap((root) => directories.map((directory) => join(root, directory)))]
+	}
+
+	private autoImportTargets(): TypeTargets {
+		if (this.typeTargets?.version !== this.registryVersion) this.typeTargets = { version: this.registryVersion, targets: exportedAgainTargets(this.root, this.registry) }
+		return this.typeTargets.targets
 	}
 
 	get trusted(): boolean {
@@ -507,8 +623,34 @@ export class MeekoProject {
 	 * dependencia (también una capa instalada) ni lo genera Meeko en `.meeko/`.
 	 */
 	owns(file: string): boolean {
-		const path = relative(this.root, resolve(file))
-		return path !== '' && !isAbsolute(path) && !path.split(/[\\/]/).some((part, index) => part === 'node_modules' || (index === 0 && (part === '.meeko' || part === '..')))
+		return this.ownerRoot(file) !== undefined
+	}
+
+	/** The folder of this project, or of one of its packages, that a file belongs to. */
+	private ownerRoot(file: string): string | undefined {
+		return this.codeRoots.find((root) => codeInside(root, file))
+	}
+
+	/** La carpeta desde la que se dan las rutas en los mensajes: la suya o, si tiene otros paquetes, la que los contiene a todos. */
+	get displayRoot(): string {
+		let folder = this.root
+		while (!this.codeRoots.every((root) => `${pathKey(root)}/`.startsWith(`${pathKey(folder)}/`)) && folder !== dirname(folder)) folder = dirname(folder)
+		return folder
+	}
+
+	private get codeRoots(): readonly string[] {
+		return [...(this.packages ?? []), this.root]
+	}
+
+	/** The path of a file inside its package, when the project reaches it through a link of `node_modules`. */
+	private packageFile(file: string): string {
+		if (!this.packageFolders.length) return file
+		const path = resolve(file)
+		const link = /^.*[\\/]node_modules[\\/](?:@[^\\/]+[\\/])?[^\\/]+/.exec(path)?.[0]
+		if (link !== undefined && !this.links.has(link)) this.links.set(link, realFolder(link))
+		const real = link === undefined ? path : `${this.links.get(link)}${path.slice(link.length)}`
+		const owner = this.packageFolders.find((folder) => `${pathKey(real)}/`.startsWith(`${pathKey(folder.real)}/`))
+		return owner ? join(owner.root, relative(owner.real, real)) : file
 	}
 
 	/**
@@ -518,48 +660,31 @@ export class MeekoProject {
 	 */
 	private foreign(folder: string): boolean {
 		const key = pathKey(folder)
-		if (key === pathKey(this.root) || !existsSync(join(folder, 'package.json'))) return false
+		if (this.codeRoots.some((root) => key === pathKey(root)) || !existsSync(join(folder, 'package.json'))) return false
 		return ![...this.roots, ...this.componentDirectories.map(({ dir }) => dir)].some((source) => pathKey(source) === key || pathKey(source).startsWith(`${key}/`))
 	}
 
 	/** Si un archivo es código de este proyecto y no de otro que esté en una de sus carpetas. */
 	includes(file: string): boolean {
-		if (!this.owns(file)) return false
-		for (let folder = resolve(file); pathKey(folder) !== pathKey(this.root); folder = dirname(folder)) if (this.foreign(folder)) return false
+		const root = this.ownerRoot(file)
+		if (root === undefined) return false
+		for (let folder = resolve(file); pathKey(folder) !== pathKey(root); folder = dirname(folder)) if (this.foreign(folder)) return false
 		return true
-	}
-
-	/** The files of this project under a folder whose name matches, without dependencies, build output or hidden folders. */
-	private filesUnder(folder: string, matches: (name: string) => boolean, limit: number): string[] {
-		const found: string[] = []
-		const visit = (directory: string): void => {
-			if (this.foreign(directory)) return
-			let items
-			try {
-				items = readdirSync(directory, { withFileTypes: true })
-			} catch {
-				return
-			}
-			for (const item of items) {
-				if (found.length >= limit) return
-				const path = join(directory, item.name)
-				if (item.isDirectory()) {
-					if (!item.name.startsWith('.') && !ignoredDirectories.has(item.name)) visit(path)
-				} else if (matches(item.name)) found.push(path)
-			}
-		}
-		visit(folder)
-		return found
 	}
 
 	/** The saved `.meeko` files of this project under a folder. */
 	private meekoFiles(folder: string): string[] {
-		return this.filesUnder(folder, (name) => name.endsWith('.meeko'), maximumComponents)
+		return codeFiles(
+			folder,
+			(directory) => this.foreign(directory),
+			(name) => name.endsWith('.meeko'),
+			maximumComponents,
+		)
 	}
 
 	/** Archivos `.ts` y `.js` del proyecto, sin declaraciones, dependencias ni salidas generadas. */
 	moduleFiles(): readonly string[] {
-		this.modules ??= this.filesUnder(this.root, (name) => /\.[cm]?[jt]sx?$/.test(name) && !/\.d\.(?:\w+\.)?[cm]?ts$/.test(name), maximumModules)
+		this.modules ??= [...new Set(this.codeRoots.flatMap((root) => codeFiles(root, (folder) => this.foreign(folder), moduleName)))]
 		return this.modules
 	}
 
@@ -599,15 +724,15 @@ export class MeekoProject {
 	 */
 	async withUnsaved<T>(documents: readonly { readonly filename: string; readonly text: string }[], run: () => T): Promise<T> {
 		await this.ready()
-		const texts = new Map(documents.filter(({ filename, text }) => this.owns(filename) && !filename.endsWith('.meeko') && ts.sys.readFile(filename) !== text).map(({ filename, text }) => [pathKey(filename), text]))
+		const texts = new Map(documents.filter(({ filename, text }) => this.ownerRoot(filename) !== undefined && !filename.endsWith('.meeko') && ts.sys.readFile(filename) !== text).map(({ filename, text }) => [pathKey(filename), text]))
 		if (!texts.size) return this.withoutExtraModules(run)
-		const read = (file: string): string | undefined => texts.get(pathKey(file))
+		const read = (file: string): string | undefined => texts.get(pathKey(this.packageFile(file)))
 		const registry = await (this.options.trusted && this.configError === undefined ? discoverAutoImports(this.root, read) : Promise.resolve().then(() => discoverAutoImportsSync(this.root, read))).catch(() => undefined)
 		await this.ready()
 		const saved = { registry: this.registry, key: this.registryKey }
 		this.unsaved = texts
 		this.unsavedVersion++
-		this.applyRegistry(registry ?? saved.registry)
+		this.applyRegistry(registry ? this.packageRegistry(registry) : saved.registry)
 		try {
 			return this.withoutExtraModules(run)
 		} finally {
@@ -620,8 +745,14 @@ export class MeekoProject {
 		try {
 			return run()
 		} finally {
-			this.extraModules.clear()
+			// The program of a project with packages only answers requests like this one, which add them again.
+			if (!this.packages) this.extraModules.clear()
 		}
+	}
+
+	/** The autoimports with the files of the packages at their own path. */
+	private packageRegistry(registry: readonly AutoImport[]): readonly AutoImport[] {
+		return this.packageFolders.length ? registry.map((entry) => ({ ...entry, file: this.packageFile(entry.file) })) : registry
 	}
 
 	/** Text of the declaration of the themes, when `file` is it. */
@@ -635,9 +766,10 @@ export class MeekoProject {
 		let configuration = false
 		let sources = false
 		for (const path of paths) {
-			if (!pathKey(path).startsWith(`${pathKey(this.root)}/`)) continue
+			if (!this.codeRoots.some((root) => pathKey(path).startsWith(`${pathKey(root)}/`))) continue
 			affected = true
 			const name = basename(path)
+			if (!name.endsWith('.meeko')) this.typeTargets = undefined
 			if (/^tsconfig.*\.json$/.test(name) || /^meeko\.config\.[cm]?[jt]s$/.test(name)) configuration = true
 			// Not the generated files of a `.meeko/` inside the project; the folders above it do not count.
 			if (/\.(?:meeko|[cm]?ts)$/.test(name) && !relative(this.root, path).split(/[\\/]/).slice(0, -1).includes('.meeko')) sources = true
@@ -665,6 +797,7 @@ export class MeekoProject {
 			this.specifierCache?.clear()
 			this.installedVersions.clear()
 			this.invalidatedFiles = new Set(this.resolvedFiles)
+			this.links.clear()
 		}
 		if (configuration || sources) this.loading = this.loading.then(() => this.reloadRegistry())
 		return affected
@@ -676,7 +809,7 @@ export class MeekoProject {
 
 	/**
 	 * A folder created, removed or renamed (`app/components/Layout`): the editor's watcher may report
-	 * only the folder, not each `.meeko` inside. Returns whether it changed the components.
+	 * only the folder, not each file inside. Returns whether it changed the components or the autoimports.
 	 */
 	private directoryChanged(path: string): boolean {
 		let directory = false
@@ -688,7 +821,13 @@ export class MeekoProject {
 		if (directory) {
 			if (!this.includes(path)) return false
 			if (!this.scanned) return true
-			let changed = false
+			let changed =
+				codeFiles(
+					path,
+					(directory) => this.foreign(directory),
+					(name) => /\.[cm]?ts$/.test(name),
+					1,
+				).length > 0
 			for (const file of this.meekoFiles(path)) {
 				const entry = this.entries.get(pathKey(file))
 				if (entry?.open) continue
@@ -698,7 +837,7 @@ export class MeekoProject {
 			return changed
 		}
 		const prefix = `${pathKey(path)}/`
-		let removed = false
+		let removed = this.registry.some((entry) => entry.specifier === undefined && pathKey(entry.file).startsWith(prefix))
 		for (const [key, entry] of this.entries) {
 			if (!key.startsWith(prefix) || entry.open) continue
 			this.entries.delete(key)
@@ -737,7 +876,8 @@ export class MeekoProject {
 	}
 
 	/** Entrada del componente al que pertenece un archivo virtual, si existe. */
-	private virtualOwner(fileName: string): ComponentEntry | undefined {
+	private virtualOwner(name: string): ComponentEntry | undefined {
+		const fileName = this.packageFile(name)
 		const server = fileName.endsWith(`.meeko${serverVirtualSuffix}`)
 		if (!server && !fileName.endsWith('.meeko.ts')) return undefined
 		const entry = this.entries.get(pathKey(fileName.slice(0, -(server ? serverVirtualSuffix : '.ts').length)))
@@ -756,7 +896,7 @@ export class MeekoProject {
 	}
 
 	private rebuild(entry: ComponentEntry): void {
-		entry.version = ++this.counter
+		entry.version = nextVersion()
 		try {
 			entry.component = createVirtualComponent(entry.source, entry.filename, { registry: this.registry, tolerant: true })
 			entry.error = undefined
@@ -798,10 +938,27 @@ export class MeekoProject {
 	private scan(): void {
 		if (this.scanned) return
 		this.scanned = true
-		for (const path of this.meekoFiles(this.root)) {
+		for (const path of this.codeRoots.flatMap((root) => this.meekoFiles(root))) {
 			const entry = this.entry(path)
 			if (!entry.open && !entry.component) this.reloadFromDisk(entry)
 		}
+	}
+
+	/** Prepara el proyecto como la primera petición que lo necesita, pero cediendo el turno mientras lee los componentes. */
+	async load(turn: Turn): Promise<void> {
+		await this.ready()
+		if (this.scanned) return
+		for (const path of this.codeRoots.flatMap((root) => this.meekoFiles(root))) {
+			if (!this.entries.has(pathKey(path))) this.reloadFromDisk(this.entry(path))
+			await turn()
+		}
+		await this.ready()
+		// What changed meanwhile.
+		this.scan()
+		await turn()
+		// Creating the program and checking it are the two longest steps.
+		this.service.getProgram()
+		await turn()
 	}
 
 	private async reloadRegistry(): Promise<void> {
@@ -819,23 +976,23 @@ export class MeekoProject {
 		} else registry = this.staticRegistry()
 		// The modules already ran for the registry: their resolution is cached by configuration.
 		this.liveClassProviders = this.options.trusted && this.configError === undefined ? await configuredClassProviders(this.root).catch(() => undefined) : undefined
-		this.componentDirectories = await this.resolveComponentDirectories()
+		this.componentDirectories = (await this.resolveComponentDirectories()).map((directory) => ({ ...directory, dir: this.packageFile(directory.dir), ...(directory.sourceRoot === undefined ? {} : { sourceRoot: this.packageFile(directory.sourceRoot) }) }))
 		const { roots } = this
-		this.roots = await this.resolveSourceRoots()
+		this.roots = (await this.resolveSourceRoots()).map((root) => this.packageFile(root))
 		// The files of a layer with its own `package.json` count from now on.
 		if (roots.join('\n') !== this.roots.join('\n')) {
 			this.modules = undefined
 			this.scanned = false
 		}
 		await this.reloadAliases()
-		this.applyRegistry(registry)
+		this.applyRegistry(this.packageRegistry(registry))
 	}
 
 	private applyRegistry(registry: readonly AutoImport[], key = JSON.stringify(registry)): void {
 		if (key === this.registryKey) return
 		this.registry = registry
 		this.registryKey = key
-		this.registryVersion++
+		this.registryVersion = nextVersion()
 		for (const entry of this.entries.values()) this.rebuild(entry)
 	}
 
@@ -943,6 +1100,7 @@ export function staticClassProviders(root: string): readonly ResolvedClassProvid
 /** Conjunto de proyectos, uno por raíz de paquete. */
 export class MeekoWorkspace {
 	private readonly projects = new Map<string, MeekoProject>()
+	private readonly linked = new Map<string, MeekoProject>()
 	/** Compartido entre proyectos: las bibliotecas de TypeScript y las dependencias se analizan una vez. */
 	private readonly registry = ts.createDocumentRegistry(ts.sys.useCaseSensitiveFileNames)
 
@@ -960,8 +1118,27 @@ export class MeekoWorkspace {
 		return project
 	}
 
+	/** Un proyecto con otros paquetes del workspace como parte de él; sin `application`, el de uno que no es de Meeko. */
+	linkedProject(root: string, packages: readonly string[], application: boolean): MeekoProject {
+		const key = [root, ...packages].map(pathKey).join('\n')
+		const project = this.linked.get(key) ?? new MeekoProject(root, application ? this.options : { trusted: false }, this.registry, packages)
+		// The last one used goes last.
+		this.linked.delete(key)
+		this.linked.set(key, project)
+		return project
+	}
+
+	/** Cierra los de {@link linkedProject}, salvo los `keep` últimos que se usaron: cada uno tiene su programa de TypeScript. */
+	releaseLinked(keep: number): void {
+		for (const [key, project] of [...this.linked].slice(0, Math.max(0, this.linked.size - keep))) {
+			project.dispose()
+			this.linked.delete(key)
+		}
+	}
+
 	/** Proyectos afectados por cambios en disco. */
 	filesChanged(paths: readonly string[]): MeekoProject[] {
+		for (const project of this.linked.values()) project.filesChanged(paths)
 		return [...this.projects.values()].filter((project) => project.filesChanged(paths))
 	}
 
@@ -972,6 +1149,7 @@ export class MeekoWorkspace {
 	dispose(): void {
 		for (const project of this.projects.values()) project.dispose()
 		this.projects.clear()
+		this.releaseLinked(0)
 	}
 }
 

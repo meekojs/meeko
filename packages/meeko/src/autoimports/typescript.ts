@@ -8,7 +8,8 @@ import type { AutoImport, ImportScope } from './registry'
 import { aliasTsconfigPaths } from '../compiler/aliases'
 import { aliasesForScope, resolveProjectAliasesSync } from '../framework/aliases'
 import { readMeekoConfigSync } from '../framework/config'
-import { autoImportCollision, discoverAutoImports, outputSpecifier } from './registry'
+import { componentRegistryDeclaration } from './components'
+import { autoImportCollision, discoverAutoImports, generatedClientNames, outputSpecifier } from './registry'
 import { applyAutoImports } from './transform'
 
 export type TypeScriptScope = Exclude<ImportScope, 'app'>
@@ -161,14 +162,18 @@ function resolvableType(entry: AutoImport): boolean {
 	return entry.typeOnly && !entry.specifier && !entry.componentType
 }
 
-function typeTargets(root: string, entries: readonly AutoImport[]): Map<string, TypeTarget> {
-	const files = [...new Set(entries.filter(resolvableType).map((entry) => entry.file))]
+/** Where each autoimported type is declared, by the file and the name that export it. */
+export type TypeTargets = ReadonlyMap<string, TypeTarget>
+
+/** Finds the declaration of the types that `entries` export from `files`. */
+function typeTargets(root: string, entries: readonly AutoImport[], files: readonly string[]): TypeTargets {
 	const targets = new Map<string, TypeTarget>()
 	if (files.length === 0) return targets
 	const program = ts.createProgram({ rootNames: files, options: projectCompilerOptions(root) })
 	const checker = program.getTypeChecker()
+	const included = new Set(files)
 	for (const entry of entries) {
-		if (!resolvableType(entry)) continue
+		if (!resolvableType(entry) || !included.has(entry.file)) continue
 		const file = program.getSourceFile(entry.file)
 		const moduleSymbol = file && checker.getSymbolAtLocation(file)
 		const exported = moduleSymbol && checker.getExportsOfModule(moduleSymbol).find((symbol) => symbol.name === entry.imported)
@@ -184,80 +189,107 @@ function typeTargets(root: string, entries: readonly AutoImport[]): Map<string, 
 	return targets
 }
 
+/** The files with the autoimported types of a registry. */
+function typeFiles(entries: readonly AutoImport[]): string[] {
+	return [...new Set(entries.filter(resolvableType).map((entry) => entry.file))]
+}
+
+/** {@link typeTargets} of the types that a module exports again from another one: the rest are declared where they are exported. */
+export function exportedAgainTargets(root: string, registry: readonly AutoImport[]): TypeTargets {
+	const files = typeFiles(registry).filter((file) => /\bexport\s+(?:type\s*)?\{/.test(ts.sys.readFile(file) ?? ''))
+	return typeTargets(root, registry, files)
+}
+
+/** The scopes of `.meeko/types/autoimports`; `server-only` is {@link serverOnlyAutoImports}. */
+type DeclarationScope = TypeScriptScope | 'server-only'
+
+function declarationEntries(registry: readonly AutoImport[], scope: DeclarationScope): AutoImport[] {
+	if (scope !== 'server-only') return scopeEntries(registry, scope)
+	const browserNames = new Set(scopeEntries(registry, 'client').map((entry) => entry.name))
+	return scopeEntries(registry, 'server').filter((entry) => !browserNames.has(entry.name))
+}
+
+/**
+ * The text of the global declarations of a scope. `registryDeclaration` adds the `components.d.ts`
+ * beside them, and `untyped`, the names without a module yet.
+ */
+function autoImportDeclaration(outputDirectory: string, scope: DeclarationScope, entries: AutoImport[], resolvedTypes: TypeTargets, registryDeclaration: boolean, untyped: readonly string[] = []): string {
+	const typeModules = new Map<string, string>()
+	const imports: string[] = []
+	const namespaceFor = (targetSpecifier: string): string => {
+		let namespace = typeModules.get(targetSpecifier)
+		if (!namespace) {
+			namespace = `__meeko_type_${typeModules.size}`
+			typeModules.set(targetSpecifier, namespace)
+			// A declaration-only namespace alias preserves the original symbol's
+			// generic parameters, including private constraints and defaults.
+			imports.push(`import * as ${namespace} from ${targetSpecifier};`)
+		}
+		return namespace
+	}
+	const declarationOf = (entry: AutoImport): string => {
+		const specifier = JSON.stringify(publicSpecifier(outputDirectory, entry))
+		if (entry.typeOnly) {
+			const publicParameters = entry.specifier && publicTypeParameters[entry.specifier]?.[entry.imported]
+			if (publicParameters) {
+				return `  type ${entry.name}<${publicParameters.parameters}> = import(${specifier}).${entry.imported}<${publicParameters.arguments}>;`
+			}
+			const resolvedTarget = resolvedTypes.get(`${entry.file}\0${entry.imported}`)
+			const target = resolvedTarget ?? entry
+			const targetSpecifier = resolvedTarget ? JSON.stringify(publicSpecifier(outputDirectory, { ...entry, ...resolvedTarget })) : specifier
+			return `  export import ${entry.name} = ${namespaceFor(targetSpecifier)}.${target.imported};`
+		}
+		// Classes, enums and values merged with a type keep every meaning: the value,
+		// the type and, for enums, member types such as `Scope.App`.
+		if (entry.alsoType && !entry.component) return `  export import ${entry.name} = ${namespaceFor(specifier)}.${entry.imported};`
+		const value = entry.component ? `typeof import(${specifier})` : `typeof import(${specifier})[${JSON.stringify(entry.imported)}]`
+		return `  const ${entry.name}: ${value};`
+	}
+	const declarations = entries.sort((a, b) => a.name.localeCompare(b.name)).map(declarationOf)
+	const components = scope === 'client' || scope === 'server'
+	if (components) {
+		// These aliases are type-only and require no runtime global. The local `ComponentProps`
+		// emitted by a `.meeko` module keeps precedence inside that module.
+		const names = new Set(entries.map((entry) => entry.name))
+		for (const [name, declaration] of [
+			['ComponentRegistry', '  type ComponentRegistry = import("@meekojs/meeko").ComponentRegistry;'],
+			['ComponentName', '  type ComponentName = import("@meekojs/meeko").ComponentName;'],
+			['ComponentOf', '  type ComponentOf<Name extends import("@meekojs/meeko").ComponentName> = import("@meekojs/meeko").ComponentOf<Name>;'],
+			['ComponentProps', '  type ComponentProps<Name extends import("@meekojs/meeko").ComponentName> = import("@meekojs/meeko").ComponentProps<Name>;'],
+			['ComponentArgs', '  type ComponentArgs = import("@meekojs/meeko").ComponentArgs;'],
+			['ResolvedComponent', '  type ResolvedComponent<Name extends import("@meekojs/meeko").ComponentName = import("@meekojs/meeko").ComponentName> = import("@meekojs/meeko").ResolvedComponent<Name>;'],
+		] as const)
+			if (!names.has(name)) declarations.push(declaration)
+		for (const name of untyped) if (!names.has(name)) declarations.push(`  const ${name}: any;`)
+	}
+	return [
+		'// Generated by Meeko. Scope-specific editor declarations.',
+		...(components && registryDeclaration ? ['import type {} from "../components.js";'] : []),
+		...imports,
+		'export {};',
+		'declare global {',
+		...declarations,
+		'}',
+		'',
+	].join('\n')
+}
+
 /** Produces global editor declarations for isolated app, server and shared TS projects, and {@link serverOnlyAutoImports}. */
 export async function generateAutoImportTypes(projectRoot: string): Promise<{ client: string; server: string; shared: string }> {
 	const root = resolve(projectRoot)
 	const outputDirectory = join(root, '.meeko', 'types', 'autoimports')
 	const registry = await discoverAutoImports(root)
-	const resolvedTypes = typeTargets(root, registry)
+	const targets = typeTargets(root, registry, typeFiles(registry))
 	await mkdir(outputDirectory, { recursive: true })
-	const browserNames = new Set(scopeEntries(registry, 'client').map((entry) => entry.name))
 	const outputs = {} as { client: string; server: string; shared: string; 'server-only': string }
 	for (const scope of ['client', 'server', 'shared', 'server-only'] as const) {
-		const entries = scope === 'server-only' ? scopeEntries(registry, 'server').filter((entry) => !browserNames.has(entry.name)) : scopeEntries(registry, scope)
+		const entries = declarationEntries(registry, scope)
 		// The names of `server-only` have already passed as part of `server`.
 		if (scope !== 'server-only') assertNoCollisions(entries, scope)
-		const typeModules = new Map<string, string>()
-		const imports: string[] = []
-		const namespaceFor = (targetSpecifier: string): string => {
-			let namespace = typeModules.get(targetSpecifier)
-			if (!namespace) {
-				namespace = `__meeko_type_${typeModules.size}`
-				typeModules.set(targetSpecifier, namespace)
-				// A declaration-only namespace alias preserves the original symbol's
-				// generic parameters, including private constraints and defaults.
-				imports.push(`import * as ${namespace} from ${targetSpecifier};`)
-			}
-			return namespace
-		}
-		const declarationOf = (entry: AutoImport): string => {
-			const specifier = JSON.stringify(publicSpecifier(outputDirectory, entry))
-			if (entry.typeOnly) {
-				const publicParameters = entry.specifier && publicTypeParameters[entry.specifier]?.[entry.imported]
-				if (publicParameters) {
-					return `  type ${entry.name}<${publicParameters.parameters}> = import(${specifier}).${entry.imported}<${publicParameters.arguments}>;`
-				}
-				const resolvedTarget = resolvedTypes.get(`${entry.file}\0${entry.imported}`)
-				const target = resolvedTarget ?? entry
-				const targetSpecifier = resolvedTarget ? JSON.stringify(publicSpecifier(outputDirectory, { ...entry, ...resolvedTarget })) : specifier
-				return `  export import ${entry.name} = ${namespaceFor(targetSpecifier)}.${target.imported};`
-			}
-			// Classes, enums and values merged with a type keep every meaning: the value,
-			// the type and, for enums, member types such as `Scope.App`.
-			if (entry.alsoType && !entry.component) return `  export import ${entry.name} = ${namespaceFor(specifier)}.${entry.imported};`
-			const value = entry.component ? `typeof import(${specifier})` : `typeof import(${specifier})[${JSON.stringify(entry.imported)}]`
-			return `  const ${entry.name}: ${value};`
-		}
-		const declarations = entries.sort((a, b) => a.name.localeCompare(b.name)).map(declarationOf)
 		const path = join(outputDirectory, `${scope}.d.ts`)
-		const components = scope === 'client' || scope === 'server'
-		if (components) {
-			// These aliases are type-only and require no runtime global. The local `ComponentProps`
-			// emitted by a `.meeko` module keeps precedence inside that module.
-			const names = new Set(entries.map((entry) => entry.name))
-			for (const [name, declaration] of [
-				['ComponentRegistry', '  type ComponentRegistry = import("@meekojs/meeko").ComponentRegistry;'],
-				['ComponentName', '  type ComponentName = import("@meekojs/meeko").ComponentName;'],
-				['ComponentOf', '  type ComponentOf<Name extends import("@meekojs/meeko").ComponentName> = import("@meekojs/meeko").ComponentOf<Name>;'],
-				['ComponentProps', '  type ComponentProps<Name extends import("@meekojs/meeko").ComponentName> = import("@meekojs/meeko").ComponentProps<Name>;'],
-				['ComponentArgs', '  type ComponentArgs = import("@meekojs/meeko").ComponentArgs;'],
-				['ResolvedComponent', '  type ResolvedComponent<Name extends import("@meekojs/meeko").ComponentName = import("@meekojs/meeko").ComponentName> = import("@meekojs/meeko").ResolvedComponent<Name>;'],
-			] as const)
-				if (!names.has(name)) declarations.push(declaration)
-		}
 		// `meeko check` loads this file for each individual `.meeko` graph, so bring in the
 		// registry augmentation there as well as in the app/server project tsconfigs.
-		const registryDeclaration = join(root, '.meeko', 'types', 'components.d.ts')
-		const source = [
-			'// Generated by Meeko. Scope-specific editor declarations.',
-			...(components && existsSync(registryDeclaration) ? ['import type {} from "../components.js";'] : []),
-			...imports,
-			'export {};',
-			'declare global {',
-			...declarations,
-			'}',
-			'',
-		].join('\n')
+		const source = autoImportDeclaration(outputDirectory, scope, entries, targets, existsSync(join(root, '.meeko', 'types', 'components.d.ts')))
 		let previous: string | undefined
 		try {
 			previous = await readFile(path, 'utf8')
@@ -268,6 +300,67 @@ export async function generateAutoImportTypes(projectRoot: string): Promise<{ cl
 		outputs[scope] = path
 	}
 	return outputs
+}
+
+/**
+ * The declarations of `.meeko/types` that depend on the autoimports and that the check of a component
+ * loads, as {@link generateAutoImportTypes} and `generateComponentRegistryTypes` would write them, by
+ * their path. For the editor of a project where nothing is written. Two autoimports with the same
+ * name are an error of the project and not of each component: the first one is declared. What
+ * Meeko has not generated yet, such as the clients of the API, exists without types.
+ */
+export function autoImportDeclarations(projectRoot: string, registry: readonly AutoImport[], targets: TypeTargets): Map<string, string> {
+	const root = resolve(projectRoot)
+	const types = join(root, '.meeko', 'types')
+	const components = new Map(registry.filter((entry) => entry.component).map((entry) => [entry.name, entry.file]))
+	const files = new Map([[join(types, 'components.d.ts'), componentRegistryDeclaration(root, components)]])
+	const outputDirectory = join(types, 'autoimports')
+	for (const scope of ['client', 'server', 'server-only'] as const) {
+		const entries = new Map<string, AutoImport>()
+		for (const entry of declarationEntries(registry, scope)) if (!entries.has(entry.name)) entries.set(entry.name, entry)
+		files.set(join(outputDirectory, `${scope}.d.ts`), autoImportDeclaration(outputDirectory, scope, [...entries.values()], targets, true, [...generatedClientNames, 'resolveComponent']))
+	}
+	return files
+}
+
+/**
+ * What a component exports, without its types: the declaration of every `.meeko` of a project that has
+ * none generated, so that a module that imports one has no error. A generated declaration wins over it.
+ */
+export const untypedComponentDeclaration = [
+	'declare module "*.meeko" {',
+	...['ComponentProps', '__MeekoPropsOnly', 'ComponentEmits', 'ComponentExposed', 'ComponentModels', 'ComponentSnippets'].map((name) => `  export type ${name} = any;`),
+	...['__meekoChannels', '__meekoTag', 'css', 'hasDataAwait', '__meekoChildren', '__meekoReactiveProps', 'renderWithState', 'renderToString', 'hydrate', 'hydrateScope'].map((name) => `  export const ${name}: any;`),
+	'}',
+	'',
+].join('\n')
+
+/**
+ * The autoimports that the declarations on disk have and that a registry read without running the
+ * configuration cannot know: those of the modules of the project, whose files are outside `known`,
+ * the folders that such a registry reads. A file that is gone gives none.
+ */
+export function moduleAutoImports(projectRoot: string, known: readonly string[]): AutoImport[] {
+	const outputDirectory = join(resolve(projectRoot), '.meeko', 'types', 'autoimports')
+	const result: AutoImport[] = []
+	for (const scope of ['client', 'server'] as const) {
+		const text = ts.sys.readFile(join(outputDirectory, `${scope}.d.ts`)) ?? ''
+		const namespaces = new Map([...text.matchAll(/^import \* as (\w+) from "([^"]+)";$/gm)].map((match) => [match[1]!, match[2]!]))
+		const add = (name: string, specifier: string | undefined, imported: string, kind: Pick<AutoImport, 'component' | 'alsoType'>): void => {
+			if (specifier === undefined || /^@meekojs\/meeko(?:\/|$)/.test(specifier)) return
+			const entry = { name, imported, scope, typeOnly: false, ...kind }
+			if (!specifier.startsWith('.')) result.push({ ...entry, file: specifier, specifier })
+			else {
+				const file = resolve(outputDirectory, specifier)
+				const exists = [file, file.replace(/js$/, 'ts'), file.replace(/\.js$/, '.d.ts')].some((candidate) => existsSync(candidate))
+				if (exists && !known.some((folder) => within(folder, file) !== undefined)) result.push({ ...entry, file })
+			}
+		}
+		for (const [, name, specifier, imported] of text.matchAll(/^ {2}const ([\w$]+): typeof import\("([^"]+)"\)(?:\["([^"]+)"\])?;$/gm)) add(name!, specifier, imported ?? '*', { component: imported === undefined })
+		// A type, or a value that also is one: both are declared the same way.
+		for (const [, name, namespace, imported] of text.matchAll(/^ {2}export import ([\w$]+) = (\w+)\.([\w$]+);$/gm)) add(name!, namespaces.get(namespace!), imported!, { component: false, alsoType: true })
+	}
+	return result
 }
 
 /**

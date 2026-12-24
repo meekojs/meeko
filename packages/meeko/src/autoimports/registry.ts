@@ -125,6 +125,9 @@ const frameworkTypes: readonly string[] = ['RouteId', 'LayoutProps', 'FormAction
 /** Types of `@meekojs/meeko` autoimported everywhere. */
 const coreTypes: readonly string[] = ['ElementAttributes']
 
+/** What `.meeko/generated/clients.client.ts` and `clients.server.ts` export. */
+export const generatedClientNames: readonly string[] = ['api', 'rpc', 'socket', 'useSocket', 'useApi', 'useRpcQuery', 'useRpcMutation', 'useApiMutation']
+
 function builtins(root: string): AutoImport[] {
 	const entries: AutoImport[] = [
 		...['signal', 'computed', 'effect', 'batch', 'untrack', 'onCleanup', 'onMounted', 'provide', 'inject', 'createContext', 'provideErrorHandler', 'useId', 'createId'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko', specifier: '@meekojs/meeko', scope: 'shared', typeOnly: false, component: false })),
@@ -171,7 +174,7 @@ function builtins(root: string): AutoImport[] {
 	for (const scope of ['client', 'server'] as const) {
 		const file = join(root, '.meeko', 'generated', `clients.${scope}.ts`)
 		if (!existsSync(file)) continue
-		for (const name of ['api', 'rpc', 'socket', 'useSocket', 'useApi', 'useRpcQuery', 'useRpcMutation', 'useApiMutation']) entries.push({ name, imported: name, file, scope, typeOnly: false, component: false })
+		for (const name of generatedClientNames) entries.push({ name, imported: name, file, scope, typeOnly: false, component: false })
 	}
 	const generatedComponents = join(root, '.meeko', 'generated', 'components.ts')
 	if (existsSync(generatedComponents)) entries.push({ name: 'resolveComponent', imported: 'resolveComponent', file: generatedComponents, scope: 'app', typeOnly: false, component: false, browserCode: true })

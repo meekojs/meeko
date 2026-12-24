@@ -266,7 +266,7 @@ function readCliCommands(): ReadonlyMap<string, string> {
 /**
  * The names of the built-in autoimports of `src/autoimports/registry.ts`, generated clients included
  * (`api`, `useApi`, `useRpcQuery`…): the strings of each `[...].map((name) => …)` and
- * `for (const name of [...])`, and each `name: "…"` of a literal entry.
+ * `for (const name of [...])` (or of a constant with them), and each `name: "…"` of a literal entry.
  */
 export function autoImportNames(): Promise<ReadonlySet<string>> {
 	return sourceCache('reference:autoimports', async () => {
@@ -278,13 +278,15 @@ export function autoImportNames(): Promise<ReadonlySet<string>> {
 			while (ts.isAsExpression(node) || ts.isParenthesizedExpression(node)) node = node.expression
 			return ts.isArrayLiteralExpression(node) ? node.elements.filter(ts.isStringLiteral).map((element) => element.text) : []
 		}
+		/** The value of a constant of the file; any other expression, as it is. */
+		const constantOf = (node: TS.Expression): TS.Expression => file.statements.flatMap((statement) => (ts.isVariableStatement(statement) ? statement.declarationList.declarations : [])).find(({ name }) => name.getText() === node.getText())?.initializer ?? node
 		const visit = (node: TS.Node): void => {
 			if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'map') {
 				const callback = node.arguments[0]
 				const parameter = callback && ts.isArrowFunction(callback) ? callback.parameters[0]?.name.getText() : undefined
 				if (parameter === 'name') for (const name of strings(node.expression.expression)) names.add(name)
 			} else if (ts.isForOfStatement(node) && ts.isVariableDeclarationList(node.initializer) && node.initializer.declarations[0]?.name.getText() === 'name') {
-				for (const name of strings(node.expression)) names.add(name)
+				for (const name of strings(constantOf(node.expression))) names.add(name)
 			} else if (ts.isPropertyAssignment(node) && node.name.getText() === 'name' && ts.isStringLiteral(node.initializer)) {
 				names.add(node.initializer.text)
 			}

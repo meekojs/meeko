@@ -29,7 +29,7 @@ import { onceByRoot, projectRoot } from './compiler/project-root'
 import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/aliases'
 import { readMeekoConfigSync } from './framework/config'
 import { modelPropName } from './shared/model-names'
-import { tscCommand } from './typescript-cli'
+import { checkInMemory, tscCommand } from './typescript-cli'
 
 const execFileAsync = promisify(execFile)
 
@@ -81,6 +81,11 @@ export interface CheckSourceOptions {
 	 * `meeko.config.*`, leído sin ejecutar la configuración, y sin él `"error"`.
 	 */
 	readonly attributeValues?: AttributeValuesMode
+	/**
+	 * Archivos generados de `.meeko`, por su ruta absoluta, que ocupan el lugar de los del disco. Con
+	 * ellos, aunque no haya ninguno, la comprobación se hace en memoria y no escribe nada en el proyecto.
+	 */
+	readonly memoryDeclarations?: ReadonlyMap<string, string>
 }
 
 /** The mode of `MEEK122` of a project: the option, or else `check.attributeValues` of its configuration. */
@@ -124,12 +129,12 @@ type CheckOptions = Record<string, boolean | string | readonly string[]>
  * `meeko.config.ts` and the `types` of the project reach a component checked alone as they reach
  * `meeko check` of the whole project. Without a generated tsconfig, the defaults.
  */
-function generatedCheckOptions(rootDirectory: string, filename: string): CheckOptions & { types?: readonly string[] } {
+function generatedCheckOptions(rootDirectory: string, filename: string, memory: ReadonlyMap<string, string> | undefined): CheckOptions & { types?: readonly string[] } {
 	const file = join(rootDirectory, '.meeko', componentTarget(rootDirectory, filename) === 'server' ? 'tsconfig.server.json' : 'tsconfig.app.json')
 	const options: CheckOptions = { ...defaultCheckOptions }
 	let generated: Record<string, unknown>
 	try {
-		generated = (JSON.parse(readFileSync(file, 'utf8')) as { compilerOptions?: Record<string, unknown> }).compilerOptions ?? {}
+		generated = (JSON.parse(memory?.get(file) ?? readFileSync(file, 'utf8')) as { compilerOptions?: Record<string, unknown> }).compilerOptions ?? {}
 	} catch {
 		return options
 	}
@@ -175,9 +180,9 @@ function componentTarget(rootDirectory: string, filename: string): 'client' | 's
  * component rely on, and the route ids that type `href`. Only existing files are used, so a
  * component outside a framework project is checked as before.
  */
-function generatedDeclarations(rootDirectory: string, filename: string): string[] {
+function generatedDeclarations(rootDirectory: string, filename: string, memory: ReadonlyMap<string, string> | undefined): string[] {
 	const types = join(rootDirectory, '.meeko', 'types')
-	return [join(types, 'autoimports', `${componentTarget(rootDirectory, filename)}.d.ts`), ...sharedCheckDeclarations.map((name) => join(types, name))].filter((file) => existsSync(file))
+	return [join(types, 'autoimports', `${componentTarget(rootDirectory, filename)}.d.ts`), ...sharedCheckDeclarations.map((name) => join(types, name))].filter((file) => memory?.has(file) || existsSync(file))
 }
 
 /**
@@ -185,10 +190,10 @@ function generatedDeclarations(rootDirectory: string, filename: string): string[
  * `<script server>` with exports, the services of `server/runtime.ts` or a declaration of `server/`.
  * Without them, `useDb` or `ApiError` would not exist in those modules, whose types reach the page.
  */
-function reachedServerDeclarations(rootDirectory: string, graph: CompiledGraph, projectDeclarations: readonly string[]): string[] {
+function reachedServerDeclarations(rootDirectory: string, graph: CompiledGraph, projectDeclarations: readonly string[], memory: ReadonlyMap<string, string> | undefined): string[] {
 	const file = join(rootDirectory, '.meeko', 'types', serverOnlyAutoImports)
 	const reached = [...graph.entries.values()].some((entry) => entry.server) || existsSync(join(rootDirectory, '.meeko', serverRuntimeCopy)) || projectDeclarations.some((declaration) => componentTarget(rootDirectory, declaration) === 'server')
-	return reached && existsSync(file) ? [file] : []
+	return reached && (memory?.has(file) || existsSync(file)) ? [file] : []
 }
 
 interface CompiledGraph {
@@ -625,46 +630,61 @@ export async function checkSources(inputs: readonly CheckInput[], options: Check
 	return results
 }
 
+/** Writes a file of the temporary tree of a check, which no other check has. */
+async function writeCheckFile(file: string, text: string): Promise<void> {
+	await mkdir(dirname(file), { recursive: true })
+	await writeFile(file, text, { encoding: 'utf8', flag: 'wx' })
+}
+
+/** The output of `tsc`, also when it finds errors. */
+async function runTypeScript(args: readonly string[], cwd: string): Promise<string> {
+	const tsc = tscCommand(args)
+	try {
+		const result = await execFileAsync(tsc.file, tsc.args, { cwd, maxBuffer: 64 * 1024 * 1024, windowsHide: true })
+		return result.stdout + result.stderr
+	} catch (error) {
+		const failure = error as Error & { stdout?: string; stderr?: string }
+		const output = `${failure.stdout ?? ''}${failure.stderr ?? ''}`
+		if (!output.trim()) throw error
+		return output
+	}
+}
+
 /** Runs one `tsc` over the compiled `roots` and maps its errors to each root's `.meeko` file. */
 async function typeCheckGraph(graph: CompiledGraph, roots: readonly GeneratedEntry[], options: CheckSourceOptions): Promise<Map<string, CompileDiagnostic[]>> {
 	const first = roots[0]!
 	const rootDirectory = projectRoot(first.original)
 	const target = componentTarget(rootDirectory, first.original)
 	const aliases = await projectAliasesFor(rootDirectory, options)
+	const cwd = dirname(first.original)
+	const memory = options.memoryDeclarations
+	const sources = new Map([...graph.entries.values()].flatMap((entry) => [[entry.generated, entry.code] as const, ...(entry.server ? [[entry.server.file, entry.server.code] as const] : [])]))
 	let output: string
 	try {
-		for (const entry of graph.entries.values()) {
-			await mkdir(dirname(entry.generated), { recursive: true })
-			await writeFile(entry.generated, entry.code, { encoding: 'utf8', flag: 'wx' })
-			if (entry.server) await writeFile(entry.server.file, entry.server.code, { encoding: 'utf8', flag: 'wx' })
-		}
+		if (!memory) for (const [file, text] of sources) await writeCheckFile(file, text)
 		// Options such as `paths` only exist in a tsconfig, so they go into a temporary one; the
 		// command-line flags below still override every type-checking option.
 		const projectResolution = await projectResolutionOptions(rootDirectory, aliases)
 		const projectDeclarations = projectDeclarationFiles(rootDirectory)
-		const files = [...roots.flatMap((root) => [root.generated, ...(root.server && !options.withinProject ? [root.server.file] : [])]), ...generatedDeclarations(rootDirectory, first.original), ...(target === 'client' ? reachedServerDeclarations(rootDirectory, graph, projectDeclarations) : []), ...projectDeclarations, ...generatedServicesDeclaration(rootDirectory)]
+		const files = [...roots.flatMap((root) => [root.generated, ...(root.server && !options.withinProject ? [root.server.file] : [])]), ...generatedDeclarations(rootDirectory, first.original, memory), ...(target === 'client' ? reachedServerDeclarations(rootDirectory, graph, projectDeclarations, memory) : []), ...projectDeclarations, ...generatedServicesDeclaration(rootDirectory)]
 		// The generated declarations name components by their `.meeko` path (the props of each named
 		// layout in routes.d.ts), which the declaration tree resolves as in the framework tsconfigs.
 		const declarationTree = join(rootDirectory, '.meeko', 'types')
-		const checking = generatedCheckOptions(rootDirectory, first.original)
+		const checking = generatedCheckOptions(rootDirectory, first.original, memory)
 		const generatedTypes = checking.types && !projectResolution?.['types'] ? await resolvableTypes(checking.types, graph.tempDirectory, projectResolution) : undefined
 		const withTypes = generatedTypes ? { ...projectResolution, types: generatedTypes } : projectResolution
-		const resolution = existsSync(join(declarationTree, 'routes.d.ts')) ? { ...withTypes, rootDirs: [rootDirectory, declarationTree], allowArbitraryExtensions: true } : withTypes
-		const project = resolution ? join(graph.tempDirectory, 'tsconfig.json') : undefined
-		if (project) await writeFile(project, JSON.stringify({ compilerOptions: resolution, files }), { encoding: 'utf8', flag: 'wx' })
-		try {
-			const tsc = tscCommand([...(project ? ['--project', project] : ['--ignoreConfig']), '--noEmit', '--pretty', 'false', ...checkFlags(checking), ...(project ? [] : files)])
-			const result = await execFileAsync(tsc.file, tsc.args, { cwd: dirname(first.original), maxBuffer: 64 * 1024 * 1024, windowsHide: true })
-			output = result.stdout + result.stderr
-		} catch (error) {
-			const failure = error as Error & { stdout?: string; stderr?: string }
-			output = `${failure.stdout ?? ''}${failure.stderr ?? ''}`
-			if (!output.trim()) throw error
+		const resolution = memory?.size || existsSync(join(declarationTree, 'routes.d.ts')) ? { ...withTypes, rootDirs: [rootDirectory, declarationTree], allowArbitraryExtensions: true } : withTypes
+		const tsconfig = join(graph.tempDirectory, 'tsconfig.json')
+		if (memory) {
+			const { types: _, ...checks } = checking
+			output = await checkInMemory(tsconfig, new Map([...memory, ...sources, [tsconfig, JSON.stringify({ compilerOptions: { ...resolution, ...checks, noEmit: true }, files })]]), cwd)
+		} else {
+			if (resolution) await writeCheckFile(tsconfig, JSON.stringify({ compilerOptions: resolution, files }))
+			output = await runTypeScript([...(resolution ? ['--project', tsconfig] : ['--ignoreConfig']), '--noEmit', '--pretty', 'false', ...checkFlags(checking), ...(resolution ? [] : files)], cwd)
 		}
 	} finally {
-		await rm(graph.tempDirectory, { recursive: true, force: true })
+		if (!memory) await rm(graph.tempDirectory, { recursive: true, force: true })
 	}
-	const cwd = dirname(first.original)
 
 	const serverCopies = new Map([...graph.entries.values()].flatMap((entry) => (entry.server ? [[entry.server.file, entry] as const] : [])))
 	const parsed = parseTypeScriptOutput(output)

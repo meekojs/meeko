@@ -7,21 +7,12 @@ import { DidChangeTextDocumentNotification, RenameRequest, WillRenameFilesReques
 import type { LanguageClient } from './language-server-client.ts'
 
 import { ScriptRenameRequest } from '../src/language-server/rename-requests.ts'
-import { languageClient } from './language-server-client.ts'
+import { withClient } from './language-server-client.ts'
 
 /** What the client applies when it moves files by their name in the project. */
 async function moved(client: LanguageClient, files: Record<string, string>): Promise<Record<string, string>> {
 	const edit = await client.connection.sendRequest(WillRenameFilesRequest.type, { files: Object.entries(files).map(([from, to]) => ({ oldUri: client.uri(from), newUri: client.uri(to) })) })
 	return edit ? client.apply(edit) : {}
-}
-
-async function withClient(files: Record<string, string>, action: (client: LanguageClient) => Promise<void>): Promise<void> {
-	const client = await languageClient(files)
-	try {
-		await action(client)
-	} finally {
-		await client.dispose()
-	}
 }
 
 const card = '<template><p></p></template>\n'

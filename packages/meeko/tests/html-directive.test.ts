@@ -368,9 +368,9 @@ import type { TrustedHtml } from "@meekojs/meeko";
 const plain: string = String(Math.random());
 const optional: string | undefined = Math.random() > 0.5 ? plain : undefined;
 const loose: any = JSON.parse("1");
-// The setup returns its bindings in an object, which widens a literal \`const\` to \`string\`; \`as const\` keeps it.
-const widened = "<b>x</b>";
-const literal = "<b>x</b>" as const;
+// A \`let\` widens its literal to \`string\`; a \`const\` keeps it.
+let widened = "<b>x</b>";
+const literal = "<b>x</b>";
 const choice: "<b>a</b>" | "<i>b</i>" = Math.random() > 0.5 ? "<b>a</b>" : "<i>b</i>";
 const trusted = trustHtml(plain);
 const maybe: TrustedHtml | null = Math.random() > 0.5 ? trusted : null;

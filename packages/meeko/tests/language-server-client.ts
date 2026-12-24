@@ -1,12 +1,12 @@
-import type { InitializeResult, Position, ProtocolConnection, TextEdit, WorkspaceEdit } from 'vscode-languageserver/node'
+import type { InitializeResult, Location, Position, ProtocolConnection, TextEdit, WorkspaceEdit } from 'vscode-languageserver/node'
 
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { relative } from 'node:path'
+import { mkdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { dirname, relative } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { TextDocument } from 'vscode-languageserver-textdocument'
-import { createConnection, createProtocolConnection, DidOpenTextDocumentNotification, InitializedNotification, InitializeRequest, PublishDiagnosticsNotification, ShutdownRequest, StreamMessageReader, StreamMessageWriter, TextDocumentEdit } from 'vscode-languageserver/node'
+import { createConnection, createProtocolConnection, DidOpenTextDocumentNotification, InitializedNotification, InitializeRequest, PublishDiagnosticsNotification, ReferencesRequest, RenameRequest, ShutdownRequest, StreamMessageReader, StreamMessageWriter, TextDocumentEdit } from 'vscode-languageserver/node'
 
 import { startLanguageServer } from '../src/language-server/server.ts'
 import { languageProject } from './language-server-workspace.ts'
@@ -33,8 +33,16 @@ export interface LanguageClientOptions {
 	/** The operations the client accepts in a `WorkspaceEdit`; VS Code accepts them all. */
 	readonly resourceOperations?: ('create' | 'delete' | 'rename')[]
 	readonly trusted?: boolean
+	/** Folders linked as a package manager links the packages of a workspace: the link and its target. */
+	readonly links?: Readonly<Record<string, string>>
+	/** The folders the editor opens; the whole project by default. A link given in {@link links} is also a folder. */
+	readonly folders?: readonly string[]
+	/** Changes the files on disk before the server starts, for example their permissions. */
+	readonly prepare?: (file: (name: string) => string) => void
 	/** Checks the open components and their project, as in the editor; without it nothing is checked. */
 	readonly diagnostics?: boolean
+	/** `false` checks the open components but not their project, whose `.meeko/types` nobody writes then. */
+	readonly projectContracts?: boolean
 }
 
 /** A check starts several `tsc`; under load they take seconds. */
@@ -43,6 +51,11 @@ const diagnosticsTimeout = 60_000
 /** Starts the language server on a temporary project with `files`. */
 export async function languageClient(files: Record<string, string>, options: LanguageClientOptions = {}): Promise<LanguageClient> {
 	const project = await languageProject('lsp-client-', files)
+	for (const [link, target] of Object.entries(options.links ?? {})) {
+		mkdirSync(dirname(project.file(link)), { recursive: true })
+		symlinkSync(project.file(target), project.file(link), 'junction')
+	}
+	options.prepare?.(project.file)
 	const toServer = new PassThrough()
 	const toClient = new PassThrough()
 	const server = createConnection(new StreamMessageReader(toServer), new StreamMessageWriter(toClient))
@@ -63,10 +76,10 @@ export async function languageClient(files: Record<string, string>, options: Lan
 	const initialized = await connection.sendRequest(InitializeRequest.type, {
 		processId: null,
 		rootUri: pathToFileURL(project.root).href,
-		workspaceFolders: [{ uri: pathToFileURL(project.root).href, name: 'fixture' }],
+		workspaceFolders: (options.folders ?? ['']).map((name) => ({ uri: pathToFileURL(project.file(name)).href, name: name || 'fixture' })),
 		capabilities: { workspace: { workspaceEdit: { documentChanges: true, resourceOperations: options.resourceOperations ?? ['create', 'rename', 'delete'] } } },
 		// Without diagnostics, a request has to bring the open documents up to date by itself.
-		initializationOptions: { trusted: options.trusted ?? false, projectContracts: options.diagnostics ?? false, warmup: false, diagnosticsDelay: options.diagnostics ? 0 : 60_000 },
+		initializationOptions: { trusted: options.trusted ?? false, projectContracts: options.projectContracts ?? options.diagnostics ?? false, warmup: false, diagnosticsDelay: options.diagnostics ? 0 : 60_000 },
 	})
 	await connection.sendNotification(InitializedNotification.type, {})
 	const texts = new Map<string, string>()
@@ -138,4 +151,26 @@ export async function languageClient(files: Record<string, string>, options: Lan
 			await project.dispose()
 		},
 	}
+}
+
+/** Runs `action` with a server on `files`, always closed. */
+export async function withClient(files: Record<string, string>, action: (client: LanguageClient) => Promise<void>, options?: LanguageClientOptions): Promise<void> {
+	const client = await languageClient(files, options)
+	try {
+		await action(client)
+	} finally {
+		await client.dispose()
+	}
+}
+
+/** Renames what `needle` starts with in a component opened with its text on disk or `text`. */
+export async function renameAt(client: LanguageClient, name: string, needle: string, newName: string, delta = 1, text?: string): Promise<WorkspaceEdit | null> {
+	const uri = await client.open(name, text)
+	return client.connection.sendRequest(RenameRequest.type, { textDocument: { uri }, position: client.at(name, needle, delta), newName })
+}
+
+/** The references of what `needle` starts with in a component with its text on disk. */
+export async function referencesAt(client: LanguageClient, name: string, needle: string, includeDeclaration = true): Promise<Location[] | null> {
+	const uri = await client.open(name)
+	return client.connection.sendRequest(ReferencesRequest.type, { textDocument: { uri }, position: client.at(name, needle, 1), context: { includeDeclaration } })
 }

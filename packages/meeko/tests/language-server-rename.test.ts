@@ -1,13 +1,11 @@
-import type { Location, WorkspaceEdit } from 'vscode-languageserver/node'
-
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import { DefinitionRequest, PrepareRenameRequest, ReferencesRequest, RenameRequest } from 'vscode-languageserver/node'
 
-import type { LanguageClient, LanguageClientOptions } from './language-server-client.ts'
+import type { LanguageClient } from './language-server-client.ts'
 
 import { references } from '../src/language-server/rename.ts'
-import { languageClient } from './language-server-client.ts'
+import { languageClient, referencesAt, renameAt, withClient } from './language-server-client.ts'
 import { languageProject } from './language-server-workspace.ts'
 
 const greet = 'export function greet(name: string): string { return name }\n'
@@ -21,27 +19,6 @@ const project: Record<string, string> = {
 	'app/components/UserCard.meeko': userCard,
 	'app/pages/index.meeko': home,
 	'app/pages/explicit.meeko': '<script lang="ts">\nimport UserCard from "../components/UserCard.meeko";\nimport { greet } from "../utils/greet";\n</script>\n<template><UserCard name="Bob"></UserCard><p>{greet("Bob")}</p></template>\n',
-}
-
-/** Runs `action` with a server on `files`, always closed. */
-async function withClient(files: Record<string, string>, action: (client: LanguageClient) => Promise<void>, options?: LanguageClientOptions): Promise<void> {
-	const client = await languageClient(files, options)
-	try {
-		await action(client)
-	} finally {
-		await client.dispose()
-	}
-}
-
-/** Renames what `needle` starts with in a component opened with its text on disk or `text`. */
-async function renameAt(client: LanguageClient, name: string, needle: string, newName: string, delta = 1, text?: string): Promise<WorkspaceEdit | null> {
-	const uri = await client.open(name, text)
-	return client.connection.sendRequest(RenameRequest.type, { textDocument: { uri }, position: client.at(name, needle, delta), newName })
-}
-
-async function referencesAt(client: LanguageClient, name: string, needle: string, includeDeclaration = true): Promise<Location[] | null> {
-	const uri = await client.open(name)
-	return client.connection.sendRequest(ReferencesRequest.type, { textDocument: { uri }, position: client.at(name, needle, 1), context: { includeDeclaration } })
 }
 
 test('renaming an autoimported function changes its declaration and every use of the project', async () => {

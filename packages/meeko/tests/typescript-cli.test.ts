@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
+import childProcess from 'node:child_process'
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { tscCommand, tscMemoryFlags } from '../src/typescript-cli'
+import { checkInMemory, tscCommand, tscMemoryFlags } from '../src/typescript-cli'
 
 const source = fileURLToPath(new URL('../src/', import.meta.url))
 
@@ -57,5 +58,26 @@ test('tscCommand adds the memory flags of the environment after its own argument
 		else process.env.MEEKO_TSC_CHECKERS = before.checkers
 		if (before.single === undefined) delete process.env.MEEKO_TSC_SINGLE_THREADED
 		else process.env.MEEKO_TSC_SINGLE_THREADED = before.single
+	}
+})
+
+test('a check in memory fails when its compiler dies, instead of waiting for it forever', { timeout: 10_000 }, async () => {
+	const { spawn } = childProcess
+	childProcess.spawn = ((...args: Parameters<typeof spawn>) => {
+		const child = spawn(...args)
+		const stdin = child.stdin!
+		const write = stdin.write.bind(stdin) as (...chunk: unknown[]) => boolean
+		stdin.write = ((...chunk: unknown[]) => {
+			const written = write(...chunk)
+			child.kill('SIGKILL')
+			return written
+		}) as typeof stdin.write
+		return child
+	}) as typeof spawn
+	try {
+		const tsconfig = join(source, 'memory', 'tsconfig.json')
+		await assert.rejects(checkInMemory(tsconfig, new Map([[tsconfig, '{ "files": [] }']]), source))
+	} finally {
+		childProcess.spawn = spawn
 	}
 })
