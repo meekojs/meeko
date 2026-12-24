@@ -336,11 +336,14 @@ export const typeScriptCompilerOptionKinds = {
 	useUnknownInCatchVariables: 'boolean',
 } as const
 
-/** Checks `typescript`: only `compilerOptions`, with the options Meeko lets an application change. */
+const isTextList = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((entry) => typeof entry === 'string' && entry.trim() !== '')
+
+/** Checks `typescript`: `types`, and `compilerOptions` with the options Meeko lets an application change. */
 function validateTypeScriptOption(value: unknown, file: string): void {
 	if (value === undefined) return
 	if (!isPlainObject(value)) throw new TypeError(`${file}: typescript debe ser un objeto, como { compilerOptions: { target: "ES2023" } }`)
-	onlyFields(value, ['compilerOptions'], `${file}: typescript`)
+	onlyFields(value, ['types', 'compilerOptions'], `${file}: typescript`)
+	if (value.types !== undefined && !isTextList(value.types)) throw new TypeError(`${file}: typescript.types debe ser un array no vacío de textos, como ["bun"]`)
 	const options = value.compilerOptions
 	if (options === undefined) return
 	if (!isPlainObject(options)) throw new TypeError(`${file}: typescript.compilerOptions debe ser un objeto`)
@@ -348,7 +351,7 @@ function validateTypeScriptOption(value: unknown, file: string): void {
 	for (const [name, option] of Object.entries(options)) {
 		const kind = (typeScriptCompilerOptionKinds as Record<string, string>)[name]
 		if (kind === undefined) throw new TypeError(`${file}: typescript.compilerOptions.${name} no se puede cambiar: Meeko lo necesita para compilar la aplicación. Se admiten ${allowed.join(', ')}`)
-		const valid = kind === 'boolean' ? typeof option === 'boolean' : kind === 'string' ? typeof option === 'string' && option.trim() !== '' : Array.isArray(option) && option.length > 0 && option.every((entry) => typeof entry === 'string' && entry.trim() !== '')
+		const valid = kind === 'boolean' ? typeof option === 'boolean' : kind === 'string' ? typeof option === 'string' && option.trim() !== '' : isTextList(option)
 		if (!valid) throw new TypeError(`${file}: typescript.compilerOptions.${name} debe ser ${kind === 'boolean' ? 'true o false' : kind === 'string' ? 'un texto no vacío' : 'un array no vacío de textos'}`)
 	}
 }
