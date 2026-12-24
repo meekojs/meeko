@@ -274,7 +274,7 @@ export function conformanceSuite(adapter: ConformanceAdapter, extra?: (suite: Co
 			assert.match(html, /<script type="module" nonce="[^"]+" src="\/assets\/[^"]+\.js"><\/script>/)
 			const navigation = await fetch(`${origin}/missing-page`, { headers: { accept: 'application/meeko+json' } })
 			assert.equal(navigation.status, 404)
-			assert.deepEqual(((await navigation.json()) as { props: unknown }).props, { status: 404, message: 'NOT_FOUND' })
+			assert.deepEqual(((await navigation.json()) as { props: unknown }).props, { status: 404, message: 'NOT_FOUND', requestId: navigation.headers.get('x-request-id') })
 			const api = await fetch(`${origin}/api/missing`, { headers: { accept: 'text/html' } })
 			assert.equal(api.status, 404)
 			assert.equal(((await api.json()) as { code: string }).code, 'NOT_FOUND')
