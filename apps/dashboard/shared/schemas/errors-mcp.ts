@@ -3,14 +3,13 @@ import { monitoringStatuses } from 'meeko-docs-content/monitoring/shared'
 import * as v from 'valibot'
 
 import { objectSchema } from './mcp-json-schema'
-import { issuePageSize, performanceRanges } from './monitoring'
+import { issuePageSize, maxStatusNoteLength, performanceRanges, statusNoteSchema } from './monitoring'
 
 const maxProject = 64
 const maxQuery = 200
 const maxPage = 10_000
 /** Errors one call of set_error_status may change: four pages of list_errors. */
 export const maxStatusIds = 100
-const maxNote = 1000
 const maxEnvironment = 32
 const statusFilters = [...monitoringStatuses, 'all'] as const
 const id = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER))
@@ -25,7 +24,7 @@ export const getErrorInput = v.object({ id })
 export const setErrorStatusInput = v.object({
 	ids: v.pipe(v.array(id), v.minLength(1), v.maxLength(maxStatusIds)),
 	status: v.picklist(monitoringStatuses),
-	note: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(maxNote))),
+	note: v.optional(statusNoteSchema),
 })
 export const getPerformanceInput = v.object({
 	project: v.optional(v.pipe(v.string(), v.maxLength(maxProject))),
@@ -53,7 +52,7 @@ export const errorsJsonSchemas = new Map<unknown, object>([
 			{
 				ids: { type: 'array', items: idProperty, minItems: 1, maxItems: maxStatusIds, description: 'The ids of the errors, as list_errors gives them.' },
 				status: { enum: monitoringStatuses },
-				note: { type: 'string', maxLength: maxNote, description: 'Why: the commit or the change that fixes them, or why they are ignored. Saved in each error; without it, the previous note is cleared.' },
+				note: { type: 'string', maxLength: maxStatusNoteLength, description: 'Why: the commit or the change that fixes them, or why they are ignored. Saved in each error; without it, the previous note is cleared.' },
 			},
 			['ids', 'status'],
 		),

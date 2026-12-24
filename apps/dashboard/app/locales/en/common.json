@@ -112,6 +112,7 @@
 		"password": "Enter your password.",
 		"max200": "200 characters at most.",
 		"max500": "500 characters at most.",
+		"max1000": "1000 characters at most.",
 		"max2000": "2000 characters at most.",
 		"max4096": "4096 characters at most.",
 		"markdownEmpty": "The Markdown cannot be empty.",

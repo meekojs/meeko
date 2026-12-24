@@ -110,6 +110,7 @@ test('the error screens list, filter and open the issues, and change their statu
 		await page.screenshot({ path: join(screenshots, 'errors-detail.png'), fullPage: true })
 
 		// Resolving it changes the page and the database; reopening it brings it back.
+		await page.getByLabel('Nota').fill('Arreglado en abc123')
 		await page.getByRole('button', { name: 'Marcar resuelto' }).click()
 		await page.getByText('Marcado como resuelto. Si vuelve a ocurrir, se reabrirá solo.').waitFor()
 		await page.getByRole('button', { name: 'Reabrir' }).waitFor()
@@ -124,8 +125,11 @@ test('the error screens list, filter and open the issues, and change their statu
 
 		await page.goto(`${origin}/errors/${id}`, { waitUntil: 'networkidle' })
 		await hydrated()
+		assert.equal(await page.getByLabel('Nota').inputValue(), 'Arreglado en abc123', 'the note is kept')
+		await page.getByLabel('Nota').fill('')
 		await page.getByRole('button', { name: 'Reabrir' }).click()
 		await page.getByText('Reabierto.').waitFor()
+		assert.equal((await db.query('SELECT status_note FROM monitoring_issues WHERE id = $1', [id])).rows[0].status_note, null)
 		assert.equal((await db.query('SELECT status FROM monitoring_issues WHERE id = $1', [id])).rows[0].status, 'open')
 
 		// The performance: nothing measured says how to turn it on; then each route with its percentiles.

@@ -6,6 +6,7 @@ import { checkLocale } from '../locale'
 import { collectRepositorySources } from '../sources/discover'
 import { contentHash, normalizeSourcePath, normalizeText } from '../sources/overlay'
 import { database, transaction } from './pool'
+import { refreshSourceTitles } from './titles'
 
 /**
  * Who owns the text of a source: `repository`, the import from Git keeps its base text up to date
@@ -135,6 +136,9 @@ function prepare(entry: SourceEntry): SourceEntry & { readonly locale: DocsLocal
  * the entries by default), in every language: a translation that Git no longer has is removed too,
  * and its page is `missing` again. A source is keyed by site, language and path.
  *
+ * The title of a source with a published revision is the one of that revision, not the entry's, and
+ * the import corrects it in any source of `sites`, also in those of the database.
+ *
  * A source whose `origin` is `database` is not Git's: it is neither inserted, updated, removed nor
  * restored, and the entry of Git that matches it by key, or that wants the file it backs, is
  * counted in `skipped`.
@@ -149,7 +153,7 @@ export async function importSources(db: Database, entries: readonly SourceEntry[
 		keys.add(key)
 	}
 	return transaction(db, async (client) => {
-		const existing = await client.query<{ id: string; site: DocsSite; locale: DocsLocale; path: string; kind: SourceKind; title: string; source_file: string | null; origin: SourceOrigin; base_hash: string | null; source_hash: string | null; removed_at: Date | null }>('SELECT id, site, locale, path, kind, title, source_file, origin, base_hash, source_hash, removed_at FROM docs_sources WHERE site = ANY($1::text[]) FOR UPDATE', [sites])
+		const existing = await client.query<{ id: string; site: DocsSite; locale: DocsLocale; path: string; kind: SourceKind; title: string; source_file: string | null; origin: SourceOrigin; base_hash: string | null; source_hash: string | null; removed_at: Date | null; published: boolean }>("SELECT id, site, locale, path, kind, title, source_file, origin, base_hash, source_hash, removed_at, EXISTS (SELECT 1 FROM docs_revisions AS r WHERE r.source_id = docs_sources.id AND r.status = 'published') AS published FROM docs_sources WHERE site = ANY($1::text[]) FOR UPDATE", [sites])
 		const rows = new Map(existing.rows.map((row) => [`${row.site}\0${row.locale}\0${row.path}`, row]))
 		// The files that the database backs: one file backs one current page, so Git cannot take them.
 		const ownFiles = new Set(existing.rows.flatMap((row) => (row.origin === 'database' && !row.removed_at && row.source_file !== null ? [row.source_file] : [])))
@@ -186,7 +190,7 @@ export async function importSources(db: Database, entries: readonly SourceEntry[
 				inserted++
 				continue
 			}
-			const changed = row.kind !== entry.kind || row.title !== entry.title || row.source_file !== entry.file || row.base_hash !== entry.hash || row.source_hash !== entry.sourceHash
+			const changed = row.kind !== entry.kind || (!row.published && row.title !== entry.title) || row.source_file !== entry.file || row.base_hash !== entry.hash || row.source_hash !== entry.sourceHash
 			if (row.removed_at) restored++
 			if (changed) {
 				await client.query('UPDATE docs_sources SET kind = $2, title = $3, source_file = $4, base_markdown = $5, base_hash = $6, source_hash = $7, imported_at = now(), removed_at = NULL WHERE id = $1', [
@@ -204,6 +208,10 @@ export async function importSources(db: Database, entries: readonly SourceEntry[
 				unchanged++
 			}
 		}
+		await refreshSourceTitles(
+			client,
+			existing.rows.filter((row) => row.published).map((row) => row.id),
+		)
 		return { inserted, updated, unchanged, removed, restored, skipped }
 	})
 }
