@@ -1,14 +1,14 @@
 import ts from '@typescript/typescript6'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
-import { basename, dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
-import type { AutoImport } from '../autoimports/registry'
+import type { AutoImport, ComponentDirectory, DiscoveredComponent } from '../autoimports/registry'
 import type { ProjectAliases } from '../framework/aliases'
 import type { ResolvedClassProvider } from '../framework/class-providers'
 import type { AppIndex } from './app-index'
 import type { ProjectCompilerOptions, VirtualComponent } from './model'
 
-import { discoverAutoImports, discoverAutoImportsSync } from '../autoimports/registry'
+import { collectComponentsSync, discoverAutoImports, discoverAutoImportsSync, discoverComponentDirectories, discoverComponentDirectoriesSync } from '../autoimports/registry'
 import { transformTypeScriptAutoImports, typeScriptScope } from '../autoimports/typescript'
 import { generatedServicesDeclaration, projectDeclarationFiles } from '../compiler/project-declarations'
 import { projectRoot } from '../compiler/project-root'
@@ -45,6 +45,7 @@ interface ComponentEntry {
 
 const ignoredDirectories = new Set(['node_modules', 'dist', '.output'])
 const maximumComponents = 2000
+const maximumModules = 10_000
 
 /**
  * The `@meekojs/meeko` the project resolves, by {@link pathKey}: its folder (also the real one, for a
@@ -216,6 +217,17 @@ export class MeekoProject {
 	private aliases: ProjectAliases
 	private roots: readonly string[]
 	private readonly entries = new Map<string, ComponentEntry>()
+	/** Characters that the autoimports add before the text of each module, by {@link pathKey}. */
+	private readonly autoImportOffsets = new Map<string, number>()
+	/** The folders whose components are autoimported; {@link componentsAfter} names a moved file with them. */
+	private componentDirectories: readonly ComponentDirectory[] = []
+	/** The TypeScript and JavaScript files of the project, until {@link filesChanged}. */
+	private modules: readonly string[] | undefined
+	/** Modules that no component reaches and the tsconfig does not list; see {@link includeModules}. */
+	private readonly extraModules = new Set<string>()
+	/** Text of the modules open with unsaved changes, by {@link pathKey}, while {@link withUnsaved} runs. */
+	private unsaved: ReadonlyMap<string, string> = new Map()
+	private unsavedVersion = 0
 	private loading: Promise<void>
 	private counter = 0
 	private scanned = false
@@ -254,6 +266,7 @@ export class MeekoProject {
 			getModuleSpecifierCache: () => this.specifierCache,
 			getScriptFileNames: () => [
 				...this.compiler.fileNames,
+				...this.extraModules,
 				// Augmentations such as MeekoSession reach components only as program roots.
 				...this.roots.flatMap((root) => projectDeclarationFiles(root)),
 				// Project-specific names and module contracts, also when tsconfig.json excludes .meeko/.
@@ -267,7 +280,7 @@ export class MeekoProject {
 				const entry = this.virtualOwner(file)
 				if (entry) return String(entry.version)
 				if (this.theme && pathKey(file) === pathKey(this.theme.file)) return `theme:${this.theme.version}`
-				const version = this.diskVersion(file)
+				const version = this.unsaved.has(pathKey(file)) ? `unsaved:${this.unsavedVersion}` : this.diskVersion(file)
 				return typeScriptScope(this.root, file, this.roots) ? `${version}:autoimports:${this.registryVersion}` : version
 			},
 			getScriptSnapshot: (file) => {
@@ -461,13 +474,97 @@ export class MeekoProject {
 	readFile(file: string): string | undefined {
 		const generated = this.virtualEntry(file)?.code ?? this.themeText(file)
 		if (generated !== undefined) return generated
-		const source = ts.sys.readFile(file)
+		const source = this.sourceText(file)
 		if (source === undefined || /[\\/]node_modules[\\/]/.test(file)) return source
+		const key = pathKey(file)
+		this.autoImportOffsets.delete(key)
 		try {
-			return transformTypeScriptAutoImports(source, file, this.root, this.registry, this.roots) ?? source
+			const transformed = transformTypeScriptAutoImports(source, file, this.root, this.registry, this.roots) ?? source
+			// The transform only writes imports before the text.
+			if (transformed !== source) this.autoImportOffsets.set(key, transformed.length - source.length)
+			return transformed
 		} catch {
 			// El diagnóstico del autoimport se presenta desde el componente que consume el módulo.
 			return source
+		}
+	}
+
+	/** Texto de un módulo tal como lo ve el usuario: el que tiene sin guardar o el del disco. */
+	sourceText(file: string): string | undefined {
+		return this.unsaved.get(pathKey(file)) ?? ts.sys.readFile(file)
+	}
+
+	/**
+	 * Caracteres que los autoimports añaden delante de un módulo en el programa: una posición de
+	 * TypeScript menos este valor es la del archivo, y una negativa cae en un import generado.
+	 */
+	autoImportOffset(file: string): number {
+		return this.autoImportOffsets.get(pathKey(file)) ?? 0
+	}
+
+	/**
+	 * Si un archivo es código que este proyecto puede editar: está en su carpeta y no es de una
+	 * dependencia (también una capa instalada) ni lo genera Meeko en `.meeko/`.
+	 */
+	owns(file: string): boolean {
+		const path = relative(this.root, resolve(file))
+		return path !== '' && !isAbsolute(path) && !path.split(/[\\/]/).some((part, index) => part === 'node_modules' || (index === 0 && (part === '.meeko' || part === '..')))
+	}
+
+	/** Archivos `.ts` y `.js` del proyecto, sin declaraciones, dependencias ni salidas generadas. */
+	moduleFiles(): readonly string[] {
+		this.modules ??= filesUnder(this.root, (name) => /\.[cm]?[jt]sx?$/.test(name) && !/\.d\.(?:\w+\.)?[cm]?ts$/.test(name), maximumModules)
+		return this.modules
+	}
+
+	/** Si se leyeron todos los archivos: uno demasiado grande no admite un cambio completo. */
+	complete(): boolean {
+		return this.componentSources().length < maximumComponents && this.moduleFiles().length < maximumModules
+	}
+
+	/**
+	 * Añade al programa los módulos TypeScript cuyo texto cumple `matches`. Un tsconfig con sólo
+	 * `references` no lista archivos, así que sin esto el editor sólo conoce los módulos que alcanza
+	 * algún componente. Se quedan en el programa para que las siguientes búsquedas no lo rehagan.
+	 */
+	includeModules(matches: (text: string, file: string) => boolean): void {
+		// The components are roots of the program too, once they are read.
+		this.scan()
+		for (const file of this.moduleFiles()) {
+			if (!/\.[cm]?tsx?$/.test(file) || this.extraModules.has(file)) continue
+			const text = this.sourceText(file)
+			if (text !== undefined && matches(text, file)) this.extraModules.add(file)
+		}
+	}
+
+	/**
+	 * Los componentes autoimportados que tendría el proyecto después de mover unos archivos (ruta
+	 * actual → ruta nueva). Lanza un error si dos quedarían con el mismo nombre o uno no es válido.
+	 */
+	componentsAfter(moved: ReadonlyMap<string, string>): readonly DiscoveredComponent[] {
+		return collectComponentsSync(this.componentDirectories, moved)
+	}
+
+	/**
+	 * Ejecuta `run` con el texto sin guardar de los módulos que el servidor no tiene abiertos, también
+	 * en los autoimports que declaran. `run` es síncrono: ninguna otra petición ve ese estado.
+	 */
+	async withUnsaved<T>(documents: readonly { readonly filename: string; readonly text: string }[], run: () => T): Promise<T> {
+		await this.ready()
+		const texts = new Map(documents.filter(({ filename, text }) => this.owns(filename) && !filename.endsWith('.meeko') && ts.sys.readFile(filename) !== text).map(({ filename, text }) => [pathKey(filename), text]))
+		if (!texts.size) return run()
+		const read = (file: string): string | undefined => texts.get(pathKey(file))
+		const registry = await (this.options.trusted && this.configError === undefined ? discoverAutoImports(this.root, read) : Promise.resolve().then(() => discoverAutoImportsSync(this.root, read))).catch(() => undefined)
+		await this.ready()
+		const saved = { registry: this.registry, key: this.registryKey }
+		this.unsaved = texts
+		this.unsavedVersion++
+		this.applyRegistry(registry ?? saved.registry)
+		try {
+			return run()
+		} finally {
+			this.unsaved = new Map()
+			this.applyRegistry(saved.registry, saved.key)
 		}
 	}
 
@@ -498,6 +595,8 @@ export class MeekoProject {
 			this.index = undefined
 			// An install or a `link:` may change which @meekojs/meeko the project resolves.
 			this.packageFiles = null
+			this.modules = undefined
+			for (const file of this.extraModules) if (!ts.sys.fileExists(file)) this.extraModules.delete(file)
 		}
 		if (configuration) {
 			this.aliases = resolveProjectAliasesSync(this.root)
@@ -666,9 +765,13 @@ export class MeekoProject {
 		} else registry = this.staticRegistry()
 		// The modules already ran for the registry: their resolution is cached by configuration.
 		this.liveClassProviders = this.options.trusted && this.configError === undefined ? await configuredClassProviders(this.root).catch(() => undefined) : undefined
+		this.componentDirectories = await this.resolveComponentDirectories()
 		this.roots = await this.resolveSourceRoots()
 		await this.reloadAliases()
-		const key = JSON.stringify(registry)
+		this.applyRegistry(registry)
+	}
+
+	private applyRegistry(registry: readonly AutoImport[], key = JSON.stringify(registry)): void {
 		if (key === this.registryKey) return
 		this.registry = registry
 		this.registryKey = key
@@ -722,6 +825,15 @@ export class MeekoProject {
 		}
 	}
 
+	private async resolveComponentDirectories(): Promise<readonly ComponentDirectory[]> {
+		try {
+			return this.options.trusted && this.configError === undefined ? await discoverComponentDirectories(this.root) : discoverComponentDirectoriesSync(this.root)
+		} catch {
+			/* The registry reports the same configuration problem. */
+			return []
+		}
+	}
+
 	private staticRegistry(): readonly AutoImport[] {
 		try {
 			return discoverAutoImportsSync(this.root)
@@ -768,8 +880,13 @@ export function staticClassProviders(root: string): readonly ResolvedClassProvid
 	return providers
 }
 
-/** The saved `.meeko` files under a folder, without dependencies, build output or hidden folders. */
+/** The saved `.meeko` files under a folder. */
 function meekoFiles(root: string): string[] {
+	return filesUnder(root, (name) => name.endsWith('.meeko'), maximumComponents)
+}
+
+/** The files under a folder whose name matches, without dependencies, build output or hidden folders. */
+function filesUnder(root: string, matches: (name: string) => boolean, limit: number): string[] {
 	const found: string[] = []
 	const visit = (directory: string): void => {
 		let items
@@ -779,11 +896,11 @@ function meekoFiles(root: string): string[] {
 			return
 		}
 		for (const item of items) {
-			if (found.length >= maximumComponents) return
+			if (found.length >= limit) return
 			const path = join(directory, item.name)
 			if (item.isDirectory()) {
 				if (!item.name.startsWith('.') && !ignoredDirectories.has(item.name)) visit(path)
-			} else if (item.name.endsWith('.meeko')) found.push(path)
+			} else if (matches(item.name)) found.push(path)
 		}
 	}
 	visit(root)
