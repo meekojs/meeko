@@ -9,10 +9,11 @@ import type { MeekoAdapterName, MeekoConfig } from '../modules/define-meeko-conf
 import type { BuildAppData } from './app-manifest'
 import type { PrerenderIndex } from './prerender'
 
+import { envString } from '../server/runtime/env'
 import { hydrationModules } from '../server/runtime/module-preload'
 import { documentHeadInput } from '../shared/head'
 import { cloudflareEntrySource } from './adapter-templates'
-import { buildDataFile, frameworkClientEntry, frameworkNodeEntry, portableErrorPage, portableRoutes } from './app-manifest'
+import { buildDataFile, findRuntimeFile, frameworkClientEntry, frameworkNodeEntry, portableErrorPage, portableRoutes } from './app-manifest'
 import { assetKey } from './asset-key'
 import { assetManifest, clientAssets, readViteManifest } from './build-assets'
 import { adapterOutput, assertBuildAdapter, bundledAdapters, clientOutput, cloudflareAdapter, nodeOutput, prerenderServer, prerenderStaging, staticClientEntry } from './build-outputs'
@@ -115,6 +116,17 @@ export function warnIgnoredWorkers(config: MeekoConfig, adapter: MeekoAdapterNam
 }
 
 /**
+ * Warns when the output starts its own server but the project has no `server/runtime.ts` and the
+ * environment does not set `MEEKO_REDIS_URL`: in production Meeko then refuses to start, because it
+ * has no persistent session store, even if the application never uses sessions.
+ */
+export function warnMissingSessionStore(root: string, adapter: MeekoAdapterName, env: unknown = process.env, write: (text: string) => void = (text) => process.stderr.write(text)): void {
+	if (adapter !== 'node' && adapter !== 'bun' && adapter !== 'deno') return
+	if (findRuntimeFile(root) !== undefined || envString(env, 'MEEKO_REDIS_URL') !== undefined) return
+	write('[meeko] Aviso: sin server/runtime.ts, esta salida no arranca en producción hasta que defina MEEKO_REDIS_URL (sesiones en Redis). Si la aplicación no usa sesiones, crea server/runtime.ts con `export default defineServerRuntime(() => ({ sessions: false }))`.\n')
+}
+
+/**
  * Construye el proyecto como `meeko build`: el cliente, el bundle de servidor del adaptador y sus
  * páginas prerenderizadas, bajo `.meeko/output/<adapter>/`. El adaptador sale de `options`, de
  * `meeko.config.ts` o, por defecto, `node`. Necesita `vite` instalado. No comprueba tipos; desde
@@ -139,6 +151,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	const { config, modules } = await loadConfiguredModules(root)
 	const adapter = assertBuildAdapter(options.adapter ?? config.server?.adapter ?? 'node')
 	warnIgnoredWorkers(config, adapter)
+	warnMissingSessionStore(root, adapter)
 	assertNoLegacySessionFile(root)
 	const outputDirectory = adapterOutput(adapter)
 	const output = resolve(root, outputDirectory)
