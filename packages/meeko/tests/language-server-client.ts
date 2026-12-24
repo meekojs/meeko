@@ -35,6 +35,10 @@ export interface LanguageClientOptions {
 	readonly trusted?: boolean
 	/** Folders linked as a package manager links the packages of a workspace: the link and its target. */
 	readonly links?: Readonly<Record<string, string>>
+	/** The folders the editor opens; the whole project by default. A link given in {@link links} is also a folder. */
+	readonly folders?: readonly string[]
+	/** Changes the files on disk before the server starts, for example their permissions. */
+	readonly prepare?: (file: (name: string) => string) => void
 	/** Checks the open components and their project, as in the editor; without it nothing is checked. */
 	readonly diagnostics?: boolean
 	/** `false` checks the open components but not their project, whose `.meeko/types` nobody writes then. */
@@ -51,6 +55,7 @@ export async function languageClient(files: Record<string, string>, options: Lan
 		mkdirSync(dirname(project.file(link)), { recursive: true })
 		symlinkSync(project.file(target), project.file(link), 'junction')
 	}
+	options.prepare?.(project.file)
 	const toServer = new PassThrough()
 	const toClient = new PassThrough()
 	const server = createConnection(new StreamMessageReader(toServer), new StreamMessageWriter(toClient))
@@ -71,7 +76,7 @@ export async function languageClient(files: Record<string, string>, options: Lan
 	const initialized = await connection.sendRequest(InitializeRequest.type, {
 		processId: null,
 		rootUri: pathToFileURL(project.root).href,
-		workspaceFolders: [{ uri: pathToFileURL(project.root).href, name: 'fixture' }],
+		workspaceFolders: (options.folders ?? ['']).map((name) => ({ uri: pathToFileURL(project.file(name)).href, name: name || 'fixture' })),
 		capabilities: { workspace: { workspaceEdit: { documentChanges: true, resourceOperations: options.resourceOperations ?? ['create', 'rename', 'delete'] } } },
 		// Without diagnostics, a request has to bring the open documents up to date by itself.
 		initializationOptions: { trusted: options.trusted ?? false, projectContracts: options.projectContracts ?? options.diagnostics ?? false, warmup: false, diagnosticsDelay: options.diagnostics ? 0 : 60_000 },

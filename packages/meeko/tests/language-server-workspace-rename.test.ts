@@ -1,10 +1,12 @@
 import type { Location } from 'vscode-languageserver/node'
 
 import assert from 'node:assert/strict'
+import { chmodSync } from 'node:fs'
 import { describe, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { WillRenameFilesRequest } from 'vscode-languageserver/node'
 
-import type { LanguageClient } from './language-server-client.ts'
+import type { LanguageClient, LanguageClientOptions } from './language-server-client.ts'
 
 import { ScriptReferencesRequest, ScriptRenameRequest } from '../src/language-server/rename-requests.ts'
 import { referencesAt, renameAt, withClient } from './language-server-client.ts'
@@ -212,4 +214,283 @@ describe('renaming what other packages of the workspace import', () => {
 			{ links: { 'apps/web/node_modules/@acme/money': 'packages/money' } },
 		)
 	})
+})
+
+/** What reaches the layer, how it is linked and the files that write its names. */
+interface Reach {
+	readonly files: Files
+	readonly options?: LanguageClientOptions
+	/** The files that change, besides the declaration and the page of the layer. */
+	readonly users: readonly string[]
+}
+
+const greeting = 'packages/base/app/composables/greet.ts'
+const basePage = 'packages/base/app/pages/base.meeko'
+const cardFile = 'packages/base/app/components/UserCard.meeko'
+const greets = page('{greet()}')
+const importing = (specifier: string): string => page('{greet()}', `import { greet } from '${specifier}'`)
+
+/** An application that only greets, in any folder. */
+const greeter = (folder: string, { modules = ['@acme/base'], home = greets, ...extra }: { modules?: readonly string[]; home?: string; dependencies?: object } = {}): Files => ({
+	[`${folder}/package.json`]: manifest(folder.replaceAll('/', '-'), extra),
+	[`${folder}/meeko.config.ts`]: `export default { modules: ${JSON.stringify(modules)} }\n`,
+	[`${folder}/app/pages/home.meeko`]: home,
+})
+/** A layer that adds the one of `packages/base` to its applications. */
+const theme: Files = {
+	'packages/theme/package.json': manifest('@acme/theme', { exports: './module.mjs', ...base }),
+	'packages/theme/module.mjs': 'export default { [Symbol.for("meeko.module")]: true, meta: { name: "theme" }, setup(_options, meeko) { for (const layer of ["", "/node_modules/@acme/base"]) meeko.addLayer(`${meeko.rootDir}/node_modules/@acme/theme${layer}`) } }\n',
+	'packages/theme/app/pages/theme.meeko': page('<p></p>'),
+}
+const themed = { ...links('packages/theme'), 'apps/web/node_modules/@acme/theme': 'packages/theme' }
+
+describe('every application of the workspace that reaches the layer changes, however it does', () => {
+	const linked = (folder: string): Reach => ({ files: greeter(folder, base), options: { links: links(folder) }, users: [`${folder}/app/pages/home.meeko`] })
+	const web = 'apps/web/app/pages/home.meeko'
+	const cases: ReadonlyArray<readonly [title: string, reach: Reach]> = [
+		['from a folder called server', linked('apps/server')],
+		['from a folder called app', linked('app')],
+		['from a deep folder', linked('teams/one/two/three/four/web')],
+		['with the dependency only in the manifest of the workspace', { files: { ...greeter('apps/web'), 'package.json': manifest('all', { private: true, ...base }) }, options: { links: links('apps/web') }, users: [web] }],
+		['with another name for the package', { files: { ...greeter('apps/web', { modules: ['ui'], dependencies: { ui: 'workspace:@acme/base@*' } }), 'packages/base/module.mjs': layer['packages/base/module.mjs']!.replace('node_modules/@acme/base', 'node_modules/ui') }, options: { links: { 'apps/web/node_modules/ui': 'packages/base' } }, users: [web] }],
+		['with a byte order mark in its manifest', { files: { ...greeter('apps/web'), 'apps/web/package.json': `\uFEFF${manifest('web', base)}` }, options: { links: links('apps/web') }, users: [web] }],
+		['with a relative import and no dependency', { files: greeter('apps/web', { modules: [], home: importing('../../../../packages/base/app/composables/greet') }), users: [web] }],
+		['with an alias of its tsconfig', { files: { ...greeter('apps/web', { modules: [], home: importing('@base/composables/greet') }), 'apps/web/tsconfig.json': JSON.stringify({ compilerOptions: { module: 'esnext', moduleResolution: 'bundler', types: [], paths: { '@base/*': ['../../packages/base/app/*'] } } }) }, users: [web] }],
+		['through another layer', { files: { ...theme, ...greeter('apps/web', { modules: ['@acme/theme'], dependencies: { '@acme/theme': 'workspace:*' } }) }, options: { links: themed }, users: [web] }],
+	]
+	for (const [title, { files, options, users }] of cases) {
+		test(title, async () => {
+			const all = { ...layer, ...files }
+			const expected = sorted(replaced(all, [greeting, basePage, ...users], (text) => text.replaceAll('greet', 'salute').replace(/salute(?=['"]\n)/, 'greet')))
+			await withClient(
+				all,
+				async (client) => {
+					// The answer is the same before and after the application is open.
+					assert.deepEqual(client.apply(await renameInScript(client, greeting, 'greet', 'salute')), expected)
+					await client.open(users[0]!)
+					assert.deepEqual(client.apply(await renameAt(client, basePage, 'greet()', 'salute')), expected)
+				},
+				{ trusted: true, ...options },
+			)
+		})
+	}
+})
+
+describe('a rename that may be incomplete is rejected with the file and the cause', () => {
+	const linked: LanguageClientOptions = { trusted: true, links: links('apps/web') }
+	const web = greeter('apps/web', base)
+	const locked = (name: string, mode: number): LanguageClientOptions => ({ ...linked, prepare: (file) => chmodSync(file(name), mode) })
+	const rejected: ReadonlyArray<readonly [title: string, files: Files, options: LanguageClientOptions, reason: RegExp]> = [
+		['an application of an untrusted workspace', web, { ...linked, trusted: false }, /apps\/web\/app\/pages\/home\.meeko.*no es de confianza/],
+		['an application whose configuration fails', { ...web, 'apps/web/meeko.config.ts': 'throw new Error("no database")\n' }, linked, /apps\/web\/app\/pages\/home\.meeko.*no database/],
+		['an application that is not installed', web, { trusted: true }, /apps\/web\/app\/pages\/home\.meeko.*configuración/],
+		['a component that cannot be read', web, locked('apps/web/app/pages/home.meeko', 0), /apps\/web\/app\/pages\/home\.meeko no se puede leer/],
+		['a folder that cannot be read', web, locked('apps/web/app/pages', 0), /apps\/web\/app\/pages no se puede leer/],
+		['a component with a syntax error', { ...web, 'apps/web/app/pages/home.meeko': page('{greet( + }') }, linked, /home\.meeko tiene un error de sintaxis/],
+	]
+	for (const [title, files, options, reason] of rejected) {
+		test(title, { skip: options.prepare && process.getuid?.() === 0 }, async () => {
+			await withClient(
+				{ ...layer, ...files },
+				async (client) => {
+					try {
+						await assert.rejects(renameInScript(client, greeting, 'greet', 'salute'), reason)
+						await assert.rejects(renameAt(client, basePage, 'greet()', 'salute'), reason)
+					} finally {
+						// So that the temporary project can be removed.
+						if (options.prepare) for (const name of ['apps/web/app/pages', 'apps/web/app/pages/home.meeko']) chmodSync(fileURLToPath(client.uri(name)), 0o755)
+					}
+				},
+				options,
+			)
+		})
+	}
+
+	test('but not by a package that cannot reach the name', async () => {
+		const other: Files = {
+			'apps/other/package.json': '{ "name": "other", broken',
+			'apps/other/meeko.config.ts': 'throw new Error("no database")\n',
+			'apps/other/app/pages/home.meeko': page('<OtherCard name="x" on:save="() => 1" />{greet( + }'),
+			'packages/tool/package.json': manifest('@acme/tool'),
+			'packages/tool/src/index.ts': 'export const save = (name: string) => greet(name)\nconst greet = (name: string) => name\n',
+		}
+		const files = { ...layer, ...other }
+		await withClient(
+			files,
+			async (client) => {
+				await client.open('apps/other/app/pages/home.meeko')
+				assert.deepEqual(client.apply(await renameInScript(client, greeting, 'greet', 'salute')), sorted(replaced(files, [greeting, basePage], (text) => text.replaceAll('greet', 'salute'))))
+				assert.deepEqual(client.apply(await renameAt(client, cardFile, 'name: string', 'title')), sorted({ ...replaced(files, [basePage], (text) => text.replace('name=', 'title=')), [cardFile]: files[cardFile]!.replaceAll('name', 'title') }))
+				assert.deepEqual(client.apply(await renameAt(client, cardFile, 'save:', 'store')), sorted(replaced(files, [basePage, cardFile], (text) => text.replaceAll('save', 'store'))))
+			},
+			{ trusted: true },
+		)
+	})
+})
+
+describe('a name that reaches an application through another package', () => {
+	test('a member of the type of a value', async () => {
+		const web = 'apps/web/app/pages/home.meeko'
+		const files: Files = {
+			'packages/money/package.json': manifest('@acme/money', { exports: './src/index.ts' }),
+			'packages/money/src/index.ts': 'export interface User { name: string }\nexport const make = (): User => ({ name: "x" })\n',
+			'packages/shop/package.json': manifest('@acme/shop', { exports: './src/index.ts', dependencies: { '@acme/money': 'workspace:*' } }),
+			'packages/shop/src/index.ts': 'import { make } from "@acme/money"\nexport const user = make()\nexport const label = { name: 1 }\n',
+			...greeter('apps/web', { modules: [], home: page('{user.name}{label.name}', "import { label, user } from '@acme/shop'"), dependencies: { '@acme/shop': 'workspace:*' } }),
+		}
+		await withClient(
+			files,
+			async (client) => {
+				const expected = { [web]: files[web]!.replace('user.name', 'user.title'), 'packages/money/src/index.ts': files['packages/money/src/index.ts']!.replaceAll('name', 'title') }
+				assert.deepEqual(client.apply(await renameInScript(client, 'packages/money/src/index.ts', 'name: string', 'title')), expected)
+			},
+			{ links: { 'packages/shop/node_modules/@acme/money': 'packages/money', 'apps/web/node_modules/@acme/shop': 'packages/shop' } },
+		)
+	})
+
+	test('an event that a component of the other package declares with the same type', async () => {
+		const fancy = 'packages/theme/app/components/FancyCard.meeko'
+		const web = 'apps/web/app/pages/home.meeko'
+		const files: Files = {
+			...layer,
+			...theme,
+			'packages/theme/meeko.config.ts': 'export default { modules: ["@acme/base"] }\n',
+			[fancy]: page('<UserCard name="x" on:save="() => emit(\'save\')" />', 'const emit = defineEmits<UserCardEmits>()'),
+			...greeter('apps/web', { modules: ['@acme/theme'], home: page('<FancyCard on:save="() => 1" />'), dependencies: { '@acme/theme': 'workspace:*' } }),
+		}
+		await withClient(
+			files,
+			async (client) => {
+				assert.deepEqual(client.apply(await renameAt(client, cardFile, 'save:', 'store')), sorted(replaced(files, [web, fancy, cardFile, basePage], (text) => text.replaceAll('save', 'store'))))
+			},
+			{ trusted: true, links: themed },
+		)
+	})
+
+	test('is rejected when the application does not know the types of that component', async () => {
+		const alone = { ...theme, 'packages/theme/module.mjs': theme['packages/theme/module.mjs']!.replace(', "/node_modules/@acme/base"', '') }
+		const files: Files = {
+			...layer,
+			...alone,
+			'packages/theme/meeko.config.ts': 'export default { modules: ["@acme/base"] }\n',
+			'packages/theme/app/components/FancyCard.meeko': page('<UserCard name="x" on:save="() => emit(\'save\')" />', 'const emit = defineEmits<UserCardEmits>()'),
+			...greeter('apps/web', { modules: ['@acme/theme'], home: page('<FancyCard on:save="() => 1" />'), dependencies: { '@acme/theme': 'workspace:*' } }),
+		}
+		await withClient(
+			files,
+			async (client) => {
+				await assert.rejects(renameAt(client, cardFile, 'save:', 'store'), /apps\/web\/app\/pages\/home\.meeko lo escribe en un componente cuyos tipos no se conocen/)
+			},
+			{ trusted: true, links: themed },
+		)
+	})
+
+	test('is rejected when that package gives its types from the build', async () => {
+		const files: Files = {
+			'packages/money/package.json': manifest('@acme/money', { exports: './src/index.ts' }),
+			'packages/money/src/index.ts': 'export interface User { name: string }\n',
+			'packages/shop/package.json': manifest('@acme/shop', { exports: './dist/index.js', dependencies: { '@acme/money': 'workspace:*' } }),
+			'packages/shop/dist/index.js': 'export const user = {}\n',
+			'packages/shop/dist/index.d.ts': 'export declare const user: { name: string }\n',
+			'packages/shop/src/index.ts': 'import type { User } from "@acme/money"\nexport const user = {} as User\n',
+			...greeter('apps/web', { modules: [], home: page('{user.name}', "import { user } from '@acme/shop'"), dependencies: { '@acme/shop': 'workspace:*' } }),
+		}
+		await withClient(
+			files,
+			async (client) => {
+				await assert.rejects(renameInScript(client, 'packages/money/src/index.ts', 'name: string', 'title'), /home\.meeko lo importa de @acme\/shop, que no lleva a su código/)
+			},
+			{ links: { 'packages/shop/node_modules/@acme/money': 'packages/money', 'apps/web/node_modules/@acme/shop': 'packages/shop' } },
+		)
+	})
+})
+
+test('a component is not renamed over one of an application with the new name', async () => {
+	await withClient(
+		{ ...layer, ...application('web'), 'apps/web/app/components/PersonCard.meeko': page('<p></p>') },
+		async (client) => {
+			await assert.rejects(renameAt(client, basePage, 'UserCard', 'PersonCard'), /apps\/web.*PersonCard/)
+			assert.ok(client.apply(await renameAt(client, basePage, 'UserCard', 'MemberCard'))['apps/web/app/pages/home.meeko'])
+		},
+		{ trusted: true, links: links('apps/web') },
+	)
+})
+
+test('an application that calls the components of the layer with a prefix takes their new events', async () => {
+	const home = 'apps/web/app/pages/home.meeko'
+	const files = { ...layer, ...application('web'), 'packages/base/module.mjs': layer['packages/base/module.mjs']!.replace(/meeko\.addLayer\(.*?`\)/, 'meeko.addComponentsDir(new URL("app/components", import.meta.url), { prefix: "Ui" })'), [home]: page('<UiUserCard name="x" on:save="() => 1" />') }
+	await withClient(
+		files,
+		async (client) => {
+			assert.deepEqual(client.apply(await renameAt(client, cardFile, 'save:', 'store')), sorted(replaced(files, [home, cardFile, basePage], (text) => text.replaceAll('save', 'store'))))
+		},
+		{ trusted: true, links: links('apps/web') },
+	)
+})
+
+test('only the open folders change, also when an application outside them is loaded', async () => {
+	const files: Files = { ...layer, ...application('web') }
+	await withClient(
+		files,
+		async (client) => {
+			assert.ok((await referencesAt(client, 'apps/web/app/pages/home.meeko', 'UserCard'))?.length)
+			const inside = sorted(replaced(files, [greeting, basePage], (text) => text.replaceAll('greet', 'salute')))
+			assert.deepEqual(client.apply(await renameAt(client, basePage, 'greet()', 'salute')), inside)
+		},
+		{ trusted: true, links: links('apps/web'), folders: ['packages'] },
+	)
+})
+
+test('a workspace opened by its path and by a link to it changes each file once', async () => {
+	const files: Files = { ...layer, ...greeter('repo/apps/web', base), ...Object.fromEntries(Object.entries(layer).map(([name, text]) => [`repo/${name}`, text])) }
+	const names = ['repo/apps/web/app/pages/home.meeko', `repo/${greeting}`, `repo/${basePage}`]
+	const options: LanguageClientOptions = { trusted: true, links: { ...links(), 'repo/apps/web/node_modules/@acme/base': 'repo/packages/base', linked: 'repo' } }
+	for (const [folders, prefix] of [
+		[['repo', 'linked'], 'repo'],
+		[['linked', 'repo'], 'repo'],
+		[['linked', 'repo'], 'linked'],
+		[['linked'], 'linked'],
+	] as const) {
+		await withClient(
+			files,
+			async (client) => {
+				const expected = Object.fromEntries(Object.entries(replaced(files, names, (text) => text.replaceAll('greet', 'salute'))).map(([name, text]) => [name.replace('repo', prefix), text]))
+				assert.deepEqual(client.apply(await renameAt(client, `${prefix}/${basePage}`, 'greet()', 'salute')), sorted(expected), `${folders.join(' ')}: ${prefix}`)
+			},
+			{ ...options, folders },
+		)
+	}
+})
+
+describe('what an installed layer declares is not renamed from the application', () => {
+	const installed: Files = { 'node_modules/base/package.json': manifest('base'), 'node_modules/base/app/pages/base.meeko': page('<p></p>'), 'node_modules/base/app/components/UserCard.meeko': page('<render snippet="snippets.row" />', "const props = defineProps<{ name?: string }>()\nconst open = defineModel<boolean>('open', { default: false })\nconst emit = defineEmits<{ save: [] }>()\nconst snippets = defineSnippets<{ row: [] }>()") }
+	const home = 'app/pages/home.meeko'
+	const files: Files = { ...installed, 'meeko.config.ts': 'export default { extends: ["node_modules/base"] }\n', [home]: page('<UserCard name="x" on:save="() => 1" model:open="on"><snippet name="row">x</snippet></UserCard>', 'const on = signal(false)') }
+	for (const opened of [false, true]) {
+		test(`with its component ${opened ? 'open' : 'closed'}`, async () => {
+			await withClient(files, async (client) => {
+				if (opened) await client.open('node_modules/base/app/components/UserCard.meeko')
+				for (const [needle, delta] of [
+					['name="x', 1],
+					['on:save', 4],
+					['model:open', 7],
+					['name="row', 7],
+				] as const) {
+					await assert.rejects(renameAt(client, home, needle, 'fresh', delta), /fuera de este proyecto/, needle)
+				}
+			})
+		})
+	}
+})
+
+test('moving a file in the explorer changes the applications that reach it through another layer', async () => {
+	const files: Files = { ...layer, ...theme, ...greeter('teams/one/two/three/server', { modules: ['@acme/theme'], home: page('<UserCard name="x" />'), dependencies: { '@acme/theme': 'workspace:*' } }) }
+	await withClient(
+		files,
+		async (client) => {
+			const edit = await client.connection.sendRequest(WillRenameFilesRequest.type, { files: [{ oldUri: client.uri(cardFile), newUri: client.uri(cardFile.replace('UserCard', 'PersonCard')) }] })
+			assert.deepEqual(client.apply(edit), sorted(replaced(files, [basePage, 'teams/one/two/three/server/app/pages/home.meeko'], (text) => text.replaceAll('UserCard', 'PersonCard'))))
+		},
+		{ trusted: true, links: { ...links('packages/theme'), 'teams/one/two/three/server/node_modules/@acme/theme': 'packages/theme' } },
+	)
 })

@@ -32,6 +32,8 @@ export interface FileMoveChanges {
 	readonly names: ReadonlyMap<string, string>
 	/** Archivos donde un nombre nuevo ya significa otra cosa. */
 	readonly collisions: readonly { readonly filename: string; readonly name: string }[]
+	/** Los nombres que ya no da ningún archivo: el nuevo es de otro componente, que tiene preferencia, o de ninguno. */
+	readonly lost: readonly string[]
 	/** Por qué no se pueden conocer los nombres nuevos: dos componentes iguales o uno no válido. */
 	readonly failure?: string
 }
@@ -50,27 +52,30 @@ function relocator(moves: readonly FileMove[]): (path: string) => string {
 }
 
 /** Los nombres de autoimport que cambian: los da la ruta de cada componente. */
-function renamedComponents(project: MeekoProject, relocate: (path: string) => string): { names: Map<string, string>; files: Map<string, string>; failure?: string } {
+function renamedComponents(project: MeekoProject, relocate: (path: string) => string): { names: Map<string, string>; files: Map<string, string>; lost: string[]; failure?: string } {
 	const names = new Map<string, string>()
 	/** The current file of each old name. */
 	const files = new Map<string, string>()
+	const lost: string[] = []
 	const moved = new Map(project.componentSources().flatMap(({ filename }) => (relocate(filename) === filename ? [] : [[filename, relocate(filename)] as const])))
-	if (!moved.size) return { names, files }
+	if (!moved.size) return { names, files, lost }
 	let after: Map<string, string>
 	try {
 		after = new Map(project.componentsAfter(moved).map(({ file, name }) => [pathKey(file), name]))
 	} catch (error) {
-		return { names, files, failure: error instanceof Error ? error.message : String(error) }
+		return { names, files, lost, failure: error instanceof Error ? error.message : String(error) }
 	}
 	for (const entry of project.autoImports()) {
-		const next = entry.component ? after.get(pathKey(relocate(entry.file))) : undefined
+		const to = relocate(entry.file)
+		const next = entry.component ? after.get(pathKey(to)) : undefined
+		if (entry.component && next === undefined && to !== entry.file) lost.push(entry.name)
 		if (next === undefined || next === entry.name) continue
 		for (const [name, file] of componentNames(project, entry.file)) {
 			names.set(name, `${next}${name.slice(entry.name.length)}`)
 			files.set(name, file)
 		}
 	}
-	return { names, files }
+	return { names, files, lost }
 }
 
 /** Si un identificador es el nombre de una propiedad y no el de un valor o un tipo del archivo. */
@@ -95,7 +100,7 @@ export function mentions(file: ts.SourceFile, name: string): boolean {
  */
 export function fileMoveChanges(project: MeekoProject, moves: readonly FileMove[]): FileMoveChanges {
 	const relocate = relocator(moves)
-	const { names, files: targets, failure } = renamedComponents(project, relocate)
+	const { names, files: targets, lost, failure } = renamedComponents(project, relocate)
 	const changes = new Map<string, TextChange[]>()
 	const add = (filename: string, change: TextChange): void => {
 		const list = changes.get(filename) ?? []
@@ -130,7 +135,7 @@ export function fileMoveChanges(project: MeekoProject, moves: readonly FileMove[
 			if (!names.has(name) && !collisions.some((item) => item.filename === use.filename && item.name === name) && byFile.get(use.filename)?.some(({ file }) => mentions(file, name))) collisions.push({ filename: use.filename, name })
 		}
 	}
-	return { changes, names, collisions, ...(failure === undefined ? {} : { failure }) }
+	return { changes, names, collisions, lost, ...(failure === undefined ? {} : { failure }) }
 }
 
 /** Los cambios de un archivo como ediciones de LSP. */

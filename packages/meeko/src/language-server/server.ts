@@ -1026,19 +1026,21 @@ export function startLanguageServer(connection: Connection): void {
 		documentPath,
 		documentProject,
 		projectOf: (filename) => (ignoredChange(filename, folders) || !projectCheckRoot(filename) ? undefined : workspace.projectFor(filename)),
-		temporaryProject: (root) => new MeekoProject(root, { trusted: false }),
+		applicationRoot: (filename) => (ignoredChange(filename, folders) ? undefined : projectCheckRoot(filename)),
+		linkedProject: (root, packages, application) => workspace.linkedProject(root, packages, application),
+		releaseLinked: (keep) => workspace.releaseLinked(keep),
 		projects: () => workspace.all(),
 		folders: () => folders,
 		capabilities: () => ({ renameFiles }),
 		log,
 	})
-	connection.onReferences(async (params) => {
+	connection.onReferences(async (params, token) => {
 		const { textDocument, position, context: options } = params
 		if ((await variableSettingsFor(textDocument.uri)).references !== false) {
 			const variable = variableProjectOf(textDocument.uri, position)
 			if (variable) return cssVariableReferences(variable.project, variable.document, position, options.includeDeclaration) ?? null
 		}
-		return renames.references(textDocument.uri, position, options.includeDeclaration, params)
+		return renames.references(textDocument.uri, position, options.includeDeclaration, params, token)
 	})
 	connection.onPrepareRename(async ({ textDocument, position }) => {
 		if ((await variableSettingsFor(textDocument.uri)).rename !== false) {
@@ -1047,13 +1049,13 @@ export function startLanguageServer(connection: Connection): void {
 		}
 		return renames.prepareRename(textDocument.uri, position)
 	})
-	connection.onRenameRequest(async (params) => {
+	connection.onRenameRequest(async (params, token) => {
 		const { textDocument, position, newName } = params
 		if ((await variableSettingsFor(textDocument.uri)).rename !== false) {
 			const variable = variableProjectOf(textDocument.uri, position)
 			if (variable) return renameCssVariable(variable.project, variable.document, position, newName, versionedEdits) ?? null
 		}
-		return renames.rename(textDocument.uri, position, newName, params)
+		return renames.rename(textDocument.uri, position, newName, params, token)
 	})
 	connection.onSignatureHelp(({ textDocument, position }) => withContext(textDocument.uri, (context) => signatureHelp(context, position)))
 	connection.onDocumentSymbol(({ textDocument }) => withContext(textDocument.uri, (context) => documentSymbols(context)))

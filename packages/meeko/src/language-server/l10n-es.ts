@@ -347,6 +347,9 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	'Cannot rename: the configuration of the project does not give the name {0} to {1}.': 'No se puede renombrar: la configuración del proyecto no da el nombre {0} a {1}.',
 	'Cannot rename {0}: {1} imports it from {2}, and the editor cannot change that import.': 'No se puede renombrar {0}: {1} lo importa de {2} y el editor no puede cambiar ese import.',
 	'Cannot rename {0}: {1} imports it from {2}, which does not lead to its source code.': 'No se puede renombrar {0}: {1} lo importa de {2}, que no lleva a su código fuente.',
+	'Cannot rename {0}: its uses in {1} are not known.': 'No se puede renombrar {0}: no se conocen sus usos en {1}.',
+	'Cannot rename {0} from this type: it also names an event, a model or a snippet. Rename it where a component declares it.': 'No se puede renombrar {0} desde este tipo: también nombra un evento, un modelo o un snippet. Renómbralo donde lo declara un componente.',
+	'Cannot rename <{0}>: {1} already has another component called {2}.': 'No se puede renombrar <{0}>: {1} ya tiene otro componente llamado {2}.',
 	'Cannot rename {0}: {1} exports it again for other packages.': 'No se puede renombrar {0}: {1} lo vuelve a exportar para otros paquetes.',
 	// template-names.ts
 	'Cannot rename {0}: its name comes from a type that computes it.': 'No se puede renombrar {0}: su nombre lo calcula un tipo.',
@@ -361,7 +364,12 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	'Cannot rename {0}: {1} emits an event whose name is not a literal text.': 'No se puede renombrar {0}: {1} emite un evento cuyo nombre no es un texto literal.',
 	'Cannot rename {0}: {1} writes its event as the property {2}. Change it there first.': 'No se puede renombrar {0}: {1} escribe su evento como la propiedad {2}. Cámbialo ahí antes.',
 	'Cannot rename {0}: {1} passes {2} as a value, and its calls elsewhere are not known.': 'No se puede renombrar {0}: {1} pasa {2} como valor y no se conocen las llamadas que se hacen fuera.',
+	// turns.ts
+	'The request was cancelled.': 'La petición se canceló.',
 	// rename-requests.ts
+	'Cannot rename {0}: {1} cannot be read and may use it.': 'No se puede renombrar {0}: {1} no se puede leer y podría usarlo.',
+	'Cannot rename {0}: {1} writes it and the configuration of its application is not known: {2}': 'No se puede renombrar {0}: {1} lo escribe y no se conoce la configuración de su aplicación: {2}',
+	'the workspace is not trusted, so it does not run': 'el área de trabajo no es de confianza, así que no se ejecuta',
 	'Could not rename: {0}': 'No se pudo renombrar: {0}',
 	'{0}: the component tags were not renamed: {1}': '{0}: no se renombraron las etiquetas de componente: {1}',
 	// generate-fields.ts

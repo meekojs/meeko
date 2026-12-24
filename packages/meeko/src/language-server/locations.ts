@@ -34,7 +34,7 @@ export function declaredOffset(component: VirtualComponent, offset: number): num
 }
 
 /** Ruta de un archivo desde la raíz del proyecto, para un mensaje. */
-export const pathIn = ({ project }: Pick<FeatureContext, 'project'>, filename: string): string => relative(project.root, filename).replaceAll('\\', '/')
+export const pathIn = ({ project }: Pick<FeatureContext, 'project'>, filename: string): string => relative(project.displayRoot, filename).replaceAll('\\', '/')
 
 export function toRange(document: TextDocument, start: number, end: number): Range {
 	return { start: document.positionAt(start), end: document.positionAt(end) }
