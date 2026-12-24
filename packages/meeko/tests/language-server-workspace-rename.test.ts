@@ -279,6 +279,8 @@ describe('every application of the workspace that reaches the layer changes, how
 describe('a rename that may be incomplete is rejected with the file and the cause', () => {
 	const linked: LanguageClientOptions = { trusted: true, links: links('apps/web') }
 	const web = greeter('apps/web', base)
+	/** On Windows `chmod` only sets the read-only flag, and root reads everything: nothing can be locked. */
+	const permissionsIgnored = process.platform === 'win32' || process.getuid?.() === 0
 	const locked = (name: string, mode: number): LanguageClientOptions => ({ ...linked, prepare: (file) => chmodSync(file(name), mode) })
 	const rejected: ReadonlyArray<readonly [title: string, files: Files, options: LanguageClientOptions, reason: RegExp]> = [
 		['an application of an untrusted workspace', web, { ...linked, trusted: false }, /apps\/web\/app\/pages\/home\.meeko.*no es de confianza/],
@@ -289,7 +291,7 @@ describe('a rename that may be incomplete is rejected with the file and the caus
 		['a component with a syntax error', { ...web, 'apps/web/app/pages/home.meeko': page('{greet( + }') }, linked, /home\.meeko tiene un error de sintaxis/],
 	]
 	for (const [title, files, options, reason] of rejected) {
-		test(title, { skip: options.prepare && process.getuid?.() === 0 }, async () => {
+		test(title, { skip: options.prepare && permissionsIgnored }, async () => {
 			await withClient(
 				{ ...layer, ...files },
 				async (client) => {
