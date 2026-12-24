@@ -130,7 +130,7 @@ Cuando los gates pasan, el job `request-approval` abre una incidencia asignada a
 
 Cuando npm termina, el job `github-release` de `publish.yml` crea la release de la etiqueta con una nota que enlaza el paquete publicado y su CHANGELOG; no lleva adjuntos. Si la versión es prerelease, la release se crea como prerelease; si no, se marca como la más reciente. Si la release ya existía, por ejemplo creada a mano o por un intento anterior, no se toca. Es el único job con `contents: write`; `id-token: write` queda limitado al job que ejecuta `npm publish`.
 
-Después, con la versión ya visible en npm, ejecuta `meeko-feedback release <versión>` (skill global `meeko-feedback`; `--dry-run` sólo informa): pasa a «Released» las incidencias del [tablero](issues-and-project.md) cuya fusión está contenida en la etiqueta y anota su «Released Version». Una incidencia fusionada sigue en «Done» hasta entonces.
+Después, con la versión ya visible en npm, ejecuta `meeko-feedback release <versión>` (skill `meeko-feedback`, en `.claude/skills/`; `--dry-run` sólo informa): pasa a «Released» las incidencias del [tablero](issues-and-project.md) cuya fusión está contenida en la etiqueta y anota su «Released Version». Una incidencia fusionada sigue en «Done» hasta entonces.
 
 ## Extensiones y plugins de herramientas
 

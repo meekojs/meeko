@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const script = fileURLToPath(new URL('./hooks/sync-skill.sh', import.meta.url))
 const skillSource = fileURLToPath(new URL('../plugins/meeko/skills/meeko/', import.meta.url))
+const feedbackSource = fileURLToPath(new URL('../.claude/skills/meeko-feedback/', import.meta.url))
 const hasShell = spawnSync('sh', ['-c', 'exit 0']).status === 0
 
 const sandbox = mkdtempSync(join(tmpdir(), 'meeko-sync-skill-'))
@@ -41,6 +42,20 @@ describe('sync-skill.sh', { skip: !hasShell && 'necesita sh' }, () => {
 			assert.equal(readFileSync(join(target, 'SKILL.md'), 'utf8'), readFileSync(join(skillSource, 'SKILL.md'), 'utf8'))
 		}
 		assert.equal(existsSync(join(stale, 'retirado.md')), false)
+	})
+
+	test('copia en cada destino el skill que se llama como su carpeta', () => {
+		const targets = [
+			{ source: skillSource, target: makeTarget('meeko') },
+			{ source: feedbackSource, target: makeTarget('meeko-feedback', { 'SKILL.md': 'viejo' }) },
+		]
+
+		const result = syncSkill(targets.map(({ target }) => target))
+
+		assert.equal(result.status, 0, result.stderr)
+		for (const { source, target } of targets) {
+			assert.equal(readFileSync(join(target, 'SKILL.md'), 'utf8'), readFileSync(join(source, 'SKILL.md'), 'utf8'))
+		}
 	})
 
 	const rejected = [
