@@ -1,4 +1,4 @@
-import type { InitializeResult, Position, ProtocolConnection, TextEdit, WorkspaceEdit } from 'vscode-languageserver/node'
+import type { InitializeResult, Location, Position, ProtocolConnection, TextEdit, WorkspaceEdit } from 'vscode-languageserver/node'
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -6,7 +6,7 @@ import { relative } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { TextDocument } from 'vscode-languageserver-textdocument'
-import { createConnection, createProtocolConnection, DidOpenTextDocumentNotification, InitializedNotification, InitializeRequest, PublishDiagnosticsNotification, ShutdownRequest, StreamMessageReader, StreamMessageWriter, TextDocumentEdit } from 'vscode-languageserver/node'
+import { createConnection, createProtocolConnection, DidOpenTextDocumentNotification, InitializedNotification, InitializeRequest, PublishDiagnosticsNotification, ReferencesRequest, RenameRequest, ShutdownRequest, StreamMessageReader, StreamMessageWriter, TextDocumentEdit } from 'vscode-languageserver/node'
 
 import { startLanguageServer } from '../src/language-server/server.ts'
 import { languageProject } from './language-server-workspace.ts'
@@ -138,4 +138,26 @@ export async function languageClient(files: Record<string, string>, options: Lan
 			await project.dispose()
 		},
 	}
+}
+
+/** Runs `action` with a server on `files`, always closed. */
+export async function withClient(files: Record<string, string>, action: (client: LanguageClient) => Promise<void>, options?: LanguageClientOptions): Promise<void> {
+	const client = await languageClient(files, options)
+	try {
+		await action(client)
+	} finally {
+		await client.dispose()
+	}
+}
+
+/** Renames what `needle` starts with in a component opened with its text on disk or `text`. */
+export async function renameAt(client: LanguageClient, name: string, needle: string, newName: string, delta = 1, text?: string): Promise<WorkspaceEdit | null> {
+	const uri = await client.open(name, text)
+	return client.connection.sendRequest(RenameRequest.type, { textDocument: { uri }, position: client.at(name, needle, delta), newName })
+}
+
+/** The references of what `needle` starts with in a component with its text on disk. */
+export async function referencesAt(client: LanguageClient, name: string, needle: string, includeDeclaration = true): Promise<Location[] | null> {
+	const uri = await client.open(name)
+	return client.connection.sendRequest(ReferencesRequest.type, { textDocument: { uri }, position: client.at(name, needle, 1), context: { includeDeclaration } })
 }
