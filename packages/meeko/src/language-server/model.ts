@@ -52,6 +52,13 @@ export interface SourceSpan {
 	generatedEnd: number
 }
 
+/** Nombre que una lista declara en su contenido, con el tramo del valor de su atributo. */
+export interface ListName extends SourceSpan {
+	readonly directive: 'each:as' | 'each:index'
+	/** `false` si es el nombre por defecto (`item`, `index`): el tramo fuente está vacío. */
+	readonly written: boolean
+}
+
 /** Autoimport que el editor omitió para poder seguir analizando el componente. */
 export interface AutoImportProblem {
 	readonly name: string
@@ -85,6 +92,11 @@ export interface VirtualComponent {
 	 * `<script server>` code: each generated name and the export it stands for in the `.meeko`.
 	 */
 	readonly serverExports?: readonly SourceSpan[]
+	/**
+	 * Names of `each:as` and `each:index`. They are not in `spans`: only rename, references and
+	 * definition read them, so the attributes get no tokens, hover or diagnostics of TypeScript.
+	 */
+	readonly listNames?: readonly ListName[]
 	/** Etiquetas de componente (`<AppButton>`) de la plantilla, para hover, definición y completado. */
 	readonly componentTags?: readonly ComponentTag[]
 	/** Inicio de cada nombre de componente escrito como texto en `is` (`UserCard` en `is="'UserCard'"`). */
@@ -463,6 +475,7 @@ export function createVirtualComponent(source: string, filename: string, options
 	// Exports of the page's top-level server code are plain read-only values in the script and
 	// template, typed from the block's own virtual document.
 	const serverExports: SourceSpan[] = []
+	const listNames: ListName[] = []
 	const serverScript = document.server ? serverScriptOf(source, filename, document.server) : undefined
 	if (serverScript?.body && serverScript.exports.length) {
 		code += `import type * as __meeko_server from ${JSON.stringify(`./${basename(filename)}${serverVirtualSuffix.replace(/\.ts$/, '.js')}`)};\n`
@@ -683,6 +696,16 @@ export function createVirtualComponent(source: string, filename: string, options
 	const root = parseTemplate(source, document.template, filename)
 	prepareConditionals(root, source, filename, true)
 
+	/** Writes the name that a list declares, its default one if the attribute is missing or not valid. */
+	const listName = (attrs: NonNullable<TemplateNode['attrs']>, directive: ListName['directive'], fallback: string): void => {
+		const attribute = attrs.find((attr) => attr.name === directive)
+		const start = attribute && validIdentifier(attribute.value) ? attributeValueStart(source, attribute) : undefined
+		const name = attribute && start !== undefined ? attribute.value : fallback
+		const sourceStart = start ?? 0
+		listNames.push({ directive, written: start !== undefined, sourceStart, sourceEnd: start === undefined ? sourceStart : start + name.length, generatedStart: code.length, generatedEnd: code.length + name.length })
+		code += name
+	}
+
 	/** Recorre la plantilla y conserva el ámbito de cada lista. */
 	const visit = (node: TemplateNode): void => {
 		if (node.conditionalContinuation) return
@@ -734,7 +757,9 @@ export function createVirtualComponent(source: string, filename: string, options
 		if (outerGuards) guards.push(...outerGuards.filter((guard) => !guard.names.has(item) && !guard.names.has(index)))
 		if (list) {
 			const listStart = attributeValueStart(source, list)
-			code += `for (const ${validIdentifier(item) ? item : 'item'} of (`
+			code += 'for (const '
+			listName(attrs, 'each:as', 'item')
+			code += ' of ('
 			const generatedStart = code.length
 			code += list.value
 			if (listStart !== undefined)
@@ -744,7 +769,9 @@ export function createVirtualComponent(source: string, filename: string, options
 					generatedStart,
 					generatedEnd: code.length,
 				})
-			code += `)) {\nconst ${validIdentifier(index) ? index : 'index'}: number = 0;\n`
+			code += ')) {\nconst '
+			listName(attrs, 'each:index', 'index')
+			code += ': number = 0;\n'
 		}
 
 		// `<AppButton>` is `<component is="AppButton">` with the tag naming a script identifier.
@@ -1218,8 +1245,9 @@ export function createVirtualComponent(source: string, filename: string, options
 	const resolved = { ...options, registry }
 	const files = componentTags.length ? componentFiles(scriptFile, filename, registry) : new Map<string, string>()
 	const component: VirtualComponent = {
-		...finishVirtual(filename, virtualFilenameOf(filename), source, code, spans, resolved, target, serverExports),
+		...finishVirtual(filename, virtualFilenameOf(filename), source, code, spans, resolved, target, [...serverExports, ...listNames]),
 		...(serverExports.length ? { serverExports } : {}),
+		...(listNames.length ? { listNames } : {}),
 		componentTags: componentTags.map((tag) => (!tag.builtin && files.has(tag.name) ? { ...tag, file: files.get(tag.name)! } : tag)),
 		componentLiterals,
 		componentEvents,

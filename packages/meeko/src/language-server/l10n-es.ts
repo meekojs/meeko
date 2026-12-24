@@ -334,6 +334,7 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	'Cannot rename {0}: the name of this type comes from its component. Rename the component instead.': 'No se puede renombrar {0}: el nombre de este tipo viene de su componente. Renombra el componente.',
 	'Cannot rename {0}: it is declared outside this project, in a package or in generated code.': 'No se puede renombrar {0}: se declara fuera de este proyecto, en un paquete o en código generado.',
 	'Cannot rename {0}: a module of the project registers this name for {1}. Change it there.': 'No se puede renombrar {0}: un módulo del proyecto registra este nombre para {1}. Cámbialo ahí.',
+	'Cannot rename {0}: it is the default name in a list. Write {1}="{0}" next to each:of and rename it there.': 'No se puede renombrar {0}: es el nombre por defecto de una lista. Escribe {1}="{0}" junto a each:of y renómbralo ahí.',
 	'Cannot rename: the project has too many files to review them all.': 'No se puede renombrar: el proyecto tiene demasiados archivos para revisarlos todos.',
 	'Cannot rename: {0} has a syntax error and uses {1}. Fix it first.': 'No se puede renombrar: {0} tiene un error de sintaxis y usa {1}. Corrígelo antes.',
 	'Cannot rename: {0} is not a valid name.': 'No se puede renombrar: {0} no es un nombre válido.',

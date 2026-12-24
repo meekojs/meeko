@@ -17,7 +17,7 @@ import { parseSfc } from '../compiler/parser/sfc'
 import { componentNames, componentUses, programFiles, resolveSpecifier } from './component-uses'
 import { documentEdits, fileMoveChanges, mentions } from './file-rename'
 import { t } from './l10n'
-import { locationOf, sourceRange, toRange } from './locations'
+import { declaredOffset, declaredRange, locationOf, sourceRange, toRange } from './locations'
 import { pathKey } from './project'
 import { nodeAt } from './reactivity'
 
@@ -207,7 +207,7 @@ function programPosition(base: FeatureContext, position: Position): { readonly a
 		return { ...(generatedStart === undefined ? {} : { at: { ...base, fileName: base.component.virtualFilename, offset: generatedStart } }), tag: { name: tag.name, start, file: tag.file, builtin: tag.builtin !== undefined } }
 	}
 	for (const virtual of [base.component.server, base.component]) {
-		const generatedStart = virtual?.toGenerated(offset)
+		const generatedStart = virtual && declaredOffset(virtual, offset)
 		if (virtual && generatedStart !== undefined) return { at: { ...base, fileName: virtual.virtualFilename, offset: generatedStart } }
 	}
 	return {}
@@ -256,6 +256,11 @@ function checkSymbol(scope: RenameScope, written: string, target: SymbolTarget):
 	const { entry, symbol } = target
 	const name = entry?.name ?? written
 	if (entry?.componentType) failure(t('Cannot rename {0}: the name of this type comes from its component. Rename the component instead.', name))
+	for (const declaration of symbol?.declarations ?? []) {
+		const start = ts.getNameOfDeclaration(declaration)?.getStart()
+		const implicit = scope.project.virtualEntry(declaration.getSourceFile().fileName)?.listNames?.find((item) => !item.written && item.generatedStart === start)
+		if (implicit) failure(t('Cannot rename {0}: it is the default name in a list. Write {1}="{0}" next to each:of and rename it there.', name, implicit.directive))
+	}
 	const declarations = (symbol?.declarations ?? []).map((declaration) => declaration.getSourceFile().fileName)
 	if (declarations.length && !declarations.some((file) => scope.project.virtualEntry(file) || scope.project.owns(file))) failure(t('Cannot rename {0}: it is declared outside this project, in a package or in generated code.', name))
 	if (entry && entry.imported !== entry.name) failure(t('Cannot rename {0}: a module of the project registers this name for {1}. Change it there.', name, entry.imported))
@@ -273,7 +278,7 @@ export function prepareRename(base: FeatureContext, position: Position, capabili
 	if (tag) return { range: toRange(base.document, tag.start, tag.start + tag.name.length), placeholder: tag.name }
 	const virtual = base.project.virtualEntry(at.fileName)
 	const info = base.project.service.getRenameInfo(at.fileName, at.offset, renamePreferences)
-	const range = virtual && info.canRename ? sourceRange(virtual, info.triggerSpan.start, info.triggerSpan.length) : undefined
+	const range = virtual && info.canRename ? declaredRange(virtual, info.triggerSpan.start, info.triggerSpan.length) : undefined
 	return range ? { range: toRange(base.document, range[0], range[1]), placeholder: base.document.getText().slice(range[0], range[1]) } : undefined
 }
 

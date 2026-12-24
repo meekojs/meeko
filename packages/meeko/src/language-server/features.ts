@@ -33,7 +33,7 @@ import { bindAttributeCompletion, domEventCompletion, dynamicTagAttributeComplet
 import { generateFieldsActions } from './generate-fields'
 import { appTargetDefinition, appTargetHover, componentFile, componentMarkdown, componentModuleAt, componentTagName, componentTypeAt, formActionDefinition, formActionHover, reactiveHover } from './insights'
 import { localized, t } from './l10n'
-import { locationOf, sourceRange, toRange } from './locations'
+import { declaredOffset, locationOf, sourceRange, toRange } from './locations'
 import { componentFiles, htmlDirectiveDocs } from './model'
 import { meekoAutoImport, packageCompletion, pathKey } from './project'
 import { analyzeReactivity } from './reactivity'
@@ -1299,7 +1299,7 @@ export function definition(base: FeatureContext, position: Position): Location[]
 	const action = formActionDefinition(base, base.document.offsetAt(position))
 	if (action) return action
 	const context = contextAtPosition(base, position)
-	const offset = generatedOffset(context, position)
+	const offset = declaredOffset(context.component, base.document.offsetAt(position))
 	if (offset === undefined) return undefined
 	// A route id goes to its page and an endpoint or procedure to its handler.
 	const app = appTargetDefinition(context, offset)

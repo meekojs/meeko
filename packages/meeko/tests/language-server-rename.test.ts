@@ -1,8 +1,8 @@
 import type { Location, WorkspaceEdit } from 'vscode-languageserver/node'
 
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { PrepareRenameRequest, ReferencesRequest, RenameRequest } from 'vscode-languageserver/node'
+import { after, before, describe, test } from 'node:test'
+import { DefinitionRequest, PrepareRenameRequest, ReferencesRequest, RenameRequest } from 'vscode-languageserver/node'
 
 import type { LanguageClient, LanguageClientOptions } from './language-server-client.ts'
 
@@ -219,5 +219,38 @@ test('the data of a page is renamed on both sides of its server block', async ()
 		const expected = { 'app/pages/index.meeko': page.replaceAll('title', 'heading') }
 		assert.deepEqual(client.apply(await renameAt(client, 'app/pages/index.meeko', '{title}', 'heading', 2)), expected)
 		assert.deepEqual(client.apply(await renameAt(client, 'app/pages/index.meeko', 'title = ', 'heading')), expected)
+	})
+})
+
+describe('names that the template declares', () => {
+	const name = 'app/pages/index.meeko'
+	const list = '<p each:of="users" each:as="user" each:index="position" each:key="user.name">{user.name}{position}<b each:of="user.tags" each:as="tag">{tag}{user.name}</b></p>'
+	const page = `<script lang="ts">\nconst users = [{ name: "Ada", tags: ["x"] }];\n</script>\n<template>${list}<i each:of="users" each:as="user">{user.name}{index}</i></template>\n`
+	let client: LanguageClient
+	before(async () => {
+		client = await languageClient({ [name]: page })
+	})
+	after(async () => client.dispose())
+
+	const cases: ReadonlyArray<readonly [place: string, needle: string, delta: number, old: string, renamed: string]> = [
+		['a use of the item', '{user.name}', 2, 'user', list.replaceAll(/\buser\b/g, 'person')],
+		['each:as', 'each:as="user"', 10, 'user', list.replaceAll(/\buser\b/g, 'person')],
+		['a use of the index', '{position}', 2, 'position', list.replaceAll('position', 'person')],
+		['each:index', 'each:index="position"', 13, 'position', list.replaceAll('position', 'person')],
+	]
+	for (const [place, needle, delta, old, renamed] of cases) {
+		test(`from ${place}, rename, references and definition reach the attribute and every use of its list`, async () => {
+			const uri = await client.open(name)
+			const request = { textDocument: { uri }, position: client.at(name, needle, delta) }
+			assert.equal(((await client.connection.sendRequest(PrepareRenameRequest.type, request)) as { placeholder: string } | null)?.placeholder, old)
+			assert.deepEqual(client.apply(await client.connection.sendRequest(RenameRequest.type, { ...request, newName: 'person' })), { [name]: page.replace(list, renamed) })
+			assert.equal((await client.connection.sendRequest(ReferencesRequest.type, { ...request, context: { includeDeclaration: true } }))?.length, renamed.split('person').length - 1)
+			const attribute = `="${old}"`
+			assert.deepEqual(await client.connection.sendRequest(DefinitionRequest.type, request), [{ uri, range: { start: client.at(name, attribute, 2), end: client.at(name, attribute, 2 + old.length) } }])
+		})
+	}
+
+	test('the default name of the index has no attribute to change, so its rename says how to write it', async () => {
+		await assert.rejects(renameAt(client, name, '{index}', 'position', 2), /Escribe each:index="index" junto a each:of/)
 	})
 })
