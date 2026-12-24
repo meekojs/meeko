@@ -48,8 +48,25 @@ export function requestTheme(config: ResolvedThemeConfig, request: Request): Ser
 }
 
 /**
+ * The theme of a request on a page that fixes its own with `definePage({ theme })`: the document
+ * and `useTheme().resolved` show it, and the user's choice stays what the cookie says.
+ */
+export function pinServerTheme(theme: ServerTheme, pinned: string): ServerTheme {
+	const state = Object.freeze({
+		...theme.state,
+		resolved: Object.freeze({
+			get value() {
+				return pinned
+			},
+		}),
+	})
+	return { ...theme, pinned, resolved: pinned, rendered: pinned, state }
+}
+
+/**
  * Adds the cache and client hint headers of a server-rendered document that depends on the theme:
- * `Vary` on the cookie and the hint, `Accept-CH` and, when the choice is `system`, `Critical-CH`.
+ * `Vary` on the cookie and the hint, `Accept-CH` and, when the choice is `system` and
+ * the page does not fix its theme, `Critical-CH`.
  */
 export function addThemeHeaders(headers: Headers, theme: ServerTheme): void {
 	const hint = 'Sec-CH-Prefers-Color-Scheme'
@@ -63,5 +80,5 @@ export function addThemeHeaders(headers: Headers, theme: ServerTheme): void {
 	if (!present.has('*')) for (const entry of vary) if (!present.has(entry.toLowerCase())) headers.append('vary', entry)
 	if (!theme.config.clientHints) return
 	headers.append('accept-ch', hint)
-	if (theme.choice === 'system') headers.append('critical-ch', hint)
+	if (theme.choice === 'system' && theme.pinned === undefined) headers.append('critical-ch', hint)
 }

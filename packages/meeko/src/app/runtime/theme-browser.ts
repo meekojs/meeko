@@ -22,6 +22,8 @@ export class BrowserTheme {
 	private readonly choice: Signal<string>
 	private readonly preference: Signal<'light' | 'dark'>
 	private readonly live: Signal<boolean>
+	/** The theme that the committed page fixes with `definePage({ theme })`. */
+	private readonly pinned: Signal<string | undefined>
 	/** The real choice before hydration ends: the cookie, `localStorage` or the default. */
 	private stored: string
 	private applying = false
@@ -34,7 +36,9 @@ export class BrowserTheme {
 		private readonly config: ResolvedThemeConfig,
 		head: ThemeHead,
 		snapshot: unknown,
+		pinned?: string,
 	) {
+		this.pinned = signal(pinned)
 		this.stored = this.readStored()
 		const server = snapshotOf(config, snapshot)
 		const media = this.media()
@@ -72,14 +76,15 @@ export class BrowserTheme {
 		let known!: ReadonlySignal<boolean>
 		let appliedTheme: string | undefined
 		const releaseRoot = createRoot((dispose) => {
-			resolved = computed(() => (this.live.value ? resolveChoice(config, this.choice.value, this.preference.value) : server!.resolved))
+			resolved = computed(() => this.pinned.value ?? (this.live.value ? resolveChoice(config, this.choice.value, this.preference.value) : server!.resolved))
 			known = computed(() => this.live.value || server!.known)
 			// `<html>` always shows the real theme, also while hydration renders the server's values.
 			effect(() => {
 				const current = this.live.value ? this.choice.value : this.stored
-				const next = resolveChoice(config, current, this.preference.value)
+				const fixed = this.pinned.value
+				const next = fixed ?? resolveChoice(config, current, this.preference.value)
 				if (appliedTheme !== undefined && appliedTheme !== next) this.suppressTransitions()
-				this.head.setTheme({ config, resolved: next, knownChoice: current })
+				this.head.setTheme({ config, resolved: next, knownChoice: current, pinned: fixed })
 				appliedTheme = next
 			})
 			return dispose
@@ -92,7 +97,7 @@ export class BrowserTheme {
 				this.choice.value = theme
 			},
 		})
-		this.toggle = Object.freeze({ state: this.state, config, known, interactive: this.live })
+		this.toggle = Object.freeze({ state: this.state, config, known, interactive: this.live, pinned: this.pinned })
 		const onPreference = (event: MediaQueryListEvent): void => {
 			this.preference.value = event.matches ? 'dark' : 'light'
 		}
@@ -140,6 +145,18 @@ export class BrowserTheme {
 			}
 			this.live.value = true
 		})
+	}
+
+	/**
+	 * Shows the theme that the page being committed fixes, or the user's choice again without one.
+	 * Neither the cookie nor `localStorage` changes. The returned function undoes it.
+	 */
+	pin(theme: string | undefined): () => void {
+		const previous = untrack(() => this.pinned.value)
+		this.pinned.value = theme
+		return () => {
+			this.pinned.value = previous
+		}
 	}
 
 	/** The state for a component script; during hydration it settles once the batch ends. */
