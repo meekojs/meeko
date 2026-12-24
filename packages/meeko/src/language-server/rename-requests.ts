@@ -8,13 +8,14 @@ import { LSPErrorCodes, RequestType, ResponseError } from 'vscode-languageserver
 
 import type { FeatureContext, LocatedDocument } from './features'
 import type { FileMove, TextChange } from './file-rename'
-import type { MeekoProject } from './project'
-import type { ProgramPosition, RenameCapabilities, RenameResult } from './rename'
+import type { LinkedPackage, MeekoProject } from './project'
+import type { ProgramPosition, RenameCapabilities, RenameResult, SharedName, SharedPackage } from './rename'
 
 import { fileMoveChanges, textEdits } from './file-rename'
 import { t } from './l10n'
 import { pathKey } from './project'
-import { declarationAt, prepareRename, programPosition, references, rename, scriptReferences, scriptRename } from './rename'
+import { declarationAt, mergeEdits, modulePosition, prepareRename, programPosition, references, referencesToShared, rename, renameShared, scriptReferences, scriptRename, sharedComponent, sharedNameAt } from './rename'
+import { packageMentions, packageName, packageRoot, packageUsers, workspacePackages } from './workspace-packages'
 
 /** Un módulo abierto en el editor con cambios sin guardar, que el servidor no recibe de otra forma. */
 export interface UnsavedDocument {
@@ -60,6 +61,8 @@ export interface RenameHost {
 	readonly documentProject: (uri: string, filename: string) => MeekoProject
 	/** El proyecto Meeko de un archivo del disco; `undefined` si no es de ninguna aplicación. */
 	readonly projectOf: (filename: string) => MeekoProject | undefined
+	/** Un proyecto para un paquete que no es de Meeko; lo cierra quien lo pide. */
+	readonly temporaryProject: (root: string) => MeekoProject
 	/** Los proyectos ya abiertos. */
 	readonly projects: () => readonly MeekoProject[]
 	/** Las carpetas del workspace. */
@@ -80,6 +83,21 @@ interface IssuedRename {
 	readonly move: FileMove
 	/** Texto de cada archivo con la edición aplicada. */
 	readonly expected: ReadonlyMap<string, string>
+}
+
+/** La respuesta de un proyecto y el nombre al que se refiere, si pueden usarlo otros paquetes. */
+interface Named<T> {
+	readonly answer: T | undefined
+	readonly shared: SharedName | undefined
+}
+
+/** El código de otros paquetes que usa un nombre. */
+interface NameUsers {
+	readonly from: SharedPackage
+	/** Las aplicaciones, con el paquete que lo declara como parte de cada una. */
+	readonly applications: readonly { readonly project: MeekoProject; readonly link: LinkedPackage }[]
+	/** Los demás paquetes, que se suman al que lo declara. */
+	readonly modules: readonly LinkedPackage[]
 }
 
 function filePath(uri: string): string | undefined {
@@ -107,26 +125,30 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 	}
 
 	/** Runs on a project whose open components and unsaved modules have the text of the editor. */
-	const run = async <T>(project: MeekoProject, params: object, action: (locate: RenameHost['locate']) => T | undefined): Promise<T | null> => {
+	const run = async <T>(project: MeekoProject, params: object, action: (locate: RenameHost['locate']) => T | undefined, packages: readonly LinkedPackage[] = []): Promise<T | null> => {
 		const lent: string[] = []
 		try {
 			return (
-				(await project.withUnsaved(unsavedModules(params), () => {
-					// Another open component may still wait for its check to reach the project.
-					for (const document of documents.all()) {
-						const filename = host.documentPath(document.uri)
-						if (!filename?.endsWith('.meeko')) continue
-						const own = host.documentProject(document.uri, filename) === project
-						if (!own && !project.includes(filename)) continue
-						project.setDocument(filename, document.getText())
-						if (!own) lent.push(filename)
-					}
-					return action((filename) => {
-						const located = host.locate(filename)
-						const text = located && !filename.endsWith('.meeko') ? project.sourceText(filename) : undefined
-						return located && text !== undefined && text !== located.document.getText() ? { uri: located.uri, document: TextDocument.create(located.uri, located.document.languageId, located.document.version, text) } : located
-					})
-				})) ?? null
+				(await project.withUnsaved(
+					unsavedModules(params),
+					() => {
+						// Another open component may still wait for its check to reach the project.
+						for (const document of documents.all()) {
+							const filename = host.documentPath(document.uri)
+							if (!filename?.endsWith('.meeko')) continue
+							const own = host.documentProject(document.uri, filename) === project
+							if (!own && !project.includes(filename)) continue
+							project.setDocument(filename, document.getText())
+							if (!own) lent.push(filename)
+						}
+						return action((filename) => {
+							const located = host.locate(filename)
+							const text = located && !filename.endsWith('.meeko') ? project.sourceText(filename) : undefined
+							return located && text !== undefined && text !== located.document.getText() ? { uri: located.uri, document: TextDocument.create(located.uri, located.document.languageId, located.document.version, text) } : located
+						})
+					},
+					packages,
+				)) ?? null
 			)
 		} finally {
 			// A document only reaches its own project as it changes: here it would keep this text.
@@ -177,6 +199,78 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 		return run(own, params, (locate) => action(own, locate))
 	}
 
+	/** The text of the open files, by path key. */
+	const openTexts = (params: object): Map<string, string> => {
+		const components = documents.all().flatMap((document) => {
+			const filename = host.documentPath(document.uri)
+			return filename?.endsWith('.meeko') ? [{ filename, text: document.getText() }] : []
+		})
+		return new Map([...components, ...unsavedModules(params)].map(({ filename, text }) => [pathKey(filename), text]))
+	}
+
+	/** Who uses a name outside its package and the applications that contain it, whose code already takes part. */
+	const usersOf = async (own: MeekoProject, { filename, words }: SharedName, params: object): Promise<NameUsers | undefined> => {
+		const root = packageRoot(filename)
+		if (root === undefined) return undefined
+		const owner = pathKey(root) === pathKey(own.root) ? own : host.projectOf(filename)
+		const inside = new Set([root, own.root, ...(owner ? await applicationsOf(owner) : []).map((project) => project.root)].map(pathKey))
+		const packages = workspacePackages(host.folders())
+		const texts = openTexts(params)
+		const applications: { project: MeekoProject; link: LinkedPackage }[] = []
+		const modules: LinkedPackage[] = []
+		for (const { root: folder, link } of packageUsers(root, packages, host.projects())) {
+			if (inside.has(pathKey(folder))) continue
+			const project = host.projectOf(join(folder, 'package.json'))
+			if (!packageMentions(folder, words, texts, { nested: project !== undefined })) continue
+			if (project) applications.push({ project, link })
+			else modules.push({ root: folder, links: [] })
+		}
+		if (!applications.length && !modules.length) return undefined
+		const republished = (file: string): boolean => {
+			const folder = packageRoot(file)
+			return folder !== undefined && packageUsers(folder, packages, []).length > 0
+		}
+		return { from: { root, name: packageName(root), republished }, applications, modules }
+	}
+
+	/** Completes a rename with the edits of the other packages that use the name. */
+	const renameEverywhere = async (own: MeekoProject, params: object, named: Named<RenameResult> | null, newName: string): Promise<RenameResult | undefined> => {
+		const { answer, shared } = named ?? {}
+		const move = answer?.component?.move
+		// A component that keeps its name moves nothing.
+		const users = shared && (shared.start !== undefined || move) ? await usersOf(own, shared, params) : undefined
+		if (!shared || !users) return answer
+		const { from, applications, modules } = users
+		const next = answer?.newName ?? newName
+		let edit = answer?.edit
+		const add = async (project: MeekoProject, packages: readonly LinkedPackage[]): Promise<void> => {
+			const found = await run(project, params, (locate) => renameShared({ project, locate }, shared, from, next, move), packages)
+			if (found) edit = edit ? mergeEdits(edit, found) : found
+		}
+		// Without an answer, that of TypeScript was enough for this package: now its edits are needed too.
+		if (modules.length || !answer) await add(own, modules)
+		for (const { project, link } of applications) await add(project, [link])
+		return edit && { ...answer, edit }
+	}
+
+	/** Completes the references with those of the other packages that use the name. */
+	const referencesEverywhere = async (own: MeekoProject, params: object, named: Named<Location[]> | null, includeDeclaration: boolean, script: boolean): Promise<Location[] | null> => {
+		const { answer, shared } = named ?? {}
+		const users = shared && (await usersOf(own, shared, params))
+		if (!shared || !users) return answer ?? null
+		const found = [...(answer ?? [])]
+		for (const { project, packages } of [...(users.modules.length ? [{ project: own, packages: users.modules }] : []), ...users.applications.map(({ project, link }) => ({ project, packages: [link] }))]) {
+			found.push(...((await run(project, params, (locate) => referencesToShared({ project, locate }, shared, includeDeclaration, script), packages)) ?? []))
+		}
+		return [...new Map(found.map((location) => [`${location.uri}:${JSON.stringify(location.range)}`, location])).values()]
+	}
+
+	const sharedIn = (context: FeatureContext, position: Position): SharedName | undefined => {
+		const { at, tag } = programPosition(context, position)
+		if (tag?.file) return context.project.owns(tag.file) ? sharedComponent(context, tag.file) : undefined
+		return at && sharedNameAt(at)
+	}
+
 	const inComponent = async <T>(uri: string, position: Position, params: object, action: (context: FeatureContext) => T | undefined): Promise<T | null> => {
 		const filename = host.documentPath(uri)
 		if (!documents.get(uri) || !filename?.endsWith('.meeko')) return null
@@ -199,25 +293,42 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 		)
 	}
 
-	const inScript = async <T>(params: ScriptParams, action: (position: ProgramPosition) => T | undefined): Promise<T | null> => {
-		const filename = filePath(params.textDocument.uri)
-		const own = filename && /\.[cm]?tsx?$/.test(filename) ? host.projectOf(filename) : undefined
-		if (!filename || !own?.owns(filename)) return null
-		const positionIn = (project: MeekoProject, locate: RenameHost['locate']): ProgramPosition | undefined => {
-			const document = locate(filename)?.document
-			if (!document) return undefined
-			project.includeModules((_, file) => pathKey(file) === pathKey(filename))
-			// Reading the program first: it tells how many characters the autoimports add.
-			project.service.getProgram()
-			return { project, locate, fileName: filename.replaceAll('\\', '/'), offset: document.offsetAt(params.position) + project.autoImportOffset(filename) }
-		}
-		return runShared(own, params, positionIn, (project, locate) => {
-			const position = positionIn(project, locate)
-			return position && action(position)
-		})
+	/** If a component of the applications that use a package has the word at a position of one of its modules. */
+	const usedByComponents = (root: string, filename: string, params: ScriptParams): boolean => {
+		const texts = openTexts(params)
+		const document = host.locate(filename)?.document
+		const text = texts.get(pathKey(filename)) ?? document?.getText()
+		if (!document || text === undefined) return false
+		const offset = TextDocument.create(document.uri, document.languageId, 0, text).offsetAt(params.position)
+		const word = `${/[\w$]*$/.exec(text.slice(0, offset))![0]}${/^[\w$]*/.exec(text.slice(offset))![0]}`
+		return word !== '' && packageUsers(root, workspacePackages(host.folders()), host.projects()).some((user) => host.projectOf(join(user.root, 'package.json')) && packageMentions(user.root, [word], texts, { nested: true, only: '.meeko' }))
 	}
 
-	const issue = (result: RenameResult | undefined, locate: RenameHost['locate']): WorkspaceEdit | undefined => {
+	/** Runs on the project of a module; one of a package that is not of Meeko only counts if a component may use the name. */
+	const inScript = async <T, R>(params: ScriptParams, action: (position: ProgramPosition) => T | undefined, complete: (own: MeekoProject, named: Named<T> | null) => Promise<R | null | undefined>, inComponents: (answer: R) => boolean): Promise<R | null> => {
+		const filename = filePath(params.textDocument.uri)
+		if (!filename || !/\.[cm]?tsx?$/.test(filename)) return null
+		const project = host.projectOf(filename)
+		const root = project ? undefined : packageRoot(filename)
+		if (project ? !project.owns(filename) : root === undefined || !usedByComponents(root, filename, params)) return null
+		const own = project ?? host.temporaryProject(root!)
+		const positionIn = (target: MeekoProject, locate: RenameHost['locate']): ProgramPosition | undefined => {
+			const document = locate(filename)?.document
+			return document && modulePosition({ project: target, locate }, filename, document.offsetAt(params.position))
+		}
+		try {
+			const named = await runShared(own, params, positionIn, (target, locate): Named<T> | undefined => {
+				const position = positionIn(target, locate)
+				return position && { answer: action(position), shared: sharedNameAt(position) }
+			})
+			const answer = (await complete(own, named)) ?? null
+			return project || (answer !== null && inComponents(answer)) ? answer : null
+		} finally {
+			if (!project) own.dispose()
+		}
+	}
+
+	const issue = (result: RenameResult | undefined, locate: RenameHost['locate']): RenameResult | undefined => {
 		if (result?.component) {
 			const { move, changes } = result.component
 			const expected = new Map<string, string>()
@@ -227,7 +338,7 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 			}
 			issued = { move, expected }
 		}
-		return result?.edit
+		return result
 	}
 
 	/**
@@ -259,27 +370,77 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 		if (!moves.length || alreadyApplied(moves, params)) return null
 		const owners = moves.flatMap(({ from }) => host.projectOf(from) ?? [])
 		// An application knows more about its layer than the layer itself: its edits go first.
-		const projects = new Set([...(await Promise.all(owners.map(applicationsOf))).flat(), ...owners, ...host.projects()])
+		const applications = (await Promise.all(owners.map(applicationsOf))).flat()
+		const packages = owners.length ? workspacePackages(host.folders()) : []
+		/** The packages of the moved files that each other project uses through a link. */
+		const links = new Map<MeekoProject, LinkedPackage[]>()
+		for (const { root } of new Set(owners)) {
+			for (const user of packageUsers(root, packages, host.projects())) {
+				const project = host.projectOf(join(user.root, 'package.json'))
+				if (project) links.set(project, [...(links.get(project) ?? []), user.link])
+			}
+		}
+		const projects = new Set([...applications, ...links.keys(), ...owners, ...host.projects()])
 		const changes: Record<string, TextEdit[]> = {}
 		for (const project of projects) {
-			await run(project, params, (locate) => {
-				const { changes: found, failure } = fileMoveChanges(project, moves)
-				if (failure !== undefined) host.log(t('{0}: the component tags were not renamed: {1}', project.root, failure))
-				for (const [filename, list] of found) {
-					const target = textEdits({ locate }, filename, list as readonly TextChange[])
-					if (target) changes[target.uri] ??= target.edits
-				}
-			}).catch(nothing)
+			await run(
+				project,
+				params,
+				(locate) => {
+					const { changes: found, failure } = fileMoveChanges(project, moves)
+					if (failure !== undefined) host.log(t('{0}: the component tags were not renamed: {1}', project.root, failure))
+					for (const [filename, list] of found) {
+						const target = textEdits({ locate }, filename, list as readonly TextChange[])
+						if (target) changes[target.uri] ??= target.edits
+					}
+				},
+				links.get(project),
+			).catch(nothing)
 		}
 		return Object.keys(changes).length ? { changes } : null
 	}
 	connection.workspace.onWillRenameFiles(willRename)
-	connection.onRequest(ScriptReferencesRequest, (params) => inScript(params, (position) => scriptReferences(position, params.context.includeDeclaration)).catch(nothing))
-	connection.onRequest(ScriptRenameRequest, (params) => inScript(params, (position) => issue(scriptRename(position, params.newName, host.capabilities()), position.locate)).catch(rejected))
+	connection.onRequest(ScriptReferencesRequest, (params) => {
+		const { includeDeclaration } = params.context
+		return inScript(
+			params,
+			(position) => scriptReferences(position, includeDeclaration),
+			(own, named) => referencesEverywhere(own, params, named, includeDeclaration, true),
+			(found) => found.some(({ uri }) => uri.endsWith('.meeko')),
+		).catch(nothing)
+	})
+	connection.onRequest(ScriptRenameRequest, (params) =>
+		inScript(
+			params,
+			(position) => issue(scriptRename(position, params.newName, host.capabilities()), position.locate),
+			async (own, named) => (await renameEverywhere(own, params, named, params.newName))?.edit,
+			({ changes, documentChanges }) => documentChanges !== undefined || Object.keys(changes ?? {}).some((uri) => uri.endsWith('.meeko')),
+		).catch(rejected),
+	)
+
+	/** Runs on a component and completes the answer with the other packages that use the name. */
+	const inComponentAndUsers = async <T, R>(uri: string, position: Position, params: object, action: (context: FeatureContext) => T | undefined, complete: (own: MeekoProject, named: Named<T> | null) => Promise<R>): Promise<R> => {
+		const named = await inComponent(uri, position, params, (context): Named<T> => ({ answer: action(context), shared: sharedIn(context, position) }))
+		return complete(host.documentProject(uri, host.documentPath(uri) ?? ''), named)
+	}
 
 	return {
-		references: (uri, position, includeDeclaration, params) => inComponent(uri, position, params, (context) => references(context, position, includeDeclaration)).catch(nothing),
+		references: (uri, position, includeDeclaration, params) =>
+			inComponentAndUsers(
+				uri,
+				position,
+				params,
+				(context) => references(context, position, includeDeclaration),
+				(own, named) => referencesEverywhere(own, params, named, includeDeclaration, false),
+			).catch(nothing),
 		prepareRename: (uri, position) => inComponent(uri, position, {}, (context) => prepareRename(context, position, host.capabilities())).catch(nothing),
-		rename: (uri, position, newName, params) => inComponent(uri, position, params, (context) => issue(rename(context, position, newName, host.capabilities()), context.locate)).catch(rejected),
+		rename: (uri, position, newName, params) =>
+			inComponentAndUsers(
+				uri,
+				position,
+				params,
+				(context) => issue(rename(context, position, newName, host.capabilities()), context.locate),
+				async (own, named) => (await renameEverywhere(own, params, named, newName))?.edit ?? null,
+			).catch(rejected),
 	}
 }
