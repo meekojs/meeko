@@ -3,6 +3,7 @@
 ## Sin publicar
 
 - **Prettier: `meekoBreakBlockChildren` separa siempre los hijos de un elemento de bloque.** Con `htmlWhitespaceSensitivity: "ignore"`, Prettier sólo parte un elemento si no cabe en `printWidth` o si tiene varios hijos, así que `<header><MeekoLink to="/">Meeko</MeekoLink></header>` se quedaba en una línea. Con la opción en `true`, un elemento de bloque (`<header>`, `<main>`, `<div>`, `<li>`…) que sólo contiene elementos pone cada uno en su línea. El contenido con texto o interpolaciones, el de los componentes y el de los elementos en línea no cambian. Con `"css"` y `"strict"` no hace nada, porque esos modos no añaden espacios. Por defecto `false`: sin la opción, la salida es la de siempre ([#840](https://github.com/meekojs/meeko/issues/840)).
+- **El contenido de `<MeekoTeleport>` vuelve a su destino cuando éste reaparece.** Si el elemento del `#id` salía del documento con la página abierta, por ejemplo con un `if:when` del layout, el contenido desaparecía con él y no volvía, sin ningún aviso. Ahora se queda en su sitio mientras falta el destino y pasa al elemento nuevo en cuanto se pinta, con los mismos nodos y su estado ([#852](https://github.com/meekojs/meeko/issues/852)).
 
 ## 2.8.0 — 2026-12-23
 

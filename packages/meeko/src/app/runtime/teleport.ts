@@ -4,7 +4,7 @@ import { observeCallback } from '../../core/error-observer'
 import { effect, untrack } from '../../core/reactivity'
 import { portalReference, portalReferenceKey, portalStart, regionHtml, regionKindOf, regionStart } from '../../shared/hydration-markers'
 import { componentErrorReporter } from './component-errors'
-import { afterMountBatch } from './lifecycle'
+import { afterEachMountBatch, afterMountBatch } from './lifecycle'
 import { markerRegion, nestedRegionEnd, parseRegionHtml } from './renderer'
 import { lateRender } from './suspense'
 
@@ -180,8 +180,9 @@ function removeRange(start: Comment, end: Comment): void {
  * Hydrates `<MeekoTeleport>`: finds its content in the target (by the key of its place) or in its
  * place, hydrates it in the component that declares it and keeps it where `to` and `disabled` say,
  * moving the same nodes when they change. A move waits for the end of the mount batch, so a target
- * that the same hydration or navigation renders exists by then. Releasing it releases the content
- * and removes its nodes, wherever they are.
+ * that the same hydration or navigation renders exists by then. When a later update removes the
+ * target, the content goes back to its place, and to the target once it is rendered again.
+ * Releasing it releases the content and removes its nodes, wherever they are.
  */
 export function bindTeleport(scope: DomScope, id: number, readTo: () => MeekoTeleportTarget, readDisabled: () => boolean | undefined, render: () => string, hydrate: (inner: DomScope) => () => void): () => void {
 	const outer = markerRegion(scope, 'teleport', id)
@@ -213,20 +214,36 @@ export function bindTeleport(scope: DomScope, id: number, readTo: () => MeekoTel
 	const end = nestedRegionEnd(start)
 	const release = hydrate({ root: scope.root, start, end })
 	const report = componentErrorReporter('mounted')
-	let warned = false
-	const place = (to: MeekoTeleportTarget, disabled: boolean): void => {
-		const target = disabled ? null : resolveTarget(document, to)
-		if (!disabled && !target && !warned) {
-			warned = true
-			console.warn(`<MeekoTeleport to="${to}">: the target is not in the document, so the content stays in its place`)
-		}
-		if (target === location) return
+	/** Moves the content to `target`, or to its place without one, and says whether it moved. */
+	const moveTo = (target: Element | null): boolean => {
+		if (target === location) return false
 		if (target) moveRange(start, end, target, null)
 		else moveRange(start, end, placeEnd.parentNode!, placeEnd)
 		location = target
+		return true
+	}
+	/** Where `to` and `disabled` last said that the content goes; `null` is its place. */
+	let placed: MeekoTeleportTarget | null = null
+	let warned = false
+	const place = (to: MeekoTeleportTarget, disabled: boolean): void => {
+		placed = disabled ? null : to
+		const target = placed && resolveTarget(document, placed)
+		if (placed && !target && !warned) {
+			warned = true
+			console.warn(`<MeekoTeleport to="${to}">: the target is not in the document, so the content stays in its place`)
+		}
+		moveTo(target)
+	}
+	const follow = (): boolean => {
+		let moved = false
+		observeCallback(() => {
+			moved = moveTo(placed && resolveTarget(document, placed))
+		}, report)
+		return moved
 	}
 	let cancel = (): void => {}
 	let stop = (): void => {}
+	const unfollow = afterEachMountBatch(follow)
 	try {
 		stop = effect(() => {
 			const to = checkedTarget(readTo())
@@ -236,10 +253,12 @@ export function bindTeleport(scope: DomScope, id: number, readTo: () => MeekoTel
 			cancel = afterMountBatch(() => observeCallback(() => place(to, disabled), report))
 		})
 	} catch (error) {
+		unfollow()
 		release()
 		throw error
 	}
 	return () => {
+		unfollow()
 		stop()
 		cancel()
 		try {
