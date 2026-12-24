@@ -154,8 +154,9 @@ export interface ThemeState<Name extends string = ThemeName, Choice extends stri
 	 */
 	readonly theme: Signal<Choice>
 	/**
-	 * Tema efectivo: la elección o, en `"system"`, el tema de `prefers-color-scheme`. En SSR, si el
-	 * servidor no conoce la preferencia (sin client hint), vale el tema claro de `system`.
+	 * Tema efectivo: el que fija la página con `definePage({ theme })`, la elección o, en `"system"`,
+	 * el tema de `prefers-color-scheme`. En SSR, si el servidor no conoce la preferencia (sin client
+	 * hint), vale el tema claro de `system`.
 	 */
 	readonly resolved: ReadonlySignal<Name>
 	/** Temas de la configuración, sin `"system"`. */
@@ -180,6 +181,12 @@ export const THEME_STATE_KEY = 'meeko:theme'
  * writes it, and the server when the cookie tells it. `<UIThemeToggle>` and the user's CSS read it.
  */
 export const THEME_CHOICE_ATTRIBUTE = 'data-theme-choice'
+
+/**
+ * Attribute of `<html>` with the theme that the page fixes with `definePage({ theme })`: the inline
+ * script shows it instead of the user's choice, which `data-theme-choice` still tells.
+ */
+export const THEME_PINNED_ATTRIBUTE = 'data-theme-pinned'
 
 /** Attribute of `<html>` while the browser applies a different effective theme. */
 export const THEME_TRANSITION_ATTRIBUTE = 'data-meeko-theme-changing'
@@ -239,6 +246,7 @@ export function resolveThemeConfig(value: unknown, label = 'theme'): ResolvedThe
 		fail(label, 'attribute debe ser "class" o un atributo data-* en minúsculas, como "data-theme"')
 	}
 	if (attribute === THEME_CHOICE_ATTRIBUTE) fail(label, `attribute no puede ser ${THEME_CHOICE_ATTRIBUTE}: Meeko escribe ahí la elección`)
+	if (attribute === THEME_PINNED_ATTRIBUTE) fail(label, `attribute no puede ser ${THEME_PINNED_ATTRIBUTE}: Meeko escribe ahí el tema que fija la página`)
 	const cookie = options.cookie ?? defaults.cookie
 	if (typeof cookie !== 'string' || !cookieName.test(cookie)) fail(label, "cookie debe ser un nombre de cookie (letras, dígitos y !#$%&'*+.^_`|~-)")
 	const storageKey = options.storageKey ?? cookie
@@ -264,6 +272,17 @@ export function isThemeChoice(config: ResolvedThemeConfig, value: unknown): valu
 	return typeof value === 'string' && (value === 'system' ? config.system !== false : config.themes.includes(value))
 }
 
+/**
+ * The theme that a page fixes with `theme` of its route options, or `undefined` without one.
+ * @throws {TypeError} Without `theme` in the configuration, or if the value is not one of its themes.
+ */
+export function pinnedTheme(config: ResolvedThemeConfig | undefined, value: unknown, label: string): string | undefined {
+	if (value === undefined) return undefined
+	if (!config) throw new TypeError(`${label}: theme needs theme in meeko.config.ts (theme: true)`)
+	if (typeof value !== 'string' || !config.themes.includes(value)) throw new TypeError(`${label}: theme must be one of ${config.themes.map((name) => JSON.stringify(name)).join(', ')}, not ${JSON.stringify(value)}`)
+	return value
+}
+
 /** The theme a choice shows, given the system preference. */
 export function resolveChoice(config: ResolvedThemeConfig, choice: string, preference: 'light' | 'dark'): string {
 	return choice === 'system' && config.system ? config.system[preference] : choice
@@ -273,7 +292,7 @@ export function resolveChoice(config: ResolvedThemeConfig, choice: string, prefe
  * The inline script of `<head>`: it applies the stored choice to `<html>` before the first paint.
  * It always runs and is idempotent: where the server already wrote the theme it writes the same
  * value; on a prerendered page, a static host or `system` without the client hint it writes the
- * real one. Its text depends only on the configuration, so every page has the same CSP hash.
+ * real one. A theme that the page fixes (`data-theme-pinned`) wins over the choice. Its text depends only on the configuration, so every page has the same CSP hash.
  */
 export function themeScript(config: ResolvedThemeConfig): string {
 	const json = JSON.stringify
@@ -286,7 +305,7 @@ export function themeScript(config: ResolvedThemeConfig): string {
 		`for(i=0;i<p.length;i++){var e=p[i].replace(/^\\s+/,"");if(e.indexOf(n)===0){try{c=decodeURIComponent(e.slice(n.length))}catch(x){}break}}`,
 		storage,
 		`if(!ok(c))c=${json(config.default)};`,
-		`var m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)"),r=c==="system"?s[m&&m.matches?"dark":"light"]:c;`,
+		`var m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)"),f=d.getAttribute(${json(THEME_PINNED_ATTRIBUTE)}),r=t.indexOf(f)>=0?f:c==="system"?s[m&&m.matches?"dark":"light"]:c;`,
 		apply,
 		`d.setAttribute(${json(THEME_CHOICE_ATTRIBUTE)},c);`,
 		scheme,
@@ -334,11 +353,14 @@ export interface DocumentTheme {
 	 * in the browser. Without it the inline script writes the attribute.
 	 */
 	readonly knownChoice?: string | undefined
+	/** The theme that the page fixes, which `resolved` then is. */
+	readonly pinned?: string | undefined
 }
 
 /**
  * The attributes of `<html>` with the theme's: the `data-*` attribute, or the theme among the
- * classes (any other theme class removed), and `data-theme-choice`. What is not known stays as it
+ * classes (any other theme class removed), `data-theme-choice` and, if the page fixes its theme,
+ * `data-theme-pinned`. What is not known stays as it
  * is, and the inline script applies it. `color-scheme` is not an attribute: a `style` attribute is
  * inline CSS that a CSP without `'unsafe-inline'` blocks, so the inline script and the browser
  * runtime set it through CSSOM (`style.colorScheme`), which CSP allows (see {@link applyColorScheme}).
@@ -360,6 +382,7 @@ export function withThemeAttributes(attributes: ReadonlyMap<string, string>, the
 		result.set(config.attribute, resolved)
 	}
 	if (theme.knownChoice !== undefined) result.set(THEME_CHOICE_ATTRIBUTE, theme.knownChoice)
+	if (theme.pinned !== undefined) result.set(THEME_PINNED_ATTRIBUTE, theme.pinned)
 	return result
 }
 
@@ -402,6 +425,8 @@ export interface ThemeToggleContext {
 	readonly known: ReadonlySignal<boolean>
 	/** Whether the toggle runs in the browser with its handlers: `false` in SSR and while hydrating. */
 	readonly interactive: ReadonlySignal<boolean>
+	/** The theme that the current page fixes, if any. */
+	readonly pinned: ReadonlySignal<string | undefined>
 }
 
 /**
@@ -436,6 +461,12 @@ export interface ThemeToggleState<Name extends string = ThemeName, Choice extend
 	readonly known: ReadonlySignal<boolean>
 	/** Si el selector ya responde en el navegador: `false` en SSR y durante la hidratación. */
 	readonly interactive: ReadonlySignal<boolean>
+	/**
+	 * Tema que fija la página actual con `definePage({ theme })`, o `undefined`. Mientras hay uno,
+	 * cambiar la elección la guarda pero no cambia lo que se ve: desactive u oculte el selector.
+	 * @since 2.11.0
+	 */
+	readonly pinned: ReadonlySignal<Name | undefined>
 }
 
 /**

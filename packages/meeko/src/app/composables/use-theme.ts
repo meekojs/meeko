@@ -19,6 +19,8 @@ export type { ThemeChoice, ThemeConfig, ThemeName, ThemeState, ThemeToggleMessag
  * - Cambiar el tema (con `set` o asignando `theme.value`) actualiza `<html>`, `color-scheme`, la
  *   cookie y `localStorage`; en `"system"`, `resolved` sigue a `prefers-color-scheme`, y las otras
  *   pestañas reciben el cambio por el evento `storage`.
+ * - En una página que fija su tema con `definePage({ theme })`, `resolved` es ese tema y `theme` sigue
+ *   siendo la elección, que vuelve a verse al salir de la página.
  *
  * @returns El estado del tema, compartido por toda la aplicación.
  * @throws {Error} Sin `theme` en la configuración o fuera de una aplicación de Meeko.

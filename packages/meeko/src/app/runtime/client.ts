@@ -21,7 +21,7 @@ import { AUTH_STATE_KEY } from '../../shared/auth'
 import { ClientError } from '../../shared/clients'
 import { errorTitleEntry, routeHeadInput } from '../../shared/head'
 import { checkDataKey, invalidateAll, registerDataDependent, watchDataChanges } from '../../shared/invalidation'
-import { resolveThemeConfig, THEME_STATE_KEY } from '../../shared/theme'
+import { pinnedTheme, resolveThemeConfig, THEME_STATE_KEY } from '../../shared/theme'
 import { provideResourceCache, ResourceCache, ResourceScope, withResourceScope } from '../composables/resources/engine'
 import { provideBrowserWindow } from '../composables/useStorage'
 import { ERROR_PAGE_TITLE, PageInputError, pageSearchObject, validatePageInputs } from '../definitions/define-page'
@@ -109,6 +109,11 @@ export interface ClientRoute {
 	 * @since 1.5.0
 	 */
 	layoutProps?: unknown
+	/**
+	 * Tema de la configuración que muestra la página; al salir vuelve la elección de la persona.
+	 * @since 2.11.0
+	 */
+	theme?: string
 }
 
 type ClientRouteContext = NavigationContext & {
@@ -670,7 +675,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	const releaseGlobalErrors = watchGlobalErrors(browser, () => errorChannel.current())
 	// The theme of `<html>` follows the stored choice; components hydrate with the server's values
 	// (the page state carries them) and receive the browser's once hydration ends.
-	const theme = themeConfig ? new BrowserTheme(browser, themeConfig, documentHead, payload.sharedState[THEME_STATE_KEY]) : undefined
+	const theme = themeConfig ? new BrowserTheme(browser, themeConfig, documentHead, payload.sharedState[THEME_STATE_KEY], pinnedTheme(themeConfig, payload.theme, 'Meeko payload')) : undefined
 	const releaseTheme = theme ? registerBrowserTheme(browser, theme) : () => {}
 	// navigate() and useSearchParam() reach this app from any component, also from an event handler.
 	// An onMounted of the hydration runs before the navigator exists: its call waits for it.
@@ -886,6 +891,8 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		// Props of the named layout: those of the +group.ts files until the page's arrive.
 		const groupLayoutProps = (): Record<string, unknown> => ({ ...(route ? route.layout : appError?.layout)?.props })
 		let layoutDeclared = groupLayoutProps()
+		/** The theme that the page fixes; an error page shows the user's choice. */
+		let pageTheme: string | undefined
 		/** Aborted when this navigation is superseded before its commit, or by the next commit or dispose. */
 		const routeWork = (): AbortSignal => {
 			if (!stream.control) {
@@ -917,6 +924,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				}
 				head = sidecar?.head?.({ ...routeContext, data }) ?? {}
 				layoutDeclared = { ...groupLayoutProps(), ...resolveLayoutProps(sidecar?.layoutProps, { ...routeContext, data }) }
+				pageTheme = pinnedTheme(themeConfig, sidecar?.theme, `Route ${route!.id}`)
 				pageKeys = [...dependencies]
 			} catch (error) {
 				if (!onLoaderError || context.signal.aborted || disposed) throw error
@@ -1028,6 +1036,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				routeSearch = payload.props.search as Record<string, unknown>
 				head = payload.head
 				layoutDeclared = payload.layoutProps ?? groupLayoutProps()
+				pageTheme = pinnedTheme(themeConfig, payload.theme, `Route ${route.id}`)
 			}
 		} else {
 			const sidecar = route.sidecar && options.loadRoute ? await options.loadRoute(route.sidecar) : undefined
@@ -1193,9 +1202,12 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		const commitWithToken = () =>
 			documentHead.hold(() => {
 				const restoreToken = serverCsrfToken === null ? undefined : applyCsrfToken(browser, serverCsrfToken)
+				// Before the commit: the new page renders with its theme.
+				const restoreTheme = theme?.pin(errorPage === undefined ? pageTheme : undefined)
 				try {
 					commit()
 				} catch (error) {
+					restoreTheme?.()
 					try {
 						restoreToken?.()
 					} catch (restoreError) {
