@@ -5,9 +5,13 @@ import type { Location, Range } from 'vscode-languageserver/node'
 import type { FeatureContext } from './features'
 import type { VirtualComponent } from './model'
 
-/** Rango fuente de un tramo generado; ambos extremos deben pertenecer a un mismo tramo mapeado. */
+/**
+ * Rango fuente de un tramo generado; ambos extremos deben pertenecer a un mismo tramo mapeado. Un
+ * tramo entero da su fuente entera, aunque mida otra cosa (`"aria-label"` por `aria-label`).
+ */
 export function sourceRange(component: VirtualComponent, start: number, length: number): [number, number] | undefined {
 	for (const span of component.spans) {
+		if (start === span.generatedStart && start + length === span.generatedEnd) return [span.sourceStart, span.sourceEnd]
 		if (start >= span.generatedStart && start + length <= span.generatedEnd) {
 			return [span.sourceStart + start - span.generatedStart, span.sourceStart + start + length - span.generatedStart]
 		}

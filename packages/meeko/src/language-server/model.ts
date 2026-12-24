@@ -558,6 +558,16 @@ export function createVirtualComponent(source: string, filename: string, options
 		code += quote
 	}
 
+	/** The key of `bind:name`. A name with a hyphen (`aria-label`) needs quotes, which its diagnostics and hover include. */
+	const propKey = (name: string, start: number): void => {
+		if (!name || validIdentifier(name)) return mapped(name, start)
+		const generatedStart = code.length
+		code += '"'
+		mapped(name, start)
+		code += '"'
+		spans.push({ sourceStart: start, sourceEnd: start + name.length, generatedStart, generatedEnd: code.length })
+	}
+
 	/** Raw name of an attribute as written: `bind:params`, `on:click`. */
 	const rawNameOf = (attribute: NonNullable<TemplateNode['attrs']>[number]): string => /^[^\s=]+/.exec(source.slice(attribute.start, attribute.end))?.[0] ?? attribute.name
 
@@ -845,7 +855,7 @@ export function createVirtualComponent(source: string, filename: string, options
 			if (spread) code += `...(${spread.value}), `
 			for (const attribute of attrs) {
 				const rawName = /^[^\s=]+/.exec(source.slice(attribute.start, attribute.end))?.[0] ?? attribute.name
-				if (rawName.startsWith('bind:')) mapped(rawName.slice(5), attribute.start + 5)
+				if (rawName.startsWith('bind:')) propKey(rawName.slice(5), attribute.start + 5)
 				// `<MeekoAwait for="items">`: `for` is an expression, as `bind:for`.
 				else if (rawName === 'for' && meekoTag?.name === 'MeekoAwait') mapped(rawName, attribute.start)
 				else if (rawName.startsWith('on:') && rawName.length > 3) {
