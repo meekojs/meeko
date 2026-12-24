@@ -8,10 +8,31 @@ Plan por versión de lo que entra a continuación. El detalle de cada punto (qu�
 - Las fechas son orientativas. Lo que no aparece en ningún hito sigue sin planificar.
 - Al publicar una versión, borra su hito.
 
-## 2.8 — Memoria del build
+## 2.11 — Errores que se entienden y despliegues sin sobresaltos
 
 - **Fecha objetivo:** 2027-01-05
-- **Meta:** que `meeko build` quepa en máquinas y contenedores pequeños.
+- **Meta:** que un fallo, un despliegue o una pestaña que se cierra no dejen a nadie sin respuesta ni llenen la monitorización de ruido.
 
-- #687 `meeko build` tiene el `tsc` nativo y el bundle en memoria a la vez (pico de ~6,5 GB)
+- #739 Páginas de error 403 y 500 en SSR, con layout e hidratadas
+- #924 La página de error, también al navegar
+- #925 La página de error, también con parámetros no válidos
+- #926 `modulepreload` del `+error.meeko`
+- #740 `requestId` en la página de error
+- #917 Una pestaña que se cierra durante un `broadcast` no es un error
+- #916 `load:lazy` se recupera tras un despliegue
+- #742 Autoimports de servidor en `test-loader`
+- #906 HMR de `meeko dev` detrás de un proxy HTTPS
+- #722 Cambiar `theme` con `meeko dev` en marcha
+- #784 `MEEK154` avisa de `x = await …`, que falla en Safari
+- #744 Tipo `StaticRouteId`
+- #833 Tipos de Bun en los `tsconfig` generados
+- #831 Avisos falsos de `addPublicFile` en CSS
+
+## 2.12 — Memoria y tema
+
+- **Fecha objetivo:** 2027-01-19
+- **Meta:** que `meeko build` quepa en máquinas y contenedores pequeños, y que una página pueda fijar su tema.
+
+- #687 Memoria de `meeko build`: falta confirmarla en el proyecto que la reportó
+- #732 Tema claro u oscuro fijado por página
 - #615 Composable `useRelativeTime` que se actualiza solo
