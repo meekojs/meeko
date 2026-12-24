@@ -1,14 +1,20 @@
 import type { FormattingOptions, Range, TextEdit } from 'vscode-languageserver/node'
 
+import ts from '@typescript/typescript6'
+import postcss from 'postcss'
 import { TextDocument } from 'vscode-languageserver-textdocument'
 
+import type { TemplateNode } from '../compiler/parser/template'
 import type { FeatureContext, FormattingEnvironment, MeekoFormatSettings } from './features'
 
-import { formatting } from './features'
+import { scanInterpolations } from '../compiler/parser/interpolation'
+import { attributeValueStart, isCustomElementTag, parseTemplate, templateElements } from '../compiler/parser/template'
+import { formatting, sections } from './features'
 
 // El formato de una selección: Prettier formatea el documento entero y de ese resultado sólo se
 // aplican los cambios de línea que caen dentro de la selección. Los dos textos se alinean por su
 // contenido (lo que el formateador conserva), no por líneas, y cada cambio quita y añade lo mismo.
+// Si el archivo sangra de otra forma, las líneas formateadas toman antes la sangría de su entorno.
 
 /** Cambio entre dos textos: las líneas `[oldStart, oldEnd)` pasan a ser las `[newStart, newEnd)`. */
 interface Hunk {
@@ -34,8 +40,11 @@ interface Outline {
 }
 
 function outline(text: string): Outline {
-	// La `/` de `<br />` la pone el formateador; las comillas, sean cuales sean, son la misma.
-	const unified = text.replace(/\/(?=\s*>)/g, ' ').replace(/['`]/g, '"')
+	// La `/` de `<br />` la pone el formateador; las comillas, sean cuales sean y con o sin escape, son la misma.
+	const unified = text
+		.replace(/\/(?=\s*>)/g, ' ')
+		.replace(/\\[\s\S]/g, (escape) => (/['"`]/.test(escape) ? '"' : escape))
+		.replace(/['`]|&(?:quot|apos);/g, '"')
 	// Y los números los escribe a su manera: `.5` pasa a `0.5` y `1.50` a `1.5`.
 	const numbers = unified
 		.replace(/(?<![\w.])0+(?=\.\d)/g, '')
@@ -88,8 +97,7 @@ function correspondence(before: string, after: string): Int32Array {
  * hay el mismo contenido y la puntuación no ha pasado de un lado al otro (el `;` que protege una
  * línea, una coma que sube a la anterior).
  */
-function cutPoints(before: Outline, after: Outline): Array<readonly [number, number]> {
-	const positions = correspondence(before.content, after.content)
+function cutPoints(before: Outline, after: Outline, positions: Int32Array): Array<readonly [number, number]> {
 	const targets = new Map<number, { first: number; last: number }>()
 	after.counts.forEach((count, line) => {
 		const run = targets.get(count)
@@ -176,11 +184,253 @@ function balancedGroups(hunks: readonly Hunk[], differences: readonly Difference
 	return groups
 }
 
-/** Los cambios de líneas que se pueden aplicar cada uno por su cuenta. */
-function lineChanges(source: string, formatted: string): Hunk[] {
-	const before = lines(source)
-	const after = lines(formatted)
-	const cuts = cutPoints(outline(source), outline(formatted))
+/** La línea de `after` que empieza por el mismo carácter que cada línea de `before`; -1 si no hay ninguna. */
+function pairedLines(before: Outline, after: Outline, positions: Int32Array): Int32Array {
+	const starts = new Map<number, number>()
+	for (let line = 0; line + 1 < after.counts.length; line++) if (after.counts[line + 1]! > after.counts[line]!) starts.set(after.counts[line]!, line)
+	return Int32Array.from({ length: before.counts.length - 1 }, (_, line) => {
+		const count = before.counts[line]!
+		return (before.counts[line + 1]! > count ? starts.get(positions[count]!) : undefined) ?? -1
+	})
+}
+
+const indentOf = (line: string): string => /^[ \t]*/.exec(line)![0]
+
+/** Lo hondo que queda una sangría; la alineación con espacios tras los tabuladores no llega a un nivel más. */
+const depthOf = (indent: string): number => indent.length + 1000 * (indent.lastIndexOf('\t') + 1)
+
+/** `[inicio, fin)` de un texto cuyos espacios significan algo: una línea que empieza dentro no se mueve. */
+type Verbatim = readonly [start: number, end: number]
+
+/** Las cadenas de varias líneas y los comentarios de un código TypeScript que empieza en `offset`. */
+function verbatimCode(code: string, offset: number): Verbatim[] {
+	if (!/[`\\]|\/\*|prettier-ignore/.test(code)) return []
+	const file = ts.createSourceFile('code.ts', code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS)
+	const strings: Verbatim[] = []
+	const ignored: Verbatim[] = []
+	const visit = (node: ts.Node): void => {
+		if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node) || ts.isRegularExpressionLiteral(node)) strings.push([node.getStart(file), node.end])
+		else {
+			if (code.slice(node.pos, node.getStart(file)).includes('prettier-ignore')) ignored.push([node.getStart(file), node.end])
+			ts.forEachChild(node, visit)
+		}
+	}
+	visit(file)
+	const comments: Verbatim[] = []
+	const pattern = /\/\/.*|\/\*[\s\S]*?\*\//g
+	let next = 0
+	for (let match = pattern.exec(code); match; match = pattern.exec(code)) {
+		while (next < strings.length && strings[next]![1] <= match.index) next++
+		const string = strings[next]
+		if (string && string[0] <= match.index) pattern.lastIndex = string[1]
+		// El formateador sólo alinea los comentarios cuyas líneas empiezan todas por `*`.
+		else if (!/^\/\*.*(?:\n[ \t]*\*.*)*$/.test(match[0])) comments.push([match.index, match.index + match[0].length])
+	}
+	return [...strings, ...ignored, ...comments].map(([start, end]) => [offset + start, offset + end])
+}
+
+const preformatted = new Set(['pre', 'listing', 'textarea'])
+
+/** Si el valor de un atributo es una expresión, donde los espacios no cuentan. */
+function isExpression({ tagName = '' }: TemplateNode, name: string): boolean {
+	return /^(?:bind|on|model):|^(?:if|else-if|if:when|each:of|each:key)$/.test(name) || (/^(?:bind|model|html)$/.test(name) && !isCustomElementTag(tagName))
+}
+
+function verbatimTemplate(source: string, root: TemplateNode, contentStart: number): Verbatim[] {
+	const found: Verbatim[] = []
+	const visit = (node: TemplateNode): void => {
+		const children = [...(node.childNodes ?? []), ...(node.content?.childNodes ?? [])]
+		for (const [index, child] of children.entries()) {
+			if (child.nodeName === '#comment') {
+				found.push([child.start, child.end])
+				const next = /^<!--\s*prettier-ignore\s*-->/.test(source.slice(child.start, child.end)) ? children.slice(index + 1).find(({ nodeName }) => nodeName !== '#text') : undefined
+				if (next) found.push([next.start, next.end])
+			} else if (child.nodeName === '#text') {
+				for (const { expression, expressionStart } of scanInterpolations(source.slice(child.start, child.end)).segments) if (expression?.includes('\n')) found.push(...verbatimCode(`(${expression}\n)`, child.start + expressionStart - 1))
+			}
+		}
+	}
+	visit(root)
+	for (const node of templateElements(root)) {
+		visit(node)
+		const { startTag, endTag } = node.sourceCodeLocation ?? {}
+		// La sangría de `</pre>` también es contenido.
+		if (preformatted.has(node.tagName ?? '') && startTag && endTag) found.push([contentStart + startTag.endOffset, contentStart + endTag.startOffset + 1])
+		for (const attribute of node.attrs ?? []) {
+			const start = attribute.value.includes('\n') ? attributeValueStart(source, attribute) : undefined
+			if (start === undefined) continue
+			if (isExpression(node, attribute.name)) found.push(...verbatimCode(`(${source.slice(start, attribute.end - 1)}\n)`, start - 1))
+			else found.push([start, attribute.end])
+		}
+	}
+	return found
+}
+
+/** Los comentarios, las cadenas y lo que el formateador ignora de una hoja de estilos. */
+function verbatimStyle(css: string, offset: number): Verbatim[] {
+	const found = [...css.matchAll(/\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'/g)].map((match): Verbatim => [offset + match.index, offset + match.index + match[0].length])
+	if (css.includes('prettier-ignore')) {
+		postcss.parse(css).walkComments((comment) => {
+			const { start, end } = (comment.text === 'prettier-ignore' && comment.next()?.source) || {}
+			if (start && end) found.push([offset + start.offset, offset + end.offset])
+		})
+	}
+	return found
+}
+
+/** De cada línea de un `.meeko`, la sección que la contiene (-1 en las etiquetas de sección) y si no se puede mover. */
+interface Layout {
+	readonly section: Int32Array
+	readonly fixed: readonly boolean[]
+}
+
+function layoutOf(text: string, written: readonly string[]): Layout {
+	const document = sections(text, 'anonymous.meeko')
+	const verbatim: Verbatim[] = []
+	let end = 0
+	for (const section of document) {
+		// Entre las secciones sólo hay comentarios; el que ignora una sección la deja como está.
+		const between = text.slice(end, section.start)
+		verbatim.push([end, section.start])
+		end = section.end
+		if (between.includes('prettier-ignore')) verbatim.push([section.start, section.end])
+		else if (section.name === 'template') verbatim.push(...verbatimTemplate(text, parseTemplate(text, section, 'anonymous.meeko'), section.contentStart))
+		else if (section.name === 'style') verbatim.push(...verbatimStyle(section.content, section.contentStart))
+		else verbatim.push(...verbatimCode(section.content, section.contentStart))
+	}
+	verbatim.sort((left, right) => left[0] - right[0])
+	const fixed: boolean[] = []
+	const section = new Int32Array(written.length).fill(-1)
+	let start = 0
+	let next = 0
+	let covered = 0
+	written.forEach((line, index) => {
+		while (next < verbatim.length && verbatim[next]![0] < start) covered = Math.max(covered, verbatim[next++]![1])
+		fixed.push(covered > start)
+		const first = start + indentOf(line).length
+		section[index] = document.findIndex(({ contentStart, contentEnd }) => first >= contentStart && first < contentEnd)
+		start += line.length
+	})
+	return { section, fixed }
+}
+
+/** Líneas del texto formateado con la misma sangría y el mismo contenedor. */
+interface Block {
+	readonly indent: string
+	readonly parent: Block | undefined
+	readonly section: number
+	/** Cuántas de sus líneas fuera de la selección tienen cada sangría en el archivo. */
+	readonly written: Map<string, number>
+	/** La sangría que toman sus líneas. */
+	target: string
+}
+
+/** Lo que más se repite; en un empate, `preferred` si está y, si no, lo primero. */
+function mostCommon(counts: ReadonlyMap<string, number>, preferred?: string): string | undefined {
+	let found: string | undefined
+	for (const [value, count] of counts) if (found === undefined || count > counts.get(found)! || (count === counts.get(found) && value === preferred)) found = value
+	return found
+}
+
+const add = <T>(counts: Map<T, number>, value: T, count = 1): void => void counts.set(value, (counts.get(value) ?? 0) + count)
+
+/** El espacio que el formateador pone antes de cada `*` de un comentario. */
+const commentAlignment = ' '
+
+/** La sangría que `block` añade a la de su contenedor, según `indent`. */
+function step(block: Block, indent: (block: Block) => string | undefined): string | undefined {
+	const outer = block.parent && indent(block.parent)
+	const inner = indent(block)
+	return outer !== undefined && inner?.startsWith(outer) ? inner.slice(outer.length) : undefined
+}
+
+/**
+ * Las líneas de `after` con la sangría que les corresponde en el archivo. En una sección que sangra
+ * como el formateador, la suya. En las demás, un bloque toma la de sus líneas que quedan fuera de la
+ * selección; si no hay ninguna, la de su contenedor más los niveles que los separan, con la unidad
+ * del archivo (`editorUnit` si ninguna línea la enseña). `pairs` da la línea de `after` de cada una de `before`.
+ */
+function inSurroundings(before: readonly string[], after: readonly string[], pairs: Int32Array, isSelected: (line: number) => boolean, editorUnit?: string): readonly string[] {
+	const outside = [...pairs.keys()].filter((line) => pairs[line]! >= 0 && !isSelected(line))
+	if (outside.every((line) => indentOf(before[line]!) === indentOf(after[pairs[line]!]!))) return after
+	let layout: Layout
+	try {
+		layout = layoutOf(after.join(''), after)
+	} catch {
+		// Sin saber qué no se puede mover, no se mueve nada.
+		return after
+	}
+	const { section, fixed } = layout
+	const blocks: Block[] = []
+	let current: Block | undefined
+	const blockOf = after.map((line, index): Block | undefined => {
+		if (fixed[index] || !line.trim()) return undefined
+		const indent = indentOf(line)
+		let parent = section[index]! < 0 ? undefined : current
+		while (parent && parent.section >= 0 && depthOf(parent.indent) > depthOf(indent)) parent = parent.parent
+		if (parent && parent.section >= 0 && parent.indent === indent) return (current = parent)
+		current = { indent, parent, section: section[index]!, written: new Map(), target: indent }
+		blocks.push(current)
+		return current
+	})
+	for (const line of outside) {
+		const block = blockOf[pairs[line]!]
+		if (block) add(block.written, indentOf(before[line]!))
+	}
+
+	const inFile = new Map<Block, string>()
+	// Por sección, si sangra como el formateador (cero o más): entonces una línea fuera de sitio no cuenta.
+	const agreement = new Map<number, number>()
+	for (const block of blocks) {
+		const written = mostCommon(block.written, block.indent)
+		let parent = block.parent
+		while (parent && !parent.written.size) parent = parent.parent
+		const outer = parent && parent.section >= 0 ? mostCommon(parent.written, parent.indent) : undefined
+		// Lo que no está más adentro que su contenedor no sigue ninguna sangría.
+		if (written === undefined || (outer !== undefined && depthOf(written) <= depthOf(outer))) continue
+		inFile.set(block, written)
+		// Ni la alineación de un comentario ni una línea sin sangría en ninguno de los dos textos dicen nada del nivel.
+		if (step(block, ({ indent }) => indent) === commentAlignment) continue
+		for (const [indent, count] of block.written) if (indent || block.indent) add(agreement, block.section, indent === block.indent ? count : -count)
+	}
+	// Un nivel del formateador.
+	const steps = new Map<string, number>()
+	for (const block of blocks) {
+		const added = block.parent && block.parent.section >= 0 ? step(block, ({ indent }) => indent) : undefined
+		if (added && added !== commentAlignment) add(steps, added)
+	}
+	const unit = mostCommon(steps)
+	// Y uno del archivo, mejor si es de la misma sección.
+	const units = new Map<number | undefined, Map<string, number>>()
+	for (const block of blocks) {
+		const added = block.parent && block.parent.section >= 0 ? step(block, (each) => inFile.get(each)) : undefined
+		if (!added || step(block, ({ indent }) => indent) !== unit) continue
+		for (const key of [block.section, undefined]) {
+			if (!units.has(key)) units.set(key, new Map())
+			add(units.get(key)!, added)
+		}
+	}
+	const translated = (added: string, inSection: number): string => {
+		if (!unit) return added
+		const own = mostCommon(units.get(inSection) ?? units.get(undefined) ?? new Map(), unit) ?? editorUnit ?? unit
+		let levels = 0
+		while (added.startsWith(unit, levels * unit.length)) levels++
+		return own.repeat(levels) + added.slice(levels * unit.length)
+	}
+	for (const block of blocks) {
+		if ((agreement.get(block.section) ?? -1) >= 0) continue
+		const written = inFile.get(block)
+		if (written !== undefined) block.target = written
+		else if (block.parent) block.target = block.parent.target + translated(step(block, ({ indent }) => indent) ?? '', block.section)
+	}
+	return after.map((line, index) => {
+		const block = blockOf[index]
+		return block ? block.target + line.slice(block.indent.length) : line
+	})
+}
+
+/** Los cambios de líneas, entre los cortes de los dos textos, que se pueden aplicar cada uno por su cuenta. */
+function lineChanges(before: readonly string[], after: readonly string[], cuts: ReadonlyArray<readonly [number, number]>): Hunk[] {
 	const hunks: Hunk[] = []
 	const differences: Difference[] = []
 	for (let index = 1; index < cuts.length; index++) {
@@ -196,13 +446,13 @@ function lineChanges(source: string, formatted: string): Hunk[] {
 }
 
 /**
- * Las ediciones que llevan `document` hacia `formatted` sin salir de las líneas de `range`. Un
- * cambio que sobrepasa la selección se descarta entero.
+ * Las ediciones que llevan `document` hacia `formatted` sin salir de las líneas de `range`, con la
+ * sangría de las que las rodean. Un cambio que sobrepasa la selección se descarta entero.
+ * `editorUnit` es un nivel de sangría según el editor, que lo deduce del archivo.
  */
-export function editsWithin(document: TextDocument, formatted: string, range: Range): TextEdit[] {
+export function editsWithin(document: TextDocument, formatted: string, range: Range, editorUnit?: string): TextEdit[] {
 	const source = document.getText()
 	const before = lines(source)
-	const after = lines(formatted)
 	const offsets = [0]
 	for (const line of before) offsets.push(offsets.at(-1)! + line.length)
 	const first = range.start.line
@@ -213,7 +463,11 @@ export function editsWithin(document: TextDocument, formatted: string, range: Ra
 		// Líneas nuevas: entre dos seleccionadas, o en el extremo del archivo que la selección alcanza.
 		return (oldStart > first || first === 0) && (oldStart <= last || (oldStart === before.length && last >= before.length - 1))
 	}
-	return lineChanges(source, formatted)
+	const from = outline(source)
+	const to = outline(formatted)
+	const positions = correspondence(from.content, to.content)
+	const after = inSurroundings(before, lines(formatted), pairedLines(from, to, positions), (line) => line >= first && line <= last, editorUnit)
+	return lineChanges(before, after, cutPoints(from, to, positions))
 		.filter(selected)
 		.map((hunk) => ({ range: { start: document.positionAt(offsets[hunk.oldStart]!), end: document.positionAt(offsets[hunk.oldEnd]!) }, newText: after.slice(hunk.newStart, hunk.newEnd).join('') }))
 }
@@ -224,5 +478,5 @@ export function editsWithin(document: TextDocument, formatted: string, range: Ra
  */
 export async function rangeFormatting(context: FeatureContext, range: Range, options: FormattingOptions, settings: MeekoFormatSettings = {}, environment: FormattingEnvironment = {}): Promise<TextEdit[]> {
 	const edits = await formatting(context, options, settings, environment)
-	return edits.length ? editsWithin(context.document, TextDocument.applyEdits(context.document, edits), range) : []
+	return edits.length ? editsWithin(context.document, TextDocument.applyEdits(context.document, edits), range, options.insertSpaces ? ' '.repeat(options.tabSize) : '\t') : []
 }
