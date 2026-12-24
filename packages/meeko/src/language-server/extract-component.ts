@@ -489,30 +489,31 @@ class InterfaceBuilder {
 		for (const path of paths.values()) {
 			const [{ use, node }] = byReliableType(path.occurrences) as [Occurrence]
 			const prop = this.nameFor(camelPath(path.name) || 'value')
-			this.built.props.push({ name: prop, type: this.print(this.valueType(name, use, node, path.occurrences), name), value: node.getText(this.file) })
+			this.built.props.push({ name: prop, type: this.print(this.valueType(use, node, path.occurrences), name), value: node.getText(this.file) })
 			for (const occurrence of path.occurrences) this.replace(occurrence.use, occurrence.node, `${this.built.locals.props}.${prop}`)
 		}
 	}
 
 	/**
-	 * The type of a prop. `const size = 'sm'` is a `'sm'` that the tag of a component passes as `string`,
-	 * so the prop is a `string` too, unless the markup needs the literal.
+	 * The type of a prop. `const size = 'sm'` is a `'sm'`, but the prop is the `string` that a person
+	 * would write, unless the markup needs the literal.
 	 */
-	private valueType(name: string, use: Use, node: ts.Expression, occurrences: readonly Occurrence[]): ts.Type {
+	private valueType(use: Use, node: ts.Expression, occurrences: readonly Occurrence[]): ts.Type {
 		const declared = this.declaredType(node)
 		const type = (use.branched ? declared : undefined) ?? this.typeAt(node)
 		const literals = !declared || !ts.isIdentifier(node) ? [] : declared.isUnion() ? declared.types : [declared]
 		if (!literals.some((part) => (part as ts.FreshableType).freshType === part)) return type
 		const widened = this.checker.getBaseTypeOfLiteralType(type)
-		for (const {
-			use: { attribute },
-			node: shown,
-		} of occurrences) {
-			const expected = this.checker.getContextualType(shown)
+		const needsLiteral = occurrences.some(({ use: { attribute }, node: shown }) => {
 			// `html` takes a constant text of the script, but not any `string` (MEEK107).
-			if (attribute?.name === 'html' || (expected && !this.checker.isTypeAssignableTo(widened, expected))) throw new NotExtractable(t('It needs the literal type of `{0}`, which the tag of a component passes as a wider one.', name))
-		}
-		return widened
+			if (attribute?.name === 'html') return true
+			// `labels[size]`: a known key, unless `labels` takes any `string`.
+			const access = shown.parent
+			if (ts.isElementAccessExpression(access) && access.argumentExpression === shown) return !this.checker.getIndexInfosOfType(this.typeAt(access.expression)).some(({ keyType }) => this.checker.isTypeAssignableTo(widened, keyType))
+			const expected = this.checker.getContextualType(shown)
+			return expected !== undefined && !this.checker.isTypeAssignableTo(widened, expected)
+		})
+		return needsLiteral ? type : widened
 	}
 
 	/** `user.value`, `user.value.address`, `user.value.address.city`: a value and the members read from it. */
