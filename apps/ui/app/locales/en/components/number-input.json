@@ -46,6 +46,6 @@
 			"title": "Accessibility and keyboard",
 			"text": "The field is a native <code>spinbutton</code>: <code>↑</code> and <code>↓</code> change the value by <code>step</code> and the screen reader announces the number. The buttons are named “Decrease” and “Increase” (<code>numberInput.decrease</code> and <code>numberInput.increase</code> in <code>ui.messages</code>, or <code>decreaseLabel</code> and <code>increaseLabel</code>) and point at the field with <code>aria-controls</code>, but they are out of the tab order: they would duplicate the arrow keys. Pressing them with a precise pointer keeps the focus in the field; on a touch screen the keyboard does not open. Before the script loads the buttons wait invisible and the field works as the native one."
 		},
-		"types": "The type <code>UINumberInputProps</code> is exported from <code>@meekojs/ui/runtime</code> and the recipe <code>numberInputTheme</code>, from <code>@meekojs/ui/theme</code>. Its <code>class</code>, its slots and its size per application are in <code>ui.defaults.numberInput</code>."
+		"types": "The type <code>UINumberInputProps</code> is exported from <code>@meekojs/ui/runtime</code>. Its <code>class</code>, its parts and its size per application are in <code>ui.defaults.numberInput</code>."
 	}
 }

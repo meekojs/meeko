@@ -39,7 +39,7 @@
 		"aside": {
 			"title": "Columna lateral",
 			"text": "Desde el punto de ruptura <code>desktop</code> el <code>aside</code> va en una columna de <code>--ui-page-aside-width</code>, la de <docs>LayoutDocs</docs>, junto a la de lectura: se queda bajo la cabecera y se desplaza por sí sola si no cabe, y el conjunto queda centrado. <code>asideSide</code> la pone al <code>end</code> (por defecto) o al <code>start</code>; el orden del documento no cambia, así que el teclado y un lector de pantalla leen el lateral después del cuerpo. Sin el snippet <code>aside</code> no hay elemento <code>aside</code> ni columna. Una cabecera que no es <code>sticky</code> no mueve la columna: sigue pegada a la altura de la cabecera.",
-			"narrow": "Por debajo de <code>desktop</code> el lateral se oculta (<code>max-desktop:hidden</code>): una columna de 13,5rem no cabe junto al texto en un móvil. Para enseñar ahí el índice, pon un <code>UITableOfContents</code> con <code>layout=\"collapsible\"</code> dentro de la página, que sólo se ve bajo <code>desktop</code>, y deja el del <code>aside</code> para las pantallas anchas."
+			"narrow": "Por debajo de <code>desktop</code> el lateral se oculta: una columna de 13,5rem no cabe junto al texto en un móvil. Para enseñar ahí el índice, pon un <code>UITableOfContents</code> con <code>layout=\"collapsible\"</code> dentro de la página, que sólo se ve bajo <code>desktop</code>, y deja el del <code>aside</code> para las pantallas anchas."
 		},
 		"width": {
 			"title": "Ancho",

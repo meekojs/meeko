@@ -4,20 +4,20 @@
 		"en": "The `autocomplete` attribute of the control (`email`, `name`, `tel`, `new-password`…), for browser autofill and WCAG criterion 1.3.5. With `input`, `textarea` and `number`; without it, the control writes none."
 	},
 	"label": {
-		"es": "Etiqueta visible.",
-		"en": "Visible label."
+		"es": "Texto de la etiqueta del control.",
+		"en": "Text of the label of the control."
 	},
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
 		"en": "Additional classes of the root element; the same as `ui.base`."
 	},
 	"required": {
-		"es": "Indicación visual de obligatoriedad.",
-		"en": "Visual mark of a required field."
+		"es": "Pinta el asterisco de obligatorio en la etiqueta; no valida ni marca el control.",
+		"en": "Paints the asterisk of a required field in the label; it neither validates nor marks the control."
 	},
 	"description": {
-		"es": "Descripción del campo.",
-		"en": "Description of the field."
+		"es": "Explicación debajo del control; mientras hay un error, no se muestra.",
+		"en": "Explanation under the control; it is not shown while there is an error."
 	},
 	"error": {
 		"es": "Mensaje de validación; gana al de `field`.",
@@ -28,8 +28,8 @@
 		"en": "Extra help, kept when an error is shown."
 	},
 	"counter": {
-		"es": "Contador presentado por la aplicación.",
-		"en": "Counter presented by the application."
+		"es": "Contador que calcula la aplicación, como `10/200`, junto a `hint`.",
+		"en": "Counter that the application computes, such as `10/200`, next to `hint`."
 	},
 	"field": {
 		"es": "El campo de `useForm` (`form.field('x')`): da el `id`, el `name`, el valor y el error.",

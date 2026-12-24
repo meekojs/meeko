@@ -16,8 +16,8 @@
 		"en": "Accessible name of the button that goes back to the list; by default, `splitView.back` of the messages."
 	},
 	"embedded": {
-		"es": "Llena a su padre (`h-full`) en vez de la ventana, con la zona de mensajes como `<section>` y sin enlace para saltar; `false` por defecto.",
-		"en": "Fills its parent (`h-full`) instead of the window, with the messages zone as a `<section>` and no skip link; `false` by default."
+		"es": "Llena la altura de su padre en vez de la de la ventana, con la zona de mensajes como `<section>` y sin enlace para saltar; `false` por defecto.",
+		"en": "Fills the height of its parent instead of that of the window, with the messages zone as a `<section>` and no skip link; `false` by default."
 	},
 	"width": {
 		"es": "Ancho de lectura de los mensajes y de la caja de envío, el de `<UIContainer>`; `\"md\"` por defecto.",

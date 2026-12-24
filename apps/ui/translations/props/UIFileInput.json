@@ -16,8 +16,8 @@
 		"en": "Text of the zone; by default, the message `fileInput.chooseOne` or `fileInput.chooseMany`. With `compact` only screen readers hear it."
 	},
 	"compact": {
-		"es": "Forma compacta: un cuadrado con sólo el icono, para una rejilla de miniaturas; `label` sigue siendo su nombre accesible.",
-		"en": "Compact form: a square with only the icon, for a grid of thumbnails; `label` is still its accessible name."
+		"es": "Forma compacta: un cuadrado con sólo el icono, para una rejilla de miniaturas; `label` sigue siendo su nombre accesible; `false` por defecto.",
+		"en": "Compact form: a square with only the icon, for a grid of thumbnails; `label` is still its accessible name; `false` by default."
 	},
 	"description": {
 		"es": "Segunda línea de la zona, en texto atenuado (formatos, tamaño máximo); no se muestra con `compact`.",

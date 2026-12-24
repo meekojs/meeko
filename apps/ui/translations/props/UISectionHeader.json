@@ -1,6 +1,6 @@
 {
 	"title": {
-		"es": "Texto del encabezado. El snippet `title` lo sustituye; da siempre uno de los dos.",
+		"es": "Texto del encabezado. El snippet `title` lo sustituye; pasa siempre uno de los dos.",
 		"en": "Text of the heading. The `title` snippet replaces it; always give one of the two."
 	},
 	"eyebrow": {

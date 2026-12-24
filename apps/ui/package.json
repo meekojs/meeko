@@ -34,6 +34,7 @@
 		"@meekojs/eslint-plugin": "catalog:",
 		"@milkdown/crepe": "catalog:",
 		"@milkdown/kit": "catalog:",
+		"@tailwindcss/vite": "catalog:",
 		"@types/node": "catalog:",
 		"eslint": "catalog:",
 		"jiti": "catalog:",

@@ -25,7 +25,7 @@
 		},
 		"theme": {
 			"title": "Personalización",
-			"intro": "<code>class</code> y <code>ui</code> llegan al <code>UIField</code> que lo envuelve, con sus slots. Disponible desde <code>2.0</code>."
+			"intro": "<code>class</code> y <code>ui</code> llegan al <code>UIField</code> que lo envuelve, con sus partes. Disponible desde <code>2.0</code>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

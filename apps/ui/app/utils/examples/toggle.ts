@@ -7,7 +7,7 @@ export const toggleExamples = {
 
 <template>
   <UIToggle model:pressed="bold">Negrita</UIToggle>
-  <UIToggle variant="outline" iconOnly ariaLabel="Favorito" model:pressed="starred">
+  <UIToggle variant="outline" iconOnly label="Favorito" model:pressed="starred">
     <UIIcon name="lucide:star" />
   </UIToggle>
   <p role="status">Negrita: {bold.value ? 'sí' : 'no'}</p>
@@ -20,7 +20,7 @@ export const toggleExamples = {
 <UIToggle variant="outline" size="sm" model:pressed="bold">Pequeño</UIToggle>
 <UIToggle variant="outline" color="danger" model:pressed="liked"><UIIcon name="lucide:heart" /> Me gusta</UIToggle>
 <UIToggle variant="outline" size="lg" disabled>Deshabilitado</UIToggle>`,
-	iconOnly: `<UIToggle iconOnly ariaLabel="Cursiva" model:pressed="italic" on:change="save">
+	iconOnly: `<UIToggle iconOnly label="Cursiva" model:pressed="italic" on:change="save">
   <UIIcon name="lucide:italic" />
 </UIToggle>`,
 }
@@ -34,7 +34,7 @@ export const toggleEnglishExamples = {
 
 <template>
   <UIToggle model:pressed="bold">Bold</UIToggle>
-  <UIToggle variant="outline" iconOnly ariaLabel="Favorite" model:pressed="starred">
+  <UIToggle variant="outline" iconOnly label="Favorite" model:pressed="starred">
     <UIIcon name="lucide:star" />
   </UIToggle>
   <p role="status">Bold: {bold.value ? 'yes' : 'no'}</p>
@@ -47,7 +47,7 @@ export const toggleEnglishExamples = {
 <UIToggle variant="outline" size="sm" model:pressed="bold">Small</UIToggle>
 <UIToggle variant="outline" color="danger" model:pressed="liked"><UIIcon name="lucide:heart" /> Like</UIToggle>
 <UIToggle variant="outline" size="lg" disabled>Disabled</UIToggle>`,
-	iconOnly: `<UIToggle iconOnly ariaLabel="Italic" model:pressed="italic" on:change="save">
+	iconOnly: `<UIToggle iconOnly label="Italic" model:pressed="italic" on:change="save">
   <UIIcon name="lucide:italic" />
 </UIToggle>`,
 }

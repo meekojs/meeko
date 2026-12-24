@@ -1,23 +1,23 @@
 {
 	"autoGrow": {
-		"es": "Hace que el área crezca con su texto, sin barra de desplazamiento, y que no pueda alargarse a mano. Usa `field-sizing: content` donde el navegador lo conoce y, donde no, mide el texto con script; `rows` y `min-h-*` siguen dando el alto mínimo y `max-h-*` el máximo, a partir del cual se desplaza; `false` por defecto.",
-		"en": "Makes the area grow with its text, without a scrollbar, and keeps it from being resized by hand. It uses `field-sizing: content` where the browser supports it and, where it does not, measures the text with a script; `rows` and `min-h-*` still set the minimum height and `max-h-*` the maximum, past which it scrolls; `false` by default."
+		"es": "Hace que el área crezca con su texto, sin barra de desplazamiento, y que no pueda alargarse a mano. Usa `field-sizing: content` donde el navegador lo conoce y, donde no, mide el texto con script; `rows` y `min-height` siguen dando el alto mínimo y `maxRows` o `max-height` el máximo, a partir del cual se desplaza; `false` por defecto.",
+		"en": "Makes the area grow with its text, without a scrollbar, and keeps it from being resized by hand. It uses `field-sizing: content` where the browser supports it and, where it does not, measures the text with a script; `rows` and `min-height` still set the minimum height and `maxRows` or `max-height` the maximum, past which it scrolls; `false` by default."
 	},
 	"invalid": {
-		"es": "Estado de validación.",
-		"en": "Validation state."
+		"es": "Estado de validación: pone `aria-invalid=\"true\"`.",
+		"en": "Validation state: sets `aria-invalid=\"true\"`."
 	},
 	"describedBy": {
-		"es": "Identificadores de ayuda.",
-		"en": "Help identifiers."
+		"es": "Identificadores de los mensajes de ayuda o de error: el `aria-describedby` del área; gana al atributo y al de `field`.",
+		"en": "Identifiers of the help or error messages: the `aria-describedby` of the area; it wins over the attribute and that of `field`."
 	},
 	"field": {
 		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",
 		"en": "The `useForm` field (`form.field('x')`): its signal replaces the model, and it gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not arrive through props."
 	},
 	"class": {
-		"es": "Clases adicionales.",
-		"en": "Additional classes."
+		"es": "Clases adicionales del `<textarea>`.",
+		"en": "Additional classes of the `<textarea>`."
 	},
 	"atributos": {
 		"es": "Los demás atributos, como `lang` o `dir`, llegan a la raíz.",
@@ -40,7 +40,7 @@
 		"en": "Radius of the outline, from `none` to `full`; `\"md\"` by default."
 	},
 	"maxRows": {
-		"es": "Con `autoGrow`, las líneas a las que deja de crecer; a partir de ahí se desplaza. Un entero de al menos uno; sin él, el alto sólo lo limita un `max-h-*`.",
-		"en": "With `autoGrow`, the lines at which it stops growing; from there on it scrolls. An integer of at least one; without it, only a `max-h-*` limits the height."
+		"es": "Con `autoGrow`, las líneas a las que deja de crecer; a partir de ahí se desplaza. Un entero de al menos uno; sin él, el alto sólo lo limita un `max-height`.",
+		"en": "With `autoGrow`, the lines at which it stops growing; from there on it scrolls. An integer of at least one; without it, only a `max-height` limits the height."
 	}
 }

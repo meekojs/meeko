@@ -5,7 +5,7 @@ import type { UIComponentMembers } from './ui-package'
 import type { UIPropRow } from './ui-props'
 
 import { repositoryRoot } from './repository'
-import { documentedComponents, readUICatalogPieces, uiComponentNames } from './ui-package'
+import { readUIApi, uiComponentNames } from './ui-package'
 import { readUIPropTranslations, uiMemberSignature, uiPropTables } from './ui-props'
 
 /*
@@ -119,7 +119,7 @@ export function uiCatalogProblems(components: readonly string[], metadata: Reado
 			.map(([name, entry]) => `${name}: unknown group "${entry.group}" (use ${[...groups].join(', ')})`),
 		...Object.entries(metadata)
 			.filter(([name, entry]) => known.has(name) && !entry.summary.trim())
-			.map(([name]) => `${name}: the summary in the catalog.json of @meekojs/ui is empty`),
+			.map(([name]) => `${name}: the summary in the api.json of @meekojs/ui is empty`),
 	]
 }
 
@@ -165,7 +165,7 @@ export function uiCatalogMarkdown(components: readonly string[], apis: Readonly<
 		'',
 		`**Check this catalog before writing a custom component or adding an external UI dependency.** ${components.length} components, auto-registered with the \`UI\` prefix (no imports); the ones of a separate module, such as \`@meekojs/ui/editor\`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.`,
 		'',
-		'Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `prop: {a, b?, …}[]` an array of objects with those keys (`?` optional, `…` more), `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per slot), which are not listed; form controls take `bind:field="form.field(\'x\')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, recipes `<name>Theme` in `@meekojs/ui/theme`, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).',
+		'Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `prop: {a, b?, …}[]` an array of objects with those keys (`?` optional, `…` more), `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per part), which are not listed; form controls take `bind:field="form.field(\'x\')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, the class of each part (`ui-card__header`) and its CSS variables in the `api.json` of the package, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).',
 		'',
 		...sections.flat(),
 	]
@@ -180,10 +180,10 @@ const isNoted = (major: number, minor: number): boolean => major > firstNotedVer
 /** The metadata of the catalog: the group of ui-catalog.json with the summary and the version that the package publishes. */
 export function readUICatalogMetadata(): Record<string, UICatalogMetadata> {
 	const groups = JSON.parse(readFileSync(join(repositoryRoot(), uiCatalogGroupsPath), 'utf8')) as Record<string, UICatalogGroupId>
-	const pieces = readUICatalogPieces()
+	const api = readUIApi()
 	return Object.fromEntries(
 		Object.entries(groups).map(([name, group]) => {
-			const { summary = '', since = '' } = pieces[name] ?? {}
+			const { summary = '', since = '' } = api[name] ?? {}
 			const [major = 0, minor = 0] = since.split('.').map(Number)
 			return [name, { group, summary, ...(isNoted(major, minor) ? { since: `${major}.${minor}` } : {}) }]
 		}),
@@ -194,10 +194,7 @@ export function readUICatalogMetadata(): Record<string, UICatalogMetadata> {
 export function generateUICatalog(): string {
 	const names = uiComponentNames()
 	const metadata = readUICatalogMetadata()
-	// Before the slow part: a component without a group is known from the names alone.
-	assertUICatalogMetadata(names, metadata)
-	const documented = documentedComponents()
-	const { tables, members, required, shapes } = uiPropTables(documented, readUIPropTranslations())
-	const apis = Object.fromEntries(documented.map((name) => [name, uiComponentApi(tables.en[name] ?? [], required[name] ?? [], members[name], shapes[name])]))
+	const { tables, members, required, shapes } = uiPropTables(names, readUIPropTranslations())
+	const apis = Object.fromEntries(names.map((name) => [name, uiComponentApi(tables.en[name] ?? [], required[name] ?? [], members[name], shapes[name])]))
 	return uiCatalogMarkdown(names, apis, metadata)
 }

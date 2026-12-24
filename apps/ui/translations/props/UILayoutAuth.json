@@ -1,7 +1,7 @@
 {
 	"layout": {
-		"es": "Disposición: `centered` (el formulario en la ventana) o `split` (dos mitades desde `desktop`, con el snippet `aside`); `\"centered\"` por defecto.",
-		"en": "Layout: `centered` (the form in the window) or `split` (two halves from `desktop`, with the `aside` snippet); `\"centered\"` by default."
+		"es": "Disposición: `centered` (el formulario en la ventana) o `split` (dos mitades desde 75rem, con el snippet `aside`); `\"centered\"` por defecto.",
+		"en": "Layout: `centered` (the form in the window) or `split` (two halves from 75rem, with the `aside` snippet); `\"centered\"` by default."
 	},
 	"asideSide": {
 		"es": "Lado del panel `aside` con `layout=\"split\"`: `start` o `end`; `\"end\"` por defecto. Sólo cambia las columnas, no el orden del documento.",

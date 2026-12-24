@@ -1,27 +1,27 @@
 {
 	"items": {
-		"es": "Idiomas.",
-		"en": "Languages."
+		"es": "Los idiomas, cada uno con su `code`, su `label` y el destino de esta página; `current` marca el actual.",
+		"en": "The languages, each one with its `code`, its `label` and the destination of this page; `current` marks the current one."
 	},
 	"suggested": {
 		"es": "Código del idioma que se ofrece; por defecto, el primero que no es el actual.",
 		"en": "Code of the language on offer; by default, the first one that is not the current one."
 	},
 	"label": {
-		"es": "`aria-label` del aviso.",
-		"en": "`aria-label` of the notice."
+		"es": "Nombre accesible del aviso; por defecto, el texto del idioma ofrecido en los mensajes de UI.",
+		"en": "Accessible name of the notice; by default, the text of the offered language in the UI messages."
 	},
 	"message": {
-		"es": "Texto del aviso.",
-		"en": "Text of the notice."
+		"es": "La frase del aviso, en el idioma ofrecido; por defecto, la de los mensajes de UI.",
+		"en": "The sentence of the notice, in the offered language; by default, the one of the UI messages."
 	},
 	"goLabel": {
-		"es": "Texto del enlace.",
-		"en": "Text of the link."
+		"es": "Texto del enlace que lleva a la página en el idioma ofrecido; por defecto, el de los mensajes de UI.",
+		"en": "Text of the link to the page in the offered language; by default, the one of the UI messages."
 	},
 	"stayLabel": {
-		"es": "Texto del botón para quedarse.",
-		"en": "Text of the button to stay."
+		"es": "Texto del botón para seguir en el idioma actual; por defecto, el de los mensajes de UI.",
+		"en": "Text of the button to stay in the current language; by default, the one of the UI messages."
 	},
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",

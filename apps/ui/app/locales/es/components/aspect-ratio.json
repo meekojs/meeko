@@ -9,7 +9,7 @@
 		},
 		"ratio": {
 			"title": "Proporción y radio",
-			"intro": "<code>ratio</code> es un número (<code>1.5</code>) o una fracción (<code>\"16/9\"</code>, el valor por defecto). <code>radius</code>, de <code>none</code> (por defecto) a <code>full</code>, redondea las esquinas de la caja y recorta el contenido a ellas. El ancho es el de su contenedor: limítalo con una clase (<code>max-w-md</code>, <code>w-40</code>…). Es la receta <code>aspectRatioTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a su slot <code>base</code>."
+			"intro": "<code>ratio</code> es un número (<code>1.5</code>) o una fracción (<code>\"16/9\"</code>, el valor por defecto). <code>radius</code>, de <code>none</code> (por defecto) a <code>full</code>, redondea las esquinas de la caja y recorta el contenido a ellas. El ancho es el de su contenedor: limítalo con una clase (<code>max-w-md</code>, <code>w-40</code>…). <code>ui</code> añade clases a su parte <code>base</code>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

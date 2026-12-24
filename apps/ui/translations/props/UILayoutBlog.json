@@ -12,8 +12,8 @@
 		"en": "Minimum side margin, the one of `<UIContainer>`; `\"md\"` by default."
 	},
 	"asideSide": {
-		"es": "Lado de la columna lateral (snippet `aside`): `start` o `end`; `\"end\"` por defecto. Por debajo del punto de ruptura `desktop` se oculta.",
-		"en": "Side of the side column (`aside` snippet): `start` or `end`; `\"end\"` by default. Below the `desktop` breakpoint it is hidden."
+		"es": "Lado de la columna lateral (snippet `aside`): `start` o `end`; `\"end\"` por defecto. Por debajo de 75rem se oculta.",
+		"en": "Side of the side column (`aside` snippet): `start` or `end`; `\"end\"` by default. Below 75rem it is hidden."
 	},
 	"mainId": {
 		"es": "`id` de la `<UIPage>` de cada página, destino del enlace para saltar; `\"contenido\"` por defecto.",
@@ -28,7 +28,7 @@
 		"en": "Additional classes of the root element; the same as `ui.base`."
 	},
 	"asideLabel": {
-		"es": "Texto del resumen de un plegable con el snippet `aside` que aparece sobre la columna de lectura por debajo de `desktop`, donde la columna lateral se oculta (por ejemplo «En esta página»). Sin él, el `aside` se oculta sin más. El snippet se pinta dos veces (columna y plegable), solo uno visible.",
-		"en": "Summary text of a disclosure with the `aside` snippet, shown above the reading column below `desktop`, where the side column is hidden (for example “On this page”). Without it, the `aside` is just hidden. The snippet is rendered twice (column and disclosure), and only one is visible."
+		"es": "Texto del plegable que, por debajo de 75rem, ofrece el snippet `aside` sobre la columna de lectura (por ejemplo, «En esta página»). Sin él, el `aside` se oculta sin más. El snippet se pinta dos veces (columna y plegable) y sólo se ve una.",
+		"en": "Text of the disclosure that, below 75rem, offers the `aside` snippet above the reading column (for example, “On this page”). Without it, the `aside` is just hidden. The snippet is rendered twice (column and disclosure), and only one is visible."
 	}
 }

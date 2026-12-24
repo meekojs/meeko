@@ -1,7 +1,7 @@
 {
 	"form": {
-		"es": "El formulario de `useForm`.",
-		"en": "The `useForm` form."
+		"es": "El formulario de `useForm` del que salen los mensajes y los `id` de los controles.",
+		"en": "The `useForm` form that the messages and the `id` of the controls come from."
 	},
 	"title": {
 		"es": "Título del aviso cuando hay campos por revisar; por defecto, el mensaje `formErrors.title`.",

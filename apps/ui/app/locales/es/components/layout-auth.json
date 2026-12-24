@@ -27,7 +27,7 @@
 		},
 		"card": {
 			"title": "Tarjeta",
-			"text": "Con <code>variant=\"card\"</code> la marca, el encabezado y el formulario van juntos sobre la superficie de una <card>Card</card> (su receta, <code>cardTheme</code>, elevada sobre la página) y la página toma la superficie tenue de <section>Section</section> <code>variant=\"muted\"</code>. El <code>footer</code> queda fuera de la tarjeta, debajo. Las clases son las de la card con relleno <code>lg</code>, así que el aspecto sigue a la tarjeta; el slot <code>panel</code> de <code>ui</code> llega a ella."
+			"text": "Con <code>variant=\"card\"</code> la marca, el encabezado y el formulario van juntos sobre la superficie de una <card>Card</card> elevada sobre la página, que toma la superficie tenue de <section>Section</section> <code>variant=\"muted\"</code>. El <code>footer</code> queda fuera de la tarjeta, debajo. Las clases son las de la card con relleno <code>lg</code>, así que el aspecto sigue a la tarjeta; la parte <code>panel</code> de <code>ui</code> llega a ella."
 		},
 		"split": {
 			"title": "Dividido",

@@ -4,8 +4,8 @@
 		"en": "With `true`, the model is an array and each option toggles."
 	},
 	"searchable": {
-		"es": "Convierte el disparador en un campo de texto que filtra las opciones.",
-		"en": "Turns the trigger into a text field that filters the options."
+		"es": "Convierte el disparador en un campo de texto que filtra las opciones; `false` por defecto.",
+		"en": "Turns the trigger into a text field that filters the options; `false` by default."
 	},
 	"filter": {
 		"es": "Búsqueda propia, síncrona o asíncrona; por defecto, la etiqueta contiene el texto, sin distinguir acentos ni mayúsculas.",

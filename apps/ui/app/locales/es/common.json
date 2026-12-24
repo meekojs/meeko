@@ -24,6 +24,16 @@
 	"componentPage": {
 		"api": "API",
 		"apiCaption": "Propiedades de {name}",
+		"styles": {
+			"title": "Clases y variables",
+			"intro": "Tu CSS sin capa gana a estas clases. Las variables se declaran en el componente o en cualquier elemento que lo contenga.",
+			"partsCaption": "Partes de {name}",
+			"part": "Parte de ui",
+			"class": "Clase",
+			"variablesCaption": "Variables CSS de {name}",
+			"variable": "Variable",
+			"default": "Por defecto"
+		},
 		"related": "Relacionados"
 	}
 }

@@ -9,7 +9,7 @@
 		},
 		"appearance": {
 			"title": "Tamaño, color y forma",
-			"intro": "<code>size</code> es <code>sm</code>, <code>md</code> o <code>lg</code> y sale de los tokens <code>--ui-avatar-size-*</code>. <code>variant</code> (<code>soft</code>, <code>solid</code>, <code>surface</code> u <code>outline</code>) y <code>color</code> (<code>primary</code> por defecto, o <code>auto</code>, el acento de la superficie en la que está) pintan el fondo y el texto, y <code>radius</code>, de <code>none</code> a <code>full</code>, las esquinas: un círculo por defecto. Es la receta <code>avatarTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a sus slots <code>base</code>, <code>image</code> y <code>glyph</code>."
+			"intro": "<code>size</code> es <code>sm</code>, <code>md</code> o <code>lg</code> y sale de los tokens <code>--ui-avatar-size-*</code>. <code>variant</code> (<code>soft</code>, <code>solid</code>, <code>surface</code> u <code>outline</code>) y <code>color</code> (<code>primary</code> por defecto, o <code>auto</code>, el acento de la superficie en la que está) pintan el fondo y el texto, y <code>radius</code>, de <code>none</code> a <code>full</code>, las esquinas: un círculo por defecto. <code>ui</code> añade clases a sus partes <code>base</code>, <code>image</code> y <code>glyph</code>."
 		},
 		"accessibility": {
 			"title": "Accesibilidad",

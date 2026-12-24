@@ -194,7 +194,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	assert.equal(await page.getByLabel('Autor').count(), 0, 'the author is the user of the session (F5), not a field')
 
 	// The preview is dressed like the site: the prose of @meekojs/ui, on the tokens of the dashboard.
-	assert.equal(await preview.getAttribute('class'), 'dash-preview meeko-ui-prose')
+	assert.equal(await preview.getAttribute('class'), 'dash-preview ui-prose')
 	// Geist reaches the opaque origin of the iframe, under the font-src 'self' that it inherits.
 	const geist = await preview.evaluate(async (body) => {
 		const fonts = body.ownerDocument.fonts
@@ -655,7 +655,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		element.value = value
 		element.dispatchEvent(new Event('input', { bubbles: true }))
 	}, over)
-	await page.locator('span[class~="tone-danger"]').filter({ hasText: 'kB' }).waitFor()
+	await page.locator('span.ui-tone-danger').filter({ hasText: 'kB' }).waitFor()
 	assert.equal(await page.getByRole('button', { name: /^(Crear|Guardar) borrador$/ }).isDisabled(), true)
 
 	// Expected in the console: the refused publication of the reference page (422) and the failed save (409).

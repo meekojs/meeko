@@ -245,7 +245,7 @@
 									bind:href="localePath('/agent/' + row.id)"
 								>
 									{format.date(row.startedAt)}
-									<span class="meeko-ui-sr-only">#{row.id}</span>
+									<span class="ui-sr-only">#{row.id}</span>
 								</a>
 								<code>#{row.id}</code>
 							</span>

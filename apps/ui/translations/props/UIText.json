@@ -32,7 +32,7 @@
 		"en": "Cuts the text on one line with an ellipsis. It needs a block element or one with a width, such as a `<p>`."
 	},
 	"class": {
-		"es": "Clases adicionales, fusionadas con Tailwind Merge: ganan a las de la receta.",
-		"en": "Additional classes, merged with Tailwind Merge: they win over those of the recipe."
+		"es": "Clases adicionales del elemento.",
+		"en": "Additional classes of the element."
 	}
 }

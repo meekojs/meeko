@@ -56,7 +56,7 @@
 		},
 		"classes": {
 			"title": "Classes",
-			"text": "<code>ui.base</code> adds classes to the content and <code>ui.trigger</code>, to the button that Meeko paints. <code>triggerClass</code> still works, but it is deprecated: it is added to <code>ui.trigger</code> and warns in development."
+			"text": "<code>ui.base</code> adds classes to the content and <code>ui.trigger</code>, to the button that Meeko paints."
 		}
 	}
 }

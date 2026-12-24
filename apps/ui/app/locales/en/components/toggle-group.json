@@ -16,7 +16,7 @@
 		},
 		"appearance": {
 			"title": "Look, size and orientation",
-			"text": "Each item is painted with the recipe of <code>UIToggle</code>: <code>variant</code> (<code>outline</code> by default), <code>color</code>, <code>size</code> and <code>radius</code>. The items are joined, with one border between two and the radius only at the ends. With <code>orientation=\"vertical\"</code> they stack and the arrows are up and down.",
+			"text": "Each item is painted as <code>UIToggle</code>: <code>variant</code> (<code>outline</code> by default), <code>color</code>, <code>size</code> and <code>radius</code>. The items are joined, with one border between two and the radius only at the ends. With <code>orientation=\"vertical\"</code> they stack and the arrows are up and down.",
 			"tone": "Tone",
 			"disabled": "Disabled"
 		},

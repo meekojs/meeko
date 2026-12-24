@@ -12,8 +12,8 @@
 		"en": "Where it starts: `end` (the default), at the last message, with a `column-reverse` box that does it without JavaScript; or `start`, at the first one."
 	},
 	"maxHeight": {
-		"es": "Alto máximo de la escala de tokens de `UIScrollArea`: `sm`, `md`, `lg`, `xl` o `none`, que llena a su contenedor (`h-full`: necesita que éste tenga alto) o toma el de una clase; `\"none\"` por defecto.",
-		"en": "Maximum height from the scale of tokens of `UIScrollArea`: `sm`, `md`, `lg`, `xl` or `none`, which fills its container (`h-full`: the container needs a height) or takes the one of a class; `\"none\"` by default."
+		"es": "Alto máximo de la escala de `UIScrollArea`: `sm`, `md`, `lg`, `xl` o `none`, que ocupa todo el alto de su contenedor (éste necesita tenerlo) o el de una clase; `\"none\"` por defecto.",
+		"en": "Maximum height from the scale of `UIScrollArea`: `sm`, `md`, `lg`, `xl` or `none`, which takes the whole height of its container (which needs to have one) or the one of a class; `\"none\"` by default."
 	},
 	"label": {
 		"es": "Nombre accesible del registro (`aria-label`); por defecto, el mensaje `messageScroller.label`.",

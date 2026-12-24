@@ -28,8 +28,8 @@
 		"en": "First date allowed (`YYYY-MM-DD`): an earlier one is invalid and says so."
 	},
 	"max": {
-		"es": "Última fecha admitida (`YYYY-MM-DD`).",
-		"en": "Last date allowed (`YYYY-MM-DD`)."
+		"es": "Última fecha admitida (`YYYY-MM-DD`): una posterior es inválida y lo dice.",
+		"en": "Last date allowed (`YYYY-MM-DD`): a later one is invalid and says so."
 	},
 	"label": {
 		"es": "Nombre accesible del grupo, si no hay etiqueta visible; por defecto, la de `UIField` o el mensaje `dateField.label`.",

@@ -10,7 +10,7 @@ export const proseExamples = {
 </UIProse>
 
 <!-- En cualquier otro elemento, con la clase pública -->
-<div class="meeko-ui-prose">...</div>`,
+<div class="ui-prose">...</div>`,
 }
 
 /** Los mismos ejemplos, en inglés. */
@@ -25,5 +25,5 @@ export const proseEnglishExamples = {
 </UIProse>
 
 <!-- On any other element, with the public class -->
-<div class="meeko-ui-prose">...</div>`,
+<div class="ui-prose">...</div>`,
 }

@@ -80,7 +80,7 @@ function interfaceText() {
 	const page = globalThis.document.body.cloneNode(true) as HTMLElement
 	// The navigation tree, the entries of both views of the index and the titles of the pager.
 	const documentation = '.docs-navigation nav, div:has(> main) ~ aside nav ul, details[data-pagefind-ignore] nav ul, nav:has(> a[rel="prev"], > a[rel="next"]) > a > span'
-	for (const element of page.querySelectorAll(`pre, code, script, style, main article, ${documentation}, .start .meeko-ui-prose, .docs-index ul`)) element.remove()
+	for (const element of page.querySelectorAll(`pre, code, script, style, main article, ${documentation}, .start .ui-prose, .docs-index ul`)) element.remove()
 	const names = [...page.querySelectorAll('[aria-label], [title], [placeholder], [alt]')].flatMap((element) => ['aria-label', 'title', 'placeholder', 'alt'].map((name) => element.getAttribute(name) ?? ''))
 	return [page.textContent ?? '', ...names].join('\n')
 }

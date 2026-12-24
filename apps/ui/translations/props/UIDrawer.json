@@ -12,12 +12,12 @@
 		"en": "Side it enters from; `\"start\"` by default."
 	},
 	"triggerLabel": {
-		"es": "Texto del botón que abre el panel.",
-		"en": "Text of the button that opens the panel."
+		"es": "Texto del botón que abre el panel. Sin él ni el snippet `trigger`, no hay botón.",
+		"en": "Text of the button that opens the panel. Without it or the `trigger` snippet, there is no button."
 	},
 	"closeLabel": {
-		"es": "`aria-label` del botón de cierre.",
-		"en": "`aria-label` of the close button."
+		"es": "Nombre accesible del botón de cierre; por defecto, `drawer.close` de `ui.messages`.",
+		"en": "Accessible name of the close button; by default, `drawer.close` of `ui.messages`."
 	},
 	"closedBy": {
 		"es": "Cómo se cierra el panel; `\"any\"` por defecto.",

@@ -1,7 +1,7 @@
 {
 	"label": {
-		"es": "Nombre visible del rango.",
-		"en": "Visible name of the range."
+		"es": "Nombre del control, visible sobre la pista.",
+		"en": "Name of the control, visible above the track."
 	},
 	"field": {
 		"es": "El campo de `useForm` (`form.field('x')`): su señal sustituye al modelo, y da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props.",

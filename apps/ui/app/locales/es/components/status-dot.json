@@ -12,7 +12,7 @@
 		},
 		"appearance": {
 			"title": "Color y tamaño",
-			"intro": "<code>color</code> es <code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code> (por defecto), <code>info</code>, <code>warning</code>, <code>danger</code> o <code>auto</code>, el acento de la superficie en la que está; el punto se rellena con el paso 9 de su tono. <code>size</code> es <code>sm</code> (0,375 rem), <code>md</code> o <code>lg</code>. Es la receta <code>statusDotTheme</code> de <code>@meekojs/ui/theme</code>, y <code>ui</code> añade clases a sus slots <code>base</code> y <code>ping</code>."
+			"intro": "<code>color</code> es <code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code> (por defecto), <code>info</code>, <code>warning</code>, <code>danger</code> o <code>auto</code>, el acento de la superficie en la que está; el punto se rellena con el paso 9 de su tono. <code>size</code> es <code>sm</code> (0,375 rem), <code>md</code> o <code>lg</code>. <code>ui</code> añade clases a sus partes <code>base</code> y <code>ping</code>."
 		},
 		"effects": {
 			"title": "Halo y anillo",

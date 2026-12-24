@@ -1,11 +1,11 @@
 {
 	"title": {
-		"es": "Nombre accesible del diálogo.",
-		"en": "Accessible name of the dialog."
+		"es": "Título visible y nombre accesible del diálogo.",
+		"en": "Visible title and accessible name of the dialog."
 	},
 	"description": {
-		"es": "Descripción asociada mediante `aria-describedby`.",
-		"en": "Description associated through `aria-describedby`."
+		"es": "Texto visible bajo el título, asociado mediante `aria-describedby`.",
+		"en": "Visible text under the title, associated through `aria-describedby`."
 	},
 	"size": {
 		"es": "Ancho máximo del diálogo; `md` por defecto.",

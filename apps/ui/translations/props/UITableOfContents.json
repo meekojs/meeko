@@ -1,7 +1,7 @@
 {
 	"entries": {
-		"es": "Entradas, en el orden de la página.",
-		"en": "Entries, in the order of the page."
+		"es": "Las entradas, en el orden de la página: el `id` de cada encabezado, su `text` y su `level`.",
+		"en": "The entries, in the order of the page: the `id` of each heading, its `text` and its `level`."
 	},
 	"active": {
 		"es": "`id` de la entrada activa, si la controla la aplicación; desactiva el seguimiento del scroll.",
@@ -12,8 +12,8 @@
 		"en": "View; `\"aside\"` by default."
 	},
 	"label": {
-		"es": "Título y `aria-label`.",
-		"en": "Title and `aria-label`."
+		"es": "Título visible del índice y nombre de su `<nav>`; por defecto, el de los mensajes de UI.",
+		"en": "Visible title of the index and name of its `<nav>`; by default, the one of the UI messages."
 	},
 	"class": {
 		"es": "Clases adicionales del elemento raíz: el `<nav>` (`ui.base`) o, en la vista `collapsible`, el `<details>` (`ui.collapsible`).",

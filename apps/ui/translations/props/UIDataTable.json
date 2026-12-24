@@ -28,8 +28,8 @@
 		"en": "Native or grid layout, as in `<UITable>`."
 	},
 	"emptyText": {
-		"es": "Texto sin filas; con un filtro activo, por defecto, el de «ningún resultado».",
-		"en": "Text without rows; with an active filter, by default, the one of \"no results\"."
+		"es": "Texto sin filas; sin él, el de tabla vacía, o el de «ningún resultado» con un filtro activo y sin `manual`.",
+		"en": "Text without rows; without it, the one of an empty table, or the one of “no results” with an active filter and without `manual`."
 	},
 	"surface": {
 		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`) para la tabla; véase `UITable`.",
@@ -76,8 +76,8 @@
 		"en": "A load is in progress (with `manual`): the table announces itself busy (`aria-busy`), carries `data-loading`, dims its rows without moving the layout, and the pagination ignores clicks. If there are also no rows, it does not say it is empty: it paints skeleton rows (or the `loading` snippet) and a `role=\"status\"` with the loading text, for screen readers only."
 	},
 	"rowLabel": {
-		"es": "El nombre de una fila: el de su casilla («Seleccionar Ana») y el de su botón con `on:rowClick` («Ver Ana», si lo escribes así); por defecto, el texto de su primera columna visible.",
-		"en": "The name of a row: the one of its checkbox (\"Select Ana\") and of its button with `on:rowClick` (\"Open Ana\", if you write it so); by default, the text of its first visible column."
+		"es": "El nombre de una fila: el de su casilla («Seleccionar Ana») y el de su botón con `on:rowClick`; por defecto, el texto de la columna con `rowHeader` o, sin ella, el de la primera visible.",
+		"en": "The name of a row: the one of its checkbox (“Select Ana”) and the one of its button with `on:rowClick`; by default, the text of the column with `rowHeader` or, without one, that of the first visible column."
 	},
 	"actionsLabel": {
 		"es": "Cabecera, sólo para lectores de pantalla, de la columna del snippet `actions`.",

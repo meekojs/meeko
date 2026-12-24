@@ -1,23 +1,23 @@
 {
 	"groups": {
-		"es": "Grupos de enlaces.",
-		"en": "Groups of links."
+		"es": "Los grupos, en orden: cada uno con sus `items` y, si quieres, `title`, `icon` y `open`.",
+		"en": "The groups, in order: each one with its `items` and, if you want, `title`, `icon` and `open`."
 	},
 	"current": {
 		"es": "Ruta actual, para marcar el enlace con `aria-current=\"page\"`.",
 		"en": "Current route, to mark the link with `aria-current=\"page\"`."
 	},
 	"label": {
-		"es": "`aria-label` de la navegación.",
-		"en": "`aria-label` of the navigation."
+		"es": "Nombre accesible de la navegación (`aria-label`); por defecto, el de los mensajes de UI.",
+		"en": "Accessible name of the navigation (`aria-label`); by default, the one of the UI messages."
 	},
 	"collapsible": {
 		"es": "Los grupos se pliegan; `true` por defecto.",
 		"en": "The groups fold; `true` by default."
 	},
 	"featuredLabel": {
-		"es": "Etiqueta de un enlace con `featured`.",
-		"en": "Label of a link with `featured`."
+		"es": "Texto de la etiqueta de un enlace con `featured`; por defecto, el de los mensajes de UI.",
+		"en": "Text of the label of a link with `featured`; by default, the one of the UI messages."
 	},
 	"emptyText": {
 		"es": "Mensaje sin grupos; el snippet `empty` lo sustituye.",

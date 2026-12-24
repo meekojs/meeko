@@ -24,7 +24,7 @@
 		},
 		"banner": {
 			"title": "Franja de página",
-			"text": "Con <code>layout=\"banner\"</code> el aviso es una franja de lado a lado, con sólo el borde inferior, y su contenido (icono, texto y cierre) queda alineado con el ancho de la página en un contenedor propio, el slot <code>container</code>. Sirve para los avisos fijos de un panel: entorno de pruebas, cuenta en pausa o un pago pendiente.",
+			"text": "Con <code>layout=\"banner\"</code> el aviso es una franja de lado a lado, con sólo el borde inferior, y su contenido (icono, texto y cierre) queda alineado con el ancho de la página en un contenedor propio, la parte <code>container</code>. Sirve para los avisos fijos de un panel: entorno de pruebas, cuenta en pausa o un pago pendiente.",
 			"bannerTitle": "Servidor de pruebas",
 			"bannerText": "Lo que cambies aquí no llega a producción."
 		}

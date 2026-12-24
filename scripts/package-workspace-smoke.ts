@@ -62,8 +62,8 @@ assert.match(formatted, /Save/);
 console.log('All public package entry points and Prettier work with the installed core tarball.');
 `
 
-// Meeko references a module's components by their real path, where Bun puts the module's own dependencies
-// (tailwind-variants): through the node_modules/@meekojs/ui link, TypeScript would look for them next to the consumer.
+// Meeko references a module's components by their real path, where Bun puts the module's own dependencies:
+// through the node_modules/@meekojs/ui link, TypeScript would look for them next to the consumer.
 const componentDeclarations = String.raw`import { readdir, realpath, writeFile } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 async function declarations(directory) {
@@ -97,6 +97,7 @@ const indexPage = String.raw`<script lang="ts">
 </script>
 <template>
   <UICard title="Installed card" variant="soft"><UIButton>Styled package</UIButton></UICard>
+  <p class="bg-ui-surface">Utility of the consumer</p>
   <UIIcon name="lucide:house" />
   <UIMarkdownEditor model="markdown" label="Installed editor" />
   <UILink href="/#packaged">Packaged link defaults</UILink>
@@ -116,12 +117,12 @@ const directory = '.meeko/output/node/client/assets';
 const files = (await readdir(directory)).filter((file) => file.endsWith('.css'));
 assert.ok(files.length, 'UI emits production CSS');
 const css = (await Promise.all(files.map((file) => readFile(directory + '/' + file, 'utf8')))).join('\n');
-// The consumer's Tailwind compiles the entry of UI from the tarball: its layers and the utilities of a button and a table.
-// UI follows Tailwind's layers: its base in ui-base, its hand-written rules in components and its classes in utilities.
-assert.match(css, /@layer ui-base\{/);
-assert.match(css, /@layer components\{[\s\S]*\.meeko-ui-sr-only\{/);
-assert.match(css, /@layer utilities\{[\s\S]*\.aria-busy\\:before\\:animate-spin/);
-assert.match(css, /\.\\\[overflow-wrap\\:normal\\\]/);
+// The module adds the sheets of UI, in layers of its own: the components of the page and none that it does not use.
+assert.match(css, /@layer ui\.components\{[\s\S]*\.ui-button\{/);
+assert.match(css, /\.ui-table\b/);
+assert.doesNotMatch(css, /\.ui-carousel\b/);
+// The consumer's own Tailwind reads the tokens of UI through the bridge.
+assert.match(css, /\.bg-ui-surface\{/);
 assert.match(css, /--ui-color-info-9:\s*#123456/);
 assert.match(css, /--ui-color-primary:\s*var\(--consumer-primary\)/);
 assert.doesNotMatch(css, /@import/);
@@ -163,7 +164,7 @@ function check(consumerRoot: string, { offline, keep }: { offline: boolean; keep
 		typescript: '7.0.2',
 		'@types/node': '24.19.2',
 		'@iconify-json/lucide': '1.2.149',
-		// The consumer compiles the entry of UI with its own Tailwind: `@import 'tailwindcss'` resolves from it.
+		// The consumer uses UI with its own Tailwind: `@import 'tailwindcss'` resolves from it.
 		tailwindcss: '4.3.5',
 	}
 	run('bun', ['pm', 'pack', '--cwd', join(workspace, core), '--destination', tarballs], { env, failure: `Packing failed: ${core}` })
@@ -178,7 +179,7 @@ function check(consumerRoot: string, { offline, keep }: { offline: boolean; keep
 	write(join(consumer, 'smoke.ts'), exportsSmoke)
 	write(join(consumer, 'component-declarations.mjs'), componentDeclarations)
 	write(join(consumer, 'main.ts'), mainTs)
-	write(join(consumer, 'app/styles/main.css'), "@import 'tailwindcss';\n@import '@meekojs/ui';\n")
+	write(join(consumer, 'app/styles/main.css'), "@import 'tailwindcss';\n@import '@meekojs/ui/tailwind.css';\n")
 	write(join(consumer, 'app/locales/en.json'), '{"hello":"Hello"}')
 	write(join(consumer, 'meeko.config.mjs'), meekoConfig)
 	write(join(consumer, 'app/pages/index.meeko'), indexPage)

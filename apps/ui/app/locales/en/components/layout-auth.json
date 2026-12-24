@@ -27,7 +27,7 @@
 		},
 		"card": {
 			"title": "Card",
-			"text": "With <code>variant=\"card\"</code> the brand, the heading and the form go together on the surface of a <card>Card</card> (its recipe, <code>cardTheme</code>, lifted over the page) and the page takes the muted surface of <section>Section</section> <code>variant=\"muted\"</code>. The <code>footer</code> stays outside the card, below it. The classes are those of the card with <code>lg</code> padding, so the look follows the card; the <code>panel</code> slot of <code>ui</code> reaches it."
+			"text": "With <code>variant=\"card\"</code> the brand, the heading and the form go together on the surface of a <card>Card</card> lifted over the page, which takes the muted surface of <section>Section</section> <code>variant=\"muted\"</code>. The <code>footer</code> stays outside the card, below it. The classes are those of the card with <code>lg</code> padding, so the look follows the card; the <code>panel</code> part of <code>ui</code> reaches it."
 		},
 		"split": {
 			"title": "Split",

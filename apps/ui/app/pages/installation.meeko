@@ -39,19 +39,27 @@
 		<p>
 			<DocsText key="installation.styles.intro" />
 		</p>
-		<DocsCode
-			label="app/styles/main.css"
-			bind:code="code.styles"
-		/>
-		<p>
-			<DocsText key="installation.styles.module" />
-		</p>
 		<p>
 			<DocsText key="installation.styles.hues" />
 		</p>
 		<DocsCode
 			label="app/styles/main.css"
 			bind:code="code.hues"
+		/>
+		<h2 id="tailwind">{t('installation.tailwind.title')}</h2>
+		<p>
+			<DocsText key="installation.tailwind.intro" />
+		</p>
+		<DocsCode
+			label="Terminal"
+			bind:code="code.installTailwind"
+		/>
+		<p>
+			<DocsText key="installation.tailwind.theme" />
+		</p>
+		<DocsCode
+			label="app/styles/main.css"
+			bind:code="code.tailwind"
 		/>
 		<h3 id="preflight">{t('installation.preflight.title')}</h3>
 		<p>

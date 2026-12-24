@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { appearance, defineTheme, type ThemeVariants } from '@meekojs/ui/theme'
-
-	const sample = defineTheme(appearance({ variant: true, color: ['primary'] }))
-	const treatments = Object.keys(sample.variants.variant) as NonNullable<ThemeVariants<typeof sample>['variant']>[]
+	// The treatments that the components share, as the classes that an element of the application can take.
+	const treatments = ['solid', 'soft', 'outline', 'ghost', 'surface', 'subtle', 'link', 'glass']
 </script>
 
 <template>
@@ -12,7 +10,7 @@
 			each:as="treatment"
 			each:key="treatment"
 		>
-			<span bind:class="['appearance-sample', sample({ variant: treatment, color: 'primary' })]">{treatment}</span>
+			<span bind:class="`appearance-sample ui-component ui-variant-${treatment} ui-tone-primary`">{treatment}</span>
 		</li>
 	</ul>
 </template>

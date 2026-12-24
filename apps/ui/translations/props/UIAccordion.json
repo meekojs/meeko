@@ -1,11 +1,11 @@
 {
 	"items": {
-		"es": "Las secciones, en orden.",
-		"en": "The sections, in order."
+		"es": "Las secciones, en el orden en que se pintan: cada una con su `value`, su `title` y, si no se puede abrir ni cerrar, `disabled`.",
+		"en": "The sections, in the order they are painted: each one with its `value`, its `title` and, if it cannot be opened or closed, `disabled`."
 	},
 	"multiple": {
-		"es": "Varias secciones abiertas a la vez; el modelo `open` pasa a ser la lista de las abiertas. Exclusivo por defecto.",
-		"en": "Several sections open at once; the `open` model becomes the list of the open ones. Exclusive by default."
+		"es": "Varias secciones abiertas a la vez; el modelo `open` pasa a ser la lista de las abiertas. `false` por defecto: sólo se abre una.",
+		"en": "Several sections open at once; the `open` model becomes the list of the open ones. `false` by default: only one opens."
 	},
 	"layout": {
 		"es": "Disposición: `divided`, filas separadas por líneas, o `card`, dentro de una caja con borde; `\"divided\"` por defecto.",

@@ -1,7 +1,7 @@
 {
 	"href": {
-		"es": "URL de destino.",
-		"en": "Destination URL."
+		"es": "La URL del enlace, interna o externa.",
+		"en": "The URL of the link, internal or external."
 	},
 	"to": {
 		"es": "Ruta de la aplicación a la que navega con `<MeekoLink>`, tipada con las rutas del proyecto; sin `to`, `href`.",
@@ -60,8 +60,8 @@
 		"en": "Look of the medium: `default`, a box of the size of `size` in muted text; `plain`, at its own size and in the color of the text; `icon`, a square chip with a border, for a number or an icon, or `avatar`, a round crop; `\"default\"` by default."
 	},
 	"selected": {
-		"es": "Marca la fila como la elegida, con el fondo de la selección. Con `href` o `to` el enlace lleva `aria-current=\"true\"`, y con `type=\"button\"` el botón lleva `aria-pressed`; sin la prop, ninguno de los dos.",
-		"en": "Marks the row as the chosen one, with the background of the selection. With `href` or `to` the link takes `aria-current=\"true\"`, and with `type=\"button\"` the button takes `aria-pressed`; without the prop, neither of them."
+		"es": "Marca la fila como la elegida, con el fondo de la selección. Con `href` o `to` el enlace lleva `aria-current=\"true\"`, y con `type=\"button\"` el botón lleva `aria-pressed`; sin la prop, ninguno de los dos. `false` por defecto.",
+		"en": "Marks the row as the chosen one, with the background of the selection. With `href` or `to` the link takes `aria-current=\"true\"`, and with `type=\"button\"` the button takes `aria-pressed`; without the prop, neither of them. `false` by default."
 	},
 	"color": {
 		"es": "Color de la selección: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`. Sin él, una fila elegida usa el fondo neutro de la selección.",

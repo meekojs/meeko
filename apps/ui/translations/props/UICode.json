@@ -12,7 +12,7 @@
 		"en": "Size: `inherit` (`--ui-prose-code-size` of the text around it, the default), `xs`, `sm` or `md`."
 	},
 	"class": {
-		"es": "Clases adicionales, fusionadas con Tailwind Merge: ganan a las de la receta.",
-		"en": "Additional classes, merged with Tailwind Merge: they win over those of the recipe."
+		"es": "Clases adicionales del elemento: ganan a las del componente.",
+		"en": "Additional classes of the element: they win over those of the component."
 	}
 }

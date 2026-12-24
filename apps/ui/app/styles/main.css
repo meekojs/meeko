@@ -6,7 +6,7 @@
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
-@import '@meekojs/ui';
+@import '@meekojs/ui/tailwind.css';
 
 /*
  * The only thing this site adds to UI: the choreography of the /transitions demo, an effect. The name

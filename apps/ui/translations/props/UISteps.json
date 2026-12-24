@@ -1,7 +1,7 @@
 {
 	"items": {
-		"es": "Pasos, en orden.",
-		"en": "Steps, in order."
+		"es": "Los pasos, en orden: cada uno con su `title` y, si quieres, `description`, `date`, `icon` y `status`.",
+		"en": "The steps, in order: each one with its `title` and, if you want, `description`, `date`, `icon` and `status`."
 	},
 	"current": {
 		"es": "Índice (desde 0) del paso actual; los anteriores quedan completados y los siguientes pendientes. Sin él, todos están pendientes, salvo que algún paso traiga su `status`: entonces el primero que no esté completado es el actual.",

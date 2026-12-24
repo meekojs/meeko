@@ -8,22 +8,26 @@
 		},
 		"install": {
 			"title": "Install the package",
-			"intro": "Install UI together with <code>tailwindcss</code>: your application compiles the styles of UI with its own Tailwind 4."
+			"intro": "Install UI. Its components are plain CSS: they need neither Tailwind nor another processor."
 		},
 		"module": {
 			"title": "Register the module",
 			"intro": "Register it by name: its options go under the <code>ui</code> key, typed without importing anything. Components are registered with the <code>UI</code> prefix."
 		},
 		"styles": {
-			"title": "Import the styles",
-			"intro": "Start <code>app/styles/main.css</code>, the global stylesheet that Meeko loads by itself, with Tailwind and the CSS entry of UI. They compile in one pass together with your classes: the theme of UI adds to Tailwind's, so you keep <code>bg-red-500</code> or <code>md:</code> and gain <code>bg-primary-9</code>, <code>text-danger-11</code> and the other steps of the semantic colors.",
-			"module": "The module registers <code>@tailwindcss/vite</code>, unless your application already registers it, and serves the Geist and Geist Mono fonts: you do not need another processor or to copy the fonts. Without these imports the components have no styles, and <code>meeko dev</code> warns you.",
-			"hues": "For the 31 scales of Radix Colors (<code>bg-crimson-9</code>…) and the combinations of raw hues, add the optional entry <code>@meekojs/ui/hues</code> after them."
+			"title": "Styles",
+			"intro": "There is nothing to import. The module registers the stylesheets of UI and the Geist and Geist Mono fonts, and <code>meeko build</code> keeps only the CSS of the components you use. Your rules go in <code>app/styles/main.css</code>, the global stylesheet that Meeko loads by itself, and always win over those of UI.",
+			"hues": "For the 31 scales of Radix Colors (<code>--color-crimson-1</code> to <code>-12</code>) and their tones (<code>ui-tone-crimson</code>), import the optional entry <code>@meekojs/ui/hues</code>."
+		},
+		"tailwind": {
+			"title": "With Tailwind",
+			"intro": "It is optional. To write your screens with its utilities, install <code>tailwindcss</code> and <code>@tailwindcss/vite</code>; the module registers the plugin for you.",
+			"theme": "Import <code>@meekojs/ui/tailwind.css</code> too: it names the tokens of UI as utilities, so you keep <code>bg-red-500</code> or <code>md:</code> and gain <code>bg-primary-9</code>, <code>text-danger-11</code> or <code>bg-ui-surface</code>. Your utilities win over the styles of the components. For those of the raw hues (<code>bg-crimson-9</code>), add <code>@meekojs/ui/tailwind-hues.css</code> after <code>@meekojs/ui/hues</code>."
 		},
 		"preflight": {
 			"title": "With or without Tailwind's preflight",
-			"intro": "<code>@import 'tailwindcss'</code> brings the preflight, Tailwind's reset: it removes the margins of every element, the bullets of lists and the size and weight of headings. The UI components do not depend on it, but if your application did not use Tailwind it will change its look. To keep the previous one, import only Tailwind's theme and utilities, in the layers of its own entry.",
-			"base": "The UI base stays in place, and <code>ui.tokens</code>, <code>@meekojs/ui/hues</code> and the warning of <code>meeko dev</code> work the same with both forms."
+			"intro": "<code>@import 'tailwindcss'</code> brings the preflight, Tailwind's reset: it removes the margins of every element, the bullets of lists and the size and weight of headings. The UI components do not depend on it, but the content of your application will change its look. To keep it, import only Tailwind's theme and utilities, in the layers of its own entry.",
+			"base": "The base of UI and <code>ui.tokens</code> work the same with both forms."
 		},
 		"host": {
 			"title": "Add UIApp",

@@ -8,12 +8,12 @@
 		"en": "Columns of the grid: `1`, `2` from `md`, or `3`, two from `md` and three from `lg`; `1` by default. In `divided` each cell opens with its line. Meant for `divided` and `spaced`."
 	},
 	"bordered": {
-		"es": "Añade una línea encima de la primera fila y otra debajo de la última, para una lista entre secciones. Pensado para `divided` y `spaced`.",
-		"en": "Adds a line above the first row and another under the last one, for a list between sections. Meant for `divided` and `spaced`."
+		"es": "Añade una línea encima de la primera fila y otra debajo de la última, para una lista entre secciones. Pensado para `divided` y `spaced`. `false` por defecto.",
+		"en": "Adds a line above the first row and another under the last one, for a list between sections. Meant for `divided` and `spaced`. `false` by default."
 	},
 	"flush": {
-		"es": "Quita el relleno lateral de las filas (`--ui-item-padding-x: 0`): su texto se alinea con el de alrededor, y las líneas siguen yendo de borde a borde.",
-		"en": "Removes the side padding of the rows (`--ui-item-padding-x: 0`): their text lines up with the text around, and the lines still go from edge to edge."
+		"es": "Quita el relleno lateral de las filas (`--ui-item-padding-x: 0`): su texto se alinea con el de alrededor, y las líneas siguen yendo de borde a borde. `false` por defecto.",
+		"en": "Removes the side padding of the rows (`--ui-item-padding-x: 0`): their text lines up with the text around, and the lines still go from edge to edge. `false` by default."
 	},
 	"as": {
 		"es": "Elemento de la lista: `ul` u `ol`, cuando el orden de las filas importa; `\"ul\"` por defecto.",

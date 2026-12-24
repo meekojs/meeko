@@ -13,7 +13,7 @@
 		},
 		"appearance": {
 			"title": "Aspecto, tamaños y color",
-			"text": "El aspecto es el de un botón, con su misma receta: el estado pulsado se lee de <code>aria-pressed</code>, así que no hay clases que cambiar. Las cuatro variantes siguientes comparten un mismo modelo para verlas pulsadas y sueltas a la vez; <code>solid</code> pulsado oscurece su fondo en lugar de pintar el suave.",
+			"text": "El aspecto es el de un botón: el estado pulsado se lee de <code>aria-pressed</code>, así que no hay clases que cambiar. Las cuatro variantes siguientes comparten un mismo modelo para verlas pulsadas y sueltas a la vez; <code>solid</code> pulsado oscurece su fondo en lugar de pintar el suave.",
 			"small": "Pequeño",
 			"danger": "Me gusta",
 			"disabled": "Deshabilitado"
@@ -22,6 +22,6 @@
 			"title": "Accesibilidad",
 			"text": "Es un <code>button</code> nativo: se enfoca con <code>Tab</code> y se activa con <code>Espacio</code> o <code>Intro</code>. <code>aria-pressed</code> anuncia el estado («pulsado», «no pulsado»), así que el nombre no debe cambiar al activarlo: «Negrita», no «Quitar negrita». Antes de hidratar ya pinta el <code>aria-pressed</code> correcto, pero sin JavaScript no puede cambiar. Con sólo un icono (<code>iconOnly</code>) <code>label</code> es obligatorio, y el icono lleva <code>aria-hidden</code>."
 		},
-		"types": "Los tipos <code>UIToggleProps</code> y <code>UIToggleVariant</code> se exportan desde <code>@meekojs/ui/runtime</code>, y la receta <code>toggleTheme</code>, desde <code>@meekojs/ui/theme</code>. Sus valores por aplicación están en <code>ui.defaults.toggle</code>."
+		"types": "Los tipos <code>UIToggleProps</code> y <code>UIToggleVariant</code> se exportan desde <code>@meekojs/ui/runtime</code>. Sus valores por aplicación están en <code>ui.defaults.toggle</code>."
 	}
 }

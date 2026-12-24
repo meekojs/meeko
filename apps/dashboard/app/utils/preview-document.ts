@@ -77,7 +77,7 @@ export function previewDocument(input: { readonly html: string; readonly theme: 
 			'<meta name="referrer" content="no-referrer">',
 			`<style>:root { color-scheme: ${input.theme}; ${tokens} }${input.styles}${previewPageStyles}</style>`,
 			'</head>',
-			'<body class="dash-preview meeko-ui-prose">',
+			'<body class="dash-preview ui-prose">',
 			input.html,
 			'</body>',
 			'</html>',

@@ -40,7 +40,7 @@
 		},
 		"theme": {
 			"title": "Personalización",
-			"intro": "<code>ui</code> añade clases a los slots del modal (<code>base</code>, <code>heading</code>, <code>title</code>, <code>description</code>, <code>close</code> y <code>body</code>), de la navegación (<code>nav</code>, <code>group</code>, <code>groupTitle</code>, <code>list</code>, <code>item</code>, <code>link</code>, <code>icon</code> y <code>label</code>) y de la sección (<code>panel</code>, <code>panelHeading</code>, <code>panelTitle</code> y <code>panelDescription</code>); <code>ui.defaults.settingsModal</code> las da a todas sus instancias. El tamaño sale de <code>--ui-settings-modal-width</code>, <code>--ui-settings-modal-height</code> y <code>--ui-settings-modal-nav-width</code>. Disponible desde <code>2.1</code>."
+			"intro": "<code>ui</code> añade clases a las partes del modal (<code>base</code>, <code>heading</code>, <code>title</code>, <code>description</code>, <code>close</code> y <code>body</code>), de la navegación (<code>nav</code>, <code>group</code>, <code>groupTitle</code>, <code>list</code>, <code>item</code>, <code>link</code>, <code>icon</code> y <code>label</code>) y de la sección (<code>panel</code>, <code>panelHeading</code>, <code>panelTitle</code> y <code>panelDescription</code>); <code>ui.defaults.settingsModal</code> las da a todas sus instancias. El tamaño sale de <code>--ui-settings-modal-width</code>, <code>--ui-settings-modal-height</code> y <code>--ui-settings-modal-nav-width</code>. Disponible desde <code>2.1</code>."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

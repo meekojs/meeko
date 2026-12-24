@@ -7,6 +7,13 @@
 
 	padding-block-start: var(--ui-space-16);
 }
+/* The room above what goes before the page: the announcements under the header and the notice of the language. */
+.docs-shell-announcements {
+	padding-block-start: var(--ui-space-3);
+}
+.docs-shell-notice {
+	padding-block-start: var(--ui-space-6);
+}
 .docs-preview-content {
 	display: flex;
 	flex-wrap: wrap;

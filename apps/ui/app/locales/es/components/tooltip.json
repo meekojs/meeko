@@ -22,7 +22,7 @@
 		},
 		"classes": {
 			"title": "Clases",
-			"text": "<code>ui.base</code> añade clases al texto que se abre y <code>ui.trigger</code>, al botón que pinta Meeko. <code>triggerClass</code> está obsoleta: se suma a <code>ui.trigger</code> y avisa en desarrollo."
+			"text": "<code>ui.base</code> añade clases al texto que se abre y <code>ui.trigger</code>, al botón que pinta Meeko."
 		}
 	}
 }

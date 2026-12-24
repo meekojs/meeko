@@ -2,7 +2,7 @@
 	"nativeElements": {
 		"title": "Native elements",
 		"description": "Progress, meter and file inputs with the UI style, without a component of their own.",
-		"intro": "No component: the base of UI styles <code>progress</code>, <code>meter</code> and <code>input type=\"file\"</code> with the tokens, at zero specificity (<code>:where()</code>, in the <code>ui-base</code> layer), so any rule of yours wins. Write the native HTML and you get the look of UI, with the keyboard, focus and semantics of the browser.",
+		"intro": "No component: the base of UI styles <code>progress</code>, <code>meter</code> and <code>input type=\"file\"</code> with the tokens, at zero specificity (<code>:where()</code>, in the <code>ui.base</code> layer), so any rule of yours wins. Write the native HTML and you get the look of UI, with the keyboard, focus and semantics of the browser.",
 		"demo": {
 			"title": "Progress, meter and files",
 			"intro": "Two progress bars (one with a value and one indeterminate), three meters in their three regions and a file input."

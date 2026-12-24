@@ -2,7 +2,7 @@
 	"nativeElements": {
 		"title": "Elementos nativos",
 		"description": "Progress, meter y campos de archivo con el estilo de UI, sin componente propio.",
-		"intro": "Sin componente: la base de UI da estilo a <code>progress</code>, <code>meter</code> y <code>input type=\"file\"</code> con los tokens, a especificidad cero (<code>:where()</code>, en la capa <code>ui-base</code>), así que cualquier regla tuya gana. Escribe el HTML nativo y obtienes el aspecto de UI, con el teclado, el foco y la semántica del navegador.",
+		"intro": "Sin componente: la base de UI da estilo a <code>progress</code>, <code>meter</code> y <code>input type=\"file\"</code> con los tokens, a especificidad cero (<code>:where()</code>, en la capa <code>ui.base</code>), así que cualquier regla tuya gana. Escribe el HTML nativo y obtienes el aspecto de UI, con el teclado, el foco y la semántica del navegador.",
 		"demo": {
 			"title": "Progreso, medidor y archivos",
 			"intro": "Dos barras de progreso (una con valor y otra indeterminada), tres medidores en sus tres regiones y un campo de archivos."

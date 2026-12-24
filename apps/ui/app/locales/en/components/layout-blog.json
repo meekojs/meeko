@@ -39,7 +39,7 @@
 		"aside": {
 			"title": "Side column",
 			"text": "From the <code>desktop</code> breakpoint the <code>aside</code> goes in a column of <code>--ui-page-aside-width</code>, the one of <docs>LayoutDocs</docs>, beside the reading column: it stays under the header and scrolls on its own if it does not fit, and the whole is centered. <code>asideSide</code> puts it at the <code>end</code> (the default) or at the <code>start</code>; the order of the document does not change, so a keyboard or a screen reader reads the aside after the body. Without the <code>aside</code> snippet there is no <code>aside</code> element or column. A header that is not <code>sticky</code> does not move the column: it keeps stuck at the height of the header.",
-			"narrow": "Below <code>desktop</code> the aside is hidden (<code>max-desktop:hidden</code>): a column of 13.5rem does not fit beside the text on a phone. To show the index there, put a <code>UITableOfContents</code> with <code>layout=\"collapsible\"</code> inside the page, which only shows under <code>desktop</code>, and keep the one of the <code>aside</code> for wide screens."
+			"narrow": "Below <code>desktop</code> the aside is hidden: a column of 13.5rem does not fit beside the text on a phone. To show the index there, put a <code>UITableOfContents</code> with <code>layout=\"collapsible\"</code> inside the page, which only shows under <code>desktop</code>, and keep the one of the <code>aside</code> for wide screens."
 		},
 		"width": {
 			"title": "Width",

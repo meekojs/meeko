@@ -1,11 +1,11 @@
 {
 	"items": {
-		"es": "Las pestañas, en orden.",
-		"en": "The tabs, in order."
+		"es": "Las pestañas, en orden: cada una con su `value`, su `label` y, si no se puede elegir, `disabled`.",
+		"en": "The tabs, in order: each one with its `value`, its `label` and, if it cannot be chosen, `disabled`."
 	},
 	"label": {
-		"es": "`aria-label` de la lista de pestañas.",
-		"en": "`aria-label` of the list of tabs."
+		"es": "Nombre accesible de la lista de pestañas (`aria-label`).",
+		"en": "Accessible name of the list of tabs (`aria-label`)."
 	},
 	"labelledBy": {
 		"es": "`aria-labelledby` de la lista de pestañas, si un título visible ya la nombra.",

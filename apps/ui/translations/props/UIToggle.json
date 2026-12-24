@@ -28,19 +28,15 @@
 		"en": "Disables the button: it takes no focus or clicks and does not change."
 	},
 	"class": {
-		"es": "Clases adicionales del botón, fusionadas tras las de la receta: ganan en un conflicto.",
-		"en": "Additional classes of the button, merged after those of the recipe: they win in a conflict."
+		"es": "Clases adicionales del botón, ganan a las del componente.",
+		"en": "Additional classes of the button; they win over those of the component."
 	},
 	"iconOnly": {
-		"es": "Contenido sólo de icono: un cuadrado del alto de su tamaño, que requiere un nombre accesible (`label`).",
-		"en": "Icon-only content: a square as tall as its size, which needs an accessible name (`label`)."
+		"es": "Contenido sólo de icono: un cuadrado del alto de su tamaño, que requiere un nombre accesible (`label`); `false` por defecto.",
+		"en": "Icon-only content: a square as tall as its size, which needs an accessible name (`label`); `false` by default."
 	},
 	"label": {
-		"es": "Nombre accesible; obligatorio con `iconOnly`, y sin él, el texto del botón.",
-		"en": "Accessible name; required with `iconOnly`, and without it, the text of the button."
-	},
-	"ariaLabel": {
-		"es": "Nombre anterior de `label`; `label` gana.",
-		"en": "Former name of `label`; `label` wins."
+		"es": "Nombre accesible del botón (`aria-label`), obligatorio con `iconOnly`; sin él, lo nombra su texto.",
+		"en": "Accessible name of the button (`aria-label`), required with `iconOnly`; without it, its text names it."
 	}
 }

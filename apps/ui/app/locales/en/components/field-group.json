@@ -57,6 +57,6 @@
 			"title": "Accessibility",
 			"text": "A group with a legend is a <code>fieldset</code>, and its <code>legend</code> is its accessible name: a screen reader announces it when entering the group. <code>description</code> is linked with <code>aria-describedby</code>. Without a legend the group is a <code>div</code> with no role or name: do not use it for fields that form a set with a meaning of its own, such as a question with several answers; for that, give it a legend (even with <code>hideLegend</code>) or use <code>UIRadioGroup</code>."
 		},
-		"types": "The types <code>UIFieldGroupProps</code> and <code>FieldGroupSnippets</code> are exported from <code>@meekojs/ui/runtime</code> and the recipe <code>fieldGroupTheme</code>, from <code>@meekojs/ui/theme</code>. Its <code>class</code>, its slots and the spacing per application are in <code>ui.defaults.fieldGroup</code>."
+		"types": "The types <code>UIFieldGroupProps</code> and <code>FieldGroupSnippets</code> are exported from <code>@meekojs/ui/runtime</code>. Its <code>class</code>, its parts and the spacing per application are in <code>ui.defaults.fieldGroup</code>."
 	}
 }

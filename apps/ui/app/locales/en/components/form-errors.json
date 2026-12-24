@@ -22,6 +22,6 @@
 			"title": "Accessibility",
 			"text": "The alert is a <code>role=\"alert\"</code>, so a screen reader announces it when it appears. Each line is a real link to the <code>id</code> of the field: it also works in the page the server renders without JavaScript, and with it the focus moves to the control, or to the first radio of a group. With <code>focusInvalid</code>, <code>useForm</code> also moves the focus to the first field with an error. The default title is the <code>formErrors.title</code> message of <code>ui.messages</code>."
 		},
-		"types": "The types <code>UIFormErrorsProps</code> and <code>UIErrorsForm</code> are exported from <code>@meekojs/ui/runtime</code> and the recipe <code>formErrorsTheme</code>, from <code>@meekojs/ui/theme</code>. Its <code>class</code> and its slots per application are in <code>ui.defaults.formErrors</code>."
+		"types": "The types <code>UIFormErrorsProps</code> and <code>UIErrorsForm</code> are exported from <code>@meekojs/ui/runtime</code>. Its <code>class</code> and its parts per application are in <code>ui.defaults.formErrors</code>."
 	}
 }

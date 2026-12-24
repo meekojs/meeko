@@ -6,7 +6,7 @@
 		"usage": { "title": "Uso" },
 		"appearance": {
 			"title": "Apariencia",
-			"intro": "<code>variant</code> elige el tratamiento (<code>soft</code>, <code>solid</code>, <code>surface</code> u <code>outline</code>), <code>color</code> el color semántico (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> o <code>auto</code>, el acento de la superficie en la que está) y <code>radius</code> las esquinas, de <code>none</code> a <code>full</code>. Sin ellos es una píldora <code>soft</code> y <code>neutral</code>. <code>dot</code> añade un punto decorativo. Es la receta <code>badgeTheme</code> de <code>@meekojs/ui/theme</code>."
+			"intro": "<code>variant</code> elige el tratamiento (<code>soft</code>, <code>solid</code>, <code>surface</code> u <code>outline</code>), <code>color</code> el color semántico (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> o <code>auto</code>, el acento de la superficie en la que está) y <code>radius</code> las esquinas, de <code>none</code> a <code>full</code>. Sin ellos es una píldora <code>soft</code> y <code>neutral</code>. <code>dot</code> añade un punto decorativo."
 		},
 		"content": {
 			"title": "Contenido y accesibilidad",

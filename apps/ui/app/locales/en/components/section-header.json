@@ -3,7 +3,7 @@
 		"title": "SectionHeader",
 		"description": "The heading of a section: eyebrow, title, description, metadata and actions.",
 		"intro": "The heading of a block of a page: an eyebrow, the title, a description, some metadata and some actions. It is not <pageHeader>PageHeader</pageHeader>, the only <code>h1</code> of the page: this one goes inside it, in each section, and repeats. Its title is an <code>h2</code> by default.",
-		"types": "The types <code>UISectionHeaderProps</code> and <code>SectionHeaderSnippets</code> are exported from <code>@meekojs/ui/runtime</code>, and the <code>sectionHeaderTheme</code> recipe, from <code>@meekojs/ui/theme</code>.",
+		"types": "The types <code>UISectionHeaderProps</code> and <code>SectionHeaderSnippets</code> are exported from <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Usage",
 			"text": "<code>title</code>, <code>eyebrow</code> and <code>description</code> are props; the <code>title</code>, <code>eyebrow</code> and <code>description</code> snippets replace them with content with markup. <code>leading</code> goes before the text (a back button, a mark), <code>meta</code> under the description and <code>actions</code>, after it: in a column on a narrow screen and in a row from <code>sm</code>. <code>headingId</code> gives the title an <code>id</code> to name the section with <code>aria-labelledby</code>."
@@ -14,7 +14,7 @@
 		},
 		"layout": {
 			"title": "Layout and alignment",
-			"text": "<code>layout</code> is <code>stacked</code> (the default), in a column; <code>split</code>, the title on the left and the description, the metadata and the actions on the right from <code>lg</code>, or <code>inline</code>, the text on the left and the actions on the right from <code>sm</code>. <code>align=\"center\"</code> centers a <code>stacked</code> block. The DOM order is the same in all of them: eyebrow, title, description, metadata and actions. It is the <code>sectionHeaderTheme</code> recipe, and <code>ui</code> adds classes to its slots: <code>base</code>, <code>leading</code>, <code>text</code>, <code>eyebrow</code>, <code>title</code>, <code>description</code>, <code>meta</code>, <code>actions</code> and <code>aside</code>, the right column of <code>split</code>."
+			"text": "<code>layout</code> is <code>stacked</code> (the default), in a column; <code>split</code>, the title on the left and the description, the metadata and the actions on the right from <code>lg</code>, or <code>inline</code>, the text on the left and the actions on the right from <code>sm</code>. <code>align=\"center\"</code> centers a <code>stacked</code> block. The DOM order is the same in all of them: eyebrow, title, description, metadata and actions. <code>ui</code> adds classes to its parts: <code>base</code>, <code>leading</code>, <code>text</code>, <code>eyebrow</code>, <code>title</code>, <code>description</code>, <code>meta</code>, <code>actions</code> and <code>aside</code>, the right column of <code>split</code>."
 		},
 		"a11y": {
 			"title": "Accessibility",

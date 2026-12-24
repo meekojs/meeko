@@ -339,7 +339,7 @@
 						name="header-baseHash"
 						params="column"
 					>
-						<span class="meeko-ui-sr-only">{column.label}</span>
+						<span class="ui-sr-only">{column.label}</span>
 					</snippet>
 					<snippet
 						name="cell"
@@ -413,7 +413,7 @@
 								on:click="() => ask('publish', revision)"
 							>
 								{t('source.row.publish')}
-								<span class="meeko-ui-sr-only">{t('source.row.theRevision', { id: revision.id })}</span>
+								<span class="ui-sr-only">{t('source.row.theRevision', { id: revision.id })}</span>
 							</UIButton>
 							<UIButton
 								if:when="revision.status !== 'archived'"
@@ -424,7 +424,7 @@
 								on:click="() => ask('archive', revision)"
 							>
 								{t('source.row.archive')}
-								<span class="meeko-ui-sr-only">{t('source.row.theRevision', { id: revision.id })}</span>
+								<span class="ui-sr-only">{t('source.row.theRevision', { id: revision.id })}</span>
 							</UIButton>
 							<UIButton
 								if:when="!owned.value"
@@ -433,7 +433,7 @@
 								color="neutral"
 								on:click="() => exportMarkdown(revision)"
 							>
-								<span class="meeko-ui-sr-only">{t('source.row.export', { id: revision.id })}</span>
+								<span class="ui-sr-only">{t('source.row.export', { id: revision.id })}</span>
 								.md
 							</UIButton>
 							<UIButton
@@ -445,7 +445,7 @@
 								on:click="() => openConflict(revision)"
 							>
 								{loadingConflict.value === revision.id ? t('source.row.loading') : t('source.row.seeConflict')}
-								<span class="meeko-ui-sr-only">{t('source.row.ofRevision', { id: revision.id })}</span>
+								<span class="ui-sr-only">{t('source.row.ofRevision', { id: revision.id })}</span>
 							</UIButton>
 						</span>
 					</snippet>

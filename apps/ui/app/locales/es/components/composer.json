@@ -65,7 +65,7 @@
 		"a11y": {
 			"title": "Accesibilidad",
 			"text": "El <code>textarea</code> tiene nombre accesible (<code>label</code>, o «Mensaje») y, con <code>footer</code>, lo describe. Los botones de icono llevan <code>aria-label</code>, y el de enviar se desactiva cuando no hay nada que enviar, sólo tras hidratar. El anillo de foco es el de la caja entera cuando escribes, no uno doble, y el de cada botón cuando lo enfocas. Un <code>IME</code> nunca envía por error, y con <code>prefers-reduced-motion</code> no hay transiciones. Por una <code>ref:</code> expone <code>focus()</code> y <code>clear()</code>.",
-			"types": "El tipo <code>UIComposerProps</code> se exporta de <code>@meekojs/ui/runtime</code> y la receta <code>composerTheme</code>, de <code>@meekojs/ui/theme</code>."
+			"types": "El tipo <code>UIComposerProps</code> se exporta de <code>@meekojs/ui/runtime</code>."
 		}
 	}
 }

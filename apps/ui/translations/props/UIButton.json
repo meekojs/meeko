@@ -68,24 +68,20 @@
 		"en": "Shadow, from `none` to `2xl`."
 	},
 	"class": {
-		"es": "Clases adicionales, fusionadas tras las de la receta: ganan en un conflicto.",
-		"en": "Additional classes, merged after those of the recipe: they win in a conflict."
+		"es": "Clases adicionales del elemento: ganan a las del componente, que van en capas de CSS.",
+		"en": "Additional classes of the element: they win over those of the component, which are in CSS layers."
 	},
 	"loading": {
-		"es": "Ocupado: anuncia el estado y bloquea la activación. Conserva el texto visible.",
-		"en": "Busy: announces the state and blocks the action. Keeps the visible text."
+		"es": "Ocupado: muestra un indicador de carga delante del texto, lo anuncia (`aria-busy`) y bloquea la activación sin perder el foco.",
+		"en": "Busy: shows a loading indicator before the text, announces it (`aria-busy`) and blocks the activation without losing the focus."
 	},
 	"iconOnly": {
-		"es": "Contenido sólo de icono: requiere un nombre accesible.",
-		"en": "Icon-only content: requires an accessible name."
+		"es": "Contenido sólo de icono: requiere un nombre accesible; `false` por defecto.",
+		"en": "Icon-only content: requires an accessible name; `false` by default."
 	},
 	"label": {
 		"es": "Nombre accesible, necesario para `iconOnly`; sin él, el texto del botón. Es el mismo nombre que en `<UIIconButton>`.",
 		"en": "Accessible name, required for `iconOnly`; without it, the text of the button. It is the same name as in `<UIIconButton>`."
-	},
-	"ariaLabel": {
-		"es": "Nombre anterior de `label`; `label` gana.",
-		"en": "Former name of `label`; `label` wins."
 	},
 	"aria-label": {
 		"es": "Nombre accesible, alternativa a `label`.",

@@ -218,7 +218,7 @@
 									bind:href="localePath('/translations/' + row.original.id)"
 								>
 									{t('translations.compare')}
-									<span class="meeko-ui-sr-only">{row.original.path}</span>
+									<span class="ui-sr-only">{row.original.path}</span>
 								</UILink>
 								<UILink
 									if:when="row.translation && row.translation.removedAt === null"
@@ -228,7 +228,7 @@
 									bind:href="localePath('/sources/' + row.translation?.id + '/edit')"
 								>
 									{t('translations.editShort')}
-									<span class="meeko-ui-sr-only">{t('translations.editOf', { path: row.original.path })}</span>
+									<span class="ui-sr-only">{t('translations.editOf', { path: row.original.path })}</span>
 								</UILink>
 								<UILink
 									if:when="!row.translation || row.translation.removedAt !== null"
@@ -238,7 +238,7 @@
 									bind:href="localePath('/translations/' + row.original.id + '/new')"
 								>
 									{t('translations.createShort')}
-									<span class="meeko-ui-sr-only">{t('translations.editOf', { path: row.original.path })}</span>
+									<span class="ui-sr-only">{t('translations.editOf', { path: row.original.path })}</span>
 								</UILink>
 							</span>
 						</snippet>

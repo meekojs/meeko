@@ -41,7 +41,6 @@
 		"playwright-core": "catalog:",
 		"prettier": "catalog:",
 		"prettier-plugin-css-order": "catalog:",
-		"tailwindcss": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:"
 	},

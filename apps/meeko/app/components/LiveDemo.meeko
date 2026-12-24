@@ -196,7 +196,7 @@
 			<span>{t('home.demo.caption')}</span>
 		</figcaption>
 		<p
-			class="meeko-ui-sr-only"
+			class="ui-sr-only"
 			aria-live="polite"
 		>
 			{announcement.value}

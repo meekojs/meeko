@@ -41,6 +41,6 @@
 			"title": "Accessibility and keyboard",
 			"text": "The label of <code>UIField</code> names the picker, and its value as text is read with it. The swatches are a group of native radio buttons with a name (<code>colorInput.swatches</code> in <code>ui.messages</code>, or <code>swatchesLabel</code>) and each one is called by its <code>label</code>, or by its value if it has none. The chosen swatch does not depend on its color: it has a line around it, which stays visible with forced colors. The button is called «Remove the color» (<code>colorInput.clear</code> or <code>clearLabel</code>) and returns the focus to the picker. There is no alpha channel."
 		},
-		"types": "The type <code>UIColorInputProps</code> is exported from <code>@meekojs/ui/runtime</code> and the recipe <code>colorInputTheme</code>, from <code>@meekojs/ui/theme</code>. Its <code>class</code>, slots and size per application are in <code>ui.defaults.colorInput</code>."
+		"types": "The type <code>UIColorInputProps</code> is exported from <code>@meekojs/ui/runtime</code>. Its <code>class</code>, parts and size per application are in <code>ui.defaults.colorInput</code>."
 	}
 }

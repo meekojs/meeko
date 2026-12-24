@@ -658,7 +658,7 @@
 									on:click="() => editRule(row)"
 								>
 									{t('moderation.rule.edit')}
-									<span class="meeko-ui-sr-only">{t('moderation.rule.ofPath', { path: publicPath(row.path, row.locale) })}</span>
+									<span class="ui-sr-only">{t('moderation.rule.ofPath', { path: publicPath(row.path, row.locale) })}</span>
 								</UIButton>
 								<UIButton
 									size="sm"
@@ -667,7 +667,7 @@
 									on:click="() => askRemoveRule(row)"
 								>
 									{t('moderation.rule.remove')}
-									<span class="meeko-ui-sr-only">{t('moderation.rule.ofPath', { path: publicPath(row.path, row.locale) })}</span>
+									<span class="ui-sr-only">{t('moderation.rule.ofPath', { path: publicPath(row.path, row.locale) })}</span>
 								</UIButton>
 							</span>
 						</snippet>
@@ -894,7 +894,7 @@
 									on:click="() => editAnnouncement(row)"
 								>
 									{t('moderation.announcement.edit')}
-									<span class="meeko-ui-sr-only">{t('moderation.announcement.ofId', { id: row.id })}</span>
+									<span class="ui-sr-only">{t('moderation.announcement.ofId', { id: row.id })}</span>
 								</UIButton>
 								<UIButton
 									size="sm"
@@ -903,7 +903,7 @@
 									on:click="() => void toggleAnnouncement(row)"
 								>
 									{row.active ? t('moderation.announcement.deactivate') : t('moderation.announcement.activate')}
-									<span class="meeko-ui-sr-only">{t('moderation.announcement.ofId', { id: row.id })}</span>
+									<span class="ui-sr-only">{t('moderation.announcement.ofId', { id: row.id })}</span>
 								</UIButton>
 								<UIButton
 									size="sm"
@@ -912,7 +912,7 @@
 									on:click="() => askRemoveAnnouncement(row)"
 								>
 									{t('moderation.announcement.delete')}
-									<span class="meeko-ui-sr-only">{t('moderation.announcement.ofId', { id: row.id })}</span>
+									<span class="ui-sr-only">{t('moderation.announcement.ofId', { id: row.id })}</span>
 								</UIButton>
 							</span>
 						</snippet>

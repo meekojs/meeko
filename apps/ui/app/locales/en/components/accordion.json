@@ -17,7 +17,7 @@
 		},
 		"layout": {
 			"title": "Layout",
-			"text": "<code>layout</code> is <code>divided</code>, rows separated by lines (the default), or <code>card</code>, the same rows inside a box with a border. <code>headingLevel</code> wraps each title in a heading of the level that fits, so the sections show up in the list of headings of the page, and the <code>title</code> snippet replaces the text of a title. It is the <code>accordionTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its slots: <code>base</code>, <code>item</code>, <code>summary</code>, <code>title</code>, <code>icon</code> and <code>body</code>."
+			"text": "<code>layout</code> is <code>divided</code>, rows separated by lines (the default), or <code>card</code>, the same rows inside a box with a border. <code>headingLevel</code> wraps each title in a heading of the level that fits, so the sections show up in the list of headings of the page, and the <code>title</code> snippet replaces the text of a title. <code>ui</code> adds classes to its parts: <code>base</code>, <code>item</code>, <code>summary</code>, <code>title</code>, <code>icon</code> and <code>body</code>."
 		},
 		"byHand": {
 			"title": "Composing it by hand",

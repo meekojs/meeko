@@ -12,7 +12,7 @@
 		},
 		"appearance": {
 			"title": "Color and size",
-			"intro": "<code>color</code> is <code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code> (the default), <code>info</code>, <code>warning</code>, <code>danger</code> or <code>auto</code>, the accent of the surface it is on; the dot is filled with step 9 of its tone. <code>size</code> is <code>sm</code> (0.375 rem), <code>md</code> or <code>lg</code>. It is the <code>statusDotTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its <code>base</code> and <code>ping</code> slots."
+			"intro": "<code>color</code> is <code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code> (the default), <code>info</code>, <code>warning</code>, <code>danger</code> or <code>auto</code>, the accent of the surface it is on; the dot is filled with step 9 of its tone. <code>size</code> is <code>sm</code> (0.375 rem), <code>md</code> or <code>lg</code>. <code>ui</code> adds classes to its <code>base</code> and <code>ping</code> parts."
 		},
 		"effects": {
 			"title": "Halo and ring",

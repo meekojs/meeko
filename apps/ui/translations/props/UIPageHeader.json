@@ -1,11 +1,11 @@
 {
 	"title": {
-		"es": "Título de la página; puede sustituirse por el snippet `title`.",
-		"en": "Title of the page; the `title` snippet can replace it."
+		"es": "El texto del `<h1>`; para un título con marcado, el snippet `title`, que lo sustituye.",
+		"en": "The text of the `<h1>`; for a title with markup, the `title` snippet, which replaces it."
 	},
 	"headingId": {
-		"es": "Identificador del título, para enlazarlo con aria-labelledby.",
-		"en": "Identifier of the title, to reference it with aria-labelledby."
+		"es": "`id` del `<h1>`, para enlazarlo con `aria-labelledby`.",
+		"en": "`id` of the `<h1>`, to reference it with `aria-labelledby`."
 	},
 	"description": {
 		"es": "Texto bajo el título.",

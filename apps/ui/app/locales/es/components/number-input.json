@@ -46,6 +46,6 @@
 			"title": "Accesibilidad y teclado",
 			"text": "El campo es un <code>spinbutton</code> nativo: <code>↑</code> y <code>↓</code> cambian el valor en <code>step</code> y el lector de pantalla anuncia el número. Los botones se llaman «Disminuir» y «Aumentar» (<code>numberInput.decrease</code> y <code>numberInput.increase</code> en <code>ui.messages</code>, o <code>decreaseLabel</code> y <code>increaseLabel</code>) y señalan al campo con <code>aria-controls</code>, pero no están en el orden del tabulador: duplicarían las flechas. Al pulsarlos con un puntero preciso el foco se queda en el campo; en una pantalla táctil no se abre el teclado. Antes de que cargue el script los botones esperan invisibles y el campo funciona como el nativo."
 		},
-		"types": "El tipo <code>UINumberInputProps</code> se exporta desde <code>@meekojs/ui/runtime</code> y la receta <code>numberInputTheme</code>, desde <code>@meekojs/ui/theme</code>. Su <code>class</code>, sus slots y su tamaño por aplicación están en <code>ui.defaults.numberInput</code>."
+		"types": "El tipo <code>UINumberInputProps</code> se exporta desde <code>@meekojs/ui/runtime</code>. Su <code>class</code>, sus partes y su tamaño por aplicación están en <code>ui.defaults.numberInput</code>."
 	}
 }

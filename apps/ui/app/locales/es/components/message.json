@@ -6,7 +6,7 @@
 		"types": "Los tipos <code>UIMessageProps</code>, <code>MessageSnippets</code>, <code>UIMessageStatus</code> y <code>UIMessageTimeFormat</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
 		"usage": {
 			"title": "Uso",
-			"text": "<code>author</code> da el nombre de la cabecera, las iniciales del avatar y el nombre accesible; <code>avatar</code> es la URL de la foto. <code>time</code> es una fecha ISO. Los snippets son <code>default</code> (el contenido), <code>avatar</code> (en lugar del avatar automático), <code>header</code> (más cabecera: un rol, una insignia), <code>footer</code> y <code>actions</code>. La receta es <code>messageTheme</code> de <code>@meekojs/ui/theme</code>."
+			"text": "<code>author</code> da el nombre de la cabecera, las iniciales del avatar y el nombre accesible; <code>avatar</code> es la URL de la foto. <code>time</code> es una fecha ISO. Los snippets son <code>default</code> (el contenido), <code>avatar</code> (en lugar del avatar automático), <code>header</code> (más cabecera: un rol, una insignia), <code>footer</code> y <code>actions</code>."
 		},
 		"own": {
 			"title": "El propio mensaje y su estado",

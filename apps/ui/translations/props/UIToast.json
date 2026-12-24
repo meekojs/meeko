@@ -12,8 +12,8 @@
 		"en": "Secondary text under the title. It is announced with it, as a single message."
 	},
 	"actions": {
-		"es": "Acciones opcionales del aviso.",
-		"en": "Optional actions of the notice."
+		"es": "Las acciones del aviso como snippet, para `useToast().add()`; en `<UIToast>` basta el snippet `actions`, que gana a la prop.",
+		"en": "The actions of the notice as a snippet, for `useToast().add()`; in `<UIToast>` the `actions` snippet is enough, and it wins over the prop."
 	},
 	"variant": {
 		"es": "Tratamiento visual: `soft`, `surface`, `outline` o `solid`; `\"soft\"` por defecto.",
@@ -24,19 +24,19 @@
 		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`; `\"neutral\"` by default. `danger` is announced with `role=\"alert\"`. The host of `UIApp` paints the notification, so `auto` is the accent of the context of the app, not of where `useToast().add()` was called."
 	},
 	"duration": {
-		"es": "Milisegundos hasta cerrar; cero conserva el aviso. Se pausa con hover, con foco y mientras la pestaña está oculta. Sin `duration` son 5000, o 10000 si lleva `actions` o `color=\"danger\"`; una `duration` explícita gana siempre.",
-		"en": "Milliseconds until it closes; zero keeps the notice. It pauses on hover, on focus and while the tab is hidden. Without `duration` it is 5000, or 10000 if it has `actions` or `color=\"danger\"`; an explicit `duration` always wins."
+		"es": "Milisegundos hasta cerrar; `0` e `Infinity` conservan el aviso. Se pausa con hover, con foco y mientras la pestaña está oculta; en `UIApp`, con toda la pila. Sin `duration` son 5000, o 10000 si lleva `actions` o `color=\"danger\"`; una `duration` explícita gana siempre.",
+		"en": "Milliseconds until it closes; `0` and `Infinity` keep the notice. It pauses on hover, on focus and while the tab is hidden; in `UIApp`, with the whole stack. Without `duration` it is 5000, or 10000 if it has `actions` or `color=\"danger\"`; an explicit `duration` always wins."
 	},
 	"closeLabel": {
-		"es": "Nombre accesible del cierre.",
-		"en": "Accessible name of the close button."
+		"es": "Nombre accesible del botón de cerrar; por defecto, el de los mensajes de UI.",
+		"en": "Accessible name of the close button; by default, the one of the UI messages."
 	},
 	"ui": {
 		"es": "Clases adicionales de cada slot: `base`, `content`, `message`, `actions`, `dismiss`.",
 		"en": "Additional classes of each slot: `base`, `content`, `message`, `actions`, `dismiss`."
 	},
 	"surface": {
-		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la notificación es un sólido de ese color, con el texto que más contraste le da. Gana a `variant` y `color`. Va en `--ui-surface-source`: la notificación se pinta como `variant=\"solid\"` con el tono `tone-custom`.",
-		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the notification is a solid of that color, with the text that contrasts with it most. It wins over `variant` and `color`. It goes in `--ui-surface-source`: the notification paints as `variant=\"solid\"` with the `tone-custom` tone."
+		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la notificación es un sólido de ese color, con el texto que más contraste le da. Gana a `variant` y `color`. Va en `--ui-surface-source`: la notificación se pinta como `variant=\"solid\"` con el tono `ui-tone-custom`.",
+		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the notification is a solid of that color, with the text that contrasts with it most. It wins over `variant` and `color`. It goes in `--ui-surface-source`: the notification paints as `variant=\"solid\"` with the `ui-tone-custom` tone."
 	}
 }

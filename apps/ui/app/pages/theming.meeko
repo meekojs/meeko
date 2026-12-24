@@ -37,19 +37,14 @@
 		{ name: 'controlWeight / controlFontSize', type: 'string', description: t('theming.brand.controlText') },
 	]
 	const equivalentRows = [
-		{ name: '.meeko-ui-button[data-variant]', type: 'class + variant', description: t('theming.classes.button') },
-		{ name: '.meeko-ui-badge / -badge-dot', type: 'ui.base / ui.dot', description: t('theming.classes.badge') },
-		{ name: '.meeko-ui-input / -textarea', type: 'class', description: t('theming.classes.input') },
-		{ name: '.meeko-ui-field-label / -error / -description', type: 'ui.label / ui.error / ui.description', description: t('theming.classes.field') },
-		{ name: '.meeko-ui-choice / -choice-content', type: 'ui.base / ui.content', description: t('theming.classes.choice') },
-		{ name: '.meeko-ui-card-header / -title / -body / -footer', type: 'ui.header / ui.title / ui.body / ui.footer', description: t('theming.classes.card') },
-		{ name: '.meeko-ui-table-scroll / .meeko-ui-table', type: 'ui.base / class', description: t('theming.classes.table') },
-		{ name: '.meeko-ui-modal-heading / -body / -footer', type: 'ui.heading / ui.body / ui.footer', description: t('theming.classes.modal') },
-		{ name: '.meeko-ui-alert-title / -description', type: 'ui.title / ui.description', description: t('theming.classes.alert') },
-		{ name: '.meeko-ui-page-main / -sidebar / -aside', type: 'ui.main / ui.sidebar / ui.aside', description: t('theming.classes.page') },
-		{ name: '.meeko-ui-header-nav / -actions', type: 'ui.nav / ui.actions', description: t('theming.classes.header') },
-		{ name: '.meeko-ui-command-row / -excerpt', type: 'ui.row / <small>', description: t('theming.classes.command') },
-		{ name: '.meeko-ui-tooltip / -tooltip-trigger', type: 'class / triggerClass', description: t('theming.classes.tooltip') },
+		{ name: 'buttonTheme({ … })', type: 'ui-button ui-variant-… ui-tone-…', description: t('theming.classes.equivalents.button') },
+		{ name: 'tone-primary', type: 'ui-tone-primary', description: t('theming.classes.equivalents.tone') },
+		{ name: 'meeko-ui-prose', type: 'ui-prose', description: t('theming.classes.equivalents.prose') },
+		{ name: 'meeko-ui-sr-only', type: 'ui-sr-only', description: t('theming.classes.equivalents.srOnly') },
+		{ name: 'data-meeko-ui-*', type: 'data-ui-*', description: t('theming.classes.equivalents.data') },
+		{ name: 'ariaLabel', type: 'label', description: t('theming.classes.equivalents.ariaLabel') },
+		{ name: 'triggerClass', type: 'ui.trigger', description: t('theming.classes.equivalents.triggerClass') },
+		{ name: 'size', type: 'width', description: t('theming.classes.equivalents.size') },
 	]
 </script>
 
@@ -235,6 +230,17 @@
 			bind:caption="t('theming.brand.keysCaption')"
 			bind:rows="keyRows"
 		/>
+		<h3 id="fonts">{t('theming.brand.fontsTitle')}</h3>
+		<p>
+			<DocsText
+				key="theming.brand.fonts"
+				bind:links="{ fontsource: 'https://fontsource.org' }"
+			/>
+		</p>
+		<DocsCode
+			label="meeko.config.ts"
+			bind:code="code.themeFonts"
+		/>
 		<h2 id="classes">{t('theming.classes.title')}</h2>
 		<p>
 			<DocsText key="theming.classes.intro" />
@@ -249,18 +255,15 @@
 		/>
 		<h3 id="migration">{t('theming.classes.migrationTitle')}</h3>
 		<p>
-			<DocsText key="theming.classes.migration" />
+			<DocsText
+				key="theming.classes.migration"
+				bind:links="{ guide: 'https://github.com/meekojs/ui/blob/main/MIGRATION.md' }"
+			/>
 		</p>
 		<DocsApi
 			bind:caption="t('theming.classes.equivalentsCaption')"
 			bind:rows="equivalentRows"
 		/>
-		<p>
-			<DocsText
-				key="theming.classes.obsolete"
-				bind:links="{ toggle: '/components/theme-toggle' }"
-			/>
-		</p>
 		<h2 id="defaults">{t('theming.defaults.title')}</h2>
 		<p>
 			<DocsText key="theming.defaults.intro" />

@@ -10,7 +10,7 @@
 		},
 		"variants": {
 			"title": "Variantes",
-			"text": "<code>default</code> es un relleno neutro con borde; <code>primary</code>, un sólido del color principal para los mensajes propios; <code>soft</code> y <code>danger</code>, rellenos suaves; <code>outline</code>, sólo el borde, y <code>ghost</code>, ni relleno ni borde, como la respuesta de un asistente. Una burbuja con color es una superficie: su texto y sus enlaces toman los colores del contexto y conservan el contraste, también dentro de <code>primary</code>. La receta es <code>bubbleTheme</code> de <code>@meekojs/ui/theme</code> y <code>ui</code> añade clases a sus slots: <code>base</code>, <code>content</code>, <code>toggle</code> y <code>reactions</code>. El ancho máximo es <code>--ui-bubble-max-width</code>."
+			"text": "<code>default</code> es un relleno neutro con borde; <code>primary</code>, un sólido del color principal para los mensajes propios; <code>soft</code> y <code>danger</code>, rellenos suaves; <code>outline</code>, sólo el borde, y <code>ghost</code>, ni relleno ni borde, como la respuesta de un asistente. Una burbuja con color es una superficie: su texto y sus enlaces toman los colores del contexto y conservan el contraste, también dentro de <code>primary</code>. <code>ui</code> añade clases a sus partes: <code>base</code>, <code>content</code>, <code>toggle</code> y <code>reactions</code>. El ancho máximo es <code>--ui-bubble-max-width</code>."
 		},
 		"group": {
 			"title": "Burbujas seguidas",

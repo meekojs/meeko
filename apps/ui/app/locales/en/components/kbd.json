@@ -17,7 +17,7 @@
 		},
 		"sizes": {
 			"title": "Size",
-			"intro": "<code>size</code> is <code>sm</code> or <code>md</code> (the default). It is the <code>kbdTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its <code>base</code>, <code>key</code> and <code>separator</code> slots."
+			"intro": "<code>size</code> is <code>sm</code> or <code>md</code> (the default). <code>ui</code> adds classes to its <code>base</code>, <code>key</code> and <code>separator</code> parts."
 		},
 		"context": {
 			"title": "In a button and in a tooltip",

@@ -149,7 +149,7 @@
 									bind:color="ratingTones[rateVital(vital, row[vital]?.p75 ?? 0)]"
 								>
 									{vitalText(vital, row[vital]?.p75 ?? 0)}
-									<span class="sr-only">{t(`performance.rating.${rateVital(vital, row[vital]?.p75 ?? 0)}`)}</span>
+									<span class="ui-sr-only">{t(`performance.rating.${rateVital(vital, row[vital]?.p75 ?? 0)}`)}</span>
 								</UIBadge>
 								<span class="dash-meta">{t('performance.loads', { count: row[vital]?.samples ?? 0, total: format.number(row[vital]?.samples ?? 0) })}</span>
 							</span>

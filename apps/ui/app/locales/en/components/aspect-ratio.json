@@ -9,7 +9,7 @@
 		},
 		"ratio": {
 			"title": "Ratio and radius",
-			"intro": "<code>ratio</code> is a number (<code>1.5</code>) or a fraction (<code>\"16/9\"</code>, the default). <code>radius</code>, from <code>none</code> (the default) to <code>full</code>, rounds the corners of the box and clips the content to them. The width is the one of its container: limit it with a class (<code>max-w-md</code>, <code>w-40</code>…). It is the <code>aspectRatioTheme</code> recipe of <code>@meekojs/ui/theme</code>, and <code>ui</code> adds classes to its <code>base</code> slot."
+			"intro": "<code>ratio</code> is a number (<code>1.5</code>) or a fraction (<code>\"16/9\"</code>, the default). <code>radius</code>, from <code>none</code> (the default) to <code>full</code>, rounds the corners of the box and clips the content to them. The width is the one of its container: limit it with a class (<code>max-w-md</code>, <code>w-40</code>…). <code>ui</code> adds classes to its <code>base</code> part."
 		},
 		"a11y": {
 			"title": "Accessibility",

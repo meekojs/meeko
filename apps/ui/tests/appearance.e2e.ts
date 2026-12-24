@@ -6,7 +6,7 @@ import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
 import { launchBrowser } from './helpers/browser.ts'
 import { prepareDemo } from './helpers/demo.ts'
 
-test('the appearance playground hydrates, copies its recipe and follows the theme', { timeout: 90_000 }, async (context) => {
+test('the appearance playground hydrates, copies its code and follows the theme', { timeout: 90_000 }, async (context) => {
 	const root = fileURLToPath(new URL('../', import.meta.url))
 	const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 	await prepareDemo()
@@ -18,18 +18,18 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 	const ssr = await browser.newPage({ javaScriptEnabled: false, colorScheme: 'light' })
 	await ssr.goto(`${origin}/theming`)
 	const ssrClass = await ssr.getByRole('button', { name: 'Botón de ejemplo' }).getAttribute('class')
-	assert.match(ssrClass ?? '', /(?:^|\s)tone-neutral(?:\s|$)/)
-	assert.match(ssrClass ?? '', /(?:^|\s)bg-tone-9(?:\s|$)/)
+	assert.match(ssrClass ?? '', /(?:^|\s)ui-tone-neutral(?:\s|$)/)
+	assert.match(ssrClass ?? '', /(?:^|\s)ui-variant-solid(?:\s|$)/)
 	await ssr.close()
 
 	const page = await browser.newPage({ colorScheme: 'light', reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'], viewport: { width: 390, height: 844 } })
 	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	const samples = [
-		['components/button', '[class~="tone-primary"][class~="bg-tone-9"]'],
-		['components/badge', '[class~="tone-info"][class~="bg-tone-9"]'],
-		['components/input', '[class~="bg-tone-2"]'],
-		['components/card', '[class~="tone-primary"][class~="bg-tone-2"]'],
+		['components/button', '.ui-tone-primary.ui-variant-solid'],
+		['components/badge', '.ui-tone-info.ui-variant-solid'],
+		['components/input', '.ui-variant-surface'],
+		['components/card', '.ui-tone-primary.ui-variant-surface'],
 	]
 	for (const [route, selector] of samples) {
 		await page.goto(`${origin}/${route}`)
@@ -38,7 +38,7 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 		assert.notEqual(background, 'rgba(0, 0, 0, 0)', `${route} paints the preview`)
 	}
 	await page.goto(`${origin}/components/input`)
-	const fields = page.locator('#appearance ~ * input[class~="tone-primary"][class~="text-tone-11"]')
+	const fields = page.locator('#appearance ~ * input.ui-tone-primary')
 	assert.equal(await fields.count(), 4)
 	for (const field of await fields.all()) {
 		const styles = await field.evaluate((element) => {
@@ -68,7 +68,6 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 			'surface',
 			'subtle',
 			'link',
-			'plain',
 			'glass',
 		],
 	)
@@ -103,18 +102,18 @@ test('the appearance playground hydrates, copies its recipe and follows the them
 	const soft = await background()
 	assert.notEqual(soft, danger)
 	await playground.getByLabel('Radio').selectOption('full')
-	assert.match((await preview.getAttribute('class')) ?? '', /rounded-full/)
+	assert.match((await preview.getAttribute('class')) ?? '', /ui-radius-full/)
 	await playground.getByRole('radio', { name: 'Oscuro' }).click()
 	await page.waitForFunction(() => globalThis.document.documentElement.dataset.theme === 'dark')
 	assert.notEqual(await background(), soft)
 
 	const code = await playground.locator('pre code').textContent()
-	assert.match(code ?? '', /"color": "danger"/)
-	assert.match(code ?? '', /"variant": "soft"/)
+	assert.match(code ?? '', /color="danger"/)
+	assert.match(code ?? '', /variant="soft"/)
 	await playground.getByRole('button', { name: 'Copiar', exact: true }).click()
 	await page.waitForFunction(async (expected) => (await globalThis.navigator.clipboard.readText()) === expected, code)
 
-	// glass paints with the alpha gray of the main entry, which the site has without @meekojs/ui/hues.
+	// glass paints with the alpha gray of the tokens, which the site has without @meekojs/ui/hues.
 	const glass = page.locator('.appearance-variants .appearance-sample', { hasText: 'glass' })
 	assert.match(await glass.evaluate((element) => globalThis.getComputedStyle(element).backgroundColor), /^rgba\(255, 255, 255, 0\.0\d+\)$/, 'the dark alpha gray')
 	assert.deepEqual(errors, [])

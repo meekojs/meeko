@@ -16,7 +16,7 @@
 		"notifyPlan": "Avisar con título",
 		"titled": {
 			"title": "Título y descripción",
-			"text": "<code>add({ title, description })</code> pinta un título y, debajo, un texto secundario. <code>text</code> es el atajo de <code>title</code>: un aviso con sólo <code>text</code> se ve como siempre, y si llegan <code>text</code> y <code>title</code> gana <code>title</code>. El título sólo va en negrita cuando hay descripción. Hace falta <code>text</code> o <code>title</code>. Los slots <code>title</code> y <code>description</code> de la receta se ajustan con <code>ui</code>."
+			"text": "<code>add({ title, description })</code> pinta un título y, debajo, un texto secundario. <code>text</code> es el atajo de <code>title</code>: un aviso con sólo <code>text</code> se ve como siempre, y si llegan <code>text</code> y <code>title</code> gana <code>title</code>. El título sólo va en negrita cuando hay descripción. Hace falta <code>text</code> o <code>title</code>. Las partes <code>title</code> y <code>description</code> se ajustan con <code>ui</code>."
 		},
 		"programmatic": {
 			"title": "Desde código",

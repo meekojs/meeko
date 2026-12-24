@@ -1,7 +1,7 @@
 {
 	"as": {
-		"es": "Etiqueta raíz; `\"div\"` por defecto.",
-		"en": "Root tag; `\"div\"` by default."
+		"es": "Etiqueta raíz: `div`, `article` o `section`; `\"div\"` por defecto.",
+		"en": "Root tag: `div`, `article` or `section`; `\"div\"` by default."
 	},
 	"html": {
 		"es": "HTML de confianza; sin él, se pinta el snippet `default`.",

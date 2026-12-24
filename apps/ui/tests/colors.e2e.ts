@@ -120,7 +120,7 @@ test('the /colors guide renders the same classes on the server and after hydrati
 	await server.goto(`${origin}/colors`)
 	// The surfaces and the samples: the rest of the guide enhances itself after hydrating (the ratios, measured in the
 	// browser, and the copy buttons of the code are hidden without JavaScript).
-	const samples = 'section[class~="group/card"], .colors-island, [data-contrast]'
+	const samples = 'section.ui-card, .colors-island, [data-contrast]'
 	const before = await classMap(server, samples)
 	await server.close()
 	for (const theme of ['light', 'dark'] as const) {
@@ -166,7 +166,7 @@ test('the /colors guide renders the same classes on the server and after hydrati
 			}),
 		)
 		assert.ok(ratios.length > 100, 'the guide measures its samples')
-		if (theme === 'light') assert.equal(before.length, ratios.length + (await page.locator('section[class~="group/card"], .colors-island').count()))
+		if (theme === 'light') assert.equal(before.length, ratios.length + (await page.locator('section.ui-card, .colors-island').count()))
 		const min = (id: string) => (id.endsWith('-subtle') ? 3 : 4.5)
 		// The text, `auto`, the row with an explicit color (the context of the surface inside a colored one) and the states.
 		assert.deepEqual(
