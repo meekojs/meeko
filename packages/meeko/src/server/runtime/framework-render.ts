@@ -1900,13 +1900,6 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			if (wantsPayload(request)) {
 				return finish(errorResponse(known, requestId))
 			}
-			if (error instanceof PageInputError)
-				return finish(
-					new Response(error.code, {
-						status: 400,
-						headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
-					}),
-				)
 			const errorFile = errorRoute
 			if (errorFile) {
 				const failure: ErrorPageFailure = { status: known.status, message: known.status >= 500 ? 'Internal Server Error' : known.code }
@@ -1964,7 +1957,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				if (known.status === 404 && errorFile === options.errorPage?.file) {
 					attempts.push(() => {
 						route = routeSnapshot(url, null, {}, search, false)
-						return renderErrorPage(options.errorPage!, notFoundFailure, new StateStore())
+						return renderErrorPage(options.errorPage!, failure, new StateStore())
 					})
 				} else if (matched && !layoutFailed && !unknownUser) {
 					const { route: record, params } = matched
