@@ -16,20 +16,27 @@ import type { CompletionData, FeatureContext, LocatedDocument, MeekoFormatSettin
 import type { ExecutionZoneKind, ExecutionZoneReason } from './zones'
 
 import { MeekoCompileError } from '../compiler/parser/sfc'
+import { generatedDeclarationsVersion } from '../compiler/project-declarations'
 import { projectRoot } from '../compiler/project-root'
 import { mergeClassProviders } from '../framework/class-providers'
 import { checkFrameworkPageContracts } from '../framework/page-contracts-check'
 import { classCompletion, classDefinition, classHover, ClassIndex, classView, configuredClassView, isClassCompletionData, resolveClassCompletion, withItemDefaults } from './classes'
+import { componentDrop, ComponentDropRequest } from './component-drop'
 import { collectCssVariableProject, cssVariableReferences, prepareCssVariableRename, renameCssVariable } from './css-variable-refactor'
 import { cssVariableCompletion, cssVariableDefinition, cssVariableHover, cssVariableTokenAt, isCssVariableCompletionData, resolveCssVariableCompletion } from './css-variables'
 import { componentDiagnostics, contractRange, frameworkContractRoot, projectCheckRoot, tokenEnd } from './diagnostics'
+import { editorCapabilities, registerEditorRequests } from './editor-requests'
 import { colorPresentations, cssCompletion, cssHover, documentColors, htmlCompletion, htmlHover, linkedEditingRanges, specialTemplateHover, styleDiagnostics, tagCompletion } from './embedded'
-import { codeActions, completionList, componentNameCompletion, componentTagMembers, definition, directiveNameCompletion, documentSymbols, foldingRanges, formatting, hover, prepareRename, references, rename, resolveCompletion, semanticTokens, semanticTokensEdits, semanticTokensInRange, semanticTokensLegend, shadowedTagsOf, signatureHelp } from './features'
+import { extractComponentActions, extractComponentKind } from './extract-component'
+import { codeActions, completionList, componentNameCompletion, componentTagMembers, definition, directiveNameCompletion, documentSymbols, foldingRanges, formatting, hover, resolveCompletion, semanticTokens, semanticTokensEdits, semanticTokensInRange, semanticTokensLegend, shadowedTagsOf, signatureHelp } from './features'
 import { setLocale, t } from './l10n'
 import { codeLenses } from './lenses'
 import { documentLinks, inlayHints, linkRouteCompletion, workspaceSymbols } from './nav'
+import { organizeImportsActions, organizeImportsKinds } from './organize-imports'
 import { MeekoProject, MeekoWorkspace, pathKey, staticClassProviders } from './project'
 import { cleanupActions, conditionalAliasActions, createComponentActions, doubleBraceActions, listItemActions, nativeFormActions, propsReadActions } from './quick-fixes'
+import { reactivityDependencies, ReactivityDependenciesRequest } from './reactivity-graph'
+import { registerRename, willRenameFilters } from './rename-requests'
 import { teleportCompletion, teleportHover } from './teleport'
 import { executionZones } from './zones'
 
@@ -252,6 +259,8 @@ export function startLanguageServer(connection: Connection): void {
 	let warmupFiles: readonly string[] = []
 	let deleteFiles = false
 	let createFiles = false
+	let renameFiles = false
+	let disabledActions = false
 	let versionedEdits = false
 	/** The client reads `editRange` and `data` from `itemDefaults` of a completion list (LSP 3.17). */
 	let completionDefaults = false
@@ -293,6 +302,8 @@ export function startLanguageServer(connection: Connection): void {
 	const timers = new Map<string, ReturnType<typeof setTimeout>>()
 	const openVersions = new Map<string, number>()
 	const ownDiagnostics = new Map<string, Diagnostic[]>()
+	/** The `.meeko/types` that the last check of each open component read; see {@link recheckStale}. */
+	const checkedDeclarations = new Map<string, string>()
 	const contractDiagnostics = new Map<string, Diagnostic[]>()
 	/** Failures of `meeko.config.*` found by component checks, by the URI of the configuration file. */
 	const configDiagnostics = new Map<string, Diagnostic[]>()
@@ -458,6 +469,7 @@ export function startLanguageServer(connection: Connection): void {
 				timers.delete(document.uri)
 				const project = documentProject(document.uri, filename)
 				project.setDocument(filename, document.getText())
+				checkedDeclarations.set(document.uri, generatedDeclarationsVersion(project.root))
 				componentDiagnostics(project, document, filename, locate, reportConfig).then(
 					(found) => {
 						if (documents.get(document.uri)?.version !== version) return
@@ -469,6 +481,21 @@ export function startLanguageServer(connection: Connection): void {
 				)
 			}, delay),
 		)
+	}
+
+	/**
+	 * Checks again the open components of a project whose last check read a previous `.meeko/types`.
+	 * A module that uses an autoimport takes it from there, and the project check writes those files
+	 * after the check of the components: without this, a renamed function stays unknown until an edit.
+	 */
+	const recheckStale = (root: string): void => {
+		if (stopped) return
+		const current = generatedDeclarationsVersion(root)
+		for (const document of documents.all()) {
+			const filename = uriToPath(document.uri)
+			const checked = checkedDeclarations.get(document.uri)
+			if (checked !== undefined && checked !== current && filename && pathKey(workspace.projectFor(filename).root) === pathKey(root)) scheduleCheck(document)
+		}
 	}
 
 	/**
@@ -528,7 +555,7 @@ export function startLanguageServer(connection: Connection): void {
 						if (stopped || contractVersions.get(key) !== version) return
 						// Open components count with their unsaved text, like their own diagnostics; one being
 						// written (empty, or with a syntax error) does not stop the check of the others.
-						const found = await checkFrameworkPageContracts(root, { read: (filename) => openDocument(filename)?.getText(), onError: componentFailure })
+						const found = await checkFrameworkPageContracts(root, { read: (filename) => openDocument(filename)?.getText(), onError: componentFailure }).finally(() => recheckStale(root))
 						if (stopped || contractVersions.get(key) !== version) return
 						for (const item of found) {
 							const target = locate(item.filename)
@@ -588,6 +615,8 @@ export function startLanguageServer(connection: Connection): void {
 		versionedEdits = workspaceEdit?.documentChanges === true
 		deleteFiles = workspaceEdit?.documentChanges === true && (workspaceEdit.resourceOperations ?? []).includes('delete')
 		createFiles = workspaceEdit?.documentChanges === true && (workspaceEdit.resourceOperations ?? []).includes('create')
+		renameFiles = workspaceEdit?.documentChanges === true && (workspaceEdit.resourceOperations ?? []).includes('rename')
+		disabledActions = params.capabilities.textDocument?.codeAction?.disabledSupport === true
 		formatFallback = formatSettingsOf(options.format) ?? {}
 		classesFallback = options.classes ?? {}
 		variablesFallback = options.cssVariables ?? {}
@@ -622,9 +651,13 @@ export function startLanguageServer(connection: Connection): void {
 				documentSymbolProvider: true,
 				foldingRangeProvider: true,
 				documentFormattingProvider: true,
-				codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.RefactorRewrite] },
+				...editorCapabilities,
+				codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.RefactorRewrite, extractComponentKind, ...organizeImportsKinds] },
 				codeLensProvider: { resolveProvider: false },
 				semanticTokensProvider: { legend: semanticTokensLegend, full: { delta: true }, range: true },
+				workspace: { fileOperations: { willRename: { filters: willRenameFilters } } },
+				// Requests of Meeko that the extension sends only to a server that announces them.
+				experimental: { meeko: { scriptReferences: true, scriptRename: true, componentDrop: true, reactivityDependencies: true } },
 			},
 			serverInfo: { name: 'meeko-language-server', ...(version ? { version } : {}) },
 		}
@@ -733,6 +766,7 @@ export function startLanguageServer(connection: Connection): void {
 		const root = !virtual && edited && filename ? projectCheckRoot(filename) : undefined
 		if (root) scheduleContractCheck(root)
 		ownDiagnostics.delete(document.uri)
+		checkedDeclarations.delete(document.uri)
 		publish(document.uri)
 	})
 
@@ -985,26 +1019,39 @@ export function startLanguageServer(connection: Connection): void {
 		const document = documents.get(textDocument.uri)
 		return document ? colorPresentations(document, color, range) : []
 	})
-	connection.onReferences(async ({ textDocument, position, context: options }) => {
+	const renames = registerRename(connection, {
+		documents,
+		locate,
+		documentPath,
+		documentProject,
+		projectOf: (filename) => (ignoredChange(filename, folders) || !projectCheckRoot(filename) ? undefined : workspace.projectFor(filename)),
+		projects: () => workspace.all(),
+		folders: () => folders,
+		capabilities: () => ({ renameFiles }),
+		log,
+	})
+	connection.onReferences(async (params) => {
+		const { textDocument, position, context: options } = params
 		if ((await variableSettingsFor(textDocument.uri)).references !== false) {
 			const variable = variableProjectOf(textDocument.uri, position)
 			if (variable) return cssVariableReferences(variable.project, variable.document, position, options.includeDeclaration) ?? null
 		}
-		return withContext(textDocument.uri, (context) => references(context, position, options.includeDeclaration))
+		return renames.references(textDocument.uri, position, options.includeDeclaration, params)
 	})
 	connection.onPrepareRename(async ({ textDocument, position }) => {
 		if ((await variableSettingsFor(textDocument.uri)).rename !== false) {
 			const variable = variableProjectOf(textDocument.uri, position)
 			if (variable) return prepareCssVariableRename(variable.project, variable.document, position) ?? null
 		}
-		return withContext(textDocument.uri, (context) => prepareRename(context, position))
+		return renames.prepareRename(textDocument.uri, position)
 	})
-	connection.onRenameRequest(async ({ textDocument, position, newName }) => {
+	connection.onRenameRequest(async (params) => {
+		const { textDocument, position, newName } = params
 		if ((await variableSettingsFor(textDocument.uri)).rename !== false) {
 			const variable = variableProjectOf(textDocument.uri, position)
 			if (variable) return renameCssVariable(variable.project, variable.document, position, newName, versionedEdits) ?? null
 		}
-		return withContext(textDocument.uri, (context) => rename(context, position, newName))
+		return renames.rename(textDocument.uri, position, newName, params)
 	})
 	connection.onSignatureHelp(({ textDocument, position }) => withContext(textDocument.uri, (context) => signatureHelp(context, position)))
 	connection.onDocumentSymbol(({ textDocument }) => withContext(textDocument.uri, (context) => documentSymbols(context)))
@@ -1014,11 +1061,23 @@ export function startLanguageServer(connection: Connection): void {
 		// formatting() never rejects: a file that does not compile yields no edits.
 		return withContext(textDocument.uri, (context) => formatting(context, options, settings, { trusted: workspace.options.trusted !== false, log }))
 	})
+	registerEditorRequests(connection, {
+		component: (uri) => {
+			const document = documents.get(uri)
+			const filename = documentPath(uri)
+			return document && filename?.endsWith('.meeko') ? { document, filename } : undefined
+		},
+		withContext,
+		formatSettings: formatSettingsFor,
+		environment: () => ({ trusted: workspace.options.trusted !== false, log }),
+	})
 	connection.onCodeAction(async ({ textDocument, range, context: request }) => {
 		const compiled = await withContext(textDocument.uri, (context) => [
 			...codeActions(context, range, request.diagnostics, { deleteFiles }, request.only),
 			...propsReadActions(context, request.diagnostics),
 			...createComponentActions(context, request.diagnostics, { createFiles }),
+			...organizeImportsActions(context, request.only),
+			...extractComponentActions(context, range, { createFiles, disabledActions }, request.only),
 		])
 		// A list without `each:as` and `{{ expr }}` do not compile: their fixes work on the text.
 		const document = documents.get(textDocument.uri)
@@ -1027,6 +1086,10 @@ export function startLanguageServer(connection: Connection): void {
 		return only?.length ? actions.filter((action) => action.kind !== undefined && only.some((kind) => action.kind === kind || action.kind!.startsWith(`${kind}.`))) : actions
 	})
 	connection.onCodeLens(({ textDocument }) => withContext(textDocument.uri, (context) => codeLenses(context), true))
+	connection.onRequest(ComponentDropRequest, async ({ textDocument, position, file }) => {
+		const dropped = documentPath(file)
+		return dropped === undefined ? null : withContext(textDocument.uri, (context) => componentDrop(context, position, dropped))
+	})
 	connection.onRequest(ExecutionZonesRequest, ({ textDocument }) =>
 		withContext(textDocument.uri, (context) => ({
 			zones: executionZones(context.component, context.project.sourceRoots()).map((zone): ExecutionZoneItem => ({
@@ -1041,6 +1104,7 @@ export function startLanguageServer(connection: Connection): void {
 			})),
 		})),
 	)
+	connection.onRequest(ReactivityDependenciesRequest, ({ textDocument, position }) => withContext(textDocument.uri, (context) => reactivityDependencies(context, position)))
 	/** Tokens of the whole document, cached per version: the full and range requests share them. */
 	const documentTokens = async (uri: string): Promise<SemanticTokens> => {
 		const empty: SemanticTokens = { data: [] }

@@ -126,7 +126,7 @@ export function typeQueryRoot(query: ts.TypeQueryNode): ts.Identifier {
 }
 
 /** Whether `node` is written: the target of `=`, of a compound assignment, of `++`/`--`, of `delete` or of a destructuring assignment. */
-export function isWriteTarget(node: ts.Identifier): boolean {
+export function isWriteTarget(node: ts.Expression): boolean {
 	let child: ts.Node = node
 	let parent = node.parent
 	while (ts.isParenthesizedExpression(parent) || ts.isNonNullExpression(parent) || ts.isAsExpression(parent) || ts.isSatisfiesExpression(parent) || ts.isTypeAssertionExpression(parent)) {

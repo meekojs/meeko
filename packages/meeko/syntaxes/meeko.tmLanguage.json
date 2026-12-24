@@ -133,13 +133,18 @@
 				}
 			]
 		},
+		"sectionTagEnd": {
+			"name": "punctuation.definition.tag.end.meeko",
+			"match": "/?>"
+		},
 		"script": {
+			"comment": "The opening \"<\" of a section is also in the embedded HTML scope, like its \">\": HTML declares no <> brackets, so VS Code does not report it as unmatched, neither here nor in a Markdown block.",
 			"name": "meta.section.script.meeko",
 			"begin": "(<)(script)(?=[\\s>])",
 			"end": "(</)(script)(>)",
 			"beginCaptures": {
 				"1": {
-					"name": "punctuation.definition.tag.begin.meeko"
+					"name": "punctuation.definition.tag.begin.meeko meta.embedded.block.html"
 				},
 				"2": {
 					"name": "entity.name.tag.script.meeko"
@@ -188,16 +193,26 @@
 			"begin": "(<)(template)(\\b[^>]*>)",
 			"end": "(</)(template)(>)",
 			"beginCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.begin.meeko meta.embedded.block.html"
+				},
 				"2": {
 					"name": "entity.name.tag.meeko"
 				},
 				"3": {
-					"name": "meta.embedded.block.html"
+					"name": "meta.embedded.block.html",
+					"patterns": [{ "include": "#sectionTagEnd" }]
 				}
 			},
 			"endCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.begin.meeko"
+				},
 				"2": {
 					"name": "entity.name.tag.meeko"
+				},
+				"3": {
+					"name": "punctuation.definition.tag.end.meeko"
 				}
 			},
 			"contentName": "meta.embedded.block.html",
@@ -250,10 +265,15 @@
 			"begin": "(<)(style)(\\b[^>]*>)",
 			"end": "(</)(style)(>)",
 			"beginCaptures": {
+				"1": { "name": "punctuation.definition.tag.begin.meeko meta.embedded.block.html" },
 				"2": { "name": "entity.name.tag.meeko" },
-				"3": { "name": "meta.embedded.block.html", "patterns": [{ "include": "#sectionAttributes" }] }
+				"3": { "name": "meta.embedded.block.html", "patterns": [{ "include": "#sectionAttributes" }, { "include": "#sectionTagEnd" }] }
 			},
-			"endCaptures": { "2": { "name": "entity.name.tag.meeko" } },
+			"endCaptures": {
+				"1": { "name": "punctuation.definition.tag.begin.meeko" },
+				"2": { "name": "entity.name.tag.meeko" },
+				"3": { "name": "punctuation.definition.tag.end.meeko" }
+			},
 			"contentName": "meta.embedded.block.css",
 			"patterns": [{ "include": "source.css" }]
 		},

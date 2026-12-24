@@ -52,6 +52,13 @@ export interface SourceSpan {
 	generatedEnd: number
 }
 
+/** Nombre que una lista declara en su contenido, con el tramo del valor de su atributo. */
+export interface ListName extends SourceSpan {
+	readonly directive: 'each:as' | 'each:index'
+	/** `false` si es el nombre por defecto (`item`, `index`): el tramo fuente está vacío. */
+	readonly written: boolean
+}
+
 /** Autoimport que el editor omitió para poder seguir analizando el componente. */
 export interface AutoImportProblem {
 	readonly name: string
@@ -85,8 +92,15 @@ export interface VirtualComponent {
 	 * `<script server>` code: each generated name and the export it stands for in the `.meeko`.
 	 */
 	readonly serverExports?: readonly SourceSpan[]
+	/**
+	 * Names of `each:as` and `each:index`. They are not in `spans`: only rename, references and
+	 * definition read them, so the attributes get no tokens, hover or diagnostics of TypeScript.
+	 */
+	readonly listNames?: readonly ListName[]
 	/** Etiquetas de componente (`<AppButton>`) de la plantilla, para hover, definición y completado. */
 	readonly componentTags?: readonly ComponentTag[]
+	/** Inicio de cada nombre de componente escrito como texto en `is` (`UserCard` en `is="'UserCard'"`). */
+	readonly componentLiterals?: ReadonlyArray<{ readonly name: string; readonly start: number }>
 	/** Tramo fuente del nombre de evento de cada `on:evento` sobre un componente (`save` en `on:save`). */
 	readonly componentEvents?: ReadonlyArray<{ readonly start: number; readonly end: number }>
 	/** Tramo fuente del nombre de cada `model:nombre` sobre un componente (`open` en `model:open`). */
@@ -461,6 +475,7 @@ export function createVirtualComponent(source: string, filename: string, options
 	// Exports of the page's top-level server code are plain read-only values in the script and
 	// template, typed from the block's own virtual document.
 	const serverExports: SourceSpan[] = []
+	const listNames: ListName[] = []
 	const serverScript = document.server ? serverScriptOf(source, filename, document.server) : undefined
 	if (serverScript?.body && serverScript.exports.length) {
 		code += `import type * as __meeko_server from ${JSON.stringify(`./${basename(filename)}${serverVirtualSuffix.replace(/\.ts$/, '.js')}`)};\n`
@@ -482,6 +497,7 @@ export function createVirtualComponent(source: string, filename: string, options
 	const builtinChecks = new Map<string, string>()
 	code += 'function __meeko_template() {\n'
 	const componentTags: ComponentTag[] = []
+	const componentLiterals: Array<{ name: string; start: number }> = []
 	const componentEvents: Array<{ start: number; end: number }> = []
 	const componentModels: Array<{ start: number; end: number }> = []
 	const snippetTags: SnippetTag[] = []
@@ -540,6 +556,16 @@ export function createVirtualComponent(source: string, filename: string, options
 		mapped('on', start)
 		mapped(`${event.charAt(0).toUpperCase()}${event.slice(1)}`, start + 3)
 		code += quote
+	}
+
+	/** The key of `bind:name`. A name with a hyphen (`aria-label`) needs quotes, which its diagnostics and hover include. */
+	const propKey = (name: string, start: number): void => {
+		if (!name || validIdentifier(name)) return mapped(name, start)
+		const generatedStart = code.length
+		code += '"'
+		mapped(name, start)
+		code += '"'
+		spans.push({ sourceStart: start, sourceEnd: start + name.length, generatedStart, generatedEnd: code.length })
 	}
 
 	/** Raw name of an attribute as written: `bind:params`, `on:click`. */
@@ -616,8 +642,10 @@ export function createVirtualComponent(source: string, filename: string, options
 		const rest: IsLeaf[] = []
 		for (const leaf of leaves) {
 			if (leaf.literal === undefined) continue
-			if (isComponentName(leaf.literal)) names.set(leaf.literal, [...(names.get(leaf.literal) ?? []), leaf])
-			else rest.push(leaf)
+			if (isComponentName(leaf.literal)) {
+				names.set(leaf.literal, [...(names.get(leaf.literal) ?? []), leaf])
+				componentLiterals.push({ name: leaf.literal, start: referenceStart + leaf.offset + 1 })
+			} else rest.push(leaf)
 		}
 		const tags = [...new Set(rest.map((leaf) => leaf.literal!))]
 		const elementChildren = (node.childNodes ?? []).filter((child) => child.tagName !== 'snippet')
@@ -675,8 +703,32 @@ export function createVirtualComponent(source: string, filename: string, options
 		code += ' undefined'
 	}
 
+	/** The expression of `each:key`, on an element or on a component tag. */
+	const listKey = (value: string, start: number): void => {
+		code += 'void (((__meeko_key: string | number) => __meeko_key)('
+		mapped(value, start)
+		code += '));\n'
+	}
+
+	/** {@link listKey} of a component tag or `<render>`, whose other directives are not visited one by one. */
+	const componentListKey = (attrs: NonNullable<TemplateNode['attrs']>): void => {
+		const key = attrs.find((attribute) => attribute.name === 'each:key')
+		const start = key && attributeValueStart(source, key)
+		if (key && start !== undefined) listKey(key.value, start)
+	}
+
 	const root = parseTemplate(source, document.template, filename)
 	prepareConditionals(root, source, filename, true)
+
+	/** Writes the name that a list declares, its default one if the attribute is missing or not valid. */
+	const listName = (attrs: NonNullable<TemplateNode['attrs']>, directive: ListName['directive'], fallback: string): void => {
+		const attribute = attrs.find((attr) => attr.name === directive)
+		const start = attribute && validIdentifier(attribute.value) ? attributeValueStart(source, attribute) : undefined
+		const name = attribute && start !== undefined ? attribute.value : fallback
+		const sourceStart = start ?? 0
+		listNames.push({ directive, written: start !== undefined, sourceStart, sourceEnd: start === undefined ? sourceStart : start + name.length, generatedStart: code.length, generatedEnd: code.length + name.length })
+		code += name
+	}
 
 	/** Recorre la plantilla y conserva el ámbito de cada lista. */
 	const visit = (node: TemplateNode): void => {
@@ -729,7 +781,9 @@ export function createVirtualComponent(source: string, filename: string, options
 		if (outerGuards) guards.push(...outerGuards.filter((guard) => !guard.names.has(item) && !guard.names.has(index)))
 		if (list) {
 			const listStart = attributeValueStart(source, list)
-			code += `for (const ${validIdentifier(item) ? item : 'item'} of (`
+			code += 'for (const '
+			listName(attrs, 'each:as', 'item')
+			code += ' of ('
 			const generatedStart = code.length
 			code += list.value
 			if (listStart !== undefined)
@@ -739,7 +793,9 @@ export function createVirtualComponent(source: string, filename: string, options
 					generatedStart,
 					generatedEnd: code.length,
 				})
-			code += `)) {\nconst ${validIdentifier(index) ? index : 'index'}: number = 0;\n`
+			code += ')) {\nconst '
+			listName(attrs, 'each:index', 'index')
+			code += ': number = 0;\n'
 		}
 
 		// `<AppButton>` is `<component is="AppButton">` with the tag naming a script identifier.
@@ -773,6 +829,7 @@ export function createVirtualComponent(source: string, filename: string, options
 			}
 		}
 		if (componentName !== undefined || reference) {
+			componentListKey(attrs)
 			// An empty `if=""` still completes expressions, as on an element.
 			if (condition && !narrows && conditionStart !== undefined) {
 				code += 'void ('
@@ -813,7 +870,7 @@ export function createVirtualComponent(source: string, filename: string, options
 			if (spread) code += `...(${spread.value}), `
 			for (const attribute of attrs) {
 				const rawName = /^[^\s=]+/.exec(source.slice(attribute.start, attribute.end))?.[0] ?? attribute.name
-				if (rawName.startsWith('bind:')) mapped(rawName.slice(5), attribute.start + 5)
+				if (rawName.startsWith('bind:')) propKey(rawName.slice(5), attribute.start + 5)
 				// `<MeekoAwait for="items">`: `for` is an expression, as `bind:for`.
 				else if (rawName === 'for' && meekoTag?.name === 'MeekoAwait') mapped(rawName, attribute.start)
 				else if (rawName.startsWith('on:') && rawName.length > 3) {
@@ -888,6 +945,7 @@ export function createVirtualComponent(source: string, filename: string, options
 				code += ') satisfies import("@meekojs/meeko").Component<never>);\n'
 			}
 		} else if (node.tagName === 'render') {
+			componentListKey(attrs)
 			// `<render snippet="snippets.x" args="a, b" />`: the arguments must match the snippet.
 			const snippet = attrs.find((attr) => attr.name === 'snippet')
 			const snippetStart = snippet ? attributeValueStart(source, snippet) : undefined
@@ -962,13 +1020,10 @@ export function createVirtualComponent(source: string, filename: string, options
 					code += `void (((__meeko_handler: (event: ${eventType}) => unknown) => __meeko_handler)(`
 					mapped(attr.value, start)
 					code += '));\n'
-				} else if (attr.name === 'each:key') {
-					code += 'void (((__meeko_key: string | number) => __meeko_key)('
-					mapped(attr.value, start)
-					code += '));\n'
-				} else expression(attr.value, start)
+				} else if (attr.name === 'each:key') listKey(attr.value, start)
+				else expression(attr.value, start)
 			}
-		}
+		} else componentListKey(attrs)
 
 		if (node.nodeName === '#text') {
 			// El CLI informa de interpolaciones vacías o sin cerrar; aquí sólo se modelan las válidas.
@@ -1213,9 +1268,11 @@ export function createVirtualComponent(source: string, filename: string, options
 	const resolved = { ...options, registry }
 	const files = componentTags.length ? componentFiles(scriptFile, filename, registry) : new Map<string, string>()
 	const component: VirtualComponent = {
-		...finishVirtual(filename, virtualFilenameOf(filename), source, code, spans, resolved, target, serverExports),
+		...finishVirtual(filename, virtualFilenameOf(filename), source, code, spans, resolved, target, [...serverExports, ...listNames]),
 		...(serverExports.length ? { serverExports } : {}),
+		...(listNames.length ? { listNames } : {}),
 		componentTags: componentTags.map((tag) => (!tag.builtin && files.has(tag.name) ? { ...tag, file: files.get(tag.name)! } : tag)),
+		componentLiterals,
 		componentEvents,
 		componentModels,
 		snippetTags,

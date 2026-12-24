@@ -197,7 +197,7 @@ describe('language server: execution zones', () => {
 				initializationOptions: { trusted: false, projectContracts: false, diagnosticsDelay: 0 },
 			})
 			assert.deepEqual(result.capabilities.codeLensProvider, { resolveProvider: false })
-			assert.deepEqual(result.capabilities.codeActionProvider, { codeActionKinds: ['quickfix', 'refactor.rewrite'] })
+			assert.deepEqual(result.capabilities.codeActionProvider, { codeActionKinds: ['quickfix', 'refactor.rewrite', 'refactor.extract.component', 'source.organizeImports', 'source.sortImports', 'source.removeUnusedImports'] })
 			assert.ok(result.capabilities.semanticTokensProvider?.legend.tokenModifiers.includes('signal'))
 			await client.sendNotification(InitializedNotification.type, {})
 			const uri = pathToFileURL(workspace.file('app/pages/index.meeko')).href

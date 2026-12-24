@@ -91,7 +91,7 @@ export function nodeAt(file: ts.SourceFile, offset: number): ts.Node | undefined
 }
 
 /** `node` is written by an assignment (`=`) or read and written (`+=`, `++`). */
-function assignment(node: ts.Node): { read: boolean; write: boolean } | undefined {
+export function assignment(node: ts.Node): { read: boolean; write: boolean } | undefined {
 	let target = node
 	while (ts.isParenthesizedExpression(target.parent)) target = target.parent
 	const parent = target.parent
@@ -147,7 +147,8 @@ function expressionStart(component: VirtualComponent, offset: number): number {
 	return span?.sourceStart ?? offset
 }
 
-function templateSection(component: VirtualComponent): SfcDocument['template'] | undefined {
+/** The `<template>` of the component, if its text parses. */
+export function templateSection(component: VirtualComponent): SfcDocument['template'] | undefined {
 	try {
 		return parseSfc(component.source, component.filename).template
 	} catch {
@@ -201,13 +202,19 @@ function classify(declaration: ts.VariableDeclaration, checker: ts.TypeChecker):
 const signalInterfaces = new Set(['ReadonlySignal', 'Signal'])
 
 /**
- * `access` reads or writes the `value` of a Meeko signal, by its type: every part of the object
- * type has a `value` declared by `Signal`/`ReadonlySignal` or by the component's generated
- * declarations (`useElementRef`). `props.value`, `input.value` or `event.currentTarget.value` are not.
+ * `access` reads or writes the `value` of a Meeko signal, by its type (see {@link isSignalType}).
+ * `props.value`, `input.value` or `event.currentTarget.value` are not.
  */
 export function isSignalValue(checker: ts.TypeChecker, access: ts.PropertyAccessExpression, component: VirtualComponent): boolean {
-	if (access.name.text !== 'value') return false
-	const type = checker.getNonNullableType(checker.getTypeAtLocation(access.expression))
+	return access.name.text === 'value' && isSignalExpression(checker, access.expression, component)
+}
+
+/**
+ * Whether `candidate` is a Meeko signal: every part of the type has a `value` declared by
+ * `Signal`/`ReadonlySignal` or by the component's generated declarations (`useElementRef`).
+ */
+export function isSignalType(checker: ts.TypeChecker, candidate: ts.Type, component: VirtualComponent): boolean {
+	const type = checker.getNonNullableType(candidate)
 	const parts = type.isUnion() ? type.types : [type]
 	return (
 		parts.length > 0 &&
@@ -229,6 +236,11 @@ export function isSignalValue(checker: ts.TypeChecker, access: ts.PropertyAccess
 	)
 }
 
+/** `expression` holds a Meeko signal, by its type (see {@link isSignalType}). */
+export function isSignalExpression(checker: ts.TypeChecker, expression: ts.Node, component: VirtualComponent): boolean {
+	return isSignalType(checker, checker.getTypeAtLocation(expression), component)
+}
+
 /** A mapped template expression reads the `.value` of a signal. */
 function readsSignalValue(file: ts.SourceFile, checker: ts.TypeChecker, component: VirtualComponent, span: { generatedStart: number; generatedEnd: number }): boolean {
 	let found = false
@@ -248,14 +260,29 @@ function literal(node: ts.Expression | undefined): string | undefined {
 	return node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) ? node.text : undefined
 }
 
+/** The analysis of each component text by the TypeScript program that answered it, which none of them keeps alive. */
+const analyses = new WeakMap<ts.Program, WeakMap<VirtualComponent, ReactivityAnalysis>>()
+
 /**
  * Signals, computed values and data resources declared at the top level of the `<script>`, with
  * every read and write in the script and the template. It uses the editor's TypeScript project:
- * template expressions are part of the component's virtual document.
+ * template expressions are part of the component's virtual document. The same object is returned
+ * until the component or a file of the project changes: tokens, lenses, hovers and requests that
+ * follow the cursor share it.
  */
 export function analyzeReactivity(service: ts.LanguageService, component: VirtualComponent): ReactivityAnalysis {
-	const empty: ReactivityAnalysis = { declarations: [], reactiveExpressions: [] }
 	const program = service.getProgram()
+	const known = program && analyses.get(program)
+	const cached = known?.get(component)
+	if (cached) return cached
+	const analysis = analyze(service, program, component)
+	if (known) known.set(component, analysis)
+	else if (program) analyses.set(program, new WeakMap([[component, analysis]]))
+	return analysis
+}
+
+function analyze(service: ts.LanguageService, program: ts.Program | undefined, component: VirtualComponent): ReactivityAnalysis {
+	const empty: ReactivityAnalysis = { declarations: [], reactiveExpressions: [] }
 	const file = program?.getSourceFile(component.virtualFilename)
 	const script = component.spans[0]
 	if (!program || !file || !script) return empty

@@ -1,4 +1,4 @@
-import type { CodeAction, CompletionItem, CompletionList, Diagnostic, DocumentSymbol, FoldingRange, FormattingOptions, Hover, Location, ParameterInformation, Position, Range, SemanticTokens, SemanticTokensEdit, SignatureHelp, SignatureInformation, TextEdit, WorkspaceEdit } from 'vscode-languageserver/node'
+import type { CodeAction, CompletionItem, CompletionList, Diagnostic, DocumentSymbol, FoldingRange, FormattingOptions, Hover, Location, ParameterInformation, Position, Range, SemanticTokens, SemanticTokensEdit, SignatureHelp, SignatureInformation, TextEdit } from 'vscode-languageserver/node'
 
 import ts from '@typescript/typescript6'
 import { isBuiltin } from 'node:module'
@@ -33,7 +33,7 @@ import { bindAttributeCompletion, domEventCompletion, dynamicTagAttributeComplet
 import { generateFieldsActions } from './generate-fields'
 import { appTargetDefinition, appTargetHover, componentFile, componentMarkdown, componentModuleAt, componentTagName, componentTypeAt, formActionDefinition, formActionHover, reactiveHover } from './insights'
 import { localized, t } from './l10n'
-import { locationOf, sourceRange, toRange } from './locations'
+import { declaredOffset, locationOf, sourceRange, toRange } from './locations'
 import { componentFiles, htmlDirectiveDocs } from './model'
 import { meekoAutoImport, packageCompletion, pathKey } from './project'
 import { analyzeReactivity } from './reactivity'
@@ -99,11 +99,8 @@ function nodeModuleResolution(options: ts.CompilerOptions): boolean {
 function editorPreferences(options: ts.CompilerOptions): ts.UserPreferences {
 	return { ...userPreferences, importModuleSpecifierEnding: nodeModuleResolution(options) ? 'js' : 'minimal' }
 }
-// Renaming an imported symbol renames its declaration and every importer, across .meeko and
-// .ts files, instead of introducing a local `import { a as b }` alias.
 /** Trigger characters that TypeScript understands; `:` and others are Meeko's own. */
 const typescriptTriggers = ['.', '"', "'", '`', '/', '@', '<', '#', ' '] as const
-const renamePreferences: ts.UserPreferences = { ...userPreferences, providePrefixAndSuffixTextForRename: false }
 
 function generatedOffset(context: FeatureContext, position: Position): number | undefined {
 	return context.component.toGenerated(context.document.offsetAt(position))
@@ -127,7 +124,7 @@ function contextAtPosition(context: FeatureContext, position: Position): Feature
 	return contextAt(context, context.document.offsetAt(position))
 }
 
-function dedupeLocations(locations: readonly Location[]): Location[] {
+export function dedupeLocations(locations: readonly Location[]): Location[] {
 	const seen = new Set<string>()
 	return locations.filter((location) => {
 		const key = `${location.uri}:${location.range.start.line}:${location.range.start.character}:${location.range.end.line}:${location.range.end.character}`
@@ -1299,7 +1296,7 @@ export function definition(base: FeatureContext, position: Position): Location[]
 	const action = formActionDefinition(base, base.document.offsetAt(position))
 	if (action) return action
 	const context = contextAtPosition(base, position)
-	const offset = generatedOffset(context, position)
+	const offset = declaredOffset(context.component, base.document.offsetAt(position))
 	if (offset === undefined) return undefined
 	// A route id goes to its page and an endpoint or procedure to its handler.
 	const app = appTargetDefinition(context, offset)
@@ -1335,86 +1332,11 @@ function componentTypeDeclaration(source: string, type: string): { start: number
 }
 
 /** A page-data declaration goes to the export of `<script server>` that it stands for. */
-function serverExportLocation(context: FeatureContext, fileName: string, span: ts.TextSpan): Location | undefined {
+export function serverExportLocation(context: FeatureContext, fileName: string, span: ts.TextSpan): Location | undefined {
 	const virtual = context.project.virtualEntry(fileName)
 	const declaration = virtual?.serverExports?.find((entry) => span.start >= entry.generatedStart && span.start < entry.generatedEnd)
 	const target = declaration && context.locate(virtual!.filename)
 	return declaration && target ? { uri: target.uri, range: toRange(target.document, declaration.sourceStart, declaration.sourceEnd) } : undefined
-}
-
-export function references(base: FeatureContext, position: Position, includeDeclaration: boolean): Location[] | undefined {
-	const context = contextAtPosition(base, position)
-	const offset = generatedOffset(context, position)
-	if (offset === undefined) return undefined
-	const symbols = context.project.service.findReferences(context.component.virtualFilename, offset) ?? []
-	const declarations = new Set(symbols.map((symbol) => `${symbol.definition.fileName}:${symbol.definition.textSpan.start}`))
-	const locations = symbols.flatMap((symbol) => symbol.references.filter((reference) => includeDeclaration || (!reference.isDefinition && !declarations.has(`${reference.fileName}:${reference.textSpan.start}`))).flatMap((reference) => locationOf(context, reference.fileName, reference.textSpan) ?? []))
-	return dedupeLocations(locations)
-}
-
-/** Span of the destructuring of `defineProps` in the `<script>` (`{ label, size = "md" }`), if any. */
-function definePropsPatternSpan(source: string, filename: string): { start: number; end: number } | undefined {
-	let script: SfcSection
-	try {
-		script = parseSfc(source, filename).script
-	} catch {
-		return undefined
-	}
-	if (!script.content.includes('defineProps')) return undefined
-	const file = ts.createSourceFile(filename, script.content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
-	for (const statement of file.statements) {
-		if (!ts.isVariableStatement(statement)) continue
-		for (const declaration of statement.declarationList.declarations) {
-			const call = declaration.initializer
-			if (ts.isObjectBindingPattern(declaration.name) && call && ts.isCallExpression(call) && ts.isIdentifier(call.expression) && call.expression.text === 'defineProps') {
-				return { start: script.contentStart + declaration.name.getStart(file), end: script.contentStart + declaration.name.getEnd() }
-			}
-		}
-	}
-	return undefined
-}
-
-export function prepareRename(base: FeatureContext, position: Position): { range: Range; placeholder: string } | undefined {
-	const context = contextAtPosition(base, position)
-	const offset = generatedOffset(context, position)
-	if (offset === undefined) return undefined
-	const info = context.project.service.getRenameInfo(context.component.virtualFilename, offset, renamePreferences)
-	if (!info.canRename) return undefined
-	const range = sourceRange(context.component, info.triggerSpan.start, info.triggerSpan.length)
-	return range ? { range: toRange(context.document, range[0], range[1]), placeholder: context.document.getText().slice(range[0], range[1]) } : undefined
-}
-
-export function rename(base: FeatureContext, position: Position, newName: string): WorkspaceEdit | undefined {
-	const context = contextAtPosition(base, position)
-	const offset = generatedOffset(context, position)
-	if (offset === undefined) return undefined
-	const info = context.project.service.getRenameInfo(context.component.virtualFilename, offset, renamePreferences)
-	if (!info.canRename) return undefined
-	let locations = context.project.service.findRenameLocations(context.component.virtualFilename, offset, false, false, renamePreferences) ?? []
-	// A destructured name of `defineProps` is a local name: renaming it keeps the prop
-	// (`{ label }` → `{ label: title }`), as in a JavaScript destructuring; the prop itself is
-	// renamed from its declaration in the type.
-	const pattern = context === base ? definePropsPatternSpan(base.component.source, base.component.filename) : undefined
-	if (pattern) {
-		const local = context.project.service.findRenameLocations(context.component.virtualFilename, offset, false, false, { ...userPreferences, providePrefixAndSuffixTextForRename: true }) ?? []
-		const keeps = local.some((location) => {
-			if (location.fileName !== context.component.virtualFilename || !location.prefixText) return false
-			const start = context.component.toSource(location.textSpan.start)
-			return start !== undefined && start >= pattern.start && start < pattern.end
-		})
-		if (keeps) locations = local
-	}
-	const changes: Record<string, TextEdit[]> = {}
-	const seen = new Set<string>()
-	for (const location of locations) {
-		const target = locationOf(context, location.fileName, location.textSpan)
-		if (!target) continue
-		const key = `${target.uri}:${target.range.start.line}:${target.range.start.character}`
-		if (seen.has(key)) continue
-		seen.add(key)
-		;(changes[target.uri] ??= []).push({ range: target.range, newText: `${location.prefixText ?? ''}${newName}${location.suffixText ?? ''}` })
-	}
-	return { changes }
 }
 
 /**
@@ -1623,7 +1545,7 @@ const navigationKinds: Record<string, SymbolKind> = {
 	alias: SymbolKind.Variable,
 }
 
-function sections(source: string, filename: string): SfcSection[] {
+export function sections(source: string, filename: string): SfcSection[] {
 	const parsed = parseSfc(source, filename)
 	// The implicit script of a file without `<script lang="ts">` has no text to edit or navigate.
 	return [...(parsed.script.implicit ? [] : [parsed.script]), ...(parsed.server ? [parsed.server] : []), parsed.template, ...(parsed.style ? [parsed.style] : [])].sort((left, right) => left.start - right.start)
@@ -1759,7 +1681,7 @@ export interface FormattingEnvironment {
  * del proyecto con su configuración si el workspace es confiable y lo tiene, o el incluido con las
  * opciones del editor. El formateador anterior sólo se usa si no hay ningún Prettier disponible.
  * Un archivo que no compila no se formatea, ni uno que `.prettierignore` o `.gitignore` excluyen
- * (como en la CLI de Prettier; tampoco cae al formateador anterior). No admite formateo de rango.
+ * (como en la CLI de Prettier; tampoco cae al formateador anterior). El formato de una selección (`range-format.ts`) parte de este resultado.
  */
 export async function formatting(context: FeatureContext, options: FormattingOptions, settings: MeekoFormatSettings = {}, environment: FormattingEnvironment = {}): Promise<TextEdit[]> {
 	const { component, document } = context
@@ -1905,7 +1827,10 @@ export function mapFileChanges(context: FeatureContext, changes: readonly ts.Fil
 						continue
 					}
 				}
-			} else range = [textChange.span.start, textChange.span.start + textChange.span.length]
+			} else {
+				const start = textChange.span.start - context.project.autoImportOffset(change.fileName)
+				range = start < 0 ? undefined : [start, start + textChange.span.length]
+			}
 			if (!range) return undefined
 			;(result[target.uri] ??= []).push({ range: toRange(target.document, range[0], range[1]), newText })
 		}
@@ -1967,7 +1892,8 @@ export function codeActions(context: FeatureContext, range: Range, diagnostics: 
 	return actions.filter((action) => action.kind !== undefined && only.some((kind) => action.kind === kind || action.kind!.startsWith(`${kind}.`)))
 }
 
-function importStatement(context: FeatureContext, entry: AutoImport): string {
+/** The import of an autoimport entry, or of any other component or export of the project, in the component of `context`. */
+export function importStatement(context: FeatureContext, entry: Pick<AutoImport, 'component' | 'file' | 'imported' | 'name' | 'specifier' | 'typeOnly'>): string {
 	const component = context.component
 	let specifier = entry.specifier ?? relative(dirname(component.filename), entry.file).replaceAll('\\', '/')
 	if (!entry.specifier && !specifier.startsWith('.')) specifier = `./${specifier}`
@@ -1985,6 +1911,13 @@ function scriptInsertion(context: FeatureContext): Range {
 	return toRange(context.document, at, at)
 }
 
+/** The edit that adds `statement` at the top of the script, with its `<script lang="ts">` if the file has none. */
+export function importEdit(context: FeatureContext, statement: string): TextEdit {
+	const source = context.document.getText()
+	const line = `${statement}${source.includes('\r\n') ? '\r\n' : '\n'}`
+	return { range: scriptInsertion(context), newText: context.component.implicitScript ? implicitScriptText(source, line) : line }
+}
+
 function autoImportActions(context: FeatureContext, range: Range, diagnostics: readonly Diagnostic[]): CodeAction[] {
 	const actions: CodeAction[] = []
 	const reported = diagnostics.filter((item) => item.code === 'MEEK_AUTOIMPORT')
@@ -1995,22 +1928,11 @@ function autoImportActions(context: FeatureContext, range: Range, diagnostics: r
 		const related = occurrence ? reported.filter((item) => overlaps(item.range, occurrence)) : reported
 		if (!related.length && !(occurrence && overlaps(occurrence, range))) continue
 		for (const candidate of problem.candidates) {
-			const statement = importStatement(context, candidate)
-			const newline = context.document.getText().includes('\r\n') ? '\r\n' : '\n'
 			actions.push({
 				title: t('Import {0} from {1}', problem.name, candidate.specifier ?? relative(dirname(context.component.filename), candidate.file).replaceAll('\\', '/')),
 				kind: CodeActionKind.QuickFix,
 				...(related.length ? { diagnostics: related } : {}),
-				edit: {
-					changes: {
-						[context.document.uri]: [
-							{
-								range: scriptInsertion(context),
-								newText: context.component.implicitScript ? implicitScriptText(context.document.getText(), `${statement}${newline}`) : `${statement}${newline}`,
-							},
-						],
-					},
-				},
+				edit: { changes: { [context.document.uri]: [importEdit(context, importStatement(context, candidate))] } },
 			})
 		}
 	}
