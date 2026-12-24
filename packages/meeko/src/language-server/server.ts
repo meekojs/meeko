@@ -16,6 +16,7 @@ import type { CompletionData, FeatureContext, LocatedDocument, MeekoFormatSettin
 import type { ExecutionZoneKind, ExecutionZoneReason } from './zones'
 
 import { MeekoCompileError } from '../compiler/parser/sfc'
+import { generatedDeclarationsVersion } from '../compiler/project-declarations'
 import { projectRoot } from '../compiler/project-root'
 import { mergeClassProviders } from '../framework/class-providers'
 import { checkFrameworkPageContracts } from '../framework/page-contracts-check'
@@ -301,6 +302,8 @@ export function startLanguageServer(connection: Connection): void {
 	const timers = new Map<string, ReturnType<typeof setTimeout>>()
 	const openVersions = new Map<string, number>()
 	const ownDiagnostics = new Map<string, Diagnostic[]>()
+	/** The `.meeko/types` that the last check of each open component read; see {@link recheckStale}. */
+	const checkedDeclarations = new Map<string, string>()
 	const contractDiagnostics = new Map<string, Diagnostic[]>()
 	/** Failures of `meeko.config.*` found by component checks, by the URI of the configuration file. */
 	const configDiagnostics = new Map<string, Diagnostic[]>()
@@ -466,6 +469,7 @@ export function startLanguageServer(connection: Connection): void {
 				timers.delete(document.uri)
 				const project = documentProject(document.uri, filename)
 				project.setDocument(filename, document.getText())
+				checkedDeclarations.set(document.uri, generatedDeclarationsVersion(project.root))
 				componentDiagnostics(project, document, filename, locate, reportConfig).then(
 					(found) => {
 						if (documents.get(document.uri)?.version !== version) return
@@ -477,6 +481,21 @@ export function startLanguageServer(connection: Connection): void {
 				)
 			}, delay),
 		)
+	}
+
+	/**
+	 * Checks again the open components of a project whose last check read a previous `.meeko/types`.
+	 * A module that uses an autoimport takes it from there, and the project check writes those files
+	 * after the check of the components: without this, a renamed function stays unknown until an edit.
+	 */
+	const recheckStale = (root: string): void => {
+		if (stopped) return
+		const current = generatedDeclarationsVersion(root)
+		for (const document of documents.all()) {
+			const filename = uriToPath(document.uri)
+			const checked = checkedDeclarations.get(document.uri)
+			if (checked !== undefined && checked !== current && filename && pathKey(workspace.projectFor(filename).root) === pathKey(root)) scheduleCheck(document)
+		}
 	}
 
 	/**
@@ -536,7 +555,7 @@ export function startLanguageServer(connection: Connection): void {
 						if (stopped || contractVersions.get(key) !== version) return
 						// Open components count with their unsaved text, like their own diagnostics; one being
 						// written (empty, or with a syntax error) does not stop the check of the others.
-						const found = await checkFrameworkPageContracts(root, { read: (filename) => openDocument(filename)?.getText(), onError: componentFailure })
+						const found = await checkFrameworkPageContracts(root, { read: (filename) => openDocument(filename)?.getText(), onError: componentFailure }).finally(() => recheckStale(root))
 						if (stopped || contractVersions.get(key) !== version) return
 						for (const item of found) {
 							const target = locate(item.filename)
@@ -747,6 +766,7 @@ export function startLanguageServer(connection: Connection): void {
 		const root = !virtual && edited && filename ? projectCheckRoot(filename) : undefined
 		if (root) scheduleContractCheck(root)
 		ownDiagnostics.delete(document.uri)
+		checkedDeclarations.delete(document.uri)
 		publish(document.uri)
 	})
 
