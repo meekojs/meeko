@@ -1,12 +1,14 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 2.10.0 — 2026-12-24
 
 - **Renombrar un `ref:`, un snippet, un modelo o un evento cambia todo lo que lo usa.** El editor cambia a la vez el script, la plantilla y todas las etiquetas; si no se puede completar, por ejemplo por un error de sintaxis, no cambia nada y explica por qué ([#877](https://github.com/meekojs/meeko/issues/877)).
 - **Renombrar desde un layer o un paquete del monorepo cambia también quien lo usa.** Llega a las aplicaciones y los paquetes abiertos en el editor, aunque lo reciban a través de otro, o se rechaza indicando el archivo que lo impide. Ya no edita archivos de `node_modules` ([#885](https://github.com/meekojs/meeko/issues/885)).
 - **`meeko check` y el editor conservan en la plantilla el tipo literal de las constantes del script.** `const size = "sm"` con `bind:size="size"` ya no da un TS2322 falso, y «Extraer a un componente» admite esas selecciones. En una constante sin anotación de tipo, ahora también se avisan una comparación imposible y un valor de atributo no válido; si quieres el tipo ancho, anótalo (`const beta: boolean = false`) ([#878](https://github.com/meekojs/meeko/issues/878)).
 - **El editor ya no muestra `Cannot find name` en código correcto tras crear, renombrar o mover un autoimport sin `.meeko/types` al día.** Pasaba en un workspace no confiable, con `projectContracts: false` o sin esa carpeta. En los dos primeros casos, la comprobación de componentes ya no escribe en el proyecto ([#886](https://github.com/meekojs/meeko/issues/886)).
 - **Formatear una selección conserva la sangría de las líneas que la rodean cuando el archivo no sangra como el formateador.** Aplica también los cambios de comillas que quitan un escape (`'it\'s'` → `"it's"`) ([#887](https://github.com/meekojs/meeko/issues/887)).
+- **`meeko.addLayer` admite la carpeta de un módulo que vive en un paquete enlazado.** `meeko.addLayer(new URL('./layer', import.meta.url))` fallaba con «sale de la raíz del proyecto» en un monorepo, porque la carpeta real está fuera de la aplicación ([#902](https://github.com/meekojs/meeko/issues/902)).
+- **Guardar en `meeko dev` un componente repetido en un `each:of` conserva el `useId` de cada fila.** Tras el guardado, todas compartían el mismo ID, y un `UIMenu` actuaba sobre otra fila ([#905](https://github.com/meekojs/meeko/issues/905)).
 
 ## 2.9.0 — 2026-12-24
 
