@@ -5,9 +5,9 @@ import test from 'node:test'
 import WebSocket from 'ws'
 
 import type { Schema } from '../src/framework-server.ts'
-import type { SocketHub } from '../src/server/socket/runtime.ts'
+import type { SocketHub, SocketPeer } from '../src/server/socket/runtime.ts'
 
-import { createSocketHub, defineSocketChannel, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
+import { ApiError, createSocketHub, defineSocketChannel, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
 import { attachNodeWebSocketServer } from '../src/node.ts'
 
 const textSchema: Schema<{ text: string }> = {
@@ -324,6 +324,43 @@ test('Node message delivery treats a cross-graph policy error as a policy close'
 		peer.send(JSON.stringify({ event: 'message', payload: 'test' }))
 		assert.equal((await closed)[0], 1008)
 		assert.equal(observed, 1)
+	} finally {
+		await adapter.close()
+		server.close()
+		await once(server, 'close')
+	}
+})
+
+test('the Node peer refuses a message with SOCKET_DISCONNECTED once its WebSocket is closing', async () => {
+	let accepted!: (peer: SocketPeer) => void
+	const opened = new Promise<SocketPeer>((resolve) => {
+		accepted = resolve
+	})
+	const hub: SocketHub = {
+		async preflight() {},
+		async accept(_name, _request, peer) {
+			accepted(peer)
+			return { async receive() {}, async emit() {}, close() {} }
+		},
+		async broadcast() {},
+	}
+	const server = createServer()
+	server.listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	const address = server.address()
+	assert.ok(address && typeof address !== 'string')
+	const origin = `http://127.0.0.1:${address.port}`
+	const adapter = attachNodeWebSocketServer({ server, hub, publicOrigin: origin })
+	try {
+		const client = new WebSocket(`ws://127.0.0.1:${address.port}/_meeko/socket/chat`, { headers: { origin } })
+		const closed = once(client, 'close')
+		const peer = await opened
+		peer.close(1000)
+		assert.throws(
+			() => peer.send('late'),
+			(error: unknown) => error instanceof ApiError && error.code === 'SOCKET_DISCONNECTED',
+		)
+		await closed
 	} finally {
 		await adapter.close()
 		server.close()

@@ -4,7 +4,7 @@ import type { SessionHandle, SessionManager } from '../runtime/sessions'
 import type { Schema } from '../schema'
 
 import { serializeJson } from '../../core/server'
-import { ApiError, normalizeServerError, observeErrorCallback, SessionRevokedError } from '../errors'
+import { ApiError, isSocketDisconnected, normalizeServerError, observeErrorCallback, SessionRevokedError } from '../errors'
 import { enforcePermissions, requiresUser } from '../runtime/access'
 import { buildRequestContext, type RequestContext } from '../runtime/request-context'
 import { requestStore, withRequestStore } from '../runtime/request-store'
@@ -39,7 +39,7 @@ export function withSocketHub<T>(hub: SocketHub, run: () => T): T {
  * ```
  */
 export interface SocketPeer {
-	/** Envía un mensaje de texto. */
+	/** Envía un mensaje de texto. Si la conexión ya no está abierta, lanza `ApiError('SOCKET_DISCONNECTED', 409)`: el hub la cierra sin informar un error. */
 	send(message: string): void | Promise<void>
 	/** Cierra la conexión con un código y un motivo. */
 	close(code?: number, reason?: string): void
@@ -472,7 +472,9 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 					await peer.send(message)
 				} catch (error) {
 					try {
-						close(1011, 'Send failed')
+						// A peer that already left closes as its own close would; any other failure is the server's.
+						if (isSocketDisconnected(error)) close()
+						else close(1011, 'Send failed')
 					} catch (closeError) {
 						throw new AggregateError([error, closeError], 'Socket send and close failed', { cause: closeError })
 					}
@@ -502,7 +504,7 @@ export function createSocketHub<TServices>(options: SocketHubOptions<TServices>)
 						if (closed) return
 						await deliver(event, payload, true)
 					} catch (error) {
-						if (closed && error instanceof ApiError && error.code === 'SOCKET_DISCONNECTED') return
+						if (closed && isSocketDisconnected(error)) return
 						// A malformed message is not the peer's fault; every other failure closes it.
 						const messageFault = error instanceof ApiError && (error.code === 'INVALID_SOCKET_PAYLOAD' || error.code === 'UNKNOWN_SOCKET_EVENT')
 						if (!messageFault && !closed) {

@@ -1,6 +1,6 @@
 import type { SocketConnection, SocketHub, SocketPeer } from '../socket/runtime'
 
-import { normalizeServerError, observeErrorCallback } from '../errors'
+import { isSocketDisconnected, normalizeServerError, observeErrorCallback } from '../errors'
 import { copySocketAddress, requestTargetUrl } from './env'
 
 /**
@@ -240,12 +240,26 @@ export interface OpenedSocketSession extends SocketSession {
  * ```
  */
 export function openSocketSession(options: OpenSocketSessionOptions): OpenedSocketSession {
-	const { hub, name, request, roomId, peer, maxPendingBytes, resume } = options
+	const { hub, name, request, roomId, maxPendingBytes, resume } = options
 	const observeError = (error: unknown): void => observeErrorCallback(error, options.onError)
+	let closedByHub = false
+	/** The transport, which also tells when the hub closes the connection before the transport does. */
+	const peer: SocketPeer = {
+		send: (message) => options.peer.send(message),
+		close(code, reason) {
+			closedByHub = true
+			options.peer.close(code, reason)
+		},
+		get bufferedAmount() {
+			return options.peer.bufferedAmount ?? 0
+		},
+	}
 	let connection: SocketConnection | undefined
 	let ended = false
 	let refused = false
 	let pendingBytes = 0
+	/** Work that outlived this connection is not a failure; a `SOCKET_DISCONNECTED` while it is open comes from another one. */
+	const endedWith = (error: unknown): boolean => (ended || closedByHub) && isSocketDisconnected(error)
 	const closeConnection = (target: SocketConnection): void => {
 		try {
 			target.close()
@@ -264,6 +278,7 @@ export function openSocketSession(options: OpenSocketSessionOptions): OpenedSock
 		},
 		(error: unknown) => {
 			refused = true
+			const left = endedWith(error)
 			// The same 4401/4403 as a refused handshake, e.g. when a woken Durable Object authorizes again.
 			const close = refusalClose(normalizeServerError(error)) ?? { code: 1008, reason: 'Unauthorized' }
 			try {
@@ -271,7 +286,7 @@ export function openSocketSession(options: OpenSocketSessionOptions): OpenedSock
 			} catch (closeError) {
 				observeError(closeError)
 			}
-			observeError(error)
+			if (!left) observeError(error)
 			return false
 		},
 	)
@@ -299,6 +314,7 @@ export function openSocketSession(options: OpenSocketSessionOptions): OpenedSock
 			delivery = delivery
 				.then(() => connection?.receive(message))
 				.catch((error: unknown) => {
+					if (endedWith(error)) return
 					observeError(error)
 					try {
 						connection?.close(normalizeServerError(error).status < 500 ? 1008 : 1011)

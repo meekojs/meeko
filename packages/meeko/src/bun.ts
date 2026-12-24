@@ -4,6 +4,7 @@ import type { ServerPlatform } from './server/runtime/platform'
 import type { SocketSession, SocketUpgrade, SocketUpgradeClose, SocketUpgradeHandler } from './server/runtime/upgrade'
 import type { SocketPeer } from './server/socket/runtime'
 
+import { ApiError } from './server/errors'
 import { assetLocation, assetResponse, etagMatches, findAsset } from './server/runtime/assets'
 import { setSocketAddress, trustProxyOf } from './server/runtime/env'
 import { fetchApp, positiveInteger, publicOriginOf, rebaseRequest, visibleHost } from './server/runtime/fetch-host'
@@ -155,7 +156,7 @@ class MeekoBunSocket {
 function bunPeer(socket: BunServerWebSocket): SocketPeer {
 	return {
 		send(message) {
-			if (socket.readyState !== 1) throw new Error('Socket is disconnected')
+			if (socket.readyState !== 1) throw new ApiError('SOCKET_DISCONNECTED', 409)
 			const sent = socket.send(message)
 			if (sent > 0) return
 			// A slow or dead peer cannot hold memory for the others in its room.

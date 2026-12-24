@@ -4,6 +4,7 @@ import type { ServerPlatform } from './server/runtime/platform'
 import type { SocketSession, SocketUpgrade, SocketUpgradeClose, SocketUpgradeHandler } from './server/runtime/upgrade'
 import type { SocketPeer } from './server/socket/runtime'
 
+import { ApiError } from './server/errors'
 import { assetLocation, assetResponse, etagMatches, findAsset } from './server/runtime/assets'
 import { setSocketAddress, trustProxyOf } from './server/runtime/env'
 import { createTrackedPlatform, fetchApp, positiveInteger, publicOriginOf, rebaseRequest, visibleHost } from './server/runtime/fetch-host'
@@ -149,7 +150,7 @@ export async function serveDeno(app: ServerApp, options: ServeDenoOptions = {}):
 		let session: SocketSession | undefined
 		const peer: SocketPeer = {
 			send(message) {
-				if (socket.readyState !== WebSocket.OPEN) throw new Error('Socket is disconnected')
+				if (socket.readyState !== WebSocket.OPEN) throw new ApiError('SOCKET_DISCONNECTED', 409)
 				socket.send(message)
 			},
 			close(code, reason) {

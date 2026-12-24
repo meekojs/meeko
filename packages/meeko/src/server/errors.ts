@@ -314,6 +314,11 @@ export function normalizeServerError(error: unknown): ApiError {
 	return new ApiError('INTERNAL_ERROR', 500)
 }
 
+/** Whether `error` says that a Socket connection is closed, also when the adapter and the hub are of different copies of Meeko. */
+export function isSocketDisconnected(error: unknown): boolean {
+	return normalizeServerError(error).code === 'SOCKET_DISCONNECTED'
+}
+
 /**
  * Qué fallo del proceso recibe un {@link ServerErrorObserver} como tercer argumento: una promesa
  * rechazada sin manejar o una excepción no capturada, fuera del flujo de una petición. Los fallos
