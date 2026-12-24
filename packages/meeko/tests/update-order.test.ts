@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url'
 
 import { compile } from '../src/compiler.ts'
 
-// A region updates before the bindings inside it: `if:when="v.value"` guarding `v.value!.n` must
+// A region updates before the bindings inside it: `if="v.value"` guarding `v.value!.n` must
 // hide its content before that content reads the null that hid it. The region hydrates its content
 // before creating its own effect, so the scheduler used to run the content first.
 const runtime = (path: string): string => JSON.stringify(pathToFileURL(resolve(path)).href)
@@ -23,11 +23,11 @@ async function load(directory: string, name: string, source: string): Promise<{ 
 }
 
 const cases = [
-	['text', `<p if:when="v.value">{v.value!.n}</p>`],
-	['attribute', `<p if:when="v.value" bind:title="String(v.value!.n)">x</p>`],
-	['component prop', `<Child if:when="v.value" bind:n="v.value!.n" />`],
+	['text', `<p if="v.value">{v.value!.n}</p>`],
+	['attribute', `<p if="v.value" bind:title="String(v.value!.n)">x</p>`],
+	['component prop', `<Child if="v.value" bind:n="v.value!.n" />`],
 	['list row', `<ul><li each:of="v.value ? [1, 2] : []" each:as="row">{row}:{v.value!.n}</li></ul>`],
-	['nested condition', `<div if:when="v.value"><p if:when="v.value!.n > 0">{v.value!.n}</p></div>`],
+	['nested condition', `<div if="v.value"><p if="v.value!.n > 0">{v.value!.n}</p></div>`],
 ] as const
 
 for (const [label, template] of cases) {

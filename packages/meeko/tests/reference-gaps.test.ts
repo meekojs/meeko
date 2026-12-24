@@ -90,7 +90,7 @@ test('writing a computed throws instead of keeping the value until the next reco
 })
 
 test('an each:* or if:* attribute that no directive reads is the MEEK119 warning', () => {
-	const source = '<script lang="ts">const items = [{ id: 1 }];</script><template><ul><li each:of="items" each:as="item" each:by="item.id">{item.id}</li></ul><p if:when="items.length" if:else="x">a</p></template>'
+	const source = '<script lang="ts">const items = [{ id: 1 }];</script><template><ul><li each:of="items" each:as="item" each:by="item.id">{item.id}</li></ul><p if="items.length" if:else="x">a</p></template>'
 	const result = compile(source, 'Probe.meeko')
 	const warnings = (result.warnings ?? []).map((warning) => [warning.code, warning.severity, source.slice(warning.location.offset, warning.location.offset + 7)])
 	assert.deepEqual(warnings, [

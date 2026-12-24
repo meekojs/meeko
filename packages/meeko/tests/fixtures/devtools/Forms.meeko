@@ -31,7 +31,7 @@ const search = useForm({ initial: { query: "" }, submit: (): string => "searched
 <template>
   <form on:submit="contact.submit">
     <input bind:id="name.id" bind:name="name.name" model="name.value">
-    <p if:when="name.error.value">{name.error.value}</p>
+    <p if="name.error.value">{name.error.value}</p>
     <input model="search.fields.query">
   </form>
 </template>

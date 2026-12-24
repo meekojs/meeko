@@ -327,7 +327,7 @@ export const htmlDirectiveDocs = localized(() =>
 /** The callback prop of a model: `onUpdate:modelValue`. */
 const modelEventProp = /^onUpdate:[a-zA-Z_$][\w$]*$/
 
-const reservedTagAttributes = new Set(['is', 'ref', 'html', 'model', 'bind'])
+const reservedTagAttributes = new Set(['is', 'ref', 'html', 'model', 'bind', 'if'])
 
 /** Helpers of `<component is>` with an HTML tag and of `bind="obj"`, declared where the template has them. */
 const dynamicTagDeclarations = [
@@ -497,7 +497,7 @@ export function createVirtualComponent(source: string, filename: string, options
 	/** Copias sin mapear de la comprobación de etiqueta de cada ref a componente fuera de listas, para su tipo expuesto. */
 	const refHelpers: string[] = []
 	/**
-	 * Condiciones `if:when` alrededor del nodo visitado, con los nombres que leen. Su contenido va en
+	 * Condiciones `if` alrededor del nodo visitado, con los nombres que leen. Su contenido va en
 	 * un `if` que estrecha los tipos, como hace el compilador para `meeko check`; un snippet es una
 	 * función propia y las repite, sin mapear, salvo las que sus parámetros ocultan.
 	 */
@@ -683,7 +683,7 @@ export function createVirtualComponent(source: string, filename: string, options
 		if (node.conditionalContinuation) return
 		const attrs = node.attrs ?? []
 		let childrenVisited = false
-		// `if:when` narrows the bindings and the children of its element, like `v-if` in Vue.
+		// `if` narrows the bindings and the children of its element, like `v-if` in Vue.
 		const condition = attrs.find((attr) => attr.name === 'if:when')
 		const conditionStart = condition ? attributeValueStart(source, condition) : undefined
 		const narrows = condition !== undefined && conditionStart !== undefined && condition.value.trim() !== ''
@@ -773,7 +773,7 @@ export function createVirtualComponent(source: string, filename: string, options
 			}
 		}
 		if (componentName !== undefined || reference) {
-			// An empty `if:when=""` still completes expressions, as on an element.
+			// An empty `if=""` still completes expressions, as on an element.
 			if (condition && !narrows && conditionStart !== undefined) {
 				code += 'void ('
 				emptyValue(condition)
@@ -1076,7 +1076,7 @@ export function createVirtualComponent(source: string, filename: string, options
 				code += '__meeko_snippet_name'
 			} else code += JSON.stringify(name)
 			code += ': '
-			// `if:when` passes the snippet only while its condition is true: like the compiler, the
+			// `if` passes the snippet only while its condition is true: like the compiler, the
 			// value keeps the snippet's type and its content is narrowed by the condition.
 			const condition = attrs.find((attr) => attr.name === 'if:when')
 			const conditionStart = condition ? attributeValueStart(source, condition) : undefined

@@ -35,7 +35,7 @@
 		bind:caption="props.caption"
 	>
 		<snippet
-			if:when="props.caption === undefined"
+			if="props.caption === undefined"
 			name="caption"
 		>
 			<span bind:lang="t('shell.meta.lang')">{t('shell.api.caption')}</span>
@@ -64,7 +64,7 @@
 		>
 			<code bind:class="nowrap(value)">{value}</code>
 			<UIBadge
-				if:when="row.default"
+				if="row.default"
 				class="api-default"
 			>
 				{row.default}

@@ -103,13 +103,13 @@
 			>
 		</div>
 		<p
-			if:when="error.value !== ''"
+			if="error.value !== ''"
 			role="alert"
 			class="feedback error"
 			>{error.value}</p
 		>
 		<p
-			if:when="syncMessage.value !== ''"
+			if="syncMessage.value !== ''"
 			role="status"
 			class="feedback"
 			>{syncMessage.value}</p
@@ -135,7 +135,7 @@
 			</li>
 		</ul>
 		<p
-			if:when="visibleTasks.value.length === 0"
+			if="visibleTasks.value.length === 0"
 			class="empty">No hay tareas en esta vista.</p>
 	</section>
 </template>

@@ -76,7 +76,7 @@ import * as Badge from "./Badge.meeko";
 const count = signal(0);
 useHead(() => ({ title: \`\${count.value} items\`, htmlAttrs: { "data-count": String(count.value) } }));
 </script>
-<template><button class="add" on:click="() => count.value++">+</button><Badge if:when="count.value > 1"></Badge></template>`
+<template><button class="add" on:click="() => count.value++">+</button><Badge if="count.value > 1"></Badge></template>`
 
 const ogPage = `<script lang="ts">
 import { useHead, useSeoMeta } from "@meekojs/meeko/framework";

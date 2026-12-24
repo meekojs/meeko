@@ -43,7 +43,7 @@ test('check-app types snippets named after a generic key: valid, unknown name an
 const props = defineProps<{ rows: readonly Row[] }>();
 const snippets = defineSnippets<{ [K in Extract<keyof Row, string> as \`cell-\${K}\`]?: [row: Row, value: Row[K]] } & { empty?: [] }>();
 </script>
-<template><p if:when="props.rows.length === 0"><render snippet="snippets.empty" /></p></template>`,
+<template><p if="props.rows.length === 0"><render snippet="snippets.empty" /></p></template>`,
 	)
 	const page = (snippet: string): string => `<script lang="ts">
 import * as KeyGrid from "../components/KeyGrid.meeko";

@@ -26,7 +26,7 @@
 
 <template>
 	<UICard
-		if:when="visible.value"
+		if="visible.value"
 		class="docs-consent"
 		elevation="lg"
 		padding="sm"

@@ -43,7 +43,7 @@
 			</UIButton>
 		</DocsPreview>
 		<UILocaleSuggestion
-			if:when="suggesting.value"
+			if="suggesting.value"
 			bind:label="t('localeSuggestion.demo.label')"
 			bind:suggested="locale === 'en' ? 'es' : 'en'"
 			bind:message="t('localeSuggestion.demo.message')"

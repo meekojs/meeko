@@ -94,7 +94,7 @@ const strip = (html: string): string => stripMarkers(html)
 
 test('a name in is compiles each branch on its own: <MeekoLink> builds its href, the tags take their attributes', () => {
 	const { code } = compile(button, 'Button.meeko')
-	// One if:when region per branch, whose condition is the path of ?: to its literals.
+	// One if region per branch, whose condition is the path of ?: to its literals.
 	assert.match(code, /__meeko\.renderIf\(\d+, \(\(!!\(props\.to !== undefined\)\)\), \(\) => "<a"/)
 	assert.match(code, /__meeko\.renderIf\(\d+, \(\(!\(props\.to !== undefined\) && !!\(props\.href !== undefined\)\) \|\| \(!\(props\.to !== undefined\) && !\(props\.href !== undefined\)\)\)/)
 	// The link builds its href with the typed href() and never receives href nor type.

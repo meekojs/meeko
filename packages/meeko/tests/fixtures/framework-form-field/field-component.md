@@ -26,14 +26,14 @@
 			bind:aria-describedby="describedBy.value"
 		/>
 		<p
-			if:when="props.hint"
+			if="props.hint"
 			class="field-hint"
 			bind:id="hintId.value"
 		>
 			{props.hint}
 		</p>
 		<p
-			if:when="error.value"
+			if="error.value"
 			class="field-error"
 			bind:id="errorId.value"
 		>

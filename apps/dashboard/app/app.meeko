@@ -27,7 +27,7 @@
 	<UIApp>
 		<MeekoOutlet />
 		<UILocaleSuggestion
-			if:when="suggestion.value"
+			if="suggestion.value"
 			bind:items="locales.value"
 			bind:suggested="suggestion.value"
 			bind:label="t('locale.label')"

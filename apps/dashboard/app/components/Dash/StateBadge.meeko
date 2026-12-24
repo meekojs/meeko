@@ -11,26 +11,26 @@
 <template>
 	<span class="dash-badges">
 		<UIBadge
-			if:when="props.removed"
+			if="props.removed"
 			color="danger"
 		>
 			{t('badge.removed')}
 		</UIBadge>
 		<span
-			if:when="props.state"
+			if="props.state"
 			bind:title="props.state ? t(`labels.stateHelp.${props.state}`) : undefined"
 		>
 			<UIBadge bind:color="props.state ? stateTones[props.state] : 'neutral'">{props.state ? t(`labels.state.${props.state}`) : ''}</UIBadge>
 		</span>
 		<span
-			if:when="!props.state && !props.removed"
+			if="!props.state && !props.removed"
 			class="dash-soft"
 			bind:title="t('badge.noMarkdownHelp')"
 		>
 			{t('badge.noMarkdown')}
 		</span>
 		<span
-			if:when="props.importStale"
+			if="props.importStale"
 			bind:title="t('badge.importStaleHelp')"
 		>
 			<UIBadge color="primary">{t('badge.importStale')}</UIBadge>

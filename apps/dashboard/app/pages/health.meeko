@@ -125,11 +125,11 @@
 		</snippet>
 		<div class="dash-stack">
 			<DashFailure
-				if:when="failure.value"
+				if="failure.value"
 				bind:failure="failure.value"
 			/>
 			<DashFailure
-				if:when="jobFailure.value"
+				if="jobFailure.value"
 				bind:title="t('health.cannotStart')"
 				bind:failure="jobFailure.value"
 			/>
@@ -138,19 +138,19 @@
 				role="status"
 				aria-live="polite"
 			>
-				<span if:when="checking.value">{t('health.running')}</span>
-				<span if:when="!checking.value && report.value">{t('health.checked', { date: formatDate(report.value?.checkedAt), guides: t('health.guides', { count: report.value?.checked.guides ?? 0 }), references: t('health.references', { count: report.value?.checked.references ?? 0 }), links: t('health.links', { count: report.value?.checked.links ?? 0 }) })}</span>
-				<span if:when="!checking.value && !report.value && jobs.value.health?.status === 'failed'">{t('health.lastFailed')}</span>
+				<span if="checking.value">{t('health.running')}</span>
+				<span if="!checking.value && report.value">{t('health.checked', { date: formatDate(report.value?.checkedAt), guides: t('health.guides', { count: report.value?.checked.guides ?? 0 }), references: t('health.references', { count: report.value?.checked.references ?? 0 }), links: t('health.links', { count: report.value?.checked.links ?? 0 }) })}</span>
+				<span if="!checking.value && !report.value && jobs.value.health?.status === 'failed'">{t('health.lastFailed')}</span>
 			</p>
 
 			<UISkeleton
-				if:when="checking.value && !report.value"
+				if="checking.value && !report.value"
 				bind:lines="3"
 				bind:widths="['full', 'long', 'short']"
 			/>
 
 			<UICard
-				if:when="report.value?.pendingGuides.length"
+				if="report.value?.pendingGuides.length"
 				bind:title="t('health.pendingGuides')"
 				bind:description="t('health.pendingGuidesLead')"
 			>
@@ -161,20 +161,20 @@
 			</UICard>
 
 			<UICard
-				if:when="report.value"
+				if="report.value"
 				bind:title="t('health.pending')"
 			>
 				<snippet name="actions">
 					<UIBadge>{formatNumber(report.value?.pendingReferences.length ?? 0)}</UIBadge>
 				</snippet>
 				<UIEmpty
-					if:when="!report.value?.pendingReferences.length"
+					if="!report.value?.pendingReferences.length"
 					bind:title="t('health.pendingNone')"
 				>
 					<code>reference-taxonomy.json</code>
 				</UIEmpty>
 				<ul
-					if:when="report.value?.pendingReferences.length"
+					if="report.value?.pendingReferences.length"
 					class="dash-list"
 				>
 					<li
@@ -195,7 +195,7 @@
 			</UICard>
 
 			<UICard
-				if:when="report.value"
+				if="report.value"
 				bind:title="t('health.referenceProblems')"
 				bind:description="t('health.referenceProblemsLead')"
 			>
@@ -214,9 +214,9 @@
 						name="cell"
 						params="row, column"
 					>
-						<code if:when="column.key === 'file'">{row.file}</code>
+						<code if="column.key === 'file'">{row.file}</code>
 						<span
-							if:when="column.key === 'message'"
+							if="column.key === 'message'"
 							lang="en"
 						>
 							{row.message}
@@ -226,7 +226,7 @@
 			</UICard>
 
 			<UICard
-				if:when="report.value"
+				if="report.value"
 				bind:title="t('health.translationCode')"
 				bind:description="t('health.translationCodeLead')"
 			>
@@ -245,9 +245,9 @@
 						name="cell"
 						params="row, column"
 					>
-						<code if:when="column.key === 'file'">{row.file}</code>
+						<code if="column.key === 'file'">{row.file}</code>
 						<span
-							if:when="column.key === 'message'"
+							if="column.key === 'message'"
 							lang="en"
 						>
 							{row.message}
@@ -257,12 +257,12 @@
 			</UICard>
 
 			<UICard
-				if:when="report.value"
+				if="report.value"
 				bind:title="t('health.broken')"
 				bind:description="t('health.brokenLead')"
 			>
 				<snippet
-					if:when="report.value?.brokenLinks.length"
+					if="report.value?.brokenLinks.length"
 					name="actions"
 				>
 					<UIBadge color="danger">{formatNumber(report.value?.brokenLinks.length ?? 0)}</UIBadge>
@@ -279,16 +279,16 @@
 						name="cell"
 						params="row, column"
 					>
-						<code if:when="column.key === 'file'">{row.file}{row.line ? ':' + row.line : ''}</code>
-						<code if:when="column.key === 'href'">{row.href}</code>
-						<code if:when="column.key === 'target'">{row.target}</code>
-						<span if:when="column.key === 'reason'">{reason(row.reason)}</span>
+						<code if="column.key === 'file'">{row.file}{row.line ? ':' + row.line : ''}</code>
+						<code if="column.key === 'href'">{row.href}</code>
+						<code if="column.key === 'target'">{row.target}</code>
+						<span if="column.key === 'reason'">{reason(row.reason)}</span>
 					</snippet>
 				</UITable>
 			</UICard>
 
 			<UICard
-				if:when="report.value"
+				if="report.value"
 				bind:title="t('health.exports')"
 				bind:description="t('health.exportsLead')"
 			>
@@ -352,23 +352,23 @@
 							params="row, column"
 						>
 							<span
-								if:when="column.key === 'name'"
+								if="column.key === 'name'"
 								class="dash-cell"
 							>
 								<code>{row.name}</code>
 								<UIBadge
-									if:when="row.deprecated"
+									if="row.deprecated"
 									color="danger"
 								>
 									{t('health.deprecated')}
 								</UIBadge>
 							</span>
-							<code if:when="column.key === 'specifier'">{row.specifier}</code>
-							<span if:when="column.key === 'kindLabel'">{kindName(row.kind, row.kindLabel)}</span>
+							<code if="column.key === 'specifier'">{row.specifier}</code>
+							<span if="column.key === 'kindLabel'">{kindName(row.kind, row.kindLabel)}</span>
 						</snippet>
 					</UITable>
 					<UIPagination
-						if:when="exports.value.length > pageSize"
+						if="exports.value.length > pageSize"
 						bind:hasMore="true"
 						bind:countText="showAll.value ? t('health.showingAll', { total: formatNumber(exports.value.length) }) : t('health.showingSome', { shown: pageSize, total: formatNumber(exports.value.length) })"
 						bind:loadMoreLabel="showAll.value ? t('health.showLess') : t('health.showAll')"
@@ -397,21 +397,21 @@
 						params="row, column"
 					>
 						<span
-							if:when="column.key === 'title'"
+							if="column.key === 'title'"
 							class="dash-cell"
 						>
 							<a bind:href="localePath('/sources/' + row.id)">{row.title}</a>
 							<UIBadge
-								if:when="row.removedAt"
+								if="row.removedAt"
 								color="danger"
 							>
 								{t('badge.removed')}
 							</UIBadge>
 						</span>
-						<span if:when="column.key === 'site'">{siteLabels[row.site]}</span>
-						<code if:when="column.key === 'path'">{row.path}</code>
+						<span if="column.key === 'site'">{siteLabels[row.site]}</span>
+						<code if="column.key === 'path'">{row.path}</code>
 						<span
-							if:when="column.key === 'importedAt'"
+							if="column.key === 'importedAt'"
 							class="dash-nowrap"
 						>
 							{formatDate(row.importedAt)}

@@ -33,7 +33,7 @@ Wording only; it describes no behavior. Preferred English, with usage notes afte
 
 ## Never translated
 
-API, macro and type names; package names and subpaths (`@meekojs/meeko/server`); symbol ids (`syntax:bind`, `cli:dev`, `config:server`, `autoimport:useApi`); directives and syntax (`if:when`, `bind:`, `on:`, `each:of`, `ref:`, `model`, `model:name`, `html`, `<snippet>`, `<render>`, `<component is>`), including schematic Spanish tokens inside examples such as `bind:nombre`; diagnostic codes (`MEEK001`, `TS2322`), error identifiers, literal output, HTTP methods and statuses, environment variables, commands and flags, URLs and paths (`.meeko`, `meeko.config.ts`, `.meeko/`); product names and acronyms (Meeko, TypeScript, Vite, Node.js, Bun, Deno, Cloudflare Workers, Durable Objects, Standard Schema, SSR, DOM, API, RPC, CSP, CSRF, ESM).
+API, macro and type names; package names and subpaths (`@meekojs/meeko/server`); symbol ids (`syntax:bind`, `cli:dev`, `config:server`, `autoimport:useApi`); directives and syntax (`if`, `bind:`, `on:`, `each:of`, `ref:`, `model`, `model:name`, `html`, `<snippet>`, `<render>`, `<component is>`), including schematic Spanish tokens inside examples such as `bind:nombre`; diagnostic codes (`MEEK001`, `TS2322`), error identifiers, literal output, HTTP methods and statuses, environment variables, commands and flags, URLs and paths (`.meeko`, `meeko.config.ts`, `.meeko/`); product names and acronyms (Meeko, TypeScript, Vite, Node.js, Bun, Deno, Cloudflare Workers, Durable Objects, Standard Schema, SSR, DOM, API, RPC, CSP, CSRF, ESM).
 
 ## Headings and labels
 

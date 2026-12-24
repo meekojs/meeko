@@ -153,8 +153,8 @@ test('a list of different modules checks the props of each entry against its own
 		assert.deepEqual(await check(`const options = [${select}, ${input}];`, row.replace(' />', `><b>x</b></component>`)), [])
 		// A snippet parameter keeps the relation too.
 		assert.deepEqual(await check('', '<MixedRows><snippet name="row" params="entry"><component is="entry.component" bind="entry.props" /></snippet></MixedRows>'), [])
-		// So does a row behind if:when, narrowed to one of its members.
-		assert.deepEqual(await check(`const options = [${select}, ${input}];`, `<template each:of="options" each:as="option" each:key="option.id"><component if:when="option.id !== ''" is="option.component" bind="option.props" /></template>`), [])
+		// So does a row behind if, narrowed to one of its members.
+		assert.deepEqual(await check(`const options = [${select}, ${input}];`, `<template each:of="options" each:as="option" each:key="option.id"><component if="option.id !== ''" is="option.component" bind="option.props" /></template>`), [])
 		// The value of a computed, a prop and a written union keep the relation.
 		const entries = `type Entry = { component: typeof AppSelect; props: { label: string; options: string[] } } | { component: typeof AppInput; props: { placeholder: string } };`
 		assert.deepEqual(await check(`${entries}\nconst current = computed((): Entry => ({ component: AppInput, props: { placeholder: "x" } }));`, '<component is="current.value.component" bind="current.value.props" />'), [])
@@ -344,7 +344,7 @@ async function showForm(): Promise<void> {
 	selected.value = await resolveComponent("AppInput", { placeholder: "x" });
 }
 </script>
-<template><button type="button" on:click="showForm">Abrir</button><component if:when="selected.value" is="selected.value!" /></template>
+<template><button type="button" on:click="showForm">Abrir</button><component if="selected.value" is="selected.value!" /></template>
 `),
 			[],
 		)
@@ -360,7 +360,7 @@ async function showForm(): Promise<void> {
 type Option = { id: string; component: "AppSelect"; props: AppSelectProps } | { id: string; component: "AppInput"; props: AppInputProps };
 const options: Option[] = [{ id: "a", component: "AppSelect", props: { label: "Rol", options: ["x"] } }, { id: "b", component: "AppInput", props: { placeholder: "y" } }];
 </script>
-<template><template each:of="options" each:as="option" each:key="option.id"><AppSelect if:when="option.component === 'AppSelect'" bind="option.props" /><AppInput if:when="option.component === 'AppInput'" bind="option.props" /><component is="option.component === 'AppSelect' ? 'AppSelect' : 'AppInput'" bind="option.props" /></template></template>
+<template><template each:of="options" each:as="option" each:key="option.id"><AppSelect if="option.component === 'AppSelect'" bind="option.props" /><AppInput if="option.component === 'AppInput'" bind="option.props" /><component is="option.component === 'AppSelect' ? 'AppSelect' : 'AppInput'" bind="option.props" /></template></template>
 `),
 			[],
 		)

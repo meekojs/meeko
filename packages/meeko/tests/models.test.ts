@@ -397,7 +397,7 @@ const items = signal(["a", "b"]);
 const seen = signal("-");
 onMounted(() => { seen.value = query.value; });
 </script>
-<template><section><input class="q" model="query" /><p if:when="query.value" class="shown">{query.value}</p><ul><li each:of="items.value" each:as="item">{item}:{query.value}</li></ul><Card>[{query.value}]</Card><b class="seen">{seen.value}</b></section></template>`
+<template><section><input class="q" model="query" /><p if="query.value" class="shown">{query.value}</p><ul><li each:of="items.value" each:as="item">{item}:{query.value}</li></ul><Card>[{query.value}]</Card><b class="seen">{seen.value}</b></section></template>`
 
 test('a restored control value reaches if:, each:, <render> and onMounted only after hydration', async () => {
 	const { component, cleanup } = await load({ Card: restoredCard, Restored: restored }, 'Restored')
@@ -443,7 +443,7 @@ import { signal } from "@meekojs/meeko";
 import * as SearchBox from "./SearchBox.meeko";
 const query = signal("");
 </script>
-<template><section><SearchBox model="query" /><p class="echo">{query.value}</p><p if:when="query.value" class="hit">hit</p></section></template>`
+<template><section><SearchBox model="query" /><p class="echo">{query.value}</p><p if="query.value" class="hit">hit</p></section></template>`
 
 test("a restored value in a child's defineModel control reaches the parent after hydration", async () => {
 	const { component, cleanup } = await load({ SearchBox: searchBox, SearchPage: searchPage }, 'SearchPage')
@@ -599,7 +599,7 @@ const name = signal("Ada");
 const visible = signal(true);
 const show = signal(true);
 </script>
-<template><section><p class="outer">{name.value}|{visible.value}</p><template if:when="show.value"><Child model="name" model:open="visible" /></template><button type="button" class="rename" on:click="() => name.value = 'Grace'">r</button><button type="button" class="hide" on:click="() => show.value = !show.value">h</button></section></template>`
+<template><section><p class="outer">{name.value}|{visible.value}</p><template if="show.value"><Child model="name" model:open="visible" /></template><button type="button" class="rename" on:click="() => name.value = 'Grace'">r</button><button type="button" class="hide" on:click="() => show.value = !show.value">h</button></section></template>`
 
 test("defineModel shares the parent's signal and keeps a local one from its default", async () => {
 	const { component, cleanup } = await load({ Child: child, Parent: parent }, 'Parent')

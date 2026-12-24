@@ -231,13 +231,13 @@ test('without a value the child mounts once the parent hydrates, and then reacts
 	}
 })
 
-test('a lazy tag in each:of rows and in an if:when that appears in the browser mounts each instance, and releases it with its region', async () => {
+test('a lazy tag in each:of rows and in an if that appears in the browser mounts each instance, and releases it with its region', async () => {
 	const regions = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
 const shown = signal(false);
 const items = signal(["a", "b"]);
 </script>
-<template><button type="button" class="show" on:click="() => shown.value = !shown.value">s</button><div class="later" if:when="shown.value"><Dialog load:lazy="interaction" bind:title="'late'" bind:count="1" /></div><ul><li each:of="items.value" each:as="item" each:key="item"><Dialog load:lazy bind:title="item" bind:count="items.value.length" /></li></ul><button type="button" class="add" on:click="() => items.value = [...items.value, 'c']">+</button></template>
+<template><button type="button" class="show" on:click="() => shown.value = !shown.value">s</button><div class="later" if="shown.value"><Dialog load:lazy="interaction" bind:title="'late'" bind:count="1" /></div><ul><li each:of="items.value" each:as="item" each:key="item"><Dialog load:lazy bind:title="item" bind:count="items.value.length" /></li></ul><button type="button" class="add" on:click="() => items.value = [...items.value, 'c']">+</button></template>
 `
 	const { modules, cleanup } = await load({ 'Dialog.meeko': dialog, 'Page.meeko': regions })
 	const window = new Window()

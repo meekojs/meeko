@@ -10,7 +10,7 @@ import { localized, t } from './l10n'
 
 const teleportTag = 'MeekoTeleport'
 
-/** What `<MeekoTeleport>` admits, besides `if:when` and `each:of`. */
+/** What `<MeekoTeleport>` admits, besides `if` and `each:of`. */
 const teleportAttributes = localized(() => [
 	{ name: 'if', detail: t('First branch of a conditional chain'), insert: 'if="$1"', trigger: false },
 	{ name: 'else-if', detail: t('Alternative to the previous branch'), insert: 'else-if="$1"', trigger: false },
@@ -19,7 +19,7 @@ const teleportAttributes = localized(() => [
 	{ name: 'bind:to', detail: t('Computed target: an expression of type "body" | `#${string}`'), insert: 'bind:to="$1"', trigger: false },
 	{ name: 'disabled', detail: t('Renders the content in place, without moving it'), insert: 'disabled', trigger: false },
 	{ name: 'bind:disabled', detail: t('While true, the content renders in place; changing it moves the same nodes'), insert: 'bind:disabled="$1"', trigger: false },
-	{ name: 'if:when', detail: t('Shows the tag while the expression is true'), insert: 'if:when="$1"', trigger: false },
+	{ name: 'if', detail: t('Shows the tag while the expression is true'), insert: 'if="$1"', trigger: false },
 	{ name: 'each:of', detail: t('Repeats the tag for each item in the list'), insert: 'each:of="$1"', trigger: false },
 ])
 

@@ -1,7 +1,7 @@
 /**
  * MEEK155: una señal (o un campo de `useForm`, que también lo es) se escribe sin `.value` donde la
  * plantilla espera el valor: `bind:value="name"` en un elemento HTML, que pinta `[object Object]`, o
- * `if="flag"` (o `else-if`, `if:when`), que es siempre verdadero porque la señal es un objeto.
+ * `if="flag"` (o `else-if`), que es siempre verdadero porque la señal es un objeto.
  *
  * Sólo avisa con certeza sintáctica: la expresión es exactamente `name` o `form.fields.x`, y `name`
  * o `form` es una `const` de primer nivel del `<script>` con `signal(…)`, `computed(…)`,

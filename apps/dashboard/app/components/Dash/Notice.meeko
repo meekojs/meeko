@@ -13,14 +13,14 @@
 		aria-live="polite"
 	>
 		<UIAlert
-			if:when="props.text"
+			if="props.text"
 			class="dash-notice"
 			role="none"
 			color="success"
 			bind:description="props.text"
 		>
 			<render
-				if:when="snippets.default"
+				if="snippets.default"
 				snippet="snippets.default"
 			/>
 		</UIAlert>

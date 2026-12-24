@@ -14,7 +14,7 @@ function labels(template: string): string[] | undefined {
 
 test('component tags offer the list and condition directives, without the ones already there', () => {
 	const offered = labels(`<AppCard\n  each:of="variants.value"\n  each:as="variant"\n  e|\n  bind:variant="variant"\n>`)
-	assert.deepEqual(offered, ['if', 'else-if', 'else', 'if:when', 'each:key', 'each:index', 'bind:', 'on:', 'ref:', 'bind', 'model:', 'load:lazy'])
+	assert.deepEqual(offered, ['if', 'else-if', 'else', 'each:key', 'each:index', 'bind:', 'on:', 'ref:', 'bind', 'model:', 'load:lazy'])
 	// Since 1.14 load:lazy, only on a component of the project, and once.
 	assert.ok(!labels(`<AppCard load:lazy |>`)!.includes('load:lazy'))
 	assert.ok(!labels(`<p |>`)!.includes('load:lazy'))
@@ -22,12 +22,12 @@ test('component tags offer the list and condition directives, without the ones a
 	assert.ok(!labels(`<MeekoAwait for="x" |>`)?.includes('load:lazy'))
 })
 
-test('<snippet> offers name, params, if and if:when, without the ones already there', () => {
-	assert.deepEqual(labels(`<AppCard><snippet |>x</snippet></AppCard>`), ['name', 'params', 'if', 'if:when'])
-	assert.deepEqual(labels(`<AppCard><snippet name="footer" i|>x</snippet></AppCard>`), ['params', 'if', 'if:when'])
+test('<snippet> offers name, params and if, without the ones already there', () => {
+	assert.deepEqual(labels(`<AppCard><snippet |>x</snippet></AppCard>`), ['name', 'params', 'if'])
+	assert.deepEqual(labels(`<AppCard><snippet name="footer" i|>x</snippet></AppCard>`), ['params', 'if'])
 	assert.deepEqual(labels(`<AppCard><snippet name="footer" params="a" if:when="a" |>x</snippet></AppCard>`), [])
-	assert.deepEqual(labels(`<AppCard><snippet on:|>x</snippet></AppCard>`), ['name', 'params', 'if', 'if:when'])
-	// if and if:when are alternatives: with one written, the other is not offered.
+	assert.deepEqual(labels(`<AppCard><snippet on:|>x</snippet></AppCard>`), ['name', 'params', 'if'])
+	// With the deprecated alias written, if is not offered.
 	assert.deepEqual(labels(`<AppCard><snippet name="footer" params="a" if="a" |>x</snippet></AppCard>`), [])
 })
 
@@ -52,7 +52,7 @@ test('each: completes in a component tag and replaces what was typed', () => {
 
 test('elements offer the directives first, then their HTML attributes without event handlers', () => {
 	const offered = labels(`<p class="x" |>`)!
-	assert.deepEqual(offered.slice(0, 12), ['if', 'else-if', 'else', 'if:when', 'each:of', 'each:as', 'each:key', 'each:index', 'bind:', 'on:', 'ref:', 'html'])
+	assert.deepEqual(offered.slice(0, 11), ['if', 'else-if', 'else', 'each:of', 'each:as', 'each:key', 'each:index', 'bind:', 'on:', 'ref:', 'html'])
 	assert.ok(offered.includes('id') && offered.includes('hidden'), JSON.stringify(offered))
 	assert.ok(!offered.includes('class'), 'an attribute already written is not offered again')
 	assert.ok(!offered.some((label) => /^on[a-z]/.test(label)), 'events are written as on:event')

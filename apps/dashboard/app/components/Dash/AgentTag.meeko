@@ -9,7 +9,7 @@
 
 <template>
 	<span
-		if:when="props.kind === 'agent'"
+		if="props.kind === 'agent'"
 		bind:title="t('labels.authorKindHelp.agent')"
 	>
 		<UIBadge

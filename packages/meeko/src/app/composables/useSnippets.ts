@@ -9,7 +9,7 @@ function readOnlySnippets(): never {
 	throw new TypeError('Meeko snippets are read-only: the parent passes them with <snippet>')
 }
 
-/** Traps of the snippets of a mounted child, whose parent may start or stop passing one (`<snippet if:when>`). */
+/** Traps of the snippets of a mounted child, whose parent may start or stop passing one (`<snippet if>`). */
 const passedSnippetsTraps: ProxyHandler<{ readonly reader: PassedSnippets }> = {
 	get: ({ reader }, key) => {
 		if (typeof key === 'symbol') return undefined
@@ -30,7 +30,7 @@ const passedSnippetsTraps: ProxyHandler<{ readonly reader: PassedSnippets }> = {
 
 /**
  * The snippets that the parent passed to this instance. On a child whose props the parent updates
- * in place, each read is tracked: a binding that reads `snippets.x` follows a `<snippet if:when>`
+ * in place, each read is tracked: a binding that reads `snippets.x` follows a `<snippet if>`
  * of the parent, and a snippet that stays passed keeps its identity.
  */
 export function useSnippets<T>(props: object): SnippetMap<T> {

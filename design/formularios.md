@@ -174,7 +174,7 @@ function useFieldArray<Values, Result, P extends ArrayPaths<Values>>(form: Form<
 		model="row.field('name').value"
 		bind="row.field('name').attrs.value"
 	/>
-	<p if:when="row.field('name').error.value">{row.field('name').error.value}</p>
+	<p if="row.field('name').error.value">{row.field('name').error.value}</p>
 	<button
 		type="button"
 		on:click="row.remove"

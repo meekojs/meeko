@@ -53,7 +53,7 @@
 		<button
 			type="button"
 			on:click="toggle">Toggle</button>
-		<p if:when="visible.value">Selected: {selected.value}</p>
+		<p if="visible.value">Selected: {selected.value}</p>
 		<ul>
 			<li
 				each:of="items.value"
@@ -67,8 +67,8 @@
 					>{item.label}</button
 				>
 				<small>{index}</small>
-				<strong if:when="index === 0">first</strong>
-				<span if:when="selected.value === item.id"> selected</span>
+				<strong if="index === 0">first</strong>
+				<span if="selected.value === item.id"> selected</span>
 			</li>
 		</ul>
 	</section>

@@ -61,8 +61,8 @@ function reverse(): void { rows.value = [...rows.value].reverse(); }
 <template><section bind:id="own">
 <Field label="top" />
 <div each:of="rows.value" each:as="row" each:key="row.key"><Field bind:label="row.label" /></div>
-<div if:when="open.value"><Field label="if" /></div>
-<div if:when="extra.value"><Field label="later" /></div>
+<div if="open.value"><Field label="if" /></div>
+<div if="extra.value"><Field label="later" /></div>
 <Twice><Field label="snippet" /></Twice>
 <button class="add" on:click="add">+</button>
 <button class="reverse" on:click="reverse">r</button>

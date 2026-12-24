@@ -41,18 +41,18 @@
 		bind:locale="locale"
 	>
 		<render snippet="snippets.default" />
-		<template if:when="rows.value && props.component">
+		<template if="rows.value && props.component">
 			<h2 id="api">{t('componentPage.api')}</h2>
 			<DocsApi
 				bind:caption="t('componentPage.apiCaption', { name: props.component ?? '' })"
 				bind:rows="rows.value ?? []"
 			/>
 		</template>
-		<template if:when="styles.value?.parts.length || styles.value?.variables.length">
+		<template if="styles.value?.parts.length || styles.value?.variables.length">
 			<h2 id="styles">{t('componentPage.styles.title')}</h2>
 			<p>{t('componentPage.styles.intro')}</p>
 			<UITable
-				if:when="styles.value?.parts.length"
+				if="styles.value?.parts.length"
 				rowKey="name"
 				bind:rows="styles.value?.parts ?? []"
 				bind:columns="partColumns"
@@ -66,7 +66,7 @@
 				</snippet>
 			</UITable>
 			<UITable
-				if:when="styles.value?.variables.length"
+				if="styles.value?.variables.length"
 				rowKey="name"
 				bind:rows="styles.value?.variables ?? []"
 				bind:columns="variableColumns"
@@ -76,11 +76,11 @@
 					name="cell"
 					params="_row, _column, value"
 				>
-					<code if:when="value">{value}</code>
+					<code if="value">{value}</code>
 				</snippet>
 			</UITable>
 		</template>
-		<template if:when="props.related?.length">
+		<template if="props.related?.length">
 			<h2 id="related">{t('componentPage.related')}</h2>
 			<ul>
 				<li

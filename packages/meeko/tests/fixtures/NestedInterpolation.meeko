@@ -15,7 +15,7 @@ function increment(): void {
     <p class="template">{ `${count.value}px {${label}}` }</p>
     <p class="string">{ "}" + label + '{' }</p>
     <p class="comment">{ count.value /* } */ }</p>
-    <p class="attribute" if:when="{ show: true }.show" bind:title="{ text: `n${count.value}` }.text">attribute</p>
+    <p class="attribute" if="{ show: true }.show" bind:title="{ text: `n${count.value}` }.text">attribute</p>
     <ul>
       <li each:of=items.value each:as="item" each:key="item.id">{ `${item.id}:${ { name: item.name }.name }-${count.value}` }</li>
     </ul>

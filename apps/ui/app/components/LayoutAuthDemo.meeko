@@ -107,7 +107,7 @@
 			</p>
 		</snippet>
 		<snippet
-			if:when="layout === 'split'"
+			if="layout === 'split'"
 			name="aside"
 		>
 			<UISection

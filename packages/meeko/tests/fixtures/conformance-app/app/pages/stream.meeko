@@ -16,8 +16,8 @@ const count = signal(0);
   <section>
     <h1>{props.data.title}</h1>
     <button id="stream-count" type="button" on:click="() => count.value++">Count: {count.value}</button>
-    <p id="stream-pending" if:when="props.data.slow.status === 'pending'">Loading slow data</p>
-    <p id="stream-value" if:when="props.data.slow.status === 'resolved'">{props.data.slow.value?.text}</p>
-    <p id="stream-error" if:when="props.data.slow.status === 'rejected'">{props.data.slow.error?.code}</p>
+    <p id="stream-pending" if="props.data.slow.status === 'pending'">Loading slow data</p>
+    <p id="stream-value" if="props.data.slow.status === 'resolved'">{props.data.slow.value?.text}</p>
+    <p id="stream-error" if="props.data.slow.status === 'rejected'">{props.data.slow.error?.code}</p>
   </section>
 </template>

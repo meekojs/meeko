@@ -97,7 +97,7 @@ function onClick(event: MouseEvent): void {
 <template><component is="props.href ? 'a' : 'button'" class="button" bind="state.value" on:click="onClick"
   bind:href="inactive.value ? undefined : props.href" bind:target="props.target" bind:rel="rel.value"
   bind:type="props.type" bind:disabled="props.disabled">
-  <span if:when="props.loading" class="button__spinner" aria-hidden="true"></span>
+  <span if="props.loading" class="button__spinner" aria-hidden="true"></span>
   <span class="button__label"><render snippet="snippets.leading" /><render snippet="snippets.default" /><render snippet="snippets.trailing" /></span>
 </component></template>`
 

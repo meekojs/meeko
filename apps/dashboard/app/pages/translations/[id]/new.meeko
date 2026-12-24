@@ -55,17 +55,17 @@
 			</UILink>
 		</snippet>
 		<DashFailure
-			if:when="!detail.ok"
+			if="!detail.ok"
 			bind:failure="detail.failure"
 		/>
 		<UIAlert
-			if:when="data && !data.draft"
+			if="data && !data.draft"
 			color="info"
 			bind:title="t('translations.create.exists')"
 		>
 			<snippet name="actions">
 				<UILink
-					if:when="data?.translation"
+					if="data?.translation"
 					size="sm"
 					bind:href="localePath('/sources/' + data?.translation?.id + '/edit')"
 				>
@@ -74,7 +74,7 @@
 			</snippet>
 		</UIAlert>
 		<div
-			if:when="data && data.draft"
+			if="data && data.draft"
 			class="dash-columns"
 		>
 			<section
@@ -143,12 +143,12 @@
 					role="status"
 					aria-live="polite"
 				>
-					<span if:when="tooLarge.value">{size.value}</span>
-					<span if:when="!tooLarge.value && !changed.value">{t('translations.create.unchanged')}</span>
-					<span if:when="!tooLarge.value && changed.value">{size.value}</span>
+					<span if="tooLarge.value">{size.value}</span>
+					<span if="!tooLarge.value && !changed.value">{t('translations.create.unchanged')}</span>
+					<span if="!tooLarge.value && changed.value">{size.value}</span>
 				</p>
 				<DashFailure
-					if:when="failure.value"
+					if="failure.value"
 					bind:title="t('translations.create.failed')"
 					bind:failure="failure.value!"
 				/>

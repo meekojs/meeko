@@ -13,7 +13,7 @@
 		bind:data-level="level.value"
 	>
 		<span>{props.value === undefined ? '–' : formatRatio(props.value)}</span>
-		<small if:when="level.value !== undefined">{labels.value[level.value ?? 'fail']}</small>
+		<small if="level.value !== undefined">{labels.value[level.value ?? 'fail']}</small>
 	</output>
 </template>
 

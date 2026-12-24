@@ -48,15 +48,15 @@
 				snippet="snippets.default"
 				args="boundary.ready.value" /></div
 		><render
-			if:when="boundary.loading.value"
+			if="boundary.loading.value"
 			snippet="snippets.pending"
-		/><template if:when="boundary.error.value"
+		/><template if="boundary.error.value"
 			><render
-				if:when="snippets.error"
+				if="snippets.error"
 				snippet="snippets.error"
 				args="boundary.error.value!, retry"
 			/><p
-				if:when="!snippets.error"
+				if="!snippets.error"
 				role="alert"
 				>{props.messages?.error ?? 'No se pudo cargar el contenido.'}
 				<button

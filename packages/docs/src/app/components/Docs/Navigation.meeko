@@ -26,7 +26,7 @@
 <template>
 	<div class="docs-navigation">
 		<UIField
-			if:when="props.view.search?.mode === 'filter'"
+			if="props.view.search?.mode === 'filter'"
 			bind:id="props.searchId"
 			bind:label="t('shell.search.label')"
 		>
@@ -51,7 +51,7 @@
 			bind:emptyText="t('shell.nav.empty')"
 		/>
 		<UINavigationTree
-			if:when="props.view.product.packageName"
+			if="props.view.product.packageName"
 			bind:collapsible="false"
 			bind:groups="packageGroups.value"
 			bind:label="t('shell.package')"

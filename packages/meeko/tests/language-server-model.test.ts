@@ -544,7 +544,7 @@ test('editor and CLI agree on text interpolations after entities and CRLF', asyn
 })
 
 test('editor and CLI keep < with & and character references inside a text interpolation', async () => {
-	const component = '<script lang="ts">const a = 1; const b = 2;</script><template><p>{a<b&&missingTight}</p><p>{true && "<b>" + missingString}</p><p>{true && `}<b>${missingTemplate}`}</p><p>{a &amp;&amp; missingAfterAmp}</p><p>{\'&lt;\' + missingAfterLt}</p><ul><li each:of="[a]" each:as="item">{item &amp;&amp; missingInRow}</li></ul><p if:when="a">{a &amp;&amp; missingGuarded}</p></template>'
+	const component = '<script lang="ts">const a = 1; const b = 2;</script><template><p>{a<b&&missingTight}</p><p>{true && "<b>" + missingString}</p><p>{true && `}<b>${missingTemplate}`}</p><p>{a &amp;&amp; missingAfterAmp}</p><p>{\'&lt;\' + missingAfterLt}</p><ul><li each:of="[a]" each:as="item">{item &amp;&amp; missingInRow}</li></ul><p if="a">{a &amp;&amp; missingGuarded}</p></template>'
 	const names = ['missingTight', 'missingString', 'missingTemplate', 'missingAfterAmp', 'missingAfterLt', 'missingInRow', 'missingGuarded']
 	const model = createEditorModel(component, filename)
 	try {

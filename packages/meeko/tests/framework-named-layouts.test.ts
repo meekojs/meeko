@@ -44,7 +44,7 @@ export interface Props { outlet: Component<Record<string, unknown>>; title?: str
 const props = defineProps<Props>({ title: "Panel", showAlert: false });
 const filter = signal("");
 </script>
-<template><header class="title">{props.title}</header><p class="alert" if:when="props.showAlert">Alerta</p><input class="sidebar" model="filter"><main><component is="props.outlet"></component></main><footer class="footer">{props.title}</footer></template>`
+<template><header class="title">{props.title}</header><p class="alert" if="props.showAlert">Alerta</p><input class="sidebar" model="filter"><main><component is="props.outlet"></component></main><footer class="footer">{props.title}</footer></template>`
 
 const auth = `<script lang="ts">
 import type { Component } from "@meekojs/meeko";

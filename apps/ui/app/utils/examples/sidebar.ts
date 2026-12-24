@@ -16,7 +16,7 @@ export const sidebarExamples = {
 
 <template>
   <UISidebar label="Principal" shortcut bind:groups="groups" model:collapsed="collapsed">
-    <snippet name="header" params="collapsed"><strong if:when="!collapsed">Meeko</strong></snippet>
+    <snippet name="header" params="collapsed"><strong if="!collapsed">Meeko</strong></snippet>
     <snippet name="footer" params="collapsed"><UIAvatar name="Ana Pérez" /></snippet>
   </UISidebar>
 </template>`,
@@ -134,7 +134,7 @@ export const sidebarEnglishExamples = {
 
 <template>
   <UISidebar label="Main" shortcut bind:groups="groups" model:collapsed="collapsed">
-    <snippet name="header" params="collapsed"><strong if:when="!collapsed">Meeko</strong></snippet>
+    <snippet name="header" params="collapsed"><strong if="!collapsed">Meeko</strong></snippet>
     <snippet name="footer" params="collapsed"><UIAvatar name="Ana Pérez" /></snippet>
   </UISidebar>
 </template>`,

@@ -51,7 +51,7 @@ test('MEEK155: bind:value con un campo de useForm sin .value', () => {
 
 test('MEEK155: sin aviso con .value, con otra lectura o con una variable que no es señal', () => {
 	assert.deepEqual(hints(`const name = signal('a')`, `<input bind:value="name.value" />\n<p if:when="name.value">x</p>\n<p bind:title="name.value + '!'">x</p>`), [])
-	assert.deepEqual(hints(`const name = 'a'\nconst items = [1]\nfunction run() {}`, `<input bind:value="name" />\n<p if:when="items">x</p>\n<p bind:title="run">x</p>`), [])
+	assert.deepEqual(hints(`const name = 'a'\nconst items = [1]\nfunction run() {}`, `<input bind:value="name" />\n<p if="items">x</p>\n<p bind:title="run">x</p>`), [])
 	assert.deepEqual(hints(`const form = useForm({ initial: { next: '' } })`, `<input bind:value="form.fields.next.value" />\n<input bind:value="form.errors" />`), [])
 })
 

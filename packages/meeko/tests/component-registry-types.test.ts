@@ -46,7 +46,7 @@ async function open(): Promise<void> {
   selected.value = await resolveComponent("Button", { label: "Save", onSave: (id) => id.toFixed() });
 }
 </script>
-<template><main>{example.label}<button type="button" on:click="open">Open</button><component if:when="selected.value" is="selected.value!" bind:tone="'quiet'" on:save="(id) => id.toFixed()" /></main></template>
+<template><main>{example.label}<button type="button" on:click="open">Open</button><component if="selected.value" is="selected.value!" bind:tone="'quiet'" on:save="(id) => id.toFixed()" /></main></template>
 `,
 	)
 	const consumer = join(root, 'app', 'utils', 'consumer.ts')
@@ -166,7 +166,7 @@ async function open(): Promise<void> {
   link.value = await resolveComponent("MeekoLink", { to: "/users/[id]", params: { id: "7" }, class: "nav" });
 }
 </script>
-<template><main><button type="button" on:click="open">Open</button><component if:when="link.value" is="link.value!">Perfil</component></main></template>
+<template><main><button type="button" on:click="open">Open</button><component if="link.value" is="link.value!">Perfil</component></main></template>
 `,
 	)
 	await writeFile(
@@ -281,7 +281,7 @@ defineExpose({ label: () => props.label });
 const field = signal<ResolvedComponent<"Field"> | undefined>(undefined);
 const count = signal(1);
 async function open(): Promise<void> { field.value = await resolveComponent("Field", { label: "Count" }); }
-</script><template><button type="button" on:click="open">Open</button><component if:when="field.value" is="field.value!" model="count" bind:label="'Override'"><snippet name="detail" params="value">{value.toFixed()}</snippet></component></template>`
+</script><template><button type="button" on:click="open">Open</button><component if="field.value" is="field.value!" model="count" bind:label="'Override'"><snippet name="detail" params="value">{value.toFixed()}</snippet></component></template>`
 	await writeFile(page, source)
 	assert.deepEqual(
 		(await checkFrameworkProject(root)).filter((item) => (item.severity ?? 'error') === 'error'),

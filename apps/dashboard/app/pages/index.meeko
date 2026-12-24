@@ -71,15 +71,15 @@
 		bind:description="t('overview.description')"
 	>
 		<DashFailure
-			if:when="!overview.ok"
+			if="!overview.ok"
 			bind:failure="overview.failure"
 		/>
 		<div
-			if:when="overview.ok"
+			if="overview.ok"
 			class="dash-stack"
 		>
 			<UIAlert
-				if:when="agentDraftsOverdue > 0"
+				if="agentDraftsOverdue > 0"
 				color="warning"
 				bind:title="t('agentDrafts.overdue', { count: agentDraftsOverdue, days: agentDraftReviewDays })"
 				bind:description="t('agentDrafts.overdueText')"
@@ -100,21 +100,21 @@
 					<UIStat bind:label="t('overview.activeSnapshot')">
 						<snippet name="value">
 							<a
-								if:when="snapshot"
+								if="snapshot"
 								bind:href="localePath('/snapshots')"
 							>
 								#{String(snapshot?.id)}
 							</a>
 							<a
-								if:when="!snapshot"
+								if="!snapshot"
 								bind:href="localePath('/snapshots')"
 							>
 								{t('overview.publishFirst')}
 							</a>
 						</snippet>
 						<snippet name="detail">
-							<span if:when="snapshot">{t('overview.pages', { count: snapshot?.pages ?? 0, pages: format.number(snapshot?.pages ?? 0) })} · {format.date(snapshot?.publishedAt)} · {t('overview.by', { user: snapshot?.publishedBy ?? t('overview.unknownUser') })} · {t('overview.byLocale', { es: format.number(snapshot?.pagesByLocale.es ?? 0), en: format.number(snapshot?.pagesByLocale.en ?? 0) })}</span>
-							<span if:when="!snapshot">{t('overview.noSnapshot')}</span>
+							<span if="snapshot">{t('overview.pages', { count: snapshot?.pages ?? 0, pages: format.number(snapshot?.pages ?? 0) })} · {format.date(snapshot?.publishedAt)} · {t('overview.by', { user: snapshot?.publishedBy ?? t('overview.unknownUser') })} · {t('overview.byLocale', { es: format.number(snapshot?.pagesByLocale.es ?? 0), en: format.number(snapshot?.pagesByLocale.en ?? 0) })}</span>
+							<span if="!snapshot">{t('overview.noSnapshot')}</span>
 						</snippet>
 					</UIStat>
 					<UIStat
@@ -129,12 +129,12 @@
 					<UIStat bind:label="t('overview.agentDrafts')">
 						<snippet name="value">
 							<a
-								if:when="agentDrafts > 0"
+								if="agentDrafts > 0"
 								bind:href="localePath('/sources?agent=1')"
 							>
 								{t('overview.agentDraftsValue', { count: agentDrafts })}
 							</a>
-							<span if:when="agentDrafts === 0">0</span>
+							<span if="agentDrafts === 0">0</span>
 						</snippet>
 						<snippet name="detail">
 							<span>{agentDrafts > 0 ? t('overview.agentDraftsDetail') : t('overview.agentDraftsNone')}</span>
@@ -217,7 +217,7 @@
 				</UITable>
 			</UICard>
 			<UIEmpty
-				if:when="sourceRows.every((row) => row.total === 0)"
+				if="sourceRows.every((row) => row.total === 0)"
 				bind:title="t('overview.noSources')"
 			>
 				<a bind:href="localePath('/snapshots')">{t('nav.snapshots')}</a>
@@ -244,9 +244,9 @@
 						name="cell"
 						params="row, column"
 					>
-						<span if:when="column.key === 'site'">{siteLabels[row.site]}</span>
+						<span if="column.key === 'site'">{siteLabels[row.site]}</span>
 						<a
-							if:when="stateOf(column.key) && markdown(row) && countOf(row, column.key)"
+							if="stateOf(column.key) && markdown(row) && countOf(row, column.key)"
 							bind:class="column.key === 'conflict' || column.key === 'missing' ? 'dash-danger' : undefined"
 							bind:href="stateHref(row, stateOf(column.key)!)"
 							bind:aria-label="t('overview.stateLink', { count: format.number(countOf(row, column.key)), site: siteLabels[row.site], state: t(`labels.state.${stateOf(column.key)!}`) })"
@@ -254,38 +254,38 @@
 							{format.number(countOf(row, column.key))}
 						</a>
 						<span
-							if:when="stateOf(column.key) && markdown(row) && !countOf(row, column.key)"
+							if="stateOf(column.key) && markdown(row) && !countOf(row, column.key)"
 							class="dash-soft"
 						>
 							0
 						</span>
 						<span
-							if:when="stateOf(column.key) && !markdown(row)"
+							if="stateOf(column.key) && !markdown(row)"
 							class="dash-soft"
 							bind:aria-label="t('overview.notApplicable')"
 						>
 							—
 						</span>
 						<a
-							if:when="column.key === 'importStale' && row.importStale"
+							if="column.key === 'importStale' && row.importStale"
 							bind:href="staleHref(row)"
 						>
 							{format.number(row.importStale)}
 						</a>
 						<span
-							if:when="column.key === 'importStale' && !row.importStale"
+							if="column.key === 'importStale' && !row.importStale"
 							class="dash-soft"
 						>
 							{markdown(row) ? '0' : '—'}
 						</span>
 						<UIBadge
-							if:when="column.key === 'attention' && attention(row)"
+							if="column.key === 'attention' && attention(row)"
 							color="primary"
 						>
 							{t('overview.toReview', { count: format.number(attention(row)) })}
 						</UIBadge>
 						<span
-							if:when="column.key === 'attention' && !attention(row)"
+							if="column.key === 'attention' && !attention(row)"
 							class="dash-soft"
 						>
 							{t('overview.upToDate')}

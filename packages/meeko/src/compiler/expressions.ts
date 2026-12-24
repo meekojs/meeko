@@ -5,7 +5,7 @@ import { markRepeated, markSource } from './mapping'
 import { compileError } from './parser/sfc'
 
 /**
- * An `if:when` condition around a template expression, as code of the render path that reads it,
+ * An `if` condition around a template expression, as code of the render path that reads it,
  * and the names it reads. Only `meeko check` emits guards: TypeScript narrows the expressions
  * behind them, as `v-if` does in Vue, and the module is never run.
  */

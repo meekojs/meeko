@@ -16,7 +16,7 @@ export const layoutAuthExamples = {
     <UIPage class="flex flex-col gap-6">
       <UISectionHeader align="center" size="sm" headingLevel="1" title="Iniciar sesión" description="Entra con tu cuenta." />
       <form on:submit="form.submit" novalidate class="flex flex-col gap-4">
-        <p if:when="form.error.value" role="alert">{form.error.value}</p>
+        <p if="form.error.value" role="alert">{form.error.value}</p>
         <UIFieldGroup>
           <UIField bind:field="form.field('email')" label="Correo" required>
             <snippet name="default" params="id, describedBy">
@@ -96,7 +96,7 @@ export const layoutAuthEnglishExamples = {
     <UIPage class="flex flex-col gap-6">
       <UISectionHeader align="center" size="sm" headingLevel="1" title="Sign in" description="Use your account." />
       <form on:submit="form.submit" novalidate class="flex flex-col gap-4">
-        <p if:when="form.error.value" role="alert">{form.error.value}</p>
+        <p if="form.error.value" role="alert">{form.error.value}</p>
         <UIFieldGroup>
           <UIField bind:field="form.field('email')" label="Email" required>
             <snippet name="default" params="id, describedBy">

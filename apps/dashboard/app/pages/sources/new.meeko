@@ -38,11 +38,11 @@
 		bind:description="t('sources.create.description')"
 	>
 		<DashFailure
-			if:when="!pending.ok"
+			if="!pending.ok"
 			bind:failure="pending.failure"
 		/>
 		<UIEmpty
-			if:when="pending.ok && !guide"
+			if="pending.ok && !guide"
 			bind:title="t('sources.create.none')"
 		>
 			{t('sources.create.noneHint')}
@@ -52,7 +52,7 @@
 		</UIEmpty>
 		<div class="dash-stack">
 			<form
-				if:when="guide"
+				if="guide"
 				class="dash-form"
 				bind:aria-busy="creating.value ? 'true' : undefined"
 				on:submit="submit"
@@ -89,7 +89,7 @@
 					{tooLarge.value || changed.value ? size.value : t('sources.create.unchanged')}
 				</p>
 				<DashFailure
-					if:when="failure.value"
+					if="failure.value"
 					bind:title="t('sources.create.failed')"
 					bind:failure="failure.value!"
 				/>
@@ -110,7 +110,7 @@
 				</div>
 			</form>
 			<UICard
-				if:when="others.length"
+				if="others.length"
 				bind:title="t('sources.create.others')"
 			>
 				<DashPendingGuides bind:guides="others" />

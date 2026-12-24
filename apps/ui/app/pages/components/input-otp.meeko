@@ -115,7 +115,7 @@
 				</snippet>
 			</UIField>
 			<p
-				if:when="verified.value"
+				if="verified.value"
 				id="otp-verified"
 				class="docs-status"
 				role="status"
