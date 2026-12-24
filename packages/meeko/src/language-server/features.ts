@@ -1970,7 +1970,8 @@ export function codeActions(context: FeatureContext, range: Range, diagnostics: 
 	return actions.filter((action) => action.kind !== undefined && only.some((kind) => action.kind === kind || action.kind!.startsWith(`${kind}.`)))
 }
 
-function importStatement(context: FeatureContext, entry: AutoImport): string {
+/** The import of an autoimport entry, or of any other component or export of the project, in the component of `context`. */
+export function importStatement(context: FeatureContext, entry: Pick<AutoImport, 'component' | 'file' | 'imported' | 'name' | 'specifier' | 'typeOnly'>): string {
 	const component = context.component
 	let specifier = entry.specifier ?? relative(dirname(component.filename), entry.file).replaceAll('\\', '/')
 	if (!entry.specifier && !specifier.startsWith('.')) specifier = `./${specifier}`
@@ -1988,6 +1989,13 @@ function scriptInsertion(context: FeatureContext): Range {
 	return toRange(context.document, at, at)
 }
 
+/** The edit that adds `statement` at the top of the script, with its `<script lang="ts">` if the file has none. */
+export function importEdit(context: FeatureContext, statement: string): TextEdit {
+	const source = context.document.getText()
+	const line = `${statement}${source.includes('\r\n') ? '\r\n' : '\n'}`
+	return { range: scriptInsertion(context), newText: context.component.implicitScript ? implicitScriptText(source, line) : line }
+}
+
 function autoImportActions(context: FeatureContext, range: Range, diagnostics: readonly Diagnostic[]): CodeAction[] {
 	const actions: CodeAction[] = []
 	const reported = diagnostics.filter((item) => item.code === 'MEEK_AUTOIMPORT')
@@ -1998,22 +2006,11 @@ function autoImportActions(context: FeatureContext, range: Range, diagnostics: r
 		const related = occurrence ? reported.filter((item) => overlaps(item.range, occurrence)) : reported
 		if (!related.length && !(occurrence && overlaps(occurrence, range))) continue
 		for (const candidate of problem.candidates) {
-			const statement = importStatement(context, candidate)
-			const newline = context.document.getText().includes('\r\n') ? '\r\n' : '\n'
 			actions.push({
 				title: t('Import {0} from {1}', problem.name, candidate.specifier ?? relative(dirname(context.component.filename), candidate.file).replaceAll('\\', '/')),
 				kind: CodeActionKind.QuickFix,
 				...(related.length ? { diagnostics: related } : {}),
-				edit: {
-					changes: {
-						[context.document.uri]: [
-							{
-								range: scriptInsertion(context),
-								newText: context.component.implicitScript ? implicitScriptText(context.document.getText(), `${statement}${newline}`) : `${statement}${newline}`,
-							},
-						],
-					},
-				},
+				edit: { changes: { [context.document.uri]: [importEdit(context, importStatement(context, candidate))] } },
 			})
 		}
 	}

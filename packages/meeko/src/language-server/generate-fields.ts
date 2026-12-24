@@ -176,12 +176,13 @@ const safeKey = /^[\p{L}\p{N}_$-]+$/u
 /** Words that cannot name a variable of a module: reserved ones, strict-mode ones and the globals that must not be shadowed. */
 const reservedWords = new Set(['arguments', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default', 'delete', 'do', 'else', 'enum', 'eval', 'export', 'extends', 'false', 'finally', 'for', 'function', 'globalThis', 'if', 'implements', 'import', 'in', 'Infinity', 'instanceof', 'interface', 'let', 'NaN', 'new', 'null', 'package', 'private', 'protected', 'public', 'return', 'static', 'super', 'switch', 'this', 'throw', 'true', 'try', 'typeof', 'undefined', 'var', 'void', 'while', 'with', 'yield'])
 
-function usableName(name: string): boolean {
+/** Whether `name` can name a variable of a module. */
+export function usableName(name: string): boolean {
 	return /^[\p{ID_Start}$_][\p{ID_Continue}$\u200c\u200d]*$/u.test(name) && !reservedWords.has(name)
 }
 
 /** `address.city` → `addressCity`; characters that an identifier cannot hold start a new word. */
-function camelPath(path: string): string {
+export function camelPath(path: string): string {
 	return path
 		.split(/[^\p{L}\p{N}_$]+/u)
 		.filter(Boolean)
@@ -189,8 +190,15 @@ function camelPath(path: string): string {
 		.join('')
 }
 
+/** `base`, or `base2`, `base3`… if it is taken. */
+export function freeName(base: string, taken: (name: string) => boolean): string {
+	let name = base
+	for (let count = 2; taken(name); count++) name = `${base}${count}`
+	return name
+}
+
 /** Whether `node` is a use of a name (a declaration or a reference) and not a property name. */
-function nameUse(node: ts.Identifier): boolean {
+export function nameUse(node: ts.Identifier): boolean {
 	const parent = node.parent
 	if (ts.isPropertyAccessExpression(parent) || ts.isQualifiedName(parent)) return (ts.isPropertyAccessExpression(parent) ? parent.name : parent.right) !== node
 	if (ts.isPropertyAssignment(parent) || ts.isPropertySignature(parent) || ts.isPropertyDeclaration(parent) || ts.isMethodDeclaration(parent) || ts.isMethodSignature(parent) || ts.isGetAccessorDeclaration(parent) || ts.isSetAccessorDeclaration(parent) || ts.isEnumMember(parent)) return parent.name !== node
@@ -224,7 +232,7 @@ function arrayVariables(file: ts.SourceFile, forms: ReadonlyMap<string, unknown>
 }
 
 /** One element in the lines of the template, with one tab per level (the caller replaces them). */
-function tag(name: string, attributes: readonly string[], content?: string | readonly string[], voidElement = false): string[] {
+export function tag(name: string, attributes: readonly string[], content?: string | readonly string[], voidElement = false): string[] {
 	const open = attributes.length <= 1 ? [`<${name}${attributes.length ? ` ${attributes[0]}` : ''}${voidElement ? ' />' : '>'}`] : [`<${name}`, ...attributes.map((text) => `\t${text}`), voidElement ? '/>' : '>']
 	if (voidElement) return open
 	if (attributes.length <= 1 && (content === undefined || typeof content === 'string')) return [`${open[0]}${content ?? ''}</${name}>`]
@@ -500,7 +508,7 @@ export function planFieldGeneration(source: string, filename: string, formName: 
 }
 
 /** The first string literal of the script, to follow its quotes. */
-function findString(file: ts.SourceFile): string | undefined {
+export function findString(file: ts.SourceFile): string | undefined {
 	let found: string | undefined
 	const visit = (node: ts.Node): void => {
 		if (found !== undefined) return

@@ -55,7 +55,7 @@ export function isPageFile(file: string, sourceRoots: readonly string[]): boolea
 }
 
 /** Una página, un layout, `app.meeko` o `app/error.meeko`: el propio Meeko les pasa sus props. */
-function isShellFile(file: string, sourceRoots: readonly string[]): boolean {
+export function isShellFile(file: string, sourceRoots: readonly string[]): boolean {
 	return sourceRoots.some((root) => {
 		const path = relative(root, file).replaceAll('\\', '/')
 		return path.startsWith('app/pages/') || path.startsWith('app/layouts/') || path === 'app/app.meeko' || path === 'app/error.meeko'
