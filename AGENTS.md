@@ -62,7 +62,7 @@ Los hooks de `.claude/settings.json` (`.claude/hooks/`) aplican parte de estas r
 
 ## Incidencias y backlog
 
-Los errores, las mejoras y las propuestas viven en [GitHub Issues](https://github.com/meekojs/meeko/issues) y se planifican en el GitHub Project «MeekoJS» de la organización; el plan con fechas sigue en `docs/roadmap.md`. No hay ningún archivo de ideas en el repositorio: no crees uno. El procedimiento completo y las órdenes están en el skill global `meeko-feedback` (`mf` abajo es su CLI, `scripts/meeko-feedback.mjs`); `docs/issues-and-project.md` describe el tablero.
+Los errores, las mejoras y las propuestas viven en [GitHub Issues](https://github.com/meekojs/meeko/issues) y se planifican en el GitHub Project «MeekoJS» de la organización; el plan con fechas sigue en `docs/roadmap.md`. No hay ningún archivo de ideas en el repositorio: no crees uno. El procedimiento completo y las órdenes están en el skill `meeko-feedback`, en `.claude/skills/` (`mf` abajo es su CLI, `scripts/meeko-feedback.mjs`); `docs/issues-and-project.md` describe el tablero.
 
 - Lo que detectes al trabajar aquí o en un proyecto que usa Meeko se reporta con `mf report`, que busca duplicados antes de crear. Nunca con un commit. Las vulnerabilidades van por el informe privado (`SECURITY.md`).
 - Antes de empezar una tarea del backlog: localiza su incidencia (`mf search`, `mf status <n>`) y resérvala con `mf claim <n> --branch <rama>`. Si la orden sale con código 5, otro agente la tiene: elige otra tarea. El estado «In Progress» informa, pero la reserva es el comentario de `claim`: gana el más antiguo que siga vigente. Libérala con `mf unclaim <n>` si la dejas.

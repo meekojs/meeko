@@ -1,0 +1,387 @@
+// Command implementations: orchestration of gh calls around the pure logic in lib.mjs.
+// Each command returns `{data, text, exitCode?}`; the entry point prints it.
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { GhError, api, apiPages, getScopes, isTransient, npmLatest, npmVersionExists, run, runJson } from './gh.mjs';
+import {
+  AUTH_REFRESH_COMMAND, CliError, DUPLICATE_LABEL, EXIT, FIELD, MAX_DUP_PAGES, NPM_PACKAGE, PROJECT_TITLE, REPO, STATUSES,
+  STATUS_DONE, STATUS_IN_PROGRESS, STATUS_RELEASED, buildBody, buildCommentBody, claimMarker, commentHash, detectInstalledVersion,
+  fieldValue, fingerprint, firstTrue, hasCommentMarker, isContainedStatus, isSemver, labelsFor, lifecycleStage, mergeByNumber,
+  parseIssueNumber, pickCanonical, resolveClaim, safeToken, sanitize, significantWords, sortReleaseTags, tagFor, unclaimMarker,
+  usageError, validateReportFlags,
+} from './lib.mjs';
+import { addIssueToProject, findProject, listItems, setItemField, setupProject, tryProject } from './project.mjs';
+
+const ISSUE_LIST_FIELDS = 'number,title,state,url,labels,milestone,closedAt';
+const SEARCH_LIMIT_SIMILAR = 10;
+const MAX_COMMENT_PAGES = 10;
+const MAX_TAG_PAGES = 5;
+const issueUrl = (n) => `https://github.com/${REPO}/issues/${n}`;
+const nowIso = () => new Date().toISOString();
+const line = (label, value) => `${label}: ${value}`;
+const labelNames = (labels) => (labels ?? []).map((l) => l.name ?? l).join(', ') || '-';
+
+// ------------------------------------------------------------------- inputs
+
+/** Reads the body from --body-file or stdin. @param {Record<string, any>} flags */
+async function readBody(flags) {
+  if (flags['body-file']) return readFileSync(flags['body-file'], 'utf8');
+  if (process.stdin.isTTY) throw usageError('Falta el cuerpo: usa --body-file <archivo> o pásalo por stdin.');
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+async function readSanitizedBody(flags) {
+  const body = (await readBody(flags)).trim();
+  if (!body) throw usageError('El cuerpo está vacío.');
+  return sanitize(body, 'el cuerpo');
+}
+
+// Random on purpose: the id is published in a public comment, so it must not leak the hostname.
+const defaultAgent = () => process.env.MEEKO_AGENT_ID || `agent-${randomBytes(4).toString('hex')}`;
+
+// ---------------------------------------------------------------- gh helpers
+
+const listRestIssues = () => apiPages(`repos/${REPO}/issues?state=all&sort=created&direction=desc`, MAX_DUP_PAGES);
+
+async function searchIssues(query, { state = 'all', limit = 20, extra = '' } = {}) {
+  const fields = extra ? `${ISSUE_LIST_FIELDS},${extra}` : ISSUE_LIST_FIELDS;
+  return (await runJson(['issue', 'list', '-R', REPO, `--search=${query}`, '--state', state, '--limit', String(limit), '--json', fields])) ?? [];
+}
+
+/** Issues carrying the fingerprint marker: consistent REST listing plus a body search. Returns REST-shaped items. */
+async function findByFingerprint(fp) {
+  const [rest, searched] = await Promise.all([listRestIssues(), searchIssues(`${fp} in:body`, { extra: 'body' })]);
+  const fromSearch = searched.map((i) => ({ ...i, state: i.state.toLowerCase(), html_url: i.url }));
+  return pickCanonical(mergeByNumber(rest, fromSearch), fp);
+}
+
+const listComments = (n) => apiPages(`repos/${REPO}/issues/${n}/comments`, MAX_COMMENT_PAGES);
+
+async function viewIssue(n, fields) {
+  return runJson(['issue', 'view', String(n), '-R', REPO, '--json', fields]);
+}
+
+/** Closing PRs of an issue with their state and merge commit. */
+async function closingPrs(issue) {
+  const refs = issue.closedByPullRequestsReferences ?? [];
+  return Promise.all(refs.map(async (ref) => {
+    const [, repo = REPO] = ref.url.match(/github\.com\/([^/]+\/[^/]+)\/pull\//) ?? [];
+    const pr = await runJson(['pr', 'view', String(ref.number), '-R', repo, '--json', 'number,state,url,mergeCommit,mergedAt']);
+    return { ...pr, sha: pr.mergeCommit?.oid ?? null };
+  }));
+}
+
+async function isShaInTag(tag, sha) {
+  try {
+    const cmp = await api(`repos/${REPO}/compare/${tag}...${sha}`);
+    return isContainedStatus(cmp.status);
+  } catch (err) {
+    if (err instanceof GhError && /404/.test(err.stderr)) return false;
+    throw err;
+  }
+}
+
+/** First release tag (vX.Y.Z) containing `sha`, or null. */
+async function firstTagContaining(sha) {
+  const tags = await apiPages(`repos/${REPO}/tags`, MAX_TAG_PAGES);
+  return firstTrue(sortReleaseTags(tags.map((t) => t.name)), (tag) => isShaInTag(tag, sha));
+}
+
+const printWarnings = (warnings) => warnings.map((w) => `Aviso: ${w}`);
+const textOf = (...parts) => parts.flat().filter((p) => p !== undefined && p !== null).join('\n');
+
+// ------------------------------------------------------------------- doctor
+
+export async function doctor() {
+  const checks = [];
+  const add = (name, ok, detail, level = ok ? 'ok' : 'error') => checks.push({ name, ok, level, detail });
+  let ghOk = true;
+  try {
+    add('gh instalado', true, (await run(['--version'])).split('\n')[0]);
+  } catch (err) {
+    ghOk = false;
+    add('gh instalado', false, err.code === 'ENOENT' ? 'No encontrado en el PATH. Instálalo desde https://cli.github.com' : err.message);
+  }
+  let scopes = [];
+  if (ghOk) {
+    try {
+      scopes = await getScopes();
+      add('gh autenticado', true, `scopes: ${scopes.join(', ') || '(token fine-grained)'}`);
+    } catch (err) {
+      add('gh autenticado', false, `Ejecuta: gh auth login (${err.message.split('\n')[0]})`);
+    }
+    try {
+      const repo = await api(`repos/${REPO}`);
+      add(`acceso a ${REPO}`, true, repo.private ? 'privado' : 'público');
+      add('issues habilitados', Boolean(repo.has_issues), repo.has_issues ? 'sí' : 'El repo tiene los issues desactivados');
+    } catch (err) {
+      add(`acceso a ${REPO}`, false, err.message.split('\n')[0]);
+    }
+    const hasProjectScope = scopes.includes('project') || scopes.includes('read:project');
+    if (!hasProjectScope) add('scope «project»', false, `Falta (los comandos de tablero degradan con aviso). Ejecuta: ${AUTH_REFRESH_COMMAND}`, 'warning');
+    else {
+      try {
+        const project = await findProject();
+        add(`Project «${PROJECT_TITLE}»`, Boolean(project), project ? `#${project.number}` : 'No existe. Crea con: project-setup', project ? 'ok' : 'warning');
+      } catch (err) {
+        add(`Project «${PROJECT_TITLE}»`, false, err.message.split('\n')[0], 'warning');
+      }
+    }
+  }
+  const installed = detectInstalledVersion();
+  add(`${NPM_PACKAGE} instalado`, Boolean(installed), installed ?? 'No se encontró en node_modules (se usará «desconocida»)', installed ? 'ok' : 'warning');
+  const latest = await npmLatest(NPM_PACKAGE);
+  add(`${NPM_PACKAGE} última publicada`, Boolean(latest), latest ?? 'No se pudo consultar npm', latest ? 'ok' : 'warning');
+  const failed = checks.some((c) => c.level === 'error');
+  const text = checks.map((c) => `${{ ok: '[ok]   ', warning: '[aviso]', error: '[error]' }[c.level]} ${c.name}: ${c.detail}`).join('\n');
+  return { data: { ok: !failed, checks, installed, latest }, text, exitCode: failed ? EXIT.ERROR : EXIT.OK };
+}
+
+// ------------------------------------------------------------------- search
+
+const formatIssueRow = (i) => `#${i.number} [${i.state}] ${i.title} (${labelNames(i.labels)})\n    ${i.url}`;
+
+export async function search({ positionals, flags }) {
+  const issues = await searchIssues(positionals.join(' '), { state: flags.state ?? 'all', limit: Number(flags.limit ?? 20) });
+  return { data: { issues }, text: issues.length ? issues.map(formatIssueRow).join('\n') : 'Sin resultados.' };
+}
+
+// ------------------------------------------------------------------- report
+
+/** Creates the issue; after a transient failure checks by fingerprint whether it was actually created. */
+async function createIssue({ title, body, labels, fp }) {
+  const dir = mkdtempSync(join(tmpdir(), 'meeko-feedback-'));
+  const file = join(dir, 'body.md');
+  writeFileSync(file, body);
+  try {
+    const args = ['issue', 'create', '-R', REPO, '--title', title, '--body-file', file, ...labels.flatMap((l) => ['--label', l])];
+    const out = await run(args, { retry: false });
+    return out.trim().split('\n').pop();
+  } catch (err) {
+    if (!(err instanceof GhError) || !isTransient(err)) throw err;
+    const { canonical } = await findByFingerprint(fp);
+    if (canonical) return canonical.html_url;
+    throw err;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Closes our issue as a duplicate when another open one with the same fingerprint has a lower number. */
+async function reconcileAfterCreate(number, fp) {
+  const { canonical, duplicates } = pickCanonical(await listRestIssues(), fp);
+  if (!canonical || !duplicates.some((d) => d.number === number)) return null;
+  await run(['issue', 'comment', String(number), '-R', REPO, '--body', `Duplicado de #${canonical.number} (detectado automáticamente por meeko-feedback).`]);
+  await run(['issue', 'close', String(number), '-R', REPO, '--reason', 'not planned']);
+  await run(['issue', 'edit', String(number), '-R', REPO, '--add-label', DUPLICATE_LABEL]);
+  return canonical;
+}
+
+export async function report({ flags }) {
+  const opts = validateReportFlags(flags);
+  const title = sanitize(opts.title, 'el título');
+  const userBody = await readSanitizedBody(flags);
+  const version = opts.version ?? detectInstalledVersion() ?? 'desconocida';
+  const fp = fingerprint(title, opts.component);
+  const finalBody = buildBody(userBody, { version, component: opts.component, priority: opts.priority, source: opts.source }, fp);
+  const labels = labelsFor(opts.type, opts.priority);
+  const warnings = [];
+
+  const exact = await findByFingerprint(fp);
+  if (exact.canonical) {
+    const { number, html_url: url, state } = exact.canonical;
+    return { data: { reused: true, created: false, number, url, state, fingerprint: fp, warnings }, text: textOf(`Ya existe un issue con la misma huella (${exact.canonical.state}): #${exact.canonical.number}`, exact.canonical.html_url, 'No se ha creado nada. Añade información con «comment».') };
+  }
+
+  const words = significantWords(title);
+  const candidates = flags['force-new'] || !words.length ? [] : await searchIssues(words.join(' '), { limit: SEARCH_LIMIT_SIMILAR });
+  if (candidates.length) {
+    const text = textOf('Posibles duplicados (requiere decisión):', candidates.map(formatIssueRow),
+      '', 'Si es el mismo problema: usa «comment <n>» para aportar información.', 'Si es distinto: repite el comando con --force-new.');
+    throw new CliError(text, EXIT.DUPLICATES, { candidates, fingerprint: fp, ...(flags['dry-run'] ? { dryRun: true } : {}) });
+  }
+
+  const plan = { title, labels, body: finalBody, fingerprint: fp, component: opts.component, priority: opts.priority, version };
+  if (flags['dry-run']) {
+    return { data: { dryRun: true, wouldCreate: plan, candidates }, text: textOf('[dry-run] No se escribe nada. Se crearía:', line('Título', title), line('Etiquetas', labels.join(', ')), line('Huella', fp), '--- cuerpo ---', finalBody) };
+  }
+
+  const url = await createIssue({ title, body: finalBody, labels, fp });
+  const number = Number(url.split('/').pop());
+  const canonical = await reconcileAfterCreate(number, fp);
+  if (canonical) {
+    return { data: { created: false, reused: true, duplicateOf: canonical.number, closedDuplicate: number, number: canonical.number, url: canonical.html_url, warnings }, text: textOf(`Se detectó una creación simultánea: #${number} se cerró como duplicado de #${canonical.number}.`, canonical.html_url) };
+  }
+  const inProject = await addIssueToProject(url, opts, warnings);
+  return { data: { created: true, reused: false, number, url, labels, fingerprint: fp, inProject, warnings }, text: textOf(`Issue creado: ${url}`, line('En el Project', inProject ? 'sí' : 'no'), printWarnings(warnings)) };
+}
+
+// ------------------------------------------------------------------ comment
+
+export async function comment({ positionals, flags }) {
+  const n = parseIssueNumber(positionals[0]);
+  const body = await readSanitizedBody(flags);
+  const hash = commentHash(body, flags.key);
+  const existing = await listComments(n);
+  const dup = existing.find((c) => hasCommentMarker(c.body, hash));
+  if (dup) return { data: { commented: false, skipped: true, reason: 'duplicate', commentUrl: dup.html_url }, text: `Omitido: ya existe un comentario equivalente (${dup.html_url}).` };
+  const out = await run(['issue', 'comment', String(n), '-R', REPO, '--body-file', '-'], { input: buildCommentBody(body, hash) });
+  return { data: { commented: true, url: out.trim() }, text: `Comentario añadido: ${out.trim()}` };
+}
+
+// ------------------------------------------------------------------- status
+
+async function projectInfoFor(n, warnings) {
+  const item = await tryProject(async () => (await listItems()).find((i) => i.content?.number === n && String(i.content?.repository ?? '').endsWith(REPO.split('/')[1])), warnings);
+  if (!item) return null;
+  const get = (f) => fieldValue(item, f) ?? null;
+  return { status: get(FIELD.status), targetVersion: get(FIELD.targetVersion), releasedVersion: get(FIELD.releasedVersion) };
+}
+
+export async function status({ positionals }) {
+  const n = parseIssueNumber(positionals[0]);
+  const warnings = [];
+  const issue = await viewIssue(n, 'number,title,state,stateReason,url,labels,milestone,closedAt,closedByPullRequestsReferences');
+  const [prs, comments, project] = await Promise.all([closingPrs(issue), listComments(n), projectInfoFor(n, warnings)]);
+  const claim = resolveClaim(comments, Date.now()).winner;
+  const data = { number: n, title: issue.title, state: issue.state, url: issue.url, labels: issue.labels.map((l) => l.name), milestone: issue.milestone?.title ?? null, prs, claim, project, warnings };
+  const text = textOf(
+    `#${n} ${issue.title}`, line('Estado', `${issue.state}${issue.stateReason ? ` (${issue.stateReason})` : ''}`), line('Etiquetas', labelNames(issue.labels)),
+    line('Milestone', data.milestone ?? '-'), line('PRs que lo cierran', prs.map((p) => `#${p.number} ${p.state}`).join(', ') || '-'),
+    line('Claim', claim ? `${claim.agent} (rama ${claim.branch}, ${claim.createdAt})` : 'libre'),
+    project ? [line('Project/Status', project.status ?? '-'), line('Target Version', project.targetVersion ?? '-'), line('Released Version', project.releasedVersion ?? '-')] : undefined,
+    printWarnings(warnings), issue.url);
+  return { data, text };
+}
+
+// ----------------------------------------------------------------- fixed-in
+
+export async function fixedIn({ positionals }) {
+  const n = parseIssueNumber(positionals[0]);
+  const issue = await viewIssue(n, 'number,title,state,closedByPullRequestsReferences');
+  const prs = await closingPrs(issue);
+  const merged = prs.find((p) => p.state === 'MERGED' && p.sha);
+  const tag = merged ? await firstTagContaining(merged.sha) : null;
+  const version = tag?.slice(1) ?? null;
+  const onNpm = version ? await npmVersionExists(NPM_PACKAGE, version) === true : false;
+  const stage = lifecycleStage({ prs, tag, onNpm });
+  const text = textOf(`#${n} ${issue.title}`, line('Fase', stage),
+    ...prs.map((p) => `  PR #${p.number}: ${p.state}${p.sha ? ` (${p.sha.slice(0, 9)})` : ''} ${p.url}`),
+    line('Primer tag que lo contiene', tag ?? '-'), line(`Disponible en npm (${NPM_PACKAGE})`, tag ? (onNpm ? `sí (${version})` : 'no todavía') : '-'));
+  return { data: { number: n, stage, prs, tag, version, onNpm }, text };
+}
+
+// -------------------------------------------------------------------- board
+
+export async function board({ flags }) {
+  const limit = Number(flags.limit ?? 50);
+  if (flags.status && !STATUSES.includes(flags.status)) throw usageError(`--status debe ser uno de: ${STATUSES.join(', ')}`);
+  const items = (await listItems(flags.status ? 500 : limit))
+    .filter((i) => !flags.status || fieldValue(i, FIELD.status) === flags.status).slice(0, limit);
+  const rows = items.map((i) => ({ status: fieldValue(i, FIELD.status) ?? '-', number: i.content?.number ?? null, title: i.content?.title ?? i.title, priority: fieldValue(i, FIELD.priority) ?? '-', url: i.content?.url ?? null }));
+  return { data: { items: rows }, text: rows.length ? rows.map((r) => `[${r.status}] #${r.number ?? '-'} ${r.title} (${r.priority})`).join('\n') : 'Tablero vacío.' };
+}
+
+// -------------------------------------------------------------- claim/unclaim
+
+const postComment = (n, body) => api(`repos/${REPO}/issues/${n}/comments`, ['-X', 'POST', '--input', '-'], { input: JSON.stringify({ body }), retry: false });
+
+const describeClaim = (c) => `${c.agent} (rama ${c.branch}, desde ${c.createdAt})`;
+
+export async function claim({ positionals, flags }) {
+  const n = parseIssueNumber(positionals[0]);
+  const agent = safeToken(flags.agent ?? defaultAgent());
+  const branch = safeToken(flags.branch);
+  const held = resolveClaim(await listComments(n), Date.now()).winner;
+  if (held && held.agent !== agent) throw new CliError(`El issue #${n} ya está reclamado por ${describeClaim(held)}.`, EXIT.CLAIMED, { holder: held });
+  if (held) return { data: { claimed: true, agent, alreadyHeld: true, number: n }, text: `Ya tenías el claim de #${n} (${agent}).` };
+
+  const posted = await postComment(n, `Reclamado por \`${agent}\` en la rama \`${branch}\`.\n\n${claimMarker(agent, branch, nowIso())}`);
+  const { winner } = resolveClaim(await listComments(n), Date.now());
+  if (winner?.commentId !== posted.id) {
+    await run(['api', '-X', 'DELETE', `repos/${REPO}/issues/comments/${posted.id}`]);
+    throw new CliError(`Otro agente reclamó #${n} antes: ${winner ? describeClaim(winner) : 'desconocido'}.`, EXIT.CLAIMED, { holder: winner });
+  }
+  const warnings = [];
+  const moved = await tryProject(async () => { await setItemField(issueUrl(n), FIELD.status, STATUS_IN_PROGRESS); return true; }, warnings);
+  return { data: { claimed: true, agent, branch, number: n, commentId: posted.id, statusUpdated: moved === true, warnings }, text: textOf(`Claim de #${n} obtenido. Agente: ${agent} (guárdalo para «unclaim --agent»).`, printWarnings(warnings)) };
+}
+
+export async function unclaim({ positionals, flags }) {
+  const n = parseIssueNumber(positionals[0]);
+  const { active } = resolveClaim(await listComments(n), Date.now());
+  const explicit = flags.agent ?? process.env.MEEKO_AGENT_ID;
+  let mine;
+  if (explicit) mine = active.filter((c) => c.agent === safeToken(explicit));
+  else {
+    const login = (await api('user')).login;
+    mine = active.filter((c) => c.login === login);
+  }
+  for (const c of mine) await postComment(n, `Liberado por \`${c.agent}\`.\n\n${unclaimMarker(c.agent, nowIso())}`);
+  const released = mine.map((c) => c.agent);
+  return { data: { released, number: n }, text: released.length ? `Claim liberado en #${n}: ${released.join(', ')}` : `No hay ningún claim vigente tuyo en #${n}.` };
+}
+
+// --------------------------------------------------------------- set-status
+
+export async function setStatus({ positionals }) {
+  const n = parseIssueNumber(positionals[0]);
+  const target = positionals[1];
+  if (!STATUSES.includes(target)) throw usageError(`Status no válido. Valores: ${STATUSES.join(', ')}`);
+  if (target === STATUS_RELEASED) throw usageError('«Released» solo lo pone el comando «release» tras comprobar npm.');
+  await setItemField(issueUrl(n), FIELD.status, target);
+  return { data: { number: n, status: target }, text: `#${n} → ${target}` };
+}
+
+// ------------------------------------------------------------------ release
+
+/** Whether a Done item ships in `version`; returns the reason or null. */
+async function releaseReason(item, version, tag) {
+  const n = item.content.number;
+  const issue = await viewIssue(n, 'number,closedByPullRequestsReferences');
+  const prs = (await closingPrs(issue)).filter((p) => p.state === 'MERGED' && p.sha);
+  for (const pr of prs) if (await isShaInTag(tag, pr.sha)) return `PR #${pr.number} contenido en ${tag}`;
+  if (!prs.length && fieldValue(item, FIELD.targetVersion) === version) return 'Target Version coincide';
+  return null;
+}
+
+export async function release({ positionals, flags }) {
+  const version = positionals[0].replace(/^v/, '');
+  if (!isSemver(version)) throw usageError('La versión debe tener la forma X.Y.Z.');
+  const onNpm = await npmVersionExists(NPM_PACKAGE, version);
+  if (onNpm === null) throw new CliError('No se pudo consultar npm: no se puede confirmar la publicación.');
+  if (!onNpm) throw new CliError(`${NPM_PACKAGE}@${version} no está publicado en npm: fusionado no es publicado. Abortado.`);
+  const tag = tagFor(version);
+  const done = (await listItems()).filter((i) => fieldValue(i, FIELD.status) === STATUS_DONE && i.content?.type === 'Issue');
+  const released = [];
+  for (const item of done) {
+    const reason = await releaseReason(item, version, tag);
+    if (!reason) continue;
+    if (!flags['dry-run']) {
+      const url = item.content.url;
+      // The version first and the status last: if the run stops in between, the item is still in Done and the next
+      // run picks it up again. The items come from the Project, so they are not added again.
+      await setItemField(url, FIELD.releasedVersion, version, { ensure: false });
+      await setItemField(url, FIELD.status, STATUS_RELEASED, { ensure: false });
+    }
+    released.push({ number: item.content.number, title: item.content.title, reason });
+  }
+  const verb = flags['dry-run'] ? 'Se marcarían' : 'Marcados';
+  return { data: { version, dryRun: Boolean(flags['dry-run']), released, inDone: done.length }, text: textOf(`${verb} como Released (${released.length} de ${done.length} en Done) para ${version}:`, released.map((r) => `  #${r.number} ${r.title} - ${r.reason}`)) };
+}
+
+// ------------------------------------------------------------ project-setup
+
+export async function projectSetup({ flags }) {
+  const { actions, warnings } = await setupProject({ dryRun: Boolean(flags['dry-run']) });
+  const head = flags['dry-run'] ? '[dry-run] Se haría:' : 'Hecho:';
+  return { data: { dryRun: Boolean(flags['dry-run']), actions, warnings }, text: textOf(head, actions.map((a) => `  - ${a}`), actions.length ? '' : '  (nada que hacer, ya está configurado)', printWarnings(warnings)) };
+}
+
+export const COMMAND_HANDLERS = {
+  doctor, search, report, comment, status, 'fixed-in': fixedIn, board, claim, unclaim, 'set-status': setStatus, release, 'project-setup': projectSetup,
+};
