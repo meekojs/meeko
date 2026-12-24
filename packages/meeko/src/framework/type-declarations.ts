@@ -237,12 +237,28 @@ export async function generateFrameworkTsconfigs(projectRoot: string): Promise<s
 	return configs
 }
 
+/** The last generation of each project, by its root: see {@link prepareFrameworkTypeDeclarations}. */
+const generations = new Map<string, Promise<unknown>>()
+
 /**
  * Generates declarations without loading a Vite server into the editor host. `options` reach the
  * component declarations: the editor's open documents and its tolerance to a component being written.
+ *
+ * The generations of a project wait for each other. The editor starts one for every open component:
+ * at once, one that began before a component was renamed would delete what another had just written.
  */
 export async function prepareFrameworkTypeDeclarations(projectRoot: string, options: AppTypesOptions = {}): Promise<string[]> {
 	const root = resolve(projectRoot)
+	const generation = (generations.get(root) ?? Promise.resolve()).then(() => generateTypeDeclarations(root, options))
+	const settled = generation.catch(() => undefined)
+	generations.set(root, settled)
+	void settled.then(() => {
+		if (generations.get(root) === settled) generations.delete(root)
+	})
+	return generation
+}
+
+async function generateTypeDeclarations(root: string, options: AppTypesOptions): Promise<string[]> {
 	const i18nTypes = join(root, '.meeko', 'types', 'i18n.d.ts')
 	// Before the modules run: a failing setup still leaves the editor the types of its options.
 	const configTypes = writeConfigTypesSync(root, await loadMeekoConfig(root))

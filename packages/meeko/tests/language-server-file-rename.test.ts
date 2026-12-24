@@ -6,6 +6,7 @@ import { DidChangeTextDocumentNotification, RenameRequest, WillRenameFilesReques
 
 import type { LanguageClient } from './language-server-client.ts'
 
+import { ScriptRenameRequest } from '../src/language-server/rename-requests.ts'
 import { languageClient } from './language-server-client.ts'
 
 /** What the client applies when it moves files by their name in the project. */
@@ -136,5 +137,24 @@ test('a component rename discarded in the preview does not hide a later move of 
 	await withClient(renameFiles, async (client) => {
 		await renameCard(client)
 		assert.deepEqual(await moved(client, cardMove), { 'app/pages/index.meeko': page.replace('Card', 'Tile'), 'app/utils/load.ts': renameFiles['app/utils/load.ts'].replace('Card', 'Tile') })
+	})
+})
+
+test('a rename that was not applied, without any of its components open, does not hide a later move', async () => {
+	await withClient({ ...renameFiles, 'app/utils/card.ts': 'export const card = () => Card\n' }, async (client) => {
+		assert.ok(await client.connection.sendRequest(ScriptRenameRequest, { textDocument: { uri: client.uri('app/utils/card.ts') }, position: client.at('app/utils/card.ts', 'Card', 1), newName: 'Tile' }))
+		const renamed = await moved(client, cardMove)
+		assert.equal(renamed['app/pages/index.meeko'], page.replace('Card', 'Tile'))
+		assert.equal(renamed['app/utils/card.ts'], 'export const card = () => Tile\n')
+	})
+})
+
+test('a rename applied only to modules that are not saved is not applied twice', async () => {
+	const files = { 'app/components/Card.meeko': card, 'app/utils/card.ts': 'export const card = () => Card\n' }
+	await withClient(files, async (client) => {
+		const uri = client.uri('app/utils/card.ts')
+		const renamed = client.apply(await client.connection.sendRequest(ScriptRenameRequest, { textDocument: { uri }, position: client.at('app/utils/card.ts', 'Card', 1), newName: 'Tile' }))
+		const params = { files: [{ oldUri: client.uri('app/components/Card.meeko'), newUri: client.uri('app/components/Tile.meeko') }], documents: [{ uri, text: renamed['app/utils/card.ts']! }] }
+		assert.equal(await client.connection.sendRequest(WillRenameFilesRequest.type, params), null)
 	})
 })

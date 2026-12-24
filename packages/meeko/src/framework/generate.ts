@@ -1,9 +1,9 @@
-import { mkdir, writeFile } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
 
 import type { ResolvedThemeConfig } from '../shared/theme'
 
 import { resolveThemeConfig } from '../shared/theme'
+import { writeFileAtomically } from './atomic-write'
 import { discoverConfiguredLayouts, discoverConfiguredRouteMiddleware, discoverConfiguredRoutes, loadMeekoConfig } from './config'
 
 export interface GeneratedRouteFiles {
@@ -109,10 +109,8 @@ export async function generateRoutes(projectRoot: string): Promise<GeneratedRout
 		...(route.middleware?.length ? { middleware: route.middleware.map((file) => portable(root, file)) } : {}),
 		...(route.serverMiddleware?.length ? { serverMiddleware: route.serverMiddleware.map((file) => portable(root, file)) } : {}),
 	}))
-	await mkdir(join(root, '.meeko', 'types'), { recursive: true })
-	await mkdir(join(root, '.meeko', 'manifests'), { recursive: true })
-	await writeFile(types, declarations, 'utf8')
-	await writeFile(
+	await writeFileAtomically(types, declarations)
+	await writeFileAtomically(
 		virtualTypes,
 		[
 			'declare module "virtual:meeko-client-pages" { export const modules: Record<string, () => Promise<unknown>>; }',
@@ -132,8 +130,7 @@ export async function generateRoutes(projectRoot: string): Promise<GeneratedRout
 			'}',
 			'',
 		].join('\n'),
-		'utf8',
 	)
-	await writeFile(manifest, `${JSON.stringify({ version: 1, routes: portableRoutes }, null, 2)}\n`, 'utf8')
+	await writeFileAtomically(manifest, `${JSON.stringify({ version: 1, routes: portableRoutes }, null, 2)}\n`)
 	return { types, manifest, count: routes.length }
 }

@@ -89,6 +89,11 @@ describe('requests on a module of the project', () => {
 		await assert.rejects(rename('app/utils/greet.ts', 'greet(', 'cards'), /otro autoimport se llama ya cards/)
 	})
 
+	test('a failure of the server is an error, not the null that leaves the rename to TypeScript', async () => {
+		const uri = client.uri('app/utils/greet.ts')
+		await assert.rejects(client.connection.sendRequest(ScriptRenameRequest, { textDocument: { uri }, position: undefined as never, newName: 'salute' }), /No se pudo renombrar/)
+	})
+
 	test('the unsaved modules count only during their request', async () => {
 		const name = 'app/utils/greet.ts'
 		// The declaration is renamed and not saved, and so is the component that uses it.

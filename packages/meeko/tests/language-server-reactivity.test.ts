@@ -2,6 +2,8 @@ import type { CodeLens, Location, MarkupContent } from 'vscode-languageserver/no
 
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 
 import type { LanguageProject, OpenedComponent } from './language-server-workspace.ts'
 
@@ -295,4 +297,28 @@ describe('language server: reactive declarations', () => {
 		// An awaited element ref is the element, not a signal.
 		assert.ok(!analysis.declarations.some((declaration) => declaration.name === 'input'))
 	})
+})
+
+test('the analysis of a component does not keep the previous programs of the project alive', async () => {
+	setFlagsFromString('--expose-gc')
+	const collect = runInNewContext('gc') as () => void
+	const pages = ['app/pages/a.meeko', 'app/pages/b.meeko', 'app/pages/c.meeko']
+	const opened = await languageProject('programs-', Object.fromEntries(pages.map((name) => [name, counter])))
+	try {
+		const programs: WeakRef<object>[] = []
+		for (const name of pages) {
+			const { component } = await opened.open(name, `${counter}\n`)
+			analyzeReactivity(opened.project.service, component)
+			programs.push(new WeakRef(opened.project.service.getProgram()!))
+		}
+		// The targets of a WeakRef survive the job that created them.
+		await new Promise((resolve) => setImmediate(resolve))
+		collect()
+		assert.deepEqual(
+			programs.map((program) => program.deref() !== undefined),
+			[false, false, true],
+		)
+	} finally {
+		await opened.dispose()
+	}
 })

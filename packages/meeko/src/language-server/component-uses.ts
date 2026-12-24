@@ -23,7 +23,8 @@ export interface ProgramFile {
 /**
  * Los componentes y módulos del proyecto cuyo texto cumple `matches`. Los módulos que cumplen `typed`
  * se añaden al programa aunque ningún componente los alcance; los demás sólo se analizan por
- * separado. Un componente que no se pudo analizar no aparece.
+ * separado. Un componente que no se pudo analizar no aparece, ni uno a medio escribir: su modelo es
+ * el del texto completado, con otras posiciones.
  */
 export function programFiles(project: MeekoProject, matches: (source: string, filename: string) => boolean, typed: (source: string) => boolean = (source) => matches(source, '')): ProgramFile[] {
 	project.includeModules((source) => typed(source))
@@ -31,7 +32,7 @@ export function programFiles(project: MeekoProject, matches: (source: string, fi
 	const found: ProgramFile[] = []
 	for (const { filename, source } of project.componentSources()) {
 		const component = matches(source, filename) ? project.component(filename) : undefined
-		for (const virtual of component ? [component, ...(component.server ? [component.server] : [])] : []) {
+		for (const virtual of component?.source === source ? [component, ...(component.server ? [component.server] : [])] : []) {
 			const file = program?.getSourceFile(virtual.virtualFilename)
 			if (file) found.push({ filename, source, file, inProgram: true, toSource: (start, end) => sourceRange(virtual, start, end - start) })
 		}
@@ -118,6 +119,7 @@ export function specifierFor(original: ResolvedSpecifier, importer: string, targ
 
 /** Un especificador de módulo escrito en un archivo, también en `import()` y en un tipo. */
 export interface WrittenSpecifier {
+	readonly node: ts.StringLiteralLike
 	readonly text: string
 	readonly start: number
 	readonly end: number
@@ -129,7 +131,7 @@ export function writtenSpecifiers(entry: ProgramFile): WrittenSpecifier[] {
 	const add = (literal: ts.Node | undefined): void => {
 		if (!literal || !ts.isStringLiteralLike(literal)) return
 		const range = entry.toSource(literal.getStart(entry.file) + 1, literal.getEnd() - 1)
-		if (range) found.push({ text: literal.text, start: range[0], end: range[1] })
+		if (range) found.push({ node: literal, text: literal.text, start: range[0], end: range[1] })
 	}
 	const visit = (node: ts.Node): void => {
 		if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) add(node.moduleSpecifier)
@@ -166,6 +168,13 @@ function registryName(checker: ts.TypeChecker | undefined, node: ts.StringLitera
 	return checker?.getContextualType(node)?.aliasSymbol?.name === 'ComponentName'
 }
 
+/** El símbolo del valor que nombra un identificador: en `{ greet }` y en `export { greet }`, no el de la propiedad ni el del export. */
+export function valueSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol | undefined {
+	const { parent } = node
+	if (ts.isShorthandPropertyAssignment(parent)) return checker.getShorthandAssignmentValueSymbol(parent)
+	return ts.isExportSpecifier(parent) ? checker.getExportSpecifierLocalTargetSymbol(parent) : checker.getSymbolAtLocation(node)
+}
+
 /**
  * Todos los usos de unos componentes en el proyecto: sus etiquetas de apertura y de cierre, su
  * nombre en scripts y expresiones, los tipos que da su nombre y los imports explícitos con sus usos.
@@ -181,13 +190,14 @@ export function componentUses(project: MeekoProject, files: readonly ProgramFile
 	}
 	for (const entry of files) {
 		const { file } = entry
-		/** Every use in this file of a name that an import declares, the import included. */
+		/** The symbols of the names that the imports of this file declare for the components. */
+		const locals = new Map<ts.Symbol, UseOrigin>()
+		const localNames = new Set<string>()
 		const addLocal = (name: ts.Identifier, origin: UseOrigin): void => {
-			const locations = entry.inProgram ? (project.service.findRenameLocations(file.fileName, name.getStart(file), false, false, { providePrefixAndSuffixTextForRename: true }) ?? []) : []
-			for (const { fileName, textSpan, prefixText } of locations) {
-				const range = fileName === file.fileName ? entry.toSource(textSpan.start, textSpan.start + textSpan.length) : undefined
-				if (range) add(entry, range[0], name.text, origin, prefixText?.endsWith(': ') ? prefixText : '')
-			}
+			const symbol = entry.inProgram ? checker?.getSymbolAtLocation(name) : undefined
+			if (!symbol) return
+			locals.set(symbol, origin)
+			localNames.add(name.text)
 		}
 		for (const statement of file.statements) {
 			if (!ts.isImportDeclaration(statement) || !statement.importClause || !ts.isStringLiteral(statement.moduleSpecifier)) continue
@@ -202,8 +212,14 @@ export function componentUses(project: MeekoProject, files: readonly ProgramFile
 			if (!target || !wanted.has(pathKey(target.file))) continue
 			for (const local of [name, namespace, ...elements.filter((element) => element.propertyName?.text === 'default').map((element) => element.name)]) if (local) addLocal(local, 'import')
 		}
+		// One walk for every name: asking the service for the uses of each one searches the whole program.
 		const visit = (node: ts.Node): void => {
-			if (ts.isStringLiteralLike(node) && targets.has(node.text) && registryName(entry.inProgram ? checker : undefined, node)) {
+			if (ts.isIdentifier(node) && localNames.has(node.text)) {
+				const origin = locals.get(valueSymbol(checker!, node)!)
+				const range = origin && entry.toSource(node.getStart(file), node.getEnd())
+				// `{ UserCard }` keeps the name of the property.
+				if (range) add(entry, range[0], node.text, origin, ts.isShorthandPropertyAssignment(node.parent) ? `${node.text}: ` : '')
+			} else if (ts.isStringLiteralLike(node) && targets.has(node.text) && registryName(entry.inProgram ? checker : undefined, node)) {
 				const range = entry.toSource(node.getStart(file) + 1, node.getEnd() - 1)
 				if (range) add(entry, range[0], node.text)
 			}

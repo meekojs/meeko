@@ -24,6 +24,8 @@ export interface LanguageClient {
 	apply(edit: WorkspaceEdit | null): Record<string, string>
 	/** Each location as `file:text`, sorted. */
 	texts(locations: readonly { uri: string; range: { start: Position; end: Position } }[] | null): string[]
+	/** Waits until the messages of the diagnostics published for a file are `messages`. */
+	diagnosed(name: string, messages: readonly string[]): Promise<void>
 	dispose(): Promise<void>
 }
 
@@ -31,7 +33,12 @@ export interface LanguageClientOptions {
 	/** The operations the client accepts in a `WorkspaceEdit`; VS Code accepts them all. */
 	readonly resourceOperations?: ('create' | 'delete' | 'rename')[]
 	readonly trusted?: boolean
+	/** Checks the open components and their project, as in the editor; without it nothing is checked. */
+	readonly diagnostics?: boolean
 }
+
+/** A check starts several `tsc`; under load they take seconds. */
+const diagnosticsTimeout = 60_000
 
 /** Starts the language server on a temporary project with `files`. */
 export async function languageClient(files: Record<string, string>, options: LanguageClientOptions = {}): Promise<LanguageClient> {
@@ -43,20 +50,30 @@ export async function languageClient(files: Record<string, string>, options: Lan
 	server.listen()
 	const connection = createProtocolConnection(new StreamMessageReader(toClient), new StreamMessageWriter(toServer))
 	connection.onNotification('window/logMessage', () => undefined)
-	connection.onNotification(PublishDiagnosticsNotification.type, () => undefined)
+	const published = new Map<string, readonly unknown[]>()
+	const waiting = new Set<() => void>()
+	connection.onNotification(PublishDiagnosticsNotification.type, ({ uri, diagnostics }) => {
+		published.set(
+			uri,
+			diagnostics.map(({ message }) => message),
+		)
+		for (const check of [...waiting]) check()
+	})
 	connection.listen()
 	const initialized = await connection.sendRequest(InitializeRequest.type, {
 		processId: null,
 		rootUri: pathToFileURL(project.root).href,
 		workspaceFolders: [{ uri: pathToFileURL(project.root).href, name: 'fixture' }],
 		capabilities: { workspace: { workspaceEdit: { documentChanges: true, resourceOperations: options.resourceOperations ?? ['create', 'rename', 'delete'] } } },
-		// No diagnostics: a request has to bring the open documents up to date by itself.
-		initializationOptions: { trusted: options.trusted ?? false, projectContracts: false, warmup: false, diagnosticsDelay: 60_000 },
+		// Without diagnostics, a request has to bring the open documents up to date by itself.
+		initializationOptions: { trusted: options.trusted ?? false, projectContracts: options.diagnostics ?? false, warmup: false, diagnosticsDelay: options.diagnostics ? 0 : 60_000 },
 	})
 	await connection.sendNotification(InitializedNotification.type, {})
 	const texts = new Map<string, string>()
+	// As an editor: the byte order mark is not part of the text, so it does not count in a position.
+	const saved = (file: string): string => readFileSync(file, 'utf8').replace(/^\uFEFF/, '')
 	const uri = (name: string): string => pathToFileURL(project.file(name)).href
-	const document = (target: string): TextDocument => TextDocument.create(target, 'meeko', 1, texts.get(target) ?? readFileSync(fileURLToPath(target), 'utf8'))
+	const document = (target: string): TextDocument => TextDocument.create(target, 'meeko', 1, texts.get(target) ?? saved(fileURLToPath(target)))
 	const nameOf = (target: string): string => relative(project.root, fileURLToPath(target)).replaceAll('\\', '/')
 	return {
 		connection,
@@ -64,7 +81,7 @@ export async function languageClient(files: Record<string, string>, options: Lan
 		uri,
 		async open(name, text) {
 			const target = uri(name)
-			texts.set(target, text ?? readFileSync(project.file(name), 'utf8'))
+			texts.set(target, text ?? saved(project.file(name)))
 			// A client only opens in the server the languages it registered; a `.ts` is not one of them.
 			if (name.endsWith('.meeko')) await connection.sendNotification(DidOpenTextDocumentNotification.type, { textDocument: { uri: target, languageId: 'meeko', version: 1, text: texts.get(target)! } })
 			return target
@@ -94,6 +111,26 @@ export async function languageClient(files: Record<string, string>, options: Lan
 			return Object.fromEntries([...changed].sort(([left], [right]) => (left < right ? -1 : 1)))
 		},
 		texts: (locations) => (locations ?? []).map((location) => `${nameOf(location.uri)}:${document(location.uri).getText(location.range)}`).sort(),
+		diagnosed: (name, messages) =>
+			new Promise((resolve, reject) => {
+				const expected = JSON.stringify(messages)
+				const current = (): string | undefined => JSON.stringify(published.get(uri(name)))
+				const settle = (): void => {
+					clearTimeout(timer)
+					waiting.delete(check)
+				}
+				const check = (): void => {
+					if (current() !== expected) return
+					settle()
+					resolve()
+				}
+				const timer = setTimeout(() => {
+					settle()
+					reject(new Error(`${name} has ${current()} and not ${expected}`))
+				}, diagnosticsTimeout)
+				waiting.add(check)
+				check()
+			}),
 		async dispose() {
 			await connection.sendRequest(ShutdownRequest.type)
 			server.dispose()

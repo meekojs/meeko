@@ -24,7 +24,7 @@ import { pageRouteId } from './compiler/codegen/server-script'
 import { moduleSpecifiers, replaceModuleSpecifiers } from './compiler/import-graph'
 import { originalOffset } from './compiler/mapping'
 import { compileError, locate, MeekoCompileError } from './compiler/parser/sfc'
-import { generatedServicesDeclaration, projectDeclarationFiles, serverRuntimeCopy } from './compiler/project-declarations'
+import { generatedServicesDeclaration, projectDeclarationFiles, serverRuntimeCopy, sharedCheckDeclarations } from './compiler/project-declarations'
 import { onceByRoot, projectRoot } from './compiler/project-root'
 import { resolveProjectAliases, resolveProjectAliasesSync } from './framework/aliases'
 import { readMeekoConfigSync } from './framework/config'
@@ -177,7 +177,7 @@ function componentTarget(rootDirectory: string, filename: string): 'client' | 's
  */
 function generatedDeclarations(rootDirectory: string, filename: string): string[] {
 	const types = join(rootDirectory, '.meeko', 'types')
-	return [join(types, 'autoimports', `${componentTarget(rootDirectory, filename)}.d.ts`), join(types, 'routes.d.ts'), join(types, 'i18n.d.ts'), join(types, 'modules.d.ts')].filter((file) => existsSync(file))
+	return [join(types, 'autoimports', `${componentTarget(rootDirectory, filename)}.d.ts`), ...sharedCheckDeclarations.map((name) => join(types, name))].filter((file) => existsSync(file))
 }
 
 /**
