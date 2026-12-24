@@ -23,7 +23,8 @@ export interface ProgramFile {
 /**
  * Los componentes y módulos del proyecto cuyo texto cumple `matches`. Los módulos que cumplen `typed`
  * se añaden al programa aunque ningún componente los alcance; los demás sólo se analizan por
- * separado. Un componente que no se pudo analizar no aparece.
+ * separado. Un componente que no se pudo analizar no aparece, ni uno a medio escribir: su modelo es
+ * el del texto completado, con otras posiciones.
  */
 export function programFiles(project: MeekoProject, matches: (source: string, filename: string) => boolean, typed: (source: string) => boolean = (source) => matches(source, '')): ProgramFile[] {
 	project.includeModules((source) => typed(source))
@@ -31,7 +32,7 @@ export function programFiles(project: MeekoProject, matches: (source: string, fi
 	const found: ProgramFile[] = []
 	for (const { filename, source } of project.componentSources()) {
 		const component = matches(source, filename) ? project.component(filename) : undefined
-		for (const virtual of component ? [component, ...(component.server ? [component.server] : [])] : []) {
+		for (const virtual of component?.source === source ? [component, ...(component.server ? [component.server] : [])] : []) {
 			const file = program?.getSourceFile(virtual.virtualFilename)
 			if (file) found.push({ filename, source, file, inProgram: true, toSource: (start, end) => sourceRange(virtual, start, end - start) })
 		}
@@ -118,6 +119,7 @@ export function specifierFor(original: ResolvedSpecifier, importer: string, targ
 
 /** Un especificador de módulo escrito en un archivo, también en `import()` y en un tipo. */
 export interface WrittenSpecifier {
+	readonly node: ts.StringLiteralLike
 	readonly text: string
 	readonly start: number
 	readonly end: number
@@ -129,7 +131,7 @@ export function writtenSpecifiers(entry: ProgramFile): WrittenSpecifier[] {
 	const add = (literal: ts.Node | undefined): void => {
 		if (!literal || !ts.isStringLiteralLike(literal)) return
 		const range = entry.toSource(literal.getStart(entry.file) + 1, literal.getEnd() - 1)
-		if (range) found.push({ text: literal.text, start: range[0], end: range[1] })
+		if (range) found.push({ node: literal, text: literal.text, start: range[0], end: range[1] })
 	}
 	const visit = (node: ts.Node): void => {
 		if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) add(node.moduleSpecifier)

@@ -151,6 +151,9 @@ test('a rename that would be partial is rejected with its reason', async () => {
 			['greet("Ada")', 'taken', /otro autoimport se llama ya taken/],
 			['greet("Ada")', 'busy', /index\.meeko ya usa el nombre busy/],
 			['greet("Ada")', 'not valid', /no es un nombre válido/],
+			['greet("Ada")', 'class', /no es un nombre válido/],
+			['greet("Ada")', 'undefined', /no es un nombre válido/],
+			['busy}', 'await', /no es un nombre válido/],
 			['UserCard bind', 'BaseCard', /otro autoimport se llama ya BaseCard/],
 			['UserCard bind', 'userCard', /empieza por mayúscula/],
 		]
@@ -158,9 +161,52 @@ test('a rename that would be partial is rejected with its reason', async () => {
 	})
 })
 
+test('a property is not an autoimport, even with the name of one', async () => {
+	const files = {
+		'app/utils/title.ts': 'export const title = 1\n',
+		'app/utils/user.ts': 'export const name = "Ada"\nexport interface User { name: string }\nexport const user: User = { name }\n',
+		'app/pages/index.meeko': '<template><p>{user.name}{name}</p></template>\n',
+	}
+	await withClient(files, async (client) => {
+		assert.deepEqual(client.apply(await renameAt(client, 'app/pages/index.meeko', 'name}', 'title')), {
+			'app/pages/index.meeko': '<template><p>{user.title}{name}</p></template>\n',
+			'app/utils/user.ts': 'export const name = "Ada"\nexport interface User { title: string }\nexport const user: User = { title: name }\n',
+		})
+		assert.ok(await renameAt(client, 'app/pages/index.meeko', 'name}', 'class'), 'a property can have the name of a keyword')
+	})
+})
+
+describe('JavaScript modules, which are not in the program', () => {
+	const files = { 'app/utils/greet.ts': 'export const greet = 1\n', 'app/utils/index.ts': 'export * from "./greet"\n', 'app/lib/greet.ts': 'export const greet = 2\n', 'app/pages/index.meeko': '<template>{greet}</template>\n' }
+	const cases: ReadonlyArray<readonly [title: string, source: string, renamed: string | RegExp]> = [
+		['an import keeps its local name', 'import { greet } from "../utils/greet"\nexport const twice = greet * 2\n', 'import { hello as greet } from "../utils/greet"\nexport const twice = greet * 2\n'],
+		['an import with an alias keeps it', 'import { greet as one } from "../utils/greet.js"\n', 'import { hello as one } from "../utils/greet.js"\n'],
+		['a module that exports it again', 'export { greet } from "@/utils/greet"\n', 'export { hello as greet } from "@/utils/greet"\n'],
+		['an import from a module that exports it again', 'import { greet } from "../utils"\n', 'import { hello as greet } from "../utils"\n'],
+		['the same name from another module', 'import { greet } from "./greet"\n', 'import { greet } from "./greet"\n'],
+		['a use through the module object', 'import * as utils from "../utils/greet"\nutils.greet\n', /app\/lib\/old\.js usa greet/],
+	]
+	for (const [title, source, renamed] of cases) {
+		test(title, async () => {
+			await withClient({ ...files, 'app/lib/old.js': source }, async (client) => {
+				const rename = renameAt(client, 'app/pages/index.meeko', 'greet', 'hello')
+				if (renamed instanceof RegExp) await assert.rejects(rename, renamed)
+				else assert.equal(client.apply(await rename)['app/lib/old.js'] ?? source, renamed)
+			})
+		})
+	}
+})
+
 test('a component with a syntax error stops the rename of a name it uses', async () => {
 	await withClient({ ...project, 'app/pages/broken.meeko': '<template><p>{greet("x")}</p><b' }, async (client) => {
 		await assert.rejects(renameAt(client, 'app/pages/index.meeko', 'greet("Ada")', 'salute'), /app\/pages\/broken\.meeko tiene un error de sintaxis/)
+	})
+})
+
+test('an unfinished component is not renamed: the positions of its model are not those of its text', async () => {
+	const page = '<template><p>{count}</p><p class="</template>\n<script lang="ts">\nconst count = 1\nconst twice = count * 2\n</script>\n'
+	await withClient({ 'app/pages/index.meeko': page }, async (client) => {
+		for (const needle of ['count}', 'count = 1']) await assert.rejects(renameAt(client, 'app/pages/index.meeko', needle, 'total'), /app\/pages\/index\.meeko tiene un error de sintaxis/, needle)
 	})
 })
 

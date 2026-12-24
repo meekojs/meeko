@@ -336,6 +336,8 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	'Cannot rename {0}: a module of the project registers this name for {1}. Change it there.': 'No se puede renombrar {0}: un módulo del proyecto registra este nombre para {1}. Cámbialo ahí.',
 	'Cannot rename {0}: it is the default name in a list. Write {1}="{0}" next to each:of and rename it there.': 'No se puede renombrar {0}: es el nombre por defecto de una lista. Escribe {1}="{0}" junto a each:of y renómbralo ahí.',
 	'Cannot rename: the project has too many files to review them all.': 'No se puede renombrar: el proyecto tiene demasiados archivos para revisarlos todos.',
+	'Cannot rename: {0} has a syntax error. Fix it first.': 'No se puede renombrar: {0} tiene un error de sintaxis. Corrígelo antes.',
+	'Cannot rename: {0} uses {1} through its module, and that use cannot be changed in JavaScript. Import it there by its name first.': 'No se puede renombrar: {0} usa {1} a través de su módulo y, en JavaScript, ese uso no se puede cambiar. Impórtalo allí antes por su nombre.',
 	'Cannot rename: {0} has a syntax error and uses {1}. Fix it first.': 'No se puede renombrar: {0} tiene un error de sintaxis y usa {1}. Corrígelo antes.',
 	'Cannot rename: {0} is not a valid name.': 'No se puede renombrar: {0} no es un nombre válido.',
 	'Cannot rename: another autoimport is already called {0}.': 'No se puede renombrar: otro autoimport se llama ya {0}.',
@@ -346,6 +348,7 @@ export const spanishMessages: Readonly<Record<string, string>> = {
 	'Cannot rename: {0}': 'No se puede renombrar: {0}',
 	'Cannot rename: the configuration of the project does not give the name {0} to {1}.': 'No se puede renombrar: la configuración del proyecto no da el nombre {0} a {1}.',
 	// rename-requests.ts
+	'Could not rename: {0}': 'No se pudo renombrar: {0}',
 	'{0}: the component tags were not renamed: {1}': '{0}: no se renombraron las etiquetas de componente: {1}',
 	// generate-fields.ts
 	'Generate fields from the schema': 'Generar campos desde el schema',
