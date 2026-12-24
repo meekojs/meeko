@@ -145,7 +145,7 @@ date(Date.UTC(2026, 0, 15, 12), {
 </script>
 
 <template>
-  <p if:when="suggestion.value" role="status">
+  <p if="suggestion.value" role="status">
     <a bind:href="i18n.switchLocalePath(suggestion.value!)">
       {i18n.localeName(suggestion.value!)}
     </a>

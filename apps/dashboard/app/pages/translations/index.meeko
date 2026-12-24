@@ -104,11 +104,11 @@
 		bind:description="t('translations.description')"
 	>
 		<DashFailure
-			if:when="!translations.ok"
+			if="!translations.ok"
 			bind:failure="translations.failure"
 		/>
 		<div
-			if:when="translations.ok"
+			if="translations.ok"
 			class="dash-stack"
 		>
 			<UINavigationTabs
@@ -183,14 +183,14 @@
 							params="row, column"
 						>
 							<span
-								if:when="column.key === 'original'"
+								if="column.key === 'original'"
 								class="dash-cell"
 							>
 								<a bind:href="localePath('/translations/' + row.original.id)">{row.translation?.title ?? row.original.title}</a>
 								<code>{row.original.path}</code>
 							</span>
 							<span
-								if:when="column.key === 'status'"
+								if="column.key === 'status'"
 								bind:title="t(`labels.translationHelp.${row.status}`)"
 							>
 								<UIBadge
@@ -200,15 +200,15 @@
 									{t(`labels.translation.${row.status}`)}
 								</UIBadge>
 							</span>
-							<code if:when="column.key === 'file'">{row.file ?? '—'}</code>
+							<code if="column.key === 'file'">{row.file ?? '—'}</code>
 							<span
-								if:when="column.key === 'imported'"
+								if="column.key === 'imported'"
 								class="dash-nowrap"
 							>
 								{format.date(row.imported)}
 							</span>
 							<span
-								if:when="column.key === 'actions'"
+								if="column.key === 'actions'"
 								class="dash-row-actions"
 							>
 								<UILink
@@ -221,7 +221,7 @@
 									<span class="ui-sr-only">{row.original.path}</span>
 								</UILink>
 								<UILink
-									if:when="row.translation && row.translation.removedAt === null"
+									if="row.translation && row.translation.removedAt === null"
 									size="sm"
 									variant="ghost"
 									color="neutral"
@@ -231,7 +231,7 @@
 									<span class="ui-sr-only">{t('translations.editOf', { path: row.original.path })}</span>
 								</UILink>
 								<UILink
-									if:when="!row.translation || row.translation.removedAt !== null"
+									if="!row.translation || row.translation.removedAt !== null"
 									size="sm"
 									variant="ghost"
 									color="neutral"

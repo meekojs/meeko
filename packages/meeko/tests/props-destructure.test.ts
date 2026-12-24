@@ -352,14 +352,14 @@ function describe(): string {
   return String(doubled.value);
 }
 </script>
-<template><a if:when="kind === 'link'" bind:href="href">{href.toUpperCase()}</a><b if:when="count !== undefined">{count.toFixed(0)}</b><i>{describe()}</i></template>`
+<template><a if="kind === 'link'" bind:href="href">{href.toUpperCase()}</a><b if="count !== undefined">{count.toFixed(0)}</b><i>{describe()}</i></template>`
 
 test('meeko check types destructured props: unions narrow in script and template, defaults and keys are checked', { timeout: 120_000 }, async () => {
 	const { root, cleanup } = await typeProject()
 	const cases: Array<{ name: string; source: string; codes: string[]; at?: string }> = [
 		{ name: 'Button', source: button, codes: [] },
 		{ name: 'Union', source: union, codes: [] },
-		{ name: 'Unnarrowed', source: union.replace(`<b if:when="count !== undefined">`, '<b>'), codes: ['TS18048'], at: 'count.toFixed' },
+		{ name: 'Unnarrowed', source: union.replace(`<b if="count !== undefined">`, '<b>'), codes: ['TS18048'], at: 'count.toFixed' },
 		{ name: 'UnknownKey', source: `<script lang="ts">\nconst { label, nope } = defineProps<{ label: string }>();\n</script><template><p>{label}</p></template>`, codes: ['TS2344'], at: 'nope' },
 		{ name: 'WrongDefault', source: `<script lang="ts">\nconst { size = 3 } = defineProps<{ size?: "sm" | "md" }>();\n</script><template><p>{size}</p></template>`, codes: ['TS2322'], at: 'size = 3' },
 		{ name: 'Defaulted', source: `<script lang="ts">\nconst { size = "md" } = defineProps<{ size?: "sm" | "md" }>();\nconst length: number = size.length;\n</script><template><p>{length}</p></template>`, codes: ['MEEK101'] },
@@ -407,7 +407,7 @@ import * as Button from "../components/Button.meeko";
 		`<script lang="ts" generic="Row extends { id: string }">
 const { rows, empty = "Nada" } = defineProps<{ rows: readonly Row[]; empty?: string }>();
 </script>
-<template><ul><li each:of="rows" each:as="row" each:key="row.id">{row.id}</li></ul><p if:when="rows.length === 0">{empty.toUpperCase()}</p></template>`,
+<template><ul><li each:of="rows" each:as="row" each:key="row.id">{row.id}</li></ul><p if="rows.length === 0">{empty.toUpperCase()}</p></template>`,
 	)
 	await mkdir(join(pages, 'users'), { recursive: true })
 	await writeFile(
@@ -446,7 +446,7 @@ type Props = { to: string; params: { id: string }; type?: never; label?: string 
 const { to, params, type = "button", label = "", ...rest } = defineProps<Props>();
 function id(): string { return to !== undefined ? params.id : type; }
 </script>
-<template><a if:when="to !== undefined">{params.id}{label.length}</a><b if:when="to === undefined">{type.toUpperCase()}</b><i>{id()}</i></template>`
+<template><a if="to !== undefined">{params.id}{label.length}</a><b if="to === undefined">{type.toUpperCase()}</b><i>{id()}</i></template>`
 	for (const source of [button, union, unionDefaults]) {
 		const model = createEditorModel(source, editorFilename)
 		try {

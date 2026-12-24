@@ -19,7 +19,7 @@
 			type="button"
 			on:click="navigate">Next view</button>
 		<section
-			if:when="props.mode === 'reuse'"
+			if="props.mode === 'reuse'"
 			bind:data-view="view.value"
 			><h1>View {view.value}</h1
 			><p
@@ -30,7 +30,7 @@
 			></section
 		>
 		<section
-			if:when="props.mode === 'mount' && view.value === 0"
+			if="props.mode === 'mount' && view.value === 0"
 			bind:data-view="0"
 			><h1>View 0</h1
 			><p
@@ -41,7 +41,7 @@
 			></section
 		>
 		<section
-			if:when="props.mode === 'mount' && view.value === 1"
+			if="props.mode === 'mount' && view.value === 1"
 			bind:data-view="1"
 			><h1>View 1</h1
 			><p
@@ -52,7 +52,7 @@
 			></section
 		>
 		<section
-			if:when="props.mode === 'mount' && view.value === 2"
+			if="props.mode === 'mount' && view.value === 2"
 			bind:data-view="2"
 			><h1>View 2</h1
 			><p

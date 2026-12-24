@@ -117,7 +117,7 @@ type NestedLevels<Levels extends number, Sub extends string> = Sub extends `${st
  * </script>
  * <template>
  *   <input model="props.form.fields.name" bind:aria-invalid="props.form.errors.value.name ? 'true' : null">
- *   <p if:when="props.form.errors.value.name">{props.form.errors.value.name}</p>
+ *   <p if="props.form.errors.value.name">{props.form.errors.value.name}</p>
  * </template>
  * ```
  * @see https://meekojs.com/docs/framework#formularios-useform
@@ -351,8 +351,8 @@ export type FormSubmission<Result> =
  *   <label bind:for="props.field.id">{props.label}</label>
  *   <input bind:id="props.field.id" bind:name="props.field.name" bind:type="props.type ?? 'text'" model="props.field.value"
  *     bind:aria-invalid="props.field.invalid.value ? 'true' : null" bind:aria-describedby="describedBy.value">
- *   <p if:when="props.hint" bind:id="props.field.hintId">{props.hint}</p>
- *   <p if:when="props.field.error.value" bind:id="props.field.errorId">{props.field.error.value}</p>
+ *   <p if="props.hint" bind:id="props.field.hintId">{props.hint}</p>
+ *   <p if="props.field.error.value" bind:id="props.field.errorId">{props.field.error.value}</p>
  * </template>
  * ```
  * ```html
@@ -745,9 +745,9 @@ type ActionValues<S, Values> = S extends FormSchema ? Complete<SchemaInput<S>> :
  * </script>
  * <template>
  *   <form on:submit="form.submit">
- *     <p if:when="form.error.value" role="alert">{form.error.value}</p>
+ *     <p if="form.error.value" role="alert">{form.error.value}</p>
  *     <input model="form.fields.name">
- *     <p if:when="form.errors.value.name">{form.errors.value.name}</p>
+ *     <p if="form.errors.value.name">{form.errors.value.name}</p>
  *     <button bind:disabled="form.pending.value">Guardar</button>
  *   </form>
  * </template>

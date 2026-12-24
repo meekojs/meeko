@@ -1,9 +1,14 @@
+import type { CompileDiagnostic } from '../parser/sfc'
 import type { TemplateAttribute, TemplateNode } from '../parser/template'
 
-import { compileError } from '../parser/sfc'
+import { compileError, locate } from '../parser/sfc'
 
-/** Valida y enlaza `if`/`else-if`/`else`; `if:when` conserva su contrato como alias de `if`. */
-export function prepareConditionals(root: TemplateNode, source: string, filename: string, tolerant = false): void {
+/**
+ * Valida y enlaza `if`/`else-if`/`else`. Devuelve dónde se escribe `if:when`, el alias obsoleto de
+ * `if`: se comporta igual y {@link conditionalAliasHints} avisa de él.
+ */
+export function prepareConditionals(root: TemplateNode, source: string, filename: string, tolerant = false): readonly number[] {
+	const aliases: number[] = []
 	const fail = (message: string, attribute: TemplateAttribute): void => {
 		if (!tolerant) throw compileError(source, filename, 'MEEK138', message, attribute.start)
 	}
@@ -32,6 +37,7 @@ export function prepareConditionals(root: TemplateNode, source: string, filename
 			if (name !== 'else' && name !== 'if:when' && !directive.value.trim()) fail(`${name} necesita una expresión`, directive)
 			if (name === 'if' || name === 'if:when') {
 				if (name === 'if') rename(node, directive)
+				else aliases.push(directive.start)
 				previous = node
 				continue
 			}
@@ -52,4 +58,16 @@ export function prepareConditionals(root: TemplateNode, source: string, filename
 	}
 	visit(root.childNodes ?? [])
 	visit(root.content?.childNodes ?? [])
+	return aliases.sort((left, right) => left - right)
+}
+
+/** Avisos `MEEK159`, uno por cada `if:when` de {@link prepareConditionals}. */
+export function conditionalAliasHints(source: string, filename: string, aliases: readonly number[]): CompileDiagnostic[] {
+	return aliases.map((offset) => ({
+		code: 'MEEK159',
+		severity: 'warning',
+		filename,
+		location: locate(source, offset),
+		message: 'if:when es el alias obsoleto de if y se eliminará en Meeko 3.0; escribe if, que funciona igual y admite else-if y else',
+	}))
 }

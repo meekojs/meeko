@@ -40,7 +40,7 @@
 
 <template>
 	<section
-		if:when="metrics.value.enabled"
+		if="metrics.value.enabled"
 		id="docs-feedback"
 		class="docs-feedback"
 		aria-labelledby="docs-feedback-title"
@@ -49,14 +49,14 @@
 	>
 		<div role="status">
 			<UIAlert
-				if:when="answered.value"
+				if="answered.value"
 				color="success"
 				role="none"
 				bind:description="t('shell.feedback.thanks')"
 			/>
 		</div>
 		<form
-			if:when="!answered.value"
+			if="!answered.value"
 			method="post"
 			novalidate
 			class="docs-feedback-form"
@@ -133,12 +133,12 @@
 				</UIField>
 			</UIDisclosure>
 			<UIAlert
-				if:when="helpfulError.value"
+				if="helpfulError.value"
 				color="danger"
 				bind:description="helpfulError.value"
 			/>
 			<UIAlert
-				if:when="form.error.value"
+				if="form.error.value"
 				color="danger"
 				bind:description="form.error.value"
 			/>

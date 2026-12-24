@@ -80,7 +80,7 @@ t('invitation', { role: 'owner', name: 'Meeko' })`,
 </script>
 
 <template>
-  <p if:when="suggestion.value" role="status">
+  <p if="suggestion.value" role="status">
     <a bind:href="i18n.switchLocalePath(suggestion.value!)">
       {i18n.localeName(suggestion.value!)}
     </a>

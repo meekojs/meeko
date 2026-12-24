@@ -318,7 +318,7 @@
 	>
 		<snippet name="actions">
 			<UILink
-				if:when="original"
+				if="original"
 				variant="outline"
 				color="neutral"
 				bind:href="localePath('/translations/' + props.params.id)"
@@ -334,12 +334,12 @@
 			</UILink>
 		</snippet>
 		<DashFailure
-			if:when="!editor.ok"
+			if="!editor.ok"
 			bind:title="t('editor.cannotOpen')"
 			bind:failure="editor.failure"
 		/>
 		<div
-			if:when="data"
+			if="data"
 			class="dash-stack"
 		>
 			<UICard>
@@ -393,7 +393,7 @@
 						</UIButton>
 					</div>
 					<div
-						if:when="data.source.importStale"
+						if="data.source.importStale"
 						class="editor-wide"
 					>
 						<UIAlert
@@ -402,7 +402,7 @@
 						/>
 					</div>
 					<div
-						if:when="original"
+						if="original"
 						class="editor-wide"
 					>
 						<UIAlert
@@ -424,7 +424,7 @@
 						</UIAlert>
 					</div>
 					<div
-						if:when="stampFailure.value"
+						if="stampFailure.value"
 						class="editor-wide"
 					>
 						<DashFailure
@@ -433,7 +433,7 @@
 						/>
 					</div>
 					<div
-						if:when="saveFailure.value"
+						if="saveFailure.value"
 						class="editor-wide"
 					>
 						<DashFailure
@@ -444,7 +444,7 @@
 					<div class="editor-wide editor-notice">
 						<DashNotice bind:text="notice.value">
 							<a
-								if:when="draftId.value !== null"
+								if="draftId.value !== null"
 								bind:href="localePath('/sources/' + props.params.id + '#revisiones')"
 							>
 								{t('editor.publishFromSource')}
@@ -455,13 +455,13 @@
 			</UICard>
 
 			<UICard
-				if:when="hasFrontmatter"
+				if="hasFrontmatter"
 				id="draft-frontmatter"
 				density="compact"
 			>
 				<UIDisclosure bind:summary="t('editor.frontmatter.title') + ' · ' + (asText ? t('editor.frontmatter.asTextShort') : t('editor.frontmatter.count', { count: fields.value?.length ?? 0 }))">
 					<UIField
-						if:when="asText"
+						if="asText"
 						id="frontmatter-text"
 						bind:label="t('editor.frontmatter.asText')"
 					>
@@ -480,7 +480,7 @@
 						</snippet>
 					</UIField>
 					<div
-						if:when="!asText"
+						if="!asText"
 						class="editor-frontmatter"
 					>
 						<div
@@ -498,7 +498,7 @@
 									params="id, describedBy"
 								>
 									<UITextarea
-										if:when="row.kind === 'list'"
+										if="row.kind === 'list'"
 										class="dash-code"
 										model="row.model"
 										bind:rows="4"
@@ -507,7 +507,7 @@
 										bind:describedBy="describedBy"
 									/>
 									<UIInput
-										if:when="row.kind === 'text'"
+										if="row.kind === 'text'"
 										model="row.model"
 										bind:spellcheck="false"
 										bind:class="row.key === 'source-hash' ? 'dash-code' : undefined"
@@ -571,9 +571,9 @@
 							role="status"
 							aria-live="polite"
 						>
-							<span if:when="previewing.value">{t('editor.preview.real')}</span>
-							<span if:when="!previewing.value && stale.value">{t('editor.preview.stale')}</span>
-							<span if:when="!previewing.value && !stale.value && preview.value">{preview.value?.complete ? t('editor.preview.done', { ms: formatNumber(preview.value?.durationMs ?? 0) }) : t('editor.preview.donePartial', { ms: formatNumber(preview.value?.durationMs ?? 0) })}</span>
+							<span if="previewing.value">{t('editor.preview.real')}</span>
+							<span if="!previewing.value && stale.value">{t('editor.preview.stale')}</span>
+							<span if="!previewing.value && !stale.value && preview.value">{preview.value?.complete ? t('editor.preview.done', { ms: formatNumber(preview.value?.durationMs ?? 0) }) : t('editor.preview.donePartial', { ms: formatNumber(preview.value?.durationMs ?? 0) })}</span>
 						</p>
 						<div class="dash-actions">
 							<UICheckbox
@@ -592,19 +592,19 @@
 						</div>
 					</div>
 					<DashFailure
-						if:when="previewFailure.value"
+						if="previewFailure.value"
 						bind:title="t('editor.preview.failed')"
 						bind:failure="previewFailure.value"
 					/>
 					<UICard
-						if:when="preview.value && preview.value.issues.length"
+						if="preview.value && preview.value.issues.length"
 						density="compact"
 						bind:aria-label="t('editor.preview.issues')"
 					>
 						<snippet name="header">
 							<p class="dash-heading">
 								{t('editor.preview.issueCount', { count: preview.value?.issues.length ?? 0 })}
-								<span if:when="blocking.value">· {t('editor.preview.blocking', { count: blocking.value })}</span>
+								<span if="blocking.value">· {t('editor.preview.blocking', { count: blocking.value })}</span>
 							</p>
 						</snippet>
 						<ul class="editor-issues">
@@ -617,7 +617,7 @@
 								<UIBadge bind:color="issue.kind === 'link' ? 'primary' : 'danger'">{issueKind(issue.kind)}</UIBadge>
 								<code lang="en">{issue.message}</code>
 								<UIButton
-									if:when="issue.line !== null"
+									if="issue.line !== null"
 									size="sm"
 									variant="ghost"
 									color="neutral"
@@ -629,12 +629,12 @@
 						</ul>
 					</UICard>
 					<UISkeleton
-						if:when="!preview.value && !previewFailure.value"
+						if="!preview.value && !previewFailure.value"
 						bind:lines="3"
 						bind:widths="['full', 'long', 'short']"
 					/>
 					<iframe
-						if:when="previewSource.value"
+						if="previewSource.value"
 						class="editor-preview"
 						sandbox=""
 						referrerpolicy="no-referrer"

@@ -3,7 +3,7 @@
  * `useRpcQuery` without `await` sends it empty in the server's HTML; when the data arrives the
  * list grows and moves what comes after it. Only that case warns: the result goes to an `each:of`
  * and nothing in the component deals with its loading (`pending`, `refreshing`, `<MeekoAwait>`, an
- * `if:when` on its data). A result passed whole elsewhere (`bind:items="users"`, a function) is
+ * `if` on its data). A result passed whole elsewhere (`bind:items="users"`, a function) is
  * left alone, because its loading may be handled there.
  */
 import ts from '@typescript/typescript6'
@@ -90,7 +90,7 @@ export function layoutShiftHints(source: string, filename: string, script: strin
 		ts.forEachChild(node, visit)
 	}
 	visit(file)
-	// In the template: the `each:of` that reads the data outside an `if:when` or a `<MeekoAwait>` that handles it.
+	// In the template: the `each:of` that reads the data outside an `if` or a `<MeekoAwait>` that handles it.
 	const walk = (node: TemplateNode, guarded: ReadonlySet<string>): void => {
 		const inner = new Set(guarded)
 		if (node.componentName === 'MeekoAwait') for (const candidate of candidates) inner.add(candidate.name)
@@ -115,6 +115,6 @@ export function layoutShiftHints(source: string, filename: string, script: strin
 			severity: 'warning',
 			filename,
 			location: locate(source, candidate.offset),
-			message: `${candidate.name} se carga con ${candidate.composable} sin await y su lista sale vacía en el HTML del servidor: crecerá al llegar los datos y moverá lo que viene después (salto de diseño). ` + `Cárguela con await, envuélvala en <MeekoAwait for="${candidate.name}" reserve> o muestre un esqueleto con if:when="${candidate.name}.pending.value"`,
+			message: `${candidate.name} se carga con ${candidate.composable} sin await y su lista sale vacía en el HTML del servidor: crecerá al llegar los datos y moverá lo que viene después (salto de diseño). ` + `Cárguela con await, envuélvala en <MeekoAwait for="${candidate.name}" reserve> o muestre un esqueleto con if="${candidate.name}.pending.value"`,
 		}))
 }

@@ -101,8 +101,8 @@
 				name="cell"
 				params="row, column, value"
 			>
-				<strong if:when="column.key === 'name'">{row.name}</strong>
-				<span if:when="column.key !== 'name'">{String(value)}</span>
+				<strong if="column.key === 'name'">{row.name}</strong>
+				<span if="column.key !== 'name'">{String(value)}</span>
 			</snippet>
 		</UITable>
 		<UITable

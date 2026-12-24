@@ -849,7 +849,7 @@ const props = defineProps<{ field: FormField<string>; label: string }>();
     <label bind:for="props.field.id">{props.label}</label>
     <input type="text" bind:id="props.field.id" bind:name="props.field.name" model="props.field.value"
       bind:aria-invalid="props.field.invalid.value ? 'true' : null" bind:aria-describedby="props.field.describedBy.value ?? null">
-    <p class="error" if:when="props.field.error.value" bind:id="props.field.errorId">{props.field.error.value}</p>
+    <p class="error" if="props.field.error.value" bind:id="props.field.errorId">{props.field.error.value}</p>
   </div>
 </template>
 `
@@ -1072,24 +1072,24 @@ const newsEmail = useField(news, "email");
   <form id="profile" on:submit="profile.submit" novalidate>
     <label bind:for="email.id">Correo</label>
     <input type="text" model="email.value" bind="email.attrs.value">
-    <p class="error" data-for="email" if:when="email.error.value" bind:id="email.errorId">{email.error.value}</p>
+    <p class="error" data-for="email" if="email.error.value" bind:id="email.errorId">{email.error.value}</p>
     <span data-touched="email">{email.touched.value ? "yes" : "no"}</span>
 
     <label bind:for="nick.id">Alias</label>
     <input type="text" model="nick.value" bind="nick.attrs.value">
-    <p class="error" data-for="nick" if:when="nick.error.value" bind:id="nick.errorId">{nick.error.value}</p>
+    <p class="error" data-for="nick" if="nick.error.value" bind:id="nick.errorId">{nick.error.value}</p>
     <span data-touched="nick">{nick.touched.value ? "yes" : "no"}</span>
 
     <input type="radio" value="free" bind="plan.optionAttrs('free')" bind:checked="plan.value.value === 'free'" on:change="() => (plan.value.value = 'free')">
     <input type="radio" value="pro" bind="plan.optionAttrs('pro')" bind:checked="plan.value.value === 'pro'" on:change="() => (plan.value.value = 'pro')">
-    <p class="error" data-for="plan" if:when="plan.error.value" bind:id="plan.errorId">{plan.error.value}</p>
+    <p class="error" data-for="plan" if="plan.error.value" bind:id="plan.errorId">{plan.error.value}</p>
     <span data-touched="plan">{plan.touched.value ? "yes" : "no"}</span>
     <button type="button" id="after">Después</button>
   </form>
   <form id="news" on:submit="news.submit" novalidate>
     <label bind:for="newsEmail.id">Correo del boletín</label>
     <input type="text" model="newsEmail.value" bind="newsEmail.attrs.value">
-    <p class="error" data-for="news-email" if:when="newsEmail.error.value" bind:id="newsEmail.errorId">{newsEmail.error.value}</p>
+    <p class="error" data-for="news-email" if="newsEmail.error.value" bind:id="newsEmail.errorId">{newsEmail.error.value}</p>
     <span data-touched="news-email">{newsEmail.touched.value ? "yes" : "no"}</span>
   </form>
 </template>
@@ -1226,7 +1226,7 @@ const items = useFieldArray(form, "items");
     <fieldset class="row" each:of="items.rows.value" each:as="row" each:key="row.key" bind:data-key="row.key">
       <label bind:for="row.field('name').id">Nombre {row.index.value + 1}</label>
       <input type="text" model="row.field('name').value" bind="row.field('name').attrs.value">
-      <p class="error" if:when="row.field('name').error.value" bind:id="row.field('name').errorId">{row.field('name').error.value}</p>
+      <p class="error" if="row.field('name').error.value" bind:id="row.field('name').errorId">{row.field('name').error.value}</p>
       <span class="tag" each:of="row.array('tags').rows.value" each:as="tag" each:key="tag.key">
         <input type="text" model="tag.field('label').value" bind="tag.field('label').attrs.value">
       </span>
@@ -1406,15 +1406,15 @@ const items = useFieldArray(form, "items");
     <input type="hidden" name="_csrf" bind:value="form.csrfToken">
     <input type="hidden" name="return" value="/">
     <input type="text" model="city.value" bind="city.attrs.value">
-    <p class="error" data-for="city" if:when="city.error.value" bind:id="city.errorId">{city.error.value}</p>
+    <p class="error" data-for="city" if="city.error.value" bind:id="city.errorId">{city.error.value}</p>
     <input type="text" model="zip.value" bind="zip.attrs.value">
-    <p class="error" data-for="zip" if:when="zip.error.value" bind:id="zip.errorId">{zip.error.value}</p>
+    <p class="error" data-for="zip" if="zip.error.value" bind:id="zip.errorId">{zip.error.value}</p>
     <div class="row" each:of="items.rows.value" each:as="row" each:key="row.key">
       <input type="text" model="row.field('name').value" bind="row.field('name').attrs.value">
-      <p class="error" data-for="item" if:when="row.field('name').error.value" bind:id="row.field('name').errorId">{row.field('name').error.value}</p>
+      <p class="error" data-for="item" if="row.field('name').error.value" bind:id="row.field('name').errorId">{row.field('name').error.value}</p>
     </div>
-    <p id="form-error" if:when="form.error.value">{form.error.value}</p>
-    <p id="done" if:when="form.submitted.value">Enviado</p>
+    <p id="form-error" if="form.error.value">{form.error.value}</p>
+    <p id="done" if="form.submitted.value">Enviado</p>
     <button id="send">Enviar</button>
   </form>
 </template>
@@ -1536,7 +1536,7 @@ export interface Props { title?: string; showAlert?: boolean }
 const props = defineProps<Props>({ title: "Panel", showAlert: false });
 const filter = signal("");
 </script>
-<template><header id="title">{props.title}</header><p id="alert" if:when="props.showAlert">Revisa las conexiones</p><input id="sidebar" model="filter"><nav><MeekoLink to="/a" id="to-a">A</MeekoLink><MeekoLink to="/c" id="to-c">C</MeekoLink><MeekoLink to="/b" id="to-b">B</MeekoLink></nav><main><MeekoOutlet /></main></template>
+<template><header id="title">{props.title}</header><p id="alert" if="props.showAlert">Revisa las conexiones</p><input id="sidebar" model="filter"><nav><MeekoLink to="/a" id="to-a">A</MeekoLink><MeekoLink to="/c" id="to-c">C</MeekoLink><MeekoLink to="/b" id="to-b">B</MeekoLink></nav><main><MeekoOutlet /></main></template>
 `,
 			'app/layouts/auth.meeko': '<template><section id="auth"><MeekoLink to="/a" id="auth-to-a">A</MeekoLink><MeekoOutlet /></section></template>\n',
 			'app/pages/(dashboard)/+group.ts': 'export default defineGroup({ layout: "dashboard" });\n',
@@ -1878,7 +1878,7 @@ function onClick(event: MouseEvent): void {
   <component is="props.href ? 'a' : 'button'" class="button" bind="state.value" on:click="onClick"
     bind:href="inactive.value ? undefined : props.href" bind:target="props.target" bind:rel="rel.value"
     bind:type="props.type" bind:disabled="props.disabled">
-    <span if:when="props.loading" class="button__spinner" aria-hidden="true"></span>
+    <span if="props.loading" class="button__spinner" aria-hidden="true"></span>
     <span class="button__label"><render snippet="snippets.leading" /><render snippet="snippets.default" /><render snippet="snippets.trailing" /></span>
   </component>
 </template>
@@ -2248,7 +2248,7 @@ async function choose(): Promise<void> {
 	selected.value = await resolveComponent("AppCard", { title: "Hola" });
 }
 </script>
-<template><button type="button" id="choose" on:click="choose">Elegir</button><component if:when="selected.value" is="selected.value!" /></template>
+<template><button type="button" id="choose" on:click="choose">Elegir</button><component if="selected.value" is="selected.value!" /></template>
 `,
 		},
 		async (origin) => {
@@ -2360,7 +2360,7 @@ function change(): void {
   badges.value = ["uno", "dos"];
 }
 </script>
-<template><main><div if:when="show.value"><select id="rich" model="value"><button type="button" id="open"><selectedcontent id="chosen"></selectedcontent></button><option value="a"><span class="name">Alfa</span></option><option value="b" bind:data-tone="tone.value" on:click="() => clicks.value++"><svg viewBox="0 0 10 10" width="10" height="10"><circle cx="5" cy="5" r="4" /></svg><span class="name" bind:title="tone.value">{label.value}</span><i each:of="badges.value" each:as="badge" each:key="badge" class="badge">{badge}</i></option><option each:of="rows.value" each:as="row" each:key="row.id" bind:value="row.id"><span class="name">{row.name}</span></option></select></div><p id="out">{value.value}|{clicks.value}</p><button type="button" id="change" on:click="change">cambiar</button><button type="button" id="add" on:click="() => rows.value = [...rows.value, { id: 'z', name: 'Zeta' }]">añadir</button><button type="button" id="toggle" on:click="() => show.value = !show.value">mostrar</button></main></template>
+<template><main><div if="show.value"><select id="rich" model="value"><button type="button" id="open"><selectedcontent id="chosen"></selectedcontent></button><option value="a"><span class="name">Alfa</span></option><option value="b" bind:data-tone="tone.value" on:click="() => clicks.value++"><svg viewBox="0 0 10 10" width="10" height="10"><circle cx="5" cy="5" r="4" /></svg><span class="name" bind:title="tone.value">{label.value}</span><i each:of="badges.value" each:as="badge" each:key="badge" class="badge">{badge}</i></option><option each:of="rows.value" each:as="row" each:key="row.id" bind:value="row.id"><span class="name">{row.name}</span></option></select></div><p id="out">{value.value}|{clicks.value}</p><button type="button" id="change" on:click="change">cambiar</button><button type="button" id="add" on:click="() => rows.value = [...rows.value, { id: 'z', name: 'Zeta' }]">añadir</button><button type="button" id="toggle" on:click="() => show.value = !show.value">mostrar</button></main></template>
 <style>
 select, select::picker(select) { appearance: base-select; }
 </style>

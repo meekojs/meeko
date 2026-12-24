@@ -767,7 +767,7 @@ function readSourceDocs(ts: Ts): SourceDocs {
 	if (!htmlArray || !ts.isArrayLiteralExpression(htmlArray)) throw new Error(`${modelPath}: htmlDirectiveDocs not found; update packages/docs-content/src/content/api.ts`)
 	const html = parseDocLines(htmlArray.elements.map((element) => sourceText(element, modelPath)).join('\n'))
 
-	// `{ name: "if:when", detail: "…" }` of the completions of the template.
+	// `{ name: "if", detail: "…" }` of the completions of the template.
 	const details = new Map<string, string>()
 	const featuresPath = `${packageFolder}/src/language-server/features.ts`
 	const visitDetails = (node: TS.Node): void => {

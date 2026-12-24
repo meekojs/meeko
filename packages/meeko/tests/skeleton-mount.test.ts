@@ -62,13 +62,13 @@ function toggle(): void { flag.value = !flag.value }
 		<button id="rename" on:click="rename">rename</button>
 		<button id="reorder" on:click="reorder">reorder</button>
 		<button id="toggle" on:click="toggle">toggle</button>
-		<section if:when="view.value === 0" bind:data-view="view.value" class="home">
+		<section if="view.value === 0" bind:data-view="view.value" class="home">
 			<h1 title="Home">Home {label.value}</h1>
 			<p>{label.value} y {rows.value.length}</p>
 			<ul><li each:of="rows.value" each:as="row" each:key="row.id" bind:data-id="row.id" on:click="() => clicks.value++">{row.name}</li></ul>
-			<em if:when="flag.value">on {label.value}</em><strong else>off</strong>
+			<em if="flag.value">on {label.value}</em><strong else>off</strong>
 		</section>
-		<section if:when="view.value === 1" data-view="1">
+		<section if="view.value === 1" data-view="1">
 			<template each:of="rows.value" each:as="row" each:key="row.id"><dt>{row.id}</dt><dd>{row.name}</dd></template>
 		</section>
 	</main>

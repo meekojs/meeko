@@ -14,7 +14,7 @@ import { batch, signal, untrack } from '../../core/reactivity'
  * costs its target and the signals of the props it reads.
  *
  * The snippets that the parent passes travel in the channels, not as props. A conditional
- * `<snippet if:when>` makes one appear or disappear while the child stays mounted, so the view also
+ * `<snippet if>` makes one appear or disappear while the child stays mounted, so the view also
  * keeps one signal per snippet name that the child reads, through {@link passedSnippetsKey}.
  */
 import { readChannels } from './channels'

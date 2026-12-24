@@ -185,7 +185,7 @@ const raw = "<p class=\\"inner\\">raw</p>";
 <section class="card">
   <p class="lead">lead</p>
   <i>plain</i>
-  <p class="extra" if:when="show.value">extra <b>bold</b></p>
+  <p class="extra" if="show.value">extra <b>bold</b></p>
   <ul><li each:of="items.value" each:as="item" each:key="item" bind:class="item === active.value ? 'row active' : 'row'"><span>{item}</span></li></ul>
   <div class="content" html="raw"></div>
   <button on:click="() => { show.value = !show.value; items.value = [...items.value, 'b']; active.value = 'b'; }">go</button>

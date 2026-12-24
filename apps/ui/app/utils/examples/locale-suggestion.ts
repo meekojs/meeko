@@ -1,6 +1,6 @@
 /** Ejemplos copiables de `UILocaleSuggestion`. */
 export const localeSuggestionExamples = {
-	basic: `<UILocaleSuggestion if:when="suggestion.value" bind:items="items" bind:suggested="suggestion.value"
+	basic: `<UILocaleSuggestion if="suggestion.value" bind:items="items" bind:suggested="suggestion.value"
   message="This page is also in English." goLabel="Read this page in English" stayLabel="Seguir en español"
   on:stay="stay" />`,
 	app: `<script lang="ts">
@@ -17,7 +17,7 @@ export const localeSuggestionExamples = {
 
 /** Ejemplos copiables de `UILocaleSuggestion`, en inglés. */
 export const localeSuggestionEnglishExamples = {
-	basic: `<UILocaleSuggestion if:when="suggestion.value" bind:items="items" bind:suggested="suggestion.value"
+	basic: `<UILocaleSuggestion if="suggestion.value" bind:items="items" bind:suggested="suggestion.value"
   message="Esta página también está en español." goLabel="Leer esta página en español" stayLabel="Stay in English"
   on:stay="stay" />`,
 	app: `<script lang="ts">

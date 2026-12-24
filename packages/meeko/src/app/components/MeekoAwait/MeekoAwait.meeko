@@ -39,19 +39,19 @@
 		bind:data-meeko-reserve="zone.reserve.value"
 		bind:data-meeko-reserve-min="zone.minimum.value"
 		><render
-			if:when="zone.state.value === 'ready'"
+			if="zone.state.value === 'ready'"
 			snippet="snippets.default"
 			args="zone.refreshing.value"
 		/><render
-			if:when="zone.state.value === 'pending'"
+			if="zone.state.value === 'pending'"
 			snippet="snippets.pending"
-		/><template if:when="zone.state.value === 'error'"
+		/><template if="zone.state.value === 'error'"
 			><render
-				if:when="snippets.error"
+				if="snippets.error"
 				snippet="snippets.error"
 				args="zone.error.value, zone.retry"
 			/><p
-				if:when="!snippets.error"
+				if="!snippets.error"
 				role="alert"
 				>{zone.messages.value.error}
 				<button

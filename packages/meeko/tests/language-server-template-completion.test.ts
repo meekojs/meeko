@@ -155,7 +155,7 @@ describe('language server: what template completion inserts', () => {
 		assert.match((item.documentation as { value: string }).value, /El elemento que muestra\./)
 		const sorted = [...items].sort((a, b) => (a.sortText ?? a.label).localeCompare(b.sortText ?? b.label)).map((entry) => entry.label)
 		assert.deepEqual(sorted.slice(0, 2), ['bind:item', 'title'])
-		assert.ok(sorted.indexOf('variant') < sorted.indexOf('if:when'), JSON.stringify(sorted))
+		assert.ok(sorted.indexOf('variant') < sorted.indexOf('if'), JSON.stringify(sorted))
 	})
 
 	test('a component tag still being typed, not yet closed, offers its props', async () => {
@@ -189,7 +189,7 @@ describe('language server: what template completion inserts', () => {
 		// Every prop after bind:, also a text one.
 		assert.equal(find(bind, 'bind:title').newText, 'bind:title="$1"')
 		assert.equal(
-			bind.some((item) => item.label === 'if:when' || item.label === 'title'),
+			bind.some((item) => item.label === 'if' || item.label === 'title'),
 			false,
 		)
 		const events = (await complete('<Card on:s| />')).inserted
@@ -229,7 +229,7 @@ describe('language server: what template completion inserts', () => {
 	test('an element offers its HTML attributes with their value and the cursor inside', async () => {
 		const { inserted } = await complete('<div cl|></div>')
 		assert.deepEqual(find(inserted, 'class'), { label: 'class', newText: 'class="$1"', format: InsertTextFormat.Snippet, replaces: 'cl' })
-		assert.equal(find(inserted, 'if:when').newText, 'if:when="$1"')
+		assert.equal(find(inserted, 'if').newText, 'if="$1"')
 		assert.equal(find(inserted, 'bind:').newText, 'bind:')
 		assert.equal(find((await complete('<div bind:cl|></div>')).inserted, 'bind:class').newText, 'bind:class="$1"')
 		assert.equal(find((await complete('<div on:cl|></div>')).inserted, 'on:click').newText, 'on:click="$1"')
@@ -254,15 +254,15 @@ describe('language server: what template completion inserts', () => {
 		const snippet = (await complete('<Card><snippet |></snippet></Card>')).inserted
 		assert.deepEqual(
 			snippet.map((item) => item.newText),
-			['name="$1"', 'params="$1"', 'if="$1"', 'if:when="$1"'],
+			['name="$1"', 'params="$1"', 'if="$1"'],
 		)
 		// The extension point of the snippet names: `snippetNameCompletion` in features.ts.
 		assert.deepEqual((await complete('<Card><snippet name="|"></snippet></Card>')).inserted.map((item) => item.label).sort(), ['default', 'icon'])
 		assert.deepEqual(
 			(await complete('<render |/>')).inserted.map((item) => item.newText),
-			['snippet="$1"', 'args="$1"', 'if="$1"', 'else-if="$1"', 'else', 'if:when="$1"'],
+			['snippet="$1"', 'args="$1"', 'if="$1"', 'else-if="$1"', 'else'],
 		)
-		assert.ok(find((await complete('<component |></component>')).inserted, 'if:when'))
+		assert.ok(find((await complete('<component |></component>')).inserted, 'if'))
 	})
 
 	test('tags: HTML, components and render', async () => {
@@ -278,7 +278,7 @@ describe('language server: what template completion inserts', () => {
 	})
 
 	test('empty values of a component tag complete expressions, also when the quote triggers it', async () => {
-		for (const body of ['<Card bind:item="|" title="x" />', '<Card on:save="|" />', '<Card model="|" />', '<Card if:when="|" />', '<div bind:title="|"></div>']) {
+		for (const body of ['<Card bind:item="|" title="x" />', '<Card on:save="|" />', '<Card model="|" />', '<Card if="|" />', '<div bind:title="|"></div>']) {
 			for (const trigger of [undefined, '"']) {
 				const { items } = await complete(body, trigger)
 				assert.ok(

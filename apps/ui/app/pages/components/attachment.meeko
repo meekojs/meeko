@@ -177,7 +177,7 @@
 				</UIButton>
 			</div>
 			<p
-				if:when="uploads.value.length === 0"
+				if="uploads.value.length === 0"
 				class="docs-status"
 			>
 				{t('attachment.demo.empty')}

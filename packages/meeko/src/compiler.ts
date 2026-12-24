@@ -43,7 +43,7 @@ import { extractSourceMappings, markSource, remapDecodedRegions } from './compil
 import { scanInterpolations } from './compiler/parser/interpolation'
 import { compileError, locate, parseSfc } from './compiler/parser/sfc'
 import { attributeValueStart, decodeTemplateExpression, decodeTemplateText, expressionSourceOffset, isCustomElementTag, parseTemplate, templateElements } from './compiler/parser/template'
-import { prepareConditionals } from './compiler/transforms/conditionals'
+import { conditionalAliasHints, prepareConditionals } from './compiler/transforms/conditionals'
 import { contentModelHints } from './compiler/transforms/content-model'
 import { branchTakes, correlatedBind, importedComponents, isBranchCondition, isCandidates, isComponentName, isLeaves, scriptValueNames, typeOnlyImports } from './compiler/transforms/dynamic-tag'
 import { templateEventType } from './compiler/transforms/events'
@@ -139,7 +139,7 @@ interface ListBinding {
 
 /**
  * `<MeekoTeleport to="#toolbar" bind:disabled="…">` (since 1.5): its content, compiled in this
- * template like the content of an `if:when`, renders in another place of the document.
+ * template like the content of an `if`, renders in another place of the document.
  */
 interface TeleportBinding {
 	kind: 'teleport'
@@ -296,8 +296,8 @@ interface SnippetBinding {
 	paramsOffset: number
 	paramsLength: number
 	/**
-	 * `if:when="expression"` (since 1.4): the parent passes the snippet only while the expression is
-	 * true. `attributeOffset` is the start of `if:when`, where MEEK110 reports a required snippet.
+	 * `if="expression"` (since 1.4): the parent passes the snippet only while the expression is
+	 * true. `attributeOffset` is the start of `if`, where MEEK110 reports a required snippet.
 	 */
 	condition?: { expression: string; offset: number; attributeOffset: number; attributeLength: number }
 	/**
@@ -382,11 +382,11 @@ interface TemplateContext {
 	snippetDepth: number
 	/** `model` of the `<select>` whose options are being compiled. */
 	selectModel: { expression: string; offset: number } | undefined
-	/** Compiled for `meeko check`: the content of an `if:when` is checked behind its condition. */
+	/** Compiled for `meeko check`: the content of an `if` is checked behind its condition. */
 	narrow: boolean
 	/** The strict mode of MEEK122, when `narrow`: a closed set of values refuses a wide type. */
 	strictAttributeValues: boolean
-	/** `if:when` conditions around the node being compiled, when `narrow`. */
+	/** `if` conditions around the node being compiled, when `narrow`. */
 	guards: Guard[]
 	/** Meeko's own tags that a component of the project replaces; see {@link shadowedBuiltinTags}. */
 	shadowedTags: ReadonlySet<string>
@@ -722,12 +722,12 @@ function teleportRegion(node: TemplateNode, bindings: TemplateBindings, context:
 				disabled = { expression: attribute.value, offset, length: attribute.value.length }
 			}
 		} else {
-			fail(`<MeekoTeleport> admite to, bind:to, disabled, bind:disabled, if:when y each:of; ${rawName} no se admite`, attribute.start)
+			fail(`<MeekoTeleport> admite to, bind:to, disabled, bind:disabled, if y each:of; ${rawName} no se admite`, attribute.start)
 		}
 	}
 	if (!to) fail('<MeekoTeleport> necesita to con su destino, como <MeekoTeleport to="#toolbar"> o to="body"', node.start)
 	const inner = emptyBindings()
-	// The content is a function: it is checked behind the `if:when` conditions around the tag too.
+	// The content is a function: it is checked behind the `if` conditions around the tag too.
 	const content = narrowed((node.childNodes ?? []).map((child) => renderNode(child, inner, context)).join(' + ') || quote(''), context.guards)
 	const id = context.nextRegion++
 	bindings.regions.push({ kind: 'teleport', id, expression: to!.expression, offset: to!.offset, ...(disabled ? { disabled } : {}), render: content, bindings: inner })
@@ -881,7 +881,7 @@ export interface CompileResult {
 export interface CompileOptions {
 	hot?: boolean
 	/**
-	 * Módulo para `meeko check`, que nunca se ejecuta: el contenido de un `if:when` se comprueba
+	 * Módulo para `meeko check`, que nunca se ejecuta: el contenido de un `if` se comprueba
 	 * tras su condición, que estrecha sus tipos.
 	 */
 	typeCheck?: boolean
@@ -1070,7 +1070,7 @@ function renderNode(node: TemplateNode, bindings: TemplateBindings, context: Tem
 	const position = context.templateOffset + (node.sourceCodeLocation?.startOffset ?? 0)
 	const condition = attrsList.find((attribute) => attribute.name === 'if:when')
 	const list = attrsList.find((attribute) => attribute.name === 'each:of')
-	if (condition && list) throw compileError(context.source, context.filename, 'MEEK021', 'Un nodo no puede tener if:when y each:of a la vez', position)
+	if (condition && list) throw compileError(context.source, context.filename, 'MEEK021', 'Un nodo no puede tener if y each:of a la vez', position)
 	if (condition || list) {
 		const inner = emptyBindings()
 		const excluded = new Set(condition ? ['if:when'] : ['each:of', 'each:as', 'each:key', 'each:index'])
@@ -1845,9 +1845,9 @@ type IsBranch = { kind: 'link' | 'component'; name: string; leaves: IsLeaf[] } |
 /**
  * `<component is>` whose expression gives component names as string literals (since 1.8), such as
  * `to ? 'MeekoLink' : href ? 'a' : 'button'`. Each name is resolved at compile time, as its tag
- * would be: one `if:when` region per name, whose condition is the path of `?:` to its literals,
+ * would be: one `if` region per name, whose condition is the path of `?:` to its literals,
  * plus one region for the HTML tags, an element whose tag changes. SSR, hydration and updates are
- * those of `if:when`, and `meeko check` checks each branch behind its condition, which narrows it.
+ * those of `if`, and `meeko check` checks each branch behind its condition, which narrows it.
  *
  * Each attribute goes to the branches that take it: `to`, `params`, `search` and `match` to
  * `<MeekoLink>`, with the other attributes of its `<a>` except `href`; the attributes of the HTML
@@ -1885,7 +1885,7 @@ function renderNamedIs(node: TemplateNode, bindings: TemplateBindings, context: 
 	const attrs = (node.attrs ?? []).filter((attribute) => attribute.name !== 'is')
 	const ref = attrs.find(isRefDirective)
 	if (ref && branches.length > 1) {
-		fail('MEEK052', 'ref: no se admite en <component is> con varios nombres entre comillas: cada rama es un elemento o componente distinto; pon la ref en cada rama con if:when', ref.start)
+		fail('MEEK052', 'ref: no se admite en <component is> con varios nombres entre comillas: cada rama es un elemento o componente distinto; pon la ref en cada rama con if', ref.start)
 	}
 	const rawNameOf = (attribute: TemplateAttribute): string => /^[^\s=]+/.exec(context.source.slice(attribute.start, attribute.end))?.[0] ?? attribute.name
 	const forElement = (attribute: TemplateAttribute, link: boolean): boolean => branchTakes(attribute, rawNameOf(attribute), link ? { kind: 'link' } : { kind: 'tags', tags })
@@ -2188,7 +2188,7 @@ function snippetParameters(entry: SnippetBinding): string {
 }
 
 /**
- * The value of a snippet in the tag's snippets: with `if:when`, `undefined` while the condition is
+ * The value of a snippet in the tag's snippets: with `if`, `undefined` while the condition is
  * false, so the child sees no snippet. `undefined!` keeps the type of the snippet, so the tag
  * checks it as passed; a required snippet is MEEK110 (see {@link snippetConditionCheck}).
  */
@@ -2197,8 +2197,8 @@ function conditionalSnippet(value: string, condition: string | undefined): strin
 }
 
 /**
- * `meeko check` only: `if:when` on a `<snippet>` needs an optional snippet of the child. The
- * argument `true` maps to `if:when`, where a required snippet fails with the MEEK110 type text.
+ * `meeko check` only: `if` on a `<snippet>` needs an optional snippet of the child. The
+ * argument `true` maps to `if`, where a required snippet fails with the MEEK110 type text.
  */
 function snippetConditionCheck(entry: SnippetBinding, reference: string): string {
 	const condition = entry.condition!
@@ -2215,7 +2215,7 @@ function compileSnippet(nodes: readonly TemplateNode[], context: TemplateContext
 	const selectModel = context.selectModel
 	const outerGuards = context.guards
 	// The snippet is a function of its own: its content is checked behind the conditions around the
-	// tag and its own `if:when`, which the parent evaluates outside the snippet's parameters.
+	// tag and its own `if`, which the parent evaluates outside the snippet's parameters.
 	const condition = entry.condition && context.narrow ? [{ code: markSource(entry.condition.expression, entry.condition.offset), names: namesOf(entry.condition.expression) }] : []
 	const narrowing = context.narrow ? (entry.narrowing ?? []).map((item) => ({ code: markSource(item.expression, item.offset, item.length), names: namesOf(item.expression) })) : []
 	const guards = unshadowed([...outerGuards, ...condition, ...narrowing], entry.params)
@@ -2257,7 +2257,7 @@ function componentSnippets(node: TemplateNode, context: TemplateContext, default
 			continue
 		}
 		for (const attribute of child.attrs ?? []) {
-			if (attribute.name !== 'name' && attribute.name !== 'params' && attribute.name !== 'if:when') fail(`<snippet> admite name, params e if:when; ${attribute.name} no se admite`, attribute.start)
+			if (attribute.name !== 'name' && attribute.name !== 'params' && attribute.name !== 'if:when') fail(`<snippet> admite name, params e if; ${attribute.name} no se admite`, attribute.start)
 		}
 		const nameAttribute = child.attrs?.find((attribute) => attribute.name === 'name')
 		const name = nameAttribute?.value.trim() ?? ''
@@ -2280,11 +2280,11 @@ function componentSnippets(node: TemplateNode, context: TemplateContext, default
 				params.push(param)
 			}
 		}
-		// `if:when` passes the snippet only while its condition is true, evaluated in the parent's scope.
+		// `if` passes the snippet only while its condition is true, evaluated in the parent's scope.
 		const conditionAttribute = child.attrs?.find((attribute) => attribute.name === 'if:when')
 		let condition: SnippetBinding['condition']
 		if (conditionAttribute) {
-			if (!conditionAttribute.value.trim()) fail(`if:when de <snippet> necesita una condición: el snippet ${name} se pasa sólo mientras es verdadera, como if:when="snippets.${name}"`, conditionAttribute.start)
+			if (!conditionAttribute.value.trim()) fail(`if de <snippet> necesita una condición: el snippet ${name} se pasa sólo mientras es verdadera, como if="snippets.${name}"`, conditionAttribute.start)
 			const offset = attributeValueOffset(child, 'if:when', context)
 			validateExpression(conditionAttribute.value, context.source, context.filename, offset)
 			condition = { expression: conditionAttribute.value, offset, attributeOffset: conditionAttribute.start, attributeLength: (conditionAttribute.originalName ?? conditionAttribute.name).length }
@@ -2850,7 +2850,7 @@ function scriptGeneric(source: string, filename: string, script: SfcSection, ser
 
 /**
  * Etiquetas de componente con `ref:`, a cualquier profundidad de la plantilla, por su ref, con las
- * condiciones `if:when` que las rodean cuando el módulo es para `meeko check`.
+ * condiciones `if` que las rodean cuando el módulo es para `meeko check`.
  */
 function taggedRefs(bindings: TemplateBindings, narrow: boolean): Map<RefBinding, { entry: ComponentBinding; guards: readonly Guard[] }> {
 	const found = new Map<RefBinding, { entry: ComponentBinding; guards: readonly Guard[] }>()
@@ -2927,7 +2927,7 @@ function narrowableLocal(name: string, value: string): string {
 function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot: boolean, locals: ReadonlyMap<string, string> = new Map(), guards: readonly Guard[] = []): string {
 	const statements: string[] = []
 	const plainExpression = (expression: string, offset: number, expressionLocals = locals): string => markSource(rewriteLocals(expression, expressionLocals, offset), offset, expression.length)
-	// Behind the `if:when` conditions around it (`meeko check` only), mapped to the expression.
+	// Behind the `if` conditions around it (`meeko check` only), mapped to the expression.
 	const mappedExpression = (expression: string, offset: number, expressionLocals = locals, within = guards): string => {
 		const code = plainExpression(expression, offset, expressionLocals)
 		return within.length ? markSource(narrowed(code, within), offset, expression.length) : code
@@ -3004,7 +3004,7 @@ function hydrationBody(bindings: TemplateBindings, context: TemplateContext, hot
 			else inner.set(param, `__meeko_args_${snippet.id}.value[${index}]`)
 		})
 		const params = context.narrow && snippet.params.length ? markSource(snippet.params.map((param, index) => narrowableLocal(param, `__meeko_args_${snippet.id}.value[${index}]`)).join(''), snippet.paramsOffset, snippet.paramsLength) : ''
-		// The content is narrowed by the snippet's own `if:when` too, read with the parent's locals.
+		// The content is narrowed by the snippet's own `if` too, read with the parent's locals.
 		const condition = snippet.condition && context.narrow ? [{ code: plainExpression(snippet.condition.expression, snippet.condition.offset), names: namesOf(snippet.condition.expression) }] : []
 		// `<MeekoAwait for="items">`: its content reads `items.data.value` as loaded.
 		const narrowing = context.narrow ? (snippet.narrowing ?? []).map((item) => ({ code: markSource(rewriteLocals(item.expression, locals), item.offset, item.length), names: namesOf(item.expression) })) : []
@@ -3301,7 +3301,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		throw error
 	}
 	const parsed = parseTemplate(source, template, filename)
-	prepareConditionals(parsed, source, filename)
+	const conditionalAliases = prepareConditionals(parsed, source, filename)
 	// Since 1.15 the formatting of the template does not change what it renders.
 	condenseWhitespace(parsed, source)
 	const bindingsForTemplate = emptyBindings()
@@ -3406,7 +3406,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		const tagged = ref.list ? undefined : tags.get(ref)
 		if (!tagged) return `${quote(name)}: ${refType(ref)}`
 		const { entry, guards } = tagged
-		// Like the tag check in the render paths, behind the `if:when` conditions around the tag.
+		// Like the tag check in the render paths, behind the `if` conditions around the tag.
 		const guarded = (code: string, offset: number, length: number): string => (guards.length ? markSource(narrowed(code, guards), offset, length) : code)
 		const props = entry.props.map((prop) => `${markSource(quote(prop.name), prop.nameOffset, prop.nameLength)}: ${guarded(markSource(prop.expression, prop.offset), prop.offset, prop.expression.length)}`)
 		refHelpers.push(`const __meeko_exposed_${ref.id} = () => __meeko.componentTag(() => ${guarded(markSource(entry.reference, entry.referenceOffset), entry.referenceOffset, entry.reference.length)})(${markSource(`{ ${props.join(', ')} }`, entry.offset, 1)}, null!, null!, null!);\n`)
@@ -3414,7 +3414,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	}
 	// Types of the refs the script reads, declared in the setup so a component ref can name a setup binding.
 	const refsType = usesRefs ? `type __MeekoRefs = { ${[...scriptParts.usedRefs].map(refEntry).join('; ')} };\n` : ''
-	// The type check destructures every name, so an `if:when` still narrows it inside a callback; the
+	// The type check destructures every name, so an `if` still narrows it inside a callback; the
 	// getter gives it the declared type, not the one it has when the setup ends.
 	const bindings = (context.narrow ? scriptParts.names : scriptParts.names.filter((name) => !currentNames.has(name))).join(', ')
 	const returned = scriptParts.names.map((name) => (currentNames.has(name) ? `get ${name}() { return ${markSource(name, scriptParts.declarations.get(name)!)}; }` : name)).join(', ')
@@ -3503,7 +3503,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 			filename,
 			location: locate(source, offset),
 			severity: 'warning',
-			message: directive === 'each:of' ? `${name} no es una directiva de each:of (each:as, each:key, each:index) y se escribe como atributo HTML literal; quítalo o corrige su nombre` : `${name} no es una directiva de if:when y se escribe como atributo HTML literal; quítalo o corrige su nombre`,
+			message: directive === 'each:of' ? `${name} no es una directiva de each:of (each:as, each:key, each:index) y se escribe como atributo HTML literal; quítalo o corrige su nombre` : `${name} no es una directiva de if y se escribe como atributo HTML literal; quítalo o corrige su nombre`,
 		})),
 		...[...context.replacedAttributes].map(([offset, name]): CompileDiagnostic => ({
 			// MEEK133: since 1.8 the directive wins in any order, and SSR and hydration agree on it.
@@ -3516,8 +3516,10 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 		...layoutShiftHints(source, filename, script.content, script.contentStart, parsed),
 		// MEEK139: a block element inside an element that only admits phrasing content.
 		...contentModelHints(source, filename, parsed),
-		// MEEK155: a signal bound without `.value` in an HTML attribute or an `if:when`.
+		// MEEK155: a signal bound without `.value` in an HTML attribute or an `if`.
 		...signalWithoutValueHints(source, filename, script.content, script.contentStart, parsed),
+		// MEEK159: `if:when`, the deprecated alias of `if`.
+		...conditionalAliasHints(source, filename, conditionalAliases),
 	]
 	return { code, css, mappings, ...(warnings.length ? { warnings } : {}) }
 }

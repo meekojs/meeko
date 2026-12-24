@@ -73,12 +73,12 @@ onMounted(async () => {
     <section id="spread"><Field bind="option.value.props" /><button type="button" class="change" on:click="() => option.value = { props: { modelValue: 'adiós', placeholder: 'Otra' } }">c</button></section>
     <section id="named"><Field bind:touched="touched.value" on:update:touched="(next) => { touchedCalls.value++; touched.value = next; }" /><p class="outer">{touched.value}|{touchedCalls.value}</p></section>
     <section id="is"><component is="Field" bind:modelValue="controlled.value" on:update:modelValue="(next) => controlled.value = next" /></section>
-    <section id="resolved"><component if:when="resolved.value" is="resolved.value!" /></section>
+    <section id="resolved"><component if="resolved.value" is="resolved.value!" /></section>
     <section id="async-parent"><Field bind:modelValue="asyncValue.value" on:update:modelValue="async (next) => { await save(next); asyncValue.value = next; }" /><p class="outer">{asyncValue.value}</p></section>
     <section id="failing-parent"><Field bind:modelValue="failingValue.value" on:update:modelValue="failingSave" /><p class="outer">{failure.value}</p></section>
     <section id="sync-parent"><Field bind:modelValue="syncValue.value" on:update:modelValue="(next) => { syncValue.value = next; void save(next); }" /><p class="outer">{saved.value}</p></section>
     <section id="released">
-      <template if:when="show.value"><Field bind:modelValue="controlled.value" on:update:modelValue="() => released.value++" /></template>
+      <template if="show.value"><Field bind:modelValue="controlled.value" on:update:modelValue="() => released.value++" /></template>
       <button type="button" class="hide" on:click="() => show.value = false">h</button>
       <p class="outer">{released.value}</p>
     </section>

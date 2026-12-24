@@ -241,7 +241,7 @@ export function tag(name: string, attributes: readonly string[], content?: strin
 }
 
 function errorMessage(ref: string): string[] {
-	return tag('p', [`if:when="${ref}.error.value"`, `bind:id="${ref}.errorId"`], `{${ref}.error.value}`)
+	return tag('p', [`if="${ref}.error.value"`, `bind:id="${ref}.errorId"`], `{${ref}.error.value}`)
 }
 
 /** The label, control and message of a leaf field whose state is `ref` (`email`, `row.field('name')`). */
@@ -430,7 +430,7 @@ export function planFieldGeneration(source: string, filename: string, formName: 
 				}
 				if (existing === undefined) scriptLines.push(`const ${variable} = useFieldArray(${formName}, ${quote}${path}${quote})${semicolon}`)
 				const rows = emitRow(shape.item, '', path)
-				templateLines.push(...tag('p', [`if:when="${variable}.error.value"`], `{${variable}.error.value}`), ...tag('fieldset', [`each:of="${variable}.rows.value"`, 'each:as="row"', 'each:key="row.key"'], [...rows, ...tag('button', ['type="button"', 'on:click="row.remove"'], t('Remove'))]), ...tag('button', ['type="button"', `on:click="() => ${variable}.push(${emptyObject(shape.item)})"`], t('Add')))
+				templateLines.push(...tag('p', [`if="${variable}.error.value"`], `{${variable}.error.value}`), ...tag('fieldset', [`each:of="${variable}.rows.value"`, 'each:as="row"', 'each:key="row.key"'], [...rows, ...tag('button', ['type="button"', 'on:click="row.remove"'], t('Remove'))]), ...tag('button', ['type="button"', `on:click="() => ${variable}.push(${emptyObject(shape.item)})"`], t('Add')))
 				continue
 			}
 			if (isBound(path) || !controllable(shape)) {

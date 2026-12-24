@@ -8,7 +8,7 @@ import { attributeValueType, closedValues, htmlAttributeSource } from './html-da
 import { t } from './l10n'
 
 // Completion of what goes inside the template's directives, from what the script declares:
-// the names of `ref:`, and in the values (`on:click="…"`, `model="…"`, `if:when="…"`, `each:of="…"`,
+// the names of `ref:`, and in the values (`on:click="…"`, `model="…"`, `if="…"`, `each:of="…"`,
 // `bind:x="…"`, `<render snippet="…">`) the declarations whose type fits the directive first,
 // with their signals (`name.value`), props (`props.title`) and snippets (`snippets.icon`).
 
@@ -51,7 +51,7 @@ export function refNameCompletion(source: string, range: Range, present: Readonl
 
 /** Where the cursor is: the value of a directive of a tag, or an interpolation `{…}`. */
 export interface ValueSite {
-	/** Attribute whose value holds the cursor (`on:click`, `if:when`); `undefined` in `{…}`. */
+	/** Attribute whose value holds the cursor (`on:click`, `if`); `undefined` in `{…}`. */
 	readonly attribute?: string
 	readonly tag?: string
 	readonly component?: boolean

@@ -110,19 +110,19 @@ const specialAttributeDocumentation = localized(
 				else: t('**`else`** · Final alternative of the chain, without a value.'),
 				snippet: t('**`snippet`** · Expression of type `Snippet<Args> | undefined` to render. Normally `snippets.name`, declared with `defineSnippets`. It is required; if it is `undefined`, nothing renders.'),
 				args: t('**`args`** · Comma-separated expressions the snippet receives, in the order and with the types of the tuple declared in `defineSnippets`.'),
-				'if:when': t('**`if:when`** · Renders this `<render>` only when the expression is true.'),
 			},
 			snippet: {
-				if: t('**`if`** · Alias of `if:when`: passes the snippet to the child only while the expression is true.'),
+				if: t('**`if`** · Passes the snippet to the child only while the expression is true. The child must have declared it optional.'),
 				name: t('**`name`** · Name of the snippet it fills in the child component; it must match a key of its `defineSnippets`.'),
 				params: t('**`params`** · Comma-separated names of the arguments the child passes from `<render args="…">`. Their types are inferred from `defineSnippets`.'),
-				'if:when': t('**`if:when`** · Passes the snippet to the child only when the expression is true. The child must have declared it optional.'),
 			},
 		}) as const,
 )
 
 export function specialTemplateDocumentation(tag: 'render' | 'snippet', attribute?: string): string | undefined {
-	return attribute === undefined ? specialTagDocumentation()[tag] : (specialAttributeDocumentation()[tag] as Record<string, string>)[attribute]
+	if (attribute === undefined) return specialTagDocumentation()[tag]
+	// The deprecated alias is explained as the directive it stands for.
+	return (specialAttributeDocumentation()[tag] as Record<string, string>)[attribute === 'if:when' ? 'if' : attribute]
 }
 
 /** The document with only `region` kept: positions and offsets stay those of the `.meeko`. */

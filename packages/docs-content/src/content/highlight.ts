@@ -40,7 +40,7 @@ export function meekoLanguages(text: string): LanguageRegistration[] {
 		repository: Record<string, { patterns?: unknown[] }>
 	}
 	const component: LanguageRegistration = { ...grammar, name: 'meeko', displayName: 'Meeko', embeddedLangs: ['typescript', 'html', 'css'] }
-	// A fragment such as `<p if:when="...">` is the content of a <template> section.
+	// A fragment such as `<p if="...">` is the content of a <template> section.
 	const template: LanguageRegistration = {
 		...grammar,
 		name: 'meeko-template',

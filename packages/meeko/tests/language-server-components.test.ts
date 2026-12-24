@@ -145,7 +145,7 @@ const snippets = defineSnippets<Omit<AppCardSnippets, "footer"> & { actions?: [c
 const title: AppCardProps["title"] = "Hi";
 function close(): void {}
 </script>
-<template><AppCard bind:title="title"><snippet name="header" if:when="snippets.header"><render snippet="snippets.header" /></snippet><render snippet="snippets.default" /><snippet name="footer" if:when="snippets.actions"><render snippet="snippets.actions" args="close" /></snippet></AppCard></template>
+<template><AppCard bind:title="title"><snippet name="header" if="snippets.header"><render snippet="snippets.header" /></snippet><render snippet="snippets.default" /><snippet name="footer" if="snippets.actions"><render snippet="snippets.actions" args="close" /></snippet></AppCard></template>
 `
 
 describe('language server: the types of each autoimported component', () => {

@@ -42,7 +42,7 @@ test('<tag /> is an empty element that keeps the next nodes as siblings', () => 
 		[`<form /><p>x</p>`, `form/ p`],
 		[`<my-element data-x="1" /><p>x</p>`, `my-element/ p`],
 		[`<AppButton /><div /><component is="AppButton" /><p>x</p>`, `AppButton/ div/ component/ p`],
-		[`<template if:when="show"><div /></template><p>x</p>`, `template(div/) p`],
+		[`<template if="show"><div /></template><p>x</p>`, `template(div/) p`],
 		[`<svg><foreignObject><div /></foreignObject></svg>`, `svg(foreignObject(div/))`],
 	]
 	for (const [template, expected] of cases) {
@@ -93,7 +93,7 @@ test('<tag /> compiles exactly like <tag></tag>', () => {
 	const pairs: Array<[string, string]> = [
 		[`<div />`, `<div></div>`],
 		[`<div class="a" bind:title="label" /><span>x</span>`, `<div class="a" bind:title="label"></div><span>x</span>`],
-		[`<span if:when="show" class="flag" /><p>x</p>`, `<span if:when="show" class="flag"></span><p>x</p>`],
+		[`<span if="show" class="flag" /><p>x</p>`, `<span if="show" class="flag"></span><p>x</p>`],
 		[`<ul><li each:of="items" each:as="item" each:key="item" bind:data-id="item" /></ul>`, `<ul><li each:of="items" each:as="item" each:key="item" bind:data-id="item"></li></ul>`],
 		[`<textarea name="t" />`, `<textarea name="t"></textarea>`],
 		[`<table><tr><td /><td>x</td></tr></table>`, `<table><tr><td></td><td>x</td></tr></table>`],
@@ -204,7 +204,7 @@ const show = signal(true);
 const label = signal("first");
 </script>
 <template><div class="box"
-	bind:title="label.value" /><span if:when="show.value" class="flag" /><ul><li each:of="items.value" each:as="item" each:key="item" bind:data-id="item" /></ul><textarea name="note" /><table><tr><td bind:title="label.value" /><td>x</td></tr></table><p>{label.value}</p><button class="toggle" on:click="() => show.value = !show.value">t</button><button class="add" on:click="() => items.value = [...items.value, 'c']">a</button><button class="rename" on:click="() => label.value = 'second'">r</button></template>`
+	bind:title="label.value" /><span if="show.value" class="flag" /><ul><li each:of="items.value" each:as="item" each:key="item" bind:data-id="item" /></ul><textarea name="note" /><table><tr><td bind:title="label.value" /><td>x</td></tr></table><p>{label.value}</p><button class="toggle" on:click="() => show.value = !show.value">t</button><button class="add" on:click="() => items.value = [...items.value, 'c']">a</button><button class="rename" on:click="() => label.value = 'second'">r</button></template>`
 	const directory = await mkdtemp(join(tmpdir(), 'meeko-self-closing-'))
 	const runtime = (path: string): string => JSON.stringify(pathToFileURL(resolve(path)).href)
 	const window = new Window()

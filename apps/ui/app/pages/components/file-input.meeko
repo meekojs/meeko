@@ -67,7 +67,7 @@
 				role="status"
 			>
 				{chosen.value.length ? t('fileInput.usage.chosen', { files: chosen.value.join(', ') }) : t('fileInput.usage.none')}
-				<template if:when="rejected.value">{t('fileInput.usage.rejected', { count: String(rejected.value) })}</template>
+				<template if="rejected.value">{t('fileInput.usage.rejected', { count: String(rejected.value) })}</template>
 			</p>
 		</DocsPreview>
 		<DocsCode bind:code="code.usage" />

@@ -39,8 +39,7 @@ describe('language server: standard editor requests', () => {
 		startLanguageServer(server)
 		server.listen()
 		client = createProtocolConnection(new StreamMessageReader(toClient), new StreamMessageWriter(toServer))
-		client.onNotification(() => undefined)
-		client.onRequest(() => null)
+		client.onNotification('window/logMessage', () => undefined)
 		client.listen()
 		const rootUri = pathToFileURL(workspace.root).href
 		capabilities = (await client.sendRequest(InitializeRequest.type, { processId: null, rootUri, capabilities: {}, initializationOptions: { trusted: false, warmup: false } })).capabilities as Record<string, unknown>

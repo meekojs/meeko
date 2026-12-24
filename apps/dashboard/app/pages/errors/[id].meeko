@@ -92,7 +92,7 @@
 				{t('monitoring.detail.all')}
 			</UILink>
 			<UIButton
-				if:when="issue.value && issue.value.status !== 'open'"
+				if="issue.value && issue.value.status !== 'open'"
 				variant="outline"
 				color="neutral"
 				bind:disabled="busy.value"
@@ -101,7 +101,7 @@
 				{t('monitoring.detail.reopen')}
 			</UIButton>
 			<UIButton
-				if:when="issue.value?.status === 'open'"
+				if="issue.value?.status === 'open'"
 				variant="outline"
 				color="neutral"
 				bind:disabled="busy.value"
@@ -110,7 +110,7 @@
 				{t('monitoring.detail.ignore')}
 			</UIButton>
 			<UIButton
-				if:when="issue.value?.status === 'open'"
+				if="issue.value?.status === 'open'"
 				bind:disabled="busy.value"
 				on:click="() => setStatus('resolved')"
 			>
@@ -118,11 +118,11 @@
 			</UIButton>
 		</snippet>
 		<DashFailure
-			if:when="!initial.ok"
+			if="!initial.ok"
 			bind:failure="initial.failure"
 		/>
 		<div
-			if:when="issue.value"
+			if="issue.value"
 			class="dash-stack"
 		>
 			<p
@@ -132,7 +132,7 @@
 				{notice.value}
 			</p>
 			<DashFailure
-				if:when="actionFailure.value"
+				if="actionFailure.value"
 				bind:failure="actionFailure.value!"
 			/>
 
@@ -181,11 +181,11 @@
 				bind:description="t('monitoring.detail.byDayLead')"
 			>
 				<UIEmpty
-					if:when="!recent.value"
+					if="!recent.value"
 					bind:title="t('monitoring.detail.noRecent')"
 				/>
 				<UIChart
-					if:when="recent.value"
+					if="recent.value"
 					type="bar"
 					x="day"
 					bind:data="days.value"
@@ -197,14 +197,14 @@
 			<div class="dash-columns">
 				<UICard bind:title="t('monitoring.detail.stack')">
 					<UICodeBlock
-						if:when="issue.value?.stack"
+						if="issue.value?.stack"
 						mode="log"
 						bind:label="t('monitoring.detail.stackLabel')"
 						bind:code="issue.value?.stack ?? ''"
 						bind:copy="true"
 					/>
 					<p
-						if:when="!issue.value?.stack"
+						if="!issue.value?.stack"
 						class="dash-soft"
 					>
 						{t('monitoring.detail.noStack')}

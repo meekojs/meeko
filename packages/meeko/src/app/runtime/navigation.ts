@@ -89,7 +89,7 @@ export interface RouteState {
 	 * </script>
 	 * <template>
 	 *   <a href="/settings" bind:aria-current="route.isActive('/settings', { prefix: true })">Ajustes</a>
-	 *   <p if:when="inSettings.value">Estás en Ajustes</p>
+	 *   <p if="inSettings.value">Estás en Ajustes</p>
 	 * </template>
 	 * ```
 	 */

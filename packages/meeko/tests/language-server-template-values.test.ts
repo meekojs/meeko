@@ -251,8 +251,8 @@ describe('language server: completion from the script, by directive', () => {
 		assert.deepEqual(labels(await complete('<div if="false"></div><div else-if="^"></div>'), 5), expected)
 	})
 
-	test('if:when, each:of and each:key offer conditions, lists and fields', async () => {
-		const condition = await complete('<div if:when="^"></div>')
+	test('if, each:of and each:key offer conditions, lists and fields', async () => {
+		const condition = await complete('<div if="^"></div>')
 		assert.deepEqual(labels(condition, 2), ['checked.value', 'props.open'])
 		ordered(condition, 'props.open', 'snippets.icon')
 		const list = await complete('<p each:of="^" each:as="item"></p>')
@@ -394,7 +394,7 @@ describe('language server: completion from the script, by directive', () => {
 		assert.equal(find(middle, 'checked').applied, '<button bind:disabled="checked"></button>')
 		assert.equal(find(await complete('<button bind:disabled="checked^.value"></button>'), 'checked.value').applied, '<button bind:disabled="checked.value"></button>')
 		assert.equal(find(await complete('<button bind:disabled="ch^ecked.value"></button>'), 'checked.value').applied, '<button bind:disabled="checked.value"></button>')
-		assert.equal(find(await complete('<div if:when="pro^ps.open"></div>'), 'props.open').applied, '<div if:when="props.open"></div>')
+		assert.equal(find(await complete('<div if="pro^ps.open"></div>'), 'props.open').applied, '<div if="props.open"></div>')
 	})
 
 	test('the attribute being edited is offered, and replaced whole keeping its value', async () => {

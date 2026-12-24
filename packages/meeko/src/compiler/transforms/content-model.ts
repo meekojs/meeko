@@ -88,7 +88,7 @@ export function contentModelHints(source: string, filename: string, root: Templa
 			return
 		}
 		if (tag === 'template') {
-			// `<template if:when>`, `each:of`…: its content renders in its place.
+			// `<template if>`, `each:of`…: its content renders in its place.
 			visitChildren(node.content?.childNodes ?? node.childNodes ?? [], context)
 			return
 		}

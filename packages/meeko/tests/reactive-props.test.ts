@@ -35,7 +35,7 @@ const value = defineModel<string>("value");
 const { label: initialLabel } = props;
 const upper = computed(() => props.label.toUpperCase());
 </script>
-<template><label class="field"><span class="label">{props.label}</span><span class="initial">{initialLabel}</span><span class="upper">{upper.value}</span><input class="input" model="value" bind:aria-invalid="props.error ? 'true' : 'false'" /></label><p class="error" if:when="props.error">{props.error}</p><small class="hint">{props.hint}</small></template>`
+<template><label class="field"><span class="label">{props.label}</span><span class="initial">{initialLabel}</span><span class="upper">{upper.value}</span><input class="input" model="value" bind:aria-invalid="props.error ? 'true' : 'false'" /></label><p class="error" if="props.error">{props.error}</p><small class="hint">{props.hint}</small></template>`
 
 const card = `<script lang="ts">
 const props = defineProps<{ title: string }>();

@@ -116,7 +116,7 @@ describe('Prettier plugin for .meeko', () => {
 				component(
 					[
 						'<ul><li each:of="items.value.filter((item)=>item.done)" each:as="item" each:index="i" each:key="item.id+i">{i}</li></ul>',
-						'<p if:when="count.value>1&&!busy">many</p>',
+						'<p if="count.value>1&&!busy">many</p>',
 						'<button on:click="()=>count.value++" bind:title="`n=${count.value}`">add</button>',
 						'<input model="name" ref:field>',
 						'<Field model="name" model:open="flags[count.value===1?0:1]" />',
@@ -130,7 +130,7 @@ describe('Prettier plugin for .meeko', () => {
 		assert.match(formatted, /each:of="items\.value\.filter\(\(item\) => item\.done\)"/)
 		assert.match(formatted, /each:as="item"\s+each:index="i"/)
 		assert.match(formatted, /each:key="item\.id \+ i"/)
-		assert.match(formatted, /if:when="count\.value > 1 && !busy"/)
+		assert.match(formatted, /if="count\.value > 1 && !busy"/)
 		assert.match(formatted, /on:click="\(\) => count\.value\+\+"/)
 		assert.match(formatted, /bind:title="`n=\$\{count\.value\}`"/)
 		assert.match(formatted, /<input model="name" ref:field \/>/)
@@ -181,7 +181,7 @@ describe('Prettier plugin for .meeko', () => {
 	})
 
 	test('formats <snippet>, <render /> and model like the rest of the template', async () => {
-		const formatted = await formatStable(component('<section><h1 if:when="snippets.actions"><render snippet="snippets.actions"   args="close"/></h1><render snippet="snippets.default"/>\n<input model="name"><AppDialog   model:open="visible" model="name"><p>{name.value}</p><snippet name="actions"   params="close"><button on:click="()=>close()">x</button></snippet></AppDialog></section>', 'import { signal } from "@meekojs/meeko";\nimport * as AppDialog from "./AppDialog.meeko";\nconst snippets = defineSnippets<{ default: []; actions?: [close: () => void] }>();\nconst visible = signal(true);\nconst name = signal("");\nfunction close(){visible.value=false}\n'))
+		const formatted = await formatStable(component('<section><h1 if="snippets.actions"><render snippet="snippets.actions"   args="close"/></h1><render snippet="snippets.default"/>\n<input model="name"><AppDialog   model:open="visible" model="name"><p>{name.value}</p><snippet name="actions"   params="close"><button on:click="()=>close()">x</button></snippet></AppDialog></section>', 'import { signal } from "@meekojs/meeko";\nimport * as AppDialog from "./AppDialog.meeko";\nconst snippets = defineSnippets<{ default: []; actions?: [close: () => void] }>();\nconst visible = signal(true);\nconst name = signal("");\nfunction close(){visible.value=false}\n'))
 		assert.ok(formatted.includes('const snippets = defineSnippets<{\n  default: [];\n  actions?: [close: () => void];\n}>();'), formatted)
 		const template = templateOf(formatted)
 		assert.match(template, /<render snippet="snippets\.actions" args="close" \/>/)
@@ -192,9 +192,9 @@ describe('Prettier plugin for .meeko', () => {
 		assert.match(template, /<snippet name="actions" params="close"\s*>\s*<button on:click="\(\) => close\(\)">x<\/button>\s*<\/snippet\s*>/)
 	})
 
-	test('formats the if:when of a <snippet> as an expression', async () => {
-		const formatted = templateOf(await formatStable(component('<AppCard><snippet name="footer"   if:when="snippets.actions&&!busy"><render snippet="snippets.actions" args="close"/></snippet></AppCard>', 'import * as AppCard from "./AppCard.meeko";\nconst snippets = defineSnippets<{ actions?: [close: () => void] }>();\nconst busy = false;\nfunction close(){}\n')))
-		assert.match(formatted, /<snippet name="footer" if:when="snippets\.actions && !busy"\s*>/)
+	test('formats the if of a <snippet> as an expression', async () => {
+		const formatted = templateOf(await formatStable(component('<AppCard><snippet name="footer"   if="snippets.actions&&!busy"><render snippet="snippets.actions" args="close"/></snippet></AppCard>', 'import * as AppCard from "./AppCard.meeko";\nconst snippets = defineSnippets<{ actions?: [close: () => void] }>();\nconst busy = false;\nfunction close(){}\n')))
+		assert.match(formatted, /<snippet name="footer" if="snippets\.actions && !busy"\s*>/)
 	})
 
 	test('keeps <component is /> self-closing and its following siblings in place', async () => {
@@ -350,7 +350,7 @@ describe('Prettier plugin for .meeko', () => {
 	})
 
 	test('a component that does not compile is not formatted and reports its location', async () => {
-		await assert.rejects(format(component('<p if:when="count.value" each:of="[]">x</p>')), (error: Error & { loc?: { start: { line: number; column: number } } }) => {
+		await assert.rejects(format(component('<p if="count.value" each:of="[]">x</p>')), (error: Error & { loc?: { start: { line: number; column: number } } }) => {
 			assert.equal(error.name, 'SyntaxError')
 			assert.match(error.message, /MEEK021/)
 			assert.deepEqual(error.loc?.start, { line: 6, column: 1 })
@@ -618,7 +618,7 @@ describe('Prettier in the language server', () => {
 	for (const htmlWhitespaceSensitivity of ['css', 'strict'] as const)
 		test(`saving a component with the sensitivity "${htmlWhitespaceSensitivity}" keeps what it renders: no text node appears or disappears`, async () => {
 			const script = `<script lang="ts">\nimport { signal } from "@meekojs/meeko";\nconst items = signal(["a", "b"]);\nconst on = signal(true);\nconst label = "x";\n</script>\n`
-			const template = `<template><ul class="u" id="l"><li each:of="items.value" each:as="item" each:key="item" class="i">{item}</li></ul><div class="d" id="e"><button type="button" class="b" on:click="() => on.value = !on.value">{label}</button><button type="button" class="secondary">y</button><span if:when="on.value" class="s" id="t">Hi<b> you</b>!</span></div></template>`
+			const template = `<template><ul class="u" id="l"><li each:of="items.value" each:as="item" each:key="item" class="i">{item}</li></ul><div class="d" id="e"><button type="button" class="b" on:click="() => on.value = !on.value">{label}</button><button type="button" class="secondary">y</button><span if="on.value" class="s" id="t">Hi<b> you</b>!</span></div></template>`
 			const options: prettier.Options & MeekoPrettierOptions = { filepath: 'Whitespace.meeko', htmlWhitespaceSensitivity, singleAttributePerLine: true, printWidth: 800, useTabs: true, meekoIndentSections: true }
 			const source = `${script}${template}\n`
 			const formatted = await format(source, options)
@@ -662,7 +662,7 @@ describe('Prettier in the language server', () => {
 
 	test('a component that does not compile gets no edits', async () => {
 		const root = await workspace(workspaces, {})
-		const broken = component('<p if:when="count.value" each:of="[]">x</p>')
+		const broken = component('<p if="count.value" each:of="[]">x</p>')
 		assert.equal(await lspFormat(root, broken), broken)
 	})
 

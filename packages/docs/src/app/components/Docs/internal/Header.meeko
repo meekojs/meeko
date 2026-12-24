@@ -25,11 +25,11 @@
 	>
 		<snippet name="actions">
 			<render
-				if:when="snippets.searchResults && props.view.search?.mode === 'dialog'"
+				if="snippets.searchResults && props.view.search?.mode === 'dialog'"
 				snippet="snippets.searchResults"
 			/>
 			<render
-				if:when="snippets.actions"
+				if="snippets.actions"
 				snippet="snippets.actions"
 			/>
 			<UILocaleSwitcher

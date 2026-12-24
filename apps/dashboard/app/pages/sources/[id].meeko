@@ -243,7 +243,7 @@
 				{t('source.allSources')}
 			</UILink>
 			<UILink
-				if:when="canTranslate.value"
+				if="canTranslate.value"
 				variant="outline"
 				color="neutral"
 				bind:href="localePath('/translations/' + props.params.id)"
@@ -251,18 +251,18 @@
 				{isTranslation.value ? t('source.compareOriginal') : t('source.seeTranslation')}
 			</UILink>
 			<UILink
-				if:when="data.value?.editable"
+				if="data.value?.editable"
 				bind:href="localePath('/sources/' + props.params.id + '/edit')"
 			>
 				{editLabel.value}
 			</UILink>
 		</snippet>
 		<DashFailure
-			if:when="!detail.ok"
+			if="!detail.ok"
 			bind:failure="detail.failure"
 		/>
 		<div
-			if:when="data.value"
+			if="data.value"
 			class="dash-stack"
 		>
 			<UICard
@@ -271,7 +271,7 @@
 			>
 				<snippet name="actions">
 					<DashOriginTag
-						if:when="data.value"
+						if="data.value"
 						bind:origin="data.value?.source.origin ?? 'repository'"
 					/>
 					<DashStateBadge
@@ -287,7 +287,7 @@
 			</UICard>
 
 			<UIAlert
-				if:when="pending.value.length"
+				if="pending.value.length"
 				color="info"
 				bind:title="pendingTitle.value"
 				bind:description="pendingText.value"
@@ -306,14 +306,14 @@
 
 			<DashNotice bind:text="notice.value">
 				<a
-					if:when="noticeLink.value"
+					if="noticeLink.value"
 					bind:href="noticeLink.value?.href"
 				>
 					{noticeLink.value?.label}
 				</a>
 			</DashNotice>
 			<DashFailure
-				if:when="actionFailure.value"
+				if="actionFailure.value"
 				bind:title="t('source.actionFailed')"
 				bind:failure="actionFailure.value"
 			/>
@@ -324,11 +324,11 @@
 				bind:description="t('source.revisionCount', { count: data.value?.revisions.length ?? 0 })"
 			>
 				<UIEmpty
-					if:when="!data.value?.revisions.length"
+					if="!data.value?.revisions.length"
 					bind:title="data.value?.editable ? (owned.value ? t('source.base.noRevisions') : t('source.noRevisions.editable')) : data.value?.source.file ? t('source.noRevisions.gone') : t('source.noRevisions.meeko')"
 				/>
 				<UITable
-					if:when="data.value?.revisions.length"
+					if="data.value?.revisions.length"
 					rowKey="id"
 					bind:hideCaption="true"
 					bind:caption="t('source.revisionsCaption')"
@@ -346,56 +346,56 @@
 						params="revision, column"
 					>
 						<span
-							if:when="column.key === 'id'"
+							if="column.key === 'id'"
 							class="dash-cell"
 						>
 							#{String(revision.id)}
 							<code bind:title="revision.baseHash ? (owned.value ? t('source.base.writtenOn', { hash: revision.baseHash }) : t('source.writtenOn', { hash: revision.baseHash })) : undefined">{shortHash(revision.baseHash)}</code>
 						</span>
 						<span
-							if:when="column.key === 'status'"
+							if="column.key === 'status'"
 							class="dash-badges"
 						>
 							<UIBadge bind:color="revision.status === 'published' ? 'primary' : 'neutral'">{revisionStatus(revision.status)}</UIBadge>
 							<span
-								if:when="revision.pending"
+								if="revision.pending"
 								bind:title="revision.status === 'archived' ? (owned.value ? t('source.base.archivedAfter') : t('source.badges.archivedAfter')) : t('source.badges.publishedAfter')"
 							>
 								<UIBadge color="primary">{t('source.badges.noSnapshot')}</UIBadge>
 							</span>
 							<span
-								if:when="revision.conflict"
+								if="revision.conflict"
 								bind:title="t('source.badges.conflictHelp')"
 							>
 								<UIBadge color="danger">{t('source.badges.conflict')}</UIBadge>
 							</span>
 						</span>
 						<span
-							if:when="column.key === 'author'"
+							if="column.key === 'author'"
 							class="dash-cell"
 						>
 							{revision.author}
 							<DashAgentTag bind:kind="revision.authorKind" />
 						</span>
 						<span
-							if:when="column.key === 'createdAt'"
+							if="column.key === 'createdAt'"
 							class="dash-nowrap"
 						>
 							{formatDate(revision.createdAt)}
 						</span>
 						<span
-							if:when="column.key === 'publishedAt'"
+							if="column.key === 'publishedAt'"
 							class="dash-nowrap"
 						>
 							{formatDate(revision.publishedAt)}
 						</span>
-						<span if:when="column.key === 'note'">{revision.note ?? '—'}</span>
+						<span if="column.key === 'note'">{revision.note ?? '—'}</span>
 						<span
-							if:when="column.key === 'baseHash'"
+							if="column.key === 'baseHash'"
 							class="dash-row-actions"
 						>
 							<UILink
-								if:when="data.value?.editable"
+								if="data.value?.editable"
 								size="sm"
 								variant="ghost"
 								color="neutral"
@@ -405,7 +405,7 @@
 								{revision.status === 'draft' ? t('source.edit') : t('source.row.startHere')}
 							</UILink>
 							<UIButton
-								if:when="revision.status !== 'published'"
+								if="revision.status !== 'published'"
 								size="sm"
 								variant="outline"
 								color="neutral"
@@ -416,7 +416,7 @@
 								<span class="ui-sr-only">{t('source.row.theRevision', { id: revision.id })}</span>
 							</UIButton>
 							<UIButton
-								if:when="revision.status !== 'archived'"
+								if="revision.status !== 'archived'"
 								size="sm"
 								variant="ghost"
 								color="neutral"
@@ -427,7 +427,7 @@
 								<span class="ui-sr-only">{t('source.row.theRevision', { id: revision.id })}</span>
 							</UIButton>
 							<UIButton
-								if:when="!owned.value"
+								if="!owned.value"
 								size="sm"
 								variant="ghost"
 								color="neutral"
@@ -437,7 +437,7 @@
 								.md
 							</UIButton>
 							<UIButton
-								if:when="revision.conflict"
+								if="revision.conflict"
 								size="sm"
 								variant="outline"
 								color="neutral"
@@ -453,7 +453,7 @@
 			</UICard>
 
 			<UICard
-				if:when="conflict.value || conflictFailure.value"
+				if="conflict.value || conflictFailure.value"
 				bind:title="conflict.value ? t('source.conflict.title', { id: conflict.value.revisionId }) : t('source.badges.conflict')"
 			>
 				<snippet name="actions">
@@ -473,25 +473,25 @@
 				</snippet>
 				<div class="dash-tight">
 					<DashFailure
-						if:when="conflictFailure.value"
+						if="conflictFailure.value"
 						bind:title="t('source.conflict.failed')"
 						bind:failure="conflictFailure.value"
 					/>
 					<p
-						if:when="conflict.value"
+						if="conflict.value"
 						class="dash-meta"
 					>
 						{conflictLead.value}
 					</p>
 					<UIAlert
-						if:when="conflict.value?.merge"
+						if="conflict.value?.merge"
 						role="note"
 						bind:color="conflict.value?.merge?.clean ? 'info' : 'danger'"
 						bind:title="conflict.value?.merge?.clean ? t('source.conflict.trivial') : t('source.conflict.zones', { count: conflict.value?.merge?.conflicts ?? 0 })"
 						bind:description="conflict.value?.merge?.clean ? t('source.conflict.trivialText') : t('source.conflict.manual')"
 					>
 						<snippet
-							if:when="conflict.value?.merge?.clean"
+							if="conflict.value?.merge?.clean"
 							name="actions"
 						>
 							<UIButton
@@ -503,7 +503,7 @@
 						</snippet>
 					</UIAlert>
 					<div
-						if:when="conflict.value"
+						if="conflict.value"
 						class="dash-columns source-three-way"
 					>
 						<section
@@ -561,11 +561,11 @@
 			</UICard>
 
 			<UICard
-				if:when="data.value?.source.file && data.value?.revisions.length"
+				if="data.value?.source.file && data.value?.revisions.length"
 				bind:title="t('source.compare.title')"
 			>
 				<snippet
-					if:when="comparison.value && !comparison.value.tooLarge"
+					if="comparison.value && !comparison.value.tooLarge"
 					name="actions"
 				>
 					<UIBadge color="success">+{String(comparison.value?.added ?? 0)}</UIBadge>
@@ -626,16 +626,16 @@
 						</UIButton>
 					</form>
 					<DashFailure
-						if:when="compareFailure.value"
+						if="compareFailure.value"
 						bind:title="t('source.compare.failed')"
 						bind:failure="compareFailure.value"
 					/>
 					<UIEmpty
-						if:when="comparison.value?.tooLarge"
+						if="comparison.value?.tooLarge"
 						bind:title="t('source.compare.tooLarge')"
 					/>
 					<UIDiff
-						if:when="comparison.value && !comparison.value.tooLarge"
+						if="comparison.value && !comparison.value.tooLarge"
 						bind:emptyText="t('source.compare.same')"
 						bind:diff="comparison.value?.diff ?? ''"
 						bind:label="t('source.compare.diffLabel', { from: compared.value?.from ?? '', to: compared.value?.to ?? '' })"
@@ -644,11 +644,11 @@
 			</UICard>
 
 			<UICard
-				if:when="data.value?.source.file"
+				if="data.value?.source.file"
 				bind:title="owned.value ? t('source.base.diffTitle') : t('source.gitDiff.title')"
 			>
 				<snippet
-					if:when="data.value?.diff"
+					if="data.value?.diff"
 					name="actions"
 				>
 					<UIBadge color="success">+{String(data.value?.source.added ?? 0)}</UIBadge>
@@ -669,17 +669,17 @@
 		>
 			<div class="dash-tight">
 				<UIDescriptionList
-					if:when="action.value"
+					if="action.value"
 					bind:columns="2"
 					bind:items="actionFacts.value"
 				/>
 				<UIAlert
-					if:when="action.value?.kind === 'publish' && action.value?.revision.conflict"
+					if="action.value?.kind === 'publish' && action.value?.revision.conflict"
 					color="warning"
 					bind:description="t('source.confirm.conflictWarning')"
 				/>
 				<DashFailure
-					if:when="confirmFailure.value"
+					if="confirmFailure.value"
 					bind:title="action.value?.kind === 'publish' ? t('source.confirm.notPublished') : t('source.confirm.notArchived')"
 					bind:failure="confirmFailure.value"
 				/>

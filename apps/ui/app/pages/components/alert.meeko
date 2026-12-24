@@ -41,7 +41,7 @@
 				bind:description="t('alert.warningText')"
 			/>
 			<UIAlert
-				if:when="!dismissed.value"
+				if="!dismissed.value"
 				color="danger"
 				dismiss
 				bind:title="t('alert.dangerTitle')"
@@ -59,7 +59,7 @@
 				</snippet>
 			</UIAlert>
 			<UIButton
-				if:when="dismissed.value"
+				if="dismissed.value"
 				variant="outline"
 				color="neutral"
 				on:click="() => (dismissed.value = false)"

@@ -108,7 +108,7 @@
 	>
 		<snippet name="actions">
 			<UIButton
-				if:when="configured.value"
+				if="configured.value"
 				variant="outline"
 				color="neutral"
 				bind:disabled="blocked.value"
@@ -117,14 +117,14 @@
 				{t('agent.dryRun')}
 			</UIButton>
 			<UIButton
-				if:when="configured.value"
+				if="configured.value"
 				bind:disabled="blocked.value"
 				on:click="() => void start({ kind: 'agent' })"
 			>
 				{starting.value === 'agent' ? t('agent.starting') : running.value ? t('agent.running') : t('agent.run')}
 			</UIButton>
 			<UIButton
-				if:when="!configured.value"
+				if="!configured.value"
 				bind:disabled="requesting.value || requestOpen.value || Boolean(listFailure.value)"
 				on:click="() => void requestRun()"
 			>
@@ -133,38 +133,38 @@
 		</snippet>
 		<div class="dash-stack">
 			<UIAlert
-				if:when="!configured.value && !listFailure.value"
+				if="!configured.value && !listFailure.value"
 				color="info"
 				bind:title="t('agent.notConfigured')"
 				bind:description="t('agent.notConfiguredText')"
 			/>
 			<UIAlert
-				if:when="request.value"
+				if="request.value"
 				bind:color="requestTones[request.value?.status ?? 'pending']"
 				bind:title="t(`agent.request.${request.value?.status ?? 'pending'}`)"
 			>
 				<p bind:lang="request.value?.status === 'failed' ? 'en' : undefined">{requestText.value}</p>
 				<a
-					if:when="request.value?.runId"
+					if="request.value?.runId"
 					bind:href="localePath('/agent/' + request.value?.runId)"
 				>
 					{t('agent.seeRun', { id: request.value?.runId ?? 0 })}
 				</a>
 			</UIAlert>
 			<DashFailure
-				if:when="requestFailure.value"
+				if="requestFailure.value"
 				bind:title="t('agent.request.cannot')"
 				bind:failure="requestFailure.value"
 			/>
 			<DashFailure
-				if:when="jobFailure.value"
+				if="jobFailure.value"
 				bind:title="t('agent.cannotStart')"
 				bind:failure="jobFailure.value"
 			/>
 			<p class="dash-meta">{t('agent.actionsHint')}</p>
 			<DashNotice bind:text="notice.value">
 				<a
-					if:when="finishedRun.value !== null"
+					if="finishedRun.value !== null"
 					bind:href="localePath('/agent/' + finishedRun.value)"
 				>
 					{t('agent.seeRun', { id: finishedRun.value ?? 0 })}
@@ -178,7 +178,7 @@
 						bind:job="job.value"
 					/>
 					<p
-						if:when="job.value?.facts?.kind === 'agent' && job.value.facts.dryRun"
+						if="job.value?.facts?.kind === 'agent' && job.value.facts.dryRun"
 						class="dash-meta"
 					>
 						{t('agent.dryOutputHint')}
@@ -211,12 +211,12 @@
 					</UIButton>
 				</div>
 				<DashFailure
-					if:when="listFailure.value"
+					if="listFailure.value"
 					bind:title="t('agent.loadFailed')"
 					bind:failure="listFailure.value"
 				/>
 				<UICard
-					if:when="!listFailure.value && !list.value.runs.length"
+					if="!listFailure.value && !list.value.runs.length"
 					class="agent-empty"
 				>
 					<UIEmpty
@@ -224,7 +224,7 @@
 						bind:description="configured.value ? t('agent.emptyHelp') : t('agent.request.emptyHelp')"
 					/>
 				</UICard>
-				<UICard if:when="list.value.runs.length">
+				<UICard if="list.value.runs.length">
 					<UITable
 						rowKey="id"
 						bind:hideCaption="true"
@@ -237,7 +237,7 @@
 							params="row, column"
 						>
 							<span
-								if:when="column.key === 'startedAt'"
+								if="column.key === 'startedAt'"
 								class="dash-cell"
 							>
 								<a
@@ -249,34 +249,34 @@
 								</a>
 								<code>#{row.id}</code>
 							</span>
-							<span if:when="column.key === 'trigger'">{row.trigger}</span>
+							<span if="column.key === 'trigger'">{row.trigger}</span>
 							<UIBadge
-								if:when="column.key === 'status'"
+								if="column.key === 'status'"
 								bind:dot="true"
 								bind:color="runTones[row.status]"
 							>
 								{t(`labels.runStatus.${row.status}`)}
 							</UIBadge>
 							<span
-								if:when="column.key === 'finishedAt'"
+								if="column.key === 'finishedAt'"
 								class="dash-nowrap"
 							>
 								{row.finishedAt ? format.duration(row.startedAt, row.finishedAt) : row.status === 'running' ? t('agent.notEnded') : '—'}
 							</span>
 							<span
-								if:when="column.key === 'summary'"
+								if="column.key === 'summary'"
 								class="agent-summary"
 							>
 								{row.status === 'failed' && row.error ? row.error : (row.summary ?? t('agent.noSummary'))}
 							</span>
 							<span
-								if:when="column.key === 'usage'"
+								if="column.key === 'usage'"
 								class="dash-nowrap"
 							>
 								{t('agent.tokensValue', { input: format.number(row.usage.inputTokens), output: format.number(row.usage.outputTokens) })}
 							</span>
 							<span
-								if:when="column.key === 'counts'"
+								if="column.key === 'counts'"
 								class="dash-badges"
 							>
 								<span
@@ -285,7 +285,7 @@
 									each:key="action"
 								>
 									<span
-										if:when="row.counts[action]"
+										if="row.counts[action]"
 										bind:title="t(`labels.actionHelp.${action}`)"
 									>
 										<UIBadge
@@ -297,7 +297,7 @@
 									</span>
 								</span>
 								<span
-									if:when="!total(row)"
+									if="!total(row)"
 									class="dash-soft"
 								>
 									{t('agent.noProposals')}

@@ -104,7 +104,7 @@ describe('language server: generate fields from the schema', () => {
 			bind="name.attrs.value"
 		/>
 		<p
-			if:when="name.error.value"
+			if="name.error.value"
 			bind:id="name.errorId"
 		>
 			{name.error.value}
@@ -116,7 +116,7 @@ describe('language server: generate fields from the schema', () => {
 		/>
 		<label bind:for="agree.id">Agree</label>
 		<p
-			if:when="agree.error.value"
+			if="agree.error.value"
 			bind:id="agree.errorId"
 		>
 			{agree.error.value}
@@ -130,7 +130,7 @@ describe('language server: generate fields from the schema', () => {
 			<option value="pro">pro</option>
 		</select>
 		<p
-			if:when="plan.error.value"
+			if="plan.error.value"
 			bind:id="plan.errorId"
 		>
 			{plan.error.value}
@@ -207,7 +207,7 @@ describe('language server: generate fields from the schema', () => {
 			bind="name.attrs.value"
 		/>
 		<p
-			if:when="name.error.value"
+			if="name.error.value"
 			bind:id="name.errorId"
 		>
 			{name.error.value}
@@ -331,8 +331,8 @@ describe('language server: generate fields from the schema', () => {
 		assert.ok(text.includes("\tconst items = useFieldArray(form, 'items')\n"))
 		assert.ok(!text.includes("useField(form, 'items"))
 		assert.equal(
-			text.slice(text.indexOf('<p if:when="items.error.value">'), text.indexOf('\n\t\t<button type="submit">')),
-			`<p if:when="items.error.value">{items.error.value}</p>
+			text.slice(text.indexOf('<p if="items.error.value">'), text.indexOf('\n\t\t<button type="submit">')),
+			`<p if="items.error.value">{items.error.value}</p>
 		<fieldset
 			each:of="items.rows.value"
 			each:as="row"
@@ -344,7 +344,7 @@ describe('language server: generate fields from the schema', () => {
 				bind="row.field('name').attrs.value"
 			/>
 			<p
-				if:when="row.field('name').error.value"
+				if="row.field('name').error.value"
 				bind:id="row.field('name').errorId"
 			>
 				{row.field('name').error.value}
@@ -356,7 +356,7 @@ describe('language server: generate fields from the schema', () => {
 			/>
 			<label bind:for="row.field('done').id">Done</label>
 			<p
-				if:when="row.field('done').error.value"
+				if="row.field('done').error.value"
 				bind:id="row.field('done').errorId"
 			>
 				{row.field('done').error.value}
@@ -370,7 +370,7 @@ describe('language server: generate fields from the schema', () => {
 				<option value="b">b</option>
 			</select>
 			<p
-				if:when="row.field('kind').error.value"
+				if="row.field('kind').error.value"
 				bind:id="row.field('kind').errorId"
 			>
 				{row.field('kind').error.value}
@@ -382,7 +382,7 @@ describe('language server: generate fields from the schema', () => {
 				bind="row.field('detail.text').attrs.value"
 			/>
 			<p
-				if:when="row.field('detail.text').error.value"
+				if="row.field('detail.text').error.value"
 				bind:id="row.field('detail.text').errorId"
 			>
 				{row.field('detail.text').error.value}

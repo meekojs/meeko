@@ -73,7 +73,7 @@ const activity = signal<
           ><p
             >Resultados de tus acciones actuales, sin datos inventados.</p></div
         ></div
-      ><p class="activity-empty" if:when="activity.value.length === 0"
+      ><p class="activity-empty" if="activity.value.length === 0"
         >Aún no hay operaciones. Prueba una acción para ver su resultado
         aquí.</p
       ><ol class="activity-list"

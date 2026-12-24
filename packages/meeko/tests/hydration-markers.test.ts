@@ -98,7 +98,7 @@ const count = signal(2);
 			Page: `<script lang="ts">
 import * as Child from "./Child.meeko";
 </script>
-<template><main><Child /><p if:when="true">{"x"} {"y"}</p><i each:of="[1, 2]" each:as="n" each:key="n">{n}</i><template each:of="[3]" each:as="n" each:key="n"><u>{n}</u></template></main></template>
+<template><main><Child /><p if="true">{"x"} {"y"}</p><i each:of="[1, 2]" each:as="n" each:key="n">{n}</i><template each:of="[3]" each:as="n" each:key="n"><u>{n}</u></template></main></template>
 `,
 		},
 		'Page',
@@ -162,7 +162,7 @@ import * as Tree from "./Tree.meeko";
 interface TreeNode { id: string; children: TreeNode[] }
 const props = defineProps<{ nodes: TreeNode[] }>();
 </script>
-<template><template each:of="props.nodes" each:as="node" each:key="node.id"><b class="node">{node.id}</b><Tree if:when="node.children.length > 0" bind:nodes="node.children" /></template></template>
+<template><template each:of="props.nodes" each:as="node" each:key="node.id"><b class="node">{node.id}</b><Tree if="node.children.length > 0" bind:nodes="node.children" /></template></template>
 `
 
 const forest = `<script lang="ts">
@@ -215,7 +215,7 @@ test('template comments, also those that imitate markers, do not break hydration
 import { signal } from "@meekojs/meeko";
 const on = signal(false);
 </script>
-<template><section><!--/m--><!--mi0--><p if:when="on.value"><!--mo-->{"shown"}<!--/m--></p><!-- note --><button on:click="() => on.value = !on.value">toggle</button></section></template>
+<template><section><!--/m--><!--mi0--><p if="on.value"><!--mo-->{"shown"}<!--/m--></p><!-- note --><button on:click="() => on.value = !on.value">toggle</button></section></template>
 `,
 		},
 		'Page',
@@ -249,7 +249,7 @@ test('a region whose end the HTML lost fails hydration and names the region', as
 import { signal } from "@meekojs/meeko";
 const on = signal(true);
 </script>
-<template><section><b if:when="on.value">x</b><i>y</i></section></template>
+<template><section><b if="on.value">x</b><i>y</i></section></template>
 `,
 		},
 		'Page',

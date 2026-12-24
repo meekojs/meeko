@@ -69,7 +69,7 @@
 							bind:description="doc.description"
 						>
 							<UIBadge
-								if:when="doc.featured"
+								if="doc.featured"
 								color="primary"
 								class="featured"
 							>

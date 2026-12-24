@@ -376,7 +376,7 @@ function virtualNodeAt(context: FeatureContext, sourceOffset: number): { node: t
 
 /**
  * Llamada `__meeko_snippet((params) => ...)` del código virtual de un `<snippet>` y la propiedad de
- * su nombre en el argumento de snippets de la comprobación de la etiqueta. Con `if:when`, el valor
+ * su nombre en el argumento de snippets de la comprobación de la etiqueta. Con `if`, el valor
  * es `!!(condición) ? __meeko_snippet(...) : undefined!`.
  */
 function snippetCall(context: FeatureContext, tag: SnippetTag): { call: ts.CallExpression; property: ts.PropertyAssignment; checker: ts.TypeChecker } | undefined {
@@ -710,7 +710,6 @@ const snippetAttributes = localized(
 			{ name: 'name', detail: t('Child snippet it fills'), insert: 'name="$1"' },
 			{ name: 'params', detail: t('Names of its parameters, separated by commas'), insert: 'params="$1"' },
 			{ name: 'if', detail: t('Passes the snippet only while the expression is true; the child must declare it optional'), insert: 'if="$1"' },
-			{ name: 'if:when', detail: t('Passes the snippet only while the expression is true; the child must declare it optional'), insert: 'if:when="$1"' },
 		] as const,
 )
 
@@ -718,7 +717,6 @@ const templateDirectives = localized((): readonly TemplateDirective[] => [
 	{ name: 'if', detail: t('First branch of a conditional chain'), insert: 'if="$1"', on: 'all' },
 	{ name: 'else-if', detail: t('Alternative branch if the previous one was not met'), insert: 'else-if="$1"', on: 'all' },
 	{ name: 'else', detail: t('Final branch when no previous condition is met'), insert: 'else', on: 'all' },
-	{ name: 'if:when', detail: t('Shows the tag while the expression is true'), insert: 'if:when="$1"', on: 'all' },
 	{ name: 'each:of', detail: t('Repeats the tag for each item in the list'), insert: 'each:of="$1"', on: 'all' },
 	{ name: 'each:as', detail: t('Name of each each:of item'), insert: 'each:as="$1"', on: 'all' },
 	{ name: 'each:key', detail: t('Unique key of each each:of item (string or number)'), insert: 'each:key="$1"', on: 'all' },
@@ -733,12 +731,12 @@ const templateDirectives = localized((): readonly TemplateDirective[] => [
 	{ name: 'load:lazy', detail: t('Loads the component only in the browser, in a chunk of its own: when the parent mounts, or with "idle", "visible" or "interaction"'), insert: 'load:lazy', on: 'component' },
 ])
 
-/** The conditional directives, of which a tag takes one. */
+/** The conditional directives, of which a tag takes one; `if:when` is the deprecated alias of `if`. */
 const conditionalDirectives = ['if', 'if:when', 'else-if', 'else']
 
 /**
  * Directivas de Meeko en el nombre de un atributo de una etiqueta de la plantilla (`each:`,
- * `if:when`, `bind:`…), también en las etiquetas de componente. Lee el texto, como
+ * `if`, `bind:`…), también en las etiquetas de componente. Lee el texto, como
  * {@link componentNameCompletion}: la etiqueta suele estar a medio escribir.
  */
 export function directiveNameCompletion(document: TextDocument, position: Position, shadowed: ReadonlySet<string> = new Set(), members?: ComponentSummary): CompletionItem[] | undefined {
@@ -755,7 +753,7 @@ export function directiveNameCompletion(document: TextDocument, position: Positi
 	const start = document.positionAt(offset - word.length)
 	const end = document.positionAt(nameEnd)
 	const present = writtenAttributes(source, context, offset - word.length)
-	// A tag takes one conditional directive (if, if:when, else-if or else): once one is written, the
+	// A tag takes one conditional directive (if, else-if or else): once one is written, the
 	// others would only lead to the compiler's error.
 	const conditional = conditionalDirectives.some((name) => present.has(name))
 	const offered = (name: string): boolean => !present.has(name) && !(conditional && conditionalDirectives.includes(name))
@@ -768,7 +766,6 @@ export function directiveNameCompletion(document: TextDocument, position: Positi
 			{ name: 'if', detail: t('First conditional branch'), insert: 'if="$1"' },
 			{ name: 'else-if', detail: t('Alternative to the previous condition'), insert: 'else-if="$1"' },
 			{ name: 'else', detail: t('Final branch'), insert: 'else' },
-			{ name: 'if:when', detail: t('Renders only if the expression is true'), insert: 'if:when="$1"' },
 		]
 			.filter((attribute) => offered(attribute.name))
 			.map((attribute, index): CompletionItem => ({
@@ -781,13 +778,13 @@ export function directiveNameCompletion(document: TextDocument, position: Positi
 				textEdit: { range: { start, end }, newText: valued ? attribute.name : attribute.insert },
 			}))
 	}
-	// `<snippet>` only admits name, params and if:when (MEEK061).
+	// `<snippet>` only admits name, params and if (MEEK061).
 	if (context.tag === 'snippet') {
 		return snippetAttributes()
 			.filter((attribute) => offered(attribute.name))
 			.map((attribute, index): CompletionItem => ({
 				label: attribute.name,
-				kind: attribute.name === 'if' || attribute.name === 'if:when' ? CompletionItemKind.Keyword : CompletionItemKind.Property,
+				kind: attribute.name === 'if' ? CompletionItemKind.Keyword : CompletionItemKind.Property,
 				detail: attribute.detail,
 				documentation: { kind: MarkupKind.Markdown, value: specialTemplateDocumentation('snippet', attribute.name)! },
 				sortText: `0${String(index).padStart(2, '0')}`,
@@ -1022,7 +1019,7 @@ export function completionList(base: FeatureContext, position: Position, trigger
 			return [item]
 		}),
 	]
-	// In a value of the template (`on:click="…"`, `if:when="…"`, `{…}`): what fits the directive first.
+	// In a value of the template (`on:click="…"`, `if="…"`, `{…}`): what fits the directive first.
 	const site = context.component === base.component && !result.isMemberCompletion && program && file ? valueSiteAt(source, sourceOffset) : undefined
 	if (!site || !program || !file) return list(items, result.isIncomplete === true)
 	// The whole identifier around the cursor (`ch|ecked`), with the members already written after it

@@ -43,7 +43,7 @@ test('<Name /> closes itself and keeps the following nodes as siblings', () => {
 	assert.match(code, /"<\/div>" \+ "<em"/)
 	// At the end of the template and inside a nested <template>.
 	assert.match(render(`<AppButton />`), /renderComponent<any>\(0, AppButton/)
-	assert.match(render(`<template if:when="show"><AppButton /></template><p>x</p>`), /renderIf\(\d+, show, \(\) => __meeko\.renderComponent<any>\(\d+, AppButton/)
+	assert.match(render(`<template if="show"><AppButton /></template><p>x</p>`), /renderIf\(\d+, show, \(\) => __meeko\.renderComponent<any>\(\d+, AppButton/)
 	assert.doesNotThrow(() => parseSfc(`${script}<template><AppButton /></template>`, 'Tags.meeko'))
 })
 
@@ -91,8 +91,8 @@ test('names of HTML elements and unquoted values keep component semantics', () =
 	assert.doesNotMatch(dom, /renderComponent/)
 })
 
-test('PascalCase tags accept if:when and each:of', () => {
-	const code = render(`<AppButton if:when="show" bind:label="'c'" /><AppButton each:of="items" each:as="item" each:key="item" bind:label="item"></AppButton>`)
+test('PascalCase tags accept if and each:of', () => {
+	const code = render(`<AppButton if="show" bind:label="'c'" /><AppButton each:of="items" each:as="item" each:key="item" bind:label="item"></AppButton>`)
 	assert.match(code, /__meeko\.renderIf\(\d+, show, \(\) => __meeko\.renderComponent<any>\(\d+, AppButton, __meeko\.componentTag\(\(\) => AppButton\)\(\{ "label": 'c' \}/)
 	assert.match(code, /__meeko\.renderFor\(\d+, items, .*__meeko\.renderComponent<any>\(\d+, AppButton, __meeko\.componentTag\(\(\) => AppButton\)\(\{ "label": item \}/)
 })
@@ -137,8 +137,8 @@ test('PascalCase tags report bad closing and unsupported attributes', () => {
 	assertCompileError(`<p>x</p></AppButton>`, 'MEEK008', '</AppButton>')
 	assertCompileError(`<AppButton>`, 'MEEK008', '<AppButton>')
 	// An unclosed HTML element in a nested template is still an error next to <Name />.
-	assert.throws(() => render(`<template if:when="show"><AppButton /><div></template>`), /closing-of-element-with-open-child-elements/)
-	assert.doesNotThrow(() => render(`<template if:when="show"><li><AppButton /></template>`))
+	assert.throws(() => render(`<template if="show"><AppButton /><div></template>`), /closing-of-element-with-open-child-elements/)
+	assert.doesNotThrow(() => render(`<template if="show"><li><AppButton /></template>`))
 	// A component tag outside every section is not silently dropped.
 	const stray = `${script}<template><p>x</p></template><AppButton />`
 	assert.throws(
@@ -180,7 +180,7 @@ const items = signal(["a", "b"]);
 const show = signal(true);
 const picked = signal("");
 </script>
-<template><Item each:of="items.value" each:as="label" each:key="label" bind:label="label" on:pick="(value) => picked.value = value" /><Item if:when="show.value" bind:label="'only'" on:pick="(value) => picked.value = value" /><p>{picked.value}</p><button class="toggle" on:click="() => show.value = !show.value">toggle</button></template>`
+<template><Item each:of="items.value" each:as="label" each:key="label" bind:label="label" on:pick="(value) => picked.value = value" /><Item if="show.value" bind:label="'only'" on:pick="(value) => picked.value = value" /><p>{picked.value}</p><button class="toggle" on:click="() => show.value = !show.value">toggle</button></template>`
 	const directory = await mkdtemp(join(tmpdir(), 'meeko-tags-'))
 	const runtime = (path: string): string => JSON.stringify(pathToFileURL(resolve(path)).href)
 	const window = new Window()

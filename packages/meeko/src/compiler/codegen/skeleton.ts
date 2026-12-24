@@ -3,7 +3,7 @@ import ts from '@typescript/typescript6'
 import { REGION_END_HTML, regionStart } from '../../shared/hydration-markers'
 
 /**
- * What a skeleton needs to know of the bindings of a block (a branch of `if:when` or a row of
+ * What a skeleton needs to know of the bindings of a block (a branch of `if` or a row of
  * `each:of`): only the bindings that can write their initial value into a skeleton qualify.
  */
 export interface SkeletonBindings {

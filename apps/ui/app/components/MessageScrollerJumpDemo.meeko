@@ -50,7 +50,7 @@
 				{t('messageScroller.demo.jumpTo', { number })}
 			</UIButton>
 			<UIBadge
-				if:when="missed.value"
+				if="missed.value"
 				color="warning"
 			>
 				{t('messageScroller.demo.missing')}

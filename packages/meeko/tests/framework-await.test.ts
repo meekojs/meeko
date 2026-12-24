@@ -86,15 +86,15 @@ test('MEEK117 hints a layout shift only for a list of unawaited data that nothin
 	assert.ok(hint)
 	assert.equal(hint.severity, 'warning')
 	assert.deepEqual({ line: hint.location.line, column: hint.location.column }, { line: 2, column: 15 })
-	assert.match(hint.message, /items se carga con useApi sin await[^]*<MeekoAwait for="items" reserve>[^]*if:when="items\.pending\.value"/)
+	assert.match(hint.message, /items se carga con useApi sin await[^]*<MeekoAwait for="items" reserve>[^]*if="items\.pending\.value"/)
 	assert.equal(hints(list, 'const items = useApi("/api/items");', '/project/app/layouts/default.meeko').length, 1, 'a layout too')
 	assert.equal(hints(list, 'const items = useRpcQuery("items.list");').length, 1, 'useRpcQuery too')
 	// Handled: never a hint.
 	const quiet: Array<[string, string?, string?]> = [
 		[list, 'const items = await useApi("/api/items");'],
 		[`<MeekoAwait for="items">${list}</MeekoAwait>`],
-		[`<p if:when="items.pending.value">…</p>${list}`],
-		[`<div if:when="items.data.value">${list}</div>`],
+		[`<p if="items.pending.value">…</p>${list}`],
+		[`<div if="items.data.value">${list}</div>`],
 		[list.replace('<ul>', '<ul bind:aria-busy="items.refreshing.value">')],
 		[`${list}<AppList bind:resource="items" />`],
 		[list, 'const items = useApi("/api/items");\nconst busy = computed(() => items.pending.value);'],
@@ -302,7 +302,7 @@ const show = signal(true);
 const items = useApi("/api/items", { query: { q } });
 const strict = useApi("/api/items", { query: { q: "s" } }, { keepPrevious: false });
 </script>
-<template><section class="card"><MeekoAwait if:when="show.value" for="items" reserve class="zone"><snippet name="pending"><p class="skeleton">…</p></snippet><snippet name="error" params="error, retry"><p role="alert" class="failure">{error.message}<button class="retry" on:click="retry">R</button></p></snippet><snippet name="default" params="refreshing"><ul class="list" bind:data-refreshing="String(refreshing)"><li each:of="items.data.value" each:as="item" each:key="item">{item}</li></ul></snippet></MeekoAwait><p class="strict">{strict.data.value ? strict.data.value.join(",") : "none"}</p><button class="next" on:click="() => q.value = q.value === 'a' ? 'b' : 'a'">n</button><button class="refresh" on:click="() => items.refresh()">r</button><button class="hide" on:click="() => show.value = false">h</button></section></template>`,
+<template><section class="card"><MeekoAwait if="show.value" for="items" reserve class="zone"><snippet name="pending"><p class="skeleton">…</p></snippet><snippet name="error" params="error, retry"><p role="alert" class="failure">{error.message}<button class="retry" on:click="retry">R</button></p></snippet><snippet name="default" params="refreshing"><ul class="list" bind:data-refreshing="String(refreshing)"><li each:of="items.data.value" each:as="item" each:key="item">{item}</li></ul></snippet></MeekoAwait><p class="strict">{strict.data.value ? strict.data.value.join(",") : "none"}</p><button class="next" on:click="() => q.value = q.value === 'a' ? 'b' : 'a'">n</button><button class="refresh" on:click="() => items.refresh()">r</button><button class="hide" on:click="() => show.value = false">h</button></section></template>`,
 	'loaded.meeko': `<script lang="ts">
 import { useApi } from "./data.ts";
 const items = await useApi("/api/items", { query: { q: "s" } });

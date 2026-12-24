@@ -262,7 +262,7 @@ const readKinds: Record<DevtoolsReadSite['kind'], string> = {
 	text: 'texto',
 	attribute: 'atributo',
 	computed: 'computed',
-	if: 'if:when',
+	if: 'if',
 	each: 'each:of',
 	prop: 'prop',
 }

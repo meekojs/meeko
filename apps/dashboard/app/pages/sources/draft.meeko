@@ -73,11 +73,11 @@
 		bind:description="t('sources.draft.description')"
 	>
 		<DashFailure
-			if:when="!draft.ok"
+			if="!draft.ok"
 			bind:failure="draft.failure"
 		/>
 		<div
-			if:when="data"
+			if="data"
 			class="dash-stack"
 		>
 			<UICard bind:title="t('sources.draft.why')">
@@ -87,14 +87,14 @@
 						bind:items="facts"
 					/>
 					<p
-						if:when="data?.note"
+						if="data?.note"
 						class="draft-text"
 					>
 						<strong>{t('sources.draft.note')}:</strong>
 						{data?.note}
 					</p>
 					<UIAlert
-						if:when="data?.problems.length"
+						if="data?.problems.length"
 						color="warning"
 						bind:title="t('sources.draft.problems')"
 					>
@@ -144,7 +144,7 @@
 					{size.value}
 				</p>
 				<DashFailure
-					if:when="failure.value"
+					if="failure.value"
 					bind:title="t('sources.draft.failed')"
 					bind:failure="failure.value!"
 				/>
@@ -181,7 +181,7 @@
 			<div class="dash-tight">
 				<code>{data?.file}</code>
 				<DashFailure
-					if:when="discardFailure.value"
+					if="discardFailure.value"
 					bind:title="t('sources.draft.notDiscarded')"
 					bind:failure="discardFailure.value!"
 				/>

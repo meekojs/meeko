@@ -1,4 +1,4 @@
-import type { TextDocumentEdit } from 'vscode-languageserver/node'
+import type { TextDocumentEdit, TextEdit } from 'vscode-languageserver/node'
 
 import { Window } from 'happy-dom'
 import assert from 'node:assert/strict'
@@ -71,7 +71,7 @@ describe('language server: extract to a component', () => {
 		const [action] = actions
 		assert.ok(action?.edit?.documentChanges, action?.disabled?.reason ?? 'Not offered')
 		const [create, childEdit, parentEdit] = action.edit.documentChanges as [{ uri: string }, TextDocumentEdit, TextDocumentEdit]
-		const child = childEdit.edits[0]!.newText
+		const child = (childEdit.edits[0] as TextEdit).newText
 		const parent = TextDocument.applyEdits(context.document, parentEdit.edits as never)
 		const file = fileURLToPath(create.uri)
 		await mkdir(dirname(file), { recursive: true })

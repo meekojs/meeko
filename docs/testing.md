@@ -7,6 +7,7 @@ Ejecuta sólo las pruebas de lo que editaste: los archivos de prueba que tocaste
 - `bun run test:changed` las elige y las ejecuta. Opciones: `--base <ref>` para una rama, `--list` para ver el plan, `--no-build`, `--timeout <s>` y `--max-transitive <n>`. Construye antes los paquetes de `packages/`, y una web sólo si alguna de sus pruebas nombra `dist/`. Nunca lanza `*.e2e.*` ni la suite completa.
 - Si cambia lo que publica el núcleo (`packages/meeko/src/` sin sus textos, `bin/`, `package.json`, `tsconfig.json`, `tsconfig.build.json` o `scripts/build-package.ts`), `test:changed` ejecuta también `package:smoke` al final, que prueba el paquete en un consumidor fuera del monorepo. Tarda bastante más que las pruebas, necesita red y `--no-build` lo omite, porque empaquetar construye `dist`.
 - A mano, desde la carpeta del paquete: `bun test --timeout=120000 --isolate ./tests/<archivo>.test.ts`. Sin `./`, Bun toma la ruta como un filtro; sin `--timeout`, cada prueba tiene 5 s.
+- Las pruebas de PostgreSQL de `meeko-docs-content`, `meeko-dashboard` y `meeko-site` se omiten sin `DATABASE_URL`; define la de desarrollo, nunca la de producción. En CI corren en el job `postgres-integration`, con su propio PostgreSQL.
 - El núcleo se prueba con Bun en cada PR y con Node cada noche y antes de publicar (`node-tests.yml`), porque los proyectos lo usan en los dos. Para repetir una en Node: `node --import tsx --test tests/<archivo>.test.ts`.
 
 No ejecutes la suite completa de un paquete, `bun run test`, `bun run verify`, `bun run e2e` ni `bun run ci:local` salvo que se pida explícitamente. Si un cambio puede afectar a algo que no probaste, dilo en el resumen en vez de ejecutarlo todo.
@@ -28,7 +29,7 @@ No ejecutes la suite completa de un paquete, `bun run test`, `bun run verify`, `
 - `bun run test`: pruebas del núcleo.
 - `bun run --filter <paquete> test`: pruebas de un paquete.
 - `bun run verify`: pruebas del núcleo y de los scripts, `design:check`, `skill:check`, ejemplos y compilación.
-- `bun run ci:local`: los jobs de `.github/workflows/ci.yml` y los gates de publicación (`--only package-gates`), normalmente antes de una PR. No se detiene en el primer fallo y resume al final los fallidos y los omitidos por falta de una herramienta (`pwsh`, `bun`, `deno`, Redis). Se acota con `--only checks,core-tests`, `--skip performance`, `--no-build` y `--list`.
+- `bun run ci:local`: los jobs de `.github/workflows/ci.yml` y los gates de publicación (`--only package-gates`), normalmente antes de una PR. No se detiene en el primer fallo y resume al final los fallidos y los omitidos por falta de una herramienta (`pwsh`, `bun`, `deno`, Redis, PostgreSQL). Se acota con `--only checks,core-tests`, `--skip performance`, `--no-build` y `--list`.
 - `bun run package:smoke` y `bun run package:workspace-smoke`: humos de los paquetes. Son scripts de Node y no necesitan `pwsh`; los `.ps1` homónimos son envoltorios por compatibilidad.
 
 - `bun run --filter meeko-ui-site test:e2e` y `bun run --filter meeko-i18n-site test:e2e`: las webs en el navegador, con `bun run build` hecho. Los componentes de `@meekojs/ui` se prueban en su repositorio.

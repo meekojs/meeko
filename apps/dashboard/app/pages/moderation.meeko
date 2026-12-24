@@ -444,12 +444,12 @@
 				bind:label="t('moderation.columns.site')"
 			/>
 			<DashFailure
-				if:when="loadFailure.value"
+				if="loadFailure.value"
 				bind:failure="loadFailure.value"
 			/>
 			<DashNotice bind:text="notice.value" />
 			<form
-				if:when="data.value"
+				if="data.value"
 				class="dash-filters"
 				bind:aria-label="t('moderation.filterLabel')"
 				on:submit="(event) => event.preventDefault()"
@@ -474,7 +474,7 @@
 				</UIField>
 			</form>
 			<UICard
-				if:when="data.value"
+				if="data.value"
 				headingId="rules-heading"
 				bind:title="t('moderation.pages')"
 				bind:description="t('moderation.known', { count: pageCount.value, site: siteLabels[site] })"
@@ -566,7 +566,7 @@
 								{ruleSubmit.value}
 							</UIButton>
 							<UIButton
-								if:when="page.value || reason.value"
+								if="page.value || reason.value"
 								variant="ghost"
 								color="neutral"
 								on:click="resetRule"
@@ -576,23 +576,23 @@
 						</div>
 					</form>
 					<p
-						if:when="existing.value"
+						if="existing.value"
 						class="dash-meta"
 					>
 						{t('moderation.rule.existing', { action: actionLabel(existing.value?.action ?? 'hide').toLocaleLowerCase(i18n.locale), author: existing.value?.author ?? '' })}
 					</p>
 					<UIAlert
-						if:when="ruleError.value"
+						if="ruleError.value"
 						color="danger"
 						bind:description="ruleError.value"
 					/>
 					<DashFailure
-						if:when="ruleFailure.value"
+						if="ruleFailure.value"
 						bind:title="t('moderation.rule.notSaved')"
 						bind:failure="ruleFailure.value"
 					/>
 					<UIAlert
-						if:when="goneRules.value > 0"
+						if="goneRules.value > 0"
 						color="warning"
 						bind:description="t('moderation.rule.goneSummary', { count: goneRules.value })"
 					/>
@@ -609,46 +609,46 @@
 							params="row, column"
 						>
 							<span
-								if:when="column.key === 'path'"
+								if="column.key === 'path'"
 								class="dash-cell"
 							>
-								<strong if:when="!row.gone">{row.title ?? row.path}</strong>
+								<strong if="!row.gone">{row.title ?? row.path}</strong>
 								<UIBadge
-									if:when="row.gone"
+									if="row.gone"
 									color="danger"
 								>
 									{t('moderation.rule.gone')}
 								</UIBadge>
 								<code>{row.path}</code>
 								<span
-									if:when="row.gone"
+									if="row.gone"
 									class="dash-meta"
 								>
 									{row.suggestion ? t('moderation.rule.goneSuggestion', { path: row.suggestion }) : t('moderation.rule.goneHint')}
 								</span>
 							</span>
 							<DashLocaleTag
-								if:when="column.key === 'locale'"
+								if="column.key === 'locale'"
 								bind:locale="row.locale ?? 'all'"
 								bind:name="localeLabel(toChoice(row.locale))"
 								bind:short="localeShort(row.locale)"
 							/>
 							<UIBadge
-								if:when="column.key === 'action'"
+								if="column.key === 'action'"
 								bind:color="row.action === 'hide' ? 'danger' : 'primary'"
 							>
 								{actionLabel(row.action)}
 							</UIBadge>
-							<span if:when="column.key === 'reason'">{row.reason ?? '—'}</span>
-							<span if:when="column.key === 'author'">{row.author}</span>
+							<span if="column.key === 'reason'">{row.reason ?? '—'}</span>
+							<span if="column.key === 'author'">{row.author}</span>
 							<span
-								if:when="column.key === 'createdAt'"
+								if="column.key === 'createdAt'"
 								class="dash-nowrap"
 							>
 								{formatDate(row.createdAt)}
 							</span>
 							<span
-								if:when="column.key === 'id'"
+								if="column.key === 'id'"
 								class="dash-row-actions"
 							>
 								<UIButton
@@ -676,7 +676,7 @@
 			</UICard>
 
 			<UICard
-				if:when="data.value"
+				if="data.value"
 				headingId="announcements-heading"
 				bind:title="t('moderation.announcements')"
 				bind:description="t('moderation.announcementsHint', { site: siteLabels[site] })"
@@ -793,12 +793,12 @@
 								bind:label="t('moderation.announcement.active')"
 							/>
 							<UIAlert
-								if:when="formError.value"
+								if="formError.value"
 								color="danger"
 								bind:description="formError.value"
 							/>
 							<DashFailure
-								if:when="announcementFailure.value"
+								if="announcementFailure.value"
 								bind:title="t('moderation.announcement.notSaved')"
 								bind:failure="announcementFailure.value"
 							/>
@@ -810,7 +810,7 @@
 									{savingAnnouncement.value ? t('actions.saving') : editing.value === null ? t('moderation.announcement.create') : t('moderation.announcement.save')}
 								</UIButton>
 								<UIButton
-									if:when="editing.value !== null || message.value"
+									if="editing.value !== null || message.value"
 									variant="ghost"
 									color="neutral"
 									on:click="resetAnnouncement"
@@ -852,39 +852,39 @@
 							params="row, column"
 						>
 							<span
-								if:when="column.key === 'message'"
+								if="column.key === 'message'"
 								class="dash-cell"
 							>
 								{row.message}
 							</span>
 							<DashLocaleTag
-								if:when="column.key === 'locale'"
+								if="column.key === 'locale'"
 								bind:locale="row.locale ?? 'all'"
 								bind:name="localeLabel(toChoice(row.locale))"
 								bind:short="localeShort(row.locale)"
 							/>
 							<UIBadge
-								if:when="column.key === 'tone'"
+								if="column.key === 'tone'"
 								bind:dot="true"
 								bind:color="row.tone"
 							>
 								{toneLabel(row.tone)}
 							</UIBadge>
 							<span
-								if:when="column.key === 'startsAt'"
+								if="column.key === 'startsAt'"
 								class="dash-nowrap"
 							>
 								{validity(row)}
 							</span>
 							<UIBadge
-								if:when="column.key === 'state'"
+								if="column.key === 'state'"
 								bind:color="announcementStateTones[row.state]"
 							>
 								{stateLabel(row.state)}
 							</UIBadge>
-							<span if:when="column.key === 'author'">{row.author}</span>
+							<span if="column.key === 'author'">{row.author}</span>
 							<span
-								if:when="column.key === 'id'"
+								if="column.key === 'id'"
 								class="dash-row-actions"
 							>
 								<UIButton
@@ -927,7 +927,7 @@
 			bind:description="question.value?.description ?? ''"
 		>
 			<DashFailure
-				if:when="questionFailure.value"
+				if="questionFailure.value"
 				bind:title="t('moderation.notChanged')"
 				bind:failure="questionFailure.value"
 			/>

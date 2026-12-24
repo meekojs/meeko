@@ -20,9 +20,9 @@
 	>
 		<p>{t('demo.confirm.meta', { size: props.size.toUpperCase(), level: props.level + 1 })}</p>
 		<p>{t('demo.confirm.result')}</p>
-		<p if:when="props.level === 0">{t('demo.confirm.stack')}</p>
+		<p if="props.level === 0">{t('demo.confirm.stack')}</p>
 		<UIButton
-			if:when="props.level < 2"
+			if="props.level < 2"
 			variant="surface"
 			color="neutral"
 			on:click="openNested"

@@ -640,7 +640,7 @@
 					]
 				},
 				{
-					"name": "if:when",
+					"name": "if",
 					"symbols": [
 						"syntax:if-when"
 					]

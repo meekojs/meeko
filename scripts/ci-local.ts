@@ -7,7 +7,7 @@
 //   bun run ci:local --no-build            reuse the current build
 //   bun run ci:local --install             bun install --frozen-lockfile first, as CI
 //
-// A step that needs a tool this machine lacks (pwsh, bun, deno, Redis) or another OS is skipped and listed at the end. Logs go to
+// A step that needs a tool this machine lacks (pwsh, bun, deno, Redis, PostgreSQL) or another OS is skipped and listed at the end. Logs go to
 // .meeko/ci-local/. Windows and macOS runners remain CI's: timing and paths may still differ there.
 import type { ChildProcess } from 'node:child_process'
 
@@ -36,7 +36,7 @@ function chromiumOf(folder: string): string | undefined {
 	}
 }
 
-type Requirement = 'bun' | 'deno' | 'pwsh' | 'redis' | 'windows'
+type Requirement = 'bun' | 'deno' | 'postgres' | 'pwsh' | 'redis' | 'windows'
 type Command = [string, ...string[]]
 
 export interface Step {
@@ -65,6 +65,8 @@ type StepResult = { label: string; status: 'skipped'; reason: string; setup?: un
 const requirements: Record<Requirement, () => true | string> = {
 	bun: () => available('bun') || 'bun no está instalado',
 	deno: () => available('deno') || 'deno no está instalado',
+	// Only the one the person exports: a development database, never one that the script picks.
+	postgres: () => Boolean(process.env.DATABASE_URL) || 'DATABASE_URL no está definido (una base de desarrollo)',
 	pwsh: () => available('pwsh') || 'pwsh (PowerShell 7) no está instalado',
 	redis: () => Boolean(process.env.MEEKO_REDIS_URL) || 'MEEKO_REDIS_URL no está definido (p. ej. redis://127.0.0.1:6379)',
 	windows: () => process.platform === 'win32' || 'sólo funciona en Windows (Start-Process -WindowStyle)',
@@ -164,6 +166,15 @@ export const jobs: Job[] = [
 	{
 		id: 'redis-integration',
 		steps: [{ name: 'sesiones y auth reales en Redis', command: bun('test', '--timeout=120000', '--isolate', './tests/redis.integration.ts', './tests/auth-redis.integration.ts'), cwd: 'packages/meeko', needs: ['redis'] }],
+	},
+	{
+		id: 'postgres-integration',
+		steps: [
+			{ name: 'contenido de la documentación con PostgreSQL', command: bun('run', '--filter', 'meeko-docs-content', 'test'), needs: ['postgres'] },
+			{ name: 'dashboard: assets', command: bun('run', '--filter', 'meeko-dashboard', 'assets'), needs: ['postgres'] },
+			{ name: 'dashboard con PostgreSQL', command: bun('run', '--filter', 'meeko-dashboard', 'test'), needs: ['postgres'] },
+			{ name: 'web pública con PostgreSQL', command: bun('run', '--filter', 'meeko-site', 'test'), needs: ['postgres'] },
+		],
 	},
 	{
 		// One job in ci.yml, as there: each step skips itself without its runtime.

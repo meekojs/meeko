@@ -204,7 +204,7 @@ import { signal } from "@meekojs/meeko";
 const props = defineProps<{ body: string }>();
 const open = signal(true);
 </script>
-<template><section if:when="open.value"><article class="doc" html="props.body"></article></section><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button></template>`
+<template><section if="open.value"><article class="doc" html="props.body"></article></section><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button></template>`
 
 async function loadComponent(source: string): Promise<{ component: RuntimeModule; provide: { run<T>(reader: (index: number) => Promise<string | undefined>, body: () => T): T }; cleanup: () => Promise<void> }> {
 	await mkdir(resolve('.meeko'), { recursive: true })
@@ -293,13 +293,13 @@ import { signal } from "@meekojs/meeko";
 const props = defineProps<{ data: { items: { id: number; kind: string; body: string }[] } }>();
 const open = signal(true);
 </script>
-<template><section if:when="open.value"><article each:of="props.data.items" each:as="item" each:key="item.id" bind:data-id="item.id"><div if:when="item.kind === 'html'" class="trusted" html="item.body"></div><p if:when="item.kind === 'text'">{item.body}</p></article></section><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button></template>`
+<template><section if="open.value"><article each:of="props.data.items" each:as="item" each:key="item.id" bind:data-id="item.id"><div if="item.kind === 'html'" class="trusted" html="item.body"></div><p if="item.kind === 'text'">{item.body}</p></article></section><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button></template>`
 const togglingData = `<script lang="ts">
 import { signal } from "@meekojs/meeko";
 const props = defineProps<{ data: { html: string } }>();
 const open = signal(true);
 </script>
-<template><section if:when="open.value"><article html="props.data.html"></article></section><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button></template>`
+<template><section if="open.value"><article html="props.data.html"></article></section><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button></template>`
 const twoContainers = `<script lang="ts">
 const props = defineProps<{ data: { html: string } }>();
 </script>
@@ -670,7 +670,7 @@ import { signal } from "@meekojs/meeko";
 const props = defineProps<{ data: { a: string; b: string } }>();
 const open = signal(true);
 </script>
-<template><section if:when="open.value"><article html="props.data.a"></article><aside html="props.data.b"></aside></section><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button></template>`,
+<template><section if="open.value"><article html="props.data.a"></article><aside html="props.data.b"></aside></section><button type="button" class="toggle" on:click="() => open.value = !open.value">t</button></template>`,
 			'TwoValues',
 		)
 		let version = 1

@@ -520,7 +520,7 @@ test('una compilación hot registra lecturas de computed, if, each y props y esc
 			assert.deepEqual(reads.sort(), [
 				['computed', true, 8, 26, '() => count.value * 2', null],
 				['each', true, 27, 22, 'items.value.slice(0, count.value)', null],
-				['if', true, 26, 19, 'visible.value && count.value > 0', null],
+				['if', true, 26, 14, 'visible.value && count.value > 0', null],
 				['prop', true, 28, 39, 'String(count.value)', 'label'],
 			])
 			assert.equal(root.querySelectorAll('li').length, 2)

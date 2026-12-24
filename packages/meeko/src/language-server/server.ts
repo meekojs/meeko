@@ -34,7 +34,7 @@ import { codeLenses } from './lenses'
 import { documentLinks, inlayHints, linkRouteCompletion, workspaceSymbols } from './nav'
 import { organizeImportsActions, organizeImportsKinds } from './organize-imports'
 import { MeekoProject, MeekoWorkspace, pathKey, staticClassProviders } from './project'
-import { cleanupActions, createComponentActions, doubleBraceActions, listItemActions, nativeFormActions, propsReadActions } from './quick-fixes'
+import { cleanupActions, conditionalAliasActions, createComponentActions, doubleBraceActions, listItemActions, nativeFormActions, propsReadActions } from './quick-fixes'
 import { reactivityDependencies, ReactivityDependenciesRequest } from './reactivity-graph'
 import { registerRename, willRenameFilters } from './rename-requests'
 import { teleportCompletion, teleportHover } from './teleport'
@@ -907,7 +907,7 @@ export function startLanguageServer(connection: Connection): void {
 			}
 			const tags = componentNameCompletion(project, document, filename, position)
 			if (tags) return tags
-			// `each:`, `if:when`, `bind:`… in a tag, also a component tag; the tag may not parse yet.
+			// `each:`, `if`, `bind:`… in a tag, also a component tag; the tag may not parse yet.
 			const shadowed = shadowedTagsOf(project, document.getText())
 			// `<MeekoTeleport>`: its attributes and the targets of to="…".
 			const teleport = teleportCompletion(document, position, shadowed, project.root)
@@ -1081,7 +1081,7 @@ export function startLanguageServer(connection: Connection): void {
 		])
 		// A list without `each:as` and `{{ expr }}` do not compile: their fixes work on the text.
 		const document = documents.get(textDocument.uri)
-		const actions = [...(compiled ?? []), ...(document ? [...listItemActions(document, request.diagnostics), ...doubleBraceActions(document, request.diagnostics), ...cleanupActions(document, request.diagnostics), ...nativeFormActions(document, request.diagnostics)] : [])]
+		const actions = [...(compiled ?? []), ...(document ? [...listItemActions(document, request.diagnostics), ...doubleBraceActions(document, request.diagnostics), ...cleanupActions(document, request.diagnostics), ...conditionalAliasActions(document, request.diagnostics), ...nativeFormActions(document, request.diagnostics)] : [])]
 		const only = request.only
 		return only?.length ? actions.filter((action) => action.kind !== undefined && only.some((kind) => action.kind === kind || action.kind!.startsWith(`${kind}.`))) : actions
 	})

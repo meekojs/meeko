@@ -40,7 +40,7 @@ test('MEEK156 rejects a component tag whose name the script imports only as a ty
 		assert.equal((error as MeekoCompileError).diagnostic?.code, 'MEEK156')
 	}
 	// Also inside a branch, a list or a snippet.
-	assert.equal(diagnostic(page("import type { Badge } from './types'", '<template if:when="true"><Badge /></template>'))?.code, 'MEEK156')
+	assert.equal(diagnostic(page("import type { Badge } from './types'", '<template if="true"><Badge /></template>'))?.code, 'MEEK156')
 })
 
 test('a type that does not name a tag, a renamed type and a value import of the component compile as before', () => {

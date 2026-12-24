@@ -212,7 +212,7 @@ export function focusZone(element: Element | null | undefined): void {
  * const boundary = provideBoundary();
  * </script>
  * <template>
- * 	<p if:when="boundary.loading.value" role="status">Cargando…</p>
+ * 	<p if="boundary.loading.value" role="status">Cargando…</p>
  * 	<div bind:hidden="boundary.covered.value"><render snippet="snippets.default" args="boundary.ready.value" /></div>
  * </template>
  * ```

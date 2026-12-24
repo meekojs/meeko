@@ -37,11 +37,11 @@
 			data-pagefind-ignore
 		>
 			<UIBadge color="primary">{props.page.kindLabel}</UIBadge>
-			<UIBadge if:when="props.page.since">{t('docs.reference.since', { version: props.page.since ?? '' })}</UIBadge>
-			<UIBadge if:when="props.page.autoImport">{t('docs.reference.noImport')}</UIBadge>
-			<code if:when="props.page.specifier">{props.page.specifier}</code>
+			<UIBadge if="props.page.since">{t('docs.reference.since', { version: props.page.since ?? '' })}</UIBadge>
+			<UIBadge if="props.page.autoImport">{t('docs.reference.noImport')}</UIBadge>
+			<code if="props.page.specifier">{props.page.specifier}</code>
 			<UILink
-				if:when="props.page.sourceUrl"
+				if="props.page.sourceUrl"
 				variant="ghost"
 				color="neutral"
 				size="sm"
@@ -59,11 +59,11 @@
 			</UILink>
 		</div>
 		<p
-			if:when="props.page.autoImport"
+			if="props.page.autoImport"
 			html="props.page.autoImport"
 		/>
 		<div
-			if:when="props.page.importCode"
+			if="props.page.importCode"
 			html="props.page.importCode"
 		/>
 		<div

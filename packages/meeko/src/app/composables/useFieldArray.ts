@@ -50,10 +50,10 @@ import { fieldArrayOf } from './useForm'
  * </script>
  * <template>
  *   <form on:submit="form.submit" novalidate>
- *     <p if:when="items.error.value">{items.error.value}</p>
+ *     <p if="items.error.value">{items.error.value}</p>
  *     <fieldset each:of="items.rows.value" each:as="row" each:key="row.key">
  *       <input model="row.field('name').value" bind="row.field('name').attrs.value">
- *       <p if:when="row.field('name').error.value">{row.field('name').error.value}</p>
+ *       <p if="row.field('name').error.value">{row.field('name').error.value}</p>
  *       <button type="button" on:click="row.remove">Quitar</button>
  *     </fieldset>
  *     <button type="button" on:click="() => items.push({ name: '' })">Añadir</button>

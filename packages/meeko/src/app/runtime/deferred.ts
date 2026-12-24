@@ -23,7 +23,7 @@ export type DeferredStatus = 'pending' | 'resolved' | 'rejected'
  *
  * @example
  * ```html
- * <p if:when="props.data.comments.status === 'rejected'">
+ * <p if="props.data.comments.status === 'rejected'">
  *   No se pudieron cargar ({props.data.comments.error?.code}).
  * </p>
  * ```
@@ -73,8 +73,8 @@ export type DeferredFactory<T> = (signal: AbortSignal) => PromiseLike<T> | T
  *
  * @example
  * ```html
- * <p if:when="props.data.comments.status === 'pending'">Cargando comentarios…</p>
- * <ul if:when="props.data.comments.status === 'resolved'">
+ * <p if="props.data.comments.status === 'pending'">Cargando comentarios…</p>
+ * <ul if="props.data.comments.status === 'resolved'">
  *   <li each:of="props.data.comments.value ?? []" each:as="comment">{comment.text}</li>
  * </ul>
  * ```

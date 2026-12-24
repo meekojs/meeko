@@ -75,7 +75,7 @@
 					on:submit="(value) => (basicSent.value = pretty(value))"
 				/>
 				<div
-					if:when="basicSent.value"
+					if="basicSent.value"
 					class="grid gap-1"
 				>
 					<p class="m-0 text-sm font-medium">{t('questionnaire.demo.sent')}</p>
@@ -108,7 +108,7 @@
 					on:submit="(value) => (reviewedSent.value = pretty(value))"
 				/>
 				<div
-					if:when="reviewedSent.value"
+					if="reviewedSent.value"
 					class="grid gap-1"
 				>
 					<p class="m-0 text-sm font-medium">{t('questionnaire.demo.sent')}</p>

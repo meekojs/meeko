@@ -41,7 +41,8 @@ describe('the tools of the MCP server', { skip: url ? false : 'DATABASE_URL is n
 	}
 
 	before(async () => {
-		vite = await createServer({ root: site, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] }, ssr: { external: ['@meekojs/meeko', '@meekojs/meeko/server'] } })
+		// Vite would otherwise read `tsconfig.json`, whose references only exist after `meeko check` or a build.
+		vite = await createServer({ root: site, tsconfig: '../../packages/docs-content/tsconfig.json', configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] }, ssr: { external: ['@meekojs/meeko', '@meekojs/meeko/server'] } })
 		const load = moduleLoader(vite)
 		content = await load('meeko-docs-content/db')
 		admin = content.createDatabase({ connectionString: url })
