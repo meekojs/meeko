@@ -13,6 +13,8 @@ export interface ComponentMember {
 	readonly optional: boolean
 	/** JSDoc of the member as Markdown, if it has one. */
 	readonly documentation?: string
+	/** Snippets: los nombres de sus parámetros, los de la tupla (`[item: Item]`) o `arg1`, `arg2`… si no los tiene. */
+	readonly parameters?: readonly string[]
 	/** Props: cómo la pasa la etiqueta, según su tipo (véase {@link PropAttribute}). */
 	readonly attribute?: PropAttribute
 	/** Props: los valores de texto de una unión literal (`"primary" | "secondary"`), que admite `variant="…"`. */
@@ -152,6 +154,16 @@ export function htmlAttribute(symbol: ts.Symbol): boolean {
 	return !declarations.length || declarations.every((declaration) => /[\\/](?:dynamic-tag|html-attribute-values|html-data[\\/][^\\/]+)\.(?:d\.)?ts$/.test(declaration.getSourceFile().fileName))
 }
 
+/** The names of the elements of a tuple type, or `arg1`, `arg2`… for the ones without one. */
+function tupleLabels(checker: ts.TypeChecker, type: ts.Type): string[] {
+	if (!checker.isTupleType(type)) return []
+	const reference = type as ts.TupleTypeReference
+	return checker.getTypeArguments(reference).map((_, index) => {
+		const label = reference.target.labeledElementDeclarations?.[index]?.name
+		return label && ts.isIdentifier(label) ? label.text : `arg${index + 1}`
+	})
+}
+
 function summarize(checker: ts.TypeChecker, channel: ChannelTypes, typeParameters: readonly string[] | undefined, declared: boolean): ComponentSummary {
 	const members = (name: Parameters<ChannelTypes>[0], value?: (type: ts.Type, at: ts.Node) => ts.Type): ComponentMember[] | undefined => {
 		const found = channel(name)
@@ -164,6 +176,7 @@ function summarize(checker: ts.TypeChecker, channel: ChannelTypes, typeParameter
 			else if (declared && name === 'props') type = declaredType(checker, symbol, type) ?? type
 			const documentation = memberDocumentation(checker, symbol)
 			const member = { name: symbol.name, type: short(checker.typeToString(type, found.at, typeFormat)), optional, ...(documentation ? { documentation } : {}) }
+			if (name === 'snippets') return { ...member, parameters: tupleLabels(checker, type) }
 			if (name !== 'props') return member
 			const { attribute, values } = propAttribute(checker, type)
 			return { ...member, attribute, ...(values.length ? { values } : {}), ...(htmlAttribute(symbol) ? { inherited: true as const } : {}) }

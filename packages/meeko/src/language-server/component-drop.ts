@@ -14,6 +14,7 @@ import { componentSummary } from './components'
 import { componentMemberCompletion, importEdit, importStatement } from './features'
 import { camelPath, freeName, tag as tagLines } from './generate-fields'
 import { componentFiles } from './model'
+import { indentUnit } from './native-forms'
 import { pathKey } from './project'
 import { sectionAt, tagAt, templateExpressionRanges } from './regions'
 
@@ -57,35 +58,46 @@ function tagSnippet(name: string, summary: ComponentSummary): string {
 	for (const model of summary.models) if (!model.optional) attributes.push(withField(forms.get(model.name === 'default' ? 'model' : `model:${model.name}`)!))
 	const required = summary.snippets.filter((snippet) => snippet.name !== 'default' && !snippet.optional)
 	const content = required.map((snippet) => {
-		// `[item: Item, index: number]`: the names of its parameters.
-		const params = [...snippet.type.matchAll(/[[,]\s*([\p{ID_Start}$_][\p{ID_Continue}$]*)\??:/gu)].map((match) => match[1]!.replaceAll('$', '\\$'))
+		const params = (snippet.parameters ?? []).map((parameter) => parameter.replaceAll('$', '\\$'))
 		return `<snippet name="${snippet.name}"${params.length ? ` params="${params.join(', ')}"` : ''}>$${++field}</snippet>`
 	})
 	if (summary.snippets.some((snippet) => snippet.name === 'default')) content.push('$0')
 	return tagLines(name.replaceAll('$', '\\$'), attributes, content.length === 1 && content[0] === '$0' ? '$0' : content, !content.length).join('\n')
 }
 
+/** What an empty line lacks to be indented like the content of the tag around it, as the next line shows. */
+function missingIndent(source: string, offset: number): string {
+	const written = source.slice(source.lastIndexOf('\n', offset - 1) + 1, offset)
+	const next = /^[ \t]*\r?\n(?:[ \t]*\r?\n)*([ \t]*)(<\/)?/.exec(source.slice(offset))
+	if (!next || written.trim()) return ''
+	const indent = next[1]! + (next[2] ? indentUnit(source, next[1]!) : '')
+	return indent.startsWith(written) ? indent.slice(written.length) : ''
+}
+
 /** Etiqueta, con sus props obligatorias como campos, y su import para {@link ComponentDropRequest}. */
 export function componentDrop(context: FeatureContext, position: Position, file: string): ComponentDropResult | undefined {
 	const { component, document, project } = context
 	const source = document.getText()
-	if (pathKey(file) === pathKey(component.filename) || isShellFile(file, project.sourceRoots()) || !acceptsTag(source, document.offsetAt(position))) return undefined
+	const offset = document.offsetAt(position)
+	if (pathKey(file) === pathKey(component.filename) || isShellFile(file, project.sourceRoots()) || !acceptsTag(source, offset)) return undefined
 	const dropped = project.component(file)
 	const program = project.service.getProgram()
 	const summary = dropped && program && componentSummary(program, dropped)
 	if (!summary) return undefined
 
+	const indent = missingIndent(source, offset)
+	const snippet = (name: string): string => tagSnippet(name, summary).replace(/^/gm, indent)
 	const script = component.implicitScript ? '' : source.slice(component.spans[0]!.sourceStart, component.spans[0]!.sourceEnd)
 	const declared = scriptValueNames(script)
 	const parsed = ts.createSourceFile('script.ts', script, ts.ScriptTarget.Latest, true)
 	const isFile = ([, target]: readonly [string, string]): boolean => pathKey(target) === pathKey(file)
 	const imported = [...componentFiles(parsed, component.filename, [])].find(isFile)
 	const available = imported ?? [...componentFiles(parsed, component.filename, project.autoImports())].find((entry) => isFile(entry) && !declared.has(entry[0]))
-	if (available) return { insertText: tagSnippet(available[0], summary), additionalTextEdits: [] }
+	if (available) return { insertText: snippet(available[0]), additionalTextEdits: [] }
 
 	const words = camelPath(basename(file, '.meeko')).replace(/^[^\p{ID_Start}]+/u, '')
 	const base = words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Component'
 	const registered = new Set(project.autoImports().map((entry) => entry.name))
 	const name = freeName(base, (candidate) => registered.has(candidate) || builtinTag(candidate) !== undefined || new RegExp(`\\b${candidate}\\b`).test(script))
-	return { insertText: tagSnippet(name, summary), additionalTextEdits: [importEdit(context, importStatement(context, { component: true, file, imported: '*', name, typeOnly: false }))] }
+	return { insertText: snippet(name), additionalTextEdits: [importEdit(context, importStatement(context, { component: true, file, imported: '*', name, typeOnly: false }))] }
 }
