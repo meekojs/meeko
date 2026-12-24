@@ -451,3 +451,12 @@ export function createPacer(gapMs: number, { now = Date.now, sleep = (ms) => new
 		last = now()
 	}
 }
+
+/**
+ * Message when a read of the Project board stopped before its end (`read` items of `total`), or `null` when it
+ * got everything. `release` must not decide from a partial board: it would skip the newest issues (#826).
+ */
+export function boardTruncation(read: number, total: number | undefined): string | null {
+	if (typeof total !== 'number' || read >= total) return null
+	return `El tablero tiene ${total} elementos y sólo se leyeron ${read}: los más nuevos quedan fuera. Sube el límite de lectura (MAX_ITEMS en project.ts).`
+}

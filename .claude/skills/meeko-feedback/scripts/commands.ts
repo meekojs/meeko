@@ -322,7 +322,7 @@ export async function fixedIn({ positionals }: CommandInput): Promise<CommandRes
 export async function board({ flags }: CommandInput): Promise<CommandResult> {
 	const limit = Number(flags.limit ?? 50)
 	if (flags.status && !STATUSES.includes(flags.status)) throw usageError(`--status debe ser uno de: ${STATUSES.join(', ')}`)
-	const items = (await listItems(flags.status ? 500 : limit)).filter((i) => !flags.status || fieldValue(i, FIELD.status) === flags.status).slice(0, limit)
+	const items = (await listItems(flags.status ? undefined : limit)).filter((i) => !flags.status || fieldValue(i, FIELD.status) === flags.status).slice(0, limit)
 	const rows = items.map((i) => ({ status: fieldValue(i, FIELD.status) ?? '-', number: i.content?.number ?? null, title: i.content?.title ?? i.title, priority: fieldValue(i, FIELD.priority) ?? '-', url: i.content?.url ?? null }))
 	return { data: { items: rows }, text: rows.length ? rows.map((r) => `[${r.status}] #${r.number ?? '-'} ${r.title} (${r.priority})`).join('\n') : 'Tablero vacío.' }
 }
