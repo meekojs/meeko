@@ -254,6 +254,67 @@ test('a Socket session refused by the hub closes with 4401/4403 and never delive
 	assert.equal(handled, 0)
 })
 
+for (const [name, text, messages] of [
+	['large', 'x'.repeat(900), 1000],
+	['small', '', 4000],
+] as const) {
+	test(`an open connection that sends ${name} messages faster than they are handled is closed once, and what waited is dropped`, async () => {
+		let handled = 0
+		let busy: Promise<void> | undefined
+		const closes: Array<number | undefined> = []
+		const closedWith: Array<number | undefined> = []
+		const reported: unknown[] = []
+		const hub = createSocketHub({
+			channels: {
+				chat: defineSocketChannel({
+					clientToServer: { message: messageSchema },
+					serverToClient: { message: messageSchema },
+					auth: 'public',
+					handlers: {
+						message: async () => {
+							handled++
+							await busy
+						},
+					},
+					onClose: ({ code }) => void closedWith.push(code),
+				}),
+			},
+			sessions: new SessionManager({ store: new MemorySessionStore(), secure: false }),
+			services: {},
+		})
+		const request = new Request('https://example.test/_meeko/socket/chat', { headers: { origin: 'https://example.test' } })
+		const sent: unknown[] = []
+		const peer = { send: (message: unknown) => void sent.push(message), close: (code?: number) => void closes.push(code) }
+		const session = openSocketSession({ hub, name: 'chat', request, roomId: 'room', maxPendingBytes: 1024, peer, onError: (error) => void reported.push(error) })
+		assert.equal(await session.ready, true)
+		const message = JSON.stringify({ event: 'message', payload: { text } })
+		// What the handlers keep up with never counts against the connection.
+		const burst = messages / 2
+		for (let round = 0; round < 3; round++) {
+			for (let index = 0; index < burst; index++) session.receive(message)
+			await session.settled()
+		}
+		assert.deepEqual([handled, closes], [burst * 3, []])
+
+		handled = 0
+		let release!: () => void
+		busy = new Promise<void>((resolve) => (release = resolve))
+		for (let index = 0; index < messages; index++) session.receive(message)
+		assert.deepEqual([closes, closedWith], [[1013], [1013]], 'the hub closes it, without waiting for the transport')
+		assert.deepEqual(
+			reported.map((error) => (error as { code?: string }).code),
+			['SOCKET_BACKLOG_EXCEEDED'],
+		)
+		await hub.broadcast('chat', 'room', 'message', { text: 'later' })
+		assert.deepEqual(sent, [])
+		release()
+		await session.settled()
+		session.closed()
+		assert.ok(handled <= 1, 'the waiting messages are not handled')
+		assert.deepEqual([closes, closedWith, reported.length], [[1013], [1013], 1])
+	})
+}
+
 test('onOpen and onClose run once per connection, with a distinct connectionId, and close on every path', async () => {
 	const sessions = new SessionManager({ store: new MemorySessionStore(), secure: false })
 	const log: string[] = []

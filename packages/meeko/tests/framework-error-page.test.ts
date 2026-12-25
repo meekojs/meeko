@@ -21,7 +21,7 @@ import { clientRoutesSource, discoverAppManifest } from '../src/framework/app-ma
 import { discoverErrorPage, discoverRoutes } from '../src/framework/routes-discovery.ts'
 import { ApiError } from '../src/server/errors.ts'
 import { createServerApp, renderNotFound } from '../src/server/runtime/app.ts'
-import { createFrameworkHandler } from '../src/server/runtime/framework-render.ts'
+import { createFrameworkHandler, createPageHandler } from '../src/server/runtime/framework-render.ts'
 import { createRequestContext } from '../src/server/runtime/request-context.ts'
 import { MemorySessionStore, SessionManager } from '../src/server/runtime/sessions.ts'
 import { invalidate } from '../src/shared/invalidation.ts'
@@ -498,6 +498,73 @@ test('a layout that fails leaves the error page alone, reported once and not ren
 	assert.deepEqual(reported.map(String), ['Error: layout failed'])
 })
 
+/** A page whose guard asks for a public response and then refuses, unless the URL says otherwise. */
+function guardedPage(options: { layout?: ClientComponent } = {}) {
+	const reported: unknown[] = []
+	const modules: Record<string, ClientComponent> = {
+		'zone.meeko': options.layout ?? layout('zone'),
+		'page.meeko': page(() => '<p>page</p>'),
+		'error.meeko': page((props) => `<p id="error">${String(props.status)}</p>`),
+	}
+	const server = createPageHandler({
+		routes: createRouteManifest([{ id: '/page', file: 'page.meeko', layouts: ['zone.meeko'], sidecar: 'page', serverMiddleware: ['guard.server.ts'] }]),
+		errorPage: { file: 'error.meeko', layouts: [] },
+		loadPage: async (file) => modules[file]!,
+		loadRoute: async () => ({ headers: { frameAncestors: 'none' }, cache: { maxAge: 60 } }) as PageRoute,
+		loadServerMiddleware: async () =>
+			(({ url, responseHeaders }: { url: URL; responseHeaders: { set(name: string, value: string): void } }) => {
+				responseHeaders.set('cache-control', 'public, max-age=600')
+				responseHeaders.set('cdn-cache-control', 'public, max-age=600')
+				responseHeaders.set('expires', 'Fri, 01 Jan 2100 00:00:00 GMT')
+				responseHeaders.set('vary', 'Accept-Language')
+				if (url.searchParams.has('login')) return new Response(null, { status: 302, headers: { location: '/login' } })
+				if (url.searchParams.has('refuse')) throw new ApiError('FORBIDDEN', 403)
+			}) as never,
+		createContext: async (request) => createRequestContext(request, {}, await new SessionManager({ store: new MemorySessionStore(), secure: false }).load(request)),
+		contentSecurityPolicy: { 'default-src': ["'self'"], 'frame-ancestors': ["'self'"] },
+		clientEntry: '/client.js',
+		onError: (error) => reported.push(error),
+	})
+	const get = (path: string, accept = 'text/html') => server(new Request(`https://example.test${path}`, { headers: { accept } }))
+	return { get, reported }
+}
+
+for (const accept of ['text/html', 'application/meeko+json']) {
+	test(`an error or a redirect is never cached as the public page the request asked for (${accept})`, async () => {
+		const { get } = guardedPage()
+		const caching = async (path: string) => {
+			const { status, headers } = await get(path, accept)
+			return [status, headers.get('cache-control'), headers.get('cdn-cache-control'), headers.get('expires')]
+		}
+		assert.deepEqual(await caching('/page'), [200, 'public, max-age=600', 'public, max-age=600', 'Fri, 01 Jan 2100 00:00:00 GMT'])
+		assert.deepEqual(await caching('/page?refuse'), [403, 'no-store', null, null])
+		assert.deepEqual(await caching('/page?login'), [302, 'no-store', null, null])
+	})
+}
+
+test('a Vary of the request joins the one of the page, which tells a document from its payload', async () => {
+	const { get } = guardedPage()
+	const vary = (await get('/page')).headers.get('vary') ?? ''
+	assert.deepEqual(vary.split(', ').sort(), ['Accept', 'Accept-Language', 'Cookie'])
+})
+
+test('the error page of a request that a guard refuses keeps the framing of its route', async () => {
+	const { get } = guardedPage()
+	const refused = await get('/page?refuse')
+	assert.match(refused.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/)
+	assert.equal(refused.headers.get('x-frame-options'), 'DENY')
+})
+
+test('a layout that also refuses the visitor of an error page is not reported', async () => {
+	const { get, reported } = guardedPage({
+		layout: page(() => {
+			throw new ClientError('UNAUTHORIZED', 401)
+		}),
+	})
+	assert.equal((await get('/page?refuse')).status, 403)
+	assert.deepEqual(reported, [])
+})
+
 test('an error page that fails is reported once and leaves the plain text', async () => {
 	const { modules, reported, server } = privateZone()
 	modules['error.meeko'] = page(() => {
@@ -507,6 +574,13 @@ test('an error page that fails is reported once and leaves the plain text', asyn
 	assert.equal(response.status, 500)
 	assert.equal(await response.text(), 'Internal Server Error')
 	assert.deepEqual(reported.map(String), ['Error: private failure', 'Error: error page failed'])
+
+	reported.length = 0
+	modules['error.meeko'] = page(() => {
+		throw new ClientError('NOT_FOUND', 404)
+	})
+	assert.equal(await (await server(new Request('https://example.test/guarded'))).text(), 'FORBIDDEN')
+	assert.equal(reported.length, 1, 'also when it fails with a 4xx')
 })
 
 test('without a session that could be read, the error page does not show the layouts as signed out', async () => {

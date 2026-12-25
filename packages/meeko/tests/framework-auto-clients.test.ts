@@ -510,7 +510,7 @@ test('in-process automatic clients share the request scope of the page and get t
 	assert.equal(seen[0]!.context.signal.aborted, true)
 	assert.equal(seen[1]!.context.signal.aborted, false)
 	const headers = new Headers()
-	applyResponseState(headers, context)
+	applyResponseState(headers, 200, context)
 	assert.match(headers.get('set-cookie') ?? '', /^theme=dark/)
 	assert.equal(headers.get('x-from-api'), '1')
 })

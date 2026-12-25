@@ -185,7 +185,8 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 							await reader.cancel()
 							return
 						}
-						outgoing.write(chunk.value)
+						// A client that reads slowly sets the pace: the next chunk waits until this one leaves the process.
+						if (!outgoing.write(chunk.value) && !aborted && !outgoing.destroyed) await drained(outgoing)
 					}
 				} finally {
 					onAbort = undefined
@@ -226,6 +227,19 @@ export function toNodeListener(handler: (request: Request) => Promise<Response> 
 			}
 		})
 	}
+}
+
+/** Resolves when `outgoing` accepts more data, or when it closes. */
+function drained(outgoing: ServerResponse): Promise<void> {
+	return new Promise((resolve) => {
+		const done = (): void => {
+			outgoing.off('drain', done)
+			outgoing.off('close', done)
+			resolve()
+		}
+		outgoing.once('drain', done)
+		outgoing.once('close', done)
+	})
 }
 
 /**

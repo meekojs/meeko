@@ -720,6 +720,12 @@ function documentStyleTags(styles: readonly string[], nonceAttribute: string): s
 		.join('')
 }
 
+/** The error a page answers with. A 4xx `ClientError` of a query keeps its status, as the browser does when it navigates. */
+function pageError(error: unknown): ApiError {
+	if (error instanceof PageInputError) return new ApiError(error.code, 400)
+	return isClientError(error) && error.status >= 400 && error.status < 500 ? new ApiError(error.code, error.status) : normalizeServerError(error)
+}
+
 /** What an error page says of its failure. */
 interface ErrorPageFailure {
 	readonly status: number
@@ -1362,11 +1368,12 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			headers.set('x-request-id', requestContext?.requestId ?? fallbackRequestId)
 			if (requestContext) {
 				// The cookies and headers the request wrote join those of the response, which keeps its own.
-				applyResponseState(headers, requestContext)
+				applyResponseState(headers, response.status, requestContext)
 				const session = sessionOf(requestContext)
 				headers.set('x-meeko-csrf-token', session.current?.csrfToken ?? '')
 				if (session.cookieHeader) headers.append('set-cookie', session.cookieHeader)
 			}
+			if (response.status >= 400 && !headers.has('cache-control')) headers.set('cache-control', 'no-store')
 			return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
 		}
 		/** The props of an error page. The `404.html` of a static build answers any request, so it names none. */
@@ -1555,7 +1562,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					return finish(new Response(null, { status: 304, headers: cacheHeaders }), true)
 				}
 				const memory = caching && etag && cache.memory && renderMode !== 'stream' ? memoryOf(match.route.id, cache.memory) : undefined
-				const slot = `${payloadRequest ? 'payload' : 'document'}\n${url.pathname}${memorySearch(sidecar, url, validated.search)}\n${variant}`
+				const slot = `${payloadRequest ? 'payload' : 'document'}\n${url.origin}${url.pathname}${memorySearch(sidecar, url, validated.search)}\n${variant}`
 				const stored = memory && etag ? (memory.get(slot, etag) ?? (await sharedPage(memory, match.route.id, slot, etag))) : undefined
 				if (stored) {
 					const headers = new Headers(stored.headers as [string, string][])
@@ -1912,8 +1919,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					}
 				} else error = earlyResponseError(error)
 			}
-			// A 4xx `ClientError` of a query keeps its status, as the browser does when it navigates.
-			const known = error instanceof PageInputError ? new ApiError(error.code, 400) : isClientError(error) && error.status >= 400 && error.status < 500 ? new ApiError(error.code, error.status) : normalizeServerError(error)
+			const known = pageError(error)
 			const requestId = requestContext?.requestId ?? fallbackRequestId
 			const report = (failure: unknown): void => {
 				observe(failure, requestId)
@@ -1924,6 +1930,14 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			}
 			const errorFile = errorRoute
 			if (errorFile) {
+				// A middleware refuses before the route options load: its error page keeps their framing and policy.
+				if (security === globalSecurity && matched?.route.sidecar && options.loadRoute) {
+					try {
+						security = pageSecurityOf((await options.loadRoute(matched.route.sidecar)) as PageRoute, matched.route.id)
+					} catch {
+						// Options that do not load are the failure this page shows, or are reported when the page runs.
+					}
+				}
 				const failure: ErrorPageFailure = { status: known.status, message: known.status >= 500 ? 'Internal Server Error' : known.code }
 				/** The error page alone: no layouts, payload nor client entry, so it depends on nothing that may have failed. */
 				const renderBare = async (): Promise<Response> => {
@@ -1999,8 +2013,10 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						// One report per failure: not again the one this error page shows (a plugin's, or the user's
 						// data) nor the one of an error page that fails with its layouts and alone.
 						const message = (attemptError as Error | undefined)?.message
-						if (attemptError !== error && message !== previous) report(attemptError)
-						previous = message
+						// A layout that also refuses the visitor, as the page did, is not a failure.
+						const refusal = attempt !== renderBare && pageError(attemptError).status < 500
+						if (attemptError !== error && message !== previous && !refusal) report(attemptError)
+						if (!refusal) previous = message
 						// The error route failed; keep private errors out of the response.
 					}
 				}

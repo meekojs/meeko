@@ -61,7 +61,7 @@ async function until(condition: () => boolean, message: () => string): Promise<v
 }
 
 /** Starts `meeko dev` on a new project; the test removes both. */
-async function startDev(context: Context, env: (hmrPort: number) => Promise<Record<string, string>>): Promise<{ root: string; port: number; hmrPort: number; output(): string }> {
+async function startDev(context: Context, env: (hmrPort: number) => Promise<Record<string, string>>): Promise<{ root: string; port: number; hmrPort: number; running: ChildProcess; output(): string }> {
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'dev-hmr-origin', () => stopChild(child))
 	await initFrameworkProject(root)
@@ -88,7 +88,7 @@ async function startDev(context: Context, env: (hmrPort: number) => Promise<Reco
 		() => `meeko dev did not listen: ${output}`,
 	)
 	assert.equal(running.exitCode, null, output)
-	return { root, port, hmrPort, output: () => output }
+	return { root, port, hmrPort, running, output: () => output }
 }
 
 /** Where the script of Vite's client, as the browser loads it, opens its WebSocket. */
@@ -146,6 +146,19 @@ test('with MEEKO_HMR_ORIGIN the browser reaches HMR through a proxy, also after 
 		() => `Vite did not restart: ${dev.output()}`,
 	)
 	await throughProxy()
+	// Vite leaves open a WebSocket that is not its own, which any page of the browser can ask for.
+	const foreign = connect(dev.hmrPort, '127.0.0.1')
+	foreign.on('error', () => {})
+	context.after(async () => void foreign.destroy())
+	await once(foreign, 'connect')
+	foreign.write(`GET / HTTP/1.1\r\nHost: 127.0.0.1:${dev.hmrPort}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`)
+	// A round trip on the same port: the server has read the upgrade by then.
+	await (await fetch(`http://127.0.0.1:${dev.hmrPort}/`)).text()
+	dev.running.kill('SIGINT')
+	await until(
+		() => dev.running.exitCode !== null || dev.running.signalCode !== null,
+		() => `meeko dev did not stop: ${dev.output()}`,
+	)
 })
 
 test('without MEEKO_HMR_ORIGIN the browser connects to the loopback HMR port', { timeout: 120_000 }, async (context) => {

@@ -136,8 +136,8 @@ export async function startDevelopment(root: string, options: { readonly appType
 	let app: ServerApp | undefined
 	let socketServer: ReturnType<typeof attachNodeWebSocketServer> | undefined
 	/** Server of Vite's HMR WebSocket when `MEEKO_HMR_ORIGIN` names another address for the browser. */
-	let hmrServer: Server | undefined
-	const closeHmrServer = (): Promise<void> => new Promise((done) => (hmrServer ? hmrServer.close(() => done()) : done()))
+	let hmr: ReturnType<typeof listenHmrServer> | undefined
+	const closeHmrServer = async (): Promise<void> => hmr?.close()
 	let bridge: EditorBridge | undefined
 	/** Forwards server `console` calls to the browser; `dev.serverLogs: false` turns it off. */
 	let serverLogs: DevServerLogs | undefined
@@ -178,7 +178,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 		}
 		// `devtools` mounts the in-page panel; only here, never in a build or `meeko start`.
 		const devtools = resolveDevtoolsConfig(config.devtools)
-		if (hmrOrigin) hmrServer = listenHmrServer(hmrPort, (error) => process.stderr.write(`[meeko] El WebSocket de HMR no puede escuchar en ${devHmrHost}:${hmrPort}: ${error.message}\n`))
+		if (hmrOrigin) hmr = listenHmrServer(hmrPort, (error) => process.stderr.write(`[meeko] El WebSocket de HMR no puede escuchar en ${devHmrHost}:${hmrPort}: ${error.message}\n`))
 		vite = await createViteServer(
 			withModules(
 				modules,
@@ -268,7 +268,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 						// Middleware mode opens a separate Vite WebSocket server, on a port derived
 						// from the app port so concurrent projects do not share 24678. It speaks plain `ws`
 						// on loopback: without `protocol`, a page served through an HTTPS proxy asks for `wss`.
-						hmr: hmrOrigin && hmrServer ? { ...hmrOrigin, server: hmrServer } : { protocol: 'ws', host: devHmrHost, port: hmrPort },
+						hmr: hmrOrigin && hmr ? { ...hmrOrigin, server: hmr.server } : { protocol: 'ws', host: devHmrHost, port: hmrPort },
 						// Like Vite's own `server.host` and `server.origin`, the listening host and the public
 						// origin are allowed too. Meeko checks the result first, with its own message (below).
 						allowedHosts: devViteAllowedHosts(allowedHosts, host, publicOrigin),
@@ -406,6 +406,8 @@ export async function startDevelopment(root: string, options: { readonly appType
 		const configFiles = ['ts', 'mts', 'js', 'mjs'].map((extension) => join(root, `meeko.config.${extension}`))
 		/** Whether the configuration or a file of `addWatchFile` changed since the modules last ran. */
 		let modulesStale = false
+		const startedDevOptions = JSON.stringify(config.dev)
+		let seenDevOptions = startedDevOptions
 		/**
 		 * Runs the modules again from the files as they are now, for every reader of this process
 		 * (discovery, autoimports, the app's virtual modules), and writes their declarations to
@@ -413,7 +415,12 @@ export async function startDevelopment(root: string, options: { readonly appType
 		 */
 		const refreshModules = async (): Promise<void> => {
 			refreshMeekoModules(root)
-			const next = (await loadConfiguredModules(root)).modules
+			const reloaded = await loadConfiguredModules(root)
+			const next = reloaded.modules
+			// The hosts, the portless route and the rest of `dev` were read when the servers started.
+			const devOptions = JSON.stringify(reloaded.config.dev)
+			if (devOptions !== seenDevOptions && devOptions !== startedDevOptions) process.stdout.write('[meeko] Reinicia meeko dev para aplicar los cambios de `dev` en meeko.config: hasta entonces sigue la configuración anterior, también en `allowedHosts`\n')
+			seenDevOptions = devOptions
 			const added = next.watchFiles.filter((file) => !modules.watchFiles.includes(file))
 			modules = next
 			if (added.length) devServer.watcher.add(added)

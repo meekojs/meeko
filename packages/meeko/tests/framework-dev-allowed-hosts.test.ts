@@ -123,4 +123,10 @@ test('meeko dev serves the hosts of dev.allowedHosts and MEEKO_ALLOWED_HOSTS and
 	const start = Date.now()
 	while (!/rechazó una petición con Origin "https:\/\/evil\.example"/.test(running.output()) && Date.now() - start < 5_000) await new Promise((done) => setTimeout(done, 25))
 	assert.match(running.output(), /añada "evil\.example" a dev\.allowedHosts en meeko\.config\.ts o a la variable MEEKO_ALLOWED_HOSTS/)
+
+	// The hosts are read at the start: closing one says that it needs a restart.
+	await writeFile(join(root, 'meeko.config.ts'), `import { defineMeekoConfig } from "@meekojs/meeko/framework";\nexport default defineMeekoConfig({ dev: { allowedHosts: [] } });\n`)
+	const edited = Date.now()
+	while (!running.output().includes('Reinicia meeko dev') && Date.now() - edited < 15_000) await new Promise((done) => setTimeout(done, 25))
+	assert.match(running.output(), /Reinicia meeko dev para aplicar los cambios de `dev`/)
 })
