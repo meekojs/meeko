@@ -116,9 +116,9 @@ test('the required CI test check waits for every parallel test job and for the p
 	const workflow = read('.github/workflows/ci.yml')
 	const gate = workflow.split('\n  test:\n')[1]?.split('\n  performance:\n')[0]
 	assert.ok(gate, 'the workflow keeps the required test check')
-	assert.match(gate, /needs: \[changes, core-tests, core-browser, site-browser, checks, test-support, verify, runtimes, postgres-integration, changelog\]/)
+	assert.match(gate, /needs: \[changes, core-tests, core-browser, site-browser, checks, test-support, verify, runtimes, postgres-integration, database-browser, changelog\]/)
 	assert.match(gate, /if: always\(\)/)
-	for (const result of ['changes', 'core-tests', 'core-browser', 'site-browser', 'checks', 'test-support', 'verify', 'runtimes', 'postgres-integration', 'changelog']) {
+	for (const result of ['changes', 'core-tests', 'core-browser', 'site-browser', 'checks', 'test-support', 'verify', 'runtimes', 'postgres-integration', 'database-browser', 'changelog']) {
 		const variable = gate.match(new RegExp(`(\\w+): \\$\\{\\{ needs\\.${result}\\.result \\}\\}`))?.[1]
 		assert.ok(variable, `${result} must contribute to the test result`)
 		if (result !== 'changes') assert.match(gate, new RegExp(`for job in [^;]*\\b${variable}\\b`), `the gate checks ${variable}`)
@@ -183,6 +183,27 @@ test('the PostgreSQL job gives the database to the whole suites that need it', (
 		['meeko-docs-content', 'meeko-dashboard', 'meeko-site'],
 	)
 	assert.doesNotMatch(job, /test:e2e/)
+})
+
+test('the browser suites that need a database get one with published documentation', () => {
+	const job = read('.github/workflows/ci.yml')
+		.split('\n  database-browser:\n')[1]
+		?.split(/\n {2}(?:#|[\w-]+:)/)[0]
+	assert.ok(job, 'the workflow keeps the database-browser job')
+	// Without DATABASE_URL these tests are skipped and the job would pass without testing anything.
+	assert.match(job, /^ {4}env:\n {6}DATABASE_URL: postgresql:\/\/\S+@127\.0\.0\.1:5432\/\w+$/m)
+	assert.match(job, /^ {4}if: needs\.changes\.outputs\.web == 'true' \|\| needs\.changes\.outputs\.sites == 'true'$/m)
+	assert.deepEqual(
+		[...job.matchAll(/bun run --filter (meeko-[\w-]+) test:e2e/g)].map((match) => match[1]),
+		['meeko-site', 'meeko-dashboard'],
+	)
+	assert.ok(job.indexOf('support/seed-site.ts') < job.indexOf('test:e2e'), 'the documentation is published before the suites')
+	// Every suite of apps/i18n that reads DATABASE_URL, which `site-browser` does not define.
+	const suites = readdirSync(new URL('apps/i18n/tests/', repository)).filter((file) => file.endsWith('.e2e.ts') && read(`apps/i18n/tests/${file}`).includes('DATABASE_URL'))
+	assert.deepEqual(
+		[...job.matchAll(/apps\/i18n\/tests\/([\w-]+\.e2e\.ts)/g)].map((match) => match[1]),
+		suites.sort(),
+	)
 })
 
 test('the PostgreSQL job runs for the sites, the documentation and the server of the core', () => {

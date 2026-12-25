@@ -431,7 +431,7 @@ jobs:
   # mientras que `failure` y `cancelled` fallan. `changes` debe terminar en `success`: si falla, el resto
   # queda omitido y sin esta comprobación `test` daría verde sin haber probado nada.
   test:
-    needs: [changes, core-tests, core-browser, site-browser, checks, test-support, verify, runtimes, postgres-integration, changelog]
+    needs: [changes, core-tests, core-browser, site-browser, checks, test-support, verify, runtimes, postgres-integration, database-browser, changelog]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -446,12 +446,13 @@ jobs:
           VERIFY: ${{ needs.verify.result }}
           RUNTIMES: ${{ needs.runtimes.result }}
           POSTGRES: ${{ needs.postgres-integration.result }}
+          DATABASE_BROWSER: ${{ needs.database-browser.result }}
           SITE_BROWSER: ${{ needs.site-browser.result }}
           CHANGELOG: ${{ needs.changelog.result }}
         run: |
           failed=0
           test "$CHANGES" = success || { echo "::error::changes ended as $CHANGES"; failed=1; }
-          for job in CHECKS TEST_SUPPORT CORE CORE_BROWSER SITE_BROWSER VERIFY RUNTIMES POSTGRES CHANGELOG; do
+          for job in CHECKS TEST_SUPPORT CORE CORE_BROWSER SITE_BROWSER VERIFY RUNTIMES POSTGRES DATABASE_BROWSER CHANGELOG; do
             result="${!job}"
             case "$result" in
               success | skipped) ;;
@@ -554,7 +555,7 @@ jobs:
 
   # Las suites de la documentación, el dashboard y la web pública contra un PostgreSQL real. Sin DATABASE_URL sus
   # pruebas de base de datos se omiten (así pasa en `core-tests`, en Windows); aquí, si la base no responde, fallan.
-  # La contraseña es la del contenedor efímero del job, no un secreto. Los E2E de navegador no van aquí.
+  # La contraseña es la del contenedor efímero del job, no un secreto. Los E2E de navegador van en `database-browser`.
   postgres-integration:
     name: Integración con PostgreSQL
     needs: changes
@@ -611,6 +612,74 @@ jobs:
         with:
           name: meeko-postgres-logs
           path: .meeko/ci-logs/postgres-*.log
+          if-no-files-found: ignore
+
+  # Los E2E de navegador que leen o escriben en la base: la web pública, el dashboard y dos de i18n (los demás de i18n
+  # van en `site-browser`). La web pública sirve la documentación publicada, así que antes se siembra una de ejemplo
+  # en la base vacía. Es un job aparte porque sumado a `postgres-integration` pasaría a ser el más largo.
+  database-browser:
+    name: Webs con PostgreSQL en el navegador
+    needs: changes
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.sites == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: postgresql://meeko:meeko@127.0.0.1:5432/meeko_test
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: meeko
+          POSTGRES_PASSWORD: meeko
+          POSTGRES_DB: meeko_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U meeko -d meeko_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          build: 'true'
+      - name: Install Chromium
+        run: |
+          node packages/meeko/node_modules/playwright-core/cli.js install --with-deps chromium
+          echo "MEEKO_CHROME_PATH=$(node -p "require('./packages/meeko/node_modules/playwright-core').chromium.executablePath()")" >> "$GITHUB_ENV"
+      # The brand assets are generated, not committed; the script of the dashboard generates its own.
+      - name: Publish fixture documentation and generate the assets
+        id: seed
+        run: |
+          bun packages/docs-content/tests/support/seed-site.ts
+          bun run --filter meeko-site assets
+          cd apps/i18n && bun ../../packages/docs/scripts/assets.ts
+      - name: Public documentation site E2E
+        run: |
+          mkdir -p .meeko/ci-logs
+          set -o pipefail
+          bun run --filter meeko-site test:e2e 2>&1 | tee .meeko/ci-logs/browser-site.log
+      - name: Documentation dashboard E2E
+        if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
+        run: |
+          mkdir -p .meeko/ci-logs
+          set -o pipefail
+          bun run --filter meeko-dashboard test:e2e 2>&1 | tee .meeko/ci-logs/browser-dashboard.log
+      - name: i18n site E2E with a database
+        if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
+        run: |
+          mkdir -p .meeko/ci-logs
+          set -o pipefail
+          node --test --test-concurrency=1 apps/i18n/tests/metrics.e2e.ts apps/i18n/tests/moderation.e2e.ts 2>&1 | tee .meeko/ci-logs/browser-i18n.log
+      - name: Diagnostic logs on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: meeko-database-browser-logs
+          path: .meeko/ci-logs/browser-*.log
           if-no-files-found: ignore
 
   # Bun, Deno y workerd en un solo job: cada uno tarda 40–60 s, casi todo preparación, y como jobs separados
