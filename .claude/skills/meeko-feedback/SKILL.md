@@ -70,7 +70,7 @@ Para una funcionalidad o mejora: `## Qué falta`, `## Por qué`, `## Comportamie
 | En qué versión está corregida y si está en npm | `mf fixed-in <n>`             |
 | Qué hay en el tablero                          | `mf board [--status "Ready"]` |
 
-`fixed-in` distingue implementada (PR abierta), fusionada, publicada (etiqueta que contiene la fusión) y disponible (esa versión está en npm). Sólo «disponible» permite actualizar el proyecto y quitar el apaño local.
+`fixed-in` distingue implementada (PR abierta), fusionada, publicada (etiqueta que contiene la fusión) y disponible (esa versión está en npm). El campo Component elige el repositorio, sus etiquetas y el paquete de npm: `ui`, `icon`, `i18n` y `ai` usan el suyo; el resto, el núcleo. Sólo «disponible» permite actualizar el proyecto y quitar el apaño local.
 
 ## Dentro del repo de Meeko
 
@@ -81,7 +81,7 @@ Manda su `AGENTS.md`. Para una tarea del backlog:
 3. Rama `tipo/<n>-descripcion`, `Refs #<n>` en los commits, `Closes #<n>` en la PR, prueba de regresión si es un error.
 4. `mf set-status <n> "In Review"` con la PR abierta y las pruebas en verde. «Done» lo pone el tablero al fusionar.
 5. `mf unclaim <n>` si la dejas sin terminar.
-6. Tras publicar una versión en npm: `mf release <versión>` (`--dry-run` primero). Es lo único que pone «Released».
+6. Tras publicar una versión en npm: `mf release <versión>` para el núcleo o `mf release @meekojs/ui <versión>` para un paquete con repositorio propio (`--dry-run` primero). Es lo único que pone «Released».
 
 `mf project-setup` crea o repara el tablero, sus estados y sus campos. Las vistas y los flujos integrados se configuran a mano: `docs/issues-and-project.md` del repo.
 

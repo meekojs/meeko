@@ -14,7 +14,7 @@ Los agentes usan el skill `meeko-feedback`, que vive en `.claude/skills/meeko-fe
 4. **Incidencia**: `mf report` la crea con sus etiquetas y la añade al tablero en «Backlog».
 5. **Implementación**: `mf claim`, rama `tipo/<n>-descripcion`, PR con `Closes #<n>`. Desde el repositorio de un paquete, la PR y los commits llevan el nombre completo: `Closes meekojs/meeko#<n>` y `Refs meekojs/meeko#<n>`. Un `#<n>` a secas apuntaría a ese repositorio; con el nombre completo, GitHub la enlaza y la cierra al fusionar la PR en la rama principal.
 6. **Fusión**: la incidencia se cierra y pasa a «Done».
-7. **Publicación**: tras publicar en npm, `mf release <versión>` la pasa a «Released». Esa versión es la del núcleo: la de otro paquete tiene su propio número.
+7. **Publicación**: tras publicar en npm, `mf release <versión>` la pasa a «Released». Sin paquete es la versión del núcleo; para `@meekojs/ui`, `icon`, `i18n` o `ai` se indica el paquete (`mf release @meekojs/ui 2.8.0`) y sólo pasan a «Released» las incidencias de ese Component.
 8. **Actualización del proyecto**: `mf fixed-in <n>` dice en qué versión está disponible.
 
 ## Etiquetas

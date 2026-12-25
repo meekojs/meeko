@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CLAIM_TTL_MS, CliError, EXIT, buildBody, claimMarker, commentHash, findSecret, fingerprint, firstTrue, hasFingerprint, isContainedStatus, normalizeTitle, parseArgv, pickCanonical, redactPaths, resolveClaim, sanitize, significantWords, sortReleaseTags, unclaimMarker, createPacer, validateReportFlags, boardTruncation } from './lib.ts'
+import { CLAIM_TTL_MS, CliError, EXIT, buildBody, claimMarker, commentHash, findSecret, fingerprint, firstTrue, hasFingerprint, isContainedStatus, normalizeTitle, parseArgv, pickCanonical, redactPaths, resolveClaim, sanitize, significantWords, sortReleaseTags, unclaimMarker, createPacer, validateReportFlags, boardTruncation, componentFromBody, targetForComponent, targetForPackage } from './lib.ts'
 import type { IssueComment, IssueItem } from './lib.ts'
 
 const exitOf = (fn: () => unknown) => {
@@ -169,4 +169,23 @@ test('boardTruncation avisa cuando la lectura del tablero se queda corta y calla
 	assert.equal(boardTruncation(527, 527), null)
 	assert.equal(boardTruncation(10, undefined), null)
 	assert.match(boardTruncation(500, 527) ?? '', /527 elementos.*500/)
+})
+
+test('targetForComponent: los paquetes con repositorio propio y, si no, el núcleo', () => {
+	assert.deepEqual(targetForComponent('ui'), { repo: 'meekojs/ui', package: '@meekojs/ui' })
+	assert.deepEqual(targetForComponent('i18n'), { repo: 'meekojs/i18n', package: '@meekojs/i18n' })
+	for (const c of ['server', 'cli', 'other', 'desconocido', '', null, undefined]) assert.equal(targetForComponent(c).package, '@meekojs/meeko')
+})
+
+test('targetForPackage: reconoce el núcleo y los paquetes propios, y rechaza el resto', () => {
+	assert.equal(targetForPackage('@meekojs/meeko')?.repo, 'meekojs/meeko')
+	assert.equal(targetForPackage('@meekojs/icon')?.repo, 'meekojs/icon')
+	assert.equal(targetForPackage('@meekojs/otro'), null)
+})
+
+test('componentFromBody: lee el componente que escribe report', () => {
+	const body = buildBody('texto', { version: '2.7.0', component: 'ui', priority: 'medium' }, 'abc')
+	assert.equal(componentFromBody(body), 'ui')
+	assert.equal(componentFromBody('sin componente'), null)
+	assert.equal(componentFromBody(undefined), null)
 })
