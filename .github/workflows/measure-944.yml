@@ -35,11 +35,8 @@ jobs:
       max-parallel: 10
       matrix:
         round: [1, 2, 3, 4, 5]
-        os: [windows-latest, ubuntu-24.04]
-        variant: [current, none, same-drive]
-        exclude:
-          - os: ubuntu-24.04
-            variant: same-drive
+        os: [windows-latest]
+        variant: [none-same-drive, same-drive]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,7 +64,7 @@ jobs:
         env:
           VARIANT: ${{ matrix.variant }}
         run: |
-          if ($env:VARIANT -eq 'same-drive') { $env:BUN_INSTALL_CACHE_DIR = "$env:RUNNER_TEMP/bun-cache" }
+          if ($env:VARIANT -like '*same-drive') { $env:BUN_INSTALL_CACHE_DIR = "$env:RUNNER_TEMP/bun-cache" }
           $t1 = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
           bun install --frozen-lockfile
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
