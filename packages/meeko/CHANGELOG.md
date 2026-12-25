@@ -19,6 +19,13 @@
 - **`typescript.types` elige los tipos globales de los `tsconfig` generados.** Con `typescript: { types: ["bun"] }` en `meeko.config.ts`, los de Bun sustituyen a los de Node; `vite/client` está siempre. Sin la opción, siguen los de Node ([#833](https://github.com/meekojs/meeko/issues/833)).
 - **`meeko build` ya no avisa de cada archivo de `addPublicFile` citado en CSS.** Con `@meekojs/ui` eran 13 avisos falsos, uno por fuente. Una ruta que nadie sirve sigue avisando ([#831](https://github.com/meekojs/meeko/issues/831)).
 - **Editar un componente con `meeko dev` en marcha conserva lo escrito en su `useForm`.** Las señales sobrevivían a la recarga en caliente y los campos volvían a `initial`, así que un guardado parecía perdido. Ahora siguen los valores, las filas y la referencia de `dirty`; los mensajes de validación se borran ([#907](https://github.com/meekojs/meeko/issues/907)).
+- **El servidor de Node envía cada respuesta al ritmo al que la lee el cliente.** El siguiente trozo de un archivo o de un stream espera a que salga el anterior.
+- **Una conexión WebSocket tiene un límite de mensajes a la espera de su handler.** Es de 16 veces `maxMessageBytes`, y al menos 1 MiB; si lo pasa, se cierra con `1013`, se informa con `SOCKET_BACKLOG_EXCEEDED` y el cliente vuelve a conectar. Quien envía más deprisa de lo que atiende el handler debe esperar su respuesta.
+- **Un error o una redirección no hereda las cabeceras de caché escritas con `responseHeaders`.** En páginas, API y RPC sale con `no-store` en lugar de ese `cache-control`, `expires` o `cdn-cache-control`. Para guardar un 404 o una redirección en caché, devuelve una `Response` con su propio `cache-control`.
+- **La página de error de una ruta lleva siempre las cabeceras de su `definePage({ headers })`,** también si la petición la rechaza un middleware.
+- **`responseHeaders.set("vary", …)` se suma al `Vary` de Meeko** en lugar de sustituirlo.
+- **`cache.memory` guarda una copia por origen.** Con `publicOrigin` o `MEEKO_PUBLIC_ORIGIN` sigue habiendo una sola.
+- **`meeko dev` se cierra con Ctrl+C aunque quede abierto un WebSocket ajeno en el puerto de `MEEKO_HMR_ORIGIN`, y avisa de que los cambios de `dev` en `meeko.config` necesitan reiniciar.**
 
 ## 2.10.0 — 2026-12-24
 
