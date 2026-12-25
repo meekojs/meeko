@@ -3460,7 +3460,7 @@ export function compile(source: string, filename = 'anonymous.meeko', options: C
 	// onMounted callbacks only run after hydrateScope; an HTML render discards them.
 	const setupCall = (queue: string): string => `__meeko.collectMounted(${queue}, () => __setup${A}(${resolvedProps}${usesRefs ? ', __meeko_refs' : ''}))`
 	const refsDeclaration = usesRefs ? 'const __meeko_refs = __meeko.createRefs();\n' : ''
-	const setupCode = (queue: string): string => `const __bindings = ${setupCall(queue)};\n__meeko.restoreSignals(__bindings, __state);\nconst { ${bindings} } = __bindings;`
+	const setupCode = (queue: string): string => `const __bindings = ${setupCall(queue)};\n__meeko.${hot ? 'restoreHotState' : 'restoreSignals'}(__bindings, __state);\nconst { ${bindings} } = __bindings;`
 	// Declaration of each binding, so DevTools and the editor bridge can place a signal's value in its source.
 	const releaseCode = emitComponentRelease(source, filename, scriptParts.declarations, scriptParts.exposed, hot)
 	const hotIdExport = hot ? `export const __hotId = ${quote(componentId)};\n` : ''

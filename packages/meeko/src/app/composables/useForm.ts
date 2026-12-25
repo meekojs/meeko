@@ -2,6 +2,7 @@ import type { ReadonlySignal, Signal } from '../../core/reactivity'
 import type { FormAction, GeneratedFormActions } from '../../framework'
 import type { ValidationIssue } from '../../shared/clients'
 import type { FormFlash } from '../../shared/form-flash'
+import type { HotStateful } from '../runtime/hot-state'
 
 import { batch, computed, createRoot, currentEffectOwner, effect, findContext, isDevelopment, lensSignal, signal, switchOwner, untrack } from '../../core/reactivity'
 import { ClientError, requestApi } from '../../shared/clients'
@@ -15,6 +16,7 @@ import { createBrowserClientOptions } from '../runtime/browser-clients'
 import { componentErrorReporter } from '../runtime/component-errors'
 import { createDevtoolsFormWatch, devtoolsOutcome } from '../runtime/devtools-forms'
 import { formFlashKey } from '../runtime/form-flash'
+import { registerHotState } from '../runtime/hot-state'
 import { setupPhase, whenMounted } from '../runtime/lifecycle'
 import { findState } from '../runtime/state'
 import { useId } from './useId'
@@ -2017,6 +2019,23 @@ export function useForm(declared: object): Form<Record<string, unknown>, unknown
 		}
 	}
 	arrayFactories.set(form, (path, options) => createArray(path, options))
+	if (isDevelopment()) {
+		// An edit of the component keeps what the user typed and the reference of `dirty`, like its
+		// signals: otherwise a saved value would show next to the field's initial one.
+		const hotState: HotStateful = {
+			save: () => untrack(() => ({ values: values(), reference: baseline.value })),
+			restore: ({ values: typed, reference }: { readonly values: Record<string, unknown>; readonly reference: Record<string, unknown> }) => {
+				load(reference)
+				batch(() => {
+					for (const key of keys) if (Object.hasOwn(typed, key)) fields[key]!.value = typed[key]
+				})
+				for (const hook of arrayHooks) hook.reconcile()
+			},
+		}
+		registerHotState(form, hotState)
+		// `const { fields, submit } = useForm(…)` leaves only the fields in the script.
+		registerHotState(fields, hotState)
+	}
 	if (watch) {
 		watch.attach({
 			form,
