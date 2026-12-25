@@ -168,7 +168,7 @@ jobs:
           if-no-files-found: ignore
 
   node-tests:
-    name: Pruebas en Node
+    name: Suite completa del núcleo
     uses: ./.github/workflows/node-tests.yml
 
   package-gates:
