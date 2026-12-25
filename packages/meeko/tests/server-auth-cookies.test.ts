@@ -139,6 +139,7 @@ const modules: Record<string, unknown> = {
 			response: textSchema,
 			handler: ({ context }) => {
 				context.cookies.delete('sb-token')
+				context.responseHeaders.set('cache-control', 'public, max-age=600')
 				throw new ApiError('CONFLICT', 409)
 			},
 		}),
@@ -260,6 +261,7 @@ test("a handler's own Response, an error and a native form keep their cookies an
 		assert.deepEqual(cookiesOf(own302), ['handler-side=1; Path=/', 'meeko-side=1; Path=/; HttpOnly; Secure; SameSite=Lax'])
 		const failed = await server.fetch(new Request(`${own}/api/fail`, { method: 'POST', headers: { origin: own, cookie: 'sb-token=old' } }))
 		assert.equal(failed.status, 409)
+		assert.equal(failed.headers.get('cache-control'), 'no-store', 'the policy was for the content')
 		assert.equal(((await failed.json()) as { code: string }).code, 'CONFLICT')
 		assert.deepEqual(cookiesOf(failed), ['sb-token=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax'])
 		const form = await server.fetch(new Request(`${own}/api/form`, { method: 'POST', headers: { origin: own, 'content-type': 'application/x-www-form-urlencoded', referer: `${own}/contact` }, body: 'return=%2Fcontact' }))

@@ -123,7 +123,9 @@ export interface RequestCookies {
 /**
  * Cabeceras que la petición añade a su respuesta, en `RequestContext.responseHeaders` (desde
  * `1.10`). Se aplican a la respuesta que se produzca, como las cookies, y sustituyen a la cabecera
- * del mismo nombre. Las que gestiona Meeko (`set-cookie`, que se escribe con `cookies`,
+ * del mismo nombre, salvo `vary`, que se suma a la de Meeko. Las de caché (`cache-control`, `expires`,
+ * `cdn-cache-control`…) no pasan a una redirección ni a un error: devuelve una `Response` con las
+ * suyas para guardarlos. Las que gestiona Meeko (`set-cookie`, que se escribe con `cookies`,
  * `content-type`, `content-length`, `content-security-policy`, `location`, `x-request-id`,
  * `x-meeko-csrf-token` y las de la conexión) se rechazan. Desde `1.18`, una página amplía la CSP y
  * decide quién la enmarca con `definePage({ headers })`.
@@ -154,6 +156,8 @@ const tokenPattern = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/
 const pathPattern = /^\/[^\u0000-\u001f\u007f;]*$/
 const domainPattern = /^\.?[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$/
 const maxCookieBytes = 4096
+/** Headers that tell a browser, a proxy or a CDN how long to keep a response. */
+const cachingHeader = /^(?:cache-control|expires|surrogate-control|(?:.+-)?cdn-cache-control)$/
 
 /** Headers that Meeko writes itself or that belong to the connection. */
 const reservedHeaders: ReadonlySet<string> = new Set(['set-cookie', 'content-type', 'content-length', 'content-encoding', 'content-security-policy', 'location', 'x-request-id', 'x-meeko-csrf-token', 'transfer-encoding', 'connection', 'keep-alive', 'upgrade'])
@@ -267,10 +271,19 @@ export class ResponseState {
 	lock(reason: string): void {
 		this.locked ??= reason
 	}
-	/** Adds the cookies and headers of the request to `headers`, keeping the cookies already there. */
-	applyTo(headers: Headers): void {
+	/**
+	 * Adds the cookies and headers of the request to the `headers` of a response with that `status`,
+	 * keeping the cookies and the `Vary` already there. How long to cache was written for the content:
+	 * a redirect or an error, which may depend on who asked, keeps its own policy or is not stored.
+	 */
+	applyTo(headers: Headers, status: number): void {
+		const refused = status >= 300 && status !== 304
 		for (const [name, values] of this.added) {
-			headers.delete(name)
+			if (refused && cachingHeader.test(name)) {
+				if (!headers.has('cache-control')) headers.set('cache-control', 'no-store')
+				continue
+			}
+			if (name !== 'vary') headers.delete(name)
 			for (const value of values) headers.append(name, value)
 		}
 		for (const cookie of this.pending.values()) headers.append('set-cookie', cookie)

@@ -322,9 +322,9 @@ export function invalidatedKeysOf(context: RequestContext<unknown, unknown>): Se
 	return keys
 }
 
-/** Adds what the request wrote with `cookies` and `responseHeaders` to a response's headers. */
-export function applyResponseState(headers: Headers, context: RequestContext<unknown, unknown>): void {
-	responseStateOf(context)?.applyTo(headers)
+/** Adds what the request wrote with `cookies` and `responseHeaders` to the headers of a response with that `status`. */
+export function applyResponseState(headers: Headers, status: number, context: RequestContext<unknown, unknown>): void {
+	responseStateOf(context)?.applyTo(headers, status)
 }
 
 /**

@@ -367,24 +367,24 @@ export function finish(response: Response, context: RequestContext): Response {
 	// Wrap the response to preserve its status, body, and headers before adding
 	// request metadata and session changes.
 	const finished = new Response(response.body, response)
-	addRequestHeaders(finished.headers, finished.ok, context)
+	addRequestHeaders(finished.headers, finished.status, context)
 	return finished
 }
 
 /** The JSON answer of a route with what {@link finish} adds, built once instead of wrapped. */
 export function finishedJson(json: string, status: number, context: RequestContext): Response {
 	const headers = new Headers({ 'content-type': 'application/json; charset=utf-8' })
-	addRequestHeaders(headers, status >= 200 && status < 300, context)
+	addRequestHeaders(headers, status, context)
 	return new Response(json, { status, headers })
 }
 
 /** The request ID, the cookies and headers the request wrote, its invalidations and its session changes. */
-function addRequestHeaders(headers: Headers, ok: boolean, context: RequestContext): void {
+function addRequestHeaders(headers: Headers, status: number, context: RequestContext): void {
 	const session = sessionOf(context)
 	// The cookies and headers the request wrote join those of the response, which keeps its own.
-	applyResponseState(headers, context)
+	applyResponseState(headers, status, context)
 	headers.set('x-request-id', context.requestId)
-	setInvalidationHeader(headers, ok, context)
+	setInvalidationHeader(headers, status >= 200 && status < 300, context)
 	if (session.cookieHeader) headers.append('set-cookie', session.cookieHeader)
 	if (session.current) headers.set('x-meeko-csrf-token', session.current.csrfToken)
 	else if (session.cookieHeader) headers.set('x-meeko-csrf-token', '')

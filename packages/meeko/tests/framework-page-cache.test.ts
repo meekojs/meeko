@@ -75,8 +75,9 @@ function fixture(route: Record<string, unknown>, extra: { render?: 'ssr' | 'stre
 	return { manifest, modules, counters }
 }
 
-async function app(setup: ReturnType<typeof fixture>, production = true): Promise<ServerApp> {
+async function app(setup: ReturnType<typeof fixture>, production = true, publicOrigin?: string): Promise<ServerApp> {
 	return createServerApp({
+		...(publicOrigin ? { publicOrigin } : {}),
 		manifest: setup.manifest,
 		production,
 		runtime: defineServerRuntime(() => ({ sessions: new SessionManager({ store: new MemorySessionStore(), secure: false }), onError: () => {} })),
@@ -152,6 +153,28 @@ test('server route middleware runs before every 304 and can still stop the route
 		assert.equal(setup.counters.guards.length, 3)
 	} finally {
 		await server.close()
+	}
+})
+
+test('cache.memory keeps one copy per origin, and a single one with publicOrigin', async () => {
+	const load = ({ request }: { request: Request }) => ({ slug: new URL(request.url).host, version: 1 })
+	for (const [publicOrigin, expected] of [
+		[undefined, ['one.test', 'two.test', 'one.test']],
+		['https://site.test', ['site.test', 'site.test', 'site.test']],
+	] as const) {
+		const setup = fixture({ cache: { etag: () => 'v1', memory: true }, load })
+		const server = await app(setup, true, publicOrigin)
+		try {
+			const shown: (string | undefined)[] = []
+			for (const host of ['one.test', 'two.test', 'one.test']) {
+				const response = await server.fetch(new Request(`http://${host}/docs/intro`, { headers: { accept: 'text/html' } }))
+				shown.push(/<article>(\S+) v1/.exec(await response.text())?.[1])
+			}
+			assert.deepEqual(shown, expected)
+			assert.equal(setup.counters.renders.length, new Set(expected).size, 'the copies are reused')
+		} finally {
+			await server.close()
+		}
 	}
 })
 
