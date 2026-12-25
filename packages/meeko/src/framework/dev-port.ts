@@ -1,4 +1,5 @@
 import type { Server } from 'node:http'
+import type { Duplex } from 'node:stream'
 
 import { createServer as createHttpServer } from 'node:http'
 import { createServer } from 'node:net'
@@ -63,14 +64,28 @@ export function parseHmrOrigin(value: string | undefined): HmrOrigin | undefined
  * The server of Vite's HMR WebSocket for an {@link HmrOrigin}, on loopback only. Vite listens on
  * `server.hmr.host`, which is also the host the browser asks for, unless it gets a server.
  */
-export function listenHmrServer(port: number, onError: (error: Error) => void): Server {
+export function listenHmrServer(port: number, onError: (error: Error) => void): { readonly server: Server; close(): Promise<void> } {
+	const upgraded = new Set<Duplex>()
 	const server = createHttpServer((_request, response) => {
 		response.writeHead(426, { 'content-type': 'text/plain; charset=utf-8' })
 		response.end('Upgrade Required')
 	})
 	server.on('error', onError)
+	// `close` waits for these, and Vite leaves open the ones whose protocol is not its own.
+	server.on('upgrade', (_request, socket) => {
+		upgraded.add(socket)
+		socket.once('close', () => upgraded.delete(socket))
+	})
 	server.listen(port, devHmrHost)
-	return server
+	return {
+		server,
+		close: () =>
+			new Promise((done) => {
+				server.close(() => done())
+				server.closeAllConnections()
+				for (const socket of upgraded) socket.destroy()
+			}),
+	}
 }
 
 /** Ports `meeko dev` listens on; see {@link resolveDevPorts}. */
