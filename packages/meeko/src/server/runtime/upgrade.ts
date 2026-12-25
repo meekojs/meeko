@@ -1,6 +1,6 @@
 import type { SocketConnection, SocketHub, SocketPeer } from '../socket/runtime'
 
-import { isSocketDisconnected, normalizeServerError, observeErrorCallback } from '../errors'
+import { ApiError, isSocketDisconnected, normalizeServerError, observeErrorCallback } from '../errors'
 import { copySocketAddress, requestTargetUrl } from './env'
 
 /**
@@ -119,6 +119,12 @@ export type SocketUpgradeClose = NonNullable<Extract<SocketUpgrade, { action: 'r
 
 const channelName = /^[A-Za-z_$][\w$-]*$/
 const encoder = new TextEncoder()
+/** Messages of `maxPendingBytes` that an open connection may have waiting for its handlers. */
+const queuedMessages = 16
+/** What it may always have waiting, however small `maxPendingBytes` is. */
+const minQueuedBytes = 1024 * 1024
+/** What a waiting message counts besides its bytes, so that many small ones also reach the limit. */
+const messageOverhead = 256
 const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]'])
 /** Request-level security policies stay HTTP refusals: a foreign page never completes an upgrade. */
 const requestPolicyCodes = new Set(['INVALID_ORIGIN', 'INVALID_CSRF'])
@@ -186,7 +192,11 @@ export interface OpenSocketSessionOptions {
 	readonly roomId: string | undefined
 	/** Conexión ya aceptada por el transporte. */
 	readonly peer: SocketPeer
-	/** Bytes entrantes retenidos mientras el hub autoriza la conexión. */
+	/**
+	 * Bytes entrantes retenidos mientras el hub autoriza la conexión. Con la conexión abierta, los
+	 * mensajes que esperan a su handler pueden sumar 16 veces este límite, y al menos 1 MiB; si lo
+	 * pasan, se cierra con `1013` y se informa con `SOCKET_BACKLOG_EXCEEDED`.
+	 */
 	readonly maxPendingBytes: number
 	/**
 	 * `connectionId` de una conexión ya abierta que el host reconstruye: conserva ese ID y no repite `onOpen`.
@@ -258,6 +268,8 @@ export function openSocketSession(options: OpenSocketSessionOptions): OpenedSock
 	let ended = false
 	let refused = false
 	let pendingBytes = 0
+	/** Bytes of the messages received and not handled yet, with their overhead. */
+	let queuedBytes = 0
 	/** Work that outlived this connection is not a failure; a `SOCKET_DISCONNECTED` while it is open comes from another one. */
 	const endedWith = (error: unknown): boolean => (ended || closedByHub) && isSocketDisconnected(error)
 	const closeConnection = (target: SocketConnection): void => {
@@ -291,6 +303,16 @@ export function openSocketSession(options: OpenSocketSessionOptions): OpenedSock
 		},
 	)
 	let delivery: Promise<unknown> = ready
+	const maxQueuedBytes = Math.max(maxPendingBytes * queuedMessages, minQueuedBytes)
+	/** Closes the connection, through the hub once it accepted it, for what it has waiting, which is dropped. */
+	const overflow = (code: number, reason: string): void => {
+		refused = true
+		try {
+			;(connection ?? peer).close(code, reason)
+		} catch (error) {
+			observeError(error)
+		}
+	}
 	return {
 		ready,
 		get connectionId() {
@@ -302,17 +324,19 @@ export function openSocketSession(options: OpenSocketSessionOptions): OpenedSock
 			if (!connection) {
 				pendingBytes += typeof message === 'string' ? encoder.encode(message).byteLength : message.byteLength
 				if (pendingBytes > maxPendingBytes) {
-					refused = true
-					try {
-						peer.close(1009, 'Message buffer exceeded')
-					} catch (error) {
-						observeError(error)
-					}
+					overflow(1009, 'Message buffer exceeded')
 					return
 				}
 			}
+			const queued = message.length + messageOverhead
+			queuedBytes += queued
+			if (queuedBytes > maxQueuedBytes) {
+				observeError(new ApiError('SOCKET_BACKLOG_EXCEEDED', 503))
+				overflow(1013, 'Too many pending messages')
+				return
+			}
 			delivery = delivery
-				.then(() => connection?.receive(message))
+				.then(() => (refused ? undefined : connection?.receive(message)))
 				.catch((error: unknown) => {
 					if (endedWith(error)) return
 					observeError(error)
@@ -321,6 +345,9 @@ export function openSocketSession(options: OpenSocketSessionOptions): OpenedSock
 					} catch (closeError) {
 						observeError(closeError)
 					}
+				})
+				.finally(() => {
+					queuedBytes -= queued
 				})
 		},
 		closed() {
