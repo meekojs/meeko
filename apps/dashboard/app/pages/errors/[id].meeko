@@ -18,7 +18,9 @@
 	import type { IssueDetail, IssueStatus } from '../../../shared/schemas/monitoring'
 	import type { Failure } from '../../utils/errors'
 
+	import { issueNoteInput, maxStatusNoteLength } from '../../../shared/schemas/monitoring'
 	import { describeError } from '../../utils/errors'
+	import { issueText } from '../../utils/i18n'
 	import { issuePrompt } from '../../utils/issues'
 	import { issueTones } from '../../utils/labels'
 
@@ -35,7 +37,6 @@
 
 	// The status changes here: the page keeps its own copy of the issue.
 	const issue = signal<IssueDetail | null>(initial.ok ? initial.data : null)
-	const busy = signal(false)
 	const notice = signal('')
 	const actionFailure = signal<Failure | null>(null)
 
@@ -61,20 +62,26 @@
 
 	const noticeOf = { resolved: 'monitoring.detail.resolved', ignored: 'monitoring.detail.ignored', open: 'monitoring.detail.reopened' } as const satisfies Record<IssueStatus, string>
 
+	// The buttons choose the status; the form sends it with the note, which an empty field clears.
+	let target: IssueStatus = 'open'
+	const form = useForm({
+		schema: issueNoteInput,
+		initial: { note: (initial.ok && initial.data.statusNote) || '' },
+		submit: ({ note }) => rpc.monitoring.issues.status({ id: Number(props.params.id), status: target, note }),
+		onSuccess: (changed, submitted) => {
+			issue.value = changed
+			submitted.commit({ note: changed.statusNote ?? '' })
+		},
+	})
+
 	async function setStatus(status: IssueStatus) {
-		const current = issue.value
-		if (!current || busy.value) return
-		busy.value = true
+		if (form.pending.value) return
+		target = status
 		actionFailure.value = null
 		notice.value = ''
-		try {
-			issue.value = await rpc.monitoring.issues.status({ id: current.id, status })
-			notice.value = t(noticeOf[status])
-		} catch (error) {
-			actionFailure.value = describeError(error)
-		} finally {
-			busy.value = false
-		}
+		const outcome = await form.trySubmit()
+		if (outcome.ok) notice.value = t(noticeOf[status])
+		else if (outcome.reason !== 'skipped' && !form.errors.value.note) actionFailure.value = describeError(outcome.failure)
 	}
 </script>
 
@@ -91,31 +98,6 @@
 			>
 				{t('monitoring.detail.all')}
 			</UILink>
-			<UIButton
-				if="issue.value && issue.value.status !== 'open'"
-				variant="outline"
-				color="neutral"
-				bind:disabled="busy.value"
-				on:click="() => setStatus('open')"
-			>
-				{t('monitoring.detail.reopen')}
-			</UIButton>
-			<UIButton
-				if="issue.value?.status === 'open'"
-				variant="outline"
-				color="neutral"
-				bind:disabled="busy.value"
-				on:click="() => setStatus('ignored')"
-			>
-				{t('monitoring.detail.ignore')}
-			</UIButton>
-			<UIButton
-				if="issue.value?.status === 'open'"
-				bind:disabled="busy.value"
-				on:click="() => setStatus('resolved')"
-			>
-				{t('monitoring.detail.resolve')}
-			</UIButton>
 		</snippet>
 		<DashFailure
 			if="!initial.ok"
@@ -125,32 +107,12 @@
 			if="issue.value"
 			class="dash-stack"
 		>
-			<p
-				class="dash-meta"
-				role="status"
-			>
-				{notice.value}
-			</p>
-			<DashFailure
-				if="actionFailure.value"
-				bind:failure="actionFailure.value!"
-			/>
-
 			<UICard>
 				<div class="dash-stats">
 					<UIStat
 						bind:label="t('monitoring.detail.occurrences')"
 						bind:value="format.number(issue.value?.occurrences ?? 0)"
-					>
-						<snippet name="detail">
-							<UIBadge
-								bind:dot="true"
-								bind:color="issue.value ? issueTones[issue.value.status] : 'neutral'"
-							>
-								{issue.value ? t(`monitoring.state.${issue.value.status}`) : ''}
-							</UIBadge>
-						</snippet>
-					</UIStat>
+					/>
 					<UIStat
 						bind:label="t('monitoring.detail.firstSeen')"
 						bind:value="format.date(issue.value?.firstSeen)"
@@ -159,6 +121,77 @@
 						bind:label="t('monitoring.detail.lastSeen')"
 						bind:value="format.date(issue.value?.lastSeen)"
 					/>
+				</div>
+			</UICard>
+
+			<UICard bind:title="t('monitoring.detail.statusTitle')">
+				<div class="dash-form">
+					<div class="dash-badges">
+						<UIBadge
+							bind:dot="true"
+							bind:color="issue.value ? issueTones[issue.value.status] : 'neutral'"
+						>
+							{issue.value ? t(`monitoring.state.${issue.value.status}`) : ''}
+						</UIBadge>
+					</div>
+					<UIField
+						id="issue-note"
+						bind:label="t('monitoring.detail.note')"
+						bind:hint="t('monitoring.detail.noteHint')"
+						bind:error="issueText(i18n, form.errors.value.note)"
+					>
+						<snippet
+							name="default"
+							params="id, describedBy"
+						>
+							<UITextarea
+								rows="2"
+								autoGrow
+								model="form.fields.note"
+								bind:maxlength="maxStatusNoteLength"
+								bind:id="id"
+								bind:describedBy="describedBy"
+								bind:invalid="Boolean(form.errors.value.note)"
+							/>
+						</snippet>
+					</UIField>
+					<DashFailure
+						if="actionFailure.value"
+						bind:failure="actionFailure.value!"
+					/>
+					<div class="dash-actions">
+						<UIButton
+							if="issue.value?.status === 'open'"
+							bind:loading="form.pending.value"
+							on:click="() => setStatus('resolved')"
+						>
+							{t('monitoring.detail.resolve')}
+						</UIButton>
+						<UIButton
+							if="issue.value?.status === 'open'"
+							variant="outline"
+							color="neutral"
+							bind:loading="form.pending.value"
+							on:click="() => setStatus('ignored')"
+						>
+							{t('monitoring.detail.ignore')}
+						</UIButton>
+						<UIButton
+							if="issue.value && issue.value.status !== 'open'"
+							variant="outline"
+							color="neutral"
+							bind:loading="form.pending.value"
+							on:click="() => setStatus('open')"
+						>
+							{t('monitoring.detail.reopen')}
+						</UIButton>
+						<p
+							class="dash-meta"
+							role="status"
+						>
+							{notice.value}
+						</p>
+					</div>
 				</div>
 			</UICard>
 

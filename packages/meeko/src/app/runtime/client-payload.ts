@@ -33,6 +33,8 @@ export interface HydrationPayload {
 	keys: readonly string[]
 	/** Props the named layout rendered with, when the page has one. */
 	layoutProps: Record<string, unknown> | undefined
+	/** The theme that the page fixes with `definePage({ theme })`. */
+	theme: string | undefined
 	/**
 	 * The URL the server rendered (path and query), when the payload says it. A prerendered page or
 	 * the `404.html` of a static host may be served under another URL.
@@ -94,6 +96,7 @@ export function readPayload(value: unknown): HydrationPayload {
 	if (parsed.sharedState !== undefined && !isRecord(parsed.sharedState)) throw new TypeError('Invalid Meeko shared state')
 	if (parsed.resources !== undefined && !isRecord(parsed.resources)) throw new TypeError('Invalid Meeko page data')
 	if (parsed.layoutProps !== undefined && !isRecord(parsed.layoutProps)) throw new TypeError('Invalid Meeko layout props')
+	if (parsed.theme !== undefined && typeof parsed.theme !== 'string') throw new TypeError('Invalid Meeko page theme')
 	if (parsed.keys !== undefined && !(Array.isArray(parsed.keys) && parsed.keys.every((key) => typeof key === 'string'))) throw new TypeError('Invalid Meeko data keys')
 	// A path and its query, as the server saw them: never another origin nor a fragment.
 	if (parsed.url !== undefined && (typeof parsed.url !== 'string' || !parsed.url.startsWith('/') || parsed.url.includes('#'))) {
@@ -122,6 +125,7 @@ export function readPayload(value: unknown): HydrationPayload {
 		resourceErrors: readResourceErrors(parsed.resourceErrors),
 		keys: (parsed.keys as string[] | undefined) ?? [],
 		layoutProps: parsed.layoutProps as Record<string, unknown> | undefined,
+		theme: parsed.theme as string | undefined,
 		url: parsed.url as string | undefined,
 		documentHtml: readDocumentHtmlIdentities(parsed.documentHtml),
 		markedHtml: readMarkedHtml(parsed.markedHtml),

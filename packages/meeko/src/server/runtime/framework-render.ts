@@ -42,7 +42,7 @@ import { isAbortOf } from '../../shared/abort'
 import { isClientError } from '../../shared/clients'
 import { errorTitleEntry, resolveHead, resolveSeo, routeHeadInput } from '../../shared/head'
 import { checkDataKey } from '../../shared/invalidation'
-import { resolveThemeConfig, THEME_ENDPOINT, withThemeAttributes } from '../../shared/theme'
+import { pinnedTheme, resolveThemeConfig, THEME_ENDPOINT, withThemeAttributes } from '../../shared/theme'
 import { providePageScope } from '../composables/usePage'
 import { errorResponse } from '../contract-runtime'
 import { ApiError, normalizeServerError, observeServerError } from '../errors'
@@ -62,7 +62,7 @@ import { applyResponseState, responseStateOf, sessionOf, withRequestContext } fr
 import { requestStore, withRequestStore } from './request-store'
 import { lockSessionCookie } from './sessions'
 import { placeTeleports } from './teleports'
-import { addThemeHeaders, provideServerTheme, requestTheme } from './theme'
+import { addThemeHeaders, pinServerTheme, provideServerTheme, requestTheme } from './theme'
 import { themeEndpoint } from './theme-endpoint'
 
 /** Route manifest of the application handling the current request, for `href(id)`. */
@@ -155,6 +155,12 @@ export interface PageRoute {
 	 * @since 1.15.0
 	 */
 	earlyHead?: boolean
+	/**
+	 * Tema de la configuración que muestra la página, sea cual sea la elección de la persona. Véase
+	 * `PageDefinition.theme`.
+	 * @since 2.11.0
+	 */
+	theme?: string
 	/**
 	 * Cabeceras de seguridad de la página: `frame-ancestors` con `X-Frame-Options` y directivas que
 	 * amplían la CSP global. Véase `PageDefinition.headers`.
@@ -1308,7 +1314,9 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			notifyPluginErrorHandlers(plugins.errorHandlers, failure, { side: 'server', requestId })
 		}
 		// The theme of this request: the cookie and, in "system" mode, the client hint.
-		const theme = themeOf(options.document, request)
+		const visitorTheme = themeOf(options.document, request)
+		/** `visitorTheme`, or the one that the matched page fixes once its route options load. */
+		let theme = visitorTheme
 		/**
 		 * The document whose start already went out (`earlyHead`): its status and headers are final,
 		 * and every later outcome ends its body instead of answering with its own response.
@@ -1391,6 +1399,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				head: {},
 				...payloadData(readData),
 				...(record.layout ? { layoutProps } : {}),
+				...(theme?.pinned === undefined ? {} : { theme: theme.pinned }),
 			})
 			const headRequest = request.method === 'HEAD'
 			if (wantsPayload(request)) {
@@ -1485,6 +1494,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				}
 				const sidecar = match.route.sidecar && options.loadRoute ? ((await options.loadRoute(match.route.sidecar)) as PageRoute) : undefined
 				security = pageSecurityOf(sidecar, match.route.id)
+				const pinned = pinnedTheme(visitorTheme?.config, sidecar?.theme, `Route ${match.route.id}`)
+				if (visitorTheme && pinned !== undefined) theme = pinServerTheme(visitorTheme, pinned)
 				const renderMode = routeRender(match.route, sidecar)
 				const clientPage = renderMode === 'client'
 				// Like render, the layout comes from the manifest that the build read from the file.
@@ -1725,6 +1736,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					...(deferredEntries.length ? { deferred: deferredEntries } : {}),
 					...payloadData(readData),
 					...(namedLayout ? { layoutProps } : {}),
+					...(theme?.pinned === undefined ? {} : { theme: theme.pinned }),
 					...(dependencies.size ? { keys: [...dependencies] } : {}),
 				}
 				// Always serialized: it also checks that the data can travel, whatever the document leaves out.
@@ -1871,6 +1883,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			return requestContext ? await withRequestContext(requestContext, options.serverFetch, render) : await render()
 		} catch (caught) {
 			deferredWork.abort(caught)
+			// The error page is not the page that fixed its theme, unless its `<html>` already went out.
+			if (!early) theme = visitorTheme
 			// A client that left an early document, and the loader it aborted, are not a server failure.
 			if (early && (early.cancelled || request.signal.aborted)) {
 				early.fail(caught)

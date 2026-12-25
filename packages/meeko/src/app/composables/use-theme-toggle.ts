@@ -18,7 +18,7 @@ function themeToggleContext(): ThemeToggleContext {
 	const server = currentServerTheme()
 	if (server) {
 		useServerTheme(server)
-		return { state: server.state, config: server.config, known: constant(server.known), interactive: constant(false) }
+		return { state: server.state, config: server.config, known: constant(server.known), interactive: constant(false), pinned: constant(server.pinned) }
 	}
 	const theme = browserTheme()
 	if (!theme) throw new Error('MEEK111: useThemeToggle() necesita theme en meeko.config.ts (theme: true) y una aplicación de Meeko en marcha')
@@ -29,8 +29,8 @@ function themeToggleContext(): ThemeToggleContext {
 /**
  * Devuelve lo que necesita un selector de tema propio, como `<UIThemeToggle>` de `@meekojs/ui`:
  * el estado de {@link useTheme}, las elecciones de la configuración en orden, los temas de
- * `"system"` y si el render conoce la elección del usuario y ya responde en el navegador. Necesita
- * `theme` en `meeko.config.ts` y se llama mientras se ejecuta el script de un componente.
+ * `"system"`, si el render conoce la elección del usuario y ya responde en el navegador, y el tema que
+ * fija la página, si fija uno. Necesita `theme` en `meeko.config.ts` y se llama mientras se ejecuta el script de un componente.
  *
  * Para cambiar el tema sin JavaScript, el selector envía un `<form method="post"
  * action="/_meeko/theme">` con `theme` (la elección) y `return` (la URL actual). Para que el icono
@@ -61,12 +61,13 @@ function themeToggleContext(): ThemeToggleContext {
  * @see https://meekojs.com/docs/framework#selector-de-tema-propio
  */
 export function useThemeToggle(): ThemeToggleState {
-	const { state, config, known, interactive } = themeToggleContext()
+	const { state, config, known, interactive, pinned } = themeToggleContext()
 	return Object.freeze({
 		theme: state as unknown as ThemeState,
 		choices: Object.freeze(themeChoices(config)) as ThemeToggleState['choices'],
 		system: config.system ? (Object.freeze({ light: config.system.light, dark: config.system.dark }) as ThemeToggleState['system']) : undefined,
 		known,
 		interactive,
+		pinned: pinned as ThemeToggleState['pinned'],
 	})
 }

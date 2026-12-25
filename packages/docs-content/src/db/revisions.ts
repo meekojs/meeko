@@ -12,6 +12,7 @@ import { contentHash, createOverlay, normalizeSourcePath, normalizeText } from '
 import { skillRelativeFile } from '../sources/skill'
 import { contentLockKey, database, lockKeys, transaction } from './pool'
 import { getSource } from './sources'
+import { refreshSourceTitles } from './titles'
 
 /** Where a revision is in its life: being written, shown by the site, or kept as history. */
 export type RevisionStatus = 'archived' | 'draft' | 'published'
@@ -384,6 +385,8 @@ async function lockContent(client: Queryable, id: number): Promise<void> {
  * it is no longer a draft). While a publication of the documentation renders it throws
  * {@link RevisionError} `busy` and changes nothing.
  *
+ * The title of the source becomes the one of the published text, in the same transaction.
+ *
  * A draft or an archived revision can be published: publishing an archived one restores that text,
  * with a new publication date, so it is pending until the next snapshot. Publishing the published
  * one again keeps its date.
@@ -417,20 +420,22 @@ export async function publishRevision(db: Database, id: number, options: { reado
 			WHERE id = $1 RETURNING ${columns}, markdown`,
 			[id],
 		)
+		await refreshSourceTitles(client, [row.source_id])
 		return revision(result.rows[0]!)
 	})
 }
 
 /**
  * Archives a revision. Archiving the published one makes the site show Git again from the next
- * snapshot, so, as {@link publishRevision}, it throws {@link RevisionError} `busy` while a
- * publication of the documentation renders; a draft or an archived revision is archived at once.
+ * snapshot, and gives the source the title of its base text again, so, as {@link publishRevision},
+ * it throws {@link RevisionError} `busy` while a publication of the documentation renders; a draft or an archived revision is archived at once.
  */
 export async function archiveRevision(db: Database, id: number): Promise<Revision> {
 	return transaction(db, async (client) => {
 		const row = await lockRevision(client, id)
 		if (row.status === 'published') await lockContent(client, id)
 		const result = await client.query<RevisionRow>(`UPDATE docs_revisions SET status = 'archived', archived_at = CASE WHEN status = 'archived' THEN archived_at ELSE clock_timestamp() END WHERE id = $1 RETURNING ${columns}, markdown`, [id])
+		if (row.status === 'published') await refreshSourceTitles(client, [row.source_id])
 		return revision(result.rows[0]!)
 	})
 }

@@ -20,7 +20,7 @@ import type { IssueDetail } from '../shared/schemas/monitoring'
 
 import { fenced, issuePrompt } from '../app/utils/issues'
 import { bearerKey, changeIssueStatus, readIssue, readIssues, readProjectPerformance } from '../server/dashboard/monitoring'
-import { errorBatchSchema, maxReportsPerBatch } from '../shared/schemas/monitoring'
+import { errorBatchSchema, issueStatusInput, maxReportsPerBatch, maxStatusNoteLength } from '../shared/schemas/monitoring'
 import { startDashboard } from './fixtures/auth.ts'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
@@ -59,6 +59,18 @@ for (const [title, change] of [
 		const batch = await coreBatch([new Error('boom')])
 
 		assert.equal(v.safeParse(errorBatchSchema, change(batch)).success, false)
+	})
+}
+
+for (const { title, note, accepted } of [
+	{ title: 'trims the note of a status change', note: '  fixed in abc123  ', accepted: 'fixed in abc123' },
+	{ title: 'accepts an empty note, which clears the previous one', note: ' ', accepted: '' },
+	{ title: 'rejects a note over the limit of the MCP server', note: 'x'.repeat(maxStatusNoteLength + 1), accepted: null },
+]) {
+	test(`the screen ${title}`, () => {
+		const parsed = v.safeParse(issueStatusInput, { id: 1, status: 'resolved', note })
+
+		assert.equal(parsed.success ? parsed.output.note : null, accepted)
 	})
 }
 
@@ -187,6 +199,15 @@ describe('ingestion over HTTP', { skip: url ? false : 'DATABASE_URL is not set',
 		assert.equal(detail.days.length, 30)
 		assert.equal(detail.days.at(-1)?.occurrences, 2)
 		await assert.rejects(readIssue(db, 999_999), (error: Error & { code?: string }) => error.code === 'ISSUE_NOT_FOUND')
+	})
+
+	test('a status change from the screen keeps its note, and one without a note clears it', async () => {
+		const { id } = (await readIssues(db, { project: 'shop', status: 'all', q: 'too', page: 1 })).items[0]!
+
+		const noted = await changeIssueStatus(db, id, 'ignored', 'known and harmless')
+		const cleared = await changeIssueStatus(db, id, 'resolved')
+
+		assert.deepEqual([noted.statusNote, cleared.statusNote], ['known and harmless', null])
 	})
 
 	test(`past ${maxNewIssuesPerDay} new issues a day, a project only adds to the ones it has`, async () => {

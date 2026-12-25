@@ -27,12 +27,12 @@ Plan por versión de lo que entra a continuación. El detalle de cada punto (qu�
 - #744 Tipo `StaticRouteId`
 - #833 Tipos de Bun en los `tsconfig` generados
 - #831 Avisos falsos de `addPublicFile` en CSS
+- #732 Tema claro u oscuro fijado por página
 
-## 2.12 — Memoria y tema
+## 2.12 — Memoria
 
 - **Fecha objetivo:** 2027-01-19
-- **Meta:** que `meeko build` quepa en máquinas y contenedores pequeños, y que una página pueda fijar su tema.
+- **Meta:** que `meeko build` quepa en máquinas y contenedores pequeños.
 
 - #687 Memoria de `meeko build`: falta confirmarla en el proyecto que la reportó
-- #732 Tema claro u oscuro fijado por página
 - #615 Composable `useRelativeTime` que se actualiza solo
