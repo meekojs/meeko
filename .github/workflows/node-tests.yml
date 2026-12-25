@@ -1,7 +1,8 @@
-name: Pruebas en Node
+name: Suite completa del núcleo
 
-# La CI de cada PR prueba el núcleo con `bun test`. Los proyectos que usan Meeko lo ejecutan también en Node: la misma
-# suite corre aquí cada noche y, llamada desde `publish.yml`, antes de publicar.
+# La CI de cada PR prueba el núcleo con Bun en Windows. Los proyectos que usan Meeko lo ejecutan también en Node, y las
+# webs se sirven con Bun en Linux, donde además corren las pruebas de `SIGTERM` que Windows omite: esas combinaciones
+# corren aquí cada noche y, llamadas desde `publish.yml`, antes de publicar.
 on:
   schedule:
     - cron: '43 4 * * *'
@@ -13,14 +14,18 @@ permissions:
 
 jobs:
   core:
-    name: Núcleo en Node (${{ matrix.os }}, ${{ matrix.shard }}/3)
+    name: Núcleo en ${{ matrix.runtime == 'bun' && 'Bun' || 'Node' }} (${{ matrix.os }}, ${{ matrix.shard }}/3)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
+        runtime: [node, bun]
         os: [windows-latest, ubuntu-24.04]
         shard: [1, 2, 3]
+        exclude:
+          - runtime: bun
+            os: windows-latest
     env:
       NODE_OPTIONS: --max-old-space-size=8192
       MEEKO_TEST_SHARD: ${{ matrix.shard }}/3
@@ -31,4 +36,4 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
-      - run: bun run --filter @meekojs/meeko test:prepared:node
+      - run: bun run --filter @meekojs/meeko ${{ matrix.runtime == 'bun' && 'test:prepared' || 'test:prepared:node' }}

@@ -8,7 +8,7 @@ Ejecuta sólo las pruebas de lo que editaste: los archivos de prueba que tocaste
 - Si cambia lo que publica el núcleo (`packages/meeko/src/` sin sus textos, `bin/`, `package.json`, `tsconfig.json`, `tsconfig.build.json` o `scripts/build-package.ts`), `test:changed` ejecuta también `package:smoke` al final, que prueba el paquete en un consumidor fuera del monorepo. Tarda bastante más que las pruebas, necesita red y `--no-build` lo omite, porque empaquetar construye `dist`.
 - A mano, desde la carpeta del paquete: `bun test --timeout=120000 --isolate ./tests/<archivo>.test.ts`. Sin `./`, Bun toma la ruta como un filtro; sin `--timeout`, cada prueba tiene 5 s.
 - Las pruebas de PostgreSQL de `meeko-docs-content`, `meeko-dashboard` y `meeko-site` se omiten sin `DATABASE_URL`; define la de desarrollo, nunca la de producción. En CI corren en el job `postgres-integration`, con su propio PostgreSQL.
-- El núcleo se prueba con Bun en cada PR y con Node cada noche y antes de publicar (`node-tests.yml`), porque los proyectos lo usan en los dos. Para repetir una en Node: `node --import tsx --test tests/<archivo>.test.ts`.
+- El núcleo se prueba con Bun en Windows en cada PR; con Node, y con Bun en Linux, cada noche y antes de publicar (`node-tests.yml`), porque los proyectos lo usan en los dos y las webs se sirven con Bun en Linux. Para repetir una en Node: `node --import tsx --test tests/<archivo>.test.ts`.
 
 No ejecutes la suite completa de un paquete, `bun run test`, `bun run verify`, `bun run e2e` ni `bun run ci:local` salvo que se pida explícitamente. Si un cambio puede afectar a algo que no probaste, dilo en el resumen en vez de ejecutarlo todo.
 
