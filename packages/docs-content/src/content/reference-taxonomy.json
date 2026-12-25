@@ -271,6 +271,12 @@
 					]
 				},
 				{
+					"name": "useRelativeTime",
+					"symbols": [
+						"@meekojs/meeko/framework#useRelativeTime"
+					]
+				},
+				{
 					"name": "useState",
 					"symbols": [
 						"@meekojs/meeko/framework#useState"
@@ -447,6 +453,13 @@
 			"icon": "utils",
 			"description": "Rutas tipadas, redirecciones, errores de API, clientes generados, serialización, HTML de confianza, contraseñas y passkeys en el navegador.",
 			"entries": [
+				{
+					"name": "formatRelativeTime",
+					"symbols": [
+						"@meekojs/meeko/framework#formatRelativeTime",
+						"@meekojs/meeko/framework#RelativeTimeOptions"
+					]
+				},
 				{
 					"name": "href",
 					"symbols": [

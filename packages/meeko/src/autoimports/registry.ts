@@ -140,6 +140,8 @@ function builtins(root: string): AutoImport[] {
 		...['useState', 'href', 'useRoute', 'definePage', 'defineGroup', 'defineRouteMiddleware', 'definePlugin'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'shared', typeOnly: false, component: false })),
 		// Form and storage run in app component setup on both SSR and hydration; no server/ or shared/ autoimport.
 		...['useForm', 'useField', 'useFieldArray', 'useStorage', 'useHead', 'useSeoMeta', 'useTheme', 'useLayout', 'useAuth'].map((name): AutoImport => ({ name, imported: name, file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: false, component: false, browserCode: true })),
+		// Since 2.11: a relative date that refreshes itself.
+		{ name: 'useRelativeTime', imported: 'useRelativeTime', file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: false, component: false, browserCode: true },
 		// Since 2.1: the loading boundary around the component; the neutral one in SSR.
 		{ name: 'useBoundary', imported: 'useBoundary', file: '@meekojs/meeko/framework', specifier: '@meekojs/meeko/framework', scope: 'app', typeOnly: false, component: false, browserCode: true },
 		// Since 1.10: programmatic navigation and search params as state, for browser code of app/.
@@ -191,7 +193,7 @@ function builtins(root: string): AutoImport[] {
  * the generated clients; the definitions of `server/` added in 2.0, from `@meekojs/meeko/server`, and
  * the others, from `@meekojs/meeko/framework`.
  */
-const yieldingBuiltins: ReadonlySet<string> = new Set(['useRoute', 'useForm', 'useField', 'useFieldArray', 'useStorage', 'useApiMutation', 'useHead', 'useSeoMeta', 'useTheme', 'useId', 'createId', 'useLayout', 'defineGroup', 'defineServerRouteMiddleware', 'createRoot', 'writableComputed', 'useNavigation', 'navigate', 'useSearchParam', 'useLeaveGuard', 'useBoundary', 'defer', 'ClientError', 'isClientError', 'invalidate', 'withId', 'defineInvalidation', 'useAuth', 'getAuth', 'requireUser', 'hasPermission', 'requirePermission', 'defineAccess', 'Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow', 'defineMcpServer', 'defineMcpTool', 'defineTask', 'defineOutboundRedirect', ...coreTypes, ...frameworkTypes])
+const yieldingBuiltins: ReadonlySet<string> = new Set(['useRoute', 'useForm', 'useField', 'useFieldArray', 'useStorage', 'useApiMutation', 'useHead', 'useSeoMeta', 'useTheme', 'useId', 'createId', 'useLayout', 'defineGroup', 'defineServerRouteMiddleware', 'createRoot', 'writableComputed', 'useNavigation', 'navigate', 'useSearchParam', 'useLeaveGuard', 'useBoundary', 'defer', 'ClientError', 'isClientError', 'invalidate', 'withId', 'defineInvalidation', 'useAuth', 'useRelativeTime', 'getAuth', 'requireUser', 'hasPermission', 'requirePermission', 'defineAccess', 'Form', 'FormField', 'FormSubmission', 'FieldArray', 'FieldRow', 'defineMcpServer', 'defineMcpTool', 'defineTask', 'defineOutboundRedirect', ...coreTypes, ...frameworkTypes])
 
 /** `api`, `rpc`, `socket`… of `.meeko/generated/clients.client.ts` or `clients.server.ts`. */
 export function isGeneratedClient(file: string): boolean {
