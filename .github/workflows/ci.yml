@@ -616,7 +616,8 @@ jobs:
 
   # Los E2E de navegador que leen o escriben en la base: la web pública, el dashboard y dos de i18n (los demás de i18n
   # van en `site-browser`). La web pública sirve la documentación publicada, así que antes se siembra una de ejemplo
-  # en la base vacía. Es un job aparte porque sumado a `postgres-integration` pasaría a ser el más largo.
+  # en la base vacía. Es un job aparte porque sumado a `postgres-integration` duplicaría lo que tarda. El dashboard e i18n
+  # prueban dos archivos a la vez; la web pública, uno, porque sus pruebas construyen y editan la misma carpeta.
   database-browser:
     name: Webs con PostgreSQL en el navegador
     needs: changes
@@ -673,7 +674,7 @@ jobs:
         run: |
           mkdir -p .meeko/ci-logs
           set -o pipefail
-          node --test --test-concurrency=1 apps/i18n/tests/metrics.e2e.ts apps/i18n/tests/moderation.e2e.ts 2>&1 | tee .meeko/ci-logs/browser-i18n.log
+          node --test --test-concurrency=2 apps/i18n/tests/metrics.e2e.ts apps/i18n/tests/moderation.e2e.ts 2>&1 | tee .meeko/ci-logs/browser-i18n.log
       - name: Diagnostic logs on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -185,7 +185,7 @@ export const jobs: Job[] = [
 			{ name: 'web pública: assets', command: bun('run', '--filter', 'meeko-site', 'assets'), needs: ['postgres'] },
 			{ name: 'E2E de la web pública con PostgreSQL', command: bun('run', '--filter', 'meeko-site', 'test:e2e'), env: siteChrome, needs: ['postgres'], timeout: 30 },
 			{ name: 'E2E del dashboard con PostgreSQL', command: bun('run', '--filter', 'meeko-dashboard', 'test:e2e'), env: dashboardChrome, needs: ['postgres'], timeout: 30 },
-			{ name: 'E2E del sitio i18n con PostgreSQL', command: ['node', '--test', '--test-concurrency=1', 'apps/i18n/tests/metrics.e2e.ts', 'apps/i18n/tests/moderation.e2e.ts'], env: i18nChrome, needs: ['postgres'], timeout: 30 },
+			{ name: 'E2E del sitio i18n con PostgreSQL', command: ['node', '--test', '--test-concurrency=2', 'apps/i18n/tests/metrics.e2e.ts', 'apps/i18n/tests/moderation.e2e.ts'], env: i18nChrome, needs: ['postgres'], timeout: 30 },
 		],
 	},
 	{
