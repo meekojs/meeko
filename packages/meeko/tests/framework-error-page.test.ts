@@ -21,7 +21,7 @@ import { clientRoutesSource, discoverAppManifest } from '../src/framework/app-ma
 import { discoverErrorPage, discoverRoutes } from '../src/framework/routes-discovery.ts'
 import { ApiError } from '../src/server/errors.ts'
 import { createServerApp, renderNotFound } from '../src/server/runtime/app.ts'
-import { createFrameworkHandler } from '../src/server/runtime/framework-render.ts'
+import { createFrameworkHandler, createPageHandler } from '../src/server/runtime/framework-render.ts'
 import { createRequestContext } from '../src/server/runtime/request-context.ts'
 import { MemorySessionStore, SessionManager } from '../src/server/runtime/sessions.ts'
 import { invalidate } from '../src/shared/invalidation.ts'
@@ -506,7 +506,7 @@ function guardedPage(options: { layout?: ClientComponent } = {}) {
 		'page.meeko': page(() => '<p>page</p>'),
 		'error.meeko': page((props) => `<p id="error">${String(props.status)}</p>`),
 	}
-	const server = createFrameworkHandler({
+	const server = createPageHandler({
 		routes: createRouteManifest([{ id: '/page', file: 'page.meeko', layouts: ['zone.meeko'], sidecar: 'page', serverMiddleware: ['guard.server.ts'] }]),
 		errorPage: { file: 'error.meeko', layouts: [] },
 		loadPage: async (file) => modules[file]!,

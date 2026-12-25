@@ -29,7 +29,7 @@ El resto de carpetas (`framework`, `auth`, `language-server`, `autoimports`, `bu
 
 ## Comandos
 
-- `bun run --filter @meekojs/meeko check`: tipos.
+- `bun run --filter @meekojs/meeko check`: tipos de `src/`. Los de las pruebas, que la CI también comprueba: `bun run example:compile` y `bun ../../scripts/typecheck.ts -p tsconfig.test.json`, desde esta carpeta.
 - `bun test --timeout=120000 --isolate ./tests/<archivo>.test.ts`, desde esta carpeta: una prueba. Las que usan `dist/` necesitan antes `bun run --filter @meekojs/meeko build`.
 - Auxiliares de prueba: `tests/helpers/`. Pruebas por runtime (Node, Bun, Deno, workerd): `tests/conformance/`.
 - Rendimiento de una ruta crítica: `benchmark:measure` y `benchmark:compare`, antes y después.
