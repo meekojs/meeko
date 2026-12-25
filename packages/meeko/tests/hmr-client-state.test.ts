@@ -195,7 +195,8 @@ test('HMR keeps the values and the reference of a form, as it keeps the signals 
 	const type = (text: string): void => {
 		const input = root.querySelector('#text') as unknown as HTMLInputElement
 		input.value = text
-		input.dispatchEvent(new (root.ownerDocument.defaultView as unknown as Window & typeof globalThis).Event('input', { bubbles: true }))
+		const { Event: BrowserEvent } = root.ownerDocument.defaultView as unknown as { Event: typeof Event }
+		input.dispatchEvent(new BrowserEvent('input', { bubbles: true }))
 	}
 	const shown = (): unknown[] => [(root.querySelector('#text') as HTMLInputElement).value, root.querySelector('ul')?.textContent, root.querySelector('#state')?.textContent]
 	const original = await load(directory, note('v1'), 'Note')
