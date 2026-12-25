@@ -9,7 +9,7 @@ Ejecuta sólo las pruebas de lo que editaste: los archivos de prueba que tocaste
 - A mano, desde la carpeta del paquete: `bun test --timeout=120000 --isolate ./tests/<archivo>.test.ts`. Sin `./`, Bun toma la ruta como un filtro; sin `--timeout`, cada prueba tiene 5 s.
 - Las pruebas de PostgreSQL de `meeko-docs-content`, `meeko-dashboard` y `meeko-site` se omiten sin `DATABASE_URL`; define la de desarrollo, nunca la de producción. En CI corren en el job `postgres-integration`, con su propio PostgreSQL.
 - Los E2E de `meeko-site`, `meeko-dashboard` y los de `meeko-i18n-site` que usan la base corren en el job `database-browser`. Los de la web pública necesitan documentación publicada: en una base vacía, y sólo en una vacía, la crea `packages/docs-content/tests/support/seed-site.ts`. Si una prueba nueva pide una página o un texto que no está ahí, añádelo a ese archivo.
-- El núcleo se prueba con Bun en cada PR y con Node cada noche y antes de publicar (`node-tests.yml`), porque los proyectos lo usan en los dos. Para repetir una en Node: `node --import tsx --test tests/<archivo>.test.ts`.
+- El núcleo se prueba con Bun en Windows en cada PR; con Node, y con Bun en Linux, cada noche y antes de publicar (`node-tests.yml`), porque los proyectos lo usan en los dos y las webs se sirven con Bun en Linux. Para repetir una en Node: `node --import tsx --test tests/<archivo>.test.ts`.
 
 No ejecutes la suite completa de un paquete, `bun run test`, `bun run verify`, `bun run e2e` ni `bun run ci:local` salvo que se pida explícitamente. Si un cambio puede afectar a algo que no probaste, dilo en el resumen en vez de ejecutarlo todo.
 
