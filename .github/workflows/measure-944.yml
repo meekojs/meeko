@@ -1,0 +1,75 @@
+name: Medición temporal 944
+on:
+  push:
+    branches: [ci/944-medicion-temporal]
+permissions:
+  contents: read
+jobs:
+  prime:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      BUN_INSTALL_CACHE_DIR: ${{ github.workspace }}/../../_temp/bun-cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bun-cache
+          key: m944-same-drive-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - shell: pwsh
+        run: |
+          bun pm cache
+          bun install --frozen-lockfile
+  measure:
+    needs: prime
+    name: ${{ matrix.os }} ${{ matrix.variant }} ${{ matrix.round }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        round: [1, 2, 3, 4, 5]
+        os: [windows-latest, ubuntu-24.04]
+        variant: [current, none, same-drive]
+        exclude:
+          - os: ubuntu-24.04
+            variant: same-drive
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: M start
+        shell: pwsh
+        run: '"T0=$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())" >> $env:GITHUB_ENV'
+      - if: matrix.variant == 'current'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-v1-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          fail-on-cache-miss: true
+      - if: matrix.variant == 'same-drive'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bun-cache
+          key: m944-same-drive-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          fail-on-cache-miss: true
+      - name: M install
+        shell: pwsh
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          if ($env:VARIANT -eq 'same-drive') { $env:BUN_INSTALL_CACHE_DIR = "$env:RUNNER_TEMP/bun-cache" }
+          $t1 = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+          bun install --frozen-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $t2 = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+          "RESULT $env:RUNNER_OS $env:VARIANT restore=$($t1 - [long]$env:T0) install=$($t2 - $t1) total=$($t2 - [long]$env:T0)"
