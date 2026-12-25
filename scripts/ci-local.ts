@@ -75,6 +75,8 @@ const requirements: Record<Requirement, () => true | string> = {
 const bun = (...args: string[]): Command => ['bun', ...args]
 const uiChrome = () => ({ MEEKO_CHROME_PATH: chromiumOf('apps/ui') })
 const i18nChrome = () => ({ MEEKO_CHROME_PATH: chromiumOf('apps/i18n') })
+const siteChrome = () => ({ MEEKO_CHROME_PATH: chromiumOf('apps/meeko') })
+const dashboardChrome = () => ({ MEEKO_CHROME_PATH: chromiumOf('apps/dashboard') })
 const ciArtifacts = join(root, 'packages/meeko/.meeko/ci-artifacts')
 
 /**
@@ -174,6 +176,16 @@ export const jobs: Job[] = [
 			{ name: 'dashboard: assets', command: bun('run', '--filter', 'meeko-dashboard', 'assets'), needs: ['postgres'] },
 			{ name: 'dashboard con PostgreSQL', command: bun('run', '--filter', 'meeko-dashboard', 'test'), needs: ['postgres'] },
 			{ name: 'web pública con PostgreSQL', command: bun('run', '--filter', 'meeko-site', 'test'), needs: ['postgres'] },
+		],
+	},
+	{
+		// The development database already has published documentation: only CI, whose database is empty, seeds it.
+		id: 'database-browser',
+		steps: [
+			{ name: 'web pública: assets', command: bun('run', '--filter', 'meeko-site', 'assets'), needs: ['postgres'] },
+			{ name: 'E2E de la web pública con PostgreSQL', command: bun('run', '--filter', 'meeko-site', 'test:e2e'), env: siteChrome, needs: ['postgres'], timeout: 30 },
+			{ name: 'E2E del dashboard con PostgreSQL', command: bun('run', '--filter', 'meeko-dashboard', 'test:e2e'), env: dashboardChrome, needs: ['postgres'], timeout: 30 },
+			{ name: 'E2E del sitio i18n con PostgreSQL', command: ['node', '--test', '--test-concurrency=1', 'apps/i18n/tests/metrics.e2e.ts', 'apps/i18n/tests/moderation.e2e.ts'], env: i18nChrome, needs: ['postgres'], timeout: 30 },
 		],
 	},
 	{
