@@ -47,6 +47,37 @@ export const REPO = process.env.MEEKO_FEEDBACK_REPO || 'meekojs/meeko'
 export const [REPO_OWNER = '', REPO_NAME = ''] = REPO.split('/')
 export const PROJECT_TITLE = process.env.MEEKO_FEEDBACK_PROJECT || 'MeekoJS'
 export const NPM_PACKAGE = '@meekojs/meeko'
+
+/** Repositorio y paquete de npm donde se corrige y se publica una incidencia. */
+export interface ReleaseTarget {
+	repo: string
+	package: string
+}
+
+const CORE_TARGET: ReleaseTarget = Object.freeze({ repo: REPO, package: NPM_PACKAGE })
+/** Componentes con repositorio y versión propios desde #724; el resto sale con el núcleo. */
+const COMPONENT_TARGETS: Readonly<Record<string, ReleaseTarget>> = Object.freeze({
+	ui: { repo: 'meekojs/ui', package: '@meekojs/ui' },
+	icon: { repo: 'meekojs/icon', package: '@meekojs/icon' },
+	i18n: { repo: 'meekojs/i18n', package: '@meekojs/i18n' },
+	ai: { repo: 'meekojs/ai', package: '@meekojs/ai' },
+})
+
+/** Repositorio y paquete de un componente; el núcleo si no tiene uno propio o no se conoce. */
+export function targetForComponent(component: string | null | undefined): ReleaseTarget {
+	return (component && COMPONENT_TARGETS[component]) || CORE_TARGET
+}
+
+/** Destino de un paquete de npm (`@meekojs/ui`), o null si no es uno de los publicados por separado ni el núcleo. */
+export function targetForPackage(pkg: string): ReleaseTarget | null {
+	if (pkg === NPM_PACKAGE) return CORE_TARGET
+	return Object.values(COMPONENT_TARGETS).find((t) => t.package === pkg) ?? null
+}
+
+/** Componente que declara el cuerpo de una incidencia creada por `report` (`- **Componente:** ui`). */
+export function componentFromBody(body: string | null | undefined): string | null {
+	return /^- \*\*Componente:\*\*[ \t]*(\S+)[ \t]*$/m.exec(body ?? '')?.[1] ?? null
+}
 export const SECURITY_ADVISORY_URL = 'https://github.com/meekojs/meeko/security/advisories/new'
 export const AUTH_REFRESH_COMMAND = 'gh auth refresh -h github.com -s project'
 
@@ -260,7 +291,7 @@ export const COMMANDS: Readonly<Record<string, readonly [min: number, max: numbe
 	claim: [1, 1],
 	unclaim: [1, 1],
 	'set-status': [2, 2],
-	release: [1, 1],
+	release: [1, 2],
 	'project-setup': [0, 0],
 })
 

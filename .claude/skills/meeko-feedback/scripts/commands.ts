@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { GhError, api, apiPages, requireJson, getScopes, isTransient, npmLatest, npmVersionExists, run, runJson } from './gh.ts'
-import { AUTH_REFRESH_COMMAND, CliError, DUPLICATE_LABEL, EXIT, FIELD, MAX_DUP_PAGES, NPM_PACKAGE, PROJECT_TITLE, REPO, REPO_NAME, STATUSES, STATUS_DONE, STATUS_IN_PROGRESS, STATUS_RELEASED, buildBody, buildCommentBody, claimMarker, commentHash, detectInstalledVersion, errorMessage, fieldValue, fingerprint, firstTrue, hasCommentMarker, isContainedStatus, isSemver, labelsFor, lifecycleStage, mergeByNumber, parseIssueNumber, pickCanonical, resolveClaim, safeToken, sanitize, significantWords, sortReleaseTags, tagFor, unclaimMarker, usageError, validateReportFlags } from './lib.ts'
+import { AUTH_REFRESH_COMMAND, componentFromBody, targetForComponent, targetForPackage, CliError, DUPLICATE_LABEL, EXIT, FIELD, MAX_DUP_PAGES, NPM_PACKAGE, PROJECT_TITLE, REPO, REPO_NAME, STATUSES, STATUS_DONE, STATUS_IN_PROGRESS, STATUS_RELEASED, buildBody, buildCommentBody, claimMarker, commentHash, detectInstalledVersion, errorMessage, fieldValue, fingerprint, firstTrue, hasCommentMarker, isContainedStatus, isSemver, labelsFor, lifecycleStage, mergeByNumber, parseIssueNumber, pickCanonical, resolveClaim, safeToken, sanitize, significantWords, sortReleaseTags, tagFor, unclaimMarker, usageError, validateReportFlags } from './lib.ts'
 import type { Claim, Flags, IssueComment, IssueItem } from './lib.ts'
 import type { ProjectItem } from './project.ts'
 import { addIssueToProject, findProject, listItems, setItemField, setupProject, tryProject } from './project.ts'
@@ -47,6 +47,7 @@ interface IssueView {
 	url: string
 	labels: { name: string }[]
 	milestone?: { title: string } | null
+	body?: string
 	closedByPullRequestsReferences?: { number: number; url: string }[]
 }
 interface Check {
@@ -121,9 +122,9 @@ async function closingPrs(issue: IssueView): Promise<ClosingPr[]> {
 	)
 }
 
-async function isShaInTag(tag: string, sha: string) {
+async function isShaInTag(tag: string, sha: string, repo = REPO) {
 	try {
-		const cmp = await api<{ status: string }>(`repos/${REPO}/compare/${tag}...${sha}`)
+		const cmp = await api<{ status: string }>(`repos/${repo}/compare/${tag}...${sha}`)
 		return isContainedStatus(cmp.status)
 	} catch (err) {
 		if (err instanceof GhError && /404/.test(err.stderr)) return false
@@ -132,9 +133,9 @@ async function isShaInTag(tag: string, sha: string) {
 }
 
 /** First release tag (vX.Y.Z) containing `sha`, or null. */
-async function firstTagContaining(sha: string) {
-	const tags = await apiPages<{ name: string }>(`repos/${REPO}/tags`, MAX_TAG_PAGES)
-	return firstTrue(sortReleaseTags(tags.map((t) => t.name)), (tag) => isShaInTag(tag, sha))
+async function firstTagContaining(sha: string, repo = REPO) {
+	const tags = await apiPages<{ name: string }>(`repos/${repo}/tags`, MAX_TAG_PAGES)
+	return firstTrue(sortReleaseTags(tags.map((t) => t.name)), (tag) => isShaInTag(tag, sha, repo))
 }
 
 const printWarnings = (warnings: string[]) => warnings.map((w) => `Aviso: ${w}`)
@@ -306,15 +307,17 @@ export async function status({ positionals }: CommandInput): Promise<CommandResu
 
 export async function fixedIn({ positionals }: CommandInput): Promise<CommandResult> {
 	const n = parseIssueNumber(positionals[0] ?? '')
-	const issue = await viewIssue(n, 'number,title,state,closedByPullRequestsReferences')
+	const issue = await viewIssue(n, 'number,title,state,body,closedByPullRequestsReferences')
+	// El componente (ui, icon, i18n, ai) decide en qué repositorio están las etiquetas y qué paquete se consulta en npm.
+	const target = targetForComponent(componentFromBody(issue.body))
 	const prs = await closingPrs(issue)
 	const merged = prs.find((p) => p.state === 'MERGED' && p.sha)
-	const tag = merged?.sha ? await firstTagContaining(merged.sha) : null
+	const tag = merged?.sha ? await firstTagContaining(merged.sha, target.repo) : null
 	const version = tag?.slice(1) ?? null
-	const onNpm = version ? (await npmVersionExists(NPM_PACKAGE, version)) === true : false
+	const onNpm = version ? (await npmVersionExists(target.package, version)) === true : false
 	const stage = lifecycleStage({ prs, tag, onNpm })
-	const text = textOf(`#${n} ${issue.title}`, line('Fase', stage), ...prs.map((p) => `  PR #${p.number}: ${p.state}${p.sha ? ` (${p.sha.slice(0, 9)})` : ''} ${p.url}`), line('Primer tag que lo contiene', tag ?? '-'), line(`Disponible en npm (${NPM_PACKAGE})`, tag ? (onNpm ? `sí (${version})` : 'no todavía') : '-'))
-	return { data: { number: n, stage, prs, tag, version, onNpm }, text }
+	const text = textOf(`#${n} ${issue.title}`, line('Fase', stage), ...prs.map((p) => `  PR #${p.number}: ${p.state}${p.sha ? ` (${p.sha.slice(0, 9)})` : ''} ${p.url}`), line('Primer tag que lo contiene', tag ?? '-'), line(`Disponible en npm (${target.package})`, tag ? (onNpm ? `sí (${version})` : 'no todavía') : '-'))
+	return { data: { number: n, stage, prs, tag, version, onNpm, repo: target.repo, package: target.package }, text }
 }
 
 // -------------------------------------------------------------------- board
@@ -384,27 +387,32 @@ export async function setStatus({ positionals }: CommandInput): Promise<CommandR
 // ------------------------------------------------------------------ release
 
 /** Whether a Done item ships in `version`; returns the reason or null. */
-async function releaseReason(item: ProjectItem, n: number, version: string, tag: string) {
+async function releaseReason(item: ProjectItem, n: number, version: string, tag: string, repo: string) {
 	const issue = await viewIssue(n, 'number,closedByPullRequestsReferences')
 	const prs = (await closingPrs(issue)).filter((p) => p.state === 'MERGED' && p.sha)
-	for (const pr of prs) if (pr.sha && (await isShaInTag(tag, pr.sha))) return `PR #${pr.number} contenido en ${tag}`
+	for (const pr of prs) if (pr.sha && (await isShaInTag(tag, pr.sha, repo))) return `PR #${pr.number} contenido en ${tag}`
 	if (!prs.length && fieldValue(item, FIELD.targetVersion) === version) return 'Target Version coincide'
 	return null
 }
 
 export async function release({ positionals, flags }: CommandInput): Promise<CommandResult> {
-	const version = (positionals[0] ?? '').replace(/^v/, '')
+	// `release <versión>` es la del núcleo; `release <paquete> <versión>` la de un paquete con repositorio propio.
+	const [pkg, rawVersion] = positionals.length > 1 ? [positionals[0] ?? '', positionals[1] ?? ''] : [NPM_PACKAGE, positionals[0] ?? '']
+	const target = targetForPackage(pkg)
+	if (!target) throw usageError(`Paquete desconocido: ${pkg}. Usa @meekojs/meeko, @meekojs/ui, @meekojs/icon, @meekojs/i18n o @meekojs/ai.`)
+	const version = rawVersion.replace(/^v/, '')
 	if (!isSemver(version)) throw usageError('La versión debe tener la forma X.Y.Z.')
-	const onNpm = await npmVersionExists(NPM_PACKAGE, version)
+	const onNpm = await npmVersionExists(target.package, version)
 	if (onNpm === null) throw new CliError('No se pudo consultar npm: no se puede confirmar la publicación.')
-	if (!onNpm) throw new CliError(`${NPM_PACKAGE}@${version} no está publicado en npm: fusionado no es publicado. Abortado.`)
+	if (!onNpm) throw new CliError(`${target.package}@${version} no está publicado en npm: fusionado no es publicado. Abortado.`)
 	const tag = tagFor(version)
-	const done = (await listItems()).filter((i) => fieldValue(i, FIELD.status) === STATUS_DONE && i.content?.type === 'Issue')
+	// Sólo las incidencias de ese paquete: su Component decide a qué repositorio y a qué versión pertenecen.
+	const done = (await listItems()).filter((i) => fieldValue(i, FIELD.status) === STATUS_DONE && i.content?.type === 'Issue' && targetForComponent(fieldValue(i, FIELD.component)).package === target.package)
 	const released: { number: number; title: string; reason: string }[] = []
 	for (const item of done) {
 		const { number, title = item.title, url } = item.content ?? {}
 		if (!number || !url) continue
-		const reason = await releaseReason(item, number, version, tag)
+		const reason = await releaseReason(item, number, version, tag, target.repo)
 		if (!reason) continue
 		if (!flags['dry-run']) {
 			// The version first and the status last: if the run stops in between, the item is still in Done and the next
@@ -416,9 +424,9 @@ export async function release({ positionals, flags }: CommandInput): Promise<Com
 	}
 	const verb = flags['dry-run'] ? 'Se marcarían' : 'Marcados'
 	return {
-		data: { version, dryRun: Boolean(flags['dry-run']), released, inDone: done.length },
+		data: { package: target.package, version, dryRun: Boolean(flags['dry-run']), released, inDone: done.length },
 		text: textOf(
-			`${verb} como Released (${released.length} de ${done.length} en Done) para ${version}:`,
+			`${verb} como Released (${released.length} de ${done.length} en Done) para ${target.package}@${version}:`,
 			released.map((r) => `  #${r.number} ${r.title} - ${r.reason}`),
 		),
 	}

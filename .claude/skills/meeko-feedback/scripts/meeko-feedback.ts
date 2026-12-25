@@ -17,7 +17,7 @@ Comandos:
   claim <n>                      [--agent id] [--branch b]
   unclaim <n>                    [--agent id]
   set-status <n> <Status>        Backlog|Ready|In Progress|In Review|Done
-  release <versión>              [--dry-run]
+  release [paquete] <versión>    [--dry-run]  (paquete: @meekojs/ui, icon, i18n, ai; por defecto el núcleo)
   project-setup                  [--dry-run]
 
 Códigos de salida: 0 ok, 1 error, 2 uso, 3 posibles duplicados, 4 bloqueado, 5 claim de otro agente.`
