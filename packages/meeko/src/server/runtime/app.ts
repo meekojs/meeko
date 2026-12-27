@@ -23,10 +23,10 @@ import type { SessionDefaults } from './zero-config'
 
 import { escapeHtml } from '../../core/server'
 import { mergeDocumentConfigs, normalizeDocumentConfig } from '../../shared/head'
-import { CLIENT_ERRORS_PATH, MONITORING_META_NAME, VITALS_META_NAME } from '../../shared/monitoring'
+import { CLIENT_ERRORS_PATH, isAccessRefusal, MONITORING_META_NAME, VITALS_META_NAME } from '../../shared/monitoring'
 import { POWERED_BY_HEADER, POWERED_BY_NAME } from '../../shared/powered-by'
 import { errorResponse } from '../contract-runtime'
-import { observeServerError, reportServerError } from '../errors'
+import { normalizeServerError, observeServerError, reportServerError } from '../errors'
 import { consumeFormFlash, formFlashPlugin, readFormFlash } from '../forms/index'
 import { resolveMcpOAuth } from '../mcp/oauth-server'
 import { composeServerMiddleware } from '../middleware/index'
@@ -687,15 +687,18 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 		const clientErrors = reporter ? createClientErrorsEndpoint(reporter, basePlatform.env) : undefined
 		// MEEKO_MONITORING_SAMPLE adds the latency of each route and the Web Vitals of its pages.
 		const performanceMonitor = options.prerendering ? undefined : performanceMonitorFromEnv(basePlatform.env, reporter, manifest)
-		const reportError: ServerErrorObserver = (error, requestId, info) => {
+		const observeFailure = (error: unknown, requestId: string, info: ServerErrorInfo | undefined, monitored: boolean): void => {
 			const failures = prerenderFailures.getStore()
 			failures?.push(error)
 			if (!failures || runtime.onError) {
 				if (info) hostObserver(error, requestId, info)
 				else hostObserver(error, requestId)
 			}
-			if (!failures) reporter?.observe(error, requestId, info)
+			if (!failures && monitored) reporter?.observe(error, requestId, info)
 		}
+		const reportError: ServerErrorObserver = (error, requestId, info) => observeFailure(error, requestId, info, true)
+		// A host reports the Sockets it refuses, an answer that nobody has to fix: only `onError` receives it.
+		const reportHostError: ServerErrorObserver = (error, requestId, info) => observeFailure(error, requestId, info, info !== undefined || !isAccessRefusal(normalizeServerError(error).status))
 		reportBackground = (error) => observeServerError(error, crypto.randomUUID(), reportError)
 		const servicesFor = async (request: Request, platform: ServerPlatform, cookies: RequestCookies): Promise<unknown> => {
 			const services = runtime.services
@@ -913,7 +916,7 @@ export async function createServerApp<Env = Readonly<Record<string, string | und
 			manifest,
 			...(socket ? { socket } : {}),
 			...(publicOrigin ? { publicOrigin } : {}),
-			reportError: (error, requestId, info) => observeServerError(error, requestId, reportError, info),
+			reportError: (error, requestId, info) => observeServerError(error, requestId, reportHostError, info),
 			close,
 		}
 		// The policy of `processErrors` and the application's own observer, for the hosts that apply it.
