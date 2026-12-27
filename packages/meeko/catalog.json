@@ -1,5 +1,5 @@
 {
-	"version": "2.12.0",
+	"version": "2.12.1",
 	"pieces": [
 		{ "id": "@meekojs/meeko", "kind": "module", "audience": "app", "since": "1.2.0", "summary": "El motor de componentes: señales, efectos, ciclo de vida, contexto, observador de errores, serialización y los tipos de componentes, snippets y DevTools.", "guide": "reactivity" },
 		{ "id": "@meekojs/meeko/framework", "kind": "module", "audience": "app", "since": "1.2.0", "summary": "La aplicación: configuración, módulos y plugins, rutas y páginas, navegación, head del documento, estado, formularios y almacenamiento, y los clientes de API, RPC y Socket.", "guide": "framework-routing" },
@@ -30,6 +30,6 @@
 		{ "id": "@meekojs/meeko/vscode", "kind": "module", "audience": "tool", "since": "1.17.0", "summary": "La API de la extensión de VS Code: regiones de un componente, servidor de lenguaje y puente con el servidor de desarrollo." },
 		{ "id": "@meekojs/meeko/grammar", "kind": "module", "audience": "tool", "since": "2.0.0", "summary": "La gramática TextMate de `.meeko`, para resaltar el código en editores y documentación." },
 		{ "id": "@meekojs/meeko/test-loader", "kind": "module", "audience": "tool", "since": "2.0.0", "summary": "El cargador para `node:test` que resuelve imports sin extensión, de directorio y los alias del proyecto, y añade sus autoimports: `node --import @meekojs/meeko/test-loader --test`.", "guide": "tooling" },
-		{ "id": "@meekojs/meeko/testing", "kind": "module", "audience": "tool", "since": "unreleased", "summary": "Arranca la salida construida del proyecto y prueba sus flujos en un navegador con `node:test` y `playwright-core`: `startApp`, `launchBrowser` y `withPage`.", "guide": "tooling" }
+		{ "id": "@meekojs/meeko/testing", "kind": "module", "audience": "tool", "since": "2.12.0", "summary": "Arranca la salida construida del proyecto y prueba sus flujos en un navegador con `node:test` y `playwright-core`: `startApp`, `launchBrowser` y `withPage`.", "guide": "tooling" }
 	]
 }
