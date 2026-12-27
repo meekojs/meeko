@@ -9,7 +9,7 @@ import test from 'node:test'
 import type { EditorBridgeDescriptor, EditorBridgeEvent, LiveServerMessage } from '../src/shared/devtools-bridge-protocol.ts'
 
 import { editorBridgeFile } from '../src/framework/editor-bridge.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { overwriteFile, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
@@ -115,7 +115,7 @@ test('meeko dev keeps the editor bridge working after Vite restarts', { timeout:
 		await stopChild(child)
 	})
 	const repository = repositoryRoot
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeFile(join(root, '.env'), 'MEEKO_TEST_RESTART=1\n')
 	await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
 	await symlink(repository, join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
@@ -250,7 +250,7 @@ test('meeko dev with MEEKO_EDITOR_BRIDGE=0 says so after the URL and notes it in
 	const root = await tempProject(context, 'dev-editor-bridge-off', async () => {
 		await stopChild(child)
 	})
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
 	await symlink(repositoryRoot, join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
 	await symlink(join(repositoryRoot, 'node_modules', 'vite'), join(root, 'node_modules', 'vite'), 'junction')

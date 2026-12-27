@@ -15,10 +15,10 @@ import { createContext, createRoot, inject } from '../src/core/reactivity.ts'
 import { discoverAppPlugins } from '../src/framework/app-manifest.ts'
 import { checkFrameworkProject, prepareFrameworkTypes } from '../src/framework/check-project.ts'
 import { discoverConfiguredRoutes, loadConfiguredModules, readMeekoConfigSync, resolveConfigSources, resolveMeekoConfig } from '../src/framework/config.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { mergeHeadInput, mergeModuleOptions, minimumVersion, resolveMeekoModules, satisfiesVersion } from '../src/framework/module-loader.ts'
 import { buildProject } from '../src/framework/project.ts'
 import { defineMeekoModule } from '../src/modules/define-meeko-module.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 const fixture = fileURLToPath(new URL('./fixtures/module-hello', import.meta.url))
@@ -374,7 +374,7 @@ const text = useGreetingText("Page");
 }
 
 async function moduleApp(root: string): Promise<void> {
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
 	await cp(fixture, join(root, 'modules', 'hello'), { recursive: true })
 	for (const [path, source] of Object.entries(appFiles)) await put(root, path, source)

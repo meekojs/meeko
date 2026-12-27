@@ -7,7 +7,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 // A real `meeko dev` with `dev.portless` and a fake `portless` in the project's node_modules/.bin:
@@ -38,7 +38,7 @@ function status(port: number, hostHeader: string): Promise<number> {
 }
 
 async function portlessApp(root: string, dev: string, fake: 'ok' | 'fail' | 'none'): Promise<string> {
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeFile(join(root, 'package.json'), JSON.stringify({ name: '@acme/fake-app', private: true, type: 'module' }))
 	await writeFile(join(root, 'meeko.config.ts'), `import { defineMeekoConfig } from "@meekojs/meeko/framework";\nexport default defineMeekoConfig({ dev: ${dev} });\n`)
 	await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })

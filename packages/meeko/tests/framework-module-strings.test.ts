@@ -8,10 +8,10 @@ import { moduleSpecifiers } from '../src/compiler/import-graph.ts'
 import { checkFrameworkProject } from '../src/framework/check-project.ts'
 import { configTypesSource, writeConfigTypesSync } from '../src/framework/config-types.ts'
 import { loadConfiguredModules, loadMeekoConfig } from '../src/framework/config.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { classifyModuleEntry, installedModulePackageNames } from '../src/framework/module-loader.ts'
 import { buildProject } from '../src/framework/project.ts'
 import { retiredModuleEntries } from '../src/language-server/config-diagnostics.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
 async function put(root: string, path: string, source: string): Promise<void> {
@@ -163,7 +163,7 @@ export default defineMeekoModule({ meta: { name: "acme-twin", configKey: "greet"
 
 test('generated types load the augmentation of the modules: meeko check types and rejects their options', { timeout: 180_000 }, async (context) => {
 	const root = await moduleProject(context, 'module-string-types')
-	await initFrameworkProject(join(root, 'init'))
+	await writeFrameworkApp(join(root, 'init'))
 	const initTsconfig = JSON.parse(await readFile(join(root, 'init', 'tsconfig.json'), 'utf8')) as { references: Array<{ path: string }> }
 	assert.ok(
 		initTsconfig.references.some((reference) => reference.path === './.meeko/tsconfig.config.json'),

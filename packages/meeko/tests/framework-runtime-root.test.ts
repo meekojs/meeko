@@ -7,8 +7,8 @@ import { join, resolve } from 'node:path'
 import test from 'node:test'
 
 import { prepareFrameworkTypes } from '../src/framework/check-project.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { buildProject } from '../src/framework/project.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
@@ -24,7 +24,7 @@ async function freePort(): Promise<number> {
 
 /** A project whose runtime publishes `root` as a service, and an API that returns it. */
 async function rootApp(root: string): Promise<void> {
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'server', 'api'), { recursive: true })
 	// A persistent store, so that production starts without MEEKO_REDIS_URL.
 	await writeFile(

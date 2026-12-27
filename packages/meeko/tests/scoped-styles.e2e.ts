@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
 
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
@@ -49,7 +49,7 @@ ${extra}
  * hydrated page shows in the computed styles.
  */
 async function writeProject(root: string): Promise<void> {
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeFile(
 		join(root, 'app', 'styles', 'main.css'),
 		`.page .card { color: rgb(1, 1, 1); padding: 1px; }

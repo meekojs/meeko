@@ -8,8 +8,8 @@ import { createServer } from 'node:net'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { createGlobalStylesheetSnapshot, globalStylesheetFile, globalStylesheetSnapshotFile } from '../src/framework/styles.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
@@ -75,7 +75,7 @@ test('meeko dev keeps the processed global stylesheet in .meeko/styles/main.css'
 		socket?.close()
 		await stopChild(child)
 	})
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	for (const [path, contents] of Object.entries(files)) {
 		await mkdir(dirname(join(root, path)), { recursive: true })
 		await writeFile(join(root, path), contents)

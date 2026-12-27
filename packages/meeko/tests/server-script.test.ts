@@ -20,12 +20,12 @@ import { MeekoCompileError, parseSfc } from '../src/compiler/parser/sfc.ts'
 import { routeBlockId } from '../src/compiler/transforms/route-block.ts'
 import { analyzeServerScript } from '../src/compiler/transforms/server-script.ts'
 import { checkFrameworkProject, prepareFrameworkTypes } from '../src/framework/check-project.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { prerenderRoutes } from '../src/framework/prerender.ts'
 import { usePage } from '../src/server/composables/usePage.ts'
 import { createFrameworkHandler } from '../src/server/runtime/framework-render.ts'
 import { definePageBody, notFound, redirect } from '../src/server/runtime/page-body.ts'
 import { meeko } from '../src/vite.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { removeDirectory } from './helpers/remove-directory.ts'
 
 const page = (server: string, script = '', template = '<p>Page</p>') =>
@@ -424,7 +424,7 @@ async function project(files: Record<string, string>): Promise<string> {
 	const base = resolve('.meeko')
 	await mkdir(base, { recursive: true })
 	const root = await mkdtemp(join(base, 'server-script-'))
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
 	await symlink(resolve('.'), join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
 	await symlink(resolve('node_modules', 'vite'), join(root, 'node_modules', 'vite'), 'junction')

@@ -8,7 +8,7 @@ import test from 'node:test'
 import WebSocket from 'ws'
 
 import { devPortInUse, hmrPortFor, isPortFree, parseHmrOrigin, resolveDevPorts } from '../src/framework/dev-port.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 /** A probe over a fixed set of busy `host:port` pairs. */
@@ -80,7 +80,7 @@ for (const { from, env, config } of [
 	test(`meeko dev with port 0 in ${from} prints the port it listens on, and its Socket accepts that origin`, { timeout: 60_000 }, async (context) => {
 		let child: ChildProcess | undefined
 		const root = await tempProject(context, 'dev-port-zero', () => stopChild(child))
-		await initFrameworkProject(root)
+		await writeFrameworkApp(root)
 		await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
 		await writeFile(join(root, 'meeko.config.ts'), `import { defineMeekoConfig } from '@meekojs/meeko/framework'\nexport default defineMeekoConfig(${config})\n`)
 		await mkdir(join(root, 'server', 'socket'), { recursive: true })

@@ -12,8 +12,8 @@ import { createCloudflareAssetReader, createCloudflarePrerenderSource, createSoc
 import { createServerApp, defineServerRuntime, defineSocketChannel, defineTask, LocalSocketPubSub, MemorySessionStore, SessionManager, SqlSessionStore } from '../src/framework-server.ts'
 import { cloudflareEntrySource } from '../src/framework/adapter-templates.ts'
 import { cloudflareCompatibilityDate, taskTrigger, wranglerConfig } from '../src/framework/cloudflare-build.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { assertBuildAdapter, buildProject } from '../src/framework/project.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { removeDirectory } from './helpers/remove-directory.ts'
 import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
@@ -329,7 +329,7 @@ test('the cloudflare adapter can be built', () => {
 
 test('a Worker without server.contentSecurityPolicy leaves out the HTML parser of the CSP hashes', { timeout: 300_000 }, async (context) => {
 	const root = await tempProject(context, 'worker-without-csp')
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkRepositoryPackages(root)
 	await writeFile(join(root, 'meeko.config.ts'), 'export default { server: { adapter: "cloudflare" } };\n')
 	const result = await buildProject(root, { adapter: 'cloudflare' })
@@ -468,7 +468,7 @@ test('wranglerConfig adds the Cron Trigger of the tasks to the application trigg
 
 test('a Worker with server/tasks exports scheduled and declares their Cron Trigger', { timeout: 300_000 }, async (context) => {
 	const root = await tempProject(context, 'worker-with-tasks')
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkRepositoryPackages(root)
 	await writeFile(join(root, 'meeko.config.ts'), 'export default { server: { adapter: "cloudflare" } };\n')
 	await mkdir(join(root, 'server/tasks'), { recursive: true })

@@ -9,9 +9,9 @@ import { pathToFileURL } from 'node:url'
 import { createServer, type InlineConfig, normalizePath, type Plugin, resolveConfig, type ViteDevServer } from 'vite'
 
 import { createDevAppReloader, isComponentSource, isDevWatchIgnored, isDiscoverySource } from '../src/framework/dev-watch.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { prepareProject } from '../src/framework/project.ts'
 import { meeko } from '../src/vite.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { createTempProject, linkRepositoryPackages, overwriteFile, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
@@ -569,7 +569,7 @@ test('meeko dev serves a page added or removed while it runs', { timeout: 60_000
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'dev-watch', () => stopChild(child))
 	const repository = repositoryRoot
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
 	await symlink(repository, join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
 	await symlink(join(repository, 'node_modules', 'vite'), join(root, 'node_modules', 'vite'), 'junction')
@@ -639,7 +639,7 @@ test('meeko dev serves a page added or removed while it runs', { timeout: 60_000
 test('meeko dev gives the server and the browser the options of a changed meeko.config.ts', { timeout: 60_000 }, async (context) => {
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'dev-config-change', () => stopChild(child))
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	const config = join(root, 'meeko.config.ts')
 	await writeFile(config, 'export default { theme: true };\n')
 	await writeFile(join(root, 'app', 'pages', 'choice.meeko'), '<script lang="ts">\nconst theme = useTheme();\n</script>\n<template><p id="choice">{theme.theme.value}</p></template>\n')
@@ -690,7 +690,7 @@ test('meeko dev makes a file added to an imports.appDirs folder available', { ti
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'dev-import-dirs', () => stopChild(child))
 	const repository = repositoryRoot
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeFile(join(root, 'meeko.config.ts'), 'export default { imports: { appDirs: ["app/services"], sharedDirs: ["shared/validators"] } };\n')
 	await writeFile(join(root, 'app', 'pages', 'priced.meeko'), '<script lang="ts">\nconst label = `${formatPrice(3)} ${isEmail("a@b.c")}`;\n</script>\n<template><p id="priced">{label}</p></template>\n')
 	await mkdir(join(root, 'shared', 'validators'), { recursive: true })
@@ -751,7 +751,7 @@ test('meeko dev makes a file added to an imports.appDirs folder available', { ti
 test('meeko dev gives app/app.meeko, the layout and the page an export added to app/utils', { timeout: 60_000 }, async (context) => {
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'dev-app-utils', () => stopChild(child))
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'app', 'utils'), { recursive: true })
 	await writeFile(join(root, 'app', 'utils', 'labels.ts'), 'export const SITE = "site";\n')
 	await writeFile(join(root, 'app', 'app.meeko'), '<template>\n  <div class="site-root"><span id="shell">{shellLabel(SITE)}</span><MeekoOutlet /></div>\n</template>\n')
@@ -808,7 +808,7 @@ test('meeko dev serves a page added after Vite restarts', { timeout: 60_000 }, a
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'dev-watch-restart', () => stopChild(child))
 	const repository = repositoryRoot
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeFile(join(root, '.env'), 'MEEKO_TEST_RESTART=1\n')
 	await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
 	await symlink(repository, join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
@@ -884,7 +884,7 @@ test('meeko dev keeps serving pages across Vite restarts', { timeout: 90_000 }, 
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'dev-restart', () => stopChild(child))
 	const repository = repositoryRoot
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeFile(join(root, '.env'), 'MEEKO_TEST_RESTART=1\n')
 	// Counts the apps created: the entry imports the runtime once per app.
 	const runtimeLoaded = '[meeko-test] runtime loaded'

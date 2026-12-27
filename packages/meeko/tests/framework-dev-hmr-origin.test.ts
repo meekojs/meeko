@@ -9,7 +9,7 @@ import test from 'node:test'
 import { WebSocket } from 'ws'
 
 import { isPortFree } from '../src/framework/dev-port.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, overwriteFile, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 // A real `meeko dev` on another machine behind a proxy that terminates TLS: the browser only
@@ -64,7 +64,7 @@ async function until(condition: () => boolean, message: () => string): Promise<v
 async function startDev(context: Context, env: (hmrPort: number) => Promise<Record<string, string>>): Promise<{ root: string; port: number; hmrPort: number; running: ChildProcess; output(): string }> {
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'dev-hmr-origin', () => stopChild(child))
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeFile(join(root, '.env'), 'MEEKO_TEST_RESTART=1\n')
 	await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
 	const port = await freePort()

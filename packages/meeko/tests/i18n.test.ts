@@ -9,10 +9,10 @@ import { definePlugin, runPlugins } from '../src/app/definitions/define-plugin.t
 import { fixedRoute, routeSnapshot } from '../src/app/runtime/navigation.ts'
 import { createContext, createRoot, inject } from '../src/core/reactivity.ts'
 import { checkFrameworkProject } from '../src/framework/check-project.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { buildProject } from '../src/framework/project.ts'
 import { createI18n, localeOf, localizedPath } from '../src/i18n.ts'
 import { compileCatalog } from '../src/modules/i18n/messages.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, stopChild, tempProject } from './helpers/temp-project.ts'
 
 test('catalogs compile nested keys, placeholders and plural categories', () => {
@@ -82,7 +82,7 @@ test('i18n module builds separate locale chunks and renders request-local SSR', 
 		await mkdir(dirname(file), { recursive: true })
 		await writeFile(file, value)
 	}
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
 	await put(
 		'meeko.config.ts',
