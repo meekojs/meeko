@@ -13,7 +13,7 @@ import type { SessionHandle, SessionManager } from './sessions'
 import { provideServerAuth } from '../../app/runtime/auth-context'
 import { serializeJson } from '../../core/server'
 import { anonymousAuth, AUTH_DEVICE_REVOKE_ENDPOINT, AUTH_DEVICES_ENDPOINT, AUTH_LOGOUT_ENDPOINT, AUTH_SESSION_ENDPOINT, DEFAULT_LOGIN_PATH, isPlainObject, isSameSitePath } from '../../shared/auth'
-import { askedWhoCalls, errorResponse, finish, guard } from '../contract-runtime'
+import { askedWhoCalls, errorResponse, finish, guard, ranAuthorize } from '../contract-runtime'
 import { ApiError, normalizeServerError, reportServerError } from '../errors'
 import { sameOriginPath } from '../forms/index'
 import { boundedText } from './body'
@@ -274,10 +274,12 @@ export function requestAuth(context: RequestContext<unknown, unknown>): RequestA
 /**
  * Whether the response of `context` shows its visitor's user and must never be shared by a cache: it
  * read the user, or a guarded route that it called answered for a user whose cookie Meeko does not
- * know. `unfinished` is for a stream, whose deferred values may still do it after the headers.
+ * know. An `authorize` may read such a cookie whatever sessions the application uses. `unfinished` is
+ * for a stream, whose deferred values may still do it after the headers.
  */
 export function authResponsePersonal(context: RequestContext<unknown, unknown>, unfinished = false): boolean {
-	return (requests.get(responseStateOf(context) ?? context)?.personal() ?? false) || ((unfinished || askedWhoCalls(context)) && hasOwnAuthentication(context))
+	if (requests.get(responseStateOf(context) ?? context)?.personal() || ranAuthorize(context)) return true
+	return (unfinished || askedWhoCalls(context)) && hasOwnAuthentication(context)
 }
 
 /**
