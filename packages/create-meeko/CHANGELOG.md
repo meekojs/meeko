@@ -1,6 +1,6 @@
 # Cambios de create-meeko
 
-## Sin publicar
+## 2.13.0 — 2026-12-27
 
 - El proyecto nuevo trae una API de ejemplo, su prueba, página de error, icono y `AGENTS.md`, pasa Lighthouse y arranca en producción sin configurar nada. Sus instrucciones y su workflow son los del gestor que lanza la orden ([#984](https://github.com/meekojs/meeko/issues/984)).
 
