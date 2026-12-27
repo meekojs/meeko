@@ -415,6 +415,30 @@ export function sortReleaseTags(names: string[]) {
 /** A commit is contained in a tag when `compare <tag>...<sha>` reports behind/identical. */
 export const isContainedStatus = (status: string) => status === 'behind' || status === 'identical'
 
+/** What `gh pr view --json commits` gives of each commit. */
+export interface PrCommit {
+	oid: string
+	messageHeadline: string
+	messageBody: string
+}
+
+/** Commits of a PR of `prRepo` that name issue `n`. A bare `#n` is an issue of the repository of the PR. */
+export function fixShas(commits: PrCommit[], n: number, prRepo: string) {
+	const reference = new RegExp(`(?<![\\w/-])(?:${REPO}${prRepo === REPO ? '|' : ''})#${n}(?!\\d)`)
+	return commits.filter((c) => reference.test(`${c.messageHeadline}\n${c.messageBody}`)).map((c) => c.oid)
+}
+
+/**
+ * Whether a tag has the fix of a merged PR. The tag of a patch goes on the version commit when `main` already has changes of the next version, so it may
+ * have every commit of the fix without the merge (#1067).
+ */
+export async function isPrInTag({ sha, fixes }: { sha: string | null; fixes: string[] }, inTag: (sha: string) => Promise<boolean> | boolean) {
+	if (!sha) return false
+	if (await inTag(sha)) return true
+	for (const fix of fixes) if (!(await inTag(fix))) return false
+	return fixes.length > 0
+}
+
 /**
  * First element for which an async predicate holds, assuming it is monotonic (false...false true...true).
  */

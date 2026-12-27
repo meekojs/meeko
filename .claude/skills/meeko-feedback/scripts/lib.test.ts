@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CLAIM_TTL_MS, CliError, EXIT, buildBody, claimMarker, commentHash, findSecret, fingerprint, firstTrue, hasFingerprint, isContainedStatus, normalizeTitle, parseArgv, pickCanonical, redactPaths, resolveClaim, sanitize, significantWords, sortReleaseTags, unclaimMarker, createPacer, validateReportFlags, componentFromBody, targetForComponent, targetForPackage } from './lib.ts'
+import { CLAIM_TTL_MS, CliError, EXIT, buildBody, claimMarker, commentHash, findSecret, fingerprint, fixShas, firstTrue, hasFingerprint, isContainedStatus, isPrInTag, normalizeTitle, parseArgv, pickCanonical, redactPaths, resolveClaim, sanitize, significantWords, sortReleaseTags, unclaimMarker, createPacer, validateReportFlags, componentFromBody, targetForComponent, targetForPackage } from './lib.ts'
 import type { IssueComment, IssueItem } from './lib.ts'
 
 const exitOf = (fn: () => unknown) => {
@@ -145,6 +145,31 @@ test('release tags: only vX.Y.Z, sorted numerically; firstTrue finds the first c
 	assert.equal(await firstTrue(tags, (t) => t >= 'v1.2.0'), 'v1.2.0')
 	assert.equal(await firstTrue(tags, () => false), null)
 	assert.equal(isContainedStatus('behind') && isContainedStatus('identical') && !isContainedStatus('ahead') && !isContainedStatus('diverged'), true)
+})
+
+test('fixShas gives the commits of a PR that name the issue, by its short or its full reference', () => {
+	const commit = (oid: string, messageHeadline: string, messageBody = '') => ({ oid, messageHeadline, messageBody })
+	const commits = [
+		commit('short', 'fix: algo', 'Refs #1052'),
+		commit('full', 'fix: algo (meekojs/meeko#1052)'),
+		commit('longer', 'fix: otra', 'Refs #10521'),
+		commit('foreign', 'fix: otra', 'Refs meekojs/ui#1052'),
+		commit('merge', "Merge remote-tracking branch 'origin/main'"),
+	]
+	assert.deepEqual(fixShas(commits, 1052, 'meekojs/meeko'), ['short', 'full'])
+	assert.deepEqual(fixShas(commits, 1052, 'meekojs/ui'), ['full'], 'in another repository, `#1052` is an issue of that repository')
+})
+
+test('isPrInTag: a tag has a PR if it contains its merge or, set before the merge, every commit of the fix', async () => {
+	const cases: [name: string, sha: string | null, fixes: string[], inTag: string[], expected: boolean][] = [
+		['the merge is in the tag', 'merge', ['a'], ['merge', 'a'], true],
+		['a squash merge is in the tag, not its commits', 'merge', ['a'], ['merge'], true],
+		['the tag is on the version commit, before the merge', 'merge', ['a', 'b'], ['a', 'b'], true],
+		['a commit of the fix came after the tag', 'merge', ['a', 'b'], ['a'], false],
+		['no commit names the issue', 'merge', [], ['a'], false],
+		['not merged yet', null, ['a'], ['a'], false],
+	]
+	for (const [name, sha, fixes, inTag, expected] of cases) assert.equal(await isPrInTag({ sha, fixes }, (s) => inTag.includes(s)), expected, name)
 })
 
 test('createPacer spaces the calls it lets through by the gap, and does not wait when the gap has passed', async () => {

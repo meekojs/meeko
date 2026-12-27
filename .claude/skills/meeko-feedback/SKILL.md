@@ -70,7 +70,7 @@ Para una funcionalidad o mejora: `## Qué falta`, `## Por qué`, `## Comportamie
 | En qué versión está corregida y si está en npm | `mf fixed-in <n>`             |
 | Qué hay en el tablero                          | `mf board [--status "Ready"]` |
 
-`fixed-in` distingue implementada (PR abierta), fusionada, publicada (etiqueta que contiene la fusión) y disponible (esa versión está en npm). El campo Component elige el repositorio, sus etiquetas y el paquete de npm: `ui`, `editor`, `icon`, `i18n` y `ai` usan el suyo; el resto, el núcleo. Sólo «disponible» permite actualizar el proyecto y quitar el apaño local.
+`fixed-in` distingue implementada (PR abierta), fusionada, publicada (etiqueta que contiene la fusión o, si es anterior a ella, todos los commits de la PR que nombran la incidencia) y disponible (esa versión está en npm). El campo Component elige el repositorio, sus etiquetas y el paquete de npm: `ui`, `editor`, `icon`, `i18n` y `ai` usan el suyo; el resto, el núcleo. Sólo «disponible» permite actualizar el proyecto y quitar el apaño local.
 
 ## Dentro del repo de Meeko
 
