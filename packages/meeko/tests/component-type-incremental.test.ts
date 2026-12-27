@@ -72,6 +72,8 @@ test('Vite reuses declarations prepared by the CLI once and generates them again
 	assert.match(await readFile(declaration, 'utf8'), /label: string/)
 
 	await writeFile(file, '<script lang="ts">const props = defineProps<{ count: number }>();</script>\n<template><p>{props.count}</p></template>\n')
+	// Vite closes the watcher of the server that it replaces: a save still pending there must not reach this one.
+	server.watcher.removeAllListeners()
 	await configureServer({ ...server, watcher: watcher() })
 	assert.match(await readFile(declaration, 'utf8'), /count: number/)
 })
