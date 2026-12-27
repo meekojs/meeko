@@ -17,6 +17,7 @@ import { archiveRevision, getRevision, listDrafts } from '../db/revisions'
 import { getSource } from '../db/sources'
 import { unifiedDiff } from '../diff'
 import { contentHash } from '../sources/overlay'
+import { isSkillFile } from '../sources/skill'
 import { codeFacts, codeFactTexts, diffFacts } from './facts'
 import { applyProposals, checkProposals, skillReviewReason } from './gate'
 import { bounded, createAgentTools, documentFile, plainText } from './tools'
@@ -71,7 +72,7 @@ function report(lines: ReadonlyArray<{ readonly file: string; readonly status: s
 
 /** The result of a check, with the hash that the translation of an original must declare: its text is not stored yet, so nothing else tells it. */
 function checkLine(check: GateCheck, proposal: Proposal): { file: string; status: string; problems: readonly string[] } {
-	const status = check.unchanged ? 'unchanged, the site already shows this text' : check.problems.length ? 'does not pass' : 'passes'
+	const status = check.unchanged ? 'unchanged, the site already shows this text' : check.problems.length ? 'does not pass' : check.review === undefined ? 'passes' : `passes, but stays as a draft for a person's review: ${check.review}`
 	const hash = translationFile(check.file, 'en') === null ? '' : `; source-hash for its English translation: ${contentHash(proposal.markdown)}`
 	return { file: check.file, status: `${status}${hash}`, problems: check.problems }
 }
@@ -135,10 +136,11 @@ export function createRemoteDocs(db: Database, options: RemoteDocsOptions = {}):
 			const blockers = lines.map((line, index) => (request.kind === 'save' && !checks[index]!.existing ? { ...line, problems: [...line.problems, newDraftReason] } : line))
 			return reply(`Nothing was stored: fix the problems and send every change again.\n${report(blockers)}`, { isError: true })
 		}
-		const outcomes = await applyProposals(db, proposals, checks, { author: request.author, newDraft: true, ...(request.kind === 'save' ? { hold: savedAsDraftReason } : {}) })
-		const shown = outcomes.some((outcome) => outcome.action === 'published' || outcome.action === 'created')
+		const outcomes = await applyProposals(db, proposals, checks, { author: request.author, newDraft: true, ...(request.kind === 'save' ? { hold: savedAsDraftReason } : { publishSkillAdditions: true }) })
+		// The site does not show the skill: the agents read it from the database, so it needs no publication.
+		const shown = outcomes.some((outcome) => (outcome.action === 'published' || outcome.action === 'created') && !isSkillFile(outcome.file))
 		// A skill file and a requested draft wait for a person, as expected; anything else that did not get through is a failure.
-		const failed = outcomes.some((outcome) => outcome.problems.some((problem) => problem !== savedAsDraftReason && problem !== skillReviewReason)) && request.kind === 'publish'
+		const failed = outcomes.some((outcome) => outcome.problems.some((problem) => problem !== savedAsDraftReason && !problem.startsWith(skillReviewReason))) && request.kind === 'publish'
 		return reply(report(outcomes.map(outcomeLine)), { isError: failed, needsPublication: shown })
 	}
 

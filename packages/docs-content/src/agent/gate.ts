@@ -7,7 +7,8 @@
 // and a text that did not change under the agent while it worked. A run publishes a bounded number
 // of documents. A file of the agent skill is not a page of the site, so it skips the render and
 // answers to the rules of the skill instead (`skill-check.ts`), and it is never published
-// unattended: coding agents of other projects follow it, so a person reviews every edit.
+// unattended: coding agents of other projects follow it, so a person reviews every edit, except the
+// ones that only add a little and that a person asked to publish (`skill-addition.ts`).
 import type { Token } from 'markdown-it'
 
 import markdownIt from 'markdown-it'
@@ -41,6 +42,7 @@ import { contextBrokenLinks } from '../health'
 import { renderSourcePreview } from '../preview'
 import { contentHash, normalizeSourcePath, normalizeText } from '../sources/overlay'
 import { isInSkillFolder, isSkillFile, skillRelativeFile } from '../sources/skill'
+import { skillReviewNeed } from './skill-addition'
 import { lostDiagnosticCodes, skillProblems } from './skill-check'
 import { compactTables } from './tables'
 
@@ -98,6 +100,8 @@ export interface GateCheck {
 	readonly unchanged?: boolean
 	/** {@link contentHash} of the text an existing document had when it was checked: it is published only over that text. */
 	readonly baseHash?: string
+	/** For a file of the skill, why this edit always waits for a person; none when it only adds a little ({@link skillReviewNeed}). */
+	readonly review?: string
 }
 
 /** The most proposals a run may make: the rest are not even checked. */
@@ -114,6 +118,9 @@ export const maxAutoPublishedPerRun = 8
 
 /** Why a file of the skill that passes every check is still kept as a draft. */
 export const skillReviewReason = "A skill file needs a person's review before it is published"
+
+/** Why this edit of the skill is kept as a draft: {@link skillReviewReason}, with what makes it need the review when the check knows it. */
+const skillReview = ({ review }: GateCheck): string => (review === undefined ? skillReviewReason : `${skillReviewReason}: ${review}`)
 
 /** Why a passing proposal after the first {@link maxAutoPublishedPerRun} is kept as a draft. */
 export const overPublishLimitReason = 'Over the number of documents a run publishes without review'
@@ -492,7 +499,10 @@ export async function checkProposals(db: Queryable, proposals: readonly Proposal
 	const passing = candidates.filter((candidate) => !candidate.problems.length && !candidate.unchanged && candidate.kind !== null && candidate.kind !== 'skill')
 	const existing = passing.filter((candidate) => candidate.existing)
 	if (existing.length) await addInboundLinkProblems(existing, passing, context.documents)
-	return candidates.map(({ file, problems, existing, creatable, unchanged, baseHash }) => ({ file, problems, existing, ...(creatable ? { creatable } : {}), ...(unchanged ? { unchanged } : {}), ...(baseHash === undefined ? {} : { baseHash }) }))
+	return candidates.map(({ file, problems, kind, current, markdown, existing, creatable, unchanged, baseHash }) => {
+		const review = kind === 'skill' && !unchanged ? skillReviewNeed(current ?? '', markdown) : null
+		return { file, problems, existing, ...(creatable ? { creatable } : {}), ...(unchanged ? { unchanged } : {}), ...(baseHash === undefined ? {} : { baseHash }), ...(review === null ? {} : { review }) }
+	})
 }
 
 /** The current sources of the site and of the skill, by file. */
@@ -602,6 +612,8 @@ export interface ApplyOptions {
 	readonly author: string
 	/** Why every proposal waits for a person as a draft, also one that passes; by default, what passes is published. */
 	readonly hold?: string
+	/** A person asked for these edits: a file of the skill that only gains a little text ({@link GateCheck.review}) is published like any other. */
+	readonly publishSkillAdditions?: boolean
 	/** Writes a draft of its own for each proposal instead of updating the one the author left before. */
 	readonly newDraft?: boolean
 	/** The run was cut before the model finished: what does not pass is continued by the next one, not left to a person. */
@@ -614,7 +626,8 @@ export interface ApplyOptions {
 
 /**
  * Stores the proposals as their checks decided, in the same order. A proposal without problems is
- * published (an existing document) or created (a new one), except a file of the skill and every one
+ * published (an existing document) or created (a new one), except a file of the skill (unless
+ * `publishSkillAdditions` lets it through) and every one
  * after the first {@link maxAutoPublishedPerRun}, which are kept as drafts. The new documents count
  * first: readers have nothing in their place. One with problems is kept as a draft of the agent with
  * the reasons, also when its document does not exist yet, and rejected only when its file may not be
@@ -656,8 +669,9 @@ async function applyOne(db: Database, proposal: Proposal, check: GateCheck, ids:
 		if (previous?.resumeHash) await archiveRevision(db, previous.id)
 		return outcome('unchanged')
 	}
-	// What passes the checks may still wait for a person: a file of the skill, or one more than a run publishes alone.
-	const held = check.problems.length ? null : options.hold !== undefined ? options.hold : isSkillFile(file) ? skillReviewReason : overLimit ? overPublishLimitReason : null
+	// What passes the checks may still wait for a person: most edits of the skill, or one more than a run publishes alone.
+	const reviewed = isSkillFile(file) && (check.review !== undefined || !options.publishSkillAdditions)
+	const held = check.problems.length ? null : options.hold !== undefined ? options.hold : reviewed ? skillReview(check) : overLimit ? overPublishLimitReason : null
 	const problems = held === null ? check.problems : [held]
 
 	if (!check.existing) {
