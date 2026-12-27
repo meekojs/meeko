@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import test from 'node:test'
 
-import { withBrowserSession } from './helpers/browser-session.ts'
+import { withBrowserSession } from '../src/testing/browser-session.ts'
 
 /** A page of the fake browser: `painting` says whether its animation frames fire, as `requestAnimationFrame` does. */
 type FakePage = EventEmitter & { painting: boolean }
