@@ -2,12 +2,13 @@ import type { Location } from 'vscode-languageserver/node'
 
 import assert from 'node:assert/strict'
 import { chmodSync } from 'node:fs'
-import { describe, test } from 'node:test'
+import { describe, mock, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { DidChangeTextDocumentNotification, WillRenameFilesRequest } from 'vscode-languageserver/node'
 
 import type { LanguageClient, LanguageClientOptions } from './language-server-client.ts'
 
+import { MeekoProject } from '../src/language-server/project.ts'
 import { ScriptReferencesRequest, ScriptRenameRequest } from '../src/language-server/rename-requests.ts'
 import { referencesAt, renameAt, withClient } from './language-server-client.ts'
 
@@ -495,6 +496,40 @@ test('moving a file in the explorer changes the applications that reach it throu
 		},
 		{ trusted: true, links: { ...links('packages/theme'), 'teams/one/two/three/server/node_modules/@acme/theme': 'packages/theme' } },
 	)
+})
+
+test('with more applications than the programs that are kept, each one is closed before the next', async () => {
+	const names = Array.from({ length: 9 }, (_, index) => `app${index}`)
+	const files: Files = Object.assign({}, layer, ...names.map(application))
+	const linked = new Set<MeekoProject>()
+	const { load, dispose } = MeekoProject.prototype
+	let most = 0
+	const loading = mock.method(MeekoProject.prototype, 'load', function (this: MeekoProject, ...parameters: Parameters<typeof load>) {
+		most = Math.max(most, linked.add(this).size)
+		return load.apply(this, parameters)
+	})
+	const disposing = mock.method(MeekoProject.prototype, 'dispose', function (this: MeekoProject) {
+		linked.delete(this)
+		dispose.apply(this)
+	})
+	try {
+		await withClient(
+			files,
+			async (client) => {
+				const homes = names.map((name) => `apps/${name}/app/pages/home.meeko:UserCard`)
+				const found = await referencesAt(client, 'packages/base/app/pages/base.meeko', 'UserCard')
+				assert.deepEqual(
+					homes.filter((home) => !client.texts(found).includes(home)),
+					[],
+				)
+				assert.equal(most, 1)
+			},
+			{ trusted: true, links: links(...names.map((name) => `apps/${name}`)) },
+		)
+	} finally {
+		loading.mock.restore()
+		disposing.mock.restore()
+	}
 })
 
 test('a rename is refused if an open file changes before it ends', async () => {
