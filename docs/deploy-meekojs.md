@@ -55,15 +55,16 @@ Las imágenes ya fijan `NODE_ENV=production`, `MEEKO_HOST=0.0.0.0`, `MEEKO_PORT=
 
 ### `apps/dashboard`
 
-| Variable                                                                           | Valor                           | Notas                                                                                 |
-| ---------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                                     | la de `meekojs_app`             | Las sesiones viven en la misma base (migraciones 005, 007 y 008).                     |
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`                                            | `dashboard.env`                 | El hash sale de `bun run --cwd apps/dashboard meeko auth hash`. Sin ellos no arranca. |
-| `MEEKO_PUBLIC_ORIGIN`                                                              | `https://dashboard.meekojs.com` |                                                                                       |
-| `DASHBOARD_ALLOWED_HOSTS`                                                          | `dashboard.meekojs.com`         | El resto de hosts responde `421`.                                                     |
-| `MEEKO_TRUST_PROXY`                                                                | igual que las webs              | Los límites de login por IP dependen de ello.                                         |
-| `DASHBOARD_SESSION_TTL`, `DASHBOARD_SESSION_IDLE`, `DASHBOARD_SESSION_SAMESITE`    | por defecto `7d`, `8h`, `Lax`   | Ver `apps/dashboard/.env.example`.                                                    |
-| `DASHBOARD_LOGIN_IP_LIMIT`, `DASHBOARD_LOGIN_USER_LIMIT`, `DASHBOARD_LOGIN_WINDOW` | por defecto `20`, `5`, `15m`    |                                                                                       |
+| Variable                                                                           | Valor                           | Notas                                                                                                                          |
+| ---------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`                                                                     | la de `meekojs_app`             | Las sesiones viven en la misma base (migraciones 005, 007 y 008).                                                              |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`                                            | `dashboard.env`                 | El hash sale de `bun run --cwd apps/dashboard meeko auth hash`. Sin ellos no arranca.                                          |
+| `MEEKO_PUBLIC_ORIGIN`                                                              | `https://dashboard.meekojs.com` |                                                                                                                                |
+| `DASHBOARD_ALLOWED_HOSTS`                                                          | `dashboard.meekojs.com`         | El resto de hosts responde `421`.                                                                                              |
+| `MEEKO_TRUST_PROXY`                                                                | igual que las webs              | Los límites de login por IP dependen de ello.                                                                                  |
+| `DASHBOARD_SESSION_TTL`, `DASHBOARD_SESSION_IDLE`, `DASHBOARD_SESSION_SAMESITE`    | por defecto `7d`, `8h`, `Lax`   | Ver `apps/dashboard/.env.example`.                                                                                             |
+| `DASHBOARD_ALERT_URL`, `DASHBOARD_ALERT_TOKEN`                                     | `dashboard.env`                 | Opcionales, las dos o ninguna: el aviso de un error nuevo a la tarea de Claude que lo corrige. Ver `apps/dashboard/README.md`. |
+| `DASHBOARD_LOGIN_IP_LIMIT`, `DASHBOARD_LOGIN_USER_LIMIT`, `DASHBOARD_LOGIN_WINDOW` | por defecto `20`, `5`, `15m`    |                                                                                                                                |
 
 El `.env` del host usa comillas simples en `ADMIN_PASSWORD_HASH`, porque el hash contiene `$`.
 
@@ -96,7 +97,7 @@ Ninguno de la base ni de la API de Claude está en GitHub. Viven en el servidor,
 | Archivo                                       | Contenido                                                                                             |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `/opt/voidcat/projects/meekojs/.env`          | Credenciales de la base (el propietario y el rol de la app) y, opcional, `DOCS_AGENT_RELEASE_TOKENS`. |
-| `/opt/voidcat/projects/meekojs/dashboard.env` | `ADMIN_USERNAME` y `ADMIN_PASSWORD_HASH` del dashboard.                                               |
+| `/opt/voidcat/projects/meekojs/dashboard.env` | `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` y `DASHBOARD_ALERT_*` del dashboard.                          |
 | `/opt/voidcat/projects/meekojs/agent.env`     | `ANTHROPIC_API_KEY` y, opcional, `DOCS_AGENT_MODEL`.                                                  |
 
 En GitHub solo hay, en el environment `production`:
