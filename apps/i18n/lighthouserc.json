@@ -1,0 +1,13 @@
+{
+	"ci": {
+		"extends": "node_modules/@meekojs/meeko/lighthouse.json",
+		"collect": {
+			"startServerCommand": "bun run preview:lighthouse",
+			"startServerReadyPattern": "http://",
+			"startServerReadyTimeout": 60000,
+			"url": ["http://127.0.0.1:4175/", "http://127.0.0.1:4175/playground", "http://127.0.0.1:4175/api"]
+		},
+		"assert": {},
+		"upload": {}
+	}
+}

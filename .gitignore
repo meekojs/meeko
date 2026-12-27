@@ -18,3 +18,8 @@ node_modules/
 /.hc-reports/
 .dist-building/
 .turbo
+
+# Lighthouse CI reports
+.lighthouseci/
+# Chrome profiles that Lighthouse leaves under WSL, named as a Windows path
+[A-Z]:\\*lighthouse.*/

@@ -150,6 +150,11 @@
 			"types": "./dist/test-loader.d.ts",
 			"default": "./dist/test-loader.js"
 		},
+		"./testing": {
+			"types": "./dist/testing.d.ts",
+			"default": "./dist/testing.js"
+		},
+		"./lighthouse.json": "./lighthouse.json",
 		"./package.json": "./package.json"
 	},
 	"types": "./dist/index.d.ts",
@@ -162,6 +167,7 @@
 		"dist/",
 		"syntaxes/",
 		"catalog.json",
+		"lighthouse.json",
 		"README.md",
 		"LICENSE",
 		"CHANGELOG.md"
@@ -235,9 +241,13 @@
 		"wrangler": "catalog:"
 	},
 	"peerDependencies": {
+		"playwright-core": "^1.65.1",
 		"vite": "^8.3.5"
 	},
 	"peerDependenciesMeta": {
+		"playwright-core": {
+			"optional": true
+		},
 		"vite": {
 			"optional": true
 		}

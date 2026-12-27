@@ -10,6 +10,7 @@
 import type * as DocsDb from 'meeko-docs-content/db'
 import type { TestContext } from 'node:test'
 
+import { launchBrowser } from '@meekojs/meeko/testing'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -19,7 +20,6 @@ import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
@@ -70,16 +70,10 @@ async function start(context: TestContext, env: NodeJS.ProcessEnv) {
 	return state
 }
 
-async function launch(context: TestContext) {
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
-	context.after(() => browser.close())
-	return browser
-}
-
 test('without a database the site works with its whole navigation and no announcement', { timeout: 180_000 }, async (context) => {
 	// Port 9 of loopback has nothing listening: every connection is refused.
 	const server = await start(context, { DATABASE_URL: 'postgresql://nobody:secret-e2e@127.0.0.1:9/none' })
-	const browser = await launch(context)
+	await using browser = await launchBrowser()
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
@@ -126,7 +120,7 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	const target = new URL(url)
 	target.searchParams.set('options', `-c search_path=${schema}`)
 	const server = await start(context, { DATABASE_URL: target.href, DOCS_MODERATION_TTL_MS: '300', DOCS_MODERATION_RETRY_MS: '300' })
-	const browser = await launch(context)
+	await using browser = await launchBrowser()
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))

@@ -12,7 +12,7 @@ const readJson = (file: string): unknown => JSON.parse(readFileSync(join(reposit
 const generated = generatePackageCatalog({ tags: false })
 
 /** The entries of `@meekojs/meeko` that an application never imports at run time. */
-const meekoTools = ['compiler', 'parse', 'build', 'vite', 'prettier', 'eslint', 'devtools', 'devtools-ui', 'vscode', 'grammar', 'test-loader', 'postgres/testing']
+const meekoTools = ['compiler', 'parse', 'build', 'vite', 'prettier', 'eslint', 'devtools', 'devtools-ui', 'vscode', 'grammar', 'test-loader', 'testing', 'postgres/testing']
 
 test('every public export of @meekojs/meeko has a line in its manifest, and every line is an export', () => {
 	const { exports } = readJson(`${packageFolder}/package.json`) as { exports: Record<string, unknown> }

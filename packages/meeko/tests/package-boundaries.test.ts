@@ -85,6 +85,8 @@ test('package.json exports exactly the public subpaths', async () => {
 		'./vscode',
 		'./grammar',
 		'./test-loader',
+		'./testing',
+		'./lighthouse.json',
 		'./package.json',
 	])
 })
