@@ -45,6 +45,20 @@ export function validateExpression(expression: string, source: string, filename:
 	}
 }
 
+/** A plain chain of property names and numeric indexes, such as `__meeko_args_0.value[0]`. */
+const MEMBER_CHAIN = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\[\d+\])*$/
+
+/** Whether `node` is the leftmost part of an expression statement (`list.choose('a')` starts with `list`). */
+function startsStatement(node: ts.Node): boolean {
+	let current = node
+	for (let parent = current.parent; parent; current = parent, parent = parent.parent) {
+		if (ts.isExpressionStatement(parent)) return true
+		const chained = (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent) || ts.isCallExpression(parent)) && parent.expression === current
+		if (!chained) return false
+	}
+	return false
+}
+
 /**
  * Replaces the template locals of an expression (a snippet parameter, for example) with the code
  * that reads them in the hydration. With `offset`, the expression's source position, every kept
@@ -69,7 +83,10 @@ export function rewriteLocals(expression: string, locals: ReadonlyMap<string, st
 			const parent = node.parent
 			if (replacement && parent && !isShadowed(node) && !(ts.isPropertyAccessExpression(parent) && parent.name === node) && !(ts.isPropertyAssignment(parent) && parent.name === node) && !(ts.isParameter(parent) && parent.name === node) && !(ts.isVariableDeclaration(parent) && parent.name === node)) {
 				const shorthand = ts.isShorthandPropertyAssignment(parent) && parent.name === node
-				changes.push({ start: node.getStart(file) - prefix.length, end: node.getEnd() - prefix.length, text: shorthand ? `${node.text}: (${replacement})` : `(${replacement})` })
+				// A member chain that starts a statement needs no parentheses. With them a line such as
+				// `(args.value[0]).choose()` joins the previous line when that one has no semicolon.
+				const plain = startsStatement(node) && MEMBER_CHAIN.test(replacement)
+				changes.push({ start: node.getStart(file) - prefix.length, end: node.getEnd() - prefix.length, text: shorthand ? `${node.text}: (${replacement})` : plain ? replacement : `(${replacement})` })
 			}
 		}
 		ts.forEachChild(node, visit)

@@ -929,3 +929,33 @@ const same: Equal<typeof snippets, { a: Snippet<[n: number]>; b?: Snippet<[]>; c
 		await cleanup()
 	}
 })
+
+test('a handler line that starts with a snippet parameter does not join the previous line without a semicolon', async () => {
+	const child = `<script lang="ts">import { signal } from "@meekojs/meeko"; const snippets = defineSnippets<{ list: [{ choose(value: string): void }] }>(); const picked = signal(''); const api = { choose(value: string) { picked.value = value } }</script>
+<template><p id="picked">{picked.value}</p><render snippet="snippets.list" args="api" /></template>`
+	const page = `<script lang="ts">import * as Child from "./Child.meeko"; import { signal } from "@meekojs/meeko"; const last = signal('')</script>
+<template><span id="last">{last.value}</span><Child>
+<snippet name="list" params="list"><button type="button" on:click="() => {
+	last.value = 'a'
+	list.choose('a')
+}">A</button></snippet>
+</Child></template>`
+	const compiled = compile(page, 'Page.meeko')
+	const code = typeof compiled === 'string' ? compiled : compiled.code
+	assert.doesNotMatch(code, /\(__meeko_args_\d+\.value\[0\]\)\.choose/)
+	const { component, cleanup } = await load({ Child: child, Page: page }, 'Page')
+	const window = new Window()
+	try {
+		const root = window.document.createElement('main')
+		const rendered = component.renderWithState({})
+		root.innerHTML = rendered.html
+		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
+		;(root.querySelector('button') as unknown as HTMLButtonElement).click()
+		assert.equal(root.querySelector('#last')?.textContent, 'a')
+		assert.equal(root.querySelector('#picked')?.textContent, 'a')
+		release()
+	} finally {
+		window.happyDOM.abort()
+		await cleanup()
+	}
+})
