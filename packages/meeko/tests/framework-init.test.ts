@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { delimiter, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import test from 'node:test'
 
 import { compile } from '../dist/compiler.js'
@@ -56,11 +56,10 @@ test('a new project checks, builds, starts in production without configuration a
 	const target = await tempProject(context, 'framework-init-run')
 	await initFrameworkProject(target)
 	await linkRepositoryPackages(target)
-	const bin = join(target, 'node_modules', '.bin')
 	const run = (args: readonly string[]) => {
 		// Inside this suite's runner NODE_TEST_CONTEXT would make the child a worker of ours, and a real store would hide a start without one.
 		const { NODE_TEST_CONTEXT: _context, MEEKO_REDIS_URL: _redis, ...env } = process.env
-		return spawnSync(nodeCommand, args, { cwd: target, encoding: 'utf8', env: { ...env, PATH: `${bin}${delimiter}${env.PATH}` } })
+		return spawnSync(nodeCommand, args, { cwd: target, encoding: 'utf8', env })
 	}
 	const cli = resolve('dist/cli.js')
 
