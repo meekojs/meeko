@@ -439,6 +439,15 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 		for (const call of result.publishes) assert.equal(call[call.indexOf('--tag') + 1], 'next')
 	})
 
+	scenario('una línea de mantenimiento publica sólo sus paquetes, con su dist-tag', async () => {
+		for (const short of order) registry.add(`@meekojs/${short}`, '1.7.0')
+		const { repo, trusted } = await packForWorkflow()
+		const result = await run(repo, 'publish-packages.ps1', [...trusted, '-Packages', 'meeko', '-StableTag', 'release-1.x'], actions())
+		assert.equal(result.status, 0, result.output)
+		assert.deepEqual(result.published, ['meeko'])
+		assert.equal(result.publishes[0][result.publishes[0].indexOf('--tag') + 1], 'release-1.x')
+	})
+
 	scenario('un paquete publicado sólo bajo next existe: la vía interactiva lo deja al flujo confiable, sin perder la procedencia', async () => {
 		registry.add('@meekojs/ui', '1.9.0-rc.1')
 		assert.equal((await fetch(`${registry.url}@meekojs%2fui/latest`)).status, 404, 'no latest')
@@ -494,12 +503,12 @@ describe('workflow de publicación', () => {
 		assert.match(publish, /publish-packages\.ps1 -Trusted -Execute/)
 	})
 
-	test('los gates avanzan en paralelo y comprueban que la etiqueta está en main', () => {
+	test('los gates avanzan en paralelo y comprueban que la etiqueta está en release/1.x', () => {
 		const gates = job('package-gates')
 		assert.doesNotMatch(gates, /^ {4}needs:/m)
 		assert.match(job('verify'), /MEEKO_TEST_SHARD: \$\{\{ matrix.shard \}\}\/3/)
 		assert.match(gates, /fetch-depth: 0/)
-		assert.match(gates, /merge-base --is-ancestor \$env:GITHUB_SHA origin\/main/)
+		assert.match(gates, /merge-base --is-ancestor \$env:GITHUB_SHA origin\/release\/1\.x/)
 		for (const check of ['pnpm lint', 'pnpm format:check', 'pnpm -F meeko-site run test', 'pnpm -F meeko-docs-content run test']) {
 			assert.ok(gates.includes(check), `release gate missing ${check}`)
 			assert.ok(gates.indexOf(check) < gates.indexOf('-PackOnly'), `${check} must run before packing`)
@@ -507,6 +516,17 @@ describe('workflow de publicación', () => {
 		assert.ok(gates.indexOf('package:workspace-smoke') < gates.indexOf('-PackOnly'))
 		assert.ok(gates.indexOf('Browser E2E') < gates.indexOf('-PackOnly'))
 		assert.doesNotMatch(gates, /environment:|npm publish|-Trusted/)
+	})
+
+	test('la línea 1.x sólo publica el núcleo y nunca mueve latest', () => {
+		const calls = workflow.match(/publish-packages\.ps1 .+/g)
+		assert.equal(calls.length, 3)
+		for (const call of calls) {
+			assert.match(call, / -Packages meeko /)
+			if (call.includes('-Trusted')) assert.match(call, / -StableTag release-1\.x /)
+		}
+		assert.match(job('github-release'), /'--latest=false'/)
+		assert.doesNotMatch(job('github-release'), /'(?:--)?latest'/)
 	})
 
 	test('la etiqueta nunca se interpola en un script de PowerShell', () => {
@@ -525,7 +545,7 @@ describe('workflow de publicación', () => {
 		const rehearsal = job('publish-dry-run')
 		assert.match(rehearsal, /^ {4}if: github\.ref_type != 'tag'$/m)
 		assert.doesNotMatch(rehearsal, /environment:|id-token|-Execute|pnpm|\.\/\.github\/actions\//)
-		assert.match(rehearsal, /publish-packages\.ps1 -Trusted -ExpectedVersion/)
+		assert.match(rehearsal, /publish-packages\.ps1 -Trusted -Packages meeko/)
 		assert.equal(/needs: \[([^\]]+)\]/.exec(rehearsal)?.[1], /needs: \[([^\]]+)\]/.exec(job('publish'))?.[1], 'it waits for the same gates')
 		assert.match(workflow, /^ {2}workflow_dispatch:$/m)
 	})
