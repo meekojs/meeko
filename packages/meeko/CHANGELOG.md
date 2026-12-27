@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 2.12.1 — 2026-12-27
 
 - **Una página servida desde `cache.memory` conserva las cabeceras que escribió su `load`.** Sólo las llevaba la primera respuesta: `content-language`, `link` o un `vary` propio faltaban en las demás. Las del middleware siguen siendo las de cada petición ([#997](https://github.com/meekojs/meeko/issues/997)).
 - **`meeko start` arranca también los builds de Bun y Deno.** Con `server: { adapter: 'bun' }` pedía ejecutar `meeko build` justo después de hacerlo. Ahora sigue el adaptador de `meeko.config.ts`; si sólo existe la salida de Node, la sirve sin leer la configuración, como antes. Con `cloudflare` y `static` remite a `meeko preview` ([#1010](https://github.com/meekojs/meeko/issues/1010)).
