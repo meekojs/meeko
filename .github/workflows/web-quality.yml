@@ -111,8 +111,10 @@ jobs:
               pnpm install --frozen-lockfile
               ;;
           esac
-      # El mismo Chromium para los E2E (`MEEKO_CHROME_PATH`) y para Lighthouse (`CHROME_PATH`).
+      # El mismo Chromium para los E2E (`MEEKO_CHROME_PATH`) y para Lighthouse (`CHROME_PATH`). Sin `--with-deps`: la
+      # imagen del runner ya trae sus bibliotecas, y apt sólo añadía fuentes y a veces tardaba más de 8 minutos.
       - name: Install the Chromium of the project
+        timeout-minutes: 5
         working-directory: ${{ inputs.working-directory }}
         run: |
           set -euo pipefail
@@ -132,7 +134,7 @@ jobs:
           process.exit(1)
           NODE
           )"
-          node "$playwright/cli.js" install --with-deps chromium
+          node "$playwright/cli.js" install chromium
           chrome="$(PLAYWRIGHT="$playwright" node -p 'require(process.env.PLAYWRIGHT).chromium.executablePath()')"
           # Ubuntu 24.04 impide el sandbox de un Chromium descargado, y Lighthouse no lo desactiva.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
