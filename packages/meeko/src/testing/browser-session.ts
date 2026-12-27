@@ -92,7 +92,8 @@ export async function withBrowserSession<T>(label: string, getBrowser: () => Pro
 		for (let attempt = 0; attempt < 2; attempt++) {
 			const context = await newContext(pageOptions)
 			const page = await bounded('context.newPage()', BROWSER_CALL_TIMEOUT_MS, context.newPage())
-			if (await paints(page, paintTimeout)) return page
+			// With JavaScript disabled no animation frame ever fires, so there is nothing to probe.
+			if (pageOptions?.javaScriptEnabled === false || (await paints(page, paintTimeout))) return page
 			if (attempt === 0) console.warn(`${label}: a new page painted no frame in ${paintTimeout} ms; trying another context`)
 			await closeContext(context)
 		}
