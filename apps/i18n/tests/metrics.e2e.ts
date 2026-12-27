@@ -8,6 +8,7 @@ import type * as DocsDb from 'meeko-docs-content/db'
 import type { TestContext } from 'node:test'
 import type { Request } from 'playwright-core'
 
+import { launchBrowser } from '@meekojs/meeko/testing'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -17,7 +18,6 @@ import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
@@ -69,12 +69,6 @@ async function start(context: TestContext, env: NodeJS.ProcessEnv) {
 	return state
 }
 
-async function launch(context: TestContext) {
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
-	context.after(() => browser.close())
-	return browser
-}
-
 /** Waits until `read` returns a truthy value, or fails with `message`. */
 async function until<T>(read: () => T | Promise<T>, message: string, timeout = 15_000) {
 	const started = Date.now()
@@ -88,7 +82,7 @@ async function until<T>(read: () => T | Promise<T>, message: string, timeout = 1
 
 test('with a database that does not answer, the pages and the widget keep working', { timeout: 180_000 }, async (context) => {
 	const server = await start(context, { DATABASE_URL: unreachable })
-	const browser = await launch(context)
+	await using browser = await launchBrowser()
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
@@ -117,7 +111,7 @@ test('with a database that does not answer, the pages and the widget keep workin
 
 test('with DOCS_METRICS=off nothing is counted and the widget is not shown', { timeout: 180_000 }, async (context) => {
 	const server = await start(context, { DATABASE_URL: unreachable, DOCS_METRICS: 'off' })
-	const browser = await launch(context)
+	await using browser = await launchBrowser()
 	const page = await browser.newPage()
 	const collected: string[] = []
 	page.on('request', (request) => request.url().includes('/api/docs/') && collected.push(request.url()))
@@ -132,7 +126,7 @@ test('with DOCS_METRICS=off nothing is counted and the widget is not shown', { t
 test('an automated browser is an evident bot: it sends no beacon unless DOCS_METRICS=all', { timeout: 180_000 }, async (context) => {
 	// Other e2e suites start the sites with the real .env: their Chrome must never count.
 	const server = await start(context, { DATABASE_URL: unreachable, DOCS_METRICS: '' })
-	const browser = await launch(context)
+	await using browser = await launchBrowser()
 	const page = await browser.newPage()
 	const collected: string[] = []
 	page.on('request', (request) => request.url().includes('/api/docs/') && collected.push(request.url()))
@@ -171,7 +165,7 @@ test('views, the local filter and «¿Te sirvió?» land in the database', { ski
 	const server = await start(context, { DATABASE_URL: target.href })
 	const views = async () => Object.fromEntries((await db.query("SELECT path, sum(views)::int AS views FROM docs_page_views WHERE site = 'i18n' GROUP BY path")).rows.map((row) => [row.path, row.views]))
 
-	const browser = await launch(context)
+	await using browser = await launchBrowser()
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
