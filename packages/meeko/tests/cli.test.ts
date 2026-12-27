@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 
 function cli(...args: string[]) {
@@ -99,3 +99,35 @@ test('meeko start and preview require the Node build output', async () => {
 		await rm(root, { recursive: true, force: true })
 	}
 })
+
+const nodeStub = 'export async function start() { console.log("the Node output"); return { workers: 1 } }\n'
+/** What `meeko start` does with each configuration and the outputs that `meeko build` left. */
+const startCases: readonly { readonly name: string; readonly config: string; readonly outputs: Readonly<Record<string, string>>; readonly status: number; readonly expected: RegExp }[] = [
+	{ name: 'runs the output of the bun adapter with Bun', config: "{ server: { adapter: 'bun' } }", outputs: { 'bun/index.js': '' }, status: 1, expected: /Bun no está instalado o no está en el PATH/ },
+	{ name: 'runs the output of the deno adapter with Deno', config: "{ server: { adapter: 'deno' } }", outputs: { 'deno/main.js': '' }, status: 1, expected: /Deno no está instalado o no está en el PATH/ },
+	{ name: 'follows the configuration when an older Node output is still there', config: "{ server: { adapter: 'bun' } }", outputs: { 'node/index.mjs': nodeStub, 'bun/index.js': '' }, status: 1, expected: /Bun no está instalado/ },
+	{ name: 'serves the only output, of Node, without reading the configuration', config: '(() => { throw new Error("the configuration was read") })()', outputs: { 'node/index.mjs': nodeStub }, status: 0, expected: /^the Node output\n$/ },
+	{ name: 'names the command of the missing output', config: "{ server: { adapter: 'bun' } }", outputs: {}, status: 1, expected: /No hay build de producción en .*index\.js; ejecuta meeko build --adapter bun\n/ },
+	{ name: 'tells how to run the output of another adapter', config: '{}', outputs: { 'bun/index.js': '' }, status: 1, expected: /No hay build de producción en .*index\.mjs; ejecuta meeko build, o arranca la salida de bun con meeko preview --adapter bun\n/ },
+	{ name: 'sends the cloudflare adapter to meeko preview', config: "{ server: { adapter: 'cloudflare' } }", outputs: { 'cloudflare/worker.js': '' }, status: 1, expected: /meeko start sirve .*cloudflare.*usa meeko preview/ },
+	{ name: 'sends the static adapter to meeko preview', config: "{ server: { adapter: 'static' } }", outputs: { 'static/index.html': '' }, status: 1, expected: /meeko start sirve .*static.*usa meeko preview/ },
+]
+
+for (const { name, config, outputs, status, expected } of startCases) {
+	test(`meeko start ${name}`, async () => {
+		const root = await mkdtemp(join(tmpdir(), 'meeko-cli-start-'))
+		try {
+			await writeFile(join(root, 'meeko.config.ts'), `export default ${config}\n`, 'utf8')
+			for (const [file, source] of Object.entries(outputs)) {
+				const path = join(root, '.meeko', 'output', ...file.split('/'))
+				await mkdir(dirname(path), { recursive: true })
+				await writeFile(path, source, 'utf8')
+			}
+			const result = cliWithoutPath('start', root)
+			assert.match(status === 0 ? result.stdout : result.stderr, expected)
+			assert.equal(result.status, status, result.stderr)
+		} finally {
+			await rm(root, { recursive: true, force: true })
+		}
+	})
+}
