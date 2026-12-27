@@ -323,6 +323,19 @@ function renderedUrl(rendered: string | undefined, browserUrl: URL): URL {
 	return url
 }
 
+/**
+ * A static host also serves a page under the name of its file (`/docs/index.html`), which is no
+ * route: the entry takes the URL the page was rendered for, with its query and its fragment.
+ */
+function leaveIndexFile(browser: Window, payload: HydrationPayload): void {
+	if (payload.error || payload.url === undefined) return
+	const url = new URL(browser.location.href)
+	const folder = renderedUrl(payload.url, url).pathname.replace(/\/+$/, '')
+	if (url.pathname !== `${folder}/index.html`) return
+	url.pathname = folder || '/'
+	browser.history.replaceState(browser.history.state ?? null, '', url)
+}
+
 /** A navigation to a route, or without `match` to a URL that renders the application error page. */
 type RenderContext = UnmatchedNavigationContext & { readonly match?: RouteMatch }
 
@@ -495,6 +508,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	const documentHead = new BrowserHead(browser.document, options.document)
 	const themeConfig = resolveThemeConfig(options.document?.theme, 'document.theme')
 	const appError = options.errorPage
+	leaveIndexFile(browser, payload)
 	const matched = matchRoute(options.routes, browser.location.pathname)
 	// The shell of a client route that a static host serves under any URL of the route, or under
 	// another URL its rewrite rules send there: it hydrates as its own route, without parameters, and
@@ -936,7 +950,9 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 			// A URL without a route shows app/error.meeko inside the root layouts, as the server answers it.
 			errorPage = appError!.file
 			props = { status: 404, message: 'NOT_FOUND' }
-			if (options.serverData && !options.loadRoute) {
+			// On the first load this is already the document of the URL: a static host sent the shell of
+			// another route, and loading it again would answer the same one, forever.
+			if (options.serverData && !options.loadRoute && !initialLoad) {
 				// Server middleware, files or redirects may own a URL without a page
 				// route. Probing it with a fetch would run GET side effects twice and
 				// break cross-origin redirects, so the browser loads it as a document;
