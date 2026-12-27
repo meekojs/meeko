@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **La monitorización ya no informa los WebSocket rechazados con `401` o `403`**, como el de una sesión caducada: ni desde el servidor ni desde el navegador. Son respuestas esperadas, igual que las de una ruta de API. `onError` los sigue recibiendo ([#1045](https://github.com/meekojs/meeko/issues/1045)).
+
 ## 2.12.1 — 2026-12-27
 
 - **Una página servida desde `cache.memory` conserva las cabeceras que escribió su `load`.** Sólo las llevaba la primera respuesta: `content-language`, `link` o un `vary` propio faltaban en las demás. Las del middleware siguen siendo las de cada petición ([#997](https://github.com/meekojs/meeko/issues/997)).

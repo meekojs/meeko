@@ -3,7 +3,9 @@ import test from 'node:test'
 
 import type { AppManifest, ErrorReporterOptions } from '../src/framework-server.ts'
 
-import { createErrorReporter } from '../src/framework-server.ts'
+import { monitoringObserver } from '../src/app/runtime/monitoring.ts'
+import { ApiError, createErrorReporter } from '../src/framework-server.ts'
+import { ClientError } from '../src/shared/clients.ts'
 import { beacon, monitoringEndpoint as endpoint, monitoredApp, monitoringEnv, recordingFetch } from './helpers/monitoring.ts'
 
 // Monitoring: errors grouped by a fingerprint that survives deploys, sent in batches to the
@@ -162,6 +164,64 @@ test('MEEKO_MONITORING_URL and MEEKO_MONITORING_KEY send the failures of a reque
 		[{ kind: 'request', message: 'private render failure' }],
 	)
 })
+
+// Only a Socket gives its host a refusal: a page, an API route or an RPC answers it without reporting it.
+for (const { title, error, reported } of [
+	{ title: 'a Socket refused without a session', error: new ApiError('UNAUTHENTICATED', 401), reported: false },
+	{ title: 'a Socket refused without permission', error: new ApiError('FORBIDDEN', 403), reported: false },
+	{ title: 'a Socket with an invalid message', error: new ApiError('BAD_MESSAGE', 400), reported: true },
+	{ title: 'a Socket whose handler fails', error: new Error('boom'), reported: true },
+]) {
+	test(`${title} ${reported ? 'reaches' : 'does not reach'} the monitoring`, async (t) => {
+		const { fetch: recording, sent } = recordingFetch()
+		t.mock.method(globalThis, 'fetch', recording)
+		const app = await appWith(monitoringEnv)
+
+		app.reportError(error, 'request-1')
+		await app.close()
+
+		assert.equal(sent.length, reported ? 1 : 0)
+	})
+}
+
+test('a process failure with a 401 reaches the monitoring: nobody handled it', async (t) => {
+	const { fetch: recording, sent } = recordingFetch()
+	t.mock.method(globalThis, 'fetch', recording)
+	const app = await appWith(monitoringEnv)
+
+	app.reportError(new ApiError('UNAUTHENTICATED', 401), 'request-1', { kind: 'unhandledRejection', inRequest: false })
+	await app.close()
+
+	assert.deepEqual(
+		sent[0]!.batch.reports.map(({ kind }) => kind),
+		['unhandledRejection'],
+	)
+})
+
+/** A page with monitoring on, and the paths its beacons go to. */
+function monitoredPage(): { browser: Window; beacons: string[] } {
+	const beacons: string[] = []
+	const browser = {
+		document: { querySelector: () => ({ getAttribute: () => '/_meeko/errors' }) },
+		location: { pathname: '/tables' },
+		navigator: { sendBeacon: (path: string) => beacons.push(path) > 0 },
+	}
+	return { browser: browser as unknown as Window, beacons }
+}
+
+for (const { title, error, source, reported } of [
+	{ title: 'the Socket that the server refuses', error: new ClientError('UNAUTHENTICATED', 401), source: 'socket', reported: false },
+	{ title: 'the Socket that loses its connection', error: new Error('Socket transport error'), source: 'socket', reported: true },
+	{ title: 'a call that nobody handled', error: new ClientError('UNAUTHENTICATED', 401), source: 'event', reported: true },
+] as const) {
+	test(`the browser ${reported ? 'sends' : 'does not send'} ${title}`, () => {
+		const { browser, beacons } = monitoredPage()
+
+		monitoringObserver(browser, false)!(error, source)
+
+		assert.equal(beacons.length, reported ? 1 : 0)
+	})
+}
 
 test('only one of the monitoring variables stops startup', async () => {
 	await assert.rejects(appWith({ MEEKO_MONITORING_URL: endpoint }), /MEEKO_MONITORING_KEY/)

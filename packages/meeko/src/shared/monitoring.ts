@@ -31,6 +31,9 @@ export const MAX_ERROR_NAME_LENGTH = 200
 export const MAX_ERROR_MESSAGE_LENGTH = 1000
 export const MAX_ERROR_STACK_LENGTH = 8000
 
+/** Whether `status` refuses an access, as an expired session does: an expected answer, not a failure to report. */
+export const isAccessRefusal = (status: unknown): boolean => status === 401 || status === 403
+
 /** An error reduced to what is reported: its name, message and stack, cut to their limits. */
 export interface ErrorDescription {
 	readonly name: string
