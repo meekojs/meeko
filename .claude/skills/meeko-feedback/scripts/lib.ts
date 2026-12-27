@@ -459,12 +459,6 @@ export function mergeByNumber<T extends { number: number }>(...lists: T[][]): T[
 	return [...map.values()]
 }
 
-/** Case-insensitive lookup of a Project item field value (gh lowercases the first letter of keys). */
-export function fieldValue(item: object, name: string): string | undefined {
-	const key = Object.keys(item).find((k) => k.toLowerCase() === name.toLowerCase())
-	return key === undefined ? undefined : (item as Record<string, string | undefined>)[key]
-}
-
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** Minimum gap between two Project mutations: a burst of writes trips GitHub's secondary rate limit (#663). */
@@ -481,13 +475,4 @@ export function createPacer(gapMs: number, { now = Date.now, sleep = (ms) => new
 		if (wait > 0) await sleep(wait)
 		last = now()
 	}
-}
-
-/**
- * Message when a read of the Project board stopped before its end (`read` items of `total`), or `null` when it
- * got everything. `release` must not decide from a partial board: it would skip the newest issues (#826).
- */
-export function boardTruncation(read: number, total: number | undefined): string | null {
-	if (typeof total !== 'number' || read >= total) return null
-	return `El tablero tiene ${total} elementos y sólo se leyeron ${read}: los más nuevos quedan fuera. Sube el límite de lectura (MAX_ITEMS en project.ts).`
 }

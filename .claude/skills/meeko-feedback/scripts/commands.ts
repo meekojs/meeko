@@ -5,10 +5,10 @@ import { randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { GhError, api, apiPages, requireJson, getScopes, isTransient, npmLatest, npmVersionExists, run, runJson } from './gh.ts'
-import { AUTH_REFRESH_COMMAND, componentFromBody, targetForComponent, targetForPackage, CliError, DUPLICATE_LABEL, EXIT, FIELD, MAX_DUP_PAGES, NPM_PACKAGE, PROJECT_TITLE, REPO, REPO_NAME, STATUSES, STATUS_DONE, STATUS_IN_PROGRESS, STATUS_RELEASED, buildBody, buildCommentBody, claimMarker, commentHash, detectInstalledVersion, errorMessage, fieldValue, fingerprint, firstTrue, hasCommentMarker, isContainedStatus, isSemver, labelsFor, lifecycleStage, mergeByNumber, parseIssueNumber, pickCanonical, resolveClaim, safeToken, sanitize, significantWords, sortReleaseTags, tagFor, unclaimMarker, usageError, validateReportFlags } from './lib.ts'
+import { AUTH_REFRESH_COMMAND, componentFromBody, targetForComponent, targetForPackage, CliError, DUPLICATE_LABEL, EXIT, FIELD, MAX_DUP_PAGES, NPM_PACKAGE, PROJECT_TITLE, REPO, STATUSES, STATUS_DONE, STATUS_IN_PROGRESS, STATUS_RELEASED, buildBody, buildCommentBody, claimMarker, commentHash, detectInstalledVersion, errorMessage, fingerprint, firstTrue, hasCommentMarker, isContainedStatus, isSemver, labelsFor, lifecycleStage, mergeByNumber, parseIssueNumber, pickCanonical, resolveClaim, safeToken, sanitize, significantWords, sortReleaseTags, tagFor, unclaimMarker, usageError, validateReportFlags } from './lib.ts'
 import type { Claim, Flags, IssueComment, IssueItem } from './lib.ts'
-import type { ProjectItem } from './project.ts'
-import { addIssueToProject, findProject, listItems, setItemField, setupProject, tryProject } from './project.ts'
+import type { ProjectItem } from './board.ts'
+import { addIssueToProject, findProject, issueFields, listItems, setIssueFields, setItemFields, setupProject, tryProject } from './project.ts'
 
 interface CommandInput {
 	positionals: string[]
@@ -286,10 +286,9 @@ export async function comment({ positionals, flags }: CommandInput): Promise<Com
 // ------------------------------------------------------------------- status
 
 async function projectInfoFor(n: number, warnings: string[]) {
-	const item = await tryProject(async () => (await listItems()).find((i) => i.content?.number === n && String(i.content?.repository ?? '').endsWith(REPO_NAME)), warnings)
-	if (!item) return null
-	const get = (f: string) => fieldValue(item, f) ?? null
-	return { status: get(FIELD.status), targetVersion: get(FIELD.targetVersion), releasedVersion: get(FIELD.releasedVersion) }
+	const fields = await tryProject(() => issueFields(issueUrl(n)), warnings)
+	if (!fields) return null
+	return { status: fields[FIELD.status] ?? null, targetVersion: fields[FIELD.targetVersion] ?? null, releasedVersion: fields[FIELD.releasedVersion] ?? null }
 }
 
 export async function status({ positionals }: CommandInput): Promise<CommandResult> {
@@ -325,8 +324,8 @@ export async function fixedIn({ positionals }: CommandInput): Promise<CommandRes
 export async function board({ flags }: CommandInput): Promise<CommandResult> {
 	const limit = Number(flags.limit ?? 50)
 	if (flags.status && !STATUSES.includes(flags.status)) throw usageError(`--status debe ser uno de: ${STATUSES.join(', ')}`)
-	const items = (await listItems(flags.status ? undefined : limit)).filter((i) => !flags.status || fieldValue(i, FIELD.status) === flags.status).slice(0, limit)
-	const rows = items.map((i) => ({ status: fieldValue(i, FIELD.status) ?? '-', number: i.content?.number ?? null, title: i.content?.title ?? i.title, priority: fieldValue(i, FIELD.priority) ?? '-', url: i.content?.url ?? null }))
+	const items = (await listItems(flags.status ? undefined : limit)).filter((i) => !flags.status || i.fields[FIELD.status] === flags.status).slice(0, limit)
+	const rows = items.map((i) => ({ status: i.fields[FIELD.status] ?? '-', number: i.content?.number ?? null, title: i.title, priority: i.fields[FIELD.priority] ?? '-', url: i.content?.url ?? null }))
 	return { data: { items: rows }, text: rows.length ? rows.map((r) => `[${r.status}] #${r.number ?? '-'} ${r.title} (${r.priority})`).join('\n') : 'Tablero vacío.' }
 }
 
@@ -352,7 +351,7 @@ export async function claim({ positionals, flags }: CommandInput): Promise<Comma
 	}
 	const warnings: string[] = []
 	const moved = await tryProject(async () => {
-		await setItemField(issueUrl(n), FIELD.status, STATUS_IN_PROGRESS)
+		await setIssueFields(issueUrl(n), { [FIELD.status]: STATUS_IN_PROGRESS })
 		return true
 	}, warnings)
 	return { data: { claimed: true, agent, branch, number: n, commentId: posted.id, statusUpdated: moved === true, warnings }, text: textOf(`Claim de #${n} obtenido. Agente: ${agent} (guárdalo para «unclaim --agent»).`, printWarnings(warnings)) }
@@ -380,7 +379,7 @@ export async function setStatus({ positionals }: CommandInput): Promise<CommandR
 	const target = positionals[1] ?? ''
 	if (!STATUSES.includes(target)) throw usageError(`Status no válido. Valores: ${STATUSES.join(', ')}`)
 	if (target === STATUS_RELEASED) throw usageError('«Released» solo lo pone el comando «release» tras comprobar npm.')
-	await setItemField(issueUrl(n), FIELD.status, target)
+	await setIssueFields(issueUrl(n), { [FIELD.status]: target })
 	return { data: { number: n, status: target }, text: `#${n} → ${target}` }
 }
 
@@ -391,7 +390,7 @@ async function releaseReason(item: ProjectItem, n: number, version: string, tag:
 	const issue = await viewIssue(n, 'number,closedByPullRequestsReferences')
 	const prs = (await closingPrs(issue)).filter((p) => p.state === 'MERGED' && p.sha)
 	for (const pr of prs) if (pr.sha && (await isShaInTag(tag, pr.sha, repo))) return `PR #${pr.number} contenido en ${tag}`
-	if (!prs.length && fieldValue(item, FIELD.targetVersion) === version) return 'Target Version coincide'
+	if (!prs.length && item.fields[FIELD.targetVersion] === version) return 'Target Version coincide'
 	return null
 }
 
@@ -407,18 +406,18 @@ export async function release({ positionals, flags }: CommandInput): Promise<Com
 	if (!onNpm) throw new CliError(`${target.package}@${version} no está publicado en npm: fusionado no es publicado. Abortado.`)
 	const tag = tagFor(version)
 	// Sólo las incidencias de ese paquete: su Component decide a qué repositorio y a qué versión pertenecen.
-	const done = (await listItems()).filter((i) => fieldValue(i, FIELD.status) === STATUS_DONE && i.content?.type === 'Issue' && targetForComponent(fieldValue(i, FIELD.component)).package === target.package)
+	const done = (await listItems()).filter((i) => i.fields[FIELD.status] === STATUS_DONE && i.content?.type === 'Issue' && targetForComponent(i.fields[FIELD.component]).package === target.package)
 	const released: { number: number; title: string; reason: string }[] = []
 	for (const item of done) {
-		const { number, title = item.title, url } = item.content ?? {}
-		if (!number || !url) continue
+		const { title } = item
+		const number = item.content?.number
+		if (!number) continue
 		const reason = await releaseReason(item, number, version, tag, target.repo)
 		if (!reason) continue
 		if (!flags['dry-run']) {
-			// The version first and the status last: if the run stops in between, the item is still in Done and the next
-			// run picks it up again. The items come from the Project, so they are not added again.
-			await setItemField(url, FIELD.releasedVersion, version, { ensure: false })
-			await setItemField(url, FIELD.status, STATUS_RELEASED, { ensure: false })
+			// The version first and the status last: if the write stops in between, the item is still in Done and the next
+			// run picks it up again.
+			await setItemFields(item.id, { [FIELD.releasedVersion]: version, [FIELD.status]: STATUS_RELEASED })
 		}
 		released.push({ number, title, reason })
 	}
