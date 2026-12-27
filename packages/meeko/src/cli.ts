@@ -21,7 +21,7 @@ import { loadProjectEnv, resolveEnvFileArguments } from './framework/env-file'
 import { initFrameworkProject } from './framework/init'
 import { setModuleDevelopmentMode } from './framework/module-loader'
 import { prerenderProject } from './framework/prerender'
-import { assertBuildAdapter, buildProject, developmentServerPorts, prepareProject, previewProject, startProject, stopDevelopmentServer } from './framework/project'
+import { assertBuildAdapter, buildProject, developmentServerPorts, prepareProject, previewProject, startBuild, stopDevelopmentServer } from './framework/project'
 import { writeGlobalStylesheetSnapshot } from './framework/stylesheet-snapshot'
 import { prepareFrameworkTypeDeclarations } from './framework/type-declarations'
 import { formatUiMigrationReport, migrateUiProject, uiMigrationName } from './framework/ui-migration'
@@ -61,7 +61,7 @@ const commandHelp: Readonly<Record<string, string>> = {
 	check: 'Uso: meeko check [directorio] [--max-warnings <n>]\n     meeko check <componente.meeko> [--json]\n\nCon un directorio (por defecto, el actual), prepara .meeko/, comprueba los componentes .meeko y\nejecuta TypeScript sobre los proyectos app, server y shared, y escribe .meeko/styles/main.css\ncomo meeko styles (si no compila, sólo avisa). Con un componente, sólo lo comprueba a él; --json\nimprime sus diagnósticos en JSON.\n\nLos avisos no hacen fallar la comprobación. --max-warnings <n> (sólo con un directorio) termina con\ncódigo 1 si hay más de n avisos; --max-warnings 0 los trata como errores, para usarlo como puerta\nantes de desplegar.\n',
 	styles: 'Uso: meeko styles [directorio]\n\nEscribe .meeko/styles/main.css, la hoja global procesada que meeko dev mantiene (imports\nincluidos, hojas de los módulos y plugins de CSS de Vite aplicados), sin arrancar el servidor. La\nlee el editor. Sin hojas de estilos no escribe nada; si no compilan, sale con 1.\n',
 	build: 'Uso: meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n\nComprueba el proyecto como meeko check y escribe la salida de producción en\n.meeko/output/<adaptador>/. --adapter sustituye a server.adapter de meeko.config.ts.\n',
-	start: 'Uso: meeko start [directorio]\n\nSirve el build de Node de .meeko/output/node; ejecute antes meeko build.\n',
+	start: 'Uso: meeko start [directorio]\n\nSirve en producción la salida de meeko build del adaptador de meeko.config.ts: Node en este\nproceso; Bun y Deno como proceso hijo. Ejecute antes meeko build. Las de cloudflare y static se\nprueban con meeko preview.\n',
 	preview: 'Uso: meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n\nEjecuta la salida de meeko build en su runtime: Node en este proceso; Bun, Deno y wrangler dev\ncomo proceso hijo; static con un servidor de archivos.\n',
 	task: 'Uso: meeko task <nombre> [directorio] [--build]\n\nEjecuta una vez, en este proceso, la tarea server/tasks/<nombre>.ts con los servicios de\nserver/runtime.ts y el .env del proyecto, y sale con 1 si falla. Usa el código fuente, como meeko\ndev; con --build, la salida de Node de meeko build en modo producción. No arranca las demás\ntareas ni comprueba si el servidor está ejecutando la misma.\n',
 	clean: 'Uso: meeko clean [directorio] [--all] [--dry-run]\n\nBorra .meeko/ y la caché de Vite (node_modules/.vite). --all borra node_modules entero; --dry-run\nsólo mide lo que se borraría.\n',
@@ -311,7 +311,7 @@ if (problem !== undefined) {
 					if (linked) warnLinkedMeekoRebuilds(linked)
 					await start()
 				}
-			} else if (command === 'start') await startProject(root, true, { ownProcess: true })
+			} else if (command === 'start') await startBuild(root)
 			// Preview runs the output in its runtime: Node in this process; Bun, Deno and wrangler dev as a child.
 			else if (command === 'preview') await previewProject(root, adapter === undefined ? undefined : assertBuildAdapter(adapter))
 			else {
