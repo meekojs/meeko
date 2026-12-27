@@ -218,18 +218,33 @@ describe('ingestion over HTTP', { skip: url ? false : 'DATABASE_URL is not set',
 		// Room for one new issue: the most frequent new one enters, the known one adds up, the rest is left out.
 		const touched = await recordErrorReports(db, project.id, { environment: 'production', reports: [report('aaaa0001'), report('aaaa0002', 5), report('f1')] })
 
-		assert.equal(touched, 2)
+		assert.deepEqual(touched, { issues: 2, opened: 1 })
 		assert.deepEqual((await db.query(`SELECT fingerprint, occurrences FROM monitoring_issues WHERE project_id = $1 AND fingerprint IN ('aaaa0001', 'aaaa0002', 'f1') ORDER BY fingerprint`, [project.id])).rows, [
 			{ fingerprint: 'aaaa0002', occurrences: '5' },
 			{ fingerprint: 'f1', occurrences: '2' },
 		])
 	})
 
+	for (const { status, opened } of [
+		{ status: 'open', opened: 0 },
+		{ status: 'resolved', opened: 1 },
+		{ status: 'ignored', opened: 0 },
+	] as const) {
+		test(`an error that was ${status} and happens again opens ${opened} errors`, async () => {
+			const project = await createMonitoringProject(db, `again-${status}`)
+			const batch = { environment: 'production', reports: [{ kind: 'request' as const, name: 'Error', message: 'boom', fingerprint: 'cccc0001', requestId: 'req-1', count: 1 }] }
+			await recordErrorReports(db, project.id, batch)
+			await db.query('UPDATE monitoring_issues SET status = $2 WHERE project_id = $1', [project.id, status])
+
+			assert.deepEqual(await recordErrorReports(db, project.id, batch), { issues: 1, opened })
+		})
+	}
+
 	test('a browser error with text that PostgreSQL cannot store does not lose the rest of its batch', async () => {
 		const project = await createMonitoringProject(db, 'unstorable')
 		const batch = v.parse(errorBatchSchema, await coreBatch([new EvalError('server failure')], [{ name: 'Error', message: 'nul \0 and half an emoji \ud83d', path: '/\0' }]))
 
-		assert.equal(await recordErrorReports(db, project.id, batch), 2)
+		assert.deepEqual(await recordErrorReports(db, project.id, batch), { issues: 2, opened: 2 })
 		assert.deepEqual((await db.query('SELECT message, last_path FROM monitoring_issues WHERE project_id = $1 ORDER BY kind', [project.id])).rows, [
 			{ message: 'nul \ufffd and half an emoji \ufffd', last_path: '/\ufffd' },
 			{ message: 'server failure', last_path: null },

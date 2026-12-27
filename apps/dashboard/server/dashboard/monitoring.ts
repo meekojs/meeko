@@ -6,6 +6,7 @@ import { ApiError, performancePercentile } from '@meekojs/meeko/server'
 import { findMonitoringProject, listMonitoringIssues, listMonitoringProjects, monitoringIssueDetail, performanceEnvironments, readPerformance, recordErrorReports, recordPerformance, setMonitoringIssuesStatus } from 'meeko-docs-content/db'
 
 import type { ErrorBatchInput, IssueDetail, IssueList, IssueListInput, IssueStatus, PerformanceInput, PerformanceSummary, PerformanceView, RoutePerformance } from '../../shared/schemas/monitoring'
+import type { ErrorAlert } from './error-alert'
 
 import { issuePageSize } from '../../shared/schemas/monitoring'
 import { databaseTask } from './errors'
@@ -19,13 +20,14 @@ export function bearerKey(header: string | null): string | undefined {
 
 /**
  * Stores a batch for the project of `key`. An unknown or missing key is `401 INVALID_KEY`, the same
- * answer for both, so the ingestion does not tell which keys exist.
+ * answer for both, so the ingestion does not tell which keys exist. `alert` learns of the errors that open.
  */
-export function ingestErrors(db: Queryable, key: string | undefined, batch: ErrorBatchInput): Promise<{ project: string; issues: number }> {
+export function ingestErrors(db: Queryable, key: string | undefined, batch: ErrorBatchInput, alert: ErrorAlert): Promise<{ project: string; issues: number }> {
 	return databaseTask(async () => {
 		const project = key ? await findMonitoringProject(db, key) : undefined
 		if (!project) throw new ApiError('INVALID_KEY', 401, 'Unknown monitoring key')
-		const issues = await recordErrorReports(db, project.id, batch)
+		const { issues, opened } = await recordErrorReports(db, project.id, batch)
+		alert(project.name, opened)
 		await recordPerformance(db, project.id, batch.environment, batch.performance ?? [])
 		return { project: project.name, issues }
 	})
