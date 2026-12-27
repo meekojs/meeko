@@ -1,7 +1,8 @@
 import type { ComponentErrorHandler } from './component-errors'
 
 import { logClientError } from '../../core/error-observer'
-import { CLIENT_ERRORS_PATH, CLIENT_VITALS_PATH, describeError, MONITORING_META_NAME, VITALS_META_NAME } from '../../shared/monitoring'
+import { ClientError } from '../../shared/clients'
+import { CLIENT_ERRORS_PATH, CLIENT_VITALS_PATH, describeError, isAccessRefusal, MONITORING_META_NAME, VITALS_META_NAME } from '../../shared/monitoring'
 
 /** Errors one page load sends at most: a loop that fails cannot flood the server. */
 export const MAX_CLIENT_ERRORS_PER_PAGE = 20
@@ -60,7 +61,7 @@ function isInjectedError(error: unknown): boolean {
 /**
  * The observer that sends the page's errors to the server when its document carries the meta of
  * monitoring (`MEEKO_MONITORING_URL` on the server), or `undefined`. It does not send the errors of
- * injected code. When it is the only observer of the application, the error is still written to the
+ * injected code or a Socket that the server refuses. When it is the only observer of the application, the error is still written to the
  * console, as without monitoring.
  */
 export function monitoringObserver(browser: Window, alone: boolean): ComponentErrorHandler | undefined {
@@ -68,7 +69,7 @@ export function monitoringObserver(browser: Window, alone: boolean): ComponentEr
 	let sent = 0
 	return (error, source) => {
 		if (alone) logClientError(`Meeko ${source} error`, error)
-		if (sent >= MAX_CLIENT_ERRORS_PER_PAGE || isInjectedError(error)) return
+		if (sent >= MAX_CLIENT_ERRORS_PER_PAGE || isInjectedError(error) || (source === 'socket' && error instanceof ClientError && isAccessRefusal(error.status))) return
 		sent++
 		// Only the path: the query and the fragment may carry tokens or personal data.
 		sendBeacon(browser, CLIENT_ERRORS_PATH, { ...describeError(error), path: browser.location.pathname })
