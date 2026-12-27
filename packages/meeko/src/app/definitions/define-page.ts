@@ -250,7 +250,8 @@ export interface PageMemoryCache {
 /**
  * Caché HTTP de una página que se renderiza en el servidor (`definePage({ cache })`). Sólo se
  * aplica en producción, a peticiones `GET` y `HEAD` sin sesión: una petición con la cookie de
- * sesión, o una respuesta que pone una cookie, sale como siempre, con `no-store`.
+ * sesión, o una respuesta que pone una cookie, sale como siempre, con `no-store`. Igual sale, con
+ * `isAuthenticated` o `sessions: false`, la que llama a una ruta con `auth: "required"` o `authorize`.
  *
  * @typeParam P Schema de `params`, o `undefined`.
  * @typeParam S Schema de `search`, o `undefined`.

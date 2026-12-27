@@ -1,6 +1,6 @@
 #requires -Version 7.0
 <#
-Publishes the four public packages, in order, from verified tarballs.
+Publishes the public packages, in order, from verified tarballs: the four of them unless -Packages says otherwise.
 
 - publish-first.ps1 (interactive): only packages that do not exist on npm yet. An existing package
   never goes through here: publishing it locally would drop the provenance of its previous version.
@@ -17,12 +17,14 @@ param(
   [switch]$PackOnly,
   [string]$ExpectedVersion,
   [string]$ArtifactDirectory,
-  [string]$Registry = 'https://registry.npmjs.org/'
+  [string]$Registry = 'https://registry.npmjs.org/',
+  [string[]]$Packages = @('meeko', 'i18n', 'icon', 'ui'),
+  # dist-tag of a stable version. A maintenance line passes its own, so an old version never becomes `latest`.
+  [string]$StableTag = 'latest'
 )
 $ErrorActionPreference = 'Stop'
 $env:NODE_OPTIONS = '--max-old-space-size=8192'
 $root = Split-Path -Parent $PSScriptRoot
-$packages = @('meeko', 'i18n', 'icon', 'ui')
 $Registry = $Registry.TrimEnd('/') + '/'
 
 if ($PackOnly -and ($Execute -or $Trusted -or $Resume)) { throw '-PackOnly cannot be combined with -Execute, -Trusted or -Resume.' }
@@ -134,7 +136,7 @@ try {
     if ($manifest.private -or $manifest.version -ne $ExpectedVersion) { throw "Release version mismatch: $($manifest.name) ($($manifest.version))" }
   }
   # A prerelease goes to `next` and never moves `latest`.
-  $distTag = if ($version.Contains('-')) { 'next' } else { 'latest' }
+  $distTag = if ($version.Contains('-')) { 'next' } else { $StableTag }
 
   # Preflight every package before touching the registry.
   $pending = @()

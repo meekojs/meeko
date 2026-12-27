@@ -1,5 +1,15 @@
 # Cambios de Meeko
 
+## 1.18.1 — 2026-12-27
+
+Correcciones de seguridad para la serie 1.x. Sólo cambia `@meekojs/meeko`; `@meekojs/ui`, `@meekojs/i18n` y `@meekojs/icon` siguen en la `1.18.0`.
+
+- **El servidor de Node envía cada respuesta al ritmo al que la lee el cliente.** El siguiente trozo de un archivo o de un stream espera a que salga el anterior. Desde `1.18.1`.
+
+- **Una conexión WebSocket tiene un límite de mensajes a la espera de su handler.** Es de 16 veces `maxMessageBytes`, y al menos 1 MiB; si lo pasa, se cierra con `1013`, se informa con `SOCKET_BACKLOG_EXCEEDED` y el cliente vuelve a conectar. Quien envía más deprisa de lo que atiende el handler debe esperar su respuesta. Desde `1.18.1`.
+
+- **Con autenticación propia (`isAuthenticated` o `sessions: false`), una página con `cache` que llama a una ruta con `auth: "required"` o `authorize` sale con `no-store`.** Tampoco se guarda un stream con valores de `defer()`. Si la servía desde una CDN, púrguela al actualizar. Desde `1.18.1`.
+
 ## 1.18.0 — 2026-12-12
 
 - **`MEEKO_DEV_EXCLUSIVE=1` impide un segundo `meeko dev` del mismo proyecto.** Con la variable, si otro `meeko dev` ya lo sirve, el comando sale con código 1 antes de tocar `.meeko/`. Sin ella sólo avisa, como hasta ahora. Desde `1.18.0`.

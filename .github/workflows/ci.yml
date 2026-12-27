@@ -544,8 +544,8 @@ jobs:
           path: .meeko/ci-logs/conformance-workerd.log
           if-no-files-found: ignore
 
-  # Ensayo de publicación en una PR: lo que `publish.yml` hace sin etiqueta (versiones, formato, los cuatro
-  # tarballs y `npm publish --dry-run`), sin repetir las pruebas que ya
+  # Ensayo de publicación en una PR: lo que `publish.yml` hace sin etiqueta (versión, formato, el
+  # tarball y `npm publish --dry-run`), sin repetir las pruebas que ya
   # corren los demás jobs de este workflow sobre el mismo commit. No publica nada: no tiene `id-token` ni
   # environment. `publish.yml` conserva el flujo completo para etiquetas y para el lanzamiento a mano; antes
   # de etiquetar, `gh workflow run publish.yml --ref <rama>` lo ejecuta entero sobre la rama.
@@ -559,25 +559,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Comprobar versión en los cuatro paquetes
+      - name: Comprobar que la versión es una 1.x
         shell: pwsh
-        # Sin etiqueta, la versión es la de @meekojs/meeko y los cuatro deben coincidir con ella.
+        # Esta rama sólo publica @meekojs/meeko, y siempre en la 1.x.
         run: |
           $expected = (Get-Content -Raw 'packages/meeko/package.json' | ConvertFrom-Json).version
-          foreach ($name in @('meeko', 'i18n', 'icon', 'ui')) {
-            $manifest = Get-Content -Raw "packages/$name/package.json" | ConvertFrom-Json
-            if ($expected -ne $manifest.version -or $manifest.private) {
-              throw "La versión $expected no coincide con $($manifest.name) ($($manifest.version))."
-            }
-          }
+          if (!$expected.StartsWith('1.')) { throw "La versión $expected no es una 1.x." }
           "RELEASE_VERSION=$expected" >> $env:GITHUB_ENV
       - uses: ./.github/actions/setup-workspace
         with:
           build: 'true'
       - run: pnpm format:check
-      - name: Empaquetar y comprobar los cuatro tarballs
+      - name: Empaquetar y comprobar el tarball
         shell: pwsh
-        run: ./scripts/publish-packages.ps1 -PackOnly -ExpectedVersion $env:RELEASE_VERSION -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'npm-tarballs')
+        run: ./scripts/publish-packages.ps1 -PackOnly -Packages meeko -ExpectedVersion $env:RELEASE_VERSION -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'npm-tarballs')
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -590,4 +585,4 @@ jobs:
           npm install --global npm@11.19.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
-          ./scripts/publish-packages.ps1 -Trusted -ExpectedVersion $env:RELEASE_VERSION -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'npm-tarballs')
+          ./scripts/publish-packages.ps1 -Trusted -Packages meeko -StableTag release-1.x -ExpectedVersion $env:RELEASE_VERSION -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'npm-tarballs')

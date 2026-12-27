@@ -130,8 +130,8 @@ export const jobs = [
 		steps: [
 			{ name: 'formato (format:check)', command: pnpm('run', 'format:check') },
 			{
-				name: 'empaquetar y comprobar los cuatro tarballs',
-				command: () => ['pwsh', '-NoProfile', '-File', 'scripts/publish-packages.ps1', '-PackOnly', '-ArtifactDirectory', join(root, '.meeko/ci-local-tarballs')],
+				name: 'empaquetar y comprobar el tarball',
+				command: () => ['pwsh', '-NoProfile', '-File', 'scripts/publish-packages.ps1', '-PackOnly', '-Packages', 'meeko', '-ArtifactDirectory', join(root, '.meeko/ci-local-tarballs')],
 				before: () => rm(join(root, '.meeko/ci-local-tarballs'), { force: true, recursive: true }),
 				needs: ['pwsh'],
 			},

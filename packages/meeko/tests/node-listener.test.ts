@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 
 import assert from 'node:assert/strict'
 import { EventEmitter, once } from 'node:events'
-import { createServer } from 'node:http'
+import { createServer, request as httpRequest } from 'node:http'
 import { connect } from 'node:net'
 import test from 'node:test'
 
@@ -167,6 +167,54 @@ test('Node listener stops pulling a response stream after the client closes', as
 	toNodeListener(() => new Response(stream))(incoming, outgoing)
 	await new Promise<void>((resolve) => setImmediate(resolve))
 	assert.deepEqual(writes, ['first'])
+})
+
+test('Node listener waits for a client that reads slowly, sends it everything and stops if it leaves', async () => {
+	const chunk = new Uint8Array(64 * 1024)
+	const total = 400
+	let pulled = 0
+	let cancelled!: () => void
+	const cancellation = new Promise<void>((resolve) => (cancelled = resolve))
+	const server = createServer(
+		toNodeListener(() => {
+			pulled = 0
+			return new Response(
+				new ReadableStream<Uint8Array>({
+					pull(controller) {
+						if (pulled++ < total) controller.enqueue(chunk)
+						else controller.close()
+					},
+					cancel: () => cancelled(),
+				}),
+			)
+		}),
+	)
+	server.listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	const address = server.address()
+	assert.ok(address && typeof address !== 'string')
+	/** A response whose body nobody reads, once the server has stopped producing it. */
+	const stalled = async (): Promise<IncomingMessage> => {
+		const request = httpRequest({ host: '127.0.0.1', port: address.port })
+		request.end()
+		const [response] = (await once(request, 'response')) as [IncomingMessage]
+		for (let seen = -1; seen !== pulled; await new Promise((resolve) => setTimeout(resolve, 100))) seen = pulled
+		assert.ok(pulled < total, `the server produced ${pulled} of ${total} chunks for a client that does not read`)
+		return response
+	}
+	try {
+		let received = 0
+		for await (const data of await stalled()) received += (data as Buffer).byteLength
+		assert.equal(received, total * chunk.byteLength)
+		const abandoned = await stalled()
+		abandoned.on('error', () => {})
+		abandoned.destroy()
+		await cancellation
+	} finally {
+		server.closeAllConnections()
+		server.close()
+		await once(server, 'close')
+	}
 })
 
 test('Node listener reports a response stream failure with its sent request ID', async () => {
