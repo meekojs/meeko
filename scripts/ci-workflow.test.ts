@@ -269,6 +269,14 @@ test('workspace setup keeps frozen installs and reusable build/cache behind expl
 	}
 })
 
+test('Bun downloads the packages to the drive of the repository instead of restoring a cache', () => {
+	const action = read('.github/actions/setup-workspace/action.yml')
+	assert.doesNotMatch(action, /install\/cache|bun-cache\n/, 'restoring the packages takes longer than downloading them')
+	const cacheDir = action.indexOf("BUN_INSTALL_CACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'bun-cache')")
+	assert.ok(cacheDir > 0, 'on Windows the default folder is on the slow drive')
+	assert.ok(cacheDir < action.indexOf('bun install --frozen-lockfile'), 'the folder is set before installing')
+})
+
 test('the Turborepo cache is saved only by a job that builds, and restored by all', () => {
 	const setup = read('.github/actions/setup-workspace/action.yml')
 	const build = read('.github/actions/build-workspace/action.yml')
