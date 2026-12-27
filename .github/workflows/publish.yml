@@ -182,7 +182,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Hace falta la historia para comprobar que la etiqueta está en main.
+          # Hace falta la historia para comprobar que la etiqueta está en release/1.x.
           fetch-depth: 0
       - name: Comprobar que la etiqueta apunta a un commit de release/1.x
         if: github.ref_type == 'tag'
