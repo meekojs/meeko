@@ -13,7 +13,7 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
 import { moduleLoader } from '../scripts/modules.ts'
-import { adminEnv, logout, startDashboard, testAdmin } from './fixtures/auth.ts'
+import { adminEnv, hydrated, logout, startDashboard, testAdmin } from './fixtures/auth.ts'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
@@ -56,12 +56,11 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		// The 401 of the wrong password is the expected answer of the login, not a failure of the page.
 		if (message.type() === 'error' && !/status of 401/.test(message.text())) errors.push(message.text())
 	})
-	const hydrated = () => page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0, undefined, { timeout: 60_000 })
 
 	try {
 		// A page without a session goes to the login, which remembers where to come back.
 		await page.goto(`${origin}/sources?site=ui`, { waitUntil: 'networkidle' })
-		await hydrated()
+		await hydrated(page)
 		assert.equal(new URL(page.url()).pathname, '/login')
 		assert.equal(new URL(page.url()).searchParams.get('next'), '/sources?site=ui')
 		assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Iniciar sesión')
@@ -83,7 +82,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		// The right password comes back to the page it asked for, with the account in the sidebar.
 		await page.getByLabel('Contraseña').fill(account.password)
 		await Promise.all([page.waitForURL(`${origin}/sources?site=ui`), page.getByRole('button', { name: 'Entrar' }).click()])
-		await hydrated()
+		await hydrated(page)
 		assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Fuentes')
 		await page.getByRole('button', { name: `${account.username}. Tu cuenta` }).waitFor()
 		const cookie = (await page.context().cookies(origin)).find((item) => item.name === 'meeko-dashboard.sid')
@@ -133,7 +132,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		await slow.getByLabel('Usuario').fill(account.username)
 		await slow.getByLabel('Contraseña').fill(account.password)
 		release()
-		await slow.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0, undefined, { timeout: 60_000 })
+		await hydrated(slow)
 		assert.equal(await slow.getByLabel('Usuario').inputValue(), account.username)
 		// With an empty model the schema of the form would stop this submission with "Escribe tu usuario."
 		await Promise.all([slow.waitForURL(`${origin}/health`), slow.getByRole('button', { name: 'Entrar' }).click()])
