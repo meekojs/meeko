@@ -4,6 +4,10 @@
 
 - El proyecto nuevo trae una API de ejemplo, su prueba, página de error, icono y `AGENTS.md`, pasa Lighthouse y arranca en producción sin configurar nada. Sus instrucciones y su workflow son los del gestor que lanza la orden ([#984](https://github.com/meekojs/meeko/issues/984)).
 
+## 2.12.2 — 2026-12-27
+
+- Publicación coordinada con `@meekojs/meeko` 2.12.2, sin cambios funcionales en este paquete.
+
 ## 2.12.1 — 2026-12-27
 
 - Publicación coordinada con `@meekojs/meeko` 2.12.1, sin cambios funcionales en este paquete.
