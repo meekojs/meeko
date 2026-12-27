@@ -21,7 +21,7 @@ import { definePropsDocs } from '../app/definitions/define-props'
 import { analyzePropsDefaults, componentDefaultsType, propsDefaultLiteralTypes, PropsDefaultsError, propsDefaultTexts } from '../app/definitions/define-props'
 import { defineSnippetsDocs } from '../app/definitions/define-snippets'
 import { useElementRefDocs, useElementRefEditorDeclaration, useElementRefUnexposedEditorType } from '../app/definitions/use-element-ref'
-import { discoverAutoImportsSync } from '../autoimports/registry'
+import { autoImportsByName, discoverAutoImportsSync } from '../autoimports/registry'
 import { applyAutoImports, autoImportedValues } from '../autoimports/transform'
 import { awaitForReferences, shadowedBuiltinTags } from '../compiler'
 import { aliasCandidates, aliasTsconfigPaths } from '../compiler/aliases'
@@ -1295,11 +1295,9 @@ export function createVirtualComponent(source: string, filename: string, options
 /** `.meeko` de cada nombre de componente: el import explícito del script o, si no, su autoimport. */
 export function componentFiles(script: ts.SourceFile, filename: string, registry: readonly AutoImport[]): Map<string, string> {
 	const files = new Map<string, string>()
-	for (const entry of registry) {
-		if (!entry.component) continue
+	for (const [name, [entry, ...others]] of autoImportsByName(registry)) {
 		// An ambiguous name has no single target.
-		if (registry.some((other) => other !== entry && other.name === entry.name)) continue
-		files.set(entry.name, entry.file)
+		if (entry.component && !others.length) files.set(name, entry.file)
 	}
 	for (const statement of script.statements) {
 		if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue
