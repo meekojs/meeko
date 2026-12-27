@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 2.13.0 — 2026-12-27
 
 - **Un proyecto de `npm create meeko` o `meeko init-framework` funciona entero desde el primer momento.** Trae una API de ejemplo (`server/api/hello.get.ts`) que usa la portada, su tipo en `shared/`, una prueba que arranca la aplicación construida, `app/error.meeko`, un icono, los scripts `preview` y `test` y un `AGENTS.md`. Declara idioma, título y descripción, así que pasa los umbrales de `lighthouse.json`, y arranca en producción sin `MEEKO_REDIS_URL`: `server/runtime.ts` lleva `sessions: false`, que se quita al añadir cuentas ([#984](https://github.com/meekojs/meeko/issues/984)).
 - **El proyecto nuevo sale para el gestor que lo crea.** El README, el workflow y Dependabot usan npm, pnpm, Yarn o Bun, el de la orden o el del lockfile de la carpeta; hasta ahora daban siempre las órdenes de pnpm. La espera de 3 días para versiones nuevas va en `pnpm-workspace.yaml` con pnpm y en `bunfig.toml` con Bun, y `package.json` fija el gestor en `packageManager`, salvo con npm. Los comentarios de los archivos generados están en inglés, como el resto del proyecto ([#984](https://github.com/meekojs/meeko/issues/984)).
