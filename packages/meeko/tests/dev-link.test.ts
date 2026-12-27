@@ -274,7 +274,7 @@ ${
 // write is told in the tick that makes it: a machine that stalls delays the write and the quiet period alike,
 // and the write, due first, extends it.
 const bursting = (path, options, listener) => {
-  if (path === ${JSON.stringify(join(options.burst === 'ui' ? ui : meeko, 'dist'))}) {
+  if (path === ${JSON.stringify(options.burst === 'ui' ? ui : meeko)} + "/dist") {
     let writes = 0;
     const timer = setInterval(() => {
       if (existsSync(${JSON.stringify(settled)})) return clearInterval(timer);
