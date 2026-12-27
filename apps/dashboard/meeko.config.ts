@@ -15,7 +15,7 @@ export default defineMeekoConfig({
 	// The identity of Meeko's documentation webs: the tokens of @meekojs/ui and the same themes.
 	theme: { default: 'dark' },
 	viewTransitions: true,
-	modules: ['@meekojs/ui', '@meekojs/ui/editor', 'meeko-docs', '@meekojs/i18n'],
+	modules: ['@meekojs/ui', '@meekojs/editor', 'meeko-docs', '@meekojs/i18n'],
 	// Bilingual interface: Spanish without a prefix (the usual URLs) and English under /en/…, from
 	// the same pages. `shell` is the catalog of meeko-docs, whose components the moderation preview
 	// renders. Each page loads its own namespace; `common` holds the header, errors and labels.

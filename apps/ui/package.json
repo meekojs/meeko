@@ -14,6 +14,7 @@
 		"test:e2e": "node --test --test-concurrency=1 $MEEKO_E2E_FLAGS tests/*.e2e.ts"
 	},
 	"dependencies": {
+		"@meekojs/editor": "catalog:",
 		"@meekojs/i18n": "catalog:",
 		"@meekojs/icon": "catalog:",
 		"@meekojs/meeko": "workspace:*",
@@ -23,17 +24,8 @@
 		"pg": "catalog:"
 	},
 	"devDependencies": {
-		"@codemirror/lang-css": "catalog:",
-		"@codemirror/lang-html": "catalog:",
-		"@codemirror/lang-javascript": "catalog:",
-		"@codemirror/lang-json": "catalog:",
-		"@codemirror/language": "catalog:",
-		"@codemirror/view": "catalog:",
 		"@iconify-json/lucide": "catalog:",
-		"@lezer/highlight": "catalog:",
 		"@meekojs/eslint-plugin": "catalog:",
-		"@milkdown/crepe": "catalog:",
-		"@milkdown/kit": "catalog:",
 		"@tailwindcss/vite": "catalog:",
 		"@types/node": "catalog:",
 		"eslint": "catalog:",

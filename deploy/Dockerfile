@@ -40,7 +40,7 @@ RUN bun install --frozen-lockfile
 COPY . .
 # Otra vez con el código delante: enlaza las órdenes de los paquetes del workspace, como `meeko`.
 RUN bun install --frozen-lockfile
-# El núcleo y la base documental, en orden topológico. UI, i18n e icon llegan de npm ya construidos. Cada módulo
+# El núcleo y la base documental, en orden topológico. UI, el editor, i18n e icon llegan de npm ya construidos. Cada módulo
 # del workspace que carga una app debe estar aquí: `meeko build` lo lee de su dist (scripts/deploy-dockerfile.test.ts lo comprueba).
 RUN bun run --filter @meekojs/meeko --filter meeko-docs build
 

@@ -32,6 +32,9 @@
 			label="meeko.config.ts"
 			bind:code="code.editorConfig"
 		/>
+		<p>
+			<DocsText key="markdownEditor.setup.migration" />
+		</p>
 		<h2 id="usage">{t('markdownEditor.usage.title')}</h2>
 		<UIMarkdownEditor
 			model="markdown"

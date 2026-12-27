@@ -42,6 +42,7 @@
 		"valibot": "catalog:"
 	},
 	"devDependencies": {
+		"@meekojs/editor": "catalog:",
 		"@types/node": "catalog:",
 		"@types/pg": "catalog:",
 		"tsx": "catalog:",

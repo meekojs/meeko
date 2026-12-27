@@ -15,6 +15,7 @@
 		"test:e2e": "bun run assets && node --test --test-concurrency=2 tests/*.e2e.ts"
 	},
 	"dependencies": {
+		"@meekojs/editor": "catalog:",
 		"@meekojs/i18n": "catalog:",
 		"@meekojs/meeko": "workspace:*",
 		"@meekojs/ui": "catalog:",
@@ -23,15 +24,6 @@
 		"valibot": "catalog:"
 	},
 	"devDependencies": {
-		"@codemirror/lang-css": "catalog:",
-		"@codemirror/lang-html": "catalog:",
-		"@codemirror/lang-javascript": "catalog:",
-		"@codemirror/lang-json": "catalog:",
-		"@codemirror/language": "catalog:",
-		"@codemirror/view": "catalog:",
-		"@lezer/highlight": "catalog:",
-		"@milkdown/crepe": "catalog:",
-		"@milkdown/kit": "catalog:",
 		"@modelcontextprotocol/sdk": "catalog:",
 		"@types/node": "catalog:",
 		"playwright-core": "catalog:",

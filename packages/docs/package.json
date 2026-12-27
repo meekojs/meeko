@@ -33,7 +33,8 @@
 		"meeko-docs-content": "workspace:*"
 	},
 	"devDependencies": {
-		"tsx": "catalog:"
+		"tsx": "catalog:",
+		"typescript": "catalog:"
 	},
 	"peerDependencies": {
 		"@meekojs/meeko": ">=2 <3"

@@ -5,10 +5,13 @@ import { dirname } from 'node:path'
 import { repositoryRoot, sourceCache } from './repository'
 
 /*
- * What the documentation reads of the installed `@meekojs/ui`, which lives in its own repository: the `api.json` that the
- * package publishes, with every component, its props with their JSDoc and its classes. This is the only module that
- * knows where the package is.
+ * What the documentation reads of the installed packages of components, `@meekojs/ui` and `@meekojs/editor`, which live in
+ * their own repositories: the `api.json` that each one publishes, with its components, their props with their JSDoc and
+ * their classes. This is the only module that knows where the packages are.
  */
+
+/** The packages whose components the documentation describes. A later one wins: UI 3 still has the editor, deprecated. */
+const componentPackages = ['@meekojs/ui', '@meekojs/editor'] as const
 
 /** A prop as the package declares it, in Spanish. */
 export interface UISourceProp {
@@ -64,14 +67,16 @@ interface ApiComponent extends UIComponentMembers, UIComponentStyles {
 	readonly models: readonly { readonly name: string; readonly type: string; readonly default?: string }[]
 }
 
-/** The folder of the installed package, without symbolic links. */
-export function uiPackageFolder(): string {
-	const manifest = createRequire(`${repositoryRoot()}/packages/docs-content/package.json`).resolve('@meekojs/ui/package.json')
+/** The folder of an installed package of components, without symbolic links. */
+export function uiPackageFolder(name: (typeof componentPackages)[number] = '@meekojs/ui'): string {
+	const manifest = createRequire(`${repositoryRoot()}/packages/docs-content/package.json`).resolve(`${name}/package.json`)
 	return dirname(realpathSync(manifest)).replaceAll('\\', '/')
 }
 
-/** Every public component of `@meekojs/ui` and of `@meekojs/ui/editor`, by name. Read once per source context. */
-export const readUIApi = (): Readonly<Record<string, ApiComponent>> => sourceCache('ui-package:api', () => (JSON.parse(readFileSync(`${uiPackageFolder()}/api.json`, 'utf8')) as { components: Record<string, ApiComponent> }).components)
+const readPackageApi = (name: (typeof componentPackages)[number]): Record<string, ApiComponent> => (JSON.parse(readFileSync(`${uiPackageFolder(name)}/api.json`, 'utf8')) as { components: Record<string, ApiComponent> }).components
+
+/** Every public component of the packages, by name. Read once per source context. */
+export const readUIApi = (): Readonly<Record<string, ApiComponent>> => sourceCache('ui-package:api', () => Object.assign({}, ...componentPackages.map(readPackageApi)) as Record<string, ApiComponent>)
 
 /** The names of the components, in alphabetical order: each one gets its table. */
 export const uiComponentNames = (): string[] => Object.keys(readUIApi()).sort((a, b) => a.localeCompare(b))
@@ -82,7 +87,7 @@ export function readUIComponents(components: readonly string[]): Record<string, 
 	return Object.fromEntries(
 		components.map((name) => {
 			const component = api[name]
-			if (!component) throw new Error(`${name}: @meekojs/ui has no such component`)
+			if (!component) throw new Error(`${name}: no package has such a component`)
 			return [name, packageComponent(component)]
 		}),
 	)

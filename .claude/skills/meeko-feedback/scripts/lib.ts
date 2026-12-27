@@ -58,6 +58,7 @@ const CORE_TARGET: ReleaseTarget = Object.freeze({ repo: REPO, package: NPM_PACK
 /** Componentes con repositorio y versión propios desde #724; el resto sale con el núcleo. */
 const COMPONENT_TARGETS: Readonly<Record<string, ReleaseTarget>> = Object.freeze({
 	ui: { repo: 'meekojs/ui', package: '@meekojs/ui' },
+	editor: { repo: 'meekojs/editor', package: '@meekojs/editor' },
 	icon: { repo: 'meekojs/icon', package: '@meekojs/icon' },
 	i18n: { repo: 'meekojs/i18n', package: '@meekojs/i18n' },
 	ai: { repo: 'meekojs/ai', package: '@meekojs/ai' },
@@ -102,6 +103,7 @@ export const COMPONENTS: readonly string[] = Object.freeze([
 	'auth',
 	'rpc',
 	'ui',
+	'editor',
 	'icon',
 	'i18n',
 	'cli',

@@ -167,6 +167,7 @@ test('createPacer spaces the calls it lets through by the gap, and does not wait
 
 test('targetForComponent: los paquetes con repositorio propio y, si no, el núcleo', () => {
 	assert.deepEqual(targetForComponent('ui'), { repo: 'meekojs/ui', package: '@meekojs/ui' })
+	assert.deepEqual(targetForComponent('editor'), { repo: 'meekojs/editor', package: '@meekojs/editor' })
 	assert.deepEqual(targetForComponent('i18n'), { repo: 'meekojs/i18n', package: '@meekojs/i18n' })
 	for (const c of ['server', 'cli', 'other', 'desconocido', '', null, undefined]) assert.equal(targetForComponent(c).package, '@meekojs/meeko')
 })

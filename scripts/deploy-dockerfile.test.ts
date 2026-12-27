@@ -21,7 +21,7 @@ function projectsIn(group: string) {
 		.filter((directory) => existsSync(join(directory, 'package.json')))
 }
 
-/** Los paquetes de `modules` en `meeko.config.ts`, sin subrutas: `@meekojs/ui/editor` es `@meekojs/ui`. */
+/** Los paquetes de `modules` en `meeko.config.ts`, sin subrutas: `@meekojs/icon/module` es `@meekojs/icon`. */
 function configuredModules(app: string) {
 	const config = readFileSync(join(app, 'meeko.config.ts'), 'utf8')
 	const list = /\bmodules:\s*\[([^\]]*)\]/.exec(config)?.[1] ?? ''
