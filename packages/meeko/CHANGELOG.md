@@ -283,6 +283,17 @@ Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los 
 - **Los archivos públicos de un módulo llevan su `Cache-Control` también en producción.**
 - **El editor ya no despieza un campo `File` en sus propiedades** al generar los campos de un formulario en un proyecto con los tipos de Node.
 
+## 1.18.2 — 2026-12-27
+
+Correcciones de seguridad de la caché de páginas para la serie 1.x. Sólo cambia `@meekojs/meeko`.
+
+- **Una página con `cache` que llama a una ruta con `authorize` sale siempre con `no-store`.** Hasta ahora sólo salía así con autenticación propia (`isAuthenticated` o `sessions: false`), donde ahora cuenta también `auth: "optional"`. Un stream con valores de `defer()` sólo se comparte si la petición no trae más cookies que la del tema. Desde `1.18.2`.
+- **La página de un usuario no sale nunca con una política de caché compartible,** la escriba quien la escriba en `responseHeaders`: sale con `private, no-store`. Desde `1.18.2`.
+- **Una ruta de API o un RPC que se llama durante el SSR ya no abre la caché de la página.** Su `cache-control: public` vale para su propia respuesta; `private`, `no-store` y `no-cache` sí pasan a la página. Si quieres que la página se guarde, usa `definePage({ cache })` o escribe la cabecera en su `load`. Desde `1.18.2`.
+- **`cache` respeta un `private`, `no-store` o `no-cache` escrito en `responseHeaders`:** esa respuesta no se guarda en `cache.memory` ni lleva `ETag`. Escríbelo si el `load` lee una cookie propia. Desde `1.18.2`.
+
+Si sirves páginas desde una CDN, púrgala al actualizar.
+
 ## 1.18.1 — 2026-12-27
 
 Correcciones de seguridad para la serie 1.x. Sólo cambia `@meekojs/meeko`; `@meekojs/ui`, `@meekojs/i18n` y `@meekojs/icon` siguen en la `1.18.0`.
