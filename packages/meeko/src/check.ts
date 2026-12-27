@@ -1,5 +1,6 @@
 import type { CompilerOptions } from '@typescript/typescript6'
 
+import ts from '@typescript/typescript6'
 import { execFile } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -153,7 +154,6 @@ function generatedCheckOptions(rootDirectory: string, filename: string, memory: 
  * reporting the component's diagnostics. A project that has them keeps them.
  */
 async function resolvableTypes(types: readonly string[], directory: string, resolution: Record<string, unknown> | undefined): Promise<string[]> {
-	const { default: ts } = await import('@typescript/typescript6')
 	const typeRoots = Array.isArray(resolution?.['typeRoots']) ? (resolution['typeRoots'] as unknown[]).filter((entry): entry is string => typeof entry === 'string') : undefined
 	const containingFile = join(directory, 'tsconfig.json')
 	// `configFilePath` makes the default `typeRoots` those of the temporary tsconfig, not of the process's cwd.
@@ -215,6 +215,7 @@ async function compileGraph(inputs: readonly CheckInput[], options: CheckSourceO
 	const rootDirectory = projectRoot(inputs[0]!.filename)
 	const rootFiles = new Set(inputs.map((input) => input.filename))
 	const generatedDirectory = join(rootDirectory, '.meeko', 'check', nonce)
+	const packageDependency = packageDependencies()
 	async function add(original: string, content: string): Promise<GeneratedEntry> {
 		const previous = byOriginal.get(original)
 		if (previous) return previous
@@ -225,7 +226,8 @@ async function compileGraph(inputs: readonly CheckInput[], options: CheckSourceO
 		const location = relative(rootDirectory, original)
 		// A module component can live outside the consumer project. Keep its temporary copy inside
 		// this check's nonce directory, or a second check/build will collide with the escaped file.
-		const generatedPath = isAbsolute(location) || location === '..' || location.startsWith(`..${sep}`) ? join('external', createHash('sha256').update(resolve(original)).digest('hex').slice(0, 16), `${basename(original)}.ts`) : `${location}.ts`
+		const external = isAbsolute(location) || location === '..' || location.startsWith(`..${sep}`)
+		const generatedPath = external ? join('external', createHash('sha256').update(resolve(original)).digest('hex').slice(0, 16), `${basename(original)}.ts`) : `${location}.ts`
 		const entry: GeneratedEntry = {
 			original,
 			source: content,
@@ -245,18 +247,23 @@ async function compileGraph(inputs: readonly CheckInput[], options: CheckSourceO
 			const file = entry.generated.replace(/\.ts$/, '.server.ts')
 			entry.server = { file, ...serverCopy(content, original, file, options.autoImports ? registry : await autoImports(rootDirectory)) }
 		}
+		// The copy leaves the folder of its package, where its dependencies are.
+		const installed = external || location.split(sep).includes('node_modules')
 		const edits: Array<{ start: number; end: number; text: string }> = []
 		for (const specifier of moduleSpecifiers(entry.code, entry.generated)) {
 			const { value, start, end } = specifier
 			if (entry.server && value === serverSpecifier) continue
-			if (!value.endsWith('.meeko') && !value.startsWith('.')) continue
+			const bare = !value.endsWith('.meeko') && !value.startsWith('.')
+			const dependency = bare && installed ? packageDependency(value, original, entry.generated) : undefined
+			if (bare && !dependency) continue
 			// Since 1.5 a path alias also names a component (`@/components/Card.meeko`): the first file that exists.
 			const aliased = value.startsWith('.') ? undefined : aliasCandidates(aliases.aliases, value)
 			if (value.endsWith('.meeko') && !value.startsWith('.') && !aliased) {
 				throw compileError(content, original, 'MEEK033', 'Los imports de componentes deben usar rutas .meeko relativas o un alias de ruta (@/, ~/…)', originalOffset(entry.mappings, start) ?? 0)
 			}
 			let destination: string
-			if (value.endsWith('.meeko')) {
+			if (dependency) destination = dependency
+			else if (value.endsWith('.meeko')) {
 				const childFilename = aliased?.find((candidate) => existsSync(candidate)) ?? aliased?.[0] ?? resolve(dirname(original), value)
 				let childSource: string
 				try {
@@ -300,6 +307,23 @@ async function compileGraph(inputs: readonly CheckInput[], options: CheckSourceO
 		}
 	}
 	return { roots, entries: byGenerated, tempDirectory: generatedDirectory }
+}
+
+/**
+ * The file of a dependency that a component of an installed package imports, when its copy inside the project would find
+ * another one or none: with pnpm or an isolated install, only the package sees what it declares. `undefined` when both
+ * find the same file, as with `@meekojs/meeko`, or the package does not find it either.
+ */
+function packageDependencies(): (specifier: string, original: string, generated: string) => string | undefined {
+	const options: CompilerOptions = { module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler }
+	const cache = ts.createModuleResolutionCache(process.cwd(), (file) => file, options)
+	const find = (specifier: string, importer: string) => ts.resolveModuleName(specifier, importer, options, ts.sys, cache).resolvedModule?.resolvedFileName
+	return (specifier, original, generated) => {
+		const file = find(specifier, original)
+		if (!file || file === find(specifier, generated)) return undefined
+		// TypeScript finds a declaration through the name of its JavaScript file.
+		return file.replace(/(?:\.d)?\.([cm]?)tsx?$/, '.$1js')
+	}
 }
 
 /**
