@@ -262,10 +262,28 @@ function yieldRank(entry: AutoImport): number {
 }
 
 function withoutYieldedEntries(result: AutoImport[]): AutoImport[] {
+	const byName = autoImportsByName(result)
 	return result.filter((entry) => {
 		const rank = yieldRank(entry)
-		return rank === 0 || !result.some((other) => other.name === entry.name && yieldRank(other) < rank)
+		return rank === 0 || !byName.get(entry.name)!.some((other) => yieldRank(other) < rank)
 	})
+}
+
+type SameName = [AutoImport, ...AutoImport[]]
+const namesOfRegistries = new WeakMap<readonly AutoImport[], ReadonlyMap<string, SameName>>()
+
+/** The entries of a registry by name, in its order. Computed once: each file of a project looks up its names in the same registry. */
+export function autoImportsByName(registry: readonly AutoImport[]): ReadonlyMap<string, Readonly<SameName>> {
+	const known = namesOfRegistries.get(registry)
+	if (known) return known
+	const names = new Map<string, SameName>()
+	for (const entry of registry) {
+		const same = names.get(entry.name)
+		if (same) same.push(entry)
+		else names.set(entry.name, [entry])
+	}
+	namesOfRegistries.set(registry, names)
+	return names
 }
 
 /** Keeps the diagnostic prefix stable for the editor while explaining the collision to a user. */

@@ -15,7 +15,7 @@ import { checkClientBoundary } from '../compiler/transforms/client-boundary'
 import { contentModelHints } from '../compiler/transforms/content-model'
 import { resolveProjectAliases, resolveProjectAliasesSync } from '../framework/aliases'
 import { componentBlockRoots } from './component-roots'
-import { autoImportCollision, discoverAutoImports, outputSpecifier } from './registry'
+import { autoImportCollision, autoImportsByName, discoverAutoImports, outputSpecifier } from './registry'
 
 function bindingNames(name: ts.BindingName, names: Set<string>): void {
 	if (ts.isIdentifier(name)) names.add(name.text)
@@ -154,7 +154,7 @@ function entrySpecifier(entry: AutoImport, filename: string): string {
  */
 export function autoImportComponentSpecifier(registry: readonly AutoImport[], filename: string): (name: string) => string | undefined {
 	return (name) => {
-		const candidates = registry.filter((entry) => entry.component && entry.name === name)
+		const candidates = (autoImportsByName(registry).get(name) ?? []).filter((entry) => entry.component)
 		return candidates.length === 1 ? entrySpecifier(candidates[0]!, filename) : undefined
 	}
 }
@@ -174,9 +174,10 @@ export function applyAutoImports(code: string, filename: string, registry: reado
 		if (reference.value) values.add(reference.name)
 	}
 	const imports: string[] = []
+	const byName = autoImportsByName(registry)
 	for (const name of [...referenced].sort()) {
-		const candidates = registry.filter((entry) => entry.name === name)
-		if (candidates.length === 0) continue
+		const candidates = byName.get(name)
+		if (!candidates) continue
 		const allowed = candidates.filter((entry) => (entry.scope === 'shared' || entry.scope === target || (target !== 'shared' && entry.scope === 'app')) && !(entry.browserCode && source === 'server'))
 		if (allowed.length === 0) throw new Error(`El autoimport ${name} no está disponible en el ámbito ${target}`)
 		if (allowed.length > 1) throw autoImportCollision(name, allowed)

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 
-import { createEditorModel } from '../src/language-server/model.ts'
+import { createEditorModel, createVirtualComponent } from '../src/language-server/model.ts'
 
 test('editor positions follow the compiler template AST', () => {
 	const source = `<script lang="ts">const options = [{ name: "A" }]; const selected = options[0];</script>
@@ -62,4 +62,22 @@ test('editor resolves scoped autoimports through the same registry and preserves
 	} finally {
 		await rm(root, { recursive: true, force: true })
 	}
+})
+
+test('a component looks up its tags without comparing every autoimport with the others', () => {
+	let reads = 0
+	const registry = Array.from({ length: 300 }, (_, index) => ({
+		get name() {
+			reads++
+			return `Block${index}`
+		},
+		imported: '*',
+		file: `/project/app/components/Block${index}.meeko`,
+		scope: 'app' as const,
+		typeOnly: false,
+		component: true,
+	}))
+	const component = createVirtualComponent('<template><Block7 /></template>', '/project/app/pages/index.meeko', { registry })
+	assert.equal(component.componentTags?.[0]?.file, '/project/app/components/Block7.meeko')
+	assert.ok(reads < registry.length * 20, `${reads} reads`)
 })
