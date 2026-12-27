@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict'
+import { type ChildProcess, spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
+import { join } from 'node:path'
 import test from 'node:test'
+import WebSocket from 'ws'
 
 import { devPortInUse, hmrPortFor, isPortFree, parseHmrOrigin, resolveDevPorts } from '../src/framework/dev-port.ts'
+import { initFrameworkProject } from '../src/framework/init.ts'
+import { linkRepositoryPackages, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 /** A probe over a fixed set of busy `host:port` pairs. */
 const busy = (...pairs: string[]) => {
@@ -66,6 +72,42 @@ test('a port in use names the port and how to fix it', () => {
 	assert.equal(error.cause, cause)
 	assert.equal(error.message, 'El puerto 4173 de 127.0.0.1 ya está en uso; usa MEEKO_PORT=<otro puerto> o cierra el otro meeko dev')
 })
+
+for (const { from, env, config } of [
+	{ from: 'MEEKO_PORT', env: { MEEKO_PORT: '0' }, config: '{}' },
+	{ from: 'server.port', env: {}, config: "{ server: { adapter: 'node', port: 0 } }" },
+]) {
+	test(`meeko dev with port 0 in ${from} prints the port it listens on, and its Socket accepts that origin`, { timeout: 60_000 }, async (context) => {
+		let child: ChildProcess | undefined
+		const root = await tempProject(context, 'dev-port-zero', () => stopChild(child))
+		await initFrameworkProject(root)
+		await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
+		await writeFile(join(root, 'meeko.config.ts'), `import { defineMeekoConfig } from '@meekojs/meeko/framework'\nexport default defineMeekoConfig(${config})\n`)
+		await mkdir(join(root, 'server', 'socket'), { recursive: true })
+		await writeFile(join(root, 'server', 'socket', 'chat.ts'), "import { defineSocketChannel } from '@meekojs/meeko/server'\nexport default defineSocketChannel({ clientToServer: {}, serverToClient: {}, handlers: {} })\n")
+		const { PORT: _port, MEEKO_PORT: _meekoPort, MEEKO_HMR_PORT: _hmrPort, MEEKO_PUBLIC_ORIGIN: _origin, ...inherited } = process.env
+		const running = spawn(process.execPath, [join(repositoryRoot, 'dist', 'cli.js'), 'dev', root], { cwd: root, env: { ...inherited, ...env, MEEKO_LINK_WATCH: '0' }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+		child = running
+		let logs = ''
+		const origin = await new Promise<string>((done, fail) => {
+			const read = (chunk: Buffer): void => {
+				logs += chunk.toString()
+				const printed = /^(http:\/\/localhost:\d+)$/m.exec(logs)?.[1]
+				if (printed) done(printed)
+			}
+			running.stdout.on('data', read)
+			running.stderr.on('data', read)
+			running.once('exit', () => fail(new Error(`meeko dev did not listen: ${logs}`)))
+		})
+		const { port } = new URL(origin)
+		assert.ok(Number(port) > 0 && port !== '4173', logs)
+		assert.equal((await fetch(`http://127.0.0.1:${port}/`)).status, 200, logs)
+		const peer = new WebSocket(`ws://127.0.0.1:${port}/_meeko/socket/chat`, { headers: { origin } })
+		await once(peer, 'open')
+		peer.close()
+		await once(peer, 'close')
+	})
+}
 
 test('a second meeko dev of the same project warns while the first runs, and not after it stopped', async (context) => {
 	const { claimDevelopmentProject, developmentLockFile } = await import('../src/framework/dev-lock.ts')

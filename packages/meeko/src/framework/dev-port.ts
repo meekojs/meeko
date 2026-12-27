@@ -1,4 +1,5 @@
 import type { Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import type { Duplex } from 'node:stream'
 
 import { createServer as createHttpServer } from 'node:http'
@@ -37,6 +38,31 @@ export function isPortFree(port: number, host: string): Promise<boolean> {
 		})
 		probe.listen({ port, host, exclusive: true }, () => probe.close(() => done(true)))
 	})
+}
+
+/** A port that {@link holdFreePort} keeps from other processes. */
+export interface HeldPort {
+	readonly port: number
+	/** Lets the port go, right before the server listens on it; idempotent. */
+	release(): Promise<void>
+}
+
+/**
+ * Takes a port of `host` that the system chooses, and keeps it while `meeko dev` starts: its number
+ * is needed (portless, the Socket origin) well before the HTTP server listens.
+ */
+export async function holdFreePort(host: string): Promise<HeldPort> {
+	const holder = createServer()
+	holder.unref()
+	await new Promise<void>((done, fail) => {
+		holder.once('error', fail)
+		holder.listen({ port: 0, host, exclusive: true }, done)
+	})
+	let released: Promise<void> | undefined
+	return {
+		port: (holder.address() as AddressInfo).port,
+		release: () => (released ??= new Promise((done) => holder.close(() => done()))),
+	}
 }
 
 /** Address of Vite's HMR WebSocket as the browser reaches it, in the names of Vite's `server.hmr`. */
@@ -101,7 +127,7 @@ export interface DevPorts {
 export interface DevPortRequest {
 	/** Host of the HTTP server. */
 	readonly host: string
-	/** Port named by `PORT` or `server.port`: used as is, even when in use, so listening fails clearly. */
+	/** Port named by `PORT` or `server.port`, never 0 (see {@link holdFreePort}): used as is, even when in use, so listening fails clearly. */
 	readonly port?: number
 	/** Port named by `MEEKO_HMR_PORT`: used as is. */
 	readonly hmrPort?: number
@@ -128,7 +154,6 @@ export async function resolveDevPorts(request: DevPortRequest): Promise<DevPorts
 		return (await free(derived, devHmrHost)) ? derived : undefined
 	}
 	if (request.port !== undefined) {
-		// Port 0 lets the system choose; the HMR port is then derived from 0.
 		let hmrPort = await hmrFor(request.port)
 		// The HMR port is an internal detail: another process holding it (often the other `meeko dev`
 		// on this port, which listening then reports) does not stop the app.
