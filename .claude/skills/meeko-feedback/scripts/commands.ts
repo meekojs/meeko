@@ -5,8 +5,8 @@ import { randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { GhError, api, apiPages, requireJson, getScopes, isTransient, npmLatest, npmVersionExists, run, runJson } from './gh.ts'
-import { AUTH_REFRESH_COMMAND, componentFromBody, targetForComponent, targetForPackage, CliError, DUPLICATE_LABEL, EXIT, FIELD, MAX_DUP_PAGES, NPM_PACKAGE, PROJECT_TITLE, REPO, STATUSES, STATUS_DONE, STATUS_IN_PROGRESS, STATUS_RELEASED, buildBody, buildCommentBody, claimMarker, commentHash, detectInstalledVersion, errorMessage, fingerprint, firstTrue, hasCommentMarker, isContainedStatus, isSemver, labelsFor, lifecycleStage, mergeByNumber, parseIssueNumber, pickCanonical, resolveClaim, safeToken, sanitize, significantWords, sortReleaseTags, tagFor, unclaimMarker, usageError, validateReportFlags } from './lib.ts'
-import type { Claim, Flags, IssueComment, IssueItem } from './lib.ts'
+import { AUTH_REFRESH_COMMAND, componentFromBody, targetForComponent, targetForPackage, CliError, DUPLICATE_LABEL, EXIT, FIELD, MAX_DUP_PAGES, NPM_PACKAGE, PROJECT_TITLE, REPO, STATUSES, STATUS_DONE, STATUS_IN_PROGRESS, STATUS_RELEASED, buildBody, buildCommentBody, claimMarker, commentHash, detectInstalledVersion, errorMessage, fingerprint, firstTrue, fixShas, hasCommentMarker, isContainedStatus, isPrInTag, isSemver, labelsFor, lifecycleStage, mergeByNumber, parseIssueNumber, pickCanonical, resolveClaim, safeToken, sanitize, significantWords, sortReleaseTags, tagFor, unclaimMarker, usageError, validateReportFlags } from './lib.ts'
+import type { Claim, Flags, IssueComment, IssueItem, PrCommit } from './lib.ts'
 import type { ProjectItem } from './board.ts'
 import { addIssueToProject, findProject, issueFields, listItems, setIssueFields, setItemFields, setupProject, tryProject } from './project.ts'
 
@@ -28,7 +28,10 @@ interface PullRequest {
 	mergedAt?: string | null
 }
 interface ClosingPr extends PullRequest {
+	/** Its merge commit. */
 	sha: string | null
+	/** Its commits that name the issue. */
+	fixes: string[]
 }
 interface IssueRow {
 	number: number
@@ -110,14 +113,14 @@ function viewIssue(n: number, fields: string) {
 	return requireJson<IssueView>(['issue', 'view', String(n), '-R', REPO, '--json', fields])
 }
 
-/** Closing PRs of an issue with their state and merge commit. */
+/** Closing PRs of an issue with their state, their merge commit and the commits of the fix. */
 async function closingPrs(issue: IssueView): Promise<ClosingPr[]> {
 	const refs = issue.closedByPullRequestsReferences ?? []
 	return Promise.all(
 		refs.map(async (ref) => {
 			const [, repo = REPO] = ref.url.match(/github\.com\/([^/]+\/[^/]+)\/pull\//) ?? []
-			const pr = await requireJson<PullRequest>(['pr', 'view', String(ref.number), '-R', repo, '--json', 'number,state,url,mergeCommit,mergedAt'])
-			return { ...pr, sha: pr.mergeCommit?.oid ?? null }
+			const { commits, ...pr } = await requireJson<PullRequest & { commits: PrCommit[] }>(['pr', 'view', String(ref.number), '-R', repo, '--json', 'number,state,url,mergeCommit,mergedAt,commits'])
+			return { ...pr, sha: pr.mergeCommit?.oid ?? null, fixes: fixShas(commits, issue.number, repo) }
 		}),
 	)
 }
@@ -132,10 +135,10 @@ async function isShaInTag(tag: string, sha: string, repo = REPO) {
 	}
 }
 
-/** First release tag (vX.Y.Z) containing `sha`, or null. */
-async function firstTagContaining(sha: string, repo = REPO) {
+/** First release tag (vX.Y.Z) with the fix of `pr`, or null. */
+async function firstTagWith(pr: ClosingPr, repo = REPO) {
 	const tags = await apiPages<{ name: string }>(`repos/${repo}/tags`, MAX_TAG_PAGES)
-	return firstTrue(sortReleaseTags(tags.map((t) => t.name)), (tag) => isShaInTag(tag, sha, repo))
+	return firstTrue(sortReleaseTags(tags.map((t) => t.name)), (tag) => isPrInTag(pr, (sha) => isShaInTag(tag, sha, repo)))
 }
 
 const printWarnings = (warnings: string[]) => warnings.map((w) => `Aviso: ${w}`)
@@ -311,7 +314,7 @@ export async function fixedIn({ positionals }: CommandInput): Promise<CommandRes
 	const target = targetForComponent(componentFromBody(issue.body))
 	const prs = await closingPrs(issue)
 	const merged = prs.find((p) => p.state === 'MERGED' && p.sha)
-	const tag = merged?.sha ? await firstTagContaining(merged.sha, target.repo) : null
+	const tag = merged ? await firstTagWith(merged, target.repo) : null
 	const version = tag?.slice(1) ?? null
 	const onNpm = version ? (await npmVersionExists(target.package, version)) === true : false
 	const stage = lifecycleStage({ prs, tag, onNpm })
@@ -389,7 +392,7 @@ export async function setStatus({ positionals }: CommandInput): Promise<CommandR
 async function releaseReason(item: ProjectItem, n: number, version: string, tag: string, repo: string) {
 	const issue = await viewIssue(n, 'number,closedByPullRequestsReferences')
 	const prs = (await closingPrs(issue)).filter((p) => p.state === 'MERGED' && p.sha)
-	for (const pr of prs) if (pr.sha && (await isShaInTag(tag, pr.sha, repo))) return `PR #${pr.number} contenido en ${tag}`
+	for (const pr of prs) if (await isPrInTag(pr, (sha) => isShaInTag(tag, sha, repo))) return `PR #${pr.number} contenido en ${tag}`
 	if (!prs.length && item.fields[FIELD.targetVersion] === version) return 'Target Version coincide'
 	return null
 }
