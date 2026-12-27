@@ -48,8 +48,9 @@ const asyncValue = signal("abcd");
 const failingValue = signal("fija");
 const failure = signal("-");
 provideErrorHandler((error) => { failure.value = error instanceof Error ? error.message : String(error); });
+// Pending until the test ends it: with a timer, a slow browser read the field after the failure.
 const failingSave = async (): Promise<void> => {
-  await new Promise((done) => setTimeout(done, 40));
+  await new Promise((done) => addEventListener("fail-save", done, { once: true }));
   throw new Error("no se pudo guardar");
 };
 const syncValue = signal("abcd");
@@ -255,6 +256,7 @@ test('defineModel by prop and event in Chrome: every row of the table, in SSR, h
 		await input(tab, 'failing-parent').click()
 		await tab.keyboard.type('!')
 		assert.equal(await input(tab, 'failing-parent').inputValue(), 'fija!', 'it stays while the save is pending')
+		await tab.evaluate(() => globalThis.dispatchEvent(new Event('fail-save')))
 		await tab.waitForFunction(() => document.querySelector('#failing-parent .outer')!.textContent === 'no se pudo guardar')
 		assert.equal(await input(tab, 'failing-parent').inputValue(), 'fija')
 
