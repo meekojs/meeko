@@ -19,6 +19,47 @@ const runtimes = {
 	deno: { command: 'deno', args: (entry: string) => ['run', '-A', entry], name: 'Deno', install: 'https://deno.com' },
 } as const
 
+/** The adapters whose output is a server of its own, which `meeko start` runs. */
+const serverAdapters = ['node', 'bun', 'deno'] as const
+type ServerAdapter = (typeof serverAdapters)[number]
+
+interface Runtime {
+	readonly name: string
+	readonly install: string
+}
+
+/** Runs the output of `adapter` as a child process, whose exit code becomes this process's. */
+async function runInRuntime(root: string, adapter: MeekoAdapterName, runtime: Runtime, command: string, args: readonly string[]): Promise<void> {
+	const child = spawn(command, args, { cwd: root, stdio: 'inherit', windowsHide: true })
+	const forward = (signal: NodeJS.Signals): void => {
+		child.kill(signal)
+	}
+	process.on('SIGINT', forward)
+	process.on('SIGTERM', forward)
+	try {
+		await new Promise<void>((done, fail) => {
+			child.once('error', (error: NodeJS.ErrnoException) => {
+				fail(error.code === 'ENOENT' ? new Error(`${runtime.name} no está instalado o no está en el PATH; instálalo desde ${runtime.install} para ejecutar el build de ${adapter}`) : error)
+			})
+			child.once('exit', (code, signal) => {
+				process.exitCode = code ?? (signal ? 1 : 0)
+				done()
+			})
+		})
+	} finally {
+		process.off('SIGINT', forward)
+		process.off('SIGTERM', forward)
+	}
+}
+
+/** Runs the self-contained bundle of the bun or deno adapter. */
+async function runBundle(root: string, adapter: keyof typeof runtimes): Promise<void> {
+	const entry = resolve(root, adapterEntry(adapter))
+	if (!existsSync(entry)) throw new Error(`No hay build de producción en ${entry}; ejecuta meeko build --adapter ${adapter}`)
+	const runtime = runtimes[adapter]
+	await runInRuntime(root, adapter, runtime, runtime.command, runtime.args(entry))
+}
+
 /**
  * Runs a build output in its real runtime. Node runs in this process; Bun and
  * Deno run as a child process whose exit code becomes this process's.
@@ -35,47 +76,19 @@ export async function previewProject(projectRoot: string, adapter?: MeekoAdapter
 		await previewStatic(root)
 		return
 	}
-	let command: string
-	let args: string[]
-	let runtime: { readonly name: string; readonly install: string }
-	if (target === 'cloudflare') {
-		const config = resolve(root, adapterOutput(target), cloudflareAdapter.config)
-		if (!existsSync(config)) throw new Error(`No hay build de producción en ${config}; ejecuta meeko build --adapter cloudflare`)
-		const wrangler = resolveWrangler(root)
-		if (!wrangler) throw new Error('Wrangler no está instalado; añádelo con pnpm add -D wrangler para previsualizar el build de cloudflare')
-		// wrangler dev runs the bundled Worker in workerd with local bindings.
-		command = process.execPath
-		const port = meekoEnv(process.env, 'PORT')
-		const host = meekoEnv(process.env, 'HOST')
-		args = [wrangler, 'dev', '--config', config, ...(port ? ['--port', port] : []), ...(host ? ['--ip', host] : [])]
-		runtime = { name: 'Wrangler', install: 'https://developers.cloudflare.com/workers/wrangler/install-and-update/' }
-	} else {
-		const entry = resolve(root, adapterEntry(target))
-		if (!existsSync(entry)) throw new Error(`No hay build de producción en ${entry}; ejecuta meeko build --adapter ${target}`)
-		runtime = runtimes[target]
-		command = runtimes[target].command
-		args = runtimes[target].args(entry)
+	if (target !== 'cloudflare') {
+		await runBundle(root, target)
+		return
 	}
-	const child = spawn(command, args, { cwd: root, stdio: 'inherit', windowsHide: true })
-	const forward = (signal: NodeJS.Signals): void => {
-		child.kill(signal)
-	}
-	process.on('SIGINT', forward)
-	process.on('SIGTERM', forward)
-	try {
-		await new Promise<void>((done, fail) => {
-			child.once('error', (error: NodeJS.ErrnoException) => {
-				fail(error.code === 'ENOENT' ? new Error(`${runtime.name} no está instalado o no está en el PATH; instálalo desde ${runtime.install} para previsualizar el build de ${target}`) : error)
-			})
-			child.once('exit', (code, signal) => {
-				process.exitCode = code ?? (signal ? 1 : 0)
-				done()
-			})
-		})
-	} finally {
-		process.off('SIGINT', forward)
-		process.off('SIGTERM', forward)
-	}
+	const config = resolve(root, adapterOutput(target), cloudflareAdapter.config)
+	if (!existsSync(config)) throw new Error(`No hay build de producción en ${config}; ejecuta meeko build --adapter cloudflare`)
+	const wrangler = resolveWrangler(root)
+	if (!wrangler) throw new Error('Wrangler no está instalado; añádelo con pnpm add -D wrangler para previsualizar el build de cloudflare')
+	// wrangler dev runs the bundled Worker in workerd with local bindings.
+	const port = meekoEnv(process.env, 'PORT')
+	const host = meekoEnv(process.env, 'HOST')
+	const args = [wrangler, 'dev', '--config', config, ...(port ? ['--port', port] : []), ...(host ? ['--ip', host] : [])]
+	await runInRuntime(root, target, { name: 'Wrangler', install: 'https://developers.cloudflare.com/workers/wrangler/install-and-update/' }, process.execPath, args)
 }
 
 interface NodeStartModule {
@@ -93,8 +106,8 @@ export async function startProject(projectRoot: string, production: boolean, opt
 	if (production) {
 		const entry = resolve(root, nodeOutput, 'index.mjs')
 		if (!existsSync(entry)) {
-			if ((await loadMeekoConfig(root)).server?.adapter === 'static') throw new Error('meeko start sirve el build de Node; el adaptador static genera archivos para un hosting estático: usa meeko preview')
-			throw new Error(`No hay build de producción en ${entry}; ejecuta meeko build`)
+			const other = builtServers(root)[0]
+			throw new Error(`No hay build de producción en ${entry}; ejecuta meeko build${other ? `, o arranca la salida de ${other} con meeko preview --adapter ${other}` : ''}`)
 		}
 		const output = (await import(pathToFileURL(entry).href)) as Partial<NodeStartModule>
 		if (typeof output.start !== 'function') throw new Error(`${entry} no es un build de Node de Meeko; ejecuta meeko build`)
@@ -102,4 +115,21 @@ export async function startProject(projectRoot: string, production: boolean, opt
 		return 'server' in started ? started.server : undefined
 	}
 	return startDevelopment(root)
+}
+
+function builtServers(root: string): ServerAdapter[] {
+	return serverAdapters.filter((adapter) => existsSync(resolve(root, adapterEntry(adapter))))
+}
+
+/**
+ * Serves what `meeko build` wrote, in production: `meeko start`. The output of Node, when it is the only
+ * one, needs no configuration, which a production image may not carry; otherwise the configured adapter decides.
+ */
+export async function startBuild(projectRoot: string): Promise<void> {
+	const root = resolve(projectRoot)
+	const built = builtServers(root)
+	const adapter = built.length === 1 && built[0] === 'node' ? 'node' : ((await loadMeekoConfig(root)).server?.adapter ?? 'node')
+	if (adapter === 'cloudflare' || adapter === 'static') throw new Error(`meeko start sirve los builds de Node, Bun y Deno; el del adaptador ${adapter} se publica en su plataforma: para probarlo aquí, usa meeko preview`)
+	if (adapter === 'node') await startProject(root, true, { ownProcess: true })
+	else await runBundle(root, adapter)
 }
