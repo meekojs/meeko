@@ -17,5 +17,5 @@ export default defineApiRoute({
 	// No session and no browser: the Bearer key authenticates instead of Origin.
 	origin: 'none',
 	rateLimit: { limit: ingestLimit, window: '1m' },
-	handler: ({ body, context }) => ingestErrors(context.services.dashboard.database(), bearerKey(context.request.headers.get('authorization')), body),
+	handler: ({ body, context }) => ingestErrors(context.services.dashboard.database(), bearerKey(context.request.headers.get('authorization')), body, context.services.dashboard.alert),
 })

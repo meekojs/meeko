@@ -38,6 +38,14 @@ export interface IncomingErrorBatch {
 	readonly reports: readonly IncomingErrorReport[]
 }
 
+/** What {@link recordErrorReports} stored. */
+export interface RecordedErrors {
+	/** How many issues the batch touched. */
+	readonly issues: number
+	/** How many of them are new or were resolved, and are now open. */
+	readonly opened: number
+}
+
 const keyHash = (key: string): Buffer => createHash('sha256').update(key).digest()
 
 /**
@@ -91,16 +99,15 @@ function merged(reports: readonly IncomingErrorReport[]): IncomingErrorReport[] 
  * again opens again; an ignored one stays ignored. The time is the server's, not the batch's. Once
  * the project opened {@link maxNewIssuesPerDay} issues in the last 24 hours, the reports of new
  * fingerprints are left out (the most frequent first while there is room).
- * @returns How many issues the batch touched.
  */
-export async function recordErrorReports(db: Queryable, projectId: number, batch: IncomingErrorBatch): Promise<number> {
+export async function recordErrorReports(db: Queryable, projectId: number, batch: IncomingErrorBatch): Promise<RecordedErrors> {
 	const reports = merged(batch.reports)
-	if (!reports.length) return 0
-	const { rowCount } = await db.query(
+	if (!reports.length) return { issues: 0, opened: 0 }
+	const { rows } = await db.query<RecordedErrors>(
 		`WITH given AS (
 			SELECT * FROM jsonb_to_recordset($2::jsonb) AS r(fingerprint text, kind text, name text, message text, stack text, "requestId" text, path text, count bigint)
 		), known AS (
-			SELECT fingerprint FROM monitoring_issues WHERE project_id = $1 AND environment = $3 AND fingerprint IN (SELECT fingerprint FROM given)
+			SELECT fingerprint, status FROM monitoring_issues WHERE project_id = $1 AND environment = $3 AND fingerprint IN (SELECT fingerprint FROM given)
 		), room AS (
 			SELECT greatest($6::int - count(*), 0) AS left_over FROM monitoring_issues WHERE project_id = $1 AND first_seen > now() - interval '1 day'
 		), input AS (
@@ -127,13 +134,15 @@ export async function recordErrorReports(db: Queryable, projectId: number, batch
 				status = CASE WHEN issue.status = 'resolved' THEN 'open' ELSE issue.status END,
 				resolved_at = CASE WHEN issue.status = 'resolved' THEN NULL ELSE issue.resolved_at END
 			RETURNING issue.id, issue.fingerprint
+		), counted AS (
+			INSERT INTO monitoring_issue_days AS days (issue_id, day, occurrences)
+			SELECT issues.id, (now() AT TIME ZONE 'UTC')::date, input.count FROM issues JOIN input USING (fingerprint)
+			ON CONFLICT (issue_id, day) DO UPDATE SET occurrences = days.occurrences + excluded.occurrences
 		)
-		INSERT INTO monitoring_issue_days AS days (issue_id, day, occurrences)
-		SELECT issues.id, (now() AT TIME ZONE 'UTC')::date, input.count FROM issues JOIN input USING (fingerprint)
-		ON CONFLICT (issue_id, day) DO UPDATE SET occurrences = days.occurrences + excluded.occurrences`,
+		SELECT count(*)::int AS issues, (count(*) FILTER (WHERE known.status IS NULL OR known.status = 'resolved'))::int AS opened FROM issues LEFT JOIN known USING (fingerprint)`,
 		[projectId, JSON.stringify(reports, (_key, value: unknown) => (typeof value === 'string' ? storable(value) : value)), batch.environment, batch.release ?? null, batch.platform ?? null, maxNewIssuesPerDay],
 	)
-	return rowCount ?? 0
+	return rows[0]!
 }
 
 /** A project with how many issues it has open. */

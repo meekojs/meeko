@@ -34,6 +34,7 @@ La base debe tener el esquema aplicado (`bun run --filter meeko-site db:migrate`
 - `DASHBOARD_DATABASE_SCHEMA` (opcional): esquema de las tablas (`search_path`). Lo usan las pruebas para trabajar en un esquema temporal; normalmente no se define.
 - `DASHBOARD_ALLOWED_HOSTS` (opcional): nombres de host, además de los de loopback, a los que responde el servidor. Separa varios con comas. En producción, `dashboard.meekojs.com`. En desarrollo no hace falta para `*.localhost` (véase `Host` permitido).
 - `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` y las variables de sesión y de límite de intentos: véase «F5: autenticación».
+- `DASHBOARD_ALERT_URL` y `DASHBOARD_ALERT_TOKEN` (opcionales, las dos o ninguna): el aviso de un error nuevo; véase «Aviso de un error nuevo».
 - `MEEKO_HOST` y `MEEKO_PORT`: dirección y puerto del servidor; por defecto, `127.0.0.1:4310` en desarrollo y `0.0.0.0:4310` en un build de producción.
 - `DASHBOARD_AUTHOR` ya no existe: desde F5 el autor de cada cambio es el usuario de la sesión (véase «F5: autenticación»). Si sigue en un `.env`, se ignora.
 
@@ -62,6 +63,14 @@ Las aplicaciones Meeko envían sus errores del servidor y del navegador al dashb
 3. `POST /api/monitoring/ingest` valida el lote con `shared/schemas/monitoring.ts` (como mucho 100 errores, textos acotados), responde `401 INVALID_KEY` igual para una clave desconocida que para una ausente y limita a 120 lotes por minuto e IP.
 
 Cada error se agrupa por proyecto, entorno y huella en `monitoring_issues`. La huella la calcula el núcleo y no cambia entre despliegues: ignora la línea, los directorios y el hash de contenido de los archivos construidos, también en el mensaje de un error sin pila, como un chunk que no carga. Los problemas ya guardados conservan su huella, así que un fallo agrupado así abre uno nuevo una sola vez ([#533](https://github.com/meekojs/meeko/issues/533)). Cada problema guarda su última muestra (mensaje, pila, versión, plataforma, `requestId` y, en los del navegador, la ruta de la página) y el total; `monitoring_issue_days` guarda cuántas veces ocurrió cada día (UTC). La hora es la del dashboard, no la del lote. Un problema resuelto que vuelve a ocurrir se reabre; uno ignorado sigue ignorado. Cada proyecto abre como mucho 500 problemas nuevos en 24 horas (`maxNewIssuesPerDay`): cualquier visitante puede enviar errores del navegador inventados, así que, pasado el tope, sólo suman los que ya existen. El núcleo quita antes de enviar la query y el fragmento de las URL y las direcciones de correo del mensaje y de la pila.
+
+### Aviso de un error nuevo
+
+Cuando un lote abre un error o reabre uno resuelto, el dashboard avisa a una tarea programada de Claude para que lo corrija sin esperar a su hora ([API de la tarea](https://platform.claude.com/docs/en/api/claude-code/routines-fire)). En la tarea, **Edit → Add another trigger → API → Generate token** da la URL y el token, que se ve una sola vez: van en `DASHBOARD_ALERT_URL` y `DASHBOARD_ALERT_TOKEN`.
+
+- El aviso lleva el nombre del proyecto y cuántos errores, nunca sus textos, que puede escribir un visitante. La tarea los lee con `list_errors`.
+- Sale como mucho uno cada 10 minutos (`alertInterval`), porque cada uno abre una sesión que gasta el uso de la cuenta. Lo que se abra entre medias lo recoge la ejecución programada.
+- Un error ignorado no avisa. Un aviso que falla se anota en el registro del servidor y no afecta a la ingestión.
 
 ### Rendimiento por ruta
 

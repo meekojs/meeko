@@ -11,7 +11,7 @@ export type { AgentRunRequest, AgentRunRequestResult, AgentRunRequestStatus } fr
 export type { AgentRun, AgentRunRecord, AgentRunReport, AgentRunResult, AgentRunStatus, AgentRunUsage } from './agent-runs'
 export type { DocumentDraft, DocumentDraftRecord, NewDocumentDraft } from './document-drafts'
 export type { CreationContext, DocumentErrorCode, DocumentPlan, NewDocument } from './documents'
-export type { IncomingErrorBatch, IncomingErrorReport, MonitoringIssue, MonitoringIssueDetail, MonitoringIssueFilter, MonitoringProject, MonitoringProjectSummary } from './monitoring'
+export type { IncomingErrorBatch, IncomingErrorReport, MonitoringIssue, MonitoringIssueDetail, MonitoringIssueFilter, MonitoringProject, MonitoringProjectSummary, RecordedErrors } from './monitoring'
 export type { PerformanceFilter, PerformanceHistogram } from './performance'
 export type { MonitoringKind, MonitoringStatus, PerformanceMetric } from '../monitoring/shared'
 export type { Database, Queryable } from './pool'
