@@ -8,6 +8,11 @@ export function cookieNamed(header: string | null, name: string): boolean {
 	})
 }
 
+/** Whether a Cookie header includes any cookie besides the one called `name`. */
+export function hasOtherCookies(header: string | null, name: string | undefined): boolean {
+	return (header ?? '').split(';').some((cookie) => cookie.trim() !== '' && cookie.split('=', 1)[0]!.trim() !== name)
+}
+
 /**
  * Atributos de una cookie que se escribe con `context.cookies.set` (desde `1.10`). Los que faltan
  * toman los valores seguros por defecto: `Path=/`, `HttpOnly`, `SameSite=Lax` y `Secure` en
@@ -125,7 +130,8 @@ export interface RequestCookies {
  * `1.10`). Se aplican a la respuesta que se produzca, como las cookies, y sustituyen a la cabecera
  * del mismo nombre, salvo `vary`, que se suma a la de Meeko. Las de caché (`cache-control`, `expires`,
  * `cdn-cache-control`…) no pasan a una redirección ni a un error: devuelve una `Response` con las
- * suyas para guardarlos. Las que gestiona Meeko (`set-cookie`, que se escribe con `cookies`,
+ * suyas para guardarlos. En una página, las que escriba una ruta llamada durante el SSR sólo pueden
+ * restringir la suya, y una respuesta para un usuario no sale nunca con una que permita compartirla. Las que gestiona Meeko (`set-cookie`, que se escribe con `cookies`,
  * `content-type`, `content-length`, `content-security-policy`, `location`, `x-request-id`,
  * `x-meeko-csrf-token` y las de la conexión) se rechazan. Desde `1.18`, una página amplía la CSP y
  * decide quién la enmarca con `definePage({ headers })`.
@@ -158,6 +164,21 @@ const domainPattern = /^\.?[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0
 const maxCookieBytes = 4096
 /** Headers that tell a browser, a proxy or a CDN how long to keep a response. */
 const cachingHeader = /^(?:cache-control|expires|surrogate-control|(?:.+-)?cdn-cache-control)$/
+
+/** A policy that no shared cache stores. */
+const privatePolicy = /(?:^|,)\s*(?:private|no-store)\s*(?:,|$)/i
+/** A policy that keeps a copy from being served without asking again. */
+const restrictivePolicy = /(?:^|,)\s*(?:private|no-store|no-cache)\s*(?:,|$)/i
+
+/** Leaves the `headers` of a response for one visitor without any policy that lets a shared cache store it. */
+export function keepFromSharedCaches(headers: Headers): void {
+	for (const name of [...headers.keys()]) {
+		if (name !== 'cache-control' && cachingHeader.test(name) && !privatePolicy.test(headers.get(name)!)) headers.delete(name)
+	}
+	if (privatePolicy.test(headers.get('cache-control') ?? '')) return
+	headers.set('cache-control', 'private, no-store')
+	headers.delete('etag')
+}
 
 /** Headers that Meeko writes itself or that belong to the connection. */
 const reservedHeaders: ReadonlySet<string> = new Set(['set-cookie', 'content-type', 'content-length', 'content-encoding', 'content-security-policy', 'location', 'x-request-id', 'x-meeko-csrf-token', 'transfer-encoding', 'connection', 'keep-alive', 'upgrade'])
@@ -222,7 +243,7 @@ export interface ResponseStateOptions {
 /**
  * The cookies a request reads and writes and the headers it adds to its response. One state per
  * request: the contexts derived for its local API and RPC calls share it, so a page's response
- * carries what they wrote.
+ * carries what they wrote, except a cache policy that would let others store the page.
  */
 export class ResponseState {
 	readonly cookies: RequestCookies
@@ -232,6 +253,7 @@ export class ResponseState {
 	private readonly pending = new Map<string, string>()
 	private readonly added = new Map<string, string[]>()
 	private locked: string | undefined
+	private local: ResponseHeaders | undefined
 	constructor(
 		private readonly request: Request,
 		private readonly options: ResponseStateOptions,
@@ -258,6 +280,32 @@ export class ResponseState {
 			get: (name) => this.added.get(name.toLowerCase())?.join(', ') ?? null,
 			has: (name) => this.added.has(name.toLowerCase()),
 		}
+	}
+	/**
+	 * `headers` for a local API or RPC call. Its cache policy was written for its own answer, not for the
+	 * page that called it: it can only restrict the one of the page.
+	 */
+	get localHeaders(): ResponseHeaders {
+		if (this.local) return this.local
+		const write =
+			(method: 'set' | 'append') =>
+			(name: string, value: string): void => {
+				const key = this.writableHeader(name, value)
+				if (!cachingHeader.test(key)) this.headers[method](name, value)
+				else if (restrictivePolicy.test(value)) this.headers[restrictivePolicy.test(this.headers.get(key) ?? '') ? 'append' : 'set'](name, value)
+			}
+		return (this.local = {
+			...this.headers,
+			set: write('set'),
+			append: write('append'),
+			delete: (name) => {
+				if (!cachingHeader.test(this.writableHeader(name, ''))) this.headers.delete(name)
+			},
+		})
+	}
+	/** Whether the request wrote a policy that keeps its response out of a cache. */
+	get restrictsCaching(): boolean {
+		return [...this.added].some(([name, values]) => cachingHeader.test(name) && restrictivePolicy.test(values.join(', ')))
 	}
 	/** Whether the request wrote a cookie. */
 	get wroteCookies(): boolean {

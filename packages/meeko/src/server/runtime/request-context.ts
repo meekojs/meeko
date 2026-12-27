@@ -330,7 +330,7 @@ export function applyResponseState(headers: Headers, status: number, context: Re
 /**
  * A copy of `context` with some fields replaced, such as the request of a local API call. Unlike a
  * spread, it keeps the getters, so `session` still throws with `sessions: false`; the cookies and
- * response headers stay those of the original request.
+ * response headers stay those of the original request, whose cache policy the copy can only restrict.
  */
 export function deriveContext<TServices, TEnv>(context: RequestContext<TServices, TEnv>, fields: Partial<Pick<RequestContext<TServices, TEnv>, 'request' | 'signal' | 'idempotencyKey'>>): RequestContext<TServices, TEnv> {
 	const derived: Record<PropertyKey, unknown> = {}
@@ -347,6 +347,8 @@ export function deriveContext<TServices, TEnv>(context: RequestContext<TServices
 		else Object.defineProperty(derived, key, { ...descriptor, configurable: true })
 	}
 	for (const key of Object.keys(replaced)) if (!Object.hasOwn(derived, key)) defineFixed(derived, key, replaced[key])
+	const response = responseStateOf(context)
+	if (response) derived.responseHeaders = response.localHeaders
 	return derived as unknown as RequestContext<TServices, TEnv>
 }
 

@@ -52,7 +52,7 @@ import { runServerRouteMiddleware, serverRouteMiddlewareChain } from '../middlew
 import { etagMatches } from './assets'
 import { authResponsePersonal } from './auth'
 import { encodeBase64Url } from './base64url'
-import { cookieNamed } from './cookies'
+import { cookieNamed, hasOtherCookies, keepFromSharedCaches } from './cookies'
 import { createCspNonce, documentContentSecurityPolicy, pageContentSecurityPolicy, resolvePageHeaders } from './csp'
 import { provideDocumentHtmlMarks, withMarkedHtml, withoutDocumentHtml } from './document-html'
 import { documentHeadEntries, HeadCollector, renderHeadDocument } from './head'
@@ -1354,6 +1354,10 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 			const sources = policy ? [`'nonce-${requestNonce()}'`] : []
 			return documentContentSecurityPolicy(security.policy, sources, sources)
 		}
+		/** Whether the response in course shows its visitor, or a deferred value may still do it. */
+		let personal = false
+		/** `authResponsePersonal`, where a deferred value of a request with cookies may also read its own. */
+		const showsVisitor = (unfinished: boolean): boolean => requestContext !== undefined && (authResponsePersonal(requestContext, unfinished) || (unfinished && hasOtherCookies(request.headers.get('cookie'), visitorTheme?.config.cookie)))
 		/**
 		 * `document` marks an HTML document rendered for this request, which depends on the theme, and
 		 * `csp` is the policy of that body, which goes out with the page's `X-Frame-Options`.
@@ -1372,6 +1376,8 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				const session = sessionOf(requestContext)
 				headers.set('x-meeko-csrf-token', session.current?.csrfToken ?? '')
 				if (session.cookieHeader) headers.append('set-cookie', session.cookieHeader)
+				// Whoever wrote the policy (a middleware, the loader), the page of a user is for that user alone.
+				if (personal || session.current || session.cookieHeader || showsVisitor(false)) keepFromSharedCaches(headers)
 			}
 			if (response.status >= 400 && !headers.has('cache-control')) headers.set('cache-control', 'no-store')
 			return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
@@ -1537,7 +1543,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				const sessionRequest = Boolean(session?.current || session?.cookieHeader || (options.sessionCookieName && cookieNamed(request.headers.get('cookie'), options.sessionCookieName)))
 				// A form result is one response's: no 304, no stored copy read or written (Vary: Cookie covers shared caches).
 				// A request with Authorization may be answered for its credentials: it is never cached either.
-				const caching = cache !== undefined && (options.production ?? true) && !sessionRequest && !formFlash && !request.headers.has('authorization') && (policy !== undefined || !options.document?.nonce)
+				const caching = cache !== undefined && (options.production ?? true) && !sessionRequest && !formFlash && !request.headers.has('authorization') && !(requestContext && responseStateOf(requestContext)?.restrictsCaching) && (policy !== undefined || !options.document?.nonce)
 				const payloadRequest = wantsPayload(request)
 				/** One URL, theme and kind of response: what `cache.memory` keeps one copy of. */
 				const variant = themeVariant(theme)
@@ -1553,7 +1559,9 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					})
 					if (version !== undefined && version !== null) {
 						if (typeof version !== 'string' && typeof version !== 'number') throw new TypeError(`Route ${match.route.id}: cache.etag must return a string, a number or undefined`)
-						etag = await weakEtag([String(version), buildId, variant, payloadRequest ? 'payload' : 'document', renderMode, String(PAYLOAD_VERSION)])
+						// The deferred values of a stream may read a cookie: who has one never revalidates the copy of who had none.
+						const visitor = renderMode === 'stream' && hasOtherCookies(request.headers.get('cookie'), visitorTheme?.config.cookie) ? 'cookies' : ''
+						etag = await weakEtag([String(version), buildId, variant, payloadRequest ? 'payload' : 'document', renderMode, visitor, String(PAYLOAD_VERSION)])
 					}
 				}
 				const cacheHeaders: Record<string, string> = caching ? { 'cache-control': pageCacheControl(cache), vary: 'Accept, Cookie', ...(etag ? { etag } : {}) } : {}
@@ -1576,14 +1584,20 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				 */
 				const cacheResult = (body: string, headers: Record<string, string>, failures: ResourceFailures, unfinished = false): Record<string, string> => {
 					// A render that read the user of its request (useAuth(), getAuth(), a guarded route) shows that user: a
-					// signed-in one, or one that the application's own authentication decides, is never shared by a cache.
-					if (cache && !sessionRequest && requestContext && authResponsePersonal(requestContext, unfinished)) {
-						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response reads useAuth() or getAuth(), or calls a route with auth or authorize, for its own visitor (a signed-in user, or isAuthenticated / sessions: false), so it is sent with no-store and never cached.`)
+					// signed-in one, or one that an `authorize` or the application's own authentication decides, is never
+					// shared by a cache.
+					personal = showsVisitor(unfinished)
+					if (cache && !sessionRequest && personal) {
+						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response reads useAuth() or getAuth(), or calls a route with auth or authorize, for its own visitor (a signed-in user, an authorize, or isAuthenticated / sessions: false), so it is sent with no-store and never cached.`)
 						return headers
 					}
 					if (cache && !sessionRequest && (session?.current || session?.cookieHeader || (requestContext && responseStateOf(requestContext)?.wroteCookies))) {
 						// Development has no page cache, but tells that production will not cache this page either.
 						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response sets a cookie or starts a session, so it is sent with no-store and never cached.`)
+						return headers
+					}
+					if (cache && !sessionRequest && requestContext && responseStateOf(requestContext)?.restrictsCaching) {
+						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this request wrote a cache-control with private, no-store or no-cache in responseHeaders, so the page is never cached.`)
 						return headers
 					}
 					if (!caching || deferredFailed || Object.values(failures).some(isPassingFailure)) return headers
@@ -1616,6 +1630,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					// of the document is the one that counts, and it must be the page's.
 					const hostHead = splitHostTitles(host.head)
 					earlyHostTitles = hostHead.titles
+					personal = showsVisitor(true)
 					const body = earlyBody(`${start.open}${hostHead.rest}${entry}${host.routePreload}`, (reason) => deferredWork.abort(reason))
 					const response = finish(new Response(body.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...streamHeaders } }), true, noncePolicy())
 					early = {
