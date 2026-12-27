@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`meeko build` termina aunque el build llegue al registro de `resolveComponent` por dos rutas del mismo archivo.** Desde la 2.12.1 se quedaba esperando sin decir nada en Windows, con `@meekojs/ui` 3.2.0 o anterior y un `resolveComponent('…')` en la aplicación, y en cualquier sistema con el proyecto abierto por un enlace.
+
 ## 2.12.1 — 2026-12-27
 
 - **Una página servida desde `cache.memory` conserva las cabeceras que escribió su `load`.** Sólo las llevaba la primera respuesta: `content-language`, `link` o un `vary` propio faltaban en las demás. Las del middleware siguen siendo las de cada petición ([#997](https://github.com/meekojs/meeko/issues/997)).

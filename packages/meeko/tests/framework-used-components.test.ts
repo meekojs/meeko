@@ -68,6 +68,13 @@ for (const { title, page, expected, linked } of [
 		linked: true,
 	},
 	{
+		// The page and the plugin of the package import the registry by two paths, as in Windows with `\\` and `/`.
+		title: 'ends if the build reaches the registry by two paths of the same file',
+		page: '<template><button type="button" on:click="() => resolveComponent(\'KitIdle\')">Abrir</button></template>',
+		expected: ['app-block', 'kit-FromPackage', 'kit-Idle'],
+		linked: true,
+	},
+	{
 		title: 'keeps a component of a package named as text, what its code names and every name that a composed one can be',
 		page: "<script lang=\"ts\">\nconst names = (type: string) => ['KitNamed', `KitChart${type}`]\nonMounted(() => console.log(names('Bar')))\n</script>\n<template><p>Inicio</p></template>",
 		expected: ['app-block', 'kit-ChartBar', 'kit-ChartLine', 'kit-FromPackage', 'kit-Named', 'kit-Nested'],
