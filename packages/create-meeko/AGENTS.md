@@ -10,7 +10,7 @@ La orden `npm create meeko` (`pnpm create meeko`, `bun create meeko`, `yarn crea
 
 ## Reglas
 
-- La plantilla no vive aquí: es la de `meeko init-framework`, en `packages/meeko/src/framework/init.ts` y `deploy-docker.ts`, que el build incrusta. Un cambio de la plantilla se hace allí y se prueba en el núcleo; aquí sólo cambia lo propio de esta orden.
+- La plantilla no vive aquí: es la de `meeko init-framework`, en `packages/meeko/src/framework/starter.ts` (los archivos), `init.ts` y `deploy-docker.ts`, que el build incrusta; lo que cambia con cada gestor de paquetes está en `packages/meeko/src/package-managers.ts`. Un cambio de la plantilla se hace allí y se prueba en el núcleo; aquí sólo cambia lo propio de esta orden.
 - Sin dependencias en ejecución: `dist/index.js` sólo importa módulos `node:*`. Lo que se añada al núcleo e importe esta orden tiene que poder empaquetarse (nada de leer archivos junto a `import.meta.url`).
 - Su versión es la de `@meekojs/meeko`, y el proyecto generado fija el núcleo en esa versión: se publican juntos.
 

@@ -11,8 +11,8 @@ import { chromium } from 'playwright-core'
 import WebSocket from 'ws'
 
 import { prepareFrameworkTypes } from '../src/framework/check-project.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { buildProject, startProject } from '../src/framework/project.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { createTempProject, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
@@ -40,7 +40,7 @@ test('starter preserves an occupied-port error and reports failed startup cleanu
 	const previousCwd = process.cwd()
 	const signalsBefore = { int: process.listenerCount('SIGINT'), term: process.listenerCount('SIGTERM') }
 	try {
-		await initFrameworkProject(root)
+		await writeFrameworkApp(root)
 		await mkdir(join(root, 'server'), { recursive: true })
 		await writeFile(
 			join(root, 'server', 'runtime.ts'),
@@ -101,7 +101,7 @@ test('production asset write failure is reported once per observer with one requ
 	let server: Awaited<ReturnType<typeof startProject>> | undefined
 	let logs = ''
 	try {
-		await initFrameworkProject(root)
+		await writeFrameworkApp(root)
 		await mkdir(join(root, 'server'), { recursive: true })
 		await writeFile(
 			join(root, 'server', 'runtime.ts'),
@@ -160,7 +160,7 @@ test('generated starter serves a real Socket channel and shuts its Node transpor
 	const port = await freePort()
 	const hmrPort = await freePort()
 	const origin = `http://127.0.0.1:${port}`
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'shared', 'schemas'), { recursive: true })
 	await mkdir(join(root, 'server', 'socket'), { recursive: true })
 	await writeFile(join(root, 'shared', 'schemas', 'chat.ts'), "export const messageSchema = { '~standard': { version: 1 as const, types: undefined as unknown as { input: { text: string }; output: { text: string } }, validate(value: unknown) { return value && typeof value === 'object' && typeof (value as { text?: unknown }).text === 'string' ? { value: value as { text: string } } : { issues: [{}] }; } } };\n")
@@ -246,7 +246,7 @@ test('generated starter reloads edited pages in SSR and Chrome development', { t
 	const repository = repositoryRoot
 	const port = await freePort()
 	const origin = 'http://127.0.0.1:' + port
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
 	await symlink(repository, join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
 	await symlink(join(repository, 'node_modules', 'vite'), join(root, 'node_modules', 'vite'), 'junction')

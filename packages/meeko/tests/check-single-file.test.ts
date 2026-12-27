@@ -5,13 +5,13 @@ import test from 'node:test'
 
 import { checkSource } from '../src/check.ts'
 import { checkFrameworkProject } from '../src/framework/check-project.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 
 async function project(files: Record<string, string>): Promise<string> {
 	const base = resolve('.meeko')
 	await mkdir(base, { recursive: true })
 	const root = await mkdtemp(join(base, 'check-single-'))
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
 	await symlink(resolve('.'), join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
 	await symlink(resolve('node_modules', 'vite'), join(root, 'node_modules', 'vite'), 'junction')

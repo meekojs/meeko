@@ -15,11 +15,10 @@ Este proyecto está dedicado a mi gatita Meeko. Su carita inspira el logo que lo
 Necesitas Node.js 24 o superior. El paquete incluye TypeScript 7 y la CLI `meeko`.
 
 ```sh
-pnpm add @meekojs/meeko
-pnpm exec meeko init-framework my-app
+pnpm create meeko my-app
 cd my-app
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 Abre `http://localhost:4173`. Las aplicaciones construidas se ejecutan en Node 24, Bun, Deno o Cloudflare Workers.

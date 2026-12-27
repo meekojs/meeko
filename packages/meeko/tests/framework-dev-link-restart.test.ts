@@ -11,7 +11,7 @@ import type { EditorBridgeDescriptor } from '../src/shared/devtools-bridge-proto
 
 import { hmrPortFor, isPortFree } from '../src/framework/dev-port.ts'
 import { editorBridgeFile } from '../src/framework/editor-bridge.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { removeDirectory } from './helpers/remove-directory.ts'
 import { linkRepositoryDependencies, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
@@ -81,7 +81,7 @@ test('meeko dev restarts when a linked Meeko is rebuilt', { timeout: 240_000 }, 
 	await cp(join(repositoryRoot, 'package.json'), join(meeko, 'package.json'))
 	// The copy resolves the repository's dependencies like a linked checkout resolves its own.
 	links.push(...(await linkRepositoryDependencies(join(meeko, 'node_modules'))))
-	await initFrameworkProject(app)
+	await writeFrameworkApp(app)
 	await mkdir(join(app, 'node_modules', '@meekojs'), { recursive: true })
 	await link(meeko, links[0]!)
 	await link(join(repositoryRoot, 'node_modules', 'vite'), links[1]!)
@@ -254,7 +254,7 @@ async function linkedApp(context: { after(fn: () => Promise<void>): void }, pref
 		await utimes(file, hoursAgo, (await stat(file)).mtime)
 	}
 	links.push(...(await linkRepositoryDependencies(join(meeko, 'node_modules'))))
-	await initFrameworkProject(app)
+	await writeFrameworkApp(app)
 	await writeFile(
 		join(app, 'app', 'pages', 'build.meeko'),
 		`<script lang="ts">
@@ -440,7 +440,7 @@ test('meeko dev with an explicit port in use fails with a clear message', { time
 		await stopChild(child)
 		for (const blocker of blockers) await release(blocker)
 	})
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
 	await link(repositoryRoot, join(root, 'node_modules', '@meekojs', 'meeko'))
 	await link(join(repositoryRoot, 'node_modules', 'vite'), join(root, 'node_modules', 'vite'))

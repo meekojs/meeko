@@ -8,8 +8,8 @@ import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 
 import { prepareFrameworkTypes } from '../../src/framework/check-project.ts'
-import { initFrameworkProject } from '../../src/framework/init.ts'
 import { buildProject } from '../../src/framework/project.ts'
+import { writeFrameworkApp } from '../helpers/framework-app.ts'
 import { removeDirectory } from '../helpers/remove-directory.ts'
 
 /** Windows antivirus or indexing can briefly hold a just-written file open. */
@@ -198,7 +198,7 @@ export async function startConformanceOutput(adapter: ConformanceAdapter): Promi
 		await removeDirectory(root)
 	}
 	try {
-		await initFrameworkProject(root)
+		await writeFrameworkApp(root)
 		await cp(fixture, root, { recursive: true, filter: (source) => !source.endsWith('README.md') })
 		if (adapter === 'workerd') await writeFile(join(root, 'meeko.config.ts'), workerdConfig, 'utf8')
 		await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })

@@ -6,8 +6,8 @@ import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 import { prepareFrameworkTypes } from '../src/framework/check-project.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { buildProject } from '../src/framework/project.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, repositoryRoot, tempProject, writeProjectFiles } from './helpers/temp-project.ts'
 
 // Bun loads the .env files before any code runs and expands each `$`: only a real Bun process shows it.
@@ -86,7 +86,7 @@ test('meeko run by Bun gives the project the value of its .env', { skip }, async
 
 test('the output of the bun adapter has the value before the modules of the application run', { skip, timeout: 60_000 }, async (context) => {
 	const root = await tempProject(context, 'bun-env-output')
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'node_modules'), { recursive: true })
 	await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
 	await writeProjectFiles(root, {

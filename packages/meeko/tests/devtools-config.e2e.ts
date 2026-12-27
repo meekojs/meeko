@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
 
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { createTempProject, linkRepositoryPackages, repositoryRoot } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
@@ -42,7 +42,7 @@ const count = signal(0);
 test('meeko dev mounts the DevTools panel in Chrome with devtools: true', { timeout: 90_000 }, async (context) => {
 	const project = await createTempProject('devtools-config')
 	const root = project.root
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeFile(join(root, 'app', 'pages', 'index.meeko'), page)
 	await writeFile(
 		join(root, 'meeko.config.ts'),

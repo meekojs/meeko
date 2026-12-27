@@ -24,7 +24,7 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. Los paquetes opciona
 ## Dependencias entre piezas
 
 - Los paquetes opcionales dependen del núcleo (`peerDependencies`). El núcleo no depende en ejecución de ninguno de ellos.
-- `create-meeko` no depende del núcleo en ejecución: su build empaqueta `packages/meeko/src/framework/init.ts` y `deploy-docker.ts`, así que esos módulos sólo pueden importar `node:*` y módulos del núcleo que se puedan empaquetar.
+- `create-meeko` no depende del núcleo en ejecución: su build empaqueta `packages/meeko/src/framework/init.ts`, con su plantilla (`starter.ts`), y `deploy-docker.ts`, así que esos módulos sólo pueden importar `node:*` y módulos del núcleo que se puedan empaquetar.
 - Dentro del núcleo, las capas de `packages/meeko/src` sólo importan hacia abajo: véase [packages/meeko/AGENTS.md](../packages/meeko/AGENTS.md).
 - Las apps no definen diseño: si falta un color, un tamaño o un componente, se añade a `@meekojs/ui`, en su repositorio.
 - Un texto de la documentación del framework se cambia en la base de datos, no en el repositorio. Las guías, la referencia, sus traducciones y los archivos del skill viven en PostgreSQL; `docs/` sólo guarda documentos operativos.

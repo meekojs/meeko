@@ -6,9 +6,9 @@ import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
 import { prepareFrameworkTypes } from '../src/framework/check-project.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { buildProject } from '../src/framework/project.ts'
 import { listening, run as runIn, stopServers } from './helpers/cluster-project.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { createTempProject, repositoryRoot } from './helpers/temp-project.ts'
 
 // One Node build with `server.shutdownTimeout: 300` and a route that takes 2 s.
@@ -19,7 +19,7 @@ let output = ''
 before(async () => {
 	project = await createTempProject('shutdown-timeout')
 	const root = project.root
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeFile(join(root, 'meeko.config.ts'), 'import { defineMeekoConfig } from "@meekojs/meeko/framework";\n\nexport default defineMeekoConfig({ server: { adapter: "node", shutdownTimeout: 300 } });\n')
 	await mkdir(join(root, 'server', 'api'), { recursive: true })
 	await writeFile(join(root, 'server', 'runtime.ts'), 'import { defineServerRuntime } from "@meekojs/meeko/server";\n\nexport default defineServerRuntime(() => ({ sessions: false }));\n')

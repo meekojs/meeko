@@ -6,9 +6,9 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 import { prepareFrameworkTypes } from '../src/framework/check-project.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { assetManifest, buildProject } from '../src/framework/project.ts'
 import { createNodeAssetReader } from '../src/node.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { removeDirectory } from './helpers/remove-directory.ts'
 import { repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
@@ -70,7 +70,7 @@ test('the built Node output serves prerendered pages and assets without the sour
 	let child: ReturnType<typeof spawn> | undefined
 	const root = await tempProject(context, 'node-output', () => stopChild(child, 'SIGTERM'))
 	const repository = repositoryRoot
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	const homePage = join(root, 'app', 'pages', 'index.meeko')
 	await writeFile(homePage, (await readFile(homePage, 'utf8')).replace('definePage({ render: "prerender" })', 'definePage({ render: "prerender", headers: { frameAncestors: "self" } })'))
 	await mkdir(join(root, 'server'), { recursive: true })
@@ -233,7 +233,7 @@ export default defineApiRoute({ contentType: "response", async handler({ context
 
 test('buildProject builds a clean project: it writes the .meeko tsconfigs that meeko check and meeko dev would', async (context) => {
 	const root = await tempProject(context, 'build-clean')
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'node_modules', '@meekojs'), { recursive: true })
 	await symlink(repositoryRoot, join(root, 'node_modules', '@meekojs', 'meeko'), 'junction')
 	await symlink(join(repositoryRoot, 'node_modules', 'vite'), join(root, 'node_modules', 'vite'), 'junction')

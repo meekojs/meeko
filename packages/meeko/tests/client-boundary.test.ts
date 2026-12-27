@@ -12,8 +12,8 @@ import { checkSource } from '../src/check.ts'
 import { compile } from '../src/compiler.ts'
 import { MeekoCompileError } from '../src/compiler/parser/sfc.ts'
 import { checkFrameworkProject } from '../src/framework/check-project.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { meeko } from '../src/vite.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { createTempProject } from './helpers/temp-project.ts'
 
 const component = (script: string, template = '<p>Page</p>', server?: string) =>
@@ -221,7 +221,7 @@ describe('meeko check, meeko build and the editor report the boundary', () => {
 	before(async () => {
 		created = await createTempProject('client-boundary-check')
 		project = created.root
-		await initFrameworkProject(project)
+		await writeFrameworkApp(project)
 		await mkdir(join(project, 'node_modules', '@meekojs'), { recursive: true })
 		await symlink(resolve('.'), join(project, 'node_modules', '@meekojs', 'meeko'), 'junction')
 		await symlink(resolve('node_modules', 'vite'), join(project, 'node_modules', 'vite'), 'junction')

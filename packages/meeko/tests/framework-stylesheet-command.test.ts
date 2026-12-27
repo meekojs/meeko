@@ -8,8 +8,8 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { globalStylesheetSnapshotFile } from '../src/framework/styles.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 const cli = join(repositoryRoot, 'dist', 'cli.js')
@@ -80,7 +80,7 @@ export default defineMeekoModule({ meta: { name: "inject-css" }, setup(_options,
 /** A framework project with a global stylesheet and the module above. */
 async function stylesProject(context: { after(fn: () => Promise<void>): void }, cleanup?: () => unknown): Promise<string> {
 	const root = await tempProject(context, 'stylesheet-command', cleanup)
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
 	await put(root, 'inject.mjs', injectModule)
 	await put(root, 'meeko.config.mjs', `export default { modules: [${JSON.stringify(pathToFileURL(join(root, 'inject.mjs')).href)}] };\n`)

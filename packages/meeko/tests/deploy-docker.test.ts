@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import test, { type TestContext } from 'node:test'
 
 import { writeDockerDeployment } from '../dist/framework/deploy-docker.js'
+import { initFrameworkProject } from '../dist/framework/init.js'
 
 const cli = resolve('dist/cli.js')
 
@@ -38,6 +39,19 @@ test('init-framework --deploy docker creates the project with its production ima
 	assert.match(await readFile(join(target, '.dockerignore'), 'utf8'), /^\.env\*$/m)
 	assert.match(await readFile(join(target, 'server/middleware/00-healthz.ts'), 'utf8'), /defineServerMiddleware/)
 	assert.match(await readFile(join(target, '.github/workflows/ci.yml'), 'utf8'), /docker build --build-arg COMMIT_SHA="\$COMMIT" --tag "\$image:\$COMMIT"/)
+})
+
+test('a new project checks that its image starts, and warns when the image installs with another manager', async (t) => {
+	const root = await mkdtemp(join(tmpdir(), 'meeko-docker-bun-'))
+	t.after(() => rm(root, { recursive: true, force: true }))
+	const target = join(root, 'app')
+	await initFrameworkProject(target, { packageManager: { name: 'bun', version: '1.5.0' } })
+	const { warnings } = await writeDockerDeployment(target)
+	assert.ok(
+		warnings.some((warning) => /usa bun.*instalan con npm/.test(warning)),
+		warnings.join('\n'),
+	)
+	assert.match(await readFile(join(target, '.github/workflows/ci.yml'), 'utf8'), /^ {6}- name: Check that it starts$/m)
 })
 
 test('init --deploy docker adds the files to an existing project and leaves existing ones alone', async (t) => {
