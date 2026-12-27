@@ -1,16 +1,42 @@
 # Tiempos de CI y publicación
 
-La verificación se reparte entre tipos/lint, pruebas de los paquetes (`core-tests`), navegadores y consumidores del núcleo (`core-browser`), cuatro shards del núcleo y tres partes de las webs en el navegador (`site-browser`). El check `test` espera todos esos grupos (`changes`, `core-tests`, `core-browser`, `checks`, `test-support`, `verify`, `site-browser`, `runtimes`, `postgres-integration` y `changelog`) y falla si alguno falla o se cancela; un grupo omitido cuenta como éxito. Cada shard tiene un runner propio.
+La verificación se reparte entre tipos/lint, pruebas de los paquetes (`core-tests`), navegadores y consumidores del núcleo (`core-browser`), cuatro shards del núcleo y tres partes de las webs en el navegador (`site-browser`). El check `test` espera todos esos grupos (`changes`, `core-tests`, `core-browser`, `checks`, `test-support`, `verify`, `site-browser`, `runtimes`, `postgres-integration`, `database-browser`, `web-quality` y `changelog`) y falla si alguno falla o se cancela; un grupo omitido cuenta como éxito. Cada shard tiene un runner propio.
 
 Dentro de cada shard del núcleo, `run-tests.ts` ejecuta en serie los archivos que usan puertos, Chrome o servidores, y el resto en paralelo: con Bun, al menos dos procesos desde 4 núcleos y como máximo cuatro (`MEEKO_TEST_CONCURRENCY` lo fija). Los runners `windows-latest` tienen 4 núcleos y 16 GB, y usaban un solo proceso. Medido en diciembre de 2026 con cuatro muestras por configuración ([1](https://github.com/meekojs/meeko/actions/runs/51541301397), [2](https://github.com/meekojs/meeko/actions/runs/51545448049)), la suma de las medias del grupo paralelo en los cuatro shards fue de 856 s con un proceso, 621 s con dos y 574 s con tres, sin fallos. Se eligieron dos: el tercero mejora poco más que el ruido entre CPU y alarga la prueba más lenta de 39 a 51 s. Con Node no se ha medido y conserva su reparto.
 
 `MEEKO_TEST_SHARD=1/4` selecciona un cuarto de los archivos del núcleo mediante `--test-shard` de Node. Sin esa variable, `bun run test` ejecuta la suite completa. `bun run verify:prepared` (`scripts/verify-prepared.ts`) reparte así el trabajo: cada shard ejecuta su parte de las pruebas del núcleo; sólo el primero (o la orden sin shard) ejecuta además lo que no depende del shard, es decir, `test:scripts`, `design:check`, `skill:check`, los tipos y las comprobaciones finales de ejemplos, Vite, piloto y DevTools. Repetirlo en los tres que había entonces sumaba unos cinco minutos de runner por ejecución; el tiempo del check no cambia, porque el primer shard ya era el límite.
 
-La organización usa el plan Free de GitHub Actions, que ejecuta 20 jobs a la vez. Lo que pase de ahí espera en cola. Por eso la conformidad de Bun, Deno y workerd va en un solo job, `runtimes`, con un paso por runtime. Cada conformidad tarda 40–60 s, casi todo preparación, y en tres jobs ponían 21 en `main` y 22 en una PR. Antes de añadir un job a `ci.yml`, cuenta los que arrancan a la vez después de `changes`: hoy son 18 en `main` y 19 en una PR que lo active todo. Los paquetes opcionales gastan de esa misma cuota desde sus repositorios.
+La organización usa el plan Free de GitHub Actions, que ejecuta 20 jobs a la vez. Lo que pase de ahí espera en cola. Por eso la conformidad de Bun, Deno y workerd va en un solo job, `runtimes`, con un paso por runtime. Cada conformidad tarda 40–60 s, casi todo preparación, y en tres jobs ponían 21 en `main` y 22 en una PR. Antes de añadir un job a `ci.yml`, cuenta los que arrancan a la vez después de `changes`: hoy son 20 en `main` y 21 en una PR que lo active todo, así que en esa uno espera en cola a que termine otro (`web-quality` puso el número 21). Los paquetes opcionales gastan de esa misma cuota desde sus repositorios.
 
 `test:scripts` corre además en el job `test-support` de Ubuntu: los scripts se usan sobre todo en Linux y sus fallos propios (detección de herramientas, rutas, permisos) no los veía ningún gate. En Linux tarda unos 10 s (158 pruebas, sin build), frente a los 70–86 s de Windows.
 
 El job `site-browser` («Webs en el navegador») prueba `apps/i18n` y `apps/ui` en Windows, repartido en tres partes (`matrix.shard`). Cada parte construye las dos webs, porque `markdown-editor.e2e.ts` lee la salida de ambas. La suite de UI es casi todo el tiempo y sus archivos se reparten con `--test-shard` de Node, que llega a su `test:e2e` por `MEEKO_E2E_FLAGS`; la de i18n va entera en la primera parte. Sin esa variable, como en `ci:local`, `test:e2e` ejecuta todos sus archivos. Medido en `main` antes del reparto (diciembre de 2026): 105 s de preparación, 105 s de builds, 72 s la suite de i18n y 455 s la de UI, unos 12 minutos en un solo job; con tres partes, la más larga queda en unos 7. Comprueba las propias webs: navegación, tema, idiomas, la guía de colores y lo que llevan sus builds. Los componentes de `@meekojs/ui` se prueban en su repositorio. La comparación de capturas de `/colors` sólo vale en Linux fuera de WSL y ahí se omite (`apps/ui/tests/helpers/visual-environment.ts`).
+
+El job `web-quality` («Lighthouse de i18n») llama a `.github/workflows/web-quality.yml` y mide `/`, `/playground` y `/api` de `apps/i18n` cuando cambia algo de las webs (`sites`). No repite sus E2E, que van en `site-browser`.
+
+## Calidad web en otros proyectos
+
+`web-quality.yml` es reutilizable (`on: workflow_call`): cualquier proyecto Meeko, de cualquier cuenta y con pnpm, npm o Bun, lo llama para sus E2E y su Lighthouse. Sus entradas están descritas en el propio archivo. El proyecto declara `playwright-core` en sus dependencias, versiona su lockfile y añade un `lighthouserc.json` junto a su `package.json`:
+
+```json
+{
+	"ci": {
+		"extends": "node_modules/@meekojs/meeko/lighthouse.json",
+		"collect": {
+			"startServerCommand": "npm run preview",
+			"startServerReadyPattern": "http://",
+			"startServerReadyTimeout": 60000,
+			"url": ["http://127.0.0.1:4173/"]
+		},
+		"assert": {},
+		"upload": {}
+	}
+}
+```
+
+En local, tras el build: `npx --yes @lhci/cli@0.18.0 autorun`, con `CHROME_PATH` si no hay un Chrome instalado. Dentro de WSL, `chrome-launcher` deja en la carpeta una `C:\Users\…\lighthouse.*` por pasada: se pueden borrar. `extends` es una ruta relativa al archivo, no un nombre de paquete: en un monorepo con `node_modules` en la raíz es `../../node_modules/…`. `assert` y `upload` van aunque estén vacíos, porque `autorun` decide con el archivo del proyecto, sin mirar el extendido: sin ellos usa `lighthouse:recommended` o no guarda los informes. Para cambiar un umbral, el proyecto repite sólo esa aserción dentro de `assert.assertions`.
+
+La base (`packages/meeko/lighthouse.json`) hace 5 pasadas y juzga la mediana. Bloquean el CLS (≤ 0,1, el límite «bueno» de Web Vitals) y las notas de accesibilidad, buenas prácticas y SEO (≥ 0,9, donde empieza el verde de Lighthouse). El LCP (≤ 2500 ms), el TBT (≤ 200 ms) y la nota de rendimiento (≥ 0,9) sólo avisan: dependen de la CPU del runner.
 
 CI se ejecuta en los pull requests y en los pushes a `main`. Un nuevo commit cancela la verificación anterior del mismo PR o rama. Las etiquetas ejecutan sus workflows de publicación; no disparan otra copia de CI, y `publish.yml` tampoco se dispara en los PR (sólo con etiquetas y a mano): `ci.yml` es la única verificación de cada commit. Las publicaciones nunca se cancelan automáticamente y npm sigue esperando sus gates de runtimes, Redis, tarballs y todos los shards de `verify`.
 

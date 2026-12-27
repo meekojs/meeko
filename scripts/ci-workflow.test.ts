@@ -116,9 +116,9 @@ test('the required CI test check waits for every parallel test job and for the p
 	const workflow = read('.github/workflows/ci.yml')
 	const gate = workflow.split('\n  test:\n')[1]?.split('\n  performance:\n')[0]
 	assert.ok(gate, 'the workflow keeps the required test check')
-	assert.match(gate, /needs: \[changes, core-tests, core-browser, site-browser, checks, test-support, verify, runtimes, postgres-integration, database-browser, changelog\]/)
+	assert.match(gate, /needs: \[changes, core-tests, core-browser, site-browser, checks, test-support, verify, runtimes, postgres-integration, database-browser, web-quality, changelog\]/)
 	assert.match(gate, /if: always\(\)/)
-	for (const result of ['changes', 'core-tests', 'core-browser', 'site-browser', 'checks', 'test-support', 'verify', 'runtimes', 'postgres-integration', 'database-browser', 'changelog']) {
+	for (const result of ['changes', 'core-tests', 'core-browser', 'site-browser', 'checks', 'test-support', 'verify', 'runtimes', 'postgres-integration', 'database-browser', 'web-quality', 'changelog']) {
 		const variable = gate.match(new RegExp(`(\\w+): \\$\\{\\{ needs\\.${result}\\.result \\}\\}`))?.[1]
 		assert.ok(variable, `${result} must contribute to the test result`)
 		if (result !== 'changes') assert.match(gate, new RegExp(`for job in [^;]*\\b${variable}\\b`), `the gate checks ${variable}`)
@@ -159,6 +159,8 @@ test('a pull request runs only the jobs that its files can break', () => {
 		// The core runs everything but the publication, the sites included: they use the one of the workspace.
 		['packages/meeko/src/cli.ts', ['checks', 'core', 'performance', 'runtimes', 'sites', 'verify']],
 		['packages/meeko/tests/cli-cwd.test.ts', ['checks', 'core', 'verify']],
+		// The base of Lighthouse changes what the sites are measured against.
+		['packages/meeko/lighthouse.json', ['checks', 'core', 'sites', 'verify']],
 		['packages/create-meeko/src/index.ts', ['checks', 'core', 'verify']],
 		['docs/testing.md', ['prose']],
 		['plugins/meeko/skills/meeko/SKILL.md', ['checks']],
@@ -369,4 +371,38 @@ test('npm runs outside the checkout, whose configuration it must not read', () =
 	)
 	// npm.ps1 rebuilds its arguments from the calling statement: inside a function it would run npm without them.
 	assert.match(script, /'npm\.cmd'[^\n]*\n[^\n]*Get-Command \$name -CommandType Application/, 'Invoke-Npm runs npm.cmd on Windows, not npm.ps1')
+})
+
+/** The scripts of the `run` steps of a workflow, inline or in a block. */
+function runScripts(workflow: string): string[] {
+	return [...workflow.matchAll(/^( +)(?:- )?run: (?:\|\n((?:(?:\1 .*)?\n)+)|(.+))$/gm)].map((match) => match[2] ?? match[3]!)
+}
+
+// Other repositories call it: whatever it runs comes from their inputs and their code.
+test('the reusable web quality workflow gives nothing away to whoever calls it', () => {
+	const workflow = read('.github/workflows/web-quality.yml')
+	assert.match(workflow, /^ {2}workflow_call:$/m)
+	assert.match(workflow, /^permissions:\n {2}contents: read\n\n/m)
+	assert.equal(workflow.match(/^ *permissions:/gm)?.length, 1, 'no job widens them')
+	assert.doesNotMatch(workflow, /pull_request_target|secrets[.:]/)
+	assert.match(workflow, /persist-credentials: false/)
+	for (const [, action] of workflow.matchAll(/^ *(?:- )?uses: (\S+)/gm)) {
+		// An action or a script of this repository would not exist in the one that calls.
+		if (!action!.startsWith('meekojs/')) assert.match(action!, /^[\w-]+\/[\w-]+(\/[\w-]+)?@[0-9a-f]{40}$/)
+	}
+	const scripts = runScripts(workflow)
+	assert.equal(scripts.length, workflow.match(/^ +(?:- )?run: /gm)!.length, 'every run step is checked')
+	for (const script of scripts) assert.doesNotMatch(script, /\$\{\{/, 'inputs reach the shell through env')
+	assert.deepEqual(
+		[...workflow.matchAll(/@lhci\/cli@([\w.^~-]+)/g)].map((match) => match[1]),
+		['0.18.0'],
+	)
+})
+
+// `lhci autorun` skips the upload, or asserts with its own preset, when the project's file names neither section.
+test('the Lighthouse configuration of i18n extends the base and runs the same with a local autorun', () => {
+	const { ci } = JSON.parse(read('apps/i18n/lighthouserc.json'))
+	assert.ok(ci.assert && ci.upload)
+	const base = JSON.parse(read(`packages/meeko/${ci.extends.replace('node_modules/@meekojs/meeko/', '')}`)).ci
+	assert.equal(base.upload.target, 'filesystem')
 })
