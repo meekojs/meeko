@@ -113,3 +113,7 @@ test('the deno output starts its workers with MEEKO_WORKER_PERMISSIONS, or -A wi
 	assert.match(denoEntrySource, /\["run", \.\.\.\(workerPermissions\.length \? workerPermissions : \["-A"\]\), "--unstable-net"\]/)
 	assert.match(denoEntrySource, /permisos acotados, pero los procesos de server\.workers arrancan con -A/)
 })
+
+test('the Bun output serves HTTP with server.idleTimeout, 120 s by default, and not the 10 s of Bun', () => {
+	assert.match(bunEntrySource, /bun\.serve\(\{[^\n]*idleTimeout: nodeServer\.idleTimeout \?\? 120, \.\.\.createBunServer\(app\) \}\)/)
+})

@@ -152,6 +152,30 @@ test('loadMeekoConfig accepts server.shutdownTimeout only as milliseconds of the
 	}
 })
 
+test('loadMeekoConfig accepts server.idleTimeout only as seconds of the bun adapter', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'meeko-config-idle-'))
+	try {
+		const file = join(root, 'meeko.config.mjs')
+		for (const timeout of ['0', '120', '255']) {
+			await writeFile(file, `export default { server: { adapter: "bun", idleTimeout: ${timeout} } };\n`)
+			assert.deepEqual((await loadMeekoConfig(root)).server, { adapter: 'bun', idleTimeout: JSON.parse(timeout) })
+		}
+		for (const [server, error] of [
+			['{ adapter: "bun", idleTimeout: -1 }', /server\.idleTimeout debe ser un entero de segundos/],
+			['{ adapter: "bun", idleTimeout: 256 }', /server\.idleTimeout debe ser un entero de segundos/],
+			['{ adapter: "bun", idleTimeout: 1.5 }', /server\.idleTimeout debe ser un entero de segundos/],
+			['{ adapter: "bun", idleTimeout: "120" }', /server\.idleTimeout debe ser un entero de segundos/],
+			['{ adapter: "node", idleTimeout: 120 }', /server\.idleTimeout sólo se aplica al adaptador bun/],
+			['{ adapter: "deno", idleTimeout: 120 }', /server\.idleTimeout sólo se aplica al adaptador bun/],
+		] as const) {
+			await writeFile(file, `export default { server: ${server} };\n`)
+			await assert.rejects(loadMeekoConfig(root), error, server)
+		}
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
 test('loadMeekoConfig validates dev.portless', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-config-portless-'))
 	try {
