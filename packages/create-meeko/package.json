@@ -1,6 +1,6 @@
 {
 	"name": "create-meeko",
-	"version": "2.11.0",
+	"version": "2.11.1",
 	"description": "Creates a Meeko full-stack project: npm create meeko.",
 	"keywords": [
 		"meeko",

@@ -1,5 +1,16 @@
 # Cambios de Meeko
 
+## 2.11.1 — 2026-12-27
+
+Correcciones de seguridad de la caché de páginas.
+
+- **Una página con `cache` que llama a una ruta con `authorize` sale siempre con `no-store`.** Hasta ahora sólo salía así con autenticación propia (`isAuthenticated` o `sessions: false`), donde ahora cuenta también `auth: "optional"`. Un stream con valores de `defer()` sólo se comparte si la petición no trae más cookies que la del tema.
+- **La página de un usuario no sale nunca con una política de caché compartible,** la escriba quien la escriba en `responseHeaders`: sale con `private, no-store`.
+- **Una ruta de API o un RPC que se llama durante el SSR ya no abre la caché de la página.** Su `cache-control: public` vale para su propia respuesta; `private`, `no-store` y `no-cache` sí pasan a la página. Si quieres que la página se guarde, usa `definePage({ cache })` o escribe la cabecera en su `load`.
+- **`cache` respeta un `private`, `no-store` o `no-cache` escrito en `responseHeaders`:** esa respuesta no se guarda en `cache.memory` ni lleva `ETag`. Escríbelo si el `load` lee una cookie propia.
+
+Si sirves páginas desde una CDN, púrgala al actualizar.
+
 ## 2.11.0 — 2026-12-26
 
 - **`definePage({ theme: "dark" })` fija el tema de una página.** Se ve con él desde el primer frame, también prerenderizada y al navegar, sin tocar la cookie ni `localStorage`; al salir vuelve la elección de la persona. `useTheme().theme` conserva esa elección, `useTheme().resolved` da el tema fijado y `useThemeToggle().pinned` lo indica para desactivar un selector propio. `<html>` lleva `data-theme-pinned` ([#732](https://github.com/meekojs/meeko/issues/732)).
