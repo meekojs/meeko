@@ -8,7 +8,8 @@
 //
 // Una entrada escrita bajo una versión ya publicada no se anuncia nunca: pasó con nueve entradas de @meekojs/ui, que
 // hubo que mover a mano al preparar la 1.16.0. Reescribir una línea de una sección publicada (una errata, un enlace)
-// no cuenta: sólo las líneas netas añadidas.
+// no cuenta: sólo las líneas netas añadidas. Tampoco cuentan las que la etiqueta ya lleva en esa sección: son las notas de
+// una versión publicada desde otra rama (la 1.x), que se copian a `main`.
 //
 // Qué se compara: con `--base`, esa revisión contra el árbol de trabajo. Sin ella, `HEAD^1` si `HEAD` es una fusión (el
 // checkout de una PR en GitHub Actions) o, si no, la base común con `origin/main` (o `main`). Las etiquetas salen de
@@ -72,12 +73,30 @@ export function versionAt(markdown: string, line: number) {
  * @param markdown El CHANGELOG nuevo.
  * @param hunks Sus cambios.
  * @param released Versiones con etiqueta, sin la `v`.
+ * @param taggedMarkdown El CHANGELOG de la etiqueta de una versión, cuyas líneas de esa sección sí se publicaron.
  */
-export function entriesInReleasedSections(markdown: string, hunks: Hunk[], released: ReadonlySet<string>) {
+export function entriesInReleasedSections(markdown: string, hunks: Hunk[], released: ReadonlySet<string>, taggedMarkdown: (version: string) => string | undefined = () => undefined) {
+	const published = new Map<string, ReadonlySet<string>>()
+	const wasPublished = (version: string, text: string) => {
+		let lines = published.get(version)
+		if (!lines) published.set(version, (lines = sectionLines(taggedMarkdown(version) ?? '', version)))
+		return lines.has(text)
+	}
 	return hunks
 		.filter((hunk) => hunk.added.length > hunk.removed)
 		.flatMap((hunk) => hunk.added.map(({ line, text }) => ({ line, text, version: versionAt(markdown, line) })))
-		.filter(({ text, version }) => text.trim() !== '' && version !== undefined && released.has(version))
+		.filter(({ text, version }) => text.trim() !== '' && version !== undefined && released.has(version) && !wasPublished(version, text))
+}
+
+/** Las líneas de la sección `## <version>`, con su encabezado. */
+function sectionLines(markdown: string, version: string): ReadonlySet<string> {
+	const lines = new Set<string>()
+	let current: string | undefined
+	for (const text of markdown.split('\n')) {
+		if (text.startsWith('## ')) current = releaseHeading.exec(text)?.[1]
+		if (current === version) lines.add(text)
+	}
+	return lines
 }
 
 /** Los enlaces relativos de las líneas añadidas que no llevan a ningún archivo. */
@@ -130,7 +149,7 @@ function check(base: string | undefined) {
 	for (const file of files) {
 		const hunks = parseHunks(git(['diff', '-U0', base, '--', file]))
 		const markdown = readFileSync(resolve(repository, file), 'utf8')
-		for (const { line, version } of entriesInReleasedSections(markdown, hunks, released)) {
+		for (const { line, version } of entriesInReleasedSections(markdown, hunks, released, (tagged) => tryGit(['show', `v${tagged}:${file}`]))) {
 			problems.push(`${file}:${line}: línea nueva bajo «## ${version}», que ya tiene la etiqueta v${version}. Muévela a la sección de la versión que se publicará.`)
 		}
 		for (const { line, target } of brokenLinks(hunks, dirname(resolve(repository, file)))) {

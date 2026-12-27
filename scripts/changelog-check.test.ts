@@ -43,6 +43,15 @@ for (const [name, hunk, lines] of cases) {
 	})
 }
 
+test('changelog: the notes of a version released from another branch pass only if its tag has them in that section', () => {
+	const hunks = parseHunks(diffOf(['@@ -7,0 +8,4 @@', '+## 1.18.0 — 2026-12-12', '+', '+- Vieja entrada, con errata.', '+- Entrada tardía.']))
+	const tagged = ['## 1.18.0 — 2026-12-12', '', '- Vieja entrada, con errata.', '', '## 1.17.0 — 2026-12-10', '', '- Entrada tardía.'].join('\n')
+	assert.deepEqual(
+		entriesInReleasedSections(changelog, hunks, released, () => tagged).map(({ line }) => line),
+		[11],
+	)
+})
+
 test('a link added to a file that does not exist is reported with its line, and an existing one is not', () => {
 	const hunks = parseHunks(diffOf(['@@ -1,0 +1,2 @@', '+Ver [la guía](../../docs/stability.md#a) y [el ejemplo](./existe.md).', '+Ver [la web](https://meekojs.com/docs/stability).']))
 	assert.deepEqual(
