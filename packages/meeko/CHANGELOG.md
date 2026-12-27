@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 2.12.0 — 2026-12-27
 
 - **`@meekojs/meeko/testing` prueba los flujos de un proyecto en un navegador.** `startApp` arranca la salida de `meeko build` con su adaptador en un puerto libre, `launchBrowser` abre el navegador y `withPage` da una página cuyo `goto` espera la hidratación. La prueba falla si la página lanza un error o escribe en `console.error`, salvo lo que admita `allowErrors`; con `MEEKO_E2E_ARTIFACTS` guarda una captura y la traza. Se usa con `node:test` y necesita `playwright-core`, que se instala aparte ([#947](https://github.com/meekojs/meeko/issues/947)).
 - **`@meekojs/meeko/lighthouse.json`: umbrales comunes para Lighthouse CI.** El `lighthouserc.json` del proyecto lo extiende y pone sólo sus páginas. Bloquean el CLS, la accesibilidad, las buenas prácticas y el SEO; el LCP, el TBT y el rendimiento sólo avisan. El workflow `web-quality.yml` de este repositorio, que se puede llamar desde cualquier otro, ejecuta Lighthouse y las pruebas de navegador en cada PR ([#947](https://github.com/meekojs/meeko/issues/947)).
