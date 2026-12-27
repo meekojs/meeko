@@ -234,7 +234,7 @@ test('findLinkedPackages finds the linked packages built for Meeko, also through
 })
 
 /** A supervisor whose server fails while `ready` is missing, as one that reads a `dist` halfway. */
-async function supervisor(context: { after(fn: () => Promise<void>): void }, options: { failAfter?: number; falseEvents?: boolean; gated?: boolean; late?: boolean; pausing?: boolean; ready?: boolean; slowClose?: number } = {}) {
+async function supervisor(context: { after(fn: () => Promise<void>): void }, options: { burst?: 'meeko' | 'ui'; failAfter?: number; falseEvents?: boolean; gated?: boolean; late?: boolean; pausing?: boolean; ready?: boolean; slowClose?: number } = {}) {
 	const root = await sandbox(context)
 	const meeko = join(root, 'meeko')
 	const ui = join(root, 'ui')
@@ -243,6 +243,7 @@ async function supervisor(context: { after(fn: () => Promise<void>): void }, opt
 	const ready = join(root, 'ready')
 	const log = join(root, 'log')
 	const gate = join(root, 'gate-')
+	const settled = join(root, 'settled')
 	if (options.ready) await writeFile(ready, '')
 	await writeFile(log, '')
 	const script = join(root, 'supervisor.mts')
@@ -250,7 +251,7 @@ async function supervisor(context: { after(fn: () => Promise<void>): void }, opt
 	await writeFile(
 		script,
 		`import { EventEmitter } from "node:events";
-import { appendFileSync, existsSync, readFileSync, watch } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { isSupervisedDevelopment, linkVerifyDelay, runSupervisedDevelopment, superviseDevelopment } from ${JSON.stringify(module)};
 const log = ${JSON.stringify(log)};
 // The real watch, which logs "settled" once the supervisor has judged every event it got. Timers of one
@@ -267,6 +268,24 @@ const falseEvents = (_path, _options, listener) => {
   const timer = setInterval(() => listener("change", null), 40);
   return Object.assign(new EventEmitter(), { close() { clearInterval(timer); } });
 };
+${
+	options.burst
+		? `// The real watch, and a build that writes every 40 ms, less than the quiet period, until the test ends it. Each
+// write is told in the tick that makes it: a machine that stalls delays the write and the quiet period alike,
+// and the write, due first, extends it.
+const bursting = (path, options, listener) => {
+  if (path === ${JSON.stringify(join(options.burst === 'ui' ? ui : meeko, 'dist'))}) {
+    let writes = 0;
+    const timer = setInterval(() => {
+      if (existsSync(${JSON.stringify(settled)})) return clearInterval(timer);
+      writeFileSync(path + "/index.js", "export const at = " + ++writes + ";\\n");
+      listener("rename", "index.js");
+    }, 40);
+  }
+  return watch(path, options, listener);
+};`
+		: ''
+}
 ${
 	options.late
 		? `// The real watch with every event held until the next server has started, as Windows can deliver them
@@ -333,7 +352,7 @@ if (isSupervisedDevelopment()) {
   };
   const dir = (directory) => ({ directory, dist: directory + "/dist" });
   // The quiet period of the restart is the one of the watch: the wrappers above count on timers of one duration.
-  process.exitCode = await superviseDevelopment(dir(${JSON.stringify(meeko)}), { delay: linkVerifyDelay, stopTimeout: 1000, related: [dir(${JSON.stringify(ui)})]${options.falseEvents ? ', watch: falseEvents' : options.gated ? ', watch: reporting' : options.late ? ', watch: late' : options.pausing ? ', watch: pausing' : ''} });
+  process.exitCode = await superviseDevelopment(dir(${JSON.stringify(meeko)}), { delay: linkVerifyDelay, stopTimeout: 1000, related: [dir(${JSON.stringify(ui)})]${options.burst ? ', watch: bursting' : options.falseEvents ? ', watch: falseEvents' : options.gated ? ', watch: reporting' : options.late ? ', watch: late' : options.pausing ? ', watch: pausing' : ''} });
 }
 `,
 	)
@@ -361,7 +380,7 @@ if (isSupervisedDevelopment()) {
 			await new Promise((done) => setTimeout(done, 25))
 		}
 	}
-	return { meeko, ui, ready, lines, count, until, exited, open: (start: number) => writeFile(`${gate}${start}`, ''), output: () => output }
+	return { meeko, ui, ready, lines, count, until, exited, settle: () => writeFile(settled, ''), open: (start: number) => writeFile(`${gate}${start}`, ''), output: () => output }
 }
 
 test('a server that fails on a package being written comes back when that package settles', { timeout: 90_000 }, async (context) => {
@@ -399,40 +418,22 @@ test('a first server that fails with nothing written ends the supervisor with it
 	assert.equal(await count('start'), 1)
 })
 
-/** Writes `file` every 40 ms, less than the quiet period of the watch, until the function it returns is called. */
-function burst(context: { after(fn: () => Promise<void>): void }, file: string): () => Promise<void> {
-	let writing = true
-	const done = (async () => {
-		while (writing) {
-			await writeFile(file, `export const at = ${Date.now()};\n`)
-			await pause(40)
-		}
-	})()
-	const stop = async () => {
-		writing = false
-		await done
-	}
-	context.after(stop)
-	return stop
-}
-
 for (const [name, directory] of [
 	['a related package', 'ui'],
 	['the linked Meeko', 'meeko'],
 ] as const) {
 	test(`a first server that fails during a burst of writes of ${name} starts again once it settles`, { timeout: 90_000 }, async (context) => {
-		const running = await supervisor(context, { failAfter: 1000 })
+		const running = await supervisor(context, { burst: directory, failAfter: 1000 })
 		let code: number | null | undefined
 		void running.exited.then((value) => {
 			code = value
 		})
-		const stop = burst(context, join(running[directory], 'dist', 'index.js'))
 		await running.until('fail', 1)
 		await pause(600)
 		assert.equal(code, undefined, `A burst whose quiet period has not ended counts as written\n${running.output()}`)
 		assert.equal(await running.count('start'), 1, `Nothing starts while the package is written\n${running.output()}`)
-		await stop()
 		await writeFile(running.ready, '')
+		await running.settle()
 		await running.until('ready', 1)
 		assert.equal(await running.count('start'), 2, running.output())
 	})
