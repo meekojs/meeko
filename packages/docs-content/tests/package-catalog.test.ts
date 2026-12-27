@@ -115,3 +115,17 @@ test('the version of a piece is compared only when the tags are there', () => {
 test('a manifest that does not exist is reported', () => {
 	assert.deepEqual(catalogProblems(undefined, written), ['it does not exist'])
 })
+
+/** The pieces for an application that the guides do not explain yet: they stay here until one does. */
+const piecesWithoutGuide = ['analytics', 'analytics/server', 'i18n', 'i18n/module']
+
+test('every piece for an application names its guide, except the few that no guide explains yet', () => {
+	const withoutGuide = generated.pieces.filter((piece) => piece.audience === 'app' && !piece.guide).map((piece) => piece.id)
+	assert.deepEqual(withoutGuide.sort(), piecesWithoutGuide.map((name) => `@meekojs/meeko/${name}`).sort())
+})
+
+test('the push pieces point to the section of push notifications', () => {
+	const guides = new Map(generated.pieces.map((piece) => [piece.id, piece.guide]))
+	assert.equal(guides.get('@meekojs/meeko/push'), 'framework-server#Push notifications and PWA')
+	assert.equal(guides.get('@meekojs/meeko/push/client'), 'framework-server#Push notifications and PWA')
+})

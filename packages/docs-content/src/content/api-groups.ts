@@ -103,8 +103,9 @@ export const knownSubpaths: Readonly<Record<string, KnownSubpath>> = {
 	'./push': {
 		label: 'Notificaciones push',
 		description: 'Web Push desde el servidor con Web Crypto y `fetch`: claves, esquema de la suscripción y envío cifrado, sin dependencias.',
+		guide: 'framework-server#Push notifications and PWA',
 	},
-	'./push/client': { label: 'Notificaciones push en el navegador', description: 'Suscripción a Web Push en el navegador: si es compatible (iOS pide instalar la web), el permiso y el estado de la suscripción.' },
+	'./push/client': { label: 'Notificaciones push en el navegador', description: 'Suscripción a Web Push en el navegador: si es compatible (iOS pide instalar la web), el permiso y el estado de la suscripción.', guide: 'framework-server#Push notifications and PWA' },
 	'./eslint': {
 		label: 'ESLint',
 		description: 'El análisis de `.meeko` que usa `@meekojs/eslint-plugin`: parser, nombres de componentes propios y macros del compilador.',
