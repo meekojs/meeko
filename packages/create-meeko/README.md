@@ -1,6 +1,6 @@
 # create-meeko
 
-Crea una aplicación full-stack de [Meeko](https://meekojs.com): rutas en `app/pages`, SSR, señales y servidor de Node, listos para `dev`, `check`, `build` y `start`.
+Crea una aplicación full-stack de [Meeko](https://meekojs.com): rutas en `app/pages`, SSR, señales, una API de ejemplo y su prueba, listas para `dev`, `check`, `test`, `build` y `start`.
 
 ```sh
 pnpm create meeko mi-app
@@ -18,6 +18,33 @@ cd mi-app
 pnpm install
 pnpm run dev
 ```
+
+## Qué crea
+
+```text
+mi-app/
+├── app/
+│   ├── app.meeko                 título, descripción e icono de todas las páginas
+│   ├── error.meeko               página del 404 y de los errores
+│   ├── components/Counter.meeko
+│   ├── layouts/default.meeko
+│   ├── pages/index.meeko
+│   └── styles/main.css           estilos globales, claro y oscuro
+├── server/
+│   ├── api/hello.get.ts          GET /api/hello
+│   └── runtime.ts                sin sesiones: arranca en producción sin configurar nada
+├── shared/types/hello.ts         el tipo que comparten la API y la página
+├── tests/hello.test.ts
+├── public/favicon.svg
+├── .github/                      Dependabot y auditoría de dependencias
+├── AGENTS.md                     guía para agentes de código
+├── README.md
+├── meeko.config.ts
+├── package.json
+└── tsconfig.json
+```
+
+El README, el workflow y `packageManager` salen para el gestor que lanza la orden. Con pnpm y con Bun, `pnpm-workspace.yaml` o `bunfig.toml` hacen que esperen 3 días antes de instalar una versión nueva.
 
 ## Opciones
 

@@ -5,13 +5,10 @@ import { parseArgs } from 'node:util'
 // The starter lives in the core, where `meeko init-framework` uses it; the build bundles it here.
 import { formatDockerDeployment, writeDockerDeployment } from '../../meeko/src/framework/deploy-docker'
 import { initFrameworkProject } from '../../meeko/src/framework/init'
+import { directoryPackageManager, launchingPackageManager, type PackageManager, packageManagerCommands } from '../../meeko/src/package-managers'
 
 /** Directory created when none is given. */
 const defaultDirectory = 'meeko-app'
-
-/** Package managers whose `create` command can launch this package. */
-const packageManagers = ['pnpm', 'npm', 'yarn', 'bun'] as const
-type PackageManager = (typeof packageManagers)[number]
 
 const usage = `Uso: create-meeko [directorio] [--deploy docker]
 
@@ -38,18 +35,13 @@ export interface RunOptions {
 	version: string
 }
 
-/** The package manager that launched the command, from `npm_config_user_agent` (`pnpm/12.14.0 npm/? node/v24…`). */
-export function detectPackageManager(userAgent: string | undefined): PackageManager {
-	const name = userAgent?.split('/', 1)[0]
-	return packageManagers.find((manager) => manager === name) ?? 'npm'
-}
-
 /** Commands that start the new project, from the current directory. */
 export function nextSteps(target: string, manager: PackageManager, cwd = process.cwd()): string[] {
 	const location = relative(cwd, target)
 	// Double quotes work the same in POSIX shells, PowerShell and cmd for an ordinary folder name.
 	const cd = location === '' ? [] : [`cd ${/^[\w./\\:-]+$/.test(location) ? location : `"${location}"`}`]
-	return [...cd, `${manager} install`, `${manager} run dev`]
+	const { install, run } = packageManagerCommands(manager)
+	return [...cd, install, run('dev')]
 }
 
 /** Asks for the directory; `undefined` if the user cancels with Ctrl+C or closes the input. */
@@ -102,12 +94,11 @@ export async function run(args: readonly string[], { version }: RunOptions): Pro
 	const directory = positionals[0] ?? (process.stdin.isTTY && process.stdout.isTTY ? await askDirectory() : defaultDirectory)
 	if (directory === undefined) return fail('cancelado', 130)
 	try {
-		const target = await initFrameworkProject(directory, { meekoVersion: version })
+		const launched = launchingPackageManager()
+		const target = await initFrameworkProject(directory, { meekoVersion: version, packageManager: launched })
 		process.stdout.write(`Proyecto creado en ${target}\n`)
 		if (values.deploy) process.stdout.write(formatDockerDeployment(await writeDockerDeployment(target)))
-		// Set by the package manager that launched the command, never by a build task: Turborepo must not hash it.
-		// eslint-disable-next-line turbo/no-undeclared-env-vars
-		const steps = nextSteps(target, detectPackageManager(process.env.npm_config_user_agent))
+		const steps = nextSteps(target, await directoryPackageManager(target, launched))
 		process.stdout.write(`\nSiguientes pasos:\n${steps.map((step) => `  ${step}\n`).join('')}`)
 		return 0
 	} catch (error) {

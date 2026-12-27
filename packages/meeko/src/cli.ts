@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, readdirSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { join, parse, resolve } from 'node:path'
 
@@ -26,6 +26,7 @@ import { writeGlobalStylesheetSnapshot } from './framework/stylesheet-snapshot'
 import { prepareFrameworkTypeDeclarations } from './framework/type-declarations'
 import { formatUiMigrationReport, migrateUiProject, uiMigrationName } from './framework/ui-migration'
 import { initProject } from './init'
+import { directoryPackageManager, launchingPackageManager, packageManagerCommands } from './package-managers'
 import { restoreBunEnv } from './server/runtime/bun-env'
 import { generateTypes } from './types'
 
@@ -378,12 +379,13 @@ if (problem !== undefined) {
 				process.stdout.write(formatDockerDeployment(await writeDockerDeployment(root)))
 			} else {
 				if (!input) throw new Error('Falta el directorio de destino')
-				const target = command === 'init' ? await initProject(input) : await initFrameworkProject(input)
-				const manager = existsSync(join(target, 'pnpm-lock.yaml')) ? 'pnpm' : 'npm'
+				const launched = launchingPackageManager()
+				const target = command === 'init' ? await initProject(input) : await initFrameworkProject(input, { packageManager: launched })
+				const { install, run } = packageManagerCommands(await directoryPackageManager(target, launched))
 				const prefix = target === resolve('.') ? '' : `cd ${target} && `
 				process.stdout.write(`Proyecto creado en ${target}\n`)
 				if (deploy !== undefined) process.stdout.write(formatDockerDeployment(await writeDockerDeployment(target)))
-				process.stdout.write(`Siguiente paso: ${prefix}${manager} install && ${manager} run dev\n`)
+				process.stdout.write(`Siguiente paso: ${prefix}${install} && ${run('dev')}\n`)
 			}
 		} else if (command === 'routes') {
 			if (!input) throw new Error('Falta el directorio del proyecto')
