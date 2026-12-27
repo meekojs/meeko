@@ -140,6 +140,7 @@ jobs:
               - 'assets/**'
               - 'packages/docs/**'
               - 'packages/docs-content/**'
+              - 'packages/meeko/lighthouse.json'
               - 'packages/meeko/package.json'
               - 'packages/meeko/scripts/**'
               - 'packages/meeko/src/**'
@@ -408,6 +409,17 @@ jobs:
           path: .meeko/ci-logs/
           if-no-files-found: ignore
 
+  # Lighthouse sobre la web de i18n con el workflow que usan también otros proyectos. Sus E2E ya van en
+  # `site-browser`, así que aquí no se repiten.
+  web-quality:
+    name: Lighthouse de i18n
+    needs: changes
+    if: needs.changes.outputs.sites == 'true'
+    uses: ./.github/workflows/web-quality.yml
+    with:
+      working-directory: apps/i18n
+      build-command: cd ../.. && bun run build --filter=meeko-i18n-site
+
   # Una entrada nueva no puede caer bajo una versión que ya tiene etiqueta (scripts/changelog-check.ts). Sin
   # dependencias: usa el Node del runner. El checkout trae el commit y su primer padre (la base de la PR en el
   # merge de prueba) y las etiquetas `v*`, sin su historia.
@@ -431,7 +443,7 @@ jobs:
   # mientras que `failure` y `cancelled` fallan. `changes` debe terminar en `success`: si falla, el resto
   # queda omitido y sin esta comprobación `test` daría verde sin haber probado nada.
   test:
-    needs: [changes, core-tests, core-browser, site-browser, checks, test-support, verify, runtimes, postgres-integration, database-browser, changelog]
+    needs: [changes, core-tests, core-browser, site-browser, checks, test-support, verify, runtimes, postgres-integration, database-browser, web-quality, changelog]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -448,11 +460,12 @@ jobs:
           POSTGRES: ${{ needs.postgres-integration.result }}
           DATABASE_BROWSER: ${{ needs.database-browser.result }}
           SITE_BROWSER: ${{ needs.site-browser.result }}
+          WEB_QUALITY: ${{ needs.web-quality.result }}
           CHANGELOG: ${{ needs.changelog.result }}
         run: |
           failed=0
           test "$CHANGES" = success || { echo "::error::changes ended as $CHANGES"; failed=1; }
-          for job in CHECKS TEST_SUPPORT CORE CORE_BROWSER SITE_BROWSER VERIFY RUNTIMES POSTGRES DATABASE_BROWSER CHANGELOG; do
+          for job in CHECKS TEST_SUPPORT CORE CORE_BROWSER SITE_BROWSER VERIFY RUNTIMES POSTGRES DATABASE_BROWSER WEB_QUALITY CHANGELOG; do
             result="${!job}"
             case "$result" in
               success | skipped) ;;
