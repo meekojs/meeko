@@ -3,9 +3,7 @@
 // Comments are reviewed and deleted in that schema only, and checked there; the real tables are
 // never read or written. Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { once } from 'node:events'
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -14,11 +12,10 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
 import { moduleLoader } from '../scripts/modules.ts'
-import { adminEnv, freePort, login, sessionHeaders, testAdmin } from './fixtures/auth.ts'
+import { adminEnv, login, sessionHeaders, startDashboard, testAdmin } from './fixtures/auth.ts'
 import { textOf } from './support/page.ts'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
-const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 const screenshots = join(app, '.meeko', 'screenshots')
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
 const url = process.env.DATABASE_URL ?? ''
@@ -67,33 +64,9 @@ test('the metrics screen charts the views, ranks pages and searches, and reviews
 	const [firstComment] = comments
 	assert.ok(firstComment, 'there is a comment to delete')
 
-	const httpPort = await freePort()
-	const hmrPort = await freePort()
 	const account = await testAdmin()
-	const server = spawn('bun', ['--bun', cli, 'dev', app], {
-		cwd: app,
-		env: { ...process.env, ...adminEnv(account), DASHBOARD_DATABASE_SCHEMA: schema, PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
-		windowsHide: true,
-		stdio: ['ignore', 'pipe', 'pipe'],
-	})
-	cleanups.push(async () => {
-		server.kill()
-		if (server.exitCode === null) await once(server, 'exit')
-	})
-	let logs = ''
-	server.stdout.on('data', (chunk) => (logs += chunk))
-	server.stderr.on('data', (chunk) => (logs += chunk))
-	const origin = `http://127.0.0.1:${httpPort}`
-	const started = Date.now()
-	while (true) {
-		if (server.exitCode !== null || Date.now() - started > 90_000) throw new Error(logs)
-		try {
-			if ((await fetch(origin + '/metrics')).ok) break
-		} catch {
-			/* Server is starting. */
-		}
-		await new Promise((done) => setTimeout(done, 100))
-	}
+	const { origin, logs, stop } = await startDashboard({ ...adminEnv(account), DASHBOARD_DATABASE_SCHEMA: schema })
+	cleanups.push(stop)
 
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
 	cleanups.push(() => browser.close())
@@ -257,6 +230,6 @@ test('the metrics screen charts the views, ranks pages and searches, and reviews
 		await page.screenshot({ path: join(screenshots, 'metrics-mobile.png'), fullPage: true })
 		assert.deepEqual(errors, [])
 	} catch (error) {
-		throw new Error(`${error instanceof Error ? error.stack : String(error)}\n\nServer log:\n${logs}`, { cause: error })
+		throw new Error(`${error instanceof Error ? error.stack : String(error)}\n\nServer log:\n${logs()}`, { cause: error })
 	}
 })

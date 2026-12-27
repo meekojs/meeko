@@ -36,8 +36,8 @@ export function adminEnv(admin: TestAdmin) {
 	return { ADMIN_USERNAME: admin.username, ADMIN_PASSWORD_HASH: admin.hash }
 }
 
-/** A free TCP port of 127.0.0.1. */
-export async function freePort(): Promise<number> {
+/** A TCP port of 127.0.0.1 that is free now: anything can take it before a server listens on it. */
+async function freePort(): Promise<number> {
 	const server = createServer().listen(0, '127.0.0.1')
 	await once(server, 'listening')
 	const address = server.address()
@@ -46,11 +46,26 @@ export async function freePort(): Promise<number> {
 	return address.port
 }
 
+/** Times that {@link startDashboard} starts the server when something else takes its port first. */
+const PORT_ATTEMPTS = 3
+
 /**
  * Starts `meeko dev` of the dashboard with `env` added to this process's, and waits until it
- * answers. Returns its origin, its output and `stop()`, which kills it.
+ * answers. Returns its origin, its output and `stop()`, which kills it. If something takes its port
+ * before it listens, such as a connection to PostgreSQL, it starts again on another one.
  */
 export async function startDashboard(env: Record<string, string | undefined>): Promise<RunningDashboard> {
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await launchDashboard(env)
+		} catch (error) {
+			const portTaken = error instanceof Error && /El puerto \d+ de \S+ ya está en uso/.test(error.message)
+			if (!portTaken || attempt === PORT_ATTEMPTS) throw error
+		}
+	}
+}
+
+async function launchDashboard(env: Record<string, string | undefined>): Promise<RunningDashboard> {
 	const httpPort = await freePort()
 	const hmrPort = await freePort()
 	const server = spawn('bun', ['--bun', cli, 'dev', app], {
@@ -62,6 +77,9 @@ export async function startDashboard(env: Record<string, string | undefined>): P
 	let logs = ''
 	server.stdout.on('data', (chunk) => (logs += chunk))
 	server.stderr.on('data', (chunk) => (logs += chunk))
+	// What took the port may accept the request and never answer it: it ends with the server.
+	const exited = new AbortController()
+	server.once('exit', () => exited.abort())
 	const origin = `http://127.0.0.1:${httpPort}`
 	const stop = async () => {
 		if (server.exitCode !== null) return
@@ -75,7 +93,7 @@ export async function startDashboard(env: Record<string, string | undefined>): P
 			throw new Error(`meeko dev did not start:\n${logs}`)
 		}
 		try {
-			if ((await fetch(`${origin}/login`)).ok) break
+			if ((await fetch(`${origin}/login`, { signal: exited.signal })).ok) break
 		} catch {
 			/* Server is starting. */
 		}
