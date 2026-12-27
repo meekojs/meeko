@@ -20,7 +20,7 @@ import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { prerenderRoutes } from '../src/framework/prerender.ts'
 import { discoverRoutes, extractRouteRender } from '../src/framework/routes-discovery.ts'
 import { ApiError } from '../src/server/errors.ts'
-import { createFrameworkHandler } from '../src/server/runtime/framework-render.ts'
+import { createFrameworkHandler, createPageHandler } from '../src/server/runtime/framework-render.ts'
 import { ClientError } from '../src/shared/clients.ts'
 import { meeko } from '../src/vite.ts'
 
@@ -110,6 +110,39 @@ function fixture(layouts: readonly string[] = ['shell.meeko']): Fixture {
 		}) as unknown as PageRoute & ClientRoute,
 	}
 	return { routes, modules, sidecars, serverLoads }
+}
+
+/** Opens at `url` the document that `meeko build --adapter static` writes for the page `/`. */
+async function bootStatic(render: 'client' | 'prerender', url: string) {
+	const modules: Record<string, ClientComponent> = {
+		'home.meeko': page(
+			() => '<p id="home">Home</p>',
+			() => hydrated.push('home'),
+		),
+		'error.meeko': page((props) => `<p id="error">${String(props.status)}</p>`),
+	}
+	const hydrated: string[] = []
+	const routes = createRouteManifest([{ id: '/', file: 'home.meeko', layouts: [], sidecar: 'home.route.ts', render }])
+	const sidecar = { render } as PageRoute & ClientRoute
+	const server = createPageHandler({ routes, loadPage: async (file) => modules[file]!, loadRoute: async () => sidecar, clientShell: render === 'client' })
+	const browser = new HappyWindow({ url })
+	browser.document.write(await (await server(new Request('https://example.test/'))).text())
+	const root = browser.document.getElementById('app')!
+	const loads: string[] = []
+	Object.defineProperty(browser.location, 'assign', { value: (target: string) => loads.push(target) })
+	const errors: unknown[] = []
+	const app = await mountClientApp({
+		routes,
+		errorPage: { file: 'error.meeko', layouts: [] },
+		root: root as unknown as Element,
+		payload: browser.document.getElementById('meeko-payload')!.textContent!,
+		loadPage: async (file) => modules[file]!,
+		loadClientRoute: async () => sidecar,
+		serverData: 'static',
+		browser: browser as unknown as Window,
+		onNavigationError: (error) => errors.push(error),
+	})
+	return { browser, root, hydrated, loads, errors, close: () => (app.dispose(), browser.happyDOM.abort()) }
 }
 
 async function boot(f: Fixture, url: string, options: { onError?: (error: unknown) => void } = {}) {
@@ -259,6 +292,25 @@ test('first load of a client page without layouts renders into the empty root', 
 	assert.equal(root.querySelector('#note')?.textContent, 'Note 4')
 	app.dispose()
 	browser.happyDOM.abort()
+})
+
+for (const render of ['client', 'prerender'] as const) {
+	test(`a static ${render} page opened as /index.html hydrates as its route`, async () => {
+		const opened = await bootStatic(render, 'https://example.test/index.html?tab=2#top')
+		assert.equal(opened.root.querySelector('#home')?.textContent, 'Home')
+		assert.deepEqual(opened.hydrated, ['home'])
+		assert.equal(opened.browser.location.href, 'https://example.test/?tab=2#top')
+		assert.deepEqual([opened.loads, opened.errors], [[], []])
+		opened.close()
+	})
+}
+
+test('a client shell that a static host serves for a URL without a route shows the error page instead of loading it again', async () => {
+	const opened = await bootStatic('client', 'https://example.test/missing')
+	assert.deepEqual(opened.loads, [])
+	assert.equal(opened.root.querySelector('#error')?.textContent, '404')
+	assert.equal(opened.browser.location.pathname, '/missing')
+	opened.close()
 })
 
 test('navigation moves between SSR and client pages in both directions', async () => {

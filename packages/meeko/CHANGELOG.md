@@ -3,6 +3,7 @@
 ## Sin publicar
 
 - **Una página servida desde `cache.memory` conserva las cabeceras que escribió su `load`.** Sólo las llevaba la primera respuesta: `content-language`, `link` o un `vary` propio faltaban en las demás. Las del middleware siguen siendo las de cada petición ([#997](https://github.com/meekojs/meeko/issues/997)).
+- **Una web del adaptador `static` funciona también en `/index.html`.** Al abrir una página por el nombre de su archivo, la de `render: "client"` se recargaba sin parar y la prerenderizada no hidrataba. Ahora la barra de direcciones pasa a `/ruta`, con su query y su fragmento. Si el hosting responde con una página `render: "client"` a una URL sin ruta, sale `app/error.meeko` en vez de recargarse ([#1009](https://github.com/meekojs/meeko/issues/1009)).
 
 ## 2.12.0 — 2026-12-27
 
