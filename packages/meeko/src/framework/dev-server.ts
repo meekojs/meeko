@@ -27,7 +27,7 @@ import { contentTypes } from './content-types'
 import { devtoolsPanelPlugin, devtoolsPanelScript, resolveDevtoolsConfig } from './dev-devtools'
 import { supervisedHmrPortEnv, supervisedPortEnv } from './dev-link'
 import { recordEditorBridgeOff } from './dev-lock'
-import { devHmrHost, devPortInUse, listenHmrServer, parseHmrOrigin, resolveDevPorts } from './dev-port'
+import { devHmrHost, devPortInUse, holdFreePort, listenHmrServer, parseHmrOrigin, resolveDevPorts } from './dev-port'
 import { startPortless } from './dev-portless'
 import { createDevServerLogs } from './dev-server-logs'
 import { createDevAppReloader, hotFileKey, isDiscoverySource, isLayoutClaimSource, isModuleWatchSource, isRouteOptionsSource, keepServerModules, layoutClaimKey, onServerGraphReset, reachesEagerModule, routeOptionsKey } from './dev-watch'
@@ -112,12 +112,15 @@ export async function startDevelopment(root: string, options: { readonly appType
 	// A port named by MEEKO_PORT, PORT or server.port (or the one a supervisor's first server took) is
 	// kept, and listening reports it when in use; otherwise dev takes the first free one from 4173 up.
 	const named = process.env[supervisedPortEnv] || meekoEnv(process.env, 'PORT') || server?.port
+	// Port 0 asks the system for a free one.
+	const held = named !== undefined && Number(named) === 0 ? await holdFreePort(host) : undefined
+	const namedPort = held?.port ?? (named === undefined ? undefined : Number(named))
 	const namedHmr = process.env[supervisedHmrPortEnv] || process.env.MEEKO_HMR_PORT
 	// Only the address of the browser; read before anything starts, so an invalid one just fails.
 	const hmrOrigin = parseHmrOrigin(process.env.MEEKO_HMR_ORIGIN)
 	const { port, hmrPort, busy } = await resolveDevPorts({
 		host,
-		...(named ? { port: Number(named) } : {}),
+		...(namedPort === undefined ? {} : { port: namedPort }),
 		...(namedHmr ? { hmrPort: Number(namedHmr) } : {}),
 	})
 	if (busy !== undefined) process.stdout.write(`[meeko] El puerto ${busy} está en uso; meeko dev usa el ${port}\n`)
@@ -129,6 +132,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 	try {
 		await prepareProject(root)
 	} catch (error) {
+		await held?.release()
 		await portless?.release()
 		throw error
 	}
@@ -524,6 +528,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 			)
 			return restarted
 		}
+		await held?.release()
 		await new Promise<void>((done, fail) => {
 			const failed = (error: NodeJS.ErrnoException): void => fail(error.code === 'EADDRINUSE' ? devPortInUse(port, host, error) : error)
 			httpServer.once('error', failed)
@@ -599,7 +604,7 @@ export async function startDevelopment(root: string, options: { readonly appType
 		return httpServer
 	} catch (error) {
 		serverLogs?.close()
-		const cleanup = await Promise.allSettled([stylesheetSnapshot.close(), bridge?.close(), socketServer?.close(), app?.close(), vite?.close(), closeHmrServer(), portless?.release()])
+		const cleanup = await Promise.allSettled([stylesheetSnapshot.close(), bridge?.close(), socketServer?.close(), app?.close(), vite?.close(), closeHmrServer(), held?.release(), portless?.release()])
 		for (const result of cleanup) {
 			if (result.status === 'rejected') reportError(result.reason, randomUUID())
 		}
