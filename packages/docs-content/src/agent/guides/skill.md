@@ -16,7 +16,11 @@ A change in `code_changes` that a project's code can see is a change of the skil
 
 ## Your edits are proposals for review
 
-The gate never publishes a skill file: every edit, even one that passes every check, is kept as a draft that a person reviews before it reaches the agents that read the skill. Make each one easy to review: small, verified against the code, with a note that says what changed and why.
+The gate never publishes a skill file that you edit in a run of the documentation agent: every edit, even one that passes every check, is kept as a draft that a person reviews before it reaches the agents that read the skill.
+
+`publish_changes` of the MCP server, which a person asks for, publishes at once an edit that only adds: every published line stays, whole and in order, the frontmatter is the same, and the new text is at most 20 lines and 3000 characters, with no address of a site that the file does not name, no command that runs when the skill is loaded (`` !`…` ``) and no invisible character. `check_changes` says when an edit is not one of those, and why. It stays as a draft.
+
+Make each edit easy to review: small, verified against the code, with a note that says what changed and why.
 
 ## What the gate requires
 

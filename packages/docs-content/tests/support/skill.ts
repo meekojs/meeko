@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path'
 
 import type { Queryable } from '../../src/db/pool'
 
+import { majorMinor } from '../../src/agent/skill-check'
 import { skillFolder } from '../../src/sources/skill'
 
 /** The version of the core package in the fixture repository. */
@@ -34,17 +35,17 @@ export interface SkillRepository {
 	remove(): void
 }
 
-/** Creates a repository with the fixture skill, its generated catalog and a core package with {@link diagnosticCodes}. */
-export function createSkillRepository(): SkillRepository {
+/** Creates a repository with the fixture skill, its generated catalog and a core package of that `version` with {@link diagnosticCodes}. */
+export function createSkillRepository(version: string = coreVersion): SkillRepository {
 	const root = mkdtempSync(join(tmpdir(), 'docs-skill-'))
 	const folder = join(root, ...skillFolder.split('/'))
 	const write = (path: string, text: string): void => {
 		mkdirSync(dirname(path), { recursive: true })
 		writeFileSync(path, text)
 	}
-	for (const [relative, text] of Object.entries(skillFiles)) write(join(folder, relative), text)
+	for (const [relative, text] of Object.entries(skillFiles)) write(join(folder, relative), text.replaceAll(majorMinor(coreVersion), majorMinor(version)))
 	write(join(folder, 'references/ui-components.md'), generatedCatalog)
-	write(join(root, 'packages/meeko/package.json'), `${JSON.stringify({ name: '@meekojs/meeko', version: coreVersion })}\n`)
+	write(join(root, 'packages/meeko/package.json'), `${JSON.stringify({ name: '@meekojs/meeko', version })}\n`)
 	write(join(root, 'packages/meeko/src/check.ts'), `${diagnosticCodes.map((code) => `throw fail('${code}', 'Message of ${code}')`).join('\n')}\n// MEEK003 is a comment, not a code\n`)
 	return { root, folder, write: (relative, text) => write(join(folder, relative), text), remove: () => rmSync(root, { recursive: true, force: true }) }
 }

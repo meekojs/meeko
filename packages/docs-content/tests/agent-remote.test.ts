@@ -8,10 +8,15 @@ import type { DocumentChange, RemoteReply, RemoteRequest } from '../src/agent/re
 import type { TestDatabase } from './support/database'
 
 import { createRemoteDocs, savedAsDraftReason } from '../src/agent/remote'
+import { readCoreVersion } from '../src/content/core-code'
+import { repositoryRoot } from '../src/content/repository'
 import { createRevision, listDrafts } from '../src/db/revisions'
+import { seedSkillDocuments } from '../src/db/skill'
 import { getSource } from '../src/db/sources'
 import { contentHash } from '../src/sources/overlay'
+import { skillSourceFile } from '../src/sources/skill'
 import { createTestDatabase, fixtureSources, guide, insertDocuments, skipWithoutDatabase, translation } from './support/database'
+import { createSkillRepository } from './support/skill'
 
 const author = 'mcp:test'
 const file = 'docs/doctor.md'
@@ -75,6 +80,25 @@ describe('requests of the documentation MCP server', { skip: skipWithoutDatabase
 			assert.deepEqual(rows, [])
 		})
 	}
+
+	test('a text added to the skill is published at once, and one that changes it waits for a person', async (t) => {
+		// Publishing checks the version of the file against the real core package.
+		const repository = createSkillRepository(readCoreVersion(repositoryRoot()))
+		t.after(() => repository.remove())
+		await seedSkillDocuments(database.db, { folder: repository.folder })
+		const forms = skillSourceFile('references/forms.md')
+		const added = edit('Use `useForm`.', 'Use `useForm`.\n\nUse `useField` for one field.', forms)
+		const changed = edit('Use `useForm`.', 'Never use `useForm`.', forms)
+
+		const publishedNow = await serve({ kind: 'publish', changes: [added], author })
+		const checked = await serve({ kind: 'check', changes: [changed] })
+		const waiting = await serve({ kind: 'publish', changes: [changed], author })
+
+		assert.deepEqual([publishedNow.isError, publishedNow.needsPublication], [false, false], publishedNow.content)
+		assert.match(checked.content, /stays as a draft .*changes, moves or removes text/)
+		assert.deepEqual([waiting.isError, (await listDrafts(database.db)).length], [false, 1])
+		assert.match(await published(forms), /Use `useForm`\.\n[\s\S]*Use `useField` for one field\./)
+	})
 
 	test('a saved draft leaves the site and the drafts of others as they are', async () => {
 		const source = (await getSource(database.db, { site: 'site', path: guide(file, original).path }))!
