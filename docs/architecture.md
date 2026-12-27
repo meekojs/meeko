@@ -31,19 +31,21 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. Los paquetes opciona
 
 ## Paquetes opcionales en su propio repositorio
 
-| Repositorio    | Paquete         | Qué es                                                                 | Quién lo usa aquí                                                                          |
-| -------------- | --------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `meekojs/ui`   | `@meekojs/ui`   | Componentes `.meeko`, temas y tokens. Única fuente de diseño.          | Las cuatro apps, `packages/docs`, `packages/docs-content` y una prueba de `packages/utils` |
-| `meekojs/i18n` | `@meekojs/i18n` | Catálogos tipados, runtime y módulo de traducción.                     | Las cuatro apps y `packages/docs`                                                          |
-| `meekojs/icon` | `@meekojs/icon` | Iconos de Iconify y SVG propios, resueltos al compilar.                | `apps/ui`                                                                                  |
-| `meekojs/ai`   | `@meekojs/ai`   | Chat con Claude: cliente de servidor y `useChat`. En desarrollo (0.x). | Nadie                                                                                      |
+| Repositorio      | Paquete           | Qué es                                                                 | Quién lo usa aquí                                                                          |
+| ---------------- | ----------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `meekojs/ui`     | `@meekojs/ui`     | Componentes `.meeko`, temas y tokens. Única fuente de diseño.          | Las cuatro apps, `packages/docs`, `packages/docs-content` y una prueba de `packages/utils` |
+| `meekojs/editor` | `@meekojs/editor` | Editor de Markdown, sobre Crepe y CodeMirror.                          | `apps/ui`, `apps/dashboard` y `packages/docs-content`                                      |
+| `meekojs/i18n`   | `@meekojs/i18n`   | Catálogos tipados, runtime y módulo de traducción.                     | Las cuatro apps y `packages/docs`                                                          |
+| `meekojs/icon`   | `@meekojs/icon`   | Iconos de Iconify y SVG propios, resueltos al compilar.                | `apps/ui`                                                                                  |
+| `meekojs/ai`     | `@meekojs/ai`     | Chat con Claude: cliente de servidor y `useChat`. En desarrollo (0.x). | Nadie                                                                                      |
 
 Las webs los instalan de npm, con la versión del catálogo del `package.json` raíz, y su dependencia par `@meekojs/meeko` resuelve al núcleo del workspace: las webs prueban el núcleo de hoy con los paquetes publicados. De cada uno sólo puede haber una instancia, porque dos rompen el contexto y la hidratación:
 
-- Bun crea una copia de un paquete por cada combinación distinta de sus dependencias pares. Las del editor de `@meekojs/ui` (Milkdown y CodeMirror) sólo las declaran `apps/ui` y `apps/dashboard`, que lo usan: las cuatro apps comparten la misma copia de UI, y `bun install --production --filter <app>` deja los 100 MB del editor fuera de las imágenes de las demás.
-- `ls -d node_modules/.bun/@meekojs+ui@*` debe dar una sola carpeta tras cambiar una versión.
+- Bun crea una copia de un paquete por cada combinación distinta de sus dependencias pares, también las indirectas. Mientras UI 3 lleve Crepe como par opcional, eso incluye el `typescript` que pide `vue`: por eso `packages/docs` lo declara, aunque sólo lo use para comprobar sus tipos.
+- `@meekojs/editor` pesa 100 MB instalado. Lo declaran `apps/ui` y `apps/dashboard`, y `packages/docs-content` en `devDependencies`, porque lee su `api.json`.
+- `ls -d node_modules/.bun/@meekojs+ui@*` debe dar una sola carpeta tras cambiar una versión, en una instalación limpia: Bun no borra las copias que ya no usa.
 
-`packages/docs-content` lee del paquete instalado las props, los tipos y el catálogo de `@meekojs/ui`, en un solo módulo: `src/content/ui-package.ts`. Las traducciones de sus descripciones están en `apps/ui/translations/props`. Cómo se publica cada paquete y cómo llega aquí su versión nueva está en [releasing.md](releasing.md#núcleo-y-paquetes-opcionales).
+`packages/docs-content` lee de los paquetes instalados las props, los tipos y el catálogo de `@meekojs/ui` y `@meekojs/editor`, en un solo módulo: `src/content/ui-package.ts`. Las traducciones de sus descripciones están en `apps/ui/translations/props`. Cómo se publica cada paquete y cómo llega aquí su versión nueva está en [releasing.md](releasing.md#núcleo-y-paquetes-opcionales).
 
 ## Herramientas fuera del monorepo
 

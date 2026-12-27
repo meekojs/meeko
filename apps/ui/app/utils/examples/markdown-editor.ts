@@ -1,10 +1,9 @@
 /** Ejemplos copiables de /components/markdown-editor. */
 export const markdownEditorExamples = {
-	editorConfig: `// pnpm add @milkdown/crepe @milkdown/kit @codemirror/language @codemirror/view \\
-//   @codemirror/lang-javascript @codemirror/lang-html @codemirror/lang-css @codemirror/lang-json @lezer/highlight
+	editorConfig: `// pnpm add @meekojs/editor
 // meeko.config.ts
 export default defineMeekoConfig({
-  modules: ['@meekojs/ui', '@meekojs/ui/editor'],
+  modules: ['@meekojs/ui', '@meekojs/editor'],
 })`,
 	editor: `<script lang="ts">
   const markdown = signal('# Título')
@@ -25,11 +24,10 @@ export default defineMeekoConfig({
 }
 
 export const markdownEditorEnglishExamples = {
-	editorConfig: `// pnpm add @milkdown/crepe @milkdown/kit @codemirror/language @codemirror/view \\
-//   @codemirror/lang-javascript @codemirror/lang-html @codemirror/lang-css @codemirror/lang-json @lezer/highlight
+	editorConfig: `// pnpm add @meekojs/editor
 // meeko.config.ts
 export default defineMeekoConfig({
-  modules: ['@meekojs/ui', '@meekojs/ui/editor'],
+  modules: ['@meekojs/ui', '@meekojs/editor'],
 })`,
 	editor: `<script lang="ts">
   const markdown = signal('# Title')

@@ -24,8 +24,8 @@
 		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`; `\"neutral\"` by default. `danger` is announced with `role=\"alert\"`. The host of `UIApp` paints the notification, so `auto` is the accent of the context of the app, not of where `useToast().add()` was called."
 	},
 	"duration": {
-		"es": "Milisegundos hasta cerrar; `0` e `Infinity` conservan el aviso. Se pausa con hover, con foco y mientras la pestaña está oculta; en `UIApp`, con toda la pila. Sin `duration` son 5000, o 10000 si lleva `actions` o `color=\"danger\"`; una `duration` explícita gana siempre.",
-		"en": "Milliseconds until it closes; `0` and `Infinity` keep the notice. It pauses on hover, on focus and while the tab is hidden; in `UIApp`, with the whole stack. Without `duration` it is 5000, or 10000 if it has `actions` or `color=\"danger\"`; an explicit `duration` always wins."
+		"es": "Milisegundos hasta cerrar; `0` e `Infinity` conservan el aviso. Se pausa con hover, con foco y mientras la pestaña está oculta; en `UIApp`, con toda la pila. Sin `duration` son 5000, o 10000 si lleva `action`, `actions` o `color=\"danger\"`; una `duration` explícita gana siempre.",
+		"en": "Milliseconds until it closes; `0` and `Infinity` keep the notice. It pauses on hover, on focus and while the tab is hidden; in `UIApp`, with the whole stack. Without `duration` it is 5000, or 10000 if it has `action`, `actions` or `color=\"danger\"`; an explicit `duration` always wins."
 	},
 	"closeLabel": {
 		"es": "Nombre accesible del botón de cerrar; por defecto, el de los mensajes de UI.",
@@ -38,5 +38,9 @@
 	"surface": {
 		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la notificación es un sólido de ese color, con el texto que más contraste le da. Gana a `variant` y `color`. Va en `--ui-surface-source`: la notificación se pinta como `variant=\"solid\"` con el tono `ui-tone-custom`.",
 		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the notification is a solid of that color, with the text that contrasts with it most. It wins over `variant` and `color`. It goes in `--ui-surface-source`: the notification paints as `variant=\"solid\"` with the `ui-tone-custom` tone."
+	},
+	"action": {
+		"es": "Un botón bajo el texto, como `Deshacer`: al pulsarlo llama a `onClick` y cierra el aviso, como su botón de cerrar. Si además hay `actions` (la prop o el snippet), ganan ellas y `action` no se pinta.",
+		"en": "A button under the text, such as `Undo`: pressing it calls `onClick` and closes the notice, like its close button. If there are also `actions` (the prop or the snippet), they win and `action` is not painted."
 	}
 }

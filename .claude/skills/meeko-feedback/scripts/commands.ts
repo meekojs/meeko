@@ -307,7 +307,7 @@ export async function status({ positionals }: CommandInput): Promise<CommandResu
 export async function fixedIn({ positionals }: CommandInput): Promise<CommandResult> {
 	const n = parseIssueNumber(positionals[0] ?? '')
 	const issue = await viewIssue(n, 'number,title,state,body,closedByPullRequestsReferences')
-	// El componente (ui, icon, i18n, ai) decide en qué repositorio están las etiquetas y qué paquete se consulta en npm.
+	// El componente (ui, editor, icon, i18n, ai) decide en qué repositorio están las etiquetas y qué paquete se consulta en npm.
 	const target = targetForComponent(componentFromBody(issue.body))
 	const prs = await closingPrs(issue)
 	const merged = prs.find((p) => p.state === 'MERGED' && p.sha)
@@ -398,7 +398,7 @@ export async function release({ positionals, flags }: CommandInput): Promise<Com
 	// `release <versión>` es la del núcleo; `release <paquete> <versión>` la de un paquete con repositorio propio.
 	const [pkg, rawVersion] = positionals.length > 1 ? [positionals[0] ?? '', positionals[1] ?? ''] : [NPM_PACKAGE, positionals[0] ?? '']
 	const target = targetForPackage(pkg)
-	if (!target) throw usageError(`Paquete desconocido: ${pkg}. Usa @meekojs/meeko, @meekojs/ui, @meekojs/icon, @meekojs/i18n o @meekojs/ai.`)
+	if (!target) throw usageError(`Paquete desconocido: ${pkg}. Usa @meekojs/meeko, @meekojs/ui, @meekojs/editor, @meekojs/icon, @meekojs/i18n o @meekojs/ai.`)
 	const version = rawVersion.replace(/^v/, '')
 	if (!isSemver(version)) throw usageError('La versión debe tener la forma X.Y.Z.')
 	const onNpm = await npmVersionExists(target.package, version)

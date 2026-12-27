@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-Meeko es un monorepo de Bun con el framework, `create-meeko` y sus webs. Los paquetes opcionales (`@meekojs/ui`, `i18n`, `icon` y `ai`) tienen su propio repositorio. Aquí está lo que aplica siempre; cada carpeta de `packages/` y `apps/` tiene su propio `AGENTS.md`, y los temas transversales están en `docs/`.
+Meeko es un monorepo de Bun con el framework, `create-meeko` y sus webs. Los paquetes opcionales (`@meekojs/ui`, `editor`, `i18n`, `icon` y `ai`) tienen su propio repositorio. Aquí está lo que aplica siempre; cada carpeta de `packages/` y `apps/` tiene su propio `AGENTS.md`, y los temas transversales están en `docs/`.
 
 ## Antes de editar
 
@@ -25,7 +25,7 @@ Si cambias algo que estos archivos describen, actualízalos en el mismo commit. 
 ## Mapa
 
 - `packages/`: `meeko` (núcleo) y `create-meeko` (la orden `npm create meeko`) se publican en npm; `utils`, `docs` y `docs-content` son privados.
-- `@meekojs/ui`, `@meekojs/i18n` y `@meekojs/icon` llegan de npm por el catálogo: su código se cambia en `meekojs/ui`, `meekojs/i18n` y `meekojs/icon` ([docs/architecture.md](docs/architecture.md#paquetes-opcionales-en-su-propio-repositorio)).
+- `@meekojs/ui`, `@meekojs/editor`, `@meekojs/i18n` y `@meekojs/icon` llegan de npm por el catálogo: su código se cambia en `meekojs/ui`, `meekojs/editor`, `meekojs/i18n` y `meekojs/icon` ([docs/architecture.md](docs/architecture.md#paquetes-opcionales-en-su-propio-repositorio)).
 - `apps/`: `meeko`, `ui` e `i18n` son las webs públicas; `dashboard`, la administración.
 - `docs/`: sólo documentos operativos. El texto de la documentación pública y el del skill viven en PostgreSQL.
 - `assets/brand/`, `scripts/`, `deploy/`, `plugins/meeko/`: marca, automatización, despliegue y plugin para agentes.
@@ -47,7 +47,7 @@ Requiere Bun 1.5.0 y Node.js 24+. En Windows usa PowerShell 7. Ejecuta desde la 
 - No edites a mano `dist/` ni archivos generados: cambia su fuente y regenera.
 - Las dependencias externas van siempre por el catálogo del `package.json` raíz (`"catalog:"`), nunca con una versión literal.
 - Ejecuta sólo las pruebas de lo que editaste. No lances la suite completa de un paquete, `bun run test`, `bun run verify`, `bun run e2e` ni `bun run ci:local` salvo que se pida; si algo que no probaste puede verse afectado, dilo.
-- Al subir `@meekojs/ui` en el catálogo o cambiar las entradas públicas del núcleo ejecuta `bun run skill:catalog`; tras eso, un diagnóstico o una versión, `bun run skill:check`.
+- Al subir `@meekojs/ui` o `@meekojs/editor` en el catálogo o cambiar las entradas públicas del núcleo ejecuta `bun run skill:catalog`; tras eso, un diagnóstico o una versión, `bun run skill:check`.
 
 ## Git y recursos seguros
 

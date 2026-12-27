@@ -1,5 +1,5 @@
-// What the builds of the sites have of the Markdown editor, which only an app with `@meekojs/ui/editor` loads: apps/i18n
-// does not register the module and apps/ui does. The editor itself is tested in the repository of UI.
+// What the builds of the sites have of the Markdown editor, which only an app with `@meekojs/editor` loads: apps/i18n
+// does not register the module and apps/ui does. The editor itself is tested in its own repository.
 import assert from 'node:assert/strict'
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -26,7 +26,7 @@ test('an app with UI but without the editor module has no Crepe, CodeMirror or V
 })
 
 test('the server bundle of an app with the editor module has no Crepe, CodeMirror or Vue', async () => {
-	// bun/client is a copy of the assets for the browser. The guide names @milkdown/crepe in its install command.
+	// bun/client is a copy of the assets for the browser.
 	const server = (await builtFiles('../../../apps/ui/.meeko/output/bun/')).filter((file) => !file.replaceAll('\\', '/').includes('/bun/client/'))
 	for (const file of server) assert.doesNotMatch(await readFile(file, 'utf8'), /ProseMirror|cm-editor|__VUE_/, file)
 })

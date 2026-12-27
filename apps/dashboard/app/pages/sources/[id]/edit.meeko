@@ -17,9 +17,9 @@
 </script>
 
 <script lang="ts">
-	import type { UIMarkdownEditorMode } from '@meekojs/ui/editor'
+	import type { UIMarkdownEditorMode } from '@meekojs/editor'
 
-	import { splitMarkdownSource } from '@meekojs/ui/editor'
+	import { splitMarkdownSource } from '@meekojs/editor'
 
 	import type { Preview, PreviewIssue } from '../../../../shared/schemas/dashboard'
 	import type { Failure } from '../../../utils/errors'

@@ -1,5 +1,5 @@
-// Empaqueta `@meekojs/meeko`, lo instala desde su tarball en un consumidor externo junto con `@meekojs/ui`, `i18n` e
-// `icon` de npm, en la versión que usan las webs, y comprueba que el núcleo de hoy sirve a los paquetes publicados:
+// Empaqueta `@meekojs/meeko`, lo instala desde su tarball en un consumidor externo junto con `@meekojs/ui`, `editor`,
+// `i18n` e `icon` de npm, en la versión que usan las webs, y comprueba que el núcleo de hoy sirve a los paquetes publicados:
 // entradas públicas, tipos, Prettier (el plugin del núcleo), `meeko check`, `meeko build`, CSS e iconos. Funciona en
 // Windows, macOS y Linux.
 //
@@ -28,7 +28,7 @@ const workspace = fileURLToPath(new URL('../', import.meta.url))
 const quick = 5 * 60_000
 const core = 'packages/meeko'
 /** Los paquetes de npm que se instalan con él, en la versión que resuelve `apps/ui`. */
-const published = ['ui', 'i18n', 'icon']
+const published = ['ui', 'editor', 'i18n', 'icon']
 
 const exportsSmoke = String.raw`import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -39,7 +39,7 @@ import { signal } from '@meekojs/meeko';
 import { compile } from '@meekojs/meeko/compiler';
 import prettier from 'prettier';
 const require = createRequire(import.meta.url);
-for (const name of ['meeko', 'ui', 'i18n', 'icon']) {
+for (const name of ['meeko', 'ui', 'editor', 'i18n', 'icon']) {
   const entry = require.resolve('@meekojs/' + name);
   const metadata = JSON.parse(await readFile(new URL('../package.json', pathToFileURL(entry)), 'utf8'));
   for (const key of Object.keys(metadata.exports)) {
@@ -70,8 +70,12 @@ async function declarations(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
   return (await Promise.all(entries.map((entry) => entry.isDirectory() ? declarations(resolve(directory, entry.name)) : entry.name.endsWith('.d.meeko.ts') ? [resolve(directory, entry.name)] : []))).flat();
 }
-const files = await declarations(await realpath('node_modules/@meekojs/ui/dist/app/components'));
-if (!files.length) throw new Error('Installed UI contains no component declarations');
+const files = [];
+for (const name of ['ui', 'editor']) {
+  const found = await declarations(await realpath('node_modules/@meekojs/' + name + '/dist/app/components'));
+  if (!found.length) throw new Error('Installed @meekojs/' + name + ' contains no component declarations');
+  files.push(...found);
+}
 const imports = files.map((file, index) => "import type * as Component" + index + " from './" + relative(process.cwd(), file).replaceAll('\\', '/') + "';");
 await writeFile('component-declarations.ts', imports.join('\n') + '\nexport type Components = [' + files.map((_file, index) => 'typeof Component' + index).join(', ') + '];\n');
 `
@@ -86,7 +90,7 @@ const formatting: MeekoPrettierOptions = { meekoIndentSections: true };
 export const smoke = { state: signal(1), ui, i18n, useModal, formatting, module: defineMeekoModule({ meta: { name: 'smoke' }, setup() {} }) };
 `
 
-const meekoConfig = 'export default { modules: ["@meekojs/ui", "@meekojs/i18n", "@meekojs/ui/editor", "@meekojs/icon"], viewTransitions: true, icon: { collections: ["lucide"] }, i18n: { defaultLocale: "en", catalogs: { en: "app/locales/en.json" } }, ui: { tokens: { primary: "var(--consumer-primary)" }, defaults: { link: { radius: "full" } } } };'
+const meekoConfig = 'export default { modules: ["@meekojs/ui", "@meekojs/editor", "@meekojs/i18n", "@meekojs/icon"], viewTransitions: true, icon: { collections: ["lucide"] }, i18n: { defaultLocale: "en", catalogs: { en: "app/locales/en.json" } }, ui: { tokens: { primary: "var(--consumer-primary)" }, defaults: { link: { radius: "full" } } } };'
 
 const indexPage = String.raw`<script lang="ts">
   import { signal } from '@meekojs/meeko';

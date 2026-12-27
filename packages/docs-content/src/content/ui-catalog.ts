@@ -163,7 +163,7 @@ export function uiCatalogMarkdown(components: readonly string[], apis: Readonly<
 		'',
 		'# `@meekojs/ui` component catalog',
 		'',
-		`**Check this catalog before writing a custom component or adding an external UI dependency.** ${components.length} components, auto-registered with the \`UI\` prefix (no imports); the ones of a separate module, such as \`@meekojs/ui/editor\`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.`,
+		`**Check this catalog before writing a custom component or adding an external UI dependency.** ${components.length} components, auto-registered with the \`UI\` prefix (no imports); the ones of a package of its own, such as \`@meekojs/editor\`, say so. "(1.x)" is the version that added a component: check the installed version before using a newer one.`,
 		'',
 		'Notation: `prop*` is a required prop, `prop: a|b` takes one of those values, `prop: {a, b?, …}[]` an array of objects with those keys (`?` optional, `…` more), `model` and `model:x` are two-way models, `S:` are snippets (with their parameters) and `E:` events. Every component also takes `class` and `ui` (classes per part), which are not listed; form controls take `bind:field="form.field(\'x\')"` (1.15). Prop types `UI<Name>Props` are in `@meekojs/ui/runtime`, the class of each part (`ui-card__header`) and its CSS variables in the `api.json` of the package, defaults in `ui.defaults.<name>`. Usage notes and recipes are in [tooling.md](tooling.md#meekojsui).',
 		'',

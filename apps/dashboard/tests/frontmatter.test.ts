@@ -1,7 +1,7 @@
 // The fields of the frontmatter over the pages of the documentation as the database holds them (the
 // fixtures of meeko-docs-content) and the shapes that a page can have: reading and writing back a key
 // that does not change never moves a byte, and a change touches only that key.
-import { splitMarkdownSource } from '@meekojs/ui/editor'
+import { splitMarkdownSource } from '@meekojs/editor'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 

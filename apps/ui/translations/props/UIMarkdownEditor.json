@@ -20,8 +20,8 @@
 		"en": "`id` of the text that describes the editor, like the one of `<UIField>`."
 	},
 	"placeholder": {
-		"es": "Texto del documento vacío, si no se quiere el de `ui.messages`.",
-		"en": "Text of the empty document, if you do not want the one of `ui.messages`."
+		"es": "Texto del documento vacío, si no se quiere el de `editor.messages`.",
+		"en": "Text of the empty document, if you do not want the one of `editor.messages`."
 	},
 	"class": {
 		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",

@@ -37,7 +37,7 @@ body:
     id: component
     attributes:
       label: Componente afectado
-      options: [compiler, runtime, server, router, forms, auth, rpc, ui, icon, i18n, cli, eslint-plugin, prettier-plugin, vscode, devtools, docs, skill, deploy, ci, dashboard, other]
+      options: [compiler, runtime, server, router, forms, auth, rpc, ui, editor, icon, i18n, cli, eslint-plugin, prettier-plugin, vscode, devtools, docs, skill, deploy, ci, dashboard, other]
     validations:
       required: true
   - type: textarea

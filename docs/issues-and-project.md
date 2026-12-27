@@ -2,7 +2,7 @@
 
 Los errores, las mejoras y las propuestas de Meeko se registran en [GitHub Issues](https://github.com/meekojs/meeko/issues) y se planifican en el GitHub Project [**MeekoJS**](https://github.com/orgs/meekojs/projects/1) de la organización `meekojs` (privado). Sustituyen al antiguo `IDEAS.md`, que provocaba conflictos entre ramas, worktrees y agentes: una incidencia se crea con una llamada a la API, sin commits.
 
-El registro es único: las incidencias de `@meekojs/ui`, `@meekojs/i18n`, `@meekojs/icon` y `@meekojs/ai`, que tienen su propio repositorio, se abren también en `meekojs/meeko` y siguen en este tablero, con el paquete en el campo Component. Sus repositorios sólo reciben código y PR.
+El registro es único: las incidencias de `@meekojs/ui`, `@meekojs/editor`, `@meekojs/i18n`, `@meekojs/icon` y `@meekojs/ai`, que tienen su propio repositorio, se abren también en `meekojs/meeko` y siguen en este tablero, con el paquete en el campo Component. Sus repositorios sólo reciben código y PR.
 
 Los agentes usan el skill `meeko-feedback`, que vive en `.claude/skills/meeko-feedback`, y su CLI (`scripts/meeko-feedback.ts`, abajo `mf`), que sólo necesita `gh` autenticado con los scopes `repo` y `project`. No depende del estado de este repositorio ni de que exista una copia local.
 
@@ -14,7 +14,7 @@ Los agentes usan el skill `meeko-feedback`, que vive en `.claude/skills/meeko-fe
 4. **Incidencia**: `mf report` la crea con sus etiquetas y la añade al tablero en «Backlog».
 5. **Implementación**: `mf claim`, rama `tipo/<n>-descripcion`, PR con `Closes #<n>`. Desde el repositorio de un paquete, la PR y los commits llevan el nombre completo: `Closes meekojs/meeko#<n>` y `Refs meekojs/meeko#<n>`. Un `#<n>` a secas apuntaría a ese repositorio; con el nombre completo, GitHub la enlaza y la cierra al fusionar la PR en la rama principal.
 6. **Fusión**: la incidencia se cierra y pasa a «Done».
-7. **Publicación**: tras publicar en npm, `mf release <versión>` la pasa a «Released». Sin paquete es la versión del núcleo; para `@meekojs/ui`, `icon`, `i18n` o `ai` se indica el paquete (`mf release @meekojs/ui 2.8.0`) y sólo pasan a «Released» las incidencias de ese Component.
+7. **Publicación**: tras publicar en npm, `mf release <versión>` la pasa a «Released». Sin paquete es la versión del núcleo; para `@meekojs/ui`, `editor`, `icon`, `i18n` o `ai` se indica el paquete (`mf release @meekojs/ui 2.8.0`) y sólo pasan a «Released» las incidencias de ese Component.
 8. **Actualización del proyecto**: `mf fixed-in <n>` dice en qué versión está disponible.
 
 ## Etiquetas

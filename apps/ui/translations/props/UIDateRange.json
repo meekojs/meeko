@@ -48,7 +48,7 @@
 		"en": "“Today” (`YYYY-MM-DD`) for the shortcuts. Pass it from the server so the HTML already brings them active and matches hydration. Without it, the component never reads the clock while rendering: the shortcuts wait disabled and turn on when mounted, with the local date of the browser."
 	},
 	"presets": {
-		"es": "Atajos en orden; por defecto «Hoy», «7 días», «Este mes» y «Mes anterior». `[]` los quita. El que coincide con el rango lleva `aria-pressed=\"true\"`.",
+		"es": "Atajos en orden; por defecto «Hoy», «7 días», «Este mes» y «Mes pasado». `[]` los quita. El que coincide con el rango lleva `aria-pressed=\"true\"`.",
 		"en": "Shortcuts in order; by default “Today”, “7 days”, “This month” and “Last month”. `[]` removes them. The one that matches the range has `aria-pressed=\"true\"`."
 	},
 	"invalid": {

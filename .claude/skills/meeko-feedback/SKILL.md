@@ -37,7 +37,7 @@ Abajo, `mf` es esa orden. `--json` da salida para máquinas. `mf doctor` comprue
      --body-file cuerpo.md
    ```
 
-   Tipos: `bug`, `regression`, `feature`, `enhancement`, `performance`, `dx`, `docs`. Prioridades: `critical`, `high`, `medium`, `low`. Componentes: `compiler`, `runtime`, `server`, `router`, `forms`, `auth`, `rpc`, `ui`, `icon`, `i18n`, `cli`, `eslint-plugin`, `prettier-plugin`, `vscode`, `devtools`, `docs`, `skill`, `deploy`, `ci`, `dashboard`, `other`. La versión se detecta sola (`--version` la fija).
+   Tipos: `bug`, `regression`, `feature`, `enhancement`, `performance`, `dx`, `docs`. Prioridades: `critical`, `high`, `medium`, `low`. Componentes: `compiler`, `runtime`, `server`, `router`, `forms`, `auth`, `rpc`, `ui`, `editor`, `icon`, `i18n`, `cli`, `eslint-plugin`, `prettier-plugin`, `vscode`, `devtools`, `docs`, `skill`, `deploy`, `ci`, `dashboard`, `other`. La versión se detecta sola (`--version` la fija).
 7. **Código 3** significa que hay incidencias parecidas: léelas. Si alguna es la misma, paso 5; si no, repite con `--force-new`.
 8. Da al usuario la URL y si quedó en el tablero (`inProject`). Si falta el scope `project`, la incidencia se crea igual y el tablero la recoge con su flujo «Auto-add».
 
@@ -70,7 +70,7 @@ Para una funcionalidad o mejora: `## Qué falta`, `## Por qué`, `## Comportamie
 | En qué versión está corregida y si está en npm | `mf fixed-in <n>`             |
 | Qué hay en el tablero                          | `mf board [--status "Ready"]` |
 
-`fixed-in` distingue implementada (PR abierta), fusionada, publicada (etiqueta que contiene la fusión) y disponible (esa versión está en npm). El campo Component elige el repositorio, sus etiquetas y el paquete de npm: `ui`, `icon`, `i18n` y `ai` usan el suyo; el resto, el núcleo. Sólo «disponible» permite actualizar el proyecto y quitar el apaño local.
+`fixed-in` distingue implementada (PR abierta), fusionada, publicada (etiqueta que contiene la fusión) y disponible (esa versión está en npm). El campo Component elige el repositorio, sus etiquetas y el paquete de npm: `ui`, `editor`, `icon`, `i18n` y `ai` usan el suyo; el resto, el núcleo. Sólo «disponible» permite actualizar el proyecto y quitar el apaño local.
 
 ## Dentro del repo de Meeko
 
