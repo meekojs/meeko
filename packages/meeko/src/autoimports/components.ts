@@ -34,6 +34,19 @@ export function componentRegistryDeclaration(root: string, components: ReadonlyM
 	].join('\n')
 }
 
+/** An entry of the generated registry: `  "UserCard": () => import("../../app/components/UserCard.meeko"),`. */
+const registryEntry = /^ {2}"([^"]+)": \(\) => import\("([^"]+)"\),\n/gm
+
+/** The components that a registry written by {@link generateComponentRegistry} loads. */
+export function registeredComponents(source: string): readonly { readonly name: string; readonly specifier: string }[] {
+	return Array.from(source.matchAll(registryEntry), ([, name, specifier]) => ({ name: name!, specifier: specifier! }))
+}
+
+/** The same registry without the components of `names`. */
+export function withoutComponents(source: string, names: { has(name: string): boolean }): string {
+	return source.replace(registryEntry, (line, name: string) => (names.has(name) ? '' : line))
+}
+
 /**
  * Writes the project-local loader used by the `resolveComponent` autoimport. Each import has a
  * literal specifier so Vite can split the components into chunks. The loader contains no mutable
@@ -76,7 +89,7 @@ export async function generateComponentRegistry(projectRoot: string): Promise<st
 		'export function resolveComponent<Name extends ComponentName>(...request: [name: Name, props: unknown] & ComponentArgs): Promise<ResolvedComponent<Name>>;',
 		'export async function resolveComponent<Name extends ComponentName>(...request: [name: Name, props?: object]) {',
 		'  const [name, props] = request;',
-		'  if (!Object.hasOwn(loaders, name)) throw new Error(`Componente de Meeko no registrado: ${String(name)}`);',
+		'  if (!Object.hasOwn(loaders, name)) throw new Error(`Componente de Meeko no registrado: ${String(name)}. Si es de un paquete, meeko build sólo lo lleva al navegador si algún archivo del proyecto escribe su nombre.`);',
 		'  const component = await loaders[name]();',
 		'  return request.length === 1 ? component : withComponentProps(component, props!);',
 		'}',

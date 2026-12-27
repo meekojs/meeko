@@ -9,9 +9,7 @@
 // snapshot lives in the schema the test creates and drops: the tables of the development database
 // are never read or written. Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -20,7 +18,7 @@ import { chromium, type Locator, type Page } from 'playwright-core'
 import { createServer } from 'vite'
 
 import { type LoadModule, moduleLoader } from '../scripts/modules.ts'
-import { adminEnv, freePort, login, sessionHeaders, testAdmin } from './fixtures/auth.ts'
+import { adminEnv, login, sessionHeaders, startDashboard, testAdmin } from './fixtures/auth.ts'
 
 declare global {
 	// Set by the hostile draft of the test if its script ran.
@@ -28,7 +26,6 @@ declare global {
 }
 
 const app = fileURLToPath(new URL('../', import.meta.url))
-const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
 const url = process.env.DATABASE_URL ?? ''
 
@@ -101,33 +98,9 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	})
 	const { ids } = await seed(load, schema)
 
-	const httpPort = await freePort()
-	const hmrPort = await freePort()
 	const account = await testAdmin('E2E')
-	const server = spawn('bun', ['--bun', cli, 'dev', app], {
-		cwd: app,
-		env: { ...process.env, ...adminEnv(account), DASHBOARD_DATABASE_SCHEMA: schema, PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
-		windowsHide: true,
-		stdio: ['ignore', 'pipe', 'pipe'],
-	})
-	cleanups.push(async () => {
-		server.kill()
-		if (server.exitCode === null) await once(server, 'exit')
-	})
-	let logs = ''
-	server.stdout.on('data', (chunk) => (logs += chunk))
-	server.stderr.on('data', (chunk) => (logs += chunk))
-	const origin = `http://127.0.0.1:${httpPort}`
-	const started = Date.now()
-	while (true) {
-		if (server.exitCode !== null || Date.now() - started > 60_000) throw new Error(logs)
-		try {
-			if ((await fetch(origin)).ok) break
-		} catch {
-			/* Server is starting. */
-		}
-		await new Promise((done) => setTimeout(done, 100))
-	}
+	const { origin, logs, stop } = await startDashboard({ ...adminEnv(account), DASHBOARD_DATABASE_SCHEMA: schema })
+	cleanups.push(stop)
 
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
 	cleanups.push(() => browser.close())
@@ -509,7 +482,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		.waitFor({ timeout: 120_000 })
 		.catch(async (error) => {
 			const text = async (selector: string) => ((await page.locator(selector).allTextContents()).join(' | ') || '(none)').replace(/\s+/g, ' ')
-			throw new Error([error.message, `failure: ${await text('[role="alert"]')}`, `job: ${await text('[role="log"]')}`, `server: ${logs.slice(-1500)}`].join(' // '))
+			throw new Error([error.message, `failure: ${await text('[role="alert"]')}`, `job: ${await text('[role="log"]')}`, `server: ${logs().slice(-1500)}`].join(' // '))
 		})
 	// The rollback commits while the publication renders, in the temporary schema.
 	const db = createDatabase({ connectionString: url, searchPath: schema })
@@ -538,7 +511,7 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 		.waitFor({ timeout: 180_000 })
 		.catch(async (error) => {
 			const text = async (selector: string) => ((await page.locator(selector).allTextContents()).join(' | ') || '(none)').replace(/\s+/g, ' ')
-			throw new Error([error.message, `notice: ${await text('[role="status"]')}`, `failure: ${await text('[role="alert"]')}`, `job: ${await text('[role="log"]')}`, `server:\n${logs}`].join('\n'))
+			throw new Error([error.message, `notice: ${await text('[role="status"]')}`, `failure: ${await text('[role="alert"]')}`, `job: ${await text('[role="log"]')}`, `server:\n${logs()}`].join('\n'))
 		})
 	await page.getByText(/incluye todas las revisiones publicadas/).waitFor({ timeout: 30_000 })
 
