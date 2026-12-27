@@ -402,8 +402,9 @@ test('the reusable web quality workflow gives nothing away to whoever calls it',
 	assert.equal(scripts.length, workflow.match(/^ +(?:- )?run: /gm)!.length, 'every run step is checked')
 	for (const script of scripts) assert.doesNotMatch(script, /\$\{\{/, 'inputs reach the shell through env')
 	assert.deepEqual(
-		[...workflow.matchAll(/@lhci\/cli@([\w.^~-]+)/g)].map((match) => match[1]),
-		['0.18.0'],
+		[workflow, read('scripts/ci-local.ts'), read('docs/ci-performance.md')].map((text) => /@lhci\/cli@([\w.^~-]+)/.exec(text)?.[1]),
+		['0.18.0', '0.18.0', '0.18.0'],
+		'an exact version, the same in CI, locally and in the documentation',
 	)
 })
 

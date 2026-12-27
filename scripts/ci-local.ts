@@ -157,6 +157,14 @@ export const jobs: Job[] = [
 		],
 	},
 	{
+		// web-quality.yml installs its own Chromium and Lighthouse CI; the version must be the one of that workflow.
+		id: 'web-quality',
+		steps: [
+			{ name: 'build del sitio i18n con sus paquetes', command: bun('run', 'build', '--filter=meeko-i18n-site') },
+			{ name: 'Lighthouse del sitio i18n', command: bun('x', '@lhci/cli@0.18.0', 'autorun'), cwd: 'apps/i18n', env: () => ({ CHROME_PATH: chromiumOf('apps/i18n') }), timeout: 10 },
+		],
+	},
+	{
 		id: 'performance',
 		steps: [{ name: 'presupuestos de rendimiento', command: bun('run', '--filter', '@meekojs/meeko', 'benchmark:budget'), env: () => ({ MEEKO_BROWSER_CHANNEL: 'chromium' }), timeout: 30 }],
 	},
