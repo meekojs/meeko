@@ -3,7 +3,6 @@
 // DASHBOARD_DATABASE_SCHEMA. Activating a snapshot happens in that schema only: the real tables of
 // the development database are never read or written. Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -13,10 +12,9 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
 import { type LoadModule, moduleLoader } from '../scripts/modules.ts'
-import { adminEnv, freePort, login, testAdmin } from './fixtures/auth.ts'
+import { adminEnv, login, startDashboard, testAdmin } from './fixtures/auth.ts'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
-const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
 const url = process.env.DATABASE_URL ?? ''
 
@@ -74,30 +72,9 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 	})
 	const { first, second } = await seed(load, schema)
 
-	const httpPort = await freePort()
-	const hmrPort = await freePort()
 	const account = await testAdmin()
-	const server = spawn('bun', ['--bun', cli, 'dev', app], {
-		cwd: app,
-		env: { ...process.env, ...adminEnv(account), DASHBOARD_DATABASE_SCHEMA: schema, PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
-		windowsHide: true,
-		stdio: ['ignore', 'pipe', 'pipe'],
-	})
-	cleanups.push(() => server.kill())
-	let logs = ''
-	server.stdout.on('data', (chunk) => (logs += chunk))
-	server.stderr.on('data', (chunk) => (logs += chunk))
-	const origin = `http://127.0.0.1:${httpPort}`
-	const started = Date.now()
-	while (true) {
-		if (server.exitCode !== null || Date.now() - started > 60_000) throw new Error(logs)
-		try {
-			if ((await fetch(origin)).ok) break
-		} catch {
-			/* Server is starting. */
-		}
-		await new Promise((done) => setTimeout(done, 100))
-	}
+	const { origin, stop } = await startDashboard({ ...adminEnv(account), DASHBOARD_DATABASE_SCHEMA: schema })
+	cleanups.push(stop)
 
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
 	cleanups.push(() => browser.close())
