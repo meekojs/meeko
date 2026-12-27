@@ -128,6 +128,12 @@ export const knownSubpaths: Readonly<Record<string, KnownSubpath>> = {
 		audience: 'tool',
 		guide: 'tooling',
 	},
+	'./testing': {
+		label: 'Pruebas en el navegador',
+		description: 'Arranca la salida construida del proyecto y prueba sus flujos en un navegador con `node:test` y `playwright-core`: `startApp`, `launchBrowser` y `withPage`.',
+		audience: 'tool',
+		guide: 'tooling',
+	},
 }
 
 /** The syntax of a `.meeko` file that the compiler recognizes without an import. */

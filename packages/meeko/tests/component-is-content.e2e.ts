@@ -13,7 +13,7 @@ import type * as framework_server_tsTypes from '../src/framework-server.ts'
 import type * as node_tsTypes from '../src/node.ts'
 
 import { buildProject } from '../src/framework/project.ts'
-import { withBrowserSession } from './helpers/browser-session.ts'
+import { withBrowserSession } from '../src/testing/browser-session.ts'
 import { createTempProject, linkRepositoryPackages } from './helpers/temp-project.ts'
 
 const testTimeoutMs = 240_000

@@ -21,6 +21,7 @@ const entries: Readonly<Record<string, string>> = {
 	'./auth/client': 'src/auth-client.ts',
 	'./postgres': 'src/postgres.ts',
 	'./postgres/testing': 'src/postgres-testing.ts',
+	'./testing': 'src/testing.ts',
 	'./push': 'src/push.ts',
 	'./push/client': 'src/push-client.ts',
 	'./analytics': 'src/analytics.ts',

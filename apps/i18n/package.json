@@ -8,6 +8,7 @@
 		"dev": "bun ../../packages/docs/scripts/assets.ts && bun --bun meeko dev .",
 		"lint": "bun --bun eslint .",
 		"preview": "bun --bun meeko preview .",
+		"preview:lighthouse": "MEEKO_PORT=4175 bun run preview",
 		"start": "bun --bun meeko preview .",
 		"styles": "bun --bun meeko styles .",
 		"test:e2e": "node --test tests/*.e2e.ts"

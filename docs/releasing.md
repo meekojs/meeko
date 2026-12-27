@@ -126,6 +126,15 @@ Cuando los gates pasan, el job `request-approval` abre una incidencia asignada a
 
 `publish.yml` publica una versión con guion, como `1.0.0-rc.1`, con `npm publish --tag next`; `latest` no se mueve. Una versión sin guion se publica en `latest`. Tras una prerelease, comprueba con `npm view @meekojs/meeko dist-tags` que `latest` sigue en la última versión estable.
 
+### Línea de mantenimiento 1.x
+
+[SECURITY.md](../SECURITY.md) promete correcciones de seguridad al último minor de 1.x. Salen de la rama `release/1.x`, que nació de `v1.18.0` y conserva sus herramientas: pnpm y los cuatro paquetes de entonces. No se integra en `main`.
+
+1. Abre la PR contra `release/1.x` con la corrección, su prueba, la versión de `packages/meeko/package.json` y el CHANGELOG. Sólo se publica `@meekojs/meeko`: `ui`, `i18n` e `icon` 1.18.0 admiten cualquier 1.x del núcleo.
+2. Con la PR en verde, ensaya con `gh workflow run publish.yml --ref <rama>` y fusiónala.
+3. Etiqueta el commit de la fusión (`v1.18.N`) y aprueba el environment `npm`. El `publish.yml` de esa rama exige que la etiqueta esté en `release/1.x`, publica con el dist-tag `release-1.x` y crea la release de GitHub sin marcarla como la más reciente.
+4. Comprueba con `npm view @meekojs/meeko dist-tags` que `latest` sigue en la 2.x y copia la sección del CHANGELOG a `main`.
+
 ### Release de GitHub
 
 Cuando npm termina, el job `github-release` de `publish.yml` crea la release de la etiqueta con una nota que enlaza el paquete publicado y su CHANGELOG; no lleva adjuntos. Si la versión es prerelease, la release se crea como prerelease; si no, se marca como la más reciente. Si la release ya existía, por ejemplo creada a mano o por un intento anterior, no se toca. Es el único job con `contents: write`; `id-token: write` queda limitado al job que ejecuta `npm publish`.

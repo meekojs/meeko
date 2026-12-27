@@ -3,13 +3,10 @@
 // hydration, client navigation, the language switch and the document that loses a catalog.
 import type { Page, Route } from 'playwright-core'
 
+import { launchBrowser, startApp, withPage } from '@meekojs/meeko/testing'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
-import { createServer } from 'node:net'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
 
 declare global {
 	var sameDocument: boolean | undefined
@@ -44,32 +41,11 @@ async function holdCatalogs(page: Page, expected: string[]) {
 
 const hydrated = (page: Page) => page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0, undefined, { timeout: 15_000 })
 
-test('catalogs arrive together, in SSR, hydration, client navigation and the language switch', { timeout: 120_000 }, async (context) => {
-	const socket = createServer().listen(0, '127.0.0.1')
-	await once(socket, 'listening')
-	const address = socket.address()
-	assert.ok(address && typeof address === 'object', 'a TCP address')
-	const port = address.port
-	await new Promise((done) => socket.close(done))
+test('catalogs arrive together, in SSR, hydration, client navigation and the language switch', { timeout: 120_000 }, async () => {
 	const root = fileURLToPath(new URL('../', import.meta.url))
-	const server = spawn('bun', ['.meeko/output/bun/index.js'], { cwd: root, env: { ...process.env, PORT: String(port), MEEKO_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
-	context.after(() => server.kill())
-	let logs = ''
-	server.stdout.on('data', (chunk) => (logs += chunk))
-	server.stderr.on('data', (chunk) => (logs += chunk))
-	const origin = `http://127.0.0.1:${port}`
-	const started = Date.now()
-	for (;;) {
-		if (server.exitCode !== null || Date.now() - started > 30_000) throw new Error(logs)
-		try {
-			if ((await fetch(origin)).ok) break
-		} catch {
-			/* The server is starting. */
-		}
-		await new Promise((done) => setTimeout(done, 50))
-	}
-	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
-	context.after(() => browser.close())
+	await using app = await startApp({ root })
+	const { origin } = app
+	await using browser = await launchBrowser()
 	const text = '[data-output="namespace"]'
 
 	// SSR: the namespaces of the route are in the document, also those of /namespaces only.
@@ -77,72 +53,82 @@ test('catalogs arrive together, in SSR, hydration, client navigation and the lan
 	assert.match(ssr, /Tu pedido tiene 3 productos\./)
 	assert.match((await (await fetch(`${origin}/en/namespaces`)).text()).replace(/<!--[^]*?-->/g, ''), /<html[^>]* lang="en"/)
 
-	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: 'es-ES' })
-	const problems: string[] = []
-	page.on('pageerror', (error) => problems.push(error.message))
-	page.on('console', (message) => {
-		if (message.type() === 'error' || message.text().includes('[meeko:i18n]')) problems.push(message.text())
-	})
+	const context = { viewport: { width: 1440, height: 1000 }, locale: 'es-ES' }
+	await withPage(
+		app,
+		browser,
+		async ({ goto, page }) => {
+			const problems: string[] = []
+			page.on('console', (message) => {
+				if (message.text().includes('[meeko:i18n]')) problems.push(message.text())
+			})
 
-	// Hydration of a route with its own namespace: all four at once, one request each.
-	const direct = await holdCatalogs(page, ['es/common', 'es/site', 'es/shell', 'es/checkout'])
-	await page.goto(`${origin}/namespaces`)
-	await hydrated(page)
-	assert.deepEqual([...direct.requested].sort(), ['es/checkout', 'es/common', 'es/shell', 'es/site'])
-	assert.equal(await page.locator(text).innerText(), 'Tu pedido tiene 3 productos.')
-	await direct.stop()
+			// Hydration of a route with its own namespace: all four at once, one request each.
+			const direct = await holdCatalogs(page, ['es/common', 'es/site', 'es/shell', 'es/checkout'])
+			await goto('/namespaces')
+			assert.deepEqual([...direct.requested].sort(), ['es/checkout', 'es/common', 'es/shell', 'es/site'])
+			assert.equal(await page.locator(text).innerText(), 'Tu pedido tiene 3 productos.')
+			await direct.stop()
 
-	// Client navigation: only what the new route lacks, in the same document.
-	const home = await holdCatalogs(page, ['es/common', 'es/site', 'es/shell'])
-	await page.goto(`${origin}/installation`)
-	await hydrated(page)
-	assert.deepEqual([...home.requested].sort(), ['es/common', 'es/shell', 'es/site'], 'a route without namespaces does not request checkout')
-	await home.stop()
-	await page.evaluate(() => {
-		globalThis.sameDocument = true
-	})
-	const navigation = await holdCatalogs(page, ['es/checkout'])
-	await page.getByRole('navigation', { name: 'Documentación de i18n', exact: true }).getByRole('link', { name: 'Namespaces', exact: true }).click()
-	await page.waitForURL(`${origin}/namespaces`)
-	await page.locator(text).waitFor()
-	assert.equal(await page.locator(text).innerText(), 'Tu pedido tiene 3 productos.')
-	assert.equal(await page.evaluate(() => globalThis.sameDocument), true)
-	assert.deepEqual(navigation.requested, ['es/checkout'])
-	await navigation.stop()
+			// Client navigation: only what the new route lacks, in the same document.
+			const home = await holdCatalogs(page, ['es/common', 'es/site', 'es/shell'])
+			await goto('/installation')
+			assert.deepEqual([...home.requested].sort(), ['es/common', 'es/shell', 'es/site'], 'a route without namespaces does not request checkout')
+			await home.stop()
+			await page.evaluate(() => {
+				globalThis.sameDocument = true
+			})
+			const navigation = await holdCatalogs(page, ['es/checkout'])
+			await page.getByRole('navigation', { name: 'Documentación de i18n', exact: true }).getByRole('link', { name: 'Namespaces', exact: true }).click()
+			await page.waitForURL(`${origin}/namespaces`)
+			await page.locator(text).waitFor()
+			assert.equal(await page.locator(text).innerText(), 'Tu pedido tiene 3 productos.')
+			assert.equal(await page.evaluate(() => globalThis.sameDocument), true)
+			assert.deepEqual(navigation.requested, ['es/checkout'])
+			await navigation.stop()
 
-	// The language switch loads the other document, with the catalogs of its language at once.
-	const english = await holdCatalogs(page, ['en/common', 'en/site', 'en/shell', 'en/checkout'])
-	await page.getByRole('navigation', { name: 'Idioma', exact: true }).getByRole('link', { name: 'English', exact: true }).click()
-	await page.waitForURL(`${origin}/en/namespaces`)
-	await hydrated(page)
-	assert.equal(await page.locator('html').getAttribute('lang'), 'en')
-	assert.equal(await page.evaluate(() => globalThis.sameDocument), undefined)
-	assert.ok(
-		['en/common', 'en/site', 'en/shell', 'en/checkout'].every((name) => english.requested.includes(name)),
-		english.requested.join(),
+			// The language switch loads the other document, with the catalogs of its language at once.
+			const english = await holdCatalogs(page, ['en/common', 'en/site', 'en/shell', 'en/checkout'])
+			await page.getByRole('navigation', { name: 'Idioma', exact: true }).getByRole('link', { name: 'English', exact: true }).click()
+			await page.waitForURL(`${origin}/en/namespaces`)
+			await hydrated(page)
+			assert.equal(await page.locator('html').getAttribute('lang'), 'en')
+			assert.equal(await page.evaluate(() => globalThis.sameDocument), undefined)
+			assert.ok(
+				['en/common', 'en/site', 'en/shell', 'en/checkout'].every((name) => english.requested.includes(name)),
+				english.requested.join(),
+			)
+			assert.equal(
+				english.requested.some((name) => name.startsWith('es/')),
+				false,
+				english.requested.join(),
+			)
+			assert.match(await page.locator(text).innerText(), /Your order has 3 products/)
+			await english.stop()
+			assert.deepEqual(problems, [])
+		},
+		{ label: 'i18n-catalogs', timeout: 120_000, context },
 	)
-	assert.equal(
-		english.requested.some((name) => name.startsWith('es/')),
-		false,
-		english.requested.join(),
-	)
-	assert.match(await page.locator(text).innerText(), /Your order has 3 products/)
-	await english.stop()
-	assert.deepEqual(problems, [])
 
 	// A document that loses a catalog does not hydrate and keeps its server HTML, as before: the error is the catalog's.
-	const failed = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: 'es-ES' })
 	const errors: string[] = []
-	failed.on('pageerror', (error) => errors.push(error.message))
-	await failed.route(
-		(url) => catalogOf(url.href) === 'es/shell',
-		(route) => route.abort(),
+	await withPage(
+		app,
+		browser,
+		async ({ goto, page: failed }) => {
+			failed.on('pageerror', (error) => errors.push(error.message))
+			await failed.route(
+				(url) => catalogOf(url.href) === 'es/shell',
+				(route) => route.abort(),
+			)
+			await goto('/namespaces', { hydration: false })
+			await failed.waitForFunction(() => performance.getEntriesByType('resource').some((entry) => entry instanceof PerformanceResourceTiming && entry.name.includes('_meeko-i18n_catalog_es_checkout') && entry.responseEnd > 0))
+			await failed.waitForTimeout(500)
+			assert.equal(await failed.locator(text).innerText(), 'Tu pedido tiene 3 productos.')
+			assert.equal(await failed.evaluate(() => performance.getEntriesByName('meeko-hydration').length), 0)
+			assert.equal(errors.length, 1, errors.join('\n'))
+			assert.match(errors[0] ?? '', /catalog_es_shell/)
+		},
+		{ label: 'i18n-catalogs-lost', context, allowErrors: [/catalog_es_shell/] },
 	)
-	await failed.goto(`${origin}/namespaces`, { waitUntil: 'load' })
-	await failed.waitForFunction(() => performance.getEntriesByType('resource').some((entry) => entry instanceof PerformanceResourceTiming && entry.name.includes('_meeko-i18n_catalog_es_checkout') && entry.responseEnd > 0))
-	await failed.waitForTimeout(500)
-	assert.equal(await failed.locator(text).innerText(), 'Tu pedido tiene 3 productos.')
-	assert.equal(await failed.evaluate(() => performance.getEntriesByName('meeko-hydration').length), 0)
-	assert.equal(errors.length, 1, errors.join('\n'))
-	assert.match(errors[0] ?? '', /catalog_es_shell/)
 })

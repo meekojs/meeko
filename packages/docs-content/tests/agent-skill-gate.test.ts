@@ -1,12 +1,13 @@
 // The publication gate for the files of the agent skill: an edit is never published unattended, so a
-// clean one is kept as a draft for a person's review, and one that drops the version line, a
+// clean one is kept as a draft for a person's review unless a person asked to publish it and it only
+// adds a little text, and one that drops the version line, a
 // diagnostic code or the frontmatter, or adds a hidden comment, is kept as a draft with its reasons; a
 // new or a generated file is refused. The rules read a small core package on
 // disk, so no test depends on the version or the codes of the real one. Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test'
 
-import type { Proposal } from '../src/agent/gate'
+import type { ApplyOptions, Proposal } from '../src/agent/gate'
 import type { TestDatabase } from './support/database'
 import type { SkillRepository } from './support/skill'
 
@@ -46,8 +47,12 @@ describe('the gate of the documentation agent for the skill', { skip: skipWithou
 
 	/** Checks and applies the proposals, as the run loop does, against the fixture core package. */
 	async function run(...proposals: Proposal[]) {
+		return runWith({}, ...proposals)
+	}
+	/** The same with other options, such as the ones of the MCP server. */
+	async function runWith(options: Pick<ApplyOptions, 'publishSkillAdditions'>, ...proposals: Proposal[]) {
 		const checks = await checkProposals(database.db, proposals, { root: repository.root })
-		return { checks, outcomes: await applyProposals(database.db, proposals, checks, { author }) }
+		return { checks, outcomes: await applyProposals(database.db, proposals, checks, { author, ...options }) }
 	}
 	const propose = (relative: string, markdown: string): Proposal => ({ file: skillSourceFile(relative), markdown, note: 'Brings the skill up to date' })
 	const sourceOf = async (relative: string) => (await getSource(database.db, { site: 'site', locale: 'en', path: `/skill/${relative.replace(/\.md$/, '')}` }))!
@@ -69,6 +74,13 @@ describe('the gate of the documentation agent for the skill', { skip: skipWithou
 			[...(await renderDocuments(database.db)).documents.keys()].some((file) => file.startsWith('plugins/')),
 			false,
 		)
+	})
+
+	test('an edit that changes a line waits for a person, also when one asked to publish it', async () => {
+		const { outcomes } = await runWith({ publishSkillAdditions: true }, propose('references/forms.md', forms.replace('Use `useForm`.', 'Never use `useForm`.')))
+
+		assert.deepEqual([outcomes[0]!.action, outcomes[0]!.problems], ['draft', [`${skillReviewReason}: it changes, moves or removes text`]])
+		assert.equal((await skillDocuments(database.db)).get(skillSourceFile('references/forms.md')), forms)
 	})
 
 	for (const { name, relative, markdown, problem } of [
@@ -100,7 +112,7 @@ describe('the gate of the documentation agent for the skill', { skip: skipWithou
 		assert.deepEqual(
 			outcomes.map((outcome) => [outcome.action, outcome.problems]),
 			[
-				['draft', [skillReviewReason]],
+				['draft', [`${skillReviewReason}: it changes, moves or removes text`]],
 				['draft', [skillReviewReason]],
 			],
 		)

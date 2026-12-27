@@ -208,9 +208,11 @@
         "wrangler": "catalog:",
       },
       "peerDependencies": {
+        "playwright-core": "^1.65.1",
         "vite": "^8.3.5",
       },
       "optionalPeers": [
+        "playwright-core",
         "vite",
       ],
     },

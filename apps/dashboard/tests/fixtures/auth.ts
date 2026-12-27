@@ -84,8 +84,14 @@ export async function startDashboard(env: Record<string, string | undefined>): P
 	return { origin, logs: () => logs, stop }
 }
 
+/** Waits until the document that `page` shows is hydrated: before that, its buttons do nothing. */
+export async function hydrated(page: Page): Promise<void> {
+	await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0, undefined, { timeout: 60_000 })
+}
+
 /** Opens the menu of the account, at the foot of the sidebar, and chooses the logout. */
 export async function logout(page: Page, { account = 'Tu cuenta', item = 'Cerrar sesión' } = {}) {
+	await hydrated(page)
 	await page.getByRole('button', { name: account }).click()
 	await page.getByRole('menuitem', { name: item }).click()
 }
@@ -108,7 +114,7 @@ export async function sessionHeaders(page: Page, origin: string) {
  */
 export async function login(page: Page, origin: string, admin: TestAdmin, next = '/') {
 	await page.goto(`${origin}/login${next === '/' ? '' : `?next=${encodeURIComponent(next)}`}`, { waitUntil: 'networkidle' })
-	await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0, undefined, { timeout: 60_000 })
+	await hydrated(page)
 	await page.getByLabel('Usuario').fill(admin.username)
 	await page.getByLabel('Contraseña').fill(admin.password)
 	await Promise.all([page.waitForURL((url) => url.pathname === new URL(next, origin).pathname, { timeout: 60_000 }), page.getByRole('button', { name: 'Entrar' }).click()])

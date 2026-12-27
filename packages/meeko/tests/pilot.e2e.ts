@@ -7,11 +7,11 @@ import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 import { chromium, firefox, webkit } from 'playwright-core'
 
-import type { BrowserSession } from './helpers/browser-session.ts'
+import type { BrowserSession } from '../src/testing/browser-session.ts'
 
 import { buildPilot } from '../examples/pilot/build.ts'
 import { createPilotServer } from '../examples/pilot/server.ts'
-import { withBrowserSession } from './helpers/browser-session.ts'
+import { withBrowserSession } from '../src/testing/browser-session.ts'
 
 const browsers = { chromium, firefox, webkit } as const
 type PilotBrowser = keyof typeof browsers

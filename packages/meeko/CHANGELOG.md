@@ -1,5 +1,11 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`@meekojs/meeko/testing` prueba los flujos de un proyecto en un navegador.** `startApp` arranca la salida de `meeko build` con su adaptador en un puerto libre, `launchBrowser` abre el navegador y `withPage` da una página cuyo `goto` espera la hidratación. La prueba falla si la página lanza un error o escribe en `console.error`, salvo lo que admita `allowErrors`; con `MEEKO_E2E_ARTIFACTS` guarda una captura y la traza. Se usa con `node:test` y necesita `playwright-core`, que se instala aparte ([#947](https://github.com/meekojs/meeko/issues/947)).
+- **`@meekojs/meeko/lighthouse.json`: umbrales comunes para Lighthouse CI.** El `lighthouserc.json` del proyecto lo extiende y pone sólo sus páginas. Bloquean el CLS, la accesibilidad, las buenas prácticas y el SEO; el LCP, el TBT y el rendimiento sólo avisan. El workflow `web-quality.yml` de este repositorio, que se puede llamar desde cualquier otro, ejecuta Lighthouse y las pruebas de navegador en cada PR ([#947](https://github.com/meekojs/meeko/issues/947)).
+- **El servidor de lenguaje usa mucha menos memoria con varias aplicaciones.** Cada una analizaba de nuevo las bibliotecas de TypeScript y las dependencias; ahora se comparten. Renombrar o buscar referencias desde un layer que usan 6 aplicaciones de 150 páginas baja de 918 a 544 MB, y con 12, de 1,3 GB a 200 MB: con más de 8, cada programa se cierra antes de abrir el siguiente ([#915](https://github.com/meekojs/meeko/issues/915)).
+
 ## 2.11.1 — 2026-12-27
 
 Correcciones de seguridad de la caché de páginas.
@@ -275,6 +281,16 @@ Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los 
 - **Una sesión sin token CSRF rechaza toda mutación.** Antes aceptaba una cabecera vacía.
 - **Los archivos públicos de un módulo llevan su `Cache-Control` también en producción.**
 - **El editor ya no despieza un campo `File` en sus propiedades** al generar los campos de un formulario en un proyecto con los tipos de Node.
+
+## 1.18.1 — 2026-12-27
+
+Correcciones de seguridad para la serie 1.x. Sólo cambia `@meekojs/meeko`; `@meekojs/ui`, `@meekojs/i18n` y `@meekojs/icon` siguen en la `1.18.0`.
+
+- **El servidor de Node envía cada respuesta al ritmo al que la lee el cliente.** El siguiente trozo de un archivo o de un stream espera a que salga el anterior. Desde `1.18.1`.
+
+- **Una conexión WebSocket tiene un límite de mensajes a la espera de su handler.** Es de 16 veces `maxMessageBytes`, y al menos 1 MiB; si lo pasa, se cierra con `1013`, se informa con `SOCKET_BACKLOG_EXCEEDED` y el cliente vuelve a conectar. Quien envía más deprisa de lo que atiende el handler debe esperar su respuesta. Desde `1.18.1`.
+
+- **Con autenticación propia (`isAuthenticated` o `sessions: false`), una página con `cache` que llama a una ruta con `auth: "required"` o `authorize` sale con `no-store`.** Tampoco se guarda un stream con valores de `defer()`. Si la servía desde una CDN, púrguela al actualizar. Desde `1.18.1`.
 
 ## 1.18.0 — 2026-12-12
 

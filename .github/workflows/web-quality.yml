@@ -1,0 +1,222 @@
+name: Calidad web
+
+# Flujos E2E y Lighthouse CI de un proyecto Meeko, sea de este repositorio o de cualquier otro, con pnpm,
+# npm o Bun. No depende de acciones ni scripts de este repositorio: todo lo que ejecuta está aquí.
+#
+#   jobs:
+#     web-quality:
+#       uses: meekojs/meeko/.github/workflows/web-quality.yml@main   # mejor, el SHA de un commit
+#       with:
+#         e2e-command: npm run test:e2e
+#
+# El proyecto aporta `playwright-core` en sus dependencias y, para Lighthouse, un `lighthouserc.json` que
+# extienda `node_modules/@meekojs/meeko/lighthouse.json` (docs/ci-performance.md).
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Carpeta de la aplicación. El lockfile puede estar en ella o por encima (monorepo).
+        type: string
+        default: '.'
+      build-command:
+        description: Orden de build, en la carpeta de la aplicación. Vacía, `<gestor> run build`.
+        type: string
+        default: ''
+      e2e-command:
+        description: Orden de las pruebas E2E, en la carpeta de la aplicación. Vacía, se omiten.
+        type: string
+        default: ''
+      lighthouse:
+        description: Medir con Lighthouse CI las páginas de `lighthouserc.json`.
+        type: boolean
+        default: true
+      node-version:
+        description: Versión de Node.js.
+        type: string
+        default: '24'
+
+permissions:
+  contents: read
+
+env:
+  NODE_OPTIONS: --max-old-space-size=8192
+
+jobs:
+  quality:
+    name: E2E y Lighthouse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+          package-manager-cache: false
+      # El lockfile más cercano, subiendo desde la carpeta de la aplicación, decide el gestor.
+      - name: Detect the package manager
+        id: project
+        env:
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        run: |
+          set -euo pipefail
+          root="$(cd "$GITHUB_WORKSPACE" && pwd -P)"
+          current="$(cd "$WORKING_DIRECTORY" && pwd -P)"
+          relative="${current#"$root"}"
+          slug="$(printf '%s' "${relative#/}" | tr -c 'A-Za-z0-9._-' '-')"
+          manager=''
+          while [[ "$current/" == "$root/"* ]]; do
+            if [[ -f "$current/bun.lock" || -f "$current/bun.lockb" ]]; then manager=bun
+            elif [[ -f "$current/pnpm-lock.yaml" ]]; then manager=pnpm
+            elif [[ -f "$current/package-lock.json" || -f "$current/npm-shrinkwrap.json" ]]; then manager=npm
+            fi
+            if [[ -n "$manager" || "$current" == "$root" ]]; then break; fi
+            current="$(dirname "$current")"
+          done
+          if [[ -z "$manager" ]]; then
+            echo '::error::No bun.lock, pnpm-lock.yaml or package-lock.json in the working directory or above it.'
+            exit 1
+          fi
+          relative="${current#"$root"}"
+          relative="${relative#/}"
+          {
+            echo "manager=$manager"
+            echo "lock-directory=${relative:-.}"
+            echo "slug=${slug:-root}"
+          } >> "$GITHUB_OUTPUT"
+      # La versión de Bun sale de `packageManager` o `engines.bun`.
+      - if: steps.project.outputs.manager == 'bun'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: ${{ steps.project.outputs.lock-directory }}/package.json
+      - name: Install dependencies with the frozen lockfile
+        env:
+          MANAGER: ${{ steps.project.outputs.manager }}
+          LOCK_DIRECTORY: ${{ steps.project.outputs.lock-directory }}
+        run: |
+          set -euo pipefail
+          cd "$LOCK_DIRECTORY"
+          case "$MANAGER" in
+            bun) bun install --frozen-lockfile ;;
+            npm) npm ci ;;
+            pnpm)
+              version="$(node -p "/^pnpm@([\w.-]+)/.exec(require('./package.json').packageManager ?? '')?.[1] ?? 'latest'")"
+              # Fuera del proyecto: npm rechaza trabajar donde `devEngines` pide otro gestor.
+              (cd "$RUNNER_TEMP" && npm install --global "pnpm@$version")
+              pnpm install --frozen-lockfile
+              ;;
+          esac
+      # El mismo Chromium para los E2E (`MEEKO_CHROME_PATH`) y para Lighthouse (`CHROME_PATH`). Sin `--with-deps`: la
+      # imagen del runner ya trae sus bibliotecas, y apt sólo añadía fuentes y a veces tardaba más de 8 minutos.
+      - name: Install the Chromium of the project
+        timeout-minutes: 5
+        working-directory: ${{ inputs.working-directory }}
+        run: |
+          set -euo pipefail
+          playwright="$(node <<'NODE'
+          const { createRequire } = require('node:module')
+          const { dirname, join } = require('node:path')
+          // Directa o como dependencia de Playwright, que con pnpm no se ve desde el proyecto.
+          for (const chain of [['playwright-core'], ['playwright', 'playwright-core'], ['@playwright/test', 'playwright', 'playwright-core']]) {
+          	try {
+          		let directory = process.cwd()
+          		for (const name of chain) directory = dirname(createRequire(join(directory, 'package.json')).resolve(`${name}/package.json`))
+          		console.log(directory)
+          		process.exit(0)
+          	} catch {}
+          }
+          console.error('::error::Add playwright-core to the devDependencies of the project.')
+          process.exit(1)
+          NODE
+          )"
+          node "$playwright/cli.js" install chromium
+          chrome="$(PLAYWRIGHT="$playwright" node -p 'require(process.env.PLAYWRIGHT).chromium.executablePath()')"
+          # Ubuntu 24.04 impide el sandbox de un Chromium descargado, y Lighthouse no lo desactiva.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          {
+            echo "CHROME_PATH=$chrome"
+            echo "MEEKO_CHROME_PATH=$chrome"
+            echo "MEEKO_E2E_ARTIFACTS=$RUNNER_TEMP/web-quality/e2e"
+          } >> "$GITHUB_ENV"
+      - name: Build
+        id: build
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          MANAGER: ${{ steps.project.outputs.manager }}
+          BUILD_COMMAND: ${{ inputs.build-command }}
+        run: bash -euo pipefail -c "${BUILD_COMMAND:-$MANAGER run build}"
+      - name: E2E tests
+        if: inputs.e2e-command != ''
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          E2E_COMMAND: ${{ inputs.e2e-command }}
+        run: bash -euo pipefail -c "$E2E_COMMAND"
+      # Corre aunque fallen los E2E: los dos informan y el job falla si falla cualquiera. Las tres órdenes van por
+      # separado porque `lhci autorun` sólo mira el archivo del proyecto, no el que extiende, para decidir qué hace.
+      - name: Lighthouse CI
+        if: ${{ !cancelled() && inputs.lighthouse && steps.build.outcome == 'success' }}
+        working-directory: ${{ inputs.working-directory }}
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP" && npm install --prefix "$RUNNER_TEMP/lhci" --no-audit --no-fund @lhci/cli@0.18.0)
+          lhci="$RUNNER_TEMP/lhci/node_modules/.bin/lhci"
+          "$lhci" collect
+          status=0
+          "$lhci" assert || status=$?
+          # Siempre a disco, diga lo que diga el proyecto: nada de informes en almacenamiento público.
+          "$lhci" upload --target=filesystem --outputDir="$RUNNER_TEMP/web-quality/lighthouse"
+          exit "$status"
+      - name: Lighthouse summary
+        if: ${{ !cancelled() && inputs.lighthouse }}
+        working-directory: ${{ inputs.working-directory }}
+        run: |
+          node <<'NODE'
+          const { appendFileSync, existsSync, readFileSync } = require('node:fs')
+          const { join } = require('node:path')
+          const read = (path) => JSON.parse(readFileSync(path, 'utf8'))
+          const manifest = join(process.env.RUNNER_TEMP, 'web-quality/lighthouse/manifest.json')
+          if (!existsSync(manifest)) process.exit(0)
+          const pages = Map.groupBy(read(manifest), (run) => run.url)
+          const median = (values) => {
+          	const sorted = values.toSorted((a, b) => a - b)
+          	return (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.ceil((sorted.length - 1) / 2)]) / 2
+          }
+          const score = (name) => (runs) => Math.round(median(runs.map((run) => run.categories[name].score)) * 100)
+          const metric = (name) => (runs) => median(runs.map((run) => run.audits[name].numericValue))
+          const columns = {
+          	Rendimiento: score('performance'),
+          	Accesibilidad: score('accessibility'),
+          	'Buenas prácticas': score('best-practices'),
+          	SEO: score('seo'),
+          	'LCP (ms)': (runs) => Math.round(metric('largest-contentful-paint')(runs)),
+          	'TBT (ms)': (runs) => Math.round(metric('total-blocking-time')(runs)),
+          	CLS: (runs) => metric('cumulative-layout-shift')(runs).toFixed(3),
+          }
+          const row = (cells) => `| ${cells.join(' | ')} |`
+          const lines = ['### Lighthouse (mediana)', '', row(['Página', ...Object.keys(columns)]), row(['---', ...Object.keys(columns).map(() => '---:')])]
+          for (const [url, entries] of pages) {
+          	const runs = entries.map((entry) => read(entry.jsonPath))
+          	lines.push(row([new URL(url).pathname, ...Object.values(columns).map((column) => column(runs))]))
+          }
+          const results = '.lighthouseci/assertion-results.json'
+          const failed = existsSync(results) ? read(results).filter((result) => !result.passed) : []
+          if (failed.length) lines.push('', '### Umbrales incumplidos', '')
+          for (const { level, url, auditId, auditProperty, actual, expected, operator } of failed) {
+          	lines.push(`- ${level === 'error' ? 'Bloquea' : 'Aviso'}: ${new URL(url).pathname}, ${[auditId, auditProperty].filter(Boolean).join(':')} = ${actual} (pide ${operator} ${expected})`)
+          }
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n`)
+          NODE
+      - name: Reports and failure artifacts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-quality-${{ steps.project.outputs.slug }}
+          path: ${{ runner.temp }}/web-quality
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true

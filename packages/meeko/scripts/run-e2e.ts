@@ -18,6 +18,7 @@ const suites = [
 	'component-is-content',
 	'style-binding',
 	'pwa',
+	'testing',
 ]
 
 const requested = process.argv.slice(2)
