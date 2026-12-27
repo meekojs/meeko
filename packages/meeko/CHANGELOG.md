@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`meeko build` da lo mismo aunque el proyecto guarde una copia de un build anterior.** Buscaba nombres de componentes en todas las carpetas del proyecto, así que una copia de la salida en `dist/` o `artifacts/` volvía a llevar al navegador los componentes de paquetes que nadie usa. Ahora los busca en `app/`, `shared/` y `server/` de la aplicación y de sus layers, en los archivos sueltos de su raíz y en los módulos que importa el navegador, estén donde estén. Si abre con `useModal().open(nombre)` componentes de un paquete cuyo nombre sólo está en otra carpeta que lee el servidor, como `data/`, escríbalo en una de esas ([#1039](https://github.com/meekojs/meeko/issues/1039)).
+
 ## 2.12.1 — 2026-12-27
 
 - **Una página servida desde `cache.memory` conserva las cabeceras que escribió su `load`.** Sólo las llevaba la primera respuesta: `content-language`, `link` o un `vary` propio faltaban en las demás. Las del middleware siguen siendo las de cada petición ([#997](https://github.com/meekojs/meeko/issues/997)).

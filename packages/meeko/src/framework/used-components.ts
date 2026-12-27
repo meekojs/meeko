@@ -17,6 +17,9 @@ const composedName = /`([A-Z]\w*)\$\{|(['"])([A-Z]\w*)\2\s*\+/g
 /** `resolveComponent(name)` or `names.map(resolveComponent)`: the name is a value, which may come from the data of the app. */
 const unknownName = /\bresolveComponent\s*(?:(?:<[^()]*>)?\(\s*(?:[^\s'"`)]|`\$\{)|[);\]])|=\s*resolveComponent\b(?!\s*[(<])/
 
+/** The folders of an application or of a layer where Meeko looks for code. */
+const codeFolders: ReadonlySet<string> = new Set(['app', 'shared', 'server'])
+
 /** The files of a project that can name a component. */
 const nameable = /\.(?:meeko|[cm]?[jt]sx?|json|md)$/
 
@@ -58,14 +61,23 @@ function packageRoot(directory: string): string {
 }
 
 /** The files of a folder that can name a component, without dependencies nor generated folders (`.meeko`). */
-function* sourceFiles(directory: string): Generator<string> {
+function* nameableFiles(directory: string, enters: (folder: string) => boolean = () => true): Generator<string> {
 	for (const entry of readdirSync(directory, { withFileTypes: true })) {
 		if (entry.name.startsWith('.') || entry.name === 'node_modules') continue
 		const path = join(directory, entry.name)
-		if (entry.isDirectory()) yield* sourceFiles(path)
-		else if (nameable.test(entry.name)) yield path
+		if (entry.isDirectory()) {
+			if (enters(entry.name)) yield* nameableFiles(path)
+		} else if (nameable.test(entry.name)) yield path
 	}
 }
+
+/**
+ * The files of an application or of a layer that can name a component: those beside its configuration
+ * and those of its code folders. Any other folder may keep a copy of an earlier build, which names
+ * every component that build had; the modules that the client imports from there are read as the build
+ * reaches them.
+ */
+const sourceFiles = (root: string): Generator<string> => nameableFiles(root, (folder) => codeFolders.has(folder))
 
 /** What {@link usedComponents} needs to know about the application. */
 export interface UsedComponentsOptions {
@@ -84,8 +96,8 @@ export interface UsedComponentsOptions {
  * registry imports every component, and the client build would write a chunk for each one.
  *
  * The components of the application and of its layers always stay: their names may only be in its
- * data. One of a package stays if its name, or the beginning of a name composed when it runs, is in a
- * file of the project or in a module that the build reaches. If the project calls
+ * data. One of a package stays if its name, or the beginning of a name composed when it runs, is in the
+ * code of the project ({@link sourceFiles}) or in a module that the build reaches. If the project calls
  * `resolveComponent(name)` with a value, any component may be the one, and all of them stay.
  *
  * `@meekojs/ui` reads this registry to leave out the styles of the components that nothing uses, with
@@ -115,6 +127,10 @@ export function usedComponents({ entry, registry, sourceRoots, moduleDirectories
 				const projectFiles = new Map(sourceRoots.flatMap((root) => Array.from(sourceFiles(root), (file) => [realFile(file), readText(file) ?? ''] as const)))
 				if ([...projectFiles.values()].some((text) => unknownName.test(text))) return
 
+				const projectRoots = sourceRoots.map((root) => `${realFile(root)}/`)
+				/** Whether a file is code of the project, in any folder, and not of a package, which may be in its repository. */
+				const ofProject = (file: string): boolean => !packages.some(({ root }) => file.startsWith(root)) && projectRoots.some((root) => file.startsWith(root) && !file.slice(root.length).split('/').includes('node_modules'))
+				let anyComponent = false
 				const visited = new Set<string>([id])
 				const visitSpecifier = async (specifier: string): Promise<void> => {
 					const resolved = await this.resolve(specifier, id)
@@ -143,10 +159,12 @@ export function usedComponents({ entry, registry, sourceRoots, moduleDirectories
 					if (!info) return
 					const file = realFile(withoutQuery(moduleId))
 					// The source, not the compiled code: the compiler leaves out of the client what only the server renders.
-					await Promise.all([projectFiles.has(file) ? undefined : visitNamed(readText(file) ?? info.code ?? '', file), ...[...info.importedIds, ...info.dynamicallyImportedIds].map(visit)])
+					const text = projectFiles.has(file) ? undefined : (readText(file) ?? info.code ?? '')
+					if (text !== undefined && unknownName.test(text) && ofProject(file)) anyComponent = true
+					await Promise.all([text === undefined ? undefined : visitNamed(text, file), ...[...info.importedIds, ...info.dynamicallyImportedIds].map(visit)])
 				}
 				await Promise.all([visitSpecifier(entry), ...kept.map(visitSpecifier), ...[...projectFiles.values()].map((text) => visitNamed(text))])
-				if (unused.size) return { code: withoutComponents(source, unused), map: null }
+				if (unused.size && !anyComponent) return { code: withoutComponents(source, unused), map: null }
 			},
 		},
 	}
