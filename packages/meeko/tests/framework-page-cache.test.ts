@@ -198,11 +198,19 @@ test('a session request or a response that sets a cookie is never cached', async
 	}
 })
 
-test('a page whose data comes from a guarded route is never cached for the next visitor when the application authenticates by itself', async () => {
-	const readUser = createApiClient<{ me: { get: ApiOperation<undefined, undefined, undefined, { user: string }> } }>({ api: [{ clientKey: 'me', pathname: '/api/me', method: 'GET' }] }, createServerClientOptions()).me.get
-	const userOf = (context: RequestContext): string | undefined => context.cookies.get('token')
-	const guards: Record<string, object> = { 'auth: "required"': { auth: 'required' }, authorize: { authorize: (context: RequestContext) => userOf(context) !== undefined } }
-	for (const [name, guard] of Object.entries(guards)) {
+const readsToken = (context: RequestContext): string | undefined => context.cookies.get('token')
+const ownAuthentication = defineServerRuntime(() => ({ sessions: false, isAuthenticated: (context) => readsToken(context) !== undefined, onError: () => {} }))
+const meekoSessions = defineServerRuntime(() => ({ sessions: new SessionManager({ store: new MemorySessionStore(), secure: false }), onError: () => {} }))
+const authorizeByToken = { authorize: (context: RequestContext) => readsToken(context) !== undefined }
+
+for (const [name, runtime, guard] of [
+	['auth: "required" and its own authentication', ownAuthentication, { auth: 'required' }],
+	['auth: "optional" and its own authentication', ownAuthentication, { auth: 'optional' }],
+	['authorize and its own authentication', ownAuthentication, authorizeByToken],
+	['an authorize that reads its own cookie and the Meeko sessions', meekoSessions, authorizeByToken],
+] as const) {
+	test(`a page whose data comes from a route with ${name} is never cached for the next visitor`, async () => {
+		const readUser = createApiClient<{ me: { get: ApiOperation<undefined, undefined, undefined, { user: string }> } }>({ api: [{ clientKey: 'me', pathname: '/api/me', method: 'GET' }] }, createServerClientOptions()).me.get
 		const setup = fixture({
 			cache: { etag: () => 'v1', maxAge: 60, memory: true },
 			load: async () => ({
@@ -213,11 +221,11 @@ test('a page whose data comes from a guarded route is never cached for the next 
 				version: 1,
 			}),
 		})
-		setup.modules['/server/api/me.ts'] = { default: defineApiRoute({ ...guard, contentType: 'response', handler: ({ context }) => Response.json({ user: userOf(context) }) }) }
+		setup.modules['/server/api/me.ts'] = { default: defineApiRoute({ ...(guard as object), contentType: 'response', handler: ({ context }) => Response.json({ user: readsToken(context) ?? 'nobody' }) }) }
 		const server = await createServerApp({
 			manifest: { ...setup.manifest, server: { ...setup.manifest.server, api: [{ kind: 'api', file: '/server/api/me.ts', pathname: '/api/me', method: 'GET', clientKey: 'me' }] } },
 			production: true,
-			runtime: defineServerRuntime(() => ({ sessions: false, isAuthenticated: (context) => userOf(context) !== undefined, onError: () => {} })),
+			runtime,
 			load: async (key) => setup.modules[key],
 		})
 		try {
@@ -227,22 +235,145 @@ test('a page whose data comes from a guarded route is never cached for the next 
 				['token=bob', 'bob'],
 			] as const) {
 				const response = await get(server, '/docs/intro', { cookie })
-				assert.equal(response.headers.get('cache-control'), 'no-store', name)
-				assert.match(await response.text(), new RegExp(`<article>${shown} v1</article>`), name)
+				assert.equal(response.headers.get('cache-control'), 'no-store')
+				assert.match(await response.text(), new RegExp(`<article>${shown} v1</article>`))
 			}
 		} finally {
 			await server.close()
 		}
+	})
+}
+
+for (const [name, runtime, cookie, policy] of [
+	['with its own authentication, is never cached', ownAuthentication, undefined, 'no-store, no-transform'],
+	['with the Meeko sessions, is not cached for a request with cookies', meekoSessions, 'token=ada', 'no-store, no-transform'],
+	['with the Meeko sessions, is cached for a request with only the theme cookie', meekoSessions, `${theme.cookie}=dark`, 'public, max-age=60, no-transform'],
+	['with the Meeko sessions, is cached for a request without them', meekoSessions, undefined, 'public, max-age=60, no-transform'],
+] as const) {
+	test(`a stream with deferred values, which may still read the user, ${name}`, async () => {
+		const setup = fixture({ cache: { etag: () => 'v1', maxAge: 60 }, load: ({ context }: { context: RequestContext }) => ({ slug: 'live', version: 1, user: defer(Promise.resolve(readsToken(context) ?? 'nobody')) }) }, { render: 'stream' })
+		const server = await createServerApp({ manifest: setup.manifest, production: true, runtime, load: async (key) => setup.modules[key] })
+		try {
+			const response = await get(server, '/docs/live', cookie ? { cookie } : {})
+			assert.equal(response.headers.get('cache-control'), policy)
+			assert.match(await response.text(), new RegExp(`"value":"${cookie === 'token=ada' ? 'ada' : 'nobody'}"`))
+		} finally {
+			await server.close()
+		}
+	})
+}
+
+test('a stream with deferred values never answers 304 to a visitor whose cookie arrived after the copy', async () => {
+	const setup = fixture({ cache: { etag: () => 'v1' }, load: ({ context }: { context: RequestContext }) => ({ slug: 'live', version: 1, user: defer(Promise.resolve(readsToken(context) ?? 'nobody')) }) }, { render: 'stream' })
+	const server = await createServerApp({ manifest: setup.manifest, production: true, runtime: meekoSessions, load: async (key) => setup.modules[key] })
+	try {
+		const anonymous = await get(server, '/docs/live')
+		await anonymous.text()
+		const headers = { 'if-none-match': anonymous.headers.get('etag')! }
+		assert.equal((await get(server, '/docs/live', headers)).status, 304)
+		const known = await get(server, '/docs/live', { ...headers, cookie: 'token=ada' })
+		assert.equal(known.status, 200)
+		assert.match(await known.text(), /"value":"ada"/)
+	} finally {
+		await server.close()
 	}
 })
 
-test('a stream with deferred values is never cached when the application authenticates by itself: they may still read the user', async () => {
-	const setup = fixture({ cache: { etag: () => 'v1', maxAge: 60 }, load: ({ context }: { context: RequestContext }) => ({ slug: 'live', version: 1, user: defer(Promise.resolve(context.cookies.get('token'))) }) }, { render: 'stream' })
-	const server = await createServerApp({ manifest: setup.manifest, production: true, runtime: defineServerRuntime(() => ({ sessions: false, isAuthenticated: (context) => context.cookies.has('token') })), load: async (key) => setup.modules[key] })
+for (const [name, write] of [
+	['private', ({ context }) => context.responseHeaders.set('cache-control', 'private, max-age=5')],
+	['no-store', ({ context }) => context.responseHeaders.set('Cache-Control', 'no-store')],
+] as [string, (args: { context: RequestContext }) => void][]) {
+	test(`cache.memory never stores a page whose request wrote ${name} in responseHeaders`, async () => {
+		const setup = fixture({
+			cache: { etag: () => 'v1', maxAge: 60, memory: true },
+			load: ({ context }: { context: RequestContext }) => {
+				const user = readsToken(context)
+				if (user) write({ context })
+				return { slug: user ?? 'nobody', version: 1 }
+			},
+		})
+		const server = await createServerApp({ manifest: setup.manifest, production: true, runtime: meekoSessions, load: async (key) => setup.modules[key] })
+		try {
+			const known = await get(server, '/docs/intro', { cookie: 'token=ada' })
+			assert.match(known.headers.get('cache-control')!, /private|no-store/)
+			assert.equal(known.headers.get('etag'), null)
+			assert.match(await known.text(), /<article>ada v1<\/article>/)
+			const next = await get(server, '/docs/intro')
+			assert.equal(next.headers.get('cache-control'), 'public, max-age=60')
+			assert.match(await next.text(), /<article>nobody v1<\/article>/)
+		} finally {
+			await server.close()
+		}
+	})
+}
+
+/** A page without `cache` that calls `/api/products`, whose handler writes `policy`, and writes `own` itself. */
+async function pageCallingApi(runtime: typeof meekoSessions | typeof ownAuthentication, policy: string, own?: string): Promise<ServerApp> {
+	const products = createApiClient<{ products: { get: ApiOperation<undefined, undefined, undefined, { name: string }> } }>({ api: [{ clientKey: 'products', pathname: '/api/products', method: 'GET' }] }, createServerClientOptions()).products.get
+	const setup = fixture({
+		load: async ({ context }: { context: RequestContext }) => {
+			if (new URL(context.request.url).searchParams.has('login')) await context.session.create({ user: 'ada' })
+			if (own) {
+				context.responseHeaders.set('cache-control', own)
+				context.responseHeaders.set('cdn-cache-control', own)
+			}
+			return { slug: (await products()).name, version: 1 }
+		},
+	})
+	setup.modules['/server/api/products.ts'] = {
+		default: defineApiRoute({
+			contentType: 'response',
+			handler: ({ context }) => {
+				context.responseHeaders.set('cache-control', policy)
+				context.responseHeaders.set('x-products', '1')
+				return Response.json({ name: 'chair' })
+			},
+		}),
+	}
+	return createServerApp({
+		manifest: { ...setup.manifest, server: { ...setup.manifest.server, api: [{ kind: 'api', file: '/server/api/products.ts', pathname: '/api/products', method: 'GET', clientKey: 'products' }] } },
+		production: true,
+		runtime,
+		load: async (key) => setup.modules[key],
+	})
+}
+
+for (const [name, policy, own, expected] of [
+	['cannot make it public', 'public, max-age=300', undefined, 'no-store'],
+	['can restrict it', 'private, max-age=5', 'public, max-age=60', 'private, max-age=5'],
+	['cannot loosen a stricter one', 'no-cache', 'no-store', 'no-store, no-cache'],
+] as const) {
+	test(`the cache policy that an API route writes in a call from a page ${name}`, async () => {
+		const server = await pageCallingApi(ownAuthentication, policy, own)
+		try {
+			const page = await get(server, '/docs/intro')
+			assert.equal(page.headers.get('cache-control'), expected)
+			assert.equal(page.headers.get('x-products'), '1')
+			assert.match(await page.text(), /<article>chair v1<\/article>/)
+			const api = await get(server, '/api/products')
+			assert.equal(api.headers.get('cache-control'), policy)
+			await api.text()
+		} finally {
+			await server.close()
+		}
+	})
+}
+
+test('the page of a signed-in user is never public, whoever wrote the policy', async () => {
+	const server = await pageCallingApi(meekoSessions, 'public, max-age=300', 'public, max-age=60')
 	try {
-		const response = await get(server, '/docs/live', { cookie: 'token=ada' })
-		assert.equal(response.headers.get('cache-control'), 'no-store, no-transform')
-		assert.match(await response.text(), /"value":"ada"/)
+		const login = await get(server, '/docs/intro?login')
+		await login.text()
+		const known = await get(server, '/docs/intro', { cookie: login.headers.get('set-cookie')!.split(';')[0]! })
+		assert.match(await known.text(), /<meta name="[^"]*csrf[^"]*"/)
+		for (const { headers } of [login, known]) {
+			assert.equal(headers.get('cache-control'), 'private, no-store')
+			assert.equal(headers.get('cdn-cache-control'), null)
+		}
+		const anonymous = await get(server, '/docs/intro')
+		assert.equal(anonymous.headers.get('cache-control'), 'public, max-age=60')
+		assert.equal(anonymous.headers.get('cdn-cache-control'), 'public, max-age=60')
+		await anonymous.text()
 	} finally {
 		await server.close()
 	}

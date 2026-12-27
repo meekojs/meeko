@@ -242,9 +242,17 @@ function withCsrfHeader(request: Request, token: string | undefined): Request {
 /** Requests in which a route asked who calls, by the response state that a page shares with its local calls. */
 const guardedRequests = new WeakSet<object>()
 
-/** Whether a route with `auth: "required"` or `authorize` decided in the request of `context`, also in a local call of a page. */
+/** Whether a route with `auth` or `authorize` decided in the request of `context`, also in a local call of a page. */
 export function askedWhoCalls(context: RequestContext<unknown, unknown>): boolean {
 	return guardedRequests.has(responseStateOf(context) ?? context)
+}
+
+/** Requests in which an `authorize` ran, by the same key as `guardedRequests`. */
+const authorizedRequests = new WeakSet<object>()
+
+/** Whether an `authorize` decided in the request of `context`: it can read any cookie, also with the Meeko session on. */
+export function ranAuthorize(context: RequestContext<unknown, unknown>): boolean {
+	return authorizedRequests.has(responseStateOf(context) ?? context)
 }
 
 /**
@@ -271,8 +279,9 @@ export async function guard<S, Subject = unknown>(definition: Guarded<S>, contex
 	// Before auth and authorize: a flood of anonymous requests is limited too. A native form counted
 	// it already, before reading its body.
 	if (definition.rateLimit && !rateLimited) await enforceRouteRateLimit(definition.rateLimit, context, sessions)
-	if (definition.auth === 'required' || definition.authorize) guardedRequests.add(responseStateOf(context) ?? context)
+	if (definition.auth === 'required' || definition.auth === 'optional' || definition.authorize) guardedRequests.add(responseStateOf(context) ?? context)
 	if (definition.auth === 'required' && !(await isAuthenticated(context, session, sessions))) throw new ApiError('UNAUTHENTICATED', 401)
+	if (definition.authorize) authorizedRequests.add(responseStateOf(context) ?? context)
 	const verdict = definition.authorize ? await definition.authorize(context) : true
 	if (!verdict) throw new ApiError('FORBIDDEN', 403)
 	const subject = typeof verdict === 'object' ? verdict.subject : undefined
