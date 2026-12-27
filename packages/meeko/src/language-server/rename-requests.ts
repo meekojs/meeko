@@ -111,7 +111,7 @@ interface NameUsers {
 
 /** Cuánto se conservan los programas de los demás paquetes después de una petición, por si llega otra. */
 const linkedLifetime = 60_000
-/** Cuántos se conservan como mucho; ninguno si ya se usa la mitad de la memoria disponible. */
+/** Cuántos se conservan como mucho; ninguno si una petición necesita más o si ya se usa la mitad de la memoria disponible. */
 const maximumLinked = 8
 
 const linkedToKeep = (): number => {
@@ -282,17 +282,20 @@ export function registerRename(connection: Connection, host: RenameHost): Rename
 	 * are opened one at a time, because the program of each one takes a lot of memory.
 	 */
 	const eachProjectOf = async (root: string, own: string, users: readonly WorkspacePackage[], reaching: readonly WorkspacePackage[], turn: Turn, action: (project: MeekoProject, application?: WorkspacePackage) => Promise<void>): Promise<void> => {
+		const applications = users.filter((user) => isApplication(user.root))
+		const modules = users.filter((user) => !isApplication(user.root))
+		// Used in the same order again, more projects than those kept would each be closed just before its turn.
+		const reusable = applications.length + (modules.length ? 1 : 0) <= maximumLinked
 		const open = async (folder: string, from: readonly WorkspacePackage[], application: boolean): Promise<MeekoProject> => {
 			const between = packagesBetween(from, reaching).filter((item) => item.open || item === reaching[0])
 			const packages = new Set(between.map((item) => (item === reaching[0] ? root : item.root)))
 			// Another request may be using them.
-			if (working === 1) host.releaseLinked(linkedToKeep())
+			if (working === 1) host.releaseLinked(reusable ? linkedToKeep() : 0)
 			const project = host.linkedProject(folder, [...packages].filter((item) => pathKey(item) !== pathKey(folder)).sort(), application)
 			await project.load(turn)
 			return project
 		}
-		for (const user of users) if (isApplication(user.root)) await action(await open(user.root, [user], true), user)
-		const modules = users.filter((user) => !isApplication(user.root))
+		for (const user of applications) await action(await open(user.root, [user], true), user)
 		if (modules.length) await action(await open(own, modules, isApplication(own)))
 	}
 

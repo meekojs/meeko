@@ -158,7 +158,7 @@ function realFolder(folder: string): string {
 let lastVersion = 0
 /**
  * Una versión que ningún otro texto tiene: los proyectos comparten los archivos analizados, y dos con
- * el mismo componente y distintos autoimports le dan textos distintos.
+ * el mismo archivo le dan textos distintos si cambian sus autoimports o lo que no se ha guardado.
  */
 const nextVersion = (): number => ++lastVersion
 
@@ -731,7 +731,7 @@ export class MeekoProject {
 		await this.ready()
 		const saved = { registry: this.registry, key: this.registryKey }
 		this.unsaved = texts
-		this.unsavedVersion++
+		this.unsavedVersion = nextVersion()
 		this.applyRegistry(registry ? this.packageRegistry(registry) : saved.registry)
 		try {
 			return this.withoutExtraModules(run)
@@ -1097,12 +1097,22 @@ export function staticClassProviders(root: string): readonly ResolvedClassProvid
 	return providers
 }
 
+/**
+ * A registry of parsed files that several projects share. That of TypeScript keeps the files of each
+ * `pathsBasePath` apart, the folder of the `tsconfig.json` that has `paths`, so no two projects would
+ * share any. It only counts to resolve imports, which each program does on its own.
+ */
+function createSharedRegistry(): ts.DocumentRegistry {
+	const registry = ts.createDocumentRegistry(ts.sys.useCaseSensitiveFileNames)
+	return { ...registry, getKeyForCompilationSettings: (settings) => registry.getKeyForCompilationSettings({ ...settings, pathsBasePath: undefined }) }
+}
+
 /** Conjunto de proyectos, uno por raíz de paquete. */
 export class MeekoWorkspace {
 	private readonly projects = new Map<string, MeekoProject>()
 	private readonly linked = new Map<string, MeekoProject>()
 	/** Compartido entre proyectos: las bibliotecas de TypeScript y las dependencias se analizan una vez. */
-	private readonly registry = ts.createDocumentRegistry(ts.sys.useCaseSensitiveFileNames)
+	private readonly registry = createSharedRegistry()
 
 	constructor(readonly options: WorkspaceOptions) {}
 
