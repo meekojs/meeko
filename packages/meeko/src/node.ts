@@ -313,7 +313,7 @@ export function createNodeAssetReader(options: NodeAssetReaderOptions): AssetRea
 			if (record.size <= Math.min(maxMemoryAssetBytes, maxBytes)) {
 				const body = await readFile(file)
 				// A file replaced since the build is answered as read, never kept.
-				if (body.byteLength === record.size) memory.set(pathname, { etag: record.etag, body, bytes: body.byteLength, headers: [] })
+				if (body.byteLength === record.size) memory.set(pathname, { etag: record.etag, body, bytes: body.byteLength, headers: [], writes: [] })
 				return assetResponse(record, request, () => body)
 			}
 			const handle = await open(file, 'r')

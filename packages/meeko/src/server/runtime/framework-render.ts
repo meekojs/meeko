@@ -1540,10 +1540,11 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				// not replace by hashes. Every middleware above already ran: a guard is never skipped.
 				const cache = clientPage ? undefined : pageCacheOf(sidecar, match.route.id)
 				const session = requestContext ? sessionOf(requestContext) : undefined
+				const responseState = requestContext ? responseStateOf(requestContext) : undefined
 				const sessionRequest = Boolean(session?.current || session?.cookieHeader || (options.sessionCookieName && cookieNamed(request.headers.get('cookie'), options.sessionCookieName)))
 				// A form result is one response's: no 304, no stored copy read or written (Vary: Cookie covers shared caches).
 				// A request with Authorization may be answered for its credentials: it is never cached either.
-				const caching = cache !== undefined && (options.production ?? true) && !sessionRequest && !formFlash && !request.headers.has('authorization') && !(requestContext && responseStateOf(requestContext)?.restrictsCaching) && (policy !== undefined || !options.document?.nonce)
+				const caching = cache !== undefined && (options.production ?? true) && !sessionRequest && !formFlash && !request.headers.has('authorization') && !responseState?.restrictsCaching && (policy !== undefined || !options.document?.nonce)
 				const payloadRequest = wantsPayload(request)
 				/** One URL, theme and kind of response: what `cache.memory` keeps one copy of. */
 				const variant = themeVariant(theme)
@@ -1573,9 +1574,12 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 				const slot = `${payloadRequest ? 'payload' : 'document'}\n${url.origin}${url.pathname}${memorySearch(sidecar, url, validated.search)}\n${variant}`
 				const stored = memory && etag ? (memory.get(slot, etag) ?? (await sharedPage(memory, match.route.id, slot, etag))) : undefined
 				if (stored) {
+					responseState?.repeatHeaders(stored.writes)
 					const headers = new Headers(stored.headers as [string, string][])
 					return finish(new Response(request.method === 'HEAD' ? null : stored.body.slice(), { status: 200, headers }), true)
 				}
+				/** What the loader, the plugins and the calls of this render write in the headers from here on. */
+				const writes = memory ? (responseState?.recordHeaders() ?? []) : []
 				/** Whether a deferred value that settled before the render failed in a way the next request may not. */
 				let deferredFailed = false
 				/**
@@ -1591,12 +1595,12 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response reads useAuth() or getAuth(), or calls a route with auth or authorize, for its own visitor (a signed-in user, an authorize, or isAuthenticated / sessions: false), so it is sent with no-store and never cached.`)
 						return headers
 					}
-					if (cache && !sessionRequest && (session?.current || session?.cookieHeader || (requestContext && responseStateOf(requestContext)?.wroteCookies))) {
+					if (cache && !sessionRequest && (session?.current || session?.cookieHeader || responseState?.wroteCookies)) {
 						// Development has no page cache, but tells that production will not cache this page either.
 						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this response sets a cookie or starts a session, so it is sent with no-store and never cached.`)
 						return headers
 					}
-					if (cache && !sessionRequest && requestContext && responseStateOf(requestContext)?.restrictsCaching) {
+					if (cache && !sessionRequest && responseState?.restrictsCaching) {
 						if (!(options.production ?? true)) warnCache(`[meeko] Route ${match.route.id} declares cache, but this request wrote a cache-control with private, no-store or no-cache in responseHeaders, so the page is never cached.`)
 						return headers
 					}
@@ -1604,7 +1608,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					const cached = { ...headers, ...cacheHeaders }
 					if (memory && etag && cache.memory) {
 						const bytes = new TextEncoder().encode(body)
-						const page = { etag, bytes: bytes.byteLength, headers: Object.entries(cached) }
+						const page = { etag, bytes: bytes.byteLength, headers: Object.entries(cached), writes: [...writes] }
 						memory.set(slot, { ...page, body: bytes })
 						sharedPages()?.set(match.route.id, cache.memory, slot, { ...page, body })
 					}
@@ -1619,7 +1623,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					if (requestContext) {
 						await sessionOf(requestContext)[lockSessionCookie]?.()
 						await sessionOf(requestContext).verify()
-						responseStateOf(requestContext)?.lock('the response of this "stream" page with earlyHead started before its loader; set cookies and headers in a middleware')
+						responseState?.lock('the response of this "stream" page with earlyHead started before its loader; set cookies and headers in a middleware')
 					}
 					const host = documentParts(options.document, request, requestNonce(), options.modulePreload?.(match.route))
 					// `<html>` from the document configuration and the theme, which the page cannot know yet.
@@ -1782,7 +1786,7 @@ export function createPageHandler(options: PageHandlerOptions): (request: Reques
 					await sessionOf(requestContext)[lockSessionCookie]?.()
 					await sessionOf(requestContext).verify()
 					// So are the cookies and headers of context.cookies and context.responseHeaders.
-					responseStateOf(requestContext)?.lock('the response of this render: "stream" page already started; set cookies and headers in the middleware, the loader or <script server> before any deferred work')
+					responseState?.lock('the response of this render: "stream" page already started; set cookies and headers in the middleware, the loader or <script server> before any deferred work')
 				}
 				// A cacheable document is the same for every visitor and every revalidation, so it carries no
 				// nonce: Meeko's CSP allows its inline scripts and styles by their hashes.
