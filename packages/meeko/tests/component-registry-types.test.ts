@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 
+import { checkSource } from '../src/check.ts'
 import { generateAppTypes } from '../src/framework/check-app.ts'
 import { checkFrameworkProject } from '../src/framework/check-project.ts'
 import { setModuleDevelopmentMode } from '../src/framework/module-loader.ts'
@@ -367,6 +368,37 @@ export declare function hydrateScope(scope: import("@meekojs/meeko").DomScope, p
 	await assert.rejects(checkFrameworkProject(root), /TS2322|other/)
 	assert.deepEqual((await readdir(root)).filter((name) => name !== 'node_modules').sort(), ['.meeko', 'app', 'package.json'])
 })
+
+// pnpm and isolated installs put a dependency next to the package that declares it, where the app does not see it.
+for (const [place, folder] of [
+	['of the app', 'app/node_modules/.pnpm/kit@1.0.0'],
+	['of its workspace', 'node_modules/.bun/kit@1.0.0'],
+] as const) {
+	test(`a component of a package installed in the node_modules ${place} finds the dependencies that only the package declares`, { timeout: 120_000 }, async (context) => {
+		const workspace = await tempProject(context, 'package-dependency')
+		const root = join(workspace, 'app')
+		const store = join(workspace, folder, 'node_modules')
+		const component = join(store, 'kit', 'Tag.meeko')
+		const page = join(root, 'app', 'pages', 'index.meeko')
+		for (const directory of [dirname(component), dirname(page), join(store, 'labels', 'dist')]) await mkdir(directory, { recursive: true })
+		await linkRepositoryPackages(root)
+		await linkRepositoryPackages(join(workspace, folder))
+		await writeFile(join(root, 'package.json'), '{"private":true,"type":"module"}\n')
+		await writeFile(join(store, 'labels', 'package.json'), '{"name":"labels","type":"module","exports":{".":{"types":"./dist/index.d.ts","default":"./dist/index.js"}}}\n')
+		await writeFile(join(store, 'labels', 'dist', 'index.d.ts'), 'export type Label = "new" | "old"\nexport declare function label(value: Label): string\n')
+		const tag = (value: string) => `<script lang="ts">\nimport type { Label } from "labels"\nimport { label } from "labels"\nconst value: Label = "${value}"\n</script>\n<template><p>{label(value)}</p></template>\n`
+		await writeFile(component, tag('new'))
+		await writeFile(page, `<script lang="ts">import * as Tag from "${relative(dirname(page), component).replaceAll('\\', '/')}";</script><template><Tag /></template>\n`)
+		const source = await readFile(page, 'utf8')
+		assert.deepEqual(await checkSource(source, page), [])
+		// Its types arrive, not an `any`.
+		await writeFile(component, tag('other'))
+		assert.deepEqual(
+			(await checkSource(source, page)).map(({ code, filename }) => [code, filename]),
+			[['TS2322', component]],
+		)
+	})
+}
 
 test('a workspace module generates adjacent component declarations during development', async (context) => {
 	const workspace = await tempProject(context, 'workspace-component-registry-types')
