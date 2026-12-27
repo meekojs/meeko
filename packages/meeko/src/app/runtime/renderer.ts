@@ -344,7 +344,8 @@ const parsedSkeletons = new WeakMap<Document, Map<string, ParsedSkeleton>>()
  */
 function parsedSkeleton(parent: Node, skeleton: string): DocumentFragment {
 	const document = parent.ownerDocument ?? (parent as Document)
-	const context = parent.nodeType === 1 ? `${(parent as Element).namespaceURI} ${(parent as Element).localName}` : ''
+	const owner = regionContext(parent)
+	const context = owner.nodeType === 1 ? `${(owner as Element).namespaceURI} ${(owner as Element).localName}` : ''
 	let cache = parsedSkeletons.get(document)
 	if (!cache) {
 		cache = new Map()
@@ -352,7 +353,7 @@ function parsedSkeleton(parent: Node, skeleton: string): DocumentFragment {
 	}
 	const parsed = cache.get(skeleton)
 	if (parsed?.context === context) return parsed.fragment
-	const fragment = parseRegionHtml(parent, skeleton)
+	const fragment = parseRegionHtml(owner, skeleton)
 	cache.set(skeleton, { context, fragment })
 	return fragment
 }
@@ -392,6 +393,8 @@ function fillRegion<R>(scope: DomScope, content: string | { skeleton: string }, 
 	const parent = end.parentNode
 	if (!parent) throw new Error('Detached Meeko region')
 	const fragment = cloneSkeleton(parent, content.skeleton)
+	// The regions inside the fragment parse their HTML in the context of the element it will move into.
+	fragmentContexts.set(fragment, regionContext(parent))
 	if (!end.isConnected) {
 		parent.insertBefore(fragment, end)
 		return hydrate({ ...scope, fresh: true })
@@ -407,6 +410,17 @@ function fillRegion<R>(scope: DomScope, content: string | { skeleton: string }, 
 }
 
 const svgNamespace = 'http://www.w3.org/2000/svg'
+
+/**
+ * The element a fragment's content will move into. A region inside a fragment parses its HTML in
+ * this context: a `<td>` parsed in the context of a fragment, as in `<body>`, would be dropped.
+ */
+const fragmentContexts = new WeakMap<DocumentFragment, Node>()
+
+/** The node whose parsing rules apply to the HTML of a region whose parent is `parent`. */
+function regionContext(parent: Node): Node {
+	return (parent.nodeType === 11 ? fragmentContexts.get(parent as DocumentFragment) : undefined) ?? parent
+}
 
 /** The range that {@link parseRegionHtml} reuses in each document. */
 const contextRanges = new WeakMap<Document, Range>()
@@ -426,7 +440,7 @@ export function parseRegionHtml(parent: Node, html: string): DocumentFragment {
 	}
 	let fragment: DocumentFragment
 	try {
-		range.selectNodeContents(parent)
+		range.selectNodeContents(regionContext(parent))
 		fragment = range.createContextualFragment(html)
 	} finally {
 		// Back to the document, so the range neither holds `parent` nor follows the changes inside it.
