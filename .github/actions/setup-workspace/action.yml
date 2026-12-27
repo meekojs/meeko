@@ -14,12 +14,11 @@ runs:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: '24'
-    - name: Reutilizar los paquetes descargados
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ~/.bun/install/cache
-        key: bun-v1-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-        restore-keys: bun-v1-${{ runner.os }}-
+    # Sin `actions/cache` para los paquetes: Bun los descarga antes de lo que tarda en restaurarse la caché.
+    # En Windows la carpeta va en la unidad del repositorio (`D:`); en `C:`, la de Bun por defecto, tarda el triple.
+    - shell: pwsh
+      run: |
+        "BUN_INSTALL_CACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'bun-cache')" >> $env:GITHUB_ENV
     - shell: pwsh
       run: bun install --frozen-lockfile
     # La caché de Turborepo se restaura en todos los jobs, pero sólo la guarda un job que construye (`build-workspace`):
