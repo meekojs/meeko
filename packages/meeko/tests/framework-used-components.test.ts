@@ -69,6 +69,12 @@ for (const { title, page, expected, ...options } of [
 		linked: true,
 	},
 	{
+		title: 'ends if the registry has two paths: the one of the project, opened through a link, and the one of its autoimport',
+		page: '<script lang="ts">\nconst load = () => resolveComponent(\'KitIdle\')\n</script>\n<template><button type="button" on:click="load">Abrir</button></template>',
+		expected: ['app-block', 'kit-FromPackage', 'kit-Idle'],
+		linked: true,
+	},
+	{
 		title: 'leaves them out too if the project keeps a copy of an earlier build',
 		page: '<template><KitTag /></template>',
 		expected: ['app-block', 'kit-FromPackage', 'kit-Tag'],

@@ -114,7 +114,8 @@ export function usedComponents({ entry, registry, sourceRoots, moduleDirectories
 			order: 'pre',
 			async handler(source, id) {
 				// A plugin may give the registry the path of a link to the project.
-				if (!packages.length || !withoutQuery(id).endsWith(`/${basename(registry)}`) || realFile(withoutQuery(id)) !== realFile(registry)) return
+				const registryFile = realFile(registry)
+				if (!packages.length || !withoutQuery(id).endsWith(`/${basename(registry)}`) || realFile(withoutQuery(id)) !== registryFile) return
 				const kept: string[] = []
 				/** The components of packages that nothing has named yet. */
 				const unused = new Map<string, { readonly specifier: string; readonly root: string }>()
@@ -131,7 +132,7 @@ export function usedComponents({ entry, registry, sourceRoots, moduleDirectories
 				/** Whether a file is code of the project, in any folder, and not of a package, which may be in its repository. */
 				const ofProject = (file: string): boolean => !packages.some(({ root }) => file.startsWith(root)) && projectRoots.some((root) => file.startsWith(root) && !file.slice(root.length).split('/').includes('node_modules'))
 				let anyComponent = false
-				const visited = new Set<string>([id])
+				const visited = new Set<string>()
 				const visitSpecifier = async (specifier: string): Promise<void> => {
 					const resolved = await this.resolve(specifier, id)
 					if (resolved && !resolved.external) await visit(resolved.id)
@@ -154,10 +155,12 @@ export function usedComponents({ entry, registry, sourceRoots, moduleDirectories
 				const visit = async (moduleId: string): Promise<void> => {
 					if (visited.has(moduleId) || stylesheet.test(moduleId) || external.test(moduleId)) return
 					visited.add(moduleId)
+					const file = realFile(withoutQuery(moduleId))
+					// This transform would wait for itself, or for the one of another path of the registry, which waits for this one.
+					if (file === registryFile) return
 					// Without `resolveDependencies` the lists of imports may arrive empty.
 					const info: Rolldown.ModuleInfo | null = await this.load({ id: moduleId, resolveDependencies: true })
 					if (!info) return
-					const file = realFile(withoutQuery(moduleId))
 					// The source, not the compiled code: the compiler leaves out of the client what only the server renders.
 					const text = projectFiles.has(file) ? undefined : (readText(file) ?? info.code ?? '')
 					if (text !== undefined && unknownName.test(text) && ofProject(file)) anyComponent = true
