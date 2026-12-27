@@ -7,8 +7,8 @@ import { get } from 'node:http'
 import { join } from 'node:path'
 
 import { prepareFrameworkTypes } from '../../src/framework/check-project.ts'
-import { initFrameworkProject } from '../../src/framework/init.ts'
 import { buildProject } from '../../src/framework/project.ts'
+import { writeFrameworkApp } from './framework-app.ts'
 import { nodeCommand } from './node-command.ts'
 import { createTempProject, repositoryRoot, stopChild } from './temp-project.ts'
 
@@ -29,7 +29,7 @@ export interface ClusterProject {
 export async function buildClusterProject(adapter: 'node' | 'bun' | 'deno'): Promise<ClusterProject> {
 	const project = await createTempProject(`cluster-${adapter}`)
 	const root = project.root
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeFile(join(root, 'meeko.config.ts'), `import { defineMeekoConfig } from "@meekojs/meeko/framework";\n\nexport default defineMeekoConfig({ server: { adapter: "${adapter}", workers: 2 } });\n`)
 	await mkdir(join(root, 'server', 'api'), { recursive: true })
 	await mkdir(join(root, 'server', 'socket'), { recursive: true })

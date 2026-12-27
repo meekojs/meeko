@@ -6,8 +6,8 @@ import test from 'node:test'
 
 import { prepareFrameworkTypes } from '../src/framework/check-project.ts'
 import { startDevelopment, stopDevelopmentServer } from '../src/framework/dev-server.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { buildProject } from '../src/framework/project.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, tempProject, writeProjectFiles } from './helpers/temp-project.ts'
 
 const routeBlockPage = `<script server lang="ts">
@@ -23,7 +23,7 @@ async function nestedApplication(context: Parameters<typeof tempProject>[0]): Pr
 	const outer = await tempProject(context, 'nested-tsconfig')
 	const root = join(outer, 'inner')
 	await mkdir(root)
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeProjectFiles(root, { 'app/pages/data.meeko': routeBlockPage })
 	await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
 	await copyFile(join(root, 'tsconfig.json'), join(outer, 'tsconfig.json'))

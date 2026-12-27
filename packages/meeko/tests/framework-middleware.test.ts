@@ -10,9 +10,9 @@ import test from 'node:test'
 import { defineRouteMiddleware } from '../src/app/definitions/define-route-middleware.ts'
 import { mountClientApp } from '../src/app/runtime/client.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { composeServerMiddleware, defineServerMiddleware } from '../src/server/middleware/index.ts'
 import { createFrameworkHandler } from '../src/server/runtime/framework-render.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 test('server middleware composes in filename order and can stop an HTTP request', async () => {
@@ -142,7 +142,7 @@ test('generated starter discovers app and server middleware in development', { t
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'starter-middleware', () => stopChild(child))
 	const repository = repositoryRoot
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'app', 'middleware'), { recursive: true })
 	await mkdir(join(root, 'server', 'middleware'), { recursive: true })
 	await writeFile(join(root, 'app', 'middleware', 'guard.ts'), "import { defineRouteMiddleware } from '@meekojs/meeko/framework';\nexport default defineRouteMiddleware(({ url }) => url.searchParams.has('deny') ? new Response('route denied', { status: 403 }) : undefined);\n")

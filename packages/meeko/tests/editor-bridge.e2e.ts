@@ -11,7 +11,7 @@ import { chromium } from 'playwright-core'
 import type { EditorBridgeDescriptor, EditorBridgeEvent, EditorCommandResult, EditorLiveSignal } from '../src/shared/devtools-bridge-protocol.ts'
 
 import { editorBridgeFile } from '../src/framework/editor-bridge.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { createTempProject, linkRepositoryPackages, repositoryRoot } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
@@ -124,7 +124,7 @@ test('meeko dev publishes live signal values to the editor and applies its edits
 	const project = await createTempProject('editor-bridge')
 	const root = project.root
 	const repository = repositoryRoot
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeFile(join(root, 'app', 'pages', 'live.meeko'), livePage)
 	await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
 	const port = await freePort()

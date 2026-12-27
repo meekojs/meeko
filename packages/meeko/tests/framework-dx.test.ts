@@ -7,8 +7,8 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 
 import { checkFrameworkProject } from '../src/framework/check-project.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { buildProject } from '../src/framework/project.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
@@ -70,7 +70,7 @@ const files: Record<string, string> = {
 test('composables with framework autoimports, pages without a script and static props pass check, render in dev SSR and build', { timeout: 120_000 }, async (context) => {
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'framework-dx', () => stopChild(child))
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	for (const [name, content] of Object.entries(files)) {
 		await mkdir(dirname(join(root, name)), { recursive: true })
 		await writeFile(join(root, name), content)

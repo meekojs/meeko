@@ -8,7 +8,7 @@ import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 /**
@@ -175,7 +175,7 @@ async function freePort(): Promise<number> {
 test('meeko dev reports an unhandled rejection of the app and keeps serving', { timeout: 90_000 }, async (context) => {
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'dev-process-errors', () => stopChild(child))
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
 	await mkdir(join(root, 'server', 'api'), { recursive: true })
 	await writeFile(

@@ -4,8 +4,11 @@ import { ApiError } from '@meekojs/meeko/server'
 import { createDatabase } from 'meeko-docs-content/db'
 import { join } from 'node:path'
 
+import type { ErrorAlert } from './error-alert'
+
 import { hasAgentKey } from './agent'
 import { DocsRunner } from './docs-mcp'
+import { createErrorAlert } from './error-alert'
 import { JobRunner } from './jobs'
 import { PreviewRunner } from './preview'
 
@@ -30,6 +33,8 @@ export interface Dashboard {
 	readonly preview: PreviewRunner
 	/** The worker of the documentation MCP server. */
 	readonly docs: DocsRunner
+	/** Announces the errors that open to the scheduled task that fixes them. */
+	readonly alert: ErrorAlert
 	close(): Promise<void>
 }
 
@@ -66,6 +71,7 @@ export function createDashboard(env: DashboardEnv, options: { readonly jobs?: Jo
 		agentConfigured: hasAgentKey({ ...process.env, ...env }),
 		preview,
 		docs,
+		alert: createErrorAlert(env),
 		async close() {
 			await Promise.all([jobs.close(), preview.close(), docs.close()])
 			const current = pool

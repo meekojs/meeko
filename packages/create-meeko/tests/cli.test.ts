@@ -47,6 +47,7 @@ for (const [userAgent, manager] of [
 		assert.equal(manifest.name, 'mi-app')
 		assert.equal(manifest.dependencies['@meekojs/meeko'], version)
 		assert.ok(existsSync(join(cwd, 'mi-app', 'app', 'pages', 'index.meeko')))
+		assert.match(await readFile(join(cwd, 'mi-app', 'README.md'), 'utf8'), new RegExp(`^${manager} install$`, 'm'))
 		assert.ok(stdout.includes(`Siguientes pasos:\n  cd mi-app\n  ${manager} install\n  ${manager} run dev\n`), stdout)
 	})
 }

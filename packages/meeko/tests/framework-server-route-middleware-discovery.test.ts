@@ -11,11 +11,11 @@ import { checkFrameworkProject } from '../src/framework/check-project.ts'
 import { discoverConfiguredRoutes } from '../src/framework/config.ts'
 import { routeOptionsKey } from '../src/framework/dev-watch.ts'
 import { generateRoutes } from '../src/framework/generate.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { buildProject } from '../src/framework/project.ts'
 import { discoverRouteMiddleware, extractRouteMiddlewareOptions } from '../src/framework/route-middleware-discovery.ts'
 import { discoverRoutes } from '../src/framework/routes-discovery.ts'
 import { assertStaticApp } from '../src/framework/static-adapter.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function put(root: string, path: string, source: string): Promise<void> {
@@ -221,7 +221,7 @@ async function files(directory: string): Promise<string[]> {
 test('a server route middleware imports #server/ without MEEK108, stays out of the client bundle and guards the built app', { timeout: 300_000 }, async (context) => {
 	let child: ReturnType<typeof spawn> | undefined
 	const root = await tempProject(context, 'server-middleware-build', () => stopChild(child, 'SIGTERM'))
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkRepositoryPackages(root, ['@meekojs/meeko', 'vite'])
 	// Production needs a persistent session store: a memory store that says it is one.
 	await put(

@@ -9,9 +9,9 @@ import test from 'node:test'
 import { checkFrameworkProject, prepareFrameworkTypes } from '../src/framework/check-project.ts'
 import { loadConfiguredModules, loadMeekoConfig } from '../src/framework/config.ts'
 import { devtoolsPanelUrl, resolveDevtoolsConfig } from '../src/framework/dev-devtools.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { unknownConfigKeys } from '../src/framework/module-loader.ts'
 import { buildProject } from '../src/framework/project.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function put(root: string, path: string, source: string): Promise<void> {
@@ -63,7 +63,7 @@ async function waitFor(ready: () => boolean, message: () => string, child: Child
 }
 
 async function devtoolsProject(root: string, devtools?: string): Promise<void> {
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await put(
 		root,
 		'app/pages/index.meeko',

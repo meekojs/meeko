@@ -13,8 +13,8 @@ import WebSocket from 'ws'
 import type { ServerLogBatch } from '../src/framework/dev-server-logs.ts'
 
 import { prepareFrameworkTypes } from '../src/framework/check-project.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { buildProject } from '../src/framework/project.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
@@ -128,7 +128,7 @@ export const value = tag;
 }
 
 async function serverLogsApp(root: string, config?: string): Promise<void> {
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	for (const [name, content] of Object.entries(files)) {
 		await mkdir(dirname(join(root, name)), { recursive: true })
 		await writeFile(join(root, name), content)

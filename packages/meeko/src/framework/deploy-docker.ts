@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 
+import { parsePackageManager } from '../package-managers'
 import { checkoutAction, setupNodeAction, setupPnpmAction } from '../supply-chain'
 
 /** Package managers whose lockfile the generated Dockerfile and workflow know how to install. */
@@ -66,6 +67,8 @@ async function readProjectFacts(root: string, warnings: string[]): Promise<Proje
 	const hasLockfile = has(lockfile)
 	if (!hasLockfile) warnings.push(`No existe ${lockfile}: el Dockerfile instala sin congelar versiones; ejecuta ${manager} install, súbelo y cambia el comando por su forma con lockfile`)
 	if (manager === 'pnpm' && typeof manifest.packageManager !== 'string') warnings.push('package.json no tiene packageManager: corepack no sabrá qué versión de pnpm usar; añádelo (pnpm@x.y.z)')
+	const declared = parsePackageManager(manifest.packageManager)?.name
+	if (declared === 'yarn' || declared === 'bun') warnings.push(`el proyecto usa ${declared}, que el generador de Docker no conoce: la imagen y el CI instalan con npm`)
 	const installFiles = ['package.json', ...(hasLockfile ? [lockfile] : []), ...['pnpm-workspace.yaml', '.npmrc'].filter(has)]
 	return { manager, hasLockfile, scripts, installFiles, migrations: has('migrations'), runtime: has('server/runtime.ts') }
 }
@@ -84,19 +87,19 @@ function dockerfile(facts: ProjectFacts): string {
 	const install = pnpm ? (facts.hasLockfile ? 'pnpm install --frozen-lockfile' : 'pnpm install') : facts.hasLockfile ? 'npm ci' : 'npm install'
 	const production = `${install}${pnpm ? ' --prod' : ' --omit=dev'}`
 	const cacheMount = pnpm ? '--mount=type=cache,id=pnpm-store,target=/pnpm/store ' : '--mount=type=cache,target=/root/.npm '
-	const setup = pnpm ? '# pnpm sale de `packageManager` del package.json.\nENV PNPM_HOME=/pnpm\nENV PATH=$PNPM_HOME:$PATH\nENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0\nRUN corepack enable\n' : ''
+	const setup = pnpm ? '# The version of pnpm is the packageManager of package.json.\nENV PNPM_HOME=/pnpm\nENV PATH=$PNPM_HOME:$PATH\nENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0\nRUN corepack enable\n' : ''
 	const storeDir = pnpm ? ' --store-dir /pnpm/store' : ''
 	const copyInstallFiles = `COPY ${facts.installFiles.join(' ')} ./`
-	const migrations = facts.migrations ? 'COPY --from=build /app/migrations ./migrations' : '# Lo que la app lee en tiempo de ejecución y no está en la salida del build (migraciones, plantillas, datos) hay que copiarlo\n# aquí, p. ej.: COPY --from=build /app/migrations ./migrations'
+	const migrations = facts.migrations ? 'COPY --from=build /app/migrations ./migrations' : '# Copy here what the app reads while it runs and the build output does not have (migrations, templates, data):\n# COPY --from=build /app/migrations ./migrations'
 	return `# syntax=docker/dockerfile:1.7
 #
-# Imagen de producción generada por \`meeko init --deploy docker\`. Se construye desde la raíz del proyecto:
+# Production image written by \`meeko init --deploy docker\`. Build it from the root of the project:
 #
 #   docker build --build-arg ${commitVariable}=$(git rev-parse HEAD) -t mi-app .
 #   docker run --rm -p ${dockerPort}:${dockerPort} --env-file .env mi-app
 #
-# Sin secretos: ni en la imagen (.dockerignore deja fuera .env*) ni en los argumentos de build. La
-# configuración (DATABASE_URL, MEEKO_PUBLIC_ORIGIN, MEEKO_REDIS_URL…) entra al ejecutar el contenedor.
+# No secrets, in the image (.dockerignore leaves out .env*) or in the build arguments. The configuration
+# (DATABASE_URL, MEEKO_PUBLIC_ORIGIN, MEEKO_REDIS_URL...) comes in when the container runs.
 
 ARG NODE_IMAGE=node:24-bookworm-slim
 
@@ -105,18 +108,18 @@ FROM \${NODE_IMAGE} AS base
 WORKDIR /app
 ${setup}
 # ---------------------------------------------------------------------------------------------------
-# Todas las dependencias, para construir.
+# Every dependency, to build.
 FROM base AS deps
 ${copyInstallFiles}
 RUN ${cacheMount}${install}${storeDir}
 
-# Sólo las de producción, para ejecutar: meeko start importa @meekojs/meeko y lo que la app deje externo.
+# Only the production ones, to run: meeko start imports @meekojs/meeko and what the app leaves external.
 FROM base AS production-deps
 ${copyInstallFiles}
 RUN ${cacheMount}${production}${storeDir}
 
 # ---------------------------------------------------------------------------------------------------
-# meeko build comprueba el proyecto y escribe la salida de Node en .meeko/output/node.
+# meeko build checks the project and writes the output for Node in .meeko/output/node.
 FROM deps AS build
 COPY . .
 RUN node_modules/.bin/meeko build . && test -f .meeko/output/node/index.mjs
@@ -129,25 +132,25 @@ ENV NODE_ENV=production \\
 	MEEKO_PORT=${dockerPort} \\
 	${commitVariable}=\${${commitVariable}}
 LABEL org.opencontainers.image.revision=\${${commitVariable}}
-# Todo pertenece a root y es de sólo lectura para el proceso: el servidor no escribe en disco.
+# Everything belongs to root and is read-only for the process: the server does not write to disk.
 COPY --from=production-deps /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/.meeko/output ./.meeko/output
 ${migrations}
 USER node
 EXPOSE ${dockerPort}
-# ${dockerHealthPath} (server/middleware/00-healthz.ts) responde 200 mientras el proceso atiende. 127.0.0.1 y no
-# localhost: localhost puede resolver a ::1 y el servidor escucha en IPv4. No hace falta instalar nada: lo hace el propio Node.
+# ${dockerHealthPath} (server/middleware/00-healthz.ts) answers 200 while the process serves. It asks 127.0.0.1 and not
+# localhost, which can resolve to ::1 while the server listens on IPv4. Node itself asks: nothing else to install.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \\
 	CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.MEEKO_PORT || ${dockerPort}) + '${dockerHealthPath}').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-# Forma exec: Node es el PID 1, recibe el SIGTERM de Docker y cierra las conexiones en curso antes de salir.
+# Exec form: Node is PID 1, gets the SIGTERM of Docker and closes the open connections before it exits.
 CMD ["node_modules/.bin/meeko", "start", "."]
 `
 }
 
 /** Everything that must stay out of the build context: dependencies and outputs the image rebuilds, VCS, and any .env. */
-const dockerignore = `# Contexto de build del Dockerfile: lo que la imagen vuelve a generar, el control de versiones y los
-# secretos. Cualquier .env queda fuera; .env.example se queda porque no lleva valores.
+const dockerignore = `# Left out of the build context: what the image generates again, version control and secrets.
+# Any .env stays out; .env.example stays in because it has no values.
 .git
 .github
 **/node_modules
@@ -180,18 +183,18 @@ function workflow(facts: ProjectFacts): string {
 	const pnpm = facts.manager === 'pnpm'
 	const run = (script: string): string => (pnpm ? `pnpm run ${script}` : `npm run ${script}`)
 	const steps = [
-		['Comprobar tipos y componentes', 'check'],
+		['Check types and components', 'check'],
 		['Lint', 'lint'],
-		['Pruebas', 'test'],
+		['Test', 'test'],
 	]
 		.filter(([, script]) => facts.scripts.has(script!))
 		.map(([name, script]) => `      - name: ${name}\n        run: ${run(script!)}\n`)
 		.join('')
 		// Static and offline: it fails the job on a high or medium finding.
-		.concat(`      - name: Revisión de seguridad\n        run: ${pnpm ? 'pnpm exec' : 'npx'} meeko doctor --security\n`)
-	const smoke = `      # Arranca la imagen y espera a que su HEALTHCHECK la dé por sana. Si la app exige variables para
-      # arrancar (DATABASE_URL, MEEKO_REDIS_URL…), pásalas aquí con \`--env\` desde los secretos del repositorio.
-      - name: Comprobar que arranca
+		.concat(`      - name: Review the security of the project\n        run: ${pnpm ? 'pnpm exec' : 'npx'} meeko doctor --security\n`)
+	const smoke = `      # Starts the image and waits until its HEALTHCHECK says it is healthy. If the app needs variables to
+      # start (DATABASE_URL, MEEKO_REDIS_URL...), pass them here with \`--env\` from the secrets of the repository.
+      - name: Check that it starts
         env:
           COMMIT: \${{ github.sha }}
         run: |
@@ -202,22 +205,22 @@ function workflow(facts: ProjectFacts): string {
             sleep 2
           done
           docker logs app
-          echo "La imagen no pasó a healthy: $status" >&2
+          echo "The image did not become healthy: $status" >&2
           exit 1
 `
 	// Without server/runtime.ts, production refuses to start without a session store: the check would be red from day one.
-	const smokeStep = facts.runtime ? smoke : `      # Desactivado: sin server/runtime.ts, Meeko en producción exige MEEKO_REDIS_URL (o sessions: false en\n      # server/runtime.ts). Actívalo cuando la app arranque con la configuración que le pases aquí.\n${commentOut(smoke)}`
+	const smokeStep = facts.runtime ? smoke : `      # Off: without server/runtime.ts, Meeko needs MEEKO_REDIS_URL in production (or sessions: false in\n      # server/runtime.ts). Turn it on once the app starts with the configuration you pass here.\n${commentOut(smoke)}`
 	return `name: CI
 
-# Generado por \`meeko init --deploy docker\`. Comprueba el proyecto y construye la imagen etiquetada con el SHA.
-# La imagen sólo se publica en GHCR desde la rama principal.
+# Written by \`meeko init --deploy docker\`. Checks the project and builds the image, tagged with the SHA.
+# The image is only published to GHCR from the main branch.
 
 on:
   push:
     branches: [main]
   pull_request:
 
-# Un nuevo commit sustituye las comprobaciones anteriores de la misma rama o PR.
+# A new commit replaces the running checks of the same branch or pull request.
 concurrency:
   group: ci-\${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -227,7 +230,7 @@ permissions:
 
 jobs:
   verify:
-    name: Verificación
+    name: Verify
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -237,11 +240,11 @@ jobs:
 ${pnpm ? `      - uses: ${setupPnpmAction}\n` : ''}      - uses: ${setupNodeAction}
         with:
           node-version: '24'
-${facts.hasLockfile ? `          cache: ${facts.manager}\n` : ''}      - name: Instalar dependencias
+${facts.hasLockfile ? `          cache: ${facts.manager}\n` : ''}      - name: Install dependencies
         run: ${facts.hasLockfile ? (pnpm ? 'pnpm install --frozen-lockfile' : 'npm ci') : `${facts.manager} install`}
 ${steps}
   image:
-    name: Imagen
+    name: Image
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -252,8 +255,8 @@ ${steps}
       - uses: ${checkoutAction}
         with:
           persist-credentials: false
-      # El SHA identifica la imagen: no hay tag \`latest\` que cambie sin que se note. Es el commit del checkout.
-      - name: Construir la imagen
+      # The SHA identifies the image: there is no \`latest\` tag that can change unnoticed. It is the commit of the checkout.
+      - name: Build the image
         env:
           REPOSITORY: \${{ github.repository }}
           COMMIT: \${{ github.sha }}
@@ -261,7 +264,7 @@ ${steps}
           image="ghcr.io/\${REPOSITORY,,}"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
           docker build --build-arg ${commitVariable}="$COMMIT" --tag "$image:$COMMIT" .
-${smokeStep}      - name: Publicar en GHCR
+${smokeStep}      - name: Publish to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: \${{ github.token }}

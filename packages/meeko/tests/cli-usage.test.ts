@@ -5,7 +5,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
 /** Runs the CLI from its sources with tsx, so these checks do not need a build of dist/. */
@@ -103,7 +103,7 @@ test('a project directory that does not exist fails with its name, also in check
 
 test('meeko routes prepares .meeko like check: tsconfigs, services.d.ts and the Vite entries, so tsc -p works', async (context) => {
 	const root = await tempProject(context, 'cli-routes')
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkRepositoryPackages(root)
 	const result = cli('routes', root)
 	assert.equal(result.status, 0, result.stderr)
@@ -168,7 +168,7 @@ test('meeko types declares several components in one process, as one call each w
 
 test('meeko check still checks every project with MEEKO_TSC_SINGLE_THREADED, one tsc at a time, and still reports a type error', async (context) => {
 	const root = await tempProject(context, 'cli-tsc-single')
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkRepositoryPackages(root)
 	const env = { ...process.env, MEEKO_TSC_SINGLE_THREADED: '1', MEEKO_TSC_CHECKERS: '1' }
 	const run = () => spawnSync(process.execPath, ['--import', 'tsx', resolve('src/cli.ts'), 'check', root], { encoding: 'utf8', env })
@@ -184,7 +184,7 @@ test('meeko check still checks every project with MEEKO_TSC_SINGLE_THREADED, one
 
 test('meeko check --max-warnings fails when the project has more warnings than the limit, and without it warnings do not fail', async (context) => {
 	const root = await tempProject(context, 'cli-max-warnings')
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkRepositoryPackages(root)
 	// A route that does not say who may call it: MEEK157, a warning.
 	await mkdir(join(root, 'server', 'api'), { recursive: true })

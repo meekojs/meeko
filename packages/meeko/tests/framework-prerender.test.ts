@@ -10,9 +10,9 @@ import type { PageRoute } from '../src/server/runtime/framework-render.ts'
 
 import { defer } from '../src/app/runtime/deferred.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { prerenderRoutes } from '../src/framework/prerender.ts'
 import { createFrameworkHandler } from '../src/server/runtime/framework-render.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, repositoryRoot, tempProject } from './helpers/temp-project.ts'
 
 test('prerender writes static and explicit dynamic HTML under one output root', async () => {
@@ -230,7 +230,7 @@ test('a rejected render names the URL and route and carries the error with its s
 
 test('meeko build fails on a page that throws while prerendering and prints its route, message, stack and cause', { timeout: 120_000 }, async (context) => {
 	const root = await tempProject(context, 'prerender-error')
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await writeFile(
 		join(root, 'app', 'pages', 'broken.meeko'),
 		[

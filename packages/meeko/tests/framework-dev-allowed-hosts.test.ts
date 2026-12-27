@@ -7,7 +7,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 // A real `meeko dev` behind a tunnel that terminates TLS: the browser is at https://box…, and
@@ -73,7 +73,7 @@ async function startDev(root: string, env: Record<string, string>): Promise<{ ch
 }
 
 async function tunnelApp(root: string): Promise<void> {
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'server', 'rpc'), { recursive: true })
 	await mkdir(join(root, 'shared', 'schemas'), { recursive: true })
 	await writeFile(join(root, 'shared', 'schemas', 'echo.ts'), `type Echo = { text: string };\nexport const echoSchema = { "~standard": { version: 1 as const, vendor: "test", types: undefined as unknown as { input: Echo; output: Echo }, validate: (value: unknown) => ({ value: value as Echo }) } };\n`)

@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 
 import { checkFrameworkProject } from '../src/framework/check-project.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { buildProject } from '../src/framework/project.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { linkRepositoryPackages, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function put(root: string, path: string, source: string): Promise<void> {
@@ -30,7 +30,7 @@ async function files(directory: string): Promise<string[]> {
 test('the middleware and the API of a layer are checked, built and served: autoimports, the browser bundle, the server guard and the route', { timeout: 300_000 }, async (context) => {
 	let child: ReturnType<typeof spawn> | undefined
 	const root = await tempProject(context, 'layer-middleware-build', () => stopChild(child, 'SIGTERM'))
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	// The `imports` of init-framework would shadow the aliases of a project with layers (they only see the project's folders).
 	const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')) as { imports?: unknown }
 	delete manifest.imports

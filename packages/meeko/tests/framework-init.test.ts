@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 
 import { compile } from '../dist/compiler.js'
 import { initFrameworkProject } from '../dist/framework/init.js'
+import { nodeCommand } from './helpers/node-command.ts'
+import { linkRepositoryPackages, tempProject } from './helpers/temp-project.ts'
 
 test('framework starter creates routable SSR/client sources and refuses overwrite', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-framework-init-'))
@@ -22,39 +24,22 @@ test('framework starter creates routable SSR/client sources and refuses overwrit
 		assert.equal(packageFile.scripts.build, 'meeko build .')
 		assert.equal(packageFile.scripts.start, 'meeko start .')
 		assert.ok(packageFile.dependencies['@meekojs/meeko'])
-		const page = await readFile(join(target, 'app/pages/index.meeko'), 'utf8')
-		const layout = await readFile(join(target, 'app/layouts/default.meeko'), 'utf8')
-		const appShell = await readFile(join(target, 'app/app.meeko'), 'utf8')
-		const globalCss = await readFile(join(target, 'app/styles/main.css'), 'utf8')
-		assert.match(compile(page, join(target, 'app/pages/index.meeko')).code, /renderWithState/)
-		assert.match(compile(layout, join(target, 'app/layouts/default.meeko')).code, /renderComponent/)
-		assert.match(compile(appShell, join(target, 'app/app.meeko')).code, /renderComponent/)
-		// The shell and the layout render what goes inside with <MeekoOutlet />, without declaring props.
-		assert.match(layout, /<main><MeekoOutlet \/><\/main>/)
-		assert.match(layout, /<MeekoLink to="\/">Meeko<\/MeekoLink>/)
-		assert.match(appShell, /<MeekoOutlet \/>/)
-		assert.doesNotMatch(`${layout}${appShell}`, /defineProps/)
-		assert.match(globalCss, /box-sizing: border-box/)
+		for (const file of ['app/app.meeko', 'app/error.meeko', 'app/components/Counter.meeko', 'app/layouts/default.meeko', 'app/pages/index.meeko']) {
+			assert.match(compile(await readFile(join(target, file), 'utf8'), join(target, file)).code, /renderComponent|renderWithState/, file)
+		}
 		const tsconfig = JSON.parse(await readFile(join(target, 'tsconfig.json'), 'utf8')) as {
 			references: { path: string }[]
 		}
 		assert.deepEqual(
 			tsconfig.references.map(({ path }) => path),
-			[
-				'./.meeko/tsconfig.app.json',
-				'./.meeko/tsconfig.server.json',
-				'./.meeko/tsconfig.shared.json',
-				// meeko.config.ts with the types of its modules (1.8).
-				'./.meeko/tsconfig.config.json',
-			],
+			['./.meeko/tsconfig.app.json', './.meeko/tsconfig.server.json', './.meeko/tsconfig.shared.json', './.meeko/tsconfig.config.json', './.meeko/tsconfig.tests.json'],
 		)
-		// Sessions need no runtime file: memory in development, MEEKO_REDIS_URL in production.
 		const envExample = await readFile(join(target, '.env.example'), 'utf8')
 		assert.match(envExample, /^# MEEKO_REDIS_URL=/m)
 		assert.match(envExample, /^# MEEKO_PUBLIC_ORIGIN=/m)
 		assert.doesNotMatch(envExample, /^(?!#)\s*\w+=/m, 'the example sets nothing by default')
 		assert.match(await readFile(join(target, '.gitignore'), 'utf8'), /^\.env$/m)
-		for (const file of ['server/runtime.ts', 'server/session.ts', 'app/entry-client.ts', 'server/entry.ts', 'server.mjs', 'vite.config.ts', 'vite.server.config.ts', 'tsconfig.app.json', 'tsconfig.server.json', 'tsconfig.shared.json']) {
+		for (const file of ['server/session.ts', 'app/entry-client.ts', 'server/entry.ts', 'server.mjs', 'vite.config.ts', 'vite.server.config.ts', 'tsconfig.app.json', 'tsconfig.server.json', 'tsconfig.shared.json']) {
 			await assert.rejects(readFile(join(target, file), 'utf8'), /ENOENT/)
 		}
 		await assert.rejects(initFrameworkProject(target), /El destino no está vacío/)
@@ -67,10 +52,49 @@ test('framework starter creates routable SSR/client sources and refuses overwrit
 	}
 })
 
+test('a new project checks, builds, starts in production without configuration and passes its own test', { timeout: 240_000 }, async (context) => {
+	const target = await tempProject(context, 'framework-init-run')
+	await initFrameworkProject(target)
+	await linkRepositoryPackages(target)
+	const run = (args: readonly string[]) => {
+		// Inside this suite's runner NODE_TEST_CONTEXT would make the child a worker of ours, and a real store would hide a start without one.
+		const { NODE_TEST_CONTEXT: _context, MEEKO_REDIS_URL: _redis, ...env } = process.env
+		return spawnSync(nodeCommand, args, { cwd: target, encoding: 'utf8', env })
+	}
+	const cli = resolve('dist/cli.js')
+
+	const check = run([cli, 'check', '.', '--max-warnings', '0'])
+	const build = run([cli, 'build', '.'])
+	const tests = run(['--import', '@meekojs/meeko/test-loader', '--test', 'tests/*.test.ts'])
+
+	assert.equal(check.status, 0, `${check.stdout}${check.stderr}`)
+	assert.equal(build.status, 0, `${build.stdout}${build.stderr}`)
+	assert.doesNotMatch(build.stderr, /MEEKO_REDIS_URL/)
+	assert.equal(tests.status, 0, `${tests.stdout}${tests.stderr}`)
+	const home = await readFile(join(target, '.meeko/output/node/prerender/index.html'), 'utf8')
+	assert.match(home, /<html lang="en"/)
+	assert.match(home, /<title>[^<]+<\/title>/)
+	assert.match(home, /<meta name="description" content="[^"]+"/)
+	assert.match(home, /<link rel="icon"[^>]+href="\/favicon\.svg"/)
+})
+
+test('a package.json from npm init gets the test script of the template, and any other test script stays', async (context) => {
+	for (const [test, expected] of [
+		['echo "Error: no test specified" && exit 1', /^meeko build \. && node .*--test/],
+		['vitest', /^vitest$/],
+	] as const) {
+		const target = await tempProject(context, 'framework-init-scripts')
+		await writeFile(join(target, 'package.json'), JSON.stringify({ scripts: { test } }))
+		await initFrameworkProject(target)
+		const { scripts } = JSON.parse(await readFile(join(target, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
+		assert.match(scripts.test!, expected)
+	}
+})
+
 test('init and init-framework accept the same destinations: only .git, or a package.json with bun.lock', async () => {
 	const { initProject } = await import('../src/init.ts')
 	const { initFrameworkProject: initFramework } = await import('../src/framework/init.ts')
-	const { mkdir, writeFile } = await import('node:fs/promises')
+	const { mkdir } = await import('node:fs/promises')
 	const root = await mkdtemp(join(tmpdir(), 'meeko-init-destinations-'))
 	try {
 		for (const [name, create] of [

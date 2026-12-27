@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
 
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { createTempProject, linkRepositoryPackages, repositoryRoot } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
@@ -47,7 +47,7 @@ const page = `<template>
 test("meeko dev shows a failed hydration in the browser: console.error with the component and the nodes, and Vite's overlay", { timeout: 120_000 }, async (context) => {
 	const project = await createTempProject('hydration-errors')
 	const root = project.root
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'app', 'components'), { recursive: true })
 	await writeFile(join(root, 'app', 'components', 'Panel.meeko'), panel)
 	await writeFile(join(root, 'app', 'pages', 'index.meeko'), page)

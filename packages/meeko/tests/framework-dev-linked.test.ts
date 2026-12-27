@@ -6,7 +6,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { initFrameworkProject } from '../src/framework/init.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
 async function freePort(): Promise<number> {
@@ -42,7 +42,7 @@ test('useState keeps one Meeko instance in development with a linked package', {
 	let child: ChildProcess | undefined
 	const root = await tempProject(context, 'dev-linked', () => stopChild(child))
 	const repository = repositoryRoot
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await mkdir(join(root, 'app', 'stores'), { recursive: true })
 	await writeFile(join(root, 'app', 'stores', 'counter.ts'), "import { useState } from '@meekojs/meeko/framework';\nexport function useCounterStore() { return { label: useState('label', () => 'stored') }; }\n")
 	const pageFile = join(root, 'app', 'pages', 'state.meeko')

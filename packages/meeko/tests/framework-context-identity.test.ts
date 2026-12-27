@@ -8,9 +8,9 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 import { type DevModuleGraph, type DevModuleNode, hotFileKey, type HotModuleNode, invalidateDevModules, isModuleScript, keepServerModules, onServerGraphReset, reachesEagerModule } from '../src/framework/dev-watch.ts'
-import { initFrameworkProject } from '../src/framework/init.ts'
 import { installedModulePackages } from '../src/framework/module-loader.ts'
 import { withSourcePackages } from '../src/framework/project.ts'
+import { writeFrameworkApp } from './helpers/framework-app.ts'
 import { removeDirectory } from './helpers/remove-directory.ts'
 import { repositoryRoot, stopChild, tempProject } from './helpers/temp-project.ts'
 
@@ -319,7 +319,7 @@ async function waitForPage(port: number, path: string, pattern: RegExp, logs: ()
 test("meeko dev keeps a plugin's context key working after edits of the key, the plugin and the pages", { timeout: 90_000 }, async (context) => {
 	let running: Running | undefined
 	const root = await tempProject(context, 'context-hmr', () => stopChild(running?.child))
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	for (const directory of ['app/utils', 'app/plugins']) await mkdir(join(root, directory), { recursive: true })
 	const keyFile = join(root, 'app', 'utils', 'modal.ts')
 	const pluginFile = join(root, 'app', 'plugins', 'modal.ts')
@@ -426,7 +426,7 @@ const providedTwice = /id="page"(?: data-meeko="\d+")?>(?:<!--[^>]*-->)?ctx-prov
 test("meeko dev serves an installed module's runtime as one module to the server and the browser", { timeout: 90_000 }, async (context) => {
 	let running: Running | undefined
 	const root = await tempProject(context, 'context-module-dev', () => stopChild(running?.child))
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkMeeko(root)
 	await writeInstalledContextModule(root)
 	const port = await freePort()
@@ -444,7 +444,7 @@ test("meeko dev serves an installed module's runtime as one module to the server
 test("the server build bundles an installed module's runtime once", { timeout: 180_000 }, async (context) => {
 	let running: Running | undefined
 	const root = await tempProject(context, 'context-module-build', () => stopChild(running?.child))
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkMeeko(root)
 	await writeInstalledContextModule(root)
 	await writePersistentRuntime(root)
@@ -577,7 +577,7 @@ for (const layout of ['linked', 'installed'] as const) {
 			hot?.close()
 			return stopChild(running?.child)
 		})
-		await initFrameworkProject(root)
+		await writeFrameworkApp(root)
 		await linkMeeko(root)
 		const directory = await writeNamedContextModule(root, layout)
 		const port = await freePort()
@@ -631,7 +631,7 @@ for (const layout of ['linked', 'installed'] as const) {
 	test(`meeko build and start keep the context of a module registered by name (${layout})`, { timeout: 180_000 }, async (context) => {
 		let running: Running | undefined
 		const root = await tempProject(context, `context-named-build-${layout}`, () => stopChild(running?.child))
-		await initFrameworkProject(root)
+		await writeFrameworkApp(root)
 		await linkMeeko(root)
 		await writeNamedContextModule(root, layout)
 		await writePersistentRuntime(root)
@@ -650,7 +650,7 @@ test('meeko dev keeps the context of a module after Vite invalidates every modul
 		hot?.close()
 		return stopChild(running?.child)
 	})
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkMeeko(root)
 	await writeNamedContextModule(root, 'linked')
 	const port = await freePort()
@@ -687,7 +687,7 @@ test('meeko dev answers a request in flight when Vite invalidates every module f
 		hot?.close()
 		return stopChild(running?.child)
 	})
-	await initFrameworkProject(root)
+	await writeFrameworkApp(root)
 	await linkMeeko(root)
 	await writeNamedContextModule(root, 'linked')
 	// A request to `/?slow` stops before its page is loaded until the test creates `release`.

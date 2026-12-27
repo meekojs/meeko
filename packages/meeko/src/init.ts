@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 
+import { type PackageManager, projectPackageManager } from './package-managers'
 import { writeSupplyChainFiles } from './supply-chain'
 
 /** Entradas que puede dejar un gestor de paquetes antes de generar el proyecto. */
@@ -224,6 +225,9 @@ export async function initProject(directory: string): Promise<string> {
 	if (!isRecord(existingScripts) || !isRecord(existingDependencies) || !isRecord(existingDevDependencies) || !isRecord(existingEngines)) {
 		throw new Error(`package.json no válido en ${target}`)
 	}
+	// The texts of this template are written for pnpm, whatever launched it.
+	const declared = projectPackageManager([], existing.packageManager, { name: 'pnpm' })
+	const pnpm: PackageManager = declared.name === 'pnpm' ? declared : { name: 'pnpm' }
 	const scripts = {
 		dev: 'node server.mjs',
 		check: 'meeko types src/App.meeko && tsc --noEmit',
@@ -258,7 +262,7 @@ export async function initProject(directory: string): Promise<string> {
 		await mkdir(dirname(path), { recursive: true })
 		await writeFile(path, content, { encoding: 'utf8', flag: 'wx' })
 	}
-	await writeSupplyChainFiles(target, packageMetadata.version, existingEntries, existing.packageManager)
+	await writeSupplyChainFiles(target, packageMetadata.version, existingEntries, pnpm)
 	await writeFile(join(target, 'package.json'), packageFile, { encoding: 'utf8', flag: existingEntries.includes('package.json') ? 'w' : 'wx' })
 	return target
 }
