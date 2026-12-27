@@ -7,7 +7,7 @@ description: Write and fix code for Meeko (`@meekojs/meeko`), the typed `.meeko`
 
 Meeko is **not** Vue, Svelte or React. Its syntax looks familiar but differs in ways that compile silently into wrong output (`@click`, `v-if`, `class:active`, `<slot>` and `title="{x}"` become literal attributes or elements).
 
-Targets `@meekojs/meeko` **2.10**. Check the installed version in `package.json`: features are tagged "since 1.x"; do not use them on an older install.
+Targets `@meekojs/meeko` **2.11**. Check the installed version in `package.json`: features are tagged "since 1.x"; do not use them on an older install.
 
 ## Read the guide before you write
 
@@ -29,6 +29,8 @@ This page only has the rules that fail silently. The API is in the guides of the
 | CLI, diagnostics, Vite, UI/i18n/icon packages, lint, tests, migrations                              | `tooling`                           |
 | Install `@meekojs/ui`: the module, `tailwindcss` and its two `@import`, or components have no style | `tooling` (section: `@meekojs/ui`)  |
 | Before writing a UI component or adding a UI dependency                                             | `ui-components` (section: its name) |
+
+Before you write something generic by hand or add a library for it (accounts, passwords, push, SQL migrations, a UI component), look for it in `node_modules/@meekojs/meeko/catalog.json` and `node_modules/@meekojs/ui/catalog.json` (both since 2.4). They have one line per module or component of the installed version: what it solves (`summary`) and, if there is one, the guide that covers it (`guide`); without a guide, use `search_docs`. If a piece covers the need, use it.
 
 If the server is not configured: `claude mcp add --scope user --transport http meeko-docs https://meekojs.com/api/mcp`. If it does not answer, follow this page, the `.d.ts` files in `node_modules/@meekojs/meeko/dist/`, the files of the project and `meeko check`, and say that you could not read the guides.
 
