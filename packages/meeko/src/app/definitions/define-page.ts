@@ -251,8 +251,11 @@ export interface PageMemoryCache {
 /**
  * Caché HTTP de una página que se renderiza en el servidor (`definePage({ cache })`). Sólo se
  * aplica en producción, a peticiones `GET` y `HEAD` sin sesión: una petición con la cookie de
- * sesión, o una respuesta que pone una cookie, sale como siempre, con `no-store`. Igual sale, con
- * `isAuthenticated` o `sessions: false`, la que llama a una ruta con `auth` o `authorize`.
+ * sesión, o una respuesta que pone una cookie, sale como siempre, con `no-store`. Igual sale la que
+ * llama a una ruta con `authorize` y, con `isAuthenticated` o `sessions: false`, también a una con
+ * `auth`. Un `"stream"` con valores de `defer()` sólo se comparte si la petición no trae cookies.
+ * Tampoco se guarda si la petición escribe `private`, `no-store` o `no-cache` en `responseHeaders`:
+ * hazlo si el `load` lee una cookie propia, porque Meeko no sabe que la página depende de ella.
  *
  * @typeParam P Schema de `params`, o `undefined`.
  * @typeParam S Schema de `search`, o `undefined`.
