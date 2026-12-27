@@ -1,6 +1,6 @@
 # Cambios de Meeko
 
-## Sin publicar
+## 2.11.0 — 2026-12-26
 
 - **`definePage({ theme: "dark" })` fija el tema de una página.** Se ve con él desde el primer frame, también prerenderizada y al navegar, sin tocar la cookie ni `localStorage`; al salir vuelve la elección de la persona. `useTheme().theme` conserva esa elección, `useTheme().resolved` da el tema fijado y `useThemeToggle().pinned` lo indica para desactivar un selector propio. `<html>` lleva `data-theme-pinned` ([#732](https://github.com/meekojs/meeko/issues/732)).
 - **`useRelativeTime(fecha)` escribe «hace 5 minutos» y se actualiza solo.** Devuelve una señal de sólo lectura, se autoimporta y acepta una fecha, una señal o un getter. Todas las instancias comparten un temporizador (cada segundo si alguna fecha está a menos de un minuto, cada minuto si no), que se para con la pestaña oculta. En SSR no crea temporizadores y la hidratación pinta el mismo texto que el servidor. `formatRelativeTime` queda además disponible en `@meekojs/meeko/framework` ([#615](https://github.com/meekojs/meeko/issues/615)).
