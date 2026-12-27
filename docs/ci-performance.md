@@ -30,7 +30,15 @@ El filtrado vive dentro del workflow, nunca en `on.pull_request.paths`: un check
 
 ## Cachés
 
-- **Dependencias:** los paquetes descargados (`~/.bun/install/cache`), con `bun.lock` como clave; la instalación siempre usa `--frozen-lockfile`.
+- **Dependencias:** no se guardan entre ejecuciones. Bun las descarga antes de lo que tarda en restaurarse su caché. Su carpeta (`BUN_INSTALL_CACHE_DIR`) va en la unidad del repositorio, porque en los runners de Windows `C:` es mucho más lenta que `D:`. `setup-workspace` la pone en `RUNNER_TEMP`, y la instalación siempre usa `--frozen-lockfile`. Mediana de 4 a 10 jobs por opción (2026-12-25, #944):
+
+  | Restaurar e instalar                | Windows | Linux |
+  | ----------------------------------- | ------- | ----- |
+  | Caché guardada, carpeta por defecto | 54 s    | 6,5 s |
+  | Caché guardada, en `RUNNER_TEMP`    | 20 s    | —     |
+  | Sin caché, carpeta por defecto      | 34 s    | 3,1 s |
+  | Sin caché, en `RUNNER_TEMP`         | 10 s    | —     |
+
 - **Build del workspace:** `.github/actions/build-workspace` utiliza `actions/cache/restore` y `save`. La clave incluye el árbol Git completo, la versión exacta de Bun, sistema y arquitectura. No hay coincidencias parciales. Se guardan `dist` y declaraciones generadas inmediatamente después de compilar, antes de que las pruebas puedan modificarlos. Main y una etiqueta con el mismo árbol pueden reutilizar ese build, sujeto al alcance de cachés de GitHub.
 - **Turborepo (`.turbo`):** `setup-workspace` la restaura en todos los jobs (`actions/cache/restore`, con la clave del lockfile y los manifiestos y el SHA, y como respaldo la última del mismo lockfile) y `build-workspace` la guarda tras construir (`actions/cache/save`). Antes la guardaba el paso final de cualquier job: la reservaba el primero en terminar, que no construía (3 MB y «0 cached, 9 total» en todos los demás).
 - **ESLint:** caché de resultados con comparación por contenido; el cambio de lockfile o configuración invalida su familia de claves.
