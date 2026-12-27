@@ -9,6 +9,7 @@ import { definePage } from '../src/app/definitions/define-page.ts'
 import { createRouteManifest } from '../src/app/runtime/router.ts'
 import { createServerApp, createServerClientOptions, defineApiRoute, defineServerRuntime, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
 import { createApiClient, defer, defineAccess } from '../src/framework.ts'
+import { setSharedPages, SharedPagesClient, SharedPagesStore } from '../src/server/runtime/page-memory.ts'
 import { formFlashCookies } from '../src/shared/form-flash.ts'
 import { resolveThemeConfig, themeScript, themeStyle } from '../src/shared/theme.ts'
 
@@ -527,6 +528,62 @@ test('cache.memory serves stored pages without the loader and keeps its entry li
 		assert.deepEqual(small.counters.loads, ['big', 'big'])
 	} finally {
 		await smallServer.close()
+	}
+})
+
+test('a cache.memory copy keeps the headers its render wrote, on top of those the middleware writes for each request', async () => {
+	let requests = 0
+	let writeLate = (): void => {}
+	const setup = fixture({
+		cache: { etag: () => 'v1', maxAge: 60, memory: true },
+		load: ({ context }: { context: RequestContext }) => {
+			setup.counters.loads.push('page')
+			context.responseHeaders.set('content-language', 'es')
+			context.responseHeaders.append('server-timing', 'load;dur=5')
+			context.responseHeaders.append('vary', 'Accept-Language')
+			context.responseHeaders.delete('x-robots-tag')
+			writeLate = () => context.responseHeaders.set('x-late', 'yes')
+			return { slug: 'page', version: 1 }
+		},
+	})
+	setup.modules['/app/middleware/guard.server.ts'] = {
+		default: ({ responseHeaders }: { responseHeaders: RequestContext['responseHeaders'] }) => {
+			responseHeaders.set('x-request', String(++requests))
+			responseHeaders.set('server-timing', `middleware;dur=${requests}`)
+			responseHeaders.set('x-robots-tag', 'noindex')
+		},
+	}
+	// Two servers are two processes of `server.workers`: what they share travels as JSON through the primary.
+	const store = new SharedPagesStore()
+	const client = new SharedPagesClient((message) => {
+		const reply = store.receive(JSON.parse(JSON.stringify(message)))
+		if (reply) queueMicrotask(() => client.receive(JSON.parse(JSON.stringify(reply))))
+		return true
+	})
+	setSharedPages(client)
+	const server = await app(setup)
+	const other = await app(setup)
+	try {
+		for (const [index, [from, target]] of (
+			[
+				['the render', server],
+				['the copy', server],
+				['the copy of another process', other],
+			] as const
+		).entries()) {
+			const response = await get(target, '/docs/page')
+			assert.match(await response.text(), /page v1/)
+			// Work that outlives the first response writes for nobody: its copy is already kept.
+			writeLate()
+			const headers = Object.fromEntries(['content-language', 'server-timing', 'x-robots-tag', 'x-request', 'vary', 'cache-control', 'x-late'].map((name) => [name, response.headers.get(name)]))
+			const request = String(index + 1)
+			assert.deepEqual(headers, { 'content-language': 'es', 'server-timing': `middleware;dur=${request}, load;dur=5`, 'x-robots-tag': null, 'x-request': request, vary: 'Accept, Cookie, Sec-CH-Prefers-Color-Scheme, Accept-Language', 'cache-control': 'public, max-age=60', 'x-late': null }, from)
+		}
+		assert.deepEqual(setup.counters.loads, ['page'])
+	} finally {
+		setSharedPages(undefined)
+		await server.close()
+		await other.close()
 	}
 })
 

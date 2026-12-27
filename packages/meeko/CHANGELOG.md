@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **Una página servida desde `cache.memory` conserva las cabeceras que escribió su `load`.** Sólo las llevaba la primera respuesta: `content-language`, `link` o un `vary` propio faltaban en las demás. Las del middleware siguen siendo las de cada petición ([#997](https://github.com/meekojs/meeko/issues/997)).
+
 ## 2.12.0 — 2026-12-27
 
 - **`@meekojs/meeko/testing` prueba los flujos de un proyecto en un navegador.** `startApp` arranca la salida de `meeko build` con su adaptador en un puerto libre, `launchBrowser` abre el navegador y `withPage` da una página cuyo `goto` espera la hidratación. La prueba falla si la página lanza un error o escribe en `console.error`, salvo lo que admita `allowErrors`; con `MEEKO_E2E_ARTIFACTS` guarda una captura y la traza. Se usa con `node:test` y necesita `playwright-core`, que se instala aparte ([#947](https://github.com/meekojs/meeko/issues/947)).

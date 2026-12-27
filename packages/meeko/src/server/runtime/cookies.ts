@@ -230,6 +230,9 @@ function priorityOf(value: CookieOptions['priority']): string | undefined {
 	throw new TypeError(`Invalid cookie Priority: ${String(value)}`)
 }
 
+/** A write to `context.responseHeaders`, which `cache.memory` keeps to repeat it. */
+export type HeaderWrite = readonly [method: 'set' | 'append' | 'delete', name: string, value: string]
+
 /** What a request's cookies and response headers need from their host. */
 export interface ResponseStateOptions {
 	/** Default of `Secure` for the cookies the request writes. */
@@ -254,6 +257,7 @@ export class ResponseState {
 	private readonly added = new Map<string, string[]>()
 	private locked: string | undefined
 	private local: ResponseHeaders | undefined
+	private recorded: HeaderWrite[] | undefined
 	constructor(
 		private readonly request: Request,
 		private readonly options: ResponseStateOptions,
@@ -269,13 +273,17 @@ export class ResponseState {
 			set: (name, value) => {
 				const key = this.writableHeader(name, value)
 				this.added.set(key, [value])
+				this.recorded?.push(['set', key, value])
 			},
 			append: (name, value) => {
 				const key = this.writableHeader(name, value)
 				this.added.set(key, [...(this.added.get(key) ?? []), value])
+				this.recorded?.push(['append', key, value])
 			},
 			delete: (name) => {
-				this.added.delete(this.writableHeader(name, ''))
+				const key = this.writableHeader(name, '')
+				this.added.delete(key)
+				this.recorded?.push(['delete', key, ''])
 			},
 			get: (name) => this.added.get(name.toLowerCase())?.join(', ') ?? null,
 			has: (name) => this.added.has(name.toLowerCase()),
@@ -306,6 +314,17 @@ export class ResponseState {
 	/** Whether the request wrote a policy that keeps its response out of a cache. */
 	get restrictsCaching(): boolean {
 		return [...this.added].some(([name, values]) => cachingHeader.test(name) && restrictivePolicy.test(values.join(', ')))
+	}
+	/**
+	 * Starts recording the header writes, and returns the list that receives them. A copy of the response
+	 * repeats those of its render; the middleware, which runs for every request, writes its own.
+	 */
+	recordHeaders(): readonly HeaderWrite[] {
+		return (this.recorded = [])
+	}
+	/** Repeats recorded writes over those of this request. */
+	repeatHeaders(writes: readonly HeaderWrite[]): void {
+		for (const [method, name, value] of writes) this.headers[method](name, value)
 	}
 	/** Whether the request wrote a cookie. */
 	get wroteCookies(): boolean {

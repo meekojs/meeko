@@ -2,12 +2,16 @@
 // one that its processes share through their primary. Loads nothing of the application: the primary
 // imports it too.
 
+import type { HeaderWrite } from './cookies'
+
 /** A response kept by `cache.memory`: its validator, its body and headers, and the UTF-8 size of the body. */
 export interface StoredPage<Body = Uint8Array> {
 	readonly etag: string
 	readonly body: Body
 	readonly bytes: number
 	readonly headers: readonly (readonly [string, string])[]
+	/** What its render wrote in `context.responseHeaders`. */
+	readonly writes: readonly HeaderWrite[]
 }
 
 /** The limits of one route's `cache.memory`. */
