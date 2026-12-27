@@ -19,7 +19,7 @@ import { assetManifest, clientAssets, readViteManifest } from './build-assets'
 import { adapterOutput, assertBuildAdapter, bundledAdapters, clientOutput, cloudflareAdapter, nodeOutput, prerenderServer, prerenderStaging, staticClientEntry } from './build-outputs'
 import { clientCodeSplitting } from './client-chunks'
 import { cloudflareAssetsDirectory, cloudflarePrerenderDirectory, cloudflareTaskTrigger, wranglerConfig, wranglerSource } from './cloudflare-build'
-import { discoverConfiguredRoutes, loadConfiguredModules } from './config'
+import { discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
 import { configuredContentSecurityPolicy, configuredSite, warnBlockedResources } from './csp-build-warnings'
 import { resolvedDocument, resolveSiteOrigin } from './module-loader'
 import { knownPublicFiles, writeModulePublicFiles } from './module-public-files'
@@ -33,6 +33,7 @@ import { configuredResponseSecurity } from './secure-defaults'
 import { robotsTxt, siteFilesOptions, sitemapEntryRoutes, sitemapUrls, sitemapXml } from './site-files'
 import { assertStaticApp, writeStaticOutput } from './static-adapter'
 import { hasFrameworkTsconfigs, prepareFrameworkTypeDeclarations } from './type-declarations'
+import { usedComponents } from './used-components'
 import { withModules } from './vite-config'
 
 /** Bit de `light-dark()` en `lightningcss.Features`; debe conservarse para seguir el tema elegido. */
@@ -184,13 +185,19 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 	const vite = await import('vite')
 	const { meeko } = await import('../vite')
 	const build = (base: InlineConfig): ReturnType<typeof vite.build> => vite.build(withModules(modules, { ...base, plugins: [...(base.plugins ?? []), knownPublicFiles(modules)] }, 'build'))
+	const componentsInUse = usedComponents({
+		entry: resolve(root, clientEntry),
+		registry: resolve(root, '.meeko', 'generated', 'components.ts'),
+		sourceRoots: (await resolveConfigSources(root, config)).map((source) => source.root),
+		moduleDirectories: modules.componentsDirs.map(({ dir }) => dir),
+	})
 	await build({
 		root,
 		configFile: false,
 		// La bajada de Lightning CSS sigue `prefers-color-scheme`, pero el tema explícito de Meeko
 		// cambia `color-scheme` en `<html>` aunque difiera del sistema. La función nativa sí lo sigue.
 		...(config.theme === undefined || config.theme === false ? {} : { css: { lightningcss: { exclude: lightningCssLightDark } } }),
-		plugins: [meeko()],
+		plugins: [componentsInUse, meeko()],
 		logLevel: 'warn',
 		build: {
 			outDir: clientOutput,
