@@ -236,6 +236,14 @@ export type MeekoServerConfig =
 			 * @since 2.0.0
 			 */
 			readonly workers?: number | 'auto'
+			/**
+			 * Segundos sin tráfico tras los que Bun cierra una conexión HTTP (`Bun.serve({ idleTimeout })`).
+			 * Un entero entre 0 y 255; 0 lo desactiva. Por defecto, 120: el de Bun, 10 s, cortaba una
+			 * descarga en pausa, una subida con una pausa larga o una ruta lenta en empezar a responder.
+			 * No afecta a los WebSocket de Socket, que usan `idleTimeout` de `createBunServer`.
+			 * @since 2.14.0
+			 */
+			readonly idleTimeout?: number
 	  } & ServerResponseConfig)
 	| {
 			/**

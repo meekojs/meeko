@@ -261,6 +261,7 @@ export async function loadMeekoConfig(projectRoot: string): Promise<MeekoConfig>
 		}
 		if (server.workers !== undefined) validateServerWorkers(server.adapter as string, server.workers, file)
 		if (server.shutdownTimeout !== undefined) validateShutdownTimeout(server.adapter as string, server.shutdownTimeout, file)
+		if (server.idleTimeout !== undefined) validateIdleTimeout(server.adapter as string, server.idleTimeout, file)
 		if (server.secureDefaults !== undefined) {
 			if (server.adapter === 'static') throw new TypeError(`${file}: server.secureDefaults sólo se aplica a los adaptadores con servidor; el adaptador static escribe las cabeceras de server.contentSecurityPolicy y server.headers`)
 			if (typeof server.secureDefaults !== 'boolean') throw new TypeError(`${file}: server.secureDefaults debe ser un booleano`)
@@ -457,6 +458,12 @@ function validateServerWorkers(adapter: string, workers: unknown, file: string):
 function validateShutdownTimeout(adapter: string, timeout: unknown, file: string): void {
 	if (adapter !== 'node') throw new TypeError(`${file}: server.shutdownTimeout sólo se aplica al adaptador node`)
 	if (!Number.isSafeInteger(timeout) || (timeout as number) < 0 || (timeout as number) > 2_147_483_647) throw new TypeError(`${file}: server.shutdownTimeout debe ser un entero de milisegundos entre 0 y 2147483647`)
+}
+
+/** Checks `server.idleTimeout`: seconds that `Bun.serve` accepts, and only with the bun adapter. */
+function validateIdleTimeout(adapter: string, timeout: unknown, file: string): void {
+	if (adapter !== 'bun') throw new TypeError(`${file}: server.idleTimeout sólo se aplica al adaptador bun`)
+	if (!Number.isSafeInteger(timeout) || (timeout as number) < 0 || (timeout as number) > 255) throw new TypeError(`${file}: server.idleTimeout debe ser un entero de segundos entre 0 y 255`)
 }
 
 /** Checks the options of `server: { adapter: "static" }`. */

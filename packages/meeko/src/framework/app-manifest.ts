@@ -30,6 +30,8 @@ export interface NodeServerData {
 	readonly workers: number | 'auto'
 	/** `server.shutdownTimeout` of the Node output, in milliseconds; `MEEKO_SHUTDOWN_TIMEOUT` overrides it. Missing in a build before 2.9. */
 	readonly shutdownTimeout?: number
+	/** `server.idleTimeout` of the Bun output, in seconds. Missing in a build before 2.14. */
+	readonly idleTimeout?: number
 }
 
 /** Values only known after the client build; baked into the server bundle. */

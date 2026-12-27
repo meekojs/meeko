@@ -115,7 +115,7 @@ const host = meekoEnv(env, "HOST") || "127.0.0.1";
 async function serve(listen: { readonly port?: number; readonly reusePort: boolean }) {
   const app = await createBunApp();
   const port = meekoEnv(env, "PORT");
-  const server = bun.serve({ hostname: host, port: listen.port ?? (port ? Number(port) : 4173), ...(listen.reusePort ? { reusePort: true } : {}), ...createBunServer(app) });
+  const server = bun.serve({ hostname: host, port: listen.port ?? (port ? Number(port) : 4173), ...(listen.reusePort ? { reusePort: true } : {}), idleTimeout: nodeServer.idleTimeout ?? 120, ...createBunServer(app) });
   let closing: Promise<void> | undefined;
   const close = () => closing ??= (async () => {
     try { await server.stop(true); }
