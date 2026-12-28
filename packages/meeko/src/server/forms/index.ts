@@ -153,7 +153,7 @@ export function formObject(entries: Iterable<[string, FormDataEntryValue]>, file
 	return { fields, csrf, returnTo, rejectedFile }
 }
 
-const numberText = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/
+const numberText = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
 
 function convertText(text: string): unknown {
 	if (text === '') return undefined
@@ -213,6 +213,8 @@ export function planFormConversion(fields: Record<string, FormNode>, paths: Iter
 	const value: Record<string, unknown> = Object.assign(Object.create(null), fields)
 	const copies = new Map<unknown, Record<string, unknown> | unknown[]>([[fields, value]])
 	const converted = new Set<string>()
+	// Each field is read once: a list may have an issue for every item.
+	const read = new Set<string>()
 	for (const path of paths) {
 		if (!path) continue
 		const segments = path.split('.')
@@ -232,7 +234,8 @@ export function planFormConversion(fields: Record<string, FormNode>, paths: Iter
 		}
 		if (!isFieldValue(node)) continue
 		const leafPath = segments.slice(0, length).join('.')
-		if (converted.has(leafPath)) continue
+		if (read.has(leafPath)) continue
+		read.add(leafPath)
 		const next = convertFormValue(node)
 		if (sameValue(next, node)) continue
 		// Copy the containers from the root to the field's parent, once each.
@@ -380,21 +383,51 @@ function encodeFlash(flash: FormFlash, path: string): string {
 	return encodeBase64Url(new TextEncoder().encode(JSON.stringify({ v: 1, p: path, ...flash })))
 }
 
-/** A copy of `values` without its last leaf (arrays and scalars are leaves; an emptied object goes too). */
-function withoutLastValue(values: Record<string, unknown>): Record<string, unknown> {
-	const key = Object.keys(values).at(-1)
-	if (key === undefined) return values
-	const copy: Record<string, unknown> = Object.assign(Object.create(null), values)
-	const child = values[key]
-	if (isEchoObject(child)) {
-		const rest = withoutLastValue(child)
-		if (Object.keys(rest).length) {
-			copy[key] = rest
-			return copy
-		}
+/** A scalar, a list or an empty object of the echoed values, and its keys from the top. */
+interface EchoLeaf {
+	readonly keys: readonly string[]
+	readonly value: unknown
+}
+
+/** The leaves of `values`, in the order of its keys. */
+function echoLeaves(values: Readonly<Record<string, unknown>>, parents: readonly string[] = [], leaves: EchoLeaf[] = []): EchoLeaf[] {
+	for (const [key, value] of Object.entries(values)) {
+		const keys = [...parents, key]
+		if (isEchoObject(value) && Object.keys(value).length) echoLeaves(value, keys, leaves)
+		else leaves.push({ keys, value })
 	}
-	delete copy[key]
-	return copy
+	return leaves
+}
+
+/** The object that holds `leaves`. */
+function fromLeaves(leaves: readonly EchoLeaf[]): Record<string, unknown> {
+	const values: Record<string, unknown> = Object.create(null)
+	for (const { keys, value } of leaves) {
+		let target = values
+		for (const key of keys.slice(0, -1)) target = (target[key] ??= Object.create(null)) as Record<string, unknown>
+		target[keys.at(-1)!] = value
+	}
+	return values
+}
+
+/** `flash` with as many of its first values as fit in the cookie, searched by halves; without `values` if none does. */
+function fitValues(flash: FormFlash, path: string): FormFlash {
+	const { values = {}, ...others } = flash
+	const leaves = echoLeaves(values)
+	const first = (count: number): FormFlash => (count ? { ...others, values: fromLeaves(leaves.slice(0, count)) } : others)
+	// No more leaves than those whose own text could fit.
+	let low = 0
+	let high = 0
+	for (let size = 0; high < leaves.length; high++) {
+		size += JSON.stringify(leaves[high]!.value).length
+		if (size > maxCookieValue) break
+	}
+	while (low < high) {
+		const middle = Math.ceil((low + high) / 2)
+		if (encodeFlash(first(middle), path).length <= maxCookieValue) low = middle
+		else high = middle - 1
+	}
+	return first(low)
 }
 
 /**
@@ -407,14 +440,8 @@ export function formFlashCookie(request: Request, flash: FormFlash, location: st
 	const path = new URL(location, request.url).pathname
 	let current: FormFlash = flash
 	let value = encodeFlash(current, path)
-	while (value.length > maxCookieValue && current.values) {
-		const rest = withoutLastValue(current.values as Record<string, unknown>)
-		if (Object.keys(rest).length) {
-			current = { ...current, values: rest }
-		} else {
-			const { values: _values, ...others } = current
-			current = others
-		}
+	if (value.length > maxCookieValue && current.values) {
+		current = fitValues(current, path)
 		value = encodeFlash(current, path)
 	}
 	while (value.length > maxCookieValue && current.issues?.length) {
