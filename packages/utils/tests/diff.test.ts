@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-// By its file: what <UIDiff> reads a diff with is not an entry of the package.
-import { diffLineKinds } from '../node_modules/@meekojs/ui/dist/app/utils/diff.js'
 import { TEXT_DIFF_MAX_CELLS, textDiff } from '../src/helpers/diff'
 
 const NO_NEWLINE = '\\ No newline at end of file'
@@ -114,10 +112,5 @@ describe('textDiff', () => {
 		const lines = Array.from({ length: 2000 }, (_, line) => `line ${line}\n`)
 		const edited = lines.with(1000, 'edited\n').with(10, 'first\n')
 		assert.equal(textDiff(lines.join(''), edited.join(''), { context: 0 }).split('\n').length, 7)
-	})
-
-	test('gives <UIDiff> the kind of each line, even for lines that look like file headers', () => {
-		const diff = textDiff('-- old\nsame\n', '++i\nsame\n').replace(/\n$/, '')
-		assert.deepEqual(diffLineKinds(diff.split('\n')), ['hunk', 'remove', 'add', 'context'])
 	})
 })

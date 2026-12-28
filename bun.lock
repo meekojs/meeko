@@ -215,7 +215,6 @@
         "@meekojs/meeko": "workspace:*",
       },
       "devDependencies": {
-        "@meekojs/ui": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",
       },

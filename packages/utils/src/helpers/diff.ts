@@ -70,12 +70,12 @@ function hunkRange(linesBefore: number, count: number): string {
 }
 
 /**
- * Crea el diff unificado de dos textos, el que muestra `<UIDiff>`. Compara por líneas: quita el principio
- * y el final comunes y calcula la subsecuencia común más larga del resto. Devuelve `''` si son iguales.
+ * Crea el diff unificado de dos textos. Compara por líneas: quita el principio y el final comunes y calcula
+ * la subsecuencia común más larga del resto. Devuelve `''` si son iguales. Para mostrar en pantalla qué cambia
+ * no hace falta: `<UIDiff>`, desde `@meekojs/ui` 5, recibe los dos textos.
  *
- * Cada bloque lleva su cabecera `@@ -a,b +c,d @@` con el número de líneas de cada lado, que es lo que
- * `<UIDiff>` usa para saber dónde acaba. No escribe las cabeceras de archivo (`---` y `+++`). El resultado
- * acaba en salto de línea y lo acepta `patch`. Un `\r` antes del salto es parte de la línea, como en git: un
+ * Cada bloque lleva su cabecera `@@ -a,b +c,d @@` con el número de líneas de cada lado. No escribe las
+ * cabeceras de archivo (`---` y `+++`). El resultado acaba en salto de línea y lo acepta `patch`. Un `\r` antes del salto es parte de la línea, como en git: un
  * texto en CRLF contra otro en LF cambia en todas las líneas. Una última línea sin salto lleva la nota
  * `\ No newline at end of file`.
  *
