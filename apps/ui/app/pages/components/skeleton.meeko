@@ -294,7 +294,7 @@
 <style scoped>
 	.docs-lines h3 {
 		font-weight: 600;
-		font-size: 1.25rem;
+		font-size: var(--text-section);
 	}
 
 	.docs-loads {

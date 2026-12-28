@@ -288,7 +288,7 @@
 		margin: 0;
 		padding: 0.75rem 0;
 		overflow: visible;
-		font-size: 0.75rem;
+		font-size: var(--text-md);
 		line-height: 1.65;
 	}
 	.source:focus-visible {
@@ -386,7 +386,7 @@
 		margin: 1rem 1rem 0.375rem;
 		color: var(--color-text-muted);
 		font-weight: 500;
-		font-size: 0.75rem;
+		font-size: var(--text-md);
 	}
 	.rows {
 		margin: 0;
@@ -418,7 +418,7 @@
 	.site {
 		grid-column: 1 / -1;
 		color: var(--color-text-muted);
-		font-size: 0.75rem;
+		font-size: var(--text-md);
 	}
 	.site:empty {
 		display: none;
@@ -426,7 +426,7 @@
 	.kind {
 		margin-inline-start: 0.375rem;
 		color: var(--color-text-muted);
-		font-size: 0.75rem;
+		font-size: var(--text-md);
 	}
 	/* The pink of Meeko's nose: only the instant a signal changes. An effect of the demo. */
 	.signal[data-flash='a'] {
@@ -497,7 +497,7 @@
 	.disclaimer {
 		margin: 1rem 1rem 0;
 		color: var(--color-text-muted);
-		font-size: 0.75rem;
+		font-size: var(--text-md);
 		line-height: 1.5;
 	}
 	.fig-label {

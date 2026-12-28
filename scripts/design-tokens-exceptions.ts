@@ -24,6 +24,18 @@ export const designExceptions: DesignException[] = [
 		reason: inlineCode,
 	},
 	{
+		file: 'apps/meeko/app/pages/index.meeko',
+		rule: 'font-size',
+		value: 'font-size: 0.875em',
+		reason: inlineCode,
+	},
+	{
+		file: 'apps/meeko/app/pages/index.meeko',
+		rule: 'font-size',
+		value: 'font-size: clamp(var(--text-page), 1rem + 4vw, 3.5rem)',
+		reason: 'Image: the title of the landing grows with the screen; the variables of UI are for the screens of an application.',
+	},
+	{
 		file: 'apps/meeko/app/pages/docs/reference/[symbol].meeko',
 		rule: 'font-size',
 		value: 'font-size: 0.9em',

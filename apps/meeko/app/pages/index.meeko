@@ -38,14 +38,15 @@
 <script lang="ts">
 	import { signal } from '@meekojs/meeko'
 
-	import { showcaseCode } from '../utils/showcase-code'
+	// Imported explicitly (not by auto-import) so meeko-docs highlights them while building.
+	import { englishShowcaseCode, showcaseCode } from '../utils/showcase-code'
 
 	export interface Props {
 		params: Record<string, string>
 		search: Record<string, string | string[]>
 	}
 
-	const { localePath, t } = useI18n()
+	const { locale, localePath, t } = useI18n()
 
 	// The guides in the language of the page (/en/docs/… in English); a section of a guide has its
 	// own anchor in each language, so the catalog names it.
@@ -59,12 +60,7 @@
 	const reactivity = doc('api', t('home.flow.signalsAnchor'))
 	const renderModes = doc('routing-data', t('home.flow.ssrAnchor'))
 	const showcasePending = signal(false)
-	const exampleCode = showcaseCode({
-		first: t('home.showcase.taskOne'),
-		second: t('home.showcase.taskTwo'),
-		all: t('home.showcase.all'),
-		pending: t('home.showcase.pending'),
-	})
+	const example = locale === 'en' ? englishShowcaseCode : showcaseCode
 </script>
 
 <template>
@@ -573,9 +569,9 @@
 		</h2>
 		<p class="showcase-lead">{t('home.showcase.lead')}</p>
 		<div class="showcase-grid">
-			<UICodeBlock
-				bind:code="exampleCode"
-				bind:title="t('home.showcase.file')"
+			<DocsCode
+				bind:code="example.page"
+				bind:label="t('home.showcase.file')"
 			/>
 			<UICard
 				class="showcase-result"
@@ -796,7 +792,7 @@
 		margin: 1.25rem 0 0;
 		max-width: 40rem;
 		color: var(--color-text-muted);
-		font-size: 1.125rem;
+		font-size: var(--text-section);
 		line-height: 1.6;
 	}
 	.hero-copy-details {
@@ -835,7 +831,7 @@
 	.fact code,
 	.scripts code {
 		color: var(--color-text);
-		font-size: 0.92em;
+		font-size: 0.875em;
 	}
 	.hero-demo {
 		margin-block-start: 3rem;
@@ -870,7 +866,7 @@
 		max-width: 48rem;
 		color: var(--color-text);
 		font-weight: 600;
-		font-size: 2.25rem;
+		font-size: var(--text-page);
 		line-height: 1.15;
 		letter-spacing: -0.025em;
 		text-wrap: balance;
@@ -908,7 +904,7 @@
 		margin: 0 0 0.5rem;
 		color: var(--color-text);
 		font-weight: 600;
-		font-size: 1rem;
+		font-size: var(--text-lg);
 		line-height: 1.35;
 		letter-spacing: -0.006em;
 	}
@@ -1058,7 +1054,7 @@
 		padding-inline: 1rem;
 		min-height: var(--size-control);
 		color: var(--color-text-muted);
-		font-size: 0.75rem;
+		font-size: var(--text-md);
 	}
 	.live-dot {
 		border-radius: var(--radius-full);
@@ -1163,7 +1159,6 @@
 		.editor-body {
 			grid-template-columns: minmax(0, 1fr);
 			padding-block-end: 1rem;
-			font-size: 0.75rem;
 		}
 		.editor-code .line,
 		.editor-code .line[data-live] {
