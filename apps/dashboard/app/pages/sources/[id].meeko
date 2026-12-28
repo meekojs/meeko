@@ -15,7 +15,7 @@
 </script>
 
 <script lang="ts">
-	import type { TableColumn } from '@meekojs/ui/runtime'
+	import type { UITableColumn } from '@meekojs/ui/runtime'
 
 	import type { Comparison, Conflict, RevisionRow } from '../../../shared/schemas/dashboard'
 	import type { Failure } from '../../utils/errors'
@@ -123,11 +123,11 @@
 
 	// Comparison of two sides: Git now (the base text for a source of the database) or any revision.
 	const baseSide = untrack(() => (data.value?.source.origin === 'database' ? 'base' : 'git'))
-	const sideOptions = computed(() => [baseSide, ...(data.value?.revisions.map((revision) => `r${revision.id}`) ?? [])])
 	const sideLabel = (value: string) => (value === 'git' ? t('source.gitNow') : value === 'base' ? t('source.baseNow') : t('source.sideRevision', { id: value.slice(1), status: revisionStatus(data.value?.revisions.find((revision) => `r${revision.id}` === value)?.status ?? 'draft').toLocaleLowerCase(i18n.locale) }))
+	const sideOptions = computed(() => [baseSide, ...(data.value?.revisions.map((revision) => `r${revision.id}`) ?? [])].map((value) => ({ value, label: sideLabel(value) })))
 	const compared = signal<{ from: string; to: string } | null>(null)
-	const fromSide = signal<string | null>(baseSide)
-	const toSide = signal<string | null>(data.value?.revisions[0] ? `r${data.value.revisions[0].id}` : null)
+	const fromSide = signal(baseSide as string)
+	const toSide = signal(data.value?.revisions[0] ? `r${data.value.revisions[0].id}` : '')
 	const comparison = signal<Comparison | null>(null)
 	const comparing = signal(false)
 	const compareFailure = signal<Failure | null>(null)
@@ -196,14 +196,14 @@
 		if (!current) return []
 		const { source } = current
 		return [
-			{ label: t('source.facts.path'), value: source.locale === 'en' ? '/en' + (source.path === '/' ? '' : source.path) : source.path, code: true },
-			{ label: t('source.facts.locale'), value: t(`locale.${source.locale}`) },
-			{ label: t('source.facts.file'), value: source.file ?? t('source.facts.meekoFile'), code: source.file !== null },
-			{ label: t(source.origin === 'database' ? 'source.facts.baseHashDatabase' : 'source.facts.baseHash'), value: shortHash(source.baseHash), code: true, ...(source.baseHash ? { title: source.baseHash } : {}) },
-			...(source.origin === 'database' ? [] : [{ label: t('source.facts.gitHash'), value: shortHash(current.gitHash), code: true, ...(current.gitHash ? { title: current.gitHash } : {}) }]),
-			{ label: t(source.origin === 'database' ? 'source.facts.importedDatabase' : 'source.facts.imported'), value: formatDate(source.importedAt) },
-			...(source.removedAt ? [{ label: t('source.facts.removed'), value: formatDate(source.removedAt) }] : []),
-			{ label: t('source.facts.published'), value: source.publishedRevisionId ? `#${source.publishedRevisionId}` : source.origin === 'database' ? t('source.base.noPublished') : t('source.facts.noPublished') },
+			{ key: 'path', label: t('source.facts.path'), value: source.locale === 'en' ? '/en' + (source.path === '/' ? '' : source.path) : source.path },
+			{ key: 'locale', label: t('source.facts.locale'), value: t(`locale.${source.locale}`) },
+			{ key: 'file', label: t('source.facts.file'), value: source.file ?? t('source.facts.meekoFile') },
+			{ key: 'baseHash', label: t(source.origin === 'database' ? 'source.facts.baseHashDatabase' : 'source.facts.baseHash'), value: shortHash(source.baseHash) },
+			...(source.origin === 'database' ? [] : [{ key: 'gitHash', label: t('source.facts.gitHash'), value: shortHash(current.gitHash) }]),
+			{ key: 'importedAt', label: t(source.origin === 'database' ? 'source.facts.importedDatabase' : 'source.facts.imported'), value: formatDate(source.importedAt) },
+			...(source.removedAt ? [{ key: 'removedAt', label: t('source.facts.removed'), value: formatDate(source.removedAt) }] : []),
+			{ key: 'published', label: t('source.facts.published'), value: source.publishedRevisionId ? `#${source.publishedRevisionId}` : source.origin === 'database' ? t('source.base.noPublished') : t('source.facts.noPublished') },
 		]
 	})
 	const actionFacts = computed(() => {
@@ -211,22 +211,20 @@
 		if (!current) return []
 		const replaces = data.value?.source.publishedRevisionId
 		return [
-			{ label: t('source.columns.author'), value: current.revision.authorKind === 'agent' ? `${current.revision.author} (${t('labels.authorKind.agent')})` : current.revision.author },
-			{ label: t('source.columns.status'), value: revisionStatus(current.revision.status) },
-			...(current.kind === 'publish' && replaces ? [{ label: t('source.confirm.replaces'), value: `#${replaces}` }] : []),
-			...(current.revision.note ? [{ label: t('source.columns.note'), value: current.revision.note }] : []),
+			{ key: 'author', label: t('source.columns.author'), value: current.revision.authorKind === 'agent' ? `${current.revision.author} (${t('labels.authorKind.agent')})` : current.revision.author },
+			{ key: 'status', label: t('source.columns.status'), value: revisionStatus(current.revision.status) },
+			...(current.kind === 'publish' && replaces ? [{ key: 'replaces', label: t('source.confirm.replaces'), value: `#${replaces}` }] : []),
+			...(current.revision.note ? [{ key: 'note', label: t('source.columns.note'), value: current.revision.note }] : []),
 		]
 	})
-	// The last column holds the actions of the row: it has no value of its own.
 	const revisionColumns = [
-		{ key: 'id', label: t('source.columns.revision'), rowHeader: true },
+		{ key: 'id', label: t('source.columns.revision'), isRowHeader: true },
 		{ key: 'status', label: t('source.columns.status') },
 		{ key: 'author', label: t('source.columns.author') },
 		{ key: 'createdAt', label: t('source.columns.created') },
 		{ key: 'publishedAt', label: t('source.columns.published') },
 		{ key: 'note', label: t('source.columns.note') },
-		{ key: 'baseHash', label: t('source.columns.actions'), numeric: true },
-	] satisfies TableColumn<RevisionRow>[]
+	] satisfies UITableColumn<RevisionRow>[]
 </script>
 
 <template>
@@ -235,72 +233,97 @@
 		bind:description="data.value ? siteLabels[data.value.source.site] + ' · ' + t(`locale.${data.value.source.locale}`) + ' · ' + t(`labels.kind.${data.value.source.kind}`) + ' · ' + data.value.source.path : t('source.fallbackDescription')"
 	>
 		<snippet name="actions">
-			<UILink
+			<UIButton
+				border="none"
 				variant="ghost"
-				color="neutral"
 				bind:href="localePath('/sources')"
 			>
 				{t('source.allSources')}
-			</UILink>
-			<UILink
+			</UIButton>
+			<UIButton
 				if="canTranslate.value"
-				variant="outline"
-				color="neutral"
 				bind:href="localePath('/translations/' + props.params.id)"
 			>
 				{isTranslation.value ? t('source.compareOriginal') : t('source.seeTranslation')}
-			</UILink>
-			<UILink
+			</UIButton>
+			<UIButton
 				if="data.value?.editable"
+				variant="inverted"
 				bind:href="localePath('/sources/' + props.params.id + '/edit')"
 			>
 				{editLabel.value}
-			</UILink>
+			</UIButton>
 		</snippet>
 		<DashFailure
 			if="!detail.ok"
 			bind:failure="detail.failure"
 		/>
-		<div
-			if="data.value"
-			class="dash-stack"
-		>
+		<template if="data.value">
 			<UICard
-				bind:title="t('source.heading')"
+				border="all"
 				bind:description="data.value?.source.state ? t(`labels.stateHelp.${data.value.source.state}`) : undefined"
+				bind:title="t('source.heading')"
 			>
-				<snippet name="actions">
-					<DashOriginTag
-						if="data.value"
-						bind:origin="data.value?.source.origin ?? 'repository'"
-					/>
-					<DashStateBadge
-						bind:state="data.value?.source.state ?? null"
-						bind:importStale="data.value?.source.importStale ?? false"
-						bind:removed="data.value?.source.removedAt !== null"
-					/>
-				</snippet>
-				<UIDescriptionList
-					bind:columns="3"
-					bind:items="facts.value"
-				/>
+				<div class="dash-stack">
+					<!-- Not in the head of the card: the badges of a source do not fit beside its title on a phone. -->
+					<div class="dash-badges">
+						<DashOriginTag
+							if="data.value"
+							bind:origin="data.value?.source.origin ?? 'repository'"
+						/>
+						<DashStateBadge
+							bind:importStale="data.value?.source.importStale ?? false"
+							bind:removed="data.value?.source.removedAt !== null"
+							bind:state="data.value?.source.state ?? null"
+						/>
+					</div>
+					<UIDescriptionList
+						bind:columns="3"
+						bind:items="facts.value"
+					>
+						<snippet
+							name="value-path"
+							params="item"
+						>
+							<code>{item.value}</code>
+						</snippet>
+						<snippet
+							name="value-file"
+							params="item"
+						>
+							<code if="data.value?.source.file">{item.value}</code>
+							<span else>{item.value}</span>
+						</snippet>
+						<snippet
+							name="value-baseHash"
+							params="item"
+						>
+							<code bind:title="data.value?.source.baseHash ?? undefined">{item.value}</code>
+						</snippet>
+						<snippet
+							name="value-gitHash"
+							params="item"
+						>
+							<code bind:title="data.value?.gitHash ?? undefined">{item.value}</code>
+						</snippet>
+					</UIDescriptionList>
+				</div>
 			</UICard>
 
 			<UIAlert
 				if="pending.value.length"
-				color="info"
-				bind:title="pendingTitle.value"
+				role="note"
+				status="info"
 				bind:description="pendingText.value"
+				bind:title="pendingTitle.value"
 			>
 				<snippet name="actions">
-					<UILink
+					<UIButton
 						size="sm"
-						variant="outline"
-						color="neutral"
 						bind:href="localePath('/snapshots')"
 					>
 						{t('source.publishDocs')}
-					</UILink>
+					</UIButton>
 				</snippet>
 			</UIAlert>
 
@@ -314,153 +337,148 @@
 			</DashNotice>
 			<DashFailure
 				if="actionFailure.value"
-				bind:title="t('source.actionFailed')"
 				bind:failure="actionFailure.value"
+				bind:title="t('source.actionFailed')"
 			/>
 
-			<UICard
-				id="revisiones"
-				bind:title="t('source.revisions')"
-				bind:description="t('source.revisionCount', { count: data.value?.revisions.length ?? 0 })"
-			>
-				<UIEmpty
-					if="!data.value?.revisions.length"
-					bind:title="data.value?.editable ? (owned.value ? t('source.base.noRevisions') : t('source.noRevisions.editable')) : data.value?.source.file ? t('source.noRevisions.gone') : t('source.noRevisions.meeko')"
-				/>
+			<div id="revisiones">
 				<UITable
-					if="data.value?.revisions.length"
 					rowKey="id"
-					bind:hideCaption="true"
-					bind:caption="t('source.revisionsCaption')"
 					bind:columns="revisionColumns"
+					bind:description="t('source.revisionCount', { count: data.value?.revisions.length ?? 0 })"
+					bind:emptyText="data.value?.editable ? (owned.value ? t('source.base.noRevisions') : t('source.noRevisions.editable')) : data.value?.source.file ? t('source.noRevisions.gone') : t('source.noRevisions.meeko')"
+					bind:label="t('source.revisionsCaption')"
 					bind:rows="data.value?.revisions ?? []"
+					bind:title="t('source.revisions')"
 				>
 					<snippet
-						name="header-baseHash"
-						params="column"
+						name="cell-id"
+						params="revision"
 					>
-						<span class="ui-sr-only">{column.label}</span>
-					</snippet>
-					<snippet
-						name="cell"
-						params="revision, column"
-					>
-						<span
-							if="column.key === 'id'"
-							class="dash-cell"
-						>
+						<span class="dash-cell dash-cell-short">
 							#{String(revision.id)}
 							<code bind:title="revision.baseHash ? (owned.value ? t('source.base.writtenOn', { hash: revision.baseHash }) : t('source.writtenOn', { hash: revision.baseHash })) : undefined">{shortHash(revision.baseHash)}</code>
 						</span>
-						<span
-							if="column.key === 'status'"
-							class="dash-badges"
-						>
-							<UIBadge bind:color="revision.status === 'published' ? 'primary' : 'neutral'">{revisionStatus(revision.status)}</UIBadge>
-							<span
+					</snippet>
+					<snippet
+						name="cell-status"
+						params="revision"
+					>
+						<span class="dash-badges">
+							<UIBadge bind:status="revision.status === 'published' ? 'success' : undefined">{revisionStatus(revision.status)}</UIBadge>
+							<UIBadge
 								if="revision.pending"
+								status="info"
 								bind:title="revision.status === 'archived' ? (owned.value ? t('source.base.archivedAfter') : t('source.badges.archivedAfter')) : t('source.badges.publishedAfter')"
 							>
-								<UIBadge color="primary">{t('source.badges.noSnapshot')}</UIBadge>
-							</span>
-							<span
+								{t('source.badges.noSnapshot')}
+							</UIBadge>
+							<UIBadge
 								if="revision.conflict"
+								status="danger"
 								bind:title="t('source.badges.conflictHelp')"
 							>
-								<UIBadge color="danger">{t('source.badges.conflict')}</UIBadge>
-							</span>
+								{t('source.badges.conflict')}
+							</UIBadge>
 						</span>
-						<span
-							if="column.key === 'author'"
-							class="dash-cell"
-						>
+					</snippet>
+					<snippet
+						name="cell-author"
+						params="revision"
+					>
+						<span class="dash-cell dash-cell-short">
 							{revision.author}
 							<DashAgentTag bind:kind="revision.authorKind" />
 						</span>
-						<span
-							if="column.key === 'createdAt'"
-							class="dash-nowrap"
-						>
-							{formatDate(revision.createdAt)}
-						</span>
-						<span
-							if="column.key === 'publishedAt'"
-							class="dash-nowrap"
-						>
-							{formatDate(revision.publishedAt)}
-						</span>
-						<span if="column.key === 'note'">{revision.note ?? '—'}</span>
-						<span
-							if="column.key === 'baseHash'"
-							class="dash-row-actions"
-						>
-							<UILink
+					</snippet>
+					<snippet
+						name="cell-createdAt"
+						params="revision"
+					>
+						<span class="dash-nowrap">{formatDate(revision.createdAt)}</span>
+					</snippet>
+					<snippet
+						name="cell-publishedAt"
+						params="revision"
+					>
+						<span class="dash-nowrap">{formatDate(revision.publishedAt)}</span>
+					</snippet>
+					<snippet
+						name="cell-note"
+						params="revision"
+					>
+						{revision.note ?? '—'}
+					</snippet>
+					<snippet
+						name="rowEnd"
+						params="revision"
+					>
+						<span class="dash-actions dash-actions-end">
+							<UIButton
 								if="data.value?.editable"
+								border="none"
 								size="sm"
 								variant="ghost"
-								color="neutral"
 								bind:href="localePath('/sources/' + props.params.id + '/edit?revision=' + revision.id)"
 								bind:label="revision.status === 'draft' ? t('source.row.editDraft', { id: revision.id }) : t('source.row.fromRevision', { id: revision.id })"
 							>
 								{revision.status === 'draft' ? t('source.edit') : t('source.row.startHere')}
-							</UILink>
+							</UIButton>
 							<UIButton
 								if="revision.status !== 'published'"
 								size="sm"
-								variant="outline"
-								color="neutral"
 								bind:disabled="busyRow.value"
 								on:click="() => ask('publish', revision)"
 							>
 								{t('source.row.publish')}
-								<span class="ui-sr-only">{t('source.row.theRevision', { id: revision.id })}</span>
+								<span class="ui-visually-hidden">{t('source.row.theRevision', { id: revision.id })}</span>
 							</UIButton>
 							<UIButton
 								if="revision.status !== 'archived'"
+								border="none"
 								size="sm"
 								variant="ghost"
-								color="neutral"
 								bind:disabled="busyRow.value"
 								on:click="() => ask('archive', revision)"
 							>
 								{t('source.row.archive')}
-								<span class="ui-sr-only">{t('source.row.theRevision', { id: revision.id })}</span>
+								<span class="ui-visually-hidden">{t('source.row.theRevision', { id: revision.id })}</span>
 							</UIButton>
 							<UIButton
 								if="!owned.value"
+								border="none"
 								size="sm"
 								variant="ghost"
-								color="neutral"
 								on:click="() => exportMarkdown(revision)"
 							>
-								<span class="ui-sr-only">{t('source.row.export', { id: revision.id })}</span>
+								<span class="ui-visually-hidden">{t('source.row.export', { id: revision.id })}</span>
 								.md
 							</UIButton>
 							<UIButton
 								if="revision.conflict"
 								size="sm"
-								variant="outline"
-								color="neutral"
 								bind:disabled="loadingConflict.value !== null"
 								on:click="() => openConflict(revision)"
 							>
 								{loadingConflict.value === revision.id ? t('source.row.loading') : t('source.row.seeConflict')}
-								<span class="ui-sr-only">{t('source.row.ofRevision', { id: revision.id })}</span>
+								<span class="ui-visually-hidden">{t('source.row.ofRevision', { id: revision.id })}</span>
 							</UIButton>
 						</span>
 					</snippet>
 				</UITable>
-			</UICard>
+			</div>
 
-			<UICard
+			<section
 				if="conflict.value || conflictFailure.value"
-				bind:title="conflict.value ? t('source.conflict.title', { id: conflict.value.revisionId }) : t('source.badges.conflict')"
+				class="dash-tight"
+				aria-labelledby="conflict-heading"
 			>
-				<snippet name="actions">
+				<div class="dash-row">
+					<h2 id="conflict-heading">{conflict.value ? t('source.conflict.title', { id: conflict.value.revisionId }) : t('source.badges.conflict')}</h2>
 					<UIButton
+						border="none"
 						size="sm"
 						variant="ghost"
-						color="neutral"
 						on:click="
 							() => {
 								conflict.value = null
@@ -470,204 +488,156 @@
 					>
 						{t('actions.close')}
 					</UIButton>
-				</snippet>
-				<div class="dash-tight">
-					<DashFailure
-						if="conflictFailure.value"
-						bind:title="t('source.conflict.failed')"
-						bind:failure="conflictFailure.value"
-					/>
-					<p
-						if="conflict.value"
-						class="dash-meta"
-					>
-						{conflictLead.value}
-					</p>
-					<UIAlert
-						if="conflict.value?.merge"
-						role="note"
-						bind:color="conflict.value?.merge?.clean ? 'info' : 'danger'"
-						bind:title="conflict.value?.merge?.clean ? t('source.conflict.trivial') : t('source.conflict.zones', { count: conflict.value?.merge?.conflicts ?? 0 })"
-						bind:description="conflict.value?.merge?.clean ? t('source.conflict.trivialText') : t('source.conflict.manual')"
-					>
-						<snippet
-							if="conflict.value?.merge?.clean"
-							name="actions"
-						>
-							<UIButton
-								bind:disabled="merging.value"
-								on:click="merge"
-							>
-								{merging.value ? t('source.conflict.creating') : t('source.conflict.merge')}
-							</UIButton>
-						</snippet>
-					</UIAlert>
-					<div
-						if="conflict.value"
-						class="dash-columns source-three-way"
-					>
-						<section
-							class="dash-tight"
-							aria-labelledby="base-git-heading"
-						>
-							<h3
-								id="base-git-heading"
-								class="dash-heading"
-							>
-								{t('source.conflict.baseGit')}
-							</h3>
-							<p class="dash-meta">{t('source.conflict.baseGitHint')}</p>
-							<UIDiff
-								bind:label="t('source.conflict.baseGitLabel')"
-								bind:diff="conflict.value?.diffs.baseToGit ?? ''"
-								bind:emptyText="conflict.value?.baseOrigin ? t('source.conflict.noChanges') : t('source.conflict.noBaseDiff')"
-							/>
-						</section>
-						<section
-							class="dash-tight"
-							aria-labelledby="base-revision-heading"
-						>
-							<h3
-								id="base-revision-heading"
-								class="dash-heading"
-							>
-								{t('source.conflict.baseRevision')}
-							</h3>
-							<p class="dash-meta">{t('source.conflict.baseRevisionHint')}</p>
-							<UIDiff
-								bind:label="t('source.conflict.baseRevisionLabel')"
-								bind:diff="conflict.value?.diffs.baseToRevision ?? ''"
-								bind:emptyText="conflict.value?.baseOrigin ? t('source.conflict.noChanges') : t('source.conflict.noBaseDiff')"
-							/>
-						</section>
-						<section
-							class="dash-tight"
-							aria-labelledby="git-revision-heading"
-						>
-							<h3
-								id="git-revision-heading"
-								class="dash-heading"
-							>
-								{t('source.conflict.gitRevision')}
-							</h3>
-							<p class="dash-meta">{t('source.conflict.gitRevisionHint')}</p>
-							<UIDiff
-								bind:label="t('source.conflict.gitRevisionLabel')"
-								bind:diff="conflict.value?.diffs.gitToRevision ?? ''"
-							/>
-						</section>
-					</div>
 				</div>
-			</UICard>
-
-			<UICard
-				if="data.value?.source.file && data.value?.revisions.length"
-				bind:title="t('source.compare.title')"
-			>
-				<snippet
-					if="comparison.value && !comparison.value.tooLarge"
-					name="actions"
+				<DashFailure
+					if="conflictFailure.value"
+					bind:failure="conflictFailure.value"
+					bind:title="t('source.conflict.failed')"
+				/>
+				<p
+					if="conflict.value"
+					class="dash-meta"
 				>
-					<UIBadge color="success">+{String(comparison.value?.added ?? 0)}</UIBadge>
-					<UIBadge color="danger">−{String(comparison.value?.removed ?? 0)}</UIBadge>
-				</snippet>
-				<div class="dash-tight">
-					<form
-						class="dash-filters"
-						bind:aria-label="t('source.compare.label')"
-						on:submit="
-							(event) => {
-								event.preventDefault()
-								void compareSides()
-							}
-						"
+					{conflictLead.value}
+				</p>
+				<UIAlert
+					if="conflict.value?.merge"
+					role="note"
+					bind:description="conflict.value?.merge?.clean ? t('source.conflict.trivialText') : t('source.conflict.manual')"
+					bind:status="conflict.value?.merge?.clean ? 'info' : 'danger'"
+					bind:title="conflict.value?.merge?.clean ? t('source.conflict.trivial') : t('source.conflict.zones', { count: conflict.value?.merge?.conflicts ?? 0 })"
+				>
+					<snippet
+						if="conflict.value?.merge?.clean"
+						name="actions"
 					>
-						<UIField
-							id="compare-from"
-							bind:label="t('source.compare.from')"
-						>
-							<snippet
-								name="default"
-								params="id, describedBy"
-							>
-								<UISelect
-									model="fromSide"
-									bind:id="id"
-									bind:describedBy="describedBy"
-									bind:options="sideOptions.value"
-									bind:labelBy="sideLabel"
-								/>
-							</snippet>
-						</UIField>
-						<UIField
-							id="compare-to"
-							bind:label="t('source.compare.to')"
-						>
-							<snippet
-								name="default"
-								params="id, describedBy"
-							>
-								<UISelect
-									model="toSide"
-									bind:id="id"
-									bind:describedBy="describedBy"
-									bind:options="sideOptions.value"
-									bind:labelBy="sideLabel"
-								/>
-							</snippet>
-						</UIField>
 						<UIButton
-							type="submit"
-							variant="surface"
-							color="neutral"
-							bind:disabled="comparing.value || !fromSide.value || !toSide.value"
+							size="sm"
+							bind:disabled="merging.value"
+							on:click="merge"
 						>
-							{comparing.value ? t('source.compare.running') : t('source.compare.submit')}
+							{merging.value ? t('source.conflict.creating') : t('source.conflict.merge')}
 						</UIButton>
-					</form>
-					<DashFailure
-						if="compareFailure.value"
-						bind:title="t('source.compare.failed')"
-						bind:failure="compareFailure.value"
+					</snippet>
+				</UIAlert>
+				<div
+					if="conflict.value"
+					class="dash-columns source-three-way"
+				>
+					<DashDiff
+						bind:description="t('source.conflict.baseGitHint')"
+						bind:diff="conflict.value?.diffs.baseToGit ?? ''"
+						bind:emptyText="conflict.value?.baseOrigin ? t('source.conflict.noChanges') : t('source.conflict.noBaseDiff')"
+						bind:title="t('source.conflict.baseGit')"
 					/>
-					<UIEmpty
-						if="comparison.value?.tooLarge"
-						bind:title="t('source.compare.tooLarge')"
+					<DashDiff
+						bind:description="t('source.conflict.baseRevisionHint')"
+						bind:diff="conflict.value?.diffs.baseToRevision ?? ''"
+						bind:emptyText="conflict.value?.baseOrigin ? t('source.conflict.noChanges') : t('source.conflict.noBaseDiff')"
+						bind:title="t('source.conflict.baseRevision')"
 					/>
-					<UIDiff
-						if="comparison.value && !comparison.value.tooLarge"
-						bind:emptyText="t('source.compare.same')"
-						bind:diff="comparison.value?.diff ?? ''"
-						bind:label="t('source.compare.diffLabel', { from: compared.value?.from ?? '', to: compared.value?.to ?? '' })"
+					<DashDiff
+						bind:description="t('source.conflict.gitRevisionHint')"
+						bind:diff="conflict.value?.diffs.gitToRevision ?? ''"
+						bind:emptyText="t('source.conflict.noChanges')"
+						bind:title="t('source.conflict.gitRevision')"
 					/>
 				</div>
-			</UICard>
+			</section>
 
-			<UICard
-				if="data.value?.source.file"
-				bind:title="owned.value ? t('source.base.diffTitle') : t('source.gitDiff.title')"
+			<section
+				if="data.value?.source.file && data.value?.revisions.length"
+				class="dash-tight"
+				aria-labelledby="compare-heading"
 			>
-				<snippet
-					if="data.value?.diff"
-					name="actions"
+				<div class="dash-row">
+					<h2 id="compare-heading">{t('source.compare.title')}</h2>
+					<span
+						if="comparison.value && !comparison.value.tooLarge"
+						class="dash-badges"
+					>
+						<UIBadge status="success">+{String(comparison.value?.added ?? 0)}</UIBadge>
+						<UIBadge status="danger">−{String(comparison.value?.removed ?? 0)}</UIBadge>
+					</span>
+				</div>
+				<form
+					class="dash-filters"
+					bind:aria-label="t('source.compare.label')"
+					on:submit="
+						(event) => {
+							event.preventDefault()
+							void compareSides()
+						}
+					"
 				>
-					<UIBadge color="success">+{String(data.value?.source.added ?? 0)}</UIBadge>
-					<UIBadge color="danger">−{String(data.value?.source.removed ?? 0)}</UIBadge>
-				</snippet>
-				<UIDiff
-					bind:label="owned.value ? t('source.base.diffLabel') : t('source.gitDiff.label')"
+					<UISelect
+						model="fromSide"
+						bind:label="t('source.compare.from')"
+						bind:options="sideOptions.value"
+					/>
+					<UISelect
+						model="toSide"
+						bind:label="t('source.compare.to')"
+						bind:options="sideOptions.value"
+					/>
+					<UIButton
+						type="submit"
+						bind:disabled="comparing.value || !fromSide.value || !toSide.value"
+					>
+						{comparing.value ? t('source.compare.running') : t('source.compare.submit')}
+					</UIButton>
+				</form>
+				<DashFailure
+					if="compareFailure.value"
+					bind:failure="compareFailure.value"
+					bind:title="t('source.compare.failed')"
+				/>
+				<UIEmpty
+					if="comparison.value?.tooLarge"
+					bind:title="t('source.compare.tooLarge')"
+				/>
+				<DashDiff
+					else-if="comparison.value"
+					bind:diff="comparison.value?.diff ?? ''"
+					bind:emptyText="t('source.compare.same')"
+					bind:label="t('source.compare.diffLabel', { from: compared.value?.from ?? '', to: compared.value?.to ?? '' })"
+				/>
+			</section>
+
+			<section
+				if="data.value?.source.file"
+				class="dash-tight"
+				aria-labelledby="base-diff-heading"
+			>
+				<div class="dash-row">
+					<h2 id="base-diff-heading">{owned.value ? t('source.base.diffTitle') : t('source.gitDiff.title')}</h2>
+					<span
+						if="data.value?.diff"
+						class="dash-badges"
+					>
+						<UIBadge status="success">+{String(data.value?.source.added ?? 0)}</UIBadge>
+						<UIBadge status="danger">−{String(data.value?.source.removed ?? 0)}</UIBadge>
+					</span>
+				</div>
+				<DashDiff
 					bind:diff="data.value?.diff ?? ''"
 					bind:emptyText="data.value?.source.publishedRevisionId ? (owned.value ? t('source.base.diffSame') : t('source.gitDiff.same')) : owned.value ? t('source.base.diffNone') : t('source.gitDiff.none')"
+					bind:label="owned.value ? t('source.base.diffLabel') : t('source.gitDiff.label')"
 				/>
-			</UICard>
-		</div>
+			</section>
+		</template>
 
-		<UIModal
+		<DashConfirm
 			model="confirming"
-			bind:title="action.value ? (action.value.kind === 'publish' ? t('source.confirm.publishTitle', { id: action.value.revision.id }) : t('source.confirm.archiveTitle', { id: action.value.revision.id })) : ''"
+			bind:busy="acting.value"
+			bind:confirmLabel="acting.value ? t('source.confirm.working') : action.value?.kind === 'publish' ? t('source.confirm.publish') : t('source.confirm.archive')"
 			bind:description="action.value?.kind === 'publish' ? t('source.confirm.publishText') : action.value?.revision.status === 'published' ? (owned.value ? t('source.base.archivePublishedText') : t('source.confirm.archivePublishedText')) : t('source.confirm.archiveText')"
+			bind:failure="confirmFailure.value"
+			bind:failureTitle="action.value?.kind === 'publish' ? t('source.confirm.notPublished') : t('source.confirm.notArchived')"
+			bind:title="action.value ? (action.value.kind === 'publish' ? t('source.confirm.publishTitle', { id: action.value.revision.id }) : t('source.confirm.archiveTitle', { id: action.value.revision.id })) : ''"
+			on:confirm="confirm"
 		>
-			<div class="dash-tight">
+			<snippet name="default">
 				<UIDescriptionList
 					if="action.value"
 					bind:columns="2"
@@ -675,36 +645,17 @@
 				/>
 				<UIAlert
 					if="action.value?.kind === 'publish' && action.value?.revision.conflict"
-					color="warning"
+					role="note"
+					status="warning"
 					bind:description="t('source.confirm.conflictWarning')"
 				/>
-				<DashFailure
-					if="confirmFailure.value"
-					bind:title="action.value?.kind === 'publish' ? t('source.confirm.notPublished') : t('source.confirm.notArchived')"
-					bind:failure="confirmFailure.value"
-				/>
-			</div>
-			<snippet name="footer">
-				<UIButton
-					variant="ghost"
-					color="neutral"
-					on:click="() => (confirming.value = false)"
-				>
-					{t('actions.cancel')}
-				</UIButton>
-				<UIButton
-					bind:disabled="acting.value"
-					on:click="confirm"
-				>
-					{acting.value ? t('source.confirm.working') : action.value?.kind === 'publish' ? t('source.confirm.publish') : t('source.confirm.archive')}
-				</UIButton>
 			</snippet>
-		</UIModal>
+		</DashConfirm>
 	</DashPage>
 </template>
 
 <style scoped>
 	.source-three-way {
-		--dash-column: var(--ui-floating-panel-width);
+		--dash-column: 20rem;
 	}
 </style>

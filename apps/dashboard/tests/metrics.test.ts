@@ -12,7 +12,7 @@ import { after, before, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import * as v from 'valibot'
 
-import { defaultRange, formatRange, pageWithin, rangeFailure } from '../app/utils/metrics'
+import { defaultRange, formatRange, pageWithin, rangeFailure, shiftDay } from '../app/utils/metrics'
 import { feedbackPageSize, metricsTask, readFeedback, readMetrics, removeFeedback, reviewFeedback } from '../server/dashboard/metrics'
 import { feedbackListInput, isCalendarDay, metricsInput } from '../shared/schemas/metrics'
 
@@ -58,6 +58,12 @@ test('after a mutation the list of comments shows the last page that still exist
 	assert.equal(pageWithin(4, 51, 25), 3)
 	assert.equal(pageWithin(2, 0, 25), 1)
 	assert.equal(pageWithin(0, 10, 25), 1)
+})
+
+test('the limit of a date field is the day beside the other one, across months, and nothing without a day', () => {
+	assert.equal(shiftDay('2026-03-01', -1), '2026-02-28')
+	assert.equal(shiftDay('2026-12-31', 1), '2027-01-01')
+	assert.equal(shiftDay('', 1), undefined)
 })
 
 test('an invalid range that reaches the service is 422 INVALID_RANGE', async () => {

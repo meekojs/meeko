@@ -1,0 +1,33 @@
+<script lang="ts">
+	// A vital of a route in a cell: its p75 with its rating, and how many loads it comes from.
+	import type { RoutePerformance } from '../../../shared/schemas/monitoring'
+	import type { Vital } from '../../utils/performance'
+
+	import { rateVital, ratingTones } from '../../utils/performance'
+
+	const props = defineProps<{ vital: Vital; stats: RoutePerformance['lcp'] }>()
+
+	const { t } = useI18n()
+	const format = useFormat()
+
+	const rating = computed(() => rateVital(props.vital, props.stats?.p75 ?? 0))
+</script>
+
+<template>
+	<span
+		if="props.stats"
+		class="dash-cell-end"
+	>
+		<UIBadge bind:status="ratingTones[rating.value]">
+			{props.vital === 'cls' ? format.number((props.stats?.p75 ?? 0) / 1000) : format.milliseconds(props.stats?.p75 ?? 0)}
+			<span class="ui-visually-hidden">{t(`performance.rating.${rating.value}`)}</span>
+		</UIBadge>
+		<span class="dash-meta">{t('performance.loads', { count: props.stats?.samples ?? 0, total: format.number(props.stats?.samples ?? 0) })}</span>
+	</span>
+	<span
+		else
+		class="dash-meta"
+	>
+		—
+	</span>
+</template>

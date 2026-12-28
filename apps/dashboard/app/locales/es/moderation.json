@@ -56,7 +56,6 @@
 			"reason": "Motivo",
 			"author": "Autor",
 			"date": "Fecha",
-			"actions": "Acciones",
 			"message": "Mensaje",
 			"tone": "Tono",
 			"validity": "Vigencia",
@@ -105,7 +104,6 @@
 		"announcements": "Avisos",
 		"announcementsHint": "En la cabecera de {site}; cada lector puede cerrarlos.",
 		"announcement": {
-			"counter": "{length} de {max} caracteres",
 			"placeholder": "Escribe el mensaje para ver el aviso.",
 			"tooLong": "El mensaje tiene más de {max} caracteres.",
 			"badDate": "Una de las fechas no es válida.",
@@ -134,7 +132,8 @@
 			"deactivate": "Desactivar",
 			"activate": "Activar",
 			"delete": "Borrar",
-			"ofId": "el aviso #{id}"
+			"ofId": "el aviso #{id}",
+			"by": "Por {author}"
 		},
 		"validity": {
 			"now": "Ya",

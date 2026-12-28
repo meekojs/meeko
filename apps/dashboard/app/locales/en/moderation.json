@@ -56,7 +56,6 @@
 			"reason": "Reason",
 			"author": "Author",
 			"date": "Date",
-			"actions": "Actions",
 			"message": "Message",
 			"tone": "Tone",
 			"validity": "Validity",
@@ -105,7 +104,6 @@
 		"announcements": "Announcements",
 		"announcementsHint": "In the header of {site}; each reader can close them.",
 		"announcement": {
-			"counter": "{length} of {max} characters",
 			"placeholder": "Write the message to see the announcement.",
 			"tooLong": "The message has more than {max} characters.",
 			"badDate": "One of the dates is not valid.",
@@ -134,7 +132,8 @@
 			"deactivate": "Deactivate",
 			"activate": "Activate",
 			"delete": "Delete",
-			"ofId": "announcement #{id}"
+			"ofId": "announcement #{id}",
+			"by": "By {author}"
 		},
 		"validity": {
 			"now": "Now",

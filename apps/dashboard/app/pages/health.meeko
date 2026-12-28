@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-	import type { TableColumn } from '@meekojs/ui/runtime'
+	import type { UITableColumn } from '@meekojs/ui/runtime'
 
 	import type { Health, HealthReport, SourceRow } from '../../shared/schemas/dashboard'
 
@@ -63,14 +63,14 @@
 		const known = apiKinds.find((candidate) => candidate === kind)
 		return known ? t(`health.apiKind.${known}`) : fallback
 	}
-	const exportKinds = computed(() => ['all', ...[...new Set((report.value?.undocumentedExports ?? []).map((item) => item.kind))].sort((a, b) => kindName(a, a).localeCompare(kindName(b, b), i18n.locale))])
-	const exportKind = signal<string | null>('all')
+	const exportKinds = computed(() => [...new Set((report.value?.undocumentedExports ?? []).map((item) => item.kind))].sort((a, b) => kindName(a, a).localeCompare(kindName(b, b), i18n.locale)))
+	const exportKind = signal('all')
 	const exportQuery = signal('')
 	const exports = computed(() => {
 		const text = exportQuery.value.trim().toLocaleLowerCase(i18n.locale)
-		return (report.value?.undocumentedExports ?? []).filter((item) => (!exportKind.value || exportKind.value === 'all' || item.kind === exportKind.value) && (!text || item.id.toLocaleLowerCase(i18n.locale).includes(text)))
+		return (report.value?.undocumentedExports ?? []).filter((item) => (exportKind.value === 'all' || item.kind === exportKind.value) && (!text || item.id.toLocaleLowerCase(i18n.locale).includes(text)))
 	})
-	const kindOption = (value: string) => (value === 'all' ? t('filters.allMasculine') : kindName(value, (report.value?.undocumentedExports ?? []).find((item) => item.kind === value)?.kindLabel ?? value))
+	const kindOptions = computed(() => [{ value: 'all', label: t('filters.allMasculine') }, ...exportKinds.value.map((value) => ({ value, label: kindName(value, (report.value?.undocumentedExports ?? []).find((item) => item.kind === value)?.kindLabel ?? value) }))])
 
 	// 243 exports today: the first page, then the rest on request.
 	const pageSize = 25
@@ -79,17 +79,26 @@
 
 	const reason = (value: Broken['reason']) => t(`health.reasons.${value}`)
 
+	type PendingReference = HealthReport['pendingReferences'][number]
+	const pendingColumns = [
+		{ key: 'name', label: t('health.columns.export'), isRowHeader: true },
+		{ key: 'groupTitle', label: t('health.columns.group') },
+		{ key: 'symbol', label: t('health.columns.symbol') },
+	] satisfies UITableColumn<PendingReference>[]
+
 	const exportColumns = [
 		{ key: 'name', label: t('health.columns.export') },
 		{ key: 'specifier', label: t('health.columns.module') },
 		{ key: 'kindLabel', label: t('health.columns.kind') },
-	] satisfies TableColumn<Undocumented>[]
+	] satisfies UITableColumn<Undocumented>[]
 
 	const problemColumns = [
 		{ key: 'file', label: t('health.columns.file') },
 		{ key: 'message', label: t('health.columns.problem') },
-	] satisfies TableColumn<ReferenceProblem>[]
+	] satisfies UITableColumn<ReferenceProblem>[]
 
+	// UITable keys its rows by one of their fields.
+	const keyed = <Row,>(rows: readonly Row[], key: (row: Row) => string) => rows.map((row) => ({ ...row, key: key(row) }))
 	const problemKey = (problem: ReferenceProblem) => `${problem.file}:${problem.message}`
 
 	const linkColumns = [
@@ -97,14 +106,14 @@
 		{ key: 'href', label: t('health.columns.link') },
 		{ key: 'target', label: t('health.columns.target') },
 		{ key: 'reason', label: t('health.columns.reason') },
-	] satisfies TableColumn<Broken>[]
+	] satisfies UITableColumn<Broken>[]
 
 	const pageColumns = [
 		{ key: 'title', label: t('health.columns.page') },
 		{ key: 'site', label: t('health.columns.site') },
 		{ key: 'path', label: t('health.columns.path') },
 		{ key: 'importedAt', label: t('health.columns.imported') },
-	] satisfies TableColumn<SourceRow>[]
+	] satisfies UITableColumn<SourceRow>[]
 
 	const linkKey = (link: Broken) => `${link.file}:${link.line ?? 0}:${link.href}`
 	const pageCounts = computed(() => ({ ui: pages.filter((page) => page.site === 'ui' && page.removedAt === null).length, i18n: pages.filter((page) => page.site === 'i18n' && page.removedAt === null).length }))
@@ -117,315 +126,296 @@
 	>
 		<snippet name="actions">
 			<UIButton
-				bind:disabled="checking.value"
+				variant="inverted"
+				bind:loading="checking.value"
 				on:click="() => void start({ kind: 'health' })"
 			>
 				{checking.value ? t('health.checking') : t('health.check')}
 			</UIButton>
 		</snippet>
-		<div class="dash-stack">
-			<DashFailure
-				if="failure.value"
-				bind:failure="failure.value"
-			/>
-			<DashFailure
-				if="jobFailure.value"
-				bind:title="t('health.cannotStart')"
-				bind:failure="jobFailure.value"
-			/>
-			<p
-				class="dash-meta dash-status"
-				role="status"
-				aria-live="polite"
-			>
-				<span if="checking.value">{t('health.running')}</span>
-				<span if="!checking.value && report.value">{t('health.checked', { date: formatDate(report.value?.checkedAt), guides: t('health.guides', { count: report.value?.checked.guides ?? 0 }), references: t('health.references', { count: report.value?.checked.references ?? 0 }), links: t('health.links', { count: report.value?.checked.links ?? 0 }) })}</span>
-				<span if="!checking.value && !report.value && jobs.value.health?.status === 'failed'">{t('health.lastFailed')}</span>
-			</p>
+		<DashFailure
+			if="failure.value"
+			bind:failure="failure.value"
+		/>
+		<DashFailure
+			if="jobFailure.value"
+			bind:failure="jobFailure.value"
+			bind:title="t('health.cannotStart')"
+		/>
+		<p
+			class="dash-meta dash-status"
+			role="status"
+			aria-live="polite"
+		>
+			<span if="checking.value">{t('health.running')}</span>
+			<span if="!checking.value && report.value">{t('health.checked', { date: formatDate(report.value?.checkedAt), guides: t('health.guides', { count: report.value?.checked.guides ?? 0 }), references: t('health.references', { count: report.value?.checked.references ?? 0 }), links: t('health.links', { count: report.value?.checked.links ?? 0 }) })}</span>
+			<span if="!checking.value && !report.value && jobs.value.health?.status === 'failed'">{t('health.lastFailed')}</span>
+		</p>
 
-			<UISkeleton
-				if="checking.value && !report.value"
-				bind:lines="3"
-				bind:widths="['full', 'long', 'short']"
-			/>
+		<UISkeleton
+			if="checking.value && !report.value"
+			bind:lines="3"
+		/>
 
-			<UICard
-				if="report.value?.pendingGuides.length"
-				bind:title="t('health.pendingGuides')"
-				bind:description="t('health.pendingGuidesLead')"
+		<DashPendingGuides
+			if="report.value?.pendingGuides.length"
+			bind:description="t('health.pendingGuidesLead')"
+			bind:guides="report.value?.pendingGuides ?? []"
+			bind:title="t('health.pendingGuides') + ' · ' + formatNumber(report.value?.pendingGuides.length ?? 0)"
+		/>
+
+		<template if="report.value">
+			<UITable
+				rowKey="symbol"
+				bind:columns="pendingColumns"
+				bind:label="t('health.pending')"
+				bind:pageSize="pageSize"
+				bind:rows="report.value?.pendingReferences ?? []"
+				bind:title="t('health.pending') + ' · ' + formatNumber(report.value?.pendingReferences.length ?? 0)"
 			>
-				<snippet name="actions">
-					<UIBadge>{formatNumber(report.value?.pendingGuides.length ?? 0)}</UIBadge>
+				<snippet name="empty">
+					<UIEmpty bind:title="t('health.pendingNone')"><code>reference-taxonomy.json</code></UIEmpty>
 				</snippet>
-				<DashPendingGuides bind:guides="report.value?.pendingGuides ?? []" />
-			</UICard>
-
-			<UICard
-				if="report.value"
-				bind:title="t('health.pending')"
-			>
-				<snippet name="actions">
-					<UIBadge>{formatNumber(report.value?.pendingReferences.length ?? 0)}</UIBadge>
-				</snippet>
-				<UIEmpty
-					if="!report.value?.pendingReferences.length"
-					bind:title="t('health.pendingNone')"
-				>
-					<code>reference-taxonomy.json</code>
-				</UIEmpty>
-				<ul
-					if="report.value?.pendingReferences.length"
-					class="dash-list"
-				>
-					<li
-						each:of="report.value?.pendingReferences ?? []"
-						each:as="item"
-						each:key="item.symbol"
-					>
-						<strong>{item.name}</strong>
-						<span
-							class="dash-soft"
-							lang="es"
-						>
-							{item.groupTitle}
-						</span>
-						<code>{item.symbol}</code>
-					</li>
-				</ul>
-			</UICard>
-
-			<UICard
-				if="report.value"
-				bind:title="t('health.referenceProblems')"
-				bind:description="t('health.referenceProblemsLead')"
-			>
-				<snippet name="actions">
-					<UIBadge bind:color="report.value?.referenceProblems.length ? 'danger' : 'neutral'">{formatNumber(report.value?.referenceProblems.length ?? 0)}</UIBadge>
-				</snippet>
-				<UITable
-					bind:hideCaption="true"
-					bind:caption="t('health.referenceCaption')"
-					bind:emptyText="t('health.referenceProblemsNone')"
-					bind:columns="problemColumns"
-					bind:rows="report.value?.referenceProblems ?? []"
-					bind:rowKey="problemKey"
-				>
-					<snippet
-						name="cell"
-						params="row, column"
-					>
-						<code if="column.key === 'file'">{row.file}</code>
-						<span
-							if="column.key === 'message'"
-							lang="en"
-						>
-							{row.message}
-						</span>
-					</snippet>
-				</UITable>
-			</UICard>
-
-			<UICard
-				if="report.value"
-				bind:title="t('health.translationCode')"
-				bind:description="t('health.translationCodeLead')"
-			>
-				<snippet name="actions">
-					<UIBadge bind:color="report.value?.translationCodeProblems.length ? 'danger' : 'neutral'">{formatNumber(report.value?.translationCodeProblems.length ?? 0)}</UIBadge>
-				</snippet>
-				<UITable
-					bind:hideCaption="true"
-					bind:caption="t('health.translationCodeCaption')"
-					bind:emptyText="t('health.translationCodeNone')"
-					bind:columns="problemColumns"
-					bind:rows="report.value?.translationCodeProblems ?? []"
-					bind:rowKey="problemKey"
-				>
-					<snippet
-						name="cell"
-						params="row, column"
-					>
-						<code if="column.key === 'file'">{row.file}</code>
-						<span
-							if="column.key === 'message'"
-							lang="en"
-						>
-							{row.message}
-						</span>
-					</snippet>
-				</UITable>
-			</UICard>
-
-			<UICard
-				if="report.value"
-				bind:title="t('health.broken')"
-				bind:description="t('health.brokenLead')"
-			>
 				<snippet
-					if="report.value?.brokenLinks.length"
-					name="actions"
+					name="cell-groupTitle"
+					params="row"
 				>
-					<UIBadge color="danger">{formatNumber(report.value?.brokenLinks.length ?? 0)}</UIBadge>
+					<span lang="es">{row.groupTitle}</span>
 				</snippet>
-				<UITable
-					bind:hideCaption="true"
-					bind:caption="t('health.broken')"
-					bind:emptyText="t('health.brokenNone')"
-					bind:columns="linkColumns"
-					bind:rows="report.value?.brokenLinks ?? []"
-					bind:rowKey="linkKey"
+				<snippet
+					name="cell-symbol"
+					params="row"
 				>
-					<snippet
-						name="cell"
-						params="row, column"
-					>
-						<code if="column.key === 'file'">{row.file}{row.line ? ':' + row.line : ''}</code>
-						<code if="column.key === 'href'">{row.href}</code>
-						<code if="column.key === 'target'">{row.target}</code>
-						<span if="column.key === 'reason'">{reason(row.reason)}</span>
-					</snippet>
-				</UITable>
-			</UICard>
+					<code>{row.symbol}</code>
+				</snippet>
+			</UITable>
 
-			<UICard
-				if="report.value"
-				bind:title="t('health.exports')"
-				bind:description="t('health.exportsLead')"
+			<UITable
+				rowKey="key"
+				bind:columns="problemColumns"
+				bind:description="t('health.referenceProblemsLead')"
+				bind:emptyText="t('health.referenceProblemsNone')"
+				bind:label="t('health.referenceCaption')"
+				bind:rows="keyed(report.value?.referenceProblems ?? [], problemKey)"
+				bind:title="t('health.referenceProblems')"
 			>
 				<snippet name="actions">
+					<UIBadge bind:status="report.value?.referenceProblems.length ? 'danger' : undefined">{formatNumber(report.value?.referenceProblems.length ?? 0)}</UIBadge>
+				</snippet>
+				<snippet
+					name="cell-file"
+					params="row"
+				>
+					<code>{row.file}</code>
+				</snippet>
+				<snippet
+					name="cell-message"
+					params="row"
+				>
+					<span lang="en">{row.message}</span>
+				</snippet>
+			</UITable>
+
+			<UITable
+				rowKey="key"
+				bind:columns="problemColumns"
+				bind:description="t('health.translationCodeLead')"
+				bind:emptyText="t('health.translationCodeNone')"
+				bind:label="t('health.translationCodeCaption')"
+				bind:rows="keyed(report.value?.translationCodeProblems ?? [], problemKey)"
+				bind:title="t('health.translationCode')"
+			>
+				<snippet name="actions">
+					<UIBadge bind:status="report.value?.translationCodeProblems.length ? 'danger' : undefined">{formatNumber(report.value?.translationCodeProblems.length ?? 0)}</UIBadge>
+				</snippet>
+				<snippet
+					name="cell-file"
+					params="row"
+				>
+					<code>{row.file}</code>
+				</snippet>
+				<snippet
+					name="cell-message"
+					params="row"
+				>
+					<span lang="en">{row.message}</span>
+				</snippet>
+			</UITable>
+
+			<UITable
+				rowKey="key"
+				bind:columns="linkColumns"
+				bind:description="t('health.brokenLead')"
+				bind:emptyText="t('health.brokenNone')"
+				bind:label="t('health.broken')"
+				bind:pageSize="pageSize"
+				bind:rows="keyed(report.value?.brokenLinks ?? [], linkKey)"
+				bind:title="t('health.broken')"
+			>
+				<snippet name="actions">
+					<UIBadge
+						if="report.value?.brokenLinks.length"
+						status="danger"
+					>
+						{formatNumber(report.value?.brokenLinks.length ?? 0)}
+					</UIBadge>
+				</snippet>
+				<snippet
+					name="cell-file"
+					params="row"
+				>
+					<code class="dash-url">{row.file}{row.line ? ':' + row.line : ''}</code>
+				</snippet>
+				<snippet
+					name="cell-href"
+					params="row"
+				>
+					<code class="dash-url">{row.href}</code>
+				</snippet>
+				<snippet
+					name="cell-target"
+					params="row"
+				>
+					<code class="dash-url">{row.target}</code>
+				</snippet>
+				<snippet
+					name="cell-reason"
+					params="row"
+				>
+					{reason(row.reason)}
+				</snippet>
+			</UITable>
+
+			<section
+				class="dash-tight"
+				aria-labelledby="exports-heading"
+			>
+				<div class="dash-row">
+					<h2 id="exports-heading">{t('health.exports')}</h2>
 					<UIBadge>{formatNumber(report.value?.undocumentedExports.length ?? 0)}</UIBadge>
-				</snippet>
-				<div class="dash-tight">
-					<form
-						class="dash-filters"
-						role="search"
-						bind:aria-label="t('health.filterExports')"
-						on:submit="(event) => event.preventDefault()"
-					>
-						<UIField
-							id="exports-query"
-							class="dash-grow"
-							bind:label="t('actions.search')"
-						>
-							<snippet
-								name="default"
-								params="id, describedBy"
-							>
-								<UIInput
-									type="search"
-									model="exportQuery"
-									bind:id="id"
-									bind:describedBy="describedBy"
-									bind:placeholder="t('health.exportsPlaceholder')"
-								/>
-							</snippet>
-						</UIField>
-						<UIField
-							id="exports-kind"
-							bind:label="t('health.columns.kind')"
-						>
-							<snippet
-								name="default"
-								params="id, describedBy"
-							>
-								<UISelect
-									model="exportKind"
-									bind:id="id"
-									bind:describedBy="describedBy"
-									bind:placeholder="t('filters.allMasculine')"
-									bind:options="exportKinds.value"
-									bind:labelBy="kindOption"
-								/>
-							</snippet>
-						</UIField>
-					</form>
-					<UITable
-						rowKey="id"
-						bind:hideCaption="true"
-						bind:caption="t('health.exports')"
-						bind:emptyText="t('health.exportsNone')"
-						bind:columns="exportColumns"
-						bind:rows="shownExports.value"
-					>
-						<snippet
-							name="cell"
-							params="row, column"
-						>
-							<span
-								if="column.key === 'name'"
-								class="dash-cell"
-							>
-								<code>{row.name}</code>
-								<UIBadge
-									if="row.deprecated"
-									color="danger"
-								>
-									{t('health.deprecated')}
-								</UIBadge>
-							</span>
-							<code if="column.key === 'specifier'">{row.specifier}</code>
-							<span if="column.key === 'kindLabel'">{kindName(row.kind, row.kindLabel)}</span>
-						</snippet>
-					</UITable>
-					<UIPagination
-						if="exports.value.length > pageSize"
-						bind:hasMore="true"
-						bind:countText="showAll.value ? t('health.showingAll', { total: formatNumber(exports.value.length) }) : t('health.showingSome', { shown: pageSize, total: formatNumber(exports.value.length) })"
-						bind:loadMoreLabel="showAll.value ? t('health.showLess') : t('health.showAll')"
-						on:loadMore="() => (showAll.value = !showAll.value)"
-					/>
 				</div>
-			</UICard>
-
-			<UICard
-				bind:title="t('health.meekoPages')"
-				bind:description="t('health.meekoLead')"
-			>
-				<snippet name="actions">
-					<UIBadge>UI {formatNumber(pageCounts.value.ui)} · i18n {formatNumber(pageCounts.value.i18n)}</UIBadge>
-				</snippet>
+				<p class="dash-meta">{t('health.exportsLead')}</p>
+				<form
+					class="dash-filters"
+					role="search"
+					bind:aria-label="t('health.filterExports')"
+					on:submit="(event) => event.preventDefault()"
+				>
+					<UISearchInput
+						class="dash-grow"
+						model="exportQuery"
+						bind:label="t('actions.search')"
+						bind:placeholder="t('health.exportsPlaceholder')"
+					/>
+					<UISelect
+						model="exportKind"
+						bind:label="t('health.columns.kind')"
+						bind:options="kindOptions.value"
+					/>
+				</form>
 				<UITable
 					rowKey="id"
-					bind:hideCaption="true"
-					bind:caption="t('health.meekoCaption')"
-					bind:columns="pageColumns"
-					bind:rows="pages"
-					bind:emptyText="health.ok ? t('health.meekoNone') : t('health.meekoUnreadable')"
+					bind:columns="exportColumns"
+					bind:emptyText="t('health.exportsNone')"
+					bind:label="t('health.exports')"
+					bind:rows="shownExports.value"
 				>
 					<snippet
-						name="cell"
-						params="row, column"
+						name="cell-name"
+						params="row"
 					>
-						<span
-							if="column.key === 'title'"
-							class="dash-cell"
-						>
-							<a bind:href="localePath('/sources/' + row.id)">{row.title}</a>
+						<span class="dash-cell">
+							<code>{row.name}</code>
 							<UIBadge
-								if="row.removedAt"
-								color="danger"
+								if="row.deprecated"
+								status="danger"
 							>
-								{t('badge.removed')}
+								{t('health.deprecated')}
 							</UIBadge>
 						</span>
-						<span if="column.key === 'site'">{siteLabels[row.site]}</span>
-						<code if="column.key === 'path'">{row.path}</code>
-						<span
-							if="column.key === 'importedAt'"
-							class="dash-nowrap"
-						>
-							{formatDate(row.importedAt)}
-						</span>
+					</snippet>
+					<snippet
+						name="cell-specifier"
+						params="row"
+					>
+						<code>{row.specifier}</code>
+					</snippet>
+					<snippet
+						name="cell-kindLabel"
+						params="row"
+					>
+						{kindName(row.kind, row.kindLabel)}
 					</snippet>
 				</UITable>
-			</UICard>
+				<div
+					if="exports.value.length > pageSize"
+					class="dash-row"
+				>
+					<span class="dash-meta">{showAll.value ? t('health.showingAll', { total: formatNumber(exports.value.length) }) : t('health.showingSome', { shown: pageSize, total: formatNumber(exports.value.length) })}</span>
+					<UIButton
+						size="sm"
+						on:click="() => (showAll.value = !showAll.value)"
+					>
+						{showAll.value ? t('health.showLess') : t('health.showAll')}
+					</UIButton>
+				</div>
+			</section>
+		</template>
 
-			<UICard bind:title="t('health.lastCheck')">
-				<DashJob
-					bind:empty="t('health.noCheck')"
-					bind:job="jobs.value.health"
-				/>
-			</UICard>
-		</div>
+		<UITable
+			rowKey="id"
+			bind:columns="pageColumns"
+			bind:description="t('health.meekoLead')"
+			bind:emptyText="health.ok ? t('health.meekoNone') : t('health.meekoUnreadable')"
+			bind:label="t('health.meekoCaption')"
+			bind:rows="pages"
+			bind:title="t('health.meekoPages')"
+		>
+			<snippet name="actions">
+				<UIBadge>UI {formatNumber(pageCounts.value.ui)} · i18n {formatNumber(pageCounts.value.i18n)}</UIBadge>
+			</snippet>
+			<snippet
+				name="cell-title"
+				params="row"
+			>
+				<span class="dash-cell">
+					<a bind:href="localePath('/sources/' + row.id)">{row.title}</a>
+					<UIBadge
+						if="row.removedAt"
+						status="danger"
+					>
+						{t('badge.removed')}
+					</UIBadge>
+				</span>
+			</snippet>
+			<snippet
+				name="cell-site"
+				params="row"
+			>
+				{siteLabels[row.site]}
+			</snippet>
+			<snippet
+				name="cell-path"
+				params="row"
+			>
+				<code>{row.path}</code>
+			</snippet>
+			<snippet
+				name="cell-importedAt"
+				params="row"
+			>
+				<span class="dash-nowrap">{formatDate(row.importedAt)}</span>
+			</snippet>
+		</UITable>
+
+		<UICard
+			border="all"
+			bind:title="t('health.lastCheck')"
+		>
+			<DashJob
+				bind:empty="t('health.noCheck')"
+				bind:job="jobs.value.health"
+			/>
+		</UICard>
 	</DashPage>
 </template>

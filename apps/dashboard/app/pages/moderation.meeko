@@ -38,14 +38,16 @@
 	// cannot hold `null`, so they use `all`.
 	type LocaleChoice = 'all' | 'en' | 'es'
 	const localeChoices: readonly LocaleChoice[] = ['all', 'es', 'en']
-	const toLocale = (choice: LocaleChoice | null): ModerationLocale => (choice === 'es' || choice === 'en' ? choice : null)
+	const toLocale = (choice: LocaleChoice): ModerationLocale => (choice === 'es' || choice === 'en' ? choice : null)
 	const toChoice = (locale: ModerationLocale): LocaleChoice => locale ?? 'all'
 	const localeLabel = (choice: LocaleChoice) => (choice === 'all' ? t('locale.all') : t(`locale.${choice}`))
+	const localeOptions = localeChoices.map((value) => ({ value, label: localeLabel(value) }))
 	const localeShort = (locale: ModerationLocale) => t(`locale.short.${locale ?? 'all'}`)
 	/** The page as the readers of a language reach it: /en/docs/api in English, /docs/api otherwise. */
 	const publicPath = (path: string, locale: ModerationLocale) => (locale === 'en' ? '/en' + (path === '/' ? '' : path) : path)
 	const actionLabel = (value: ModerationAction) => t(`moderation.actions.${value}`)
 	const toneLabel = (value: AnnouncementTone) => t(`moderation.tones.${value}`)
+	const toneOptions = tones.map((value) => ({ value, label: toneLabel(value) }))
 	const stateLabel = (value: AnnouncementRow['state']) => t(`moderation.states.${value}`)
 
 	// The page remounts for another web (a link of the tabs): its initial value is enough.
@@ -55,8 +57,8 @@
 	const notice = signal('')
 
 	// The lists show the rules and announcements that reach the readers of one language: its own and the global ones.
-	const listLocale = signal<LocaleChoice | null>('all')
-	const reaches = (locale: ModerationLocale) => listLocale.value === 'all' || listLocale.value === null || locale === null || locale === listLocale.value
+	const listLocale = signal<LocaleChoice>('all')
+	const reaches = (locale: ModerationLocale) => listLocale.value === 'all' || locale === null || locale === listLocale.value
 	const rules = computed(() => (data.value?.rules ?? []).filter((rule) => reaches(rule.locale)))
 	const goneRules = computed(() => rules.value.filter((rule) => rule.gone).length)
 	const announcements = computed(() => (data.value?.announcements ?? []).filter((item) => reaches(item.locale)))
@@ -98,14 +100,31 @@
 	// Rules ----------------------------------------------------------------------------------------
 
 	const page = signal<KnownPageRow | null>(null)
+	// The list of pages gives their paths. The chosen one is kept apart: it stays when the list reloads without it,
+	// and a rule of a page that is gone can still be edited.
+	const pagePath = signal('')
+	effect(() => {
+		const path = pagePath.value
+		untrack(() => {
+			if (page.value?.path !== path) page.value = data.value?.pages.find((option) => option.path === path) ?? null
+		})
+	})
 	const action = signal<ModerationAction>('hide')
-	const ruleLocale = signal<LocaleChoice | null>('all')
+	const ruleLocale = signal<LocaleChoice>('all')
 	const reason = signal('')
 	const ruleError = signal('')
 	const ruleFailure = signal<Failure | null>(null)
 	const savingRule = signal(false)
-	const pageLabel = (option: KnownPageRow) => `${option.title} · ${option.path}`
-	const pageGroup = (option: KnownPageRow) => (option.origin === 'source' ? t('moderation.groups.sources') : t('moderation.groups.snapshot'))
+	const pageOptions = computed(() => {
+		const known = data.value?.pages ?? []
+		const chosen = page.value
+		const pages = chosen && !known.some((option) => option.path === chosen.path) ? [...known, chosen] : known
+		return pages.map((option) => ({
+			value: option.path,
+			label: `${option.title} · ${option.path}`,
+			...(site === 'site' ? { group: option.origin === 'source' ? t('moderation.groups.sources') : t('moderation.groups.snapshot') } : {}),
+		}))
+	})
 	const existing = computed(() => (page.value ? (data.value?.rules.find((rule) => rule.path === page.value?.path && rule.locale === toLocale(ruleLocale.value)) ?? null) : null))
 
 	/**
@@ -137,6 +156,7 @@
 
 	function editRule(rule: ModerationRuleRow) {
 		page.value = data.value?.pages.find((option) => option.path === rule.path) ?? { path: rule.path, title: rule.title ?? rule.path, origin: 'source' }
+		pagePath.value = rule.path
 		ruleLocale.value = toChoice(rule.locale)
 		ruleBase.value = { path: rule.path, locale: rule.locale, id: rule.id, version: rule.version }
 		action.value = rule.action
@@ -148,6 +168,7 @@
 
 	function resetRule() {
 		page.value = null
+		pagePath.value = ''
 		ruleBase.value = null
 		action.value = 'hide'
 		ruleLocale.value = 'all'
@@ -226,7 +247,6 @@
 		{ key: 'reason', label: t('moderation.columns.reason') },
 		{ key: 'author', label: t('moderation.columns.author') },
 		{ key: 'createdAt', label: t('moderation.columns.date') },
-		{ key: 'id', label: t('moderation.columns.actions'), numeric: true },
 	] as const
 
 	// Announcements --------------------------------------------------------------------------------
@@ -235,8 +255,8 @@
 	/** The version of the announcement being edited, as the list had it when the edit began. */
 	const editingVersion = signal<number | null>(null)
 	const message = signal('')
-	const tone = signal<AnnouncementTone | null>('info')
-	const announcementLocale = signal<LocaleChoice | null>('all')
+	const tone = signal<AnnouncementTone>('info')
+	const announcementLocale = signal<LocaleChoice>('all')
 	const startsAt = signal('')
 	const endsAt = signal('')
 	const active = signal(true)
@@ -244,12 +264,11 @@
 	const announcementFailure = signal<Failure | null>(null)
 	const savingAnnouncement = signal(false)
 	const messageLength = computed(() => message.value.trim().length)
-	const messageCounter = computed(() => t('moderation.announcement.counter', { length: messageLength.value, max: maxMessageLength }))
 	const messageTooLong = computed(() => messageLength.value > maxMessageLength)
 	// The message says its own errors next to it; the rest, such as the dates, go above the actions.
 	const messageError = computed(() => (messageTooLong.value ? t('moderation.announcement.tooLong', { max: maxMessageLength }) : !messageLength.value && announcementError.value === t('validation.message') ? announcementError.value : undefined))
 	const formError = computed(() => (announcementError.value && announcementError.value !== t('validation.message') && !messageTooLong.value ? announcementError.value : ''))
-	const preview = computed(() => [{ id: editing.value ?? 0, message: message.value.trim() || t('moderation.announcement.placeholder'), tone: tone.value ?? 'info' }])
+	const preview = computed(() => [{ id: editing.value ?? 0, message: message.value.trim() || t('moderation.announcement.placeholder'), tone: tone.value }])
 	const previewNote = computed(() => {
 		if (!active.value) return t('moderation.preview.inactive')
 		const start = fromLocalInput(startsAt.value)
@@ -307,7 +326,7 @@
 				site,
 				locale: toLocale(announcementLocale.value),
 				message: message.value,
-				tone: tone.value ?? 'info',
+				tone: tone.value,
 				startsAt: fromLocalInput(startsAt.value),
 				endsAt: fromLocalInput(endsAt.value),
 				active: active.value,
@@ -376,10 +395,9 @@
 		{ key: 'tone', label: t('moderation.columns.tone') },
 		{ key: 'startsAt', label: t('moderation.columns.validity') },
 		{ key: 'state', label: t('moderation.columns.state') },
-		{ key: 'author', label: t('moderation.columns.author') },
-		{ key: 'id', label: t('moderation.columns.actions'), numeric: true },
 	] as const
-	const validity = (item: AnnouncementRow) => (item.startsAt || item.endsAt ? `${item.startsAt ? formatDate(item.startsAt) : t('moderation.validity.now')} → ${item.endsAt ? formatDate(item.endsAt) : t('moderation.validity.noEnd')}` : t('moderation.validity.none'))
+	/** When it shows, in one line each end so the column does not take the table. */
+	const validity = (item: AnnouncementRow) => (item.startsAt || item.endsAt ? [`${item.startsAt ? formatDate(item.startsAt) : t('moderation.validity.now')} →`, item.endsAt ? formatDate(item.endsAt) : t('moderation.validity.noEnd')] : [t('moderation.validity.none')])
 
 	// Confirmation -----------------------------------------------------------------------------------
 
@@ -438,516 +456,440 @@
 		bind:title="t('moderation.title')"
 		bind:description="t('moderation.description')"
 	>
-		<div class="dash-stack">
-			<UINavigationTabs
-				bind:items="tabs.value"
-				bind:label="t('moderation.columns.site')"
+		<DashLinkTabs
+			bind:items="tabs.value"
+			bind:label="t('moderation.columns.site')"
+		/>
+		<DashFailure
+			if="loadFailure.value"
+			bind:failure="loadFailure.value"
+		/>
+		<DashNotice bind:text="notice.value" />
+		<form
+			if="data.value"
+			class="dash-filters"
+			bind:aria-label="t('moderation.filterLabel')"
+			on:submit="(event) => event.preventDefault()"
+		>
+			<UISelect
+				class="dash-grow"
+				model="listLocale"
+				bind:description="t('moderation.filterHint')"
+				bind:label="t('moderation.filter')"
+				bind:options="localeOptions"
 			/>
-			<DashFailure
-				if="loadFailure.value"
-				bind:failure="loadFailure.value"
-			/>
-			<DashNotice bind:text="notice.value" />
-			<form
-				if="data.value"
-				class="dash-filters"
-				bind:aria-label="t('moderation.filterLabel')"
-				on:submit="(event) => event.preventDefault()"
+		</form>
+
+		<section
+			if="data.value"
+			class="dash-tight moderation-rules"
+			aria-labelledby="rules-heading"
+		>
+			<h2
+				id="rules-heading"
+				tabindex="-1"
 			>
-				<UIField
-					id="moderation-locale"
-					bind:label="t('moderation.filter')"
-					bind:description="t('moderation.filterHint')"
+				{t('moderation.pages')}
+			</h2>
+			<p class="dash-meta">{t('moderation.known', { count: pageCount.value, site: siteLabels[site] })}</p>
+			<UICard border="all">
+				<form
+					class="moderation-rule"
+					novalidate
+					on:submit="
+						(event) => {
+							event.preventDefault()
+							submitRule()
+						}
+					"
 				>
-					<snippet
-						name="default"
-						params="id, describedBy"
-					>
-						<UISelect
-							model="listLocale"
-							bind:id="id"
-							bind:describedBy="describedBy"
-							bind:options="localeChoices"
-							bind:labelBy="localeLabel"
-						/>
-					</snippet>
-				</UIField>
-			</form>
-			<UICard
-				if="data.value"
-				headingId="rules-heading"
-				bind:title="t('moderation.pages')"
-				bind:description="t('moderation.known', { count: pageCount.value, site: siteLabels[site] })"
+					<UICombobox
+						id="rule-page"
+						class="moderation-rule-page"
+						model="pagePath"
+						bind:error="ruleError.value === t('moderation.rule.choosePage') ? ruleError.value : undefined"
+						bind:label="t('moderation.columns.page')"
+						bind:options="pageOptions.value"
+						bind:placeholder="t('moderation.rule.pagePlaceholder')"
+					/>
+					<UISelect
+						id="rule-locale"
+						model="ruleLocale"
+						bind:label="t('moderation.columns.locale')"
+						bind:options="localeOptions"
+					/>
+					<UISegmentedControl
+						name="rule-action"
+						model="action"
+						bind:label="t('moderation.columns.rule')"
+						bind:options="[
+							{ value: 'hide', label: t('moderation.rule.hideShort') },
+							{ value: 'feature', label: t('moderation.rule.featureShort') },
+						]"
+					/>
+					<UIInput
+						id="rule-reason"
+						model="reason"
+						bind:error="reasonTooLong.value ? t('moderation.rule.reasonTooLong', { max: maxReasonLength }) : undefined"
+						bind:label="t('moderation.columns.reason')"
+						bind:placeholder="t('moderation.rule.reasonPlaceholder')"
+					/>
+					<div class="dash-actions">
+						<UIButton
+							type="submit"
+							variant="inverted"
+							bind:loading="savingRule.value"
+						>
+							{ruleSubmit.value}
+						</UIButton>
+						<UIButton
+							if="page.value || reason.value"
+							border="none"
+							variant="ghost"
+							on:click="resetRule"
+						>
+							{t('moderation.rule.clear')}
+						</UIButton>
+					</div>
+				</form>
+				<!-- The field says the error, and this tells it when it appears. -->
+				<p
+					class="ui-visually-hidden"
+					role="alert"
+				>
+					{ruleError.value}
+				</p>
+				<p
+					if="existing.value"
+					class="dash-meta"
+				>
+					{t('moderation.rule.existing', { action: actionLabel(existing.value?.action ?? 'hide').toLocaleLowerCase(i18n.locale), author: existing.value?.author ?? '' })}
+				</p>
+				<DashFailure
+					if="ruleFailure.value"
+					bind:failure="ruleFailure.value"
+					bind:title="t('moderation.rule.notSaved')"
+				/>
+			</UICard>
+			<UIAlert
+				if="goneRules.value > 0"
+				role="note"
+				status="warning"
+				bind:description="t('moderation.rule.goneSummary', { count: goneRules.value })"
+			/>
+			<UITable
+				rowKey="id"
+				bind:columns="ruleColumns"
+				bind:emptyText="t('moderation.rule.empty')"
+				bind:label="t('moderation.rule.caption', { site: siteLabels[site] })"
+				bind:rows="rules.value"
 			>
-				<div class="dash-tight moderation-rules">
+				<snippet
+					name="cell-path"
+					params="row"
+				>
+					<span class="dash-cell">
+						<strong if="!row.gone">{row.title ?? row.path}</strong>
+						<UIBadge
+							else
+							status="danger"
+						>
+							{t('moderation.rule.gone')}
+						</UIBadge>
+						<code>{row.path}</code>
+						<span
+							if="row.gone"
+							class="dash-meta"
+						>
+							{row.suggestion ? t('moderation.rule.goneSuggestion', { path: row.suggestion }) : t('moderation.rule.goneHint')}
+						</span>
+					</span>
+				</snippet>
+				<snippet
+					name="cell-locale"
+					params="row"
+				>
+					<DashLocaleTag
+						bind:locale="row.locale ?? 'all'"
+						bind:name="localeLabel(toChoice(row.locale))"
+						bind:short="localeShort(row.locale)"
+					/>
+				</snippet>
+				<snippet
+					name="cell-action"
+					params="row"
+				>
+					<UIBadge bind:status="row.action === 'hide' ? 'danger' : 'info'">{actionLabel(row.action)}</UIBadge>
+				</snippet>
+				<snippet
+					name="cell-reason"
+					params="row"
+				>
+					{row.reason ?? '—'}
+				</snippet>
+				<snippet
+					name="cell-createdAt"
+					params="row"
+				>
+					<span class="dash-nowrap">{formatDate(row.createdAt)}</span>
+				</snippet>
+				<snippet
+					name="rowEnd"
+					params="row"
+				>
+					<span class="dash-actions dash-actions-end">
+						<UIButton
+							size="sm"
+							on:click="() => editRule(row)"
+						>
+							{t('moderation.rule.edit')}
+							<span class="ui-visually-hidden">{t('moderation.rule.ofPath', { path: publicPath(row.path, row.locale) })}</span>
+						</UIButton>
+						<UIButton
+							border="none"
+							size="sm"
+							variant="ghost"
+							on:click="() => askRemoveRule(row)"
+						>
+							{t('moderation.rule.remove')}
+							<span class="ui-visually-hidden">{t('moderation.rule.ofPath', { path: publicPath(row.path, row.locale) })}</span>
+						</UIButton>
+					</span>
+				</snippet>
+			</UITable>
+		</section>
+
+		<section
+			if="data.value"
+			class="dash-tight"
+			aria-labelledby="announcements-heading"
+		>
+			<h2
+				id="announcements-heading"
+				tabindex="-1"
+			>
+				{t('moderation.announcements')}
+			</h2>
+			<p class="dash-meta">{t('moderation.announcementsHint', { site: siteLabels[site] })}</p>
+			<div class="dash-columns">
+				<UICard border="all">
 					<form
-						class="moderation-rule"
+						id="announcement-form"
+						class="dash-tight"
 						novalidate
 						on:submit="
 							(event) => {
 								event.preventDefault()
-								submitRule()
+								void submitAnnouncement()
 							}
 						"
 					>
-						<div class="moderation-rule-page">
-							<UIField
-								id="rule-page"
-								bind:label="t('moderation.columns.page')"
-							>
-								<snippet
-									name="default"
-									params="id, describedBy"
-								>
-									<UICombobox
-										searchable
-										by="path"
-										model="page"
-										bind:id="id"
-										bind:describedBy="describedBy"
-										bind:placeholder="t('moderation.rule.pagePlaceholder')"
-										bind:options="data.value?.pages ?? []"
-										bind:labelBy="pageLabel"
-										bind:groupBy="site === 'site' ? pageGroup : undefined"
-										bind:invalid="ruleError.value === t('moderation.rule.choosePage')"
-									/>
-								</snippet>
-							</UIField>
-						</div>
-						<UIField
-							id="rule-locale"
-							bind:label="t('moderation.columns.locale')"
-						>
-							<snippet
-								name="default"
-								params="id, describedBy"
-							>
-								<UISelect
-									model="ruleLocale"
-									bind:id="id"
-									bind:describedBy="describedBy"
-									bind:options="localeChoices"
-									bind:labelBy="localeLabel"
-								/>
-							</snippet>
-						</UIField>
-						<UIRadioGroup
-							name="rule-action"
-							layout="segmented"
-							model="action"
-							bind:legend="t('moderation.columns.rule')"
-							bind:options="[
-								{ value: 'hide', label: t('moderation.rule.hideShort') },
-								{ value: 'feature', label: t('moderation.rule.featureShort') },
-							]"
+						<h3>{editing.value === null ? t('moderation.announcement.new') : t('moderation.announcement.editing', { id: editing.value })}</h3>
+						<UITextarea
+							id="announcement-message"
+							model="message"
+							bind:counter="maxMessageLength"
+							bind:error="messageError.value"
+							bind:label="t('moderation.columns.message')"
+							bind:rows="3"
 						/>
-						<UIField
-							id="rule-reason"
-							bind:label="t('moderation.columns.reason')"
+						<p
+							class="ui-visually-hidden"
+							role="alert"
 						>
-							<snippet
-								name="default"
-								params="id, describedBy"
-							>
-								<UIInput
-									model="reason"
-									bind:id="id"
-									bind:describedBy="describedBy"
-									bind:placeholder="t('moderation.rule.reasonPlaceholder')"
-									bind:invalid="reasonTooLong.value"
-								/>
-							</snippet>
-						</UIField>
+							{messageError.value}
+						</p>
+						<div class="moderation-announcement-row">
+							<UISelect
+								id="announcement-tone"
+								model="tone"
+								bind:label="t('moderation.columns.tone')"
+								bind:options="toneOptions"
+							/>
+							<UISelect
+								id="announcement-locale"
+								model="announcementLocale"
+								bind:label="t('moderation.columns.locale')"
+								bind:options="localeOptions"
+							/>
+						</div>
+						<div
+							class="moderation-announcement-row"
+							role="group"
+							aria-describedby="announcement-dates"
+							bind:aria-label="t('moderation.columns.validity')"
+						>
+							<UIDateInput
+								id="announcement-start"
+								mode="datetime"
+								model="startsAt"
+								bind:label="t('moderation.announcement.start')"
+							/>
+							<UIDateInput
+								id="announcement-end"
+								mode="datetime"
+								model="endsAt"
+								bind:label="t('moderation.announcement.end')"
+							/>
+						</div>
+						<p
+							id="announcement-dates"
+							class="dash-meta"
+						>
+							{t('moderation.announcement.datesHint')}
+						</p>
+						<UICheckbox
+							model="active"
+							bind:label="t('moderation.announcement.active')"
+						/>
+						<UIAlert
+							if="formError.value"
+							role="alert"
+							status="danger"
+							bind:description="formError.value"
+						/>
+						<DashFailure
+							if="announcementFailure.value"
+							bind:failure="announcementFailure.value"
+							bind:title="t('moderation.announcement.notSaved')"
+						/>
 						<div class="dash-actions">
 							<UIButton
 								type="submit"
-								bind:disabled="savingRule.value"
+								bind:loading="savingAnnouncement.value"
 							>
-								{ruleSubmit.value}
+								{savingAnnouncement.value ? t('actions.saving') : editing.value === null ? t('moderation.announcement.create') : t('moderation.announcement.save')}
 							</UIButton>
 							<UIButton
-								if="page.value || reason.value"
+								if="editing.value !== null || message.value"
+								border="none"
 								variant="ghost"
-								color="neutral"
-								on:click="resetRule"
+								on:click="resetAnnouncement"
 							>
-								{t('moderation.rule.clear')}
+								{editing.value === null ? t('moderation.announcement.empty') : t('moderation.announcement.cancelEdit')}
 							</UIButton>
 						</div>
 					</form>
-					<p
-						if="existing.value"
-						class="dash-meta"
+				</UICard>
+				<figure class="moderation-preview">
+					<figcaption class="dash-cell">
+						<strong>{t('moderation.preview.title')}</strong>
+						<span class="dash-meta">{previewNote.value}</span>
+					</figcaption>
+					<div
+						class="moderation-preview-frame"
+						inert
 					>
-						{t('moderation.rule.existing', { action: actionLabel(existing.value?.action ?? 'hide').toLocaleLowerCase(i18n.locale), author: existing.value?.author ?? '' })}
-					</p>
-					<UIAlert
-						if="ruleError.value"
-						color="danger"
-						bind:description="ruleError.value"
-					/>
-					<DashFailure
-						if="ruleFailure.value"
-						bind:title="t('moderation.rule.notSaved')"
-						bind:failure="ruleFailure.value"
-					/>
-					<UIAlert
-						if="goneRules.value > 0"
-						color="warning"
-						bind:description="t('moderation.rule.goneSummary', { count: goneRules.value })"
-					/>
-					<UITable
-						rowKey="id"
-						bind:hideCaption="true"
-						bind:emptyText="t('moderation.rule.empty')"
-						bind:caption="t('moderation.rule.caption', { site: siteLabels[site] })"
-						bind:columns="ruleColumns"
-						bind:rows="rules.value"
-					>
-						<snippet
-							name="cell"
-							params="row, column"
+						<DocsAnnouncements bind:items="preview.value" />
+						<div
+							class="moderation-preview-text"
+							aria-hidden="true"
 						>
-							<span
-								if="column.key === 'path'"
-								class="dash-cell"
-							>
-								<strong if="!row.gone">{row.title ?? row.path}</strong>
-								<UIBadge
-									if="row.gone"
-									color="danger"
-								>
-									{t('moderation.rule.gone')}
-								</UIBadge>
-								<code>{row.path}</code>
-								<span
-									if="row.gone"
-									class="dash-meta"
-								>
-									{row.suggestion ? t('moderation.rule.goneSuggestion', { path: row.suggestion }) : t('moderation.rule.goneHint')}
-								</span>
-							</span>
-							<DashLocaleTag
-								if="column.key === 'locale'"
-								bind:locale="row.locale ?? 'all'"
-								bind:name="localeLabel(toChoice(row.locale))"
-								bind:short="localeShort(row.locale)"
-							/>
-							<UIBadge
-								if="column.key === 'action'"
-								bind:color="row.action === 'hide' ? 'danger' : 'primary'"
-							>
-								{actionLabel(row.action)}
-							</UIBadge>
-							<span if="column.key === 'reason'">{row.reason ?? '—'}</span>
-							<span if="column.key === 'author'">{row.author}</span>
-							<span
-								if="column.key === 'createdAt'"
-								class="dash-nowrap"
-							>
-								{formatDate(row.createdAt)}
-							</span>
-							<span
-								if="column.key === 'id'"
-								class="dash-row-actions"
-							>
-								<UIButton
-									size="sm"
-									variant="outline"
-									color="neutral"
-									on:click="() => editRule(row)"
-								>
-									{t('moderation.rule.edit')}
-									<span class="ui-sr-only">{t('moderation.rule.ofPath', { path: publicPath(row.path, row.locale) })}</span>
-								</UIButton>
-								<UIButton
-									size="sm"
-									variant="ghost"
-									color="neutral"
-									on:click="() => askRemoveRule(row)"
-								>
-									{t('moderation.rule.remove')}
-									<span class="ui-sr-only">{t('moderation.rule.ofPath', { path: publicPath(row.path, row.locale) })}</span>
-								</UIButton>
-							</span>
-						</snippet>
-					</UITable>
-				</div>
-			</UICard>
-
-			<UICard
-				if="data.value"
-				headingId="announcements-heading"
-				bind:title="t('moderation.announcements')"
-				bind:description="t('moderation.announcementsHint', { site: siteLabels[site] })"
-			>
-				<div class="dash-stack">
-					<div class="dash-columns">
-						<form
-							id="announcement-form"
-							class="dash-form"
-							novalidate
-							on:submit="
-								(event) => {
-									event.preventDefault()
-									void submitAnnouncement()
-								}
-							"
-						>
-							<h3 class="dash-heading">{editing.value === null ? t('moderation.announcement.new') : t('moderation.announcement.editing', { id: editing.value })}</h3>
-							<UIField
-								id="announcement-message"
-								bind:label="t('moderation.columns.message')"
-								bind:counter="messageCounter.value"
-								bind:error="messageError.value"
-							>
-								<snippet
-									name="default"
-									params="id, describedBy"
-								>
-									<UITextarea
-										model="message"
-										bind:rows="3"
-										bind:id="id"
-										bind:describedBy="describedBy"
-										bind:invalid="Boolean(messageError.value)"
-									/>
-								</snippet>
-							</UIField>
-							<div class="moderation-announcement-row">
-								<UIField
-									id="announcement-tone"
-									bind:label="t('moderation.columns.tone')"
-								>
-									<snippet
-										name="default"
-										params="id, describedBy"
-									>
-										<UISelect
-											model="tone"
-											bind:id="id"
-											bind:describedBy="describedBy"
-											bind:options="tones"
-											bind:labelBy="toneLabel"
-										/>
-									</snippet>
-								</UIField>
-								<UIField
-									id="announcement-locale"
-									bind:label="t('moderation.columns.locale')"
-								>
-									<snippet
-										name="default"
-										params="id, describedBy"
-									>
-										<UISelect
-											model="announcementLocale"
-											bind:id="id"
-											bind:describedBy="describedBy"
-											bind:options="localeChoices"
-											bind:labelBy="localeLabel"
-										/>
-									</snippet>
-								</UIField>
-								<UIField
-									id="announcement-start"
-									bind:label="t('moderation.announcement.start')"
-								>
-									<snippet
-										name="default"
-										params="id"
-									>
-										<UIInput
-											type="datetime-local"
-											describedBy="announcement-dates"
-											model="startsAt"
-											bind:id="id"
-										/>
-									</snippet>
-								</UIField>
-								<UIField
-									id="announcement-end"
-									bind:label="t('moderation.announcement.end')"
-								>
-									<snippet
-										name="default"
-										params="id"
-									>
-										<UIInput
-											type="datetime-local"
-											describedBy="announcement-dates"
-											model="endsAt"
-											bind:id="id"
-										/>
-									</snippet>
-								</UIField>
-							</div>
-							<p
-								id="announcement-dates"
-								class="dash-meta"
-							>
-								{t('moderation.announcement.datesHint')}
-							</p>
-							<UICheckbox
-								model="active"
-								bind:label="t('moderation.announcement.active')"
-							/>
-							<UIAlert
-								if="formError.value"
-								color="danger"
-								bind:description="formError.value"
-							/>
-							<DashFailure
-								if="announcementFailure.value"
-								bind:title="t('moderation.announcement.notSaved')"
-								bind:failure="announcementFailure.value"
-							/>
-							<div class="dash-actions">
-								<UIButton
-									type="submit"
-									bind:disabled="savingAnnouncement.value"
-								>
-									{savingAnnouncement.value ? t('actions.saving') : editing.value === null ? t('moderation.announcement.create') : t('moderation.announcement.save')}
-								</UIButton>
-								<UIButton
-									if="editing.value !== null || message.value"
-									variant="ghost"
-									color="neutral"
-									on:click="resetAnnouncement"
-								>
-									{editing.value === null ? t('moderation.announcement.empty') : t('moderation.announcement.cancelEdit')}
-								</UIButton>
-							</div>
-						</form>
-						<figure class="moderation-preview">
-							<figcaption class="dash-cell">
-								<span class="dash-heading">{t('moderation.preview.title')}</span>
-								<span class="dash-meta">{previewNote.value}</span>
-							</figcaption>
-							<div
-								class="moderation-preview-frame"
-								inert
-							>
-								<DocsAnnouncements bind:items="preview.value" />
-								<div aria-hidden="true">
-									<UISkeleton
-										class="moderation-preview-skeleton"
-										bind:lines="3"
-										bind:widths="['short', 'full', 'long']"
-									/>
-								</div>
-							</div>
-						</figure>
+							<span />
+							<span />
+							<span />
+						</div>
 					</div>
-					<UITable
-						rowKey="id"
-						bind:hideCaption="true"
-						bind:emptyText="t('moderation.announcement.none')"
-						bind:caption="t('moderation.announcement.caption', { site: siteLabels[site] })"
-						bind:columns="announcementColumns"
-						bind:rows="announcements.value"
-					>
-						<snippet
-							name="cell"
-							params="row, column"
+				</figure>
+			</div>
+			<UITable
+				rowKey="id"
+				bind:columns="announcementColumns"
+				bind:emptyText="t('moderation.announcement.none')"
+				bind:label="t('moderation.announcement.caption', { site: siteLabels[site] })"
+				bind:rows="announcements.value"
+			>
+				<snippet
+					name="cell-message"
+					params="row"
+				>
+					<span class="dash-cell">
+						{row.message}
+						<span class="dash-meta">{t('moderation.announcement.by', { author: row.author })}</span>
+					</span>
+				</snippet>
+				<snippet
+					name="cell-locale"
+					params="row"
+				>
+					<DashLocaleTag
+						bind:locale="row.locale ?? 'all'"
+						bind:name="localeLabel(toChoice(row.locale))"
+						bind:short="localeShort(row.locale)"
+					/>
+				</snippet>
+				<snippet
+					name="cell-tone"
+					params="row"
+				>
+					<UIBadge bind:status="row.tone">{toneLabel(row.tone)}</UIBadge>
+				</snippet>
+				<snippet
+					name="cell-startsAt"
+					params="row"
+				>
+					<span class="dash-cell dash-cell-short">
+						<span
+							each:of="validity(row)"
+							each:as="line"
+							each:key="line"
 						>
-							<span
-								if="column.key === 'message'"
-								class="dash-cell"
-							>
-								{row.message}
-							</span>
-							<DashLocaleTag
-								if="column.key === 'locale'"
-								bind:locale="row.locale ?? 'all'"
-								bind:name="localeLabel(toChoice(row.locale))"
-								bind:short="localeShort(row.locale)"
-							/>
-							<UIBadge
-								if="column.key === 'tone'"
-								bind:dot="true"
-								bind:color="row.tone"
-							>
-								{toneLabel(row.tone)}
-							</UIBadge>
-							<span
-								if="column.key === 'startsAt'"
-								class="dash-nowrap"
-							>
-								{validity(row)}
-							</span>
-							<UIBadge
-								if="column.key === 'state'"
-								bind:color="announcementStateTones[row.state]"
-							>
-								{stateLabel(row.state)}
-							</UIBadge>
-							<span if="column.key === 'author'">{row.author}</span>
-							<span
-								if="column.key === 'id'"
-								class="dash-row-actions"
-							>
-								<UIButton
-									size="sm"
-									variant="outline"
-									color="neutral"
-									on:click="() => editAnnouncement(row)"
-								>
-									{t('moderation.announcement.edit')}
-									<span class="ui-sr-only">{t('moderation.announcement.ofId', { id: row.id })}</span>
-								</UIButton>
-								<UIButton
-									size="sm"
-									variant="ghost"
-									color="neutral"
-									on:click="() => void toggleAnnouncement(row)"
-								>
-									{row.active ? t('moderation.announcement.deactivate') : t('moderation.announcement.activate')}
-									<span class="ui-sr-only">{t('moderation.announcement.ofId', { id: row.id })}</span>
-								</UIButton>
-								<UIButton
-									size="sm"
-									variant="ghost"
-									color="neutral"
-									on:click="() => askRemoveAnnouncement(row)"
-								>
-									{t('moderation.announcement.delete')}
-									<span class="ui-sr-only">{t('moderation.announcement.ofId', { id: row.id })}</span>
-								</UIButton>
-							</span>
-						</snippet>
-					</UITable>
-				</div>
-			</UICard>
-		</div>
+							{line}
+						</span>
+					</span>
+				</snippet>
+				<snippet
+					name="cell-state"
+					params="row"
+				>
+					<UIBadge bind:status="announcementStateTones[row.state]">{stateLabel(row.state)}</UIBadge>
+				</snippet>
+				<snippet
+					name="rowEnd"
+					params="row"
+				>
+					<span class="dash-actions dash-actions-end">
+						<UIButton
+							size="sm"
+							on:click="() => editAnnouncement(row)"
+						>
+							{t('moderation.announcement.edit')}
+							<span class="ui-visually-hidden">{t('moderation.announcement.ofId', { id: row.id })}</span>
+						</UIButton>
+						<UIButton
+							border="none"
+							size="sm"
+							variant="ghost"
+							on:click="() => void toggleAnnouncement(row)"
+						>
+							{row.active ? t('moderation.announcement.deactivate') : t('moderation.announcement.activate')}
+							<span class="ui-visually-hidden">{t('moderation.announcement.ofId', { id: row.id })}</span>
+						</UIButton>
+						<UIButton
+							border="none"
+							size="sm"
+							variant="ghost"
+							on:click="() => askRemoveAnnouncement(row)"
+						>
+							{t('moderation.announcement.delete')}
+							<span class="ui-visually-hidden">{t('moderation.announcement.ofId', { id: row.id })}</span>
+						</UIButton>
+					</span>
+				</snippet>
+			</UITable>
+		</section>
 
-		<UIModal
+		<DashConfirm
+			danger
 			model="confirming"
-			bind:title="question.value?.title ?? ''"
+			bind:busy="answering.value"
+			bind:confirmLabel="answering.value ? t('moderation.applying') : (question.value?.confirm ?? t('actions.confirm'))"
 			bind:description="question.value?.description ?? ''"
-		>
-			<DashFailure
-				if="questionFailure.value"
-				bind:title="t('moderation.notChanged')"
-				bind:failure="questionFailure.value"
-			/>
-			<snippet name="footer">
-				<UIButton
-					variant="ghost"
-					color="neutral"
-					on:click="() => (confirming.value = false)"
-				>
-					{t('actions.cancel')}
-				</UIButton>
-				<UIButton
-					color="danger"
-					bind:disabled="answering.value"
-					on:click="answer"
-				>
-					{answering.value ? t('moderation.applying') : (question.value?.confirm ?? t('actions.confirm'))}
-				</UIButton>
-			</snippet>
-		</UIModal>
+			bind:failure="questionFailure.value"
+			bind:failureTitle="t('moderation.notChanged')"
+			bind:title="question.value?.title ?? ''"
+			on:confirm="answer"
+		/>
 	</DashPage>
 </template>
 
@@ -960,7 +902,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		align-items: end;
-		gap: var(--ui-space-3) var(--ui-space-4);
+		gap: 0.75rem 1rem;
 	}
 	@container (min-width: 36rem) {
 		.moderation-rule {
@@ -971,9 +913,9 @@
 		}
 	}
 	/* One row, where every field fits whole. */
-	@container (min-width: 76rem) {
+	@container (min-width: 68rem) {
 		.moderation-rule {
-			grid-template-columns: minmax(var(--ui-floating-panel-width), 2fr) minmax(var(--ui-table-column-min), 1fr) max-content minmax(var(--ui-table-column-min), 2fr) max-content;
+			grid-template-columns: minmax(18rem, 2fr) minmax(8rem, 1fr) max-content minmax(10rem, 2fr) max-content;
 		}
 		.moderation-rule-page {
 			grid-column: auto;
@@ -982,27 +924,39 @@
 	.moderation-announcement-row {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--ui-space-3);
+		align-items: start;
+		gap: 0.75rem;
 	}
 	.moderation-preview {
 		display: grid;
 		align-content: start;
-		gap: var(--ui-space-3);
+		gap: 0.75rem;
 		margin: 0;
 		min-width: 0;
 	}
 	/* The rest of a documentation page, drawn as quiet bars under the real banner: nothing is loading. */
 	.moderation-preview-frame {
 		display: grid;
-		gap: var(--ui-space-4);
-		border: var(--ui-border-width) solid var(--ui-color-border);
-		border-radius: var(--ui-radius-lg);
-		background: var(--ui-color-bg);
-		padding: var(--ui-space-4);
+		gap: 1rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		padding: 1rem;
 		overflow: hidden;
 	}
-	.moderation-preview-frame :global(.moderation-preview-skeleton > span) {
-		animation: none;
+	.moderation-preview-text {
+		display: grid;
+		gap: 0.5rem;
+	}
+	.moderation-preview-text span {
+		border-radius: var(--radius-full);
+		background: var(--color-border);
+		height: 0.625rem;
+	}
+	.moderation-preview-text span:first-child {
+		width: 40%;
+	}
+	.moderation-preview-text span:last-child {
+		width: 70%;
 	}
 	@media (max-width: 40rem) {
 		.moderation-announcement-row {

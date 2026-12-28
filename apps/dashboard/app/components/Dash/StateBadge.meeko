@@ -12,16 +12,17 @@
 	<span class="dash-badges">
 		<UIBadge
 			if="props.removed"
-			color="danger"
+			status="danger"
 		>
 			{t('badge.removed')}
 		</UIBadge>
-		<span
+		<UIBadge
 			if="props.state"
 			bind:title="props.state ? t(`labels.stateHelp.${props.state}`) : undefined"
+			bind:status="props.state ? stateTones[props.state] : undefined"
 		>
-			<UIBadge bind:color="props.state ? stateTones[props.state] : 'neutral'">{props.state ? t(`labels.state.${props.state}`) : ''}</UIBadge>
-		</span>
+			{props.state ? t(`labels.state.${props.state}`) : ''}
+		</UIBadge>
 		<span
 			if="!props.state && !props.removed"
 			class="dash-soft"
@@ -29,11 +30,12 @@
 		>
 			{t('badge.noMarkdown')}
 		</span>
-		<span
+		<UIBadge
 			if="props.importStale"
+			status="info"
 			bind:title="t('badge.importStaleHelp')"
 		>
-			<UIBadge color="primary">{t('badge.importStale')}</UIBadge>
-		</span>
+			{t('badge.importStale')}
+		</UIBadge>
 	</span>
 </template>

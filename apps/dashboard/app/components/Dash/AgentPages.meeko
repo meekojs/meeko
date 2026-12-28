@@ -2,6 +2,8 @@
 	import type { DocumentDraftRow } from '../../../shared/schemas/dashboard'
 
 	export interface Props {
+		title: string
+		description?: string
 		/** The pages that the agent wrote and do not exist yet, each with a link to review it. */
 		drafts: ReadonlyArray<Pick<DocumentDraftRow, 'file' | 'note' | 'overdue' | 'since'>>
 	}
@@ -13,28 +15,31 @@
 </script>
 
 <template>
-	<ul class="dash-list">
-		<li
-			each:of="props.drafts"
-			each:as="draft"
-			each:key="draft.file"
+	<UIItemList
+		rowKey="file"
+		bind:title="props.title"
+		bind:description="props.description"
+		bind:rows="props.drafts"
+	>
+		<snippet
+			name="row"
+			params="draft"
 		>
-			<a bind:href="localePath('/sources/draft?file=' + encodeURIComponent(draft.file))">
-				<code>{draft.file}</code>
-			</a>
-			<UIBadge
-				if="draft.overdue"
-				color="warning"
+			<UIItem
+				bind:description="draft.note"
+				bind:href="localePath('/sources/draft?file=' + encodeURIComponent(draft.file))"
+				bind:title="draft.file"
 			>
-				{t('agentDrafts.since', { date: format.date(draft.since) })}
-			</UIBadge>
-			<span
-				if="!draft.overdue"
-				class="dash-soft"
-			>
-				{t('agentDrafts.since', { date: format.date(draft.since) })}
-			</span>
-			<span class="dash-soft">{draft.note}</span>
-		</li>
-	</ul>
+				<snippet name="meta">
+					<UIBadge
+						if="draft.overdue"
+						status="warning"
+					>
+						{t('agentDrafts.since', { date: format.date(draft.since) })}
+					</UIBadge>
+					<span else>{t('agentDrafts.since', { date: format.date(draft.since) })}</span>
+				</snippet>
+			</UIItem>
+		</snippet>
+	</UIItemList>
 </template>

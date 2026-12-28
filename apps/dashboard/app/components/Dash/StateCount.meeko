@@ -1,0 +1,48 @@
+<script lang="ts">
+	import type { DivergenceState, SiteSummary } from '../../../shared/schemas/dashboard'
+
+	import { siteLabels } from '../../utils/labels'
+
+	// How many sources of a web are in a state, with a link to them. A web without Markdown cannot be in any.
+	const props = defineProps<{ summary: SiteSummary; state: DivergenceState }>()
+
+	const { t, localePath } = useI18n()
+	const format = useFormat()
+
+	const count = computed(() => props.summary.states[props.state])
+	const comparable = computed(() => props.summary.kinds.guide + props.summary.kinds.reference > 0)
+</script>
+
+<template>
+	<a
+		if="comparable.value && count.value"
+		bind:class="props.state === 'conflict' || props.state === 'missing' ? 'dash-state-bad' : undefined"
+		bind:href="localePath(`/sources?site=${props.summary.site}&state=${props.state}`)"
+		bind:aria-label="t('overview.stateLink', { count: format.number(count.value), site: siteLabels[props.summary.site], state: t(`labels.state.${props.state}`) })"
+		bind:title="t(`labels.stateHelp.${props.state}`)"
+	>
+		{format.number(count.value)}
+	</a>
+	<span
+		else-if="comparable.value"
+		class="dash-soft"
+		bind:title="t(`labels.stateHelp.${props.state}`)"
+	>
+		0
+	</span>
+	<span
+		else
+		class="dash-soft"
+		bind:aria-label="t('overview.notApplicable')"
+		bind:title="t(`labels.stateHelp.${props.state}`)"
+	>
+		—
+	</span>
+</template>
+
+<style scoped>
+	.dash-state-bad {
+		color: var(--color-danger);
+		font-weight: 600;
+	}
+</style>

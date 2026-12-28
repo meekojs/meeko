@@ -1,6 +1,5 @@
 {
 	"app": {
-		"name": "Meeko Dashboard",
 		"titleSuffix": "{title} · Meeko Dashboard"
 	},
 	"nav": {
@@ -10,6 +9,7 @@
 		"moderation": "Moderación",
 		"metrics": "Métricas",
 		"monitoring": "Errores",
+		"performance": "Rendimiento",
 		"health": "Salud",
 		"snapshots": "Snapshots",
 		"agent": "Agente",
@@ -18,13 +18,13 @@
 			"operations": "Operación"
 		}
 	},
-	"a11y": {
-		"skip": "Saltar al contenido",
-		"brand": "Meeko Dashboard, resumen",
-		"sections": "Secciones",
-		"openSections": "Abrir las secciones"
+	"crumb": {
+		"new": "Nueva",
+		"draft": "Borrador",
+		"edit": "Editor"
 	},
 	"account": {
+		"menu": "Tu cuenta",
 		"logout": "Cerrar sesión"
 	},
 	"locale": {
@@ -126,12 +126,65 @@
 		"endAfterStart": "El fin debe ser posterior al inicio.",
 		"announcementVersion": "Un aviso que se cambia lleva la versión que se leyó."
 	},
-	"labels": {
-		"monitoring": {
-			"label": "Monitorización",
-			"errors": "Errores",
-			"performance": "Rendimiento"
+	"badge": {
+		"removed": "Retirada",
+		"noMarkdown": "Sin Markdown",
+		"noMarkdownHelp": "Las páginas .meeko no guardan su texto en la base: se editan en el repositorio.",
+		"importStale": "Importación desactualizada",
+		"importStaleHelp": "Git cambió desde la última actualización de esta fuente: actualiza el changelog y las páginas."
+	},
+	"job": {
+		"started": "Iniciado {date}",
+		"exitCode": "código de salida {code}",
+		"output": "Salida de la {job}",
+		"outputFallback": "Salida del trabajo",
+		"dropped": {
+			"plural": "count",
+			"forms": {
+				"one": "… {count} línea anterior omitida",
+				"other": "… {count} líneas anteriores omitidas"
+			}
 		},
+		"noOutput": "Sin salida todavía.",
+		"seconds": "{value} s",
+		"minutes": "{minutes} min {seconds} s",
+		"summary": {
+			"import": "{inserted} nuevas, {updated} actualizadas, {unchanged} sin cambios, {removed} retiradas, {restored} restauradas y {skipped} omitidas (ya son de la base de datos).",
+			"publish": "Snapshot {id} publicado y activo con {pages} páginas: {es} en español y {en} en inglés ({translated} traducidas, {outdated} desactualizadas y {missing} sin traducir).",
+			"publishRevisions": "Snapshot {id} publicado y activo con {pages} páginas, {revisions} con revisiones publicadas: {es} en español y {en} en inglés ({translated} traducidas, {outdated} desactualizadas y {missing} sin traducir).",
+			"health": "{pending} referencias pendientes, {exports} exports sin página, {reference} problemas en las páginas de referencia y {broken} enlaces rotos en {links} enlaces.",
+			"conflict": "Conflicto: el snapshot activo cambió de {from} a {to} mientras se renderizaba. No se guardó nada; vuelve a publicar.",
+			"reactivated": "Conflicto: el snapshot {from} se volvió a activar mientras se renderizaba. No se guardó nada; vuelve a publicar.",
+			"none": "ninguno",
+			"failed": "El trabajo falló sin resultado: revisa su salida.",
+			"agent": "Ejecución #{id} terminada: {published} publicadas, {created} creadas, {draft} en borrador, {rejected} rechazadas y {unchanged} sin cambios. No se publicó ningún snapshot.",
+			"agentPublished": "Ejecución #{id} terminada: {published} publicadas, {created} creadas, {draft} en borrador, {rejected} rechazadas y {unchanged} sin cambios. Snapshot #{snapshot} publicado.",
+			"agentDry": "Prueba #{id} terminada sin guardar nada: se publicarían {published}, se crearían {created}, quedarían en borrador {draft}, se rechazarían {rejected} y {unchanged} no cambian.",
+			"agentBusy": "Ya había una ejecución del agente en curso: no se inició otra."
+		}
+	},
+	"issues": {
+		"meekoPage": "Las páginas .meeko se editan en el repositorio.",
+		"gitMissing": "Git ya no tiene este archivo.",
+		"previewOnly": "Solo las guías y la referencia del site tienen vista previa.",
+		"notTranslation": "Solo una traducción con su original importado se puede marcar como traducida."
+	},
+	"agentDrafts": {
+		"overdue": {
+			"plural": "count",
+			"forms": {
+				"one": "{count} borrador del agente lleva más de {days} días sin revisar",
+				"other": "{count} borradores del agente llevan más de {days} días sin revisar"
+			}
+		},
+		"overdueText": "La web no muestra su texto hasta que alguien lo publique o el agente lo termine.",
+		"show": "Ver los borradores",
+		"since": "Desde {date}",
+		"review": "Revisar el borrador",
+		"newPages": "Páginas nuevas del agente",
+		"newPagesLead": "El agente las escribió, pero no pudo publicarlas y todavía no existen. Revísalas para crearlas o descartarlas."
+	},
+	"labels": {
 		"kind": {
 			"guide": "Guía",
 			"reference": "Referencia",
@@ -208,63 +261,5 @@
 			"rejected": "No se guardó: la página no se puede crear o el texto no es válido.",
 			"unchanged": "Es el mismo texto que ya muestra el site: no hay nada que guardar."
 		}
-	},
-	"badge": {
-		"removed": "Retirada",
-		"noMarkdown": "Sin Markdown",
-		"noMarkdownHelp": "Las páginas .meeko no guardan su texto en la base: se editan en el repositorio.",
-		"importStale": "Importación desactualizada",
-		"importStaleHelp": "Git cambió desde la última actualización de esta fuente: actualiza el changelog y las páginas."
-	},
-	"job": {
-		"started": "Iniciado {date}",
-		"exitCode": "código de salida {code}",
-		"output": "Salida de la {job}",
-		"outputFallback": "Salida del trabajo",
-		"dropped": {
-			"plural": "count",
-			"forms": {
-				"one": "… {count} línea anterior omitida",
-				"other": "… {count} líneas anteriores omitidas"
-			}
-		},
-		"noOutput": "Sin salida todavía.",
-		"seconds": "{value} s",
-		"minutes": "{minutes} min {seconds} s",
-		"summary": {
-			"import": "{inserted} nuevas, {updated} actualizadas, {unchanged} sin cambios, {removed} retiradas, {restored} restauradas y {skipped} omitidas (ya son de la base de datos).",
-			"publish": "Snapshot {id} publicado y activo con {pages} páginas: {es} en español y {en} en inglés ({translated} traducidas, {outdated} desactualizadas y {missing} sin traducir).",
-			"publishRevisions": "Snapshot {id} publicado y activo con {pages} páginas, {revisions} con revisiones publicadas: {es} en español y {en} en inglés ({translated} traducidas, {outdated} desactualizadas y {missing} sin traducir).",
-			"health": "{pending} referencias pendientes, {exports} exports sin página, {reference} problemas en las páginas de referencia y {broken} enlaces rotos en {links} enlaces.",
-			"conflict": "Conflicto: el snapshot activo cambió de {from} a {to} mientras se renderizaba. No se guardó nada; vuelve a publicar.",
-			"reactivated": "Conflicto: el snapshot {from} se volvió a activar mientras se renderizaba. No se guardó nada; vuelve a publicar.",
-			"none": "ninguno",
-			"failed": "El trabajo falló sin resultado: revisa su salida.",
-			"agent": "Ejecución #{id} terminada: {published} publicadas, {created} creadas, {draft} en borrador, {rejected} rechazadas y {unchanged} sin cambios. No se publicó ningún snapshot.",
-			"agentPublished": "Ejecución #{id} terminada: {published} publicadas, {created} creadas, {draft} en borrador, {rejected} rechazadas y {unchanged} sin cambios. Snapshot #{snapshot} publicado.",
-			"agentDry": "Prueba #{id} terminada sin guardar nada: se publicarían {published}, se crearían {created}, quedarían en borrador {draft}, se rechazarían {rejected} y {unchanged} no cambian.",
-			"agentBusy": "Ya había una ejecución del agente en curso: no se inició otra."
-		}
-	},
-	"issues": {
-		"meekoPage": "Las páginas .meeko se editan en el repositorio.",
-		"gitMissing": "Git ya no tiene este archivo.",
-		"previewOnly": "Solo las guías y la referencia del site tienen vista previa.",
-		"notTranslation": "Solo una traducción con su original importado se puede marcar como traducida."
-	},
-	"agentDrafts": {
-		"overdue": {
-			"plural": "count",
-			"forms": {
-				"one": "{count} borrador del agente lleva más de {days} días sin revisar",
-				"other": "{count} borradores del agente llevan más de {days} días sin revisar"
-			}
-		},
-		"overdueText": "La web no muestra su texto hasta que alguien lo publique o el agente lo termine.",
-		"show": "Ver los borradores",
-		"since": "Desde {date}",
-		"review": "Revisar el borrador",
-		"newPages": "Páginas nuevas del agente",
-		"newPagesLead": "El agente las escribió, pero no pudo publicarlas y todavía no existen. Revísalas para crearlas o descartarlas."
 	}
 }

@@ -1,0 +1,32 @@
+<script lang="ts">
+	/* eslint-disable meeko/prefer-ui-components -- UIInput has no date type and UIDateInput sends what is written in it: without JavaScript only the native control works. */
+	// A day in a form that is sent as it is: the native control, which works without JavaScript and always sends
+	// `YYYY-MM-DD`. `UIDateInput` sends what is written in it.
+	const props = defineProps<{ label: string; name: string; min?: string; max?: string }>()
+
+	const model = defineModel<string>({ default: '' })
+</script>
+
+<template>
+	<UIField
+		bind:label="props.label"
+		bind:name="props.name"
+	>
+		<snippet
+			name="default"
+			params="control"
+		>
+			<input
+				class="ui-input"
+				type="date"
+				data-border="all"
+				data-variant="default"
+				required
+				model="model"
+				bind:max="props.max"
+				bind:min="props.min"
+				bind="control"
+			/>
+		</snippet>
+	</UIField>
+</template>

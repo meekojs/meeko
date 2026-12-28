@@ -64,7 +64,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		assert.equal(new URL(page.url()).pathname, '/login')
 		assert.equal(new URL(page.url()).searchParams.get('next'), '/sources?site=ui')
 		assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Iniciar sesión')
-		assert.equal(await page.getByRole('navigation', { name: 'Secciones' }).count(), 0, 'no sections before the login')
+		assert.equal(await page.getByRole('navigation', { name: 'Meeko' }).count(), 0, 'no sections before the login')
 		assert.equal(await page.getByLabel('Contraseña').getAttribute('autocomplete'), 'current-password')
 		await page.screenshot({ path: join(screenshots, 'login-desktop.png') })
 
@@ -79,7 +79,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		assert.equal(new URL(page.url()).pathname, '/login')
 		await page.screenshot({ path: join(screenshots, 'login-error.png') })
 
-		// The right password comes back to the page it asked for, with the account in the sidebar.
+		// The right password comes back to the page it asked for, with the account in the bar.
 		await page.getByLabel('Contraseña').fill(account.password)
 		await Promise.all([page.waitForURL(`${origin}/sources?site=ui`), page.getByRole('button', { name: 'Entrar' }).click()])
 		await hydrated(page)
@@ -91,10 +91,10 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		assert.equal(await page.evaluate(() => globalThis.document.cookie.includes('meeko-dashboard.sid')), false, 'scripts cannot read it')
 
 		// Navigation inside the app keeps the session: its data requests pass the server middleware.
-		await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Métricas' }).click()
+		await page.getByRole('navigation', { name: 'Meeko' }).getByRole('link', { name: 'Métricas' }).click()
 		await page.waitForURL(`${origin}/metrics`)
 		await page.getByRole('heading', { level: 1, name: 'Métricas' }).waitFor()
-		await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Resumen' }).click()
+		await page.getByRole('navigation', { name: 'Meeko' }).getByRole('link', { name: 'Resumen' }).click()
 		await page.waitForURL(`${origin}/`)
 		await page.getByRole('heading', { level: 1, name: 'Resumen' }).waitFor()
 		// Logged in, the login page goes on to where it would have gone.
@@ -102,7 +102,7 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		assert.equal(new URL(page.url()).pathname, '/health')
 
 		// Logging out is a POST with the CSRF token; afterwards every page asks for the login again.
-		assert.equal(await page.getByRole('button', { name: 'Cerrar sesión' }).count(), 0, 'its own button is only for a page without JavaScript')
+		assert.equal(await page.getByRole('menuitem', { name: 'Cerrar sesión' }).count(), 0, 'it waits inside the menu of the account')
 		await Promise.all([page.waitForURL(/\/login$/), logout(page)])
 		assert.equal((await page.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Iniciar sesión')
 		assert.equal(
@@ -153,7 +153,9 @@ test('the administrator logs in, navigates and logs out', { skip: url ? false : 
 		await plain.getByLabel('Contraseña').fill(account.password)
 		await Promise.all([plain.waitForURL(`${origin}/moderation`), plain.getByRole('button', { name: 'Entrar' }).click()])
 		assert.equal((await plain.getByRole('heading', { level: 1 }).textContent())?.trim(), 'Moderación')
-		await Promise.all([plain.waitForURL(/\/login$/), plain.getByRole('button', { name: 'Cerrar sesión' }).click()])
+		// The menu of the account is a popover: it opens without a script, and its item submits the form.
+		await plain.getByRole('button', { name: `${account.username}. Tu cuenta` }).click()
+		await Promise.all([plain.waitForURL(/\/login$/), plain.getByRole('menuitem', { name: 'Cerrar sesión' }).click()])
 		await plain.close()
 	} catch (error) {
 		throw new Error(`${error instanceof Error ? error.stack : error}\n\nServer:\n${server.logs().slice(-6000)}`, { cause: error })

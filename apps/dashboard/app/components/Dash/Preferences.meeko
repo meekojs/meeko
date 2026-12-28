@@ -1,18 +1,15 @@
 <script lang="ts">
 	// The language and the theme, at the end of the bar of every layout.
-	const { t } = useI18n()
+	const i18n = useI18n()
 	const locales = useLocaleItems()
 </script>
 
 <template>
-	<div class="dash-preferences">
-		<UILocaleSwitcher
-			bind:items="locales.value"
-			bind:label="t('locale.label')"
-		/>
-		<UIThemeToggle
-			icons
-			variant="ghost"
-		/>
-	</div>
+	<UILocaleSwitcher
+		compact
+		bind:current="i18n.locale"
+		bind:label="i18n.t('locale.label')"
+		bind:locales="locales.value"
+	/>
+	<UITheme />
 </template>

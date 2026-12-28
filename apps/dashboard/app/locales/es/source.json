@@ -92,8 +92,7 @@
 			"author": "Autor",
 			"created": "Creada",
 			"published": "Publicada",
-			"note": "Nota",
-			"actions": "Acciones"
+			"note": "Nota"
 		},
 		"writtenOn": "Escrita sobre Git {hash}",
 		"badges": {
@@ -135,13 +134,10 @@
 			"merge": "Crear borrador: Git actual + mis cambios",
 			"baseGit": "Base → Git ahora",
 			"baseGitHint": "Lo que cambió en Git desde que se escribió la revisión.",
-			"baseGitLabel": "Diff de la base a Git de ahora",
 			"baseRevision": "Base → revisión",
 			"baseRevisionHint": "Lo que cambió la revisión.",
-			"baseRevisionLabel": "Diff de la base a la revisión",
 			"gitRevision": "Git ahora → revisión",
 			"gitRevisionHint": "Lo que verá el site si se publica la revisión tal cual.",
-			"gitRevisionLabel": "Diff de Git de ahora a la revisión",
 			"noChanges": "Sin cambios.",
 			"noBaseDiff": "Sin base: no se puede mostrar."
 		},

@@ -1,0 +1,42 @@
+<script lang="ts">
+	// Tabs that are links to the same page with another filter, so they work without JavaScript and each one can be
+	// shared. `UINavTabs` marks the current one by its path, which all of these have in common.
+	import type { LinkTab } from '../../utils/tabs'
+
+	const props = defineProps<{ label: string; items: readonly LinkTab[] }>()
+
+	/** A page that filters what it already has calls `preventDefault` on the event to stay where it is. */
+	const emit = defineEmits<{ choose: [event: MouseEvent, item: LinkTab] }>()
+
+	function choose(event: MouseEvent, item: LinkTab) {
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+		emit('choose', event, item)
+	}
+</script>
+
+<template>
+	<nav
+		class="dash-badges"
+		data-marker
+		bind:aria-label="props.label"
+	>
+		<UIButton
+			each:of="props.items"
+			each:as="item"
+			each:key="item.label"
+			border="none"
+			bind:aria-current="item.current ? 'page' : undefined"
+			bind:href="item.href"
+			bind:variant="item.current ? 'default' : 'ghost'"
+			on:click="(event) => choose(event, item)"
+		>
+			{item.label}
+			<UIBadge
+				if="item.badge !== undefined"
+				bind:status="item.status"
+			>
+				{item.badge}
+			</UIBadge>
+		</UIButton>
+	</nav>
+</template>

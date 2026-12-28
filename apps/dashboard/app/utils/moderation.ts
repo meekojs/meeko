@@ -5,7 +5,7 @@ export const tones: readonly AnnouncementTone[] = ['info', 'success', 'warning',
 // The names of the actions, tones and states are the catalog keys `moderation.actions.*`,
 // `moderation.tones.*` and `moderation.states.*`; `danger` interrupts screen readers (`role="alert"`).
 
-export const announcementStateTones: Readonly<Record<AnnouncementState, 'danger' | 'neutral' | 'primary'>> = { live: 'primary', scheduled: 'neutral', ended: 'neutral', inactive: 'neutral' }
+export const announcementStateTones: Readonly<Record<AnnouncementState, 'info' | undefined>> = { live: 'info', scheduled: undefined, ended: undefined, inactive: undefined }
 
 const pad = (value: number) => String(value).padStart(2, '0')
 

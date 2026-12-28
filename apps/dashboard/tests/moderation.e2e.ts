@@ -57,7 +57,7 @@ test('the moderation screen hides, features and announces, and asks first', { sk
 	await login(page, origin, account)
 	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
-	const rows = (table: string) => page.locator(`table:has(caption:text("${table}")) tbody tr`)
+	const rows = (table: string) => page.getByRole('table', { name: table }).locator('tbody tr')
 	const notice = page.getByRole('status')
 
 	try {
@@ -71,9 +71,10 @@ test('the moderation screen hides, features and announces, and asks first', { sk
 		await page.getByRole('alert').filter({ hasText: 'Elige una página.' }).waitFor()
 
 		// Hide: it asks first, and the table and the database have the rule.
-		const picker = page.getByRole('combobox', { name: 'Página' })
+		// The picker and, once open, its search have the same name: what is typed goes to the search.
+		const picker = page.getByRole('combobox', { name: 'Página' }).first()
 		await picker.click()
-		await picker.fill('Butt')
+		await page.keyboard.type('Butt')
 		await page.getByRole('option', { name: 'Button · /buttons' }).click()
 		await page.locator('#rule-reason').fill('Se está rehaciendo')
 		await page.getByRole('button', { name: 'Ocultar la página…' }).click()
@@ -88,7 +89,7 @@ test('the moderation screen hides, features and announces, and asks first', { sk
 
 		// Feature: saved at once, without a question.
 		await picker.click()
-		await picker.fill('Modal')
+		await page.keyboard.type('Modal')
 		await page.getByRole('option', { name: 'Modal · /modals' }).click()
 		await page.getByRole('radio', { name: 'Destacar' }).click()
 		await page.getByRole('button', { name: 'Destacar la página' }).click()
@@ -107,22 +108,10 @@ test('the moderation screen hides, features and announces, and asks first', { sk
 		await page.locator('#announcement-message').fill('La búsqueda falla de forma intermitente.')
 		await page.getByRole('combobox', { name: 'Tono' }).click()
 		await page.getByRole('option', { name: 'Incidencia' }).click()
-		const preview = page.locator('.moderation-preview .docs-announcement')
+		const preview = page.locator('.moderation-preview .ui-alert')
 		await preview.filter({ hasText: 'La búsqueda falla de forma intermitente.' }).waitFor()
 		assert.equal(await preview.getAttribute('role'), 'alert', 'a danger announcement interrupts')
-		assert.equal(
-			await preview.evaluate((element) => {
-				// The tone is its colors: the border of the danger tone, as the browser resolves the token.
-				const probe = globalThis.document.createElement('i')
-				probe.style.color = 'var(--ui-color-danger-border)'
-				element.append(probe)
-				const expected = globalThis.getComputedStyle(probe).color
-				probe.remove()
-				return globalThis.getComputedStyle(element).borderTopColor === expected
-			}),
-			true,
-			'the danger tone',
-		)
+		assert.equal(await preview.getAttribute('data-status'), 'danger', 'the danger tone')
 		await page.locator('#announcement-end').fill('2030-01-01T10:00')
 		await page.locator('#announcement-start').fill('2030-01-02T10:00')
 		await page.getByRole('button', { name: 'Crear aviso' }).click()
@@ -202,7 +191,7 @@ test('the moderation screen hides, features and announces, and asks first', { sk
 
 		// Small screens: the screen stacks without a horizontal scroll.
 		// The fields of a rule are whole whatever room the sidebar leaves: no option is broken into lines.
-		const rule = page.getByRole('group', { name: 'Regla' })
+		const rule = page.getByRole('radiogroup', { name: 'Regla' })
 		for (const width of [1920, 1440, 1280, 1024, 700, 390]) {
 			await page.setViewportSize({ width, height: 1000 })
 			const { lines, overflow } = await rule.evaluate((group) => {
