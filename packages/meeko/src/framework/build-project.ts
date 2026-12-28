@@ -254,7 +254,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		build({
 			root,
 			configFile: false,
-			plugins: [meeko(), dependencyFiles(root, { report: outDir === nodeOutput })],
+			plugins: [meeko(), dependencyFiles(root, { report: outDir === nodeOutput || adapter === 'static' })],
 			logLevel: 'warn',
 			ssr: { external: ['@meekojs/meeko'] },
 			build: {

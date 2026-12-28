@@ -31,6 +31,7 @@ export const read = async () => ({
 	plain: plain(),
 	template: attempt(new URL(\`./template.txt\`, import.meta.url)),
 	encoded: attempt(new URL("./with%20space%20%231.txt", import.meta.url,)),
+	extension: attempt(new URL('./rate.50%25', import.meta.url)),
 	parent: JSON.parse(attempt(new URL('../package.json', import.meta.url))).version,
 	query: [attempt(new URL('./data.trie?v=1#top', import.meta.url)), new URL('./data.trie?v=1#top', import.meta.url).search],
 	extensions: [new URL('./same.txt', import.meta.url), new URL('./same.json', import.meta.url)].map((url) => [url.pathname.split('.').at(-1), attempt(url)]),
@@ -45,6 +46,7 @@ export const read = async () => ({
 	'lib/data.trie': 'reader data',
 	'lib/template.txt': 'reader template',
 	'lib/with space #1.txt': 'reader encoded',
+	'lib/rate.50%': 'reader rate',
 	'lib/same.txt': '"same"',
 	'lib/same.json': '"same"',
 	'lib/commented.txt': 'reader commented',
@@ -122,7 +124,7 @@ async function writeApp(root: string, files: Readonly<Record<string, string>>): 
 const route = (imports: string, answer: string): string => `import { defineApiRoute } from "@meekojs/meeko/server";\n${imports}\n\nexport default defineApiRoute({ contentType: "response", handler: async () => Response.json(${answer}) });\n`
 
 /** Builds and returns what the build wrote to the console. */
-async function build(root: string, adapter: 'bun' | 'cloudflare' | 'node'): Promise<{ output: string; warnings: string }> {
+async function build(root: string, adapter: 'bun' | 'cloudflare' | 'node' | 'static'): Promise<{ output: string; warnings: string }> {
 	const { warn } = console
 	let warnings = ''
 	console.warn = (...values: unknown[]) => (warnings += `${values.join(' ')}\n`)
@@ -182,6 +184,7 @@ test('the bun output has the files that its bundled dependencies read beside the
 		plain: 'reader data',
 		template: 'reader template',
 		encoded: 'reader encoded',
+		extension: 'reader rate',
 		parent: '1.2.3',
 		query: ['reader data', '?v=1'],
 		extensions: [
@@ -202,7 +205,7 @@ test('the bun output has the files that its bundled dependencies read beside the
 	const { base, here } = (await get('itself')) as { base: string; here: string[] }
 	assert.deepEqual(here, [base, `${base}#x`, `${base}?x`, new URL('./index.js', base).href, new URL('.', base).href])
 
-	assert.deepEqual(await copiedFiles(moved), ['data.trie', 'data.trie', 'package.json', 'same.json', 'same.txt', 'template.txt', 'with_space__1.txt', 'worker.mjs'])
+	assert.deepEqual(await copiedFiles(moved), ['data.trie', 'data.trie', 'package.json', 'rate.50_', 'same.json', 'same.txt', 'template.txt', 'with_space__1.txt', 'worker.mjs'])
 	const publicFiles = await readdir(join(moved, 'client'), { recursive: true })
 	assert.deepEqual(
 		publicFiles.filter((file) => /trie|template|worker|space/.test(file)),
@@ -255,4 +258,15 @@ test('a Worker has no file system: its build says which files are missing and co
 		(await readdir(output, { recursive: true })).filter((file) => file.endsWith('.trie')),
 		[],
 	)
+})
+
+test('a static build, whose server only prerenders, says which files its pages do not have', { timeout: 120_000 }, async (context) => {
+	const root = await tempProject(context, 'dependency-files-static')
+	await writeApp(root, {
+		...inFolder('packages/optional', optional),
+		'app/pages/index.meeko': '<script server lang="ts">\nimport { definePage } from "@meekojs/meeko/framework";\nimport { copied } from "optional";\n\nif (Object.values(copied()).some(Boolean)) throw new Error("copied");\nexport const route = definePage({ render: "prerender" });\n</script>\n<template><p>page</p></template>\n',
+	})
+	await symlink(join(root, 'packages', 'optional'), join(root, 'node_modules', 'optional'), 'junction')
+	const { warnings } = await build(root, 'static')
+	assert.deepEqual([...warnings.matchAll(/optional usa new URL\("\.\/([^"]*)"/g)].map(([, name]) => name).sort(), Object.keys(needy).sort(), warnings)
 })

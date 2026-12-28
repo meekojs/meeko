@@ -178,8 +178,8 @@ function copyOf(file: string, owner: Package, parse: Parse): Copy {
 		// The copy leaves the manifest that said its format.
 		extension = `.${format}${lang}`
 	}
-	const name = basename(file, extname(file)).replace(/[^\w.-]/g, '_')
-	return { fileName: `assets/${name}-${contentHash(source)}${extension}` }
+	const safe = (part: string): string => part.replace(/[^\w.-]/g, '_')
+	return { fileName: `assets/${safe(basename(file, extname(file)))}-${contentHash(source)}${safe(extension)}` }
 }
 
 /** `code` with `replacements` in place of its spans, and which parts of the result are still the original. */
@@ -199,7 +199,7 @@ function replaceSpans(code: string, replacements: readonly { readonly start: num
 interface DependencyFilesOptions {
 	/** `false` for a runtime without files: nothing is copied. */
 	readonly fileSystem?: boolean
-	/** `false` for a build that is not deployed: its warnings would repeat those of the one that is. */
+	/** `false` for a build that another one replaces: its warnings would repeat those of the one that is deployed. */
 	readonly report?: boolean
 }
 
