@@ -7,14 +7,13 @@
 import type { SearchResult } from 'meeko-docs-content/db'
 
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
 import { existsSync, readFileSync } from 'node:fs'
-import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+
+import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
 
 declare global {
 	var __e2eDocument: string | undefined
@@ -29,16 +28,6 @@ const origin = 'https://meekojs.com'
 const guide = '/docs/framework'
 /** A reference page generated from the JSDoc: English shows its Spanish text with the notice. */
 const fallback = '/docs/reference/appmanifest'
-
-async function port() {
-	const server = createNetServer().listen(0, '127.0.0.1')
-	await once(server, 'listening')
-	const address = server.address()
-	assert.ok(address && typeof address === 'object')
-	const value = address.port
-	await new Promise((done) => server.close(done))
-	return value
-}
 
 /** Every string of a catalog, also the forms of plurals and selects. */
 function leaves(value: unknown, out: string[] = []): string[] {
@@ -85,35 +74,13 @@ function interfaceText() {
 }
 
 test('the English site: language, hreflang, interface, selector, links, fallback notice and suggestion', { skip: process.env.DATABASE_URL ? false : 'DATABASE_URL is not set', timeout: 240_000 }, async (context) => {
-	const httpPort = await port()
-	const hmrPort = await port()
-	const server = spawn('bun', ['--bun', cli, 'dev', app], {
-		cwd: app,
-		// DOCS_METRICS stays as in .env: an automated browser never counts views (meeko-docs/metrics).
-		env: { ...process.env, PORT: String(httpPort), MEEKO_PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
-		windowsHide: true,
-		stdio: ['ignore', 'pipe', 'pipe'],
-	})
 	const cleanups: (() => Promise<void>)[] = []
 	context.after(async () => {
 		for (const cleanup of cleanups.reverse()) await cleanup()
-		server.kill()
-		if (server.exitCode === null) await once(server, 'exit')
 	})
-	let logs = ''
-	server.stdout.on('data', (chunk) => (logs += chunk))
-	server.stderr.on('data', (chunk) => (logs += chunk))
-	const base = `http://127.0.0.1:${httpPort}`
-	const started = Date.now()
-	while (true) {
-		if (server.exitCode !== null || Date.now() - started > 90_000) throw new Error(logs)
-		try {
-			if ((await fetch(base + '/en/docs')).ok) break
-		} catch {
-			/* Server is starting. */
-		}
-		await new Promise((done) => setTimeout(done, 100))
-	}
+	// DOCS_METRICS stays as in .env: an automated browser never counts views (meeko-docs/metrics).
+	const { logs, origin: base, stop } = await startDevServer({ root: app, cli, path: '/en/docs', startupTimeout: 90_000 })
+	cleanups.push(stop)
 
 	try {
 		// Routes: Spanish without prefix, English under /en; /es/… does not exist.
@@ -367,7 +334,7 @@ test('the English site: language, hreflang, interface, selector, links, fallback
 			`${error instanceof Error ? error.stack : error}
 
 Server:
-${logs.slice(-6000)}`,
+${logs().slice(-6000)}`,
 			{ cause: error },
 		)
 	}

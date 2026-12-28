@@ -24,6 +24,7 @@ No ejecutes la suite completa de un paquete, `bun run test`, `bun run verify`, `
 - `bun test` no cuenta las subpruebas de `t.test`, pero las ejecuta y su fallo hace fallar la prueba.
 - Siguen en Node los E2E, porque Playwright no admite Bun, y la conformidad de workerd, porque Wrangler tampoco.
 - Antes de crear un auxiliar, busca en `tests/helpers/` o `tests/support/` del paquete.
+- Una prueba de `apps/` que arranca `meeko dev` o la salida de `meeko build` usa `startDevServer` o `startServer` de `scripts/test-support/dev-server.ts`: eligen un puerto libre y vuelven a empezar en otro si algo lo toma antes. No copies ese arranque.
 - No hay un umbral numérico de cobertura.
 
 ## Suites amplias, sólo cuando se pidan

@@ -5,17 +5,16 @@
 // and history, the table of contents, anchors, search and copy buttons, the language selector, the
 // CSP and content published while an old document is cached. Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
-import { execSync, spawn } from 'node:child_process'
+import { execSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { once } from 'node:events'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test, { type TestContext } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { type Browser, chromium, type Page } from 'playwright-core'
 import { createServer } from 'vite'
 
+import { startDevServer, startServer } from '../../../scripts/test-support/dev-server.ts'
 import { moduleLoader } from '../scripts/content.ts'
 
 declare global {
@@ -34,16 +33,6 @@ const other = '/docs/api'
 /** The wrapper of the rendered Markdown, inside the article. */
 const article = 'main article[data-pagefind-body] > div'
 const payloadScript = /<script id="meeko-payload" type="application\/json">([^<]*)<\/script>/
-
-async function port() {
-	const server = createNetServer().listen(0, '127.0.0.1')
-	await once(server, 'listening')
-	const address = server.address()
-	assert.ok(address && typeof address === 'object')
-	const value = address.port
-	await new Promise((done) => server.close(done))
-	return value
-}
 
 /** The connection string of `url` with `schema` as its search path, for the server under test. */
 function inSchema(schema: string) {
@@ -77,34 +66,10 @@ async function temporarySnapshot(context: TestContext) {
 
 /** Starts the app with `command` (`dev`, or `start` for the built output) and stops it when the test ends. */
 async function serve(context: TestContext, command: 'dev' | 'start', schema: string) {
-	const httpPort = await port()
-	const hmrPort = await port()
-	const args = command === 'dev' ? ['--bun', cli, 'dev', app] : ['.meeko/output/bun/index.js']
-	const server = spawn('bun', args, {
-		cwd: app,
-		env: { ...process.env, DATABASE_URL: inSchema(schema), DOCS_MODERATION_TTL_MS: '300', PORT: String(httpPort), MEEKO_PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
-		windowsHide: true,
-		stdio: ['ignore', 'pipe', 'pipe'],
-	})
-	context.after(async () => {
-		server.kill()
-		if (server.exitCode === null) await once(server, 'exit')
-	})
-	let logs = ''
-	server.stdout.on('data', (chunk) => (logs += chunk))
-	server.stderr.on('data', (chunk) => (logs += chunk))
-	const base = `http://127.0.0.1:${httpPort}`
-	const started = Date.now()
-	while (true) {
-		if (server.exitCode !== null || Date.now() - started > 120_000) throw new Error(logs)
-		try {
-			if ((await fetch(base + guide, { headers: { accept: 'text/html' } })).ok) break
-		} catch {
-			/* Server is starting. */
-		}
-		await new Promise((done) => setTimeout(done, 200))
-	}
-	return base
+	const options = { root: app, env: { DATABASE_URL: inSchema(schema), DOCS_MODERATION_TTL_MS: '300' }, path: guide, startupTimeout: 120_000 }
+	const server = command === 'dev' ? await startDevServer({ ...options, cli }) : await startServer(['.meeko/output/bun/index.js'], options)
+	context.after(server.stop)
+	return server.origin
 }
 
 /**

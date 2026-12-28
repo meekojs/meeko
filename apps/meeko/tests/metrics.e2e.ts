@@ -5,17 +5,15 @@
 // must land in that schema; bots, prefetches, made-up pages and requests without the site's Origin
 // must not. The schema is dropped at the end. Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { once } from 'node:events'
 import { existsSync, mkdirSync } from 'node:fs'
-import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
+import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
 import { moduleLoader } from '../scripts/content.ts'
 
 declare global {
@@ -31,16 +29,6 @@ const first = '/docs/framework'
 const second = '/docs/testing'
 const nothing = 'zzqx sin resultados'
 const chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'
-
-async function port() {
-	const server = createNetServer().listen(0, '127.0.0.1')
-	await once(server, 'listening')
-	const address = server.address()
-	assert.ok(address && typeof address === 'object')
-	const value = address.port
-	await new Promise((done) => server.close(done))
-	return value
-}
 
 /** The connection string of `url` with `schema` as its search path, for the server under test. */
 function inSchema(schema: string) {
@@ -89,38 +77,10 @@ test('the site counts views, confirmed searches and «¿Te sirvió?» without co
 	await admin.query(`INSERT INTO ${schema}.docs_pages (snapshot_id, locale, path, payload, searchable_text, translation) SELECT $1, locale, path, payload, searchable_text, translation FROM ${source}.docs_pages WHERE snapshot_id = $2`, [snapshot, active.id])
 	const views = async (path: string) => Number((await db.query('SELECT coalesce(sum(views), 0) AS views FROM docs_page_views WHERE site = $1 AND path = $2', ['site', path])).rows[0].views)
 
-	const httpPort = await port()
-	const hmrPort = await port()
-	const server = spawn('bun', ['--bun', cli, 'dev', app], {
-		cwd: app,
-		env: { ...process.env, DATABASE_URL: inSchema(schema), DOCS_METRICS: 'all', PORT: String(httpPort), MEEKO_PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
-		windowsHide: true,
-		stdio: ['ignore', 'pipe', 'pipe'],
-	})
-	cleanups.push(async () => {
-		server.kill()
-		if (server.exitCode === null) await once(server, 'exit')
-	})
-	let logs = ''
-	server.stdout.on('data', (chunk) => (logs += chunk))
-	server.stderr.on('data', (chunk) => (logs += chunk))
-	const base = `http://127.0.0.1:${httpPort}`
-	const started = Date.now()
-	while (true) {
-		if (server.exitCode !== null || Date.now() - started > 90_000) throw new Error(logs)
-		try {
-			if ((await fetch(base + first)).ok) break
-		} catch {
-			/* Server is starting. */
-		}
-		await new Promise((done) => setTimeout(done, 100))
-	}
 	// `meeko dev` rewrites its generated entries right after it starts, which reloads open pages (a
 	// legitimate second view): the browser waits until the log has been quiet for 3 s.
-	for (let previous = '', quietSince = Date.now(); Date.now() - started < 120_000; await new Promise((done) => setTimeout(done, 250))) {
-		if (logs !== previous) [previous, quietSince] = [logs, Date.now()]
-		else if (Date.now() - quietSince >= 3000) break
-	}
+	const { logs, origin: base, stop } = await startDevServer({ root: app, cli, env: { DATABASE_URL: inSchema(schema), DOCS_METRICS: 'all' }, path: first, quiet: 3000, startupTimeout: 90_000 })
+	cleanups.push(stop)
 
 	try {
 		// The collection endpoints by hand: Origin of the site required, strict body, bots and
@@ -243,6 +203,6 @@ test('the site counts views, confirmed searches and «¿Te sirvió?» without co
 		assert.equal(englishSearch?.locale, 'en')
 		assert.ok(englishSearch.results > 0, 'counted with the English search')
 	} catch (error) {
-		throw new Error(`${error instanceof Error ? error.stack : String(error)}\n\nServer log:\n${logs}`, { cause: error })
+		throw new Error(`${error instanceof Error ? error.stack : String(error)}\n\nServer log:\n${logs()}`, { cause: error })
 	}
 })
