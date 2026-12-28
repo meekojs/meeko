@@ -59,7 +59,7 @@ export default defineMeekoModule<DocsModuleOptions>({
 			// pedir tras cada navegación.
 			for (const locale of docsLocales) meeko.addServerHandler({ route: moderationEndpoint(site, locale), handler: new URL('./runtime/endpoint.ts', import.meta.url) })
 			// Vistas por beacon y estado del widget «¿Te sirvió?» (DATABASE_URL, DOCS_METRICS).
-			meeko.addPlugin({ src: new URL('./metrics/plugin.ts', import.meta.url), options: { screens: screens?.folder } })
+			meeko.addPlugin({ src: new URL('./metrics/plugin.ts', import.meta.url), ...(screens ? { options: { screens: screens.folder } } : {}) })
 			addModeratedSitemap(meeko, site, screens?.folder)
 		}
 	},
