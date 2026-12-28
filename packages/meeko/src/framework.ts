@@ -31,6 +31,8 @@ export type { HydrationMismatchDetail } from './app/runtime/hydration-errors'
 export type { ClientApp, ClientAppOptions, ClientComponent, ClientRoute } from './app/runtime/client'
 export { readHydrationDocument } from './app/runtime/client-payload'
 export type { HydrationDocument } from './app/runtime/client-payload'
+export { useLinkHref } from './app/composables/useLinkHref'
+export type { LinkHref } from './app/composables/useLinkHref'
 export { useNavigation } from './app/composables/useNavigation'
 export { useRoute } from './app/composables/useRoute'
 export { useLeaveGuard } from './app/composables/useLeaveGuard'
@@ -560,6 +562,8 @@ export interface MeekoTeleportProps extends TeleportProps {}
  * de la petición en curso (SSR, loaders, `head`, prerender, API, RPC y middleware de servidor); en
  * el navegador, el de `mountClientApp`. Las rutas dinámicas exigen `params` con las claves del ID;
  * `search` añade la query string y omite `null` y `undefined`. Se autoimporta en las aplicaciones.
+ * No aplica los resolvedores de `app.resolveLink` (el prefijo de idioma): para un enlace, usa
+ * `<MeekoLink>` o {@link useLinkHref}.
  *
  * @param id ID de la ruta, como `"/users/[id]"`.
  * @param options `params` de la ruta y `search`.
@@ -600,8 +604,8 @@ export function href(first: string | readonly RouteRecord[], ...rest: unknown[])
 }
 
 /**
- * Destino tipado de {@link navigate}: el mismo que recibe `<MeekoLink>`. `to` es el ID de una ruta
- * que existe; `params`, obligatorios en una ruta dinámica y prohibidos en las demás, y `search`,
+ * Destino tipado de {@link navigate} y de {@link useLinkHref}: el mismo que recibe `<MeekoLink>`.
+ * `to` es el ID de una ruta que existe; `params`, obligatorios en una ruta dinámica y prohibidos en las demás, y `search`,
  * como en {@link href}.
  *
  * @typeParam K ID de la ruta, como `"/users/[id]"`.

@@ -64,7 +64,7 @@ describe('moderation inputs', () => {
 	test('the dates of the form round-trip through the browser time', () => {
 		assert.equal(toLocalInput(null), '')
 		assert.equal(fromLocalInput(''), null)
-		assert.equal(fromLocalInput('no'), null)
+		for (const written of ['no', '01/02/2027', '01/02', '2027-02-01', '2027-02-30T09:00']) assert.equal(fromLocalInput(written), null, written)
 		const iso = new Date(2026, 10, 2, 9, 30).toISOString()
 		assert.equal(toLocalInput(iso), '2026-11-02T09:30')
 		assert.equal(fromLocalInput('2026-11-02T09:30'), iso)

@@ -33,6 +33,19 @@
 			display: none;
 		}
 	}
+	/* On the front page the bar has the links too: until all of it fits, the search is only its icon, as on a phone. */
+	@container navbar (44rem <= width < 60rem) {
+		.ui-navbar[data-width='page'] .ui-command-trigger {
+			min-width: 0;
+		}
+		.ui-navbar[data-width='page'] .ui-command-trigger-label {
+			position: absolute;
+			clip-path: inset(50%);
+		}
+		.ui-navbar[data-width='page'] .ui-command-key {
+			display: none;
+		}
+	}
 	.docs-pager {
 		display: flex;
 		flex-wrap: wrap;

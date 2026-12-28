@@ -1,5 +1,10 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`useRoute().isActive()` compara con la dirección que da `app.resolveLink`.** En `/en/guide`, con el prefijo de idioma de `@meekojs/i18n`, `isActive("/guide")` daba `false`; ahora da `"page"`, como el `aria-current` de `<MeekoLink>`. `"/"` sigue coincidiendo sólo exacta ([#1127](https://github.com/meekojs/meeko/issues/1127)).
+- **`useLinkHref()` da la dirección final de una ruta, para quien pinta su propio enlace.** Se llama en el setup y devuelve una función con el destino de `navigate()`: `resolve({ to: "/guide" })` es `"/en/guide"` en una página en inglés. `href()` sigue sin aplicar los resolvedores ([#1127](https://github.com/meekojs/meeko/issues/1127)).
+
 ## 2.15.1 — 2026-12-28
 
 Corrección de seguridad de los formularios nativos. Actualiza si alguna ruta de API declara `form`.
@@ -330,6 +335,12 @@ Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los 
 - **Una sesión sin token CSRF rechaza toda mutación.** Antes aceptaba una cabecera vacía.
 - **Los archivos públicos de un módulo llevan su `Cache-Control` también en producción.**
 - **El editor ya no despieza un campo `File` en sus propiedades** al generar los campos de un formulario en un proyecto con los tipos de Node.
+
+## 1.18.3 — 2026-12-28
+
+Corrección de seguridad de los formularios nativos para la serie 1.x. Sólo cambia `@meekojs/meeko`. Actualiza si alguna ruta de API declara `form`.
+
+- **Leer un envío nativo cuesta en proporción a su tamaño.** Vale para la lectura de los campos, la conversión de números y listas y los errores y valores de `form.echo` que no caben en la cookie. Lo que vuelve al formulario es lo mismo que antes. Desde `1.18.3`.
 
 ## 1.18.2 — 2026-12-27
 
