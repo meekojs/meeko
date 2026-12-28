@@ -237,11 +237,15 @@ test('production: the HTML travels once and every feature of a guide still works
 	const documentHtml = await response.text()
 	const payload = payloadScript.exec(documentHtml)?.[1]
 	assert.ok(payload, 'the document has the payload')
-	assert.ok(payload.length < documentHtml.length / 20, `the payload (${payload.length}) is a small part of the document (${documentHtml.length})`)
-	const identities = JSON.parse(payload).documentHtml
+	const data = JSON.parse(payload)
+	assert.match(data.props.data.doc.html, /^<!--meeko:document-html:\d+-->$/, 'the payload has a mark in the place of the HTML')
+	const identities = data.documentHtml
 	assert.equal(identities.length, 1, 'the document names the value it left out')
 	const navigation = await (await fetch(base + guide, { headers: { accept: 'application/meeko+json' } })).json()
 	assert.ok(navigation.props.data.doc.html.length > 1000, 'a navigation receives the whole HTML')
+	// Nor in any other place of the payload: a piece of the guide, compared as text and not as it is escaped there.
+	const piece = JSON.stringify(navigation.props.data.doc.html.slice(500, 700)).slice(1, -1)
+	assert.ok(!JSON.stringify(data).includes(piece), 'the payload does not repeat the guide')
 	assert.deepEqual(navigation.markedHtml, { [identities[0]]: ['props', 'data', 'doc', 'html'] }, 'and declares where it has that value')
 	assert.ok(documentHtml.includes(navigation.props.data.doc.html.slice(0, 2000)), 'the document has the HTML, for readers and crawlers without JavaScript')
 	// Nothing new in the policy: the payload is a data block, and scripts stay without unsafe-inline.
