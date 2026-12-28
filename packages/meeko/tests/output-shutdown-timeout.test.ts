@@ -19,7 +19,7 @@ const noSignals = process.platform === 'win32' && 'Windows has no catchable SIGT
 after(stopServers)
 
 for (const adapter of ['node', 'bun'] as const) {
-	// One build with `server.shutdownTimeout: 300`, a route that takes 2 s and a Socket channel.
+	// One build with `server.port: 0`, `server.shutdownTimeout: 300`, a route that takes 2 s and a Socket channel.
 	describe(`server.shutdownTimeout of the ${adapter} output`, { skip: missingRuntime(adapter) ?? noSignals, timeout: 120_000 }, () => {
 		let project: Awaited<ReturnType<typeof createTempProject>>
 
@@ -27,7 +27,7 @@ for (const adapter of ['node', 'bun'] as const) {
 			project = await createTempProject(`shutdown-timeout-${adapter}`)
 			const root = project.root
 			await writeFrameworkApp(root)
-			await writeFile(join(root, 'meeko.config.ts'), `import { defineMeekoConfig } from "@meekojs/meeko/framework";\n\nexport default defineMeekoConfig({ server: { adapter: "${adapter}", shutdownTimeout: 300 } });\n`)
+			await writeFile(join(root, 'meeko.config.ts'), `import { defineMeekoConfig } from "@meekojs/meeko/framework";\n\nexport default defineMeekoConfig({ server: { adapter: "${adapter}", port: 0, shutdownTimeout: 300 } });\n`)
 			await mkdir(join(root, 'server', 'api'), { recursive: true })
 			await mkdir(join(root, 'server', 'socket'), { recursive: true })
 			await writeFile(join(root, 'server', 'runtime.ts'), 'import { defineServerRuntime } from "@meekojs/meeko/server";\n\nexport default defineServerRuntime(() => ({ sessions: false, close: () => console.log("application closed") }));\n')
@@ -45,9 +45,10 @@ for (const adapter of ['node', 'bun'] as const) {
 			await project?.remove()
 		})
 
+		/** The empty `MEEKO_PORT` leaves the port to the configuration. */
 		const start = (env: Record<string, string>): ReturnType<typeof listening> => {
 			const entry = join(project.root, adapterEntry(adapter))
-			return listening(runIn({ root: project.root, output: project.root, remove: async () => {} }, [entry], env, runtimeCommand(adapter)))
+			return listening(runIn({ root: project.root, output: project.root, remove: async () => {} }, [entry], { MEEKO_PORT: '', ...env }, runtimeCommand(adapter)))
 		}
 
 		/** Sends SIGTERM and waits for the exit, which must be clean and after closing the application. */
@@ -73,6 +74,12 @@ for (const adapter of ['node', 'bun'] as const) {
 			await terminate(server)
 			return answer
 		}
+
+		test('listens on server.port', async () => {
+			const { child, origin } = await start({})
+			child.kill('SIGKILL')
+			assert.notEqual(new URL(origin).port, '4173')
+		})
 
 		test('closes a request that outlasts it after SIGTERM', async () => {
 			assert.equal(await terminateDuringRequest({}), 'error')

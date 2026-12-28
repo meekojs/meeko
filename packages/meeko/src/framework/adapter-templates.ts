@@ -113,7 +113,7 @@ const host = meekoEnv(env, "HOST") || nodeServer.host;
 // Under the 10 s that Docker waits before it kills the process, so that the application closes too.
 const shutdownTimeout = meekoShutdownTimeout(env, nodeServer.shutdownTimeout) ?? 8_000;
 // Leaves room to close the application after the grace period of open responses.
-const closeTimeout = Math.min(shutdownTimeout + 5_000, 2_147_483_647);
+const closeTimeout = Math.min(Math.max(shutdownTimeout + 5_000, 15_000), 2_147_483_647);
 
 /** Serves the application in this process; \`listen\` says how it shares the port with the others. */
 async function serve(listen: { readonly port?: number; readonly reusePort: boolean }) {
