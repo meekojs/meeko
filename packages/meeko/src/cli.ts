@@ -31,7 +31,7 @@ import { restoreBunEnv } from './server/runtime/bun-env'
 import { generateTypes } from './types'
 
 const usage =
-	'Uso: meeko dev [directorio]\n     meeko check [directorio] [--max-warnings <n>]\n     meeko check <componente.meeko> [--json]\n     meeko styles [directorio]\n     meeko doctor [directorio] [--security] [--json]\n     meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n     meeko start [directorio]\n     meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n     meeko task <nombre> [directorio] [--build]\n     meeko clean [directorio] [--all] [--dry-run]\n     meeko migrate ui-1.12 [directorio] [--dry-run]\n     meeko auth hash  (pide una contraseña sin mostrarla, o la lee de stdin, e imprime su hash)\n     meeko check-app <directorio>\n     meeko compile <componente.meeko> <salida.ts>\n     meeko types <componente.meeko>...\n     meeko routes <directorio>\n     meeko prerender <directorio>\n     meeko init <directorio>\n     meeko init --deploy docker [directorio]\n     meeko init-framework <directorio> [--deploy docker]\n     meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n     meeko <comando> --help  (la ayuda de un comando)\n     meeko --help | --version\n\n' +
+	'Uso: meeko dev [directorio]\n     meeko check [directorio] [--max-warnings <n>]\n     meeko check <componente.meeko> [--json]\n     meeko styles [directorio]\n     meeko doctor [directorio] [--security] [--json]\n     meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n     meeko build-module [directorio] [--exclude <glob>]...\n     meeko start [directorio]\n     meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n     meeko task <nombre> [directorio] [--build]\n     meeko clean [directorio] [--all] [--dry-run]\n     meeko migrate ui-1.12 [directorio] [--dry-run]\n     meeko auth hash  (pide una contraseña sin mostrarla, o la lee de stdin, e imprime su hash)\n     meeko check-app <directorio>\n     meeko compile <componente.meeko> <salida.ts>\n     meeko types <componente.meeko>...\n     meeko routes <directorio>\n     meeko prerender <directorio>\n     meeko init <directorio>\n     meeko init --deploy docker [directorio]\n     meeko init-framework <directorio> [--deploy docker]\n     meeko lsp --stdio | --node-ipc | --socket=<puerto> | --pipe=<nombre>\n     meeko <comando> --help  (la ayuda de un comando)\n     meeko --help | --version\n\n' +
 	'Variables de entorno:\n' +
 	'     MEEKO_PORT, MEEKO_HOST  puerto y dirección de dev, start y preview; sustituyen a server.port y\n' +
 	'                      server.host de meeko.config.ts (por defecto, 127.0.0.1:4173; preview\n' +
@@ -62,6 +62,7 @@ const commandHelp: Readonly<Record<string, string>> = {
 	check: 'Uso: meeko check [directorio] [--max-warnings <n>]\n     meeko check <componente.meeko> [--json]\n\nCon un directorio (por defecto, el actual), prepara .meeko/, comprueba los componentes .meeko y\nejecuta TypeScript sobre los proyectos app, server y shared, y escribe .meeko/styles/main.css\ncomo meeko styles (si no compila, sólo avisa). Con un componente, sólo lo comprueba a él; --json\nimprime sus diagnósticos en JSON.\n\nLos avisos no hacen fallar la comprobación. --max-warnings <n> (sólo con un directorio) termina con\ncódigo 1 si hay más de n avisos; --max-warnings 0 los trata como errores, para usarlo como puerta\nantes de desplegar.\n',
 	styles: 'Uso: meeko styles [directorio]\n\nEscribe .meeko/styles/main.css, la hoja global procesada que meeko dev mantiene (imports\nincluidos, hojas de los módulos y plugins de CSS de Vite aplicados), sin arrancar el servidor. La\nlee el editor. Sin hojas de estilos no escribe nada; si no compilan, sale con 1.\n',
 	build: 'Uso: meeko build [directorio] [--adapter <node|cloudflare|deno|bun|static>]\n\nComprueba el proyecto como meeko check y escribe la salida de producción en\n.meeko/output/<adaptador>/. --adapter sustituye a server.adapter de meeko.config.ts.\n',
+	'build-module': 'Uso: meeko build-module [directorio] [--exclude <glob>]...\n\nConstruye un paquete con un módulo de Meeko para publicarlo: compila src/ en dist/ con el\ntsconfig.build.json o el tsconfig.json del paquete. Cada .ts da su .js, su mapa y su .d.ts; cada\n.meeko se copia con su .d.meeko.ts al lado, que necesita la aplicación que lo instala; lo demás se\ncopia. Un .ts que el tsconfig deja fuera no se publica. dist/ es de esta orden: borra lo que ya no\ntiene fuente.\n\n--exclude deja sin publicar los archivos de un patrón relativo a src/ ("**/*.test.ts"); se puede\nrepetir. Con un error de tipos no cambia dist/; con uno en un componente, conserva los componentes\npublicados.\n',
 	start: 'Uso: meeko start [directorio]\n\nSirve en producción la salida de meeko build del adaptador de meeko.config.ts: Node en este\nproceso; Bun y Deno como proceso hijo. Ejecute antes meeko build. Las de cloudflare y static se\nprueban con meeko preview.\n',
 	preview: 'Uso: meeko preview [directorio] [--adapter <node|cloudflare|bun|deno|static>]\n\nEjecuta la salida de meeko build en su runtime: Node en este proceso; Bun, Deno y wrangler dev\ncomo proceso hijo; static con un servidor de archivos.\n',
 	task: 'Uso: meeko task <nombre> [directorio] [--build]\n\nEjecuta una vez, en este proceso, la tarea server/tasks/<nombre>.ts con los servicios de\nserver/runtime.ts y el .env del proyecto, y sale con 1 si falla. Usa el código fuente, como meeko\ndev; con --build, la salida de Node de meeko build en modo producción. No arranca las demás\ntareas ni comprueba si el servidor está ejecutando la misma.\n',
@@ -233,6 +234,19 @@ if (argv[0] === 'clean' || argv[0] === 'migrate') {
 		index--
 	}
 }
+// `meeko build-module` accepts `--exclude <glob>` (or `--exclude=<glob>`) anywhere after the command, as many times as needed.
+const moduleExclude: string[] = []
+if (argv[0] === 'build-module') {
+	for (let index = 1; index < argv.length; index++) {
+		const argument = argv[index]!
+		if (argument !== '--exclude' && !argument.startsWith('--exclude=')) continue
+		const value = argument === '--exclude' ? argv[index + 1] : argument.slice('--exclude='.length)
+		if (!value || value.startsWith('-')) problem ??= 'Falta el patrón de --exclude de build-module'
+		else moduleExclude.push(value)
+		argv.splice(index, argument === '--exclude' && value && !value.startsWith('-') ? 2 : 1)
+		index--
+	}
+}
 let taskBuild = false
 if (argv[0] === 'task') {
 	const index = argv.indexOf('--build')
@@ -246,14 +260,14 @@ const helpCommand = command === '--help' || command === '-h' || command === 'hel
 const versionCommand = command === '--version' || command === '-v'
 if (command !== 'lsp' && !helpCommand && !versionCommand) {
 	if (command === undefined) problem ??= 'Falta el comando'
-	else if (!projectCommand && !legacyCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor' && command !== 'migrate' && command !== 'task') problem ??= `Comando desconocido: ${command}`
+	else if (!projectCommand && !legacyCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor' && command !== 'migrate' && command !== 'task' && command !== 'build-module') problem ??= `Comando desconocido: ${command}`
 	if (command === 'migrate' && input !== uiMigrationName) problem ??= input === undefined ? `Falta la migración: meeko migrate ${uiMigrationName}` : `Migración desconocida: ${input} (disponible: ${uiMigrationName})`
 	if (command === 'task' && input === undefined) problem ??= 'Falta el nombre de la tarea: meeko task <nombre>'
 	if (command === 'auth' && input !== 'hash') problem ??= input === undefined ? 'Falta el subcomando de auth: meeko auth hash' : `Subcomando desconocido de auth: ${input}`
 	// `check` accepts `--json` after the component; every other option was consumed above.
 	const option = argv.slice(1).find((argument, index) => argument.startsWith('-') && !(command === 'check' && argument === '--json' && index === 1))
 	if (option !== undefined) problem ??= command === 'check' && option === '--json' ? '--json va después del componente .meeko de check' : `Opción desconocida para ${command}: ${option}`
-	if (!projectCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor' && !(command === 'init' && deploy !== undefined) && !input) problem ??= `Falta ${command === 'compile' || command === 'types' ? 'el componente .meeko' : 'el directorio'} de ${command}`
+	if (!projectCommand && command !== 'check' && command !== 'styles' && command !== 'clean' && command !== 'auth' && command !== 'doctor' && command !== 'build-module' && !(command === 'init' && deploy !== undefined) && !input) problem ??= `Falta ${command === 'compile' || command === 'types' ? 'el componente .meeko' : 'el directorio'} de ${command}`
 	if (maxWarnings !== undefined && input?.endsWith('.meeko')) problem ??= '--max-warnings sólo está disponible al comprobar un directorio'
 	if (command === 'compile' && !output) problem ??= 'Falta el archivo de salida de compile'
 	// `types` takes any number of components.
@@ -334,6 +348,13 @@ if (problem !== undefined) {
 			const startedAt = performance.now()
 			await runProjectTask(root, input!, { build: taskBuild })
 			process.stdout.write(`${input}: OK (${Math.round(performance.now() - startedAt)} ms)\n`)
+		} else if (command === 'build-module') {
+			const root = await enterProject(input ?? '.')
+			const { buildModule } = await import('./framework/build-module')
+			const { components, diagnostics, modules, output: dist } = await buildModule(root, { exclude: moduleExclude })
+			writeDiagnostics(diagnostics)
+			if (hasErrors(diagnostics)) process.exitCode = 1
+			else process.stdout.write(`${dist}: ${modules} ${modules === 1 ? 'módulo' : 'módulos'} y ${components} ${components === 1 ? 'componente' : 'componentes'}\n`)
 		} else if (command === 'clean') {
 			const result = await cleanProject(input ?? '.', { all: cleanAll, dryRun })
 			const report = formatCleanResult(result)

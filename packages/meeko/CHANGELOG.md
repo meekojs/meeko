@@ -1,5 +1,9 @@
 # Cambios de Meeko
 
+## Sin publicar
+
+- **`meeko build-module` construye un paquete con un módulo para publicarlo.** Compila `src/` en `dist/`: cada `.ts` da su `.js`, su mapa y su `.d.ts`, con las rutas que necesitan Node y TypeScript, y cada `.meeko` se publica con su `.d.meeko.ts`, sin el que la aplicación que lo instala no compila. No necesita esbuild ni otra dependencia. Sólo escribe lo que cambia, borra lo que ya no tiene fuente y se detiene si un archivo publicado usaría otro que se queda fuera. `--exclude <glob>` deja archivos sin publicar ([#1086](https://github.com/meekojs/meeko/issues/1086)).
+
 ## 2.14.0 — 2026-12-28
 
 - **El servidor de Bun termina las peticiones en curso antes de apagarse.** Con `SIGTERM` o `SIGINT` las cortaba al momento, así que un despliegue dejaba a medias descargas, subidas y escrituras. Ahora deja de aceptar conexiones, cierra los WebSocket de Socket con el código 1001, espera las respuestas abiertas y corta sólo las que pasan del plazo. Son 8 segundos, para que la aplicación se cierre dentro de los 10 que da Docker; `server.shutdownTimeout` y `MEEKO_SHUTDOWN_TIMEOUT` lo cambian, como en Node ([#1074](https://github.com/meekojs/meeko/issues/1074)).

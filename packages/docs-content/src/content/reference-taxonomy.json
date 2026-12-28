@@ -1113,6 +1113,15 @@
 					"description": "Comprueba el proyecto y genera la salida de producción de su adaptador."
 				},
 				{
+					"name": "meeko build-module",
+					"symbols": [
+						"cli:build-module"
+					],
+					"slug": "meeko-build-module",
+					"fallback": "/docs/framework#escribir-un-módulo",
+					"description": "Construye un paquete con un módulo de Meeko para publicarlo: JavaScript, declaraciones y componentes con sus tipos."
+				},
+				{
 					"name": "meeko start",
 					"symbols": [
 						"cli:start"

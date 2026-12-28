@@ -44,6 +44,12 @@ export function stampDeclaration(declaration: string, inputs: string, components
 	return `${declaration.slice(0, body)}${stampPrefix}${stamp}\n${declaration.slice(body)}`
 }
 
+/** A declaration without its stamp, to publish it: the stamp depends on the path where it was generated. */
+export function withoutDeclarationStamp(stamped: string): string {
+	const start = stamped.indexOf('\n') + 1
+	return stamped.startsWith(stampPrefix, start) ? stamped.slice(0, start) + stamped.slice(stamped.indexOf('\n', start) + 1) : stamped
+}
+
 /**
  * The components that a stamped declaration imports, when it was generated from `inputs` and nobody edited it since;
  * `undefined` when it has to be generated again.
