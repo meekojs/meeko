@@ -1,0 +1,57 @@
+{
+	"demoSite": {
+		"brand": "Workshop",
+		"signIn": "Sign in",
+		"nav": {
+			"home": "Home",
+			"pricing": "Prices",
+			"contact": "Contact"
+		},
+		"footer": {
+			"description": "Wooden furniture, made to order.",
+			"legal": "© 2026 Workshop",
+			"about": "The workshop",
+			"help": "Help",
+			"mail": "hello@example.com",
+			"account": "Your account",
+			"register": "Create an account",
+			"privacy": "Privacy",
+			"terms": "Terms"
+		},
+		"home": {
+			"head": "Workshop",
+			"title": "Wooden furniture, made for your home",
+			"description": "Tell us what you need and where it goes. In two days you have the drawing and the price.",
+			"order": "Order a piece",
+			"custom": { "title": "Made to measure", "text": "Tables, shelves and wardrobes the size of the place where they go." },
+			"repair": { "title": "Repairs", "text": "A wobbly chair or a scratched table serve for many more years." },
+			"courses": { "title": "Courses", "text": "Two Saturdays a month, to make your first piece and take it home." },
+			"faq": "What we are asked the most",
+			"howLong": "How long does it take?",
+			"howLongAnswer": "Between three and five weeks, depending on the wood.",
+			"delivery": "Do you bring it home?",
+			"deliveryAnswer": "Yes, and we leave it assembled."
+		},
+		"pricing": {
+			"head": "Prices",
+			"title": "Prices",
+			"description": "With the wood, the finish and the transport inside the city.",
+			"chair": "Chair",
+			"chairPrice": "from Bs 900",
+			"table": "Table",
+			"tablePrice": "from Bs 3,200",
+			"shelf": "Shelves",
+			"shelfPrice": "from Bs 1,800",
+			"repair": "Repair",
+			"repairPrice": "from Bs 250"
+		},
+		"contact": {
+			"head": "Contact",
+			"title": "Contact",
+			"description": "We answer the same day.",
+			"mail": "Email",
+			"place": "Workshop",
+			"address": "12 Wood Street"
+		}
+	}
+}

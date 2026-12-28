@@ -51,9 +51,9 @@ test('each screen to copy opens on its own, without errors, out of search engine
 				assert.equal(response?.status(), 200, route)
 				assert.equal(response?.headers()['content-security-policy'], "frame-ancestors 'self'", route)
 				assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex', route)
-				// Only its own bar: not the one of the documentation.
-				assert.equal(await page.locator('header').count(), 1, route)
+				// Without the shell of the documentation: neither its menu nor its search.
 				assert.equal(await page.getByRole('navigation', { name: 'Meeko UI', exact: true }).count(), 0, route)
+				assert.equal(await page.getByRole('button', { name: /^Buscar en la documentación/ }).count(), 0, route)
 				if (await page.evaluate(() => globalThis.document.documentElement.scrollWidth > globalThis.innerWidth)) wide.push(route)
 			}
 			assert.deepEqual(wide, [])

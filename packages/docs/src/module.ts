@@ -26,10 +26,11 @@ export interface DocsModuleOptions {
 	 */
 	readonly site?: 'i18n' | 'ui'
 	/**
-	 * La carpeta de `app/pages` con pantallas enteras para copiar, como `demo`. No van en el sitemap, y
-	 * `<DocsFile>` muestra sus archivos como los tiene quien los copia: sin esa carpeta.
+	 * Las pantallas enteras para copiar: la carpeta de `app/pages` que las tiene, como `demo`, y la familia
+	 * que es la web de quien copia (`home`), que va a la raíz y cuyo layout es el `default`. No van en el
+	 * sitemap, y `<DocsFile>` muestra sus archivos como los tiene quien los copia: sin esa carpeta.
 	 */
-	readonly screens?: string
+	readonly screens?: ExampleCode.Screens
 }
 
 declare module '@meekojs/meeko/framework' {
@@ -47,8 +48,9 @@ export default defineMeekoModule<DocsModuleOptions>({
 		meeko.addStylesheet(new URL('./app/styles/docs.css', import.meta.url))
 		addCodeHighlighting(meeko)
 		const screens = options?.screens
-		if (screens !== undefined && !/^[a-z][a-z0-9-]*$/.test(screens)) throw new TypeError(`meeko-docs: screens must be a folder of app/pages, not ${screens}`)
-		addExamples(meeko, screens ?? '')
+		const names = screens ? [screens.folder, ...(screens.home === undefined ? [] : [screens.home])] : []
+		if (names.some((name) => !/^[a-z][a-z0-9-]*$/.test(name))) throw new TypeError(`meeko-docs: screens takes folders of app/pages, not ${names.join(', ')}`)
+		addExamples(meeko, screens ?? { folder: '' })
 		const site = options?.site
 		if (site !== undefined) {
 			if (site !== 'ui' && site !== 'i18n') throw new TypeError(`meeko-docs: site must be "ui" or "i18n", not ${String(site)}`)
@@ -57,8 +59,8 @@ export default defineMeekoModule<DocsModuleOptions>({
 			// pedir tras cada navegación.
 			for (const locale of docsLocales) meeko.addServerHandler({ route: moderationEndpoint(site, locale), handler: new URL('./runtime/endpoint.ts', import.meta.url) })
 			// Vistas por beacon y estado del widget «¿Te sirvió?» (DATABASE_URL, DOCS_METRICS).
-			meeko.addPlugin({ src: new URL('./metrics/plugin.ts', import.meta.url), options: { screens } })
-			addModeratedSitemap(meeko, site, screens)
+			meeko.addPlugin({ src: new URL('./metrics/plugin.ts', import.meta.url), options: { screens: screens?.folder } })
+			addModeratedSitemap(meeko, site, screens?.folder)
 		}
 	},
 })
@@ -144,7 +146,7 @@ const filesModule = 'virtual:meeko-docs/files/'
  *
  * A `<DocsFile>` is the same with a whole file of the site, as who copies it has it.
  */
-function addExamples(meeko: MeekoModuleContext, screens: string): void {
+function addExamples(meeko: MeekoModuleContext, screens: ExampleCode.Screens): void {
 	const { catalogs = {} } = meeko.config.i18n ?? {}
 	const locales = Object.keys(catalogs)
 	let tools: ReturnType<typeof loadExampleTools> | undefined
@@ -181,7 +183,7 @@ function addExamples(meeko: MeekoModuleContext, screens: string): void {
 		const { blockLanguage, createHighlight, fileCode } = await (tools ??= loadExampleTools())
 		const file = resolve(meeko.rootDir, path)
 		const { files, text } = readTexts(locale)
-		const code = fileCode(readFileSync(file, 'utf8'), file, text, screens)
+		const code = fileCode(readFileSync(file, 'utf8'), file, text, screens, locale)
 		const html = String((await createHighlight())(code, blockLanguage(extname(path).slice(1), code).lang))
 		return { html, watched: [file, ...files.keys()] }
 	}

@@ -9,7 +9,7 @@
 	<div>
 		<UINavbar
 			border="none"
-			home="/demo/access"
+			home="/demo/site"
 			bind:title="t('demoAccess.brand')"
 		>
 			<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>

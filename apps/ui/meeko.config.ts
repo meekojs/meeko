@@ -45,7 +45,7 @@ export default defineMeekoConfig({
 	...docsSiteDefaults('ui', 'Componentes tipados, temas y documentación para construir interfaces con Meeko.'),
 	server: { adapter: 'bun', port: 4174 },
 	// Las pantallas enteras de app/pages/demo: fuera del sitemap, y su código, como lo tiene quien lo copia.
-	docs: { site: 'ui', screens: 'demo' },
+	docs: { site: 'ui', screens: { folder: 'demo', home: 'site' } },
 	// URL con nombre de portless (https://ui.meeko.localhost) sin envolver el script; ver dev.portless.
 	dev: { portless: { name: 'ui.meeko' } },
 	modules: ['@meekojs/ui', '@meekojs/editor', '@meekojs/icon', 'meeko-docs', '@meekojs/i18n'],

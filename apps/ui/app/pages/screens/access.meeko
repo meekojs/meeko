@@ -13,7 +13,7 @@
 	>
 		<UISection
 			id="how-to"
-			bind:title="t('screens.access.howTo.title')"
+			bind:title="t('screens.howTo')"
 		>
 			<p class="docs-note">{t('screens.access.howTo.pages')}</p>
 			<p class="docs-note">{t('screens.access.howTo.needs')}</p>
@@ -109,7 +109,7 @@
 		<UISection
 			id="phone"
 			bind:description="t('screens.access.phone.description')"
-			bind:title="t('screens.access.phone.title')"
+			bind:title="t('screens.phone')"
 		>
 			<ScreenFrame
 				phone

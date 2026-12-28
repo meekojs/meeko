@@ -174,7 +174,7 @@ describe('fileCode', () => {
 `
 
 	test('shows a whole file as of who copies it: its texts, its own links and nothing of the site', () => {
-		expect(fileCode(screen, 'page.meeko', text, 'demo')).toBe(`<script server lang="ts">
+		expect(fileCode(screen, 'page.meeko', text, { folder: 'demo' }, 'es')).toBe(`<script server lang="ts">
 	export const head = { title: 'Borrador' }
 </script>
 
@@ -234,7 +234,7 @@ describe('fileCode', () => {
 </template>`,
 		],
 		[
-			'keeps of the languages what something else reads',
+			'writes the language where something reads it, which the copy has no other way to know',
 			`<script lang="ts">
 	const { locale, t } = useI18n()
 </script>
@@ -243,7 +243,7 @@ describe('fileCode', () => {
 	<p bind:lang="locale">{t('badge.draft')}</p>
 </template>`,
 			`<script lang="ts">
-	const { locale } = useI18n()
+	const locale = 'es'
 </script>
 
 <template>
@@ -270,15 +270,90 @@ describe('fileCode', () => {
 </template>`,
 		],
 	])('%s', (_, source, code) => {
-		expect(fileCode(source, 'page.meeko', text, 'demo')).toBe(code)
+		expect(fileCode(source, 'page.meeko', text, { folder: 'demo' }, 'es')).toBe(code)
 	})
 
 	test('moves only the links of a file that is not a component', () => {
-		expect(fileCode("export const home = '/demo/access'\n", 'home.ts', text, 'demo')).toBe("export const home = '/access'")
+		expect(fileCode("export const home = '/demo/access'\n", 'home.ts', text, { folder: 'demo' }, 'es')).toBe("export const home = '/access'")
 	})
 
-	test('names the file where who copies it puts it', () => {
-		expect(copiedPath('app/pages/demo/access/index.meeko', 'demo')).toBe('app/pages/access/index.meeko')
+	test('gives sample data that names itself with the texts of a page as plain values with those texts', () => {
+		const data = `export const states = (t: Translate) =>
+	({
+		draft: { label: t('badge.draft') },
+	}) as const satisfies Record<string, object>
+
+export const describe = (t: Translate) => (n: number) => t('badge.count', { n, total: 5 })
+
+/** Some to try. */
+export const samples = (t: Translate) =>
+	[{ name: states(t).draft.label }] satisfies object[]
+
+export const first = (t: Translate) => describe(t)(samples(t).length)
+`
+		expect(fileCode(data, 'data.ts', text, { folder: 'demo' }, 'es')).toBe(`export const states = {
+	draft: { label: 'Borrador' },
+} as const satisfies Record<string, object>
+
+export const describe = (n: number) => \`Quedan \${n} de \${5}\`
+
+/** Some to try. */
+export const samples = [{ name: states.draft.label }] satisfies object[]
+
+export const first = describe(samples.length)`)
+	})
+
+	test('writes the language in a composable that reads it', () => {
+		const composable = `export const useMoney = () => {
+	const { locale } = useI18n()
+	const money = new Intl.NumberFormat(locale)
+
+	return (value: number) => money.format(value)
+}
+`
+		expect(fileCode(composable, 'useMoney.ts', text, { folder: 'demo' }, 'en')).toBe(`export const useMoney = () => {
+	const locale = 'en'
+	const money = new Intl.NumberFormat(locale)
+
+	return (value: number) => money.format(value)
+}`)
+	})
+
+	test.each([
+		['app/pages/demo/access/index.meeko', 'app/pages/access/index.meeko'],
+		['app/pages/demo/site/index.meeko', 'app/pages/index.meeko'],
+		['app/pages/demo/site/pricing.meeko', 'app/pages/pricing.meeko'],
+		['app/layouts/site.meeko', 'app/layouts/default.meeko'],
+		['app/layouts/access.meeko', 'app/layouts/access.meeko'],
+		['app/demo/components/ProductGrid.meeko', 'app/components/ProductGrid.meeko'],
+		['shared/utils/demo/orders.ts', 'shared/utils/orders.ts'],
+	])('%s goes to %s in the site of who copies it', (path, copy) => {
+		expect(copiedPath(path, { folder: 'demo', home: 'site' })).toBe(copy)
+	})
+
+	test('takes the family of the site itself to the root, with a layout that claims no pages', () => {
+		const layout = `<script lang="ts">
+	// The bar and the footer.
+	defineLayout({ pages: ['demo/site/**'] })
+
+	const { localePath } = useI18n()
+</script>
+
+<template>
+	<UINavbar home="/demo/site" />
+	<UIButton bind:href="localePath('/demo/site/contact')" />
+	<UIButton bind:href="localePath(href('/demo/site/[id]', { params: { id } }))" />
+</template>
+`
+		expect(fileCode(layout, 'app/layouts/site.meeko', text, { folder: 'demo', home: 'site' }, 'es')).toBe(`<script lang="ts">
+	// The bar and the footer.
+</script>
+
+<template>
+	<UINavbar home="/" />
+	<UIButton bind:href="href('/contact')" />
+	<UIButton bind:href="href('/[id]', { params: { id } })" />
+</template>`)
 	})
 })
 

@@ -8,9 +8,8 @@
 			"title": "Acceso",
 			"description": "Las pantallas para entrar, hechas con las piezas, para copiar y pegar.",
 			"howTo": {
-				"title": "Cómo se usan",
 				"pages": "Son páginas, no componentes: copia el layout y las que necesites en app/pages/access, y cámbialas a tu gusto. Tú pones lo que hace submit.",
-				"needs": "La aplicación tiene que ir dentro de UIApp, como dice la instalación, y los esquemas usan valibot. Al terminar los pasos se vuelve a la pantalla de entrar: pon ahí tu página de inicio."
+				"needs": "La aplicación tiene que ir dentro de UIApp, como dice la instalación, y los esquemas usan valibot. El nombre de la barra lleva a tu inicio, y al terminar los pasos se entra en el panel, en /dashboard: si no lo copias, cambia ese enlace."
 			},
 			"signIn": {
 				"title": "Entrar",
@@ -50,9 +49,34 @@
 				"name": "Entrar con la otra mitad"
 			},
 			"phone": {
-				"title": "En un móvil",
 				"description": "Todo empieza más arriba, para que quepa con el teclado abierto.",
 				"name": "Ejemplo de entrar en un móvil"
+			}
+		},
+		"howTo": "Cómo se usan",
+		"phone": "En un móvil",
+		"site": {
+			"title": "Web pública",
+			"description": "La web de un negocio, hecha con las piezas, para copiar y pegar.",
+			"howTo": {
+				"pages": "Copia el layout y las páginas que necesites, y cámbialas a tu gusto. Se llama default porque es el de todas las páginas que no piden otro.",
+				"links": "Entrar y Crear una cuenta están en Acceso. Si no las copias, cambia esos enlaces."
+			},
+			"home": {
+				"title": "Inicio",
+				"description": "Qué es, qué hacer y lo que más se pregunta. El nombre, los títulos y el pie empiezan en la misma línea, también en una pantalla muy ancha."
+			},
+			"pricing": {
+				"title": "Precios",
+				"description": "Una página estrecha, con width=\"narrow\" en su UIPage. La barra y el pie no cambian."
+			},
+			"contact": {
+				"title": "Contacto",
+				"description": "Con poco contenido, el pie se queda abajo del todo y no a media pantalla."
+			},
+			"phone": {
+				"description": "Los enlaces pasan a un cajón, y las columnas del pie van de dos en dos.",
+				"name": "Ejemplo de una web en un móvil"
 			}
 		}
 	}

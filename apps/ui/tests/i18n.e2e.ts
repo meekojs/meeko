@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { routes } from './helpers/routes.ts'
+import { routes, screenPages } from './helpers/routes.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 
@@ -55,35 +55,42 @@ test('every page has an English version: its texts, its examples, its links and 
 	)
 })
 
-test('the code of a screen to copy has its texts in its language, and nothing of this site', { timeout: 120_000 }, async () => {
+test('the code of every screen to copy has its texts in its language, and nothing of this site', { timeout: 300_000 }, async () => {
 	await using app = await startApp({ root })
 	await using browser = await launchBrowser()
 	await withPage(
 		app,
 		browser,
 		async ({ goto, page }) => {
-			for (const [route, tab, title] of [
-				['/screens/access', 'Código', 'Entra en tu cuenta'],
-				['/en/screens/access', 'Code', 'Sign in to your account'],
-			] as const) {
-				await goto(route)
-				const tabs = page.getByRole('tab', { name: tab, exact: true })
-				const sections = page.locator('main section', { has: tabs })
-				const count = await sections.count()
-				assert.ok(count >= 9, `${route} shows its screens`)
-				for (let index = 0; index < count; index++) {
-					await sections.nth(index).getByRole('tab', { name: tab, exact: true }).click()
+			assert.ok(screenPages.length >= 2, 'the pages of screens are found')
+			const problems: string[] = []
+			for (const { route, files } of screenPages) {
+				for (const [prefix, tab] of [
+					['', 'Código'],
+					['/en', 'Code'],
+				] as const) {
+					const address = `${prefix}${route}`
+					await goto(address)
+					for (const button of await page.getByRole('tab', { name: tab, exact: true }).all()) await button.click()
+					// They come when asked for.
+					const blocks = page.locator('.ui-code-block pre')
+					await blocks.nth(files - 1).waitFor()
+					const code = await blocks.allInnerTexts()
+					assert.equal(code.length, files, address)
+					for (const line of code.join('\n').split('\n')) {
+						if (/\bt\(|\/demo\b|localePath|I18n|frameAncestors/.test(line)) problems.push(`${address} has something of this site: ${line.trim()}`)
+						if (prefix && spanish.test(line.replace(names, ''))) problems.push(`${address} has Spanish: ${line.trim()}`)
+					}
+					if (!prefix)
+						assert.ok(
+							code.some((block) => spanish.test(block)),
+							`${address} has its texts`,
+						)
 				}
-				// The layout, one file for each screen and two for the one with the other half: they come when asked for.
-				const blocks = page.locator('.ui-code-block pre')
-				await blocks.nth(10).waitFor()
-				const code = (await blocks.allInnerTexts()).join('\n')
-				assert.ok(code.includes(title), `${route} has its texts`)
-				assert.doesNotMatch(code, /\bt\(|\/demo\b|localePath|I18n|frameAncestors/, route)
-				if (route.startsWith('/en')) assert.doesNotMatch(code, spanish, route)
 			}
+			assert.deepEqual(problems, [])
 		},
-		{ label: 'ui-screens-code', timeout: 110_000, context: { viewport: { width: 1440, height: 1000 }, locale: 'en-US' } },
+		{ label: 'ui-screens-code', timeout: 290_000, context: { viewport: { width: 1440, height: 1000 }, locale: 'en-US' } },
 	)
 })
 

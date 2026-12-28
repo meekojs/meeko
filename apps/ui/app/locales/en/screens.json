@@ -8,9 +8,8 @@
 			"title": "Access",
 			"description": "The screens to get in, made with the components, to copy and paste.",
 			"howTo": {
-				"title": "How to use them",
 				"pages": "They are pages, not components: copy the layout and the ones you need to app/pages/access, and change them as you like. You write what submit does.",
-				"needs": "The app has to be inside UIApp, as the installation says, and the schemas use valibot. The last step goes back to the sign-in screen: put your home page there."
+				"needs": "The app has to be inside UIApp, as the installation says, and the schemas use valibot. So that the components speak English too, set ui: { locale: 'en' } in meeko.config.ts. The name in the bar leads to your home page, and the last step leads to the panel, at /dashboard: if you do not copy it, change that link."
 			},
 			"signIn": {
 				"title": "Sign in",
@@ -50,9 +49,34 @@
 				"name": "Sign in with the other half"
 			},
 			"phone": {
-				"title": "On a phone",
 				"description": "Everything starts higher up, so it fits with the keyboard open.",
 				"name": "Example of signing in on a phone"
+			}
+		},
+		"howTo": "How to use them",
+		"phone": "On a phone",
+		"site": {
+			"title": "Public website",
+			"description": "The website of a business, made with the components, to copy and paste.",
+			"howTo": {
+				"pages": "Copy the layout and the pages you need, and change them as you like. It is called default because it is that of every page that does not ask for another.",
+				"links": "Sign in and Create an account are in Access. If you do not copy them, change those links."
+			},
+			"home": {
+				"title": "Home",
+				"description": "What it is, what to do and what is asked the most. The name, the titles and the footer start on the same line, also on a very wide screen."
+			},
+			"pricing": {
+				"title": "Prices",
+				"description": "A narrow page, with width=\"narrow\" in its UIPage. The bar and the footer do not change."
+			},
+			"contact": {
+				"title": "Contact",
+				"description": "With little content, the footer stays at the very bottom and not halfway up the screen."
+			},
+			"phone": {
+				"description": "The links go to a drawer, and the columns of the footer go two by two.",
+				"name": "Example of a website on a phone"
 			}
 		}
 	}

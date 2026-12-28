@@ -135,6 +135,9 @@ export const navigation = [
 	{
 		title: 'Pantallas',
 		en: { title: 'Screens' },
-		items: [{ label: 'Acceso', href: '/screens/access', description: 'Las pantallas para entrar, hechas con las piezas, para copiar y pegar.', en: { label: 'Access', description: 'The screens to get in, made with the components, to copy and paste.' } }],
+		items: [
+			{ label: 'Web pública', href: '/screens/site', description: 'La web de un negocio, hecha con las piezas, para copiar y pegar.', en: { label: 'Public website', description: 'The website of a business, made with the components, to copy and paste.' } },
+			{ label: 'Acceso', href: '/screens/access', description: 'Las pantallas para entrar, hechas con las piezas, para copiar y pegar.', en: { label: 'Access', description: 'The screens to get in, made with the components, to copy and paste.' } },
+		],
 	},
 ] as const
