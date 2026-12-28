@@ -42,6 +42,31 @@ test('dev server readiness accepts ANSI and CRLF, then closes its own process', 
 	}
 })
 
+for (const message of ['El puerto 4173 de 127.0.0.1 ya está en uso', 'Los puertos 4173–4175 de 127.0.0.1 ya están en uso', 'listen EADDRINUSE: address already in use']) {
+	test(`dev server starts on another port when its own is taken: ${message}`, { timeout: 20_000 }, async () => {
+		const fixture = await createFixture(null, parent, 'taken-', {
+			files: {
+				'cli.mjs': `import { createServer } from 'node:http'
+import { existsSync, writeFileSync } from 'node:fs'
+const port = process.env.PORT
+if (!existsSync('first-port.txt')) {
+	writeFileSync('first-port.txt', port)
+	process.stderr.write(${JSON.stringify(message)} + '\\n')
+	process.exit(1)
+}
+createServer((_, res) => res.end('ready')).listen(Number(port), '127.0.0.1', () => process.stdout.write('http://localhost:' + port + '\\n'))`,
+			},
+		})
+		try {
+			const server = await startDevServer({ root: fixture.root, cli: join(fixture.root, 'cli.mjs'), startupTimeout: 5_000 })
+			assert.notEqual(new URL(server.origin).port, await readFile(join(fixture.root, 'first-port.txt'), 'utf8'))
+			await server.stop()
+		} finally {
+			await fixture.cleanup()
+		}
+	})
+}
+
 test('dev server cleanup closes a descendant listener', { timeout: 20_000 }, async () => {
 	const fixture = await createFixture(null, parent, 'tree-', {
 		files: {

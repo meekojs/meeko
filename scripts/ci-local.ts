@@ -115,6 +115,8 @@ export const jobs: Job[] = [
 			{ name: 'web de UI', command: bun('run', '--filter', 'meeko-ui-site', 'test') },
 			{ name: 'contenido de la documentación', command: bun('run', '--filter', 'meeko-docs-content', 'test') },
 			{ name: 'módulo de documentación', command: bun('run', '--filter', 'meeko-docs', 'test') },
+			{ name: 'utilidades: check', command: bun('run', '--filter', '@meekojs/utils', 'check') },
+			{ name: 'utilidades: test', command: bun('run', '--filter', '@meekojs/utils', 'test') },
 			{ name: 'dashboard: check', command: bun('run', '--filter', 'meeko-dashboard', 'check') },
 			{ name: 'dashboard: test', command: bun('run', '--filter', 'meeko-dashboard', 'test') },
 			{ name: 'conformidad del adaptador Node', command: bun('run', 'conformance:node') },

@@ -8,17 +8,15 @@ import type { Database, SearchResult } from 'meeko-docs-content/db'
 import type { SiteModeration } from 'meeko-docs-content/moderation/shared'
 
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
+import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
 import { type ContentModules, type LoadModule, moduleLoader } from '../scripts/content.ts'
 
 declare global {
@@ -40,16 +38,6 @@ const hiddenInEnglish = '/docs/benchmarks'
 const hiddenEverywhere = '/docs/roadmap'
 /** Longer than the moderation cache of the server under test. */
 const cacheWait = () => new Promise((done) => setTimeout(done, 600))
-
-async function port() {
-	const server = createNetServer().listen(0, '127.0.0.1')
-	await once(server, 'listening')
-	const address = server.address()
-	assert.ok(address && typeof address === 'object')
-	const value = address.port
-	await new Promise((done) => server.close(done))
-	return value
-}
 
 /** The connection string of `url` with `schema` as its search path, for the server under test. */
 function inSchema(schema: string) {
@@ -123,32 +111,8 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 	})
 	const { warning, danger, everywhere } = await seed(load, schema)
 
-	const httpPort = await port()
-	const hmrPort = await port()
-	const server = spawn('bun', ['--bun', cli, 'dev', app], {
-		cwd: app,
-		env: { ...process.env, DATABASE_URL: inSchema(schema), DOCS_MODERATION_TTL_MS: '300', PORT: String(httpPort), MEEKO_PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
-		windowsHide: true,
-		stdio: ['ignore', 'pipe', 'pipe'],
-	})
-	cleanups.push(async () => {
-		server.kill()
-		if (server.exitCode === null) await once(server, 'exit')
-	})
-	let logs = ''
-	server.stdout.on('data', (chunk) => (logs += chunk))
-	server.stderr.on('data', (chunk) => (logs += chunk))
-	const base = `http://127.0.0.1:${httpPort}`
-	const started = Date.now()
-	while (true) {
-		if (server.exitCode !== null || Date.now() - started > 90_000) throw new Error(logs)
-		try {
-			if ((await fetch(base + '/docs')).ok) break
-		} catch {
-			/* Server is starting. */
-		}
-		await new Promise((done) => setTimeout(done, 100))
-	}
+	const { logs, origin: base, stop } = await startDevServer({ root: app, cli, env: { DATABASE_URL: inSchema(schema), DOCS_MODERATION_TTL_MS: '300' }, path: '/docs', startupTimeout: 90_000 })
+	cleanups.push(stop)
 
 	// The server log goes into the failure: a crash of the server is otherwise a refused connection.
 	try {
@@ -330,7 +294,7 @@ test('the site hides, features and announces what the dashboard moderates', { sk
 			`${error instanceof Error ? error.stack : error}
 
 Server:
-${logs.slice(-6000)}`,
+${logs().slice(-6000)}`,
 			{ cause: error },
 		)
 	}

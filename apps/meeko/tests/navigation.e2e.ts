@@ -4,14 +4,14 @@
 // URL with a route hydrates the error page, inside another layout than that route's. Every link must
 // navigate without a new document, into the right layout. Skipped without DATABASE_URL.
 import assert from 'node:assert/strict'
-import { execSync, spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { execSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+
+import { startServer } from '../../../scripts/test-support/dev-server.ts'
 
 declare global {
 	var sameDocument: boolean | undefined
@@ -19,16 +19,6 @@ declare global {
 
 const app = fileURLToPath(new URL('../', import.meta.url))
 if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
-
-async function port() {
-	const server = createNetServer().listen(0, '127.0.0.1')
-	await once(server, 'listening')
-	const address = server.address()
-	assert.ok(address && typeof address === 'object')
-	const value = address.port
-	await new Promise((done) => server.close(done))
-	return value
-}
 
 /** From, to and whether the destination is in the docs layout, with its navigation tree. */
 const journeys: [from: string, to: string, docs: boolean][] = [
@@ -45,32 +35,9 @@ const journeys: [from: string, to: string, docs: boolean][] = [
 test('links navigate in the client between the root layouts, also from a 404', { skip: process.env.DATABASE_URL ? false : 'DATABASE_URL is not set', timeout: 240_000 }, async (context) => {
 	// The production build: with `meeko dev`, import.meta.hot lets two <UIApp> overlap as an HMR handover.
 	execSync('bun run build', { cwd: app, stdio: 'pipe', timeout: 180_000, env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=8192' } })
-	const httpPort = await port()
-	const server = spawn('bun', ['.meeko/output/bun/index.js'], {
-		cwd: app,
-		// DOCS_METRICS stays as in .env: an automated browser never counts views (meeko-docs/metrics).
-		env: { ...process.env, PORT: String(httpPort), MEEKO_PORT: String(httpPort), NODE_OPTIONS: '--max-old-space-size=8192' },
-		windowsHide: true,
-		stdio: ['ignore', 'pipe', 'pipe'],
-	})
-	context.after(async () => {
-		server.kill()
-		if (server.exitCode === null) await once(server, 'exit')
-	})
-	let logs = ''
-	server.stdout.on('data', (chunk) => (logs += chunk))
-	server.stderr.on('data', (chunk) => (logs += chunk))
-	const base = `http://127.0.0.1:${httpPort}`
-	const started = Date.now()
-	while (true) {
-		if (server.exitCode !== null || Date.now() - started > 90_000) throw new Error(logs)
-		try {
-			if ((await fetch(base + '/docs/framework')).ok) break
-		} catch {
-			/* Server is starting. */
-		}
-		await new Promise((done) => setTimeout(done, 100))
-	}
+	// DOCS_METRICS stays as in .env: an automated browser never counts views (meeko-docs/metrics).
+	const { origin: base, stop } = await startServer(['.meeko/output/bun/index.js'], { root: app, path: '/docs/framework', startupTimeout: 90_000 })
+	context.after(stop)
 
 	const browser = await chromium.launch({ ...(process.env.MEEKO_CHROME_PATH ? { executablePath: process.env.MEEKO_CHROME_PATH } : { channel: 'chrome' }), headless: true })
 	context.after(() => browser.close())

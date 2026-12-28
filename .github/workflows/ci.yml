@@ -194,6 +194,8 @@ jobs:
         run: bun run --filter meeko-docs-content test
       - name: Test shared documentation module
         run: bun run --filter meeko-docs test
+      - name: Check and test the shared utilities
+        run: bun run --filter @meekojs/utils check && bun run --filter @meekojs/utils test
       # No DATABASE_URL here: the database tests of these suites are skipped and run in `postgres-integration`.
       - name: Check and test the documentation dashboard
         run: bun run --filter meeko-dashboard check && bun run --filter meeko-dashboard test

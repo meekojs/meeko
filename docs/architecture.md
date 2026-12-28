@@ -31,13 +31,13 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. Los paquetes opciona
 
 ## Paquetes opcionales en su propio repositorio
 
-| Repositorio      | Paquete           | Qué es                                                                 | Quién lo usa aquí                                                                          |
-| ---------------- | ----------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `meekojs/ui`     | `@meekojs/ui`     | Componentes `.meeko`, temas y tokens. Única fuente de diseño.          | Las cuatro apps, `packages/docs`, `packages/docs-content` y una prueba de `packages/utils` |
-| `meekojs/editor` | `@meekojs/editor` | Editor de Markdown, sobre Crepe y CodeMirror.                          | `apps/ui`, `apps/dashboard` y `packages/docs-content`                                      |
-| `meekojs/i18n`   | `@meekojs/i18n`   | Catálogos tipados, runtime y módulo de traducción.                     | Las cuatro apps y `packages/docs`                                                          |
-| `meekojs/icon`   | `@meekojs/icon`   | Iconos de Iconify y SVG propios, resueltos al compilar.                | `apps/ui`                                                                                  |
-| `meekojs/ai`     | `@meekojs/ai`     | Chat con Claude: cliente de servidor y `useChat`. En desarrollo (0.x). | Nadie                                                                                      |
+| Repositorio      | Paquete           | Qué es                                                                 | Quién lo usa aquí                                          |
+| ---------------- | ----------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `meekojs/ui`     | `@meekojs/ui`     | Componentes `.meeko`, temas y tokens. Única fuente de diseño.          | Las cuatro apps, `packages/docs` y `packages/docs-content` |
+| `meekojs/editor` | `@meekojs/editor` | Editor de Markdown, sobre Crepe y CodeMirror.                          | `apps/ui`, `apps/dashboard` y `packages/docs-content`      |
+| `meekojs/i18n`   | `@meekojs/i18n`   | Catálogos tipados, runtime y módulo de traducción.                     | Las cuatro apps y `packages/docs`                          |
+| `meekojs/icon`   | `@meekojs/icon`   | Iconos de Iconify y SVG propios, resueltos al compilar.                | `apps/ui`                                                  |
+| `meekojs/ai`     | `@meekojs/ai`     | Chat con Claude: cliente de servidor y `useChat`. En desarrollo (0.x). | Nadie                                                      |
 
 Las webs los instalan de npm, con la versión del catálogo del `package.json` raíz, y su dependencia par `@meekojs/meeko` resuelve al núcleo del workspace: las webs prueban el núcleo de hoy con los paquetes publicados. De cada uno sólo puede haber una instancia, porque dos rompen el contexto y la hidratación:
 

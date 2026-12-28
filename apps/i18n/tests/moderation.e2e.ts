@@ -12,62 +12,28 @@ import type { TestContext } from 'node:test'
 
 import { launchBrowser } from '@meekojs/meeko/testing'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { createServer as createNetServer } from 'node:net'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 
+import { startDevServer } from '../../../scripts/test-support/dev-server.ts'
+
 const app = fileURLToPath(new URL('../', import.meta.url))
 const cli = fileURLToPath(new URL('../../../packages/meeko/dist/cli.js', import.meta.url))
 const output = join(app, '.meeko', 'screenshots')
-
-async function port() {
-	const server = createNetServer().listen(0, '127.0.0.1')
-	await once(server, 'listening')
-	const address = server.address()
-	assert.ok(address && typeof address === 'object', 'a TCP address')
-	const value = address.port
-	await new Promise((done) => server.close(done))
-	return value
-}
 
 declare global {
 	var __e2eSession: string | undefined
 }
 
 /** Starts `meeko dev` with `env` and waits for its home page. */
-async function start(context: TestContext, env: NodeJS.ProcessEnv) {
-	const httpPort = await port()
-	const hmrPort = await port()
-	const server = spawn('bun', ['--bun', cli, 'dev', app], {
-		cwd: app,
-		env: { ...process.env, ...env, PORT: String(httpPort), MEEKO_PORT: String(httpPort), MEEKO_HMR_PORT: String(hmrPort), MEEKO_EDITOR_BRIDGE: '0', NODE_OPTIONS: '--max-old-space-size=8192' },
-		windowsHide: true,
-		stdio: ['ignore', 'pipe', 'pipe'],
-	})
-	const state = { logs: '', base: `http://127.0.0.1:${httpPort}` }
-	server.stdout.on('data', (chunk) => (state.logs += chunk))
-	server.stderr.on('data', (chunk) => (state.logs += chunk))
-	context.after(async () => {
-		server.kill()
-		if (server.exitCode === null) await once(server, 'exit')
-	})
-	const started = Date.now()
-	while (true) {
-		if (server.exitCode !== null || Date.now() - started > 90_000) throw new Error(state.logs)
-		try {
-			if ((await fetch(state.base)).ok) break
-		} catch {
-			/* Server is starting. */
-		}
-		await new Promise((done) => setTimeout(done, 100))
-	}
-	return state
+async function start(context: TestContext, env: Record<string, string>) {
+	const server = await startDevServer({ root: app, cli, env, startupTimeout: 90_000 })
+	context.after(server.stop)
+	return server
 }
 
 test('without a database the site works with its whole navigation and no announcement', { timeout: 180_000 }, async (context) => {
@@ -78,7 +44,7 @@ test('without a database the site works with its whole navigation and no announc
 	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	for (const route of ['/', '/playground', '/en/playground', '/messages']) {
-		const response = await page.goto(server.base + route, { waitUntil: 'networkidle' })
+		const response = await page.goto(server.origin + route, { waitUntil: 'networkidle' })
 		assert.equal(response?.status(), 200, route)
 	}
 	assert.equal(await page.locator('.ui-sidebar a[href="/playground"]').count(), 1)
@@ -91,11 +57,11 @@ test('without a database the site works with its whole navigation and no announc
 		0,
 	)
 	// As the pages: without moderation to read, the sitemap hides nothing.
-	const sitemap = await (await fetch(server.base + '/sitemap.xml')).text()
+	const sitemap = await (await fetch(server.origin + '/sitemap.xml')).text()
 	for (const route of ['/playground', '/en/playground', '/ar/playground']) assert.ok(sitemap.includes(`<loc>https://i18n.meekojs.com${route}</loc>`), route)
-	assert.match(server.logs, /\[docs-moderation\] cannot read the moderation \(ECONNREFUSED\)/)
-	assert.equal(server.logs.match(/\[docs-moderation\] cannot read/g)?.length, 1, 'logged once')
-	assert.ok(!server.logs.includes('secret-e2e'), 'the password never reaches the log')
+	assert.match(server.logs(), /\[docs-moderation\] cannot read the moderation \(ECONNREFUSED\)/)
+	assert.equal(server.logs().match(/\[docs-moderation\] cannot read/g)?.length, 1, 'logged once')
+	assert.ok(!server.logs().includes('secret-e2e'), 'the password never reaches the log')
 	assert.deepEqual(errors, [])
 })
 
@@ -126,9 +92,9 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	page.on('pageerror', (error) => errors.push(error.message))
 	const nav = page.locator('.ui-sidebar')
 	const wait = () => new Promise((done) => setTimeout(done, 700))
-	await page.goto(server.base + '/installation', { waitUntil: 'networkidle' })
+	await page.goto(server.origin + '/installation', { waitUntil: 'networkidle' })
 	assert.equal(await nav.locator('a[href="/playground"]').count(), 1, 'nothing hidden without the tables')
-	assert.match(server.logs, /\[docs-moderation\] cannot read the moderation/)
+	assert.match(server.logs(), /\[docs-moderation\] cannot read the moderation/)
 	// A reload of the document would hide a stale state behind a fresh SSR: the mark detects it.
 	await page.evaluate(() => {
 		globalThis.__e2eSession = 'same document'
@@ -151,11 +117,11 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	// The database answers now: the next client navigation brings its moderation, without a reload.
 	assert.equal(await nav.locator('a[href="/playground"]').count(), 1, 'nothing changes before a navigation')
 	await nav.locator('a[href="/messages"]').first().click()
-	await page.waitForURL(server.base + '/messages')
+	await page.waitForURL(server.origin + '/messages')
 	await nav.locator('a[href="/playground"]').waitFor({ state: 'detached', timeout: 10_000 })
 	await page.getByRole('status').filter({ hasText: notice.message }).waitFor({ timeout: 10_000 })
 	assert.equal(await page.evaluate(() => globalThis.__e2eSession), 'same document', 'it arrived without a reload')
-	assert.match(server.logs, /\[docs-moderation\] the database answers again/)
+	assert.match(server.logs(), /\[docs-moderation\] the database answers again/)
 
 	// A rule removed and an announcement added later arrive on the next navigation too.
 	const later = createDatabase({ connectionString: url, searchPath: schema })
@@ -168,7 +134,7 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	}
 	await wait()
 	await nav.locator('a[href="/installation"]').first().click()
-	await page.waitForURL(server.base + '/installation')
+	await page.waitForURL(server.origin + '/installation')
 	await nav.locator('a[href="/playground"]').first().waitFor({ timeout: 10_000 })
 	await page.getByRole('status').filter({ hasText: second.message }).waitFor({ timeout: 10_000 })
 	assert.equal(await page.evaluate(() => globalThis.__e2eSession), 'same document')
@@ -185,14 +151,14 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	// a client navigation, as the router of Meeko would resolve them.
 	const variants = ['/playground', '/ar/playground', '/%70layground', '/%70%6Cayground', '//playground', '/playground/', '/playground?x=1', '///playground//?y#z', '//es//playground/', '/es/%70layground?x']
 	for (const variant of variants) {
-		assert.equal((await fetch(server.base + variant)).status, 404, variant)
-		assert.equal((await fetch(server.base + variant, { headers: { accept: 'application/meeko+json' } })).status, 404, `${variant} (navigation payload)`)
+		assert.equal((await fetch(server.origin + variant)).status, 404, variant)
+		assert.equal((await fetch(server.origin + variant, { headers: { accept: 'application/meeko+json' } })).status, 404, `${variant} (navigation payload)`)
 	}
-	assert.equal((await fetch(server.base + '/messages', { headers: { accept: 'application/meeko+json' } })).status, 200, 'a visible page keeps its payload')
-	for (const route of ['/playground', '/ar/playground']) assert.equal((await page.goto(server.base + route))?.status(), 404, route)
+	assert.equal((await fetch(server.origin + '/messages', { headers: { accept: 'application/meeko+json' } })).status, 200, 'a visible page keeps its payload')
+	for (const route of ['/playground', '/ar/playground']) assert.equal((await page.goto(server.origin + route))?.status(), 404, route)
 	// A rule belongs to its language: the Spanish one leaves the English page in place.
-	assert.equal((await fetch(server.base + '/en/playground')).status, 200, 'a Spanish rule does not hide the English page')
-	assert.equal((await page.goto(server.base + '/messages', { waitUntil: 'networkidle' }))?.status(), 200, 'a rule of another site does not apply')
+	assert.equal((await fetch(server.origin + '/en/playground')).status, 200, 'a Spanish rule does not hide the English page')
+	assert.equal((await page.goto(server.origin + '/messages', { waitUntil: 'networkidle' }))?.status(), 200, 'a rule of another site does not apply')
 	assert.equal(await nav.locator('a[href="/playground"]').count(), 0, 'not in the navigation')
 	assert.equal(await nav.locator('a[href="/messages"]').getByText('Destacado', { exact: true }).count(), 1)
 	const status = page.getByRole('status').filter({ hasText: notice.message })
@@ -201,7 +167,7 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	await status.getByRole('button', { name: 'Cerrar' }).click()
 	await status.waitFor({ state: 'detached' })
 	await page.waitForFunction(() => globalThis.document.activeElement?.tagName === 'MAIN')
-	const closed = await page.goto(server.base + '/installation')
+	const closed = await page.goto(server.origin + '/installation')
 	assert.ok(closed)
 	const html = await closed.text()
 	assert.ok(!html.includes(notice.message), 'the closed announcement is not rendered again')
@@ -221,11 +187,11 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 		await english.end()
 	}
 	await wait()
-	for (const variant of ['/en/plurals', '/en//plurals', '/%65n/plurals', '/en/validation', '/validation']) assert.equal((await fetch(server.base + variant)).status, 404, variant)
-	assert.equal((await fetch(server.base + '/plurals')).status, 200, 'an English rule does not hide the Spanish page')
+	for (const variant of ['/en/plurals', '/en//plurals', '/%65n/plurals', '/en/validation', '/validation']) assert.equal((await fetch(server.origin + variant)).status, 404, variant)
+	assert.equal((await fetch(server.origin + '/plurals')).status, 200, 'an English rule does not hide the Spanish page')
 	// The sitemap follows the rules in force, in each language, and in the alternates of the others.
 	const siteOrigin = 'https://i18n.meekojs.com'
-	const sitemapResponse = await fetch(server.base + '/sitemap.xml')
+	const sitemapResponse = await fetch(server.origin + '/sitemap.xml')
 	assert.equal(sitemapResponse.status, 200)
 	assert.match(sitemapResponse.headers.get('content-type') ?? '', /^application\/xml/)
 	assert.equal(sitemapResponse.headers.get('cache-control'), 'public, no-cache')
@@ -240,14 +206,14 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	assert.ok(!listed('/playground') && !listed('/ar/playground') && !linked('/playground') && !linked('/ar/playground'), 'a Spanish rule and its alias')
 	assert.ok(listed('/en/playground'), 'a Spanish rule leaves the English URL')
 	assert.ok(sitemap.includes(`<loc>${siteOrigin}/rtl</loc><xhtml:link rel="alternate" hreflang="es"`), 'a visible page keeps its alternates')
-	assert.equal((await fetch(server.base + '/sitemap.xml', { method: 'POST' })).status, 405)
+	assert.equal((await fetch(server.origin + '/sitemap.xml', { method: 'POST' })).status, 405)
 	const etag = sitemapResponse.headers.get('etag')
 	assert.ok(etag, 'the sitemap has an ETag')
-	assert.equal((await fetch(server.base + '/sitemap.xml', { headers: { 'if-none-match': etag } })).status, 304)
-	const endpoint = await (await fetch(server.base + '/_meeko-docs/moderation/i18n/en')).json()
+	assert.equal((await fetch(server.origin + '/sitemap.xml', { headers: { 'if-none-match': etag } })).status, 304)
+	const endpoint = await (await fetch(server.origin + '/_meeko-docs/moderation/i18n/en')).json()
 	assert.ok(endpoint.hidden.includes('/en/plurals'), JSON.stringify(endpoint.hidden))
-	assert.equal((await fetch(server.base + '/_meeko-docs/moderation/i18n/fr')).status, 404)
-	await page.goto(server.base + '/en/messages', { waitUntil: 'networkidle' })
+	assert.equal((await fetch(server.origin + '/_meeko-docs/moderation/i18n/fr')).status, 404)
+	await page.goto(server.origin + '/en/messages', { waitUntil: 'networkidle' })
 	assert.equal(await nav.locator('a[href="/en/plurals"]').count(), 0, 'not in the English navigation')
 	assert.equal(await nav.locator('a[href="/en/validation"]').count(), 0, 'a global rule hides it in English too')
 	assert.equal(await nav.locator('a[href="/en/rtl"]').getByText('Featured', { exact: true }).count(), 1)
@@ -255,7 +221,7 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	await page.getByRole('status').filter({ hasText: globalNotice.message }).waitFor()
 	assert.equal(await page.getByRole('status').filter({ hasText: notice.message }).count(), 0, 'a Spanish announcement stays out of the English site')
 	assert.equal(await page.getByRole('status').filter({ hasText: englishNotice.message }).getByRole('button', { name: 'Close' }).count(), 1)
-	await page.goto(server.base + '/messages', { waitUntil: 'networkidle' })
+	await page.goto(server.origin + '/messages', { waitUntil: 'networkidle' })
 	assert.equal(await nav.locator('a[href="/plurals"]').count(), 1, 'still in the Spanish navigation')
 	assert.equal(await page.getByRole('status').filter({ hasText: englishNotice.message }).count(), 0)
 	await page.getByRole('status').filter({ hasText: globalNotice.message }).waitFor()
@@ -268,7 +234,7 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 		await revealed.end()
 	}
 	await wait()
-	const changed = await fetch(server.base + '/sitemap.xml', { headers: { 'if-none-match': etag } })
+	const changed = await fetch(server.origin + '/sitemap.xml', { headers: { 'if-none-match': etag } })
 	assert.equal(changed.status, 200, 'the rule that left changes the document')
 	assert.ok((await changed.text()).includes(`<loc>${siteOrigin}/en/validation</loc>`))
 	assert.deepEqual(errors, [])
