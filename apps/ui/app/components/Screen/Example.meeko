@@ -1,0 +1,64 @@
+<script lang="ts">
+	// A screen to copy: how it looks, and the files that it is, which the page writes inside.
+	const props = defineProps<{
+		description: string
+		/** What comes after the `#`, the same in every language. */
+		id: string
+		/** The route of the screen, without the language. */
+		src: string
+		title: string
+		/** What the preview is called, when the title is not enough. */
+		label?: string
+	}>()
+
+	const snippets = defineSnippets<{ default: [] }>()
+
+	const { t } = useI18n()
+
+	type View = 'preview' | 'code'
+
+	const views: readonly { label: string; value: View }[] = [
+		{ label: t('screens.preview'), value: 'preview' },
+		{ label: t('screens.code'), value: 'code' },
+	]
+
+	const view = signal<View>('preview')
+	// The code is only asked for when somebody wants to see it, and then stays.
+	const wasRead = signal(false)
+
+	effect(() => {
+		if (view.value === 'code') wasRead.value = true
+	})
+</script>
+
+<template>
+	<UISection
+		bind:id="props.id"
+		bind:description="props.description"
+		bind:title="props.title"
+	>
+		<UITabs
+			model="view"
+			bind:label="props.title"
+			bind:options="views"
+		>
+			<snippet
+				name="panel"
+				params="option"
+			>
+				<ScreenFrame
+					if="option.value === 'preview'"
+					bind:src="props.src"
+					bind:title="props.label ?? t('screens.frame', { title: props.title })"
+				/>
+				<div
+					else-if="wasRead.value"
+					class="docs-stack"
+					data-dense
+				>
+					<render snippet="snippets.default" />
+				</div>
+			</snippet>
+		</UITabs>
+	</UISection>
+</template>

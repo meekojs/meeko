@@ -12,8 +12,8 @@ const files = readdirSync(pages, { recursive: true })
 	.filter((file) => file.endsWith('.meeko'))
 
 test('each page of the site is in the navigation once', () => {
-	// The sample project is the other half of the example of the transitions.
-	const expected = files.map((file) => `/${file.replace(/\.meeko$/, '').replace(/(^|\/)index$/, '')}`).filter((route) => route !== '/transitions/project')
+	// The sample project is the other half of the example of the transitions, and a whole screen to copy is shown by its page of Screens.
+	const expected = files.map((file) => `/${file.replace(/\.meeko$/, '').replace(/(^|\/)index$/, '')}`).filter((route) => route !== '/transitions/project' && !route.startsWith('/demo/'))
 	assert.deepEqual([...navigationRoutes].sort(), expected.sort())
 })
 

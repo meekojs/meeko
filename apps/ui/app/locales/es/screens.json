@@ -1,0 +1,59 @@
+{
+	"screens": {
+		"preview": "Vista",
+		"code": "Código",
+		"open": "Abrir en otra pestaña",
+		"frame": "Ejemplo: {title}",
+		"access": {
+			"title": "Acceso",
+			"description": "Las pantallas para entrar, hechas con las piezas, para copiar y pegar.",
+			"howTo": {
+				"title": "Cómo se usan",
+				"pages": "Son páginas, no componentes: copia el layout y las que necesites en app/pages/access, y cámbialas a tu gusto. Tú pones lo que hace submit.",
+				"needs": "La aplicación tiene que ir dentro de UIApp, como dice la instalación, y los esquemas usan valibot. Al terminar los pasos se vuelve a la pantalla de entrar: pon ahí tu página de inicio."
+			},
+			"signIn": {
+				"title": "Entrar",
+				"description": "Lo más corto que puede ser: dos campos y un botón. El correo que escribes pasa a las otras pantallas sin salir en la dirección."
+			},
+			"register": {
+				"title": "Crear una cuenta",
+				"description": "La contraseña se pide una sola vez, porque se puede ver. Al enviarla se vuelve a ocultar."
+			},
+			"confirm": {
+				"title": "Confirmar el correo",
+				"description": "Se envía solo con la última cifra. Con 123456 sigue a preparar la tienda, y con cualquier otro dice que no es."
+			},
+			"setup": {
+				"title": "Preparar la tienda, por pasos",
+				"description": "Un formulario por paso, y solo se pasa con el anterior bien. El botón de atrás del navegador vuelve al paso de antes, y lo escrito sigue ahí."
+			},
+			"forgot": {
+				"title": "Recuperar la contraseña",
+				"description": "Contesta lo mismo tenga cuenta o no, para no decir quién la tiene."
+			},
+			"sent": {
+				"title": "Enlace enviado",
+				"description": "Dice a qué correo va, por si está mal escrito."
+			},
+			"reset": {
+				"title": "Poner otra contraseña",
+				"description": "Adonde lleva el enlace del mensaje. Al guardarla, vuelve a la pantalla de entrar."
+			},
+			"expired": {
+				"title": "Enlace caducado",
+				"description": "Dice por qué no sirve, y lleva a pedir otro."
+			},
+			"aside": {
+				"title": "Con la otra mitad",
+				"description": "La misma página de entrar con otro layout: copia también la de entrar. La frase solo sale en una pantalla ancha: ábrelo en otra pestaña si aquí no cabe.",
+				"name": "Entrar con la otra mitad"
+			},
+			"phone": {
+				"title": "En un móvil",
+				"description": "Todo empieza más arriba, para que quepa con el teclado abierto.",
+				"name": "Ejemplo de entrar en un móvil"
+			}
+		}
+	}
+}

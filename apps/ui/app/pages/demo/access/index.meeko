@@ -1,0 +1,97 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoAccess.signIn.head') }
+</script>
+
+<script lang="ts">
+	import * as v from 'valibot'
+
+	const { localePath, t } = useI18n()
+
+	// It goes with the visitor to the other screens, so it is written once. It is never in the address of the page.
+	const email = useState('access-email', () => '')
+
+	const isShown = signal(false)
+
+	const form = useForm({
+		errorMessage: () => t('demoAccess.signIn.failed'),
+		focusInvalid: true,
+		initial: { email: email.value, password: '' },
+		schema: v.object({
+			email: v.pipe(v.string(), v.includes('@', t('demoAccess.fields.writeEmail'))),
+			password: v.pipe(v.string(), v.nonEmpty(t('demoAccess.signIn.writePassword'))),
+		}),
+		submit: async () => {
+			// Hidden again, so it is not left in sight while it waits.
+			isShown.value = false
+			await new Promise((resolve) => setTimeout(resolve, 1000))
+			throw new Error('It is an example')
+		},
+	})
+</script>
+
+<template>
+	<UIForm
+		bind:description="t('demoAccess.signIn.description')"
+		bind:title="t('demoAccess.signIn.title')"
+		bind:form="form"
+		bind:headingLevel="1"
+	>
+		<snippet name="default">
+			<UIInput
+				autocomplete="username"
+				type="email"
+				bind:label="t('demoAccess.fields.email')"
+				bind:field="form.field('email')"
+			/>
+			<UIInput
+				autocomplete="current-password"
+				bind:label="t('demoAccess.fields.password')"
+				bind:field="form.field('password')"
+				bind:type="isShown.value ? 'text' : 'password'"
+			>
+				<snippet name="action">
+					<UIButton
+						border="none"
+						variant="ghost"
+						bind:label="isShown.value ? t('demoAccess.fields.hide') : t('demoAccess.fields.show')"
+						on:click="() => (isShown.value = !isShown.value)"
+					>
+						<UIIcon
+							if="isShown.value"
+							name="lucide:eye-off"
+						/>
+						<UIIcon
+							else
+							name="lucide:eye"
+						/>
+					</UIButton>
+				</snippet>
+			</UIInput>
+		</snippet>
+		<snippet name="footer">
+			<UIButton
+				type="submit"
+				variant="inverted"
+				bind:loading="form.pending.value"
+			>
+				{t('demoAccess.signIn.submit')}
+			</UIButton>
+			<UIButton
+				border="none"
+				variant="ghost"
+				bind:href="localePath('/demo/access/forgot')"
+				on:click="() => (email.value = form.field('email').value.value)"
+			>
+				{t('demoAccess.signIn.forgot')}
+			</UIButton>
+		</snippet>
+	</UIForm>
+	<p>
+		{t('demoAccess.signIn.noAccount')}
+		<MeekoLink to="/demo/access/register">{t('demoAccess.signIn.register')}</MeekoLink>
+	</p>
+</template>

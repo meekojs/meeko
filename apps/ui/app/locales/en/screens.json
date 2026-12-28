@@ -1,0 +1,59 @@
+{
+	"screens": {
+		"preview": "Preview",
+		"code": "Code",
+		"open": "Open in another tab",
+		"frame": "Example: {title}",
+		"access": {
+			"title": "Access",
+			"description": "The screens to get in, made with the components, to copy and paste.",
+			"howTo": {
+				"title": "How to use them",
+				"pages": "They are pages, not components: copy the layout and the ones you need to app/pages/access, and change them as you like. You write what submit does.",
+				"needs": "The app has to be inside UIApp, as the installation says, and the schemas use valibot. The last step goes back to the sign-in screen: put your home page there."
+			},
+			"signIn": {
+				"title": "Sign in",
+				"description": "As short as it can be: two fields and a button. The email you write goes to the other screens without showing in the address."
+			},
+			"register": {
+				"title": "Create an account",
+				"description": "The password is asked for only once, because it can be seen. On sending it, it is hidden again."
+			},
+			"confirm": {
+				"title": "Confirm the email",
+				"description": "It is sent with the last digit. With 123456 it goes on to set up the shop, and with any other it says it is wrong."
+			},
+			"setup": {
+				"title": "Set up the shop, step by step",
+				"description": "A form for each step, and you only move on when the one before is right. The back button of the browser goes to the step before, and what was written stays."
+			},
+			"forgot": {
+				"title": "Recover the password",
+				"description": "It answers the same with or without an account, so it does not say who has one."
+			},
+			"sent": {
+				"title": "Link sent",
+				"description": "It says which email it goes to, in case it was written wrong."
+			},
+			"reset": {
+				"title": "Set a new password",
+				"description": "Where the link of the message leads. On saving it, you go back to the sign-in screen."
+			},
+			"expired": {
+				"title": "Expired link",
+				"description": "It says why it does not work, and leads to asking for another."
+			},
+			"aside": {
+				"title": "With the other half",
+				"description": "The same sign-in page with another layout: copy the sign-in one too. The quote only shows on a wide screen: open it in another tab if it does not fit here.",
+				"name": "Sign in with the other half"
+			},
+			"phone": {
+				"title": "On a phone",
+				"description": "Everything starts higher up, so it fits with the keyboard open.",
+				"name": "Example of signing in on a phone"
+			}
+		}
+	}
+}

@@ -1,0 +1,121 @@
+<script lang="ts">
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+</script>
+
+<template>
+	<DocsPage
+		sections
+		bind:title="t('screens.access.title')"
+		bind:description="t('screens.access.description')"
+		bind:locale="locale"
+	>
+		<UISection
+			id="how-to"
+			bind:title="t('screens.access.howTo.title')"
+		>
+			<p class="docs-note">{t('screens.access.howTo.pages')}</p>
+			<p class="docs-note">{t('screens.access.howTo.needs')}</p>
+			<DocsFile
+				open
+				path="app/layouts/access.meeko"
+			/>
+		</UISection>
+
+		<ScreenExample
+			id="sign-in"
+			src="/demo/access"
+			bind:description="t('screens.access.signIn.description')"
+			bind:title="t('screens.access.signIn.title')"
+		>
+			<DocsFile path="app/pages/demo/access/index.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="register"
+			src="/demo/access/register"
+			bind:description="t('screens.access.register.description')"
+			bind:title="t('screens.access.register.title')"
+		>
+			<DocsFile path="app/pages/demo/access/register.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="code"
+			src="/demo/access/code"
+			bind:description="t('screens.access.confirm.description')"
+			bind:title="t('screens.access.confirm.title')"
+		>
+			<DocsFile path="app/pages/demo/access/code.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="setup"
+			src="/demo/access/setup"
+			bind:description="t('screens.access.setup.description')"
+			bind:title="t('screens.access.setup.title')"
+		>
+			<DocsFile path="app/pages/demo/access/setup.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="forgot"
+			src="/demo/access/forgot"
+			bind:description="t('screens.access.forgot.description')"
+			bind:title="t('screens.access.forgot.title')"
+		>
+			<DocsFile path="app/pages/demo/access/forgot.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="sent"
+			src="/demo/access/sent"
+			bind:description="t('screens.access.sent.description')"
+			bind:title="t('screens.access.sent.title')"
+		>
+			<DocsFile path="app/pages/demo/access/sent.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="reset"
+			src="/demo/access/reset"
+			bind:description="t('screens.access.reset.description')"
+			bind:title="t('screens.access.reset.title')"
+		>
+			<DocsFile path="app/pages/demo/access/reset.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="expired"
+			src="/demo/access/expired"
+			bind:description="t('screens.access.expired.description')"
+			bind:title="t('screens.access.expired.title')"
+		>
+			<DocsFile path="app/pages/demo/access/expired.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="aside"
+			src="/demo/access-aside"
+			bind:description="t('screens.access.aside.description')"
+			bind:label="t('screens.access.aside.name')"
+			bind:title="t('screens.access.aside.title')"
+		>
+			<DocsFile path="app/layouts/accessAside.meeko" />
+			<DocsFile path="app/pages/demo/access-aside.meeko" />
+		</ScreenExample>
+
+		<UISection
+			id="phone"
+			bind:description="t('screens.access.phone.description')"
+			bind:title="t('screens.access.phone.title')"
+		>
+			<ScreenFrame
+				phone
+				src="/demo/access"
+				bind:title="t('screens.access.phone.name')"
+			/>
+		</UISection>
+	</DocsPage>
+</template>

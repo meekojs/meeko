@@ -132,4 +132,9 @@ export const navigation = [
 			{ label: 'useUIMessages', href: '/composables/use-ui-messages', description: 'Lo que dicen las piezas por su cuenta, en el idioma de la página.', en: { label: 'useUIMessages', description: 'What the components say by themselves, in the language of the page.' } },
 		],
 	},
+	{
+		title: 'Pantallas',
+		en: { title: 'Screens' },
+		items: [{ label: 'Acceso', href: '/screens/access', description: 'Las pantallas para entrar, hechas con las piezas, para copiar y pegar.', en: { label: 'Access', description: 'The screens to get in, made with the components, to copy and paste.' } }],
+	},
 ] as const

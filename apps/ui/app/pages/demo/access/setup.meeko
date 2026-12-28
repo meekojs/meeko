@@ -1,0 +1,214 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoAccess.setup.head') }
+</script>
+
+<script lang="ts">
+	import { clampNumber, focusField, formatNumber, type UIDescribedOption, type UIDescription, type UIOption, type UIStep } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	const { add } = useToast()
+
+	const steps: UIStep[] = [{ label: t('demoAccess.setup.shop.step') }, { label: t('demoAccess.setup.shipping.step') }, { label: t('demoAccess.setup.review.step') }]
+
+	const kinds: UIOption[] = [
+		{ label: t('demoAccess.setup.kinds.clothes'), value: 'clothes' },
+		{ label: t('demoAccess.setup.kinds.food'), value: 'food' },
+		{ label: t('demoAccess.setup.kinds.home'), value: 'home' },
+		{ label: t('demoAccess.setup.kinds.other'), value: 'other' },
+	]
+
+	const zones: UIDescribedOption[] = [
+		{ description: t('demoAccess.setup.zones.cityHint'), label: t('demoAccess.setup.zones.city'), value: 'city' },
+		{ description: t('demoAccess.setup.zones.countryHint'), label: t('demoAccess.setup.zones.country'), value: 'country' },
+	]
+
+	const FORM_ID = 'setup-form'
+
+	const money = (value: number) => (value === 0 ? t('demoAccess.setup.shipping.always') : t('demoAccess.setup.shipping.price', { amount: formatNumber(value) }))
+
+	// A form for each step, so each one checks what it asks for. They are of the page: on going back, all is still written.
+	const shop = useForm({
+		focusInvalid: true,
+		initial: { kind: '', name: '' },
+		onSuccess: (_, form) => {
+			form.commit()
+			step.value = 1
+		},
+		schema: v.object({
+			kind: v.pipe(v.string(), v.nonEmpty(t('demoAccess.setup.shop.chooseKind'))),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('demoAccess.setup.shop.writeName'))),
+		}),
+		submit: () => undefined,
+	})
+
+	const shipping = useForm({
+		focusInvalid: true,
+		initial: { freeFrom: 200, zone: 'city' },
+		onSuccess: (_, form) => {
+			form.commit()
+			step.value = 2
+		},
+		schema: v.object({ freeFrom: v.number(), zone: v.pipe(v.string(), v.nonEmpty(t('demoAccess.setup.shipping.chooseZone'))) }),
+		submit: () => undefined,
+	})
+
+	const review = useForm({
+		errorMessage: () => t('demoAccess.setup.review.failed'),
+		initial: { notify: true },
+		onSuccess: () => {
+			add({ status: 'success', title: t('demoAccess.setup.review.opened') })
+			return navigate({ to: '/demo/access' })
+		},
+		schema: v.object({ notify: v.boolean() }),
+		// Here goes everything: `{ ...shop.values, ...shipping.values, notify }`. The server has to check it all again.
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1200)),
+	})
+
+	/** Changed after it was sent, it is not done: it has to be sent again. */
+	const isDone = ({ dirty, submitted }: Pick<typeof shop, 'dirty' | 'submitted'>) => submitted.value && !dirty.value
+
+	const done = computed(() => (isDone(shop) ? (isDone(shipping) ? 2 : 1) : 0))
+
+	// In the address, so the button of the browser goes back one step and not out of here.
+	const address = useSearchParam('step', '1', { history: 'push', shallow: true })
+
+	const step = writableComputed(
+		() => clampNumber(Number(address.value) - 1 || 0, { max: done.value, min: 0 }),
+		(place) => (address.value = String(place + 1)),
+	)
+
+	const summary = computed((): UIDescription[] => [
+		{ key: 'name', label: t('demoAccess.setup.review.shop'), value: shop.fields.name.value },
+		{ key: 'kind', label: t('demoAccess.setup.review.sell'), value: kinds.find(({ value }) => value === shop.fields.kind.value)?.label },
+		{ key: 'zone', label: t('demoAccess.setup.review.send'), value: zones.find(({ value }) => value === shipping.fields.zone.value)?.label },
+		{ key: 'freeFrom', label: t('demoAccess.setup.shipping.freeFrom'), value: money(shipping.fields.freeFrom.value) },
+	])
+
+	// What had the focus is gone with its step.
+	onMounted(() => {
+		let last = step.value
+		return effect(() => {
+			if (step.value === last) return
+			last = step.value
+			queueMicrotask(() => focusField(FORM_ID))
+		})
+	})
+</script>
+
+<template>
+	<UISteps
+		pressable
+		model="step"
+		bind:label="t('demoAccess.setup.label')"
+		bind:done="done.value"
+		bind:items="steps"
+	/>
+	<UIForm
+		if="step.value === 0"
+		aria-labelledby="setup-title"
+		titleId="setup-title"
+		bind:description="t('demoAccess.setup.shop.description')"
+		bind:submitLabel="t('demoAccess.setup.continue')"
+		bind:title="t('demoAccess.setup.shop.title')"
+		bind:id="FORM_ID"
+		bind:form="shop"
+		bind:headingLevel="1"
+	>
+		<UIInput
+			autocomplete="organization"
+			bind:label="t('demoAccess.setup.shop.name')"
+			bind:field="shop.field('name')"
+		/>
+		<UISelect
+			bind:label="t('demoAccess.setup.shop.kind')"
+			bind:placeholder="t('demoAccess.setup.shop.choose')"
+			bind:field="shop.field('kind')"
+			bind:options="kinds"
+		/>
+	</UIForm>
+	<UIForm
+		else-if="step.value === 1"
+		aria-labelledby="setup-title"
+		titleId="setup-title"
+		bind:description="t('demoAccess.setup.shipping.description')"
+		bind:title="t('demoAccess.setup.shipping.title')"
+		bind:id="FORM_ID"
+		bind:form="shipping"
+		bind:headingLevel="1"
+	>
+		<snippet name="default">
+			<UIRadioGroup
+				bind:label="t('demoAccess.setup.shipping.zone')"
+				bind:field="shipping.field('zone')"
+				bind:options="zones"
+			/>
+			<UISlider
+				bind:label="t('demoAccess.setup.shipping.freeFrom')"
+				bind:field="shipping.field('freeFrom')"
+				bind:format="money"
+				bind:max="1000"
+				bind:step="50"
+			/>
+		</snippet>
+		<snippet name="footer">
+			<UIButton
+				type="submit"
+				variant="inverted"
+			>
+				{t('demoAccess.setup.continue')}
+			</UIButton>
+			<UIButton
+				border="none"
+				variant="ghost"
+				on:click="() => (step.value = 0)"
+			>
+				{t('demoAccess.setup.back')}
+			</UIButton>
+		</snippet>
+	</UIForm>
+	<UIForm
+		else
+		aria-labelledby="setup-title"
+		titleId="setup-title"
+		bind:description="t('demoAccess.setup.review.description')"
+		bind:title="t('demoAccess.setup.review.title')"
+		bind:id="FORM_ID"
+		bind:form="review"
+		bind:headingLevel="1"
+	>
+		<snippet name="default">
+			<UIDescriptionList bind:items="summary.value" />
+			<UICheckbox
+				bind:label="t('demoAccess.setup.review.notify')"
+				bind:field="review.field('notify')"
+			/>
+		</snippet>
+		<snippet name="footer">
+			<UIButton
+				type="submit"
+				variant="inverted"
+				bind:loading="review.pending.value"
+			>
+				{t('demoAccess.setup.review.open')}
+			</UIButton>
+			<UIButton
+				border="none"
+				variant="ghost"
+				bind:unavailable="review.pending.value"
+				on:click="() => (step.value = 1)"
+			>
+				{t('demoAccess.setup.back')}
+			</UIButton>
+		</snippet>
+	</UIForm>
+	<p>
+		{t('demoAccess.setup.rather')}
+		<MeekoLink to="/demo/access">{t('demoAccess.setup.later')}</MeekoLink>
+	</p>
+</template>

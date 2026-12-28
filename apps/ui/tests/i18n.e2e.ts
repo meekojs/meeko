@@ -55,6 +55,38 @@ test('every page has an English version: its texts, its examples, its links and 
 	)
 })
 
+test('the code of a screen to copy has its texts in its language, and nothing of this site', { timeout: 120_000 }, async () => {
+	await using app = await startApp({ root })
+	await using browser = await launchBrowser()
+	await withPage(
+		app,
+		browser,
+		async ({ goto, page }) => {
+			for (const [route, tab, title] of [
+				['/screens/access', 'Código', 'Entra en tu cuenta'],
+				['/en/screens/access', 'Code', 'Sign in to your account'],
+			] as const) {
+				await goto(route)
+				const tabs = page.getByRole('tab', { name: tab, exact: true })
+				const sections = page.locator('main section', { has: tabs })
+				const count = await sections.count()
+				assert.ok(count >= 9, `${route} shows its screens`)
+				for (let index = 0; index < count; index++) {
+					await sections.nth(index).getByRole('tab', { name: tab, exact: true }).click()
+				}
+				// The layout, one file for each screen and two for the one with the other half: they come when asked for.
+				const blocks = page.locator('.ui-code-block pre')
+				await blocks.nth(10).waitFor()
+				const code = (await blocks.allInnerTexts()).join('\n')
+				assert.ok(code.includes(title), `${route} has its texts`)
+				assert.doesNotMatch(code, /\bt\(|\/demo\b|localePath|I18n|frameAncestors/, route)
+				if (route.startsWith('/en')) assert.doesNotMatch(code, spanish, route)
+			}
+		},
+		{ label: 'ui-screens-code', timeout: 110_000, context: { viewport: { width: 1440, height: 1000 }, locale: 'en-US' } },
+	)
+})
+
 test('the language is suggested, chosen and remembered, and the pieces speak it by themselves', { timeout: 120_000 }, async () => {
 	await using app = await startApp({ root })
 	await using browser = await launchBrowser()

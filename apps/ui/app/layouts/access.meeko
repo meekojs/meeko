@@ -1,0 +1,31 @@
+<script lang="ts">
+	// The bar has no links: there is nothing to do here but to get in.
+	defineLayout({ pages: ['demo/access/**'] })
+
+	const { t } = useI18n()
+</script>
+
+<template>
+	<div>
+		<UINavbar
+			border="none"
+			home="/demo/access"
+			bind:title="t('demoAccess.brand')"
+		>
+			<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
+			<snippet name="actions"><UITheme /></snippet>
+		</UINavbar>
+		<div class="access">
+			<UIPage><MeekoOutlet /></UIPage>
+		</div>
+	</div>
+</template>
+
+<style scoped>
+	/* Always from the same height: in the very middle, an error would move what is being written. On a phone, right under the bar, for the keyboard. */
+	.access {
+		margin-inline: auto;
+		padding-block-start: clamp(0rem, 10vw - 2.5rem, 5rem);
+		max-width: 30rem;
+	}
+</style>

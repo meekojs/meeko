@@ -14,7 +14,7 @@ test('site configuration preserves module order, metadata and shared defaults', 
 	assert.deepEqual(i18n.theme, { default: 'dark' })
 	assert.equal(ui.viewTransitions, true)
 	assert.equal(i18n.viewTransitions, true)
-	assert.deepEqual(ui.docs, { site: 'ui' })
+	assert.deepEqual(ui.docs, { site: 'ui', screens: 'demo' })
 	assert.deepEqual(i18n.docs, { site: 'i18n' })
 	assert.deepEqual(ui.document, docsSiteDefaults('ui', 'Componentes tipados, temas y documentación para construir interfaces con Meeko.').document)
 	assert.deepEqual(i18n.document, docsSiteDefaults('i18n', 'Traducciones tipadas, catálogos, plurales y formatos para aplicaciones Meeko.').document)

@@ -15,10 +15,12 @@ const jsonNames = (folder: string) => {
 // (/theming es theming.json; /transitions y /transitions/project, transitions.json; /, index.json), que sólo
 // cargan sus páginas. Un componente y un composable, también: /components/<nombre> lee
 // app/locales/<idioma>/components/<nombre>.json, con el namespace de su nombre en camelCase (/components/date-input es
-// dateInput), para que cada página cargue sólo sus textos.
+// dateInput), para que cada página cargue sólo sus textos. Las pantallas enteras de /demo/<familia> comparten
+// app/locales/<idioma>/demo/<familia>.json, de namespace demo<Familia>.
 const pieceFolders = ['components', 'composables']
-const catalogFiles = [...jsonNames('./app/locales/es'), ...pieceFolders.flatMap((folder) => jsonNames(`./app/locales/es/${folder}`).map((name) => `${folder}/${name}`))]
-const pageNamespaces = catalogFiles.map((file) => camelCase(file.split('/').at(-1)!))
+const demoNamespace = (family: string) => camelCase(`demo-${family}`)
+const catalogFiles = [...jsonNames('./app/locales/es'), ...[...pieceFolders, 'demo'].flatMap((folder) => jsonNames(`./app/locales/es/${folder}`).map((name) => `${folder}/${name}`))]
+const pageNamespaces = catalogFiles.map((file) => (file.startsWith('demo/') ? demoNamespace(file.slice('demo/'.length)) : camelCase(file.split('/').at(-1)!)))
 const collision = pageNamespaces.find((name, index) => pageNamespaces.indexOf(name) !== index)
 if (collision) throw new Error(`Dos catálogos de páginas comparten el namespace ${collision}: cambia el nombre de uno.`)
 const pageCatalogs = (locale: string) => Object.fromEntries(catalogFiles.map((file, index) => [pageNamespaces[index]!, `app/locales/${locale}/${file}.json`]))
@@ -31,6 +33,8 @@ const pageRoutes = (readdirSync(new URL('./app/pages', import.meta.url), { recur
 const namespaceOf = (route: string) => {
 	if (route === '/') return 'index'
 	const [, first, second] = route.split('/')
+	// /demo/access-aside es de la familia access.
+	if (first === 'demo' && second) return demoNamespace(second.replace(/-aside$/, ''))
 	return camelCase(pieceFolders.includes(first!) && second ? second : first!)
 }
 
@@ -40,6 +44,8 @@ const borrowedNamespaces: Record<string, string[]> = { '/components/app': ['useM
 export default defineMeekoConfig({
 	...docsSiteDefaults('ui', 'Componentes tipados, temas y documentación para construir interfaces con Meeko.'),
 	server: { adapter: 'bun', port: 4174 },
+	// Las pantallas enteras de app/pages/demo: fuera del sitemap, y su código, como lo tiene quien lo copia.
+	docs: { site: 'ui', screens: 'demo' },
 	// URL con nombre de portless (https://ui.meeko.localhost) sin envolver el script; ver dev.portless.
 	dev: { portless: { name: 'ui.meeko' } },
 	modules: ['@meekojs/ui', '@meekojs/editor', '@meekojs/icon', 'meeko-docs', '@meekojs/i18n'],
