@@ -10,6 +10,9 @@ import type { NodeAcceptedSocket, NodeSocketUpgradeOptions } from './node-upgrad
 import { ApiError, observeErrorCallback } from '../errors'
 import { createNodeSocketUpgradeHandler } from './node-upgrade'
 
+/** Milliseconds that a peer has to answer the close before its connection is cut. */
+const closeGraceMs = 1_000
+
 /**
  * Opciones de {@link attachNodeWebSocketServer}.
  *
@@ -39,7 +42,10 @@ export interface NodeWebSocketOptions extends Omit<NodeSocketUpgradeOptions, 'up
  * ```
  */
 export interface NodeWebSocketServer {
-	/** Quita el listener de `upgrade` y cierra todos los peers; el servidor HTTP sigue siendo del llamador. */
+	/**
+	 * Quita el listener de `upgrade` y cierra todos los peers con `1001`; al segundo corta los que no
+	 * respondan. El servidor HTTP sigue siendo del llamador.
+	 */
 	close(): Promise<void>
 }
 
@@ -183,8 +189,11 @@ export function attachNodeWebSocketServer(options: NodeWebSocketOptions): NodeWe
 			closing = true
 			options.server.off('upgrade', onUpgrade)
 			clearInterval(heartbeat)
-			for (const peer of webSockets.clients) peer.terminate()
-			closePromise = new Promise<void>((resolve, reject) => webSockets.close((error) => (error ? reject(error) : resolve())))
+			for (const peer of webSockets.clients) peer.close(1001, 'Server shutting down')
+			const cut = setTimeout(() => {
+				for (const peer of webSockets.clients) peer.terminate()
+			}, closeGraceMs)
+			closePromise = new Promise<void>((resolve, reject) => webSockets.close((error) => (error ? reject(error) : resolve()))).finally(() => clearTimeout(cut))
 			return closePromise
 		},
 	}

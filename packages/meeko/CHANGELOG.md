@@ -7,6 +7,7 @@
 - **`<MeekoLink to="/" match="prefix">` sólo se marca en la portada, también con prefijo de idioma.** Con `@meekojs/i18n`, el enlace apunta a `/en` y salía con `aria-current="true"` en todas las páginas en inglés ([#1130](https://github.com/meekojs/meeko/issues/1130)).
 - **`optional: true` de `useApi` y `useRpcQuery` cubre también quedarse sin conexión.** Un `await` cuya petición no recibía respuesta en el navegador hacía fallar la página o impedía abrir el modal. Ahora `data` queda en `null` y `error`, relleno, como con un 500. Siguen lanzándose una petición cancelada y un error del propio código, también el de un `fetch` propio en `ClientOptions` ([#1062](https://github.com/meekojs/meeko/issues/1062)).
 - **Un formulario nativo conserva su resultado al volver a una página de ruta muy larga.** La ruta de `return` iba entera en la cookie de un solo uso: con unos 3000 caracteres pasaba de los 4 KiB que guarda el navegador y se perdían el resultado y los errores ([#1112](https://github.com/meekojs/meeko/issues/1112)).
+- **El servidor de Node cierra los WebSocket de Socket con el código 1001 al apagarse.** Los cortaba sin código y el navegador veía 1006, como en un corte de red; ahora se distingue un reinicio, igual que con Bun y Deno. Al cliente que no responde lo corta tras un segundo ([#1085](https://github.com/meekojs/meeko/issues/1085)).
 
 ## 2.15.1 — 2026-12-28
 

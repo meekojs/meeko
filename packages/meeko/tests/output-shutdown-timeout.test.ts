@@ -95,8 +95,7 @@ for (const adapter of ['node', 'bun'] as const) {
 			const code = closed(peer)
 			const startedAt = Date.now()
 			await terminate(server)
-			// Node drops the connection; Bun says that the server is going away.
-			assert.equal(await code, adapter === 'bun' ? 1001 : 1006)
+			assert.equal(await code, 1001, 'the server is going away')
 			assert.ok(Date.now() - startedAt < 10_000, `the shutdown took ${Date.now() - startedAt} ms`)
 		})
 	})

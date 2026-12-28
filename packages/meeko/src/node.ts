@@ -377,7 +377,7 @@ export interface NodeServer {
 	readonly server: Server
 	/** URL local en la que escucha. */
 	readonly url: string
-	/** Cierra los peers de Socket y HTTP, espera las tareas en segundo plano y cierra la aplicación. */
+	/** Cierra los peers de Socket con `1001` y HTTP, espera las tareas en segundo plano y cierra la aplicación. */
 	close(): Promise<void>
 }
 
@@ -492,18 +492,21 @@ export async function serveNode(app: ServerApp, options: ServeNodeOptions = {}):
 				process.off('SIGTERM', onSignal)
 			}
 			const failures: unknown[] = []
+			// Both at once: nothing new connects while the peers of Socket answer their close.
+			const httpClosed = new Promise<void>((done, fail) => {
+				// Open responses get a grace period; then their connections are cut.
+				const deadline = setTimeout(() => server.closeAllConnections(), shutdownTimeout)
+				server.close((error) => {
+					clearTimeout(deadline)
+					if (error) fail(error)
+					else done()
+				})
+			})
+			// Its step reports the failure, also when it comes before the peers have closed.
+			httpClosed.catch(() => {})
 			const steps: Array<() => Promise<unknown>> = [
 				() => socketServer?.close() ?? Promise.resolve(),
-				() =>
-					new Promise<void>((done, fail) => {
-						// Open responses get a grace period; then their connections are cut.
-						const deadline = setTimeout(() => server.closeAllConnections(), shutdownTimeout)
-						server.close((error) => {
-							clearTimeout(deadline)
-							if (error) fail(error)
-							else done()
-						})
-					}),
+				() => httpClosed,
 				() => nodePlatform.settle(),
 				() => app.close(),
 			]
