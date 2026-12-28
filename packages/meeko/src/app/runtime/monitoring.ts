@@ -58,10 +58,15 @@ function isInjectedError(error: unknown): boolean {
 	return schemes?.every((scheme) => INJECTED_SCHEME.test(scheme)) === true
 }
 
+/** Whether `error` is the cancellation of a request that nobody awaited: a rejection named `AbortError`, which is not a failure. */
+function isUnattendedAbort(error: unknown, source: string): boolean {
+	return source === 'rejection' && typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'AbortError'
+}
+
 /**
  * The observer that sends the page's errors to the server when its document carries the meta of
  * monitoring (`MEEKO_MONITORING_URL` on the server), or `undefined`. It does not send the errors of
- * injected code or a Socket that the server refuses. When it is the only observer of the application, the error is still written to the
+ * injected code, an unattended `AbortError` or a Socket that the server refuses. When it is the only observer of the application, the error is still written to the
  * console, as without monitoring.
  */
 export function monitoringObserver(browser: Window, alone: boolean): ComponentErrorHandler | undefined {
@@ -69,7 +74,7 @@ export function monitoringObserver(browser: Window, alone: boolean): ComponentEr
 	let sent = 0
 	return (error, source) => {
 		if (alone) logClientError(`Meeko ${source} error`, error)
-		if (sent >= MAX_CLIENT_ERRORS_PER_PAGE || isInjectedError(error) || (source === 'socket' && error instanceof ClientError && isAccessRefusal(error.status))) return
+		if (sent >= MAX_CLIENT_ERRORS_PER_PAGE || isInjectedError(error) || isUnattendedAbort(error, source) || (source === 'socket' && error instanceof ClientError && isAccessRefusal(error.status))) return
 		sent++
 		// Only the path: the query and the fragment may carry tokens or personal data.
 		sendBeacon(browser, CLIENT_ERRORS_PATH, { ...describeError(error), path: browser.location.pathname })
