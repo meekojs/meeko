@@ -33,6 +33,19 @@ export function formEncoding(request: Request): 'urlencoded' | 'multipart' | und
 	return undefined
 }
 
+/**
+ * The entries of an urlencoded body. A name without `=` gets one, which reads the same: Node takes a
+ * time that grows with the square of their number to read them without it.
+ */
+export function urlencodedEntries(body: string): URLSearchParams {
+	return new URLSearchParams(
+		body
+			.split('&')
+			.map((pair) => (pair === '' || pair.includes('=') ? pair : `${pair}=`))
+			.join('&'),
+	)
+}
+
 /** The fields of a native form, and the reserved `_csrf` and `return` fields apart. */
 export interface ParsedForm {
 	readonly fields: Record<string, FormNode>
@@ -409,9 +422,41 @@ function cookieName(request: Request): { readonly name: string; readonly secure:
 /** A cookie a little under the 4 KiB that browsers keep. */
 const maxCookieValue = 3600
 
-/** The flash of a page, base64url JSON: `p` is the pathname of the page that may read it. */
-function encodeFlash(flash: FormFlash, path: string): string {
-	return encodeBase64Url(new TextEncoder().encode(JSON.stringify({ v: 1, p: path, ...flash })))
+/** The flash of a page as JSON: `p` is the pathname of the page that may read it. */
+function flashJson(flash: FormFlash, path: string): string {
+	return JSON.stringify({ v: 1, p: path, ...flash })
+}
+
+function encodeFlash(json: string): string {
+	return encodeBase64Url(new TextEncoder().encode(json))
+}
+
+/** Whether the cookie of `flash` fits. Its JSON, never longer than the cookie, is measured before encoding it. */
+function fits(flash: FormFlash, path: string): boolean {
+	const json = flashJson(flash, path)
+	return json.length <= maxCookieValue && encodeFlash(json).length <= maxCookieValue
+}
+
+/** How many of the first `items` could fit in the cookie, by the size of their own JSON. */
+function couldFit(items: readonly unknown[]): number {
+	let count = 0
+	for (let size = 0; count < items.length; count++) {
+		size += JSON.stringify(items[count]).length
+		if (size > maxCookieValue) break
+	}
+	return count
+}
+
+/**
+ * `flash` without the issues that cannot fit, from the first one that does not. The echoed values go
+ * with them, as they only stay with every issue.
+ */
+function withoutLongIssues(flash: FormFlash, path: string): FormFlash {
+	const { issues = [] } = flash
+	const count = path.length > maxCookieValue ? 0 : couldFit(issues)
+	if (count === issues.length && path.length <= maxCookieValue) return flash
+	const { action, ok, code, status, requestId } = flash
+	return { action, ok, code, status, requestId, issues: flash.issues && issues.slice(0, count) }
 }
 
 /** A scalar, a list or an empty object of the echoed values, and its keys from the top. */
@@ -482,21 +527,16 @@ function fitValues(flash: FormFlash, path: string): FormFlash {
 	}
 	const first = (count: number): FormFlash => ({ ...others, values: fromLeaves(leaves.slice(0, count)), echo: kept(echoNeeds, count), blank: kept(blankNeeds, count) })
 	// The paths alone are measured before encoding: there may be many more than a cookie holds.
-	const fits = (candidate: FormFlash): boolean => [...(candidate.echo ?? []), ...(candidate.blank ?? [])].reduce((size, name) => size + name.length, 0) <= maxCookieValue && encodeFlash(candidate, path).length <= maxCookieValue
-	// No more leaves than those whose own text could fit.
+	const fitsWithPaths = (candidate: FormFlash): boolean => [...(candidate.echo ?? []), ...(candidate.blank ?? [])].reduce((size, name) => size + name.length, 0) <= maxCookieValue && fits(candidate, path)
 	let low = 0
-	let high = 0
-	for (let size = 0; high < leaves.length; high++) {
-		size += JSON.stringify(leaves[high]!.value).length
-		if (size > maxCookieValue) break
-	}
+	let high = couldFit(leaves.map(({ value }) => value))
 	while (low < high) {
 		const middle = Math.ceil((low + high) / 2)
-		if (fits(first(middle))) low = middle
+		if (fitsWithPaths(first(middle))) low = middle
 		else high = middle - 1
 	}
 	const fitted = first(low)
-	return fits(fitted) ? fitted : others
+	return fitsWithPaths(fitted) ? fitted : others
 }
 
 /**
@@ -507,17 +547,10 @@ function fitValues(flash: FormFlash, path: string): FormFlash {
 export function formFlashCookie(request: Request, flash: FormFlash, location: string): string {
 	const { name, secure } = cookieName(request)
 	const path = new URL(location, request.url).pathname
-	let current: FormFlash = flash
-	let value = encodeFlash(current, path)
-	if (value.length > maxCookieValue && (current.values || current.echo || current.blank)) {
-		current = fitValues(current, path)
-		value = encodeFlash(current, path)
-	}
-	while (value.length > maxCookieValue && current.issues?.length) {
-		current = { ...current, issues: current.issues.slice(0, -1) }
-		value = encodeFlash(current, path)
-	}
-	return `${name}=${value}; Path=/; Max-Age=60; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`
+	let current = withoutLongIssues(flash, path)
+	if ((current.values || current.echo || current.blank) && !fits(current, path)) current = fitValues(current, path)
+	while (current.issues?.length && !fits(current, path)) current = { ...current, issues: current.issues.slice(0, -1) }
+	return `${name}=${encodeFlash(flashJson(current, path))}; Path=/; Max-Age=60; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`
 }
 
 /** The `303 See Other` of a native form, never cached. */

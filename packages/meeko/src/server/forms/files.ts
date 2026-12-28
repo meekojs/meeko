@@ -105,6 +105,12 @@ const reservedWindowsName = /^(con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|l
 /** Control, format (bidirectional overrides, zero-width) and separator characters, and lone surrogates. */
 const invisible = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu
 
+/**
+ * More combining marks in a row than the 30 of the Unicode Stream-Safe Text Format. No language needs
+ * them, and Node takes a time that grows with the square of their number to normalize them.
+ */
+const extraMarks = /(\p{M}{30})\p{M}+/gu
+
 const utf8Length = (text: string): number => new TextEncoder().encode(text).length
 
 /** Shortens the stem, by whole code points, until the name fits; the extension stays if it is short. */
@@ -112,9 +118,24 @@ function fitName(name: string): string {
 	if (utf8Length(name) <= maxFileNameBytes) return name
 	const dot = name.lastIndexOf('.')
 	const extension = dot > 0 && name.length - dot <= 16 ? name.slice(dot) : ''
-	const stem = Array.from(extension ? name.slice(0, dot) : name)
-	while (stem.length && utf8Length(stem.join('') + extension) > maxFileNameBytes) stem.pop()
-	return stem.join('') + extension
+	let free = maxFileNameBytes - utf8Length(extension)
+	let stem = ''
+	for (const character of extension ? name.slice(0, dot) : name) {
+		free -= utf8Length(character)
+		if (free < 0) break
+		stem += character
+	}
+	return stem + extension
+}
+
+/** `text` without the dots and spaces at its ends. */
+function trimName(text: string): string {
+	const trimmed = (index: number) => text[index] === ' ' || text[index] === '.'
+	let start = 0
+	let end = text.length
+	while (start < end && trimmed(start)) start++
+	while (end > start && trimmed(end - 1)) end--
+	return text.slice(start, end)
 }
 
 /**
@@ -122,7 +143,7 @@ function fitName(name: string): string {
  * `../`, `/` ni `\`), normalizado a NFC, sin caracteres de control, de formato (como los que
  * invierten el sentido del texto) ni `<>:"|?*`, sin puntos ni espacios al principio o al final, con
  * `_` delante de un nombre reservado de Windows (`CON`, `NUL`, `COM1`…) y con 255 bytes de UTF-8
- * como mucho. Si no queda nada, `file`. No garantiza que el nombre sea único: no lo uses como
+ * y 30 marcas combinantes seguidas como mucho. Si no queda nada, `file`. No garantiza que el nombre sea único: no lo uses como
  * ruta sin añadirle un identificador propio.
  *
  * @param name Nombre que envió el cliente.
@@ -138,11 +159,8 @@ function fitName(name: string): string {
  */
 export function safeFileName(name: string): string {
 	// Tabs and line breaks become spaces before the other invisible characters go.
-	const base = name.replace(/\s+/g, ' ').replace(invisible, '').normalize('NFC').split(/[/\\]/).at(-1)!
-	const cleaned = base
-		.replace(/[<>:"|?*]/g, '_')
-		.replace(/ {2,}/g, ' ')
-		.replace(/^[ .]+|[ .]+$/g, '')
+	const base = name.replace(/\s+/g, ' ').replace(invisible, '').replace(extraMarks, '$1').normalize('NFC').split(/[/\\]/).at(-1)!
+	const cleaned = trimName(base.replace(/[<>:"|?*]/g, '_').replace(/ {2,}/g, ' '))
 	const named = reservedWindowsName.test(cleaned) ? `_${cleaned}` : cleaned
 	return fitName(named) || 'file'
 }
