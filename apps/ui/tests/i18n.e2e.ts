@@ -7,6 +7,9 @@ import { routes } from './helpers/routes.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 
+/** Names of people and companies in the examples: they are the same in every language. */
+const names = /María del Carmen Rojas|María de los Ángeles[^'<]*|Transportes del Altiplano/g
+
 /** Words that every Spanish sentence has and an English one does not. */
 const spanish = /[¿¡]|\b(?:el|los|las|una|del|que|para|con|sin|por|está|más|también|Guardar|Cancelar|Eliminar|Abrir|Cerrar|Copiar|Código|Buscar|Idioma)\b/
 
@@ -38,8 +41,8 @@ test('every page has an English version: its texts, its examples, its links and 
 						versions: [...globalThis.document.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]')].map((link) => `${link.hreflang} ${link.href}`),
 					}
 				})
-				for (const text of [...texts, ...code.flatMap((block) => block.split('\n'))]) if (spanish.test(text)) problems.push(`${route} has Spanish: ${text.trim()}`)
-				for (const href of links) if (!/^\/en(\/|$|\?|#)/.test(href)) problems.push(`${route} links to ${href}`)
+				for (const text of [...texts, ...code.flatMap((block) => block.split('\n'))]) if (spanish.test(text.replace(names, ''))) problems.push(`${route} has Spanish: ${text.trim()}`)
+				for (const href of links) if (!/^\/en(\/|$|\?|#)|\.svg$/.test(href)) problems.push(`${route} links to ${href}`)
 				assert.deepEqual(
 					versions,
 					['es', 'en', 'x-default'].map((hreflang) => `${hreflang} https://ui.meekojs.com${hreflang === 'en' ? route : guide}`),

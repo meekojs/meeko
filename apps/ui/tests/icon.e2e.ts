@@ -42,8 +42,10 @@ test('UIIcon on the UI site: in the HTML of the server, with the color of its te
 			await page.getByRole('heading', { name: 'Icon', exact: true, level: 1 }).waitFor()
 
 			const colors: Record<string, string | undefined> = {}
-			for (const theme of ['light', 'dark'] as const) {
-				await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+			await page.emulateMedia({ reducedMotion: 'reduce' })
+			for (const theme of ['dark', 'light'] as const) {
+				if (theme === 'light') await page.getByRole('button', { name: 'Cambiar entre tema claro y oscuro', exact: true }).click()
+				await page.locator(`html[data-theme="${theme}"]`).waitFor()
 				const painted = await icons(page)
 				assert.ok(painted.length >= 8, JSON.stringify(painted))
 				for (const icon of painted) {

@@ -19,6 +19,10 @@
 				"title": "In an article",
 				"description": "For a text whose headings come from elsewhere, like Markdown: the list goes in toc. On its own, outside a UIPage, it is UITableOfContents with items."
 			},
+			"generated": {
+				"title": "From a text already turned into HTML",
+				"description": "Without UISection, UIPage takes the list of headings."
+			},
 			"last": {
 				"title": "The last one, short",
 				"description": "It does not reach the very top, and it is still marked when you press it."

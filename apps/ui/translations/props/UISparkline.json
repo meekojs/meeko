@@ -1,7 +1,7 @@
 {
 	"label": {
 		"es": "Lo que dice, para el lector de pantalla: «Ventas: de 12 a 30 en una semana».",
-		"en": "What it says, for a screen reader: «Ventas: de 12 a 30 en una semana»."
+		"en": "What it says, for a screen reader: “Sales: from 12 to 30 in a week”."
 	},
 	"values": {
 		"es": "Del más antiguo al último, que va marcado. `null` cuando falta, y mide lo mismo sin ninguno.",

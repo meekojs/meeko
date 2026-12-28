@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { type UINavGroup, type UINavItem, type UIVariant } from '@meekojs/ui/runtime'
 
-	const { t } = useI18n()
+	const { localePath, t } = useI18n()
 
 	const variants: UIVariant[] = ['default', 'page', 'inverted']
 
@@ -176,7 +176,7 @@
 					title="Meeko"
 					bind:items="items"
 				>
-					<snippet name="default"><UIBreadcrumb bind:items="[{ href: '/', label: t('navbar.demo.projects') }, { label: t('navbar.demo.store') }]" /></snippet>
+					<snippet name="default"><UIBreadcrumb bind:items="[{ href: localePath('/components'), label: t('navbar.demo.projects') }, { label: t('navbar.demo.store') }]" /></snippet>
 					<snippet name="actions">
 						<UIButton variant="inverted">{t('navbar.demo.share')}</UIButton>
 					</snippet>

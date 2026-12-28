@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { type UIVariant } from '@meekojs/ui/runtime'
 
-	const { t } = useI18n()
+	const { localePath, t } = useI18n()
 
 	const surfaces: { title: string; variant: UIVariant }[] = [
 		{ title: t('pageHeader.demo.inCard'), variant: 'default' },
@@ -10,7 +10,7 @@
 		{ title: t('pageHeader.demo.inverted'), variant: 'inverted' },
 	]
 
-	const path = [{ href: '/', label: t('pageHeader.demo.projects') }, { href: '/page-header', label: t('pageHeader.demo.store') }, { label: t('pageHeader.demo.orders') }]
+	const path = [{ href: localePath('/components'), label: t('pageHeader.demo.projects') }, { href: localePath('/components/page-header'), label: t('pageHeader.demo.store') }, { label: t('pageHeader.demo.orders') }]
 
 	const periods = [
 		{ label: t('pageHeader.demo.sevenDays'), value: '7' },

@@ -22,7 +22,8 @@ test('every page renders its title and description, without errors and without a
 			const wide: string[] = []
 			for (const route of routes) {
 				assert.equal((await goto(route))?.status(), 200, route)
-				assert.equal(await page.locator('main h1').count(), 1, route)
+				// Without the one of the article that shows UIProse.
+				assert.equal(await page.locator('main h1:not(article h1)').count(), 1, route)
 				assert.match(await page.title(), / · Meeko UI$/, route)
 				assert.ok(await page.locator('meta[name="description"]').getAttribute('content'), route)
 				if (await page.evaluate(() => globalThis.document.documentElement.scrollWidth > globalThis.innerWidth)) wide.push(route)
@@ -74,7 +75,7 @@ test('the documentation is searched, navigated and copied, and a form of its exa
 
 			await goto('/')
 			await page.getByRole('button', { name: 'Reservar', exact: true }).click()
-			await page.getByRole('status').filter({ hasText: 'Reserva' }).waitFor()
+			await page.getByRole('log').filter({ hasText: 'Reserva guardada' }).waitFor()
 			await page.screenshot({ path: output + '/documentation-desktop.png', fullPage: true })
 
 			await page.setViewportSize({ width: 390, height: 844 })

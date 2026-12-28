@@ -19,6 +19,10 @@
 				"title": "En un artículo",
 				"description": "Para un texto cuyos títulos vienen de otra parte, como un Markdown: en toc va la lista. Por su cuenta, fuera de una UIPage, es UITableOfContents con items."
 			},
+			"generated": {
+				"title": "De un texto ya convertido a HTML",
+				"description": "Sin UISection, UIPage recibe la lista de títulos."
+			},
 			"last": {
 				"title": "La última, corta",
 				"description": "No llega arriba del todo, y aun así se marca al pulsarla."

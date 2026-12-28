@@ -15,7 +15,7 @@ export const englishUseUiMessagesCode = {
 })`,
 	own: `const { locale, messages, number, plural } = useUIMessages()
 
-messages.common.close // “Cerrar” or “Close”
+messages.common.close // “Close”, or what it is in the language of the page
 number(1234.5, 2) // “1234,50” or “1,234.50”
 plural(messages.select.chosen, 2) // “2 elegidos” or “2 chosen”`,
 } satisfies typeof spanish

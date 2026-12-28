@@ -89,11 +89,18 @@
 					bind:label="t('tableOfContents.demo.inArticle')"
 				/>
 			</div>
+		</DocsExample>
+
+		<UISection
+			id="generated"
+			bind:description="t('tableOfContents.examples.generated.description')"
+			bind:title="t('tableOfContents.examples.generated.title')"
+		>
 			<DocsCode
 				label="app/pages/article.meeko"
 				bind:code="code.article"
 			/>
-		</DocsExample>
+		</UISection>
 
 		<UISection
 			id="last"
