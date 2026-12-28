@@ -17,12 +17,12 @@ export interface WriteFileAtomicallyOptions {
 	readonly rename?: typeof rename
 }
 
-/** Text of `file`, or `undefined` when it does not exist or cannot be read right now. */
-async function currentContents(file: string): Promise<string | undefined> {
+/** Whether `file` has `contents` right now; `false` when it does not exist or cannot be read. */
+async function hasContents(file: string, contents: Buffer): Promise<boolean> {
 	try {
-		return await readFile(file, 'utf8')
+		return contents.equals(await readFile(file))
 	} catch {
-		return undefined
+		return false
 	}
 }
 
@@ -40,20 +40,21 @@ async function currentContents(file: string): Promise<string | undefined> {
  *
  * The temporary file never outlives the call.
  */
-export async function writeFileAtomically(file: string, contents: string, options: WriteFileAtomicallyOptions = {}): Promise<void> {
-	if ((await currentContents(file)) === contents) return
+export async function writeFileAtomically(file: string, contents: string | Uint8Array, options: WriteFileAtomicallyOptions = {}): Promise<void> {
+	const wanted = typeof contents === 'string' ? Buffer.from(contents) : Buffer.from(contents.buffer, contents.byteOffset, contents.byteLength)
+	if (await hasContents(file, wanted)) return
 	const { retries = 5, rename: move = rename } = options
 	await mkdir(dirname(file), { recursive: true })
 	const temporary = `${file}.${randomUUID()}.tmp`
 	try {
-		await writeFile(temporary, contents, 'utf8')
+		await writeFile(temporary, wanted)
 		for (let attempt = 0; ; attempt++) {
 			try {
 				await move(temporary, file)
 				return
 			} catch (error) {
 				if (!busyCodes.has((error as NodeJS.ErrnoException).code ?? '')) throw error
-				if ((await currentContents(file)) === contents) return
+				if (await hasContents(file, wanted)) return
 				if (attempt >= retries) throw error
 				await new Promise((done) => setTimeout(done, 25 * 2 ** attempt))
 			}

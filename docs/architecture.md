@@ -47,6 +47,8 @@ Las webs los instalan de npm, con la versión del catálogo del `package.json` r
 
 `packages/docs-content` lee de los paquetes instalados las props, los tipos y el catálogo de `@meekojs/ui` y `@meekojs/editor`, en un solo módulo: `src/content/ui-package.ts`. Las traducciones de sus descripciones están en `apps/ui/translations/props`. Cómo se publica cada paquete y cómo llega aquí su versión nueva está en [releasing.md](releasing.md#núcleo-y-paquetes-opcionales).
 
+Para construir un paquete con un módulo está `meeko build-module` (`packages/meeko/src/framework/build-module.ts`). Estos repositorios aún llevan sus propios scripts, que la orden sustituye cuando suban al núcleo que la trae.
+
 ## Herramientas fuera del monorepo
 
 `meekojs/eslint-plugin`, `meekojs/prettier-plugin`, `meekojs/vscode` y `meekojs/devtools` son repositorios propios. El núcleo les ofrece las subrutas `@meekojs/meeko/eslint`, `/prettier`, `/vscode` y `/devtools`, y a la extensión de VS Code además `/grammar` (la gramática TextMate de `.meeko`, de la que también lee `packages/docs-content`) y `/package.json` (la versión del núcleo). Este monorepo usa para su propio lint y formato las versiones publicadas de los dos plugins (`catalog:`).
