@@ -1,58 +1,251 @@
 <script lang="ts">
-	import { proseEnglishExamples as englishExamples, proseExamples as examples } from '../../utils/examples/prose'
+	/* eslint-disable meeko/prefer-ui-components -- UIProse styles plain HTML: the article is written with its own checkboxes and table. */
+	import { type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/code-block', label: 'CodeBlock' },
-		{ href: '/components/diff', label: 'Diff' },
-		{ href: '/components/layout-docs', label: 'LayoutDocs' },
-		{ href: '/components/layout-blog', label: 'LayoutBlog' },
-		{ href: '/components/table-of-contents', label: 'TableOfContents' },
-	] as const
+	const { localePath, t } = useI18n()
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('prose.demo.inCard'), variant: 'default' },
+		{ title: t('prose.demo.pageColor'), variant: 'page' },
+		{ title: t('prose.demo.transparent'), variant: 'ghost' },
+		{ title: t('prose.demo.inverted'), variant: 'inverted' },
+	]
+
+	const config = t('prose.demo.config')
+
+	const isOpen = signal(false)
+
+	const isPanelOpen = signal(false)
 </script>
 
 <template>
 	<ComponentPage
-		component="UIProse"
-		bind:title="t('prose.title')"
+		bind:components="['UIProse']"
 		bind:description="t('prose.description')"
-		bind:related="related"
+		bind:related="['/components/code-block', '/components/section', '/components/message']"
+		bind:title="t('prose.title')"
 	>
-		<p>
-			<DocsText key="prose.intro" />
-		</p>
-		<h2 id="usage">{t('prose.usage.title')}</h2>
-		<DocsPreview layout="stack">
-			<UIProse as="section">
-				<h3>{t('prose.demo.sectionTitle')}</h3>
-				<p>
-					<DocsText
-						key="prose.demo.paragraph"
-						bind:links="{ link: '#usage' }"
-					/>
-				</p>
+		<DocsExample
+			id="article"
+			open
+			bind:description="t('prose.examples.article.description')"
+			bind:title="t('prose.examples.article.title')"
+		>
+			<UIProse as="article">
+				<h1>{t('prose.demo.prepareOrder')}</h1>
+				<!-- prettier-ignore -->
+				<p>{t('prose.demo.eachOrder')} <strong>{t('prose.demo.threeSteps')}</strong> {t('prose.demo.beforeLeaving')} <a href="#returns">{t('prose.demo.seeReturns')}</a> {t('prose.demo.orWrite')} <em>{t('prose.demo.sameDay')}</em>.</p>
+				<h2>{t('prose.demo.beforeStart')}</h2>
+				<!-- prettier-ignore -->
+				<p>{t('prose.demo.findOrder')} <kbd>Ctrl</kbd> + <kbd>K</kbd> {t('prose.demo.checkStatus')} <code>{t('prose.demo.paid')}</code>{t('prose.demo.longLink')} <a href="#prices">{t('prose.demo.exampleUrl')}</a>.</p>
 				<ul>
-					<li>{t('prose.demo.listA')}</li>
-					<li>{t('prose.demo.listB')}</li>
+					<li>{t('prose.demo.checkProducts')}</li>
+					<li>
+						{t('prose.demo.packBySize')}
+						<ul>
+							<li>{t('prose.demo.padded')}</li>
+							<li>
+								{t('prose.demo.box')}
+								<ol>
+									<li>{t('prose.demo.heavyFirst')}</li>
+									<li>{t('prose.demo.fragileLast')}</li>
+								</ol>
+							</li>
+						</ul>
+					</li>
+					<li>{t('prose.demo.stickLabel')}</li>
 				</ul>
+				<h3>{t('prose.demo.dayList')}</h3>
+				<ul class="contains-task-list">
+					<li class="task-list-item">
+						<input
+							type="checkbox"
+							checked
+							disabled
+							bind:aria-label="t('prose.demo.done')"
+						/>
+						{t('prose.demo.printLabels')}
+					</li>
+					<li class="task-list-item">
+						<input
+							type="checkbox"
+							disabled
+							bind:aria-label="t('prose.demo.pending')"
+						/>
+						{t('prose.demo.callCarrier')}
+					</li>
+				</ul>
+				<blockquote>
+					<p>{t('prose.demo.wellClosed')}</p>
+					<p>{t('prose.demo.quoteAuthor')}</p>
+				</blockquote>
+				<h2 id="prices">{t('prose.demo.shippingPrices')}</h2>
+				<table>
+					<caption>{
+						t('prose.demo.perParcel')
+					}</caption>
+					<thead>
+						<tr>
+							<th scope="col">{t('prose.demo.destination')}</th>
+							<th scope="col">{t('prose.demo.time')}</th>
+							<th scope="col">{t('prose.demo.carrier')}</th>
+							<th scope="col">{t('prose.demo.price')}</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Santa Cruz de la Sierra</th>
+							<td>{t('prose.demo.oneDay')}</td>
+							<td>{t('prose.demo.ownCourier')}</td>
+							<td>Bs 15</td>
+						</tr>
+						<tr>
+							<th scope="row">{t('prose.demo.laPaz')}</th>
+							<td>{t('prose.demo.twoDays')}</td>
+							<td>Transportes del Altiplano</td>
+							<td>Bs 35</td>
+						</tr>
+					</tbody>
+				</table>
+				<h2>{t('prose.demo.shopSettings')}</h2>
+				<!-- prettier-ignore -->
+				<p>{t('prose.demo.theFile')} <code>{t('prose.demo.fileName')}</code> {t('prose.demo.freeFrom')}</p>
+				<pre><code>{config}</code></pre>
+				<figure>
+					<img
+						src="/products/banco.svg"
+						width="480"
+						height="480"
+						bind:alt="t('prose.demo.bench')"
+					/>
+					<figcaption>{t('prose.demo.benchBox')}</figcaption>
+				</figure>
+				<hr />
+				<h4 id="returns">{t('prose.demo.returns')}</h4>
+				<!-- prettier-ignore -->
+				<p>{t('prose.demo.thirtyDays')} <small>{t('prose.demo.sales')}</small>.</p>
 			</UIProse>
-		</DocsPreview>
-		<DocsCode bind:code="code.prose" />
-		<p>
-			<DocsText
-				key="prose.usage.html"
-				bind:links="{ codeBlock: '/components/code-block', docs: '/components/layout-docs' }"
-			/>
-		</p>
-		<h2 id="accessibility">{t('prose.accessibility.title')}</h2>
-		<p>
-			<DocsText key="prose.accessibility.intro" />
-		</p>
-		<p>
-			<DocsText key="prose.types" />
-		</p>
+		</DocsExample>
+
+		<DocsExample
+			id="small"
+			bind:title="t('prose.examples.small.title')"
+		>
+			<div class="docs-bar docs-bar-phone docs-pad">
+				<UIProse size="sm">
+					<p>{t('prose.demo.shippedYesterday')}</p>
+					<ol>
+						<li>{t('prose.demo.confirmAddress')}</li>
+						<!-- prettier-ignore -->
+						<li>{t('prose.demo.chargeRest')} <strong>Bs 120</strong>.</li>
+					</ol>
+					<!-- prettier-ignore -->
+					<p>{t('prose.demo.searchBy')} <code>PED-1042</code>.</p>
+				</UIProse>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="components"
+			bind:description="t('prose.examples.components.description')"
+			bind:title="t('prose.examples.components.title')"
+		>
+			<UIProse>
+				<h2>{t('prose.demo.yourPlan')}</h2>
+				<p>{t('prose.demo.accountSummary')}</p>
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:description="t('prose.demo.renews')"
+					bind:title="t('prose.demo.businessPlan')"
+				>
+					<p>{t('prose.demo.planLimits')}</p>
+					<snippet name="footer">
+						<UIButton>{t('prose.demo.changePlan')}</UIButton>
+						<UIButton
+							variant="ghost"
+							bind:href="localePath('/components/table')"
+						>
+							{t('prose.demo.seeInvoices')}
+						</UIButton>
+					</snippet>
+				</UICard>
+				<UICodeBlock
+					bind:title="t('prose.demo.fileName')"
+					bind:code="config"
+				/>
+				<p>
+					{t('prose.demo.andTag')}
+					<UIBadge status="success">{t('prose.demo.active')}</UIBadge>
+				</p>
+			</UIProse>
+		</DocsExample>
+
+		<DocsExample
+			id="wide"
+			bind:description="t('prose.examples.wide.description')"
+			bind:title="t('prose.examples.wide.title')"
+		>
+			<UIProse wide>
+				<p>{t('prose.demo.salesTerms')}</p>
+			</UIProse>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('prose.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIProse size="sm">
+						<!-- prettier-ignore -->
+						<p>{t('prose.demo.withA')} <a href="#returns">{t('prose.demo.link')}</a>{t('prose.demo.aCode')} <code>{t('prose.demo.code')}</code> {t('prose.demo.andKey')} <kbd>Esc</kbd>.</p>
+						<blockquote
+							><p>{t('prose.demo.andQuote')}</p></blockquote
+						>
+					</UIProse>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:title="t('prose.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="() => (isOpen.value = true)">{t('prose.demo.openTerms')}</UIButton>
+				<UIButton on:click="() => (isPanelOpen.value = true)">{t('prose.demo.openHelp')}</UIButton>
+			</div>
+			<UIModal
+				model="isOpen"
+				bind:title="t('prose.demo.shippingTerms')"
+			>
+				<UIProse>
+					<p>{t('prose.demo.freeShipping')}</p>
+					<ul>
+						<li>{t('prose.demo.weDeliver')}</li>
+						<li>{t('prose.demo.nobodyThere')}</li>
+					</ul>
+				</UIProse>
+			</UIModal>
+			<UIDrawer
+				model="isPanelOpen"
+				bind:title="t('prose.demo.help')"
+			>
+				<UIProse size="sm">
+					<h3>{t('prose.demo.changeAddress')}</h3>
+					<p>{t('prose.demo.whileNotShipped')}</p>
+					<pre><code>{t('prose.demo.longAddress')}</code></pre>
+				</UIProse>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>

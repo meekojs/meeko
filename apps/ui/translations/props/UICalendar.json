@@ -18,5 +18,9 @@
 	"on:choose": {
 		"es": "Con un rango, cuando ya tiene los dos extremos.",
 		"en": "With a range, once it has both ends."
+	},
+	"mode": {
+		"es": "Un día, o los dos extremos de un periodo.",
+		"en": "One day, or two that are the ends of a period."
 	}
 }

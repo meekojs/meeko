@@ -1,55 +1,156 @@
 <script lang="ts">
-	import { footerEnglishExamples, footerExamples } from '../../utils/examples/footer'
+	import { type UIFooterGroup, type UILinkItem, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? footerEnglishExamples : footerExamples
+	const { t } = useI18n()
 
-	const related = [
-		{ href: '/components/header', label: 'Header' },
-		{ href: '/components/page', label: 'Page' },
-		{ href: '/components/layout-default', label: 'LayoutDefault' },
-	] as const
+	const variants: UIVariant[] = ['default', 'page', 'inverted']
+
+	const groups: UIFooterGroup[] = [
+		{
+			items: [
+				{ label: t('footer.demo.home'), to: '/components' },
+				{ label: t('footer.demo.pricing'), to: '/components/footer' },
+			],
+			title: t('footer.demo.theWorkshop'),
+		},
+		{
+			items: [
+				{ label: t('footer.demo.contact'), to: '/components/form' },
+				{ href: 'mailto:hola@example.com', label: 'hola@example.com' },
+			],
+			title: t('footer.demo.help'),
+		},
+		{
+			items: [
+				{ label: t('footer.demo.signIn'), to: '/components/input' },
+				{ label: t('footer.demo.createAccount'), to: '/components/form-errors' },
+			],
+			title: t('footer.demo.yourAccount'),
+		},
+	]
+
+	const links: UILinkItem[] = [
+		{ href: 'https://example.com/privacy', label: t('footer.demo.privacy') },
+		{ href: 'https://example.com/terms', label: t('footer.demo.terms') },
+	]
+
+	const longGroups: UIFooterGroup[] = [
+		{
+			items: [
+				{ label: t('footer.demo.longPage'), to: '/components' },
+				{ label: t('footer.demo.pricing'), to: '/components/footer' },
+			],
+			title: t('footer.demo.longGroup'),
+		},
+		...groups,
+		{ items: [{ href: 'https://example.com', label: 'Blog' }], title: t('footer.demo.more') },
+	]
 </script>
 
 <template>
 	<ComponentPage
-		component="UIFooter"
-		bind:title="t('footer.title')"
+		bind:components="['UIFooter']"
 		bind:description="t('footer.description')"
-		bind:related="related"
+		bind:related="['/components/navbar', '/components/sidebar', '/components/page']"
+		bind:title="t('footer.title')"
 	>
-		<p>
-			<DocsText key="footer.intro" />
-		</p>
-		<div class="docs-grid">
-			<UIFooter
-				bind:label="t('footer.demo.footer')"
-				bind:description="t('footer.demo.tagline')"
-				bind:brand="{ name: 'Meeko', href: '#api' }"
-				bind:groups="[
-					{ title: t('footer.demo.product'), items: [{ label: t('footer.demo.guide'), href: '#api' }] },
-					{ title: t('footer.demo.community'), items: [{ label: 'GitHub', href: 'https://github.com/meekojs/meeko' }] },
-				]"
-			/>
-		</div>
-		<DocsCode bind:code="code.footer" />
-		<p>
-			<DocsText key="footer.snippets" />
-		</p>
-		<DocsCode bind:code="code.footerSnippets" />
-		<h2 id="columns">{t('footer.columns.title')}</h2>
-		<p>
-			<DocsText key="footer.columns.intro" />
-		</p>
-		<DocsCode bind:code="code.footerColumns" />
-		<h2 id="accessibility">{t('footer.a11y.title')}</h2>
-		<p>
-			<DocsText
-				key="footer.a11y.intro"
-				bind:links="{ header: '/components/header' }"
-			/>
-		</p>
+		<DocsExample
+			id="full"
+			open
+			bind:description="t('footer.examples.full.description')"
+			bind:title="t('footer.examples.full.title')"
+		>
+			<div class="docs-bar">
+				<UIFooter
+					bind:legal="t('footer.demo.copyright')"
+					bind:groups="groups"
+					bind:links="links"
+					bind:description="t('footer.demo.furniture')"
+					bind:title="t('footer.demo.workshop')"
+				>
+					<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
+					<snippet name="actions">
+						<UIButton>{t('footer.demo.writeUs')}</UIButton>
+					</snippet>
+				</UIFooter>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="narrow"
+			bind:description="t('footer.examples.narrow.description')"
+			bind:title="t('footer.examples.narrow.title')"
+		>
+			<div class="docs-bar docs-bar-phone">
+				<UIFooter
+					bind:legal="t('footer.demo.copyright')"
+					bind:groups="groups"
+					bind:links="links"
+					bind:description="t('footer.demo.furniture')"
+					bind:label="t('footer.demo.phoneFooter')"
+					bind:title="t('footer.demo.workshop')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="less"
+			bind:description="t('footer.examples.less.description')"
+			bind:title="t('footer.examples.less.title')"
+		>
+			<div class="docs-bar">
+				<UIFooter
+					bind:legal="t('footer.demo.copyright')"
+					bind:links="links"
+				/>
+			</div>
+			<div class="docs-bar">
+				<UIFooter bind:legal="t('footer.demo.copyright')" />
+			</div>
+			<div class="docs-bar">
+				<UIFooter
+					bind:groups="groups"
+					bind:label="t('footer.demo.unnamedFooter')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="long-text"
+			bind:title="t('footer.examples.longText.title')"
+		>
+			<div class="docs-bar">
+				<UIFooter
+					bind:groups="longGroups"
+					bind:links="links"
+					bind:description="t('footer.demo.longDescription')"
+					bind:label="t('footer.demo.longFooter')"
+					bind:legal="t('footer.demo.longLegal')"
+					bind:title="t('footer.demo.longName')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="variants"
+			bind:title="t('footer.examples.variants.title')"
+		>
+			<div
+				each:of="variants"
+				each:as="variant"
+				each:key="variant"
+				class="docs-bar"
+			>
+				<UIFooter
+					bind:legal="t('footer.demo.copyright')"
+					bind:groups="groups"
+					bind:label="t('footer.demo.variantFooter', { variant })"
+					bind:links="links"
+					bind:title="variant"
+					bind:variant="variant"
+					bind:description="t('footer.demo.furniture')"
+				/>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

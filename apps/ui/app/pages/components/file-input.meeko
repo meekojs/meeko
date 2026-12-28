@@ -1,125 +1,479 @@
 <script lang="ts">
-	import { fileInputEnglishExamples, fileInputExamples } from '../../utils/examples/file-input'
+	import { fileKey, type UIFile, type UIFileState, type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? fileInputEnglishExamples : fileInputExamples
-	const related = [
-		{ href: '/components/attachment', label: 'Attachment' },
-		{ href: '/components/field', label: 'Field' },
-		{ href: '/components/input', label: 'Input' },
-		{ href: '/components/spinner', label: 'Spinner' },
-	] as const
+	const { localePath, t } = useI18n()
 
-	const chosen = signal<string[]>([])
-	const rejected = signal(0)
-	const photos = signal<string[]>([])
-	const uploading = signal(false)
+	const MEGABYTE = 1_000_000
 
-	function take(files: File[]) {
-		chosen.value = files.map((file) => file.name)
-		rejected.value = 0
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('fileInput.demo.inCard'), variant: 'default' },
+		{ title: t('fileInput.demo.pageColor'), variant: 'page' },
+		{ title: t('fileInput.demo.transparent'), variant: 'ghost' },
+		{ title: t('fileInput.demo.inverted'), variant: 'inverted' },
+	]
+
+	const variants: UIVariant[] = ['default', 'page', 'ghost']
+
+	const wait = (delay: number) => new Promise((resolve) => setTimeout(resolve, delay))
+
+	const uploads = signal<readonly File[]>([])
+
+	const states = signal<Record<string, UIFileState>>({})
+
+	const stateOf = (file: File) => states.value[fileKey(file)]
+
+	const update = (file: File, state: UIFileState) => {
+		states.value = { ...states.value, [fileKey(file)]: state }
 	}
-	function reject(files: { reason: string }[]) {
-		rejected.value = files.length
+
+	const isListed = (file: File) => uploads.value.includes(file)
+
+	const send = async (file: File, fails = false) => {
+		update(file, { progress: null })
+		await wait(800)
+		for (let progress = 0; progress < 100 && isListed(file); progress += 10) {
+			update(file, { progress })
+			await wait(200)
+			if (fails && progress >= 50) return update(file, { error: t('fileInput.demo.connectionLost') })
+		}
+		if (isListed(file)) update(file, { isSent: true })
 	}
-	function addPhoto(files: File[]) {
-		photos.value = [...photos.value, ...files.map((file) => file.name)]
+
+	const isSending = computed(() => uploads.value.some((file) => stateOf(file)?.progress !== undefined))
+
+	const failed = computed(() => uploads.value.filter((file) => stateOf(file)?.error))
+
+	/** The last one fails the first time, so there is something to try again. */
+	const sendAll = () => {
+		const waiting = uploads.value.filter((file) => !stateOf(file))
+		waiting.forEach((file, place) => void send(file, place === waiting.length - 1))
 	}
-	function upload() {
-		uploading.value = true
-		setTimeout(() => {
-			uploading.value = false
-		}, 1500)
+
+	const forget = (file: File) => {
+		const { [fileKey(file)]: _, ...others } = states.value
+		states.value = others
 	}
+
+	const attached = signal<readonly UIFile[]>([
+		{ name: t('fileInput.demo.portraitFile'), size: 1240, type: 'image/svg+xml', url: '/avatars/hills.svg' },
+		{ name: t('fileInput.demo.termsFile'), size: 482_000, type: 'application/pdf', url: localePath('/components/card') },
+	])
+
+	const samples: { file: UIFile; state?: UIFileState }[] = [
+		{ file: { name: t('fileInput.demo.budgetFile'), size: 88_400 } },
+		{ file: { name: t('fileInput.demo.photosFile'), size: 48 * MEGABYTE }, state: { progress: null } },
+		{ file: { name: t('fileInput.demo.catalogFile'), size: 12 * MEGABYTE }, state: { progress: 45 } },
+		{ file: { name: t('fileInput.demo.contractFile'), size: 2_400_000 }, state: { isSent: true } },
+		{ file: { name: 'video.mp4', size: 91 * MEGABYTE }, state: { error: t('fileInput.demo.connectionLost') } },
+		{
+			file: { name: t('fileInput.demo.minutesFile'), size: 340_000 },
+			state: { error: t('fileInput.demo.passwordFiles') },
+		},
+	]
+
+	const sampleFiles = samples.map(({ file }) => file)
+
+	const sampleStateOf = (file: UIFile) => samples.find((sample) => sample.file.name === file.name)?.state
+
+	const PHOTOS: UIFile[] = [
+		['silla', t('fileInput.demo.chairFile')],
+		['mesa', t('fileInput.demo.tableFile')],
+		['estanteria', t('fileInput.demo.shelfFile')],
+		['comoda', t('fileInput.demo.dresserFile')],
+	].map(([image, name]) => ({ name: name!, size: 1200, type: 'image/svg+xml', url: `/products/${image}.svg` }))
+
+	const gallery = signal<readonly UIFile[]>(PHOTOS)
+
+	const chapters = signal<readonly UIFile[]>([
+		{ name: t('fileInput.demo.introFile'), size: 120_000 },
+		{ name: t('fileInput.demo.chapterOneFile'), size: 860_000 },
+		{ name: t('fileInput.demo.chapterTwoFile'), size: 640_000 },
+		{ name: t('fileInput.demo.appendicesFile'), size: 2_100_000 },
+	])
+
+	const single = signal<readonly UIFile[]>(PHOTOS.slice(0, 1))
+
+	const sorted = signal<readonly UIFile[]>(sampleFiles)
+
+	const pages = signal<readonly UIFile[]>(Array.from({ length: 24 }, (_, index) => ({ name: t('fileInput.demo.pageFile', { number: index + 1 }), size: 48_000 + index * 1000 })))
+
+	const { add } = useToast()
+
+	const form = useForm({
+		focusInvalid: true,
+		initial: { files: [] as File[], title: '' },
+		onSuccess: (_, current) => {
+			add({ status: 'success', title: t('fileInput.demo.requestSent') })
+			current.reset()
+		},
+		schema: v.object({
+			files: v.pipe(v.array(v.file()), v.nonEmpty(t('fileInput.demo.addDocument'))),
+			title: v.pipe(v.string(), v.trim(), v.nonEmpty(t('fileInput.demo.writeSubject'))),
+		}),
+		submit: () => wait(1500),
+	})
 </script>
 
 <template>
 	<ComponentPage
-		component="UIFileInput"
-		bind:title="t('fileInput.title')"
+		bind:components="['UIFileInput', 'UIFileList']"
 		bind:description="t('fileInput.description')"
-		bind:related="related"
+		bind:related="['/components/form', '/components/progress', '/composables/use-reorder']"
+		bind:title="t('fileInput.title')"
 	>
-		<p>
-			<DocsText
-				key="fileInput.intro"
-				bind:links="{ attachment: '/components/attachment' }"
-			/>
-		</p>
-		<h2 id="usage">{t('fileInput.usage.title')}</h2>
-		<p>
-			<DocsText key="fileInput.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIFileInput
-				accept="image/*"
-				multiple
-				bind:label="t('fileInput.usage.label')"
-				bind:description="t('fileInput.usage.description')"
-				bind:max="3"
-				on:select="take"
-				on:reject="reject"
-			/>
-			<p
-				class="docs-status"
-				role="status"
+		<DocsExample
+			id="single"
+			open
+			bind:description="t('fileInput.examples.single.description')"
+			bind:title="t('fileInput.examples.single.title')"
+		>
+			<div class="docs-form">
+				<UIFileInput
+					accept="image/*"
+					bind:maxSize="5 * MEGABYTE"
+					bind:description="t('fileInput.demo.imageLimit')"
+					bind:label="t('fileInput.demo.profilePhoto')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="multiple"
+			bind:description="t('fileInput.examples.multiple.description')"
+			bind:title="t('fileInput.examples.multiple.title')"
+		>
+			<div class="docs-form">
+				<UIFileInput
+					accept="image/*,.pdf"
+					multiple
+					bind:max="3"
+					bind:maxSize="2 * MEGABYTE"
+					bind:description="t('fileInput.demo.filesLimit')"
+					bind:label="t('fileInput.demo.documents')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="progress"
+			bind:description="t('fileInput.examples.progress.description')"
+			bind:title="t('fileInput.examples.progress.title')"
+		>
+			<div class="docs-form">
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('fileInput.demo.uploadToFolder')"
+				>
+					<UIFileInput
+						multiple
+						model="uploads"
+						bind:stateOf="stateOf"
+						bind:label="t('fileInput.demo.files')"
+						on:remove="forget"
+						on:retry="(file) => void send(file)"
+					/>
+					<UIAlert
+						if="failed.value.length > 0"
+						role="alert"
+						status="danger"
+						bind:action="{ label: t('fileInput.demo.retry'), run: () => failed.value.forEach((file) => void send(file)) }"
+						bind:title="t('fileInput.demo.notUploaded', { count: failed.value.length })"
+					/>
+					<snippet name="footer">
+						<UIButton
+							variant="inverted"
+							bind:loading="isSending.value"
+							bind:unavailable="!uploads.value.some((file) => !stateOf(file))"
+							on:click="sendAll"
+						>
+							{t('fileInput.demo.upload')}
+						</UIButton>
+					</snippet>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="states"
+			bind:description="t('fileInput.examples.states.description')"
+			bind:title="t('fileInput.examples.states.title')"
+		>
+			<div class="docs-form">
+				<UIFileList
+					removable
+					bind:files="sampleFiles"
+					bind:stateOf="sampleStateOf"
+					bind:label="t('fileInput.demo.states')"
+					on:remove="(file) => add({ title: t('fileInput.demo.wouldRemove', { name: file.name }) })"
+					on:retry="(file) => add({ title: t('fileInput.demo.wouldRetry', { name: file.name }) })"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="uploaded"
+			bind:description="t('fileInput.examples.uploaded.description')"
+			bind:title="t('fileInput.examples.uploaded.title')"
+		>
+			<div class="docs-columns">
+				<UIFileList
+					if="attached.value.length > 0"
+					removable
+					bind:files="attached.value"
+					bind:label="t('fileInput.demo.attachments')"
+					on:remove="(file) => (attached.value = attached.value.filter((other) => other !== file))"
+				/>
+				<UIFileList
+					bind:files="sampleFiles.slice(0, 2)"
+					bind:label="t('fileInput.demo.viewOnly')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="reorder"
+			bind:description="t('fileInput.examples.reorder.description')"
+			bind:title="t('fileInput.examples.reorder.title')"
+		>
+			<div class="docs-form">
+				<UIFileInput
+					accept="image/*"
+					multiple
+					reorderable
+					bind:max="6"
+					bind:modelValue="gallery.value"
+					bind:description="t('fileInput.demo.mixedWithUploaded')"
+					bind:first="t('fileInput.demo.cover')"
+					bind:label="t('fileInput.demo.photos')"
+					on:update:modelValue="(files) => (gallery.value = files)"
+				/>
+			</div>
+			<div class="docs-columns">
+				<UIFileList
+					removable
+					reorderable
+					bind:files="chapters.value"
+					bind:label="t('fileInput.demo.chapters')"
+					on:remove="(file) => (chapters.value = chapters.value.filter((other) => other !== file))"
+					on:reorder="(files) => (chapters.value = files)"
+				/>
+				<UIFileList
+					reorderable
+					bind:files="single.value"
+					bind:label="t('fileInput.demo.nothingToOrder')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="uneven-rows"
+			bind:title="t('fileInput.examples.unevenRows.title')"
+		>
+			<div class="docs-form">
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('fileInput.demo.whileUploading')"
+				>
+					<UIFileList
+						removable
+						reorderable
+						bind:files="sorted.value"
+						bind:stateOf="sampleStateOf"
+						bind:first="t('fileInput.demo.main')"
+						bind:label="t('fileInput.demo.uploads')"
+						on:remove="(file) => (sorted.value = sorted.value.filter((other) => other !== file))"
+						on:reorder="(files) => (sorted.value = files)"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="other-fields"
+			bind:description="t('fileInput.examples.otherFields.description')"
+			bind:title="t('fileInput.examples.otherFields.title')"
+		>
+			<div class="docs-columns">
+				<UIInput
+					bind:label="t('fileInput.demo.name')"
+					bind:placeholder="t('fileInput.demo.anaContract')"
+				/>
+				<UIFileInput
+					compact
+					bind:label="t('fileInput.demo.contract')"
+				/>
+				<UIFileInput
+					compact
+					hideLabel
+					multiple
+					bind:label="t('fileInput.demo.hiddenLabel')"
+				/>
+				<UIFileInput
+					border="none"
+					compact
+					hideLabel
+					bind:label="t('fileInput.demo.noLine')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="required-error"
+			bind:title="t('fileInput.examples.requiredError.title')"
+		>
+			<div class="docs-columns">
+				<UIFileInput
+					required
+					bind:label="t('fileInput.demo.invoice')"
+				/>
+				<UIFileInput
+					bind:error="t('fileInput.demo.unreadableInvoice')"
+					bind:label="t('fileInput.demo.invoice')"
+				/>
+				<UIFileInput
+					disabled
+					bind:description="t('fileInput.demo.chooseCustomer')"
+					bind:label="t('fileInput.demo.invoice')"
+				/>
+			</div>
+			<div class="docs-columns">
+				<UIFileInput
+					compact
+					required
+					bind:label="t('fileInput.demo.receipt')"
+				/>
+				<UIFileInput
+					compact
+					bind:error="t('fileInput.demo.receiptMissing')"
+					bind:label="t('fileInput.demo.receipt')"
+				/>
+				<UIFileInput
+					compact
+					disabled
+					bind:label="t('fileInput.demo.receipt')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:description="t('fileInput.examples.form.description')"
+			bind:title="t('fileInput.examples.form.title')"
+		>
+			<div class="docs-form">
+				<UIForm
+					bind:form="form"
+					bind:headingLevel="3"
+					bind:submitLabel="t('fileInput.demo.send')"
+					bind:title="t('fileInput.demo.newRequest')"
+				>
+					<UIInput
+						required
+						bind:field="form.field('title')"
+						bind:label="t('fileInput.demo.subject')"
+					/>
+					<UIFileInput
+						accept=".pdf,image/*"
+						multiple
+						required
+						bind:field="form.field('files')"
+						bind:description="t('fileInput.demo.pdfOrImages')"
+						bind:label="t('fileInput.demo.documents')"
+					/>
+				</UIForm>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('fileInput.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIFileInput
+						each:of="variants"
+						each:as="variant"
+						each:key="variant"
+						compact
+						bind:label="variant"
+						bind:variant="variant"
+					/>
+					<UIFileList
+						removable
+						bind:files="sampleFiles.slice(2, 5)"
+						bind:stateOf="sampleStateOf"
+						bind:label="t('fileInput.demo.files')"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:title="t('fileInput.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="file-modal"
+				>
+					{t('fileInput.demo.modal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="file-drawer"
+				>
+					{t('fileInput.demo.drawer')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="file-long"
+				>
+					{t('fileInput.demo.manyToOrder')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="file-long"
+				bind:description="t('fileInput.demo.nearEdge')"
+				bind:title="t('fileInput.demo.orderPages')"
 			>
-				{chosen.value.length ? t('fileInput.usage.chosen', { files: chosen.value.join(', ') }) : t('fileInput.usage.none')}
-				<template if="rejected.value">{t('fileInput.usage.rejected', { count: String(rejected.value) })}</template>
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.usage" />
-		<h2 id="compact">{t('fileInput.compact.title')}</h2>
-		<p>
-			<DocsText key="fileInput.compact.text" />
-		</p>
-		<DocsPreview>
-			<UIFileInput
-				compact
-				accept="image/*"
-				multiple
-				bind:label="t('fileInput.compact.label')"
-				on:select="addPhoto"
-			/>
-			<UIAttachment
-				each:of="photos.value"
-				each:as="photo"
-				each:key="photo"
-				size="sm"
-				bind:name="photo"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.compact" />
-		<h2 id="states">{t('fileInput.states.title')}</h2>
-		<p>
-			<DocsText key="fileInput.states.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIFileInput
-				bind:loading="uploading.value"
-				bind:label="t('fileInput.states.label')"
-				on:select="upload"
-			/>
-			<UIField
-				id="file-error"
-				bind:label="t('fileInput.states.field')"
-				bind:error="t('fileInput.states.error')"
+				<UIFileList
+					reorderable
+					bind:files="pages.value"
+					bind:label="t('fileInput.demo.pages')"
+					on:reorder="(files) => (pages.value = files)"
+				/>
+			</UIModal>
+			<UIModal
+				id="file-modal"
+				bind:title="t('fileInput.demo.importCustomers')"
 			>
-				<snippet name="default">
-					<UIFileInput id="file-error" />
-				</snippet>
-			</UIField>
-			<UIFileInput
-				disabled
-				bind:label="t('fileInput.states.disabled')"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.states" />
-		<h2 id="accessibility">{t('fileInput.a11y.title')}</h2>
-		<p>
-			<DocsText key="fileInput.a11y.text" />
-		</p>
+				<UIFileInput
+					accept=".csv"
+					bind:description="t('fileInput.demo.csvHelp')"
+					bind:label="t('fileInput.demo.file')"
+				/>
+			</UIModal>
+			<UIDrawer
+				id="file-drawer"
+				bind:title="t('fileInput.demo.attachments')"
+			>
+				<UIFileInput
+					multiple
+					bind:label="t('fileInput.demo.add')"
+				/>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>

@@ -1,7 +1,7 @@
 {
 	"transitions": {
-		"title": "View Transitions",
-		"description": "Connect a list surface and a detail surface with the browser's native API.",
+		"title": "Transitions",
+		"description": "An element that goes from one page to the next, with the native API of the browser.",
 		"intro": "When you open the project, its card turns into the detail view through the browser's native API.",
 		"without": "You can also <link>open it without a transition</link>.",
 		"configuration": "Configuration",
@@ -22,7 +22,6 @@
 		"detail": {
 			"title": "One project, two views",
 			"description": "The same card keeps its identity when navigating to the detail.",
-			"back": "Back to projects",
 			"all": "See all projects",
 			"fallback": "Without browser support or with reduced motion, navigation works as usual.",
 			"backWithout": "Back without a transition"

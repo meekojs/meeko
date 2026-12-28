@@ -1,82 +1,410 @@
 <script lang="ts">
-	import { segmentedControlEnglishExamples as englishExamples, segmentedControlExamples as examples } from '../../utils/examples/segmented-control'
+	import { type UIOption, type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	const { t } = useI18n()
 
-	const days = signal('30')
-	const dayOptions = [
-		{ value: '7', label: t('segmentedControl.options.days7') },
-		{ value: '30', label: t('segmentedControl.options.days30') },
-		{ value: '90', label: t('segmentedControl.options.days90') },
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('segmentedControl.demo.inCard'), variant: 'default' },
+		{ title: t('segmentedControl.demo.pageColor'), variant: 'page' },
+		{ title: t('segmentedControl.demo.transparent'), variant: 'ghost' },
+		{ title: t('segmentedControl.demo.inverted'), variant: 'inverted' },
 	]
-	const range = signal('month')
-	const ranges = [
-		{ value: 'today', label: t('segmentedControl.options.today') },
-		{ value: 'week', label: t('segmentedControl.options.week') },
-		{ value: 'month', label: t('segmentedControl.options.month') },
-		{ value: 'quarter', label: t('segmentedControl.options.quarter') },
-		{ value: 'year', label: t('segmentedControl.options.year') },
-		{ value: 'all', label: t('segmentedControl.options.all') },
+
+	const periods = [
+		{ label: t('segmentedControl.demo.sevenDays'), value: '7' },
+		{ label: t('segmentedControl.demo.thirtyDays'), value: '30' },
+		{ label: t('segmentedControl.demo.ninetyDays'), value: '90' },
+	] as const
+
+	const states = [
+		{ label: t('segmentedControl.demo.doing'), value: 'doing' },
+		{ disabled: true, label: t('segmentedControl.demo.review'), value: 'review' },
+		{ label: t('segmentedControl.demo.done'), value: 'done' },
+	] as const
+
+	const currencies = [
+		{ label: 'Bs', value: 'BOB' },
+		{ label: 'USD', value: 'USD' },
+	] as const
+
+	const perPage = signal(25)
+
+	const manyStates = [t('segmentedControl.demo.all'), t('segmentedControl.demo.todo'), t('segmentedControl.demo.doing'), t('segmentedControl.demo.review'), t('segmentedControl.demo.finished'), t('segmentedControl.demo.cancelled'), t('segmentedControl.demo.archived')].map((label) => ({ label, value: label }))
+
+	type View = 'board' | 'calendar' | 'list'
+
+	const views = [
+		{ label: t('segmentedControl.demo.list'), value: 'list' },
+		{ label: t('segmentedControl.demo.board'), value: 'board' },
+		{ label: t('segmentedControl.demo.calendar'), value: 'calendar' },
+	] satisfies UIOption<View>[]
+
+	const view = signal<View>('list')
+
+	const counts: Record<View, number> = { board: 4, calendar: 0, list: 12 }
+
+	const tasks = [
+		{ id: 1, name: t('segmentedControl.demo.productPhotos'), state: 'open' },
+		{ id: 2, name: t('segmentedControl.demo.homePage'), state: 'open' },
+		{ id: 3, name: t('segmentedControl.demo.paymentGateway'), state: 'closed' },
+		{ id: 4, name: t('segmentedControl.demo.legalTexts'), state: 'open' },
 	]
+
+	const filters = [
+		{ label: t('segmentedControl.demo.all'), value: 'all' },
+		{ label: t('segmentedControl.demo.open'), value: 'open' },
+		{ label: t('segmentedControl.demo.closed'), value: 'closed' },
+	]
+
+	const filter = signal('all')
+
+	const shownTasks = computed(() => tasks.filter(({ state }) => filter.value === 'all' || state === filter.value))
+
+	const wait = () => new Promise((resolve) => setTimeout(resolve, 1500))
+
+	const formOptions = {
+		focusInvalid: true,
+		initial: { currency: 'BOB', name: '', payer: '' },
+		schema: v.object({
+			currency: v.pipe(
+				v.string(),
+				v.check((currency) => currencies.some(({ value }) => value === currency), t('segmentedControl.demo.chooseCurrency')),
+			),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('segmentedControl.demo.writeExpense'))),
+			payer: v.pipe(v.string(), v.nonEmpty(t('segmentedControl.demo.choosePayer'))),
+		}),
+		submit: wait,
+	}
+
+	const payers = [
+		{ label: 'Ana', value: 'ana' },
+		{ label: 'Luis', value: 'luis' },
+		{ label: t('segmentedControl.demo.split'), value: 'both' },
+	]
+
+	const pageForm = useForm(formOptions)
+
+	const modalForm = useForm(formOptions)
 </script>
 
 <template>
 	<ComponentPage
-		component="UISegmentedControl"
-		bind:title="t('segmentedControl.title')"
+		bind:components="['UISegmentedControl']"
 		bind:description="t('segmentedControl.description')"
-		bind:related="[
-			{ href: '/components/radio-group', label: 'RadioGroup' },
-			{ href: '/components/select', label: 'Select' },
-			{ href: '/components/button', label: 'Button' },
-		]"
+		bind:related="['/components/radio-group', '/components/tabs', '/components/select']"
+		bind:title="t('segmentedControl.title')"
 	>
-		<p>
-			<DocsText key="segmentedControl.intro" />
-		</p>
-		<p>
-			<DocsText key="segmentedControl.name" />
-		</p>
-		<DocsPreview layout="stack">
+		<DocsExample
+			id="states"
+			open
+			bind:description="t('segmentedControl.examples.states.description')"
+			bind:title="t('segmentedControl.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UISegmentedControl
+					modelValue="30"
+					bind:options="periods"
+					bind:label="t('segmentedControl.demo.chosen')"
+				/>
+				<UISegmentedControl
+					bind:options="periods"
+					bind:label="t('segmentedControl.demo.notChosen')"
+				/>
+				<UISegmentedControl
+					modelValue="7"
+					required
+					bind:options="periods"
+					bind:label="t('segmentedControl.demo.requiredWithHelp')"
+					bind:description="t('segmentedControl.demo.changeLater')"
+				/>
+				<UISegmentedControl
+					bind:options="periods"
+					bind:label="t('segmentedControl.demo.withError')"
+					bind:error="t('segmentedControl.demo.choosePeriod')"
+				/>
+				<UISegmentedControl
+					modelValue="doing"
+					bind:options="states"
+					bind:label="t('segmentedControl.demo.withDisabledOption')"
+				/>
+				<UISegmentedControl
+					disabled
+					modelValue="30"
+					bind:options="periods"
+					bind:label="t('segmentedControl.demo.disabled')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="other-controls"
+			bind:description="t('segmentedControl.examples.otherControls.description')"
+			bind:title="t('segmentedControl.examples.otherControls.title')"
+		>
+			<div class="docs-row">
+				<UISegmentedControl
+					hideLabel
+					modelValue="30"
+					bind:options="periods"
+					bind:label="t('segmentedControl.demo.period')"
+				/>
+				<UISearchInput
+					hideLabel
+					bind:label="t('segmentedControl.demo.search')"
+					bind:placeholder="t('segmentedControl.demo.search')"
+				/>
+				<UIButton>{t('segmentedControl.demo.export')}</UIButton>
+				<UIButton bind:label="t('segmentedControl.demo.moreOptions')"><UIIcon name="lucide:ellipsis" /></UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="icons"
+			bind:description="t('segmentedControl.examples.icons.description')"
+			bind:title="t('segmentedControl.examples.icons.title')"
+		>
+			<div class="docs-row">
+				<UISegmentedControl
+					hideLabel
+					model="view"
+					bind:options="views"
+					bind:label="t('segmentedControl.demo.iconView')"
+				>
+					<snippet
+						name="option"
+						params="option"
+					>
+						<UIIcon bind:name="option.value === 'list' ? 'lucide:list' : option.value === 'board' ? 'lucide:layout-grid' : 'lucide:calendar'" />
+						{option.label}
+					</snippet>
+				</UISegmentedControl>
+				<UISegmentedControl
+					hideLabel
+					model="view"
+					bind:options="views"
+					bind:label="t('segmentedControl.demo.counterView')"
+				>
+					<snippet
+						name="option"
+						params="option"
+					>
+						{option.label}
+						<UIBadge if="counts[option.value]">{counts[option.value]}</UIBadge>
+					</snippet>
+				</UISegmentedControl>
+				<UISegmentedControl
+					hideLabel
+					onlyIcons
+					model="view"
+					bind:options="views"
+					bind:label="t('segmentedControl.demo.onlyIconView')"
+				>
+					<snippet
+						name="option"
+						params="option"
+					>
+						<UIIcon bind:name="option.value === 'list' ? 'lucide:list' : option.value === 'board' ? 'lucide:layout-grid' : 'lucide:calendar'" />
+					</snippet>
+				</UISegmentedControl>
+			</div>
+			<p>{t('segmentedControl.demo.youChose', { label: views.find(({ value }) => value === view.value)?.label ?? '' })}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="numbers"
+			bind:description="t('segmentedControl.examples.numbers.description')"
+			bind:title="t('segmentedControl.examples.numbers.title')"
+		>
 			<UISegmentedControl
-				hideLegend
-				size="sm"
-				name="days"
-				model="days"
-				bind:legend="t('segmentedControl.chartLegend')"
-				bind:options="dayOptions"
+				model="perPage"
+				bind:description="t('segmentedControl.demo.storedAs', { perPage: JSON.stringify(perPage.value) })"
+				bind:options="[10, 25, 50].map((value) => ({ label: String(value), value }))"
+				bind:label="t('segmentedControl.demo.rowsPerPage')"
 			/>
-			<p
-				id="segmented-status"
-				class="docs-status"
-				role="status"
+		</DocsExample>
+
+		<DocsExample
+			id="many"
+			bind:description="t('segmentedControl.examples.many.description')"
+			bind:title="t('segmentedControl.examples.many.title')"
+		>
+			<UISegmentedControl
+				bind:options="manyStates"
+				bind:label="t('segmentedControl.demo.status')"
+				bind:modelValue="t('segmentedControl.demo.doing')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="card"
+			bind:description="t('segmentedControl.examples.card.description')"
+			bind:title="t('segmentedControl.examples.card.title')"
+		>
+			<UICard
+				border="all"
+				class="docs-form"
+				bind:headingLevel="3"
+				bind:title="t('segmentedControl.demo.tasks')"
 			>
-				{t('segmentedControl.status', { days: days.value })}
-			</p>
-			<UISegmentedControl
-				name="range"
-				model="range"
-				bind:legend="t('segmentedControl.rangeLegend')"
-				bind:options="ranges"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.segmented" />
-		<h2 id="accessibility">{t('segmentedControl.a11y.title')}</h2>
-		<p>
-			<DocsText key="segmentedControl.a11y.text" />
-		</p>
-		<DocsCode bind:code="code.label" />
-		<p>
-			<DocsText
-				key="segmentedControl.radioGroup"
-				bind:links="{ radioGroup: '/components/radio-group' }"
-			/>
-		</p>
-		<p>
-			<DocsText key="segmentedControl.types" />
-		</p>
+				<snippet name="actions">
+					<UISegmentedControl
+						hideLabel
+						model="filter"
+						bind:options="filters"
+						bind:label="t('segmentedControl.demo.whichTasks')"
+					/>
+				</snippet>
+				<snippet name="default">
+					<ul
+						class="docs-list"
+						role="list"
+					>
+						<li
+							each:of="shownTasks.value"
+							each:as="task"
+							each:key="task.id"
+						>
+							{task.name}
+						</li>
+					</ul>
+				</snippet>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('segmentedControl.examples.surfaces.description')"
+			bind:title="t('segmentedControl.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UISegmentedControl
+						modelValue="30"
+						bind:options="periods"
+						bind:label="t('segmentedControl.demo.period')"
+					/>
+					<UISegmentedControl
+						modelValue="USD"
+						bind:options="currencies"
+						bind:label="t('segmentedControl.demo.currency')"
+						bind:error="t('segmentedControl.demo.notAvailable')"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('segmentedControl.examples.overlays.description')"
+			bind:title="t('segmentedControl.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="view-popover">
+					<UIIcon name="lucide:list-filter" />
+					{t('segmentedControl.demo.view')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="expense-modal"
+				>
+					{t('segmentedControl.demo.newExpense')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="view-drawer"
+				>
+					{t('segmentedControl.demo.drawer')}
+				</UIButton>
+			</div>
+			<UIPopover id="view-popover">
+				<snippet name="default">
+					<UISegmentedControl
+						model="view"
+						bind:options="views"
+						bind:label="t('segmentedControl.demo.popoverView')"
+					/>
+				</snippet>
+			</UIPopover>
+			<UIModal
+				id="expense-modal"
+				bind:form="modalForm"
+				bind:title="t('segmentedControl.demo.newExpense')"
+				bind:submitLabel="t('segmentedControl.demo.save')"
+			>
+				<UIInput
+					required
+					bind:field="modalForm.field('name')"
+					bind:label="t('segmentedControl.demo.onWhat')"
+				/>
+				<UISegmentedControl
+					bind:field="modalForm.field('currency')"
+					bind:options="currencies"
+					bind:label="t('segmentedControl.demo.currency')"
+				/>
+				<UISegmentedControl
+					required
+					bind:field="modalForm.field('payer')"
+					bind:options="payers"
+					bind:label="t('segmentedControl.demo.whoPaid')"
+				/>
+			</UIModal>
+			<UIDrawer
+				id="view-drawer"
+				bind:title="t('segmentedControl.demo.view')"
+			>
+				<UISegmentedControl
+					model="view"
+					bind:options="views"
+					bind:label="t('segmentedControl.demo.drawerView')"
+				/>
+				<UISegmentedControl
+					modelValue="30"
+					bind:options="periods"
+					bind:label="t('segmentedControl.demo.period')"
+				/>
+			</UIDrawer>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:description="t('segmentedControl.examples.form.description')"
+			bind:title="t('segmentedControl.examples.form.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="pageForm"
+				bind:headingLevel="3"
+				bind:title="t('segmentedControl.demo.newExpense')"
+				bind:submitLabel="t('segmentedControl.demo.save')"
+			>
+				<UIInput
+					required
+					bind:field="pageForm.field('name')"
+					bind:label="t('segmentedControl.demo.onWhat')"
+				/>
+				<UISegmentedControl
+					bind:field="pageForm.field('currency')"
+					bind:options="currencies"
+					bind:label="t('segmentedControl.demo.currency')"
+				/>
+				<UISegmentedControl
+					required
+					bind:field="pageForm.field('payer')"
+					bind:options="payers"
+					bind:label="t('segmentedControl.demo.whoPaid')"
+					bind:description="t('segmentedControl.demo.changeLater')"
+				/>
+			</UIForm>
+			<p role="status">{pageForm.submitted.value ? t('segmentedControl.demo.expenseSaved') : ''}</p>
+		</DocsExample>
 	</ComponentPage>
 </template>

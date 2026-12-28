@@ -1,21 +1,34 @@
 {
 	"spinner": {
 		"title": "Spinner",
-		"description": "Loading indicator.",
-		"intro": "A ring that turns while something loads. It is the same drawing and animation that <code>UIButton</code> paints with <code>loading</code>, to use on its own where there is no button: a region that updates, an empty state or a line of text.",
-		"usage": {
-			"title": "Usage",
-			"saving": "Saving the changes",
-			"button": "Save",
-			"text": "Without <code>color</code> it inherits the one of the surrounding text (<code>currentColor</code>), so inside a paragraph, a button or a colored surface it shows in the same color."
+		"description": "The loading ring, alone or in a round card.",
+		"examples": {
+			"sizes": {
+				"title": "Sizes",
+				"description": "The same ring as a busy button, for when there is no button. The small one is as big as an icon, to go next to a text."
+			},
+			"roundCard": {
+				"title": "On a round card",
+				"description": "So it stands out over the page. It is the one that opens into a modal when its data arrives."
+			},
+			"swap": {
+				"title": "When swapping it for the content",
+				"description": "Nothing moves if the place is already as big as it is going to be. Press the button and watch."
+			}
 		},
-		"appearance": {
-			"title": "Size and color",
-			"intro": "<code>size</code> is <code>sm</code>, <code>md</code> or <code>lg</code> and comes from the <code>--ui-spinner-size-*</code> tokens; <code>sm</code> is the size of the ring of a button. <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> or <code>auto</code>, the accent of the surface it is on) paints it with step 9 of its tone. <code>ui</code> adds classes to its <code>base</code> part."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "It is a <code>role=\"status\"</code> named by <code>label</code> or, by default, the <code>feedback.loading</code> text of <code>ui.messages</code> (“Loading”). If the container already announces the loading, for example a button with <code>aria-busy</code> or a “Saving…” text next to it, use <code>decorative</code> to hide it from screen readers and not announce it twice. It respects <code>prefers-reduced-motion</code>: without animation, the ring stays still."
+		"demo": {
+			"loadAll": "Load all three",
+			"loading": "Loading…",
+			"smallSize": "The small one is as big as it.",
+			"insteadOfIcon": "Instead of an icon",
+			"copy": "Copy",
+			"centered": "In the center of a place with its height.",
+			"insteadOfChart": "Instead of a chart",
+			"weekSales": "Sales of the week, Monday to Sunday",
+			"keptContent": "What was there stays, with the ring around it.",
+			"whenUpdating": "When updating",
+			"ordersThisWeek": "128 orders this week, 12 more than the previous one.",
+			"useSkeleton": "If what arrives is text or rows, use UISkeleton, which takes their place. A lone ring in their place would make a jump."
 		}
 	}
 }

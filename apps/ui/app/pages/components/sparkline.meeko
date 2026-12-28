@@ -1,89 +1,245 @@
 <script lang="ts">
-	import { sparklineEnglishExamples as englishExamples, sparklineExamples as examples } from '../../utils/examples/sparkline'
+	import { type UIStatus, type UITableColumn, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/stat', label: 'Stat' },
-		{ href: '/components/card', label: 'Card' },
-		{ href: '/components/table', label: 'Table' },
-	] as const
-	const visits = [1200, 1350, 1280, 1500, 1720, 1610, 1890]
-	/** The days of `visits`, from Monday, in the language of the page. */
-	const days = visits.map((_, index) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, index + 1))))
-	const colors = ['neutral', 'primary', 'success', 'warning', 'danger'] as const
+	const { t } = useI18n()
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('sparkline.demo.inCard'), variant: 'default' },
+		{ title: t('sparkline.demo.pageColor'), variant: 'page' },
+		{ title: t('sparkline.demo.transparent'), variant: 'ghost' },
+		{ title: t('sparkline.demo.inverted'), variant: 'inverted' },
+	]
+
+	const types = ['line', 'bar'] as const
+
+	const week = [12, 18, 15, 22, 19, 27, 31]
+
+	const statuses: { label: string; status: UIStatus }[] = [
+		{ label: t('sparkline.demo.noColor'), status: 'neutral' },
+		{ label: t('sparkline.demo.info'), status: 'info' },
+		{ label: t('sparkline.demo.good'), status: 'success' },
+		{ label: t('sparkline.demo.warning'), status: 'warning' },
+		{ label: t('sparkline.demo.bad'), status: 'danger' },
+	]
+
+	const cases: { label: string; values: (null | number)[] }[] = [
+		{ label: t('sparkline.demo.negatives'), values: [8, 3, -4, -9, -2, 5, 7] },
+		{ label: t('sparkline.demo.missing'), values: [8, 12, null, 9, null, 14, 11, 16] },
+		{ label: t('sparkline.demo.lastMissing'), values: [8, 12, 10, 15, null, null] },
+		{ label: t('sparkline.demo.allEqual'), values: [6, 6, 6, 6, 6] },
+		{ label: t('sparkline.demo.allZero'), values: [0, 0, 0, 0] },
+		{ label: t('sparkline.demo.single'), values: [14] },
+		{ label: t('sparkline.demo.many'), values: Array.from({ length: 90 }, (_, index) => 30 + 12 * Math.sin(index / 7) + ((index * 7) % 11)) },
+		{ label: t('sparkline.demo.noData'), values: [] },
+	]
+
+	const products = [
+		{ id: 'coffee', name: t('sparkline.demo.coffee'), sold: 318, status: 'success', week: [28, 34, 31, 42, 47, 61, 75] },
+		{ id: 'tea', name: t('sparkline.demo.tea'), sold: 164, status: 'danger', week: [36, 33, 29, 24, 19, 14, 9] },
+		{ id: 'sugar', name: t('sparkline.demo.sugar'), sold: 140, status: 'neutral', week: [20, 21, 19, 20, 20, 21, 19] },
+	] satisfies { id: string; name: string; sold: number; status: UIStatus; week: number[] }[]
+
+	const columns: UITableColumn<(typeof products)[number]>[] = [
+		{ key: 'name', label: t('sparkline.demo.product') },
+		{ key: 'week', label: t('sparkline.demo.thisWeek'), width: '7.5rem' },
+		{ key: 'sold', label: t('sparkline.demo.sold'), numeric: true },
+	]
+
+	/** A picture has to say it with words. */
+	const summary = (name: string, values: readonly number[]) => t('sparkline.demo.rowLabel', { name, values: values[0] ?? '', at: values.at(-1) ?? '' })
 </script>
 
 <template>
 	<ComponentPage
-		component="UISparkline"
-		bind:title="t('sparkline.title')"
+		bind:components="['UISparkline']"
 		bind:description="t('sparkline.description')"
-		bind:related="related"
+		bind:related="['/components/stat', '/components/chart', '/components/table']"
+		bind:title="t('sparkline.title')"
 	>
-		<p>
-			<DocsText
-				key="sparkline.intro"
-				bind:links="{ stat: '/components/stat' }"
-			/>
-		</p>
-		<h2 id="usage">{t('sparkline.usage.title')}</h2>
-		<DocsPreview layout="stack">
-			<div
-				id="sparkline-visits"
-				style="inline-size: 100%; max-inline-size: 20rem"
-			>
-				<p>{t('sparkline.demo.weekVisits')}</p>
+		<DocsExample
+			id="in-text"
+			open
+			bind:description="t('sparkline.examples.inText.description')"
+			bind:title="t('sparkline.examples.inText.title')"
+		>
+			<p class="docs-text">
+				{t('sparkline.demo.theSales')}
 				<UISparkline
-					area
-					color="primary"
-					bind:values="visits"
+					bind:values="week"
+					bind:label="t('sparkline.demo.salesLabel')"
+				/>
+				{t('sparkline.demo.goUp')}
+				<UISparkline
+					type="bar"
+					bind:values="week"
+					bind:label="t('sparkline.demo.ordersLabel')"
+				/>
+				{t('sparkline.demo.too')}
+			</p>
+		</DocsExample>
+
+		<DocsExample
+			id="status"
+			bind:description="t('sparkline.examples.status.description')"
+			bind:title="t('sparkline.examples.status.title')"
+		>
+			<div class="docs-columns docs-small">
+				<div
+					each:of="statuses"
+					each:as="example"
+					each:key="example.status"
+					class="docs-case"
+				>
+					<span>{example.label}</span>
+					<UISparkline
+						each:of="types"
+						each:as="type"
+						each:key="type"
+						bind:label="summary(example.label, week)"
+						bind:status="example.status"
+						bind:type="type"
+						bind:values="week"
+					/>
+				</div>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="data"
+			bind:description="t('sparkline.examples.data.description')"
+			bind:title="t('sparkline.examples.data.title')"
+		>
+			<div class="docs-columns docs-small">
+				<div
+					each:of="cases"
+					each:as="example"
+					each:key="example.label"
+					class="docs-case"
+				>
+					<span>{example.label}</span>
+					<UISparkline
+						each:of="types"
+						each:as="type"
+						each:key="type"
+						bind:label="example.label"
+						bind:type="type"
+						bind:values="example.values"
+					/>
+				</div>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="sizes"
+			bind:description="t('sparkline.examples.sizes.description')"
+			bind:title="t('sparkline.examples.sizes.title')"
+		>
+			<div class="docs-form docs-case">
+				<UISparkline
+					height="3rem"
+					width="100%"
+					bind:values="week"
+					bind:label="t('sparkline.demo.salesBig')"
+				/>
+				<UISparkline
+					height="3rem"
+					type="bar"
+					width="10rem"
+					bind:values="week"
+					bind:label="t('sparkline.demo.ordersBig')"
 				/>
 			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.sparkline" />
-		<h2 id="appearance">{t('sparkline.appearance.title')}</h2>
-		<p>
-			<DocsText key="sparkline.appearance.intro" />
-		</p>
-		<DocsPreview layout="stack">
-			<div
-				each:of="colors"
-				each:as="color"
-				each:key="color"
-				style="inline-size: 100%; max-inline-size: 20rem"
+		</DocsExample>
+
+		<DocsExample
+			id="table"
+			bind:title="t('sparkline.examples.table.title')"
+		>
+			<UITable
+				rowKey="id"
+				bind:columns="columns"
+				bind:rows="products"
+				bind:label="t('sparkline.demo.products')"
 			>
-				<UISparkline
-					bind:color="color"
-					bind:values="visits"
+				<snippet
+					name="cell-week"
+					params="product"
+				>
+					<UISparkline
+						bind:label="summary(product.name, product.week)"
+						bind:status="product.status"
+						bind:values="product.week"
+					/>
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="stat"
+			bind:description="t('sparkline.examples.stat.description')"
+			bind:title="t('sparkline.examples.stat.title')"
+		>
+			<div class="docs-columns">
+				<UIStat
+					bind:previous="121"
+					bind:trend="week"
+					bind:value="144"
+					bind:description="t('sparkline.demo.vsLastWeek')"
+					bind:label="t('sparkline.demo.sales')"
+				/>
+				<UIStat
+					bind:previous="430"
+					bind:trend="products[1]!.week"
+					bind:value="412"
+					bind:description="t('sparkline.demo.vsLastWeek')"
+					bind:label="t('sparkline.demo.visits')"
 				/>
 			</div>
-		</DocsPreview>
-		<h2 id="interaction">{t('sparkline.interaction.title')}</h2>
-		<p>
-			<DocsText key="sparkline.interaction.intro" />
-		</p>
-		<DocsPreview layout="stack">
-			<div
-				id="sparkline-interactive"
-				style="inline-size: 100%; max-inline-size: 20rem"
-			>
-				<p>{t('sparkline.demo.weekVisits')}</p>
-				<UISparkline
-					area
-					interactive
-					color="primary"
-					bind:values="visits"
-					bind:pointLabels="days"
-				/>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('sparkline.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<div class="docs-row">
+						<UISparkline
+							each:of="statuses"
+							each:as="example"
+							each:key="example.status"
+							bind:label="summary(example.label, week)"
+							bind:status="example.status"
+							bind:values="week"
+						/>
+					</div>
+				</UICard>
 			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.interactive" />
-		<h2 id="accessibility">{t('sparkline.accessibility.title')}</h2>
-		<p>
-			<DocsText key="sparkline.accessibility.intro" />
-		</p>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.section > .docs-text {
+		color: inherit;
+	}
+
+	.docs-small {
+		--docs-column: 10rem;
+	}
+
+	.docs-case {
+		display: grid;
+		justify-items: start;
+		gap: 0.5rem;
+		font-size: var(--text-md);
+	}
+</style>

@@ -10,5 +10,9 @@
 	"total": {
 		"es": "De toda la lista, no de las páginas.",
 		"en": "Of the whole list, and not of the pages."
+	},
+	"pageSize": {
+		"es": "Cuántas filas tiene una página.",
+		"en": "How many rows a page has."
 	}
 }

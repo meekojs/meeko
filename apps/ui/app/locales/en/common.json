@@ -6,34 +6,7 @@
 		"hint": "Check the address or choose a guide from the menu.",
 		"action": "See components"
 	},
-	"demo": {
-		"confirm": {
-			"title": "Confirm action",
-			"levelTitle": "Confirmation level {level}",
-			"meta": "Modal {size} · Level {level}",
-			"result": "The result goes back to the code that opened this modal.",
-			"stack": "When the next one opens, this dialog keeps its content and stays behind, reduced and blocked. When you come back, it recovers its size and focus.",
-			"openNested": "Open another modal",
-			"nestedMessage": "This confirmation is on top of the previous one.",
-			"nestedAccepted": "Additional confirmation accepted.",
-			"nestedCancelled": "Additional confirmation cancelled.",
-			"cancel": "Cancel",
-			"accept": "Confirm"
-		}
-	},
 	"componentPage": {
-		"api": "API",
-		"apiCaption": "{name} props",
-		"styles": {
-			"title": "Classes and variables",
-			"intro": "Your unlayered CSS wins over these classes. The variables are declared on the component or on any element that contains it.",
-			"partsCaption": "Parts of {name}",
-			"part": "Part of ui",
-			"class": "Class",
-			"variablesCaption": "CSS variables of {name}",
-			"variable": "Variable",
-			"default": "Default"
-		},
 		"related": "Related"
 	}
 }

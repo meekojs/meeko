@@ -1,31 +1,123 @@
 {
 	"combobox": {
 		"title": "Combobox",
-		"description": "List with search, server-side filtering and multiple selection, on top of the UISelect list.",
-		"intro": "The same list as <select>UISelect</select> on top of <popover>UIPopover</popover>, with a search field as its trigger: use it if you need <code>searchable</code>, <code>filter</code>, <code>multiple</code> or <code>max</code>. With <code>multiple</code>, each option toggles, the list stays open and the model is an array; <code>max</code> disables the rest at the limit.",
-		"topics": {
-			"accessibility": "Accessibility",
-			"design": "Design",
-			"docs": "Documentation",
-			"performance": "Performance",
-			"testing": "Testing",
-			"security": "Security"
+		"description": "One option or several out of many, with a search box over the list.",
+		"examples": {
+			"states": {
+				"title": "States",
+				"description": "A UISelect with a search box, for when there are too many options. It searches without accents or capitals: “mexico” finds Mexico."
+			},
+			"multiple": {
+				"title": "Several options",
+				"description": "With multiple. When it opens, what is already chosen goes on top, and it does not move until you open it again. Enter or a click add and remove, and you can keep searching. Tab leads to “Remove all”."
+			},
+			"clearable": {
+				"title": "One that can be removed",
+				"description": "With clearable, for what is not required."
+			},
+			"numbers": {
+				"title": "With numbers",
+				"description": "The value is the id, as a number. Also with search."
+			},
+			"icons": {
+				"title": "With icons",
+				"description": "In the box, to say what it is about, or in each option, and then also in the box."
+			},
+			"otherControls": {
+				"title": "Next to other controls",
+				"description": "It is as tall as a UISelect or a UIInput. With few options, UISelect is better: the search box gets in the way."
+			},
+			"overlays": {
+				"title": "In a popover and in a modal",
+				"description": "The list opens on top, and Escape closes only the list."
+			},
+			"form": {
+				"title": "In a form",
+				"description": "Enter chooses the marked option and does not send the form. While it saves, it is locked."
+			},
+			"server": {
+				"title": "Searching on the server",
+				"description": "With search. Here the server is a wait: type “a”, “mar” or “núñez”. While it searches the previous ones stay, dimmed, and the first time you see placeholders. The list always has the same height and, if the server says there are more, it warns at the bottom."
+			},
+			"serverOverlays": {
+				"title": "Searching, in a form, a modal and a drawer",
+				"description": "The search does not send the form, and the list opens on top of everything without moving."
+			},
+			"surfaces": {
+				"title": "Variants on each surface"
+			}
 		},
-		"usage": {
-			"title": "Search and choose several",
-			"text": "Type in the field to filter: by default, an option matches if its label contains the text, ignoring accents and case."
-		},
-		"label": "Topics",
-		"hint": "Up to two topics. The search ignores accents and case.",
-		"placeholder": "Search for a topic",
-		"chosen": "Chosen topics: {topics}.",
-		"none": "No topics chosen.",
-		"filterTitle": "Search on a server",
-		"filter": "To search on a server, pass a <code>filter</code> function that returns a promise and uses its <code>AbortSignal</code>. Without results it shows the <code>empty</code> snippet: by default, <code>No results</code>. While the response is on its way, the <code>loading</code> snippet shows.",
-		"a11y": {
-			"title": "Accessibility",
-			"text": "The search field is a <code>role=\"combobox\"</code> with <code>aria-expanded</code> and <code>aria-activedescendant</code>: the focus stays in the field while the arrows walk the list and <code>Enter</code> chooses. Always give it a name with <code>UIField</code> or a <code>label for</code>, and tie the hint with <code>describedBy</code>. With <code>multiple</code>, <code>max</code> disables the remaining options at the limit."
-		},
-		"rest": "It shares almost all of its props with <code>UISelect</code>. It also accepts the <code>empty</code> and <code>loading</code> snippets. The types <code>UISelectProps</code>, <code>UIComboboxProps</code>, <code>SelectModel</code> and <code>ComboboxFilter</code> are exported from <code>@meekojs/ui/runtime</code>."
+		"demo": {
+			"country": "Country",
+			"chosenCountry": "You have chosen {country}.",
+			"requiredEmpty": "Required, not chosen",
+			"chooseCountry": "Choose a country",
+			"withError": "With an error",
+			"chooseACountry": "Choose a country.",
+			"disabled": "Disabled",
+			"withDisabledOption": "With a disabled option",
+			"longTexts": "Long texts",
+			"officeCountries": "Countries with an office",
+			"chosenCount": "You have chosen {length}.",
+			"notChosen": "Not chosen",
+			"chooseCountries": "Choose the countries",
+			"deliveryCountry": "Delivery country",
+			"any": "Any",
+			"deliveryCountries": "Delivery countries",
+			"peru": "Peru",
+			"mexico": "Mexico",
+			"customer": "Customer",
+			"none": "None",
+			"savedAs": "It is saved as {clientId}",
+			"serverCustomers": "Customers, searching on the server",
+			"savedAsMany": "It is saved as {clientIds}",
+			"filterByCountry": "Filter by country",
+			"status": "Status",
+			"filters": "Filters",
+			"newOffice": "New office",
+			"create": "Create",
+			"name": "Name",
+			"shippingCountries": "Countries it ships to",
+			"decidesTaxes": "It decides the taxes and the currency.",
+			"officeCreated": "Office created.",
+			"searchCustomer": "Search for a customer",
+			"mostUsed": "With the most used ones before typing",
+			"severalAtOnce": "Several at once",
+			"chooseTeam": "Choose the team",
+			"withValue": "With a value set",
+			"textFromOptions": "Its text comes from options.",
+			"minimumLetters": "With a minimum of letters",
+			"verySlow": "Very slow",
+			"threeSeconds": "It takes three seconds.",
+			"noResults": "No results",
+			"failing": "One that fails",
+			"failsOnce": "It fails every other time: try Retry.",
+			"newSale": "New sale",
+			"openDrawer": "Open the drawer",
+			"team": "Team",
+			"saleCreated": "Sale created.",
+			"onSurface": "On {surface}",
+			"germany": "Germany",
+			"brazil": "Brazil",
+			"canada": "Canada",
+			"spain": "Spain",
+			"unitedStates": "United States",
+			"france": "France",
+			"italy": "Italy",
+			"panama": "Panama",
+			"portugal": "Portugal",
+			"unitedKingdom": "United Kingdom",
+			"dominicanRepublic": "Dominican Republic",
+			"notStarted": "Not started",
+			"inProgress": "In progress",
+			"inReview": "In review",
+			"done": "Done",
+			"taskTexts": "Review the texts of the home page with the sales team",
+			"taskCatalog": "Measure how long the catalog takes to load on a phone",
+			"taskGuide": "Write the guide for the people who are new to the team",
+			"chooseOne": "Choose at least one.",
+			"writeName": "Write a name.",
+			"chooseCustomer": "Choose a customer."
+		}
 	}
 }

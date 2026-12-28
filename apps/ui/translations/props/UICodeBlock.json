@@ -14,5 +14,9 @@
 	"wrap": {
 		"es": "Las líneas largas siguen debajo en vez de desplazarse.",
 		"en": "Long lines go on below instead of scrolling."
+	},
+	"code": {
+		"es": "El texto que se enseña y se copia.",
+		"en": "The text that is shown and copied."
 	}
 }

@@ -1,0 +1,347 @@
+<script lang="ts">
+	import { addDays, addMonths, isDateValue, startOfWeek, type UIDateShortcut, type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	const nothing = t('dateInput.demo.nothing')
+
+	const dateShortcuts = useDateShortcuts()
+
+	const surfaces: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const delivery = signal('2026-12-27')
+
+	const holidays = signal('2026-12-24/2027-01-07')
+
+	const meeting = signal('2026-12-28T09:30')
+
+	const isWeekend = (date: string) => startOfWeek(date) <= addDays(date, -5)
+
+	const { add } = useToast()
+
+	const period = signal('')
+
+	const days: UIDateShortcut[] = [
+		{ label: t('dateInput.demo.today'), value: (today) => today },
+		{ label: t('dateInput.demo.tomorrow'), value: (today) => addDays(today, 1) },
+		{ label: t('dateInput.demo.inAWeek'), value: (today) => addDays(today, 7) },
+		{ label: t('dateInput.demo.inAMonth'), value: (today) => addMonths(today, 1) },
+	]
+
+	const form = useForm({
+		focusInvalid: true,
+		initial: { dates: '', title: '', visit: '' },
+		onSuccess: (_, current) => {
+			add({ status: 'success', title: t('dateInput.demo.tripSaved') })
+			current.reset()
+		},
+		schema: v.object({
+			dates: v.pipe(
+				v.string(),
+				v.check((dates) => isDateValue(dates, 'range'), t('dateInput.demo.chooseDates')),
+			),
+			title: v.pipe(v.string(), v.trim(), v.nonEmpty(t('dateInput.demo.writeDestination'))),
+			visit: v.pipe(
+				v.string(),
+				v.check((visit) => visit === '' || isDateValue(visit, 'datetime'), t('dateInput.demo.writeDateTime')),
+			),
+		}),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1200)),
+		validateOn: 'blur',
+	})
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UIDateInput']"
+		bind:description="t('dateInput.description')"
+		bind:related="['/components/calendar', '/components/time-input', '/components/input']"
+		bind:title="t('dateInput.title')"
+	>
+		<DocsExample
+			id="modes"
+			open
+			bind:description="t('dateInput.examples.modes.description')"
+			bind:title="t('dateInput.examples.modes.title')"
+		>
+			<div class="docs-columns">
+				<UIDateInput
+					model="delivery"
+					bind:description="t('dateInput.demo.savedAs', { o: delivery.value || nothing })"
+					bind:label="t('dateInput.demo.delivery')"
+				/>
+				<UIDateInput
+					mode="range"
+					model="holidays"
+					bind:description="t('dateInput.demo.savedAs', { o: holidays.value || nothing })"
+					bind:label="t('dateInput.demo.holidays')"
+				/>
+				<UIDateInput
+					mode="datetime"
+					model="meeting"
+					bind:description="t('dateInput.demo.savedAs', { o: meeting.value || nothing })"
+					bind:label="t('dateInput.demo.meeting')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="two-months"
+			bind:description="t('dateInput.examples.twoMonths.description')"
+			bind:title="t('dateInput.examples.twoMonths.title')"
+		>
+			<div class="docs-columns">
+				<UIDateInput
+					mode="range"
+					modelValue="2026-12-24/2027-01-07"
+					bind:months="2"
+					bind:label="t('dateInput.demo.roundTrip')"
+				/>
+				<UIDateInput
+					mode="range"
+					bind:months="2"
+					bind:label="t('dateInput.demo.notChosen')"
+				/>
+				<UIDateInput
+					bind:months="2"
+					bind:label="t('dateInput.demo.singleDay')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="shortcuts"
+			bind:description="t('dateInput.examples.shortcuts.description')"
+			bind:title="t('dateInput.examples.shortcuts.title')"
+		>
+			<div class="docs-columns">
+				<UIDateInput
+					mode="range"
+					model="period"
+					bind:description="t('dateInput.demo.savedAs', { o: period.value || nothing })"
+					bind:shortcuts="dateShortcuts"
+					bind:label="t('dateInput.demo.period')"
+				/>
+				<UIDateInput
+					mode="range"
+					bind:months="2"
+					bind:shortcuts="dateShortcuts"
+					bind:label="t('dateInput.demo.periodTwoMonths')"
+				/>
+				<UIDateInput
+					min="2026-12-10"
+					mode="range"
+					bind:shortcuts="dateShortcuts"
+					bind:label="t('dateInput.demo.fromDecember')"
+					bind:description="t('dateInput.demo.shortcutsTrimmed')"
+				/>
+				<UIDateInput
+					bind:shortcuts="days"
+					bind:label="t('dateInput.demo.reminder')"
+					bind:description="t('dateInput.demo.ownShortcuts')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="clearable"
+			bind:description="t('dateInput.examples.clearable.description')"
+			bind:title="t('dateInput.examples.clearable.title')"
+		>
+			<div class="docs-columns">
+				<UIDateInput
+					clearable
+					modelValue="2026-12-31"
+					bind:label="t('dateInput.demo.dueOn')"
+				/>
+				<UIDateInput
+					clearable
+					mode="range"
+					modelValue="2026-12-01/2026-12-27"
+					bind:label="t('dateInput.demo.betweenDays')"
+				/>
+				<UIDateInput
+					clearable
+					mode="datetime"
+					modelValue="2026-12-28T09:30"
+					bind:label="t('dateInput.demo.notice')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="limits"
+			bind:title="t('dateInput.examples.limits.title')"
+		>
+			<div class="docs-columns">
+				<UIDateInput
+					max="2026-12-28"
+					min="2026-12-10"
+					bind:label="t('dateInput.demo.decemberRange')"
+				/>
+				<UIDateInput
+					bind:isUnavailable="isWeekend"
+					bind:label="t('dateInput.demo.appointment')"
+					bind:description="t('dateInput.demo.weekdays')"
+				/>
+				<UIDateInput
+					autocomplete="bday"
+					max="2026-12-27"
+					modelValue="1995-03-05"
+					bind:label="t('dateInput.demo.birthDate')"
+				/>
+				<UIDateInput
+					mode="datetime"
+					bind:step="15"
+					bind:label="t('dateInput.demo.quarterHour')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="states"
+			bind:description="t('dateInput.examples.states.description')"
+			bind:title="t('dateInput.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UIDateInput
+					required
+					bind:label="t('dateInput.demo.empty')"
+				/>
+				<UIDateInput
+					modelValue="31/02/2026"
+					bind:label="t('dateInput.demo.notExisting')"
+				/>
+				<UIDateInput
+					min="2026-12-10"
+					modelValue="2026-12-01"
+					bind:label="t('dateInput.demo.outOfLimits')"
+				/>
+				<UIDateInput
+					modelValue="2026-12-25"
+					bind:label="t('dateInput.demo.withError')"
+					bind:error="t('dateInput.demo.noDelivery')"
+				/>
+				<UIDateInput
+					modelValue="2026-12-27"
+					readonly
+					bind:label="t('dateInput.demo.readOnly')"
+				/>
+				<UIDateInput
+					disabled
+					modelValue="2026-12-27"
+					bind:label="t('dateInput.demo.disabled')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:description="t('dateInput.examples.form.description')"
+			bind:title="t('dateInput.examples.form.title')"
+		>
+			<div class="docs-form">
+				<UIForm
+					bind:form="form"
+					bind:headingLevel="3"
+					bind:submitLabel="t('dateInput.demo.save')"
+					bind:title="t('dateInput.demo.newTrip')"
+				>
+					<UIInput
+						required
+						bind:field="form.field('title')"
+						bind:label="t('dateInput.demo.destination')"
+					/>
+					<UIDateInput
+						mode="range"
+						required
+						bind:field="form.field('dates')"
+						bind:label="t('dateInput.demo.roundTrip')"
+					/>
+					<UIDateInput
+						mode="datetime"
+						bind:field="form.field('visit')"
+						bind:label="t('dateInput.demo.guidedVisit')"
+						bind:description="t('dateInput.demo.optional')"
+					/>
+				</UIForm>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:title="t('dateInput.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UISearchInput
+					hideLabel
+					bind:label="t('dateInput.demo.search')"
+					bind:placeholder="t('dateInput.demo.searching')"
+				/>
+				<UIDateInput
+					hideLabel
+					mode="range"
+					bind:label="t('dateInput.demo.fromTo')"
+				/>
+				<UIButton
+					command="show-modal"
+					commandfor="date-modal"
+				>
+					{t('dateInput.demo.modal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="date-drawer"
+				>
+					{t('dateInput.demo.sidePanel')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="date-modal"
+				bind:title="t('dateInput.demo.moveMeeting')"
+			>
+				<UIDateInput
+					mode="datetime"
+					modelValue="2026-12-28T09:30"
+					bind:label="t('dateInput.demo.newDate')"
+				/>
+			</UIModal>
+			<UIDrawer
+				id="date-drawer"
+				bind:title="t('dateInput.demo.filters')"
+			>
+				<UIDateInput
+					mode="range"
+					bind:shortcuts="dateShortcuts"
+					bind:label="t('dateInput.demo.created')"
+				/>
+			</UIDrawer>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('dateInput.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('dateInput.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<UIDateInput
+						each:of="surfaces"
+						each:as="variant"
+						each:key="variant"
+						modelValue="2026-12-27"
+						bind:label="variant"
+						bind:variant="variant"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+	</ComponentPage>
+</template>

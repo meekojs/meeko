@@ -1,0 +1,45 @@
+{
+	"navTabs": {
+		"title": "NavTabs",
+		"description": "Pestañas que son páginas, cada una con su dirección.",
+		"examples": {
+			"settings": {
+				"title": "En unos ajustes",
+				"description": "Cada una tiene su dirección: se puede enviar, abrir en otra pestaña y volver atrás. Solo se carga la que se ve, y el título y las pestañas no se mueven."
+			},
+			"usage": {
+				"title": "Cómo se escribe",
+				"description": "Van en el +layout.meeko de su carpeta. Una página que está debajo de una pestaña, como la de un pedido, la deja marcada."
+			},
+			"iconsCounters": {
+				"title": "Con iconos y contadores",
+				"description": "Con el snippet tab. Estas llevan a otras páginas de este sitio."
+			},
+			"many": {
+				"title": "Muchas",
+				"description": "Las que no caben bajan a la línea siguiente, como en UITabs."
+			},
+			"surfaces": {
+				"title": "En cada fondo"
+			}
+		},
+		"demo": {
+			"routeParams": "En una ruta con parámetros",
+			"withCounters": "Pestañas con contadores",
+			"manyTabs": "Muchas pestañas",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"pages": "Páginas",
+			"parts": "Partes",
+			"breadcrumb": "Ruta",
+			"tabs": "Pestañas",
+			"pagination": "Paginación",
+			"topBar": "Barra de arriba",
+			"sideMenu": "Menú lateral",
+			"footer": "Pie de página",
+			"onThisPage": "En esta página"
+		}
+	}
+}

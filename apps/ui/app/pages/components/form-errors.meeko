@@ -1,96 +1,262 @@
 <script lang="ts">
-	import { formErrorsEnglishExamples as englishExamples, formErrorsExamples as examples } from '../../utils/examples/form-errors'
+	import { isPhone, type UIFormErrorsState, type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	const { t } = useI18n()
 
-	const labels = { name: t('formErrors.usage.name'), email: t('formErrors.usage.email') }
+	const surfaces: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
 
-	const form = useForm({
-		initial: { name: '', email: '', terms: false },
-		// The example has no server: an empty field is reported here as a schema would.
-		submit: () => undefined,
+	const kinds = [
+		{ label: t('formErrors.demo.table'), value: 'table' },
+		{ label: t('formErrors.demo.shelf'), value: 'shelf' },
+		{ label: t('formErrors.demo.other'), value: 'other' },
+	]
+
+	const woods = [
+		{ label: t('formErrors.demo.oak'), value: 'oak' },
+		{ label: t('formErrors.demo.beech'), value: 'beech' },
+		{ label: t('formErrors.demo.pine'), value: 'pine' },
+	]
+
+	const deliveries = [
+		{ label: t('formErrors.demo.atHome'), value: 'home' },
+		{ label: t('formErrors.demo.atWorkshop'), value: 'workshop' },
+	]
+
+	const projectPlans = [
+		{ label: t('formErrors.demo.free'), value: 'free' },
+		{ label: t('formErrors.demo.team'), value: 'team' },
+		{ label: t('formErrors.demo.company'), value: 'company' },
+	]
+
+	const projectSchema = v.object({
+		areas: v.array(v.string()),
+		name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('formErrors.demo.projectName'))),
+		notify: v.boolean(),
+		plan: v.pipe(v.string(), v.nonEmpty(t('formErrors.demo.projectPlan'))),
 	})
 
-	async function send(event: SubmitEvent) {
-		await form.submit(event)
-		const { name, email, terms } = form.fields
-		form.setErrors({
-			...(name.value.trim() ? {} : { name: t('formErrors.usage.nameError') }),
-			...(email.value.includes('@') ? {} : { email: t('formErrors.usage.emailError') }),
-			...(terms.value ? {} : { terms: t('formErrors.usage.termsError') }),
-		})
+	const { add } = useToast()
+
+	const orderForm = useForm({
+		initial: {
+			acceptsTerms: false,
+			address: '',
+			budget: null as null | number,
+			delivery: '',
+			email: '',
+			kind: '',
+			name: '',
+			phone: '',
+			woods: [] as string[],
+		},
+		onSuccess: (_, current) => {
+			add({ status: 'success', title: t('formErrors.demo.orderSent') })
+			current.reset()
+		},
+		schema: v.object({
+			acceptsTerms: v.pipe(v.boolean(), v.value(true, t('formErrors.demo.acceptError'))),
+			address: v.pipe(v.string(), v.trim(), v.nonEmpty(t('formErrors.demo.addressError'))),
+			budget: v.pipe(
+				v.nullable(v.number()),
+				v.check((budget) => budget !== null && budget >= 100, t('formErrors.demo.budgetError')),
+			),
+			delivery: v.pipe(v.string(), v.nonEmpty(t('formErrors.demo.deliveryError'))),
+			email: v.pipe(v.string(), v.includes('@', t('formErrors.demo.emailError'))),
+			kind: v.pipe(v.string(), v.nonEmpty(t('formErrors.demo.kindError'))),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('formErrors.demo.nameError'))),
+			phone: v.pipe(v.string(), v.check(isPhone, t('formErrors.demo.phoneError'))),
+			woods: v.pipe(v.array(v.string()), v.nonEmpty(t('formErrors.demo.woodsError'))),
+		}),
+		submit: async (order) => {
+			await new Promise((resolve) => setTimeout(resolve, 1200))
+			if (order.email.startsWith('web@')) throw new ClientError('EMAIL_TAKEN', 409, undefined, [{ message: t('formErrors.demo.emailTaken'), path: 'email' }])
+		},
+	})
+
+	const serverForm = useForm({ action: '/api/projects', errorMessage: () => t('formErrors.demo.saveFailed'), initial: { areas: [], name: '', notify: false, plan: '' }, schema: projectSchema })
+
+	const drawerForm = useForm({
+		initial: { areas: [], name: '', notify: false, plan: '' },
+		schema: projectSchema,
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1200)),
+	})
+
+	/** As a form that was already sent, to see how it looks. */
+	const example: UIFormErrorsState = {
+		errors: signal<Record<string, string | undefined>>({ email: t('formErrors.demo.emailError'), name: t('formErrors.demo.nameError') }),
+		field: (path) => ({ id: `example-${path}` }),
+		pending: signal(false),
+		submitCount: signal(1),
 	}
 </script>
 
 <template>
 	<ComponentPage
-		component="UIFormErrors"
-		bind:title="t('formErrors.title')"
+		bind:components="['UIFormErrors']"
 		bind:description="t('formErrors.description')"
-		bind:related="[
-			{ href: '/components/auto-field', label: 'AutoField' },
-			{ href: '/components/field', label: 'Field' },
-			{ href: '/components/alert', label: 'Alert' },
-		]"
+		bind:related="['/components/form', '/components/alert', '/components/field']"
+		bind:title="t('formErrors.title')"
 	>
-		<p>
-			<DocsText
-				key="formErrors.intro"
-				bind:links="{ alert: '/components/alert' }"
-			/>
-		</p>
-		<h2 id="usage">{t('formErrors.usage.title')}</h2>
-		<p>
-			<DocsText key="formErrors.usage.text" />
-		</p>
-		<DocsPreview>
-			<form
-				novalidate
-				class="grid w-full gap-4"
-				on:submit="send"
+		<DocsExample
+			id="long-form"
+			open
+			bind:description="t('formErrors.examples.longForm.description')"
+			bind:title="t('formErrors.examples.longForm.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="orderForm"
+				bind:headingLevel="3"
+				bind:description="t('formErrors.demo.serverEmail')"
+				bind:submitLabel="t('formErrors.demo.send')"
+				bind:title="t('formErrors.demo.newCommission')"
 			>
-				<UIFormErrors
-					bind:form="form"
-					bind:labels="labels"
-				/>
-				<UIAutoField
+				<UIFormErrors bind:form="orderForm" />
+				<UIInput
+					autocomplete="name"
 					required
-					bind:label="labels.name"
-					bind:field="form.field('name')"
+					bind:field="orderForm.field('name')"
+					bind:label="t('formErrors.demo.name')"
 				/>
-				<UIAutoField
+				<UIInput
+					autocomplete="email"
 					required
-					bind:label="labels.email"
-					bind:field="form.field('email')"
+					type="email"
+					bind:field="orderForm.field('email')"
+					bind:label="t('formErrors.demo.email')"
+				/>
+				<UIPhoneInput
+					country="ES"
+					required
+					bind:field="orderForm.field('phone')"
+					bind:label="t('formErrors.demo.phone')"
+				/>
+				<UISelect
+					required
+					bind:field="orderForm.field('kind')"
+					bind:options="kinds"
+					bind:label="t('formErrors.demo.whatYouWant')"
+					bind:placeholder="t('formErrors.demo.chooseOption')"
+				/>
+				<UICheckboxGroup
+					required
+					bind:field="orderForm.field('woods')"
+					bind:options="woods"
+					bind:label="t('formErrors.demo.woods')"
+				/>
+				<UINumberInput
+					required
+					unit="€"
+					bind:field="orderForm.field('budget')"
+					bind:label="t('formErrors.demo.budget')"
+				/>
+				<UIRadioGroup
+					required
+					bind:field="orderForm.field('delivery')"
+					bind:options="deliveries"
+					bind:label="t('formErrors.demo.delivery')"
+				/>
+				<UITextarea
+					required
+					bind:field="orderForm.field('address')"
+					bind:label="t('formErrors.demo.address')"
 				/>
 				<UICheckbox
 					required
-					bind:label="t('formErrors.usage.terms')"
-					bind:field="form.field('terms')"
+					bind:field="orderForm.field('acceptsTerms')"
+					bind:label="t('formErrors.demo.acceptTerms')"
 				/>
+			</UIForm>
+		</DocsExample>
+
+		<DocsExample
+			id="server"
+			bind:description="t('formErrors.examples.server.description')"
+			bind:title="t('formErrors.examples.server.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="serverForm"
+				bind:headingLevel="3"
+				bind:submitLabel="t('formErrors.demo.create')"
+				bind:title="t('formErrors.demo.newProject')"
+			>
+				<UIFormErrors bind:form="serverForm" />
+				<UIInput
+					required
+					bind:field="serverForm.field('name')"
+					bind:label="t('formErrors.demo.name')"
+				/>
+				<UISelect
+					required
+					bind:field="serverForm.field('plan')"
+					bind:options="projectPlans"
+					bind:label="t('formErrors.demo.plan')"
+					bind:placeholder="t('formErrors.demo.choosePlan')"
+				/>
+			</UIForm>
+			<p role="status">{serverForm.submitted.value ? t('formErrors.demo.projectCreated') : ''}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="drawer"
+			bind:title="t('formErrors.examples.drawer.title')"
+		>
+			<div class="docs-row">
 				<UIButton
-					type="submit"
-					color="primary"
-					class="justify-self-start"
+					command="show-modal"
+					commandfor="errors-drawer"
 				>
-					{t('formErrors.usage.submit')}
+					{t('formErrors.demo.newProject')}
 				</UIButton>
-			</form>
-		</DocsPreview>
-		<DocsCode bind:code="code.usage" />
-		<h2 id="when">{t('formErrors.when.title')}</h2>
-		<p>
-			<DocsText key="formErrors.when.text" />
-		</p>
-		<h2 id="accessibility">{t('formErrors.a11y.title')}</h2>
-		<p>
-			<DocsText key="formErrors.a11y.text" />
-		</p>
-		<p>
-			<DocsText key="formErrors.types" />
-		</p>
+			</div>
+			<UIDrawer
+				id="errors-drawer"
+				divide
+				bind:form="drawerForm"
+				bind:submitLabel="t('formErrors.demo.create')"
+				bind:title="t('formErrors.demo.newProject')"
+			>
+				<UIFormErrors bind:form="drawerForm" />
+				<UIInput
+					required
+					bind:field="drawerForm.field('name')"
+					bind:label="t('formErrors.demo.name')"
+				/>
+				<UISelect
+					required
+					bind:field="drawerForm.field('plan')"
+					bind:options="projectPlans"
+					bind:label="t('formErrors.demo.plan')"
+					bind:placeholder="t('formErrors.demo.choosePlan')"
+				/>
+			</UIDrawer>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('formErrors.examples.surfaces.description')"
+			bind:title="t('formErrors.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('formErrors.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<UIFormErrors
+						each:of="surfaces"
+						each:as="variant"
+						each:key="variant"
+						bind:form="example"
+						bind:variant="variant"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

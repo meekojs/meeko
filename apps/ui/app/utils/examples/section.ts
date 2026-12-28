@@ -1,71 +1,34 @@
-/** Ejemplos copiables de la página de section. */
+/** El enlace a una parte de la página, escrito en la página de UISection. */
 export const sectionExamples = {
-	usage: `<!-- Antes: <section class="py-16"><UIContainer>…</UIContainer></section> -->
-<UISection id="precios" aria-labelledby="precios-titulo">
-  <UISectionHeader headingId="precios-titulo" eyebrow="Precios" title="Un plan para cada equipo" />
-  …
-</UISection>`,
-	padding: `<UISection padding="sm">…</UISection>
-<UISection>…</UISection><!-- md, por defecto -->
-<UISection padding="lg">…</UISection>
-<UISection padding="xl">…</UISection>
-<UISection padding="none">…</UISection>`,
-	background: `<!-- La superficie tenue y un sólido del color principal -->
-<UISection variant="muted">…</UISection>
-<UISection variant="accent">…</UISection>
+	anchor: `<UISection
+	id="facturas"
+	description="Las del último año."
+	title="Facturas"
+>
+	<snippet name="actions">
+		<UIButton>Descargar todas</UIButton>
+	</snippet>
+	<UITable … />
+</UISection>
 
-<!-- Una isla del tema oscuro y un color propio (gana a variant) -->
-<UISection data-theme="dark">…</UISection>
-<UISection surface="#0f172a">…</UISection>`,
-	layout: `<UISection width="md" gutter="lg">…</UISection>
-<UISection width="2xl">…</UISection>`,
-	divided: `<UISection>…</UISection>
-<UISection divided>…</UISection>`,
-	offset: `<UILayoutDefault overlay>
-  <snippet name="header">
-    <UIHeader data-theme="dark" bind:brand="brand" bind:items="items" />
-  </snippet>
-  <UIPage>
-    <UISection data-theme="dark" offsetHeader padding="lg">
-      <h1>Una landing</h1>
-    </UISection>
-    <UISection>…</UISection>
-  </UIPage>
-</UILayoutDefault>`,
+<!-- Desde la misma página, y desde otra. -->
+<a href="#facturas">Ver las facturas</a>
+<a href="/account#facturas">Ver las facturas</a>`,
 }
 
-/** The same examples, in English. */
-export const sectionEnglishExamples = {
-	usage: `<!-- Before: <section class="py-16"><UIContainer>…</UIContainer></section> -->
-<UISection id="pricing" aria-labelledby="pricing-title">
-  <UISectionHeader headingId="pricing-title" eyebrow="Pricing" title="A plan for every team" />
-  …
-</UISection>`,
-	padding: `<UISection padding="sm">…</UISection>
-<UISection>…</UISection><!-- md, the default -->
-<UISection padding="lg">…</UISection>
-<UISection padding="xl">…</UISection>
-<UISection padding="none">…</UISection>`,
-	background: `<!-- The quiet surface and a solid of the primary color -->
-<UISection variant="muted">…</UISection>
-<UISection variant="accent">…</UISection>
+export const sectionEnglishExamples: typeof sectionExamples = {
+	anchor: `<UISection
+	id="invoices"
+	description="Those of the last year."
+	title="Invoices"
+>
+	<snippet name="actions">
+		<UIButton>Download all</UIButton>
+	</snippet>
+	<UITable … />
+</UISection>
 
-<!-- An island of the dark theme and an own color (it wins over variant) -->
-<UISection data-theme="dark">…</UISection>
-<UISection surface="#0f172a">…</UISection>`,
-	layout: `<UISection width="md" gutter="lg">…</UISection>
-<UISection width="2xl">…</UISection>`,
-	divided: `<UISection>…</UISection>
-<UISection divided>…</UISection>`,
-	offset: `<UILayoutDefault overlay>
-  <snippet name="header">
-    <UIHeader data-theme="dark" bind:brand="brand" bind:items="items" />
-  </snippet>
-  <UIPage>
-    <UISection data-theme="dark" offsetHeader padding="lg">
-      <h1>A landing</h1>
-    </UISection>
-    <UISection>…</UISection>
-  </UIPage>
-</UILayoutDefault>`,
+<!-- From the same page, and from another. -->
+<a href="#invoices">See the invoices</a>
+<a href="/account#invoices">See the invoices</a>`,
 }

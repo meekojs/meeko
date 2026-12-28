@@ -6,5 +6,9 @@
 	"locked": {
 		"es": "Su contenido se ve, pero no se puede usar, sea lo que sea: UIForm la activa mientras guarda.",
 		"en": "Its content is seen but cannot be used, whatever it is: UIForm sets it while it saves."
+	},
+	"scroll": {
+		"es": "Lo que no cabe se desplaza por dentro, con el título y las acciones a la vista.",
+		"en": "What does not fit scrolls inside, with its title and its actions in sight."
 	}
 }

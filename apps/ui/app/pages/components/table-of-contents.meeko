@@ -1,68 +1,122 @@
 <script lang="ts">
-	import { tableOfContentsEnglishExamples, tableOfContentsExamples } from '../../utils/examples/table-of-contents'
+	import { type UITableOfContentsItem } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const code = i18n.locale === 'en' ? tableOfContentsEnglishExamples : tableOfContentsExamples
+	// Importados de forma explícita (no por autoimport) para que meeko-docs los resalte al compilar.
+	import { tableOfContentsExamples } from '../../utils/examples/table-of-contents'
+	import { englishTableOfContentsExamples } from '../../utils/examples/table-of-contents.en'
+
+	const { locale, t } = useI18n()
+	const code = locale === 'en' ? englishTableOfContentsExamples : tableOfContentsExamples
+
+	const article: UITableOfContentsItem[] = [
+		{ id: 'whats-included', label: t('tableOfContents.demo.includes') },
+		{ id: 'delivery', label: t('tableOfContents.demo.shipping') },
+		{ id: 'outside-the-city', label: t('tableOfContents.demo.outside'), level: 3 },
+		{ id: 'returns', label: t('tableOfContents.demo.returns') },
+	]
+
+	const isShown = signal(false)
 </script>
 
 <template>
 	<ComponentPage
-		component="UITableOfContents"
-		bind:title="t('tableOfContents.title')"
+		bind:components="['UITableOfContents']"
 		bind:description="t('tableOfContents.description')"
-		bind:related="[
-			{ href: '/components/navigation-tree', label: 'NavigationTree' },
-			{ href: '/components/layout-docs', label: 'LayoutDocs' },
-			{ href: '/components/layout-blog', label: 'LayoutBlog' },
-			{ href: '/components/breadcrumb', label: 'Breadcrumb' },
-		]"
+		bind:related="['/components/page', '/components/section', '/components/prose']"
+		bind:title="t('tableOfContents.title')"
 	>
-		<p>
-			<DocsText key="tableOfContents.intro" />
-		</p>
-		<h2 id="usage">{t('tableOfContents.usage.title')}</h2>
-		<p>
-			<DocsText key="tableOfContents.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UITableOfContents
-				bind:label="t('tableOfContents.demo.label')"
-				bind:entries="[
-					{ id: 'usage', text: t('tableOfContents.usage.title'), level: 2 },
-					{ id: 'layouts', text: t('tableOfContents.layouts.title'), level: 2 },
-					{ id: 'active', text: t('tableOfContents.active.title'), level: 2 },
-					{ id: 'accessibility', text: t('tableOfContents.a11y.title'), level: 2 },
-				]"
+		<UISection
+			id="page"
+			bind:description="t('tableOfContents.examples.page.description')"
+			bind:title="t('tableOfContents.examples.page.title')"
+		>
+			<DocsCode
+				label="app/pages/settings.meeko"
+				bind:code="code.page"
 			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.basic" />
-		<h2 id="layouts">{t('tableOfContents.layouts.title')}</h2>
-		<p>
-			<DocsText
-				key="tableOfContents.layouts.text"
-				bind:links="{ docs: '/components/layout-docs' }"
+		</UISection>
+
+		<DocsExample
+			id="current"
+			bind:description="t('tableOfContents.examples.current.description')"
+			bind:title="t('tableOfContents.examples.current.title')"
+		>
+			<div class="docs-row">
+				<a href="#last">{t('tableOfContents.demo.goToLast')}</a>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="appearing"
+			bind:description="t('tableOfContents.examples.appearing.description')"
+			bind:title="t('tableOfContents.examples.appearing.title')"
+		>
+			<UICheckbox
+				type="switch"
+				model="isShown"
+				bind:label="t('tableOfContents.demo.showAdvanced')"
 			/>
-		</p>
-		<DocsPreview layout="stack">
-			<UITableOfContents
-				layout="collapsible"
-				bind:label="t('tableOfContents.demo.collapsibleLabel')"
-				bind:entries="[
-					{ id: 'usage', text: t('tableOfContents.usage.title'), level: 2 },
-					{ id: 'layouts', text: t('tableOfContents.layouts.title'), level: 2 },
-				]"
+			<UISection
+				if="isShown.value"
+				id="advanced"
+				bind:headingLevel="3"
+				bind:description="t('tableOfContents.demo.lookAtIndex')"
+				bind:title="t('tableOfContents.demo.advanced')"
+			>
+				<UICheckbox bind:label="t('tableOfContents.demo.saveInstantly')" />
+			</UISection>
+		</DocsExample>
+
+		<DocsExample
+			id="article"
+			open
+			bind:description="t('tableOfContents.examples.article.description')"
+			bind:title="t('tableOfContents.examples.article.title')"
+		>
+			<div class="docs-article">
+				<UIProse>
+					<h3 id="whats-included">{t('tableOfContents.demo.includes')}</h3>
+					<p>{t('tableOfContents.demo.includesText')}</p>
+					<h3 id="delivery">{t('tableOfContents.demo.shipping')}</h3>
+					<p>{t('tableOfContents.demo.shippingText')}</p>
+					<h4 id="outside-the-city">{t('tableOfContents.demo.outside')}</h4>
+					<p>{t('tableOfContents.demo.outsideText')}</p>
+					<h3 id="returns">{t('tableOfContents.demo.returns')}</h3>
+					<p>{t('tableOfContents.demo.returnsText')}</p>
+				</UIProse>
+				<UITableOfContents
+					bind:items="article"
+					bind:label="t('tableOfContents.demo.inArticle')"
+				/>
+			</div>
+			<DocsCode
+				label="app/pages/article.meeko"
+				bind:code="code.article"
 			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.collapsible" />
-		<h2 id="active">{t('tableOfContents.active.title')}</h2>
-		<p>
-			<DocsText key="tableOfContents.active.text" />
-		</p>
-		<DocsCode bind:code="code.active" />
-		<h2 id="accessibility">{t('tableOfContents.a11y.title')}</h2>
-		<p>
-			<DocsText key="tableOfContents.a11y.text" />
-		</p>
+		</DocsExample>
+
+		<UISection
+			id="last"
+			bind:description="t('tableOfContents.examples.last.description')"
+			bind:title="t('tableOfContents.examples.last.title')"
+		/>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.docs-article {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: start;
+		gap: 2rem;
+
+		> :global(.prose) {
+			flex: 1 1 18rem;
+			min-width: 0;
+		}
+
+		> :global(.toc) {
+			width: 12rem;
+		}
+	}
+</style>

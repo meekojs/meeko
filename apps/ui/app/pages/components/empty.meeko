@@ -1,50 +1,258 @@
 <script lang="ts">
-	import { emptyEnglishExamples, emptyExamples } from '../../utils/examples/empty'
+	import { matchesText, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? emptyEnglishExamples : emptyExamples
-	const related = [
-		{ href: '/components/skeleton', label: 'Skeleton' },
-		{ href: '/components/alert', label: 'Alert' },
-		{ href: '/components/table', label: 'Table' },
-	] as const
+	const { t } = useI18n()
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('empty.demo.inCard'), variant: 'default' },
+		{ title: t('empty.demo.pageColor'), variant: 'page' },
+		{ title: t('empty.demo.transparent'), variant: 'ghost' },
+		{ title: t('empty.demo.inverted'), variant: 'inverted' },
+	]
+
+	const people = ['Ana Ruiz', 'Luis Mora', 'Marta Gil']
+
+	const search = signal('zzz')
+
+	const found = computed(() => people.filter((name) => matchesText(name, search.value)))
+
+	const phase = signal<'empty' | 'failed' | 'loading'>('loading')
+
+	const load = async (next: 'empty' | 'failed') => {
+		phase.value = 'loading'
+		await new Promise((resolve) => setTimeout(resolve, 1200))
+		phase.value = next
+	}
+
+	onMounted(() => void load('empty'))
+
+	const { add } = useToast()
 </script>
 
 <template>
 	<ComponentPage
-		component="UIEmpty"
-		bind:title="t('empty.title')"
+		bind:components="['UIEmpty']"
 		bind:description="t('empty.description')"
-		bind:related="related"
+		bind:related="['/components/table', '/components/skeleton', '/components/alert']"
+		bind:title="t('empty.title')"
 	>
-		<p>
-			<DocsText key="empty.intro" />
-		</p>
-		<h2 id="usage">{t('empty.usage.title')}</h2>
-		<DocsPreview layout="stack">
-			<UIEmpty
-				layout="panel"
-				bind:title="t('empty.demo.title')"
-				bind:description="t('empty.demo.description')"
+		<DocsExample
+			id="nothing-yet"
+			open
+			bind:description="t('empty.examples.nothingYet.description')"
+			bind:title="t('empty.examples.nothingYet.title')"
+		>
+			<UICard border="all">
+				<UIEmpty
+					bind:description="t('empty.demo.projectDescription')"
+					bind:title="t('empty.demo.noProjects')"
+				>
+					<snippet name="icon"><UIIcon name="lucide:folder" /></snippet>
+					<UIButton
+						variant="inverted"
+						on:click="() => add({ title: t('empty.demo.formHere') })"
+					>
+						<UIIcon name="lucide:plus" />
+						{t('empty.demo.newProject')}
+					</UIButton>
+					<UIButton>{t('empty.demo.import')}</UIButton>
+				</UIEmpty>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="parts"
+			bind:description="t('empty.examples.parts.description')"
+			bind:title="t('empty.examples.parts.title')"
+		>
+			<div class="docs-columns">
+				<UICard border="all"><UIEmpty bind:description="t('empty.demo.noComments')" /></UICard>
+				<UICard border="all"><UIEmpty bind:title="t('empty.demo.noNotices')" /></UICard>
+				<UICard border="all">
+					<UIEmpty
+						bind:description="t('empty.demo.assignedHere')"
+						bind:title="t('empty.demo.nothingPending')"
+					/>
+				</UICard>
+				<UICard border="all">
+					<UIEmpty bind:title="t('empty.demo.noFiles')">
+						<snippet name="icon"><UIIcon name="lucide:file-text" /></snippet>
+					</UIEmpty>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="no-match"
+			bind:description="t('empty.examples.noMatch.description')"
+			bind:title="t('empty.examples.noMatch.title')"
+		>
+			<UICard border="all">
+				<div class="docs-form">
+					<UISearchInput
+						model="search"
+						bind:label="t('empty.demo.searchPeople')"
+					/>
+				</div>
+				<!-- Always there, so a screen reader says what comes into it. -->
+				<div role="status">
+					<UIEmpty
+						if="found.value.length === 0"
+						bind:description="t('empty.demo.nobodyMatches', { search: search.value })"
+						bind:title="t('empty.demo.noResults')"
+					>
+						<snippet name="icon"><UIIcon name="lucide:search" /></snippet>
+						<UIButton on:click="() => (search.value = '')">{t('empty.demo.clearSearch')}</UIButton>
+					</UIEmpty>
+				</div>
+				<ul
+					if="found.value.length > 0"
+					role="list"
+				>
+					<li
+						each:of="found.value"
+						each:as="name"
+						each:key="name"
+					>
+						{name}
+					</li>
+				</ul>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="after-loading"
+			bind:description="t('empty.examples.afterLoading.description')"
+			bind:title="t('empty.examples.afterLoading.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					bind:unavailable="phase.value === 'loading'"
+					on:click="() => load('empty')"
+				>
+					{t('empty.demo.loadEmpty')}
+				</UIButton>
+				<UIButton
+					bind:unavailable="phase.value === 'loading'"
+					on:click="() => load('failed')"
+				>
+					{t('empty.demo.loadFails')}
+				</UIButton>
+			</div>
+			<UITable
+				rowKey="number"
+				bind:columns="[
+					{ key: 'number', label: t('empty.demo.number') },
+					{ key: 'date', label: t('empty.demo.date') },
+				]"
+				bind:loading="phase.value === 'loading'"
+				bind:rows="[] as { date: string; number: string }[]"
+				bind:label="t('empty.demo.invoices')"
 			>
-				<snippet name="actions">
-					<UIButton>{t('empty.demo.create')}</UIButton>
+				<snippet name="empty">
+					<UIEmpty
+						if="phase.value === 'failed'"
+						bind:description="t('empty.demo.connectionLost')"
+						bind:title="t('empty.demo.invoicesFailed')"
+					>
+						<UIButton on:click="() => load('empty')">{t('empty.demo.retry')}</UIButton>
+					</UIEmpty>
+					<UIEmpty
+						else
+						bind:description="t('empty.demo.appearAfterPayment')"
+						bind:title="t('empty.demo.noInvoices')"
+					/>
 				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="long-text"
+			bind:title="t('empty.examples.longText.title')"
+		>
+			<UICard border="all">
+				<UIEmpty
+					bind:description="t('empty.demo.reportsDescription')"
+					bind:title="t('empty.demo.reportPreparing')"
+				>
+					<snippet name="icon"><UIIcon name="lucide:chart-column" /></snippet>
+					<UIButton>{t('empty.demo.exampleReport')}</UIButton>
+					<UIButton
+						variant="ghost"
+						border="none"
+					>
+						{t('empty.demo.changeTime')}
+					</UIButton>
+				</UIEmpty>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('empty.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:variant="surface.variant"
+				>
+					<UIEmpty
+						bind:title="surface.title"
+						bind:description="t('empty.demo.savedHere')"
+					>
+						<snippet name="icon"><UIIcon name="lucide:bookmark" /></snippet>
+						<UIButton>{t('empty.demo.explore')}</UIButton>
+					</UIEmpty>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('empty.examples.overlays.description')"
+			bind:title="t('empty.examples.overlays.title')"
+		>
+			<UIEmpty
+				bind:description="t('empty.demo.comeLater')"
+				bind:title="t('empty.demo.nothingToReview')"
+			>
+				<snippet name="icon"><UIIcon name="lucide:circle-check" /></snippet>
 			</UIEmpty>
-			<UIEmpty bind:description="t('empty.demo.noMatch')" />
-		</DocsPreview>
-		<DocsCode bind:code="code.empty" />
-		<p>
-			<DocsText
-				key="empty.snippets"
-				bind:links="{ theming: '/theming' }"
-			/>
-		</p>
-		<h2 id="accessibility">{t('empty.a11y.title')}</h2>
-		<p>
-			<DocsText key="empty.a11y.text" />
-		</p>
+			<div class="docs-row">
+				<UIButton popovertarget="empty-popover">
+					<UIIcon name="lucide:bell" />
+					{t('empty.demo.notices')}
+				</UIButton>
+				<UIPopover
+					id="empty-popover"
+					bind:title="t('empty.demo.notices')"
+				>
+					<UIEmpty
+						bind:description="t('empty.demo.noticesDescription')"
+						bind:title="t('empty.demo.upToDate')"
+					/>
+				</UIPopover>
+				<UIButton
+					command="show-modal"
+					commandfor="empty-modal"
+				>
+					{t('empty.demo.modal')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="empty-modal"
+				bind:title="t('empty.demo.chooseTemplate')"
+			>
+				<UIEmpty
+					bind:description="t('empty.demo.templateDescription')"
+					bind:title="t('empty.demo.noTemplates')"
+				>
+					<snippet name="icon"><UIIcon name="lucide:layout-template" /></snippet>
+				</UIEmpty>
+			</UIModal>
+		</DocsExample>
 	</ComponentPage>
 </template>

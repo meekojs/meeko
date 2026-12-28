@@ -1,73 +1,276 @@
 <script lang="ts">
-	import { copyButtonEnglishExamples, copyButtonExamples } from '../../utils/examples/copy-button'
+	import { type UITableColumn, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? copyButtonEnglishExamples : copyButtonExamples
-	const copies = signal(0)
-	const related = [
-		{ href: '/components/button', label: 'Button' },
-		{ href: '/components/icon-button', label: 'IconButton' },
-		{ href: '/components/code-block', label: 'CodeBlock' },
-	] as const
+	const { t } = useI18n()
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('copyButton.demo.inCard'), variant: 'default' },
+		{ title: t('copyButton.demo.pageColor'), variant: 'page' },
+		{ title: t('copyButton.demo.transparent'), variant: 'ghost' },
+		{ title: t('copyButton.demo.inverted'), variant: 'inverted' },
+	]
+
+	const LINK = 'https://example.com/pedidos/1042'
+
+	const variants: { title: string; variant: UIVariant }[] = [
+		{ title: t('copyButton.demo.copyLink'), variant: 'default' },
+		{ title: t('copyButton.demo.copyLink'), variant: 'page' },
+		{ title: t('copyButton.demo.copyLink'), variant: 'inverted' },
+		{ title: t('copyButton.demo.copyLink'), variant: 'ghost' },
+	]
+
+	const codes = [
+		{ id: 'summer', code: 'VERANO26', name: t('copyButton.demo.summer') },
+		{ id: 'welcome', code: 'BIENVENIDA', name: t('copyButton.demo.firstPurchase') },
+	]
+
+	const codeColumns: UITableColumn<(typeof codes)[number]>[] = [
+		{ key: 'name', label: t('copyButton.demo.campaign'), width: '9rem' },
+		{ key: 'code', label: t('copyButton.demo.code'), width: '10rem' },
+	]
+
+	const lastCopied = signal('')
+
+	const isFailing = signal(false)
+
+	/** As a browser that does not let the page copy, for the example. */
+	const breakClipboard = () => {
+		const { clipboard } = navigator
+		const original = clipboard.writeText.bind(clipboard)
+		clipboard.writeText = () => Promise.reject(new Error('Not allowed'))
+		isFailing.value = true
+		return () => {
+			clipboard.writeText = original
+			isFailing.value = false
+		}
+	}
+
+	let restore: (() => void) | undefined
+
+	const toggleFailure = () => {
+		if (restore) restore()
+		restore = restore ? undefined : breakClipboard()
+	}
+
+	onCleanup(() => restore?.())
 </script>
 
 <template>
 	<ComponentPage
-		component="UICopyButton"
-		bind:title="t('copyButton.title')"
+		bind:components="['UICopyButton']"
 		bind:description="t('copyButton.description')"
-		bind:related="related"
+		bind:related="['/components/button', '/components/input', '/components/table']"
+		bind:title="t('copyButton.title')"
 	>
-		<p>
-			<DocsText
-				key="copyButton.intro"
-				bind:links="{ button: '/components/button', icon: '/components/icon-button' }"
-			/>
-		</p>
-		<h2 id="usage">{t('copyButton.usage.title')}</h2>
-		<DocsPreview id="copy-buttons">
-			<UICopyButton
-				id="copy-button-text"
-				value="pnpm add @meekojs/ui"
-				on:copy="() => copies.value++"
-			/>
-			<UICopyButton
-				value="https://ui.meekojs.com"
-				variant="outline"
-				size="sm"
-				bind:label="t('copyButton.demo.copyLink')"
-			/>
-			<UICopyButton
-				id="copy-button-icon"
-				value="sk_test_4f8a"
-				iconOnly
-				bind:label="t('copyButton.demo.copyToken')"
-				on:copy="() => copies.value++"
-			/>
-		</DocsPreview>
-		<p
-			id="copy-button-status"
-			role="status"
+		<DocsExample
+			id="icon"
+			open
+			bind:description="t('copyButton.examples.icon.description')"
+			bind:title="t('copyButton.examples.icon.title')"
 		>
-			{t('copyButton.usage.copies', { count: copies.value })}
-		</p>
-		<DocsCode bind:code="code.copyButton" />
-		<h2 id="messages">{t('copyButton.messages.title')}</h2>
-		<p>
-			<DocsText
-				key="copyButton.messages.text"
-				bind:links="{ theming: '/theming#messages' }"
-			/>
-		</p>
-		<DocsCode
-			label="CSS"
-			bind:code="code.copyButtonTokens"
-		/>
-		<h2 id="accessibility">{t('copyButton.a11y.title')}</h2>
-		<p>
-			<DocsText key="copyButton.a11y.text" />
-		</p>
+			<div class="docs-row">
+				<UICopyButton bind:value="LINK" />
+				<UICopyButton
+					border="all"
+					variant="default"
+					bind:value="LINK"
+					bind:label="t('copyButton.demo.copyOrder')"
+				/>
+				<UICopyButton
+					border="all"
+					rounded
+					variant="default"
+					bind:value="LINK"
+					bind:label="t('copyButton.demo.copyRound')"
+				/>
+				<UICopyButton
+					size="sm"
+					bind:value="LINK"
+					bind:label="t('copyButton.demo.copySmall')"
+				/>
+				<UICopyButton
+					disabled
+					bind:value="LINK"
+					bind:label="t('copyButton.demo.cannotCopy')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="text"
+			bind:description="t('copyButton.examples.text.description')"
+			bind:title="t('copyButton.examples.text.title')"
+		>
+			<div class="docs-row">
+				<UICopyButton
+					each:of="variants"
+					each:as="item"
+					each:key="item.variant"
+					bind:value="LINK"
+					bind:variant="item.variant"
+				>
+					{item.title}
+				</UICopyButton>
+				<UICopyButton
+					rounded
+					bind:value="LINK"
+				>
+					{t('copyButton.demo.copyLink')}
+				</UICopyButton>
+				<UICopyButton
+					disabled
+					bind:value="LINK"
+				>
+					{t('copyButton.demo.copyLink')}
+				</UICopyButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="failure"
+			bind:description="t('copyButton.examples.failure.description')"
+			bind:title="t('copyButton.examples.failure.title')"
+		>
+			<div class="docs-row">
+				<UICopyButton bind:value="LINK">{t('copyButton.demo.copyLink')}</UICopyButton>
+				<UIButton
+					bind:aria-pressed="isFailing.value ? 'true' : 'false'"
+					on:click="toggleFailure"
+				>
+					{t('copyButton.demo.simulateFailure')}
+				</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="field"
+			bind:description="t('copyButton.examples.field.description')"
+			bind:title="t('copyButton.examples.field.title')"
+		>
+			<div class="docs-form">
+				<UIInput
+					readonly
+					bind:modelValue="LINK"
+					bind:label="t('copyButton.demo.shareLink')"
+				>
+					<snippet name="action">
+						<UICopyButton
+							bind:value="LINK"
+							bind:label="t('copyButton.demo.copyTheLink')"
+						/>
+					</snippet>
+				</UIInput>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="table"
+			bind:description="t('copyButton.examples.table.description')"
+			bind:title="t('copyButton.examples.table.title')"
+		>
+			<UITable
+				rowKey="id"
+				bind:columns="codeColumns"
+				bind:rows="codes"
+				bind:label="t('copyButton.demo.discountCodes')"
+			>
+				<snippet
+					name="rowEnd"
+					params="row"
+				>
+					<UICopyButton
+						bind:label="t('copyButton.demo.copyCode', { code: row.code })"
+						bind:value="row.code"
+						on:copy="(code) => (lastCopied.value = code)"
+					/>
+				</snippet>
+			</UITable>
+			<p>{lastCopied.value ? t('copyButton.demo.lastCopied', { lastCopied: lastCopied.value }) : t('copyButton.demo.nothingCopied')}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('copyButton.examples.surfaces.description')"
+			bind:title="t('copyButton.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<snippet name="actions"><UICopyButton bind:value="LINK" /></snippet>
+					<snippet name="default">
+						<div class="docs-row"
+							><UICopyButton bind:value="LINK">{t('copyButton.demo.copyLink')}</UICopyButton></div
+						>
+					</snippet>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="link"
+			bind:description="t('copyButton.examples.link.description')"
+			bind:title="t('copyButton.examples.link.title')"
+		>
+			<div class="docs-row">
+				<UICopyButton
+					href="#link"
+					bind:value="() => new URL('#link', location.href).href"
+					bind:label="t('copyButton.demo.copySectionLink')"
+				>
+					<snippet name="icon"><UIIcon name="lucide:link" /></snippet>
+				</UICopyButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('copyButton.examples.overlays.description')"
+			bind:title="t('copyButton.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="share-popover">
+					<UIIcon name="lucide:link" />
+					{t('copyButton.demo.share')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="key-modal"
+				>
+					{t('copyButton.demo.seeKey')}
+				</UIButton>
+			</div>
+			<UIPopover id="share-popover">
+				<snippet name="default">
+					<div class="docs-row"
+						><UICopyButton bind:value="LINK">{t('copyButton.demo.copyLink')}</UICopyButton></div
+					>
+				</snippet>
+			</UIPopover>
+			<UIModal
+				id="key-modal"
+				bind:description="t('copyButton.demo.keepNow')"
+				bind:title="t('copyButton.demo.exampleKey')"
+			>
+				<UIInput
+					modelValue="clave-de-ejemplo-1042"
+					readonly
+					bind:label="t('copyButton.demo.key')"
+				>
+					<snippet name="action">
+						<UICopyButton
+							value="clave-de-ejemplo-1042"
+							bind:label="t('copyButton.demo.copyKey')"
+						/>
+					</snippet>
+				</UIInput>
+			</UIModal>
+		</DocsExample>
 	</ComponentPage>
 </template>

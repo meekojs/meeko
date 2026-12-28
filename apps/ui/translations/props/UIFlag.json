@@ -6,5 +6,9 @@
 	"loading": {
 		"es": "`lazy` en una lista larga. Si está a la vista desde el principio, parpadearía en cada carga de la página.",
 		"en": "`lazy` in a long list. In sight from the start it would blink each time that the page loads."
+	},
+	"country": {
+		"es": "Las dos letras del país, como `ES`.",
+		"en": "The two letters of the country, as in `ES`."
 	}
 }

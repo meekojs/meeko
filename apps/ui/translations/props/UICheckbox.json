@@ -22,5 +22,9 @@
 	"invalid": {
 		"es": "Una de varias que están mal en conjunto: el error lo dice una sola vez aquello que las contiene.",
 		"en": "One of several that are wrong together: the error is said once, by what they are in."
+	},
+	"type": {
+		"es": "`switch` cuando lo que dice se aplica al momento.",
+		"en": "`switch` when what it says applies at once."
 	}
 }

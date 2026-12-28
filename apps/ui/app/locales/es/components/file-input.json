@@ -1,33 +1,125 @@
 {
 	"fileInput": {
 		"title": "FileInput",
-		"description": "Zona para elegir o soltar archivos, sobre un campo de archivo nativo.",
-		"intro": "Un control para elegir archivos: una zona punteada que es la etiqueta de un <code>input type=\"file\"</code> nativo puesto encima. Es el control del navegador, así que se usa con el teclado, se envía con <code>name</code> en un formulario y, sin JavaScript, sigue siendo un campo de archivo. No sube nada: eso es de la aplicación. Para mostrar el archivo ya elegido, <attachment>Attachment</attachment>.",
-		"usage": {
-			"title": "Uso",
-			"text": "<code>on:select</code> entrega los archivos que se eligen o se sueltan. <code>accept</code> y <code>max</code> valen igual para los dos casos, que el navegador no filtra por sí solo: lo que sobra no llega a <code>on:select</code>, sale por <code>on:reject</code> (con el archivo y el motivo, <code>type</code> o <code>max</code>) y se anuncia a los lectores de pantalla. Sin <code>multiple</code> se toma un solo archivo. Sin <code>name</code> el campo se vacía tras entregarlos, para poder elegir otra vez el mismo; con <code>name</code> los conserva para el formulario.",
-			"label": "Subir fotos",
-			"description": "PNG o JPG, hasta 3 a la vez",
-			"chosen": "Elegidos: {files}.",
-			"none": "Nada elegido todavía.",
-			"rejected": "{count} archivo(s) no admitido(s)."
+		"description": "Archivos que se eligen o se arrastran, con su avance y su orden.",
+		"examples": {
+			"single": {
+				"title": "Un archivo",
+				"description": "Se elige o se arrastra a la zona. Al elegir otro, ocupa su lugar."
+			},
+			"multiple": {
+				"title": "Varios",
+				"description": "Lo que se elige se suma a lo que había. Lo que no cabe o no se admite se queda fuera, y dice por qué."
+			},
+			"progress": {
+				"title": "Con su avance",
+				"description": "Elige un par y súbelos: el último falla la primera vez. Cada fila mide lo mismo mientras sube, falla o termina."
+			},
+			"states": {
+				"title": "Todos los estados de la lista",
+				"description": "Sin enviar, preparando, subiendo, subido y con error. UIFileList también vale sola."
+			},
+			"uploaded": {
+				"title": "Los que ya están subidos",
+				"description": "Con una dirección, el nombre es un enlace. Se pueden quitar, o solo ver."
+			},
+			"reorder": {
+				"title": "Ordenar",
+				"description": "Se arrastran por el tirador. Al pulsarlo sale un menú que hace lo mismo, y con el foco en él también valen las flechas. Escape deja el que se arrastra donde estaba."
+			},
+			"unevenRows": {
+				"title": "Ordenar filas de distinta altura"
+			},
+			"otherFields": {
+				"title": "Junto a otros campos",
+				"description": "Con compact mide lo mismo que un UIInput."
+			},
+			"requiredError": {
+				"title": "Obligatorio, con error y desactivado"
+			},
+			"form": {
+				"title": "En un formulario",
+				"description": "Envíalo vacío para ver el error. Al guardar se bloquea, y después queda vacío."
+			},
+			"surfaces": {
+				"title": "Sobre cada superficie"
+			},
+			"overlays": {
+				"title": "En un modal y un panel lateral"
+			}
 		},
-		"compact": {
-			"title": "Forma compacta",
-			"text": "Con <code>compact</code> es un cuadrado con sólo el icono, del tamaño de <code>--ui-file-input-compact-size</code>, para una rejilla de miniaturas junto a los archivos ya elegidos. Su <code>label</code> deja de verse, pero sigue siendo su nombre accesible.",
-			"label": "Añadir fotos"
-		},
-		"states": {
-			"title": "Estados",
-			"text": "<code>loading</code> muestra un indicador, marca el control como ocupado y no admite más archivos mientras dura la subida. <code>error</code> pinta el borde de inválido y muestra el mensaje debajo, enlazado con <code>aria-describedby</code>; dentro de <code>UIField</code>, el campo lo hace por él. <code>disabled</code> lo atenúa.",
-			"label": "Subir informe",
-			"field": "Informe",
-			"error": "El archivo pesa demasiado.",
-			"disabled": "Subida desactivada"
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "La zona es la etiqueta del <code>input</code>, así que su texto es el nombre del control y Tab, Enter y Espacio funcionan como en un campo de archivo. Al arrastrar archivos encima, la zona cambia de texto y toma el color de acento. Los archivos que se dejan fuera se anuncian en una región <code>role=\"status\"</code>."
+		"demo": {
+			"imageLimit": "Una imagen de hasta 5 MB.",
+			"profilePhoto": "Foto de perfil",
+			"filesLimit": "Hasta 3 archivos, PDF o imágenes, de 2 MB como mucho.",
+			"documents": "Documentos",
+			"uploadToFolder": "Subir a la carpeta",
+			"files": "Archivos",
+			"retry": "Reintentar",
+			"upload": "Subir",
+			"states": "Estados",
+			"wouldRemove": "Aquí se quitaría {name}",
+			"wouldRetry": "Aquí se reintentaría {name}",
+			"attachments": "Adjuntos",
+			"viewOnly": "Solo para ver",
+			"mixedWithUploaded": "Las nuevas se mezclan con las que ya están subidas.",
+			"cover": "Portada",
+			"photos": "Fotos",
+			"chapters": "Capítulos",
+			"nothingToOrder": "Con una sola no hay nada que ordenar",
+			"whileUploading": "Mientras suben",
+			"main": "Principal",
+			"uploads": "Subidas",
+			"name": "Nombre",
+			"anaContract": "Contrato de Ana",
+			"contract": "Contrato",
+			"hiddenLabel": "Sin etiqueta a la vista",
+			"noLine": "Sin línea",
+			"invoice": "Factura",
+			"unreadableInvoice": "La factura no se puede leer. Sube otra.",
+			"chooseCustomer": "Primero elige un cliente.",
+			"receipt": "Recibo",
+			"receiptMissing": "Falta el recibo.",
+			"send": "Enviar",
+			"newRequest": "Nueva solicitud",
+			"subject": "Asunto",
+			"pdfOrImages": "PDF o imágenes.",
+			"modal": "Modal",
+			"drawer": "Panel lateral",
+			"manyToOrder": "Muchos para ordenar",
+			"nearEdge": "Cerca de un borde, la lista avanza sola.",
+			"orderPages": "Ordenar las páginas",
+			"pages": "Páginas",
+			"importCustomers": "Importar clientes",
+			"csvHelp": "Un CSV con el nombre y el correo.",
+			"file": "Archivo",
+			"add": "Añadir",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"connectionLost": "Se ha cortado la conexión.",
+			"passwordFiles": "El servidor no admite archivos con contraseña. Quítasela y vuelve a subirlo.",
+			"requestSent": "Solicitud enviada",
+			"addDocument": "Añade al menos un documento.",
+			"writeSubject": "Escribe un asunto.",
+			"notUploaded": "Archivos sin subir: {count}",
+			"portraitFile": "retrato.svg",
+			"termsFile": "condiciones-generales.pdf",
+			"budgetFile": "presupuesto.xlsx",
+			"photosFile": "fotos.zip",
+			"catalogFile": "catalogo.pdf",
+			"contractFile": "contrato.pdf",
+			"minutesFile": "acta-de-la-reunion-extraordinaria-de-la-asociacion-de-vecinos-2026.pdf",
+			"introFile": "introduccion.pdf",
+			"chapterOneFile": "capitulo-uno-con-un-nombre-muy-largo-que-no-cabe-en-una-linea.pdf",
+			"chapterTwoFile": "capitulo-dos.pdf",
+			"appendicesFile": "anexos.pdf",
+			"pageFile": "pagina-{number}.png",
+			"chairFile": "silla.svg",
+			"tableFile": "mesa.svg",
+			"shelfFile": "estanteria.svg",
+			"dresserFile": "comoda.svg"
 		}
 	}
 }

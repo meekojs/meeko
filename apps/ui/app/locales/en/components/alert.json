@@ -1,32 +1,137 @@
 {
 	"alert": {
 		"title": "Alert",
-		"description": "Prominent notice on the page.",
-		"intro": "A notice inside the page: <code>variant</code> picks the treatment and <code>color</code>, its meaning. <code>danger</code> uses <code>role=\"alert\"</code>; the others, <code>note</code>. Choose <code>status</code> to announce a change, or <code>none</code> if it is already inside a live region.",
-		"usage": {
-			"title": "Usage"
+		"description": "A notice that stays on the page.",
+		"examples": {
+			"states": {
+				"title": "States",
+				"description": "It stays on the page. Only the icon has color and the text says the same, so it is understood without telling colors apart. Without a status there is no icon."
+			},
+			"parts": {
+				"title": "Parts and long texts",
+				"description": "The icon stays on the first line, even when the text takes several."
+			},
+			"action": {
+				"title": "With an action",
+				"description": "Next to a title alone, and below when there is more text. With your own buttons they always go below."
+			},
+			"close": {
+				"title": "With a close button",
+				"description": "It emits close and whoever shows it removes it. When it closes, focus goes to the button that shows them again."
+			},
+			"errorList": {
+				"title": "With a list of errors",
+				"description": "What goes inside comes out below the title and the description."
+			},
+			"failure": {
+				"title": "When something fails",
+				"description": "What appears after the page has loaded has to be announced: role=\"alert\" for an error, which interrupts, and role=\"status\" for what can wait, inside a place that was already there. What came with the page has neither."
+			},
+			"borders": {
+				"title": "Borders"
+			},
+			"surfaces": {
+				"title": "Variants on each surface"
+			},
+			"cardForm": {
+				"title": "In a card and in a form"
+			},
+			"overlays": {
+				"title": "In a modal, a drawer and a popover"
+			},
+			"floating": {
+				"title": "The same notice, floating",
+				"description": "useToast shows a UIAlert in a corner, with its shadow and its time."
+			}
 		},
-		"infoTitle": "New version",
-		"infoText": "UI 1.8 uses the --ui-* tokens.",
-		"successTitle": "Changes saved",
-		"successText": "They are already published.",
-		"warningTitle": "Translation pending",
-		"warningText": "This page is not in English yet.",
-		"dangerTitle": "Could not publish",
-		"dangerText": "The database is not responding.",
-		"retry": "Retry",
-		"show": "Show the notice again",
-		"snippets": "It accepts the <code>default</code>, <code>icon</code> and <code>actions</code> snippets, and the <code>dismiss</code> event.",
-		"messages": "The default texts are in <code>feedback</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>). The <code>UIAlertProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
-		"a11y": {
-			"title": "Accessibility",
-			"text": "A <code>danger</code> notice is announced when it appears with <code>role=\"alert\"</code>; the rest are read as a note. Use <code>status</code> when the notice appears after an action and <code>none</code> when it is already inside a live region, so it is not announced twice. The close button has an accessible name in the language of the document."
-		},
-		"banner": {
-			"title": "Page strip",
-			"text": "With <code>layout=\"banner\"</code> the alert is a strip from side to side, with only its bottom border, and its content (icon, text and close button) lines up with the width of the page in a container of its own, the <code>container</code> part. It suits the fixed notices of a panel: a test environment, a paused account or a pending payment.",
-			"bannerTitle": "Test server",
-			"bannerText": "What you change here does not reach production."
+		"demo": {
+			"noStatus": "No status",
+			"noStatusNote": "A note without an icon, for when color adds nothing.",
+			"titleOnly": "Title only",
+			"descriptionOnly": "Description only, for when the title would repeat the same.",
+			"descriptionNoStatus": "Description only, without status.",
+			"longTitle": "Tonight's backup could not include the files that were uploaded while it was running",
+			"longDescription": "Long description",
+			"longDetail": "The server did not answer in time and two of the twelve files were not analyzed. The other ten are saved, so you do not need to upload them again. You can see which are missing at https://example.com/projects/pottery-shop/analysis/2026-12-27/pending-files",
+			"newVersion": "There is a new version",
+			"reload": "Reload",
+			"reloading": "Reloading…",
+			"saveFailed": "It could not be saved",
+			"connectionLost": "The connection was lost.",
+			"retry": "Retry",
+			"retrying": "Retrying…",
+			"unpublished": "You have unpublished changes",
+			"onlyYou": "Only you can see them.",
+			"published": "Changes published",
+			"publish": "Publish",
+			"discarded": "Changes discarded",
+			"discard": "Discard",
+			"guideImport": "The guide explains how to import your customers",
+			"openGuide": "Open the guide",
+			"importFailed": "customers.csv could not be imported",
+			"row3": "Row 3: the email is missing.",
+			"row8": "Row 8: the date 31/02 does not exist.",
+			"row12": "Row 12: the amount has to be a number, and it says “one hundred and twenty euros and fifty cents”.",
+			"billingMissing": "Billing details are missing",
+			"completeBefore": "Complete them before the end of the month:",
+			"complete": "Complete",
+			"openingData": "Opening your details…",
+			"taxId": "Tax identification number.",
+			"address": "Address.",
+			"borderName": "Border: {border}",
+			"withDescription": "With its description.",
+			"domain": "Domain",
+			"certificateExpires": "The certificate expires tomorrow",
+			"renew": "Renew",
+			"certificateRenewed": "Certificate renewed",
+			"shopDomain": "shop.example.com",
+			"newProject": "New project",
+			"freeLimit": "The Free plan allows only one project.",
+			"name": "Name",
+			"plan": "Plan",
+			"choosePlan": "Choose a plan",
+			"modal": "Modal",
+			"drawer": "Drawer",
+			"popover": "Popover",
+			"share": "Share",
+			"publicLink": "The link is public",
+			"anyoneSees": "Anyone who has it can see it.",
+			"link": "Link",
+			"backups": "Backups",
+			"backupFailed": "The last backup failed",
+			"repeat": "Run again",
+			"copying": "Copying…",
+			"sync": "Sync",
+			"upToDate": "Everything up to date",
+			"twoMinutes": "2 minutes ago.",
+			"teamSees": "The whole team will see it in a few minutes.",
+			"showToast": "Show a floating notice",
+			"notSent": "It has not been sent to anyone yet.",
+			"draft": "It is a draft",
+			"reloadToUse": "Reload the page to use it.",
+			"renewBefore": "Renew the plan before Friday so you lose nothing.",
+			"planExpires": "The plan expires in 3 days",
+			"checkCard": "Check the card and try again.",
+			"paymentRejected": "The payment was rejected",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"free": "Free",
+			"team": "Team",
+			"company": "Company",
+			"writeName": "Write a name.",
+			"projectCreated": "{name} created",
+			"pdfExport": "You can now export to PDF",
+			"undo": "Undo",
+			"archived": "Project archived",
+			"seeInvoice": "See the invoice",
+			"invoiceReady": "The December invoice is ready to download.",
+			"invoiceAvailable": "Invoice available",
+			"showAgain": "Show again",
+			"publishFailed": "It could not be published",
+			"serverSilent": "The server did not answer. Your changes are still saved.",
+			"projectUrl": "https://example.com/projects/store"
 		}
 	}
 }

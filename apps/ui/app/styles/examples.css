@@ -1,0 +1,147 @@
+/* The layouts of the examples of this site. Their code leaves out the `docs-…` classes: a reader has their own. */
+@layer components {
+	/* What a page explains between two examples. */
+	.docs-note {
+		color: var(--color-text-muted);
+		text-wrap: pretty;
+	}
+
+	.docs-columns {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--docs-column, 250px)), 1fr));
+		gap: 1rem;
+	}
+
+	.docs-form {
+		max-width: 26rem;
+	}
+
+	/* A page inside this one: what its navbar is over does not count outside. */
+	.docs-bar {
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		isolation: isolate;
+		overflow: hidden;
+
+		/* Its line is that of the frame: there is no page under it. */
+		> .ui-navbar:only-child {
+			margin-block-end: -1px;
+		}
+	}
+
+	.docs-bar-phone {
+		width: 100%;
+		max-width: 23rem;
+	}
+
+	.docs-demo {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: start;
+		gap: 0.75rem;
+
+		> iframe {
+			border: 1px solid var(--color-border);
+			border-radius: var(--radius-lg);
+			background-color: var(--color-bg-level-0);
+			width: 100%;
+			height: 36rem;
+		}
+
+		&[data-phone] > iframe {
+			max-width: 375px;
+			height: 40rem;
+		}
+	}
+
+	.docs-code-low {
+		--code-height: 10rem;
+	}
+
+	.docs-strong {
+		font-weight: 600;
+	}
+
+	.docs-pad {
+		padding: 1rem;
+	}
+
+	.docs-stack {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2.5rem;
+	}
+
+	.docs-notices {
+		display: grid;
+		grid-template-columns: minmax(0, 36rem);
+		gap: 0.75rem;
+	}
+
+	/* As tall with fewer rows, up to four, so the card does not change when they are filtered. */
+	.docs-list {
+		display: grid;
+		align-content: start;
+		gap: 0.75rem;
+		min-height: calc(4lh + 3 * 0.75rem);
+	}
+
+	/* The rows of a list of a page, which is not a UIItemList. */
+	.docs-rows {
+		border-radius: var(--radius-lg);
+		max-width: 26rem;
+		font-size: var(--text-md);
+
+		> li {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			padding: 0.5rem 0.5rem 0.5rem 1rem;
+
+			&:has(> [data-grip]) {
+				padding-inline-start: 0.5rem;
+			}
+
+			> p {
+				flex: 1;
+				min-width: 0;
+				overflow-wrap: anywhere;
+			}
+		}
+	}
+
+	/* A color to choose. */
+	.docs-dot {
+		flex-shrink: 0;
+		/* The navy is seen in dark only by its line. */
+		border: 1px solid var(--color-border-strong);
+		border-radius: 50%;
+		width: 0.875rem;
+		height: 0.875rem;
+	}
+
+	/* With the line breaks they were written with. */
+	.docs-comments {
+		display: grid;
+		gap: 0.5rem;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+
+	.docs-nav {
+		display: grid;
+		gap: 0.75rem;
+
+		> a {
+			color: var(--color-text-muted);
+			font-weight: 500;
+			font-size: var(--text-md);
+			text-decoration: none;
+
+			&:hover,
+			&[aria-current='page'] {
+				color: var(--color-text);
+			}
+		}
+	}
+}

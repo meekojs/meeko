@@ -1,55 +1,170 @@
 {
 	"chart": {
 		"title": "Chart",
-		"description": "Bar, line, area and pie charts in SVG.",
-		"intro": "Bars, lines, areas or a pie chart drawn in an <code>svg</code> of its own, without libraries. The server paints it whole, so it shows without JavaScript; once hydrated, the pointer and the keyboard show the values in a tooltip. For a small trend inside a text or a figure, use <sparkline>Sparkline</sparkline>.",
-		"usage": {
-			"title": "Usage",
-			"text": "<code>data</code> are the rows, <code>x</code> the property with the category of each one and <code>series</code> the numeric properties that are drawn, with their name and, if you want, their color. The types follow the data: <code>x</code> is a key of the row and each <code>key</code>, a numeric key. It takes the width of its container and the height of <code>size</code> (<code>sm</code>, <code>md</code> or <code>lg</code>)."
-		},
-		"bars": {
-			"title": "Stacked and horizontal bars",
-			"text": "<code>stacked</code> piles the series in one bar per category (the positive ones upward and the negative ones downward) and separates each segment with a gap of the color of the surface. <code>orientation=\"horizontal\"</code> puts the categories on the left axis, better when their names are long. Only the end of the value is rounded, and a bar is never wider than <code>--ui-chart-bar-max-width</code>."
-		},
-		"lines": {
-			"title": "Lines and areas",
-			"text": "<code>type=\"line\"</code> joins the points and <code>type=\"area\"</code> fills under them; with <code>stacked</code>, the areas pile up. A missing value leaves a gap in the line. With several series, each line also has its own stroke (solid, dashed, dotted) and the shape of its markers, so they differ without color. A category that is a <code>Date</code> is written with <code>xFormat</code> (options of <code>Intl.DateTimeFormat</code>) in UTC, so that the server and the browser write the same day."
-		},
-		"pie": {
-			"title": "Pie and donut",
-			"text": "<code>type=\"pie\"</code> shares the first series among the categories, clockwise from the top, and <code>donut</code> turns it into a ring. Only the positive values get a slice. The legend names each part, and the tooltip and the table give its share."
-		},
-		"axes": {
-			"title": "Axes and format",
-			"text": "The value axis rounds its ends to steps of 1, 2 or 5 times a power of ten and marks about five intervals (<code>ticks</code> changes how many). It starts at 0 for bars and areas, which grow from it; for lines, it fits the data. <code>min</code> and <code>max</code> fix it. <code>valueFormat</code> takes options of <code>Intl.NumberFormat</code> (a currency, a percentage, <code>notation: 'compact'</code>) and everything is written in the language of the document. When not every category fits under the chart, one of every two, every four… shows, depending on its width."
-		},
-		"colors": {
-			"title": "Colors",
-			"text": "Each series takes the next color of the categorical palette <code>--ui-chart-1</code> to <code>--ui-chart-8</code>: blue, orange, magenta, gold, cyan, red, violet and green, in an order where two neighbours also differ with color blindness, and with 3:1 contrast on the page in both themes. <code>color</code> sets the one of a series with a UI color (<code>success</code>, <code>danger</code>…); use it when the color means something, such as income and expenses.",
-			"tokens": "The palette, the height of each <code>size</code> and the measures of the marks are <code>--ui-chart-*</code> tokens: redefine them in your stylesheet with <code>:root, [data-theme]</code>. The colors come from the sources of the palette, so they also follow <code>ui.tokens</code>."
-		},
-		"rtl": {
-			"title": "Right to left",
-			"text": "With <code>dir=\"rtl\"</code> (on the chart, on an ancestor or on <code>&lt;html&gt;</code>) the chart reads from right to left with no other option: the first category is at the right, the axis of the values moves to the right side, horizontal bars grow to the left and the legend and the tooltip follow the direction. The same <code>svg</code> is drawn and mirrored by CSS (the text is not mirrored), so the server does not need to know the direction. The left and right arrows follow the visual order: with <code>dir=\"rtl\"</code> the left one goes on to the next category. A pie is drawn the same in both directions."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "The chart is an image (<code>role=\"img\"</code>) whose name sums it up: the type, the series, how many categories there are and the range of the values (or the total, in a pie), in the language of the document; <code>label</code> replaces it. Below, “Show data” opens the table with every value, which is the way to read them with a screen reader. Once hydrated, the chart joins the Tab order: the arrows, Home and End go through the categories, Escape hides the tooltip and a live region reads the values. The entrance only animates without <code>prefers-reduced-motion</code>.",
-			"messages": "The texts of the summary and of the table are in <code>chart</code> of <code>ui.messages</code>, per language (see <theming>Theming</theming>). The <code>UIChartProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+		"description": "How something changes or how much each part weighs, with its figures.",
+		"examples": {
+			"one": {
+				"title": "One series",
+				"description": "Hover, tap, or move in with Tab and use the arrows, Home and End. Escape removes the mark. Bars and area always start at zero; a line does not."
+			},
+			"several": {
+				"title": "Several series",
+				"description": "With two or more, the legend shows up. The axis has a short number, and each series can have its full one for the box."
+			},
+			"stacked": {
+				"title": "Stacked",
+				"description": "With stacked, each series sits on the previous one and what you compare is the total. Here are all six colors."
+			},
+			"remove": {
+				"title": "Removing a series",
+				"description": "With a color set on each one, those left keep theirs."
+			},
+			"horizontal": {
+				"title": "Horizontal bars",
+				"description": "With horizontal, for long names. The height is that of its rows, and the arrows are up and down."
+			},
+			"negative": {
+				"title": "With negative values",
+				"description": "The zero line is stronger. When stacked, the negative ones go down on their own."
+			},
+			"missing": {
+				"title": "With missing data",
+				"description": "A null breaks the line: it is not a zero. A lone value is a dot, and the box says “No data”."
+			},
+			"single": {
+				"title": "A single value"
+			},
+			"many": {
+				"title": "A lot of data",
+				"description": "A year, day by day. Only the labels that fit are shown; resize the window to see it."
+			},
+			"longLabels": {
+				"title": "With long labels",
+				"description": "Upright they are cut off, and the box says them in full. Better with horizontal."
+			},
+			"formats": {
+				"title": "Formats and limits",
+				"description": "Money and percentages. With min and max the axis reaches at least that far, so several charts can be compared. With height, its height."
+			},
+			"loading": {
+				"title": "Loading",
+				"description": "The first time it takes the same space as when the data arrives. While it updates, the old data stays."
+			},
+			"empty": {
+				"title": "Empty",
+				"description": "With emptyText, or with the empty snippet if something can be done."
+			},
+			"card": {
+				"title": "In a card, with the period"
+			},
+			"narrow": {
+				"title": "Two side by side, when narrow",
+				"description": "At the width of a phone: there are fewer labels and the box stays inside."
+			},
+			"overlays": {
+				"title": "Inside a modal and a side panel",
+				"description": "With a mark set, the first Escape removes it and the next one closes."
+			},
+			"surfaces": {
+				"title": "On each background",
+				"description": "It has no background of its own: it is that of its card."
+			}
 		},
 		"demo": {
-			"revenue": "Revenue",
-			"costs": "Costs",
-			"online": "Online",
-			"store": "Store",
-			"wholesale": "Wholesale",
+			"month": "Month",
+			"visitsByMonthOf": "Visits per month, {title}",
+			"moneyByMonthOf": "Income and expenses per month, {title}",
+			"channelsBars": "Visits by channel, as bars",
+			"channelsArea": "Visits by channel, as area",
+			"sixLines": "All six as lines",
+			"channelsLines": "Visits by channel, as lines",
+			"hideDirect": "Remove “Direct”",
+			"showDirect": "Show “Direct”",
+			"chosenChannels": "Visits of the chosen channels",
+			"spendByCategory": "This month's spending by category",
+			"category": "Category",
+			"differenceByCategory": "Difference from last month by category",
+			"tasksByTeam": "Tasks by team",
+			"team": "Team",
+			"tasksByTeamStacked": "Tasks by team, stacked",
+			"resultByMonthOf": "Result per month, {title}",
+			"resultStacked": "Result per month, stacked",
+			"hour": "Hour",
+			"cpuByHourOf": "Processor usage per hour, {title}",
+			"januaryOf": "Visits in January, {title}",
+			"day": "Day",
+			"ordersByDayOf": "Orders per day, {title}",
+			"spendUpright": "This month's spending by category, upright",
+			"incomeByMonth": "Income per month",
+			"amount": "Bs {format}",
+			"occupancy": "Occupancy per month, from 0 to 100 %",
+			"occupancyLower": "Occupancy per month, shorter",
+			"firstLoad": "First load",
+			"refresh": "Refresh",
+			"loadFails": "Loading fails",
+			"moneyLoading": "Income and expenses, loading",
+			"loadFailed": "The data could not be loaded",
+			"retry": "Retry",
+			"noData": "No data yet",
+			"alwaysLoading": "Always loading, upright and horizontal.",
+			"visitsLoading": "Visits, loading",
+			"expensesLoading": "Expenses, loading",
 			"visits": "Visits",
-			"users": "Users",
+			"noVisits": "There are no visits this month yet.",
+			"incomeAndExpenses": "Income and expenses",
+			"noMovements": "No movements yet",
+			"addFirst": "Add the first one to see how things go.",
+			"seeMovements": "See the movements",
+			"orders": "Orders",
+			"byDay": "Per day, up to December 31.",
+			"seeOrders": "See the orders",
+			"period": "Period",
+			"ordersByDay": "Orders per day",
+			"visitsNarrow": "Visits per month, narrow",
+			"occupancyName": "Occupancy",
+			"occupancyNarrow": "Occupancy per month, narrow",
+			"modal": "Modal",
+			"sidePanel": "Side panel",
+			"moneyInModal": "Income and expenses in a modal",
+			"spendName": "Spending by category",
+			"spendInPanel": "Spending by category in a side panel",
+			"channelsOf": "Visits by channel: {title}",
+			"channelsBarsOf": "Visits by channel, as bars: {title}",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
 			"income": "Income",
 			"expenses": "Expenses",
-			"month": "Month",
-			"country": "Country",
-			"browser": "Browser"
+			"search": "Search engines",
+			"direct": "Direct",
+			"social": "Social networks",
+			"email": "Email",
+			"partners": "Partners",
+			"other": "Other",
+			"online": "Online",
+			"stores": "Stores",
+			"primary": "Primary",
+			"backup": "Backup",
+			"rent": "Office rent and utilities",
+			"ads": "Social media advertising",
+			"transport": "Transport",
+			"software": "Software and subscriptions",
+			"stationery": "Stationery",
+			"spend": "Spending",
+			"design": "Design",
+			"development": "Development",
+			"support": "Customer support",
+			"done": "Done",
+			"open": "Open",
+			"late": "Late",
+			"versusLastMonth": "Compared with last month",
+			"sevenDays": "7 days",
+			"thirtyDays": "30 days",
+			"oneYear": "1 year",
+			"lines": "Lines",
+			"area": "Area",
+			"bars": "Bars"
 		}
 	}
 }

@@ -1,58 +1,50 @@
 {
 	"section": {
 		"title": "Section",
-		"description": "Una banda de una página a sangre, con su fondo, su ritmo vertical y el contenido centrado.",
-		"intro": "Una banda de una página a sangre: el fondo va de lado a lado, el relleno vertical sigue una escala que crece con la pantalla y el contenido se centra dentro con el ancho y el margen de <container>Container</container>. Sustituye a <code>&lt;section class=\"py-16\"&gt;&lt;UIContainer&gt;…&lt;/UIContainer&gt;&lt;/section&gt;</code>, que cada landing repite a mano. Va dentro del <code>main</code> de <default>LayoutDefault</default> o de cualquier página.",
-		"types": "Los tipos <code>UISectionProps</code>, <code>UISectionTag</code>, <code>UISectionPadding</code> y <code>UISectionVariant</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
+		"description": "Una parte de la página, con su título y su propia dirección.",
+		"examples": {
+			"ownLink": {
+				"title": "Con su propio enlace",
+				"description": "Pasa el ratón por el título: el icono copia la dirección de esta parte. Con Ctrl la abre en otra pestaña, y sin JavaScript es un enlace normal."
+			},
+			"actions": {
+				"title": "Con acciones",
+				"description": "Lo que se puede hacer con lo que hay debajo. En el móvil, si no caben, van bajo el título."
+			},
+			"nested": {
+				"title": "Una dentro de otra",
+				"description": "La de dentro lleva un nivel más de título, y por eso se ve más pequeña."
+			},
+			"longTitle": {
+				"title": "Un título muy largo, que en una pantalla estrecha ocupa más de una línea y lleva el icono justo después de su última palabra"
+			},
+			"noId": {
+				"title": "Sin id",
+				"description": "No se puede enlazar, así que tampoco sale el icono."
+			},
+			"code": {
+				"title": "Cómo se escribe",
+				"description": "El id es lo que va tras la almohadilla. Que sea corto y no cambie: si lo cambias, los enlaces ya compartidos dejan de llegar."
+			}
+		},
 		"demo": {
-			"title": "Un plan para cada equipo",
-			"text": "El contenido se centra dentro de la banda.",
-			"padding": "padding=\"{padding}\"",
-			"muted": "Superficie tenue",
-			"accent": "Sólido del color principal",
-			"dark": "Isla del tema oscuro",
-			"custom": "Color propio",
-			"divided": "Dos bandas del mismo fondo",
-			"dividedSecond": "La segunda lleva la línea superior.",
-			"narrow": "Contenido estrecho",
-			"wide": "Contenido ancho",
-			"brand": "Meeko",
-			"heroTitle": "El hero bajo la cabecera",
-			"heroText": "La banda suma el alto de la cabecera a su relleno.",
-			"nextTitle": "La siguiente banda",
-			"nextText": "Sin offsetHeader: sólo su relleno."
-		},
-		"usage": {
-			"title": "Uso",
-			"text": "Cada banda es un elemento a todo el ancho de su contenedor con un <code>div</code> dentro, que lleva el ancho máximo y el margen lateral de <container>Container</container> (<code>width</code> y <code>gutter</code>, con los mismos valores y los mismos valores por defecto). El snippet por defecto va dentro de ese <code>div</code>. Los demás atributos, como <code>id</code> para un ancla, llegan a la banda."
-		},
-		"padding": {
-			"title": "Relleno vertical",
-			"text": "<code>padding</code> es el espacio de arriba y de abajo, igual en los dos: <code>sm</code>, <code>md</code> (por defecto), <code>lg</code> y <code>xl</code>, o <code>none</code> para quitarlo. Cada paso crece con la pantalla: uno en un móvil, otro desde <code>tablet</code> y otro desde <code>desktop</code>. En rem son 2 / 2,5 / 3 (<code>sm</code>), 3 / 4 / 5 (<code>md</code>), 4 / 6 / 7 (<code>lg</code>) y 5 / 7 / 9 (<code>xl</code>)."
-		},
-		"background": {
-			"title": "Fondo",
-			"text": "<code>variant</code> pinta la banda: <code>plain</code> (por defecto) no pinta nada y deja la superficie de su contexto; <code>muted</code> es la superficie tenue de UI para las zonas secundarias y <code>accent</code>, un sólido del color principal. Las dos últimas son superficies: el texto, los enlaces, los botones y los campos de dentro toman sus colores. <code>surface</code> acepta un color CSS cualquiera, como en <header>Header</header>, y gana a <code>variant</code>. Con <code>data-theme=\"dark\"</code> la banda es una isla del tema oscuro, sea cual sea el de la página."
-		},
-		"layout": {
-			"title": "Ancho y margen",
-			"text": "<code>width</code> limita el contenido (<code>sm</code> a <code>4k</code>, o <code>full</code>) y <code>gutter</code> da el margen lateral. El fondo sigue yendo de lado a lado: sólo se estrecha el contenido. Las variables <code>--ui-container-max-width</code> y <code>--ui-container-gutter</code> de la aplicación ganan, como en <container>Container</container>."
-		},
-		"divided": {
-			"title": "Separación entre bandas",
-			"text": "<code>divided</code> pinta una línea en el borde superior, con el color de borde de UI, para separar dos bandas del mismo fondo sin inventar un color intermedio."
-		},
-		"offset": {
-			"title": "Bajo una cabecera transparente",
-			"text": "Con <code>overlay</code> en <default>LayoutDefault</default> la cabecera no ocupa sitio y queda sobre el principio del contenido. <code>offsetHeader</code> suma <code>--ui-header-height</code> al relleno superior de la primera banda, así que su contenido arranca bajo la cabecera con el mismo respiro que las demás. Sirve con cualquier <code>padding</code>, también con <code>none</code>: entonces la banda reserva sólo el alto de la cabecera."
-		},
-		"theme": {
-			"title": "Personalización",
-			"intro": "<code>ui</code> añade clases a <code>base</code> (la banda) y <code>container</code> (la caja del contenido), y <code>ui.defaults.section</code> las da a todas sus instancias. El relleno es la variable <code>--ui-section-padding</code>, que una clase de la instancia puede cambiar (<code>[--ui-section-padding:6rem]</code>) sin tocar la escala. Disponible desde <code>1.16</code>."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"intro": "Una <code>&lt;section&gt;</code> sólo es un landmark <code>region</code> si tiene nombre accesible; sin él es un <code>div</code> para un lector de pantalla. Si la banda es una parte que merece navegarse, nómbrala: <code>aria-labelledby</code> con el <code>headingId</code> de su <sectionHeader>SectionHeader</sectionHeader>, o <code>aria-label</code>. Una banda decorativa no necesita nombre: usa <code>as=\"div\"</code>. Los colores de <code>muted</code>, <code>accent</code> y <code>surface</code> mantienen el contraste del texto; <code>data-theme=\"dark\"</code> en una banda con fondo propio también."
+			"withActions": "Con acciones",
+			"nestedLink": "Una dentro de otra",
+			"howWritten": "Cómo se escribe",
+			"downloadAll": "Descargar todas",
+			"newInvoice": "Nueva factura",
+			"invoices": "Facturas",
+			"invoiceNumber": "Factura {number}",
+			"paid": "Pagada",
+			"pending": "Pendiente",
+			"weeklyMail": "Un resumen cada lunes, y lo urgente al momento.",
+			"byMail": "Por correo",
+			"newOrders": "Pedidos nuevos",
+			"urgentOnly": "Solo lo urgente.",
+			"onPhone": "En el teléfono",
+			"rejectedPayments": "Pagos rechazados",
+			"decemberDate": "1 de diciembre de 2026",
+			"novemberDate": "1 de noviembre de 2026"
 		}
 	}
 }

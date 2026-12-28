@@ -1,63 +1,210 @@
 <script lang="ts">
-	import { drawerEnglishExamples, drawerExamples } from '../../utils/examples/drawer'
+	const { t } = useI18n()
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? drawerEnglishExamples : drawerExamples
+	const loadSummary = async () => {
+		await new Promise((resolve) => setTimeout(resolve, 1500))
+		return { open: 12, total: 128 }
+	}
 
-	const related = [
-		{ href: '/components/modal', label: 'Modal' },
-		{ href: '/components/popover', label: 'Popover' },
-		{ href: '/components/page', label: 'Page' },
+	const rows = Array.from({ length: 24 }, (_, index) => index + 1)
+
+	const sizes = [
+		{ label: t('drawer.demo.small'), text: t('drawer.demo.smallHelp'), value: 'sm' },
+		{ label: t('drawer.demo.normal'), text: t('drawer.demo.normalHelp'), value: 'md' },
+		{ label: t('drawer.demo.large'), text: t('drawer.demo.largeHelp'), value: 'lg' },
 	] as const
 
-	const drawer = signal(false)
-	const drafts = signal(false)
+	const open = signal(false)
+
+	const saving = signal(false)
+
+	const save = () => {
+		saving.value = true
+		setTimeout(() => {
+			saving.value = false
+			open.value = false
+		}, 2000)
+	}
 </script>
 
 <template>
 	<ComponentPage
-		component="UIDrawer"
-		bind:title="t('drawer.title')"
+		bind:components="['UIDrawer']"
 		bind:description="t('drawer.description')"
-		bind:related="related"
+		bind:related="['/components/modal', '/components/popover', '/components/sidebar']"
+		bind:title="t('drawer.title')"
 	>
-		<p>
-			<DocsText
-				key="drawer.intro"
-				bind:links="{ modal: '/components/modal', popover: '/components/popover' }"
-			/>
-		</p>
-		<DocsPreview>
-			<UIDrawer
-				side="end"
-				model="drawer"
-				bind:title="t('drawer.demoTitle')"
-				bind:triggerLabel="t('drawer.trigger')"
+		<DocsExample
+			id="right"
+			open
+			bind:description="t('drawer.examples.right.description')"
+			bind:title="t('drawer.examples.right.title')"
+		>
+			<div class="docs-row"
+				><UIButton on:click="() => (open.value = true)">{t('drawer.demo.editFilters')}</UIButton></div
 			>
-				<UICheckbox
-					model="drafts"
-					bind:label="t('drawer.drafts')"
-				/>
+			<UIDrawer
+				divide
+				model="open"
+				bind:busy="saving.value"
+				bind:title="t('drawer.demo.filters')"
+				bind:description="t('drawer.demo.appliedOnSave')"
+			>
+				<snippet name="default">
+					<UICard
+						border="all"
+						bind:headingLevel="3"
+						bind:title="t('drawer.demo.nestedCard')"
+						bind:description="t('drawer.demo.keepsRadius')"
+					/>
+				</snippet>
 				<snippet name="footer">
-					<UIButton on:click="() => (drawer.value = false)">{t('drawer.apply')}</UIButton>
+					<UIButton
+						variant="inverted"
+						bind:loading="saving.value"
+						on:click="save"
+					>
+						{t('drawer.demo.save')}
+					</UIButton>
+					<UIButton on:click="() => (open.value = false)">{t('drawer.demo.cancel')}</UIButton>
 				</snippet>
 			</UIDrawer>
-		</DocsPreview>
-		<DocsCode bind:code="code.drawer" />
-		<p>
-			<DocsText key="drawer.native" />
-		</p>
-		<p>
-			<DocsText
-				key="drawer.snippets"
-				bind:links="{ modal: '/components/modal' }"
-			/>
-		</p>
-		<h2 id="accessibility">{t('drawer.a11y.title')}</h2>
-		<p>
-			<DocsText key="drawer.a11y.intro" />
-		</p>
+		</DocsExample>
+
+		<DocsExample
+			id="left"
+			bind:description="t('drawer.examples.left.description')"
+			bind:title="t('drawer.examples.left.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="menu"
+				>
+					<UIIcon name="lucide:menu" />
+					{t('drawer.demo.openMenu')}
+				</UIButton>
+			</div>
+			<UIDrawer
+				id="menu"
+				size="sm"
+				divide
+				side="left"
+				variant="page"
+				bind:title="t('drawer.demo.diagnostics')"
+			>
+				<snippet name="default">
+					<nav
+						class="docs-nav"
+						bind:aria-label="t('drawer.demo.diagnostics')"
+					>
+						<a
+							each:of="rows"
+							each:as="row"
+							each:key="row"
+							href="#"
+						>
+							{t('drawer.demo.diagnostic', { row })}
+						</a>
+					</nav>
+				</snippet>
+				<snippet name="footer">{t('drawer.demo.total')}</snippet>
+			</UIDrawer>
+		</DocsExample>
+
+		<DocsExample
+			id="sizes"
+			bind:description="t('drawer.examples.sizes.description')"
+			bind:title="t('drawer.examples.sizes.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					each:of="sizes"
+					each:as="size"
+					each:key="size.value"
+					command="show-modal"
+					bind:commandfor="`drawer-${size.value}`"
+				>
+					{size.label}
+				</UIButton>
+			</div>
+			<UIDrawer
+				each:of="sizes"
+				each:as="size"
+				each:key="size.value"
+				bind:id="`drawer-${size.value}`"
+				bind:size="size.value"
+				bind:title="size.label"
+			>
+				<snippet name="default">
+					<p>{size.text}</p>
+				</snippet>
+			</UIDrawer>
+		</DocsExample>
+
+		<DocsExample
+			id="slow"
+			bind:description="t('drawer.examples.slow.description')"
+			bind:title="t('drawer.examples.slow.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="summary"
+				>
+					{t('drawer.demo.seeSummary')}
+				</UIButton>
+			</div>
+			<UIDrawer
+				id="summary"
+				divide
+				bind:load="loadSummary"
+				bind:title="t('drawer.demo.monthSummary')"
+			>
+				<snippet
+					name="default"
+					params="summary"
+				>
+					<p>{t('drawer.demo.counts', { total: summary.total, open: summary.open })}</p>
+				</snippet>
+			</UIDrawer>
+		</DocsExample>
+
+		<DocsExample
+			id="modal"
+			bind:description="t('drawer.examples.modal.description')"
+			bind:title="t('drawer.examples.modal.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="project"
+				>
+					{t('drawer.demo.seeProject')}
+				</UIButton>
+			</div>
+			<UIDrawer
+				id="project"
+				divide
+				bind:title="t('drawer.demo.store')"
+			>
+				<snippet name="default">
+					<p>{t('drawer.demo.notContacted')}</p>
+					<UIModal
+						id="archive-project"
+						bind:title="t('drawer.demo.archiveQuestion')"
+						bind:description="t('drawer.demo.backToPanel')"
+					/>
+				</snippet>
+				<snippet name="footer">
+					<UIButton
+						command="show-modal"
+						commandfor="archive-project"
+					>
+						{t('drawer.demo.archive')}
+					</UIButton>
+				</snippet>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>

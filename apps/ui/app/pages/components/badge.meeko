@@ -1,83 +1,559 @@
 <script lang="ts">
-	import { badgeEnglishExamples as englishExamples, badgeExamples as examples } from '../../utils/examples/badge'
+	import { type UIStatus, type UITableColumn, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/avatar', label: 'Avatar' },
-		{ href: '/components/table', label: 'Table' },
-		{ href: '/components/alert', label: 'Alert' },
-		{ href: '/components/card', label: 'Card' },
+	const { t } = useI18n()
+
+	type Stage = 'draft' | 'failed' | 'published' | 'publishing'
+
+	type State = 'blocked' | 'done' | 'progress' | 'review' | 'todo'
+
+	interface Task {
+		id: string
+		name: string
+		state: State
+	}
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('badge.demo.onCard'), variant: 'default' },
+		{ title: t('badge.demo.onPage'), variant: 'page' },
+		{ title: t('badge.demo.onGhost'), variant: 'ghost' },
+		{ title: t('badge.demo.onInverted'), variant: 'inverted' },
+	]
+
+	const variants: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const states: Record<State, { label: string; status: UIStatus }> = {
+		blocked: { label: t('badge.demo.blocked'), status: 'danger' },
+		done: { label: t('badge.demo.done'), status: 'success' },
+		progress: { label: t('badge.demo.inProgress'), status: 'info' },
+		review: { label: t('badge.demo.inReview'), status: 'warning' },
+		todo: { label: t('badge.demo.todo'), status: 'neutral' },
+	}
+
+	const stateNames: State[] = ['todo', 'progress', 'review', 'done', 'blocked']
+
+	const options = stateNames.map((value) => ({ label: states[value].label, value }))
+
+	const state = signal<State>('review')
+
+	const tasks: Task[] = [
+		{ id: 'menu', name: t('badge.demo.mobileMenu'), state: 'done' },
+		{ id: 'checkout', name: t('badge.demo.cardPayment'), state: 'review' },
+		{ id: 'search', name: t('badge.demo.search'), state: 'progress' },
+		{ id: 'invoices', name: t('badge.demo.invoices'), state: 'blocked' },
+		{ id: 'help', name: t('badge.demo.helpPage'), state: 'todo' },
+	]
+
+	const columns: UITableColumn<Task>[] = [
+		{ key: 'name', label: t('badge.demo.task'), sortable: true, width: '10rem' },
+		{ key: 'state', label: t('badge.demo.status'), sortable: (row) => stateNames.indexOf(row.state), width: '9rem' },
+	]
+
+	const payments = [
+		{ id: 'F-1', state: t('badge.demo.waiting') },
+		{ id: 'F-2', state: t('badge.demo.inReview') },
+	]
+
+	const paymentColumns: UITableColumn<(typeof payments)[number]>[] = [
+		{ key: 'id', label: t('badge.demo.invoice'), width: '7rem' },
+		{ key: 'state', label: t('badge.demo.status'), width: '9rem' },
+	]
+
+	const trays = [
+		{ label: t('badge.demo.received'), value: 'received' },
+		{ label: t('badge.demo.pending'), value: 'pending' },
+		{ label: t('badge.demo.archived'), value: 'archived' },
 	] as const
+
+	const counts = { archived: 0, pending: 3, received: 128 }
+
+	const stage = signal<Stage>('draft')
+
+	const publish = async (result: Stage) => {
+		stage.value = 'publishing'
+		await new Promise((resolve) => setTimeout(resolve, 2000))
+		stage.value = result
+	}
 </script>
 
 <template>
 	<ComponentPage
-		component="UIBadge"
-		bind:title="t('badge.title')"
+		bind:components="['UIBadge']"
 		bind:description="t('badge.description')"
-		bind:related="related"
+		bind:related="['/components/button', '/components/table', '/components/alert', '/components/avatar']"
+		bind:title="t('badge.title')"
 	>
-		<p>
-			<DocsText key="badge.intro" />
-		</p>
-		<h2 id="usage">{t('badge.usage.title')}</h2>
-		<DocsPreview>
-			<UIBadge>{t('badge.demo.information')}</UIBadge>
-			<UIBadge color="primary">{t('badge.demo.published')}</UIBadge>
-			<UIBadge color="info">Beta</UIBadge>
-			<UIBadge color="success">{t('badge.demo.active')}</UIBadge>
-			<UIBadge
-				color="warning"
-				dot
+		<DocsExample
+			id="states"
+			open
+			bind:description="t('badge.examples.states.description')"
+			bind:title="t('badge.examples.states.title')"
+		>
+			<div class="docs-row">
+				<UIBadge
+					each:of="stateNames"
+					each:as="name"
+					each:key="name"
+					bind:status="states[name].status"
+				>
+					{states[name].label}
+				</UIBadge>
+				<UIBadge>{t('badge.demo.design')}</UIBadge>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="icon"
+			bind:description="t('badge.examples.icon.description')"
+			bind:title="t('badge.examples.icon.title')"
+		>
+			<div class="docs-row">
+				<UIBadge status="neutral">
+					<UIIcon name="lucide:circle-dashed" />
+					{t('badge.demo.todo')}
+				</UIBadge>
+				<UIBadge status="info">
+					<UIIcon name="lucide:info" />
+					{t('badge.demo.newVersion')}
+				</UIBadge>
+				<UIBadge status="warning">
+					<UIIcon name="lucide:clock" />
+					{t('badge.demo.expiresToday')}
+				</UIBadge>
+				<UIBadge status="success">
+					<UIIcon name="lucide:circle-check" />
+					{t('badge.demo.paid')}
+				</UIBadge>
+				<UIBadge status="danger">
+					<UIIcon name="lucide:circle-alert" />
+					{t('badge.demo.overdue')}
+				</UIBadge>
+				<UIBadge>
+					<UISpinner
+						aria-hidden="true"
+						size="sm"
+					/>
+					{t('badge.demo.publishing')}
+				</UIBadge>
+			</div>
+			<p class="docs-note">{t('badge.demo.squareNote')}</p>
+			<div class="docs-row">
+				<UIBadge>
+					<UIIcon name="lucide:calendar" />
+					{t('badge.demo.date')}
+				</UIBadge>
+				<UIBadge status="info">
+					<UIIcon name="lucide:mail" />
+					{t('badge.demo.sent')}
+				</UIBadge>
+				<UIBadge status="success">
+					<UIIcon name="lucide:square-check" />
+					{t('badge.demo.approved')}
+				</UIBadge>
+				<UIBadge>
+					<UIIcon name="lucide:file-text" />
+					{t('badge.demo.contract')}
+				</UIBadge>
+				<UIBadge variant="inverted">
+					<UIIcon name="lucide:square" />
+					{t('badge.demo.square')}
+				</UIBadge>
+				<UIBadge>
+					{t('badge.demo.seeGuide')}
+					<UIIcon name="lucide:external-link" />
+				</UIBadge>
+				<UIBadge
+					role="img"
+					bind:aria-label="t('badge.demo.private')"
+				>
+					<UIIcon name="lucide:lock" />
+				</UIBadge>
+				<UIBadge
+					role="img"
+					status="success"
+					bind:aria-label="t('badge.demo.approved')"
+				>
+					<UIIcon name="lucide:circle-check" />
+				</UIBadge>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="counters"
+			bind:description="t('badge.examples.counters.description')"
+			bind:title="t('badge.examples.counters.title')"
+		>
+			<div class="docs-row">
+				<UIBadge>3</UIBadge>
+				<UIBadge>12</UIBadge>
+				<UIBadge>99+</UIBadge>
+				<UIBadge variant="inverted">3</UIBadge>
+				<UIBadge variant="inverted">12</UIBadge>
+				<UIBadge variant="inverted">99+</UIBadge>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="other-controls"
+			bind:description="t('badge.examples.otherControls.description')"
+			bind:title="t('badge.examples.otherControls.title')"
+		>
+			<div class="docs-row">
+				<UIButton>
+					<UIIcon name="lucide:list-filter" />
+					{t('badge.demo.filters')}
+					<UIBadge variant="inverted">2</UIBadge>
+				</UIButton>
+				<UIButton variant="inverted">
+					{t('badge.demo.notices')}
+					<UIBadge>3</UIBadge>
+				</UIButton>
+				<UIButton variant="ghost">
+					{t('badge.demo.comments')}
+					<UIBadge>12</UIBadge>
+				</UIButton>
+				<UIButton size="sm">{t('badge.demo.small')}</UIButton>
+				<UIBadge status="warning">{t('badge.demo.inReview')}</UIBadge>
+			</div>
+			<UITabs
+				bind:options="trays"
+				bind:label="t('badge.demo.inbox')"
 			>
-				{t('badge.demo.pending')}
-			</UIBadge>
-			<UIBadge color="danger">{t('badge.demo.review')}</UIBadge>
-		</DocsPreview>
-		<DocsCode bind:code="code.badge" />
-		<h2 id="appearance">{t('badge.appearance.title')}</h2>
-		<p>
-			<DocsText key="badge.appearance.intro" />
-		</p>
-		<DocsPreview>
-			<UIBadge
-				variant="solid"
-				color="info"
-				radius="sm"
+				<snippet
+					name="tab"
+					params="option"
+				>
+					{option.label}
+					<UIBadge if="counts[option.value]">{counts[option.value]}</UIBadge>
+				</snippet>
+				<snippet
+					name="panel"
+					params="option"
+				>
+					<p>{t('badge.demo.messages', { count: counts[option.value] })}</p>
+				</snippet>
+			</UITabs>
+			<UICard
+				border="all"
+				bind:headingLevel="3"
+				bind:description="t('badge.demo.projectDescription')"
+				bind:title="t('badge.demo.project')"
 			>
-				{t('badge.demo.published')}
-			</UIBadge>
-			<UIBadge
-				dot
-				variant="outline"
-				color="warning"
-				radius="full"
+				<snippet name="actions">
+					<UIBadge status="info">{t('badge.demo.inProgress')}</UIBadge>
+				</snippet>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="table"
+			bind:description="t('badge.examples.table.description')"
+			bind:title="t('badge.examples.table.title')"
+		>
+			<div class="docs-columns docs-tables">
+				<UITable
+					rowKey="id"
+					bind:columns="columns"
+					bind:rows="tasks"
+					bind:label="t('badge.demo.tasks')"
+				>
+					<snippet
+						name="cell-state"
+						params="row"
+					>
+						<UIBadge bind:status="states[row.state].status">{states[row.state].label}</UIBadge>
+					</snippet>
+				</UITable>
+				<UITable
+					rowKey="id"
+					bind:columns="columns"
+					bind:rows="tasks"
+					bind:label="t('badge.demo.tasksPlain')"
+				>
+					<snippet
+						name="cell-state"
+						params="row"
+					>
+						<UIBadge
+							border="none"
+							variant="ghost"
+							bind:status="states[row.state].status"
+						>
+							{states[row.state].label}
+						</UIBadge>
+					</snippet>
+				</UITable>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:description="t('badge.examples.form.description')"
+			bind:title="t('badge.examples.form.title')"
+		>
+			<div class="docs-form">
+				<UISelect
+					model="state"
+					bind:options="options"
+					bind:label="t('badge.demo.status')"
+				>
+					<snippet
+						name="option"
+						params="option"
+					>
+						<UIBadge
+							border="none"
+							variant="ghost"
+							bind:status="states[option.value].status"
+						>
+							{option.label}
+						</UIBadge>
+					</snippet>
+				</UISelect>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="live"
+			bind:description="t('badge.examples.live.description')"
+			bind:title="t('badge.examples.live.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					bind:unavailable="stage.value === 'publishing'"
+					on:click="() => publish('published')"
+				>
+					{t('badge.demo.publish')}
+				</UIButton>
+				<UIButton
+					bind:unavailable="stage.value === 'publishing'"
+					on:click="() => publish('failed')"
+				>
+					{t('badge.demo.publishFailing')}
+				</UIButton>
+				<div role="status">
+					<UIBadge
+						if="stage.value === 'draft'"
+						status="neutral"
+					>
+						{t('badge.demo.draft')}
+					</UIBadge>
+					<UIBadge else-if="stage.value === 'publishing'">
+						<UISpinner
+							aria-hidden="true"
+							size="sm"
+						/>
+						{t('badge.demo.publishing')}
+					</UIBadge>
+					<UIBadge
+						else-if="stage.value === 'published'"
+						status="success"
+					>
+						{t('badge.demo.published')}
+					</UIBadge>
+					<UIBadge
+						else
+						status="danger"
+					>
+						{t('badge.demo.notPublished')}
+					</UIBadge>
+				</div>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="long-text"
+			bind:description="t('badge.examples.longText.description')"
+			bind:title="t('badge.examples.longText.title')"
+		>
+			<UICard
+				border="all"
+				class="docs-narrow"
 			>
-				{t('badge.demo.pending')}
-			</UIBadge>
-			<UIBadge
-				variant="soft"
-				color="success"
+				<div>
+					<UIBadge status="warning">{t('badge.demo.waiting')}</UIBadge>
+				</div>
+			</UICard>
+			<p class="docs-note">{t('badge.demo.truncateNote')}</p>
+			<div class="docs-row">
+				<UICard
+					border="all"
+					class="docs-narrow"
+				>
+					<div class="docs-row">
+						<UIBadge
+							status="warning"
+							truncate
+						>
+							{t('badge.demo.waiting')}
+						</UIBadge>
+						<UIBadge
+							status="danger"
+							truncate
+						>
+							<UIIcon name="lucide:circle-alert" />
+							{t('badge.demo.rejected')}
+						</UIBadge>
+						<UIBadge
+							status="success"
+							truncate
+						>
+							<UIIcon name="lucide:circle-check" />
+							{t('badge.demo.paid')}
+						</UIBadge>
+						<UIBadge
+							status="info"
+							truncate
+						>
+							{t('badge.demo.inProgress')}
+						</UIBadge>
+					</div>
+				</UICard>
+			</div>
+			<UITable
+				rowKey="id"
+				bind:columns="paymentColumns"
+				bind:rows="payments"
+				bind:label="t('badge.demo.payments')"
 			>
-				soft
-			</UIBadge>
-			<UIBadge
-				variant="surface"
-				color="info"
+				<snippet
+					name="cell-state"
+					params="row"
+				>
+					<UIBadge
+						status="warning"
+						truncate
+					>
+						{row.state}
+					</UIBadge>
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('badge.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<div class="docs-row">
+						<UIBadge
+							each:of="variants"
+							each:as="variant"
+							each:key="variant"
+							bind:variant="variant"
+						>
+							{variant}
+						</UIBadge>
+					</div>
+					<div
+						each:of="variants"
+						each:as="variant"
+						each:key="variant"
+						class="docs-row"
+					>
+						<UIBadge
+							each:of="['neutral', 'info', 'success', 'warning', 'danger'] as const"
+							each:as="status"
+							each:key="status"
+							bind:status="status"
+							bind:variant="variant"
+						>
+							{status}
+						</UIBadge>
+					</div>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:title="t('badge.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					aria-haspopup="menu"
+					popovertarget="badge-menu"
+				>
+					{t('badge.demo.menu')}
+					<UIIcon name="lucide:chevron-down" />
+				</UIButton>
+				<UIButton popovertarget="badge-popover">{t('badge.demo.popover')}</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="badge-modal"
+				>
+					{t('badge.demo.modal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="badge-drawer"
+				>
+					{t('badge.demo.drawer')}
+				</UIButton>
+			</div>
+			<UIMenu
+				id="badge-menu"
+				bind:label="t('badge.demo.inboxes')"
 			>
-				surface
-			</UIBadge>
-		</DocsPreview>
-		<DocsCode bind:code="code.badgeAppearance" />
-		<h2 id="content">{t('badge.content.title')}</h2>
-		<p>
-			<DocsText
-				key="badge.content.intro"
-				bind:links="{ table: '/components/table' }"
-			/>
-		</p>
+				<UIMenuItem
+					each:of="trays"
+					each:as="tray"
+					each:key="tray.value"
+				>
+					{tray.label}
+					<UIBadge
+						if="counts[tray.value]"
+						class="button-end"
+					>
+						{counts[tray.value]}
+					</UIBadge>
+				</UIMenuItem>
+			</UIMenu>
+			<UIPopover
+				id="badge-popover"
+				bind:title="t('badge.demo.cardPayment')"
+			>
+				<div
+					><UIBadge status="warning">{t('badge.demo.inReview')}</UIBadge></div
+				>
+			</UIPopover>
+			<UIModal
+				id="badge-modal"
+				bind:title="t('badge.demo.cardPayment')"
+			>
+				<div class="docs-row">
+					<UIBadge status="warning">{t('badge.demo.inReview')}</UIBadge>
+					<UIBadge>{t('badge.demo.web')}</UIBadge>
+				</div>
+			</UIModal>
+			<UIDrawer
+				id="badge-drawer"
+				bind:title="t('badge.demo.cardPayment')"
+			>
+				<div class="docs-row">
+					<UIBadge status="warning">{t('badge.demo.inReview')}</UIBadge>
+					<UIBadge>{t('badge.demo.web')}</UIBadge>
+				</div>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.docs-tables {
+		--docs-column: 20rem;
+	}
+
+	:global(.docs-narrow) {
+		max-width: 16rem;
+	}
+</style>

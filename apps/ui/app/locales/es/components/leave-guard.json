@@ -1,0 +1,23 @@
+{
+	"leaveGuard": {
+		"title": "LeaveGuard",
+		"description": "Pregunta antes de salir de una página con algo sin guardar.",
+		"examples": {
+			"form": {
+				"title": "Con un formulario",
+				"description": "Cambia el nombre y ve a otra página del menú, o vuelve atrás. Si lo guardas o lo dejas como estaba, no pregunta."
+			},
+			"tab": {
+				"title": "Al cerrar la pestaña",
+				"description": "Ahí pregunta el navegador, con sus palabras. Un modal o un panel con formulario ya lo traen: no necesitan esta pieza."
+			}
+		},
+		"demo": {
+			"project": "Proyecto",
+			"name": "Nombre",
+			"webStore": "Tienda web",
+			"projectSaved": "Proyecto guardado",
+			"writeName": "Escribe un nombre."
+		}
+	}
+}

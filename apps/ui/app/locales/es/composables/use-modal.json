@@ -1,0 +1,58 @@
+{
+	"useModal": {
+		"title": "useModal",
+		"description": "Abre un modal desde el código y espera su respuesta.",
+		"examples": {
+			"open": {
+				"title": "Abrir y esperar la respuesta",
+				"description": "El modal está en su propio archivo, y se abre por su nombre desde cualquier página. Si se cierra sin guardar, la respuesta es undefined. Cancelar pregunta antes si has escrito algo."
+			},
+			"stacked": {
+				"title": "Desde una lista, y uno sobre otro",
+				"description": "Ver abre un cajón, que espera sus datos. Desde él se abre el mismo modal que desde el menú, y una pregunta. Al cerrar cada uno vuelves al de abajo."
+			},
+			"code": {
+				"title": "Cómo se escribe",
+				"description": "La página espera, y el modal responde con close. Vale para cualquier archivo que termine o empiece por Modal o Drawer."
+			},
+			"when": {
+				"title": "Cuándo usar cada uno",
+				"description": "Con commandfor, como en UIModal, si el modal es de esta página y lo abre un botón: funciona antes de que cargue el JavaScript."
+			}
+		},
+		"demo": {
+			"newContact": "Nuevo contacto",
+			"noneLeft": "No queda ninguno. Recarga la página para verlos otra vez.",
+			"contacts": "Contactos",
+			"see": "Ver",
+			"moreActionsOf": "Más acciones de {name}",
+			"actionsOf": "Acciones de {name}",
+			"edit": "Editar",
+			"whenToUse": "Con useModal, si se abre desde varias páginas o hace falta su respuesta. Su código llega la primera vez que se abre: mientras tanto la página se oscurece y, si tarda, sale el círculo de carga. Si no llega, deja reintentar.",
+			"notAnswered": "Todavía no ha respondido.",
+			"answeredWith": "Ha respondido con {name}.",
+			"closed": "Se ha cerrado sin responder.",
+			"contactSaved": "Contacto guardado",
+			"contactDeleted": "Contacto eliminado",
+			"saveFailed": "No se ha podido guardar. Inténtalo otra vez.",
+			"writeEmail": "Escribe su correo.",
+			"emailTaken": "Ya hay alguien con ese correo.",
+			"writeName": "Escribe su nombre.",
+			"editContact": "Editar a {name}",
+			"contactName": "Nombre",
+			"contactEmail": "Correo",
+			"saveContact": "Guardar",
+			"addContact": "Añadir",
+			"cancel": "Cancelar",
+			"orders": "Pedidos",
+			"lastOrder": "El último",
+			"city": "Ciudad",
+			"delete": "Eliminar",
+			"cannotBeUndone": "No se puede deshacer.",
+			"deleteQuestion": "¿Eliminar a {name}?",
+			"ifYouGoTo": "Si vas a",
+			"anotherPage": "otra página",
+			"closesItself": "se cierra solo."
+		}
+	}
+}

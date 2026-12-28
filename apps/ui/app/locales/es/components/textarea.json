@@ -1,25 +1,82 @@
 {
 	"textarea": {
 		"title": "Textarea",
-		"description": "Área de texto nativa con modelo y el aspecto de UI.",
-		"intro": "<code>UITextarea</code> es el <code>textarea</code> nativo con el aspecto de UI: conserva el teclado, el foco y el envío de un formulario del navegador, también sin JavaScript. Su modelo se enlaza con una señal: <code>model=\"comment\"</code>.",
-		"usage": {
-			"title": "Con etiqueta y contador",
-			"text": "Dentro de <field>UIField</field> recibe el id y la descripción, y el campo pinta el contador. El contador lo calculas tú, por ejemplo con la longitud del modelo y el <code>maxlength</code> del control."
+		"description": "Un texto de varias líneas, que crece al escribir.",
+		"examples": {
+			"states": {
+				"title": "Estados",
+				"description": "Los mismos que UIInput: comparten la caja, la etiqueta, la ayuda y el error."
+			},
+			"sizes": {
+				"title": "Tamaños",
+				"description": "Empieza con las líneas que le des y crece al escribir. Al llegar a su máximo, se desplaza por dentro."
+			},
+			"limit": {
+				"title": "Con un límite",
+				"description": "Con counter dice cuánto llevas. Deja pasarse, para que lo que pegues no se corte: el formulario lo avisa al enviar."
+			},
+			"comment": {
+				"title": "Un comentario",
+				"description": "Sin etiqueta a la vista: el botón ya dice qué es. Al enviarlo, vuelve a su tamaño."
+			},
+			"modal": {
+				"title": "En un modal",
+				"description": "El modal crece con el texto hasta doce líneas; desde ahí se desplaza el campo, y el botón sigue a la vista."
+			},
+			"form": {
+				"title": "En un formulario",
+				"description": "Con useForm, el campo trae su valor, su nombre y su error. Mientras guarda, se bloquea."
+			},
+			"surfaces": {
+				"title": "Variantes sobre cada superficie"
+			}
 		},
-		"label": "Comentario",
-		"hint": "Opcional",
-		"placeholder": "Qué te gustaría contarnos",
-		"plain": {
-			"title": "Sin Field",
-			"text": "También funciona con un <code>label</code> nativo enlazado por <code>id</code>. <code>rows</code> fija el alto inicial y <code>maxlength</code> el límite de caracteres.",
-			"label": "Notas",
-			"status": "Caracteres escritos: {count}."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Dale siempre una etiqueta visible, con <code>UIField</code> o con un <code>label for</code>; el <code>placeholder</code> no la sustituye. Pasa al control el <code>describedBy</code> del snippet para que la ayuda y el error se lean con él, y <code>invalid</code> cuando haya un error. Con <code>useForm</code>, <code>bind:field</code> aporta el id, el nombre y los atributos ARIA."
-		},
-		"types": "El tipo <code>UITextareaProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		"demo": {
+			"empty": "Vacío",
+			"withText": "Con texto",
+			"plantShop": "Una tienda de plantas con envío en el día.",
+			"requiredWithHelp": "Obligatorio, con ayuda",
+			"shownOnCover": "Se ve en la portada del proyecto.",
+			"whatItDoes": "Qué hace y para quién es",
+			"withError": "Con error",
+			"atLeast20": "Cuéntalo con al menos 20 letras.",
+			"aShop": "Una tienda.",
+			"readOnly": "Solo lectura",
+			"cannotChange": "No se puede cambiar, pero sí seleccionar y copiar.",
+			"disabled": "Deshabilitado",
+			"notAvailable": "No disponible.",
+			"oneLine": "Una línea",
+			"fieldHeight": "Mide lo mismo que un campo, hasta que hace falta más.",
+			"writeLines": "Escribe varias líneas…",
+			"compareField": "Un campo, para comparar",
+			"singleLine": "Solo una línea",
+			"threeLines": "Tres líneas",
+			"standard": "De serie.",
+			"sixLines": "Seis líneas",
+			"upToSix": "Hasta seis líneas",
+			"moreThanFits": "Con más texto del que cabe.",
+			"alwaysFour": "Siempre cuatro",
+			"doesNotGrow": "No crece: el mínimo y el máximo son iguales.",
+			"longWord": "Una palabra que no cabe",
+			"save": "Guardar",
+			"summary": "Resumen",
+			"comment": "Comentar",
+			"commentLabel": "Comentario",
+			"writeComment": "Escribe un comentario…",
+			"reportProblem": "Contar un problema",
+			"send": "Enviar",
+			"title": "Título",
+			"whatHappened": "Qué pasó",
+			"whatDoing": "Qué hacías y qué esperabas que pasara.",
+			"sent": "Enviado.",
+			"onSurface": "Sobre {surface}",
+			"longLine": "Línea {index} de un texto largo.",
+			"plantShopLong": "Una tienda de plantas con envío en el día. Cada una llega con una nota de cómo cuidarla, y si no aguanta el viaje mandamos otra sin preguntar nada.",
+			"overLimit": "Que no pase de {SUMMARY_LIMIT} caracteres.",
+			"fasterCover": "La portada carga mucho más rápido.",
+			"writeAComment": "Escribe un comentario.",
+			"writeATitle": "Escribe un título.",
+			"longUrl": "https://ejemplo.com/una-direccion-muy-larga-que-no-tiene-espacios-y-que-ocupa-mas-que-la-caja"
+		}
 	}
 }

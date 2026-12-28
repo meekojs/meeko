@@ -18,5 +18,9 @@
 	"unavailable": {
 		"es": "Como `disabled`, pero conserva el foco: para lo que deja de funcionar mientras se pulsa.",
 		"en": "As `disabled`, but it keeps the focus: for what stops working while it is being pressed."
+	},
+	"to": {
+		"es": "La ruta a la que va. Con ella, la opción es un enlace.",
+		"en": "The route it goes to. With it, the option is a link."
 	}
 }

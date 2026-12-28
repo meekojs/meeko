@@ -1,183 +1,609 @@
 <script lang="ts">
-	import type { TableColumn } from '@meekojs/ui/runtime'
+	import { matchesText, sortRows, type UIStatus, type UITableColumn, type UITableSort, type UIVariant } from '@meekojs/ui/runtime'
 
-	import { tableEnglishExamples as englishExamples, tableExamples as examples } from '../../utils/examples/table'
-
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/card', label: 'Card' },
-		{ href: '/components/pagination', label: 'Pagination' },
-		{ href: '/components/description-list', label: 'DescriptionList' },
-		{ href: '/components/badge', label: 'Badge' },
-	] as const
+	const { locale, t } = useI18n()
 
 	interface Project {
-		id: number
+		id: string
+		budget: null | number
 		name: string
-		category: string
-		status: string
+		owner: string
+		status: Status
+		/** As it comes from a server: JSON has no dates. */
+		updatedAt: string
 	}
-	const published = t('table.demo.published')
-	const columns = [
-		{ key: 'name', label: t('table.demo.project'), footer: t('table.demo.total') },
-		{ key: 'category', label: t('table.demo.type'), footer: (rows) => rows.length },
-		{ key: 'status', label: t('table.demo.status'), footer: t('table.demo.team'), format: (value) => value.toUpperCase() },
-	] satisfies TableColumn<Project>[]
-	const environmentColumns = [
-		{ key: 'name', label: t('table.demo.environment') },
-		{ key: 'value', label: t('table.demo.value') },
-	] satisfies TableColumn<{ name: string; value: string }>[]
-	const environment = [{ name: t('table.demo.environment'), value: t('table.demo.development') }]
-	const layouts = ['native', 'grid'] as const
-	const layout = signal<(typeof layouts)[number] | null>('native')
-	const opened = signal('')
-	const projects = signal<Project[]>([
-		{ id: 1, name: t('table.demo.mainSite'), category: t('table.demo.website'), status: published },
-		{ id: 2, name: t('table.demo.portal'), category: t('table.demo.application'), status: t('table.demo.inDevelopment') },
-		{ id: 3, name: t('table.demo.guide'), category: t('table.demo.documentation'), status: published },
-	])
-	function addProject() {
-		const id = Math.max(0, ...projects.value.map((project) => project.id)) + 1
-		projects.value = [...projects.value, { id, name: t('table.demo.projectN', { id }), category: t('table.demo.application'), status: t('table.demo.draft') }]
+
+	type Status = 'active' | 'done' | 'review'
+
+	const statuses: Record<Status, { label: string; order: number; status: UIStatus }> = {
+		active: { label: t('table.demo.doing'), order: 0, status: 'info' },
+		done: { label: t('table.demo.done'), order: 2, status: 'success' },
+		review: { label: t('table.demo.review'), order: 1, status: 'warning' },
 	}
-	// The snippet names carry `<key>`, which a catalog message cannot hold as text inside a tag.
-	const key = t('table.snippets.keyName')
-	const typeValues = { tableColumn: 'TableColumn<T>' }
-	const cellValues = { cellCall: `cell-<${key}>(row, value)`, headerCall: `header-<${key}>(column)`, cell: `cell-<${key}>`, header: `header-<${key}>` }
+
+	const projects: Project[] = [
+		{ id: 'store', budget: 12_400, name: t('table.demo.store'), owner: 'Ana', status: 'active', updatedAt: '2026-12-18' },
+		{ id: 'blog', budget: 3200, name: 'Blog', owner: 'Luis', status: 'done', updatedAt: '2026-10-02' },
+		{ id: 'panel', budget: null, name: t('table.demo.dashboard'), owner: 'Óscar', status: 'review', updatedAt: '2026-12-21' },
+		{ id: 'app-10', budget: 980, name: t('table.demo.appTen'), owner: 'Marta', status: 'active', updatedAt: '2026-11-30' },
+		{ id: 'app-2', budget: 25_000, name: t('table.demo.appTwo'), owner: 'Ana', status: 'review', updatedAt: '2026-09-14' },
+	]
+
+	const money = new Intl.NumberFormat(locale, { currency: 'EUR', maximumFractionDigits: 0, style: 'currency', useGrouping: true })
+
+	// Its time zone, and not that of who looks: in some, midnight is still the day before.
+	const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC', year: 'numeric' })
+
+	const columns: UITableColumn<Project>[] = [
+		{ key: 'name', label: t('table.demo.project'), sortable: true, width: '10rem' },
+		{ key: 'owner', label: t('table.demo.owner'), sortable: true, width: '8rem' },
+		{ key: 'status', label: t('table.demo.status'), sortable: ({ status }) => statuses[status].order, width: '9rem' },
+		{ format: (date) => day.format(new Date(date)), key: 'updatedAt', label: t('table.demo.updated'), sortable: true, width: '8.5rem' },
+		{ format: (budget) => (budget === null ? '—' : money.format(budget)), key: 'budget', label: t('table.demo.budget'), numeric: true, sortable: true, width: '8.5rem' },
+	]
+
+	const plainColumns = columns.map((column) => ({ ...column, sortable: false }))
+
+	const fewColumns = columns.filter(({ key }) => key === 'name' || key === 'budget').map((column) => ({ ...column, width: 'auto' }))
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('table.demo.inCard'), variant: 'default' },
+		{ title: t('table.demo.pageColor'), variant: 'page' },
+		{ title: t('table.demo.transparent'), variant: 'ghost' },
+		{ title: t('table.demo.inverted'), variant: 'inverted' },
+	]
+
+	const wait = (delay: number) => new Promise((resolve) => setTimeout(resolve, delay))
+
+	const sort = signal<null | UITableSort<Project>>({ direction: 'desc', key: 'updatedAt' })
+
+	// The three moments of the same table.
+	const loaded = signal<Project[]>(projects)
+
+	const isLoading = signal(false)
+
+	const hasFailed = signal(false)
+
+	const load = async (isFailing = false) => {
+		hasFailed.value = false
+		isLoading.value = true
+		await wait(2000)
+		isLoading.value = false
+		hasFailed.value = isFailing
+		if (!isFailing) loaded.value = projects
+	}
+
+	const loadAgain = (isFailing = false) => {
+		loaded.value = []
+		return load(isFailing)
+	}
+
+	// What a server would do.
+	const remoteSort = signal<null | UITableSort<Project>>(null)
+
+	const remoteRows = signal<Project[]>(projects)
+
+	const isSorting = signal(false)
+
+	let lastRequest = 0
+
+	const sortInServer = async (next: null | UITableSort<Project>) => {
+		const request = ++lastRequest
+		remoteSort.value = next
+		isSorting.value = true
+		await wait(1200)
+		// Another one was asked meanwhile: this is no longer what is wanted.
+		if (request !== lastRequest) return
+		const column = columns.find(({ key }) => key === next?.key)
+		const { sortable } = column ?? {}
+		remoteRows.value = next ? sortRows(projects, typeof sortable === 'function' ? sortable : (row) => row[next.key], next.direction) : projects
+		isSorting.value = false
+	}
+
+	const search = signal('')
+
+	const found = computed(() => projects.filter(({ name, owner }) => matchesText(`${name} ${owner}`, search.value)))
+
+	const { add } = useToast()
+
+	const chosen = signal<readonly string[]>(['store'])
+
+	const chosenInvoices = signal<readonly string[]>(['F-2', 'F-14'])
+
+	const many = Array.from({ length: 40 }, (_, index) => ({ amount: ((index * 37) % 90) + 10, number: `F-${index + 1}` }))
+
+	const invoiceColumns: UITableColumn<(typeof many)[number]>[] = [
+		{ key: 'number', label: t('table.demo.invoice'), sortable: true },
+		{ format: (amount) => money.format(amount), key: 'amount', label: t('table.demo.amount'), numeric: true, sortable: true },
+	]
+
+	// What a server would give, twelve at a time.
+	const PART = 12
+
+	const plainInvoiceColumns = invoiceColumns.map((column) => ({ ...column, sortable: false }))
+
+	const byHand = signal(many.slice(0, PART))
+
+	const isBringing = signal(false)
+
+	const byItself = signal(many.slice(0, PART))
+
+	const isComing = signal(false)
+
+	const bringMore = async (shown: typeof byHand, isBusy: typeof isBringing) => {
+		isBusy.value = true
+		await wait(1000)
+		shown.value = many.slice(0, shown.value.length + PART)
+		isBusy.value = false
+	}
+
+	const ranked = signal<readonly Project[]>(projects)
+
+	const rankedSort = signal<null | UITableSort<Project>>(null)
+
+	const queue = signal<readonly (typeof many)[number][]>(many)
+
+	const chosenRanked = signal<readonly string[]>([])
+
+	const notes = [
+		{ id: 1, name: t('table.demo.payments'), note: t('table.demo.partialRefund') },
+		{ id: 2, name: t('table.demo.searchBox'), note: t('table.demo.ready') },
+		{ id: 3, name: t('table.demo.catalogImport'), note: t('table.demo.reportUrl') },
+	]
+
+	const noteColumns: UITableColumn<(typeof notes)[number]>[] = [
+		{ key: 'name', label: t('table.demo.part'), width: '9rem' },
+		{ key: 'note', label: t('table.demo.note'), width: '16rem' },
+	]
 </script>
 
 <template>
 	<ComponentPage
-		component="UITable"
-		bind:title="t('table.title')"
+		bind:components="['UITable']"
 		bind:description="t('table.description')"
-		bind:related="related"
+		bind:related="['/components/pagination', '/composables/use-reorder', '/components/empty', '/components/item']"
+		bind:title="t('table.title')"
 	>
-		<p>
-			<DocsText
-				key="table.intro"
-				bind:links="{ card: '/components/card' }"
-			/>
-		</p>
-		<div class="docs-actions">
-			<UIField
-				id="table-layout"
-				bind:label="t('table.demo.layout')"
-			>
-				<snippet
-					name="default"
-					params="id, describedBy"
-				>
-					<UISelect
-						class="min-w-36"
-						model="layout"
-						bind:options="layouts"
-						bind:id="id"
-						bind:describedBy="describedBy"
-					/>
-				</snippet>
-			</UIField>
-			<UIButton on:click="addProject">{t('table.demo.add')}</UIButton>
-		</div>
-		<UITable
-			rowKey="id"
-			gridColumns="minmax(180px, 2fr) minmax(180px, 3fr) 160px"
-			bind:caption="t('table.demo.teamProjects')"
-			bind:columns="columns"
-			bind:rows="projects.value"
-			bind:layout="layout.value ?? 'native'"
-		/>
-		<UITable
-			rowKey="name"
-			hideHeader
-			bind:caption="t('table.demo.noHeader')"
-			bind:columns="environmentColumns"
-			bind:rows="environment"
+		<DocsExample
+			id="sorting"
+			bind:description="t('table.examples.sorting.description')"
+			bind:title="t('table.examples.sorting.title')"
 		>
-			<snippet
-				name="cell"
-				params="row, column, value"
-			>
-				<strong if="column.key === 'name'">{row.name}</strong>
-				<span if="column.key !== 'name'">{String(value)}</span>
-			</snippet>
-		</UITable>
-		<UITable
-			rowKey="name"
-			layout="grid"
-			bind:caption="t('table.demo.empty')"
-			bind:columns="environmentColumns"
-			bind:rows="[]"
-		/>
-		<h2 id="typed-data">{t('table.typed.title')}</h2>
-		<DocsCode bind:code="code.table" />
-		<p>
-			<DocsText
-				key="table.typed.intro"
-				bind:values="typeValues"
-			/>
-		</p>
-		<h2 id="snippets">{t('table.snippets.title')}</h2>
-		<p>
-			<DocsText key="table.snippets.intro" />
-		</p>
-		<h2 id="column-snippets">{t('table.columns.title')}</h2>
-		<p>
-			<DocsText
-				key="table.columns.intro"
-				bind:values="cellValues"
-			/>
-		</p>
-		<UITable
-			rowKey="id"
-			bind:caption="t('table.demo.statusPerProject')"
-			bind:columns="columns"
-			bind:rows="projects.value"
-		>
-			<snippet
-				name="cell-status"
-				params="_row, value"
-			>
-				<UIBadge bind:color="value === published ? 'primary' : 'neutral'">{value}</UIBadge>
-			</snippet>
-			<snippet
-				name="header-name"
-				params="column"
-			>
-				<abbr bind:title="t('table.demo.projectName')">{column.label}</abbr>
-			</snippet>
-		</UITable>
-		<DocsCode bind:code="code.tableColumnSnippets" />
-		<h2 id="row-click">{t('table.rowClick.title')}</h2>
-		<p>
-			<DocsText key="table.rowClick.text" />
-		</p>
-		<DocsPreview layout="stack">
 			<UITable
 				rowKey="id"
-				bind:caption="t('table.rowClick.title')"
+				model:sort="sort"
 				bind:columns="columns"
-				bind:rows="projects.value"
-				bind:rowLabel="(row) => t('table.rowClick.label', { name: row.name })"
-				on:rowClick="(row) => (opened.value = row.name)"
-			/>
-			<p
-				class="docs-status"
-				role="status"
+				bind:rows="projects"
+				bind:label="t('table.demo.projects')"
 			>
-				{t('table.rowClick.opened', { name: opened.value || t('table.rowClick.none') })}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.rowClick" />
-		<h2 id="accessibility">{t('table.accessibility.title')}</h2>
-		<p>
-			<DocsText
-				key="table.accessibility.intro"
-				bind:links="{ badge: '/components/badge' }"
+				<snippet
+					name="cell-status"
+					params="row"
+				>
+					<UIBadge bind:status="statuses[row.status].status">
+						<UIIcon bind:name="row.status === 'done' ? 'lucide:circle-check' : row.status === 'review' ? 'lucide:circle-dot' : 'lucide:circle-dashed'" />
+						{statuses[row.status].label}
+					</UIBadge>
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="loading"
+			bind:description="t('table.examples.loading.description')"
+			bind:title="t('table.examples.loading.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="() => loadAgain()">{t('table.demo.firstLoad')}</UIButton>
+				<UIButton on:click="() => load()">{t('table.demo.update')}</UIButton>
+				<UIButton on:click="() => loadAgain(true)">{t('table.demo.loadFails')}</UIButton>
+			</div>
+			<UITable
+				rowKey="id"
+				bind:columns="columns"
+				bind:loading="isLoading.value"
+				bind:rows="loaded.value"
+				bind:label="t('table.demo.loadingProjects')"
+			>
+				<snippet
+					name="cell-status"
+					params="row"
+				>
+					{statuses[row.status].label}
+				</snippet>
+				<snippet name="empty">
+					<UIEmpty
+						if="hasFailed.value"
+						bind:title="t('table.demo.projectsFailed')"
+					>
+						<UIButton on:click="() => load()">{t('table.demo.retry')}</UIButton>
+					</UIEmpty>
+					<UIEmpty
+						else
+						bind:title="t('table.demo.noProjects')"
+					/>
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="empty"
+			bind:description="t('table.examples.empty.description')"
+			bind:title="t('table.examples.empty.title')"
+		>
+			<UITable
+				rowKey="id"
+				bind:columns="plainColumns"
+				bind:headingLevel="3"
+				bind:rows="[]"
+				bind:title="t('table.demo.projects')"
+			>
+				<snippet name="empty">
+					<UIEmpty bind:title="t('table.demo.noProjects')">
+						<UIButton
+							variant="inverted"
+							on:click="() => add({ title: t('table.demo.formHere') })"
+						>
+							<UIIcon name="lucide:plus" />
+							{t('table.demo.newProject')}
+						</UIButton>
+					</UIEmpty>
+				</snippet>
+			</UITable>
+			<div class="docs-form">
+				<UISearchInput
+					model="search"
+					bind:label="t('table.demo.search')"
+					bind:placeholder="t('table.demo.tryNames')"
+				/>
+			</div>
+			<UITable
+				rowKey="id"
+				bind:columns="columns"
+				bind:emptyText="t('table.demo.noMatch', { search: search.value })"
+				bind:rows="found.value"
+				bind:label="t('table.demo.results')"
+			>
+				<snippet
+					name="cell-status"
+					params="row"
+				>
+					{statuses[row.status].label}
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="server-sorting"
+			bind:description="t('table.examples.serverSorting.description')"
+			bind:title="t('table.examples.serverSorting.title')"
+		>
+			<UITable
+				manual
+				rowKey="id"
+				bind:columns="columns"
+				bind:loading="isSorting.value"
+				bind:rows="remoteRows.value"
+				bind:sort="remoteSort.value"
+				bind:label="t('table.demo.serverProjects')"
+				on:update:sort="sortInServer"
+			>
+				<snippet
+					name="cell-status"
+					params="row"
+				>
+					{statuses[row.status].label}
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="selection"
+			bind:description="t('table.examples.selection.description')"
+			bind:title="t('table.examples.selection.title')"
+		>
+			<UITable
+				rowKey="id"
+				model:selected="chosen"
+				bind:columns="columns"
+				bind:headingLevel="3"
+				bind:rows="projects"
+				bind:selectable="({ status }) => status !== 'done'"
+				bind:title="t('table.demo.projects')"
+				bind:description="t('table.demo.editableProjects')"
+			>
+				<snippet name="actions">
+					<UIButton
+						bind:disabled="chosen.value.length === 0"
+						on:click="() => add({ title: t('table.demo.toArchive', { count: chosen.value.length }) })"
+					>
+						<UIIcon name="lucide:archive" />
+						{t('table.demo.archive')}
+					</UIButton>
+				</snippet>
+				<snippet
+					name="cell-status"
+					params="row"
+				>
+					{statuses[row.status].label}
+				</snippet>
+				<snippet
+					name="rowEnd"
+					params="row"
+				>
+					<UIButton
+						border="none"
+						variant="ghost"
+						bind:label="t('table.demo.editName', { name: row.name })"
+						on:click="() => add({ title: t('table.demo.editName', { name: row.name }) })"
+					>
+						<UIIcon name="lucide:pencil" />
+					</UIButton>
+				</snippet>
+				<snippet name="footer">
+					<p class="docs-count">{t('table.demo.chosenOf', { count: chosen.value.length, total: projects.length })}</p>
+				</snippet>
+			</UITable>
+			<p class="docs-note">{t('table.demo.headerCheckbox')}</p>
+			<UITable
+				rowKey="number"
+				selectable
+				model:selected="chosenInvoices"
+				bind:columns="invoiceColumns"
+				bind:headingLevel="3"
+				bind:pageSize="5"
+				bind:rows="many"
+				bind:title="t('table.demo.invoices')"
+			>
+				<snippet name="actions">
+					<UIButton
+						bind:disabled="chosenInvoices.value.length === 0"
+						on:click="() => add({ title: t('table.demo.toDownload', { count: chosenInvoices.value.length }) })"
+					>
+						<UIIcon name="lucide:download" />
+						{t('table.demo.download')}
+					</UIButton>
+				</snippet>
+				<snippet name="footer">
+					<p class="docs-count">{t('table.demo.chosenCount', { count: chosenInvoices.value.length })}</p>
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="reorder"
+			bind:description="t('table.examples.reorder.description')"
+			bind:title="t('table.examples.reorder.title')"
+		>
+			<UITable
+				reorderable
+				rowKey="id"
+				selectable
+				model:selected="chosenRanked"
+				model:sort="rankedSort"
+				bind:columns="columns"
+				bind:headingLevel="3"
+				bind:rows="ranked.value"
+				bind:title="t('table.demo.priorities')"
+				on:reorder="(rows) => (ranked.value = rows)"
+			>
+				<snippet name="actions">
+					<UIButton
+						bind:disabled="!rankedSort.value"
+						on:click="() => (rankedSort.value = null)"
+					>
+						{t('table.demo.myOrder')}
+					</UIButton>
+				</snippet>
+				<snippet
+					name="cell-status"
+					params="row"
+				>
+					{statuses[row.status].label}
+				</snippet>
+			</UITable>
+			<p class="docs-note">{t('table.demo.acrossPages')}</p>
+			<div class="docs-columns">
+				<UITable
+					reorderable
+					rowKey="number"
+					bind:columns="invoiceColumns"
+					bind:headingLevel="3"
+					bind:pageSize="5"
+					bind:rows="queue.value"
+					bind:title="t('table.demo.byPages')"
+					on:reorder="(rows) => (queue.value = rows)"
+				/>
+				<UITable
+					class="docs-limited"
+					reorderable
+					rowKey="number"
+					bind:columns="invoiceColumns"
+					bind:headingLevel="3"
+					bind:rows="queue.value"
+					bind:title="t('table.demo.all')"
+					on:reorder="(rows) => (queue.value = rows)"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="many-rows"
+			bind:description="t('table.examples.manyRows.description')"
+			bind:title="t('table.examples.manyRows.title')"
+		>
+			<UITable
+				class="docs-limited"
+				rowKey="number"
+				bind:columns="invoiceColumns"
+				bind:headingLevel="3"
+				bind:rows="many"
+				bind:title="t('table.demo.invoices')"
+			>
+				<snippet name="footer">
+					<p class="docs-count">{t('table.demo.invoiceCount', { count: many.length })}</p>
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="pages"
+			open
+			bind:description="t('table.examples.pages.description')"
+			bind:title="t('table.examples.pages.title')"
+		>
+			<UITable
+				rowKey="number"
+				bind:columns="invoiceColumns"
+				bind:pageSize="10"
+				bind:rows="many"
+				bind:label="t('table.demo.pagedInvoices')"
 			/>
-		</p>
+		</DocsExample>
+
+		<DocsExample
+			id="load-more"
+			bind:description="t('table.examples.loadMore.description')"
+			bind:title="t('table.examples.loadMore.title')"
+		>
+			<div class="docs-columns">
+				<UITable
+					rowKey="number"
+					bind:columns="plainInvoiceColumns"
+					bind:hasMore="byHand.value.length < many.length"
+					bind:headingLevel="3"
+					bind:loadingMore="isBringing.value"
+					bind:rows="byHand.value"
+					bind:total="many.length"
+					bind:title="t('table.demo.withButton')"
+					on:more="() => bringMore(byHand, isBringing)"
+				/>
+				<UITable
+					autoMore
+					class="docs-limited"
+					rowKey="number"
+					bind:columns="plainInvoiceColumns"
+					bind:hasMore="byItself.value.length < many.length"
+					bind:headingLevel="3"
+					bind:loadingMore="isComing.value"
+					bind:rows="byItself.value"
+					bind:title="t('table.demo.atTheEnd')"
+					on:more="() => bringMore(byItself, isComing)"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="long-text"
+			bind:description="t('table.examples.longText.description')"
+			bind:title="t('table.examples.longText.title')"
+		>
+			<UITable
+				rowKey="id"
+				bind:columns="noteColumns"
+				bind:rows="notes"
+				bind:label="t('table.demo.notes')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('table.examples.surfaces.description')"
+			bind:title="t('table.examples.surfaces.title')"
+		>
+			<div class="docs-columns docs-surfaces">
+				<UITable
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					rowKey="id"
+					selectable
+					bind:columns="fewColumns"
+					bind:headingLevel="3"
+					bind:rows="projects.slice(0, 3)"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+					bind:selected="['blog']"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('table.examples.overlays.description')"
+			bind:title="t('table.examples.overlays.title')"
+		>
+			<UICard
+				border="all"
+				bind:headingLevel="3"
+				bind:title="t('table.demo.summary')"
+			>
+				<p>{t('table.demo.lastThree')}</p>
+				<UITable
+					border="none"
+					rowKey="id"
+					variant="ghost"
+					bind:columns="fewColumns"
+					bind:rows="projects.slice(0, 3)"
+					bind:label="t('table.demo.lastProjects')"
+				/>
+			</UICard>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="table-modal"
+				>
+					{t('table.demo.modal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="table-drawer"
+				>
+					{t('table.demo.drawer')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="table-modal"
+				bind:title="t('table.demo.invoices')"
+			>
+				<UITable
+					border="none"
+					rowKey="number"
+					variant="ghost"
+					bind:columns="invoiceColumns"
+					bind:rows="many"
+					bind:label="t('table.demo.modalInvoices')"
+				/>
+			</UIModal>
+			<UIDrawer
+				id="table-drawer"
+				bind:title="t('table.demo.invoices')"
+			>
+				<UITable
+					border="none"
+					rowKey="number"
+					variant="ghost"
+					bind:columns="invoiceColumns"
+					bind:rows="many.slice(0, 4)"
+					bind:label="t('table.demo.drawerInvoices')"
+				/>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.docs-count {
+		color: var(--color-text-muted);
+		font-size: var(--text-md);
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.docs-limited) {
+		max-height: 22rem;
+	}
+
+	.docs-surfaces {
+		--docs-column: 20rem;
+	}
+</style>

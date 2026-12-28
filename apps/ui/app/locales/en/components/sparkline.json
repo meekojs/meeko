@@ -1,25 +1,71 @@
 {
 	"sparkline": {
 		"title": "Sparkline",
-		"description": "A mini line chart for a series of values.",
-		"intro": "A series of numbers drawn as a line, with an optional area, in a dependency-free <code>svg</code>. It takes the width of its container and the height of <code>--ui-sparkline-height</code>, without depending on JavaScript. <stat>Stat</stat> also uses it with its <code>trend</code> prop.",
-		"usage": {
-			"title": "Usage"
-		},
-		"appearance": {
-			"title": "Color and scale",
-			"intro": "<code>color</code> paints the line with step 11 of the scale of that color (<code>neutral</code>, <code>primary</code>, <code>success</code>, <code>warning</code>, <code>danger</code>…); <code>auto</code> takes the accent of the surface it is on and without a color it uses <code>currentColor</code>. The vertical axis goes from the lowest to the highest value unless you set <code>min</code> or <code>max</code>, such as <code>0</code>. Values that are not finite numbers are skipped, and the line is drawn once when it appears, except with <code>prefers-reduced-motion</code>."
-		},
-		"interaction": {
-			"title": "Interaction",
-			"intro": "With <code>interactive</code>, the pointer marks the closest point and shows its value; with the keyboard, the arrows, Home and End move it and Escape removes it. <code>pointLabels</code> adds a text to each value, such as the day. Use it when the exact figure matters: in a table with many rows, each interactive sparkline is one more Tab stop."
-		},
-		"accessibility": {
-			"title": "Accessibility",
-			"intro": "It is an image (<code>role=\"img\"</code>) whose name summarizes the series: the minimum, the maximum and the last value, in the format of the document language and of <code>format</code> (for example, a currency). With <code>label</code> you give your own name, better if it says what the series is. The trend should not be the only thing that conveys a figure: put the number nearby."
+		"description": "How something is going, as tall as a line of text.",
+		"examples": {
+			"inText": {
+				"title": "Inside a text",
+				"description": "It is as tall as its line, so it does not move it. The last value is marked."
+			},
+			"status": {
+				"title": "With its state",
+				"description": "With status, the usual colors. Put a word or a figure beside it: color alone does not say it."
+			},
+			"data": {
+				"title": "With any data",
+				"description": "The bars start from zero. A missing value breaks the line, and without data the space is the same size."
+			},
+			"sizes": {
+				"title": "Other sizes",
+				"description": "With width and height."
+			},
+			"table": {
+				"title": "In a table"
+			},
+			"stat": {
+				"title": "In a UIStat",
+				"description": "With trend. Its color is that of the change."
+			},
+			"surfaces": {
+				"title": "On each background"
+			}
 		},
 		"demo": {
-			"weekVisits": "Visits this week"
+			"theSales": "Sales",
+			"salesLabel": "Sales: from 12 to 31 in the week",
+			"goUp": "go up, and orders",
+			"ordersLabel": "Orders: from 12 to 31 in the week",
+			"too": "too.",
+			"salesBig": "Sales, larger",
+			"ordersBig": "Orders, larger",
+			"products": "Products",
+			"vsLastWeek": "compared with last week",
+			"sales": "Sales",
+			"visits": "Visits",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"noColor": "Without color",
+			"info": "Information",
+			"good": "Good",
+			"warning": "Warning",
+			"bad": "Bad",
+			"negatives": "With negative values",
+			"missing": "With missing data",
+			"lastMissing": "The last one is missing",
+			"allEqual": "All the same",
+			"allZero": "All zero",
+			"single": "A single value",
+			"many": "Many values",
+			"noData": "No data",
+			"coffee": "High-altitude coffee beans, one kilo",
+			"tea": "Chamomile tea",
+			"sugar": "Sugar",
+			"product": "Product",
+			"thisWeek": "This week",
+			"sold": "Sold",
+			"rowLabel": "{name}: from {values} to {at} in the week"
 		}
 	}
 }

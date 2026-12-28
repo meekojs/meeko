@@ -58,5 +58,13 @@
 	"snippet:empty": {
 		"es": "Sin datos, en lugar de `emptyText`: un UIEmpty que diga por qué y qué hacer.",
 		"en": "Without data, in place of `emptyText`: a UIEmpty that says why, and what to do about it."
+	},
+	"rows": {
+		"es": "Lo que se dibuja: un punto, una barra o una parte por cada una.",
+		"en": "What is drawn: one point, bar or part for each one."
+	},
+	"type": {
+		"es": "Cómo se dibuja.",
+		"en": "How it is drawn."
 	}
 }

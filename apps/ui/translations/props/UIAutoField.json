@@ -102,5 +102,13 @@
 	"unit": {
 		"es": "Lo que cuenta, como `€` o `kg`.",
 		"en": "What it counts, such as `€` or `kg`."
+	},
+	"control": {
+		"es": "El control, cuando el valor del campo no lo dice: `number`, `date`…",
+		"en": "The control, when the value of the field does not say it: `number`, `date`…"
+	},
+	"mode": {
+		"es": "Un día, un periodo, o un día con su hora.",
+		"en": "A day, a period, or a day with its time."
 	}
 }

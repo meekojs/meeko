@@ -1,290 +1,147 @@
 <script lang="ts">
-	import * as AppearancePlayground from '../components/AppearancePlayground.meeko'
-	import * as AppearanceVariants from '../components/AppearanceVariants.meeko'
+	import type { UITableColumn, UIVariant } from '@meekojs/ui/runtime'
+
 	// Importados de forma explícita (no por autoimport) para que meeko-docs los resalte al compilar.
 	import { examples } from '../utils/examples'
-	import { englishExamples } from '../utils/examples.en'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	const { t } = useI18n()
 
-	// Tables that are not the props of a component: their rows live here, with the texts from the catalog.
-	const tokenRows = [
-		{ name: '--ui-color-bg / -bg-subtle', type: t('theming.tokens.color'), description: t('theming.tokens.bg') },
-		{ name: '--ui-color-surface / -surface-raised', type: t('theming.tokens.color'), description: t('theming.tokens.surface') },
-		{ name: '--ui-color-control / -hover / -active', type: t('theming.tokens.color'), description: t('theming.tokens.control') },
-		{ name: '--ui-color-text / -text-soft', type: t('theming.tokens.color'), description: t('theming.tokens.text') },
-		{ name: '--ui-color-border / -border-strong / -control-border', type: t('theming.tokens.color'), description: t('theming.tokens.border') },
-		{ name: '--ui-color-primary / -hover / -contrast', type: t('theming.tokens.color'), description: t('theming.tokens.primary') },
-		{ name: '--ui-color-primary-soft / -text / -border', type: t('theming.tokens.color'), description: t('theming.tokens.primarySoft') },
-		{ name: '--ui-color-danger / -soft / -border / -text', type: t('theming.tokens.color'), description: t('theming.tokens.danger') },
-		{ name: '--ui-font-size-xs … -6xl', type: 'rem', description: t('theming.tokens.fontSize') },
-		{ name: '--ui-space-* / --ui-radius-*', type: 'rem', description: t('theming.tokens.space') },
-		{ name: '--ui-control-height-sm / -md / -lg', type: 'rem', description: t('theming.tokens.controlHeight') },
-		{ name: '--ui-duration-* / --ui-ease-*', type: t('theming.tokens.time'), description: t('theming.tokens.duration') },
+	const variants: UIVariant[] = ['default', 'page', 'ghost', 'inverted']
+
+	const variables = [
+		{ name: '--color-bg-level-0, --color-bg-level-1', use: t('theming.variables.uses.background') },
+		{ name: '--color-text, --color-text-muted', use: t('theming.variables.uses.text') },
+		{ name: '--color-border, --color-border-strong', use: t('theming.variables.uses.border') },
+		{ name: '--color-danger, --color-warning, --color-success, --color-info', use: t('theming.variables.uses.status') },
+		{ name: '--color-series-1 … --color-series-6', use: t('theming.variables.uses.series') },
+		{ name: '--color-primary', use: t('theming.variables.uses.primary') },
+		{ name: '--font-sans, --font-mono', use: t('theming.variables.uses.fonts') },
+		{ name: '--text-md, --text-lg', use: t('theming.variables.uses.textSizes') },
+		{ name: '--text-page, --text-section, --text-figure', use: t('theming.variables.uses.titles') },
+		{ name: '--text-input', use: t('theming.variables.uses.input') },
+		{ name: '--size-control', use: t('theming.variables.uses.control') },
+		{ name: '--spacing', use: t('theming.variables.uses.spacing') },
+		{ name: '--radius-md, --radius-lg, --radius-full', use: t('theming.variables.uses.radius') },
+		{ name: '--page-width, --page-side', use: t('theming.variables.uses.page') },
+		{ name: '--shadow-floating, --size-floating', use: t('theming.variables.uses.floating') },
+		{ name: '--opacity-disabled', use: t('theming.variables.uses.disabled') },
 	]
-	const keyRows = [
-		{ name: 'primary / primaryHover / onPrimary', type: 'string', description: t('theming.brand.primary') },
-		{ name: 'accentSoft / accentText', type: 'string', description: t('theming.brand.accent') },
-		{ name: 'surface / surfaceHover', type: 'string', description: t('theming.brand.surface') },
-		{ name: 'text / textSoft / muted', type: 'string', description: t('theming.brand.text') },
-		{ name: 'border / borderStrong', type: 'string', description: t('theming.brand.border') },
-		{ name: 'ring / danger', type: 'string', description: t('theming.brand.ring') },
-		{ name: 'font / radius', type: 'string', description: t('theming.brand.font') },
-		{ name: 'controlHeight / controlPadding', type: 'string', description: t('theming.brand.controlSize') },
-		{ name: 'controlWeight / controlFontSize', type: 'string', description: t('theming.brand.controlText') },
-	]
-	const equivalentRows = [
-		{ name: 'buttonTheme({ … })', type: 'ui-button ui-variant-… ui-tone-…', description: t('theming.classes.equivalents.button') },
-		{ name: 'tone-primary', type: 'ui-tone-primary', description: t('theming.classes.equivalents.tone') },
-		{ name: 'meeko-ui-prose', type: 'ui-prose', description: t('theming.classes.equivalents.prose') },
-		{ name: 'meeko-ui-sr-only', type: 'ui-sr-only', description: t('theming.classes.equivalents.srOnly') },
-		{ name: 'data-meeko-ui-*', type: 'data-ui-*', description: t('theming.classes.equivalents.data') },
-		{ name: 'ariaLabel', type: 'label', description: t('theming.classes.equivalents.ariaLabel') },
-		{ name: 'triggerClass', type: 'ui.trigger', description: t('theming.classes.equivalents.triggerClass') },
-		{ name: 'size', type: 'width', description: t('theming.classes.equivalents.size') },
+
+	const columns: UITableColumn<(typeof variables)[number]>[] = [
+		{ isRowHeader: true, key: 'name', label: t('theming.variables.name'), width: '18rem' },
+		{ key: 'use', label: t('theming.variables.use') },
 	]
 </script>
 
 <template>
-	<DocsPage
+	<ComponentPage
 		bind:title="t('theming.title')"
 		bind:description="t('theming.description')"
-		bind:locale="locale"
 	>
-		<h2 id="appearance">{t('theming.appearance.title')}</h2>
-		<p>
-			<DocsText key="theming.appearance.intro" />
-		</p>
-		<AppearanceVariants />
-		<AppearancePlayground bind:english="locale === 'en'" />
-
-		<h2 id="theme">{t('theming.theme.title')}</h2>
-		<p>
-			<DocsText
-				key="theming.theme.intro"
-				bind:links="{ toggle: '/components/theme-toggle' }"
+		<DocsExample
+			id="variants"
+			open
+			bind:title="t('theming.variants.title')"
+			bind:description="t('theming.variants.description')"
+		>
+			<div class="docs-grid">
+				<UICard
+					each:of="variants"
+					each:as="variant"
+					each:key="variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="variant"
+					bind:variant="variant"
+				>
+					<div class="docs-row">
+						<UIButton variant="inverted">{t('theming.variants.save')}</UIButton>
+						<UIButton>{t('theming.variants.cancel')}</UIButton>
+						<UIButton danger>{t('theming.variants.delete')}</UIButton>
+					</div>
+				</UICard>
+			</div>
+		</DocsExample>
+		<UISection
+			id="brand"
+			bind:title="t('theming.brand.title')"
+		>
+			<UIProse
+				><p
+					><DocsText
+						key="theming.brand.intro"
+						bind:links="{ colors: '/colors' }" /></p
+			></UIProse>
+			<DocsCode
+				label="meeko.config.ts"
+				bind:code="examples.brand"
 			/>
-		</p>
-		<h2 id="palette">{t('theming.palette.title')}</h2>
-		<p>{t('theming.palette.intro')}</p>
-		<h3 id="scale-primary"><code>--ui-color-primary-*</code></h3>
-		<div
-			class="docs-scale"
-			role="img"
-			bind:aria-label="t('theming.scale', { name: 'primary' })"
+		</UISection>
+		<UISection
+			id="variables"
+			bind:title="t('theming.variables.title')"
 		>
-			<span style="background: var(--ui-color-primary-1)" />
-			<span style="background: var(--ui-color-primary-2)" />
-			<span style="background: var(--ui-color-primary-3)" />
-			<span style="background: var(--ui-color-primary-4)" />
-			<span style="background: var(--ui-color-primary-5)" />
-			<span style="background: var(--ui-color-primary-6)" />
-			<span style="background: var(--ui-color-primary-7)" />
-			<span style="background: var(--ui-color-primary-8)" />
-			<span style="background: var(--ui-color-primary-9)" />
-			<span style="background: var(--ui-color-primary-10)" />
-			<span style="background: var(--ui-color-primary-11)" />
-			<span style="background: var(--ui-color-primary-12)" />
-		</div>
-		<h3 id="scale-surface"><code>--ui-color-surface-*</code></h3>
-		<div
-			class="docs-scale"
-			role="img"
-			bind:aria-label="t('theming.scale', { name: 'surface' })"
-		>
-			<span style="background: var(--ui-color-surface-1)" />
-			<span style="background: var(--ui-color-surface-2)" />
-			<span style="background: var(--ui-color-surface-3)" />
-			<span style="background: var(--ui-color-surface-4)" />
-			<span style="background: var(--ui-color-surface-5)" />
-			<span style="background: var(--ui-color-surface-6)" />
-			<span style="background: var(--ui-color-surface-7)" />
-			<span style="background: var(--ui-color-surface-8)" />
-			<span style="background: var(--ui-color-surface-9)" />
-			<span style="background: var(--ui-color-surface-10)" />
-			<span style="background: var(--ui-color-surface-11)" />
-			<span style="background: var(--ui-color-surface-12)" />
-		</div>
-		<h3 id="scale-info"><code>--ui-color-info-*</code></h3>
-		<div
-			class="docs-scale"
-			role="img"
-			bind:aria-label="t('theming.scale', { name: 'info' })"
-		>
-			<span style="background: var(--ui-color-info-1)" />
-			<span style="background: var(--ui-color-info-2)" />
-			<span style="background: var(--ui-color-info-3)" />
-			<span style="background: var(--ui-color-info-4)" />
-			<span style="background: var(--ui-color-info-5)" />
-			<span style="background: var(--ui-color-info-6)" />
-			<span style="background: var(--ui-color-info-7)" />
-			<span style="background: var(--ui-color-info-8)" />
-			<span style="background: var(--ui-color-info-9)" />
-			<span style="background: var(--ui-color-info-10)" />
-			<span style="background: var(--ui-color-info-11)" />
-			<span style="background: var(--ui-color-info-12)" />
-		</div>
-		<h3 id="scale-success"><code>--ui-color-success-*</code></h3>
-		<div
-			class="docs-scale"
-			role="img"
-			bind:aria-label="t('theming.scale', { name: 'success' })"
-		>
-			<span style="background: var(--ui-color-success-1)" />
-			<span style="background: var(--ui-color-success-2)" />
-			<span style="background: var(--ui-color-success-3)" />
-			<span style="background: var(--ui-color-success-4)" />
-			<span style="background: var(--ui-color-success-5)" />
-			<span style="background: var(--ui-color-success-6)" />
-			<span style="background: var(--ui-color-success-7)" />
-			<span style="background: var(--ui-color-success-8)" />
-			<span style="background: var(--ui-color-success-9)" />
-			<span style="background: var(--ui-color-success-10)" />
-			<span style="background: var(--ui-color-success-11)" />
-			<span style="background: var(--ui-color-success-12)" />
-		</div>
-		<h3 id="scale-warning"><code>--ui-color-warning-*</code></h3>
-		<div
-			class="docs-scale"
-			role="img"
-			bind:aria-label="t('theming.scale', { name: 'warning' })"
-		>
-			<span style="background: var(--ui-color-warning-1)" />
-			<span style="background: var(--ui-color-warning-2)" />
-			<span style="background: var(--ui-color-warning-3)" />
-			<span style="background: var(--ui-color-warning-4)" />
-			<span style="background: var(--ui-color-warning-5)" />
-			<span style="background: var(--ui-color-warning-6)" />
-			<span style="background: var(--ui-color-warning-7)" />
-			<span style="background: var(--ui-color-warning-8)" />
-			<span style="background: var(--ui-color-warning-9)" />
-			<span style="background: var(--ui-color-warning-10)" />
-			<span style="background: var(--ui-color-warning-11)" />
-			<span style="background: var(--ui-color-warning-12)" />
-		</div>
-		<h3 id="scale-danger"><code>--ui-color-danger-*</code></h3>
-		<div
-			class="docs-scale"
-			role="img"
-			bind:aria-label="t('theming.scale', { name: 'danger' })"
-		>
-			<span style="background: var(--ui-color-danger-1)" />
-			<span style="background: var(--ui-color-danger-2)" />
-			<span style="background: var(--ui-color-danger-3)" />
-			<span style="background: var(--ui-color-danger-4)" />
-			<span style="background: var(--ui-color-danger-5)" />
-			<span style="background: var(--ui-color-danger-6)" />
-			<span style="background: var(--ui-color-danger-7)" />
-			<span style="background: var(--ui-color-danger-8)" />
-			<span style="background: var(--ui-color-danger-9)" />
-			<span style="background: var(--ui-color-danger-10)" />
-			<span style="background: var(--ui-color-danger-11)" />
-			<span style="background: var(--ui-color-danger-12)" />
-		</div>
-		<h2 id="tokens">{t('theming.tokens.title')}</h2>
-		<p>
-			<DocsText
-				key="theming.tokens.intro"
-				bind:links="{ colors: '/colors' }"
+			<UIProse
+				><p><DocsText key="theming.variables.intro" /></p
+			></UIProse>
+			<DocsCode
+				label="app/styles/main.css"
+				bind:code="examples.variables"
 			/>
-		</p>
-		<DocsCode
-			label="app/styles/main.css"
-			bind:code="code.themeUse"
-		/>
-		<DocsApi
-			bind:caption="t('theming.tokens.caption')"
-			bind:rows="tokenRows"
-		/>
-		<h2 id="scale">{t('theming.fluid.title')}</h2>
-		<p>
-			<DocsText key="theming.fluid.intro" />
-		</p>
-		<h2 id="brand">{t('theming.brand.title')}</h2>
-		<p>
-			<DocsText key="theming.brand.intro" />
-		</p>
-		<DocsCode
-			label="app/styles/main.css"
-			bind:code="code.themeCss"
-		/>
-		<h3 id="semantic-color">{t('theming.brand.semanticTitle')}</h3>
-		<p>
-			<DocsText key="theming.brand.semantic" />
-		</p>
-		<DocsCode
-			label="app/styles/main.css"
-			bind:code="code.themeColor"
-		/>
-		<p>
-			<DocsText key="theming.brand.uiTokens" />
-		</p>
-		<DocsCode
-			label="meeko.config.ts"
-			bind:code="code.theme"
-		/>
-		<DocsApi
-			bind:caption="t('theming.brand.keysCaption')"
-			bind:rows="keyRows"
-		/>
-		<h3 id="fonts">{t('theming.brand.fontsTitle')}</h3>
-		<p>
-			<DocsText
-				key="theming.brand.fonts"
-				bind:links="{ fontsource: 'https://fontsource.org' }"
+			<UITable
+				rowKey="name"
+				bind:columns="columns"
+				bind:label="t('theming.variables.title')"
+				bind:rows="variables"
+			>
+				<snippet
+					name="cell-name"
+					params="row"
+				>
+					<code>{row.name}</code>
+				</snippet>
+			</UITable>
+		</UISection>
+		<UISection
+			id="fonts"
+			bind:title="t('theming.fonts.title')"
+		>
+			<UIProse
+				><p><DocsText key="theming.fonts.intro" /></p
+			></UIProse>
+			<DocsCode
+				label="meeko.config.ts"
+				bind:code="examples.fonts"
 			/>
-		</p>
-		<DocsCode
-			label="meeko.config.ts"
-			bind:code="code.themeFonts"
-		/>
-		<h2 id="classes">{t('theming.classes.title')}</h2>
-		<p>
-			<DocsText key="theming.classes.intro" />
-		</p>
-		<DocsCode bind:code="code.themeSlots" />
-		<p>
-			<DocsText key="theming.classes.layers" />
-		</p>
-		<DocsCode
-			label="app/styles/main.css"
-			bind:code="code.themeSlotsCss"
-		/>
-		<h3 id="migration">{t('theming.classes.migrationTitle')}</h3>
-		<p>
-			<DocsText
-				key="theming.classes.migration"
-				bind:links="{ guide: 'https://github.com/meekojs/ui/blob/main/MIGRATION.md' }"
+		</UISection>
+		<UISection
+			id="css"
+			bind:title="t('theming.css.title')"
+		>
+			<UIProse
+				><p><DocsText key="theming.css.intro" /></p
+			></UIProse>
+			<UIProse
+				><p><DocsText key="theming.css.layers" /></p
+			></UIProse>
+			<UIProse
+				><p><DocsText key="theming.css.tailwind" /></p
+			></UIProse>
+		</UISection>
+		<UISection
+			id="messages"
+			bind:title="t('theming.messages.title')"
+		>
+			<UIProse
+				><p
+					><DocsText
+						key="theming.messages.intro"
+						bind:links="{ messages: '/composables/use-ui-messages' }" /></p
+			></UIProse>
+			<DocsCode
+				label="meeko.config.ts"
+				bind:code="examples.messages"
 			/>
-		</p>
-		<DocsApi
-			bind:caption="t('theming.classes.equivalentsCaption')"
-			bind:rows="equivalentRows"
-		/>
-		<h2 id="defaults">{t('theming.defaults.title')}</h2>
-		<p>
-			<DocsText key="theming.defaults.intro" />
-		</p>
-		<DocsCode
-			label="meeko.config.ts"
-			bind:code="code.themeDefaults"
-		/>
-		<p>
-			<DocsText key="theming.defaults.variants" />
-		</p>
-		<h2 id="messages">{t('theming.messages.title')}</h2>
-		<p>
-			<DocsText key="theming.messages.intro" />
-		</p>
-		<DocsCode bind:code="code.messages" />
-		<p>
-			<DocsText key="theming.messages.priority" />
-		</p>
-		<p>
-			<DocsText key="theming.messages.types" />
-		</p>
-	</DocsPage>
+		</UISection>
+	</ComponentPage>
 </template>

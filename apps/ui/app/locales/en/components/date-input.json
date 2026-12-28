@@ -1,0 +1,95 @@
+{
+	"dateInput": {
+		"title": "DateInput",
+		"description": "A date, a range or a date with time, typed, from the calendar or by its name.",
+		"examples": {
+			"modes": {
+				"title": "A day, a range, or a day with its time",
+				"description": "Type just the numbers, the slashes add themselves, or pick from the calendar. 5-3-26 also works, and so does 5/3, which is this year."
+			},
+			"twoMonths": {
+				"title": "With two months",
+				"description": "Easier for a range: you see both ends. On a phone there is only one."
+			},
+			"shortcuts": {
+				"title": "With shortcuts",
+				"description": "What people pick most, by name. They count from today, and the one that matches is marked. On a phone they go under the calendar."
+			},
+			"clearable": {
+				"title": "One that can be cleared",
+				"description": "With clearable, for a date that is not required."
+			},
+			"limits": {
+				"title": "With limits"
+			},
+			"states": {
+				"title": "States",
+				"description": "What is not a date stays as you typed it, and it says how to write it."
+			},
+			"form": {
+				"title": "In a form",
+				"description": "It validates when you leave the field, not when you move from the text to its calendar."
+			},
+			"overlays": {
+				"title": "Next to other controls, in a modal and a side panel"
+			},
+			"surfaces": {
+				"title": "Variants on each surface"
+			}
+		},
+		"demo": {
+			"delivery": "Delivery",
+			"savedAs": "Saved as {o}",
+			"holidays": "Holidays",
+			"meeting": "Meeting",
+			"roundTrip": "Round trip",
+			"notChosen": "Nothing chosen",
+			"singleDay": "A single day",
+			"period": "Period",
+			"periodTwoMonths": "Period, with two months",
+			"fromDecember": "From December 10",
+			"shortcutsTrimmed": "The shortcuts are trimmed to the limits.",
+			"reminder": "Reminder",
+			"ownShortcuts": "A single day, with shortcuts of its own.",
+			"dueOn": "Due on",
+			"betweenDays": "Between two days",
+			"notice": "Notice",
+			"decemberRange": "From December 10 to 28",
+			"appointment": "Appointment",
+			"weekdays": "Monday to Friday.",
+			"birthDate": "Date of birth",
+			"quarterHour": "Every quarter of an hour",
+			"empty": "Empty",
+			"notExisting": "Does not exist",
+			"outOfLimits": "Out of limits",
+			"withError": "With an error",
+			"noDelivery": "There are no deliveries that day.",
+			"readOnly": "Read only",
+			"disabled": "Disabled",
+			"save": "Save",
+			"newTrip": "New trip",
+			"destination": "Destination",
+			"guidedVisit": "Guided visit",
+			"optional": "Optional.",
+			"search": "Search",
+			"searching": "Search…",
+			"fromTo": "From and to",
+			"modal": "Modal",
+			"sidePanel": "Side panel",
+			"moveMeeting": "Move the meeting",
+			"newDate": "New date",
+			"filters": "Filters",
+			"created": "Created",
+			"onSurface": "On {surface}",
+			"today": "Today",
+			"tomorrow": "Tomorrow",
+			"inAWeek": "In a week",
+			"inAMonth": "In a month",
+			"tripSaved": "Trip saved",
+			"chooseDates": "Choose the departure day and the return day.",
+			"writeDestination": "Write a destination.",
+			"writeDateTime": "Write a date and time like 27/12/2026 09:30.",
+			"nothing": "empty"
+		}
+	}
+}

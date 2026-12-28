@@ -22,5 +22,9 @@
 	"range": {
 		"es": "De uno a otro: su valor es un par.",
 		"en": "From one to another: its value is a pair."
+	},
+	"step": {
+		"es": "Cuánto cambia cada vez.",
+		"en": "How much it changes each time."
 	}
 }

@@ -1,0 +1,111 @@
+<script lang="ts">
+	import { type UIVariant } from '@meekojs/ui/runtime'
+
+	const { t } = useI18n()
+
+	const variants: { label: string; value: UIVariant }[] = [
+		{ label: t('theme.demo.card'), value: 'default' },
+		{ label: t('theme.demo.page'), value: 'page' },
+		{ label: t('theme.demo.transparent'), value: 'ghost' },
+		{ label: t('theme.demo.inverted'), value: 'inverted' },
+	]
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UITheme']"
+		bind:description="t('theme.description')"
+		bind:related="['/components/button', '/components/locale-switcher', '/components/sidebar']"
+		bind:title="t('theme.title')"
+	>
+		<DocsExample
+			id="button"
+			open
+			bind:description="t('theme.examples.button.description')"
+			bind:title="t('theme.examples.button.title')"
+		>
+			<div class="docs-row"><UITheme /></div>
+		</DocsExample>
+
+		<DocsExample
+			id="variants"
+			bind:description="t('theme.examples.variants.description')"
+			bind:title="t('theme.examples.variants.title')"
+		>
+			<div class="docs-row">
+				<UITheme
+					each:of="variants"
+					each:as="variant"
+					each:key="variant.value"
+					bind:variant="variant.value"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="shape"
+			bind:description="t('theme.examples.shape.description')"
+			bind:title="t('theme.examples.shape.title')"
+		>
+			<div class="docs-row">
+				<UITheme />
+				<UITheme border="all" />
+				<UITheme
+					border="all"
+					bind:rounded="false"
+				/>
+				<UITheme variant="inverted" />
+				<UITheme size="sm" />
+				<UITheme
+					size="sm"
+					border="all"
+					bind:rounded="false"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="text"
+			bind:description="t('theme.examples.text.description')"
+			bind:title="t('theme.examples.text.title')"
+		>
+			<div class="docs-row">
+				<UITheme>{t('theme.demo.change')}</UITheme>
+				<UITheme
+					border="all"
+					variant="default"
+					bind:rounded="false"
+				>
+					{t('theme.demo.change')}
+				</UITheme>
+				<UITheme variant="inverted">{t('theme.demo.change')}</UITheme>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('theme.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="variants"
+					each:as="variant"
+					each:key="variant.value"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="variant.label"
+					bind:variant="variant.value"
+				>
+					<div class="docs-row">
+						<UITheme />
+						<UITheme
+							border="all"
+							variant="default"
+						/>
+						<UITheme disabled />
+					</div>
+				</UICard>
+			</div>
+		</DocsExample>
+	</ComponentPage>
+</template>

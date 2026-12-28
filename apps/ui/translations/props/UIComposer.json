@@ -54,5 +54,17 @@
 	"on:send": {
 		"es": "Llama a `accept` cuando se haya recibido: entonces desaparece lo enviado. Si falla, no la llames y no se pierde nada.",
 		"en": "Call `accept` once it is taken: then what was sent goes away. If it fails, do not, and nothing is lost."
+	},
+	"maxFiles": {
+		"es": "Cuántos archivos puede llevar un mensaje.",
+		"en": "How many files a message can have."
+	},
+	"maxlength": {
+		"es": "Cuántos caracteres puede tener.",
+		"en": "How many characters it can have."
+	},
+	"placeholder": {
+		"es": "Lo que dice mientras está vacío.",
+		"en": "What it says while it is empty."
 	}
 }

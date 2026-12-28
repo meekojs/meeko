@@ -14,5 +14,21 @@
 	"wrap": {
 		"es": "Las líneas largas siguen debajo en vez de desplazarse, para texto corrido. En dos columnas siempre lo hacen.",
 		"en": "Long lines go on below instead of scrolling, for prose. In two columns they always do."
+	},
+	"after": {
+		"es": "El texto como está ahora.",
+		"en": "The text as it is now."
+	},
+	"before": {
+		"es": "El texto como estaba.",
+		"en": "The text as it was."
+	},
+	"numbers": {
+		"es": "Con el número de cada línea.",
+		"en": "With the number of each line."
+	},
+	"view": {
+		"es": "Una columna, o los dos textos uno al lado del otro.",
+		"en": "One column, or the two texts side by side."
 	}
 }

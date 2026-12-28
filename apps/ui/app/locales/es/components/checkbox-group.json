@@ -1,0 +1,103 @@
+{
+	"checkboxGroup": {
+		"title": "CheckboxGroup",
+		"description": "Varias opciones entre pocas, con todas a la vista.",
+		"examples": {
+			"states": {
+				"title": "Estados",
+				"description": "Para elegir varias entre pocas, con todas a la vista. Con más de seis o siete, mejor UISelect con multiple."
+			},
+			"all": {
+				"title": "Con una para todas",
+				"description": "Con allLabel sale una más, que las marca o las quita todas. Con solo algunas, tiene un guion. Lo deshabilitado se queda como está."
+			},
+			"help": {
+				"title": "Con ayuda en cada opción"
+			},
+			"row": {
+				"title": "En una línea",
+				"description": "Para pocas y cortas. Si no caben, bajan a la siguiente."
+			},
+			"surfaces": {
+				"title": "En cada fondo"
+			},
+			"overlays": {
+				"title": "En un popover, en un modal y en un panel lateral",
+				"description": "El filtro cambia al momento; el modal espera a que lo guardes."
+			},
+			"form": {
+				"title": "En un formulario",
+				"description": "El error sale una sola vez, bajo el grupo, y el foco va a la primera casilla."
+			},
+			"server": {
+				"title": "Con un servidor real",
+				"description": "También funciona sin JavaScript, y si algo falla vuelve con lo que habías marcado. El nombre «Web» ya existe."
+			}
+		},
+		"demo": {
+			"notChosen": "Sin elegir",
+			"twoChosen": "Con dos elegidas",
+			"requiredWithHelp": "Obligatorio, con ayuda",
+			"canChangeLater": "Se puede cambiar después.",
+			"withError": "Con error",
+			"chooseArea": "Elige al menos un área.",
+			"chosenWithError": "Elegida, con error",
+			"areaFull": "Esa área ya está completa.",
+			"withDisabledOption": "Con una opción deshabilitada",
+			"disabled": "Deshabilitado",
+			"areas": "Áreas",
+			"allAreas": "Todas las áreas",
+			"oneFixed": "Con una que no se puede quitar",
+			"allStates": "Todos los estados",
+			"allChosen": "Todas elegidas",
+			"chosenList": "Has elegido: {ninguna}.",
+			"notices": "Avisos",
+			"longTexts": "Textos largos",
+			"areasWithoutTitle": "Áreas, sin título",
+			"deliveryDays": "Días de reparto",
+			"statuses": "Estados",
+			"newTeam": "Nuevo equipo",
+			"filters": "Filtros",
+			"create": "Crear",
+			"name": "Nombre",
+			"canChangeThem": "Se pueden cambiar después.",
+			"teamCreated": "Equipo creado.",
+			"newProject": "Nuevo proyecto",
+			"plan": "Plan",
+			"projectCreated": "Proyecto creado.",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"design": "Diseño",
+			"development": "Desarrollo",
+			"sales": "Ventas",
+			"inProgress": "En curso",
+			"inReview": "En revisión",
+			"done": "Terminado",
+			"mentionsHelp": "Cuando alguien escribe tu nombre.",
+			"mentions": "Menciones",
+			"tasksHelp": "Cuando algo pasa a ser tuyo o deja de serlo.",
+			"tasks": "Tareas asignadas",
+			"summaryHelp": "Solo con el plan Equipo.",
+			"summary": "Resumen semanal",
+			"onlyMentions": "Avisarme cuando alguien me mencione o me asigne algo",
+			"everythingHelp": "Puede ser mucho en un proyecto con muchas personas, y siempre se puede cambiar después.",
+			"everything": "Avisarme de todo lo que pase en los proyectos en los que participo",
+			"monday": "L",
+			"tuesday": "M",
+			"wednesday": "X",
+			"thursday": "J",
+			"friday": "V",
+			"saturday": "S",
+			"sunday": "D",
+			"writeName": "Escribe un nombre.",
+			"saveFailed": "No se ha podido guardar. Inténtalo otra vez.",
+			"free": "Gratis",
+			"team": "Equipo",
+			"company": "Empresa",
+			"support": "Soporte",
+			"choosePlan": "Elige un plan."
+		}
+	}
+}

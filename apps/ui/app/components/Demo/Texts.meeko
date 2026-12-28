@@ -1,0 +1,85 @@
+<script lang="ts">
+	import { formatNumber, type UITableColumn } from '@meekojs/ui/runtime'
+
+	// Pieces that say something by themselves, in the language of where they are. Their labels are of the app, which translates them.
+	const { locale } = useUIMessages()
+
+	const own = {
+		en: { bio: 'About you', client: 'Client', country: 'Country', days: 'Days', files: 'Papers', invoices: 'Invoices', mon: 'Monday', price: 'Price', total: 'Total', trip: 'Trip', wed: 'Wednesday' },
+		es: { bio: 'Sobre ti', client: 'Cliente', country: 'País', days: 'Días', files: 'Papeles', invoices: 'Facturas', mon: 'Lunes', price: 'Precio', total: 'Total', trip: 'Viaje', wed: 'Miércoles' },
+		pt: { bio: 'Sobre você', client: 'Cliente', country: 'País', days: 'Dias', files: 'Papéis', invoices: 'Faturas', mon: 'Segunda-feira', price: 'Preço', total: 'Total', trip: 'Viagem', wed: 'Quarta-feira' },
+	}
+
+	const t = own[locale as keyof typeof own]
+
+	const shortcuts = useDateShortcuts()
+
+	const invoices = Array.from({ length: 1240 }, (_, index) => ({ id: `F-${index + 1}`, client: ['Ana Rojas', 'Luis Medina', 'Marta Vidal'][index % 3]!, total: 1250.5 + index * 310 }))
+
+	const shown = signal(3)
+
+	const columns: readonly UITableColumn<(typeof invoices)[number]>[] = [
+		{ key: 'client', label: t.client, sortable: true },
+		{ format: (total) => formatNumber(total, 2, 2, locale), key: 'total', label: t.total, numeric: true, sortable: true },
+	]
+
+	const days = [
+		{ label: t.mon, value: 'mon' },
+		{ label: t.wed, value: 'wed' },
+	]
+
+	const page = signal(3)
+</script>
+
+<template>
+	<UIDateInput
+		clearable
+		mode="range"
+		modelValue="2026-12-03/2026-12-27"
+		bind:label="t.trip"
+		bind:shortcuts="shortcuts"
+	/>
+	<UINumberInput
+		unit="Bs"
+		bind:decimals="2"
+		bind:label="t.price"
+		bind:max="99999"
+		bind:modelValue="12500.5"
+	/>
+	<UICountrySelect
+		clearable
+		modelValue="DE"
+		bind:label="t.country"
+	/>
+	<UISelect
+		clearable
+		multiple
+		bind:label="t.days"
+		bind:modelValue="['mon', 'wed']"
+		bind:options="days"
+	/>
+	<UITextarea
+		bind:counter="1200"
+		bind:label="t.bio"
+	/>
+	<UIFileInput
+		multiple
+		bind:label="t.files"
+	/>
+	<UITable
+		rowKey="id"
+		selectable
+		bind:columns="columns"
+		bind:hasMore="shown.value < invoices.length"
+		bind:headingLevel="3"
+		bind:rows="invoices.slice(0, shown.value)"
+		bind:title="t.invoices"
+		bind:total="invoices.length"
+		on:more="() => (shown.value += 3)"
+	/>
+	<UIPagination
+		model="page"
+		bind:total="invoices.length"
+	/>
+	<UIComposer />
+</template>

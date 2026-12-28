@@ -1,67 +1,194 @@
 <script lang="ts">
-	import { codeBlockEnglishExamples as englishExamples, codeBlockExamples as examples } from '../../utils/examples/code-block'
+	import { type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/copy-button', label: 'CopyButton' },
-		{ href: '/components/diff', label: 'Diff' },
-		{ href: '/components/prose', label: 'Prose' },
-	] as const
+	const { t } = useI18n()
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('codeBlock.demo.inCard'), variant: 'default' },
+		{ title: t('codeBlock.demo.pageColor'), variant: 'page' },
+		{ title: t('codeBlock.demo.transparent'), variant: 'ghost' },
+		{ title: t('codeBlock.demo.inverted'), variant: 'inverted' },
+	]
+
+	const short = 'bun add @meekojs/meeko'
+
+	const config = `export default {
+	store: 'Casa Rojas',
+	currency: 'BOB',
+	shipping: {
+		freeFrom: 250,
+		cities: ['Santa Cruz', 'La Paz', 'Cochabamba'],
+	},
+}
+`
+
+	const long = Array.from({ length: 120 }, (_, index) => t('codeBlock.demo.logLine', { padStart: String(index % 60).padStart(2, '0'), index: 1000 + index })).join('\n')
+
+	const wide = `curl -X POST https://example.com/api/orders -H "Content-Type: application/json" -d '{"customer":"Ana Rojas","items":[{"code":"LAM-01","quantity":2},{"code":"SIL-07","quantity":4}]}'
+
+echo "${t('codeBlock.demo.done')}"`
+
+	const isOpen = signal(false)
+
+	const isPanelOpen = signal(false)
 </script>
 
 <template>
 	<ComponentPage
-		component="UICodeBlock"
-		bind:title="t('codeBlock.title')"
+		bind:components="['UICodeBlock']"
 		bind:description="t('codeBlock.description')"
-		bind:related="related"
+		bind:related="['/components/copy-button', '/components/diff', '/components/prose']"
+		bind:title="t('codeBlock.title')"
 	>
-		<p>
-			<DocsText key="codeBlock.intro" />
-		</p>
-		<h2 id="usage">{t('codeBlock.usage.title')}</h2>
-		<UICodeBlock
-			label="Terminal"
-			code="pnpm add @meekojs/ui"
-		/>
-		<DocsCode bind:code="code.codeBlock" />
-		<p>
-			<DocsText key="codeBlock.usage.html" />
-		</p>
-		<h2 id="verdict">{t('codeBlock.verdict.title')}</h2>
-		<p>
-			<DocsText key="codeBlock.verdict.intro" />
-		</p>
-		<UICodeBlock
-			verdict="good"
-			lang="ts"
-			code="const count = signal(0)"
-			bind:verdictLabel="t('codeBlock.demo.good')"
-		/>
-		<UICodeBlock
-			verdict="bad"
-			lang="ts"
-			code="let count = 0"
-			bind:verdictLabel="t('codeBlock.demo.bad')"
-		/>
-		<h2 id="log">{t('codeBlock.log.title')}</h2>
-		<p>
-			<DocsText key="codeBlock.log.intro" />
-		</p>
-		<UICodeBlock
-			mode="log"
-			bind:label="t('codeBlock.demo.log')"
-			bind:code="t('codeBlock.demo.logCode')"
-		/>
-		<h2 id="accessibility">{t('codeBlock.accessibility.title')}</h2>
-		<p>
-			<DocsText key="codeBlock.accessibility.intro" />
-		</p>
-		<p>
-			<DocsText key="codeBlock.types" />
-		</p>
+		<DocsExample
+			id="block"
+			open
+			bind:description="t('codeBlock.examples.block.description')"
+			bind:title="t('codeBlock.examples.block.title')"
+		>
+			<UICodeBlock
+				title="store.config.ts"
+				bind:code="config"
+			/>
+			<UICodeBlock
+				bind:code="short"
+				bind:label="t('codeBlock.demo.install')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="numbers"
+			bind:description="t('codeBlock.examples.numbers.description')"
+			bind:title="t('codeBlock.examples.numbers.title')"
+		>
+			<UICodeBlock
+				numbers
+				title="store.config.ts"
+				bind:code="config"
+				bind:highlight="[4, 5]"
+			/>
+			<UICodeBlock
+				numbers
+				bind:code="config"
+				bind:highlight="[2]"
+				bind:label="t('codeBlock.demo.settings')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="long"
+			bind:description="t('codeBlock.examples.long.description')"
+			bind:title="t('codeBlock.examples.long.title')"
+		>
+			<UICodeBlock
+				numbers
+				title="orders.log"
+				bind:code="long"
+			/>
+			<UICodeBlock
+				class="docs-code-low"
+				bind:code="long"
+				bind:label="t('codeBlock.demo.log')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="wide"
+			bind:description="t('codeBlock.examples.wide.description')"
+			bind:title="t('codeBlock.examples.wide.title')"
+		>
+			<UICodeBlock
+				numbers
+				title="create-order.sh"
+				bind:code="wide"
+				bind:highlight="[1]"
+			/>
+			<UICodeBlock
+				numbers
+				wrap
+				bind:code="wide"
+				bind:highlight="[1]"
+				bind:title="t('codeBlock.demo.scriptWrap')"
+			/>
+			<div class="docs-bar docs-bar-phone docs-pad">
+				<UICodeBlock
+					bind:code="wide"
+					bind:title="t('codeBlock.demo.longName')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="highlighted"
+			bind:description="t('codeBlock.examples.highlighted.description')"
+			bind:title="t('codeBlock.examples.highlighted.title')"
+		>
+			<UICodeBlock
+				title="greeting.ts"
+				bind:code="`const ${t('codeBlock.demo.greetingName')} = '${t('codeBlock.demo.greeting')}'`"
+			>
+				<span class="docs-strong">const</span>
+				{t('codeBlock.demo.greetingName')} = '{t('codeBlock.demo.greeting')}'
+			</UICodeBlock>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('codeBlock.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICodeBlock
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					numbers
+					bind:code="short"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+					bind:highlight="[1]"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:title="t('codeBlock.examples.overlays.title')"
+		>
+			<UICard
+				border="all"
+				bind:headingLevel="3"
+				bind:description="t('codeBlock.demo.runInFolder')"
+				bind:title="t('codeBlock.demo.installVerb')"
+			>
+				<UICodeBlock
+					bind:code="short"
+					bind:headingLevel="4"
+					bind:label="t('codeBlock.demo.install')"
+				/>
+			</UICard>
+			<div class="docs-row">
+				<UIButton on:click="() => (isOpen.value = true)">{t('codeBlock.demo.seeKey')}</UIButton>
+				<UIButton on:click="() => (isPanelOpen.value = true)">{t('codeBlock.demo.seeLog')}</UIButton>
+			</div>
+			<UIModal
+				model="isOpen"
+				bind:title="t('codeBlock.demo.connectStore')"
+			>
+				<UICodeBlock
+					title="create-order.sh"
+					bind:code="wide"
+				/>
+			</UIModal>
+			<UIDrawer
+				model="isPanelOpen"
+				bind:title="t('codeBlock.demo.todayLog')"
+			>
+				<UICodeBlock
+					numbers
+					title="orders.log"
+					bind:code="long"
+				/>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>

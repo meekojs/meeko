@@ -1,20 +1,57 @@
 {
 	"diff": {
 		"title": "Diff",
-		"description": "Diferencias de un texto en formato unificado.",
-		"intro": "Recibe un diff unificado y marca cada línea con <code>data-kind</code> (<code>add</code>, <code>remove</code>, <code>hunk</code>, <code>file</code>, <code>context</code>) y un texto para lectores de pantalla: el color no es el único significado.",
-		"types": "El tipo <code>UIDiffProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Uso",
-			"empty": "<code>diff</code> es el texto tal cual, y <code>label</code> el nombre accesible del bloque. Si no hay diferencias, pinta el mensaje de <code>emptyText</code> en lugar de un bloque vacío. Para código sin marcar cambios, usa <codeBlock>CodeBlock</codeBlock>."
-		},
-		"accessibility": {
-			"title": "Accesibilidad",
-			"intro": "El bloque es un <code>pre</code> con nombre accesible (<code>label</code>). Cada línea añadida o eliminada lleva un texto sólo para lectores de pantalla («Añadido:», «Eliminado:»); con <code>lineLabels</code> lo cambias por tipo de línea, por ejemplo al traducirlo."
+		"description": "Qué ha cambiado entre dos textos.",
+		"examples": {
+			"unified": {
+				"title": "Unificada",
+				"description": "Lo quitado con −, lo añadido con + y las palabras que cambian, marcadas. Los tramos iguales largos se esconden."
+			},
+			"split": {
+				"title": "En dos columnas",
+				"description": "Donde no caben, como en un teléfono, pasa sola a unificada."
+			},
+			"long": {
+				"title": "Textos largos",
+				"description": "Con wrap las líneas bajan en lugar de desplazarse. Es lo que toca para textos que se leen."
+			},
+			"edges": {
+				"title": "Sin cambios, solo añadido y solo quitado"
+			},
+			"surfaces": {
+				"title": "En cada fondo"
+			},
+			"overlays": {
+				"title": "En un modal y en un panel"
+			}
 		},
 		"demo": {
-			"changes": "Cambios en la guía",
-			"none": "Sin diferencias"
+			"littleRoom": "En poco sitio",
+			"shippingTerms": "Condiciones de envío",
+			"noChanges": "Sin cambios",
+			"sameMessage": "El mensaje es el mismo que el guardado.",
+			"message": "Mensaje",
+			"onlyAdded": "Solo añadido",
+			"onlyRemoved": "Solo quitado",
+			"tooBig": "Demasiado grande",
+			"line": "línea\n",
+			"review": "Revisar los cambios",
+			"history": "Ver el historial",
+			"beforePublishing": "Antes de publicar",
+			"yesterday": "Cambios de ayer",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"productRow": "\tproducto{index}: { precio: {price}, existencias: {stock} },",
+			"catalogOpen": "export const catalogo = {",
+			"shipping": "\tenvio: 15,",
+			"newShipping": "\tenvio: 20,",
+			"currency": "\tmoneda: 'BOB',",
+			"terms": "Condiciones de envío\n\nEntregamos de lunes a viernes en toda la ciudad. El envío cuesta Bs 15 y es gratis desde Bs 300.\n\nSi no hay nadie en la dirección, el paquete vuelve al almacén y hay que pagar otro envío para recibirlo.",
+			"newTerms": "Condiciones de envío\n\nEntregamos de lunes a sábado en toda la ciudad. El envío cuesta Bs 15 y es gratis desde Bs 250.\n\nSi no hay nadie en la dirección, volvemos al día siguiente sin cobrar nada.\n\nLos domingos no hay entregas.",
+			"greeting": "Hola, Ana.\nTu pedido sale hoy.",
+			"greetingAfter": "Hola, Ana:\nTu pedido sale mañana."
 		}
 	}
 }

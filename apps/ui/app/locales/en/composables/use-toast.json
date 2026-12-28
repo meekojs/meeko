@@ -1,0 +1,75 @@
+{
+	"useToast": {
+		"title": "useToast",
+		"description": "A brief notice of what has just happened.",
+		"examples": {
+			"types": {
+				"title": "Types",
+				"description": "It lasts 5 seconds, or 10 if it is an error or has an action. Time does not run with the mouse or the focus on it, nor in another tab."
+			},
+			"action": {
+				"title": "With an action",
+				"description": "Better than asking first: it is done at once and can be undone."
+			},
+			"many": {
+				"title": "Several, long and without a time",
+				"description": "At most there are three at once: the new one removes the oldest, except those that stay until you close them."
+			},
+			"overlays": {
+				"title": "From a modal or a drawer",
+				"description": "With the modal open it can be pressed too. If the modal closes, the notice stays on the page."
+			},
+			"usage": {
+				"title": "How it is written",
+				"description": "It works from anywhere, also outside a component. They show in UIApp, which goes only once, in app.meeko."
+			}
+		},
+		"demo": {
+			"linkCopied": "Link copied",
+			"notice": "Notice",
+			"save": "Save",
+			"tryAgain": "Try again.",
+			"saveFailed": "It could not be saved",
+			"error": "Error",
+			"teamSees": "The whole team will see it in a few minutes.",
+			"published": "Changes published",
+			"withDescription": "With a description",
+			"archiveProject": "Archive {project}",
+			"noneLeft": "There are none left.",
+			"addAnother": "Add another",
+			"retry": "Retry",
+			"retrying": "Retrying…",
+			"longDetail": "The server did not answer in time and two of the twelve files were not analyzed.",
+			"longTitle": "The analysis of the store stopped halfway",
+			"longText": "Long text",
+			"newVersion": "There is a new version",
+			"untilClosed": "Until you close it",
+			"untilDone": "Until it ends",
+			"share": "Share",
+			"newProject": "New project",
+			"settings": "Settings",
+			"anyoneWithLink": "Anyone who has the link can see it.",
+			"again": "Again",
+			"linkCopiedAgain": "Link copied again",
+			"copyLink": "Copy the link",
+			"create": "Create",
+			"name": "Name",
+			"plan": "Plan",
+			"choosePlan": "Choose a plan",
+			"settingsSaved": "Settings saved",
+			"store": "Store",
+			"blog": "Blog",
+			"dashboard": "Dashboard",
+			"undo": "Undo",
+			"saved": "Saved",
+			"noticeCount": "Notice {count}",
+			"uploading": "Uploading…",
+			"uploaded": "Uploaded",
+			"free": "Free",
+			"team": "Team",
+			"company": "Company",
+			"writeName": "Write a name.",
+			"projectCreated": "{name} created"
+		}
+	}
+}

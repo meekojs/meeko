@@ -26,5 +26,9 @@
 	"letters": {
 		"es": "También con letras, siempre en mayúsculas.",
 		"en": "With letters too, always as capitals."
+	},
+	"length": {
+		"es": "Cuántas cifras tiene.",
+		"en": "How many digits it has."
 	}
 }

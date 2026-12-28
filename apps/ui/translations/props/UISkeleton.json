@@ -10,5 +10,9 @@
 	"rounded": {
 		"es": "Un círculo si el ancho y el alto son iguales, y una píldora en cualquier otro caso.",
 		"en": "A circle with the same width and height, and a pill with any other."
+	},
+	"width": {
+		"es": "Su ancho, como en CSS.",
+		"en": "How wide it is, as in CSS."
 	}
 }

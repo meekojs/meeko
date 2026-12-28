@@ -1,19 +1,61 @@
 {
 	"avatar": {
 		"title": "Avatar",
-		"description": "The image or initials of a person.",
-		"intro": "The photo of a person or, without it, their initials. Without a name or an image it paints the <code>fallback</code> snippet or the glyph of a person. It fits lists of users, comments and account menus.",
-		"usage": {
-			"title": "Usage",
-			"intro": "Without <code>src</code>, <code>name</code> gives the initials: the first letter of up to two words and, for an email, only the first letter of what comes before the <code>@</code>. With <code>src</code> it paints the photo, and if it fails to load, it switches to the initials on hydration. <code>src</code> and <code>name</code> can go together, so the name acts as a fallback."
+		"description": "The photo or the initials of a person.",
+		"examples": {
+			"initials": {
+				"title": "Initials",
+				"description": "The first letter of the name and that of the last word. With a single word, one letter."
+			},
+			"photo": {
+				"title": "With a photo",
+				"description": "The photo covers the initials when it loads, without moving anything."
+			},
+			"brokenPhoto": {
+				"title": "If the photo fails",
+				"description": "The initials stay. If the address changes, it is tried again."
+			},
+			"sizes": {
+				"title": "Sizes",
+				"description": "20, 24 and 32 px. The medium one is the usual one."
+			},
+			"group": {
+				"title": "In a group",
+				"description": "With the avatar-group class they overlap, separated by a ring of the background color. Those that do not fit are counted at the end."
+			},
+			"withName": {
+				"title": "With its name beside it",
+				"description": "With aria-hidden=\"true\", a screen reader does not say the name twice."
+			},
+			"controls": {
+				"title": "Next to other controls",
+				"description": "In a button, in a menu, in a list or beside a state."
+			},
+			"table": {
+				"title": "In a table"
+			},
+			"surfaces": {
+				"title": "On each surface"
+			}
 		},
-		"appearance": {
-			"title": "Size, color and shape",
-			"intro": "<code>size</code> is <code>sm</code>, <code>md</code> or <code>lg</code> and comes from the <code>--ui-avatar-size-*</code> tokens. <code>variant</code> (<code>soft</code>, <code>solid</code>, <code>surface</code> or <code>outline</code>) and <code>color</code> (<code>primary</code> by default, or <code>auto</code>, the accent of the surface it is on) paint the background and the text, and <code>radius</code>, from <code>none</code> to <code>full</code>, the corners: a circle by default. <code>ui</code> adds classes to its <code>base</code>, <code>image</code> and <code>glyph</code> parts."
-		},
-		"accessibility": {
-			"title": "Accessibility",
-			"intro": "With a name it is an accessible image: the <code>alt</code> of the photo or, without a photo, <code>role=\"img\"</code> with <code>aria-label</code>, and the initials are not read. <code>label</code> replaces <code>name</code> as the accessible name, for example “Your account”. Inside a button or a link that already says the name, use <code>decorative</code> to hide it from screen readers and avoid repeating it."
+		"demo": {
+			"colorNote": "The color comes from the name: each person always has the same one, out of six.",
+			"changePhoto": "Change the photo",
+			"team": "Team",
+			"morePeople": "3 more people",
+			"yourAccount": "Your account",
+			"inReview": "In review",
+			"assignTo": "Assign to",
+			"owner": "Owner",
+			"tasks": "Tasks",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"mobileMenu": "Phone menu",
+			"cardPayment": "Card payment",
+			"search": "Search box",
+			"task": "Task"
 		}
 	}
 }

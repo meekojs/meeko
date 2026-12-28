@@ -1,0 +1,26 @@
+{
+	"flag": {
+		"title": "Flag",
+		"description": "The flag of a country.",
+		"examples": {
+			"sizes": {
+				"title": "Sizes",
+				"description": "Small, the usual one and large. Alone, its name goes in label; next to a text that already says it, it is not needed."
+			},
+			"withOthers": {
+				"title": "Next to other things"
+			},
+			"surfaces": {
+				"title": "On each background",
+				"description": "A thin line marks the edge of those that are almost white, such as Japan's."
+			},
+			"all": {
+				"title": "All of them",
+				"description": "Each one is a file, and the browser only asks for those that come into sight."
+			}
+		},
+		"demo": {
+			"onSurface": "On {surface}"
+		}
+	}
+}

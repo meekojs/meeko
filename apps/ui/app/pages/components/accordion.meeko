@@ -1,148 +1,327 @@
 <script lang="ts">
-	import { accordionEnglishExamples as englishExamples, accordionExamples as examples } from '../../utils/examples/accordion'
+	import { type UIStatus, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/disclosure', label: 'Disclosure' },
-		{ href: '/components/tabs', label: 'Tabs' },
-		{ href: '/components/card', label: 'Card' },
-		{ href: '/components/description-list', label: 'DescriptionList' },
-	] as const
+	const { t } = useI18n()
 
-	const items = [
-		{ value: 'shipping', title: t('accordion.demo.shipping') },
-		{ value: 'returns', title: t('accordion.demo.returns') },
-		{ value: 'payments', title: t('accordion.demo.payments') },
-		{ value: 'gifts', title: t('accordion.demo.gifts'), disabled: true },
+	const questions = [
+		{ id: 'shipping', answer: t('accordion.demo.shippingAnswer'), title: t('accordion.demo.shippingQuestion') },
+		{ id: 'returns', answer: t('accordion.demo.returnAnswer'), title: t('accordion.demo.returnQuestion') },
+		{ id: 'invoice', answer: t('accordion.demo.invoiceAnswer'), title: t('accordion.demo.invoiceQuestion') },
 	]
-	const open = signal<string | null>('shipping')
-	const several = signal<string[]>(['shipping', 'payments'])
-	const bodies: Readonly<Record<string, string>> = {
-		shipping: t('accordion.demo.shippingBody'),
-		returns: t('accordion.demo.returnsBody'),
-		payments: t('accordion.demo.paymentsBody'),
-		gifts: t('accordion.demo.giftsBody'),
-	}
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('accordion.demo.inCard'), variant: 'default' },
+		{ title: t('accordion.demo.pageColor'), variant: 'page' },
+		{ title: t('accordion.demo.transparent'), variant: 'ghost' },
+		{ title: t('accordion.demo.inverted'), variant: 'inverted' },
+	]
+
+	const steps: { id: string; badge: string; status: UIStatus; text: string; title: string }[] = [
+		{ id: 'address', badge: t('accordion.demo.complete'), status: 'success', text: t('accordion.demo.address'), title: t('accordion.demo.shippingAddress') },
+		{ id: 'payment', badge: t('accordion.demo.pending'), status: 'warning', text: t('accordion.demo.chooseCard'), title: t('accordion.demo.payment') },
+		{ id: 'alerts', badge: t('accordion.demo.notActive'), status: 'neutral', text: t('accordion.demo.noticeText'), title: t('accordion.demo.notices') },
+	]
+
+	const coupon = signal('')
+
+	const applied = signal('')
 </script>
 
 <template>
 	<ComponentPage
-		component="UIAccordion"
-		bind:title="t('accordion.title')"
+		bind:components="['UIAccordion', 'UIAccordionItem']"
 		bind:description="t('accordion.description')"
-		bind:related="related"
+		bind:related="['/components/card', '/components/tabs', '/components/drawer']"
+		bind:title="t('accordion.title')"
 	>
-		<p>
-			<DocsText
-				key="accordion.intro"
-				bind:links="{ disclosure: '/components/disclosure' }"
-			/>
-		</p>
-		<h2 id="usage">{t('accordion.usage.title')}</h2>
-		<p>
-			<DocsText key="accordion.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIAccordion
-				model:open="open"
-				bind:items="items"
-			>
-				<snippet
-					name="item"
-					params="item"
+		<DocsExample
+			id="faq"
+			open
+			bind:description="t('accordion.examples.faq.description')"
+			bind:title="t('accordion.examples.faq.title')"
+		>
+			<UIAccordion>
+				<UIAccordionItem
+					each:of="questions"
+					each:as="question"
+					each:key="question.id"
+					bind:title="question.title"
 				>
-					<p>{bodies[item.value]}</p>
-				</snippet>
+					<p>{question.answer}</p>
+				</UIAccordionItem>
 			</UIAccordion>
-			<p
-				id="accordion-status"
-				class="docs-status"
-				role="status"
-			>
-				{t('accordion.usage.status', { value: open.value ?? t('accordion.usage.none') })}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.accordion" />
-		<h2 id="multiple">{t('accordion.multiple.title')}</h2>
-		<p>
-			<DocsText key="accordion.multiple.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIAccordion
-				multiple
-				model:open="several"
-				bind:items="items"
-			>
-				<snippet
-					name="item"
-					params="item"
+		</DocsExample>
+
+		<DocsExample
+			id="multiple"
+			bind:description="t('accordion.examples.multiple.description')"
+			bind:title="t('accordion.examples.multiple.title')"
+		>
+			<UIAccordion multiple>
+				<UIAccordionItem
+					each:of="questions"
+					each:as="question"
+					each:key="question.id"
+					bind:title="question.title"
 				>
-					<p>{bodies[item.value]}</p>
-				</snippet>
+					<p>{question.answer}</p>
+				</UIAccordionItem>
 			</UIAccordion>
-			<p
-				id="accordion-several"
-				class="docs-status"
-				role="status"
-			>
-				{t('accordion.multiple.status', { count: several.value.length })}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.multiple" />
-		<h2 id="layout">{t('accordion.layout.title')}</h2>
-		<p>
-			<DocsText key="accordion.layout.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIAccordion
-				layout="card"
-				bind:items="items"
-			>
-				<snippet
-					name="item"
-					params="item"
+		</DocsExample>
+
+		<DocsExample
+			id="open-disabled"
+			bind:description="t('accordion.examples.openDisabled.description')"
+			bind:title="t('accordion.examples.openDisabled.title')"
+		>
+			<UIAccordion>
+				<UIAccordionItem
+					open
+					bind:title="t('accordion.demo.currentPlan')"
 				>
-					<p>{bodies[item.value]}</p>
-				</snippet>
+					<p>{t('accordion.demo.teamPlan')}</p>
+				</UIAccordionItem>
+				<UIAccordionItem bind:title="t('accordion.demo.paymentMethods')">
+					<p>{t('accordion.demo.visaEnding')}</p>
+				</UIAccordionItem>
+				<UIAccordionItem
+					disabled
+					bind:title="t('accordion.demo.companyBilling')"
+				>
+					<p>{t('accordion.demo.companyTaxData')}</p>
+				</UIAccordionItem>
 			</UIAccordion>
-		</DocsPreview>
-		<DocsCode bind:code="code.card" />
-		<h2 id="by-hand">{t('accordion.byHand.title')}</h2>
-		<p>
-			<DocsText
-				key="accordion.byHand.text"
-				bind:links="{ disclosure: '/components/disclosure' }"
-			/>
-		</p>
-		<DocsPreview layout="stack">
-			<UIDisclosure
-				name="by-hand"
-				bind:summary="t('accordion.demo.shipping')"
+		</DocsExample>
+
+		<DocsExample
+			id="header-extras"
+			bind:description="t('accordion.examples.headerExtras.description')"
+			bind:title="t('accordion.examples.headerExtras.title')"
+		>
+			<UIAccordion>
+				<UIAccordionItem
+					each:of="steps"
+					each:as="step"
+					each:key="step.id"
+					bind:title="step.title"
+				>
+					<snippet name="icon">
+						<!-- Written in the template: only those are in the app. -->
+						<UIIcon
+							if="step.id === 'address'"
+							name="lucide:map-pin"
+						/>
+						<UIIcon
+							else-if="step.id === 'payment'"
+							name="lucide:credit-card"
+						/>
+						<UIIcon
+							else
+							name="lucide:bell"
+						/>
+					</snippet>
+					<snippet name="end">
+						<UIBadge bind:status="step.status">{step.badge}</UIBadge>
+					</snippet>
+					<p>{step.text}</p>
+				</UIAccordionItem>
+			</UIAccordion>
+		</DocsExample>
+
+		<DocsExample
+			id="long-titles"
+			bind:description="t('accordion.examples.longTitles.description')"
+			bind:title="t('accordion.examples.longTitles.title')"
+		>
+			<UIAccordion class="docs-form">
+				<UIAccordionItem bind:title="t('accordion.demo.nobodyHome')">
+					<p>{t('accordion.demo.retryNextDay')}</p>
+				</UIAccordionItem>
+				<UIAccordionItem bind:title="t('accordion.demo.returnTerms')">
+					<snippet name="icon">
+						<UIIcon name="lucide:file-text" />
+					</snippet>
+					<snippet name="end">
+						<UIBadge status="info">{t('accordion.demo.new')}</UIBadge>
+					</snippet>
+					<p>{t('accordion.demo.noReturns')}</p>
+				</UIAccordionItem>
+			</UIAccordion>
+		</DocsExample>
+
+		<DocsExample
+			id="any-content"
+			bind:title="t('accordion.examples.anyContent.title')"
+		>
+			<UIAccordion
+				bind:headingLevel="3"
+				bind:title="t('accordion.demo.yourOrder')"
 			>
-				<p>{t('accordion.demo.shippingBody')}</p>
-			</UIDisclosure>
-			<UIDisclosure
-				name="by-hand"
-				bind:summary="t('accordion.demo.returns')"
+				<UIAccordionItem
+					open
+					bind:title="t('accordion.demo.deliveryDetails')"
+				>
+					<p>{t('accordion.demo.leavesWarehouse')}</p>
+					<ul>
+						<li>{t('accordion.demo.parcelWeight')}</li>
+						<li>{t('accordion.demo.deliveryHours')}</li>
+						<li>{t('accordion.demo.signature')}</li>
+					</ul>
+					<p>{t('accordion.demo.changeAddress')}</p>
+				</UIAccordionItem>
+				<UIAccordionItem bind:title="t('accordion.demo.haveCoupon')">
+					<UIInput
+						placeholder="VERANO10"
+						model="coupon"
+						bind:label="t('accordion.demo.coupon')"
+					/>
+					<div class="docs-row">
+						<UIButton on:click="() => (applied.value = coupon.value)">{t('accordion.demo.applyCoupon')}</UIButton>
+						<span role="status">{applied.value ? t('accordion.demo.couponApplied', { applied: applied.value }) : ''}</span>
+					</div>
+				</UIAccordionItem>
+			</UIAccordion>
+		</DocsExample>
+
+		<DocsExample
+			id="single"
+			bind:description="t('accordion.examples.single.description')"
+			bind:title="t('accordion.examples.single.title')"
+		>
+			<UIAccordionItem bind:title="t('accordion.demo.offerTerms')">
+				<p>{t('accordion.demo.offerValidity')}</p>
+			</UIAccordionItem>
+		</DocsExample>
+
+		<DocsExample
+			id="plain"
+			bind:description="t('accordion.examples.plain.description')"
+			bind:title="t('accordion.examples.plain.title')"
+		>
+			<UIAccordion
+				border="none"
+				variant="ghost"
+				bind:headingLevel="3"
+				bind:title="t('accordion.demo.help')"
 			>
-				<p>{t('accordion.demo.returnsBody')}</p>
-			</UIDisclosure>
-		</DocsPreview>
-		<DocsCode bind:code="code.byHand" />
-		<h2 id="loading">{t('accordion.loading.title')}</h2>
-		<p>
-			<DocsText key="accordion.loading.intro" />
-		</p>
-		<DocsCode bind:code="code.loading" />
-		<h2 id="accessibility">{t('accordion.a11y.title')}</h2>
-		<p>
-			<DocsText key="accordion.a11y.text" />
-		</p>
-		<p>
-			<DocsText key="accordion.types" />
-		</p>
+				<UIAccordionItem
+					each:of="questions"
+					each:as="question"
+					each:key="question.id"
+					bind:title="question.title"
+				>
+					<p>{question.answer}</p>
+				</UIAccordionItem>
+			</UIAccordion>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('accordion.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UIAccordion
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIAccordionItem
+						each:of="questions"
+						each:as="question"
+						each:key="question.id"
+						bind:title="question.title"
+					>
+						<p>{question.answer}</p>
+					</UIAccordionItem>
+				</UIAccordion>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('accordion.examples.overlays.description')"
+			bind:title="t('accordion.examples.overlays.title')"
+		>
+			<UICard
+				border="all"
+				bind:headingLevel="3"
+				bind:description="t('accordion.demo.commonQuestions')"
+				bind:title="t('accordion.demo.beforePaying')"
+			>
+				<UIAccordion
+					border="none"
+					variant="ghost"
+				>
+					<UIAccordionItem
+						each:of="questions"
+						each:as="question"
+						each:key="question.id"
+						bind:title="question.title"
+					>
+						<p>{question.answer}</p>
+					</UIAccordionItem>
+				</UIAccordion>
+			</UICard>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="accordion-modal"
+				>
+					{t('accordion.demo.modal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="accordion-drawer"
+				>
+					{t('accordion.demo.drawer')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="accordion-modal"
+				bind:title="t('accordion.demo.orderHelp')"
+			>
+				<UIAccordion
+					border="none"
+					variant="ghost"
+				>
+					<UIAccordionItem
+						each:of="questions"
+						each:as="question"
+						each:key="question.id"
+						bind:title="question.title"
+					>
+						<p>{question.answer}</p>
+					</UIAccordionItem>
+				</UIAccordion>
+			</UIModal>
+			<UIDrawer
+				id="accordion-drawer"
+				bind:title="t('accordion.demo.orderHelp')"
+			>
+				<UIAccordion
+					border="none"
+					variant="ghost"
+				>
+					<UIAccordionItem
+						each:of="questions"
+						each:as="question"
+						each:key="question.id"
+						bind:title="question.title"
+					>
+						<p>{question.answer}</p>
+					</UIAccordionItem>
+				</UIAccordion>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	/* Opening one does not make its neighbors taller. */
+	.docs-columns {
+		align-items: start;
+	}
+</style>

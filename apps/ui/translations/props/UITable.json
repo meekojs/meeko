@@ -66,5 +66,13 @@
 	"snippet:rowStart": {
 		"es": "Antes de las columnas, como una foto. Para elegir filas está `selectable`.",
 		"en": "Before the columns, such as a photo. To choose rows there is `selectable`."
+	},
+	"columns": {
+		"es": "Qué enseña cada columna, y cómo.",
+		"en": "What each column shows, and how."
+	},
+	"rows": {
+		"es": "De qué es cada fila.",
+		"en": "What each row is of."
 	}
 }

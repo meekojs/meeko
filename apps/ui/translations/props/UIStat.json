@@ -26,5 +26,9 @@
 	"trend": {
 		"es": "Cómo ha llegado hasta aquí, del valor más antiguo al último. Mientras llegan, una lista vacía les guarda el sitio.",
 		"en": "How it got here, from the oldest value to the last one. While they come, an empty list keeps their place."
+	},
+	"value": {
+		"es": "La cifra. Sin ella, un guion.",
+		"en": "The figure. Without one, a dash."
 	}
 }

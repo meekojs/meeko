@@ -1,48 +1,58 @@
 {
 	"app": {
 		"title": "App",
-		"description": "Host programmatic modals and toasts without changing the visual structure of your application.",
-		"usage": {
-			"title": "A host at the root",
-			"intro": "<code>UIApp</code> renders the content of its snippet, the modal stack of the manager and the host of the toasts (<code>UIToast</code>). It does not create an extra visual container. Use it once around the outlet."
+		"description": "What wraps the application: toasts, modals, the names of the icons and the skip link.",
+		"examples": {
+			"setup": {
+				"title": "Setting it up",
+				"description": "Once, around everything. It works for every layout, and a toast stays there when you change page."
+			},
+			"toasts": {
+				"title": "Toasts",
+				"description": "What has just happened. With a modal open they show inside it, because nothing else can be pressed."
+			},
+			"questions": {
+				"title": "Questions",
+				"description": "Before something that cannot be undone."
+			},
+			"modals": {
+				"title": "Modals",
+				"description": "They are opened from code and give back an answer: here, the contact you save."
+			},
+			"iconNames": {
+				"title": "Names of the icons",
+				"description": "The name of each button that only has an icon, on hover or when you reach it with Tab."
+			},
+			"skipLink": {
+				"title": "Skip to content",
+				"description": "Reload the page and press Tab: the first thing to show is a link that skips the menu and goes to the UIPage. In another language, its text goes in skipLabel."
+			},
+			"fromAPage": {
+				"title": "From a page",
+				"description": "Nothing in the template. Without UIApp, the console says so as soon as one of them is used."
+			}
 		},
 		"demo": {
-			"toast": "Show a toast",
-			"saved": "Changes saved",
-			"modal": "Ask for confirmation",
-			"confirmTitle": "Continue?",
-			"confirmDescription": "UIApp paints the dialog, not this page.",
-			"none": "No answer yet.",
-			"accepted": "Action confirmed.",
-			"cancelled": "Action cancelled."
-		},
-		"contract": {
-			"title": "Contract",
-			"intro": "It has no public props or events, and there is no generated props table for it: all it needs is the <code>default</code> snippet. The plugin registered by <code>@meekojs/ui</code> provides the context; you do not need to create your own plugin or call <code>provideModal</code>. The composables throw when there is no <code>UIApp</code> above them.",
-			"caption": "What UIApp provides",
-			"snippet": "Required. Content of the application, usually MeekoOutlet.",
-			"useModal": "Opens Modal* components with typed props, and confirm() asks for a decision.",
-			"useModalInstance": "Inside a modal opened with useModal(): closes it with a result or dismisses it.",
-			"useModalParam": "Keeps in a URL parameter whether a modal is open, and with what.",
-			"useToast": "Adds, removes or clears the toasts that the host paints.",
-			"modal": "<code>useModal()</code> opens components whose name starts with <code>Modal</code>, with the props of your application's component registry. <code>useModalInstance()</code> closes the current instance with a result or dismisses it.",
-			"toast": "<code>useToast()</code> adds toasts to the host that <code>UIApp</code> paints; the component and its options are in <toast>Toast</toast>.",
-			"example": "Inside a component",
-			"more": "See the <modal>Modal</modal> guide for the confirmation component, the sizes and the protected closes."
-		},
-		"url": {
-			"title": "A modal in the URL",
-			"intro": "<code>useModalParam('customer')</code> binds a <code>UIModal</code> or a <code>UIDrawer</code> to a parameter: <code>?customer=42</code> opens it, a reload keeps it and Back closes it. The page does not load again and keeps what was typed in it.",
-			"open": "View customer",
-			"modalTitle": "Customer",
-			"name": "Name",
-			"close": "Close",
-			"when": "Use it for what has an identity of its own, such as a record or a settings section, and not for a confirmation: reloading the page must not ask again. The value comes from the URL, so the server validates it and checks the permissions. Do not put personal data or the text of a form in it.",
-			"unsaved": "If the modal has a form, pass the same function to the <code>beforeDismiss</code> of the component, which asks on Escape, the backdrop and the close button, and to the one of <code>useModalParam</code>, which asks on Back. <code>close()</code> does not ask."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"intro": "The toast host is an <code>aria-live=\"polite\"</code> region in the top layer: screen readers announce each toast without moving the focus. The modals that <code>UIApp</code> opens are native dialogs, with the focus returned to the element that opened them; see the accessibility section of Modal."
+			"settingsSaved": "Settings saved",
+			"save": "Save",
+			"undo": "Undo",
+			"projectRestored": "Project restored",
+			"projectArchived": "Project archived",
+			"archive": "Archive",
+			"seeUseToast": "See useToast",
+			"deleteDraft": "Delete the draft",
+			"seeUseConfirm": "See useConfirm",
+			"newContact": "New contact",
+			"seeUseModal": "See useModal",
+			"edit": "Edit",
+			"duplicate": "Duplicate",
+			"share": "Share",
+			"seeTooltip": "See UITooltip",
+			"delete": "Delete",
+			"cannotBeUndone": "This cannot be undone.",
+			"deleteDraftQuestion": "Delete the draft?",
+			"draftDeleted": "Draft deleted",
+			"inContacts": "{name} is in your contacts"
 		}
 	}
 }

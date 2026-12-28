@@ -22,5 +22,9 @@
 	"variant": {
 		"es": "El del botón de su menú.",
 		"en": "That of the button of its menu."
+	},
+	"locales": {
+		"es": "Las versiones de la página, cada una con su dirección.",
+		"en": "The versions of the page, each one with its address."
 	}
 }

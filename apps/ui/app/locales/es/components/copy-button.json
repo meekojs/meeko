@@ -1,23 +1,69 @@
 {
 	"copyButton": {
 		"title": "CopyButton",
-		"description": "Copiar al portapapeles con confirmación.",
-		"intro": "Copia <code>value</code> al portapapeles. Con texto tiene el aspecto de <button>UIButton</button> (<code>surface</code> y <code>neutral</code> por defecto) y su texto pasa a «Copiado» durante un instante; con <code>iconOnly</code>, el de <icon>UIIconButton</icon>, con su tooltip, y el icono pasa a una marca. El resultado se anuncia en una región <code>role=\"status\"</code> y llega con los eventos <code>copy</code> y <code>copyError</code>. Sin JavaScript no puede copiar: espera oculto, sin mover nada, hasta que la página se hidrata.",
-		"usage": {
-			"title": "Uso",
-			"copies": "Copias en este ejemplo: {count}"
-		},
-		"messages": {
-			"title": "Textos y colores del resultado",
-			"text": "Los textos salen de los mensajes <code>copyButton.copy</code>, <code>copyButton.copied</code> y <code>copyButton.failed</code> (véase <theming>Textos e idiomas</theming>), y las props ganan sobre ellos. Sobre un fondo sólido el texto conserva su color; en las demás variantes, el botón toma el tono de éxito o de peligro tal como lo adapta la superficie en la que está, y estos tokens, que vienen sin valor, sustituyen el color de su texto:"
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "El resultado se anuncia en una región <code>role=\"status\"</code>, de modo que quien usa un lector de pantallas oye «Copiado» o el fallo sin que se mueva el foco. Con <code>iconOnly</code>, <code>label</code> es su nombre accesible. Si el portapapeles no está disponible, el evento <code>copyError</code> te deja ofrecer otra vía, como seleccionar el texto."
+		"description": "Copia un texto, y lo dice en su icono.",
+		"examples": {
+			"icon": {
+				"title": "Solo el icono",
+				"description": "Al copiar, el icono pasa dos segundos a un visto y el botón no cambia de tamaño. Su nombre sale al pasar por encima; con varios a la vista, di qué copia cada uno."
+			},
+			"text": {
+				"title": "Con texto",
+				"description": "El texto se queda igual y solo cambia el icono, para que nada se mueva. Un lector de pantalla oye «Copiado»."
+			},
+			"failure": {
+				"title": "Si falla",
+				"description": "El navegador solo deja copiar con HTTPS o en localhost. Si no puede, lo dice el icono."
+			},
+			"field": {
+				"title": "En un campo",
+				"description": "Va al final, como cualquier acción de UIInput."
+			},
+			"table": {
+				"title": "En una tabla",
+				"description": "Emite copy con lo que ha copiado."
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "Toma los colores de la tarjeta en la que está."
+			},
+			"link": {
+				"title": "Un enlace",
+				"description": "Con href es también un enlace: al pulsarlo copia, con Ctrl se abre en otra pestaña y sin JavaScript lleva allí. El icono se puede cambiar."
+			},
+			"overlays": {
+				"title": "En un popover y un modal",
+				"description": "Se queda abierto al copiar."
+			}
 		},
 		"demo": {
+			"copyOrder": "Copiar el enlace del pedido",
+			"copyRound": "Copiar en redondo",
+			"copySmall": "Copiar en pequeño",
+			"cannotCopy": "No se puede copiar",
 			"copyLink": "Copiar enlace",
-			"copyToken": "Copiar el token"
+			"simulateFailure": "Simular que falla",
+			"shareLink": "Enlace para compartir",
+			"copyTheLink": "Copiar el enlace",
+			"discountCodes": "Códigos de descuento",
+			"copyCode": "Copiar {code}",
+			"lastCopied": "Lo último copiado: {lastCopied}.",
+			"nothingCopied": "Todavía no has copiado ninguno.",
+			"copySectionLink": "Copiar el enlace a «Un enlace»",
+			"share": "Compartir",
+			"seeKey": "Ver la clave",
+			"keepNow": "Guárdala ahora: no se vuelve a mostrar.",
+			"exampleKey": "Tu clave de ejemplo",
+			"key": "Clave",
+			"copyKey": "Copiar la clave",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"summer": "Verano",
+			"firstPurchase": "Primera compra",
+			"campaign": "Campaña",
+			"code": "Código"
 		}
 	}
 }

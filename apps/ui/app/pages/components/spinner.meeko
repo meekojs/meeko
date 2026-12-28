@@ -1,69 +1,166 @@
 <script lang="ts">
-	import { spinnerEnglishExamples, spinnerExamples } from '../../utils/examples/spinner'
+	import { type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? spinnerEnglishExamples : spinnerExamples
-	const related = [
-		{ href: '/components/button', label: 'Button' },
-		{ href: '/components/skeleton', label: 'Skeleton' },
-		{ href: '/components/empty', label: 'Empty' },
-	] as const
+	const { t } = useI18n()
+
 	const sizes = ['sm', 'md', 'lg'] as const
-	const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger'] as const
+
+	const variants: UIVariant[] = ['default', 'inverted']
+
+	const LOADING_TIME = 2000
+
+	const sales = [45, 60, 38, 72, 90, 100, 55].map((total, day) => ({ day, total }))
+
+	const loading = signal(false)
+
+	const reload = async () => {
+		loading.value = true
+		await new Promise((resolve) => setTimeout(resolve, LOADING_TIME))
+		loading.value = false
+	}
 </script>
 
 <template>
 	<ComponentPage
-		component="UISpinner"
-		bind:title="t('spinner.title')"
+		bind:components="['UISpinner']"
 		bind:description="t('spinner.description')"
-		bind:related="related"
+		bind:related="['/components/button', '/components/skeleton', '/components/progress']"
+		bind:title="t('spinner.title')"
 	>
-		<p>
-			<DocsText key="spinner.intro" />
-		</p>
-		<h2 id="usage">{t('spinner.usage.title')}</h2>
-		<DocsPreview>
-			<UISpinner />
-			<p class="docs-status">
+		<DocsExample
+			id="sizes"
+			open
+			bind:description="t('spinner.examples.sizes.description')"
+			bind:title="t('spinner.examples.sizes.title')"
+		>
+			<div class="docs-row">
 				<UISpinner
-					size="sm"
-					decorative
+					each:of="sizes"
+					each:as="size"
+					each:key="size"
+					bind:size="size"
 				/>
-				{t('spinner.usage.saving')}
-			</p>
-			<UIButton loading>{t('spinner.usage.button')}</UIButton>
-		</DocsPreview>
-		<DocsCode bind:code="code.spinner" />
-		<p>
-			<DocsText key="spinner.usage.text" />
-		</p>
-		<h2 id="appearance">{t('spinner.appearance.title')}</h2>
-		<p>
-			<DocsText key="spinner.appearance.intro" />
-		</p>
-		<DocsPreview>
-			<UISpinner
-				each:of="sizes"
-				each:as="size"
-				each:key="size"
-				bind:size="size"
-			/>
-		</DocsPreview>
-		<DocsPreview>
-			<UISpinner
-				each:of="colors"
-				each:as="color"
-				each:key="color"
-				bind:color="color"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.appearance" />
-		<h2 id="accessibility">{t('spinner.a11y.title')}</h2>
-		<p>
-			<DocsText key="spinner.a11y.text" />
-		</p>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="round-card"
+			bind:description="t('spinner.examples.roundCard.description')"
+			bind:title="t('spinner.examples.roundCard.title')"
+		>
+			<div class="docs-row">
+				<UICard
+					each:of="variants"
+					each:as="variant"
+					each:key="variant"
+					class="spinner-card"
+					border="all"
+					bind:variant="variant"
+				>
+					<UISpinner />
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="swap"
+			bind:description="t('spinner.examples.swap.description')"
+			bind:title="t('spinner.examples.swap.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					bind:loading="loading.value"
+					on:click="reload"
+				>
+					<UIIcon name="lucide:refresh-cw" />
+					{t('spinner.demo.loadAll')}
+				</UIButton>
+				<span
+					class="ui-visually-hidden"
+					role="status"
+				>
+					{loading.value ? t('spinner.demo.loading') : ''}
+				</span>
+			</div>
+			<div class="docs-columns">
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:description="t('spinner.demo.smallSize')"
+					bind:title="t('spinner.demo.insteadOfIcon')"
+				>
+					<div class="docs-row">
+						<UIBadge if="loading.value">
+							<UISpinner
+								aria-hidden="true"
+								size="sm"
+							/>
+							{t('spinner.demo.copy')}
+						</UIBadge>
+						<UIBadge
+							else
+							status="success"
+						>
+							<UIIcon name="lucide:circle-check" />
+							{t('spinner.demo.copy')}
+						</UIBadge>
+					</div>
+				</UICard>
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:description="t('spinner.demo.centered')"
+					bind:title="t('spinner.demo.insteadOfChart')"
+				>
+					<div class="docs-chart">
+						<UISpinner
+							if="loading.value"
+							aria-hidden="true"
+						/>
+						<svg
+							else
+							role="img"
+							preserveAspectRatio="none"
+							viewBox="0 0 7 100"
+							bind:aria-label="t('spinner.demo.weekSales')"
+						>
+							<rect
+								each:of="sales"
+								each:as="sale"
+								each:key="sale.day"
+								width="0.7"
+								bind:height="sale.total"
+								bind:x="sale.day"
+								bind:y="100 - sale.total"
+							/>
+						</svg>
+					</div>
+				</UICard>
+				<UICard
+					border="all"
+					bind:aria-busy="loading.value ? 'true' : undefined"
+					bind:headingLevel="3"
+					bind:description="t('spinner.demo.keptContent')"
+					bind:title="t('spinner.demo.whenUpdating')"
+				>
+					<p>{t('spinner.demo.ordersThisWeek')}</p>
+				</UICard>
+			</div>
+			<p class="docs-note">{t('spinner.demo.useSkeleton')}</p>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.docs-chart {
+		display: grid;
+		place-items: center;
+		height: 7rem;
+
+		> svg {
+			fill: var(--color-text-muted);
+			width: 100%;
+			height: 100%;
+		}
+	}
+</style>

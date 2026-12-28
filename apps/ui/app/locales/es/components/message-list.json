@@ -1,0 +1,87 @@
+{
+	"messageList": {
+		"title": "MessageList",
+		"description": "Una conversación, que sigue a lo último sin quitarte de donde lees.",
+		"examples": {
+			"conversation": {
+				"title": "Una conversación",
+				"description": "Empieza al final. Escribe, y Ana contesta poco a poco. Sube a leer y pulsa «Que llegue un mensaje»: no te mueve, y abajo dice cuántos hay nuevos. Arriba del todo llegan los anteriores sin que se mueva lo que lees."
+			},
+			"assistant": {
+				"title": "Con un asistente, en un teléfono",
+				"description": "Las respuestas no tienen burbuja. Mientras llega una, el botón de enviar la detiene. Aquí a 375 px."
+			},
+			"panel": {
+				"title": "En un panel lateral",
+				"description": "La misma conversación de arriba. El panel le da la altura."
+			},
+			"waiting": {
+				"title": "Cargando y vacía",
+				"description": "Ocupa la misma altura esperando, sin mensajes y con ellos."
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "Toma los colores de la tarjeta."
+			}
+		},
+		"demo": {
+			"arrive": "Que llegue un mensaje",
+			"loadOlder": "Cargar anteriores",
+			"restart": "Empezar de nuevo",
+			"failNext": "El próximo envío falla",
+			"order": "Pedido 1042",
+			"withAna": "Conversación con Ana Rojas",
+			"messageFiles": "Archivos del mensaje",
+			"copyMessage": "Copiar el mensaje",
+			"toAna": "Mensaje para Ana",
+			"withAssistant": "Conversación con el asistente",
+			"assistant": "Asistente",
+			"copyAnswer": "Copiar la respuesta",
+			"forExample": "Por ejemplo:",
+			"whatToKnow": "¿Qué quieres saber?",
+			"yourQuestion": "Tu pregunta",
+			"askFurniture": "Pregunta algo sobre tus muebles",
+			"ask": "Preguntar",
+			"open": "Abrir la conversación",
+			"withAnaPanel": "Conversación con Ana Rojas en el panel",
+			"toAnaPanel": "Mensaje para Ana desde el panel",
+			"load": "Cargar la conversación",
+			"nothing": "Que no haya nada",
+			"useButtons": "Se prueba con los botones",
+			"loadingConversation": "Conversación que se carga",
+			"waiting": "Esperando",
+			"waitingConversation": "Conversación que espera",
+			"noMessages": "Sin mensajes",
+			"writeFirst": "Escribe el primer mensaje.",
+			"emptyConversation": "Conversación sin mensajes",
+			"conversationOf": "Conversación: {title}",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"haveTable": "Buenas tardes. ¿Tienen la mesa de comedor de roble?",
+			"sixSeats": "La que caben seis personas.",
+			"weHaveIt": "Hola, Ana. Sí, la tenemos en 180 y en 220 cm.",
+			"prices": "La de 180 cuesta Bs 2.400 y la de 220, Bs 2.750.",
+			"photo": "¿Me pasas una foto?",
+			"sure": "Claro.",
+			"takeIt": "Me quedo con la de 180.\n¿La pueden traer el jueves?",
+			"thursdayFine": "El jueves por la tarde, sin problema.",
+			"freeShipping": "El envío dentro de la ciudad no se cobra.",
+			"payOnArrival": "Perfecto. ¿Puedo pagar al recibirla?",
+			"saturdays": "¿Siguen abiertos los sábados?",
+			"nineToOne": "Sí, de nueve a una.",
+			"comeThen": "Gracias, paso entonces.",
+			"seeYou": "Te esperamos.",
+			"custom": "¿Hacen muebles a medida?",
+			"sizes": "Sí. Cuéntanos las medidas y te damos un precio.",
+			"deal": "Perfecto, gracias. Entonces quedamos así.",
+			"assembled": "Una pregunta más: ¿la mesa viene armada o hay que armarla en casa? Vivo en un tercer piso sin ascensor.",
+			"great": "Genial.",
+			"chairsAnswer": "Para una mesa de 180 cm te recomiendo seis sillas: tres por cada lado.\n\nSi quieres sentar a alguien en las cabeceras, deja al menos 75 cm libres detrás de cada silla para poder levantarse sin chocar con la pared.",
+			"chairsQuestion": "¿Cuántas sillas entran en mi mesa?",
+			"careQuestion": "¿Cómo cuido la madera de roble?",
+			"stopped": "Respuesta detenida."
+		}
+	}
+}

@@ -1,54 +1,163 @@
 <script lang="ts">
-	import { commandPaletteEnglishExamples, commandPaletteExamples } from '../../utils/examples/command-palette'
+	import { matchesText, type UICommand, type UICommandSearch } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? commandPaletteEnglishExamples : commandPaletteExamples
+	const { t } = useI18n()
 
-	const related = [
-		{ href: '/components/combobox', label: 'Combobox' },
-		{ href: '/components/modal', label: 'Modal' },
-		{ href: '/components/menu', label: 'Menu' },
-	] as const
+	const { resolved, set } = useTheme()
 
-	const query = signal('')
-	const pages = [
-		{ title: 'UIDrawer', url: i18n.localePath('/components/drawer') },
-		{ title: 'UITooltip', url: i18n.localePath('/components/tooltip') },
-		{ title: 'UIHint', url: i18n.localePath('/components/hint') },
-		{ title: 'UICommandPalette', url: i18n.localePath('/components/command-palette') },
+	const { add } = useToast()
+
+	const copyLink = async () => {
+		await navigator.clipboard.writeText(location.href)
+		add({ status: 'success', title: t('commandPalette.demo.linkCopied') })
+	}
+
+	const pages: UICommand[] = [
+		{ description: t('commandPalette.demo.baseOfAll'), label: t('commandPalette.demo.cards'), to: '/components/card' },
+		{ description: t('commandPalette.demo.theActions'), label: t('commandPalette.demo.buttons'), to: '/components/button' },
+		{ description: t('commandPalette.demo.rowsColumns'), label: t('commandPalette.demo.tables'), to: '/components/table' },
 	]
-	const results = computed(() => pages.filter((page) => page.title.toLowerCase().includes(query.value.trim().toLowerCase())))
+
+	const actions: UICommand[] = [
+		{ group: t('commandPalette.demo.actionsGroup'), keywords: t('commandPalette.demo.keywords'), label: t('commandPalette.demo.switchTheme'), run: () => set(resolved.value === 'dark' ? 'light' : 'dark') },
+		{ group: t('commandPalette.demo.actionsGroup'), label: t('commandPalette.demo.copyLink'), run: () => void copyLink() },
+		{ disabled: true, group: t('commandPalette.demo.actionsGroup'), label: t('commandPalette.demo.archiveProject'), run: () => {} },
+		...pages.map((page) => ({ ...page, group: t('commandPalette.demo.pages') })),
+	]
+
+	const many: UICommand[] = Array.from({ length: 60 }, (_, index) => ({
+		description: index % 3 === 0 ? t('commandPalette.demo.longExplanation') : t('commandPalette.demo.unassigned'),
+		group: [t('commandPalette.demo.thisWeek'), t('commandPalette.demo.nextWeek'), t('commandPalette.demo.later')][Math.floor(index / 20)] ?? '',
+		label: t('commandPalette.demo.task', { index: index + 1 }),
+		run: () => add({ title: t('commandPalette.demo.taskOpened', { index: index + 1 }) }),
+	}))
+
+	/** As a server would: it answers with the ones that fit, and says if there are more. */
+	const findTasks: UICommandSearch = async (query, signal) => {
+		await new Promise((resolve) => setTimeout(resolve, 400))
+		signal.throwIfAborted()
+		if (matchesText('error', query)) throw new Error('The example of a search that fails')
+		const found = many.filter(({ label }) => matchesText(label, query))
+		return { more: found.length > 8, options: found.slice(0, 8) }
+	}
+
+	const isOpen = signal(false)
 </script>
 
 <template>
 	<ComponentPage
-		component="UICommandPalette"
-		bind:title="t('commandPalette.title')"
+		bind:components="['UICommandPalette']"
 		bind:description="t('commandPalette.description')"
-		bind:related="related"
+		bind:related="['/components/menu', '/components/navbar', '/components/search-input']"
+		bind:title="t('commandPalette.title')"
 	>
-		<p>
-			<DocsText key="commandPalette.intro" />
-		</p>
-		<DocsPreview>
-			<UICommandPalette
-				hrefBy="url"
-				labelBy="title"
-				model:query="query"
-				bind:label="t('commandPalette.label')"
-				bind:results="results.value"
-				bind:status="results.value.length ? 'ready' : 'empty'"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.commandPalette" />
-		<p>
-			<DocsText key="commandPalette.snippets" />
-		</p>
-		<h2 id="accessibility">{t('commandPalette.a11y.title')}</h2>
-		<p>
-			<DocsText key="commandPalette.a11y.intro" />
-		</p>
+		<UISection
+			id="this-page"
+			bind:description="t('commandPalette.examples.thisPage.description')"
+			bind:title="t('commandPalette.examples.thisPage.title')"
+		/>
+
+		<DocsExample
+			id="actions"
+			open
+			bind:description="t('commandPalette.examples.actions.description')"
+			bind:title="t('commandPalette.examples.actions.title')"
+		>
+			<div class="docs-row">
+				<UICommandPalette
+					bind:commands="actions"
+					bind:shortcut="false"
+					bind:label="t('commandPalette.demo.searchOrDo')"
+				/>
+				<UICommandPalette
+					bind:commands="pages"
+					bind:shortcut="false"
+					bind:label="t('commandPalette.demo.goTo')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="many"
+			bind:description="t('commandPalette.examples.many.description')"
+			bind:title="t('commandPalette.examples.many.title')"
+		>
+			<div class="docs-row">
+				<UICommandPalette
+					bind:commands="many"
+					bind:shortcut="false"
+					bind:label="t('commandPalette.demo.findTask')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="server"
+			bind:description="t('commandPalette.examples.server.description')"
+			bind:title="t('commandPalette.examples.server.title')"
+		>
+			<div class="docs-row">
+				<UICommandPalette
+					bind:commands="actions"
+					bind:search="findTasks"
+					bind:shortcut="false"
+					bind:label="t('commandPalette.demo.findAllTasks')"
+				/>
+				<UICommandPalette
+					bind:minLength="2"
+					bind:search="findTasks"
+					bind:shortcut="false"
+					bind:label="t('commandPalette.demo.nothingBefore')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="empty"
+			bind:title="t('commandPalette.examples.empty.title')"
+		>
+			<div class="docs-row">
+				<UICommandPalette
+					bind:commands="[]"
+					bind:shortcut="false"
+					bind:label="t('commandPalette.demo.nothingToFind')"
+				/>
+				<UIButton on:click="() => (isOpen.value = true)">{t('commandPalette.demo.otherButton')}</UIButton>
+				<UICommandPalette
+					model="isOpen"
+					bind:commands="actions"
+					bind:shortcut="false"
+					bind:trigger="false"
+					bind:label="t('commandPalette.demo.search')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="bar"
+			bind:description="t('commandPalette.examples.bar.description')"
+			bind:title="t('commandPalette.examples.bar.title')"
+		>
+			<div class="docs-bar">
+				<UINavbar bind:title="t('commandPalette.demo.workshop')">
+					<snippet name="actions">
+						<UICommandPalette
+							bind:commands="actions"
+							bind:shortcut="false"
+						/>
+					</snippet>
+				</UINavbar>
+			</div>
+			<div class="docs-bar docs-bar-phone">
+				<UINavbar bind:title="t('commandPalette.demo.workshop')">
+					<snippet name="actions">
+						<UICommandPalette
+							bind:commands="actions"
+							bind:shortcut="false"
+						/>
+					</snippet>
+				</UINavbar>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

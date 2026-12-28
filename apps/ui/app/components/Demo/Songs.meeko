@@ -1,0 +1,60 @@
+<script lang="ts">
+	// A list ordered by hand with useReorder. Its page cannot have it: a `ref:` does not go inside another component.
+	const { t } = useI18n()
+
+	const songs = signal<string[]>([t('useReorder.demo.firstLight'), t('useReorder.demo.namelessStreet'), t('useReorder.demo.longSunday'), t('useReorder.demo.deepSea')])
+
+	const list = useElementRef('list')
+
+	const order = useReorder(() => list.value, {
+		first: () => t('useReorder.demo.opensRecord'),
+		items: () => songs.value,
+		nameOf: (song) => song,
+		onReorder: (next) => (songs.value = next),
+	})
+</script>
+
+<template>
+	<ol
+		ref:list
+		class="docs-rows"
+		data-border="all"
+		data-divide="y"
+		role="list"
+		bind:aria-label="t('useReorder.demo.songs')"
+		on:keydown="order.keydown"
+		on:pointerdown="order.press"
+	>
+		<li
+			each:of="songs.value"
+			each:as="song"
+			each:index="place"
+			each:key="song"
+		>
+			<UIReorderGrip
+				bind:count="songs.value.length"
+				bind:first="t('useReorder.demo.opensRecord')"
+				bind:name="song"
+				bind:place="place"
+				on:move="(to) => order.move(place, to)"
+			/>
+			<p>{place + 1}. {song}</p>
+			<UIBadge if="place === 0">{t('useReorder.demo.opensRecord')}</UIBadge>
+			<UIButton
+				else
+				border="none"
+				variant="ghost"
+				bind:label="t('useReorder.demo.putFirst', { song })"
+				on:click="() => order.move(place, 0)"
+			>
+				<UIIcon name="lucide:arrow-up-to-line" />
+			</UIButton>
+		</li>
+	</ol>
+	<p
+		class="ui-visually-hidden"
+		role="status"
+	>
+		{order.news.value}
+	</p>
+</template>

@@ -1,0 +1,33 @@
+{
+	"useSearchFilters": {
+		"title": "useSearchFilters",
+		"description": "Los filtros y la página de una lista, en la dirección.",
+		"examples": {
+			"list": {
+				"title": "Una lista con filtros",
+				"description": "Busca, elige un estado y pasa de página: todo va en la dirección. Recarga o copia el enlace y sigue igual. Con otro filtro vuelves a la primera página."
+			},
+			"code": {
+				"title": "Cómo se escribe",
+				"description": "Le dices los nombres y te da una señal para cada uno, que va directa al model del control. Lo que está vacío no se escribe en la dirección."
+			}
+		},
+		"demo": {
+			"findOrder": "Buscar un pedido",
+			"numberOrClient": "Número o cliente",
+			"status": "Estado",
+			"clearFilters": "Quitar los filtros",
+			"address": "La dirección:",
+			"noMatch": "Ningún pedido coincide.",
+			"orders": "Pedidos",
+			"wholeList": "Es para una lista que ya está entera en la página, como la de aquí. Si la filtra el servidor, cada cambio tiene que pedirla otra vez.",
+			"order": "Pedido",
+			"client": "Cliente",
+			"allStates": "Todos los estados",
+			"cancelled": "Cancelado",
+			"delivered": "Entregado",
+			"pending": "Pendiente",
+			"sent": "Enviado"
+		}
+	}
+}

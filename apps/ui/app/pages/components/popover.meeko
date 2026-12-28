@@ -1,196 +1,166 @@
 <script lang="ts">
-	import { popoverEnglishExamples, popoverExamples } from '../../utils/examples/popover'
+	const { t } = useI18n()
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? popoverEnglishExamples : popoverExamples
+	const sides = ['bottom', 'top', 'left', 'right'] as const
 
-	const related = [
-		{ href: '/components/tooltip', label: 'Tooltip' },
-		{ href: '/components/menu', label: 'Menu' },
-		{ href: '/components/modal', label: 'Modal' },
-		{ href: '/components/drawer', label: 'Drawer' },
-	] as const
+	const aligns = ['start', 'center', 'end'] as const
 
-	const action = signal(t('popover.menu.none'))
-	const filtersOpen = signal(false)
-	const published = signal(true)
-	const drafts = signal(false)
-	const filters = signal(t('popover.dialog.showPublished'))
-	function applyFilters() {
-		filters.value = published.value ? (drafts.value ? t('popover.dialog.showBoth') : t('popover.dialog.showPublished')) : drafts.value ? t('popover.dialog.showDrafts') : t('popover.dialog.showNone')
-		filtersOpen.value = false
+	const places = sides.flatMap((side) => aligns.map((align) => ({ id: `${side}-${align}`, align, side })))
+
+	const rows = Array.from({ length: 24 }, (_, index) => index + 1)
+
+	const open = signal(false)
+
+	const saving = signal(false)
+
+	const save = () => {
+		saving.value = true
+		setTimeout(() => {
+			saving.value = false
+			open.value = false
+		}, 2000)
 	}
 </script>
 
 <template>
 	<ComponentPage
-		component="UIPopover"
-		bind:title="t('popover.title')"
+		bind:components="['UIPopover']"
 		bind:description="t('popover.description')"
-		bind:related="related"
+		bind:related="['/components/menu', '/components/tooltip', '/components/modal', '/components/drawer']"
+		bind:title="t('popover.title')"
 	>
-		<p>
-			<DocsText key="popover.intro" />
-		</p>
-		<h2 id="menu">{t('popover.menu.title')}</h2>
-		<p>
-			<DocsText
-				key="popover.menu.intro"
-				bind:links="{ menu: '/components/menu' }"
-			/>
-		</p>
-		<DocsPreview>
-			<UIPopover
-				role="menu"
-				placement="bottom-start"
-				bind:offset="6"
-			>
-				<snippet name="trigger">{t('popover.menu.trigger')}</snippet>
-				<UIButton
-					variant="ghost"
-					color="neutral"
-					role="menuitem"
-					on:click="() => (action.value = t('popover.menu.renamed'))"
-				>
-					{t('popover.menu.rename')}
-				</UIButton>
-				<UIButton
-					variant="ghost"
-					color="neutral"
-					role="menuitem"
-					on:click="() => (action.value = t('popover.menu.duplicated'))"
-				>
-					{t('popover.menu.duplicate')}
-				</UIButton>
-				<UIButton
-					variant="ghost"
-					color="neutral"
-					role="menuitem"
-					on:click="() => (action.value = t('popover.menu.archived'))"
-				>
-					{t('popover.menu.archive')}
-				</UIButton>
+		<DocsExample
+			id="button"
+			open
+			bind:description="t('popover.examples.button.description')"
+			bind:title="t('popover.examples.button.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="help">{t('popover.demo.whatIs')}</UIButton>
+				<UIButton popovertarget="publish">{t('popover.demo.publish')}</UIButton>
+				<UIButton popovertarget="list">{t('popover.demo.seeDiagnoses')}</UIButton>
+			</div>
+			<UIPopover id="help">
+				<snippet name="default">{t('popover.demo.notice')}</snippet>
 			</UIPopover>
-			<p
-				id="menu-status"
-				class="docs-status"
-				role="status"
-			>
-				{action.value}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.popoverMenu" />
-		<h2 id="dialog">{t('popover.dialog.title')}</h2>
-		<p>
-			<DocsText
-				key="popover.dialog.intro"
-				bind:links="{ modal: '/components/modal' }"
-			/>
-		</p>
-		<DocsPreview>
 			<UIPopover
-				role="dialog"
-				model="filtersOpen"
-				bind:label="t('popover.dialog.label')"
-				bind:offset="6"
+				id="publish"
+				model="open"
+				bind:title="t('popover.demo.publishChanges')"
+				bind:description="t('popover.demo.closesItself')"
 			>
-				<snippet name="trigger">{t('popover.dialog.trigger')}</snippet>
-				<div class="docs-stack">
-					<div
-						class="docs-stack"
-						data-dense
-						role="group"
-						bind:aria-label="t('popover.dialog.group')"
-					>
-						<UICheckbox
-							model="published"
-							bind:label="t('popover.dialog.published')"
-						/>
-						<UICheckbox
-							model="drafts"
-							bind:label="t('popover.dialog.drafts')"
-						/>
-					</div>
+				<snippet name="footer">
 					<UIButton
-						size="sm"
-						on:click="applyFilters"
+						variant="inverted"
+						bind:loading="saving.value"
+						on:click="save"
 					>
-						{t('popover.dialog.apply')}
-					</UIButton>
-				</div>
-			</UIPopover>
-			<p
-				id="filters-status"
-				class="docs-status"
-				role="status"
-			>
-				{filters.value}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.popoverDialog" />
-		<h2 id="tooltip">{t('popover.tooltip.title')}</h2>
-		<p>
-			<DocsText
-				key="popover.tooltip.intro"
-				bind:links="{ tooltip: '/components/tooltip' }"
-			/>
-		</p>
-		<p>
-			<DocsText key="popover.tooltip.native" />
-		</p>
-		<DocsPreview>
-			<UITooltip bind:offset="6">
-				<snippet name="trigger">{t('popover.tooltip.trigger')}</snippet>
-				{t('popover.tooltip.text')}
-			</UITooltip>
-		</DocsPreview>
-		<DocsCode bind:code="code.popoverTooltip" />
-		<h2 id="anchor">{t('popover.anchor.title')}</h2>
-		<p>
-			<DocsText key="popover.anchor.intro" />
-		</p>
-		<DocsCode bind:code="code.popoverAnchor" />
-		<p>
-			<DocsText key="popover.anchor.button" />
-		</p>
-		<DocsPreview>
-			<UIPopover
-				role="dialog"
-				bind:label="t('popover.anchor.label')"
-			>
-				<snippet
-					name="anchor"
-					params="trigger"
-				>
-					<UIButton
-						variant="outline"
-						bind="trigger"
-					>
-						{t('popover.anchor.label')}
+						{t('popover.demo.publish')}
 					</UIButton>
 				</snippet>
-				<p>{t('popover.anchor.body')}</p>
 			</UIPopover>
-		</DocsPreview>
-		<DocsCode bind:code="code.popoverOwnTrigger" />
-		<h2 id="loading">{t('popover.loading.title')}</h2>
-		<p>
-			<DocsText key="popover.loading.intro" />
-		</p>
-		<DocsCode bind:code="code.popoverLoading" />
-		<h2 id="classes">{t('popover.classes.title')}</h2>
-		<p>
-			<DocsText key="popover.classes.text" />
-		</p>
-		<DocsCode bind:code="code.popoverUi" />
-		<h2 id="accessibility">{t('popover.a11y.title')}</h2>
-		<p>
-			<DocsText key="popover.a11y.intro" />
-		</p>
-		<p>
-			<DocsText key="popover.api.snippets" />
-		</p>
+			<UIPopover
+				id="list"
+				divide
+				bind:title="t('popover.demo.diagnoses')"
+			>
+				<snippet name="default">
+					<p
+						each:of="rows"
+						each:as="row"
+						each:key="row"
+					>
+						{t('popover.demo.diagnosisRow', { row })}
+					</p>
+				</snippet>
+				<snippet name="footer">{t('popover.demo.totalCount')}</snippet>
+			</UIPopover>
+		</DocsExample>
+
+		<DocsExample
+			id="side-align"
+			bind:description="t('popover.examples.sideAlign.description')"
+			bind:title="t('popover.examples.sideAlign.title')"
+		>
+			<div class="docs-columns docs-places">
+				<UIButton
+					each:of="places"
+					each:as="place"
+					each:key="place.id"
+					bind:popovertarget="place.id"
+				>
+					{place.side} {place.align}
+				</UIButton>
+			</div>
+			<UIPopover
+				each:of="places"
+				each:as="place"
+				each:key="place.id"
+				class="docs-small"
+				bind:id="place.id"
+				bind:align="place.align"
+				bind:side="place.side"
+			>
+				<snippet name="default">{place.side} {place.align}</snippet>
+			</UIPopover>
+		</DocsExample>
+
+		<DocsExample
+			id="drawer"
+			bind:description="t('popover.examples.drawer.description')"
+			bind:title="t('popover.examples.drawer.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="panel"
+				>
+					{t('popover.demo.openDrawer')}
+				</UIButton>
+			</div>
+			<UIDrawer
+				id="panel"
+				divide
+				bind:title="t('popover.demo.filters')"
+			>
+				<snippet name="default">
+					<div
+						><UIButton popovertarget="nested">{t('popover.demo.moreOptions')}</UIButton></div
+					>
+					<UIPopover
+						id="nested"
+						variant="inverted"
+					>
+						<snippet name="default">{t('popover.demo.cardVariants')}</snippet>
+					</UIPopover>
+				</snippet>
+			</UIDrawer>
+		</DocsExample>
+
+		<DocsExample
+			id="blocking"
+			bind:description="t('popover.examples.blocking.description')"
+			bind:title="t('popover.examples.blocking.title')"
+		>
+			<div class="docs-row"
+				><UIButton popovertarget="blocking">{t('popover.demo.open')}</UIButton></div
+			>
+			<UIPopover
+				id="blocking"
+				blocking
+			>
+				<snippet name="default">{t('popover.demo.clickOutside')}</snippet>
+			</UIPopover>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	:global(.docs-small) {
+		width: 10rem;
+	}
+
+	.docs-places {
+		--docs-column: 140px;
+	}
+</style>

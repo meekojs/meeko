@@ -42,5 +42,9 @@
 	"on:leave": {
 		"es": "El foco ha salido de él y de sus acciones.",
 		"en": "The focus went out of it, and of its actions."
+	},
+	"type": {
+		"es": "Qué se escribe: elige el teclado del teléfono y lo que propone el navegador.",
+		"en": "What is written: it chooses the keyboard of a phone and what the browser offers."
 	}
 }

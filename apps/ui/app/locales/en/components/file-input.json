@@ -1,33 +1,125 @@
 {
 	"fileInput": {
 		"title": "FileInput",
-		"description": "Zone to choose or drop files, over a native file field.",
-		"intro": "A control to choose files: a dashed zone that is the label of a native <code>input type=\"file\"</code> laid over it. It is the browser's control, so it works with the keyboard, submits with <code>name</code> in a form and, without JavaScript, is still a file field. It uploads nothing: that is the application's. To show a file already chosen, <attachment>Attachment</attachment>.",
-		"usage": {
-			"title": "Usage",
-			"text": "<code>on:select</code> hands out the files that are chosen or dropped. <code>accept</code> and <code>max</code> apply to both alike, since the browser does not filter a drop by itself: what is left out never reaches <code>on:select</code>, goes out by <code>on:reject</code> (with the file and the reason, <code>type</code> or <code>max</code>) and is announced to screen readers. Without <code>multiple</code> a single file is taken. Without <code>name</code> the field is emptied after handing them out, so the same file can be chosen again; with <code>name</code> it keeps them for the form.",
-			"label": "Upload photos",
-			"description": "PNG or JPG, up to 3 at a time",
-			"chosen": "Chosen: {files}.",
-			"none": "Nothing chosen yet.",
-			"rejected": "{count} file(s) not accepted."
+		"description": "Files that are chosen or dragged, with their progress and their order.",
+		"examples": {
+			"single": {
+				"title": "One file",
+				"description": "It is chosen or dragged to the area. Choosing another one replaces it."
+			},
+			"multiple": {
+				"title": "Several",
+				"description": "What you choose is added to what there was. What does not fit or is not accepted stays out, and says why."
+			},
+			"progress": {
+				"title": "With their progress",
+				"description": "Choose a couple and upload them: the last one fails the first time. Each row has the same height while it uploads, fails or finishes."
+			},
+			"states": {
+				"title": "All the states of the list",
+				"description": "Not sent, preparing, uploading, uploaded and with an error. UIFileList also works on its own."
+			},
+			"uploaded": {
+				"title": "The ones already uploaded",
+				"description": "With an address, the name is a link. They can be removed, or only seen."
+			},
+			"reorder": {
+				"title": "Ordering",
+				"description": "They are dragged by the handle. Pressing it opens a menu that does the same, and with the focus on it the arrows also work. Escape leaves the one being dragged where it was."
+			},
+			"unevenRows": {
+				"title": "Ordering rows of different heights"
+			},
+			"otherFields": {
+				"title": "Next to other fields",
+				"description": "With compact it is as tall as a UIInput."
+			},
+			"requiredError": {
+				"title": "Required, with an error and disabled"
+			},
+			"form": {
+				"title": "In a form",
+				"description": "Send it empty to see the error. While saving it is locked, and then it is left empty."
+			},
+			"surfaces": {
+				"title": "On each surface"
+			},
+			"overlays": {
+				"title": "In a modal and a drawer"
+			}
 		},
-		"compact": {
-			"title": "Compact form",
-			"text": "With <code>compact</code> it is a square with only the icon, as wide as <code>--ui-file-input-compact-size</code>, for a grid of thumbnails next to the files already chosen. Its <code>label</code> is no longer seen, but it is still its accessible name.",
-			"label": "Add photos"
-		},
-		"states": {
-			"title": "States",
-			"text": "<code>loading</code> shows an indicator, marks the control as busy and takes no more files while the upload lasts. <code>error</code> paints the invalid border and shows the message below, linked with <code>aria-describedby</code>; inside <code>UIField</code>, the field does it for it. <code>disabled</code> dims it.",
-			"label": "Upload report",
-			"field": "Report",
-			"error": "The file is too large.",
-			"disabled": "Upload disabled"
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "The zone is the label of the <code>input</code>, so its text is the name of the control and Tab, Enter and Space work as in a file field. While files are dragged over it, the zone changes its text and takes the accent color. The files that are left out are announced in a <code>role=\"status\"</code> region."
+		"demo": {
+			"imageLimit": "An image of up to 5 MB.",
+			"profilePhoto": "Profile photo",
+			"filesLimit": "Up to 3 files, PDF or images, of 2 MB at most.",
+			"documents": "Documents",
+			"uploadToFolder": "Upload to the folder",
+			"files": "Files",
+			"retry": "Retry",
+			"upload": "Upload",
+			"states": "States",
+			"wouldRemove": "This is where {name} would be removed",
+			"wouldRetry": "This is where {name} would be retried",
+			"attachments": "Attachments",
+			"viewOnly": "View only",
+			"mixedWithUploaded": "The new ones are mixed with those already uploaded.",
+			"cover": "Cover",
+			"photos": "Photos",
+			"chapters": "Chapters",
+			"nothingToOrder": "With only one there is nothing to order",
+			"whileUploading": "While they upload",
+			"main": "Main",
+			"uploads": "Uploaded",
+			"name": "Name",
+			"anaContract": "Ana's contract",
+			"contract": "Contract",
+			"hiddenLabel": "Without a visible label",
+			"noLine": "Without a line",
+			"invoice": "Invoice",
+			"unreadableInvoice": "The invoice cannot be read. Upload another one.",
+			"chooseCustomer": "Choose a customer first.",
+			"receipt": "Receipt",
+			"receiptMissing": "The receipt is missing.",
+			"send": "Send",
+			"newRequest": "New request",
+			"subject": "Subject",
+			"pdfOrImages": "PDF or images.",
+			"modal": "Modal",
+			"drawer": "Drawer",
+			"manyToOrder": "Many to order",
+			"nearEdge": "Near an edge, the list scrolls by itself.",
+			"orderPages": "Order the pages",
+			"pages": "Pages",
+			"importCustomers": "Import customers",
+			"csvHelp": "A CSV with the name and the email.",
+			"file": "File",
+			"add": "Add",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"connectionLost": "The connection was lost.",
+			"passwordFiles": "The server does not accept files with a password. Remove it and upload it again.",
+			"requestSent": "Request sent",
+			"addDocument": "Add at least one document.",
+			"writeSubject": "Write a subject.",
+			"notUploaded": "Files not uploaded: {count}",
+			"portraitFile": "portrait.svg",
+			"termsFile": "terms-and-conditions.pdf",
+			"budgetFile": "budget.xlsx",
+			"photosFile": "photos.zip",
+			"catalogFile": "catalog.pdf",
+			"contractFile": "contract.pdf",
+			"minutesFile": "minutes-of-the-extraordinary-meeting-of-the-residents-association-2026.pdf",
+			"introFile": "introduction.pdf",
+			"chapterOneFile": "chapter-one-with-a-very-long-name-that-does-not-fit-on-one-line.pdf",
+			"chapterTwoFile": "chapter-two.pdf",
+			"appendicesFile": "appendices.pdf",
+			"pageFile": "page-{number}.png",
+			"chairFile": "chair.svg",
+			"tableFile": "table.svg",
+			"shelfFile": "bookshelf.svg",
+			"dresserFile": "dresser.svg"
 		}
 	}
 }

@@ -1,0 +1,59 @@
+{
+	"phoneInput": {
+		"title": "PhoneInput",
+		"description": "Un teléfono, con el prefijo de su país.",
+		"examples": {
+			"country": {
+				"title": "Un número con su país",
+				"description": "Se escribe con espacios, guiones o el 0 de delante, y al salir queda igual que los demás. Si pegas uno con su prefijo, como +52 55 1234 5678, el país cambia solo."
+			},
+			"countries": {
+				"title": "Países",
+				"description": "En la lista también se busca por el prefijo. Entre los que comparten uno, como +1 o +7, manda el que eliges; si no, lo dice el propio número."
+			},
+			"states": {
+				"title": "Estados",
+				"description": "Mientras escribes no se queja. Al salir, dice si faltan cifras."
+			},
+			"form": {
+				"title": "En un formulario"
+			},
+			"overlays": {
+				"title": "Junto a otros controles, en un popover y en un modal"
+			},
+			"surfaces": {
+				"title": "Variantes sobre cada superficie"
+			}
+		},
+		"demo": {
+			"phone": "Teléfono",
+			"savedAs": "Se guarda como {phone}",
+			"nothingSaved": "Sin número no se guarda nada.",
+			"noCountry": "Sin país de entrada",
+			"onlySome": "Solo algunos",
+			"dominican": "República Dominicana",
+			"canada": "Canadá",
+			"italy": "Italia, con su 0",
+			"china": "China",
+			"onlyOrder": "Solo para avisarte de tu pedido.",
+			"empty": "Vacío",
+			"halfway": "A medias",
+			"taken": "Ese teléfono ya está en otra cuenta.",
+			"withError": "Con error",
+			"readOnly": "Solo lectura",
+			"disabled": "Deshabilitado",
+			"save": "Guardar",
+			"newContact": "Nuevo contacto",
+			"name": "Nombre",
+			"sendCode": "Enviar código",
+			"inPopover": "En un popover",
+			"inModal": "En un modal",
+			"changePhone": "Cambiar el teléfono",
+			"onSurface": "Sobre {surface}",
+			"writeName": "Escribe un nombre.",
+			"fullNumber": "Escribe el número completo, con su país.",
+			"writePhone": "Escribe un teléfono.",
+			"contactSaved": "Contacto guardado"
+		}
+	}
+}

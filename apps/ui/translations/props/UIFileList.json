@@ -18,5 +18,13 @@
 	"tiles": {
 		"es": "Uno al lado de otro, para los pocos de un mensaje.",
 		"en": "One beside another, for the few of a message."
+	},
+	"files": {
+		"es": "Los archivos, recién elegidos o ya guardados.",
+		"en": "The files, chosen now or already saved."
+	},
+	"stateOf": {
+		"es": "Cómo va cada uno: subiendo, con un fallo o listo.",
+		"en": "How each one is going: uploading, failed or done."
 	}
 }

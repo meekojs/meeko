@@ -1,0 +1,223 @@
+<script lang="ts">
+	import { type CountryCode, isPhone, type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	const surfaces: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const andean: CountryCode[] = ['BO', 'CL', 'CO', 'EC', 'PE']
+
+	const phone = signal('+59171234567')
+
+	const { add } = useToast()
+
+	const formOptions = {
+		focusInvalid: true,
+		initial: { name: '', phone: '' },
+		schema: v.object({
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('phoneInput.demo.writeName'))),
+			phone: v.pipe(v.string(), v.nonEmpty(t('phoneInput.demo.writePhone')), v.check(isPhone, t('phoneInput.demo.fullNumber'))),
+		}),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1200)),
+	}
+
+	const pageForm = useForm({
+		...formOptions,
+		onSuccess: (_, current) => {
+			add({ status: 'success', title: t('phoneInput.demo.contactSaved') })
+			current.reset()
+		},
+	})
+
+	const modalForm = useForm(formOptions)
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UIPhoneInput']"
+		bind:description="t('phoneInput.description')"
+		bind:related="['/components/country-select', '/components/input', '/components/input-otp']"
+		bind:title="t('phoneInput.title')"
+	>
+		<DocsExample
+			id="country"
+			open
+			bind:description="t('phoneInput.examples.country.description')"
+			bind:title="t('phoneInput.examples.country.title')"
+		>
+			<div class="docs-form">
+				<UIPhoneInput
+					country="BO"
+					model="phone"
+					bind:description="phone.value ? t('phoneInput.demo.savedAs', { phone: phone.value }) : t('phoneInput.demo.nothingSaved')"
+					bind:label="t('phoneInput.demo.phone')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="countries"
+			bind:description="t('phoneInput.examples.countries.description')"
+			bind:title="t('phoneInput.examples.countries.title')"
+		>
+			<div class="docs-columns">
+				<UIPhoneInput bind:label="t('phoneInput.demo.noCountry')" />
+				<UIPhoneInput
+					country="PE"
+					bind:only="andean"
+					bind:label="t('phoneInput.demo.onlySome')"
+				/>
+				<UIPhoneInput
+					modelValue="+18095550123"
+					bind:label="t('phoneInput.demo.dominican')"
+				/>
+				<UIPhoneInput
+					modelValue="+14165550123"
+					bind:label="t('phoneInput.demo.canada')"
+				/>
+				<UIPhoneInput
+					modelValue="+390612345678"
+					bind:label="t('phoneInput.demo.italy')"
+				/>
+				<UIPhoneInput
+					modelValue="+8613800138000"
+					bind:label="t('phoneInput.demo.china')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="states"
+			bind:description="t('phoneInput.examples.states.description')"
+			bind:title="t('phoneInput.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UIPhoneInput
+					country="ES"
+					placeholder="612 345 678"
+					required
+					bind:description="t('phoneInput.demo.onlyOrder')"
+					bind:label="t('phoneInput.demo.empty')"
+				/>
+				<UIPhoneInput
+					modelValue="+59171"
+					bind:label="t('phoneInput.demo.halfway')"
+				/>
+				<UIPhoneInput
+					modelValue="+34612345678"
+					bind:error="t('phoneInput.demo.taken')"
+					bind:label="t('phoneInput.demo.withError')"
+				/>
+				<UIPhoneInput
+					modelValue="+34612345678"
+					readonly
+					bind:label="t('phoneInput.demo.readOnly')"
+				/>
+				<UIPhoneInput
+					disabled
+					modelValue="+34612345678"
+					bind:label="t('phoneInput.demo.disabled')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:title="t('phoneInput.examples.form.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="pageForm"
+				bind:submitLabel="t('phoneInput.demo.save')"
+				bind:title="t('phoneInput.demo.newContact')"
+			>
+				<UIInput
+					autocomplete="name"
+					required
+					bind:field="pageForm.field('name')"
+					bind:label="t('phoneInput.demo.name')"
+				/>
+				<UIPhoneInput
+					country="BO"
+					required
+					bind:field="pageForm.field('phone')"
+					bind:label="t('phoneInput.demo.phone')"
+				/>
+			</UIForm>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:title="t('phoneInput.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIPhoneInput
+					country="BO"
+					hideLabel
+					bind:label="t('phoneInput.demo.phone')"
+				/>
+				<UIButton variant="inverted">{t('phoneInput.demo.sendCode')}</UIButton>
+				<UIButton popovertarget="phone-popover">{t('phoneInput.demo.inPopover')}</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="phone-modal"
+				>
+					{t('phoneInput.demo.inModal')}
+				</UIButton>
+			</div>
+			<UIPopover
+				id="phone-popover"
+				bind:title="t('phoneInput.demo.changePhone')"
+			>
+				<UIPhoneInput
+					modelValue="+59171234567"
+					bind:label="t('phoneInput.demo.phone')"
+				/>
+			</UIPopover>
+			<UIModal
+				id="phone-modal"
+				bind:form="modalForm"
+				bind:submitLabel="t('phoneInput.demo.save')"
+				bind:title="t('phoneInput.demo.newContact')"
+			>
+				<UIInput
+					required
+					bind:field="modalForm.field('name')"
+					bind:label="t('phoneInput.demo.name')"
+				/>
+				<UIPhoneInput
+					country="MX"
+					required
+					bind:field="modalForm.field('phone')"
+					bind:label="t('phoneInput.demo.phone')"
+				/>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('phoneInput.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('phoneInput.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<UIPhoneInput
+						each:of="surfaces"
+						each:as="variant"
+						each:key="variant"
+						modelValue="+81312345678"
+						bind:label="variant"
+						bind:variant="variant"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+	</ComponentPage>
+</template>

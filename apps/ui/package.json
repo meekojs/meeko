@@ -21,17 +21,16 @@
 		"@meekojs/ui": "catalog:",
 		"meeko-docs": "workspace:*",
 		"meeko-docs-content": "workspace:*",
-		"pg": "catalog:"
+		"pg": "catalog:",
+		"valibot": "catalog:"
 	},
 	"devDependencies": {
 		"@iconify-json/lucide": "catalog:",
 		"@meekojs/eslint-plugin": "catalog:",
-		"@tailwindcss/vite": "catalog:",
 		"@types/node": "catalog:",
 		"eslint": "catalog:",
 		"jiti": "catalog:",
 		"playwright-core": "catalog:",
-		"tailwindcss": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:"
 	}

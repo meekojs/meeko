@@ -1,156 +1,486 @@
 <script lang="ts">
-	import { messageEnglishExamples as englishExamples, messageExamples as examples } from '../../utils/examples/message'
+	import { type UIFile, type UIMessageStatus, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/bubble', label: 'Bubble' },
-		{ href: '/components/marker', label: 'Marker' },
-		{ href: '/components/avatar', label: 'Avatar' },
-		{ href: '/components/copy-button', label: 'CopyButton' },
-	] as const
+	const { localePath, t } = useI18n()
 
-	const statuses = ['sending', 'sent', 'delivered', 'read', 'failed'] as const
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('message.demo.inCard'), variant: 'default' },
+		{ title: t('message.demo.pageColor'), variant: 'page' },
+		{ title: t('message.demo.transparent'), variant: 'ghost' },
+		{ title: t('message.demo.inverted'), variant: 'inverted' },
+	]
+
+	const SENDING_TIME = 1500
+
+	// With its zone, so the server and the browser read the same moment.
+	const TIME = '2026-12-28T14:50:00Z'
+
+	const attempts = signal<UIMessageStatus>('failed')
+
+	const sendAgain = async () => {
+		attempts.value = 'sending'
+		await new Promise((resolve) => setTimeout(resolve, SENDING_TIME))
+		attempts.value = 'sent'
+	}
+
+	const states: { status: UIMessageStatus; text: string }[] = [
+		{ status: 'sending', text: t('message.demo.sendingNow') },
+		{ status: 'sent', text: t('message.demo.thursday') },
+		{ status: 'read', text: t('message.demo.totalIs') },
+		{ status: 'failed', text: t('message.demo.thankOrder') },
+	]
+
+	const action = signal('')
+
+	const photos: readonly UIFile[] = [
+		{ name: 'silla.svg', size: 1200, type: 'image/svg+xml', url: '/products/silla.svg' },
+		{ name: t('message.demo.quoteFile'), size: 482_000, type: 'application/pdf', url: localePath('/components/card') },
+	]
+
+	const answer = t('message.demo.tableSize')
+
+	const LONG = t('message.demo.longQuestion')
+
+	const URL_TEXT = t('message.demo.trackingUrl')
 </script>
 
 <template>
 	<ComponentPage
-		component="UIMessage"
-		bind:title="t('message.title')"
+		bind:components="['UIMessage']"
 		bind:description="t('message.description')"
-		bind:related="related"
+		bind:related="['/components/message-list', '/components/composer', '/components/avatar']"
+		bind:title="t('message.title')"
 	>
-		<p>
-			<DocsText
-				key="message.intro"
-				bind:links="{ bubble: '/components/bubble', avatar: '/components/avatar' }"
-			/>
-		</p>
-		<h2 id="usage">{t('message.usage.title')}</h2>
-		<p>
-			<DocsText key="message.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIMessage
-				time="2026-12-04T09:41:00Z"
-				timeZone="UTC"
-				bind:author="t('message.demo.author')"
+		<DocsExample
+			id="who"
+			open
+			bind:description="t('message.examples.who.description')"
+			bind:title="t('message.examples.who.title')"
+		>
+			<UICard
+				border="all"
+				class="docs-form"
 			>
-				<UIBubble>{t('message.demo.first')}</UIBubble>
-			</UIMessage>
-		</DocsPreview>
-		<DocsCode bind:code="code.message" />
-		<h2 id="own">{t('message.own.title')}</h2>
-		<p>
-			<DocsText key="message.own.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIMessage
-				each:of="statuses"
-				each:as="status"
-				each:key="status"
-				align="end"
-				time="2026-12-04T09:43:00Z"
-				timeZone="UTC"
-				bind:label="t('message.demo.self')"
-				bind:status="status"
-			>
-				<UIBubble
-					variant="primary"
-					align="end"
+				<UIMessage
+					author="Ana Rojas"
+					bind:time="TIME"
 				>
-					{t('message.demo.reply')}
-				</UIBubble>
-			</UIMessage>
-		</DocsPreview>
-		<DocsCode bind:code="code.own" />
-		<h2 id="actions">{t('message.actions.title')}</h2>
-		<p>
-			<DocsText key="message.actions.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIMessage
-				time="2026-12-04T09:41:00Z"
-				timeZone="UTC"
-				bind:author="t('message.demo.author')"
+					<snippet name="avatar">
+						<UIAvatar
+							aria-hidden="true"
+							name="Ana Rojas"
+							size="lg"
+						/>
+					</snippet>
+					<snippet name="default">{t('message.demo.arrivesToday')}</snippet>
+				</UIMessage>
+				<UIMessage
+					own
+					status="read"
+					bind:time="TIME"
+				>
+					{t('message.demo.beforeSix')}
+				</UIMessage>
+				<UIMessage author="Ana Rojas">{t('message.demo.noPhoto')}</UIMessage>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="continued"
+			bind:description="t('message.examples.continued.description')"
+			bind:title="t('message.examples.continued.title')"
+		>
+			<UICard
+				border="all"
+				class="docs-form"
 			>
-				<UIBubble>{t('message.demo.first')}</UIBubble>
-				<snippet name="actions">
-					<UICopyButton
-						iconOnly
-						bind:value="t('message.demo.first')"
-						bind:label="t('message.demo.copy')"
+				<UIMessage
+					author="Ana Rojas"
+					bind:time="TIME"
+				>
+					<snippet name="avatar">
+						<UIAvatar
+							aria-hidden="true"
+							name="Ana Rojas"
+							size="lg"
+						/>
+					</snippet>
+					<snippet name="default">{t('message.demo.goodAfternoon')}</snippet>
+				</UIMessage>
+				<UIMessage
+					author="Ana Rojas"
+					continued
+					bind:time="TIME"
+				>
+					<snippet name="avatar">
+						<UIAvatar
+							aria-hidden="true"
+							name="Ana Rojas"
+							size="lg"
+						/>
+					</snippet>
+					<snippet name="default">{t('message.demo.walnut')}</snippet>
+				</UIMessage>
+				<UIMessage
+					own
+					status="read"
+					bind:time="TIME"
+				>
+					{t('message.demo.fourLeft')}
+				</UIMessage>
+				<UIMessage
+					continued
+					own
+					status="read"
+					bind:time="TIME"
+				>
+					{t('message.demo.howMany')}
+				</UIMessage>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="status"
+			bind:description="t('message.examples.status.description')"
+			bind:title="t('message.examples.status.title')"
+		>
+			<div class="docs-columns">
+				<UICard border="all">
+					<UIMessage
+						each:of="states"
+						each:as="state"
+						each:key="state.status"
+						own
+						bind:status="state.status"
+						bind:time="TIME"
+					>
+						{state.text}
+					</UIMessage>
+				</UICard>
+				<UICard border="all">
+					<p class="field-message">{t('message.demo.tryRetry')}</p>
+					<UIMessage
+						own
+						bind:status="attempts.value"
+						bind:time="TIME"
+						on:retry="sendAgain"
+					>
+						{t('message.demo.atDoor')}
+					</UIMessage>
+					<div class="docs-row">
+						<UIButton
+							size="sm"
+							on:click="() => (attempts.value = 'failed')"
+						>
+							{t('message.demo.failAgain')}
+						</UIButton>
+					</div>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="actions"
+			bind:description="t('message.examples.actions.description')"
+			bind:title="t('message.examples.actions.title')"
+		>
+			<UICard
+				border="all"
+				class="docs-form"
+			>
+				<UIMessage
+					author="Ana Rojas"
+					bind:time="TIME"
+				>
+					<snippet name="default">{t('message.demo.address')}</snippet>
+					<snippet name="actions">
+						<UICopyButton
+							size="sm"
+							bind:label="t('message.demo.copyAna')"
+							bind:value="t('message.demo.address')"
+						/>
+						<UIButton
+							border="none"
+							size="sm"
+							variant="ghost"
+							bind:label="t('message.demo.reply')"
+							on:click="() => (action.value = t('message.demo.replyAna'))"
+						>
+							<UIIcon name="lucide:reply" />
+						</UIButton>
+					</snippet>
+				</UIMessage>
+				<UIMessage
+					own
+					status="read"
+					bind:time="TIME"
+				>
+					<snippet name="default">{t('message.demo.noted')}</snippet>
+					<snippet name="actions">
+						<UICopyButton
+							size="sm"
+							bind:label="t('message.demo.copyYours')"
+							bind:value="t('message.demo.noted')"
+						/>
+					</snippet>
+				</UIMessage>
+			</UICard>
+			<p role="status">{action.value}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="files"
+			bind:description="t('message.examples.files.description')"
+			bind:title="t('message.examples.files.title')"
+		>
+			<UICard
+				border="all"
+				class="docs-form"
+			>
+				<UIMessage
+					author="Ana Rojas"
+					bind:time="TIME"
+				>
+					<snippet name="attachments">
+						<UIFileList
+							bind:files="photos"
+							bind:label="t('message.demo.anaFiles')"
+						/>
+					</snippet>
+					<snippet name="default">{t('message.demo.photoAndQuote')}</snippet>
+				</UIMessage>
+				<UIMessage
+					own
+					status="sent"
+					bind:time="TIME"
+				>
+					<snippet name="attachments">
+						<UIFileList
+							bind:files="photos.slice(0, 1)"
+							bind:label="t('message.demo.yourFiles')"
+						/>
+					</snippet>
+				</UIMessage>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="assistant"
+			bind:description="t('message.examples.assistant.description')"
+			bind:title="t('message.examples.assistant.title')"
+		>
+			<UICard border="all">
+				<UIMessage own>{t('message.demo.howManySeats')}</UIMessage>
+				<UIMessage
+					plain
+					bind:author="t('message.demo.assistant')"
+				>
+					<snippet name="default">{answer}</snippet>
+					<snippet name="actions">
+						<UICopyButton
+							size="sm"
+							bind:value="answer"
+							bind:label="t('message.demo.copyAnswer')"
+						/>
+						<UIButton
+							border="none"
+							size="sm"
+							variant="ghost"
+							bind:label="t('message.demo.answerAgain')"
+						>
+							<UIIcon name="lucide:rotate-cw" />
+						</UIButton>
+					</snippet>
+				</UIMessage>
+				<UIMessage own>{t('message.demo.howToCare')}</UIMessage>
+				<UIMessage
+					plain
+					bind:author="t('message.demo.assistant')"
+				>
+					<UIProse size="sm">
+						<p>
+							{t('message.demo.oakHolds')}
+							<strong>{t('message.demo.standingWater')}</strong>
+						</p>
+						<ul>
+							<li>{t('message.demo.wipe')}</li>
+							<li>{t('message.demo.coasters')}</li>
+							<li>{t('message.demo.oil')}</li>
+						</ul>
+						<p>{t('message.demo.stain')}</p>
+					</UIProse>
+				</UIMessage>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="typing"
+			bind:description="t('message.examples.typing.description')"
+			bind:title="t('message.examples.typing.title')"
+		>
+			<div class="docs-columns">
+				<UICard border="all">
+					<UIMessage
+						author="Ana Rojas"
+						typing
+					>
+						<snippet name="avatar">
+							<UIAvatar
+								aria-hidden="true"
+								name="Ana Rojas"
+								size="lg"
+							/>
+						</snippet>
+					</UIMessage>
+				</UICard>
+				<UICard border="all">
+					<UIMessage
+						plain
+						typing
+						bind:author="t('message.demo.assistant')"
 					/>
-					<UIIconButton
-						icon="info"
-						bind:label="t('message.demo.details')"
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="long-texts"
+			bind:description="t('message.examples.longTexts.description')"
+			bind:title="t('message.examples.longTexts.title')"
+		>
+			<div class="docs-bar docs-bar-phone">
+				<UICard>
+					<UIMessage
+						author="María Fernanda Gutiérrez de la Quintana y Villarroel"
+						bind:time="TIME"
+					>
+						<snippet name="avatar">
+							<UIAvatar
+								aria-hidden="true"
+								name="María Fernanda Gutiérrez"
+								size="lg"
+							/>
+						</snippet>
+						<snippet name="default">{LONG}</snippet>
+					</UIMessage>
+					<UIMessage
+						own
+						status="failed"
+						bind:time="TIME"
+						on:retry="() => (action.value = t('message.demo.retry'))"
+					>
+						{URL_TEXT}
+					</UIMessage>
+					<UIMessage
+						own
+						status="read"
+						bind:time="TIME"
+					>
+						{answer}
+					</UIMessage>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('message.examples.surfaces.description')"
+			bind:title="t('message.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIMessage
+						author="Ana Rojas"
+						bind:time="TIME"
+					>
+						{t('message.demo.arrivesTodayShort')}
+					</UIMessage>
+					<UIMessage
+						own
+						status="read"
+						bind:time="TIME"
+					>
+						{t('message.demo.beforeSix')}
+					</UIMessage>
+					<UIMessage
+						own
+						status="failed"
+						bind:time="TIME"
+						on:retry="() => (action.value = t('message.demo.retry'))"
+					>
+						{t('message.demo.thanks')}
+					</UIMessage>
+					<UIMessage
+						author="Ana Rojas"
+						typing
 					/>
-				</snippet>
-			</UIMessage>
-		</DocsPreview>
-		<DocsCode bind:code="code.actions" />
-		<h2 id="time">{t('message.time.title')}</h2>
-		<p>
-			<DocsText key="message.time.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIMessage
-				time="2026-12-04T09:41:00Z"
-				timeFormat="datetime"
-				timeZone="Europe/Madrid"
-				bind:author="t('message.demo.author')"
-			/>
-			<UIMessage
-				time="2026-12-04T09:41:00Z"
-				timeFormat="relative"
-				bind:author="t('message.demo.author')"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.time" />
-		<h2 id="continued">{t('message.continued.title')}</h2>
-		<p>
-			<DocsText
-				key="message.continued.text"
-				bind:links="{ bubble: '/components/bubble' }"
-			/>
-		</p>
-		<DocsPreview layout="stack">
-			<UIMessage
-				time="2026-12-04T09:41:00Z"
-				timeZone="UTC"
-				bind:author="t('message.demo.author')"
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('message.examples.overlays.description')"
+			bind:title="t('message.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="message-modal"
+				>
+					{t('message.demo.seeModal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="message-drawer"
+				>
+					{t('message.demo.seePanel')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="message-modal"
+				bind:title="t('message.demo.lastMessage')"
 			>
-				<UIBubble>{t('message.demo.one')}</UIBubble>
-			</UIMessage>
-			<UIMessage
-				time="2026-12-04T09:41:30Z"
-				timeZone="UTC"
-				continued
-				bind:author="t('message.demo.author')"
+				<UIMessage
+					author="Ana Rojas"
+					bind:time="TIME"
+				>
+					<snippet name="default">{LONG}</snippet>
+					<snippet name="actions">
+						<UICopyButton
+							size="sm"
+							bind:value="LONG"
+							bind:label="t('message.demo.copyMessage')"
+						/>
+					</snippet>
+				</UIMessage>
+			</UIModal>
+			<UIDrawer
+				id="message-drawer"
+				title="Ana Rojas"
 			>
-				<UIBubble>{t('message.demo.two')}</UIBubble>
-			</UIMessage>
-		</DocsPreview>
-		<DocsCode bind:code="code.continued" />
-		<h2 id="conversation">{t('message.conversation.title')}</h2>
-		<p>
-			<DocsText
-				key="message.conversation.text"
-				bind:links="{ bubble: '/components/bubble', marker: '/components/marker' }"
-			/>
-		</p>
-		<DocsPreview layout="stack">
-			<ConversationDemo />
-		</DocsPreview>
-		<DocsCode bind:code="code.conversation" />
-		<h2 id="accessibility">{t('message.a11y.title')}</h2>
-		<p>
-			<DocsText key="message.a11y.text" />
-		</p>
-		<p>
-			<DocsText key="message.types" />
-		</p>
+				<UIMessage
+					author="Ana Rojas"
+					bind:time="TIME"
+				>
+					{t('message.demo.arrivesToday')}
+				</UIMessage>
+				<UIMessage
+					own
+					status="sent"
+					bind:time="TIME"
+				>
+					{t('message.demo.beforeSix')}
+				</UIMessage>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>

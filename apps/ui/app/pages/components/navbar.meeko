@@ -1,0 +1,274 @@
+<script lang="ts">
+	import { type UINavGroup, type UINavItem, type UIVariant } from '@meekojs/ui/runtime'
+
+	const { t } = useI18n()
+
+	const variants: UIVariant[] = ['default', 'page', 'inverted']
+
+	const links: UINavItem[] = [
+		{ label: t('navbar.demo.home'), to: '/' },
+		{ label: 'Navbar', to: '/components/navbar' },
+		{ label: t('navbar.demo.buttons'), to: '/components/button' },
+	]
+
+	const items = [
+		...links,
+		{
+			items: [
+				{ label: t('navbar.demo.text'), to: '/components/input' },
+				{ label: t('navbar.demo.phone'), to: '/components/phone-input' },
+				{ label: t('navbar.demo.countries'), to: '/components/country-select' },
+			],
+			title: t('navbar.demo.forms'),
+		},
+	] satisfies (UINavGroup | UINavItem)[]
+
+	const here = [
+		{ label: t('navbar.demo.home'), to: '/' },
+		{
+			items: [
+				{ label: 'Navbar', to: '/components/navbar' },
+				{ label: 'Sidebar', to: '/components/sidebar' },
+				{ label: t('navbar.demo.tabs'), to: '/components/tabs' },
+			],
+			title: t('navbar.demo.navigation'),
+		},
+	] satisfies (UINavGroup | UINavItem)[]
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UINavbar']"
+		bind:description="t('navbar.description')"
+		bind:related="['/components/sidebar', '/components/breadcrumb', '/components/menu', '/components/page-header']"
+		bind:title="t('navbar.title')"
+	>
+		<UISection
+			id="sidebar"
+			bind:description="t('navbar.examples.sidebar.description')"
+			bind:title="t('navbar.examples.sidebar.title')"
+		/>
+
+		<DocsExample
+			id="links"
+			open
+			bind:description="t('navbar.examples.links.description')"
+			bind:title="t('navbar.examples.links.title')"
+		>
+			<div
+				class="docs-bar docs-bar-tall"
+				data-scroll
+				tabindex="0"
+			>
+				<UINavbar
+					title="Meeko"
+					bind:items="items"
+				>
+					<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
+					<snippet name="actions">
+						<UIButton
+							border="none"
+							variant="ghost"
+						>
+							{t('navbar.demo.signIn')}
+						</UIButton>
+						<UIButton variant="inverted">{t('navbar.demo.createAccount')}</UIButton>
+					</snippet>
+				</UINavbar>
+				<div class="docs-bar-content">
+					<p
+						each:of="[1, 2, 3, 4, 5, 6, 7, 8]"
+						each:as="line"
+						each:key="line"
+					>
+						{t('navbar.demo.contentLine', { line })}
+					</p>
+				</div>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="narrow"
+			bind:description="t('navbar.examples.narrow.description')"
+			bind:title="t('navbar.examples.narrow.title')"
+		>
+			<div class="docs-bar docs-bar-phone">
+				<UINavbar
+					title="Meeko"
+					bind:items="items"
+				>
+					<snippet name="actions">
+						<UIButton
+							border="none"
+							variant="ghost"
+							bind:label="t('navbar.demo.search')"
+						>
+							<UIIcon name="lucide:search" />
+						</UIButton>
+						<UIButton variant="inverted">{t('navbar.demo.signIn')}</UIButton>
+					</snippet>
+					<snippet name="footer">{t('navbar.demo.version')}</snippet>
+				</UINavbar>
+			</div>
+			<div class="docs-bar docs-bar-phone">
+				<UINavbar
+					bind:items="items"
+					bind:title="t('navbar.demo.longName')"
+				>
+					<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
+					<snippet name="actions">
+						<UIButton variant="inverted">{t('navbar.demo.signIn')}</UIButton>
+					</snippet>
+				</UINavbar>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="application"
+			bind:description="t('navbar.examples.application.description')"
+			bind:title="t('navbar.examples.application.title')"
+		>
+			<div class="docs-bar">
+				<UINavbar
+					bind:items="here"
+					bind:title="t('navbar.demo.workshop')"
+				>
+					<snippet name="actions">
+						<UISearchInput
+							hideLabel
+							bind:label="t('navbar.demo.search')"
+							bind:placeholder="t('navbar.demo.searchPlaceholder')"
+						/>
+						<UIButton
+							aria-haspopup="menu"
+							border="none"
+							popovertarget="navbar-account"
+							rounded
+							variant="ghost"
+							bind:label="t('navbar.demo.yourAccount')"
+						>
+							<UIAvatar
+								aria-hidden="true"
+								name="Ana Ruiz"
+								size="sm"
+							/>
+						</UIButton>
+						<UIMenu
+							id="navbar-account"
+							align="end"
+							bind:label="t('navbar.demo.yourAccount')"
+						>
+							<UIMenuItem to="/components/avatar">{t('navbar.demo.profile')}</UIMenuItem>
+							<UIMenuItem>{t('navbar.demo.signOut')}</UIMenuItem>
+						</UIMenu>
+					</snippet>
+				</UINavbar>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="custom"
+			bind:description="t('navbar.examples.custom.description')"
+			bind:title="t('navbar.examples.custom.title')"
+		>
+			<div class="docs-bar">
+				<UINavbar
+					title="Meeko"
+					bind:items="items"
+				>
+					<snippet name="default"><UIBreadcrumb bind:items="[{ href: '/', label: t('navbar.demo.projects') }, { label: t('navbar.demo.store') }]" /></snippet>
+					<snippet name="actions">
+						<UIButton variant="inverted">{t('navbar.demo.share')}</UIButton>
+					</snippet>
+				</UINavbar>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="compact"
+			bind:title="t('navbar.examples.compact.title')"
+		>
+			<div class="docs-bar">
+				<UINavbar
+					compact
+					bind:items="items"
+					bind:title="t('navbar.demo.withCompact')"
+				/>
+			</div>
+			<div class="docs-bar">
+				<UINavbar bind:title="t('navbar.demo.nameOnly')">
+					<snippet name="actions">
+						<UIButton>{t('navbar.demo.leave')}</UIButton>
+					</snippet>
+				</UINavbar>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="page-width"
+			bind:description="t('navbar.examples.pageWidth.description')"
+			bind:title="t('navbar.examples.pageWidth.title')"
+		>
+			<div class="docs-bar">
+				<UINavbar
+					title="Meeko"
+					width="page"
+					bind:items="links"
+				>
+					<snippet name="actions">
+						<UIButton variant="inverted">{t('navbar.demo.signIn')}</UIButton>
+					</snippet>
+				</UINavbar>
+				<UIPage as="div">
+					<UICard
+						border="all"
+						bind:description="t('navbar.demo.sameLine')"
+						bind:title="t('navbar.demo.pageBelow')"
+					/>
+				</UIPage>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="variants"
+			bind:title="t('navbar.examples.variants.title')"
+		>
+			<div
+				each:of="variants"
+				each:as="variant"
+				each:key="variant"
+				class="docs-bar"
+			>
+				<UINavbar
+					bind:items="items"
+					bind:title="variant"
+					bind:variant="variant"
+				>
+					<snippet name="actions">
+						<UIButton
+							border="none"
+							variant="ghost"
+						>
+							{t('navbar.demo.signIn')}
+						</UIButton>
+						<UIButton variant="inverted">{t('navbar.demo.createAccount')}</UIButton>
+					</snippet>
+				</UINavbar>
+			</div>
+		</DocsExample>
+	</ComponentPage>
+</template>
+
+<style scoped>
+	.docs-bar-tall {
+		height: 16rem;
+		overflow: auto;
+	}
+
+	.docs-bar-content {
+		display: grid;
+		gap: 1.5rem;
+		padding: 1.25rem;
+		color: var(--color-text-muted);
+	}
+</style>

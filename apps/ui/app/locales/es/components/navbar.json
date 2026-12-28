@@ -1,0 +1,67 @@
+{
+	"navbar": {
+		"title": "Navbar",
+		"description": "La barra de arriba: el nombre, los enlaces y las acciones.",
+		"examples": {
+			"sidebar": {
+				"title": "Al lado de una sidebar",
+				"description": "Es la de arriba de esta página, con sidebar. Como los enlaces ya están al lado, en su lugar va la ruta. Mide lo mismo que la cabecera del menú, así que su línea es una sola, y no repite el nombre. Donde no cabe el menú, pone ella el nombre y el botón que lo abre. Con collapsible lleva también el botón que lo pliega: está en la página de UISidebar."
+			},
+			"links": {
+				"title": "Enlaces, un menú y acciones",
+				"description": "La página en la que estás queda marcada, y al cambiar de página la marca se desliza. Se queda arriba al desplazarte: prueba dentro del recuadro."
+			},
+			"narrow": {
+				"title": "Donde no cabe",
+				"description": "Mira su propio ancho, no el de la pantalla. Los enlaces pasan a un cajón, y los menús son ahí grupos con su título."
+			},
+			"application": {
+				"title": "Dentro de una aplicación",
+				"description": "Con un buscador y el menú de la persona. Si la página está dentro de un menú, se marca el menú."
+			},
+			"custom": {
+				"title": "Con otra cosa en lugar de los enlaces",
+				"description": "Lo que pongas dentro ocupa su sitio, como la ruta, y los enlaces quedan en el cajón."
+			},
+			"compact": {
+				"title": "Siempre recogida, y sin enlaces"
+			},
+			"pageWidth": {
+				"title": "Alineada con la página",
+				"description": "La línea va de lado a lado. Con width=\"page\", el nombre empieza donde el texto de la página, y las acciones acaban donde ella."
+			},
+			"variants": {
+				"title": "Variantes"
+			}
+		},
+		"demo": {
+			"signIn": "Entrar",
+			"createAccount": "Crear cuenta",
+			"contentLine": "Contenido de la página, línea {line}.",
+			"search": "Buscar",
+			"version": "Versión 2.12",
+			"longName": "Un nombre muy largo que no cabe en la barra",
+			"workshop": "Taller",
+			"searchPlaceholder": "Buscar…",
+			"yourAccount": "Tu cuenta",
+			"profile": "Perfil",
+			"signOut": "Cerrar sesión",
+			"projects": "Proyectos",
+			"store": "Tienda",
+			"share": "Compartir",
+			"withCompact": "Con compact",
+			"nameOnly": "Solo el nombre",
+			"leave": "Salir",
+			"sameLine": "El nombre y el botón de arriba están en su misma línea.",
+			"pageBelow": "Una UIPage debajo",
+			"home": "Inicio",
+			"buttons": "Botones",
+			"text": "Texto",
+			"phone": "Teléfono",
+			"countries": "Países",
+			"forms": "Formularios",
+			"tabs": "Pestañas",
+			"navigation": "Navegación"
+		}
+	}
+}

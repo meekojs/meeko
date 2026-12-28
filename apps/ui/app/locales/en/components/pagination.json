@@ -1,31 +1,81 @@
 {
 	"pagination": {
 		"title": "Pagination",
-		"description": "Pagination that loads more items or numbers the pages, in the URL or in the model.",
-		"intro": "<code>UIPagination</code> has two modes: count what is shown and load more, or number the pages. To jump between the previous and the next page of a document, <pageNavigation>UIPageNavigation</pageNavigation>.",
+		"description": "Where you are in a long list, and how to get to the rest.",
+		"examples": {
+			"basic": {
+				"title": "Basic",
+				"description": "Which part you see and how to go to the rest. The buttons do not move as you advance, and at the ends the arrow keeps the focus."
+			},
+			"counts": {
+				"title": "Depending on how many there are",
+				"description": "A gap never hides a single page: in that case its number is shown."
+			},
+			"links": {
+				"title": "With links",
+				"description": "Each page has its address: it can be shared, opened in another tab, and works without JavaScript. It is best for a public list, like a blog."
+			},
+			"table": {
+				"title": "In a table",
+				"description": "UITable adds it with pageSize. It sorts all the rows and not only the ones in sight, and with another order it goes back to the first page."
+			},
+			"server": {
+				"title": "In a table, from the server",
+				"description": "With manual, the table only says which page is asked for. While it arrives you can keep paging, and the last one wins."
+			},
+			"search": {
+				"title": "With a search box and a size",
+				"description": "Searching goes back to the first page. Changing the size keeps the first row you were seeing."
+			},
+			"shrink": {
+				"title": "If the list gets shorter",
+				"description": "The page you were on no longer exists: it moves to the last one there is."
+			},
+			"surfaces": {
+				"title": "On each background",
+				"description": "It takes the colors of the card it is in. It measures itself and not the screen: where the numbers do not fit, only the arrows stay."
+			},
+			"overlays": {
+				"title": "In a popover, a modal and a side panel",
+				"description": "In the modal, changing page puts the table back on its first row."
+			}
+		},
 		"demo": {
-			"paginationLabel": "Sample pagination",
-			"numberedLabel": "Sample numbered pagination"
-		},
-		"loadMore": {
-			"title": "Load more",
-			"text": "It is the default mode: the count of a list (<code>shown</code> and <code>total</code>, or an already formatted <code>countText</code>) and the load-more action, which shows while <code>hasMore</code> (by default, <code>shown</code> less than <code>total</code>) and is announced busy with <code>busy</code>. Without <code>moreLink</code> it emits <code>loadMore</code>; with it, it is a link that works without JavaScript (a cursor in the URL). <code>loadMoreLabel</code> and <code>loadingLabel</code> change its texts."
-		},
-		"numbered": {
-			"title": "Numbered",
-			"text": "With <code>pageCount</code> or <code>pageSize</code> it switches to the numbered mode: previous and next page, the numbers with an ellipsis and, with <code>edges</code>, the first and the last. The current page goes in <code>model:page</code>; <code>siblings</code> sets how many neighbouring pages show on each side (one by default), <code>disabled</code> disables everything and, with <code>total</code>, <code>pageSize</code> gives the number of pages and the count \"11–20 of 57\"."
-		},
-		"links": {
-			"title": "Pages as links",
-			"text": "With <code>pageLink</code>, each page is a link (<code>href</code> or <code>to</code> with <code>params</code> and <code>search</code>) that navigates without JavaScript: the URL keeps the state. Without it, they are buttons that change the <code>page</code> model."
-		},
-		"events": {
-			"title": "Events",
-			"text": "It accepts the <code>default</code> snippet and the <code>loadMore</code> and <code>change(page)</code> events, the latter in the numbered mode. The <code>UIPaginationProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "It is a <code>nav</code> with <code>aria-label</code> (change it with <code>label</code>) and the current page carries <code>aria-current=\"page\"</code>. While <code>busy</code>, the action or each page is announced busy with <code>aria-disabled</code>, keeps the focus and ignores clicks, so the keyboard is not lost during the load."
+			"invoicePages": "Invoice pages",
+			"goToSix": "Go to 6",
+			"chosen": "Chosen: {page}",
+			"pagesOf": "Pages of {total}",
+			"blogPages": "Blog pages",
+			"invoices": "Invoices",
+			"firstLoad": "First load",
+			"serverInvoices": "Invoices from the server",
+			"search": "Search",
+			"searchPlaceholder": "A client or a number",
+			"rows": "Rows",
+			"found": "Invoices found",
+			"noMatch": "No invoice matches “{search}”.",
+			"leftPages": "Pages of what is left",
+			"remove": "Remove 4",
+			"restart": "Start over",
+			"narrow": "{title}, narrow",
+			"popover": "Popover",
+			"modal": "Modal",
+			"sidePanel": "Side panel",
+			"notices": "Notifications",
+			"noticePages": "Notification pages",
+			"modalInvoices": "Invoices in a modal",
+			"panelInvoices": "Invoices in a side panel",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"allFits": "Everything fits: there is nowhere to go, and only the count is left.",
+			"fewPages": "A few pages: they are all there.",
+			"manyPages": "Many: the ends and what is around.",
+			"invoice": "Invoice",
+			"client": "Client",
+			"amount": "Amount",
+			"perPage": "{size} per page"
 		}
 	}
 }

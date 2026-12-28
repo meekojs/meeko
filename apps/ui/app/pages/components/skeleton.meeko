@@ -1,92 +1,318 @@
 <script lang="ts">
-	import { skeletonEnglishExamples, skeletonExamples } from '../../utils/examples/skeleton'
+	import { type UITableColumn, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? skeletonEnglishExamples : skeletonExamples
-	const loading = signal(true)
-	const related = [
-		{ href: '/components/empty', label: 'Empty' },
-		{ href: '/components/alert', label: 'Alert' },
-		{ href: '/components/table', label: 'Table' },
-	] as const
+	const { t } = useI18n()
+
+	const LOADING_TIME = 2000
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('skeleton.demo.inCard'), variant: 'default' },
+		{ title: t('skeleton.demo.pageColor'), variant: 'page' },
+		{ title: t('skeleton.demo.inverted'), variant: 'inverted' },
+		{ title: t('skeleton.demo.noBackground'), variant: 'ghost' },
+	]
+
+	const people = [
+		{ email: 'ana.rojas@example.com', name: 'Ana Rojas' },
+		{ email: 'luis@example.com', name: 'Luis Medina' },
+		{ email: 'marta.vidal@example.com', name: 'Marta Vidal' },
+	]
+
+	const invoices = [
+		{ id: 'F-101', client: 'Panadería Sol', total: '$1.250' },
+		{ id: 'F-102', client: 'Taller Norte', total: '$980' },
+		{ id: 'F-103', client: 'Librería Faro', total: '$2.400' },
+	]
+
+	const invoiceColumns: UITableColumn<(typeof invoices)[number]>[] = [
+		{ key: 'id', label: t('skeleton.demo.invoice'), width: '30%' },
+		{ key: 'client', label: t('skeleton.demo.client'), width: '45%' },
+		{ key: 'total', label: t('skeleton.demo.total'), numeric: true },
+	]
+
+	const loading = signal(false)
+
+	const reload = async () => {
+		loading.value = true
+		await new Promise((resolve) => setTimeout(resolve, LOADING_TIME))
+		loading.value = false
+	}
 </script>
 
 <template>
 	<ComponentPage
-		component="UISkeleton"
-		bind:title="t('skeleton.title')"
+		bind:components="['UISkeleton']"
 		bind:description="t('skeleton.description')"
-		bind:related="related"
+		bind:related="['/components/spinner', '/components/table', '/components/card']"
+		bind:title="t('skeleton.title')"
 	>
-		<p>{t('skeleton.intro')}</p>
-		<h2 id="usage">{t('skeleton.usage.title')}</h2>
-		<DocsPreview layout="stack">
-			<UISwitch
-				model="loading"
-				bind:label="t('skeleton.loading')"
+		<DocsExample
+			id="text"
+			open
+			bind:description="t('skeleton.examples.text.description')"
+			bind:title="t('skeleton.examples.text.title')"
+		>
+			<div class="docs-lines">
+				<h3><UISkeleton width="12em" /></h3>
+				<p><UISkeleton width="18em" /></p>
+				<small><UISkeleton /></small>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="lines"
+			bind:description="t('skeleton.examples.lines.description')"
+			bind:title="t('skeleton.examples.lines.title')"
+		>
+			<div class="docs-form">
+				<p><UISkeleton bind:lines="3" /></p>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="shapes"
+			bind:description="t('skeleton.examples.shapes.description')"
+			bind:title="t('skeleton.examples.shapes.title')"
+		>
+			<div class="docs-row">
+				<UISkeleton
+					height="2rem"
+					width="2rem"
+					rounded
+				/>
+				<UISkeleton
+					height="1.5rem"
+					width="5.5rem"
+					rounded
+				/>
+				<UISkeleton
+					height="var(--size-control)"
+					width="6.5rem"
+				/>
+			</div>
+			<div class="docs-form">
+				<UISkeleton
+					class="docs-image"
+					height="auto"
+					width="100%"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="no-shift"
+			bind:description="t('skeleton.examples.noShift.description')"
+			bind:title="t('skeleton.examples.noShift.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					bind:loading="loading.value"
+					on:click="reload"
+				>
+					<UIIcon name="lucide:refresh-cw" />
+					{t('skeleton.demo.reload')}
+				</UIButton>
+				<!-- Once for all of them. -->
+				<span
+					class="ui-visually-hidden"
+					role="status"
+				>
+					{loading.value ? t('skeleton.demo.loading') : ''}
+				</span>
+			</div>
+			<div class="docs-columns docs-loads">
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('skeleton.demo.project')"
+				>
+					<snippet name="default">
+						<p>
+							<UISkeleton
+								if="loading.value"
+								bind:lines="2"
+							/>
+							<template else>{t('skeleton.demo.projectText')}</template>
+						</p>
+						<div class="docs-row">
+							<UISkeleton
+								if="loading.value"
+								height="1.5rem"
+								width="6.2rem"
+								rounded
+							/>
+							<UIBadge
+								else
+								status="warning"
+							>
+								{t('skeleton.demo.inReview')}
+							</UIBadge>
+						</div>
+					</snippet>
+					<snippet name="footer">
+						<UIButton bind:disabled="loading.value">{t('skeleton.demo.open')}</UIButton>
+					</snippet>
+				</UICard>
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('skeleton.demo.team')"
+				>
+					<div
+						each:of="people"
+						each:as="person"
+						each:key="person.email"
+						class="docs-person"
+					>
+						<template if="loading.value">
+							<UISkeleton
+								height="2rem"
+								width="2rem"
+								rounded
+							/>
+							<div>
+								<p><UISkeleton width="6em" /></p>
+								<small><UISkeleton width="11em" /></small>
+							</div>
+						</template>
+						<template else>
+							<UIAvatar
+								aria-hidden="true"
+								size="lg"
+								bind:name="person.name"
+							/>
+							<div>
+								<p>{person.name}</p>
+								<small>{person.email}</small>
+							</div>
+						</template>
+					</div>
+				</UICard>
+			</div>
+			<p class="docs-note">{t('skeleton.demo.tableNote')}</p>
+			<UITable
+				rowKey="id"
+				bind:loadingRows="3"
+				bind:columns="invoiceColumns"
+				bind:loading="loading.value"
+				bind:rows="loading.value ? [] : invoices"
+				bind:label="t('skeleton.demo.invoices')"
 			/>
-			<UISkeleton
-				if="loading.value"
-				bind:lines="3"
-				bind:widths="['full', 'long', 'short']"
-			/>
-			<p
-				if="!loading.value"
-				class="docs-status"
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('skeleton.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<p><UISkeleton bind:lines="2" /></p>
+					<div class="docs-row">
+						<UISkeleton
+							height="var(--size-control)"
+							width="6.5rem"
+						/>
+						<UISkeleton
+							height="var(--size-control)"
+							width="var(--size-control)"
+							rounded
+						/>
+					</div>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('skeleton.examples.overlays.description')"
+			bind:title="t('skeleton.examples.overlays.title')"
+		>
+			<UICard
+				border="all"
+				class="docs-form"
+				bind:headingLevel="3"
+				bind:title="t('skeleton.demo.profile')"
 			>
-				{t('skeleton.arrived')}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.skeleton" />
-		<h2 id="same-height">{t('skeleton.height.title')}</h2>
-		<p>
-			<DocsText key="skeleton.height.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UISwitch
-				model="loading"
-				bind:label="t('skeleton.loading')"
-			/>
-			<div class="grid gap-1 text-sm">
-				<div class="text-ui-muted">{t('skeleton.height.before')}</div>
-				<UISkeleton
-					if="loading.value"
-					shape="line"
-					class="w-40"
-				/>
-				<div if="!loading.value">{t('skeleton.arrived')}</div>
-				<div>{t('skeleton.height.after')}</div>
+				<UIField
+					each:of="[t('skeleton.demo.name'), t('skeleton.demo.email')]"
+					each:as="label"
+					each:key="label"
+					group
+					bind:label="label"
+				>
+					<UISkeleton
+						height="var(--size-control)"
+						width="100%"
+					/>
+				</UIField>
+			</UICard>
+			<div class="docs-row">
+				<UIButton popovertarget="skeleton-popover">{t('skeleton.demo.popover')}</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="skeleton-modal"
+				>
+					{t('skeleton.demo.modal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="skeleton-drawer"
+				>
+					{t('skeleton.demo.sidePanel')}
+				</UIButton>
 			</div>
-			<div class="flex items-center gap-3 text-sm">
-				<UISkeleton
-					decorative
-					shape="circle"
-				/>
-				<UISkeleton
-					decorative
-					shape="line"
-					class="w-48"
-					bind:lines="2"
-					bind:widths="['long', 'short']"
-				/>
-			</div>
-			<UISkeleton
-				decorative
-				class="h-6 w-48"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.height" />
-		<p>
-			<DocsText
-				key="skeleton.messages"
-				bind:links="{ theming: '/theming' }"
-			/>
-		</p>
-		<h2 id="accessibility">{t('skeleton.a11y.title')}</h2>
-		<p>
-			<DocsText key="skeleton.a11y.text" />
-		</p>
+			<UIPopover
+				id="skeleton-popover"
+				bind:title="t('skeleton.demo.summary')"
+			>
+				<p><UISkeleton bind:lines="2" /></p>
+			</UIPopover>
+			<UIModal
+				id="skeleton-modal"
+				bind:title="t('skeleton.demo.summary')"
+			>
+				<p><UISkeleton bind:lines="3" /></p>
+			</UIModal>
+			<UIDrawer
+				id="skeleton-drawer"
+				bind:title="t('skeleton.demo.summary')"
+			>
+				<p><UISkeleton bind:lines="4" /></p>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.docs-lines h3 {
+		font-weight: 600;
+		font-size: 1.25rem;
+	}
+
+	.docs-loads {
+		--docs-column: 18rem;
+	}
+
+	.docs-person {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	small {
+		color: var(--color-text-muted);
+		font-size: var(--text-md);
+	}
+
+	:global(.docs-image) {
+		aspect-ratio: 16 / 9;
+	}
+</style>

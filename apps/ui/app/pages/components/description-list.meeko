@@ -1,68 +1,270 @@
 <script lang="ts">
-	import { descriptionListEnglishExamples as englishExamples, descriptionListExamples as examples } from '../../utils/examples/description-list'
+	import { type UIDescription, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/stat', label: 'Stat' },
-		{ href: '/components/table', label: 'Table' },
-		{ href: '/components/card', label: 'Card' },
-	] as const
+	const { t } = useI18n()
 
-	const details = [
-		{ label: t('descriptionList.demo.status'), value: t('descriptionList.demo.published'), detail: t('descriptionList.demo.today') },
-		{ label: t('descriptionList.demo.author'), value: t('descriptionList.demo.team') },
-		{ label: t('descriptionList.demo.languages'), value: 2, detail: 'es, en' },
-		{ label: t('descriptionList.demo.commit'), value: '91d497a', code: true, title: '91d497a7' },
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('descriptionList.demo.inCard'), variant: 'default' },
+		{ title: t('descriptionList.demo.pageColor'), variant: 'page' },
+		{ title: t('descriptionList.demo.transparent'), variant: 'ghost' },
+		{ title: t('descriptionList.demo.inverted'), variant: 'inverted' },
 	]
-	const columnOptions = [1, 2, 3] as const
+
+	const LOADING_TIME = 2000
+
+	const order: UIDescription<'client' | 'date' | 'id' | 'note' | 'state'>[] = [
+		{ copyable: true, key: 'id', label: t('descriptionList.demo.order'), value: '1042' },
+		{ key: 'client', label: t('descriptionList.demo.customer'), value: 'Ana Rojas' },
+		{ key: 'date', label: t('descriptionList.demo.date'), value: t('descriptionList.demo.longDate') },
+		{ key: 'state', label: t('descriptionList.demo.status'), value: t('descriptionList.demo.sent') },
+		{ key: 'note', label: t('descriptionList.demo.note') },
+	]
+
+	const short: UIDescription[] = [
+		{ key: 'client', label: t('descriptionList.demo.customer'), value: 'Ana Rojas' },
+		{ key: 'date', label: t('descriptionList.demo.date'), value: t('descriptionList.demo.shortDate') },
+		{ key: 'total', label: t('descriptionList.demo.total'), value: 'Bs 420' },
+	]
+
+	const product: UIDescription[] = [
+		{ key: 'weight', label: t('descriptionList.demo.weight'), value: t('descriptionList.demo.weightValue') },
+		{ key: 'size', label: t('descriptionList.demo.size'), value: '30 × 20 × 12 cm' },
+		{ key: 'material', label: t('descriptionList.demo.material'), value: t('descriptionList.demo.cotton') },
+		{ copyable: true, key: 'code', label: t('descriptionList.demo.reference'), value: 'CAM-0042' },
+		{ description: t('descriptionList.demo.withoutReserved'), key: 'stock', label: t('descriptionList.demo.stock'), value: 128 },
+		{ key: 'supplier', label: t('descriptionList.demo.supplier') },
+	]
+
+	const bill: UIDescription<'discount' | 'shipping' | 'subtotal' | 'total'>[] = [
+		{ key: 'subtotal', label: t('descriptionList.demo.subtotal'), value: t('descriptionList.demo.subtotalValue') },
+		{ key: 'discount', label: t('descriptionList.demo.discount'), value: t('descriptionList.demo.discountValue') },
+		{ description: t('descriptionList.demo.arrives'), key: 'shipping', label: t('descriptionList.demo.shipping'), value: t('descriptionList.demo.shippingValue') },
+		{ key: 'total', label: t('descriptionList.demo.total'), value: t('descriptionList.demo.totalValue') },
+	]
+
+	const longs: UIDescription[] = [
+		{ key: 'address', label: t('descriptionList.demo.deliveryAddress'), value: t('descriptionList.demo.fullAddress') },
+		{ copyable: true, key: 'url', label: t('descriptionList.demo.tracking'), value: t('descriptionList.demo.longUrl') },
+		{ key: 'terms', label: t('descriptionList.demo.returnTerms'), value: t('descriptionList.demo.thirtyDays') },
+	]
+
+	const isLoading = signal(false)
+
+	const shown = computed(() => (isLoading.value ? order.map((item) => (item.key === 'id' ? item : { ...item, value: undefined })) : order))
+
+	const load = async () => {
+		isLoading.value = true
+		await new Promise((resolve) => setTimeout(resolve, LOADING_TIME))
+		isLoading.value = false
+	}
 </script>
 
 <template>
 	<ComponentPage
-		component="UIDescriptionList"
-		bind:title="t('descriptionList.title')"
+		bind:components="['UIDescriptionList']"
 		bind:description="t('descriptionList.description')"
-		bind:related="related"
+		bind:related="['/components/table', '/components/stat', '/components/card']"
+		bind:title="t('descriptionList.title')"
 	>
-		<p>
-			<DocsText
-				key="descriptionList.intro"
-				bind:links="{ stat: '/components/stat' }"
-			/>
-		</p>
-		<h2 id="usage">{t('descriptionList.usage.title')}</h2>
-		<DocsPreview layout="stack">
+		<DocsExample
+			id="pairs"
+			open
+			bind:description="t('descriptionList.examples.pairs.description')"
+			bind:title="t('descriptionList.examples.pairs.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					bind:unavailable="isLoading.value"
+					on:click="load"
+				>
+					{t('descriptionList.demo.loadAgain')}
+				</UIButton>
+			</div>
+			<UICard
+				border="all"
+				class="docs-form"
+				bind:headingLevel="3"
+				bind:title="t('descriptionList.demo.orderDetails')"
+			>
+				<UIDescriptionList
+					bind:items="shown.value"
+					bind:loading="isLoading.value"
+				>
+					<snippet name="value-state">
+						<UIBadge status="success">{t('descriptionList.demo.sent')}</UIBadge>
+					</snippet>
+				</UIDescriptionList>
+			</UICard>
+			<p class="docs-note">{t('descriptionList.demo.loadingNote')}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="lines"
+			bind:description="t('descriptionList.examples.lines.description')"
+			bind:title="t('descriptionList.examples.lines.title')"
+		>
+			<UICard
+				border="all"
+				class="docs-form"
+				bind:headingLevel="3"
+				bind:title="t('descriptionList.demo.orderDetails')"
+			>
+				<UIDescriptionList
+					divide
+					bind:items="order"
+				/>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="columns"
+			bind:description="t('descriptionList.examples.columns.description')"
+			bind:title="t('descriptionList.examples.columns.title')"
+		>
+			<UICard
+				border="all"
+				bind:headingLevel="3"
+				bind:title="t('descriptionList.demo.upToThree')"
+			>
+				<UIDescriptionList
+					bind:columns="3"
+					bind:items="product"
+				/>
+			</UICard>
+			<div class="docs-columns">
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('descriptionList.demo.one')"
+				>
+					<UIDescriptionList
+						bind:columns="1"
+						bind:items="short"
+					/>
+				</UICard>
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('descriptionList.demo.upToFour')"
+				>
+					<UIDescriptionList
+						bind:columns="4"
+						bind:items="product"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="account"
+			bind:description="t('descriptionList.examples.account.description')"
+			bind:title="t('descriptionList.examples.account.title')"
+		>
+			<UICard
+				border="all"
+				class="docs-form"
+				bind:headingLevel="3"
+				bind:title="t('descriptionList.demo.summary')"
+			>
+				<UIDescriptionList
+					divide
+					numeric
+					bind:items="bill"
+				>
+					<snippet
+						name="value-total"
+						params="item"
+					>
+						<strong class="docs-strong">{item.value}</strong>
+					</snippet>
+				</UIDescriptionList>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="long-text"
+			bind:description="t('descriptionList.examples.longText.description')"
+			bind:title="t('descriptionList.examples.longText.title')"
+		>
+			<UICard
+				border="all"
+				class="docs-form"
+			>
+				<UIDescriptionList
+					divide
+					bind:items="longs"
+				/>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('descriptionList.examples.surfaces.description')"
+			bind:title="t('descriptionList.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIDescriptionList
+						divide
+						bind:items="short"
+					/>
+				</UICard>
+			</div>
 			<UIDescriptionList
-				bind:columns="3"
-				bind:items="details"
+				divide
+				bind:items="short"
 			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.descriptionList" />
-		<p>
-			<DocsText key="descriptionList.usage.items" />
-		</p>
-		<h2 id="columns">{t('descriptionList.columns.title')}</h2>
-		<p>
-			<DocsText key="descriptionList.columns.intro" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIDescriptionList
-				each:of="columnOptions"
-				each:as="columns"
-				each:key="columns"
-				bind:columns="columns"
-				bind:items="details"
-			/>
-		</DocsPreview>
-		<h2 id="accessibility">{t('descriptionList.accessibility.title')}</h2>
-		<p>
-			<DocsText key="descriptionList.accessibility.intro" />
-		</p>
-		<p>
-			<DocsText key="descriptionList.types" />
-		</p>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('descriptionList.examples.overlays.description')"
+			bind:title="t('descriptionList.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="details-popover">{t('descriptionList.demo.summary')}</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="details-modal"
+				>
+					{t('descriptionList.demo.seeOrder')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="details-drawer"
+				>
+					{t('descriptionList.demo.seeProduct')}
+				</UIButton>
+			</div>
+			<UIPopover id="details-popover">
+				<snippet name="default"><UIDescriptionList bind:items="short" /></snippet>
+			</UIPopover>
+			<UIModal
+				id="details-modal"
+				bind:title="t('descriptionList.demo.orderNumber')"
+			>
+				<UIDescriptionList
+					divide
+					bind:items="order"
+				/>
+			</UIModal>
+			<UIDrawer
+				id="details-drawer"
+				bind:title="t('descriptionList.demo.shirt')"
+			>
+				<UIDescriptionList
+					bind:columns="2"
+					bind:items="product"
+				/>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>

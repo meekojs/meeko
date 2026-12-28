@@ -54,5 +54,9 @@
 	"snippet:waiting": {
 		"es": "El que espera, cuando no son dos líneas de texto: un UIItem con un UISkeleton en cada una de sus partes.",
 		"en": "The one that waits, when it is not two lines of text: a UIItem with a UISkeleton in each of its parts."
+	},
+	"rows": {
+		"es": "Lo que hay en la lista.",
+		"en": "What there is in the list."
 	}
 }

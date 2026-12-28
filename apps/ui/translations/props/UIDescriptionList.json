@@ -14,5 +14,9 @@
 	"numeric": {
 		"es": "Los valores van al final, como en una factura.",
 		"en": "The values are at the end, as in a bill."
+	},
+	"items": {
+		"es": "Cada dato: su nombre y su valor.",
+		"en": "Each fact: its name and its value."
 	}
 }

@@ -1,37 +1,52 @@
 {
 	"index": {
-		"title": "Your interface. In the language of Meeko.",
-		"description": "Typed components to go from signals to a complete interface. Rendered on the server and adapted to your brand.",
-		"start": "Start building",
-		"components": "See components",
-		"showcase": {
-			"title": "Real components. From the first render.",
-			"intro": "This site uses the same package you install in your application. Try a control, switch the theme and take the example to your project."
-		},
+		"title": "The pieces of your interface, already solved",
+		"description": "Forms, tables, modals, navigation and chat for Meeko. Native HTML and plain CSS, with the color of your brand.",
+		"start": "Install",
+		"components": "See the pieces",
 		"identity": {
-			"title": "One foundation, your own identity",
-			"intro": "Use semantic tokens to connect colors, surfaces and focus with your CSS variables. Defaults are configured per application; each component can override them with its props."
+			"title": "Yours from day one",
+			"intro": "A few props, the same in every piece, and your brand in one line."
 		},
 		"cards": {
 			"theming": {
-				"title": "Theming and customization",
-				"description": "Light, dark and the colors your site already has."
+				"title": "Theming",
+				"description": "Light, dark and your own sizes, with CSS variables."
+			},
+			"colors": {
+				"title": "Brand color",
+				"description": "One color, and the text on it can always be read."
+			},
+			"forms": {
+				"title": "Forms",
+				"description": "They validate, say what is wrong and do not lose what you wrote."
 			},
 			"modals": {
-				"title": "Complete interactions",
-				"description": "Modals with results, focus and nested stacks."
+				"title": "Modals",
+				"description": "They wait for their data and return an answer."
 			}
 		},
 		"demo": {
-			"projectName": "Project Aurora",
-			"title": "Your next project",
-			"description": "A small example with signals and snippets.",
-			"label": "Project name",
-			"saved": "Changes saved in this example.",
-			"edit": "Edit the name and save the change.",
-			"save": "Save project",
-			"badgeSaved": "Saved",
-			"badgeDraft": "Draft"
+			"booking": "Booking",
+			"bookingDescription": "Try it: it really works.",
+			"dates": "Dates",
+			"guests": "Guests",
+			"notify": "Tell me if the price drops",
+			"book": "Book",
+			"booked": "Booking saved",
+			"invoices": "Invoices",
+			"client": "Client",
+			"status": "Status",
+			"total": "Total",
+			"paid": "Paid",
+			"pending": "Pending",
+			"overdue": "Overdue",
+			"plan": "Plan",
+			"month": "Monthly",
+			"year": "Yearly",
+			"storage": "Storage used",
+			"alert": "There is a new version",
+			"alertText": "It installs by itself the next time you open the application."
 		}
 	}
 }

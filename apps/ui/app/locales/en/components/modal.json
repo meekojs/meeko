@@ -1,74 +1,69 @@
 {
 	"modal": {
 		"title": "Modal",
-		"description": "Declarative or programmatic dialogs, confirmations with a result and nested stacks.",
-		"intro": "<code>UIModal</code> is a modal dialog with a title, description, body and footer, on top of the native <code>dialog</code>. It is used in two ways: declaratively, with a signal and <code>model</code>, or programmatically, from <code>useModal()</code>, which waits for a result. For a lightweight dialog that does not block the page, see <popover>Popover</popover>; for a side panel, <drawer>Drawer</drawer>.",
-		"noResult": "No answer yet.",
-		"open": "Open confirmation",
-		"openDeclarative": "Declarative modal",
-		"openLocked": "Protected close",
-		"message": "You can confirm, cancel or open another instance.",
-		"accepted": "Action confirmed.",
-		"cancelled": "Action cancelled.",
-		"failed": "The modal could not be loaded. Try again.",
-		"inComponent": "Inside a component",
-		"declarativeModal": {
-			"title": "A declarative modal",
-			"description": "Controlled with a signal and model.",
-			"name": "Name",
-			"placeholder": "Type your name",
-			"done": "Done"
+		"description": "A card on a native dialog.",
+		"examples": {
+			"noCode": {
+				"title": "Without code",
+				"description": "A button opens it by its id and another one closes it. It works even before JavaScript loads."
+			},
+			"signal": {
+				"title": "With a signal, and busy",
+				"description": "It closes by itself when saving ends. Meanwhile, with busy, neither Escape, nor the cross, nor clicking outside closes it."
+			},
+			"sizes": {
+				"title": "Sizes",
+				"description": "Small for a question, normal for a form and large for a table or two columns. On a phone all three take the width there is."
+			},
+			"slowData": {
+				"title": "With data that takes a while",
+				"description": "The page is blocked when you press, and the loading circle opens into the modal once it has them."
+			},
+			"cardProps": {
+				"title": "With the card's props",
+				"description": "Long content scrolls; the header and the footer stay."
+			},
+			"stacked": {
+				"title": "One on top of another, and with another variant",
+				"description": "Escape closes the top one first."
+			}
 		},
-		"lockedModal": {
-			"title": "Protected close",
-			"description": "Escape and the backdrop are disabled.",
-			"body": "Use the explicit action to close this dialog.",
-			"finish": "Finish"
-		},
-		"declarative": {
-			"title": "Declarative modal",
-			"intro": "Control the visibility with a boolean signal and <code>model</code>. The example above also lets you try a dialog whose close requires an explicit action."
-		},
-		"loading": {
-			"title": "Content that loads",
-			"intro": "With <code>lazy</code>, the content mounts the first time the dialog opens and stays when it closes. The dialog appears at once, with its title and footer, and the body waits for the components that load data with <code>await</code>.",
-			"states": "While it loads, a <code>UISkeleton</code> or the <code>loading</code> snippet is shown and, if it fails, a notice with “Try again” or the <code>error(error, retry)</code> snippet. The <code>default</code> and <code>footer</code> snippets receive <code>ready</code>, which is <code>false</code> during a reload too, and the <code>ready</code> event fires when the dialog is open and its content is ready. With <code>loadingDelay</code>, a fast load does not flash. If you open it with <code>useModal().open()</code>, put the <code>await</code> in a component inside the <code>UIModal</code>: in the same component, the dialog does not appear until the data arrives."
-		},
-		"programmatic": {
-			"title": "Open and wait for a result",
-			"intro": "You need <app>UIApp</app> at the root. Registry components whose name starts with <code>Modal</code> can be opened with typed props. A loading error rejects the promise; dismissing the dialog resolves <code>undefined</code>."
-		},
-		"confirm": {
-			"title": "Confirmation",
-			"intro": "<code>useModal().confirm()</code> asks for a decision with a <code>UIModal</code> of the package, without registering any component: a title, a description and two buttons, “Cancel” and “Confirm” by default (the <code>modal.cancel</code> and <code>modal.confirm</code> messages). It resolves <code>true</code> only with the accepting button, and <code>false</code> with cancel, Esc, the backdrop or the close button. Each call decides once. With <code>color</code> you choose the color of the accepting button (<code>primary</code> by default); with <code>color: 'danger'</code> the focus starts on “Cancel” and, with any other, on the accepting one. <code>UIApp</code> paints the dialog, so it inherits the context of the application and not that of the surface you called from; to carry another, pass <code>surface</code> (a CSS color).",
-			"undecided": "No decision yet.",
+		"demo": {
+			"archive": "Archive",
+			"archiveAsk": "Archive the diagnosis?",
+			"archiveNote": "It stops showing in the list, but it is not deleted.",
+			"cancel": "Cancel",
 			"publish": "Publish",
-			"deleteProject": "Delete the project",
-			"deleteTitle": "Delete the project?",
-			"deleteDescription": "Its files are deleted and it cannot be undone.",
-			"deleteLabel": "Delete",
-			"publishTitle": "Publish the changes?",
-			"publishDescription": "They show on the site in a few seconds.",
-			"publishLabel": "Publish",
-			"confirmed": "Confirmed.",
-			"rejected": "Refused.",
-			"options": "confirm() options",
-			"optionsDefault": "Confirm / Cancel",
-			"titleRow": "Required. Title and accessible name of the dialog.",
-			"descriptionRow": "Explains the decision; linked with aria-describedby.",
-			"labels": "Texts of the buttons. By default, the messages of the language of the document.",
-			"color": "Color of the accepting button; danger, for a destructive action, puts the focus on Cancel.",
-			"size": "Maximum width of the dialog."
-		},
-		"stack": {
-			"title": "Nested modals",
-			"intro": "Open the confirmation and then another modal to try the <code>lg</code>, <code>md</code> and <code>sm</code> sizes. Only the top one controls the backdrop and focus. The previous ones keep their state, stay blocked and recover focus and size when you come back. Motion is reduced when the user asks for it.",
-			"snippets": "It requires the <code>default</code> snippet and accepts <code>footer</code>. The <code>dismiss</code> event receives <code>escape</code>, <code>backdrop</code>, <code>button</code> or <code>native</code>. Do not use a modal for tasks that can be solved within the page."
-		},
-		"a11y": {
-			"title": "Focus, keyboard and accessibility",
-			"intro": "Every <code>UIModal</code> is a <code>dialog</code> opened as a modal: the browser places it in the top layer, makes the rest of the page inert, keeps the focus inside and returns it to the element that opened it when it closes. The title is its accessible name (<code>aria-labelledby</code>) and the description, if any, its description (<code>aria-describedby</code>).",
-			"keyboard": "<kbd>Esc</kbd> and a click on the backdrop close it, except with <code>closeOnEscape=\"false\"</code> or <code>closeOnBackdrop=\"false\"</code>; <code>closeButton=\"false\"</code> removes the close button. If you turn all three off, always offer an explicit action in the footer, or the user will not be able to leave. The close button is named with <code>closeLabel</code> (“Close” by default, in the language of the document)."
+			"publishChanges": "Publish the changes",
+			"takesSeconds": "It will take a couple of seconds.",
+			"seeSummary": "See the summary",
+			"monthSummary": "Summary of the month",
+			"summaryCount": "{total} diagnoses, {open} not contacted.",
+			"seeDiagnoses": "See 24 diagnoses",
+			"diagnoses": "Diagnoses",
+			"diagnosisRow": "Diagnosis {row}",
+			"totalCount": "24 in total",
+			"openFirst": "Open the first one",
+			"openInverted": "Open the inverted one",
+			"openBoth": "Open the one that closes both",
+			"theFirst": "The first one",
+			"stillOpen": "It stays open underneath.",
+			"theSecond": "The second one",
+			"backToFirst": "When you close it, you go back to the first one.",
+			"openSecond": "Open the second one",
+			"store": "Store",
+			"closesBoth": "Archiving it closes both at once.",
+			"notContacted": "12 diagnoses not contacted.",
+			"archiveProject": "Archive the project?",
+			"archiveMore": "Archive…",
+			"inverted": "Inverted",
+			"cardVariants": "It accepts the card's variants.",
+			"small": "Small",
+			"smallUse": "For a question, or for what opens on top of another.",
+			"normal": "Normal",
+			"normalUse": "The one you get without saying anything: a form of one column.",
+			"large": "Large",
+			"largeUse": "For a table, a preview or two columns of data."
 		}
 	}
 }

@@ -1,55 +1,56 @@
 {
 	"button": {
 		"title": "Button",
-		"description": "Acciones con variantes, tamaños, carga y enlaces.",
-		"intro": "<code>UIButton</code> es la acción principal de la interfaz: ejecuta algo, abre una URL o navega a una ruta, y en los tres casos tiene el mismo aspecto. Elige el elemento correcto por ti (<code>button</code>, <code>a</code> o un enlace de Meeko) y comparte aspecto con <link>UIIconButton</link> y <copy>UICopyButton</copy>.",
-		"usage": {
-			"title": "Uso",
-			"changes": "Cambios en este ejemplo: {count}"
-		},
-		"appearance": {
-			"title": "Apariencia",
-			"intro": "El aspecto combina un tratamiento, <code>variant</code> (<code>solid</code>, <code>soft</code>, <code>surface</code>, <code>outline</code>, <code>subtle</code>, <code>ghost</code> o <code>link</code>), con un color semántico, <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> o <code>danger</code>). Sin ellos es <code>solid</code> y <code>primary</code>. <code>size</code> va de <code>xs</code> a <code>xl</code>, <code>radius</code> de <code>none</code> a <code>full</code>, y <code>width=\"full\"</code> y <code>elevation</code> completan el catálogo. Tu <code>class</code> gana siempre al estilo del componente."
-		},
-		"kinds": {
-			"title": "Ruta, enlace o botón",
-			"intro": "<code>UIButton</code> pinta el elemento que corresponde a lo que hace, con el mismo aspecto: con <code>to</code>, un enlace a una ruta de la aplicación que navega sin recargar; con <code>href</code>, un <code>{anchor}</code> a cualquier URL; sin ninguno, un <code>{button}</code>.",
-			"clicks": "Clics en estos tres: {count}",
-			"errors": "Las combinaciones sin sentido son errores de tipos en <code>meeko check</code> y en el editor: <code>to</code> con <code>href</code>, <code>type</code> o <code>disabled</code> en un enlace, <code>target</code> en un botón, una ruta que no existe o una ruta dinámica sin <code>params</code>. Un enlace no se puede deshabilitar: no tiene un estado nativo y <code>aria-disabled</code> sin quitar <code>href</code> seguiría navegando. Si la acción no está disponible, no pintes el enlace o usa un botón con <code>disabled</code>."
-		},
-		"sizes": {
-			"title": "Tamaños y estados"
-		},
-		"tone": {
-			"title": "Peligro, carga e icono",
-			"intro": "<code>color=\"danger\"</code> marca una acción destructiva, con cualquier variante. <code>loading</code> conserva el texto, añade el spinner, anuncia <code>aria-busy</code> e impide activarla sin quitarle el foco. Con <code>iconOnly</code>, el botón es cuadrado: da siempre su nombre con <code>label</code>."
-		},
-		"events": {
-			"title": "Eventos y contenido",
-			"intro": "<code>on:click</code> recibe el evento de ratón en las tres formas; en un enlace, <code>event.preventDefault()</code> cancela la navegación. El snippet <code>default</code> es obligatorio. Para una acción asíncrona, enlaza <code>loading</code> a tu señal.",
-			"link": "Para un enlace con su propia jerarquía visual y los defaults de <code>ui.defaults.link</code>, usa <link>UILink</link>. Para una acción de sólo icono, <icon>UIIconButton</icon>."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Es un <code>button</code> o un <code>a</code> nativo, con foco visible y activación con <kbd>Enter</kbd> y <kbd>Espacio</kbd> (sólo <kbd>Enter</kbd> en un enlace). El texto del snippet es su nombre accesible; en un botón de sólo icono, <code>label</code> es obligatorio. <code>loading</code> anuncia <code>aria-busy</code> sin quitar el foco y <code>disabled</code> usa el estado nativo del botón. Un enlace nunca se deshabilita."
+		"description": "Las acciones: variantes, carga y solo icono.",
+		"examples": {
+			"loading": {
+				"title": "Carga"
+			},
+			"danger": {
+				"title": "Que no se puede deshacer",
+				"description": "Con danger. Relleno, para el botón que ya lo hace; sin rellenar, para el que antes pregunta. El texto también tiene que decirlo: no todo el mundo ve el rojo."
+			},
+			"icon": {
+				"title": "Con icono",
+				"description": "Antes o después del texto. Si va solo, su etiqueta la lee un lector de pantalla y la muestra UITooltip."
+			},
+			"round": {
+				"title": "Redondo",
+				"description": "Con rounded: un círculo si solo lleva un icono, y una píldora con texto. El anillo de carga y el foco siguen la misma forma."
+			},
+			"disabled": {
+				"title": "Sin poder usarse",
+				"description": "Con disabled, Tab lo salta. Con unavailable se ve igual pero conserva el foco: es para el que deja de servir justo al pulsarlo, como la flecha de la última página."
+			},
+			"link": {
+				"title": "Como enlace",
+				"description": "Con href va a otra página: se puede abrir en otra pestaña y copiar su dirección. Para hacer algo, sigue siendo un botón."
+			},
+			"small": {
+				"title": "Pequeño",
+				"description": "Para sitios estrechos, como un aviso, con size=\"sm\". Se dibuja menor, pero se pulsa en la misma zona que los demás."
+			},
+			"surfaces": {
+				"title": "Variantes sobre cada superficie"
+			}
 		},
 		"demo": {
-			"save": "Guardar cambio",
-			"secondary": "Secundario",
-			"saveShort": "Guardar",
-			"publish": "Publicar",
-			"seeLinks": "Ver enlaces",
-			"action": "Acción",
-			"xs": "Mínimo",
-			"sm": "Pequeño",
-			"md": "Mediano",
-			"lg": "Grande",
-			"xl": "Enorme",
-			"round": "Redondo",
-			"unavailable": "No disponible",
+			"save": "Guardar",
+			"update": "Actualizar",
 			"delete": "Eliminar",
-			"revoke": "Revocar",
-			"saving": "Guardando"
+			"newProject": "Nuevo proyecto",
+			"continue": "Continuar",
+			"edit": "Editar",
+			"add": "Añadir",
+			"search": "Buscar",
+			"close": "Cerrar",
+			"filters": "Filtros",
+			"seeCard": "Ver UICard",
+			"undo": "Deshacer",
+			"disabled": "Deshabilitado",
+			"normal": "Normal",
+			"onSurface": "Sobre {surface}",
+			"noBorder": "sin borde"
 		}
 	}
 }

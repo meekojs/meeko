@@ -1,25 +1,98 @@
 {
 	"checkbox": {
 		"title": "Checkbox",
-		"description": "Native checkbox with a boolean model, a label and a description.",
-		"intro": "<code>UICheckbox</code> keeps the native checkbox, so the keyboard, focus and form submission are those of the browser, also without JavaScript. Its model binds to a boolean signal: <code>model=\"accepted\"</code>. With <code>name</code> and <code>value</code>, the form sends that value when it is checked.",
-		"usage": {
-			"title": "A checkbox with a description",
-			"text": "<code>label</code> is the visible and accessible label, and <code>description</code> is help tied to the control."
+		"description": "A checkbox, or a switch for what applies right away.",
+		"examples": {
+			"checkbox": {
+				"title": "Checkbox",
+				"description": "For what is sent later, with a button. It is also checked by pressing its label."
+			},
+			"switch": {
+				"title": "Switch",
+				"description": "For what applies right away, without saving. It goes at the end of the line, so several stay in a column."
+			},
+			"surfaces": {
+				"title": "On each background",
+				"description": "They take the colors of the card they are in."
+			},
+			"several": {
+				"title": "Several at once",
+				"description": "The first one changes them all, and stays half checked when they do not match."
+			},
+			"table": {
+				"title": "In a table",
+				"description": "Without a visible label: only a screen reader reads it."
+			},
+			"otherControls": {
+				"title": "Next to other controls",
+				"description": "They are the same height, so they stay on the same line."
+			},
+			"overlays": {
+				"title": "In a popover and in a modal",
+				"description": "The filters apply right away; the modal waits until you save it."
+			},
+			"form": {
+				"title": "In a form",
+				"description": "With useForm, the field brings its value, its name and its error. While it saves, they are locked."
+			}
 		},
-		"terms": "I accept the terms",
-		"termsHint": "You can withdraw it later.",
-		"accepted": "Terms accepted.",
-		"notAccepted": "Terms not accepted.",
-		"invalid": {
-			"title": "Validation",
-			"text": "<code>error</code> shows the message under the text and marks the checkbox with <code>aria-invalid</code>. With <code>bind:field</code> the error of <code>useForm</code> shows by itself. <code>describedBy</code> says the message is already somewhere else: then the checkbox only links it, and <code>invalid</code> marks it. For a native requirement, use <code>required</code>, which adds the asterisk.",
-			"message": "You must accept the terms."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "The checkbox is an <code>input type=\"checkbox\"</code> inside its <code>label</code>, so it toggles with a click on the text or with <code>Space</code> and is announced with its name and state. For something that applies at once, like a setting, use <switchLink>UISwitch</switchLink>, which has the same contract with <code>role=\"switch\"</code>. With <code>useForm</code>, <code>bind:field</code> brings the id, the name and the ARIA attributes."
-		},
-		"types": "The type <code>UICheckboxProps</code> is exported from <code>@meekojs/ui/runtime</code>."
+		"demo": {
+			"unchecked": "Unchecked",
+			"checked": "Checked",
+			"halfChecked": "Half checked",
+			"uncheckedDisabled": "Unchecked, disabled",
+			"checkedDisabled": "Checked, disabled",
+			"halfDisabled": "Half checked, disabled",
+			"required": "Required",
+			"withHelp": "With help",
+			"helpBelow": "The help goes below the label.",
+			"withError": "With an error",
+			"checkThis": "Check this box.",
+			"checkedWithError": "Checked, with an error",
+			"notAvailable": "It is no longer available.",
+			"longLabel": "A long label that takes more than one line: the box stays next to the first one",
+			"longHelp": "And the help, which can also be long, lines up with the text and not with the box.",
+			"off": "Off",
+			"on": "On",
+			"requiredSwitch": "Required",
+			"offDisabled": "Off, disabled",
+			"onDisabled": "On, disabled",
+			"turnOn": "Turn it on to continue.",
+			"onWithError": "On, with an error",
+			"longSwitchLabel": "A long label that takes more than one line: the switch stays next to the first one",
+			"disabledSwitch": "Disabled",
+			"areas": "Areas",
+			"allAreas": "All areas",
+			"projects": "Projects",
+			"project": "Project",
+			"chooseAll": "Choose all projects",
+			"choose": "Choose {label}",
+			"search": "Search",
+			"searchPlaceholder": "Search…",
+			"onlyMine": "Only mine",
+			"archived": "Archived",
+			"filter": "Filter",
+			"createAccount": "Create the account",
+			"status": "Status",
+			"create": "Create",
+			"acceptTerms": "I accept the terms",
+			"receiveNews": "Receive news",
+			"monthly": "Once a month at most.",
+			"accountCreated": "Account created.",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"sales": "Sales",
+			"purchases": "Purchases",
+			"warehouse": "Warehouse",
+			"store": "Store",
+			"dashboard": "Dashboard",
+			"mobileApp": "Mobile app",
+			"inProgress": "In progress",
+			"inReview": "In review",
+			"done": "Done",
+			"acceptToContinue": "Accept the terms to continue."
+		}
 	}
 }

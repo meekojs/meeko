@@ -6,5 +6,9 @@
 	"wide": {
 		"es": "Todo el ancho disponible, y no solo el que resulta cómodo de leer.",
 		"en": "All the width there is, and not only what is comfortable to read."
+	},
+	"as": {
+		"es": "La etiqueta de HTML.",
+		"en": "The tag."
 	}
 }

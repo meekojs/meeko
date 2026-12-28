@@ -1,0 +1,39 @@
+{
+	"useKeydown": {
+		"title": "useKeydown",
+		"description": "Qué hace cada tecla en un elemento, en una lista.",
+		"examples": {
+			"field": {
+				"title": "En un campo",
+				"description": "Intro o una coma añaden la etiqueta. Con el campo vacío, Retroceso quita la última."
+			},
+			"group": {
+				"title": "En un grupo de botones",
+				"description": "Con el foco en cualquiera de los dos, las flechas pasan de foto, e Inicio y Fin van a la primera y a la última."
+			},
+			"passthrough": {
+				"title": "Qué deja pasar",
+				"description": "Los atajos del navegador, como Ctrl C, un acento a medio escribir y lo que ya usó algo de dentro. Pruébalo aquí: con preventDefault en false, la tecla además se escribe."
+			},
+			"code": {
+				"title": "Cómo se escribe",
+				"description": "Una lista de teclas y lo que hace cada una: gana la primera que coincide. Se pone en el on:keydown de un elemento o de un control."
+			}
+		},
+		"demo": {
+			"tag": "Etiqueta",
+			"tags": "Etiquetas",
+			"removeTag": "Quitar {tag}",
+			"photos": "Fotos",
+			"previous": "Anterior",
+			"next": "Siguiente",
+			"photoOf": "Foto {photo} de {total}",
+			"pressKeys": "Pulsa teclas",
+			"last": "La última: {last}",
+			"noneYet": "Todavía ninguna.",
+			"urgent": "Urgente",
+			"newClient": "Cliente nuevo",
+			"space": "Espacio"
+		}
+	}
+}

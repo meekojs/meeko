@@ -1,85 +1,369 @@
 <script lang="ts">
-	import { avatarEnglishExamples as englishExamples, avatarExamples as examples } from '../../utils/examples/avatar'
+	import { type UITableColumn, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/badge', label: 'Badge' },
-		{ href: '/components/card', label: 'Card' },
-		{ href: '/components/icon', label: 'Icon' },
-		{ href: '/components/menu', label: 'Menu' },
-	] as const
+	const { t } = useI18n()
+
+	interface Person {
+		name: string
+		src?: string
+	}
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('avatar.demo.inCard'), variant: 'default' },
+		{ title: t('avatar.demo.pageColor'), variant: 'page' },
+		{ title: t('avatar.demo.transparent'), variant: 'ghost' },
+		{ title: t('avatar.demo.inverted'), variant: 'inverted' },
+	]
+
 	const sizes = ['sm', 'md', 'lg'] as const
-	const variants = ['soft', 'solid', 'surface', 'outline'] as const
-	const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger'] as const
+
+	const names = ['Marta', 'Lucía Paredes', 'María del Carmen Rojas', 'Óscar Íñiguez', 'Maximiliano Fernández de la Fuente']
+
+	/** One name for each of the six colors. */
+	const colors = ['Bruno Vidal', 'Ana Torres', 'Elena Ríos', 'Carla Núñez', 'Inés Campos', 'Rosa Medina']
+
+	const photos: Person[] = [
+		{ name: 'Lucía Paredes', src: '/avatars/hills.svg' },
+		{ name: 'Bruno Vidal', src: '/avatars/rings.svg' },
+		{ name: 'Carla Núñez', src: '/avatars/blocks.svg' },
+	]
+
+	const team: Person[] = [{ name: 'Lucía Paredes', src: '/avatars/hills.svg' }, { name: 'Ana Torres' }, { name: 'Bruno Vidal', src: '/avatars/rings.svg' }, { name: 'Inés Campos' }]
+
+	const missing = '/avatars/missing.svg'
+
+	const changing = signal(missing)
+
+	const members = team.map(({ name }) => ({ label: name, value: name }))
+
+	const member = signal('Lucía Paredes')
+
+	const srcOf = (name: string) => team.find((person) => person.name === name)?.src
+
+	const tasks = [
+		{ id: 'menu', name: t('avatar.demo.mobileMenu'), owner: 'Lucía Paredes' },
+		{ id: 'checkout', name: t('avatar.demo.cardPayment'), owner: 'Ana Torres' },
+		{ id: 'search', name: t('avatar.demo.search'), owner: 'Bruno Vidal' },
+	]
+
+	const columns: UITableColumn<(typeof tasks)[number]>[] = [
+		{ key: 'name', label: t('avatar.demo.task'), width: '10rem' },
+		{ key: 'owner', label: t('avatar.demo.owner'), sortable: true, width: '12rem' },
+	]
 </script>
 
 <template>
 	<ComponentPage
-		component="UIAvatar"
-		bind:title="t('avatar.title')"
+		bind:components="['UIAvatar']"
 		bind:description="t('avatar.description')"
-		bind:related="related"
+		bind:related="['/components/item', '/components/badge', '/components/message']"
+		bind:title="t('avatar.title')"
 	>
-		<p>
-			<DocsText key="avatar.intro" />
-		</p>
-		<h2 id="usage">{t('avatar.usage.title')}</h2>
-		<DocsPreview>
-			<UIAvatar name="Ana Pérez" />
-			<UIAvatar
-				name="Luis Gómez"
-				variant="solid"
-				color="success"
-				radius="md"
-			/>
-			<UIAvatar name="marta.ruiz@example.com" />
-			<UIAvatar />
-			<UIAvatar>
-				<snippet name="fallback">?</snippet>
-			</UIAvatar>
-		</DocsPreview>
-		<DocsCode bind:code="code.avatar" />
-		<p>
-			<DocsText key="avatar.usage.intro" />
-		</p>
-		<h2 id="appearance">{t('avatar.appearance.title')}</h2>
-		<p>
-			<DocsText key="avatar.appearance.intro" />
-		</p>
-		<DocsPreview>
-			<UIAvatar
+		<DocsExample
+			id="initials"
+			open
+			bind:description="t('avatar.examples.initials.description')"
+			bind:title="t('avatar.examples.initials.title')"
+		>
+			<div class="docs-row">
+				<UIAvatar
+					each:of="names"
+					each:as="name"
+					each:key="name"
+					bind:data-tooltip="name"
+					bind:name="name"
+				/>
+			</div>
+			<p class="docs-note">{t('avatar.demo.colorNote')}</p>
+			<div class="docs-row">
+				<UIAvatar
+					each:of="colors"
+					each:as="name"
+					each:key="name"
+					bind:data-tooltip="name"
+					bind:name="name"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="photo"
+			bind:description="t('avatar.examples.photo.description')"
+			bind:title="t('avatar.examples.photo.title')"
+		>
+			<div class="docs-row">
+				<UIAvatar
+					each:of="photos"
+					each:as="person"
+					each:key="person.name"
+					bind:data-tooltip="person.name"
+					bind:name="person.name"
+					bind:src="person.src"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="broken-photo"
+			bind:description="t('avatar.examples.brokenPhoto.description')"
+			bind:title="t('avatar.examples.brokenPhoto.title')"
+		>
+			<div class="docs-row">
+				<UIAvatar
+					name="Nora Silva"
+					src="/avatars/missing.svg"
+				/>
+				<UIAvatar
+					name="Pablo Luna"
+					size="lg"
+					bind:src="changing.value"
+				/>
+				<UIButton on:click="() => (changing.value = changing.value === missing ? '/avatars/rings.svg' : missing)">{t('avatar.demo.changePhoto')}</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="sizes"
+			bind:description="t('avatar.examples.sizes.description')"
+			bind:title="t('avatar.examples.sizes.title')"
+		>
+			<div
 				each:of="sizes"
 				each:as="size"
 				each:key="size"
-				name="Ana Pérez"
-				bind:size="size"
-			/>
-		</DocsPreview>
-		<DocsPreview>
-			<UIAvatar
-				each:of="variants"
-				each:as="variant"
-				each:key="variant"
-				name="Ana Pérez"
-				bind:variant="variant"
-			/>
-		</DocsPreview>
-		<DocsPreview>
-			<UIAvatar
-				each:of="colors"
-				each:as="color"
-				each:key="color"
-				name="Ana Pérez"
-				variant="solid"
-				bind:color="color"
-			/>
-		</DocsPreview>
-		<h2 id="accessibility">{t('avatar.accessibility.title')}</h2>
-		<p>
-			<DocsText key="avatar.accessibility.intro" />
-		</p>
+				class="docs-row"
+			>
+				<UIAvatar
+					name="María del Carmen Rojas"
+					bind:size="size"
+				/>
+				<UIAvatar
+					name="Marta"
+					bind:size="size"
+				/>
+				<UIAvatar
+					name="Lucía Paredes"
+					src="/avatars/hills.svg"
+					bind:size="size"
+				/>
+				<span>{size}</span>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="group"
+			bind:description="t('avatar.examples.group.description')"
+			bind:title="t('avatar.examples.group.title')"
+		>
+			<div class="docs-row">
+				<div
+					each:of="sizes"
+					each:as="size"
+					each:key="size"
+					class="avatar-group"
+					role="group"
+					bind:aria-label="t('avatar.demo.team')"
+				>
+					<UIAvatar
+						each:of="team"
+						each:as="person"
+						each:key="person.name"
+						bind:data-tooltip="person.name"
+						bind:name="person.name"
+						bind:size="size"
+						bind:src="person.src"
+					/>
+					<span
+						class="avatar"
+						role="img"
+						data-border="all"
+						data-rounded
+						data-variant="default"
+						bind:data-size="size"
+						bind:aria-label="t('avatar.demo.morePeople')"
+					>
+						+3
+					</span>
+				</div>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="with-name"
+			bind:description="t('avatar.examples.withName.description')"
+			bind:title="t('avatar.examples.withName.title')"
+		>
+			<div class="docs-columns">
+				<div
+					each:of="team"
+					each:as="person"
+					each:key="person.name"
+					class="docs-row"
+				>
+					<UIAvatar
+						aria-hidden="true"
+						bind:name="person.name"
+						bind:src="person.src"
+					/>
+					<span>{person.name}</span>
+				</div>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="controls"
+			bind:description="t('avatar.examples.controls.description')"
+			bind:title="t('avatar.examples.controls.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					aria-haspopup="menu"
+					popovertarget="avatar-menu"
+				>
+					<UIAvatar
+						aria-hidden="true"
+						name="Ana Torres"
+						size="sm"
+					/>
+					Ana Torres
+					<UIIcon name="lucide:chevron-down" />
+				</UIButton>
+				<UIButton
+					rounded
+					bind:label="t('avatar.demo.yourAccount')"
+				>
+					<UIAvatar
+						aria-hidden="true"
+						name="Lucía Paredes"
+						src="/avatars/hills.svg"
+					/>
+				</UIButton>
+				<UIAvatar
+					aria-hidden="true"
+					name="Bruno Vidal"
+					src="/avatars/rings.svg"
+				/>
+				<span>Bruno Vidal</span>
+				<UIBadge status="warning">{t('avatar.demo.inReview')}</UIBadge>
+			</div>
+			<UIMenu
+				id="avatar-menu"
+				bind:label="t('avatar.demo.assignTo')"
+			>
+				<UIMenuItem
+					each:of="team"
+					each:as="person"
+					each:key="person.name"
+				>
+					<UIAvatar
+						aria-hidden="true"
+						size="sm"
+						bind:name="person.name"
+						bind:src="person.src"
+					/>
+					{person.name}
+				</UIMenuItem>
+			</UIMenu>
+			<div class="docs-form">
+				<UISelect
+					model="member"
+					bind:options="members"
+					bind:label="t('avatar.demo.owner')"
+				>
+					<snippet
+						name="option"
+						params="option"
+					>
+						<UIAvatar
+							aria-hidden="true"
+							size="sm"
+							bind:name="option.label"
+							bind:src="srcOf(option.value)"
+						/>
+						{option.label}
+					</snippet>
+				</UISelect>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="table"
+			bind:title="t('avatar.examples.table.title')"
+		>
+			<UITable
+				rowKey="id"
+				bind:columns="columns"
+				bind:rows="tasks"
+				bind:label="t('avatar.demo.tasks')"
+			>
+				<snippet
+					name="cell-owner"
+					params="row"
+				>
+					<div class="docs-row">
+						<UIAvatar
+							aria-hidden="true"
+							size="sm"
+							bind:name="row.owner"
+							bind:src="srcOf(row.owner)"
+						/>
+						{row.owner}
+					</div>
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('avatar.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<div class="docs-row">
+						<UIAvatar
+							each:of="colors"
+							each:as="name"
+							each:key="name"
+							bind:name="name"
+						/>
+					</div>
+					<div class="docs-row">
+						<div
+							class="avatar-group"
+							role="group"
+							bind:aria-label="t('avatar.demo.team')"
+						>
+							<UIAvatar
+								each:of="team"
+								each:as="person"
+								each:key="person.name"
+								size="lg"
+								bind:name="person.name"
+								bind:src="person.src"
+							/>
+							<span
+								class="avatar"
+								role="img"
+								data-border="all"
+								data-rounded
+								data-size="lg"
+								data-variant="default"
+								bind:aria-label="t('avatar.demo.morePeople')"
+							>
+								+3
+							</span>
+						</div>
+					</div>
+				</UICard>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

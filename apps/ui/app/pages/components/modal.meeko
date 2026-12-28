@@ -1,188 +1,270 @@
 <script lang="ts">
-	import { modalEnglishExamples, modalExamples } from '../../utils/examples/modal'
+	const { t } = useI18n()
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? modalEnglishExamples : modalExamples
+	const loadSummary = async () => {
+		await new Promise((resolve) => setTimeout(resolve, 1500))
+		return { open: 12, total: 128 }
+	}
 
-	const related = [
-		{ href: '/components/app', label: 'App' },
-		{ href: '/components/drawer', label: 'Drawer' },
-		{ href: '/components/popover', label: 'Popover' },
+	const rows = Array.from({ length: 24 }, (_, index) => index + 1)
+
+	const sizes = [
+		{ label: t('modal.demo.small'), text: t('modal.demo.smallUse'), value: 'sm' },
+		{ label: t('modal.demo.normal'), text: t('modal.demo.normalUse'), value: 'md' },
+		{ label: t('modal.demo.large'), text: t('modal.demo.largeUse'), value: 'lg' },
 	] as const
 
-	const modal = useModal()
-	const result = signal(t('modal.noResult'))
-	const opened = signal(false)
-	const locked = signal(false)
-	const decision = signal(t('modal.confirm.undecided'))
-	async function ask() {
-		try {
-			const accepted = await modal.open<boolean>('ModalConfirm', { message: t('modal.message') })
-			result.value = accepted ? t('modal.accepted') : t('modal.cancelled')
-		} catch {
-			result.value = t('modal.failed')
-		}
+	const open = signal(false)
+
+	const saving = signal(false)
+
+	const isProjectOpen = signal(false)
+
+	const isAsking = signal(false)
+
+	const save = () => {
+		saving.value = true
+		setTimeout(() => {
+			saving.value = false
+			open.value = false
+		}, 2000)
 	}
-	async function askConfirm(danger: boolean) {
-		const accepted = await modal.confirm(danger ? { title: t('modal.confirm.deleteTitle'), description: t('modal.confirm.deleteDescription'), confirmLabel: t('modal.confirm.deleteLabel'), color: 'danger' } : { title: t('modal.confirm.publishTitle'), description: t('modal.confirm.publishDescription'), confirmLabel: t('modal.confirm.publishLabel') })
-		decision.value = accepted ? t('modal.confirm.confirmed') : t('modal.confirm.rejected')
-	}
-	const confirmRows = [
-		{ name: 'title', type: 'string', description: t('modal.confirm.titleRow') },
-		{ name: 'description', type: 'string', description: t('modal.confirm.descriptionRow') },
-		{ name: 'confirmLabel / cancelLabel', type: 'string', default: t('modal.confirm.optionsDefault'), description: t('modal.confirm.labels') },
-		{ name: 'color', type: 'primary | secondary | neutral | success | info | warning | danger', default: 'primary', description: t('modal.confirm.color') },
-		{ name: 'size', type: 'sm | md | lg', default: 'sm', description: t('modal.confirm.size') },
-	]
 </script>
 
 <template>
 	<ComponentPage
-		component="UIModal"
-		bind:title="t('modal.title')"
+		bind:components="['UIModal']"
 		bind:description="t('modal.description')"
-		bind:related="related"
+		bind:related="['/components/drawer', '/components/popover', '/composables/use-modal', '/composables/use-confirm']"
+		bind:title="t('modal.title')"
 	>
-		<p>
-			<DocsText
-				key="modal.intro"
-				bind:links="{ popover: '/components/popover', drawer: '/components/drawer' }"
-			/>
-		</p>
-		<DocsPreview>
-			<UIButton on:click="ask">{t('modal.open')}</UIButton>
-			<UIButton
-				variant="surface"
-				color="neutral"
-				on:click="() => (opened.value = true)"
-			>
-				{t('modal.openDeclarative')}
-			</UIButton>
-			<UIButton
-				variant="surface"
-				color="neutral"
-				on:click="() => (locked.value = true)"
-			>
-				{t('modal.openLocked')}
-			</UIButton>
-		</DocsPreview>
-		<p role="status">{result.value}</p>
-		<UIModal
-			model="opened"
-			bind:title="t('modal.declarativeModal.title')"
-			bind:description="t('modal.declarativeModal.description')"
+		<DocsExample
+			id="no-code"
+			open
+			bind:description="t('modal.examples.noCode.description')"
+			bind:title="t('modal.examples.noCode.title')"
 		>
-			<UIField
-				id="modal-name"
-				bind:label="t('modal.declarativeModal.name')"
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="archive"
+				>
+					{t('modal.demo.archive')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="archive"
+				bind:title="t('modal.demo.archiveAsk')"
+				bind:description="t('modal.demo.archiveNote')"
+			>
+				<snippet name="footer">
+					<UIButton
+						variant="inverted"
+						command="close"
+						commandfor="archive"
+					>
+						{t('modal.demo.archive')}
+					</UIButton>
+					<UIButton
+						command="close"
+						commandfor="archive"
+					>
+						{t('modal.demo.cancel')}
+					</UIButton>
+				</snippet>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="signal"
+			bind:description="t('modal.examples.signal.description')"
+			bind:title="t('modal.examples.signal.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="() => (open.value = true)">{t('modal.demo.publish')}</UIButton>
+			</div>
+			<UIModal
+				model="open"
+				bind:busy="saving.value"
+				bind:title="t('modal.demo.publishChanges')"
+				bind:description="t('modal.demo.takesSeconds')"
+			>
+				<snippet name="footer">
+					<UIButton
+						variant="inverted"
+						bind:loading="saving.value"
+						on:click="save"
+					>
+						{t('modal.demo.publish')}
+					</UIButton>
+				</snippet>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="sizes"
+			bind:description="t('modal.examples.sizes.description')"
+			bind:title="t('modal.examples.sizes.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					each:of="sizes"
+					each:as="size"
+					each:key="size.value"
+					command="show-modal"
+					bind:commandfor="`modal-${size.value}`"
+				>
+					{size.label}
+				</UIButton>
+			</div>
+			<UIModal
+				each:of="sizes"
+				each:as="size"
+				each:key="size.value"
+				bind:id="`modal-${size.value}`"
+				bind:size="size.value"
+				bind:title="size.label"
+			>
+				<snippet name="default">
+					<p>{size.text}</p>
+				</snippet>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="slow-data"
+			bind:description="t('modal.examples.slowData.description')"
+			bind:title="t('modal.examples.slowData.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="summary"
+				>
+					{t('modal.demo.seeSummary')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="summary"
+				bind:load="loadSummary"
+				bind:title="t('modal.demo.monthSummary')"
 			>
 				<snippet
 					name="default"
-					params="id, describedBy"
+					params="summary"
 				>
-					<UIInput
-						bind:placeholder="t('modal.declarativeModal.placeholder')"
-						bind:id="id"
-						bind:describedBy="describedBy"
+					<p>{t('modal.demo.summaryCount', { total: summary.total, open: summary.open })}</p>
+				</snippet>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="card-props"
+			bind:description="t('modal.examples.cardProps.description')"
+			bind:title="t('modal.examples.cardProps.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="long"
+				>
+					{t('modal.demo.seeDiagnoses')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="long"
+				size="lg"
+				divide
+				bind:title="t('modal.demo.diagnoses')"
+			>
+				<snippet name="default">
+					<p
+						each:of="rows"
+						each:as="row"
+						each:key="row"
+					>
+						{t('modal.demo.diagnosisRow', { row })}
+					</p>
+				</snippet>
+				<snippet name="footer">{t('modal.demo.totalCount')}</snippet>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="stacked"
+			bind:description="t('modal.examples.stacked.description')"
+			bind:title="t('modal.examples.stacked.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="first"
+				>
+					{t('modal.demo.openFirst')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="inverted"
+				>
+					{t('modal.demo.openInverted')}
+				</UIButton>
+				<UIButton on:click="() => (isProjectOpen.value = true)">{t('modal.demo.openBoth')}</UIButton>
+			</div>
+			<UIModal
+				id="first"
+				bind:title="t('modal.demo.theFirst')"
+			>
+				<snippet name="default">
+					<p>{t('modal.demo.stillOpen')}</p>
+					<UIModal
+						id="second"
+						size="sm"
+						bind:title="t('modal.demo.theSecond')"
+						bind:description="t('modal.demo.backToFirst')"
 					/>
 				</snippet>
-			</UIField>
-			<snippet name="footer">
-				<UIButton on:click="() => (opened.value = false)">{t('modal.declarativeModal.done')}</UIButton>
-			</snippet>
-		</UIModal>
-		<UIModal
-			model="locked"
-			bind:title="t('modal.lockedModal.title')"
-			bind:description="t('modal.lockedModal.description')"
-			bind:closeOnEscape="false"
-			bind:closeOnBackdrop="false"
-			bind:closeButton="false"
-		>
-			<p>{t('modal.lockedModal.body')}</p>
-			<snippet name="footer">
-				<UIButton on:click="() => (locked.value = false)">{t('modal.lockedModal.finish')}</UIButton>
-			</snippet>
-		</UIModal>
-		<h2 id="declarative">{t('modal.declarative.title')}</h2>
-		<p>
-			<DocsText key="modal.declarative.intro" />
-		</p>
-		<DocsCode bind:code="code.modal" />
-		<h2 id="loading">{t('modal.loading.title')}</h2>
-		<p>
-			<DocsText key="modal.loading.intro" />
-		</p>
-		<DocsCode bind:code="code.modalLazy" />
-		<p>
-			<DocsText key="modal.loading.states" />
-		</p>
-		<h2 id="programmatic">{t('modal.programmatic.title')}</h2>
-		<p>
-			<DocsText
-				key="modal.programmatic.intro"
-				bind:links="{ app: '/components/app' }"
+				<snippet name="footer">
+					<UIButton
+						command="show-modal"
+						commandfor="second"
+					>
+						{t('modal.demo.openSecond')}
+					</UIButton>
+				</snippet>
+			</UIModal>
+			<UIModal
+				model="isProjectOpen"
+				bind:title="t('modal.demo.store')"
+				bind:description="t('modal.demo.closesBoth')"
+			>
+				<snippet name="default">
+					<p>{t('modal.demo.notContacted')}</p>
+					<UIModal
+						size="sm"
+						model="isAsking"
+						bind:title="t('modal.demo.archiveProject')"
+					>
+						<snippet name="footer">
+							<UIButton
+								variant="inverted"
+								on:click="() => (isProjectOpen.value = false)"
+							>
+								{t('modal.demo.archive')}
+							</UIButton>
+							<UIButton on:click="() => (isAsking.value = false)">{t('modal.demo.cancel')}</UIButton>
+						</snippet>
+					</UIModal>
+				</snippet>
+				<snippet name="footer">
+					<UIButton on:click="() => (isAsking.value = true)">{t('modal.demo.archiveMore')}</UIButton>
+				</snippet>
+			</UIModal>
+			<UIModal
+				id="inverted"
+				variant="inverted"
+				bind:title="t('modal.demo.inverted')"
+				bind:description="t('modal.demo.cardVariants')"
 			/>
-		</p>
-		<DocsCode
-			bind:label="t('modal.inComponent')"
-			bind:code="code.modalOpen"
-		/>
-		<DocsCode
-			label="app/components/Modal/Confirm.meeko"
-			bind:code="code.modalInstance"
-		/>
-		<h2 id="confirm">{t('modal.confirm.title')}</h2>
-		<p>
-			<DocsText key="modal.confirm.intro" />
-		</p>
-		<DocsPreview id="confirm-preview">
-			<UIButton
-				id="confirm-neutral"
-				variant="surface"
-				color="neutral"
-				on:click="() => askConfirm(false)"
-			>
-				{t('modal.confirm.publish')}
-			</UIButton>
-			<UIButton
-				id="confirm-danger"
-				color="danger"
-				variant="surface"
-				on:click="() => askConfirm(true)"
-			>
-				{t('modal.confirm.deleteProject')}
-			</UIButton>
-		</DocsPreview>
-		<p
-			id="confirm-status"
-			role="status"
-		>
-			{decision.value}
-		</p>
-		<DocsCode
-			bind:label="t('modal.inComponent')"
-			bind:code="code.modalConfirm"
-		/>
-		<DocsApi
-			bind:caption="t('modal.confirm.options')"
-			bind:rows="confirmRows"
-		/>
-		<h2 id="stack">{t('modal.stack.title')}</h2>
-		<p>
-			<DocsText key="modal.stack.intro" />
-		</p>
-		<p>
-			<DocsText key="modal.stack.snippets" />
-		</p>
-		<h2 id="accessibility">{t('modal.a11y.title')}</h2>
-		<p>
-			<DocsText key="modal.a11y.intro" />
-		</p>
-		<p>
-			<DocsText key="modal.a11y.keyboard" />
-		</p>
+		</DocsExample>
 	</ComponentPage>
 </template>

@@ -1,0 +1,45 @@
+{
+	"countrySelect": {
+		"title": "CountrySelect",
+		"description": "Un país con su bandera, de una lista con buscador.",
+		"examples": {
+			"states": {
+				"title": "Estados",
+				"description": "Los 249 países y territorios. Se encuentran sin tildes, por su código o por otros nombres: prueba «usa», «holanda» o «inglaterra»."
+			},
+			"overlays": {
+				"title": "Junto a otros controles, en un popover y en un modal",
+				"description": "La lista se abre encima, y Escape cierra solo la lista."
+			},
+			"form": {
+				"title": "En un formulario"
+			},
+			"surfaces": {
+				"title": "Variantes sobre cada superficie"
+			}
+		},
+		"demo": {
+			"country": "País",
+			"savedAs": "Se guarda como {country}",
+			"notChosen": "Sin elegir",
+			"chooseCountry": "Elige un país",
+			"onlySome": "Solo algunos",
+			"clearableHelp": "Con clearable, para lo que no es obligatorio.",
+			"removable": "Que se puede quitar",
+			"any": "Cualquiera",
+			"several": "Varios",
+			"longName": "Nombre largo",
+			"notShippingThere": "Todavía no enviamos ahí.",
+			"withError": "Con error",
+			"disabled": "Deshabilitado",
+			"filters": "Filtros",
+			"newOffice": "Nueva oficina",
+			"create": "Crear",
+			"name": "Nombre",
+			"decidesTaxes": "Decide los impuestos y la moneda.",
+			"onSurface": "Sobre {surface}",
+			"chooseCountryError": "Elige un país.",
+			"writeName": "Escribe un nombre."
+		}
+	}
+}

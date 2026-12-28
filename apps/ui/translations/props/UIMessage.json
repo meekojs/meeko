@@ -38,5 +38,9 @@
 	"snippet:avatar": {
 		"es": "La foto de quien lo dice, como un UIAvatar.",
 		"en": "The picture of who says it, such as a UIAvatar."
+	},
+	"own": {
+		"es": "Es de quien lo está leyendo.",
+		"en": "It is of who is reading."
 	}
 }

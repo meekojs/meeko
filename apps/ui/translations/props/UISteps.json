@@ -22,5 +22,13 @@
 	"snippet:content": {
 		"es": "Bajo el texto de cada uno, cuando van uno debajo de otro.",
 		"en": "Under the text of each one, when they are one under another."
+	},
+	"items": {
+		"es": "Los pasos, en orden.",
+		"en": "The steps, in order."
+	},
+	"orientation": {
+		"es": "Uno al lado del otro, o uno debajo del otro.",
+		"en": "One beside another, or one under another."
 	}
 }

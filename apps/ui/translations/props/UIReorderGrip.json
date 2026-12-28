@@ -18,5 +18,9 @@
 	"reason": {
 		"es": "Por qué no se puede mover ahora.",
 		"en": "Why it cannot be moved now."
+	},
+	"unavailable": {
+		"es": "Ahora no se puede mover, pero conserva el foco.",
+		"en": "It cannot be moved now, but keeps the focus."
 	}
 }

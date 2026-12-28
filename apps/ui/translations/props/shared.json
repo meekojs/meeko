@@ -1,0 +1,90 @@
+{
+	"border": {
+		"es": "Cuáles de sus bordes llevan línea.",
+		"en": "Which of its edges have a line."
+	},
+	"class": {
+		"es": "Tus propias clases, en su raíz.",
+		"en": "Your own classes, on its root."
+	},
+	"description": {
+		"es": "Una línea que lo explica, debajo del título o de la etiqueta.",
+		"en": "A line that explains it, below its title or its label."
+	},
+	"descriptionId": {
+		"es": "El `id` de su descripción, para nombrarla desde otro elemento.",
+		"en": "The `id` of its description, to name it from another element."
+	},
+	"disabled": {
+		"es": "Se ve, pero no se puede usar.",
+		"en": "It is seen, but it cannot be used."
+	},
+	"divide": {
+		"es": "Con líneas entre su título, su contenido y sus acciones.",
+		"en": "With lines between its title, its content and its actions."
+	},
+	"download": {
+		"es": "Como en `<a>`: el destino se guarda en lugar de abrirse.",
+		"en": "As in `<a>`: the destination is saved instead of opened."
+	},
+	"headingLevel": {
+		"es": "El nivel de su título entre los de la página.",
+		"en": "The level of its title among those of the page."
+	},
+	"hreflang": {
+		"es": "Como en `<a>`: el idioma del destino.",
+		"en": "As in `<a>`: the language of the destination."
+	},
+	"id": {
+		"es": "El `id` de su elemento. Sin él, tiene uno propio.",
+		"en": "The `id` of its element. Without it, it has one of its own."
+	},
+	"label": {
+		"es": "Su nombre, para quien lo ve y para un lector de pantalla.",
+		"en": "Its name, for who sees it and for a screen reader."
+	},
+	"max": {
+		"es": "El último valor que admite.",
+		"en": "The last value it admits."
+	},
+	"min": {
+		"es": "El primer valor que admite.",
+		"en": "The first value it admits."
+	},
+	"name": {
+		"es": "El nombre con el que se envía su valor.",
+		"en": "The name its value is sent with."
+	},
+	"options": {
+		"es": "Lo que se puede elegir.",
+		"en": "What there is to choose from."
+	},
+	"rel": {
+		"es": "Como en `<a>`: qué es el destino para esta página.",
+		"en": "As in `<a>`: what the destination is to this page."
+	},
+	"size": {
+		"es": "Qué tamaño tiene.",
+		"en": "How big it is."
+	},
+	"target": {
+		"es": "Como en `<a>`: dónde se abre el destino.",
+		"en": "As in `<a>`: where the destination opens."
+	},
+	"title": {
+		"es": "Su título.",
+		"en": "Its title."
+	},
+	"titleId": {
+		"es": "El `id` de su título, para nombrar con él otra cosa.",
+		"en": "The `id` of its title, to name something else with it."
+	},
+	"type": {
+		"es": "Como en su elemento de HTML.",
+		"en": "As in its HTML element."
+	},
+	"variant": {
+		"es": "Su superficie: la normal, la de la página, ninguna o la del color contrario.",
+		"en": "Its surface: the usual one, that of the page, none, or the opposite color."
+	}
+}

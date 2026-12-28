@@ -1,29 +1,98 @@
 {
 	"breadcrumb": {
 		"title": "Breadcrumb",
-		"description": "Breadcrumb: the path to the current page, from the most general step to the last.",
-		"intro": "<code>UIBreadcrumb</code> is an ordered list inside a <code>nav</code>, from the most general to the current page. The steps are real links that work without hydrating.",
-		"usage": {
-			"title": "Usage",
-			"text": "The last item is the current page, and without a target it is text. An intermediate step carries <code>href</code> (any URL) or <code>to</code> (a route with typed <code>params</code> and <code>search</code>), plus <code>target</code>, <code>rel</code>, <code>download</code>, <code>hreflang</code>, <code>lang</code> and <code>title</code>."
+		"description": "Where this page is, and how to go back up.",
+		"examples": {
+			"levels": {
+				"title": "By number of levels",
+				"description": "The current page is text, even if it has an address, and the previous ones are links. With more than four, those in the middle always go to the dots button."
+			},
+			"unlinked": {
+				"title": "A level without an address",
+				"description": "It looks dimmed and cannot be pressed. In the dots menu it shows disabled."
+			},
+			"icon": {
+				"title": "With an icon on the first one"
+			},
+			"longNames": {
+				"title": "Long names",
+				"description": "The previous ones are cut first, and the current one last. On hover you read it whole."
+			},
+			"narrow": {
+				"title": "Wide and narrow",
+				"description": "It measures itself and not the screen. Without room, the levels in the middle move to the menu: the first and the current one stay."
+			},
+			"cardHeader": {
+				"title": "In the header of a card",
+				"description": "It takes the place of the title without making it taller. If there is no room left, the actions go down a line."
+			},
+			"pageHeader": {
+				"title": "In the header of the page",
+				"description": "In a row it takes what is left, and the rest goes at the end."
+			},
+			"surfaces": {
+				"title": "On each background"
+			},
+			"overlays": {
+				"title": "In a modal and a drawer"
+			}
 		},
 		"demo": {
-			"label": "Sample breadcrumb",
+			"alignedNote": "The text is aligned with this paragraph: what sticks out is the background on hover.",
+			"unlinkedPath": "Path with a level without an address",
+			"unlinkedLongPath": "Long path without addresses in the middle",
+			"posters": "Posters",
+			"draft": "Draft",
+			"iconPath": "Path with an icon",
+			"iconSinglePath": "One-level path with an icon",
 			"home": "Home",
-			"components": "Components",
-			"current": "Breadcrumb"
-		},
-		"routes": {
-			"title": "Typed routes",
-			"text": "With <code>to</code> it navigates without reloading, it is localized with <code>@meekojs/i18n</code> and the active route decides <code>aria-current</code>."
-		},
-		"current": {
-			"title": "Current page",
-			"text": "By default the last step is. <code>current</code> on a step marks it as the current page even if it is not the last one, and a step without a target is painted as text."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "It is a <code>nav</code> with <code>aria-label</code> (by default a translated one; change it with <code>label</code>) and an <code>ol</code> list, so a screen reader announces how many levels it has. The current page carries <code>aria-current=\"page\"</code>. The <code>UIBreadcrumbProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
+			"wide": "Wide",
+			"narrow": "Narrow",
+			"threeLevels": "Three levels, {width}",
+			"fourLevels": "Four levels, {width}",
+			"sixLevels": "Six levels, {width}",
+			"orderPath": "Order path",
+			"inProgress": "In progress",
+			"saving": "Saving…",
+			"addFavorite": "Add to favorites",
+			"newSite": "The new site of the store, out in March.",
+			"returnPath": "Return path",
+			"share": "Share",
+			"pendingPickup": "Waiting for the parcel to be picked up.",
+			"pagePath": "Page path",
+			"published": "Published",
+			"moreActions": "More actions",
+			"narrowTitle": "{title}, narrow",
+			"modal": "Modal",
+			"drawer": "Drawer",
+			"moveToFolder": "Move to another folder",
+			"currentFolder": "Current folder",
+			"chooseWhere": "Choose where to keep the return.",
+			"returnNumber": "Return 1024",
+			"drawerPath": "Path in the drawer",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"projects": "Projects",
+			"webStore": "Online store",
+			"orders": "Orders",
+			"returns": "Returns",
+			"oneLevel": "One level",
+			"twoLevels": "Two levels",
+			"threeLevelsTitle": "Three levels",
+			"fourLevelsTitle": "Four levels",
+			"sixLevelsTitle": "Six levels",
+			"archived": "Archived",
+			"summerCampaign": "Summer campaign",
+			"longRedesign": "Complete redesign of the online store for the spring season",
+			"longCurrent": "The current one is long",
+			"association": "Old town neighbors association",
+			"minutes": "Minutes of the extraordinary meetings",
+			"april": "April",
+			"longPrevious": "The previous ones are long",
+			"budget": "Budget to repair the front and the roof of the community hall",
+			"allLong": "All of them are long"
 		}
 	}
 }

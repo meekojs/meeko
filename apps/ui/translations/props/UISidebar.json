@@ -22,5 +22,9 @@
 	"snippet:icon": {
 		"es": "El logotipo, antes del nombre.",
 		"en": "The logo, before the name."
+	},
+	"groups": {
+		"es": "Los enlaces, en grupos con un título opcional.",
+		"en": "The links, in groups with an optional title."
 	}
 }

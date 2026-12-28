@@ -1,0 +1,185 @@
+<script lang="ts">
+	// Imported explicitly (not by auto-import) so meeko-docs highlights them while building.
+	import { useConfirmCode } from '../../utils/examples/use-confirm'
+	import { englishUseConfirmCode } from '../../utils/examples/use-confirm.en'
+
+	const { locale, t } = useI18n()
+
+	const code = locale === 'en' ? englishUseConfirmCode : useConfirmCode
+
+	const { add } = useToast()
+
+	const confirm = useConfirm()
+
+	const wait = (delay: number) => new Promise((resolve) => setTimeout(resolve, delay))
+
+	const answer = signal(t('useConfirm.demo.notAnswered'))
+
+	const publish = async () => {
+		const isSure = await confirm({ confirmLabel: t('useConfirm.demo.publish'), description: t('useConfirm.demo.everyoneSees'), title: t('useConfirm.demo.publishQuestion') })
+		answer.value = isSure ? t('useConfirm.demo.saidYes') : t('useConfirm.demo.saidNo')
+	}
+
+	const clients = signal(['Ana Rojas', 'Luis Medina', 'Marta Vidal'])
+
+	const remove = async (name: string) => {
+		const isRemoved = await confirm({
+			confirmLabel: t('useConfirm.demo.delete'),
+			danger: true,
+			description: t('useConfirm.demo.ordersKept'),
+			run: () => wait(1200),
+			title: t('useConfirm.demo.deleteQuestion', { name }),
+		})
+		if (!isRemoved) return
+		clients.value = clients.value.filter((client) => client !== name)
+		add({ status: 'success', title: `${name} eliminado` })
+	}
+
+	let tries = 0
+
+	/** The first time it fails. */
+	const send = async () => {
+		tries = 0
+		const isSent = await confirm({
+			confirmLabel: t('useConfirm.demo.send'),
+			description: t('useConfirm.demo.willSend'),
+			errorText: t('useConfirm.demo.sendFailed'),
+			run: async () => {
+				await wait(800)
+				if (++tries === 1) throw new Error('The first one fails, to see how it looks')
+			},
+			title: t('useConfirm.demo.sendQuestion'),
+		})
+		if (isSent) add({ status: 'success', title: t('useConfirm.demo.newsletterSent') })
+	}
+
+	const yes = t('useConfirm.demo.yes')
+
+	const no = t('useConfirm.demo.no')
+
+	const askTwice = async () => {
+		const answers = await Promise.all([
+			confirm({ confirmLabel: t('useConfirm.demo.saveCopy'), title: t('useConfirm.demo.saveCopyQuestion') }),
+			confirm({ confirmLabel: t('useConfirm.demo.notify'), title: t('useConfirm.demo.notifyQuestion') }),
+		])
+		answer.value = t('useConfirm.demo.answers', { copy: answers[0] ? yes : no, notify: answers[1] ? yes : no })
+	}
+
+	const askLong = () =>
+		confirm({
+			cancelLabel: t('useConfirm.demo.keepProject'),
+			confirmLabel: t('useConfirm.demo.deleteProject'),
+			danger: true,
+			description: t('useConfirm.demo.deleteProjectDescription'),
+			title: t('useConfirm.demo.deleteProjectQuestion'),
+		})
+</script>
+
+<template>
+	<ComponentPage
+		bind:description="t('useConfirm.description')"
+		bind:related="['/composables/use-modal', '/composables/use-toast', '/components/modal']"
+		bind:title="t('useConfirm.title')"
+	>
+		<DocsExample
+			id="question"
+			open
+			bind:description="t('useConfirm.examples.question.description')"
+			bind:title="t('useConfirm.examples.question.title')"
+		>
+			<div class="docs-row"
+				><UIButton on:click="publish">{t('useConfirm.demo.publish')}</UIButton></div
+			>
+			<p role="status">{answer.value}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="danger"
+			bind:description="t('useConfirm.examples.danger.description')"
+			bind:title="t('useConfirm.examples.danger.title')"
+		>
+			<UIItemList
+				class="docs-form"
+				rowKey="name"
+				bind:rows="clients.value.map((name) => ({ name }))"
+				bind:emptyText="t('useConfirm.demo.noneLeft')"
+				bind:label="t('useConfirm.demo.clients')"
+			>
+				<snippet
+					name="row"
+					params="client"
+				>
+					<UIItem bind:title="client.name">
+						<snippet name="actions">
+							<UIButton
+								border="none"
+								danger
+								variant="ghost"
+								bind:label="t('useConfirm.demo.deleteName', { name: client.name })"
+								on:click="() => remove(client.name)"
+							>
+								<UIIcon name="lucide:trash-2" />
+							</UIButton>
+						</snippet>
+					</UIItem>
+				</snippet>
+			</UIItemList>
+			<p class="docs-note">{t('useConfirm.demo.undoable')}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="failure"
+			bind:description="t('useConfirm.examples.failure.description')"
+			bind:title="t('useConfirm.examples.failure.title')"
+		>
+			<div class="docs-row"
+				><UIButton on:click="send">{t('useConfirm.demo.sendNewsletter')}</UIButton></div
+			>
+		</DocsExample>
+
+		<DocsExample
+			id="several"
+			bind:description="t('useConfirm.examples.several.description')"
+			bind:title="t('useConfirm.examples.several.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="askTwice">{t('useConfirm.demo.askTwo')}</UIButton>
+				<UIButton on:click="askLong">{t('useConfirm.demo.longTexts')}</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="confirm-modal"
+				>
+					{t('useConfirm.demo.fromModal')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="confirm-modal"
+				bind:title="t('useConfirm.demo.clients')"
+			>
+				<snippet name="default">
+					<p>{t('useConfirm.demo.remaining', { count: clients.value.length })}</p>
+				</snippet>
+				<snippet name="footer">
+					<UIButton
+						danger
+						bind:disabled="clients.value.length === 0"
+						on:click="() => clients.value[0] && remove(clients.value[0])"
+					>
+						{t('useConfirm.demo.deleteFirst')}
+					</UIButton>
+				</snippet>
+			</UIModal>
+		</DocsExample>
+
+		<UISection
+			id="code"
+			bind:description="t('useConfirm.examples.code.description')"
+			bind:title="t('useConfirm.examples.code.title')"
+		>
+			<DocsCode
+				label="useConfirm"
+				bind:code="code.confirm"
+			/>
+		</UISection>
+	</ComponentPage>
+</template>

@@ -1,0 +1,33 @@
+{
+	"useSearchFilters": {
+		"title": "useSearchFilters",
+		"description": "The filters and the page of a list, in the address.",
+		"examples": {
+			"list": {
+				"title": "A list with filters",
+				"description": "Search, choose a state and change page: everything goes into the address. Reload or copy the link and it stays the same. With another filter you go back to the first page."
+			},
+			"code": {
+				"title": "How it is written",
+				"description": "You give it the names and it gives you a signal for each, which goes straight into the model of the control. What is empty is not written in the address."
+			}
+		},
+		"demo": {
+			"findOrder": "Search for an order",
+			"numberOrClient": "Number or customer",
+			"status": "Status",
+			"clearFilters": "Remove the filters",
+			"address": "The address:",
+			"noMatch": "No order matches.",
+			"orders": "Orders",
+			"wholeList": "It is for a list that is already whole on the page, like this one. If the server filters it, each change has to ask for it again.",
+			"order": "Order",
+			"client": "Customer",
+			"allStates": "All states",
+			"cancelled": "Cancelled",
+			"delivered": "Delivered",
+			"pending": "Pending",
+			"sent": "Sent"
+		}
+	}
+}

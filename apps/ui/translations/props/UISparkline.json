@@ -6,5 +6,21 @@
 	"values": {
 		"es": "Del más antiguo al último, que va marcado. `null` cuando falta, y mide lo mismo sin ninguno.",
 		"en": "From the oldest one to the last one, which is marked. `null` when it is missing, and it is as tall without any."
+	},
+	"height": {
+		"es": "Su alto, como en CSS. Por defecto, una línea de texto.",
+		"en": "How tall it is, as in CSS. By default, a line of text."
+	},
+	"status": {
+		"es": "El color con el que se dibuja.",
+		"en": "The color it is drawn with."
+	},
+	"type": {
+		"es": "Cómo se dibuja.",
+		"en": "How it is drawn."
+	},
+	"width": {
+		"es": "Su ancho, como en CSS.",
+		"en": "How wide it is, as in CSS."
 	}
 }

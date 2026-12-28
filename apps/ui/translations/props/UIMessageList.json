@@ -46,5 +46,13 @@
 	"snippet:waiting": {
 		"es": "Lo que espera, cuando no son unos pocos mensajes de una o dos líneas.",
 		"en": "What waits, when it is not a few messages of a line or two."
+	},
+	"loadingRows": {
+		"es": "Cuántos mensajes de relleno se ven mientras cargan.",
+		"en": "How many messages stand in while they load."
+	},
+	"rows": {
+		"es": "Los mensajes, con el más antiguo primero.",
+		"en": "The messages, the oldest one first."
 	}
 }

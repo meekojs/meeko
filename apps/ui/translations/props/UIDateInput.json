@@ -42,5 +42,9 @@
 	"step": {
 		"es": "Con hora, los minutos que separan las de la lista.",
 		"en": "With the hour, the minutes between those of the list."
+	},
+	"mode": {
+		"es": "Un día, un periodo, o un día con su hora.",
+		"en": "A day, a period, or a day with its time."
 	}
 }

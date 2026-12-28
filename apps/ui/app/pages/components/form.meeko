@@ -1,0 +1,373 @@
+<script lang="ts">
+	import * as v from 'valibot'
+
+	// Imported explicitly (not by auto-import) so meeko-docs highlights them while building.
+	import { formRoute } from '../../utils/examples/form'
+	import { englishFormRoute } from '../../utils/examples/form.en'
+
+	const { locale, t } = useI18n()
+
+	const code = locale === 'en' ? englishFormRoute : formRoute
+
+	interface Project {
+		areas: string[]
+		name: string
+		notify: boolean
+		plan: string
+	}
+
+	const projectPlans = [
+		{ label: t('form.demo.freePlan'), value: 'free' },
+		{ label: t('form.demo.teamPlan'), value: 'team' },
+		{ label: t('form.demo.companyPlan'), value: 'company' },
+	]
+
+	const projectAreas = [
+		{ label: t('form.demo.design'), value: 'design' },
+		{ label: t('form.demo.development'), value: 'code' },
+		{ label: t('form.demo.sales'), value: 'sales' },
+		{ label: t('form.demo.support'), value: 'support' },
+	]
+
+	const projectSchema = v.object({
+		areas: v.array(
+			v.picklist(
+				projectAreas.map(({ value }) => value),
+				t('form.demo.areaFromList'),
+			),
+		),
+		name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('form.demo.writeName'))),
+		notify: v.boolean(),
+		plan: v.pipe(
+			v.string(),
+			v.check((plan) => projectPlans.some(({ value }) => value === plan), t('form.demo.choosePlanError')),
+		),
+	})
+
+	const names = signal(['Web'])
+
+	const wait = (delay: number) => new Promise((resolve) => setTimeout(resolve, delay))
+
+	const options = {
+		// What the server or the network says is not for people.
+		errorMessage: () => t('form.demo.saveFailed'),
+		focusInvalid: true,
+		initial: { areas: [], name: '', notify: false, plan: '' },
+		schema: projectSchema,
+	}
+
+	const add = async (project: Project) => {
+		await wait(2000)
+		// As the server says it: the error goes to its field, and the focus with it.
+		if (names.value.includes(project.name)) throw new ClientError('NAME_TAKEN', 409, undefined, [{ message: t('form.demo.nameTaken'), path: 'name' }])
+		names.value = [...names.value, project.name]
+	}
+
+	const pageForm = useForm({ ...options, onSuccess: (_, form) => form.reset(), submit: add })
+
+	const serverForm = useForm({ ...options, action: '/api/projects' })
+
+	const profile = signal<Project>({ areas: [], name: t('form.demo.store'), notify: false, plan: 'free' })
+
+	const profileForm = useForm({
+		...options,
+		initial: profile.value,
+		onSuccess: (_, form) => form.commit(),
+		submit: async (project) => {
+			await wait(2000)
+			profile.value = project
+		},
+	})
+
+	const drawerForm = useForm({ ...options, submit: add })
+
+	interface Example {
+		id: string
+		description: string
+		/** Fails the first time after opening it, so trying again works. */
+		fails?: 'load' | 'save'
+		loadDelay?: number
+		saveDelay?: number
+		title: string
+	}
+
+	const examples: Example[] = [
+		{ id: 'normal-load', description: t('form.demo.normalLoadDescription'), title: t('form.demo.normalLoad') },
+		{ id: 'fast-load', description: t('form.demo.fastLoadDescription'), loadDelay: 80, title: t('form.demo.fastLoad') },
+		{
+			id: 'slow-load',
+			description: t('form.demo.slowLoadDescription'),
+			loadDelay: 9000,
+			title: t('form.demo.slowLoad'),
+		},
+		{ id: 'failed-load', description: t('form.demo.failedLoadDescription'), fails: 'load', title: t('form.demo.failedLoad') },
+		{
+			id: 'unsaved',
+			description: t('form.demo.unsavedDescription'),
+			loadDelay: 80,
+			title: t('form.demo.unsaved'),
+		},
+		{
+			id: 'slow-save',
+			description: t('form.demo.slowSaveDescription'),
+			loadDelay: 80,
+			saveDelay: 5000,
+			title: t('form.demo.slowSave'),
+		},
+		{
+			id: 'failed-save',
+			description: t('form.demo.failedSaveDescription'),
+			fails: 'save',
+			loadDelay: 80,
+			title: t('form.demo.failedSave'),
+		},
+	]
+
+	const isEditing = signal(false)
+
+	const saved = signal<Project>({ areas: [], name: t('form.demo.store'), notify: true, plan: 'free' })
+
+	let example: Example | undefined
+
+	let hasFailed = false
+
+	const edit = (chosen: Example) => {
+		example = chosen
+		hasFailed = false
+		isEditing.value = true
+	}
+
+	const respond = async (step: 'load' | 'save', delay: number) => {
+		await wait(delay)
+		if (example?.fails !== step || hasFailed) return
+		hasFailed = true
+		throw new ClientError('UNAVAILABLE', 503)
+	}
+
+	const loadProject = async () => {
+		await respond('load', example?.loadDelay ?? 1500)
+		return saved.value
+	}
+
+	const editForm = useForm({
+		...options,
+		submit: async (project) => {
+			await respond('save', example?.saveDelay ?? 1000)
+			saved.value = project
+		},
+	})
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UIForm']"
+		bind:description="t('form.description')"
+		bind:related="['/components/form-errors', '/components/modal', '/components/drawer', '/components/input']"
+		bind:title="t('form.title')"
+	>
+		<DocsExample
+			id="page"
+			bind:description="t('form.examples.page.description')"
+			bind:title="t('form.examples.page.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="pageForm"
+				bind:headingLevel="3"
+				bind:title="t('form.demo.newProject')"
+				bind:description="t('form.demo.changeLater')"
+				bind:submitLabel="t('form.demo.create')"
+			>
+				<UIInput
+					required
+					bind:field="pageForm.field('name')"
+					bind:label="t('form.demo.name')"
+				/>
+				<UISelect
+					required
+					bind:field="pageForm.field('plan')"
+					bind:options="projectPlans"
+					bind:label="t('form.demo.plan')"
+					bind:placeholder="t('form.demo.choosePlan')"
+				/>
+			</UIForm>
+		</DocsExample>
+
+		<DocsExample
+			id="server"
+			bind:description="t('form.examples.server.description')"
+			bind:title="t('form.examples.server.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="serverForm"
+				bind:headingLevel="3"
+				bind:title="t('form.demo.newProject')"
+				bind:submitLabel="t('form.demo.create')"
+			>
+				<UIInput
+					required
+					bind:field="serverForm.field('name')"
+					bind:label="t('form.demo.name')"
+				/>
+				<UISelect
+					required
+					bind:field="serverForm.field('plan')"
+					bind:options="projectPlans"
+					bind:label="t('form.demo.plan')"
+					bind:placeholder="t('form.demo.choosePlan')"
+				/>
+				<UISelect
+					multiple
+					bind:field="serverForm.field('areas')"
+					bind:options="projectAreas"
+					bind:label="t('form.demo.areas')"
+				/>
+				<UICheckbox
+					bind:field="serverForm.field('notify')"
+					bind:label="t('form.demo.notifyTeam')"
+				/>
+			</UIForm>
+		</DocsExample>
+
+		<UISection
+			id="route"
+			bind:description="t('form.examples.route.description')"
+			bind:title="t('form.examples.route.title')"
+		>
+			<DocsCode
+				label="server/api/projects.post.ts"
+				bind:code="code"
+			/>
+		</UISection>
+
+		<DocsExample
+			id="own-footer"
+			bind:description="t('form.examples.ownFooter.description')"
+			bind:title="t('form.examples.ownFooter.title')"
+		>
+			<UIForm
+				class="docs-form"
+				divide
+				bind:form="profileForm"
+				bind:headingLevel="3"
+				bind:title="t('form.demo.project')"
+			>
+				<UIInput
+					required
+					bind:field="profileForm.field('name')"
+					bind:label="t('form.demo.name')"
+				/>
+				<UISelect
+					required
+					bind:field="profileForm.field('plan')"
+					bind:options="projectPlans"
+					bind:label="t('form.demo.plan')"
+				/>
+				<snippet name="footer">
+					<UIButton
+						type="submit"
+						variant="inverted"
+						bind:disabled="!profileForm.dirty.value"
+						bind:loading="profileForm.pending.value"
+					>
+						{t('form.demo.saveChanges')}
+					</UIButton>
+					<UIButton
+						bind:disabled="!profileForm.dirty.value || profileForm.pending.value"
+						on:click="() => profileForm.reset(profile.value)"
+					>
+						{t('form.demo.undo')}
+					</UIButton>
+				</snippet>
+			</UIForm>
+		</DocsExample>
+
+		<DocsExample
+			id="modal"
+			bind:description="t('form.examples.modal.description')"
+			bind:title="t('form.examples.modal.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="examples"
+					each:as="item"
+					each:key="item.id"
+					border="all"
+					bind:description="item.description"
+					bind:headingLevel="3"
+					bind:title="item.title"
+					bind:titleId="item.id"
+				>
+					<snippet name="footer">
+						<UIButton
+							bind:aria-describedby="item.id"
+							on:click="() => edit(item)"
+						>
+							{t('form.demo.open')}
+						</UIButton>
+					</snippet>
+				</UICard>
+			</div>
+			<UIModal
+				model="isEditing"
+				bind:form="editForm"
+				bind:load="loadProject"
+				bind:title="t('form.demo.editProject')"
+			>
+				<UIInput
+					required
+					bind:field="editForm.field('name')"
+					bind:label="t('form.demo.name')"
+				/>
+				<UISelect
+					required
+					bind:field="editForm.field('plan')"
+					bind:options="projectPlans"
+					bind:label="t('form.demo.plan')"
+					bind:placeholder="t('form.demo.choosePlan')"
+				/>
+				<UICheckbox
+					bind:field="editForm.field('notify')"
+					bind:label="t('form.demo.notifyTeam')"
+				/>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="drawer"
+			bind:description="t('form.examples.drawer.description')"
+			bind:title="t('form.examples.drawer.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="new-project"
+				>
+					<UIIcon name="lucide:plus" />
+					{t('form.demo.newProject')}
+				</UIButton>
+			</div>
+			<UIDrawer
+				id="new-project"
+				divide
+				bind:form="drawerForm"
+				bind:title="t('form.demo.newProject')"
+				bind:submitLabel="t('form.demo.create')"
+			>
+				<UIInput
+					required
+					bind:field="drawerForm.field('name')"
+					bind:label="t('form.demo.name')"
+				/>
+				<UISelect
+					required
+					bind:field="drawerForm.field('plan')"
+					bind:options="projectPlans"
+					bind:label="t('form.demo.plan')"
+					bind:placeholder="t('form.demo.choosePlan')"
+				/>
+			</UIDrawer>
+		</DocsExample>
+	</ComponentPage>
+</template>
