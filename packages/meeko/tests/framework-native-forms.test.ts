@@ -1014,6 +1014,6 @@ test('a long text that is not a number is read at once', () => {
 test('an urlencoded body with many names without = is read at once, and each one is an empty field', () => {
 	assert.deepEqual([...urlencodedEntries('a&b=1=2&&+c%41&=x&d=')], [...new URLSearchParams('a&b=1=2&&+c%41&=x&d=')])
 	const started = performance.now()
-	assert.equal(urlencodedEntries('a&'.repeat(1_000_000)).size, 1_000_000)
+	assert.equal(urlencodedEntries('a&'.repeat(2_000_000)).size, 2_000_000)
 	assert.ok(performance.now() - started < 10_000)
 })
