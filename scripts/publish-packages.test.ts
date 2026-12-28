@@ -35,10 +35,10 @@ if (args[0] === 'whoami') {
   process.exit(0)
 }
 if (args[0] === 'publish') {
-  const short = args[1].match(/(?:meekojs-)?([^\\\\/]+)-\\d+\\.\\d+\\.\\d+[^\\\\/]*\\.tgz$/)[1]
+  const [, short, version] = args[1].match(/(?:meekojs-)?([^\\\\/]+)-(\\d+\\.\\d+\\.\\d+[^\\\\/]*)\\.tgz$/)
   if (args.includes('--dry-run')) process.exit(0)
   if (process.env.MOCK_PUBLISH_FAIL_PACKAGE === short) fail(process.env.MOCK_PUBLISH_FAIL_CODE)
-  await fetch(registry + '__mock/publish/' + short, { method: 'POST' })
+  await fetch(registry + '__mock/publish/' + short + '/' + version, { method: 'POST' })
   process.exit(0)
 }
 fail('MOCK_UNKNOWN_COMMAND')
@@ -97,7 +97,7 @@ function startRegistry(core?: string | null): Promise<Registry> {
 	const server = createServer((request, response) => {
 		const parts = request.url!.split('/').filter(Boolean).map(decodeURIComponent)
 		if (parts[0] === '__mock') {
-			add(packageName(parts[2]!), process.env.MOCK_VERSION ?? '1.8.0')
+			add(packageName(parts[2]!), parts[3]!)
 			pending.set(packageName(parts[2]!), state.processing)
 			response.end('{}')
 			return
@@ -524,7 +524,7 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 	scenario('una prerelease se publica en next y no mueve latest', async () => {
 		for (const short of order) registry.add(packageName(short), '1.7.0')
 		const { repo, trusted } = await packForWorkflow('1.9.0-rc.1')
-		const result = await run(repo, 'publish-packages.ps1', trusted, { ...actions('v1.9.0-rc.1'), MOCK_VERSION: '1.9.0-rc.1' })
+		const result = await run(repo, 'publish-packages.ps1', trusted, actions('v1.9.0-rc.1'))
 		assert.equal(result.status, 0, result.output)
 		assert.deepEqual(result.published, order)
 		for (const call of result.publishes) assert.equal(call[call.indexOf('--tag') + 1], 'next')

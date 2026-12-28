@@ -212,17 +212,29 @@ browserTest('una página render: stream es interactiva antes del diferido y resp
 		assets: createNodeAssetReader({ root: join(built.output, 'client'), assets: output.manifest.assets ?? {} }),
 		document: { nonce: () => nonce },
 	})
+	// The deferred value leaves when the test says so: against a clock, a busy machine would hydrate after it.
+	const released = Promise.withResolvers<void>()
+	const holdDeferred = (): TransformStream<Uint8Array, Uint8Array> => {
+		const decoder = new TextDecoder()
+		return new TransformStream({
+			async transform(chunk, controller) {
+				if (decoder.decode(chunk, { stream: true }).includes('Deferred done')) await released.promise
+				controller.enqueue(chunk)
+			},
+		})
+	}
+	// Loads the modules of the page, so the timed render starts with its value still pending.
+	await (await app.fetch(new Request('http://localhost/stream'))).text()
 	const server = createHttpServer(
 		toNodeListener(async (request) => {
 			const response = await app.fetch(request)
 			const headers = new Headers(response.headers)
 			headers.set('content-security-policy', policy)
-			return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+			return new Response(response.body?.pipeThrough(holdDeferred()), { status: response.status, statusText: response.statusText, headers })
 		}),
 	)
 	await new Promise<void>((resolveReady) => server.listen(0, '127.0.0.1', resolveReady))
 	const { port } = server.address() as AddressInfo
-	const delay = 4_000
 	try {
 		const page = await browser.newPage()
 		const errors: string[] = []
@@ -235,22 +247,21 @@ browserTest('una página render: stream es interactiva antes del diferido y resp
 			;(window as unknown as { __cspViolations: string[] }).__cspViolations = violations
 			document.addEventListener('securitypolicyviolation', (event) => violations.push(`${event.violatedDirective} ${event.blockedURI}`))
 		})
-		await page.goto(`http://127.0.0.1:${port}/stream?delay=${delay}`, { waitUntil: 'commit' })
-		await page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0, undefined, { timeout: delay })
+		await page.goto(`http://127.0.0.1:${port}/stream?delay=1000`, { waitUntil: 'commit' })
+		await page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
 		assert.equal(await page.locator('#stream-pending').innerText(), 'Loading slow data')
 		await page.locator('#stream-count').click()
 		assert.equal(await page.locator('#stream-count').innerText(), 'Count: 1')
-		const interactiveAt = await page.evaluate(() => performance.now())
-		assert.ok(interactiveAt < delay, `the page became interactive after ${interactiveAt} ms`)
 		assert.equal(await page.locator('#stream-value').count(), 0, 'the deferred value arrived before the page was interactive')
-		await page.locator('#stream-value', { hasText: 'Deferred done' }).waitFor({ timeout: delay + 10_000 })
+		released.resolve()
+		await page.locator('#stream-value', { hasText: 'Deferred done' }).waitFor()
 		assert.equal(await page.locator('#stream-pending').count(), 0)
 		// Local state survives the deferred update.
 		assert.equal(await page.locator('#stream-count').innerText(), 'Count: 1')
-		assert.ok((await page.evaluate(() => performance.now())) >= delay - 50)
 		assert.deepEqual(await page.evaluate(() => (window as unknown as { __cspViolations: string[] }).__cspViolations), [])
 		assert.deepEqual(errors, [])
 	} finally {
+		released.resolve()
 		await closeServer(server)
 		await app.close()
 		await built.stop()
