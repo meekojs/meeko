@@ -481,6 +481,12 @@ function validateStaticServer(server: Record<string, unknown>, file: string): vo
 /** Configurations that `loadMeekoConfig` executed: only their modules may run. */
 const executedConfigs = new WeakSet<object>()
 
+/** `server.host` and `server.port` of the adapters whose output listens by itself; `meeko dev` uses them too. */
+export function configuredListen(config: MeekoConfig): { readonly host?: string; readonly port?: number } {
+	const server = config.server
+	return server?.adapter === 'node' || server?.adapter === 'bun' || server?.adapter === 'deno' ? server : {}
+}
+
 /** Whether `loadMeekoConfig` executed `config`, so its modules may run (not a static reading). */
 export function isExecutedConfig(config: MeekoConfig): boolean {
 	return executedConfigs.has(config)

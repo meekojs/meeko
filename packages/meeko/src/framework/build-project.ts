@@ -19,7 +19,7 @@ import { assetManifest, clientAssets, readViteManifest } from './build-assets'
 import { adapterOutput, assertBuildAdapter, bundledAdapters, clientOutput, cloudflareAdapter, nodeOutput, prerenderServer, prerenderStaging, staticClientEntry } from './build-outputs'
 import { clientCodeSplitting } from './client-chunks'
 import { cloudflareAssetsDirectory, cloudflarePrerenderDirectory, cloudflareTaskTrigger, wranglerConfig, wranglerSource } from './cloudflare-build'
-import { discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
+import { configuredListen, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
 import { configuredContentSecurityPolicy, configuredSite, warnBlockedResources } from './csp-build-warnings'
 import { resolvedDocument, resolveSiteOrigin } from './module-loader'
 import { knownPublicFiles, writeModulePublicFiles } from './module-public-files'
@@ -226,7 +226,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		if (existsSync(target)) throw new Error('El archivo público robots.txt (de public/ o de un módulo) choca con el que genera la opción robots de meeko.config.ts; quita uno de los dos')
 		await writeFile(target, robotsTxt(siteFiles.robots, sitemapUrl), 'utf8')
 	}
-	const server = config.server?.adapter === 'node' ? config.server : undefined
+	const listen = configuredListen(config)
 	const viteManifest = await readViteManifest(root)
 	// The modules each document hydrates with: their static imports are preloaded by route.
 	const hydrated = documentModules(portableRoutes(root, await discoverConfiguredRoutes(root), { sidecars: 'client' }), await portableErrorPage(root))
@@ -242,7 +242,7 @@ export async function buildProject(projectRoot: string, options: BuildProjectOpt
 		const data: BuildAppData = {
 			client: clientAssets(viteManifest, clientEntry, hydrated),
 			assets: await assetManifest(clientDirectory, viteManifest, modules.publicFileImmutable, publicCache),
-			node: { host: server?.host ?? '127.0.0.1', port: server?.port ?? 4173, workers: configuredWorkers(config) ?? 1, ...configuredShutdownTimeout(config), ...configuredIdleTimeout(config) },
+			node: { host: listen.host ?? '127.0.0.1', port: listen.port ?? 4173, workers: configuredWorkers(config) ?? 1, ...configuredShutdownTimeout(config), ...configuredIdleTimeout(config) },
 			buildId,
 		}
 		await mkdir(resolve(root, '.meeko/build'), { recursive: true })

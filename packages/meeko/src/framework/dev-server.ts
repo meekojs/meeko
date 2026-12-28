@@ -22,7 +22,7 @@ import { listeningMessage } from '../server/runtime/listen-address'
 import { handleProcessErrors, processErrorObserver } from '../server/runtime/process-errors'
 import { discoverAppPlugins, findRuntimeFile, frameworkServerEntry } from './app-manifest'
 import { classProvidersManifestFile, writeClassProvidersManifest } from './class-providers'
-import { configuredClassProviders, discoverConfiguredRouteMiddleware, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
+import { configuredClassProviders, configuredListen, discoverConfiguredRouteMiddleware, discoverConfiguredRoutes, loadConfiguredModules, resolveConfigSources } from './config'
 import { contentTypes } from './content-types'
 import { devtoolsPanelPlugin, devtoolsPanelScript, resolveDevtoolsConfig } from './dev-devtools'
 import { supervisedHmrPortEnv, supervisedPortEnv } from './dev-link'
@@ -107,11 +107,11 @@ export async function startDevelopment(root: string, options: { readonly appType
 	 * (see `refreshModules`); Vite keeps the plugins and the configuration of the first run.
 	 */
 	let modules = loaded.modules
-	const server = config.server?.adapter === 'node' ? config.server : undefined
-	const host = meekoEnv(process.env, 'HOST') || server?.host || '127.0.0.1'
+	const server = configuredListen(config)
+	const host = meekoEnv(process.env, 'HOST') || server.host || '127.0.0.1'
 	// A port named by MEEKO_PORT, PORT or server.port (or the one a supervisor's first server took) is
 	// kept, and listening reports it when in use; otherwise dev takes the first free one from 4173 up.
-	const named = process.env[supervisedPortEnv] || meekoEnv(process.env, 'PORT') || server?.port
+	const named = process.env[supervisedPortEnv] || meekoEnv(process.env, 'PORT') || server.port
 	// Port 0 asks the system for a free one.
 	const held = named !== undefined && Number(named) === 0 ? await holdFreePort(host) : undefined
 	const namedPort = held?.port ?? (named === undefined ? undefined : Number(named))
