@@ -8,7 +8,7 @@ import { collectMounted } from '../src/app/runtime/lifecycle.ts'
 import { hydrateWithStateStore, StateStore } from '../src/app/runtime/state.ts'
 import { ApiError, createServerApp, defineApiRoute, defineServerRuntime, MemorySessionStore, SessionManager } from '../src/framework-server.ts'
 import { useFieldArray, useForm } from '../src/framework.ts'
-import { echoValues, formFlashCookie, maxFormDepth, planFormConversion } from '../src/server/forms/index.ts'
+import { echoValues, formFlashCookie, maxFormDepth, planFormConversion, urlencodedEntries } from '../src/server/forms/index.ts'
 import { maxFlashDepth, parseFormFlash } from '../src/shared/form-flash.ts'
 
 type Issue = { readonly message: string; readonly path?: readonly { readonly key: PropertyKey }[] }
@@ -955,8 +955,9 @@ test('parseFormFlash keeps nested values safely and drops anything else', () => 
 test('the values that fit in the cookie are found at once, and they are the first ones', async (t) => {
 	const small = (count: number, value: unknown = 'v') => Object.fromEntries(Array.from({ length: count }, (_, index) => [`k${index}`, value]))
 	const huge = 'x'.repeat(5000)
-	/** The values in the cookie, its length and how many times it had to be encoded. */
-	const fit = (values: Record<string, unknown>) => {
+	type Flash = { values?: Record<string, unknown>; issues?: { path: string; message: string }[] }
+	/** The cookie of `flash`, and how many times it had to be encoded. */
+	const fit = (flash: Flash) => {
 		const stringify = JSON.stringify
 		let encodings = 0
 		JSON.stringify = ((...args: Parameters<typeof stringify>) => {
@@ -964,29 +965,30 @@ test('the values that fit in the cookie are found at once, and they are the firs
 			return stringify(...args)
 		}) as typeof stringify
 		try {
-			const cookie = formFlashCookie(new Request(`${origin}/api/project`, { method: 'POST' }), { action: '/api/project', ok: false, values }, '/project').split(';')[0]!
-			return { sent: flashOf(cookie).values as Record<string, unknown> | undefined, length: cookie.length - cookie.indexOf('=') - 1, encodings }
+			const cookie = formFlashCookie(new Request(`${origin}/api/project`, { method: 'POST' }), { action: '/api/project', ok: false, ...flash }, '/project').split(';')[0]!
+			return { sent: flashOf(cookie) as Flash, length: cookie.length - cookie.indexOf('=') - 1, encodings }
 		} finally {
 			JSON.stringify = stringify
 		}
 	}
-	const cases: [string, Record<string, unknown>, (sent: Record<string, unknown> | undefined, length: number) => void][] = [
+	const cases: [string, Flash, (sent: Flash, length: number) => void][] = [
 		[
 			'many keys under an entry',
-			{ profile: small(3000) },
+			{ values: { profile: small(3000) } },
 			(sent, length) => {
-				const kept = Object.keys(sent!.profile as object)
+				const kept = Object.keys(sent.values!.profile as object)
 				assert.deepEqual(kept, Object.keys(small(kept.length)), 'the first keys')
 				assert.ok(length > 3580 && length <= 3600, `as many as fit: ${length}`)
 			},
 		],
-		['a first value too big and many small ones', { first: huge, profile: small(3000) }, (sent) => assert.equal(sent, undefined)],
-		['many small values and a last one too big', { profile: small(50), big: huge }, (sent) => assert.deepEqual(plain(sent), { profile: small(50) })],
-		['many lists', small(3000, ['a', 'b']), (sent, length) => assert.ok(length > 3560 && length <= 3600 && Object.keys(sent!)[0] === 'k0', `as many as fit: ${length}`)],
+		['a first value too big and many small ones', { values: { first: huge, profile: small(3000) } }, (sent) => assert.equal(sent.values, undefined)],
+		['many small values and a last one too big', { values: { profile: small(50), big: huge } }, (sent) => assert.deepEqual(plain(sent.values), { profile: small(50) })],
+		['many lists', { values: small(3000, ['a', 'b']) }, (sent, length) => assert.ok(length > 3560 && length <= 3600 && Object.keys(sent.values!)[0] === 'k0', `as many as fit: ${length}`)],
+		['a first issue too big, with many others and values', { values: { a: '1' }, issues: [{ path: 'a', message: huge }, ...Array.from({ length: 19 }, () => ({ path: 'b', message: 'No.' }))] }, (sent) => assert.deepEqual([sent.values, sent.issues], [undefined, []])],
 	]
-	for (const [label, values, check] of cases)
+	for (const [label, flash, check] of cases)
 		await t.test(label, () => {
-			const { sent, length, encodings } = fit(values)
+			const { sent, length, encodings } = fit(flash)
 			check(sent, length)
 			assert.ok(encodings <= 20, `${encodings} encodings`)
 		})
@@ -1007,4 +1009,11 @@ test('a long text that is not a number is read at once', () => {
 	const started = performance.now()
 	assert.equal(planFormConversion({ qty: `${'1'.repeat(200_000)}x` }, ['qty']), undefined)
 	assert.ok(performance.now() - started < 5000)
+})
+
+test('an urlencoded body with many names without = is read at once, and each one is an empty field', () => {
+	assert.deepEqual([...urlencodedEntries('a&b=1=2&&+c%41&=x&d=')], [...new URLSearchParams('a&b=1=2&&+c%41&=x&d=')])
+	const started = performance.now()
+	assert.equal(urlencodedEntries('a&'.repeat(1_000_000)).size, 1_000_000)
+	assert.ok(performance.now() - started < 10_000)
 })

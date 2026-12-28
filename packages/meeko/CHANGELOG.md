@@ -4,7 +4,7 @@
 
 Corrección de seguridad de los formularios nativos para la serie 1.x. Sólo cambia `@meekojs/meeko`. Actualiza si alguna ruta de API declara `form`.
 
-- **Leer un envío nativo cuesta en proporción a su tamaño.** Vale para la conversión de números y listas y para los valores de `form.echo` que no caben en la cookie. Los valores que vuelven al formulario son los mismos que antes. Desde `1.18.3`.
+- **Leer un envío nativo cuesta en proporción a su tamaño.** Vale para la lectura de los campos, la conversión de números y listas y los errores y valores de `form.echo` que no caben en la cookie. Lo que vuelve al formulario es lo mismo que antes. Desde `1.18.3`.
 
 ## 1.18.2 — 2026-12-27
 
