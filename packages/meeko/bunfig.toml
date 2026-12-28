@@ -4,6 +4,11 @@
 # Only `bun test` defines `import.meta.env.DEV`, always `true`. The tests choose the mode with NODE_ENV, as in Node.
 "import.meta.env" = "process.env"
 
+[install]
+# The tests run the CLI, and every dependency is declared. With automatic installation Bun opens its cache on each run,
+# and on a slow disk, as in the Windows runners of CI, it warns on the stderr that the tests check.
+auto = "disable"
+
 [test]
 preload = ["./tests/helpers/bun-setup.ts"]
 isolate = true
