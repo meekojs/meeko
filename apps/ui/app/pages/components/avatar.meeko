@@ -30,7 +30,7 @@
 
 	const team: Person[] = [{ name: 'Lucía Paredes', src: '/avatars/hills.svg' }, { name: 'Ana Torres' }, { name: 'Bruno Vidal', src: '/avatars/rings.svg' }, { name: 'Inés Campos' }]
 
-	const missing = 'data:,'
+	const missing = 'data:image/png,'
 
 	const changing = signal(missing)
 
@@ -111,7 +111,7 @@
 			<div class="docs-row">
 				<UIAvatar
 					name="Nora Silva"
-					src="data:,"
+					src="data:image/png,"
 				/>
 				<UIAvatar
 					name="Pablo Luna"

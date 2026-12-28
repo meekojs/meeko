@@ -32,6 +32,7 @@ describe('exampleCode', () => {
 	test.each([
 		['a text of the catalog', `			<UIBadge>{t('badge.draft')}</UIBadge>`, '<UIBadge>Borrador</UIBadge>'],
 		['an attribute that is only a message', `			<UICard bind:title="t('badge.draft')" />`, '<UICard title="Borrador" />'],
+		['the name of a prop, with its capitals', `			<UIInput bind:modelValue="t('badge.draft')" />`, '<UIInput modelValue="Borrador" />'],
 		['the characters that mean something in a template', `			<p bind:title="t('badge.quote')">{t('badge.quote')}</p>`, `<p title='Di "hola" &amp; <sal>'>Di "hola" &amp; &lt;sal></p>`],
 		['a message among other code', `			<UIBadge bind:label="done ? t('badge.draft') : ''" />`, `<UIBadge bind:label="done ? 'Borrador' : ''" />`],
 		['the parameters of a message', `			<p bind:title="t('badge.count', { n: 3, total })">{t('badge.count', { n: 3, total })}</p>`, '<p bind:title="`Quedan ${3} de ${total}`">Quedan {3} de {total}</p>'],

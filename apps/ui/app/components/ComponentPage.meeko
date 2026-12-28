@@ -25,9 +25,9 @@
 	/** Las props de una pieza y, detrás, sus eventos y sus snippets, como se escriben en una plantilla. */
 	const api = (name: keyof (typeof uiComponentProps)['es']) => {
 		const { events = [], snippets: named = [] } = uiComponentMembers[locale][name] ?? {}
-		const rows = (members: readonly UIMemberRow[], prefix: string) => members.map(({ description = '', signature }) => ({ description, name: `${prefix}${signature.split('(')[0]}`, type: signature.includes('(') ? signature.slice(signature.indexOf('(')) : 'snippet' }))
+		const rows = (members: readonly UIMemberRow[], prefix: string, kind: string) => members.map(({ description = '', signature }) => ({ description, name: `${prefix}${signature.split('(')[0]}`, type: signature.includes('(') ? signature.slice(signature.indexOf('(')) : kind }))
 		const own: readonly { default?: string; description: string; name: string; type: string }[] = uiComponentProps[locale][name]
-		return [...own, ...rows(events, 'on:'), ...rows(named, 'snippet ')]
+		return [...own, ...rows(events, 'on:', locale === 'en' ? 'event' : 'evento'), ...rows(named, 'snippet ', 'snippet')]
 	}
 </script>
 

@@ -227,7 +227,9 @@ function readMarkup(source: string, children: readonly TemplateNode[], text: Exa
 			if (message?.every((part) => 'text' in part)) {
 				const value = message.map((part) => ('text' in part ? part.text : '')).join('')
 				const quote = value.includes('"') ? "'" : '"'
-				edits.push({ start, end, text: `${name.slice('bind:'.length)}=${quote}${value.replaceAll('&', '&amp;').replaceAll(quote, quote === '"' ? '&quot;' : '&#39;')}${quote}` })
+				// As it is written: the parser gives the name in lower case.
+				const written = source.slice(start + 'bind:'.length, start + name.length)
+				edits.push({ start, end, text: `${written}=${quote}${value.replaceAll('&', '&amp;').replaceAll(quote, quote === '"' ? '&quot;' : '&#39;')}${quote}` })
 				continue
 			}
 			const code = messages.resolve(raw)
