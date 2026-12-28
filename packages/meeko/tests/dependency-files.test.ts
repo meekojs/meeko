@@ -13,16 +13,14 @@ import { linkRepositoryPackages, tempProject, writeProjectFiles } from './helper
 
 after(stopServers)
 
+const attempt = "import { readFileSync } from 'node:fs'\nconst attempt = (url) => { try { return readFileSync(url, 'utf8') } catch (error) { return error.code } }\n"
+const answer = 'const answer = (worker) => new Promise((resolve, reject) => worker.once("message", resolve).once("error", reject))\n'
+
 /** A dependency that reads files beside its modules in every way that matters to the build. */
 const reader = {
-	'package.json': JSON.stringify({ name: 'reader', version: '1.2.3', type: 'module', exports: './lib/index.js' }),
+	'package.json': JSON.stringify({ name: 'reader', version: '1.2.3', type: 'module', exports: { '.': './lib/index.js', './nested': './nested/index.js' } }),
 	'.env': 'SECRET=hidden',
-	'lib/index.js': `import { readFileSync } from 'node:fs'
-import { Worker } from 'node:worker_threads'
-
-const attempt = (url) => {
-	try { return readFileSync(url, 'utf8') } catch (error) { return error.code }
-}
+	'lib/index.js': `${attempt}${answer}import { Worker } from 'node:worker_threads'
 // new URL('./commented.txt', import.meta.url)
 const accents = 'ñandú €'; const plain = () => attempt(new URL('./data.trie', import.meta.url));
 export const documented = "new URL('./commented.txt', import.meta.url)"
@@ -35,24 +33,27 @@ export const read = async () => ({
 	encoded: attempt(new URL("./with%20space%20%231.txt", import.meta.url,)),
 	parent: JSON.parse(attempt(new URL('../package.json', import.meta.url))).version,
 	query: [attempt(new URL('./data.trie?v=1#top', import.meta.url)), new URL('./data.trie?v=1#top', import.meta.url).search],
-	module: attempt(new URL('./needs.js', import.meta.url)),
-	worker: await new Promise((resolve, reject) => new Worker(new URL('./worker.js', import.meta.url)).once('message', resolve).once('error', reject)),
+	extensions: [new URL('./same.txt', import.meta.url), new URL('./same.json', import.meta.url)].map((url) => [url.pathname.split('.').at(-1), attempt(url)]),
+	worker: await answer(new Worker(new URL('./worker.js', import.meta.url))),
 	missing: attempt(new URL('./missing.txt', import.meta.url)),
 	outside: attempt(new URL('../../outside.txt', import.meta.url)),
 	hidden: attempt(new URL('../.env', import.meta.url)),
 	link: attempt(new URL('./link.txt', import.meta.url)),
 	directory: attempt(new URL('./views/', import.meta.url)) === 'reader view',
-	here: new URL('.', import.meta.url).href.endsWith('/'),
 })
 `,
 	'lib/data.trie': 'reader data',
 	'lib/template.txt': 'reader template',
 	'lib/with space #1.txt': 'reader encoded',
+	'lib/same.txt': '"same"',
+	'lib/same.json': '"same"',
 	'lib/commented.txt': 'reader commented',
 	'lib/unused.txt': 'reader unused',
 	'lib/views/view.txt': 'reader view',
-	'lib/needs.js': "import './data.js'\n",
 	'lib/worker.js': "import { parentPort } from 'node:worker_threads'\nparentPort.postMessage('from the worker')\n",
+	// Another manifest with a name, inside the same installed package.
+	'nested/package.json': JSON.stringify({ name: 'reader-nested', type: 'module' }),
+	'nested/index.js': `${attempt}export const nested = () => attempt(new URL('../lib/template.txt', import.meta.url))\n`,
 }
 
 /** Another package with a file of the same name. */
@@ -62,11 +63,50 @@ const other = {
 	'data.trie': 'other data',
 }
 
-/** A package of the workspace, in TypeScript. */
+/** Scripts that would fail without what they have beside them: the package runs without each one if it is missing. */
+const needy: Readonly<Record<string, string>> = {
+	'imports.js': "import './hash.js'\n",
+	'exports.js': "export * from './hash.js'\n",
+	'dynamic.js': 'export const load = (name) => import(name)\n',
+	'required.cjs': "require('./hash.js')\n",
+	'resolved.cjs': "require.resolve('./hash.js')\n",
+	'reads.js': "export const wasm = new URL('./w.wasm', import.meta.url)\n",
+	'folder.js': 'export const folder = import.meta.dirname\n',
+	'dirname.cjs': 'exports.folder = __dirname\n',
+	'broken.js': 'const = \n',
+}
+const optional = {
+	'package.json': JSON.stringify({ name: 'optional', type: 'module', exports: './index.js' }),
+	'index.js': `import { existsSync } from 'node:fs'\nexport const copied = () => ({ ${Object.keys(needy)
+		.map((file) => `'${file}': existsSync(new URL('./${file}', import.meta.url))`)
+		.join(', ')} })\n`,
+	'hash.js': 'export const hash = 1\n',
+	'w.wasm': 'wasm',
+	...needy,
+}
+
+/** A module whose references to itself are its location: they stay in the chunk that has it. */
+const itself = {
+	'package.json': JSON.stringify({ name: 'itself', type: 'module', exports: './index.js' }),
+	'index.js': "import './beside.js'\nexport const here = () => [new URL('', import.meta.url), new URL('#x', import.meta.url), new URL('?x', import.meta.url), new URL('./index.js', import.meta.url), new URL('.', import.meta.url)].map(String)\nexport const base = () => import.meta.url\n",
+	'beside.js': 'globalThis.beside = true\n',
+}
+
+/** A package of the workspace, in TypeScript and without a `type`: its scripts are CommonJS unless they have module syntax. */
 const local = {
-	'package.json': JSON.stringify({ name: 'local', type: 'module', exports: './index.ts' }),
-	'index.ts': "import { readFileSync } from 'node:fs'\n\nexport const read = (): string[] => [readFileSync(new URL('./data.trie', import.meta.url), 'utf8'), 'local marker']\n",
+	'package.json': JSON.stringify({ name: 'local', exports: './index.ts' }),
+	'index.ts': `import { readFileSync } from 'node:fs'
+import { Worker } from 'node:worker_threads'
+
+const answer = (worker: Worker): Promise<string> => new Promise((resolve, reject) => worker.once('message', resolve).once('error', reject))
+export const read = async (): Promise<string[]> => [readFileSync(new URL('./data.trie', import.meta.url), 'utf8'), 'local marker', await answer(new Worker(new URL('./common.js', import.meta.url))), await answer(new Worker(new URL('./module.js', import.meta.url))), await answer(new Worker(new URL('./typed/worker.js', import.meta.url)))]
+`,
 	'data.trie': 'local data',
+	'common.js': "require('node:worker_threads').parentPort.postMessage(`common ${typeof module}`)\n",
+	'module.js': "import { parentPort } from 'node:worker_threads'\nparentPort.postMessage('module')\n",
+	// The nearest manifest decides, although it has no name.
+	'typed/package.json': JSON.stringify({ type: 'commonjs' }),
+	'typed/worker.js': "require('node:worker_threads').parentPort.postMessage('typed')\n",
 }
 
 const inFolder = (folder: string, files: Readonly<Record<string, string>>): Record<string, string> => Object.fromEntries(Object.entries(files).map(([path, content]) => [`${folder}/${path}`, content]))
@@ -110,10 +150,16 @@ test('the bun output has the files that its bundled dependencies read beside the
 	await writeApp(root, {
 		...inFolder('node_modules/reader', reader),
 		...inFolder('node_modules/other', other),
+		...inFolder('node_modules/itself', itself),
+		// Linked: the server that prerenders the pages bundles it too.
+		...inFolder('packages/optional', optional),
 		'node_modules/outside.txt': 'outside',
 		'server/api/own.txt': 'own file',
-		'server/api/files.get.ts': route('import { read } from "reader";\nimport { read as other } from "other";\n\nconst own = () => new URL("./own.txt", import.meta.url).pathname;', '{ ...(await read()), other: other(), own: own().endsWith("/own.txt") }'),
+		'server/api/files.get.ts': route('import { read } from "reader";\nimport { nested } from "reader/nested";\nimport { read as other } from "other";\n\nconst own = () => new URL("./own.txt", import.meta.url).pathname;', '{ ...(await read()), nested: nested(), other: other(), own: own().endsWith("/own.txt") }'),
+		'server/api/optional.get.ts': route('import { copied } from "optional";', 'copied()'),
+		'server/api/itself.get.ts': route('import { base, here } from "itself";', '{ base: base(), here: here() }'),
 	})
+	await symlink(join(root, 'packages', 'optional'), join(root, 'node_modules', 'optional'), 'junction')
 	await symlink(join(root, 'node_modules', 'outside.txt'), join(root, 'node_modules', 'reader', 'lib', 'link.txt')).catch((error: NodeJS.ErrnoException) => {
 		// Windows only creates links to files with a privilege; without one, the file is just missing.
 		if (error.code !== 'EPERM') throw error
@@ -125,9 +171,12 @@ test('the bun output has the files that its bundled dependencies read beside the
 	await rename(output, moved)
 	await rename(join(root, 'node_modules'), join(root, 'removed'))
 	const { origin, output: logs } = await listening(run({ root: deployed, output: moved, remove: () => Promise.resolve() }, [join(moved, 'index.js')], { NODE_ENV: 'production' }, process.execPath))
-	const response = await fetch(`${origin}/api/files`)
-	assert.equal(response.status, 200, logs())
-	assert.deepEqual(await response.json(), {
+	const get = async (path: string): Promise<unknown> => {
+		const response = await fetch(`${origin}/api/${path}`)
+		assert.equal(response.status, 200, logs())
+		return response.json()
+	}
+	assert.deepEqual(await get('files'), {
 		accents: 'ñandú €',
 		documented: "new URL('./commented.txt', import.meta.url)",
 		plain: 'reader data',
@@ -135,26 +184,33 @@ test('the bun output has the files that its bundled dependencies read beside the
 		encoded: 'reader encoded',
 		parent: '1.2.3',
 		query: ['reader data', '?v=1'],
-		module: "import './data.js'\n",
+		extensions: [
+			['txt', '"same"'],
+			['json', '"same"'],
+		],
 		worker: 'from the worker',
 		missing: 'ENOENT',
 		outside: 'ENOENT',
 		hidden: 'ENOENT',
 		link: 'ENOENT',
 		directory: false,
-		here: true,
+		nested: 'reader template',
 		other: 'other data',
 		own: true,
 	})
-	assert.deepEqual(await copiedFiles(moved), ['data.trie', 'data.trie', 'needs.js', 'package.json', 'template.txt', 'with space _1.txt', 'worker.js'])
+	assert.deepEqual(await get('optional'), Object.fromEntries(Object.keys(needy).map((file) => [file, false])))
+	const { base, here } = (await get('itself')) as { base: string; here: string[] }
+	assert.deepEqual(here, [base, `${base}#x`, `${base}?x`, new URL('./index.js', base).href, new URL('.', base).href])
+
+	assert.deepEqual(await copiedFiles(moved), ['data.trie', 'data.trie', 'package.json', 'same.json', 'same.txt', 'template.txt', 'with_space__1.txt', 'worker.mjs'])
 	const publicFiles = await readdir(join(moved, 'client'), { recursive: true })
 	assert.deepEqual(
-		publicFiles.filter((file) => /trie|template|needs|worker|space/.test(file)),
+		publicFiles.filter((file) => /trie|template|worker|space/.test(file)),
 		[],
 	)
-	assert.doesNotMatch(warnings, /FILE_NAME_CONFLICT/)
-	for (const literal of ['../../outside.txt', '../.env', './views/', './needs.js']) assert.ok(warnings.includes(literal), `${literal}: ${warnings}`)
-	for (const literal of ['./missing.txt', './unused.txt', './worker.js', './data.trie', './own.txt', '"."']) assert.ok(!warnings.includes(literal), `${literal}: ${warnings}`)
+	// One warning for each file that exists and has no copy, and none for the rest.
+	const expected = [...Object.keys(needy).map((file) => `optional ./${file}`), 'reader ../../outside.txt', 'reader ../.env', 'reader ./views/', ...(warnings.includes('link.txt') ? ['reader ./link.txt'] : [])]
+	assert.deepEqual([...warnings.matchAll(/(\w+) usa new URL\("([^"]*)"/g)].map(([, name, literal]) => `${name} ${literal}`).sort(), expected.sort(), warnings)
 })
 
 test('the node output has the files of a linked package that it bundles, and its source map still points to the module', { timeout: 120_000 }, async (context) => {
@@ -163,7 +219,7 @@ test('the node output has the files of a linked package that it bundles, and its
 		...inFolder('packages/local', local),
 		'meeko.config.ts': 'export default { modules: ["./modules/sourcemap"] }\n',
 		'modules/sourcemap.ts': 'import { defineMeekoModule } from "@meekojs/meeko/framework";\n\nexport default defineMeekoModule({ meta: { name: "sourcemap" }, setup: (_options, meeko) => meeko.extendViteConfig((config) => ({ ...config, build: { ...config.build, sourcemap: true } })) });\n',
-		'server/api/files.get.ts': route('import { read } from "local";', 'read()'),
+		'server/api/files.get.ts': route('import { read } from "local";', 'await read()'),
 	})
 	await symlink(join(root, 'packages', 'local'), join(root, 'node_modules', 'local'), 'junction')
 	const { output } = await build(root, 'node')
@@ -172,7 +228,8 @@ test('the node output has the files of a linked package that it bundles, and its
 	const { origin, output: logs } = await listening(run({ root, output, remove: () => Promise.resolve() }, [join(output, 'index.mjs')]))
 	const response = await fetch(`${origin}/api/files`)
 	assert.equal(response.status, 200, logs())
-	assert.deepEqual(await response.json(), ['local data', 'local marker'])
+	assert.deepEqual(await response.json(), ['local data', 'local marker', 'common object', 'module', 'typed'])
+	assert.deepEqual(await copiedFiles(output), ['common.cjs', 'data.trie', 'module.mjs', 'worker.cjs'])
 
 	const bundled = (await readdir(output, { recursive: true })).filter((file) => file.endsWith('.mjs'))
 	const sources = await Promise.all(bundled.map(async (file) => [join(output, file), await readFile(join(output, file), 'utf8')] as const))
@@ -186,11 +243,13 @@ test('the node output has the files of a linked package that it bundles, and its
 test('a Worker has no file system: its build says which files are missing and copies none', { timeout: 120_000 }, async (context) => {
 	const root = await tempProject(context, 'dependency-files-worker')
 	await writeApp(root, {
-		...inFolder('node_modules/other', other),
+		...inFolder('packages/other', other),
 		'server/api/files.get.ts': route('import { read } from "other";', 'read()'),
 	})
+	// Linked: the Node server that prerenders the pages bundles it too, and says nothing.
+	await symlink(join(root, 'packages', 'other'), join(root, 'node_modules', 'other'), 'junction')
 	const { output, warnings } = await build(root, 'cloudflare')
-	assert.match(warnings, /other usa new URL\("\.\/data\.trie", import\.meta\.url\)/)
+	assert.equal(warnings.match(/other usa new URL\("\.\/data\.trie", import\.meta\.url\) en index\.js/g)?.length, 1, warnings)
 	assert.match(await readFile(join(output, 'worker.js'), 'utf8'), /new URL\("\.\/data\.trie", import\.meta\.url\)/)
 	assert.deepEqual(
 		(await readdir(output, { recursive: true })).filter((file) => file.endsWith('.trie')),

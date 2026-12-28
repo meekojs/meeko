@@ -93,7 +93,8 @@ export function installedPackageDirectory(root: string, name: string): string | 
 	}
 }
 
-function readManifest(directory: string): Record<string, unknown> | undefined {
+/** The `package.json` of `directory`, or `undefined` if there is none that can be read. */
+export function readManifest(directory: string): Record<string, unknown> | undefined {
 	try {
 		const value = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')) as unknown
 		return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined
