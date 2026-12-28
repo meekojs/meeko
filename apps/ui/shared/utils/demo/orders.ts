@@ -29,7 +29,10 @@ export const orderStates = (t: Translate) =>
 		sent: { label: t('demoDashboard.states.sent'), status: 'info' },
 	}) as const satisfies Record<OrderState, object>
 
-export const orderTotal = ({ lines }: Pick<Order, 'lines'>) => lines.reduce((total, { amount, price }) => total + amount * price, 0)
+/** To the cent: `3 * 1.35 + 1.95` is not exactly 6. */
+export const roundMoney = (value: number) => Math.round(value * 100) / 100
+
+export const orderTotal = ({ lines }: Pick<Order, 'lines'>) => roundMoney(lines.reduce((total, { amount, price }) => total + amount * price, 0))
 
 /** What is said of some orders, such as those of a client. The cancelled ones are not money. */
 export const summarizeOrders = (orders: readonly Pick<Order, 'date' | 'lines' | 'state'>[]) => ({
@@ -40,7 +43,7 @@ export const summarizeOrders = (orders: readonly Pick<Order, 'date' | 'lines' | 
 			.map(({ date }) => date)
 			.sort()
 			.at(-1) ?? null,
-	total: orders.filter(({ state }) => state !== 'cancelled').reduce((total, order) => total + orderTotal(order), 0),
+	total: roundMoney(orders.filter(({ state }) => state !== 'cancelled').reduce((total, order) => total + orderTotal(order), 0)),
 })
 
 /** The first client orders the most, and the last one has not ordered anything yet. */

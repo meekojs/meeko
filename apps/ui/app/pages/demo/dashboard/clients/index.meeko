@@ -29,6 +29,9 @@
 	/** With those that are added here. */
 	const known = signal(clients)
 
+	/** One that was just added has no page of its own until it is saved. */
+	const hasPage = (id: string) => clients.some((client) => client.id === id)
+
 	const { clear, filters, page } = useSearchFilters('text')
 
 	const shown = computed(() => known.value.filter(({ email, name, phone }) => matchesText(`${name} ${email} ${phone}`, filters.text.value)))
@@ -83,11 +86,13 @@
 					params="client"
 				>
 					<MeekoLink
+						if="hasPage(client.id)"
 						to="/demo/dashboard/clients/[id]"
 						bind:params="{ id: client.id }"
 					>
 						{client.name}
 					</MeekoLink>
+					<span else>{client.name}</span>
 				</snippet>
 				<snippet name="empty">
 					<UIEmpty

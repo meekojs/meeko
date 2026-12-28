@@ -229,6 +229,7 @@
 			"cancelTitle": "¿Cancelar el pedido {id}?",
 			"cancelDescription": "{name} recibirá un correo. No se puede deshacer.",
 			"undo": "Deshacer",
+			"changeFailed": "No se pudo cambiar. Inténtalo de nuevo.",
 			"changed": "Pedido {id}: {state}",
 			"content": "Qué lleva",
 			"history": "Qué ha pasado",

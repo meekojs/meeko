@@ -31,6 +31,11 @@
 		},
 	]
 
+	const signOut = () => {
+		// Here goes what ends the session in the server. Without it, whoever comes next can still go back in.
+		void navigate({ to: '/demo/access' })
+	}
+
 	const route = useRoute()
 
 	/** That of this page, or the one it is under. All of them are under the first one, so the last one counts. */
@@ -92,7 +97,7 @@
 						bind:label="t('demoDashboard.nav.account')"
 					>
 						<UIMenuItem to="/demo/dashboard/account">{t('demoDashboard.nav.account')}</UIMenuItem>
-						<UIMenuItem to="/demo/access">{t('demoDashboard.layout.signOut')}</UIMenuItem>
+						<UIMenuItem on:click="signOut">{t('demoDashboard.layout.signOut')}</UIMenuItem>
 					</UIMenu>
 				</snippet>
 			</UINavbar>

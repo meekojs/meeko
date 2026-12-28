@@ -229,6 +229,7 @@
 			"cancelTitle": "Cancel order {id}?",
 			"cancelDescription": "{name} will get an email. It cannot be undone.",
 			"undo": "Undo",
+			"changeFailed": "It could not be changed. Try again.",
 			"changed": "Order {id}: {state}",
 			"content": "What it has",
 			"history": "What has happened",

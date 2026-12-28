@@ -28,5 +28,5 @@ const NOTES = [50, 100, 200]
 /** What somebody is likely to pay with: exactly that, or the next round amounts. */
 export const cashOptions = (total: number) => [...new Set([total, ...NOTES.map((note) => Math.ceil(total / note) * note)])].sort((one, other) => one - other)
 
-/** What is given back, or what is missing when it is negative. To the cent, which is what there is. */
-export const changeOf = (total: number, received: number) => Math.round((received - total) * 100) / 100
+/** What is given back, or what is missing when it is negative. */
+export const changeOf = (total: number, received: number) => roundMoney(received - total)

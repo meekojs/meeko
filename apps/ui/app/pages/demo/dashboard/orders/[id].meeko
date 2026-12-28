@@ -83,8 +83,13 @@
 
 	const advance = async (next: OrderState) => {
 		isSaving.value = true
-		await change(next)
-		isSaving.value = false
+		try {
+			await change(next)
+		} catch {
+			add({ status: 'danger', title: t('demoDashboard.order.changeFailed') })
+		} finally {
+			isSaving.value = false
+		}
 	}
 
 	const cancel = () =>
@@ -126,7 +131,7 @@
 					<UIMenuItem on:click="() => window.print()">{t('demoDashboard.order.print')}</UIMenuItem>
 					<UIMenuItem
 						danger
-						bind:disabled="state.value !== 'pending'"
+						bind:disabled="state.value !== 'pending' || isSaving.value"
 						on:click="cancel"
 					>
 						{t('demoDashboard.order.cancel')}

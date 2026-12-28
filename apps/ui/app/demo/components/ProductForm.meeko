@@ -82,6 +82,7 @@
 		<div class="numbers">
 			<UINumberInput
 				unit="Bs"
+				bind:decimals="2"
 				bind:label="t('demoDashboard.productForm.price')"
 				bind:field="form.field('price')"
 				bind:min="0"

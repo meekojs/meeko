@@ -82,6 +82,7 @@
 			<div bind:data-off="form.fields.way.value === 'cash' ? undefined : ''">
 				<UINumberInput
 					unit="Bs"
+					bind:decimals="2"
 					bind:label="t('demoDashboard.charge.received')"
 					bind:field="form.field('received')"
 					bind:min="0"
