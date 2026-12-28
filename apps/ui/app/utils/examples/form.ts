@@ -1,5 +1,6 @@
 /** The route of the page of `UIForm`. */
-export const formRoute = `export default defineApiRoute({
+export const formCode = {
+	route: `export default defineApiRoute({
 	auth: 'public',
 	body: projectSchema,
 	response: projectSchema,
@@ -13,4 +14,5 @@ export const formRoute = `export default defineApiRoute({
 		}
 		return body
 	},
-})`
+})`,
+}

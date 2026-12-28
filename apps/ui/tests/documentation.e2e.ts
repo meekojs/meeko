@@ -83,7 +83,8 @@ test('the documentation is searched, navigated and copied, and a form of its exa
 			await page.getByRole('button', { name: 'Abrir el menú', exact: true }).click()
 			await page.getByRole('dialog').getByRole('link', { name: 'Form', exact: true }).click()
 			await page.getByRole('heading', { name: 'Form', exact: true, level: 1 }).waitFor()
-			assert.equal(await page.locator('dialog:modal').count(), 0, 'choosing a page closes the menu')
+			// Choosing a page closes the menu, with its animation.
+			await page.waitForFunction(() => !globalThis.document.querySelector('dialog:modal'))
 			await page.locator('main form').first().locator('button[type="submit"]').click()
 			await page.locator('main form [aria-invalid="true"]').first().waitFor()
 			await page.screenshot({ path: output + '/documentation-mobile.png', fullPage: true })

@@ -295,6 +295,18 @@ function importOnly(code: string, needed: ReadonlySet<string>): string {
 	return `${code.slice(0, bindings.getStart())}{ ${names.join(', ')} }${code.slice(bindings.end)}`
 }
 
+/** What a page takes from `useI18n()`, with only what something reads, such as `localePath`. */
+const i18nOnly = (code: string, needed: ReadonlySet<string>): string =>
+	code.replace(
+		/\{([^{}]*)\}(?= = useI18n\(\))/,
+		(_, names: string) =>
+			`{ ${names
+				.split(',')
+				.map((name) => name.trim())
+				.filter((name) => needed.has(name))
+				.join(', ')} }`,
+	)
+
 /** The part of the script of a page that some expressions need, in the order of the page. */
 function readScript(script: string, expressions: readonly string[], text: ExampleText, filename: string): string {
 	const messages = createMessages(text, filename)
@@ -317,13 +329,13 @@ function readScript(script: string, expressions: readonly string[], text: Exampl
 			if (shown.has(statement)) continue
 			if (![...statement.declares].some((name) => needed.has(name)) && !(statement.acts && [...statement.reads].some((name) => declared.has(name)))) continue
 			shown.add(statement)
-			for (const name of statement.reads) needed.add(name)
+			for (const name of statement.reads) if (!statement.declares.has(name)) needed.add(name)
 		}
 	}
 	let result = ''
 	let previous: Statement | undefined
 	for (const statement of statements) {
-		if (shown.has(statement)) result += (result && (statement.together && previous && shown.has(previous) ? '\n' : '\n\n')) + importOnly(statement.code, needed)
+		if (shown.has(statement)) result += (result && (statement.together && previous && shown.has(previous) ? '\n' : '\n\n')) + i18nOnly(importOnly(statement.code, needed), needed)
 		previous = statement
 	}
 	return result

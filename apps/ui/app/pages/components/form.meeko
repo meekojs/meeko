@@ -2,12 +2,12 @@
 	import * as v from 'valibot'
 
 	// Imported explicitly (not by auto-import) so meeko-docs highlights them while building.
-	import { formRoute } from '../../utils/examples/form'
-	import { englishFormRoute } from '../../utils/examples/form.en'
+	import { formCode } from '../../utils/examples/form'
+	import { englishFormCode } from '../../utils/examples/form.en'
 
 	const { locale, t } = useI18n()
 
-	const code = locale === 'en' ? englishFormRoute : formRoute
+	const code = locale === 'en' ? englishFormCode : formCode
 
 	interface Project {
 		areas: string[]
@@ -237,7 +237,7 @@
 		>
 			<DocsCode
 				label="server/api/projects.post.ts"
-				bind:code="code"
+				bind:code="code.route"
 			/>
 		</UISection>
 

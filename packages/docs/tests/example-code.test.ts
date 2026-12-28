@@ -53,6 +53,11 @@ describe('exampleCode', () => {
 		expect(codeOf('			<UIBadge bind:status="status" />', script)).toContain("import { type UIStatus } from '@meekojs/ui/runtime'")
 	})
 
+	test('takes from the languages only what the example uses', () => {
+		const source = page(`			<UIButton bind:href="localePath('/a')">{t('badge.draft')}</UIButton>`).replace('{ t }', '{ locale, localePath, t }')
+		expect(exampleCode(source, 'page.meeko', 'one', text)).toContain('const { localePath } = useI18n()')
+	})
+
 	test('takes from the script only what the example uses, and what that uses', () => {
 		const script = `
 	interface Task {

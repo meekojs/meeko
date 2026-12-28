@@ -1,11 +1,18 @@
 <script lang="ts">
+	import { i18nContext } from '@meekojs/i18n'
 	import { type UIMessagesConfig, uiMessagesKey } from '@meekojs/ui/runtime'
 
 	// A part of the page as if it were a page in another language. In an app it is all of it, with `i18n` and `ui.messages`.
 	const { config } = defineProps<{ config: UIMessagesConfig & { locale: string } }>()
 
+	const i18n = useI18n()
+
 	const snippets = defineSnippets<{ default: [] }>()
 
+	provide(
+		i18nContext,
+		untrack(() => ({ ...i18n, locale: config.locale })),
+	)
 	provide(
 		uiMessagesKey,
 		untrack(() => config),

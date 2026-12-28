@@ -128,8 +128,12 @@ test('the reference lists the snippets and events of each component, with what e
 	const reference = uiApiReference({ tables, members }, 'es')
 	assert.match(reference, /### Props de UIPage\n\n\| Prop \| Tipo \| Por defecto \| Descripción \|/)
 	assert.match(reference, /\| `as` \| `'div' \\\| 'main'` \| `'main'` \|/, 'a pipe of a type is escaped in the table')
-	assert.match(reference, /Snippets: `default\(data\)`, `footer\(data\)`\./, 'in a line when none says what it is')
+	assert.match(reference, /- `footer\(data\)`: Lo que lo cierra: sus botones o una nota\./)
 	assert.match(reference, /- `action`: Sus botones, al final\./)
 	assert.match(reference, /- `leave`: El foco ha salido de él y de sus acciones\./)
-	assert.match(reference, /Eventos: `more`, `reorder\(rows\)`\./)
+	assert.match(reference, /- `reorder\(rows\)`: Cambia el orden, con la lista entera en el nuevo\./)
+
+	const { events } = members.es.UITable!
+	const bare = { ...members, es: { ...members.es, UITable: { snippets: [], events: events.map(({ name, params }) => ({ name, params })) } } }
+	assert.match(uiApiReference({ tables, members: bare }, 'es'), /Eventos: `more`, `reorder\(rows\)`\./, 'in a line when none says what it is')
 })
