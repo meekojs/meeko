@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 
+import type { MeekoServerConfig } from '../src/modules/define-meeko-config.ts'
+
 import { configuredClassProviders, discoverConfiguredRoutes, loadMeekoConfig, readClassProvidersSync, readMeekoConfigSync, resolveConfigSources } from '../src/framework/config.ts'
 import { generateRoutes } from '../src/framework/generate.ts'
 import { resolveMeekoModules } from '../src/framework/module-loader.ts'
@@ -128,24 +130,45 @@ test('loadMeekoConfig accepts server.workers only as a positive integer or "auto
 	}
 })
 
-test('loadMeekoConfig accepts server.shutdownTimeout only as milliseconds of the node adapter', async () => {
+test('loadMeekoConfig accepts server.shutdownTimeout only as milliseconds of the node and bun adapters', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-config-shutdown-'))
 	try {
 		const file = join(root, 'meeko.config.mjs')
 		for (const timeout of ['0', '120000', '2147483647']) {
-			await writeFile(file, `export default { server: { adapter: "node", shutdownTimeout: ${timeout} } };\n`)
-			assert.deepEqual((await loadMeekoConfig(root)).server, { adapter: 'node', shutdownTimeout: JSON.parse(timeout) })
+			for (const adapter of ['node', 'bun']) {
+				await writeFile(file, `export default { server: { adapter: "${adapter}", shutdownTimeout: ${timeout} } };\n`)
+				assert.deepEqual((await loadMeekoConfig(root)).server, { adapter, shutdownTimeout: JSON.parse(timeout) })
+			}
 		}
 		for (const [server, error] of [
 			['{ adapter: "node", shutdownTimeout: -1 }', /server\.shutdownTimeout debe ser un entero de milisegundos/],
 			['{ adapter: "node", shutdownTimeout: 1.5 }', /server\.shutdownTimeout debe ser un entero de milisegundos/],
 			['{ adapter: "node", shutdownTimeout: "10s" }', /server\.shutdownTimeout debe ser un entero de milisegundos/],
 			['{ adapter: "node", shutdownTimeout: 2147483648 }', /server\.shutdownTimeout debe ser un entero de milisegundos/],
-			['{ adapter: "bun", shutdownTimeout: 5000 }', /server\.shutdownTimeout sólo se aplica al adaptador node/],
-			['{ adapter: "cloudflare", shutdownTimeout: 5000 }', /server\.shutdownTimeout sólo se aplica al adaptador node/],
+			['{ adapter: "deno", shutdownTimeout: 5000 }', /server\.shutdownTimeout sólo se aplica a los adaptadores node y bun/],
+			['{ adapter: "cloudflare", shutdownTimeout: 5000 }', /server\.shutdownTimeout sólo se aplica a los adaptadores node y bun/],
 		] as const) {
 			await writeFile(file, `export default { server: ${server} };\n`)
 			await assert.rejects(loadMeekoConfig(root), error, server)
+		}
+	} finally {
+		await rm(root, { recursive: true, force: true })
+	}
+})
+
+test('server.host and server.port are options of the node, bun and deno adapters', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'meeko-config-listen-'))
+	try {
+		const listen = { host: '0.0.0.0', port: 3000 }
+		// The type of each adapter accepts them too.
+		const servers: MeekoServerConfig[] = [
+			{ adapter: 'node', ...listen },
+			{ adapter: 'bun', ...listen },
+			{ adapter: 'deno', ...listen },
+		]
+		for (const server of servers) {
+			await writeFile(join(root, 'meeko.config.mjs'), `export default ${JSON.stringify({ server })};\n`)
+			assert.deepEqual((await loadMeekoConfig(root)).server, server)
 		}
 	} finally {
 		await rm(root, { recursive: true, force: true })

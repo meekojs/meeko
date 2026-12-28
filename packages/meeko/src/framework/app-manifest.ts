@@ -28,7 +28,7 @@ export interface NodeServerData {
 	readonly port: number
 	/** `server.workers`, also of the Bun and Deno outputs; `MEEKO_WORKERS` overrides it when the output starts. */
 	readonly workers: number | 'auto'
-	/** `server.shutdownTimeout` of the Node output, in milliseconds; `MEEKO_SHUTDOWN_TIMEOUT` overrides it. Missing in a build before 2.9. */
+	/** `server.shutdownTimeout` of the Node and Bun outputs, in milliseconds; `MEEKO_SHUTDOWN_TIMEOUT` overrides it. Missing in a build before 2.9. */
 	readonly shutdownTimeout?: number
 	/** `server.idleTimeout` of the Bun output, in seconds. Missing in a build before 2.14. */
 	readonly idleTimeout?: number
