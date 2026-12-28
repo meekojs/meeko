@@ -41,7 +41,7 @@ Mapa de paquetes y apps, y de qué puede depender cada uno. Los paquetes opciona
 
 Las webs los instalan de npm, con la versión del catálogo del `package.json` raíz, y su dependencia par `@meekojs/meeko` resuelve al núcleo del workspace: las webs prueban el núcleo de hoy con los paquetes publicados. De cada uno sólo puede haber una instancia, porque dos rompen el contexto y la hidratación:
 
-- Bun crea una copia de un paquete por cada combinación distinta de sus dependencias pares, también las indirectas. Mientras UI 3 lleve Crepe como par opcional, eso incluye el `typescript` que pide `vue`: por eso `packages/docs` lo declara, aunque sólo lo use para comprobar sus tipos.
+- Bun crea una copia de un paquete por cada combinación distinta de sus dependencias pares, también las indirectas.
 - `@meekojs/editor` pesa 100 MB instalado. Lo declaran `apps/ui` y `apps/dashboard`, y `packages/docs-content` en `devDependencies`, porque lee su `api.json`.
 - `ls -d node_modules/.bun/@meekojs+ui@*` debe dar una sola carpeta tras cambiar una versión, en una instalación limpia: Bun no borra las copias que ya no usa.
 

@@ -6,7 +6,7 @@
 		"setup": {
 			"title": "Instalación",
 			"intro": "Crepe y CodeMirror vienen con el paquete. Necesita <code>@meekojs/ui</code> 3.1 o posterior, registrado también en <code>modules</code>.",
-			"migration": "Si usas <code>@meekojs/ui/editor</code>, está obsoleto y se retira en la 4.0. Cambia el módulo y los imports a <code>@meekojs/editor</code>, quita las dependencias de Crepe y CodeMirror que sólo usaba el editor, y mueve <code>ui.messages.&lt;idioma&gt;.markdownEditor</code> a <code>editor.messages.&lt;idioma&gt;</code>. El componente y sus props no cambian."
+			"migration": "<code>@meekojs/ui/editor</code>, el módulo anterior, se retiró en <code>@meekojs/ui</code> 4.0. Si lo usas, cambia el módulo y los imports a <code>@meekojs/editor</code>, quita las dependencias de Crepe y CodeMirror que sólo usaba el editor, y mueve <code>ui.messages.&lt;idioma&gt;.markdownEditor</code> a <code>editor.messages.&lt;idioma&gt;</code>. El componente y sus props no cambian."
 		},
 		"usage": {
 			"title": "Uso"

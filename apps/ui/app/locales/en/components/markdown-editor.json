@@ -6,7 +6,7 @@
 		"setup": {
 			"title": "Setup",
 			"intro": "Crepe and CodeMirror come with the package. It needs <code>@meekojs/ui</code> 3.1 or later, also registered in <code>modules</code>.",
-			"migration": "If you use <code>@meekojs/ui/editor</code>, it is deprecated and 4.0 removes it. Change the module and the imports to <code>@meekojs/editor</code>, remove the dependencies of Crepe and CodeMirror that only the editor used, and move <code>ui.messages.&lt;language&gt;.markdownEditor</code> to <code>editor.messages.&lt;language&gt;</code>. The component and its props do not change."
+			"migration": "<code>@meekojs/ui/editor</code>, the previous module, was removed in <code>@meekojs/ui</code> 4.0. If you use it, change the module and the imports to <code>@meekojs/editor</code>, remove the dependencies of Crepe and CodeMirror that only the editor used, and move <code>ui.messages.&lt;language&gt;.markdownEditor</code> to <code>editor.messages.&lt;language&gt;</code>. The component and its props do not change."
 		},
 		"usage": {
 			"title": "Usage"
