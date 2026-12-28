@@ -576,7 +576,13 @@ test('edit a source with its preview, save the draft and publish it; rejections,
 	await page.setViewportSize({ width: 390, height: 844 })
 	for (const path of [`/sources/${ids.doctor}/edit?revision=${draft}`, `/sources/${ids.changelog}`]) {
 		await page.goto(origin + path, { waitUntil: 'networkidle' })
-		if (path.includes('/edit')) await crepe.waitFor({ timeout: 60_000 })
+		if (path.includes('/edit')) {
+			await crepe.waitFor({ timeout: 60_000 })
+			// The preview is under the editor, and as wide as it.
+			await previewFrame.scrollIntoViewIfNeeded()
+			await preview.getByRole('heading', { level: 1 }).waitFor()
+			await page.screenshot({ path: join(app, '.meeko/screenshots/editor-mobile.png') })
+		}
 		assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.document.documentElement.clientWidth), true, `${path} overflows at 390 px`)
 	}
 
