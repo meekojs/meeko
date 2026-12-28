@@ -1,7 +1,7 @@
 import type { DocumentConfig } from '../../shared/head'
 import type { ResourceFailures } from '../composables/resources/engine'
 import type { PageHead, PageSchema } from '../definitions/define-page'
-import type { PluginRegistration } from '../definitions/define-plugin'
+import type { PluginRegistration, PluginState } from '../definitions/define-plugin'
 import type { RouteMiddleware } from '../middleware/runtime'
 import type { DeferredLine } from './client-deferred'
 import type { HydrationPayload } from './client-payload'
@@ -25,7 +25,7 @@ import { pinnedTheme, resolveThemeConfig, THEME_STATE_KEY } from '../../shared/t
 import { provideResourceCache, ResourceCache, ResourceScope, withResourceScope } from '../composables/resources/engine'
 import { provideBrowserWindow } from '../composables/useStorage'
 import { ERROR_PAGE_TITLE, PageInputError, pageSearchObject, validatePageInputs } from '../definitions/define-page'
-import { notifyPluginErrorHandlers, runPlugins } from '../definitions/define-plugin'
+import { emptyPluginState, notifyPluginErrorHandlers, runPlugins } from '../definitions/define-plugin'
 import { hasRouteMiddleware, routeMiddlewareChain, runRouteMiddleware } from '../middleware/runtime'
 import { BrowserAuth, registerBrowserAuth } from './auth-browser'
 import { deferredReceiver, driveClientDeferred, isRecord, ndjsonLines, placePayloadDeferred, readDeferredLine, watchDeferredChunks } from './client-deferred'
@@ -529,12 +529,15 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		if (JSON.stringify(initial.params) !== JSON.stringify(payload.props.params)) throw new Error('Meeko route parameters do not match SSR')
 	}
 	const stateStore = new StateStore(payload.sharedState)
+	// What the plugins publish once they start; `isActive` of the routes below reads its link resolver.
+	let plugins: PluginState = emptyPluginState
+	const resolveLink = () => plugins.resolveLink
 	// The route of useRoute(): the server's values, so hydration matches, also when the document was
 	// rendered for another URL (a static host serves 404.html for any missing file and a prerendered
 	// page whatever the query). The browser's URL and its fragment arrive right after hydration.
 	const initialUrl = new URL(browser.location.href)
 	const serverUrl = renderedUrl(payload.url, initialUrl)
-	let committedRoute: LiveRoute = liveRoute(payload.error ? routeSnapshot(serverUrl, initial?.route.id ?? null, initial?.params ?? {}, pageSearchObject(serverUrl.searchParams), false) : routeSnapshot(serverUrl, payload.route, payload.props.params as Record<string, unknown>, payload.props.search as Record<string, unknown>, false))
+	let committedRoute: LiveRoute = liveRoute(payload.error ? routeSnapshot(serverUrl, initial?.route.id ?? null, initial?.params ?? {}, pageSearchObject(serverUrl.searchParams), false) : routeSnapshot(serverUrl, payload.route, payload.props.params as Record<string, unknown>, payload.props.search as Record<string, unknown>, false), resolveLink)
 	const resourceCache = new ResourceCache(200, () => traceResourceCacheHit(browser))
 	// The route of the plugins follows the committed route, also when a navigation replaces the
 	// whole tree (and its live route): reading it also reads `routeGeneration`.
@@ -553,7 +556,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 		id: followCommitted('id'),
 		params: followCommitted('params'),
 		search: followCommitted('search'),
-		isActive: routeIsActive(pluginPath),
+		isActive: routeIsActive(pluginPath, resolveLink),
 		refresh: invalidateAll,
 	})
 	// The session of useAuth(): hydration renders the server's snapshot, which later payloads, the
@@ -574,7 +577,6 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 	const releaseAuth = registerBrowserAuth(browser, auth)
 	// href(id) already resolves while the plugins start.
 	const releasePluginManifest = activateRouteManifest(options.routes)
-	let plugins: Awaited<ReturnType<typeof runPlugins>>
 	try {
 		plugins = await runPlugins(options.plugins, { side: 'client', route: pluginRoute, auth: () => auth.current() })
 	} catch (error) {
@@ -1081,7 +1083,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 						withResourceScope(scope, () =>
 							withStateStore(new StateStore(preview), () => {
 								// The dry pass already sees the route it is loading, as the commit will.
-								provideRoute(fixedRoute(target))
+								provideRoute(fixedRoute(target, resolveLink))
 								provideBrowserWindow(browser)
 								plugins.apply()
 								return withIdRoot(options.document?.idPrefix, () => tree.component.renderWithState({}))
@@ -1172,7 +1174,7 @@ export async function mountClientApp(options: ClientAppOptions): Promise<ClientA
 				return
 			}
 			// A new tree reads its own route; the previous one keeps its values until it is released.
-			const nextRoute = liveRoute(target)
+			const nextRoute = liveRoute(target, resolveLink)
 			const rendered = withStateStore(stateStore, () => {
 				provideRoute(nextRoute.state)
 				provideBrowserWindow(browser)

@@ -13,6 +13,7 @@ import { activateRouteManifest, createRouteManifest } from '../src/app/runtime/r
 import { compile } from '../src/compiler.ts'
 import { MeekoCompileError } from '../src/compiler/parser/sfc.ts'
 import { createRoot } from '../src/core/reactivity.ts'
+import { useLinkHref } from '../src/framework.ts'
 import { linkHref, linkHreflang, linkResolver } from '../src/shared/link.ts'
 
 const layout = '/project/app/layouts/default.meeko'
@@ -200,4 +201,76 @@ test("resolved links render, hydrate and update with the resolver's href and ari
 		await window.happyDOM.close()
 		await cleanup()
 	}
+})
+
+test('isActive compares with the resolved href, reading the resolver on each call', () => {
+	const manifest = activateRouteManifest(createRouteManifest([{ id: '/', file: 'home.meeko', layouts: [] }, ...routes]))
+	try {
+		let resolver: Parameters<typeof linkHref>[0]
+		const at = (path: string) => fixedRoute(routeSnapshot(new URL(path, 'https://meeko.test'), null, {}, {}, false), () => resolver)
+		const english = at('/en/docs')
+		assert.equal(english.isActive('/docs'), false, 'no resolver yet')
+		resolver = ({ href }) => `/en${href === '/' ? '' : href}`
+		assert.equal(english.isActive('/docs'), 'page', 'a resolver registered after the route was created applies')
+		const cases: Array<[string, string, { params?: Record<string, string>; prefix?: boolean } | undefined, 'page' | 'true' | false]> = [
+			['/en/users/7', '/users/[id]', { params: { id: '7' } }, 'page'],
+			['/en/users/7', '/users/[id]', { params: { id: '8' } }, false],
+			['/en/docs/install', '/docs', { prefix: true }, 'true'],
+			['/en', '/', undefined, 'page'],
+			['/en/docs', '/', { prefix: true }, false],
+			['/docs', '/docs', undefined, false],
+		]
+		for (const [path, to, options, expected] of cases) assert.equal(at(path).isActive(to, options as never), expected, `${to} at ${path}`)
+	} finally {
+		manifest()
+	}
+})
+
+/** Links that a component paints by itself, with the URL of useLinkHref(). */
+const ownLinks = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+import { useLinkHref } from "@meekojs/meeko/framework";
+const resolve = useLinkHref();
+const clicked = signal("");
+</script>
+<template><nav>
+<a class="plain" bind:href="resolve({ to: '/docs' })">Docs</a>
+<a class="forced" bind:href="resolve({ to: '/docs', hreflang: 'es' })">Docs ES</a>
+<a class="raw" bind:href="resolve({ to: '/docs', resolve: false })">Raw</a>
+<a class="full" bind:href="resolve({ to: '/users/[id]', params: { id: '7' }, search: { tab: 'a' }, hash: '#bio' })">User</a>
+<button class="go" on:click="() => clicked.value = resolve({ to: '/users/[id]', params: { id: '9' } })">{clicked.value}</button>
+</nav></template>`
+
+test('useLinkHref resolves in SSR, hydration and event handlers like <MeekoLink>', async () => {
+	const { component, cleanup } = await load({ Page: page.replaceAll('Nav', 'Own'), Own: ownLinks }, 'Page')
+	const window = new Window({ url: 'https://meeko.test/en/docs' })
+	const manifest = activateRouteManifest(routes)
+	try {
+		const rendered = component.renderWithState({})
+		const root = window.document.createElement('div')
+		window.document.body.appendChild(root)
+		root.innerHTML = rendered.html
+		const expected: Array<[string, string]> = [
+			['plain', '/en/docs'],
+			['forced', '/es/docs'],
+			['raw', '/docs'],
+			['full', '/en/users/7?tab=a#bio'],
+		]
+		const hrefs = (): Array<[string, string]> => expected.map(([name]) => [name, root.querySelector(`.${name}`)!.getAttribute('href')!])
+		assert.deepEqual(hrefs(), expected)
+		const release = component.hydrate(root as unknown as Element, {}, rendered.state)
+		assert.deepEqual(hrefs(), expected)
+		const button = root.querySelector('.go') as unknown as HTMLElement
+		button.click()
+		assert.equal(button.textContent, '/en/users/9')
+		release()
+	} finally {
+		manifest()
+		await window.happyDOM.close()
+		await cleanup()
+	}
+})
+
+test('useLinkHref fails clearly outside the setup of a component', () => {
+	assert.throws(() => useLinkHref(), /useLinkHref\(\) .*setup/)
 })

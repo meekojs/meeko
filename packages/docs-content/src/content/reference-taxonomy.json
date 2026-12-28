@@ -189,6 +189,13 @@
 					]
 				},
 				{
+					"name": "useLinkHref",
+					"symbols": [
+						"@meekojs/meeko/framework#useLinkHref",
+						"@meekojs/meeko/framework#LinkHref"
+					]
+				},
+				{
 					"name": "useNavigation",
 					"symbols": [
 						"@meekojs/meeko/framework#useNavigation"

@@ -61,14 +61,14 @@ export function appNavigationAvailable(): boolean {
 	return !serverRequestActive() && applications.length > 0
 }
 
-/** The URL of a typed target: `href()` of the app's manifest, its fragment and the link resolvers. */
-function targetUrl(app: AppNavigation, target: NavigateRouteTarget): string {
-	const built = href(app.routes, target.to, {
+/** The URL of a typed target: `href()` of the manifest, its fragment and the link resolvers. */
+export function targetUrl(routes: readonly RouteRecord[], resolver: LinkResolver | undefined, target: NavigateRouteTarget): string {
+	const built = href(routes, target.to, {
 		...(target.params ? { params: target.params } : {}),
 		...(target.search ? { search: target.search } : {}),
 	})
 	const hash = target.hash ? `#${target.hash.replace(/^#/, '')}` : ''
-	return linkHref(app.resolveLink, target.to, built + hash, target.hreflang, target.resolve)
+	return linkHref(resolver, target.to, built + hash, target.hreflang, target.resolve)
 }
 
 /**
@@ -79,7 +79,7 @@ function targetUrl(app: AppNavigation, target: NavigateRouteTarget): string {
 export function navigateApp(app: AppNavigation, to: string | NavigateRouteTarget, options: NavigateCallOptions = {}): Promise<boolean> {
 	let url: URL
 	try {
-		url = new URL(typeof to === 'string' ? to : targetUrl(app, to), app.browser.location.href)
+		url = new URL(typeof to === 'string' ? to : targetUrl(app.routes, app.resolveLink, to), app.browser.location.href)
 	} catch (error) {
 		return Promise.reject(error)
 	}

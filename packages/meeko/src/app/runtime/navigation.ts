@@ -1,9 +1,10 @@
 import type { ReadonlySignal } from '../../core/reactivity'
 import type { GeneratedRoutes, RouteId } from '../../framework'
+import type { LinkResolver } from '../../shared/link'
 
 import { batch, createContext, provide, signal } from '../../core/reactivity'
 import { invalidateAll } from '../../shared/invalidation'
-import { routeCurrent } from '../../shared/link'
+import { linkHref, routeCurrent } from '../../shared/link'
 import { activeRouteManifest, href } from './router'
 
 /**
@@ -71,9 +72,12 @@ export interface RouteState {
 	 * con `prefix: true`, `"true"` cuando está por debajo de ella por segmentos completos
 	 * (`/dashboard` cubre `/dashboard/stats`, no `/dashboards`); si no, `false`. `"/"` sólo
 	 * coincide exacta, también con `prefix`. Ignora la query string y el fragmento, y compara las
-	 * rutas codificadas como `href()`. El resultado sirve tal cual para `bind:aria-current`
-	 * (`false` quita el atributo) y como condición. Es reactivo: lee `path`, así que una plantilla o
-	 * un `computed` que lo usan se actualizan al navegar; en SSR y al hidratar devuelve lo mismo.
+	 * rutas codificadas como `href()`. Desde `2.16`, compara con la dirección que dan los
+	 * resolvedores de enlaces (`app.resolveLink`), como `<MeekoLink>`: en `/en/guide`,
+	 * `isActive("/guide")` es `"page"` con el prefijo de idioma de `@meekojs/i18n`.
+	 * El resultado sirve tal cual para `bind:aria-current` (`false` quita el atributo) y como
+	 * condición. Es reactivo: lee `path`, así que una plantilla o un `computed` que lo usan se
+	 * actualizan al navegar; en SSR y al hidratar devuelve lo mismo.
 	 *
 	 * @param to ID de la ruta, como `"/users/[id]"`: sólo las rutas que existen.
 	 * @param options `params` de una ruta dinámica (obligatorios en ella) y `prefix`.
@@ -126,11 +130,15 @@ type ActiveOptions<K extends string> = ActiveParamsOption<K> & {
 }
 type ActiveArguments<K extends string> = K extends keyof GeneratedRoutes ? (keyof GeneratedRoutes[K] extends never ? [options?: ActiveOptions<K>] : [options: ActiveOptions<K>]) : [options?: ActiveOptions<K>]
 
+/** The resolver of the application, read on each call: a plugin registers it after its route exists. */
+export type RouteLinkResolver = () => LinkResolver | undefined
+
 /** `isActive` of a `RouteState` whose committed path is `path`; reading it tracks `path`. */
-export function routeIsActive(path: ReadonlySignal<string>): RouteState['isActive'] {
+export function routeIsActive(path: ReadonlySignal<string>, resolver?: RouteLinkResolver): RouteState['isActive'] {
 	return ((to: string, options?: { readonly params?: Readonly<Record<string, string>>; readonly prefix?: boolean }) => {
 		const target = href(activeRouteManifest(), to, options?.params ? { params: options.params } : {})
-		return routeCurrent(path.value, target, options?.prefix === true)
+		// "/" stays exact also when a resolver turns it into "/en", which every page of the language is below.
+		return routeCurrent(path.value, linkHref(resolver?.(), to, target), options?.prefix === true && to !== '/')
 	}) as RouteState['isActive']
 }
 
@@ -151,7 +159,7 @@ export function provideRoute(route: RouteState): void {
 }
 
 /** A route whose values never change: a server render or the dry pass of a navigation. */
-export function fixedRoute(snapshot: RouteSnapshot): RouteState {
+export function fixedRoute(snapshot: RouteSnapshot, resolver?: RouteLinkResolver): RouteState {
 	const read = <T>(value: T): ReadonlySignal<T> => Object.freeze({ value })
 	const path = read(snapshot.path)
 	return Object.freeze({
@@ -160,7 +168,7 @@ export function fixedRoute(snapshot: RouteSnapshot): RouteState {
 		id: read(snapshot.id),
 		params: read(snapshot.params),
 		search: read(snapshot.search),
-		isActive: routeIsActive(path),
+		isActive: routeIsActive(path, resolver),
 		// A server render or a dry pass loads its data once.
 		refresh: () => Promise.resolve(),
 	})
@@ -173,7 +181,7 @@ export interface LiveRoute {
 	set(next: RouteSnapshot): void
 }
 
-export function liveRoute(initial: RouteSnapshot): LiveRoute {
+export function liveRoute(initial: RouteSnapshot, resolver?: RouteLinkResolver): LiveRoute {
 	const url = signal(initial.url)
 	const path = signal(initial.path)
 	const id = signal(initial.id)
@@ -187,7 +195,7 @@ export function liveRoute(initial: RouteSnapshot): LiveRoute {
 		})
 	let snapshot = initial
 	return {
-		state: Object.freeze({ url: read(url), path: read(path), id: read(id), params: read(params), search: read(search), isActive: routeIsActive(path), refresh: invalidateAll }),
+		state: Object.freeze({ url: read(url), path: read(path), id: read(id), params: read(params), search: read(search), isActive: routeIsActive(path, resolver), refresh: invalidateAll }),
 		current: () => snapshot,
 		set(next) {
 			snapshot = next
