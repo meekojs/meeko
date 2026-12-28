@@ -26,6 +26,7 @@
 	},
 	"dependencies": {
 		"@meekojs/i18n": "catalog:",
+		"@meekojs/icon": "catalog:",
 		"@meekojs/meeko": "workspace:*",
 		"@meekojs/ui": "catalog:",
 		"meeko-docs": "workspace:*",
@@ -34,6 +35,7 @@
 		"valibot": "catalog:"
 	},
 	"devDependencies": {
+		"@iconify-json/lucide": "catalog:",
 		"@meekojs/prettier-plugin": "catalog:",
 		"@types/node": "catalog:",
 		"@types/pg": "catalog:",

@@ -2,12 +2,12 @@
 	import { useI18n } from '@meekojs/i18n'
 	import { trustHtml } from '@meekojs/meeko'
 
-	const props = defineProps<{ rows: readonly { name: string; type: string; description: string; default?: string }[]; caption?: string }>()
+	const props = defineProps<{ caption?: string; rows: readonly { default?: string; description: string; name: string; type: string }[] }>()
 
 	const { t } = useI18n()
 
 	const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-	// A name is never cut, also where it has hyphens (`--ui-surface-source`) and the column is narrow: only a code with
+	// A name is never cut, also where it has hyphens (`--color-text-muted`) and the column is narrow: only a code with
 	// spaces, such as a type, may break, and it does at them.
 	const nowrap = (text: string) => (/\s/.test(text.trim()) ? undefined : 'docs-api-name')
 	// A description written like the JSDoc it comes from: the text between backticks is code. One fragment, so no
@@ -21,54 +21,41 @@
 		)
 
 	const columns = computed(() => [
-		{ key: 'name' as const, label: t('shell.api.name'), rowHeader: true },
-		{ key: 'type' as const, label: t('shell.api.type') },
-		{ key: 'description' as const, label: t('shell.api.description') },
+		{ key: 'name' as const, label: t('shell.api.name') },
+		{ key: 'type' as const, label: t('shell.api.type'), width: '12rem' },
+		{ key: 'description' as const, label: t('shell.api.description'), width: '20rem' },
 	])
 </script>
 
 <template>
 	<UITable
 		rowKey="name"
-		bind:rows="props.rows"
 		bind:columns="columns.value"
-		bind:caption="props.caption"
+		bind:headingLevel="3"
+		bind:label="t('shell.api.caption')"
+		bind:rows="props.rows"
+		bind:title="props.caption"
 	>
 		<snippet
-			if="props.caption === undefined"
-			name="caption"
-		>
-			<span bind:lang="t('shell.meta.lang')">{t('shell.api.caption')}</span>
-		</snippet>
-		<snippet
-			name="header"
-			params="column"
-		>
-			<span bind:lang="t('shell.meta.lang')">{column.label}</span>
-		</snippet>
-		<snippet
 			name="cell-name"
-			params="_row, value"
+			params="row"
 		>
-			<code bind:class="nowrap(value)">{value}</code>
-		</snippet>
-		<snippet
-			name="cell-description"
-			params="_row, value"
-		>
-			<span html="description(value)" />
+			<code bind:class="nowrap(row.name)">{row.name}</code>
 		</snippet>
 		<snippet
 			name="cell-type"
-			params="row, value"
+			params="row"
 		>
-			<code bind:class="nowrap(value)">{value}</code>
-			<UIBadge
-				if="row.default"
-				class="api-default"
-			>
-				{row.default}
-			</UIBadge>
+			<div class="docs-api-type">
+				<code bind:class="nowrap(row.type)">{row.type}</code>
+				<UIBadge if="row.default">{row.default}</UIBadge>
+			</div>
+		</snippet>
+		<snippet
+			name="cell-description"
+			params="row"
+		>
+			<span html="description(row.description)" />
 		</snippet>
 	</UITable>
 </template>

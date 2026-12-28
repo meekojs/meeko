@@ -1,6 +1,8 @@
 <script lang="ts">
 	// The structure of every documentation site, on @meekojs/ui and with no data source of its own: what it
 	// paints comes in `view`, and what the reader changes goes out as an event.
+	import type { UILinkItem, UINavGroup } from '@meekojs/ui/runtime'
+
 	import { useI18n } from '@meekojs/i18n'
 
 	import type { DocsShellView } from '../../../runtime/shell'
@@ -8,15 +10,22 @@
 	import * as DocsAnnouncements from './Announcements.meeko'
 	import * as DocsConsent from './Consent.meeko'
 	import * as DocsFooter from './internal/Footer.meeko'
-	import * as DocsHeader from './internal/Header.meeko'
-	import * as DocsNavigation from './Navigation.meeko'
+	import * as DocsLocaleSuggestion from './LocaleSuggestion.meeko'
 	import * as DocsUntranslated from './Untranslated.meeko'
 
 	const props = defineProps<{ view: DocsShellView }>()
 
-	const emit = defineEmits<{ queryChange: [query: string]; dismissAnnouncement: [id: number]; stayLocale: [] }>()
+	const emit = defineEmits<{ dismissAnnouncement: [id: number]; stayLocale: [] }>()
 
-	const snippets = defineSnippets<{ default: []; after?: []; aside?: []; footer?: []; headerActions?: []; searchResults?: [] }>()
+	const snippets = defineSnippets<{
+		/** After the article, such as asking whether it helped. */
+		after?: []
+		default: []
+		footer?: []
+		/** At the end of the bar, where there is room for them. */
+		headerActions?: []
+		search?: []
+	}>()
 
 	const { t } = useI18n()
 	// The shell speaks the language of its catalog: the document's in es and en, Spanish in a demo locale
@@ -24,11 +33,31 @@
 	const shellLocale = t('shell.meta.lang')
 
 	const landing = computed(() => props.view.layout === 'landing')
-	const hasToc = computed(() => (props.view.toc?.length ?? 0) > 0)
-	// A filter stays while it empties the list; without one, a view with no navigation has no sidebar.
-	const hasSidebar = computed(() => props.view.navigation.length > 0 || props.view.search?.mode === 'filter')
+	const title = computed(() => props.view.product.brandName ?? `Meeko ${props.view.product.name}`)
+	const logo = computed(() => props.view.product.logo ?? '/brand/meeko-logo.svg')
+	const links = computed<readonly UILinkItem[]>(() => (props.view.product.links ?? []).map(({ href, label }) => ({ href, label })))
+
+	/** Those of the bar that are not in the menu already. */
+	const others = computed(() => links.value.filter(({ href }) => !props.view.navigation.some(({ items }) => items.some((item) => item.href === href))))
+
+	const groups = computed<readonly UINavGroup<UILinkItem>[]>(() => [
+		...props.view.navigation.map((group) => ({ items: group.items.map(({ featured, href, icon, label }) => ({ href, label, ...(featured ? { badge: t('shell.nav.featured') } : {}), ...(icon ? { icon } : {}) })), title: group.title })),
+		...(others.value.length > 0 ? [{ title: props.view.product.linksLabel ?? t('shell.nav.ecosystem'), items: others.value }] : []),
+	])
+	const hasSidebar = computed(() => !landing.value && props.view.navigation.length > 0)
+
+	/** Where this page is: its group and its name, as in the sidebar. */
+	const trail = computed(() => {
+		const home = { href: props.view.product.homeHref, label: title.value }
+		for (const group of props.view.navigation) {
+			const page = group.items.find(({ href }) => href === props.view.current)
+			if (page) return [home, { label: group.title }, { label: page.label }]
+		}
+		return [home]
+	})
+
 	const notice = computed(() => (!props.view.locale.originalHref ? undefined : props.view.locale.fallback ? 'untranslated' : props.view.locale.outdated ? 'outdated' : undefined))
-	const suggestedLabel = computed(() => props.view.locales.find((item) => item.code === props.view.locale.suggested)?.label ?? '')
+	const suggested = computed(() => props.view.locale.suggested)
 </script>
 
 <template>
@@ -36,218 +65,156 @@
 		dir="ltr"
 		bind:lang="shellLocale"
 	>
-		<UIApp>
-			<!-- The sections of a landing page set their own width, so its shell is that of a site. -->
-			<UILayoutDefault
-				if="landing.value"
-				bind:skipLabel="t('shell.skip')"
-			>
-				<snippet name="header">
-					<DocsHeader bind:view="props.view">
-						<snippet
-							if="snippets.searchResults"
-							name="searchResults"
-						>
-							<render snippet="snippets.searchResults" />
-						</snippet>
-						<snippet
-							if="snippets.headerActions"
-							name="actions"
-						>
-							<render snippet="snippets.headerActions" />
-						</snippet>
-					</DocsHeader>
-				</snippet>
-				<UIContainer
-					if="props.view.announcements.length > 0"
-					class="docs-shell-announcements"
-					width="2xl"
+		<UIApp bind:skipLabel="t('shell.skip')">
+			<div class="docs-shell">
+				<UISidebar
+					if="hasSidebar.value"
+					bind:bar="false"
+					bind:groups="groups.value"
+					bind:title="title.value"
 				>
-					<DocsAnnouncements
-						bind:items="props.view.announcements"
-						on:dismiss="(id) => emit('dismissAnnouncement', id)"
-					/>
-				</UIContainer>
-				<UIPage>
-					<UIContainer
-						if="notice.value"
-						class="docs-shell-notice"
-						width="2xl"
+					<snippet name="icon">
+						<img
+							alt=""
+							height="24"
+							width="24"
+							bind:src="logo.value"
+						/>
+					</snippet>
+				</UISidebar>
+				<div class="docs-shell-main">
+					<UINavbar
+						bind:compact="!landing.value"
+						bind:items="landing.value ? links.value : groups.value"
+						bind:label="landing.value ? (props.view.product.linksLabel ?? t('shell.nav.ecosystem')) : undefined"
+						bind:sidebar="hasSidebar.value"
+						bind:title="title.value"
+						bind:width="landing.value ? 'page' : 'full'"
 					>
+						<snippet name="icon">
+							<img
+								alt=""
+								height="24"
+								width="24"
+								bind:src="logo.value"
+							/>
+						</snippet>
+						<snippet
+							if="!landing.value"
+							name="default"
+						>
+							<UIBreadcrumb bind:items="trail.value" />
+						</snippet>
+						<snippet name="actions">
+							<render
+								if="snippets.search"
+								snippet="snippets.search"
+							/>
+							<div
+								if="snippets.headerActions"
+								class="docs-wide"
+							>
+								<render snippet="snippets.headerActions" />
+							</div>
+							<UILocaleSwitcher
+								if="props.view.locales.length > 1"
+								compact
+								class="docs-wide"
+								bind:current="props.view.locale.requested"
+								bind:label="t('shell.locale.label')"
+								bind:locales="props.view.locales"
+							/>
+							<UITheme />
+						</snippet>
+						<!-- On a phone the bar has no room for it. -->
+						<snippet
+							if="props.view.locales.length > 1"
+							name="footer"
+						>
+							<UILocaleSwitcher
+								bind:current="props.view.locale.requested"
+								bind:label="t('shell.locale.label')"
+								bind:locales="props.view.locales"
+							/>
+						</snippet>
+					</UINavbar>
+					<UIPage bind:toc="props.view.toc?.map(({ id, level, text }) => ({ id, label: text, level: level === 3 ? 3 : 2 })) ?? !landing.value">
+						<DocsAnnouncements
+							if="props.view.announcements.length > 0"
+							bind:items="props.view.announcements"
+							on:dismiss="(id) => emit('dismissAnnouncement', id)"
+						/>
 						<DocsUntranslated
-							bind:kind="notice.value!"
+							if="notice.value"
+							bind:kind="notice.value"
 							bind:href="props.view.locale.originalHref!"
 							bind:hreflang="notice.value === 'untranslated' ? props.view.locale.content : props.view.locale.original"
 						/>
-					</UIContainer>
-					<div bind:lang="props.view.locale.fallback ? props.view.locale.content : undefined">
-						<render snippet="snippets.default" />
-					</div>
-				</UIPage>
-				<snippet name="footer">
+						<div
+							class="docs-article"
+							bind:lang="props.view.locale.fallback ? props.view.locale.content : undefined"
+						>
+							<render snippet="snippets.default" />
+						</div>
+						<render
+							if="snippets.after"
+							snippet="snippets.after"
+						/>
+						<nav
+							if="props.view.pager"
+							class="docs-pager"
+							bind:aria-label="t('shell.pager.label')"
+						>
+							<UIButton
+								if="props.view.pager.previous"
+								rel="prev"
+								bind:href="props.view.pager.previous.href"
+							>
+								<UIIcon name="lucide:arrow-left" />
+								<span class="ui-visually-hidden">{t('shell.pager.previous')}</span>
+								{props.view.pager.previous.label}
+							</UIButton>
+							<UIButton
+								if="props.view.pager.next"
+								class="docs-pager-next"
+								rel="next"
+								bind:href="props.view.pager.next.href"
+							>
+								<span class="ui-visually-hidden">{t('shell.pager.next')}</span>
+								{props.view.pager.next.label}
+								<UIIcon name="lucide:arrow-right" />
+							</UIButton>
+						</nav>
+						<p
+							if="props.view.edit"
+							class="docs-edit"
+						>
+							<a
+								rel="noopener"
+								bind:href="props.view.edit.href"
+							>
+								{t('shell.edit', { source: props.view.edit.source })}
+							</a>
+						</p>
+					</UIPage>
 					<render
 						if="snippets.footer"
 						snippet="snippets.footer"
 					/>
 					<DocsFooter
-						if="!snippets.footer"
+						else
 						bind:name="props.view.product.name"
 					/>
-				</snippet>
-			</UILayoutDefault>
-			<UILayoutDocs
-				if="!landing.value"
-				bind:skipLabel="t('shell.skip')"
-			>
-				<snippet name="header">
-					<DocsHeader bind:view="props.view">
-						<snippet
-							if="snippets.searchResults"
-							name="searchResults"
-						>
-							<render snippet="snippets.searchResults" />
-						</snippet>
-						<snippet
-							if="snippets.headerActions"
-							name="actions"
-						>
-							<render snippet="snippets.headerActions" />
-						</snippet>
-					</DocsHeader>
-				</snippet>
-				<snippet
-					if="props.view.announcements.length > 0"
-					name="notices"
-				>
-					<DocsAnnouncements
-						bind:items="props.view.announcements"
-						on:dismiss="(id) => emit('dismissAnnouncement', id)"
-					/>
-				</snippet>
-				<snippet
-					if="hasSidebar.value"
-					name="bar"
-				>
-					<UIDrawer
-						bind:title="t('shell.nav.contents')"
-						bind:triggerLabel="t('shell.nav.contents')"
-					>
-						<DocsNavigation
-							searchId="docs-search-mobile"
-							bind:view="props.view"
-							on:queryChange="(query) => emit('queryChange', query)"
-						/>
-					</UIDrawer>
-				</snippet>
-				<snippet
-					if="hasSidebar.value"
-					name="sidebar"
-				>
-					<div id="docs-navigation">
-						<DocsNavigation
-							searchId="docs-search"
-							bind:view="props.view"
-							on:queryChange="(query) => emit('queryChange', query)"
-						/>
-					</div>
-				</snippet>
-				<snippet
-					if="hasToc.value || snippets.aside"
-					name="aside"
-				>
-					<UITableOfContents
-						if="hasToc.value"
-						bind:entries="props.view.toc ?? []"
-					/>
-					<render
-						if="snippets.aside"
-						snippet="snippets.aside"
-					/>
-				</snippet>
-				<UIPage>
-					<UITableOfContents
-						if="hasToc.value"
-						layout="collapsible"
-						bind:entries="props.view.toc ?? []"
-					/>
-					<DocsUntranslated
-						if="notice.value"
-						bind:kind="notice.value!"
-						bind:href="props.view.locale.originalHref!"
-						bind:hreflang="notice.value === 'untranslated' ? props.view.locale.content : props.view.locale.original"
-					/>
-					<div bind:lang="props.view.locale.fallback ? props.view.locale.content : undefined">
-						<render snippet="snippets.default" />
-					</div>
-					<render
-						if="snippets.after"
-						snippet="snippets.after"
-					/>
-					<div
-						if="props.view.pager"
-						class="docs-pager"
-					>
-						<UIPageNavigation
-							bind:previous="props.view.pager?.previous"
-							bind:next="props.view.pager?.next"
-						/>
-					</div>
-					<p
-						if="props.view.edit"
-						class="docs-edit"
-					>
-						<a
-							rel="noopener"
-							bind:href="props.view.edit!.href"
-						>
-							{t('shell.edit', { source: props.view.edit!.source })}
-						</a>
-					</p>
-				</UIPage>
-				<snippet name="footer">
-					<render
-						if="snippets.footer"
-						snippet="snippets.footer"
-					/>
-					<DocsFooter
-						if="!snippets.footer"
-						bind:name="props.view.product.name"
-					/>
-				</snippet>
-			</UILayoutDocs>
-			<UILocaleSuggestion
-				if="props.view.locale.suggested"
-				bind:items="props.view.locales"
-				bind:suggested="props.view.locale.suggested"
-				bind:label="t('shell.locale.suggestion', { locale: props.view.locale.suggested! })"
-				bind:message="t('shell.locale.message', { locale: props.view.locale.suggested!, language: suggestedLabel.value })"
-				bind:goLabel="t('shell.locale.offer', { locale: props.view.locale.suggested!, language: suggestedLabel.value })"
-				bind:stayLabel="t('shell.locale.stay', { locale: props.view.locale.requested, language: props.view.locales.find((item) => item.current)?.label ?? '' })"
+				</div>
+			</div>
+			<DocsLocaleSuggestion
+				if="suggested.value"
+				bind:locales="props.view.locales"
+				bind:suggested="suggested.value"
 				on:stay="() => emit('stayLocale')"
 			/>
-			<!-- On a phone both panels take the bottom: the notice waits for the language suggestion. -->
-			<DocsConsent bind:waiting="props.view.locale.suggested !== undefined" />
+			<!-- On a phone both take the bottom: the notice waits for the language suggestion. -->
+			<DocsConsent bind:waiting="suggested.value !== undefined" />
 		</UIApp>
 	</div>
 </template>
-
-<style scoped>
-	.docs-pager {
-		margin-block-start: var(--ui-space-10);
-	}
-	/* A link with a path of the repository, which wraps on a narrow screen. */
-	.docs-edit {
-		margin: var(--ui-space-6) 0 0;
-		color: var(--ui-color-text-soft);
-		font-size: var(--ui-font-size-sm);
-		line-height: var(--ui-line-height-normal);
-		overflow-wrap: anywhere;
-	}
-	.docs-edit a {
-		border-radius: var(--ui-radius-xs);
-		color: inherit;
-	}
-	.docs-edit a:hover {
-		color: var(--ui-color-text);
-	}
-</style>

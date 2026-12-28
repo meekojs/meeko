@@ -28,6 +28,7 @@
 	},
 	"dependencies": {
 		"@meekojs/i18n": "catalog:",
+		"@meekojs/icon": "catalog:",
 		"@meekojs/meeko": "workspace:*",
 		"@meekojs/ui": "catalog:",
 		"meeko-docs-content": "workspace:*"

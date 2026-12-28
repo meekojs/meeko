@@ -7,15 +7,17 @@
 
 <template>
 	<UICard
-		class="docs-preview"
-		padding="lg"
+		border="all"
+		variant="page"
 	>
-		<div
-			class="docs-preview-content"
-			bind:id="props.id"
-			bind:data-layout="props.layout ?? 'row'"
-		>
-			<render snippet="snippets.default" />
-		</div>
+		<snippet name="default">
+			<div
+				class="docs-preview"
+				bind:data-layout="props.layout ?? 'row'"
+				bind:id="props.id"
+			>
+				<render snippet="snippets.default" />
+			</div>
+		</snippet>
 	</UICard>
 </template>

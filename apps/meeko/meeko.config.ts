@@ -34,7 +34,7 @@ export default defineMeekoConfig({
 	dev: { portless: { name: 'meeko' } },
 	// meeko-docs without `docs.site`: only its components. The moderation and the sitemap of this site come
 	// from the snapshot.
-	modules: ['@meekojs/ui', 'meeko-docs', '@meekojs/i18n'],
+	modules: ['@meekojs/ui', '@meekojs/icon', 'meeko-docs', '@meekojs/i18n'],
 	viewTransitions: true,
 	// Spanish keeps the URLs of always, without prefix; English is served under /en/… from the same
 	// pages. Nothing redirects by Accept-Language or cookie: the shell only suggests the reader's

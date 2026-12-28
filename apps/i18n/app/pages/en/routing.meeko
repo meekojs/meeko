@@ -84,6 +84,8 @@
 			<code>Accept-Language</code>
 			header or from a list of preferences.
 		</p>
-		<UILink href="/en/playground?tab=demo#messages">Try a switch with a query and a fragment</UILink>
+		<UIButton href="/en/playground?tab=demo#messages">
+			Try a switch with a query and a fragment
+		</UIButton>
 	</DocsPage>
 </template>

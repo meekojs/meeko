@@ -36,6 +36,8 @@
 			The currency is chosen with
 			<code>currency</code>; the language defines how it is presented, not a currency conversion.
 		</p>
-		<UILink to="/playground">Compare formats</UILink>
+		<UIButton href="/en/playground">
+			Compare formats
+		</UIButton>
 	</DocsPage>
 </template>

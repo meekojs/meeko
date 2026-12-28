@@ -1,8 +1,6 @@
 <script lang="ts">
-	/* eslint-disable meeko/prefer-ui-components -- Un botón con el aspecto de los enlaces del pie (ui-footer__link): UIButton le daría la altura, el relleno y el peso de un control. */
 	// The footer button that reopens the cookie notice, so changing the decision is as easy as making it.
-	// It reads like the links of the footer, whose look it takes. Like the notice, it only shows once
-	// mounted and where Clarity is loaded.
+	// Like the notice, it only shows once mounted and where Clarity is loaded.
 	import { useI18n } from '@meekojs/i18n'
 
 	import { clarityLoaded, consentOpen } from '../../../consent'
@@ -16,13 +14,12 @@
 </script>
 
 <template>
-	<button
+	<UIButton
 		if="mounted.value && clarityLoaded()"
-		type="button"
-		class="ui-footer__link ui-focus-ring docs-consent-link"
+		size="sm"
 		bind:aria-expanded="consentOpen.value ? 'true' : 'false'"
 		on:click="() => (consentOpen.value = true)"
 	>
 		{t('shell.consent.open')}
-	</button>
+	</UIButton>
 </template>

@@ -7,7 +7,7 @@ import { docsLocaleDefaults, docsShellCatalog, docsSiteDefaults } from '../src/s
 
 test('site configuration preserves module order, metadata and shared defaults', () => {
 	assert.deepEqual(ui.modules, ['@meekojs/ui', '@meekojs/editor', '@meekojs/icon', 'meeko-docs', '@meekojs/i18n'])
-	assert.deepEqual(i18n.modules, ['@meekojs/ui', 'meeko-docs', '@meekojs/i18n'])
+	assert.deepEqual(i18n.modules, ['@meekojs/ui', '@meekojs/icon', 'meeko-docs', '@meekojs/i18n'])
 	assert.equal(ui.site, 'https://ui.meekojs.com')
 	assert.equal(i18n.site, 'https://i18n.meekojs.com')
 	assert.deepEqual(ui.theme, { default: 'dark' })

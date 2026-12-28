@@ -2,19 +2,18 @@
 	// The adapter of a site written in .meeko pages (UI and i18n): it builds the view of <DocsShell> from its
 	// navigation, the moderation of the request, the language and the metrics. <DocsShell> knows none of them.
 	import { useI18n } from '@meekojs/i18n'
+	import { matchesText } from '@meekojs/ui/runtime'
 
 	import type { DocsShellView } from '../../../runtime/shell'
 
-	import { clarityEvent } from '../../../consent'
-	import { metricsActive, normalizeQuery, sendMetric, storedQuery } from '../../../metrics/state'
-	import { dismissCookie, moderateNavigation, useDocsModeration } from '../../../runtime/state'
+	import { dismissCookie, docsTocKey, moderateNavigation, useDocsModeration } from '../../../runtime/state'
+	import * as DocsSearch from './Search.meeko'
 	import * as DocsShell from './Shell.meeko'
 
 	interface Item {
 		href: string
 		label: string
 		description: string
-		aliases?: readonly string[]
 	}
 
 	const props = defineProps<{ name: string; packageName: string; repository: string; navigation: readonly { title: string; items: readonly Item[] }[] }>()
@@ -33,13 +32,11 @@
 	// Hidden and featured pages from the dashboard (empty without a database). The moderation of a language
 	// uses its public URLs (`/en/…`), so it applies to the links once localized.
 	const moderation = useDocsModeration()
-	const query = signal('')
 	const localized = computed(() => props.navigation.map((group) => ({ title: group.title, items: group.items.map((item) => ({ ...item, href: i18n.localePath(item.href, linkLocale) })) })))
-	const groups = computed(() =>
-		moderateNavigation(localized.value, moderation.value)
-			.map((group) => ({ ...group, items: group.items.filter((item) => (item.label + ' ' + item.description).toLocaleLowerCase(shellLocale).includes(query.value.trim().toLocaleLowerCase(shellLocale))) }))
-			.filter((group) => group.items.length),
-	)
+	const groups = computed(() => moderateNavigation(localized.value, moderation.value))
+	const commands = computed(() => groups.value.flatMap((group) => group.items.map(({ description, href, label }) => ({ description, group: group.title, href, label }))))
+
+	const search = async (query: string) => commands.value.filter(({ description, label }) => matchesText(`${label} ${description}`, query.trim()))
 
 	// The reader's language as a suggestion, never a redirect: computed in the browser after hydration
 	// (cookie, then navigator.languages) and only for a version this page has. Staying keeps the current
@@ -60,38 +57,13 @@
 		moderation.value = { ...moderation.value, announcements: moderation.value.announcements.filter((item) => item.id !== id) }
 	}
 
-	// The filter is a search of the guide: once the reader stops typing for 1.5 s (never per key), its
-	// normalized query and the pages it matched are counted, once per query, and Clarity gets an event. A query that looks like
-	// personal data or a secret is never sent (the server drops it too).
-	let searchTimer: ReturnType<typeof setTimeout> | undefined
-	let recorded = ''
-	function recordSearch() {
-		if (searchTimer !== undefined) clearTimeout(searchTimer)
-		searchTimer = undefined
-		const text = storedQuery(query.value)
-		if (text.length < 2 || text === recorded) return
-		recorded = text
-		const results = groups.value.reduce((count, group) => count + group.items.length, 0)
-		// Clarity only learns that a search happened and whether it found anything, never its text.
-		clarityEvent(results ? 'docs_search' : 'docs_search_empty')
-		if (metricsActive()) sendMetric('/api/docs/search', { q: text, locale: linkLocale === 'en' ? 'en' : 'es', results })
-	}
-	onMounted(() => {
-		effect(() => {
-			const text = query.value
-			if (searchTimer !== undefined) clearTimeout(searchTimer)
-			searchTimer = normalizeQuery(text).length >= 2 ? setTimeout(recordSearch, 1500) : undefined
-		})
-		return () => {
-			if (searchTimer !== undefined) clearTimeout(searchTimer)
-		}
-	})
+	const toc = signal<NonNullable<DocsShellView['toc']>>([])
+	provide(docsTocKey, toc)
 
 	const view = computed<DocsShellView>(() => ({
 		layout: landing.value ? 'landing' : 'docs',
 		product: {
 			name: props.name,
-			packageName: props.packageName,
 			repository: props.repository,
 			homeHref: i18n.localePath('/', linkLocale),
 			links: [
@@ -103,21 +75,27 @@
 		},
 		current: route.path.value,
 		navigation: groups.value,
+		...(toc.value.length > 0 ? { toc: toc.value } : {}),
 		// A page says in which language its prose is written: <DocsPage> shows that note.
 		locale: { requested: i18n.locale, content: i18n.locale, fallback: false, suggested: suggestion.value },
 		locales: i18n.pageLocales().map((code) => ({ code, label: i18n.localeName(code), href: i18n.switchLocalePath(code), current: code === i18n.locale })),
 		announcements: moderation.value.announcements,
-		search: { mode: 'filter', query: query.value },
 	}))
 </script>
 
 <template>
 	<DocsShell
 		bind:view="view.value"
-		on:queryChange="(text) => (query.value = text)"
 		on:dismissAnnouncement="dismiss"
 		on:stayLocale="stay"
 	>
 		<render snippet="snippets.default" />
+		<snippet name="search">
+			<DocsSearch
+				local
+				bind:commands="commands.value"
+				bind:search="search"
+			/>
+		</snippet>
 	</DocsShell>
 </template>

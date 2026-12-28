@@ -10,7 +10,7 @@ export default defineMeekoConfig({
 	// URL con nombre de portless (https://i18n.meeko.localhost) sin envolver el script; ver dev.portless.
 	dev: { portless: { name: 'i18n.meeko' } },
 	// meeko-docs sirve /sitemap.xml con la moderación vigente: un `sitemap: true` estático lo taparía.
-	modules: ['@meekojs/ui', 'meeko-docs', '@meekojs/i18n'],
+	modules: ['@meekojs/ui', '@meekojs/icon', 'meeko-docs', '@meekojs/i18n'],
 	i18n: {
 		...docsLocaleDefaults(),
 		// `site` son los textos de la web (navegación, error, controles del laboratorio) y `shell`, los del

@@ -46,6 +46,8 @@
 			Languages may need different categories. Arabic uses zero, one, two, few, many and other; the playground catalog includes those forms. Every plural or select structure requires
 			<code>other</code>. The forms contain text.
 		</p>
-		<UILink to="/playground">Try quantities and permissions</UILink>
+		<UIButton href="/en/playground">
+			Try quantities and permissions
+		</UIButton>
 	</DocsPage>
 </template>

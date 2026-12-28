@@ -9,7 +9,7 @@
 	"lab": {
 		"languages": "Language of the example",
 		"name": "Name to translate",
-		"total": "Number of items: {total}",
+		"total": "Number of items",
 		"role": "User permission",
 		"owner": "Manage",
 		"viewer": "View",

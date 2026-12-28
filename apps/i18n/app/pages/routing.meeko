@@ -83,6 +83,8 @@
 			<code>Accept-Language</code>
 			o de una lista de preferencias.
 		</p>
-		<UILink href="/playground?tab=demo#messages">Probar cambio con query y fragmento</UILink>
+		<UIButton href="/playground?tab=demo#messages">
+			Probar cambio con query y fragmento
+		</UIButton>
 	</DocsPage>
 </template>

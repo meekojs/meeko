@@ -17,6 +17,7 @@
 	"dependencies": {
 		"@meekojs/editor": "catalog:",
 		"@meekojs/i18n": "catalog:",
+		"@meekojs/icon": "catalog:",
 		"@meekojs/meeko": "workspace:*",
 		"@meekojs/ui": "catalog:",
 		"meeko-docs": "workspace:*",
@@ -24,6 +25,7 @@
 		"valibot": "catalog:"
 	},
 	"devDependencies": {
+		"@iconify-json/lucide": "catalog:",
 		"@modelcontextprotocol/sdk": "catalog:",
 		"@types/node": "catalog:",
 		"playwright-core": "catalog:",

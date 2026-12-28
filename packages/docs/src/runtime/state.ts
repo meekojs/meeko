@@ -6,6 +6,8 @@ import { useRoute, useState } from '@meekojs/meeko/framework'
 import { splitLocalePath } from 'meeko-docs-content/locale'
 import { emptyModeration, fetchSiteModeration, isFeaturedPath, isHiddenPath, moderationEndpoint } from 'meeko-docs-content/moderation/shared'
 
+import type { DocsShellView } from './shell'
+
 export type { AnnouncementTone, ModerationSite, PublicAnnouncement, SiteModeration } from 'meeko-docs-content/moderation/shared'
 export { announcementRole, dismissCookie, isFeaturedPath, isHiddenPath, moderationEndpoint } from 'meeko-docs-content/moderation/shared'
 
@@ -15,6 +17,9 @@ export const docsModerationKey = createContext<SiteModeration>('meeko-docs moder
 /** La web de la petición (opción `site`), que el plugin publica con la moderación para que el navegador sepa dónde pedirla. */
 export const docsSiteKey = createContext<ModerationSite>('meeko-docs site')
 
+/** El índice de la página en `<DocsSiteShell>`: lo escribe `<DocsPage>` con los títulos de su artículo que tienen `id`. */
+export const docsTocKey = createContext<Signal<NonNullable<DocsShellView['toc']>> | undefined>('meeko-docs toc')
+
 /** Lo que publicó el plugin con `key` en esta petición; `fallback` en el navegador o en una web sin `site`. */
 function provided<T>(key: ContextKey<T>, fallback: T): T {
 	try {
@@ -23,6 +28,9 @@ function provided<T>(key: ContextKey<T>, fallback: T): T {
 		return fallback
 	}
 }
+
+/** La señal de `docsTocKey`, o `undefined` fuera de `<DocsSiteShell>`. */
+export const useDocsToc = () => provided(docsTocKey, undefined)
 
 /** La última recarga de cada señal: una navegación se pide una vez aunque varios componentes la sigan, y sólo gana la respuesta más reciente. */
 const refreshes = new WeakMap<object, { url: string; sequence: number }>()

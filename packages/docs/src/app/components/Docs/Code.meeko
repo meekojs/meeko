@@ -1,25 +1,28 @@
 <script lang="ts">
-	import { useI18n } from '@meekojs/i18n'
 	import { trustHtml } from '@meekojs/meeko'
 
-	// `code` is what a page writes; the `meeko-docs:code` plugin of the module replaces it, at build time,
-	// with `highlighted` and `lang` when it can read the text. The copy button then reads the `<pre>`.
-	const props = defineProps<{ code: string; label?: string; lang?: string; highlighted?: string }>()
+	import { codeText } from './internal/code-text'
 
-	const { t } = useI18n()
+	// `code` is what a page writes; the `meeko-docs:code` plugin of the module replaces it, at build time, with
+	// `highlighted` and `lang` when it can read the text. What is copied then comes from there.
+	const props = defineProps<{ code: string; highlighted?: string; label?: string; lang?: string }>()
+
+	const code = computed(() => (props.highlighted === undefined ? props.code : codeText(props.highlighted)))
+
+	/** What is inside of the `<pre>` of Shiki: <UICodeBlock> has its own. */
+	const lines = computed(() => trustHtml((props.highlighted ?? '').replace(/^\s*<pre[^>]*>\s*<code[^>]*>|<\/code>\s*<\/pre>\s*$/g, '')))
 </script>
 
 <template>
 	<UICodeBlock
-		bind:code="props.code"
-		bind:html="props.highlighted === undefined ? undefined : trustHtml(props.highlighted)"
-		bind:lang="props.lang"
-		bind:label="props.label ?? (props.lang === undefined ? t('shell.code.label') : undefined)"
-		bind:labelLang="props.label === undefined ? t('shell.meta.lang') : undefined"
-		bind:uiLang="t('shell.meta.lang')"
-		bind:copyLabel="t('shell.code.copy')"
-		bind:copyAriaLabel="t('shell.code.copyLabel')"
-		bind:copiedLabel="t('shell.code.copied')"
-		bind:copyFailedLabel="t('shell.code.copyFailed')"
-	/>
+		bind:code="code.value"
+		bind:title="props.label"
+	>
+		<snippet
+			if="props.highlighted !== undefined"
+			name="default"
+		>
+			<span html="lines.value" />
+		</snippet>
+	</UICodeBlock>
 </template>

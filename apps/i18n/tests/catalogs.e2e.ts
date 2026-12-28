@@ -79,7 +79,7 @@ test('catalogs arrive together, in SSR, hydration, client navigation and the lan
 				globalThis.sameDocument = true
 			})
 			const navigation = await holdCatalogs(page, ['es/checkout'])
-			await page.getByRole('navigation', { name: 'Documentación de i18n', exact: true }).getByRole('link', { name: 'Namespaces', exact: true }).click()
+			await page.getByRole('navigation', { name: 'Meeko i18n', exact: true }).getByRole('link', { name: 'Namespaces', exact: true }).click()
 			await page.waitForURL(`${origin}/namespaces`)
 			await page.locator(text).waitFor()
 			assert.equal(await page.locator(text).innerText(), 'Tu pedido tiene 3 productos.')

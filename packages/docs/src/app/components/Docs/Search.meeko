@@ -1,0 +1,67 @@
+<script lang="ts">
+	// The search of every site: <UICommandPalette> with what each one gives to `search`. It also counts what the
+	// readers look for, once per query and never per key: when they stop typing, or when they close it.
+	import type { UICommand } from '@meekojs/ui/runtime'
+
+	import { useI18n } from '@meekojs/i18n'
+
+	import { clarityEvent } from '../../../consent'
+	import { metricsActive, sendMetric, storedQuery } from '../../../metrics/state'
+
+	const props = defineProps<{
+		/** Those shown before typing. */
+		commands?: readonly UICommand[]
+		/** The search is of this page and not of the server, which then does not know how many there were. */
+		local?: boolean
+		search: (query: string, signal: AbortSignal) => PromiseLike<readonly UICommand[]>
+	}>()
+
+	const { t } = useI18n()
+
+	const SETTLE = 1200
+
+	const open = signal(false)
+
+	let last: undefined | { query: string; results: number }
+	let recorded = ''
+	let timer: ReturnType<typeof setTimeout> | undefined
+
+	function record(): void {
+		clearTimeout(timer)
+		if (!last) return
+		// A query that looks like personal data or a secret is never sent. The server drops it too.
+		const q = storedQuery(last.query)
+		if (q.length < 2 || q === recorded) return
+		recorded = q
+		// Clarity only learns that a search happened and whether it found anything, never its text.
+		clarityEvent(last.results > 0 ? 'docs_search' : 'docs_search_empty')
+		if (metricsActive()) sendMetric('/api/docs/search', { locale: t('shell.meta.lang') === 'en' ? 'en' : 'es', q, ...(props.local ? { results: last.results } : {}) })
+	}
+
+	async function search(query: string, signal: AbortSignal): Promise<readonly UICommand[]> {
+		clearTimeout(timer)
+		const found = await props.search(query, signal)
+		if (!signal.aborted) {
+			last = { query, results: found.length }
+			timer = setTimeout(record, SETTLE)
+		}
+		return found
+	}
+
+	onMounted(() => {
+		effect(() => {
+			if (!open.value) untrack(record)
+		})
+		return () => clearTimeout(timer)
+	})
+</script>
+
+<template>
+	<UICommandPalette
+		model="open"
+		bind:commands="props.commands"
+		bind:label="t('shell.search.label')"
+		bind:minLength="1"
+		bind:search="search"
+	/>
+</template>
