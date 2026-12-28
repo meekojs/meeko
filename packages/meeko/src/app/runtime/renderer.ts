@@ -977,6 +977,14 @@ export function bindDynamic<const T, Props extends object>(scope: DomScope, id: 
 }
 
 /**
+ * Whether the user may have changed this attribute before hydration: the browser itself writes `open` when
+ * a `<details>` or a `<dialog>` opens or closes. Like the `value` of a control, a difference is no mismatch.
+ */
+function userAttribute(target: Element, name: string): boolean {
+	return name === 'open' && (target.localName === 'details' || target.localName === 'dialog')
+}
+
+/**
  * Conecta `bind="obj"` de un elemento: escribe sus atributos, quita los que el objeto deja de
  * tener y comprueba los del SSR al hidratar. `read` devuelve los pares nombre-valor ya resueltos.
  * `style` se actualiza propiedad a propiedad por CSSOM, como `bind:style`. La primera ejecución
@@ -987,7 +995,7 @@ export function bindSpread(scope: DomScope, id: number, read: () => ReadonlyArra
 	const target = findMarked(scope, id)
 	let current = new Map(read())
 	for (const [name, value] of current) {
-		if (target.getAttribute(name) !== value) throw new HydrationMismatchError(location, `attribute ${name}`, { expected: `${name}=${JSON.stringify(value)}`, found: attributeFound(target, name) })
+		if (target.getAttribute(name) !== value && !userAttribute(target, name)) throw new HydrationMismatchError(location, `attribute ${name}`, { expected: `${name}=${JSON.stringify(value)}`, found: attributeFound(target, name) })
 	}
 	// `style` goes through CSSOM, property by property, as with `bind:style`.
 	const writeStyle = styleWriter(target, current.get('style') ?? null)
@@ -1004,7 +1012,8 @@ export function bindSpread(scope: DomScope, id: number, read: () => ReadonlyArra
 		}
 		for (const [name, value] of next) {
 			if (name === 'style') continue
-			if (current.get(name) === value && target.getAttribute(name) === value) {
+			// Hydration keeps what the user opened or closed.
+			if (current.get(name) === value && (target.getAttribute(name) === value || (initial && userAttribute(target, name)))) {
 				// As in `bindAttribute`: SSR cannot show the `value` of a `textarea` or a `select`.
 				if (initial && name === 'value' && pristineValueControl(target)) syncFormState(target, name, value)
 				continue
@@ -1193,7 +1202,7 @@ export function bindAttribute(scope: DomScope, id: number, name: string, read: (
 	}
 	const initial = attributeValue(name, read())
 	if (scope.fresh && initial !== null) target.setAttribute(name, initial)
-	if (target.getAttribute(name) !== initial) throw new HydrationMismatchError(location, undefined, { expected: initial === null ? `no ${name}` : `${name}=${JSON.stringify(initial)}`, found: attributeFound(target, name) })
+	if (target.getAttribute(name) !== initial && !userAttribute(target, name)) throw new HydrationMismatchError(location, undefined, { expected: initial === null ? `no ${name}` : `${name}=${JSON.stringify(initial)}`, found: attributeFound(target, name) })
 	if (name === 'style') {
 		// Property by property through CSSOM: the properties that other code set on the element
 		// survive, and a strict CSP that blocks the attribute still gets the declarations.
@@ -1205,7 +1214,8 @@ export function bindAttribute(scope: DomScope, id: number, name: string, read: (
 		const next = attributeValue(name, read())
 		if (first) {
 			first = false
-			// The element holds `initial`, as just checked: comparing with it avoids reading the DOM again.
+			// The element holds `initial`, as just checked, or what the user did with it, which stays:
+			// comparing with it avoids reading the DOM again.
 			if (next === initial) {
 				// `textarea` and `select` never read a `value` attribute, so SSR cannot
 				// show it; apply it once unless the user already changed the control.

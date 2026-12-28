@@ -454,9 +454,9 @@ function validateServerWorkers(adapter: string, workers: unknown, file: string):
 	if (workers !== 'auto' && (!Number.isSafeInteger(workers) || (workers as number) < 1)) throw new TypeError(`${file}: server.workers debe ser un entero positivo o "auto"`)
 }
 
-/** Checks `server.shutdownTimeout`: milliseconds that `setTimeout` accepts, and only with the node adapter. */
+/** Checks `server.shutdownTimeout`: milliseconds that `setTimeout` accepts, and only with the node and bun adapters. */
 function validateShutdownTimeout(adapter: string, timeout: unknown, file: string): void {
-	if (adapter !== 'node') throw new TypeError(`${file}: server.shutdownTimeout sólo se aplica al adaptador node`)
+	if (adapter !== 'node' && adapter !== 'bun') throw new TypeError(`${file}: server.shutdownTimeout sólo se aplica a los adaptadores node y bun`)
 	if (!Number.isSafeInteger(timeout) || (timeout as number) < 0 || (timeout as number) > 2_147_483_647) throw new TypeError(`${file}: server.shutdownTimeout debe ser un entero de milisegundos entre 0 y 2147483647`)
 }
 
@@ -480,6 +480,12 @@ function validateStaticServer(server: Record<string, unknown>, file: string): vo
 
 /** Configurations that `loadMeekoConfig` executed: only their modules may run. */
 const executedConfigs = new WeakSet<object>()
+
+/** `server.host` and `server.port` of the adapters whose output listens by itself; `meeko dev` uses them too. */
+export function configuredListen(config: MeekoConfig): { readonly host?: string; readonly port?: number } {
+	const server = config.server
+	return server?.adapter === 'node' || server?.adapter === 'bun' || server?.adapter === 'deno' ? server : {}
+}
 
 /** Whether `loadMeekoConfig` executed `config`, so its modules may run (not a static reading). */
 export function isExecutedConfig(config: MeekoConfig): boolean {

@@ -6,6 +6,7 @@ import type { SocketPeer } from './server/socket/runtime'
 
 import { ApiError } from './server/errors'
 import { assetLocation, assetResponse, etagMatches, findAsset } from './server/runtime/assets'
+import { BunPeers, registerBunPeers } from './server/runtime/bun-shutdown'
 import { setSocketAddress, trustProxyOf } from './server/runtime/env'
 import { fetchApp, positiveInteger, publicOriginOf, rebaseRequest, visibleHost } from './server/runtime/fetch-host'
 import { createDetachedPlatform } from './server/runtime/platform'
@@ -219,8 +220,9 @@ export function createBunServer(app: ServerApp, options: BunServerOptions = {}):
 		}
 		return handshake
 	}
+	const peers = new BunPeers()
 	const meekoSocket = (socket: BunServerWebSocket): MeekoBunSocket | undefined => (socket.data instanceof MeekoBunSocket ? socket.data : undefined)
-	return {
+	const handlers: BunServeHandlers = {
 		async fetch(request, server) {
 			try {
 				setSocketAddress(request, server.requestIP?.(request)?.address)
@@ -252,6 +254,7 @@ export function createBunServer(app: ServerApp, options: BunServerOptions = {}):
 			open(socket) {
 				const state = meekoSocket(socket)
 				if (!state) return
+				if (!peers.add(socket)) return
 				if (state.upgrade) state.session = state.upgrade.open(bunPeer(socket))
 				else if (state.close) socket.close(state.close.code, state.close.reason)
 			},
@@ -265,6 +268,7 @@ export function createBunServer(app: ServerApp, options: BunServerOptions = {}):
 				state.session?.receive(message)
 			},
 			close(socket) {
+				peers.delete(socket)
 				meekoSocket(socket)?.session?.closed()
 			},
 			maxPayloadLength,
@@ -275,6 +279,8 @@ export function createBunServer(app: ServerApp, options: BunServerOptions = {}):
 			perMessageDeflate: false,
 		},
 	}
+	registerBunPeers(handlers.websocket, peers)
+	return handlers
 }
 
 /**

@@ -1,5 +1,9 @@
 # Cambios de create-meeko
 
+## 2.14.0 — 2026-12-28
+
+- Publicación coordinada con `@meekojs/meeko` 2.14.0, sin cambios funcionales en este paquete.
+
 ## 2.13.0 — 2026-12-27
 
 - El proyecto nuevo trae una API de ejemplo, su prueba, página de error, icono y `AGENTS.md`, pasa Lighthouse y arranca en producción sin configurar nada. Sus instrucciones y su workflow son los del gestor que lanza la orden ([#984](https://github.com/meekojs/meeko/issues/984)).

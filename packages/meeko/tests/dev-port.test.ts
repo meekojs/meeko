@@ -75,7 +75,7 @@ test('a port in use names the port and how to fix it', () => {
 
 for (const { from, env, config } of [
 	{ from: 'MEEKO_PORT', env: { MEEKO_PORT: '0' }, config: '{}' },
-	{ from: 'server.port', env: {}, config: "{ server: { adapter: 'node', port: 0 } }" },
+	{ from: 'server.port', env: {}, config: "{ server: { adapter: 'bun', port: 0 } }" },
 ]) {
 	test(`meeko dev with port 0 in ${from} prints the port it listens on, and its Socket accepts that origin`, { timeout: 60_000 }, async (context) => {
 		let child: ChildProcess | undefined

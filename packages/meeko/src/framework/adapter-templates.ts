@@ -44,13 +44,13 @@ async function prerenderSource(): Promise<PrerenderSource | undefined> {
  * The start of the `start()` of the Bun and Deno entries, up to the body of `onListening`. `env` is
  * their environment and `forkOptions`, the source of what their workers need besides it.
  */
-const workersSource = (env: string, forkOptions = ''): string => `/**
+const workersSource = (env: string, forkOptions = '', options = ''): string => `/**
  * Serves the built application, in one process or in server.workers processes that share the port
  * (Linux). MEEKO_HOST, MEEKO_PORT (or PORT), MEEKO_WORKERS and MEEKO_PUBLIC_ORIGIN override the defaults.
  */
 export async function start() {
   return serveReusePortWorkers(serve, {
-    workers: meekoWorkers(${env}, nodeServer.workers),
+    workers: meekoWorkers(${env}, nodeServer.workers),${options && `\n    ${options}`}
     // The same output again, with an IPC channel to this process.
     fork: (workerEnv) => fork(fileURLToPath(import.meta.url), process.argv.slice(2), { env: { ...process.env, ...workerEnv }, windowsHide: true${forkOptions} }),
     // Once, from the primary process with several.
@@ -69,7 +69,7 @@ import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createBunAssetReader, createBunServer } from "@meekojs/meeko/bun";
-import { listeningMessage, meekoEnv, meekoWorkers, serveReusePortWorkers } from "@meekojs/meeko/internal";
+import { listeningMessage, meekoEnv, meekoShutdownTimeout, meekoWorkers, serveReusePortWorkers, stopBunServer } from "@meekojs/meeko/internal";
 import { handleProcessErrors } from "@meekojs/meeko/server";
 import type { PrerenderSource, PrerenderedPage } from "@meekojs/meeko/server";
 import { nodeServer } from "virtual:meeko-server-app";
@@ -110,15 +110,20 @@ export async function createBunApp() {
 }
 
 const host = meekoEnv(env, "HOST") || nodeServer.host;
+// Under the 10 s that Docker waits before it kills the process, so that the application closes too.
+const shutdownTimeout = meekoShutdownTimeout(env, nodeServer.shutdownTimeout) ?? 8_000;
+// Leaves room to close the application after the grace period of open responses.
+const closeTimeout = Math.min(Math.max(shutdownTimeout + 5_000, 15_000), 2_147_483_647);
 
 /** Serves the application in this process; \`listen\` says how it shares the port with the others. */
 async function serve(listen: { readonly port?: number; readonly reusePort: boolean }) {
   const app = await createBunApp();
+  const handlers = createBunServer(app);
   const port = meekoEnv(env, "PORT");
-  const server = bun.serve({ hostname: host, port: listen.port ?? (port ? Number(port) : nodeServer.port), ...(listen.reusePort ? { reusePort: true } : {}), idleTimeout: nodeServer.idleTimeout ?? 120, ...createBunServer(app) });
+  const server = bun.serve({ hostname: host, port: listen.port ?? (port ? Number(port) : nodeServer.port), ...(listen.reusePort ? { reusePort: true } : {}), idleTimeout: nodeServer.idleTimeout ?? 120, ...handlers });
   let closing: Promise<void> | undefined;
   const close = () => closing ??= (async () => {
-    try { await server.stop(true); }
+    try { await stopBunServer(server, handlers.websocket, shutdownTimeout); }
     finally { await app.close(); }
   })();
   const stop = () => {
@@ -130,11 +135,11 @@ async function serve(listen: { readonly port?: number; readonly reusePort: boole
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
   // Rejections and exceptions outside a request follow processErrors of server/runtime.ts.
-  handleProcessErrors(app, { close: async () => { try { await server.stop(); } finally { await app.close(); } } });
+  handleProcessErrors(app, { close, shutdownTimeout: closeTimeout });
   return { server, url: \`http://localhost:\${server.port}\`, close };
 }
 
-${workersSource('env')}
+${workersSource('env', '', 'shutdownTimeout: closeTimeout,')}
       // Shows localhost for loopback and the network addresses with 0.0.0.0 or ::.
       process.stdout.write(listeningMessage(host, Number(new URL(url).port) || 80, networkInterfaces));
       if (count > 1) process.stdout.write(\`[meeko] \${count} procesos atienden las peticiones (server.workers).\\n\`);

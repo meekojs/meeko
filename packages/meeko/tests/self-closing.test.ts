@@ -44,6 +44,15 @@ test('<tag /> is an empty element that keeps the next nodes as siblings', () => 
 		[`<AppButton /><div /><component is="AppButton" /><p>x</p>`, `AppButton/ div/ component/ p`],
 		[`<template if="show"><div /></template><p>x</p>`, `template(div/) p`],
 		[`<svg><foreignObject><div /></foreignObject></svg>`, `svg(foreignObject(div/))`],
+		// Inside another one of the same name, whose end tag must close the outer one.
+		[`<AppButton><AppButton /></AppButton><p>x</p>`, `AppButton(AppButton/) p`],
+		[`<AppButton><AppButton /><AppButton>y</AppButton><em>z</em></AppButton><p>x</p>`, `AppButton(AppButton/ AppButton em) p`],
+		[`<Div><div /></Div><p>x</p>`, `Div(div/) p`],
+		[`<component is="AppButton"><component is="AppButton" /></component><p>x</p>`, `component(component/) p`],
+		[`<Td><td /></Td><Tr><tr /></Tr><Col><col /></Col><p>x</p>`, `Td(td/) Tr(tr/) Col(col/) p`],
+		// An element whose name starts like the mask.
+		[`<z-icon><a-icon /><z-icon /></z-icon><zebra>a</zebra><p>x</p>`, `z-icon(a-icon/ z-icon/) zebra p`],
+		[`<AppButton><snippet name="a"><snippet name="b" /></snippet><p>x</p></AppButton>`, `AppButton(snippet(snippet/) p)`],
 	]
 	for (const [template, expected] of cases) {
 		const { root } = parse(template)
@@ -100,6 +109,7 @@ test('<tag /> compiles exactly like <tag></tag>', () => {
 		[`<select><option value="" /></select>`, `<select><option value=""></option></select>`],
 		[`<my-element />`, `<my-element></my-element>`],
 		[`<AppButton><div /></AppButton>`, `<AppButton><div></div></AppButton>`],
+		[`<AppButton><AppButton /></AppButton>`, `<AppButton><AppButton></AppButton></AppButton>`],
 	]
 	for (const [selfClosing, explicit] of pairs) {
 		// Only source positions (source maps, devtools locations) may differ.
@@ -113,7 +123,7 @@ test('section parsing accepts <tag /> inside the template', () => {
 	assert.doesNotThrow(() => parseSfc(`${script}<template><div><span /></div><textarea /></template>`, 'Empty.meeko'))
 	const masked = maskComponentTags(`<div /><td /><span>x</span>`, { tableSnippets: true })
 	assert.deepEqual([...masked.elements], [0, 7])
-	assert.equal(masked.text, `<jiv  ><td  ><span>x</span>`)
+	assert.equal(masked.text, `<z\uE000v  ><td  ><span>x</span>`)
 })
 
 test('<template />, <script />, <style /> and unknown elements still need their end tag', () => {
@@ -131,6 +141,10 @@ test('<template />, <script />, <style /> and unknown elements still need their 
 	}
 	// An unquoted value keeps its `/`: `<span title=a/>` is open.
 	assert.match(render(`<span title=a/>x</span>`), /"<span" \+ " title=\\"a\/\\"" \+ ">" \+ __meeko\.escapeHtml\("x"\)/)
+})
+
+test('<Name /> followed by its own end tag is a clear error', () => {
+	assert.throws(() => parse(`<AppButton /></AppButton><p>x</p>`), /MEEK008.*<\/AppButton> no cierra ninguna etiqueta de componente abierta/)
 })
 
 test('<td /> followed by its own end tag is a clear error', () => {

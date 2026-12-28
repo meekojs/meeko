@@ -146,6 +146,14 @@ export interface ServerResponseConfig {
 	readonly publicCache?: Readonly<Record<string, string | false>>
 }
 
+/** Dirección en la que escuchan los adaptadores `node` y, desde `2.14`, `bun` y `deno`. */
+interface ServerListenConfig {
+	/** Interfaz en la que escucha el servidor construido y `meeko dev`. Por defecto, `127.0.0.1`; `MEEKO_HOST` la sustituye. */
+	readonly host?: string
+	/** Puerto del servidor. Por defecto, `4173`; `MEEKO_PORT` o `PORT` lo sustituyen. */
+	readonly port?: number
+}
+
 /**
  * Destino de ejecución de `meeko build`, una unión discriminada por `adapter`. Cada adaptador
  * escribe en `.meeko/output/<adapter>/`; `--adapter` de la CLI tiene prioridad.
@@ -164,10 +172,6 @@ export type MeekoServerConfig =
 	| ({
 			/** Servidor Node en `.meeko/output/node/`, el que sirve `meeko start`. */
 			readonly adapter: 'node'
-			/** Interfaz en la que escucha `meeko start`. Por defecto, `127.0.0.1`; `MEEKO_HOST` la sustituye. */
-			readonly host?: string
-			/** Puerto de `meeko start`. Por defecto, `4173`; `PORT` lo sustituye. */
-			readonly port?: number
 			/**
 			 * Procesos de `meeko start` (y de `node .meeko/output/node/index.mjs`) que atienden las
 			 * peticiones en el mismo puerto con `node:cluster`: un entero positivo o `"auto"`, uno por
@@ -191,7 +195,8 @@ export type MeekoServerConfig =
 			 * @since 2.9.0
 			 */
 			readonly shutdownTimeout?: number
-	  } & ServerResponseConfig)
+	  } & ServerListenConfig &
+			ServerResponseConfig)
 	| ({
 			/** Worker de Cloudflare con su `wrangler.jsonc`, en `.meeko/output/cloudflare/`. */
 			readonly adapter: 'cloudflare'
@@ -224,7 +229,8 @@ export type MeekoServerConfig =
 			 * @since 2.0.0
 			 */
 			readonly workers?: number | 'auto'
-	  } & ServerResponseConfig)
+	  } & ServerListenConfig &
+			ServerResponseConfig)
 	| ({
 			/** Servidor Bun en `.meeko/output/bun/`. */
 			readonly adapter: 'bun'
@@ -244,7 +250,19 @@ export type MeekoServerConfig =
 			 * @since 2.14.0
 			 */
 			readonly idleTimeout?: number
-	  } & ServerResponseConfig)
+			/**
+			 * Milisegundos que el servidor espera, tras `SIGINT` o `SIGTERM`, a que terminen las
+			 * peticiones en curso antes de cortar sus conexiones. Los WebSocket de Socket no cuentan: se
+			 * cierran al empezar, con el código 1001. Un entero entre 0 y 2147483647. Por defecto, 8000,
+			 * para que la aplicación llegue a cerrarse dentro de los 10 s que da Docker;
+			 * `MEEKO_SHUTDOWN_TIMEOUT` lo sustituye al arrancar. Si lo subes, sube también el plazo de
+			 * quien detiene el proceso. El trabajo de `waitUntil` se espera siempre, sin este límite; con
+			 * `workers`, hasta 5 s después del plazo y nunca menos de 15 s en total.
+			 * @since 2.14.0
+			 */
+			readonly shutdownTimeout?: number
+	  } & ServerListenConfig &
+			ServerResponseConfig)
 	| {
 			/**
 			 * Sitio estático en `.meeko/output/static/`, sin servidor: los assets, `public/`, cada página
