@@ -168,6 +168,53 @@ test('a text that differs from SSR reports the expected and the found text', asy
 	}
 })
 
+/** Renders a `<details>` and a `<dialog>`, lets the user toggle them before hydration and hydrates. */
+const toggled = `<script lang="ts">
+import { signal } from "@meekojs/meeko";
+const props = defineProps<{ open: boolean }>();
+const open = signal(props.open);
+const count = signal(0);
+</script>
+<template>
+	<details OPEN><summary>s</summary></details><dialog OPEN></dialog>
+	<button class="count" on:click="() => count.value++">{count.value}</button>
+	<button class="open" on:click="() => open.value = true">o</button>
+	<button class="close" on:click="() => open.value = false">c</button>
+</template>
+`
+for (const [name, binding] of [
+	['bind:open', 'bind:open="open.value"'],
+	['bind', 'bind="{ open: open.value }"'],
+] as const) {
+	for (const initial of [false, true]) {
+		test(`hydration keeps a <details> and a <dialog> with ${name} that the user ${initial ? 'closed' : 'opened'} before it`, async () => {
+			const { component, cleanup } = await load({ Toggled: toggled.replaceAll('OPEN', binding) }, 'Toggled')
+			const window = new Window()
+			try {
+				const root = window.document.createElement('main')
+				root.innerHTML = component.renderWithState({ open: initial }).html
+				const elements = [root.querySelector('details')!, root.querySelector('dialog')!]
+				const opened = (): boolean[] => elements.map((element) => element.hasAttribute('open'))
+				assert.deepEqual(opened(), [initial, initial])
+				for (const element of elements) element.toggleAttribute('open')
+				component.hydrate(root as unknown as Element, { open: initial })
+				assert.deepEqual(opened(), [!initial, !initial])
+				const click = (button: string): void => (root.querySelector(`.${button}`) as unknown as HTMLButtonElement).click()
+				click('count')
+				assert.equal(root.querySelector('.count')?.textContent, '1')
+				// The binding still writes the value when it changes.
+				for (const button of initial ? ['close', 'open', 'close'] : ['open', 'close', 'open']) {
+					click(button)
+					assert.deepEqual(opened(), [button === 'open', button === 'open'])
+				}
+			} finally {
+				await window.happyDOM.abort()
+				await cleanup()
+			}
+		})
+	}
+}
+
 test("reportHydrationError logs the mismatch and shows Vite's error overlay when it is registered", async () => {
 	const window = new Window()
 	try {
