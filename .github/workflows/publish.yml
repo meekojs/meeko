@@ -304,7 +304,8 @@ jobs:
     environment: npm
     needs: [package-gates, verify, node-tests, redis-integration, bun, deno, workerd]
     runs-on: windows-latest
-    timeout-minutes: 20
+    # Incluye hasta 15 minutos de espera a que npm sirva el núcleo antes de publicar create-meeko.
+    timeout-minutes: 30
     permissions:
       contents: read
       id-token: write

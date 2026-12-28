@@ -83,7 +83,8 @@ interface Registry {
 	add: (name: string, version: string) => void
 	has: (name: string, version: string) => boolean
 	server: Server
-	state: { forcedStatus: number; rootName: string | undefined }
+	/** `processing`: how many reads of a version just published still find nothing, as npm does while it processes it. */
+	state: { forcedStatus: number; processing: number; processingStatus: number; rootName: string | undefined }
 	url: string
 }
 
@@ -91,11 +92,13 @@ interface Registry {
 function startRegistry(core?: string | null): Promise<Registry> {
 	const versions = new Map<string, Set<string>>()
 	const distTags = new Map<string, Record<string, string>>()
-	const state: Registry['state'] = { forcedStatus: 0, rootName: undefined }
+	const pending = new Map<string, number>()
+	const state: Registry['state'] = { forcedStatus: 0, processing: 0, processingStatus: 404, rootName: undefined }
 	const server = createServer((request, response) => {
 		const parts = request.url!.split('/').filter(Boolean).map(decodeURIComponent)
 		if (parts[0] === '__mock') {
 			add(packageName(parts[2]!), process.env.MOCK_VERSION ?? '1.8.0')
+			pending.set(packageName(parts[2]!), state.processing)
 			response.end('{}')
 			return
 		}
@@ -106,6 +109,13 @@ function startRegistry(core?: string | null): Promise<Registry> {
 		}
 		const [name = '', version] = parts
 		const known = versions.get(name)
+		const reads = pending.get(name) ?? 0
+		if (version !== undefined && reads > 0) {
+			pending.set(name, reads - 1)
+			response.statusCode = state.processingStatus
+			response.end('{}')
+			return
+		}
 		// As in npm, a dist-tag exists only once a publication created it: a prerelease creates `next`.
 		const resolved = version === undefined ? undefined : (distTags.get(name)?.[version] ?? version)
 		if (!known || (version !== undefined && !known.has(resolved!))) {
@@ -458,6 +468,28 @@ describe('scripts de publicación', { skip: !hasPwsh && 'requiere pwsh' }, () =>
 		assert.notEqual(result.status, 0)
 		assert.deepEqual(result.published, ['meeko'], 'create-meeko is not tried')
 		assert.match(result.output, /rerun this workflow/)
+	})
+
+	for (const status of [404, 503]) {
+		scenario(`create-meeko espera a que npm sirva el núcleo, aunque mientras tanto responda ${status}`, async () => {
+			registry.add('create-meeko', '1.7.1')
+			Object.assign(registry.state, { processing: 3, processingStatus: status })
+			const { repo, trusted } = await packForWorkflow()
+			const result = await run(repo, 'publish-packages.ps1', [...trusted, '-AvailabilityPollSeconds', '0'], actions())
+			assert.equal(result.status, 0, result.output)
+			assert.deepEqual(result.published, order)
+			assert.match(result.output, /@meekojs\/meeko@1\.8\.0 can be installed/)
+		})
+	}
+
+	scenario('si npm no llega a servir el núcleo, create-meeko no se publica y basta con reejecutar', async () => {
+		registry.add('create-meeko', '1.7.1')
+		registry.state.processing = Number.POSITIVE_INFINITY
+		const { repo, trusted } = await packForWorkflow()
+		const result = await run(repo, 'publish-packages.ps1', [...trusted, '-AvailabilityTimeoutSeconds', '0'], actions())
+		assert.notEqual(result.status, 0)
+		assert.deepEqual(result.published, ['meeko'])
+		assert.match(result.output, /create-meeko was not published.*rerun this workflow/s)
 	})
 
 	const refusals: [string, Record<string, string>][] = [
