@@ -1,0 +1,114 @@
+<script lang="ts">
+	// The links at the side, a bar that says where you are, and the page. Where the links do not fit, the bar opens them
+	// in a drawer: that is why it has the same name and links as the sidebar. The button that folds the sidebar is also in it.
+	import type { UINavGroup } from '@meekojs/ui/runtime'
+
+	defineLayout({ pages: ['demo/dashboard/**'] })
+
+	const { title } = defineProps<{
+		/** That of a page that is not in the menu, such as an order: it exports it in `layoutProps`. */
+		title?: string
+	}>()
+
+	const { localePath, t } = useI18n()
+
+	const groups: UINavGroup[] = [
+		{
+			items: [
+				{ icon: 'lucide:layout-dashboard', label: t('demoDashboard.nav.overview'), to: '/demo/dashboard' },
+				{ icon: 'lucide:shopping-cart', label: t('demoDashboard.nav.pos'), to: '/demo/dashboard/pos' },
+				{ icon: 'lucide:package', label: t('demoDashboard.nav.orders'), to: '/demo/dashboard/orders' },
+				{ icon: 'lucide:users', label: t('demoDashboard.nav.clients'), to: '/demo/dashboard/clients' },
+				{ icon: 'lucide:tag', label: t('demoDashboard.nav.products'), to: '/demo/dashboard/products' },
+			],
+		},
+		{
+			items: [
+				{ icon: 'lucide:store', label: t('demoDashboard.nav.store'), to: '/demo/dashboard/settings' },
+				{ icon: 'lucide:user', label: t('demoDashboard.nav.account'), to: '/demo/dashboard/account' },
+			],
+			title: t('demoDashboard.nav.settings'),
+		},
+	]
+
+	const route = useRoute()
+
+	/** That of this page, or the one it is under. All of them are under the first one, so the last one counts. */
+	const section = computed(() =>
+		groups
+			.flatMap(({ items }) => items)
+			.filter(({ to }) => route.isActive(to, { prefix: true }))
+			.at(-1),
+	)
+
+	const here = computed(() => [
+		{ label: t('demoDashboard.layout.brand') },
+		...(section.value ? [{ href: localePath(href(section.value.to)), label: section.value.label }] : []),
+		...(title ? [{ label: title }] : []),
+	])
+</script>
+
+<template>
+	<div class="dashboard">
+		<UISidebar
+			collapsible
+			home="/demo/dashboard"
+			bind:title="t('demoDashboard.layout.brand')"
+			bind:bar="false"
+			bind:groups="groups"
+		>
+			<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
+		</UISidebar>
+		<div class="dashboard-page">
+			<UINavbar
+				collapsible
+				compact
+				home="/demo/dashboard"
+				sidebar
+				bind:title="t('demoDashboard.layout.brand')"
+				bind:items="groups"
+			>
+				<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
+				<snippet name="default"><UIBreadcrumb bind:items="here.value" /></snippet>
+				<snippet name="actions">
+					<UITheme />
+					<UIButton
+						aria-haspopup="menu"
+						border="none"
+						popovertarget="account"
+						rounded
+						variant="ghost"
+						bind:label="t('demoDashboard.nav.account')"
+					>
+						<UIAvatar
+							aria-hidden="true"
+							name="Ana Ruiz"
+							size="sm"
+						/>
+					</UIButton>
+					<UIMenu
+						id="account"
+						align="end"
+						bind:label="t('demoDashboard.nav.account')"
+					>
+						<UIMenuItem to="/demo/dashboard/account">{t('demoDashboard.nav.account')}</UIMenuItem>
+						<UIMenuItem to="/demo/access">{t('demoDashboard.layout.signOut')}</UIMenuItem>
+					</UIMenu>
+				</snippet>
+			</UINavbar>
+			<MeekoOutlet />
+		</div>
+	</div>
+</template>
+
+<style scoped>
+	.dashboard {
+		display: flex;
+		align-items: start;
+	}
+
+	.dashboard-page {
+		flex: 1;
+		min-width: 0;
+	}
+</style>

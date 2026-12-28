@@ -55,6 +55,7 @@
 		},
 		"howTo": "How to use them",
 		"phone": "On a phone",
+		"setup": "As the installation says: theme: true in meeko.config.ts, for the theme button, and the icons, which are Lucide ones, with @meekojs/icon and @iconify-json/lucide.",
 		"site": {
 			"title": "Public website",
 			"description": "The website of a business, made with the components, to copy and paste.",
@@ -77,6 +78,113 @@
 			"phone": {
 				"description": "The links go to a drawer, and the columns of the footer go two by two.",
 				"name": "Example of a website on a phone"
+			}
+		},
+		"dashboard": {
+			"title": "Dashboard",
+			"description": "The dashboard of a business, made with the components, to copy and paste.",
+			"howTo": {
+				"pages": "Copy the layout, the composable, the data and the pages you need. The app has to be inside UIApp, as the installation says, and the schemas use valibot. So that the components speak English too, set ui: { locale: 'en' } in meeko.config.ts.",
+				"data": "The data is sample data: in its place go your queries, in a server block. The photos of the products are files of public/products: put yours, or none.",
+				"icons": "The icons of the menu are chosen with data: add them to icon.include in meeko.config.ts (lucide:layout-dashboard, lucide:shopping-cart, lucide:package, lucide:users, lucide:tag, lucide:store and lucide:user).",
+				"access": "Sign out and delete the account lead to Access. If you do not copy it, change those links.",
+				"link": "The layout, the composable and the data are in Dashboard"
+			},
+			"overview": {
+				"title": "Overview",
+				"description": "The figures of the month and the latest orders."
+			},
+			"settings": {
+				"title": "Shop settings",
+				"description": "A short form on a narrow page."
+			},
+			"profile": {
+				"title": "Account: profile",
+				"description": "The three tabs of the account are routes with a common layout: only what is below changes. Deleting the account asks to write a word."
+			},
+			"security": {
+				"title": "Account: security",
+				"description": "Change the password and close other sessions."
+			},
+			"notices": {
+				"title": "Account: notifications",
+				"description": "Switches that are saved at once, without a button."
+			},
+			"missing": {
+				"title": "It does not exist",
+				"description": "An order that is not there: the error page is inside the dashboard, and the menu is still at hand."
+			},
+			"phone": {
+				"description": "The menu goes to a drawer, and the bar puts the name instead of the path.",
+				"name": "Example of a dashboard on a phone"
+			}
+		},
+		"orders": {
+			"title": "Dashboard: orders",
+			"description": "The list, the detail and the creation of orders.",
+			"howTo": {
+				"shared": "They go inside the dashboard."
+			},
+			"list": {
+				"title": "List with filters",
+				"description": "Search, status and date range, which stay in the URL."
+			},
+			"detail": {
+				"title": "Detail",
+				"description": "The status moves on with a button and can be undone. Cancelling asks for confirmation."
+			},
+			"create": {
+				"title": "New order",
+				"description": "A customer, who can be added without leaving, and several products with their quantity and the total."
+			}
+		},
+		"clients": {
+			"title": "Dashboard: customers",
+			"description": "The list of customers and the page of each one.",
+			"howTo": {
+				"shared": "They go inside the dashboard."
+			},
+			"list": {
+				"title": "Customers",
+				"description": "A table that is searched and sorted, with a modal to add one."
+			},
+			"detail": {
+				"title": "Page of a customer",
+				"description": "Their figures, their orders and their contact."
+			}
+		},
+		"products": {
+			"title": "Dashboard: products",
+			"description": "The catalog of products and its forms.",
+			"howTo": {
+				"shared": "They go inside the dashboard."
+			},
+			"list": {
+				"title": "Catalog",
+				"description": "With photo, price and stock, filters and pages."
+			},
+			"edit": {
+				"title": "Edit a product",
+				"description": "The same form as to create one, with the photos it already has."
+			},
+			"create": {
+				"title": "New product",
+				"description": "With photos that are sorted: the first one is the cover."
+			}
+		},
+		"pos": {
+			"title": "Dashboard: point of sale",
+			"description": "Selling at the counter: tap products and charge.",
+			"howTo": {
+				"shared": "It goes inside the dashboard."
+			},
+			"sale": {
+				"title": "Point of sale",
+				"description": "The sale is kept on reload. In cash, it works out the change."
+			},
+			"phone": {
+				"description": "The sale goes to a drawer, opened with a button that stays at hand.",
+				"name": "Example of a point of sale on a phone"
 			}
 		}
 	}

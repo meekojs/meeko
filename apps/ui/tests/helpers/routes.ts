@@ -16,8 +16,11 @@ const pagesIn = (folder: string) =>
 
 const routeOf = (folder: string, file: string) => `/${folder}/${file.replace(/\.meeko$/, '').replace(/(^|\/)index$/, '')}`.replace(/\/$/, '')
 
+/** The one that a screen whose route has an `[id]` opens, by its folder. */
+const sampleIds: Readonly<Record<string, string>> = { clients: '1', orders: '1042', products: 'table' }
+
 /** Every whole screen to copy, from the files of app/pages/demo. */
-export const screens = pagesIn('demo').map((file) => routeOf('demo', file))
+export const screens = pagesIn('demo').map((file) => routeOf('demo', file).replace(/([^/]+)\/\[id\]$/, (_, folder: string) => `${folder}/${sampleIds[folder]}`))
 
 /** Each page of Screens, with how many files it shows. */
 export const screenPages = pagesIn('screens').map((file) => ({

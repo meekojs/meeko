@@ -1,0 +1,239 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoDashboard.orderNew.head') }
+
+	export const layoutProps = { title: t('demoDashboard.orderNew.head') }
+
+	export const clients = sampleClients(t)
+
+	export const products = sampleProducts(t).map(({ id, name, price, stock }) => ({ id, name, price, stock }))
+</script>
+
+<script lang="ts">
+	import { getToday, isDateValue } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
+
+	const { localePath, t } = useI18n()
+
+	const { formatMoney } = useShopFormats()
+
+	const { add } = useToast()
+
+	/** With those that are added here. */
+	const known = signal<readonly Client[]>(clients)
+
+	const clientOptions = computed(() => known.value.map(({ id, email, name }) => ({ keywords: email, label: name, value: id })))
+
+	const productOptions = products.map(({ id, name, stock }) => {
+		const disabled = stockState(stock) === 'out'
+		return { disabled, label: disabled ? t('demoDashboard.orderNew.soldOut', { name }) : name, value: id }
+	})
+
+	const productOf = (id: string) => products.find((product) => product.id === id)!
+
+	/** The first one that asks for more than there are. */
+	const shortOf = (rows: readonly { id: string; amount: null | number }[]) => rows.find(({ id, amount }) => (amount ?? 0) > mostOf(productOf(id)))
+
+	/** From the page of a client, theirs is already chosen. */
+	const { search } = useRoute()
+
+	const first = clients.find(({ id }) => id === search.value.client)
+
+	const form = useForm({
+		errorMessage: () => t('demoDashboard.orderNew.createFailed'),
+		focusInvalid: true,
+		initial: { address: first?.address ?? '', client: first?.id ?? '', date: '', lines: [] },
+		onSuccess: (_, saved) => {
+			// It is saved: leaving does not ask.
+			saved.commit()
+			add({ status: 'success', title: t('demoDashboard.orderNew.created', { total: formatMoney(total.value) }) })
+			return navigate({ to: '/demo/dashboard/orders' })
+		},
+		schema: v.object({
+			address: v.pipe(v.string(), v.trim(), v.nonEmpty(t('demoDashboard.orderNew.writeAddress'))),
+			client: v.pipe(v.string(), v.nonEmpty(t('demoDashboard.orderNew.chooseClient'))),
+			date: v.pipe(
+				v.string(),
+				v.check((date) => date === '' || (isDateValue(date, 'date') && date >= getToday()), t('demoDashboard.orderNew.chooseDay')),
+			),
+			lines: v.pipe(
+				v.array(
+					v.object({
+						id: v.pipe(
+							v.string(),
+							v.check((id) => productOptions.some(({ value }) => value === id), t('demoDashboard.orderNew.productGone')),
+						),
+						amount: v.pipe(
+							v.nullable(v.number()),
+							v.check((amount) => amount !== null, t('demoDashboard.orderNew.writeAmount')),
+							v.check((amount) => amount === null || (amount >= 1 && amount <= MAX_AMOUNT), t('demoDashboard.orderNew.amountRange', { max: MAX_AMOUNT })),
+						),
+					}),
+				),
+				v.nonEmpty(t('demoDashboard.orderNew.chooseProduct')),
+				v.check(
+					(rows) => !shortOf(rows),
+					({ input }) => {
+						const { id } = shortOf(input)!
+						return t('demoDashboard.orderNew.onlyLeft', { count: mostOf(productOf(id)), name: productOf(id).name })
+					},
+				),
+			),
+		}),
+		// Here goes what saves it. The prices are not sent: the server has its own, and those of the browser can be changed.
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1200)),
+	})
+
+	const lines = useFieldArray(form, 'lines', { key: ({ id }) => id })
+
+	/** The products of the lines: choosing one adds its line, and the others keep how many they had. */
+	const chosen = writableComputed(
+		(): readonly string[] => form.fields.lines.value.map(({ id }) => id),
+		(ids) =>
+			batch(() => {
+				const before = form.fields.lines.value.map(({ id }) => id)
+				lines.remove(before.flatMap((id, place) => (ids.includes(id) ? [] : [place])))
+				for (const id of ids) if (!before.includes(id)) lines.push({ id, amount: 1 })
+			}),
+	)
+
+	const total = computed(() => orderTotal({ lines: form.fields.lines.value.map(({ id, amount }) => ({ ...productOf(id), amount: amount ?? 0 })) }))
+
+	// The button goes with its line, and the focus with it.
+	const remove = (id: string) => {
+		chosen.value = chosen.value.filter((other) => other !== id)
+		document.getElementById('order-products')?.focus()
+	}
+
+	/** The address that came with the client. One that was written by hand is not touched. */
+	let filled = first?.address ?? ''
+
+	effect(() => {
+		const found = known.value.find(({ id }) => id === form.fields.client.value)
+		untrack(() => {
+			const { address } = form.fields
+			if (!found || (address.value && address.value !== filled)) return
+			address.value = filled = found.address
+		})
+	})
+
+	const choose = (client: Client) => {
+		known.value = [...known.value, client]
+		form.fields.client.value = client.id
+	}
+</script>
+
+<template>
+	<UIPage width="narrow">
+		<UIPageHeader bind:title="t('demoDashboard.orderNew.head')" />
+		<UIForm bind:form="form">
+			<snippet name="default">
+				<div class="client">
+					<UICombobox
+						bind:label="t('demoDashboard.orderNew.client')"
+						bind:placeholder="t('demoDashboard.orderNew.clientPlaceholder')"
+						bind:field="form.field('client')"
+						bind:options="clientOptions.value"
+					/>
+					<UIButton
+						command="show-modal"
+						commandfor="new-client"
+						bind:aria-label="t('demoDashboard.orderNew.newClient')"
+					>
+						{t('demoDashboard.orderNew.newClientShort')}
+					</UIButton>
+				</div>
+				<UIInput
+					autocomplete="off"
+					bind:description="t('demoDashboard.orderNew.addressHint')"
+					bind:label="t('demoDashboard.orderNew.address')"
+					bind:field="form.field('address')"
+				/>
+				<UIDateInput
+					bind:description="t('demoDashboard.orderNew.optional')"
+					bind:label="t('demoDashboard.orderNew.date')"
+					bind:field="form.field('date')"
+					bind:isUnavailable="(day) => day < getToday()"
+				/>
+				<UICombobox
+					id="order-products"
+					multiple
+					model="chosen"
+					bind:label="t('demoDashboard.orderNew.products')"
+					bind:placeholder="t('demoDashboard.orderNew.productsPlaceholder')"
+					bind:error="lines.error.value"
+					bind:options="productOptions"
+				/>
+				<UIItemList
+					if="lines.length.value > 0"
+					rowKey="key"
+					bind:label="t('demoDashboard.orderNew.lines')"
+					bind:rows="lines.rows.value"
+				>
+					<snippet
+						name="row"
+						params="line"
+					>
+						<ProductLine
+							bind:field="line.field('amount')"
+							bind:product="productOf(line.value.value.id)"
+							on:remove="() => remove(line.value.value.id)"
+						/>
+					</snippet>
+					<snippet name="footer">
+						<p class="total">
+							<span>{t('demoDashboard.orderNew.total')}</span>
+							<output>{formatMoney(total.value)}</output>
+						</p>
+					</snippet>
+				</UIItemList>
+			</snippet>
+			<snippet name="footer">
+				<UIButton
+					type="submit"
+					variant="inverted"
+					bind:loading="form.pending.value"
+				>
+					{t('demoDashboard.orderNew.create')}
+				</UIButton>
+				<UIButton
+					border="none"
+					variant="ghost"
+					bind:href="localePath('/demo/dashboard/orders')"
+				>
+					{t('demoDashboard.orderNew.cancel')}
+				</UIButton>
+			</snippet>
+		</UIForm>
+		<ClientModal
+			id="new-client"
+			bind:taken="known.value.map(({ email }) => email)"
+			on:saved="choose"
+		/>
+		<UILeaveGuard bind:active="form.dirty.value" />
+	</UIPage>
+</template>
+
+<style scoped>
+	.client {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.5rem;
+
+		/* Beside the box, and not beside its label or its error. */
+		> :global(.ui-button) {
+			margin-block-start: calc(1.5 * var(--text-md) + 0.375rem);
+		}
+	}
+
+	.total {
+		display: flex;
+		flex: 1;
+		justify-content: space-between;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+</style>

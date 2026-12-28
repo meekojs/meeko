@@ -1,0 +1,80 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoDashboard.overview.head') }
+
+	export const orders = sampleOrders(t).slice(0, 3)
+</script>
+
+<script lang="ts">
+	const { localePath, t } = useI18n()
+
+	const { formatMoney } = useShopFormats()
+</script>
+
+<template>
+	<UIPage>
+		<UIPageHeader
+			bind:description="t('demoDashboard.overview.description')"
+			bind:title="t('demoDashboard.overview.head')"
+		>
+			<snippet name="actions">
+				<UIButton
+					variant="inverted"
+					bind:href="localePath('/demo/dashboard/orders/new')"
+				>
+					{t('demoDashboard.overview.newOrder')}
+				</UIButton>
+			</snippet>
+		</UIPageHeader>
+		<div class="stats">
+			<UIStat
+				bind:description="t('demoDashboard.overview.versus')"
+				bind:label="t('demoDashboard.overview.sales')"
+				bind:format="formatMoney"
+				bind:previous="121_000"
+				bind:value="128_400"
+			/>
+			<UIStat
+				bind:description="t('demoDashboard.overview.versus')"
+				bind:label="t('demoDashboard.overview.orders')"
+				bind:previous="430"
+				bind:value="412"
+			/>
+			<UIStat
+				bind:description="t('demoDashboard.overview.versus')"
+				bind:label="t('demoDashboard.overview.newClients')"
+				bind:previous="58"
+				bind:value="58"
+			/>
+		</div>
+		<UIItemList
+			rowKey="id"
+			bind:title="t('demoDashboard.overview.latest')"
+			bind:rows="orders"
+		>
+			<snippet
+				name="row"
+				params="order"
+			>
+				<UIItem
+					bind:description="order.client.name"
+					bind:href="localePath(href('/demo/dashboard/orders/[id]', { params: { id: order.id } }))"
+					bind:title="t('demoDashboard.overview.order', { id: order.id })"
+				>
+					<snippet name="meta">{formatMoney(orderTotal(order))}</snippet>
+				</UIItem>
+			</snippet>
+		</UIItemList>
+	</UIPage>
+</template>
+
+<style scoped>
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+		gap: 1rem;
+	}
+</style>

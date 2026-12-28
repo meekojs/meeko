@@ -1,0 +1,151 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoDashboard.orders.head') }
+
+	export const orders = sampleOrders(t).map(({ id, client, date, lines, state }) => ({ id, client: client.name, date, state, total: orderTotal({ lines }) }))
+</script>
+
+<script lang="ts">
+	import { daysOf, isDateValue, matchesText, type UITableColumn } from '@meekojs/ui/runtime'
+
+	const { localePath, t } = useI18n()
+
+	const { formatDay, formatMoney } = useShopFormats()
+
+	const dateShortcuts = useDateShortcuts()
+
+	const columns: UITableColumn<(typeof orders)[number]>[] = [
+		{ key: 'id', label: t('demoDashboard.orders.order'), sortable: true, width: '7rem' },
+		{ key: 'client', label: t('demoDashboard.orders.client'), sortable: true, width: '10rem' },
+		{ format: (date) => formatDay(date), key: 'date', label: t('demoDashboard.orders.date'), sortable: true, width: '8rem' },
+		{ key: 'state', label: t('demoDashboard.orders.state'), width: '9rem' },
+		{ format: (total) => formatMoney(total), key: 'total', label: t('demoDashboard.orders.total'), numeric: true, sortable: true, width: '8rem' },
+	]
+
+	const states = [{ label: t('demoDashboard.orders.allStates'), value: '' }, ...Object.entries(orderStates(t)).map(([value, { label }]) => ({ label, value }))]
+
+	const { clear, filters, isFiltered, page } = useSearchFilters('dates', 'state', 'text')
+
+	const shown = computed(() => {
+		const [dates, state, text] = [filters.dates.value, filters.state.value, filters.text.value]
+		// Half written, it does not leave anything out yet.
+		const [from = '', to = '9999'] = isDateValue(dates, 'range') ? daysOf(dates) : []
+		return orders.filter((order) => matchesText(`${order.id} ${order.client}`, text) && (!state || order.state === state) && from <= order.date && order.date <= to)
+	})
+</script>
+
+<template>
+	<UIPage width="full">
+		<UIPageHeader bind:title="t('demoDashboard.orders.head')">
+			<snippet name="actions">
+				<UIButton
+					variant="inverted"
+					bind:href="localePath('/demo/dashboard/orders/new')"
+				>
+					{t('demoDashboard.orders.newOrder')}
+				</UIButton>
+			</snippet>
+		</UIPageHeader>
+		<div class="orders">
+			<div class="filters">
+				<UISearchInput
+					hideLabel
+					model="filters.text"
+					bind:label="t('demoDashboard.orders.search')"
+					bind:placeholder="t('demoDashboard.orders.searchHint')"
+				/>
+				<UISelect
+					hideLabel
+					model="filters.state"
+					bind:label="t('demoDashboard.orders.state')"
+					bind:options="states"
+				/>
+				<UIDateInput
+					hideLabel
+					mode="range"
+					model="filters.dates"
+					bind:label="t('demoDashboard.orders.dates')"
+					bind:shortcuts="dateShortcuts"
+				/>
+				<!-- It is always there, so nothing moves and it does not take the focus with it. -->
+				<div>
+					<UIButton
+						border="none"
+						variant="ghost"
+						bind:unavailable="!isFiltered.value"
+						on:click="clear"
+					>
+						{t('demoDashboard.orders.clear')}
+					</UIButton>
+				</div>
+			</div>
+			<UITable
+				rowKey="id"
+				model:page="page"
+				bind:label="t('demoDashboard.orders.head')"
+				bind:columns="columns"
+				bind:pageSize="10"
+				bind:rows="shown.value"
+			>
+				<snippet
+					name="cell-id"
+					params="order"
+				>
+					<MeekoLink
+						to="/demo/dashboard/orders/[id]"
+						bind:params="{ id: order.id }"
+					>
+						{order.id}
+					</MeekoLink>
+				</snippet>
+				<snippet
+					name="cell-state"
+					params="order"
+				>
+					<UIBadge
+						truncate
+						bind:status="orderStates(t)[order.state].status"
+					>
+						{orderStates(t)[order.state].label}
+					</UIBadge>
+				</snippet>
+				<snippet name="empty">
+					<UIEmpty
+						if="orders.length > 0"
+						bind:description="t('demoDashboard.orders.noMatchHint')"
+						bind:title="t('demoDashboard.orders.noMatch')"
+					/>
+					<UIEmpty
+						else
+						bind:description="t('demoDashboard.orders.noneHint')"
+						bind:title="t('demoDashboard.orders.none')"
+					/>
+				</snippet>
+			</UITable>
+		</div>
+	</UIPage>
+</template>
+
+<style scoped>
+	.orders,
+	.filters {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1rem;
+	}
+
+	.filters {
+		gap: 0.5rem;
+
+		@media (width >= 40rem) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		@media (width >= 75rem) {
+			grid-template-columns: minmax(0, 1fr) 12rem 17rem auto;
+		}
+	}
+</style>

@@ -1,0 +1,57 @@
+<script lang="ts">
+	// How many of a product somebody takes, in a UIItemList: that of an order or that of a sale.
+	const { field, product } = defineProps<{
+		/** A field of `useForm`: it brings the value and the error. Without it, use `model`. */
+		field?: FormField<null | number>
+		product: Pick<Product, 'name' | 'price' | 'stock'>
+	}>()
+
+	const emit = defineEmits<{ remove: [] }>()
+
+	const model = defineModel<null | number>({ default: null })
+
+	const amount = useFieldValue(() => field, model)
+
+	const { t } = useI18n()
+
+	const { formatMoney } = useShopFormats()
+</script>
+
+<template>
+	<UIItem bind:title="product.name">
+		<snippet name="meta">{formatMoney(product.price * (amount.value ?? 0))}</snippet>
+		<snippet name="default">
+			<div class="amount">
+				<UINumberInput
+					hideLabel
+					model="model"
+					bind:field="field"
+					bind:label="t('demoDashboard.line.amountOf', { name: product.name })"
+					bind:max="mostOf(product)"
+					bind:min="1"
+				/>
+				<span>× {formatMoney(product.price)}</span>
+			</div>
+		</snippet>
+		<snippet name="actions">
+			<UIButton
+				border="none"
+				variant="ghost"
+				bind:label="t('demoDashboard.line.remove', { name: product.name })"
+				on:click="() => emit('remove')"
+			>
+				<UIIcon name="lucide:x" />
+			</UIButton>
+		</snippet>
+	</UIItem>
+</template>
+
+<style scoped>
+	.amount {
+		display: grid;
+		grid-template-columns: 7rem minmax(0, 1fr);
+		align-items: baseline;
+		gap: 0.5rem;
+		color: var(--color-text-muted);
+	}
+</style>

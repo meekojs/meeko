@@ -1,0 +1,120 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoDashboard.clients.head') }
+
+	export const clients = sampleClients(t).map((client) => ({ ...client, ...summarizeOrders(sampleOrders(t).filter((order) => order.client.id === client.id)) }))
+</script>
+
+<script lang="ts">
+	import { formatPhone, matchesText, type UITableColumn } from '@meekojs/ui/runtime'
+
+	const { t } = useI18n()
+
+	const { formatDay, formatMoney } = useShopFormats()
+
+	const columns: UITableColumn<(typeof clients)[number]>[] = [
+		{ key: 'name', label: t('demoDashboard.clients.client'), sortable: true, width: '12rem' },
+		{ key: 'email', label: t('demoDashboard.clients.email'), width: '14rem' },
+		{ format: (phone) => (phone ? formatPhone(phone) : '—'), key: 'phone', label: t('demoDashboard.clients.phone'), width: '9rem' },
+		{ format: (last) => (last ? formatDay(last) : '—'), key: 'last', label: t('demoDashboard.clients.last'), sortable: true, width: '9rem' },
+		{ key: 'count', label: t('demoDashboard.clients.count'), numeric: true, sortable: true, width: '7rem' },
+		{ format: (total) => formatMoney(total), key: 'total', label: t('demoDashboard.clients.total'), numeric: true, sortable: true, width: '8rem' },
+	]
+
+	const { add } = useToast()
+
+	/** With those that are added here. */
+	const known = signal(clients)
+
+	const { clear, filters, page } = useSearchFilters('text')
+
+	const shown = computed(() => known.value.filter(({ email, name, phone }) => matchesText(`${name} ${email} ${phone}`, filters.text.value)))
+
+	const save = (client: Client) => {
+		known.value = [{ ...client, ...summarizeOrders([]) }, ...known.value]
+		// What was searched could leave it out of sight.
+		clear()
+		add({ status: 'success', title: t('demoDashboard.clients.added', { name: client.name }) })
+	}
+</script>
+
+<template>
+	<UIPage width="full">
+		<UIPageHeader bind:title="t('demoDashboard.clients.head')">
+			<snippet name="actions">
+				<UIButton
+					command="show-modal"
+					commandfor="new-client"
+					variant="inverted"
+				>
+					{t('demoDashboard.clients.new')}
+				</UIButton>
+			</snippet>
+		</UIPageHeader>
+		<div class="clients">
+			<UISearchInput
+				hideLabel
+				model="filters.text"
+				bind:label="t('demoDashboard.clients.search')"
+				bind:placeholder="t('demoDashboard.clients.searchHint')"
+			/>
+			<UITable
+				rowKey="id"
+				model:page="page"
+				bind:label="t('demoDashboard.clients.head')"
+				bind:columns="columns"
+				bind:pageSize="10"
+				bind:rows="shown.value"
+			>
+				<snippet
+					name="rowStart"
+					params="client"
+				>
+					<UIAvatar
+						aria-hidden="true"
+						bind:name="client.name"
+					/>
+				</snippet>
+				<snippet
+					name="cell-name"
+					params="client"
+				>
+					<MeekoLink
+						to="/demo/dashboard/clients/[id]"
+						bind:params="{ id: client.id }"
+					>
+						{client.name}
+					</MeekoLink>
+				</snippet>
+				<snippet name="empty">
+					<UIEmpty
+						if="known.value.length > 0"
+						bind:description="t('demoDashboard.clients.noMatchHint')"
+						bind:title="t('demoDashboard.clients.noMatch')"
+					/>
+					<UIEmpty
+						else
+						bind:description="t('demoDashboard.clients.noneHint')"
+						bind:title="t('demoDashboard.clients.none')"
+					/>
+				</snippet>
+			</UITable>
+		</div>
+		<ClientModal
+			id="new-client"
+			bind:taken="known.value.map(({ email }) => email)"
+			on:saved="save"
+		/>
+	</UIPage>
+</template>
+
+<style scoped>
+	.clients {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1rem;
+	}
+</style>

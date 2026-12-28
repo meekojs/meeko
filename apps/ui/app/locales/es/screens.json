@@ -55,6 +55,7 @@
 		},
 		"howTo": "Cómo se usan",
 		"phone": "En un móvil",
+		"setup": "Como dice la instalación: theme: true en meeko.config.ts, para el botón del tema, y los iconos, que son de Lucide, con @meekojs/icon y @iconify-json/lucide.",
 		"site": {
 			"title": "Web pública",
 			"description": "La web de un negocio, hecha con las piezas, para copiar y pegar.",
@@ -77,6 +78,113 @@
 			"phone": {
 				"description": "Los enlaces pasan a un cajón, y las columnas del pie van de dos en dos.",
 				"name": "Ejemplo de una web en un móvil"
+			}
+		},
+		"dashboard": {
+			"title": "Panel",
+			"description": "El panel de un negocio, hecho con las piezas, para copiar y pegar.",
+			"howTo": {
+				"pages": "Copia el layout, el composable, los datos y las páginas que necesites. La aplicación tiene que ir dentro de UIApp, como dice la instalación, y los esquemas usan valibot.",
+				"data": "Los datos son de muestra: en su sitio van tus consultas, en un bloque server. Las fotos de los productos son archivos de public/products, con los tuyos o con ninguno.",
+				"icons": "Los iconos del menú se eligen con un dato: añádelos a icon.include en meeko.config.ts (lucide:layout-dashboard, lucide:shopping-cart, lucide:package, lucide:users, lucide:tag, lucide:store y lucide:user).",
+				"access": "Cerrar sesión y eliminar la cuenta llevan a Acceso. Si no lo copias, cambia esos enlaces.",
+				"link": "El layout, el composable y los datos están en Panel"
+			},
+			"overview": {
+				"title": "Resumen",
+				"description": "Las cifras del mes y los últimos pedidos."
+			},
+			"settings": {
+				"title": "Ajustes de la tienda",
+				"description": "Un formulario corto en una página estrecha."
+			},
+			"profile": {
+				"title": "Cuenta: perfil",
+				"description": "Las tres pestañas de la cuenta son rutas con un layout común: cambia solo lo de abajo. Eliminar la cuenta pide escribir una palabra."
+			},
+			"security": {
+				"title": "Cuenta: seguridad",
+				"description": "Cambiar la contraseña y cerrar otras sesiones."
+			},
+			"notices": {
+				"title": "Cuenta: avisos",
+				"description": "Interruptores que se guardan al momento, sin botón."
+			},
+			"missing": {
+				"title": "No existe",
+				"description": "Un pedido que no está: la página de error va dentro del panel, y el menú sigue a mano."
+			},
+			"phone": {
+				"description": "El menú pasa a un cajón, y la barra pone el nombre en lugar de la ruta.",
+				"name": "Ejemplo de un panel en un móvil"
+			}
+		},
+		"orders": {
+			"title": "Panel: pedidos",
+			"description": "La lista, el detalle y el alta de pedidos.",
+			"howTo": {
+				"shared": "Van dentro del panel."
+			},
+			"list": {
+				"title": "Lista con filtros",
+				"description": "Buscador, estado y rango de fechas, que quedan en la URL."
+			},
+			"detail": {
+				"title": "Detalle",
+				"description": "El estado avanza con un botón y se puede deshacer. Cancelar pide confirmación."
+			},
+			"create": {
+				"title": "Nuevo pedido",
+				"description": "Cliente, que se puede añadir sin salir, y varios productos con su cantidad y el total."
+			}
+		},
+		"clients": {
+			"title": "Panel: clientes",
+			"description": "La lista de clientes y la ficha de cada uno.",
+			"howTo": {
+				"shared": "Van dentro del panel."
+			},
+			"list": {
+				"title": "Clientes",
+				"description": "Una tabla que se busca y se ordena, con el alta en un modal."
+			},
+			"detail": {
+				"title": "Ficha de un cliente",
+				"description": "Sus cifras, sus pedidos y su contacto."
+			}
+		},
+		"products": {
+			"title": "Panel: productos",
+			"description": "El catálogo de productos y sus formularios.",
+			"howTo": {
+				"shared": "Van dentro del panel."
+			},
+			"list": {
+				"title": "Catálogo",
+				"description": "Con foto, precio y existencias, filtros y páginas."
+			},
+			"edit": {
+				"title": "Editar un producto",
+				"description": "El mismo formulario que el de crear, con las fotos que ya tiene."
+			},
+			"create": {
+				"title": "Nuevo producto",
+				"description": "Con fotos que se ordenan: la primera es la portada."
+			}
+		},
+		"pos": {
+			"title": "Panel: punto de venta",
+			"description": "Vender en el mostrador: tocar productos y cobrar.",
+			"howTo": {
+				"shared": "Va dentro del panel."
+			},
+			"sale": {
+				"title": "Punto de venta",
+				"description": "La venta se conserva al recargar. En efectivo, calcula el cambio."
+			},
+			"phone": {
+				"description": "La venta pasa a un cajón, que se abre con un botón que queda a mano.",
+				"name": "Ejemplo de un punto de venta en un móvil"
 			}
 		}
 	}

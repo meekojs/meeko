@@ -50,7 +50,8 @@ Con `DATABASE_URL`, la web cuenta vistas, registra las búsquedas del filtro de 
 ## Organización
 
 - `app/pages/`: portada, instalación, temas, índice y guías de componentes; cada página sirve los dos idiomas con los textos de `app/locales`. Cada pieza de `@meekojs/ui` que se usa sola tiene su página en `/components/<nombre>`, y cada composable público, en `/composables/<nombre>`.
-- `app/pages/demo/<familia>/`: pantallas enteras para copiar, cada familia con su layout y sus textos en `app/locales/<idioma>/demo/<familia>.json`. Se muestran solas (`app.meeko` no les pone el Shell), con `noindex`, fuera del sitemap y de las métricas, y solo la propia web puede enmarcarlas.
+- `app/pages/demo/<familia>/`: pantallas enteras para copiar, cada familia con su layout y sus textos en `app/locales/<idioma>/demo/<familia>.json` (la del panel, `dashboard`, ocupa varias páginas de `screens/`). Se muestran solas (`app.meeko` no les pone el Shell), con `noindex`, fuera del sitemap y de las métricas, y solo la propia web puede enmarcarlas. La web pública, `demo/site`, queda en `/` al copiarla y su layout es `default`.
+- Lo que usan las pantallas, aparte de lo de la web, y en la carpeta que tendrá al copiarlo sin el `demo`: componentes en `app/demo/components/`, composables en `app/composables/demo/`, datos de muestra en `shared/utils/demo/` (reciben `t`, y en la copia quedan como constantes) y el tipo de `t` en `shared/types/demo/`.
 - `app/pages/screens/<familia>.meeko`: la página que las enseña, con la vista y el código de cada una (`ScreenExample`, `ScreenFrame` y `DocsFile`). El código sale de sus archivos al compilar.
 - `server/middleware/10-retired-pages.ts`: a dónde van las direcciones de las piezas que ya no existen.
 - `packages/docs/`: módulo privado compartido con i18n: shell, navegación, página documental, bloques de código copiables y tablas de API. Las declaraciones de sus componentes se preparan antes de dev, build y check.

@@ -1,0 +1,44 @@
+<script lang="ts">
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+</script>
+
+<template>
+	<DocsPage
+		sections
+		bind:title="t('screens.clients.title')"
+		bind:description="t('screens.clients.description')"
+		bind:locale="locale"
+	>
+		<UISection
+			id="how-to"
+			bind:title="t('screens.howTo')"
+		>
+			<p class="docs-note">{t('screens.clients.howTo.shared')}</p>
+			<p class="docs-note"
+				><MeekoLink to="/screens/dashboard">{t('screens.dashboard.howTo.link')}</MeekoLink></p
+			>
+		</UISection>
+
+		<ScreenExample
+			id="list"
+			src="/demo/dashboard/clients"
+			bind:description="t('screens.clients.list.description')"
+			bind:title="t('screens.clients.list.title')"
+		>
+			<DocsFile path="app/pages/demo/dashboard/clients/index.meeko" />
+			<DocsFile path="app/demo/components/ClientModal.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="detail"
+			src="/demo/dashboard/clients/1"
+			bind:description="t('screens.clients.detail.description')"
+			bind:title="t('screens.clients.detail.title')"
+		>
+			<DocsFile path="app/pages/demo/dashboard/clients/[id].meeko" />
+			<DocsFile path="app/demo/components/ClientModal.meeko" />
+		</ScreenExample>
+	</DocsPage>
+</template>

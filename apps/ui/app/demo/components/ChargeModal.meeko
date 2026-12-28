@@ -1,0 +1,186 @@
+<script lang="ts">
+	// To charge a sale, and then how much to give back: that stays until the next sale, as a notice would be gone too soon.
+	import * as v from 'valibot'
+
+	const { total } = defineProps<{ total: number }>()
+
+	const emit = defineEmits<{ charged: [payment: Payment] }>()
+
+	const open = defineModel<boolean>({ default: false })
+
+	const { t } = useI18n()
+
+	const { formatMoney } = useShopFormats()
+
+	const isDone = signal(false)
+
+	/** Of the last one. The sale is empty by then, and this still says how much it was. */
+	const payment = signal<Payment | undefined>(undefined)
+
+	const due = computed(() => payment.value?.total ?? total)
+
+	const ways = PAY_WAYS.map((value) => ({ label: payWays(t)[value].label, value }))
+
+	const form = useForm({
+		errorMessage: () => t('demoDashboard.charge.failed'),
+		focusInvalid: true,
+		initial: { received: null, way: 'cash' as PayWay },
+		onSuccess: (paid: Payment) => {
+			payment.value = paid
+			isDone.value = true
+			emit('charged', paid)
+		},
+		schema: v.pipe(
+			v.object({ received: v.nullable(v.number()), way: v.picklist(PAY_WAYS, t('demoDashboard.charge.chooseWay')) }),
+			v.forward(
+				v.partialCheck(
+					[['received'], ['way']],
+					({ received, way }) => way !== 'cash' || (received !== null && received >= due.value),
+					({ input }) => (input.received === null ? t('demoDashboard.charge.writeReceived') : t('demoDashboard.charge.missing', { amount: formatMoney(-changeOf(due.value, input.received)) })),
+				),
+				['received'],
+			),
+		),
+		// Here goes what saves it. The server works out the total with its own prices, and takes what was sold from the stock.
+		submit: async ({ received, way }): Promise<Payment> => {
+			await new Promise((resolve) => setTimeout(resolve, 800))
+			const isPaidInCash = way === 'cash' && received !== null
+			return { change: isPaidInCash ? changeOf(due.value, received) : 0, total: due.value, way }
+		},
+	})
+
+	/** `undefined` until there is something to give back. */
+	const change = computed(() => {
+		const received = form.fields.received.value
+		return received === null || received < due.value ? undefined : changeOf(due.value, received)
+	})
+
+	const summary = computed(() =>
+		payment.value
+			? [
+					{ key: 'total', label: t('demoDashboard.charge.total'), value: formatMoney(payment.value.total) },
+					{ key: 'way', label: t('demoDashboard.charge.way'), value: payWays(t)[payment.value.way].label },
+				]
+			: [],
+	)
+</script>
+
+<template>
+	<UIModal
+		model="open"
+		bind:form="form"
+		bind:submitLabel="t('demoDashboard.charge.title', { amount: formatMoney(due.value) })"
+		bind:title="t('demoDashboard.charge.title', { amount: formatMoney(due.value) })"
+	>
+		<UISegmentedControl
+			bind:label="t('demoDashboard.charge.how')"
+			bind:field="form.field('way')"
+			bind:options="ways"
+		/>
+		<!-- All of them in the same place, so the modal is as tall with any. -->
+		<div class="ways">
+			<div bind:data-off="form.fields.way.value === 'cash' ? undefined : ''">
+				<UINumberInput
+					unit="Bs"
+					bind:label="t('demoDashboard.charge.received')"
+					bind:field="form.field('received')"
+					bind:min="0"
+				/>
+				<div
+					class="amounts"
+					role="group"
+					bind:aria-label="t('demoDashboard.charge.common')"
+				>
+					<UIButton
+						each:of="cashOptions(due.value)"
+						each:as="amount"
+						each:key="amount"
+						size="sm"
+						on:click="() => (form.fields.received.value = amount)"
+					>
+						{amount === due.value ? t('demoDashboard.charge.exact') : formatMoney(amount)}
+					</UIButton>
+				</div>
+				<p class="change">
+					<span>{t('demoDashboard.charge.change')}</span>
+					<output>{change.value === undefined ? '—' : formatMoney(change.value)}</output>
+				</p>
+			</div>
+			<p
+				each:of="ways.filter(({ value }) => value !== 'cash')"
+				each:as="way"
+				each:key="way.value"
+				bind:data-off="form.fields.way.value === way.value ? undefined : ''"
+			>
+				{payWays(t)[way.value].note}
+			</p>
+		</div>
+	</UIModal>
+	<UIModal
+		size="sm"
+		model="isDone"
+		bind:title="t('demoDashboard.charge.done')"
+		on:closed="() => (payment.value = undefined)"
+	>
+		<snippet name="default">
+			<UIStat
+				if="payment.value?.way === 'cash'"
+				bind:label="t('demoDashboard.charge.giveBack')"
+				bind:format="formatMoney"
+				bind:value="payment.value.change"
+			/>
+			<UIDescriptionList
+				bind:columns="2"
+				bind:items="summary.value"
+			/>
+		</snippet>
+		<snippet name="footer">
+			<UIButton
+				autofocus
+				variant="inverted"
+				on:click="() => (isDone.value = false)"
+			>
+				{t('demoDashboard.charge.newSale')}
+			</UIButton>
+		</snippet>
+	</UIModal>
+</template>
+
+<style scoped>
+	.ways {
+		display: grid;
+
+		> * {
+			grid-area: 1 / 1;
+			transition: opacity 120ms;
+		}
+
+		> div {
+			display: grid;
+			gap: 0.75rem;
+		}
+
+		> p {
+			color: var(--color-text-muted);
+			text-wrap: pretty;
+		}
+
+		> [data-off] {
+			visibility: hidden;
+			opacity: 0;
+		}
+	}
+
+	.amounts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	.change {
+		display: flex;
+		justify-content: space-between;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+</style>

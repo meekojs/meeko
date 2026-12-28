@@ -46,11 +46,13 @@ export default defineMeekoConfig({
 	server: { adapter: 'bun', port: 4174 },
 	// Las pantallas enteras de app/pages/demo: fuera del sitemap, y su código, como lo tiene quien lo copia.
 	docs: { site: 'ui', screens: { folder: 'demo', home: 'site' } },
+	// Los de las pantallas, aparte de los de la web.
+	components: { dirs: [{ path: 'app/demo/components' }] },
 	// URL con nombre de portless (https://ui.meeko.localhost) sin envolver el script; ver dev.portless.
 	dev: { portless: { name: 'ui.meeko' } },
 	modules: ['@meekojs/ui', '@meekojs/editor', '@meekojs/icon', 'meeko-docs', '@meekojs/i18n'],
 	// Iconos de Lucide resueltos al compilar; include, los que una página elige con un dato.
-	icon: { collections: ['lucide'], include: ['lucide:layout-dashboard', 'lucide:moon', 'lucide:store', 'lucide:sun', 'lucide:user'] },
+	icon: { collections: ['lucide'], include: ['lucide:layout-dashboard', 'lucide:moon', 'lucide:package', 'lucide:shopping-cart', 'lucide:store', 'lucide:sun', 'lucide:tag', 'lucide:user', 'lucide:users'] },
 	// es sin prefijo (las URL de siempre) y en con /en/…, generada por el módulo desde la misma página: sus
 	// textos salen del namespace de la página en cada idioma. `shell` es el catálogo del Shell compartido
 	// (meeko-docs).

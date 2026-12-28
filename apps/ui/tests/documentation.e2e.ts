@@ -63,6 +63,21 @@ test('each screen to copy opens on its own, without errors, out of search engine
 	assert.doesNotMatch(await (await fetch(`${app.origin}/sitemap.xml`)).text(), /\/demo\//)
 })
 
+test('a product of the point of sale is added by tapping it, also with others sold out', { timeout: 120_000 }, async () => {
+	await using app = await startApp({ root })
+	await using browser = await launchBrowser()
+	await withPage(
+		app,
+		browser,
+		async ({ goto, page }) => {
+			await goto('/demo/dashboard/pos')
+			await page.getByRole('button', { name: 'Silla de roble', exact: true }).click({ timeout: 10_000 })
+			await page.getByRole('button', { name: 'Quitar Silla de roble' }).waitFor()
+		},
+		{ label: 'ui-screens-pos', timeout: 110_000, context: { viewport: { width: 1440, height: 900 }, locale: 'es-ES' } },
+	)
+})
+
 test('the documentation is searched, navigated and copied, and a form of its examples is validated', { timeout: 120_000 }, async () => {
 	const output = fileURLToPath(new URL('../.meeko/screenshots/', import.meta.url))
 	await mkdir(output, { recursive: true })

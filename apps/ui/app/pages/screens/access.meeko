@@ -17,6 +17,7 @@
 		>
 			<p class="docs-note">{t('screens.access.howTo.pages')}</p>
 			<p class="docs-note">{t('screens.access.howTo.needs')}</p>
+			<p class="docs-note">{t('screens.setup')}</p>
 			<DocsFile
 				open
 				path="app/layouts/access.meeko"

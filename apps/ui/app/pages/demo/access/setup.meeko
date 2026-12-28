@@ -63,7 +63,7 @@
 		initial: { notify: true },
 		onSuccess: () => {
 			add({ status: 'success', title: t('demoAccess.setup.review.opened') })
-			return navigate({ to: '/demo/access' })
+			return navigate({ to: '/demo/dashboard' })
 		},
 		schema: v.object({ notify: v.boolean() }),
 		// Here goes everything: `{ ...shop.values, ...shipping.values, notify }`. The server has to check it all again.
@@ -209,6 +209,6 @@
 	</UIForm>
 	<p>
 		{t('demoAccess.setup.rather')}
-		<MeekoLink to="/demo/access">{t('demoAccess.setup.later')}</MeekoLink>
+		<MeekoLink to="/demo/dashboard">{t('demoAccess.setup.later')}</MeekoLink>
 	</p>
 </template>

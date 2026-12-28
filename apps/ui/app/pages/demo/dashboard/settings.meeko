@@ -1,0 +1,44 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoDashboard.settings.head') }
+</script>
+
+<script lang="ts">
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	const form = useForm({
+		focusInvalid: true,
+		initial: { about: '', name: t('demoDashboard.layout.brand') },
+		onSuccess: (_, saved) => saved.commit(),
+		schema: v.object({
+			about: v.string(),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('demoDashboard.settings.writeName'))),
+		}),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1500)),
+	})
+</script>
+
+<template>
+	<UIPage width="narrow">
+		<UIPageHeader
+			bind:description="t('demoDashboard.settings.description')"
+			bind:title="t('demoDashboard.settings.head')"
+		/>
+		<UIForm bind:form="form">
+			<UIInput
+				required
+				bind:label="t('demoDashboard.settings.name')"
+				bind:field="form.field('name')"
+			/>
+			<UITextarea
+				bind:label="t('demoDashboard.settings.about')"
+				bind:field="form.field('about')"
+			/>
+		</UIForm>
+	</UIPage>
+</template>

@@ -1,0 +1,82 @@
+<script lang="ts">
+	// To add a client or, with one, to change it: the same form for all the pages that do it. It opens as every UIModal, with
+	// `command="show-modal"` and `commandfor`.
+	import { isPhone } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
+
+	const {
+		id,
+		client,
+		taken = [],
+	} = defineProps<{
+		id: string
+		client?: Client
+		/** The emails that this page already knows of others. The server has to look at all of them. */
+		taken?: readonly string[]
+	}>()
+
+	const emit = defineEmits<{ saved: [client: Client] }>()
+
+	const { t } = useI18n()
+
+	const valuesOf = ({ address = '', email = '', name = '', phone = '' }: Partial<Client> = {}) => ({ address, email, name, phone })
+
+	const form = useForm({
+		errorMessage: () => t('demoDashboard.clientForm.saveFailed'),
+		focusInvalid: true,
+		initial: untrack(() => valuesOf(client)),
+		onSuccess: (saved: Client) => emit('saved', saved),
+		schema: v.object({
+			address: v.string(),
+			email: v.pipe(
+				v.string(),
+				v.check((email) => email.includes('@'), t('demoDashboard.clientForm.writeEmail')),
+				v.check((email) => !taken.includes(email), t('demoDashboard.clientForm.emailTaken')),
+			),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('demoDashboard.clientForm.writeName'))),
+			phone: v.pipe(
+				v.string(),
+				v.check((phone) => phone === '' || isPhone(phone), t('demoDashboard.clientForm.checkNumber')),
+			),
+		}),
+		// Here goes what saves it. The `id` of a new one comes from the server.
+		submit: async (values) => {
+			await new Promise((resolve) => setTimeout(resolve, 800))
+			return { ...values, id: client?.id ?? crypto.randomUUID() }
+		},
+	})
+</script>
+
+<template>
+	<UIModal
+		bind:id="id"
+		bind:form="form"
+		bind:submitLabel="client ? t('demoDashboard.clientForm.save') : t('demoDashboard.clientForm.add')"
+		bind:title="client ? t('demoDashboard.clientForm.editTitle') : t('demoDashboard.clientForm.newTitle')"
+		on:closed="() => form.load(valuesOf(client))"
+	>
+		<UIInput
+			autocomplete="off"
+			bind:label="t('demoDashboard.clientForm.name')"
+			bind:field="form.field('name')"
+		/>
+		<UIInput
+			autocomplete="off"
+			type="email"
+			bind:label="t('demoDashboard.clientForm.email')"
+			bind:field="form.field('email')"
+		/>
+		<UIPhoneInput
+			country="BO"
+			bind:description="t('demoDashboard.clientForm.optional')"
+			bind:label="t('demoDashboard.clientForm.phone')"
+			bind:field="form.field('phone')"
+		/>
+		<UIInput
+			autocomplete="off"
+			bind:description="t('demoDashboard.clientForm.optional')"
+			bind:label="t('demoDashboard.clientForm.address')"
+			bind:field="form.field('address')"
+		/>
+	</UIModal>
+</template>

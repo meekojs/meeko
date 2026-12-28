@@ -17,6 +17,7 @@
 		>
 			<p class="docs-note">{t('screens.site.howTo.pages')}</p>
 			<p class="docs-note">{t('screens.site.howTo.links')}</p>
+			<p class="docs-note">{t('screens.setup')}</p>
 			<DocsFile
 				open
 				path="app/layouts/site.meeko"
