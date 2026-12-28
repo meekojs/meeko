@@ -1,0 +1,69 @@
+<script lang="ts">
+	// The question before something that cannot be undone, which says what it is about and, if it fails, why: the
+	// dialog stays to try again. `useConfirm` cannot show neither of them.
+	import type { Failure } from '../../utils/errors'
+
+	const props = defineProps<{
+		title: string
+		description?: string
+		/** What it does, as in the button that asked; while it is doing it, what it says then. */
+		confirmLabel: string
+		busy?: boolean
+		danger?: boolean
+		disabled?: boolean
+		failure?: Failure | null
+		failureTitle?: string
+	}>({ busy: false, danger: false, disabled: false, failure: null })
+
+	const emit = defineEmits<{ confirm: [] }>()
+
+	const open = defineModel<boolean>({ default: false })
+
+	const snippets = defineSnippets<{ default?: [] }>()
+
+	const { t } = useI18n()
+</script>
+
+<template>
+	<UIModal
+		size="sm"
+		model="open"
+		bind:busy="props.busy"
+		bind:description="props.description"
+		bind:title="props.title"
+	>
+		<snippet
+			if="snippets.default || props.failure"
+			name="default"
+		>
+			<div class="dash-tight">
+				<render
+					if="snippets.default"
+					snippet="snippets.default"
+				/>
+				<DashFailure
+					if="props.failure"
+					bind:failure="props.failure!"
+					bind:title="props.failureTitle"
+				/>
+			</div>
+		</snippet>
+		<snippet name="footer">
+			<UIButton
+				variant="inverted"
+				bind:danger="props.danger"
+				bind:disabled="props.disabled"
+				bind:loading="props.busy"
+				on:click="() => emit('confirm')"
+			>
+				{props.confirmLabel}
+			</UIButton>
+			<UIButton
+				bind:unavailable="props.busy"
+				on:click="() => (open.value = false)"
+			>
+				{t('actions.cancel')}
+			</UIButton>
+		</snippet>
+	</UIModal>
+</template>

@@ -61,7 +61,7 @@ test('the error screens list, filter and open the issues, and change their statu
 	try {
 		// Without projects, the list says how to register one.
 		await page.goto(origin + '/errors', { waitUntil: 'networkidle' })
-		assert.equal(await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Errores' }).getAttribute('aria-current'), 'page', 'the section of the header')
+		assert.equal(await page.getByRole('navigation', { name: 'Meeko' }).getByRole('link', { name: 'Errores' }).getAttribute('aria-current'), 'page', 'the section of the header')
 		await page.getByText('Todavía no hay aplicaciones registradas').waitFor()
 		assert.match(await textOf(page.locator('pre').first()), /monitoring:project/)
 
@@ -83,7 +83,7 @@ test('the error screens list, filter and open the issues, and change their statu
 		const typeRow = rows.filter({ hasText: 'TypeError' })
 		assert.match(await textOf(typeRow), /x is undefined/)
 		assert.match(await textOf(typeRow), /shop · production · Petición/)
-		assert.match(await textOf(typeRow.locator('td').nth(1)), /^\s*2\s*$/)
+		assert.equal(await typeRow.getByRole('cell', { name: '2', exact: true }).count(), 1, 'its two occurrences')
 		assert.match(await textOf(rows.filter({ hasText: 'SyntaxError' })), /Navegador · \/cart/)
 		await page.screenshot({ path: join(screenshots, 'errors-list.png'), fullPage: true })
 
@@ -105,7 +105,7 @@ test('the error screens list, filter and open the issues, and change their statu
 		assert.match(prompt, /Corrige este error de producción de la aplicación «shop» \(production\)/)
 		assert.match(prompt, /Versión desplegada: abc123\./)
 		assert.match(prompt, /TypeError: x is undefined/)
-		assert.ok(await page.getByRole('img', { name: 'Veces por día del error en los últimos 30 días' }).isVisible(), 'the chart of the last 30 days')
+		assert.ok(await page.getByRole('application', { name: 'Veces por día del error en los últimos 30 días' }).isVisible(), 'the chart of the last 30 days')
 		assert.match(await textOf(page.getByText('Huella', { exact: true }).locator('xpath=..')), /[0-9a-f]{8}/)
 		await page.screenshot({ path: join(screenshots, 'errors-detail.png'), fullPage: true })
 

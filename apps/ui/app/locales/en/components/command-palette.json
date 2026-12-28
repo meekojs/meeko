@@ -1,13 +1,62 @@
 {
 	"commandPalette": {
 		"title": "CommandPalette",
-		"description": "A search and command palette that opens with the keyboard and navigates with the arrows.",
-		"intro": "It does not search: read <code>query</code> in your code, search wherever you want (Pagefind, a server or a local list) and pass it <code>results</code> and <code>status</code>. It opens with its button or with <kbd>Ctrl</kbd> and <kbd>K</kbd>, and the arrows walk the results without taking the focus out of the field.",
-		"label": "Search this page",
-		"snippets": "It accepts the <code>item(item, state)</code>, <code>trigger(modifier)</code> and <code>status(status, query)</code> snippets, and the <code>open</code>, <code>close</code> and <code>choose</code> events. The <code>UICommandPaletteProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
-		"a11y": {
-			"title": "Focus, keyboard and accessibility",
-			"intro": "The focus stays in the search field while the arrows move the active option; <kbd>Enter</kbd> chooses it and <kbd>Esc</kbd> closes the palette. The dialog and the list are named with <code>label</code> and the field with <code>inputLabel</code>; the status (<code>ready</code>, <code>empty</code> and the others) is announced so that screen reader users know whether there are results. If the search is asynchronous, update <code>status</code> while it loads. With a touch pointer or on a narrow screen the close button is a ✕ instead of <kbd>Esc</kbd>, and with results a notice, for screen readers only, says how many there are (\"3 results\"); its texts are in <code>commandPalette</code> of <code>ui.messages</code>."
+		"description": "A search box for pages and actions, with Ctrl K.",
+		"examples": {
+			"thisPage": {
+				"title": "The one on this page",
+				"description": "It is at the top, in the bar: it looks for a component by its name or by what it does. It opens from anywhere with Ctrl K, or ⌘ K on a Mac, and Enter goes to the best match."
+			},
+			"actions": {
+				"title": "Pages and actions",
+				"description": "Each one goes to a page or does something. They are also found by other words: try “dark”."
+			},
+			"many": {
+				"title": "Many, and long texts",
+				"description": "The list scrolls by itself, and does not change size while you type."
+			},
+			"server": {
+				"title": "On the server",
+				"description": "With search, the server is the one that looks, and commands is what shows before typing. It waits for the last letter and cancels what is no longer needed. Try “task 1”, something that does not exist and “error”."
+			},
+			"empty": {
+				"title": "Empty, and from another button"
+			},
+			"bar": {
+				"title": "In a bar",
+				"description": "Where there is no room, only the icon stays."
+			}
+		},
+		"demo": {
+			"searchOrDo": "Search or do something",
+			"goTo": "Go to…",
+			"findTask": "Find a task",
+			"findAllTasks": "Search all the tasks",
+			"nothingBefore": "Nothing before typing",
+			"nothingToFind": "Nothing to search",
+			"otherButton": "Another button",
+			"search": "Search",
+			"workshop": "Workshop",
+			"linkCopied": "Link copied",
+			"baseOfAll": "The base of everything.",
+			"cards": "Cards",
+			"theActions": "The actions.",
+			"buttons": "Buttons",
+			"rowsColumns": "Rows and columns.",
+			"tables": "Tables",
+			"actionsGroup": "Actions",
+			"keywords": "dark light",
+			"switchTheme": "Switch theme",
+			"copyLink": "Copy the link",
+			"archiveProject": "Archive the project",
+			"pages": "Pages",
+			"longExplanation": "With an explanation quite a bit longer than the rest, which is cut if it does not fit in its line",
+			"unassigned": "Unassigned",
+			"thisWeek": "This week",
+			"nextWeek": "Next week",
+			"later": "Later",
+			"task": "Task {index}",
+			"taskOpened": "Task {index} opened"
 		}
 	}
 }

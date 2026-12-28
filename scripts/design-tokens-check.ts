@@ -1,6 +1,7 @@
 // Padlock of the design programme: @meekojs/ui is the only source of design. Fails when apps/** or
 // packages/docs/** write a colour, a font size, a font family or a font face of their own instead of
-// reading the --ui-* tokens, or still read a removed --meeko-ui-* variable. Only real CSS counts: the
+// reading the variables of UI (--color-*, --text-*, --font-*), or still read a variable that no version
+// gives any more (--ui-*, --meeko-ui-*), which CSS would ignore in silence. Only real CSS counts: the
 // stylesheets, the <style> of a component, its style attributes and the SVG colour attributes. Example
 // code (attribute values such as `code="…"`, text, `<pre>`, TypeScript) is not CSS and is not read.
 // It also fails on a space before punctuation that follows an element: the compiler keeps the text of
@@ -57,6 +58,10 @@ const colorAttributes = new Set(['fill', 'stroke', 'color', 'stop-color', 'flood
 const leadingPunctuation = /^\s*\n\s*(?:[,;:)!?»”…]|\.(?![\p{L}\p{N}]))/u
 const trailingPunctuation = /[(«“¿¡]\s*\n\s*$/u
 
+/** The variables of UI that a font size or a font family may read (the tokens of its typography). */
+const fontVariables = /--(?:text-(?:md|lg|section|page|figure|input)|font-(?:sans|mono))(?![\w-])/
+/** Variables of UI 4 and of the earlier Meeko UI. */
+const removedVariable = /(?<![\w-])--(?:meeko-)?ui-[\w-]/
 const hexColor = /(?<![\w&-])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/gi
 const colorFunction = /(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/gi
 
@@ -101,13 +106,13 @@ function cssSegments(source: string) {
 	return segments
 }
 
-/** A font value is fine if, without its `var(--ui-*)` and `calc()` wrappers, only a CSS-wide keyword remains or nothing. */
+/** A font value is fine if it is a CSS-wide keyword, or if it reads the variables of UI with nothing with a unit around them. */
 function readsFontToken(value: string) {
 	const clean = value.replace(/\s*!important\s*$/i, '').trim()
 	if (/^(?:inherit|initial|unset|revert|revert-layer)$/i.test(clean)) return true
-	if (!/var\(\s*--ui-/.test(clean)) return false
-	// Every var() must be a --ui-* token, also as a fallback; nothing with a unit may be left around them.
-	if (/var\(\s*--(?!ui-)/.test(clean)) return false
+	// Every var() must be a variable of UI, also as a fallback.
+	const read = [...clean.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1] ?? '')
+	if (!read.length || !read.every((name) => fontVariables.test(name))) return false
 	return !/(?<![\w-])\d*\.?\d+(?:px|r?em|ex|ch|pt|vw|vh|vmin|vmax|%)/i.test(clean.replace(/\bvar\([^()]*\)/g, ''))
 }
 
@@ -116,7 +121,7 @@ export function scanCss(css: string, offset = 0) {
 	const findings: Finding[] = []
 	const add = (rule: string, text: string, at: number) => findings.push({ rule, value: text.replace(/\s+/g, ' ').trim(), offset: offset + at })
 	for (const segment of cssSegments(css)) {
-		if (segment.text.includes('--meeko-ui-')) add('meeko-ui-variable', segment.text, segment.offset)
+		if (removedVariable.test(segment.text)) add('removed-variable', segment.text, segment.offset)
 		if (segment.kind === 'prelude') {
 			if (/^@font-face\b/i.test(segment.text)) add('font-face', '@font-face', segment.offset)
 			continue
@@ -297,7 +302,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
 	for (const { file, line, rule, value } of violations) console.error(`${file}:${line} ${rule}: ${value}`)
 	for (const { file, rule, value } of stale) console.error(`scripts/design-tokens-exceptions.ts: exception no longer used: ${file} ${rule}: ${value}`)
 	if (violations.length || stale.length) {
-		console.error(`\ndesign-tokens: ${violations.length} violation(s), ${stale.length} stale exception(s). Read the --ui-* tokens of the DESIGN.md of @meekojs/ui; if something is missing, add it to UI (github.com/meekojs/ui).`)
+		console.error(`\ndesign-tokens: ${violations.length} violation(s), ${stale.length} stale exception(s). Read the variables of the DESIGN.md of @meekojs/ui; if something is missing, add it to UI (github.com/meekojs/ui).`)
 		process.exit(1)
 	}
 	console.log(`design-tokens: ${files} files, no design outside the tokens.`)

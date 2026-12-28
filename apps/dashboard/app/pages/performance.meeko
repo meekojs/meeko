@@ -14,13 +14,13 @@
 </script>
 
 <script lang="ts">
-	import type { TableColumn, UINavigationTabsItem } from '@meekojs/ui/runtime'
+	import type { UITableColumn } from '@meekojs/ui/runtime'
 
 	import type { PerformanceInput, RoutePerformance } from '../../shared/schemas/monitoring'
-	import type { Vital } from '../utils/performance'
+	import type { LinkTab } from '../utils/tabs'
 
 	import { performanceRanges } from '../../shared/schemas/monitoring'
-	import { performanceHref, rateVital, ratingTones } from '../utils/performance'
+	import { performanceHref } from '../utils/performance'
 
 	const { t, localePath } = useI18n()
 	const format = useFormat()
@@ -31,31 +31,27 @@
 
 	/** The address of the screen with `changes` applied to what it shows. */
 	const href = (changes: Partial<PerformanceInput>) => localePath(performanceHref({ project: data?.project ?? '', environment: data?.environment ?? '', days, ...changes }))
-	const projectTabs: readonly UINavigationTabsItem[] = (data?.projects ?? []).map((project) => ({ label: project, href: href({ project, environment: '' }), current: project === data?.project }))
-	const rangeTabs: readonly UINavigationTabsItem[] = performanceRanges.map((range) => ({ label: t('performance.days', { days: range }), href: href({ days: range }), current: range === days }))
-	const environmentTabs: readonly UINavigationTabsItem[] = (data?.environments ?? []).map((environment) => ({ label: environment, href: href({ environment }), current: environment === data?.environment }))
-
-	const milliseconds = (value: number) => (value < 1000 ? t('performance.milliseconds', { value: format.number(value) }) : t('performance.seconds', { value: format.number(Math.round(value / 10) / 100) }))
-	const vitalText = (vital: Vital, value: number) => (vital === 'cls' ? format.number(value / 1000) : milliseconds(value))
-	const vitals = ['lcp', 'inp', 'cls'] as const
+	const projectTabs: readonly LinkTab[] = (data?.projects ?? []).map((project) => ({ label: project, href: href({ project, environment: '' }), current: project === data?.project }))
+	const rangeTabs: readonly LinkTab[] = performanceRanges.map((range) => ({ label: t('performance.days', { days: range }), href: href({ days: range }), current: range === days }))
+	const environmentTabs: readonly LinkTab[] = (data?.environments ?? []).map((environment) => ({ label: environment, href: href({ environment }), current: environment === data?.environment }))
 
 	const pageColumns = [
-		{ key: 'route', label: t('performance.columns.route'), rowHeader: true },
+		{ key: 'route', label: t('performance.columns.route'), isRowHeader: true },
 		{ key: 'lcp', label: t('performance.columns.lcp'), numeric: true },
 		{ key: 'inp', label: t('performance.columns.inp'), numeric: true },
 		{ key: 'cls', label: t('performance.columns.cls'), numeric: true },
 		{ key: 'server', label: t('performance.columns.server'), numeric: true },
-	] satisfies TableColumn<RoutePerformance>[]
+	] satisfies UITableColumn<RoutePerformance>[]
 
 	type Endpoint = { readonly route: string; readonly samples: number; readonly p50: number; readonly p75: number; readonly p95: number }
 	const endpoints: readonly Endpoint[] = (data?.endpoints ?? []).flatMap(({ route, server }) => (server ? [{ route, ...server }] : []))
 	const endpointColumns = [
-		{ key: 'route', label: t('performance.columns.endpoint'), rowHeader: true },
+		{ key: 'route', label: t('performance.columns.endpoint'), isRowHeader: true },
 		{ key: 'samples', label: t('performance.columns.samples'), numeric: true, format: format.number },
-		{ key: 'p50', label: t('performance.columns.p50'), numeric: true, format: milliseconds },
-		{ key: 'p75', label: t('performance.columns.p75'), numeric: true, format: milliseconds },
-		{ key: 'p95', label: t('performance.columns.p95'), numeric: true, format: milliseconds },
-	] satisfies TableColumn<Endpoint>[]
+		{ key: 'p50', label: t('performance.columns.p50'), numeric: true, format: format.milliseconds },
+		{ key: 'p75', label: t('performance.columns.p75'), numeric: true, format: format.milliseconds },
+		{ key: 'p95', label: t('performance.columns.p95'), numeric: true, format: format.milliseconds },
+	] satisfies UITableColumn<Endpoint>[]
 
 	const enableCode = 'MEEKO_MONITORING_SAMPLE=0.1'
 </script>
@@ -65,36 +61,29 @@
 		bind:title="t('performance.title')"
 		bind:description="t('performance.description')"
 	>
-		<DashMonitoringTabs current="performance" />
 		<DashFailure
 			if="!report.ok"
 			bind:failure="report.failure"
 		/>
-		<UICard
+		<UIEmpty
 			if="data && !data.projects.length"
-			bind:title="t('performance.noProjects')"
 			bind:description="t('performance.noProjectsText')"
+			bind:title="t('performance.noProjects')"
 		>
-			<UILink bind:href="localePath('/errors')">{t('performance.register')}</UILink>
-		</UICard>
-		<div
-			if="data && data.projects.length"
-			class="dash-stack"
-		>
+			<UIButton bind:href="localePath('/errors')">{t('performance.register')}</UIButton>
+		</UIEmpty>
+		<template if="data && data.projects.length">
 			<div class="dash-row">
-				<UINavigationTabs
-					layout="segmented"
+				<DashLinkTabs
 					bind:items="projectTabs"
 					bind:label="t('performance.project')"
 				/>
-				<UINavigationTabs
-					layout="segmented"
+				<DashLinkTabs
 					bind:items="rangeTabs"
 					bind:label="t('performance.range')"
 				/>
-				<UINavigationTabs
+				<DashLinkTabs
 					if="environmentTabs.length > 1"
-					layout="segmented"
 					bind:items="environmentTabs"
 					bind:label="t('performance.environment')"
 				/>
@@ -102,94 +91,87 @@
 
 			<UICard
 				if="!measured"
-				bind:title="t('performance.empty')"
+				border="all"
 				bind:description="t('performance.emptyText')"
+				bind:title="t('performance.empty')"
 			>
-				<UICodeBlock
-					lang="sh"
-					bind:code="enableCode"
-					bind:copy="true"
-				/>
+				<UICodeBlock bind:code="enableCode" />
 			</UICard>
 
-			<UICard
+			<UITable
 				if="data?.pages.length"
-				bind:title="t('performance.pages')"
+				rowKey="route"
+				bind:columns="pageColumns"
 				bind:description="t('performance.pagesText')"
+				bind:label="t('performance.pagesCaption')"
+				bind:rows="data?.pages ?? []"
+				bind:title="t('performance.pages')"
 			>
-				<UITable
-					rowKey="route"
-					bind:hideCaption="true"
-					bind:caption="t('performance.pagesCaption')"
-					bind:columns="pageColumns"
-					bind:rows="data?.pages ?? []"
+				<snippet
+					name="cell-route"
+					params="row"
 				>
-					<snippet
-						name="cell"
-						params="row, column"
-					>
-						<code if="column.key === 'route'">{row.route}</code>
-						<template
-							each:of="vitals"
-							each:as="vital"
-							each:key="vital"
-						>
-							<span
-								if="column.key === vital && !row[vital]"
-								class="dash-meta"
-							>
-								—
-							</span>
-							<span
-								if="column.key === vital && row[vital]"
-								class="dash-cell-end"
-							>
-								<UIBadge
-									bind:dot="true"
-									bind:color="ratingTones[rateVital(vital, row[vital]?.p75 ?? 0)]"
-								>
-									{vitalText(vital, row[vital]?.p75 ?? 0)}
-									<span class="ui-sr-only">{t(`performance.rating.${rateVital(vital, row[vital]?.p75 ?? 0)}`)}</span>
-								</UIBadge>
-								<span class="dash-meta">{t('performance.loads', { count: row[vital]?.samples ?? 0, total: format.number(row[vital]?.samples ?? 0) })}</span>
-							</span>
-						</template>
+					<code class="dash-nowrap">{row.route}</code>
+				</snippet>
+				<snippet
+					name="cell-lcp"
+					params="row"
+				>
+					<DashVital
+						vital="lcp"
+						bind:stats="row.lcp"
+					/>
+				</snippet>
+				<snippet
+					name="cell-inp"
+					params="row"
+				>
+					<DashVital
+						vital="inp"
+						bind:stats="row.inp"
+					/>
+				</snippet>
+				<snippet
+					name="cell-cls"
+					params="row"
+				>
+					<DashVital
+						vital="cls"
+						bind:stats="row.cls"
+					/>
+				</snippet>
+				<snippet
+					name="cell-server"
+					params="row"
+				>
+					<span class="dash-cell-end">
+						<span>{row.server ? format.milliseconds(row.server.p75) : '—'}</span>
 						<span
-							if="column.key === 'server'"
-							class="dash-cell-end"
+							if="row.server"
+							class="dash-meta"
 						>
-							<span>{row.server ? milliseconds(row.server.p75) : '—'}</span>
-							<span
-								if="row.server"
-								class="dash-meta"
-							>
-								{t('performance.requests', { count: row.server?.samples ?? 0, total: format.number(row.server?.samples ?? 0) })}
-							</span>
+							{t('performance.requests', { count: row.server?.samples ?? 0, total: format.number(row.server?.samples ?? 0) })}
 						</span>
-					</snippet>
-				</UITable>
-			</UICard>
+					</span>
+				</snippet>
+			</UITable>
 
-			<UICard
+			<UITable
 				if="endpoints.length"
-				bind:title="t('performance.endpoints')"
+				rowKey="route"
+				bind:columns="endpointColumns"
 				bind:description="t('performance.endpointsText')"
+				bind:label="t('performance.endpointsCaption')"
+				bind:rows="endpoints"
+				bind:title="t('performance.endpoints')"
 			>
-				<UITable
-					rowKey="route"
-					bind:hideCaption="true"
-					bind:caption="t('performance.endpointsCaption')"
-					bind:columns="endpointColumns"
-					bind:rows="endpoints"
+				<snippet
+					name="cell-route"
+					params="row"
 				>
-					<snippet
-						name="cell-route"
-						params="row"
-					>
-						<code>{row.route}</code>
-					</snippet>
-				</UITable>
-			</UICard>
-		</div>
+					<code class="dash-nowrap">{row.route}</code>
+				</snippet>
+			</UITable>
+		</template>
 	</DashPage>
 </template>

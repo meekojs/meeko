@@ -1,74 +1,30 @@
 {
-	"label": {
-		"es": "`aria-label` de la navegación; por defecto, el texto `sidebar.label` de los mensajes.",
-		"en": "`aria-label` of the navigation; by default, the `sidebar.label` text of the messages."
-	},
-	"title": {
-		"es": "Título del panel de las pantallas estrechas; por defecto, `label`.",
-		"en": "Title of the panel of narrow screens; by default, `label`."
-	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
-	},
-	"id": {
-		"es": "`id` del panel; por defecto, uno generado. Es el `aria-controls` del botón que la pliega.",
-		"en": "`id` of the panel; by default, a generated one. It is the `aria-controls` of the button that folds it."
-	},
-	"current": {
-		"es": "Ruta o URL de la página actual, para los ítems con `href` que no llevan `current`; los de `to` siguen a la ruta activa.",
-		"en": "Route or URL of the current page, for the items with `href` that carry no `current`; those with `to` follow the active route."
-	},
-	"surface": {
-		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la barra y su panel de las pantallas estrechas son un sólido de ese color. Va en `--ui-surface-source`, con la clase `ui-surface`.",
-		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the bar and its panel of narrow screens are a solid of that color. It goes in `--ui-surface-source`, with the class `ui-surface`."
-	},
-	"side": {
-		"es": "Lado en que está la barra: `\"start\"` (por defecto) o `\"end\"`; es también el del panel de las pantallas estrechas.",
-		"en": "Side where the bar is: `\"start\"` (default) or `\"end\"`; it is also the one of the panel of narrow screens."
-	},
-	"groups": {
-		"es": "Los grupos, en orden: cada uno con sus `items` (enlaces, botones o submenús) y, si quieres, `title` y `only`.",
-		"en": "The groups, in order: each one with its `items` (links, buttons or submenus) and, if you want, `title` and `only`."
-	},
-	"shortcut": {
-		"es": "Atajo de teclado que la pliega y despliega (en una pantalla estrecha, abre y cierra el panel): `true` es `Ctrl`/`Cmd` + `B`, y una letra es `Ctrl`/`Cmd` + esa letra. No actúa dentro de un elemento `contenteditable`, que usa esas teclas.",
-		"en": "Keyboard shortcut that folds and unfolds it (on a narrow screen, it opens and closes the panel): `true` is `Ctrl`/`Cmd` + `B`, and a letter is `Ctrl`/`Cmd` + that letter. It does nothing inside a `contenteditable` element, which uses those keys."
+	"bar": {
+		"es": "Sin ella, ocupa su sitio un UINavbar con `sidebar`: es el que tiene los enlaces donde no hay espacio.",
+		"en": "Without it, a UINavbar with `sidebar` takes its place: it is the one with the links where there is no room."
 	},
 	"collapsible": {
-		"es": "Cómo se pliega: `\"icon\"` (por defecto), `\"offcanvas\"` o `\"none\"`. Con `\"offcanvas\"` el botón que la pliega está dentro del panel, y plegada ya no hay con qué desplegarla: la aplicación debe dar `shortcut` o un control propio que escriba el modelo `collapsed` (en desarrollo, la consola avisa si falta `shortcut`).",
-		"en": "How it folds: `\"icon\"` (default), `\"offcanvas\"` or `\"none\"`. With `\"offcanvas\"` the button that folds it is inside the panel, and once folded there is nothing left to unfold it with: the application must give `shortcut` or its own control that writes the `collapsed` model (in development, the console warns if `shortcut` is missing)."
+		"es": "Con un botón que deja solo los iconos, y lo recuerda: en su pie o, sin su `bar`, en el UINavbar de al lado, que también tiene que ser `collapsible`. Cada enlace necesita su `icon`, el sitio su logotipo y el pie algo tan estrecho como un botón. Solo uno por página.",
+		"en": "With a button that leaves only the icons, and remembers it: at its foot or, without its `bar`, in the UINavbar beside it, which also has to be `collapsible`. Each link needs its `icon`, and the site its logo; the footer, something as narrow as a button. Only one in a page."
 	},
-	"persist": {
-		"es": "Guarda el estado plegado en una cookie al cambiarlo, con el nombre que se pase o, con `true`, `ui-sidebar`; su valor es `collapsed` o `expanded`. Para que el servidor pinte la barra bien, léela en la petición y pásala al modelo `collapsed`. Si no, la barra la lee al montarse, y se ve un cambio.",
-		"en": "Saves the folded state in a cookie when it changes, with the name given or, with `true`, `ui-sidebar`; its value is `collapsed` or `expanded`. For the server to paint the bar right, read it in the request and pass it to the `collapsed` model. Otherwise the bar reads it when it mounts, and a change is seen."
+	"divide": {
+		"es": "Sus líneas indican que los enlaces siguen por debajo de su cabecera y de su pie.",
+		"en": "Its lines say that the links go on under its header and its footer."
 	},
-	"openLabel": {
-		"es": "Nombre accesible del botón que abre el panel en una pantalla estrecha; por defecto, el de los mensajes de UI.",
-		"en": "Accessible name of the button that opens the panel on a narrow screen; by default, the one of the UI messages."
+	"home": {
+		"es": "Adónde lleva su nombre.",
+		"en": "Where its name goes."
 	},
-	"collapseLabel": {
-		"es": "Nombre accesible del botón que pliega la barra; por defecto, el de los mensajes de UI.",
-		"en": "Accessible name of the button that folds the bar; by default, the one of the UI messages."
+	"title": {
+		"es": "El nombre del sitio: lleva a su página de inicio.",
+		"en": "The name of the site: it goes to its home page."
 	},
-	"expandLabel": {
-		"es": "Nombre accesible del botón que despliega la barra; por defecto, el de los mensajes de UI.",
-		"en": "Accessible name of the button that unfolds the bar; by default, the one of the UI messages."
+	"snippet:icon": {
+		"es": "El logotipo, antes del nombre.",
+		"en": "The logo, before the name."
 	},
-	"bar": {
-		"es": "Pinta, en una pantalla estrecha, la barra con el botón que abre el panel; `true` por defecto. Con `false`, por debajo del punto de ruptura `sidebar` la barra lateral no ocupa sitio en la fila y el panel se abre desde fuera: con el modelo `open` (`model:open`) o con un botón `command=\"show-modal\"` cuyo `commandfor` es el `id` de la barra seguido de `-drawer`. Sirve para poner ese botón en la cabecera de la aplicación.",
-		"en": "Paints, on a narrow screen, the bar with the button that opens the panel; `true` by default. With `false`, below the `sidebar` breakpoint the sidebar takes no room in the row and the panel is opened from outside: with the `open` model (`model:open`) or with a `command=\"show-modal\"` button whose `commandfor` is the `id` of the bar followed by `-drawer`. It lets that button go in the header of the application."
-	},
-	"brand": {
-		"es": "La marca, en la cabecera de la barra: un enlace con logotipo y nombre, como el de `<UIHeader>`. Con `accounts` sólo se ve su logotipo, si lo tiene; plegada la barra, no se ve.",
-		"en": "The brand, in the header of the bar: a link with logo and name, like the one of `<UIHeader>`. With `accounts` only its logo is seen, if it has one; with the bar folded, it is not seen."
-	},
-	"accounts": {
-		"es": "Las cuentas entre las que se puede cambiar, en la cabecera de la barra. Plegada a iconos, la cuenta en uso queda encima de los grupos.",
-		"en": "The accounts to switch between, in the header of the bar. Folded to icons, the account in use stays above the groups."
-	},
-	"user": {
-		"es": "Quien usa la aplicación, al pie de la barra, con su menú.",
-		"en": "Who uses the application, at the foot of the bar, with their menu."
+	"groups": {
+		"es": "Los enlaces, en grupos con un título opcional.",
+		"en": "The links, in groups with an optional title."
 	}
 }

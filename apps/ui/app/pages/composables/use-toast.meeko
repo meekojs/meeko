@@ -1,0 +1,224 @@
+<script lang="ts">
+	import * as v from 'valibot'
+
+	import { useToastExamples } from '../../utils/examples/use-toast'
+	import { useToastEnglishExamples } from '../../utils/examples/use-toast.en'
+
+	const { locale, t } = useI18n()
+
+	const code = locale === 'en' ? useToastEnglishExamples : useToastExamples
+
+	const { add, remove } = useToast()
+
+	const wait = (delay: number) => new Promise((resolve) => setTimeout(resolve, delay))
+
+	const projects = signal([t('useToast.demo.store'), t('useToast.demo.blog'), t('useToast.demo.dashboard')])
+
+	const archive = (name: string) => {
+		const before = projects.value
+		projects.value = before.filter((project) => project !== name)
+		add({ action: { label: t('useToast.demo.undo'), run: () => (projects.value = before) }, title: t('useToast.demo.archived', { name }) })
+	}
+
+	const isSaving = signal(false)
+
+	const isUploading = signal(false)
+
+	const save = async () => {
+		isSaving.value = true
+		await wait(1000)
+		isSaving.value = false
+		add({ status: 'success', title: t('useToast.demo.saved') })
+	}
+
+	const projectPlans = [
+		{ label: t('useToast.demo.free'), value: 'free' },
+		{ label: t('useToast.demo.team'), value: 'team' },
+		{ label: t('useToast.demo.company'), value: 'company' },
+	]
+
+	const form = useForm({
+		focusInvalid: true,
+		initial: { areas: [] as string[], name: '', notify: false, plan: '' },
+		onSuccess: (_, { fields }) => add({ status: 'success', title: t('useToast.demo.projectCreated', { name: fields.name.value }) }),
+		schema: v.object({
+			areas: v.array(v.string()),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('useToast.demo.writeName'))),
+			notify: v.boolean(),
+			plan: v.pipe(v.string(), v.nonEmpty(t('useToast.demo.choosePlan'))),
+		}),
+		submit: () => wait(1000),
+	})
+
+	let count = 0
+
+	const addAnother = () => add({ title: t('useToast.demo.noticeCount', { count: ++count }) })
+
+	const upload = async () => {
+		isUploading.value = true
+		const id = add({ duration: Infinity, title: t('useToast.demo.uploading') })
+		await wait(2500)
+		remove(id)
+		isUploading.value = false
+		add({ status: 'success', title: t('useToast.demo.uploaded') })
+	}
+</script>
+
+<template>
+	<ComponentPage
+		bind:description="t('useToast.description')"
+		bind:related="['/components/alert', '/composables/use-confirm', '/composables/use-modal']"
+		bind:title="t('useToast.title')"
+	>
+		<DocsExample
+			id="types"
+			open
+			bind:description="t('useToast.examples.types.description')"
+			bind:title="t('useToast.examples.types.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="() => add({ title: t('useToast.demo.linkCopied') })">{t('useToast.demo.notice')}</UIButton>
+				<UIButton
+					bind:loading="isSaving.value"
+					on:click="save"
+				>
+					{t('useToast.demo.save')}
+				</UIButton>
+				<UIButton on:click="() => add({ description: t('useToast.demo.tryAgain'), status: 'danger', title: t('useToast.demo.saveFailed') })">{t('useToast.demo.error')}</UIButton>
+				<UIButton on:click="() => add({ description: t('useToast.demo.teamSees'), status: 'success', title: t('useToast.demo.published') })">
+					{t('useToast.demo.withDescription')}
+				</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="action"
+			bind:description="t('useToast.examples.action.description')"
+			bind:title="t('useToast.examples.action.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					each:of="projects.value"
+					each:as="project"
+					each:key="project"
+					on:click="() => archive(project)"
+				>
+					<UIIcon name="lucide:archive" />
+					{t('useToast.demo.archiveProject', { project })}
+				</UIButton>
+				<p if="projects.value.length === 0">{t('useToast.demo.noneLeft')}</p>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="many"
+			bind:description="t('useToast.examples.many.description')"
+			bind:title="t('useToast.examples.many.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="addAnother">{t('useToast.demo.addAnother')}</UIButton>
+				<UIButton
+					on:click="
+						() =>
+							add({
+								action: { label: t('useToast.demo.retry'), run: () => add({ title: t('useToast.demo.retrying') }) },
+								description: t('useToast.demo.longDetail'),
+								status: 'danger',
+								title: t('useToast.demo.longTitle'),
+							})
+					"
+				>
+					{t('useToast.demo.longText')}
+				</UIButton>
+				<UIButton on:click="() => add({ duration: Infinity, title: t('useToast.demo.newVersion') })">{t('useToast.demo.untilClosed')}</UIButton>
+				<UIButton
+					bind:unavailable="isUploading.value"
+					on:click="upload"
+				>
+					{t('useToast.demo.untilDone')}
+				</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('useToast.examples.overlays.description')"
+			bind:title="t('useToast.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="share"
+				>
+					{t('useToast.demo.share')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="create"
+				>
+					{t('useToast.demo.newProject')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="settings"
+				>
+					{t('useToast.demo.settings')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="share"
+				bind:title="t('useToast.demo.share')"
+				bind:description="t('useToast.demo.anyoneWithLink')"
+			>
+				<snippet name="footer">
+					<UIButton on:click="() => add({ action: { label: t('useToast.demo.again'), run: () => add({ title: t('useToast.demo.linkCopiedAgain') }) }, title: t('useToast.demo.linkCopied') })">
+						<UIIcon name="lucide:copy" />
+						{t('useToast.demo.copyLink')}
+					</UIButton>
+				</snippet>
+			</UIModal>
+			<UIModal
+				id="create"
+				bind:form="form"
+				bind:title="t('useToast.demo.newProject')"
+				bind:submitLabel="t('useToast.demo.create')"
+			>
+				<snippet name="default">
+					<UIInput
+						required
+						bind:field="form.field('name')"
+						bind:label="t('useToast.demo.name')"
+					/>
+					<UISelect
+						required
+						bind:field="form.field('plan')"
+						bind:options="projectPlans"
+						bind:label="t('useToast.demo.plan')"
+						bind:placeholder="t('useToast.demo.choosePlan')"
+					/>
+				</snippet>
+			</UIModal>
+			<UIDrawer
+				id="settings"
+				bind:title="t('useToast.demo.settings')"
+			>
+				<snippet name="default">
+					<div class="docs-row">
+						<UIButton on:click="() => add({ status: 'success', title: t('useToast.demo.settingsSaved') })">{t('useToast.demo.save')}</UIButton>
+					</div>
+				</snippet>
+			</UIDrawer>
+		</DocsExample>
+
+		<UISection
+			id="usage"
+			bind:description="t('useToast.examples.usage.description')"
+			bind:title="t('useToast.examples.usage.title')"
+		>
+			<DocsCode
+				label="useToast"
+				bind:code="code.usage"
+			/>
+		</UISection>
+	</ComponentPage>
+</template>

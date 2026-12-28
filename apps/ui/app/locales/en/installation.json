@@ -1,44 +1,37 @@
 {
 	"installation": {
 		"title": "Installation",
-		"description": "Enable the module, set up the host and start with your first component.",
+		"description": "The package, the module and your first component.",
 		"requirements": {
 			"title": "Before you start",
-			"intro": "You need a Meeko application, Node.js 24 or later and a Meeko version in the range <code>>=2 <3</code>. UI belongs to the Meeko ecosystem and ships as a separate package."
+			"intro": "You need an application with <code>@meekojs/meeko</code> 2.14 or later, and Node.js 24 or later."
 		},
 		"install": {
 			"title": "Install the package",
-			"intro": "Install UI. Its components are plain CSS: they need neither Tailwind nor another processor."
+			"intro": "The pieces are native HTML and plain CSS: neither Tailwind nor any other processor is needed."
 		},
 		"module": {
-			"title": "Register the module",
-			"intro": "Register it by name: its options go under the <code>ui</code> key, typed without importing anything. Components are registered with the <code>UI</code> prefix."
+			"title": "Turn on the module",
+			"intro": "It registers the pieces with the <code>UI</code> prefix, their styles, the Geist font and the composables. There is nothing else to import. <code>theme: true</code> turns on the light and dark themes; without it, the page follows that of the system."
 		},
-		"styles": {
-			"title": "Styles",
-			"intro": "There is nothing to import. The module registers the stylesheets of UI and the Geist and Geist Mono fonts, and <code>meeko build</code> keeps only the CSS of the components you use. Your rules go in <code>app/styles/main.css</code>, the global stylesheet that Meeko loads by itself, and always win over those of UI.",
-			"hues": "For the 31 scales of Radix Colors (<code>--color-crimson-1</code> to <code>-12</code>) and their tones (<code>ui-tone-crimson</code>), import the optional entry <code>@meekojs/ui/hues</code>."
-		},
-		"tailwind": {
-			"title": "With Tailwind",
-			"intro": "It is optional. To write your screens with its utilities, install <code>tailwindcss</code> and <code>@tailwindcss/vite</code>; the module registers the plugin for you.",
-			"theme": "Import <code>@meekojs/ui/tailwind.css</code> too: it names the tokens of UI as utilities, so you keep <code>bg-red-500</code> or <code>md:</code> and gain <code>bg-primary-9</code>, <code>text-danger-11</code> or <code>bg-ui-surface</code>. Your utilities win over the styles of the components. For those of the raw hues (<code>bg-crimson-9</code>), add <code>@meekojs/ui/tailwind-hues.css</code> after <code>@meekojs/ui/hues</code>."
-		},
-		"preflight": {
-			"title": "With or without Tailwind's preflight",
-			"intro": "<code>@import 'tailwindcss'</code> brings the preflight, Tailwind's reset: it removes the margins of every element, the bullets of lists and the size and weight of headings. The UI components do not depend on it, but the content of your application will change its look. To keep it, import only Tailwind's theme and utilities, in the layers of its own entry.",
-			"base": "The base of UI and <code>ui.tokens</code> work the same with both forms."
-		},
-		"host": {
-			"title": "Add UIApp",
-			"intro": "Wrap your application to host the modals opened with <code>useModal()</code>. The module's plugin creates the manager and <code>UIApp</code> renders its stack."
+		"app": {
+			"title": "Wrap the application",
+			"intro": "Only once, with <app>UIApp</app>: it renders the toasts, the modals, the names of the icons and the skip link."
 		},
 		"first": {
-			"title": "Use a component",
-			"save": "Save changes",
-			"cancel": "Cancel",
-			"alert": "Signals, macros and UI components are discovered in your application. The types you need explicitly are imported from the package's public exports.",
-			"next": "Continue with <theming>theming and customization</theming> or explore <components>all components</components>."
+			"title": "Use your first piece",
+			"description": "Components and signals are found by themselves, without importing them.",
+			"save": "Save",
+			"reset": "Start over",
+			"saved": "Saved {count} times."
+		},
+		"icons": {
+			"title": "Add your icons",
+			"intro": "Those of the pieces come inside the package. Yours, with <icon>UIIcon</icon>: install <code>@meekojs/icon</code> and the collection you want, such as <code>@iconify-json/lucide</code>. Those you choose from data also go in <code>include</code>."
+		},
+		"next": {
+			"title": "What next",
+			"intro": "Give it <theming>your look</theming> or see <components>all the pieces</components>."
 		}
 	}
 }

@@ -1,6 +1,6 @@
-// Writes the module with the props tables and the classes of the components of @meekojs/ui that the site of UI uses (see src/content/ui-props.ts).
-// A missing or outdated English description is a warning here, so that dev and build go on, and an error in
-// tests/ui-props.test.ts.
+// Writes the module with the props tables, snippets and events of the components of @meekojs/ui that the site of UI uses
+// (see src/content/ui-props.ts). A missing or outdated translation is a warning here, so that dev and build go on, and an
+// error in tests/ui-props.test.ts.
 //
 //   bun run --filter meeko-docs-content ui-props
 import { writeFileSync } from 'node:fs'
@@ -12,8 +12,8 @@ import { readUIPropTranslations, uiPropsModule, uiPropsModulePath, uiPropsTransl
 
 const root = repositoryRoot()
 const components = uiComponentNames()
-const { tables, missing, outdated, styles } = uiPropTables(components, readUIPropTranslations())
-writeFileSync(join(root, uiPropsModulePath), uiPropsModule(tables, styles))
+const { tables, members, missing, outdated } = uiPropTables(components, readUIPropTranslations())
+writeFileSync(join(root, uiPropsModulePath), uiPropsModule({ tables, members }))
 console.log(`${uiPropsModulePath}: ${components.length} componentes`)
-if (missing.length) console.warn(`Sin traducción en ${uiPropsTranslationsPath} (se muestra en español): ${missing.length} props`)
+if (missing.length) console.warn(`Sin traducción en ${uiPropsTranslationsPath} (se muestra en el idioma del paquete): ${missing.join(', ')}`)
 if (outdated.length) console.warn(`Traducción desactualizada en ${uiPropsTranslationsPath} (el JSDoc cambió): ${outdated.join(', ')}`)

@@ -1,52 +1,221 @@
 <script lang="ts">
-	import { localeSwitcherEnglishExamples, localeSwitcherExamples } from '../../utils/examples/locale-switcher'
+	import { type UILocale, type UINavItem, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? localeSwitcherEnglishExamples : localeSwitcherExamples
-	const locales = [
-		{ code: 'es', label: 'Español', href: '/components/locale-switcher', current: locale === 'es' },
-		{ code: 'en', label: 'English', href: '/en/components/locale-switcher', current: locale === 'en' },
+	const { localePath, t } = useI18n()
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('localeSwitcher.demo.inCard'), variant: 'default' },
+		{ title: t('localeSwitcher.demo.pageColor'), variant: 'page' },
+		{ title: t('localeSwitcher.demo.transparent'), variant: 'ghost' },
+		{ title: t('localeSwitcher.demo.inverted'), variant: 'inverted' },
+	]
+
+	const two: readonly UILocale[] = [
+		{ code: 'es', label: 'Español' },
+		{ code: 'en', label: 'English' },
+	]
+
+	const many: readonly UILocale[] = [
+		{ code: 'es', label: 'Español' },
+		{ code: 'en', label: 'English' },
+		{ code: 'pt-BR', label: 'Português (Brasil)' },
+		{ code: 'fr', label: 'Français' },
+		{ code: 'de', label: 'Deutsch' },
+		{ code: 'ar', label: 'العربية' },
+		{ code: 'ja', label: '日本語' },
+	]
+
+	const linked = (locales: readonly UILocale[]) => locales.map((locale) => ({ ...locale, href: `${localePath('/components/locale-switcher')}#${locale.code}` }))
+
+	const twoLinks = linked(two)
+
+	const manyLinks = linked(many)
+
+	const chosen = signal('es')
+
+	const last = signal('')
+
+	const links: UINavItem[] = [
+		{ label: 'UINavbar', to: '/components/navbar' },
+		{ label: 'UIFooter', to: '/components/footer' },
 	]
 </script>
 
 <template>
 	<ComponentPage
-		component="UILocaleSwitcher"
-		bind:title="t('localeSwitcher.title')"
+		bind:components="['UILocaleSwitcher']"
 		bind:description="t('localeSwitcher.description')"
-		bind:related="[
-			{ href: '/components/locale-suggestion', label: 'LocaleSuggestion' },
-			{ href: '/components/theme-toggle', label: 'ThemeToggle' },
-			{ href: '/components/header', label: 'Header' },
-		]"
+		bind:related="['/components/navbar', '/components/footer', '/components/theme', '/components/flag']"
+		bind:title="t('localeSwitcher.title')"
 	>
-		<p>
-			<DocsText
-				key="localeSwitcher.intro"
-				bind:links="{ suggestion: '/components/locale-suggestion' }"
-			/>
-		</p>
-		<h2 id="usage">{t('localeSwitcher.usage.title')}</h2>
-		<p>
-			<DocsText key="localeSwitcher.usage.text" />
-		</p>
-		<DocsPreview>
+		<DocsExample
+			id="two"
+			open
+			bind:description="t('localeSwitcher.examples.two.description')"
+			bind:title="t('localeSwitcher.examples.two.title')"
+		>
+			<div class="docs-row">
+				<UILocaleSwitcher
+					model="chosen"
+					bind:locales="two"
+					on:change="(code) => (last.value = code)"
+				/>
+				<UILocaleSwitcher
+					current="es"
+					bind:locales="twoLinks"
+				/>
+			</div>
+			<p role="status">{last.value ? t('localeSwitcher.demo.chosen', { last: last.value }) : t('localeSwitcher.demo.notChosenYet')}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="many"
+			bind:description="t('localeSwitcher.examples.many.description')"
+			bind:title="t('localeSwitcher.examples.many.title')"
+		>
+			<div class="docs-row">
+				<UILocaleSwitcher
+					model="chosen"
+					bind:locales="many"
+				/>
+				<UILocaleSwitcher
+					current="pt-BR"
+					bind:locales="manyLinks"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="compact"
+			bind:description="t('localeSwitcher.examples.compact.description')"
+			bind:title="t('localeSwitcher.examples.compact.title')"
+		>
+			<div class="docs-row">
+				<UILocaleSwitcher
+					compact
+					model="chosen"
+					bind:locales="two"
+				/>
+				<UILocaleSwitcher
+					compact
+					current="es"
+					bind:locales="twoLinks"
+				/>
+				<UILocaleSwitcher
+					compact
+					model="chosen"
+					bind:locales="many"
+				/>
+			</div>
+			<p class="docs-note">{t('localeSwitcher.demo.singleLanguage')}</p>
 			<UILocaleSwitcher
-				bind:label="t('localeSwitcher.demo.label')"
-				bind:items="locales"
+				current="es"
+				bind:locales="two.slice(0, 1)"
 			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.basic" />
-		<h2 id="routes">{t('localeSwitcher.routes.title')}</h2>
-		<p>
-			<DocsText key="localeSwitcher.routes.text" />
-		</p>
-		<DocsCode bind:code="code.to" />
-		<h2 id="accessibility">{t('localeSwitcher.a11y.title')}</h2>
-		<p>
-			<DocsText key="localeSwitcher.a11y.text" />
-		</p>
+		</DocsExample>
+
+		<DocsExample
+			id="navbar"
+			bind:title="t('localeSwitcher.examples.navbar.title')"
+		>
+			<div class="docs-bar">
+				<UINavbar
+					bind:items="links"
+					bind:title="t('localeSwitcher.demo.workshop')"
+				>
+					<snippet name="actions">
+						<UILocaleSwitcher
+							compact
+							align="end"
+							border="none"
+							variant="ghost"
+							model="chosen"
+							bind:locales="many"
+						/>
+					</snippet>
+				</UINavbar>
+			</div>
+			<div class="docs-bar docs-bar-phone">
+				<UINavbar bind:title="t('localeSwitcher.demo.workshop')">
+					<snippet name="actions">
+						<UILocaleSwitcher
+							compact
+							current="es"
+							bind:locales="twoLinks"
+						/>
+					</snippet>
+				</UINavbar>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="footer"
+			bind:title="t('localeSwitcher.examples.footer.title')"
+		>
+			<div class="docs-bar">
+				<UIFooter
+					bind:description="t('localeSwitcher.demo.workshopHelp')"
+					bind:legal="t('localeSwitcher.demo.copyright')"
+					bind:title="t('localeSwitcher.demo.workshop')"
+				>
+					<snippet name="actions">
+						<UILocaleSwitcher
+							current="es"
+							bind:locales="manyLinks"
+						/>
+					</snippet>
+				</UIFooter>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="account"
+			bind:description="t('localeSwitcher.examples.account.description')"
+			bind:title="t('localeSwitcher.examples.account.title')"
+		>
+			<div>
+				<UIButton popovertarget="locale-account">{t('localeSwitcher.demo.yourAccount')}</UIButton>
+				<UIPopover id="locale-account">
+					<UIItem
+						description="ana@example.com"
+						title="Ana Ruiz"
+					/>
+					<UILocaleSwitcher
+						model="chosen"
+						bind:locales="two"
+					/>
+				</UIPopover>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('localeSwitcher.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<div class="docs-row">
+						<UILocaleSwitcher
+							compact
+							model="chosen"
+							bind:locales="two"
+						/>
+						<UILocaleSwitcher
+							model="chosen"
+							bind:locales="many"
+							bind:variant="surface.variant"
+						/>
+					</div>
+				</UICard>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

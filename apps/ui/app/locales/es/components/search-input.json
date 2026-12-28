@@ -1,0 +1,54 @@
+{
+	"searchInput": {
+		"title": "SearchInput",
+		"description": "Una búsqueda que se vacía con un clic o con Escape.",
+		"examples": {
+			"list": {
+				"title": "Con una lista",
+				"description": "Mientras busca, el anillo ocupa el sitio de la lupa. La X y Escape lo vacían, y el foco se queda en el campo."
+			},
+			"states": {
+				"title": "Estados"
+			},
+			"controls": {
+				"title": "Junto a otros controles"
+			},
+			"overlays": {
+				"title": "En un popover y un modal",
+				"description": "Con texto, Escape primero lo borra; sin texto, cierra."
+			},
+			"surfaces": {
+				"title": "Variantes sobre cada superficie"
+			}
+		},
+		"demo": {
+			"searchPeople": "Buscar personas",
+			"searching": "Buscar…",
+			"people": "Personas",
+			"name": "Nombre",
+			"noResults": "Sin resultados",
+			"noMatch": "Nadie coincide con «{applied}».",
+			"empty": "Vacío",
+			"withText": "Con texto",
+			"diagnostics": "diagnósticos",
+			"loading": "Buscando",
+			"withHelp": "Con ayuda",
+			"byName": "Por nombre, correo o teléfono.",
+			"withError": "Con error",
+			"threeLetters": "Escribe al menos tres letras.",
+			"readOnly": "Solo lectura",
+			"disabled": "Deshabilitado",
+			"longText": "Texto largo",
+			"longValue": "facturas pendientes de cobro del último trimestre con más de treinta días de retraso",
+			"searchInvoices": "Buscar facturas",
+			"searchingInvoices": "Buscar facturas…",
+			"filter": "Filtrar",
+			"newInvoice": "Nueva factura",
+			"popover": "Popover",
+			"modal": "Modal",
+			"addPeople": "Añadir personas",
+			"nameOrEmail": "Nombre o correo",
+			"onSurface": "Sobre {surface}"
+		}
+	}
+}

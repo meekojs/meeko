@@ -1,66 +1,78 @@
 {
-	"caption": {
-		"es": "Nombre visible y accesible de la tabla.",
-		"en": "Visible and accessible name of the table."
-	},
-	"class": {
-		"es": "Clases adicionales de la `<table>`; las del contenedor que la desplaza van en `ui.base`.",
-		"en": "Additional classes of the `<table>`; those of the container that scrolls it go in `ui.base`."
-	},
-	"rows": {
-		"es": "Filas de datos.",
-		"en": "Data rows."
-	},
-	"density": {
-		"es": "Densidad de celdas; `\"normal\"` por defecto.",
-		"en": "Density of the cells; `\"normal\"` by default."
-	},
-	"columns": {
-		"es": "Las columnas, en orden: cada una con la `key` de una propiedad de la fila y su `label`.",
-		"en": "The columns, in order: each one with the `key` of a property of the row and its `label`."
+	"autoMore": {
+		"es": "También se piden al llegar a la última fila, sin pulsar nada.",
+		"en": "They are also asked for on coming to the last row, without pressing."
 	},
 	"emptyText": {
-		"es": "Texto sin filas.",
-		"en": "Text without rows."
+		"es": "Lo que dice sin filas. Si se puede hacer algo al respecto, usa el snippet `empty`.",
+		"en": "What it says without rows. With something to do about it, use the `empty` snippet."
 	},
-	"layout": {
-		"es": "Layout nativo o subgrid progresivo; `\"native\"` por defecto.",
-		"en": "Native layout or progressive subgrid; `\"native\"` by default."
-	},
-	"hideCaption": {
-		"es": "Oculta el título a la vista, cuando un encabezado ya lo dice; sigue nombrando la tabla y su región. `false` por defecto.",
-		"en": "Hides the title from view, when a heading already says it; it still names the table and its region. `false` by default."
-	},
-	"rowKey": {
-		"es": "Identidad estable de cada fila: el nombre de una propiedad de texto o número, o una función que la devuelve.",
-		"en": "Stable identity of each row: the name of a text or number property, or a function that returns it."
-	},
-	"gridColumns": {
-		"es": "Plantilla de columnas para el layout grid.",
-		"en": "Column template for the grid layout."
-	},
-	"hideHeader": {
-		"es": "Oculta la fila de cabeceras.",
-		"en": "Hides the row of headers."
-	},
-	"surface": {
-		"es": "Superficie de un color cualquiera (un color CSS: `#7c3aed`, `oklch(…)`, `var(--marca)`): la tabla es un sólido de ese color, con el texto que más contraste le da. Sustituye a la superficie neutra. Va en `--ui-surface-source`, con la clase `ui-surface`.",
-		"en": "Surface of any color (a CSS color: `#7c3aed`, `oklch(…)`, `var(--brand)`): the table is a solid of that color, with the text that contrasts with it most. It replaces the neutral surface. It goes in `--ui-surface-source`, with the `ui-surface` class."
-	},
-	"rowSelected": {
-		"es": "Dice si una fila está seleccionada: la fila lleva `aria-selected` (`true` o `false`) y, seleccionada, el fondo del acento. Sin ella, ninguna fila lo lleva.",
-		"en": "Says whether a row is selected: the row carries `aria-selected` (`true` or `false`) and, when selected, the background of the accent. Without it, no row carries it."
-	},
-	"columnSort": {
-		"es": "El orden de una columna, para el `aria-sort` de su `<th>`: `ascending`, `descending`, `none` si se puede ordenar y aún no lo está, o `undefined` si no se ordena. La tabla no ordena nada: lo hace quien la usa.",
-		"en": "The sort of a column, for the `aria-sort` of its `<th>`: `ascending`, `descending`, `none` if it can be sorted and is not yet, or `undefined` if it is not sorted. The table sorts nothing: whoever uses it does."
+	"hasMore": {
+		"es": "Hay más filas que las recibidas: un botón en el pie emite `more`, y quien las tiene las añade a `rows`. En lugar de páginas, y con `manual` si se puede ordenar: aquí solo se ordenarían las que hay.",
+		"en": "There are more rows than those given: a button in the footer emits `more`, and whoever has them adds them to `rows`. In place of pages, and with `manual` if it can be sorted: here only the ones there are would be."
 	},
 	"label": {
-		"es": "Nombre accesible de la región que desplaza la tabla cuando no hay `caption`: la región lleva `role=\"region\"` y este `aria-label`. Con `caption` (o el snippet `caption`), éste nombra la región y `label` no se usa.",
-		"en": "Accessible name of the region that scrolls the table when there is no `caption`: the region carries `role=\"region\"` and this `aria-label`. With `caption` (or the `caption` snippet), that one names the region and `label` is not used."
+		"es": "Su nombre para el lector de pantalla cuando no hay `title`.",
+		"en": "Its name for a screen reader, when there is no `title`."
 	},
-	"rowLabel": {
-		"es": "Nombre accesible del botón de una fila que se pulsa (`on:rowClick`); por defecto, el texto de la celda que lo contiene. Sin `on:rowClick` no se usa.",
-		"en": "Accessible name of the button of a pressable row (`on:rowClick`); by default, the text of the cell that holds it. Without `on:rowClick` it is not used."
+	"loading": {
+		"es": "Sin filas, otras ocupan su lugar. Con ellas, se quedan hasta que llegan las nuevas.",
+		"en": "Without rows, there are others in their place; with them, they stay until the new ones come."
+	},
+	"loadingMore": {
+		"es": "Están en camino. Las que ya hay se pueden seguir usando.",
+		"en": "They are on their way. The ones there are can still be used."
+	},
+	"loadingRows": {
+		"es": "Cuántas ocupan su lugar: más o menos las que van a llegar, para que nada se mueva. Las de una página, si las tiene.",
+		"en": "How many are in their place: about as many as will come, so nothing moves. Those of a page, if it has them."
+	},
+	"manual": {
+		"es": "Las filas ya llegan en el orden de `sort` y son las de `page`: lo hace quien las pasa, como un servidor.",
+		"en": "The rows already come in the order of `sort`, and are those of `page`: whoever gives them, such as a server, does it."
+	},
+	"pageSize": {
+		"es": "Por páginas, con este número de filas en cada una. Las corta una vez ordenadas: si se hiciera antes, solo se ordenaría una página.",
+		"en": "By pages, with this many rows in each one. It cuts them once they are sorted: done before, only a page would be."
+	},
+	"reorderable": {
+		"es": "Las filas se pueden arrastrar, o mover con un menú y con las flechas. Emite `reorder` con todas ellas: quien las pasa guarda el nuevo orden. No mientras las ordena una columna, ni con `manual` y páginas, porque las demás no están aquí.",
+		"en": "The rows can be dragged, or moved with a menu and with the arrows. It emits `reorder` with all of them: whoever gives them keeps the new order. Not while a column sorts them, nor with `manual` and pages: the others are not here."
+	},
+	"rowKey": {
+		"es": "La propiedad que distingue una fila de las demás.",
+		"en": "The property that tells a row from the others."
+	},
+	"selectable": {
+		"es": "Con una casilla en cada fila, o solo en las que diga la función. Las elegidas están en `selected`.",
+		"en": "With a checkbox in each row, or only in those that the function says. Which ones are chosen is in `selected`."
+	},
+	"total": {
+		"es": "Cuántas filas hay en total, contando las que no están aquí: las de otras páginas, con `manual`, o las que aún no se han pedido.",
+		"en": "How many rows there are in all, with those that are not here: those of other pages, with `manual`, or those still to be asked for."
+	},
+	"snippet:empty": {
+		"es": "Sin filas, en lugar de `emptyText`: un UIEmpty que diga por qué y qué hacer.",
+		"en": "Without rows, in place of `emptyText`: a UIEmpty that says why, and what to do about it."
+	},
+	"snippet:headerStart": {
+		"es": "Encima de `rowStart`.",
+		"en": "Over `rowStart`."
+	},
+	"snippet:rowEnd": {
+		"es": "Después de las columnas, como lo que se puede hacer con la fila.",
+		"en": "After the columns, such as what can be done with the row."
+	},
+	"snippet:rowStart": {
+		"es": "Antes de las columnas, como una foto. Para elegir filas está `selectable`.",
+		"en": "Before the columns, such as a photo. To choose rows there is `selectable`."
+	},
+	"columns": {
+		"es": "Qué enseña cada columna, y cómo.",
+		"en": "What each column shows, and how."
+	},
+	"rows": {
+		"es": "De qué es cada fila.",
+		"en": "What each row is of."
 	}
 }

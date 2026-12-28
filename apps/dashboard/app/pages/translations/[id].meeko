@@ -39,13 +39,13 @@
 
 	const facts = data
 		? [
-				{ label: t('translations.detail.originalFile'), value: data.original.file ?? '—', code: true },
-				{ label: t('translations.columns.file'), value: data.file ?? '—', code: true },
-				{ label: t('translations.detail.originalHash'), value: shortHash(data.originalHash), code: true, ...(data.originalHash ? { title: data.originalHash } : {}) },
-				{ label: t('translations.detail.sourceHash'), value: shortHash(data.sourceHash), code: true, ...(data.sourceHash ? { title: data.sourceHash } : {}) },
-				...(data.translatedFrom ? [{ label: t('translations.detail.foundIn'), value: origin(data.translatedFrom) }] : []),
-				{ label: t('translations.detail.shown'), value: data.translationRevisionId ? t('translations.detail.revision', { id: data.translationRevisionId }) : data.translation ? t(data.translation.origin === 'database' ? 'translations.detail.base' : 'translations.detail.git') : t('translations.detail.fallback') },
-				...(data.translation ? [{ label: t('translations.columns.imported'), value: format.date(data.translation.importedAt) }] : []),
+				{ key: 'originalFile' as const, label: t('translations.detail.originalFile'), value: data.original.file },
+				{ key: 'file' as const, label: t('translations.columns.file'), value: data.file },
+				{ key: 'originalHash' as const, label: t('translations.detail.originalHash'), value: shortHash(data.originalHash) },
+				{ key: 'sourceHash' as const, label: t('translations.detail.sourceHash'), value: shortHash(data.sourceHash) },
+				...(data.translatedFrom ? [{ key: 'foundIn' as const, label: t('translations.detail.foundIn'), value: origin(data.translatedFrom) }] : []),
+				{ key: 'shown' as const, label: t('translations.detail.shown'), value: data.translationRevisionId ? t('translations.detail.revision', { id: data.translationRevisionId }) : data.translation ? t(data.translation.origin === 'database' ? 'translations.detail.base' : 'translations.detail.git') : t('translations.detail.fallback') },
+				...(data.translation ? [{ key: 'imported' as const, label: t('translations.columns.imported'), value: format.date(data.translation.importedAt) }] : []),
 			]
 		: []
 </script>
@@ -56,81 +56,101 @@
 		bind:description="data ? t(`labels.kind.${data.original.kind}`) + ' · ' + data.original.path + ' → ' + englishPath : t('translations.detail.fallbackDescription')"
 	>
 		<snippet name="actions">
-			<UILink
+			<UIButton
+				border="none"
 				variant="ghost"
-				color="neutral"
 				bind:href="localePath('/translations')"
 			>
 				{t('translations.detail.all')}
-			</UILink>
-			<UILink
+			</UIButton>
+			<UIButton
 				if="data"
-				variant="outline"
-				color="neutral"
 				bind:href="localePath('/sources/' + data?.original.id)"
 			>
 				{t('translations.detail.original')}
-			</UILink>
-			<UILink
+			</UIButton>
+			<UIButton
 				if="editable"
+				variant="inverted"
 				bind:href="localePath('/sources/' + data?.translation?.id + '/edit')"
 			>
 				{t('translations.edit')}
-			</UILink>
+			</UIButton>
 		</snippet>
 		<DashFailure
 			if="!detail.ok"
 			bind:failure="detail.failure"
 		/>
-		<div
-			if="data"
-			class="dash-stack"
-		>
+		<template if="data">
 			<UICard
-				bind:title="t('translations.detail.status')"
+				border="all"
 				bind:description="lead"
+				bind:title="t('translations.detail.status')"
 			>
 				<snippet name="actions">
-					<UIBadge
-						bind:dot="true"
-						bind:color="data ? translationTones[data.status] : 'neutral'"
-					>
+					<UIBadge bind:status="data ? translationTones[data.status] : undefined">
 						{data ? t(`labels.translation.${data.status}`) : ''}
 					</UIBadge>
 				</snippet>
 				<UIDescriptionList
 					bind:columns="3"
 					bind:items="facts"
-				/>
+				>
+					<snippet
+						name="value-originalFile"
+						params="item"
+					>
+						<code>{item.value ?? '—'}</code>
+					</snippet>
+					<snippet
+						name="value-file"
+						params="item"
+					>
+						<code>{item.value ?? '—'}</code>
+					</snippet>
+					<snippet
+						name="value-originalHash"
+						params="item"
+					>
+						<code bind:title="data?.originalHash ?? undefined">{item.value}</code>
+					</snippet>
+					<snippet
+						name="value-sourceHash"
+						params="item"
+					>
+						<code bind:title="data?.sourceHash ?? undefined">{item.value}</code>
+					</snippet>
+				</UIDescriptionList>
 			</UICard>
 
 			<UIAlert
 				if="data?.status === 'missing'"
-				color="info"
-				bind:title="t('translations.detail.missingTitle')"
+				role="note"
+				status="info"
 				bind:description="t('translations.detail.missingText')"
+				bind:title="t('translations.detail.missingTitle')"
 			>
-				<snippet name="actions">
-					<UILink
-						if="data?.draft"
+				<snippet
+					if="data?.draft"
+					name="actions"
+				>
+					<UIButton
 						size="sm"
+						variant="inverted"
 						bind:href="localePath('/translations/' + data?.original.id + '/new')"
 					>
 						{t('translations.create.action')}
-					</UILink>
+					</UIButton>
 				</snippet>
 			</UIAlert>
 
-			<UICard
-				bind:title="t('translations.detail.changes')"
+			<DashDiff
 				bind:description="t('translations.detail.changesLead')"
-			>
-				<UIDiff
-					bind:label="t('translations.detail.changesLabel')"
-					bind:diff="data?.originalChanges ?? ''"
-					bind:emptyText="changesEmpty"
-				/>
-			</UICard>
+				bind:diff="data?.originalChanges ?? ''"
+				bind:emptyText="changesEmpty"
+				bind:headingLevel="2"
+				bind:title="t('translations.detail.changes')"
+			/>
 
 			<div class="dash-columns">
 				<section
@@ -138,12 +158,7 @@
 					aria-labelledby="original-heading"
 				>
 					<div class="dash-row">
-						<h2
-							id="original-heading"
-							class="dash-heading"
-						>
-							{t('translations.detail.originalText')}
-						</h2>
+						<h2 id="original-heading">{t('translations.detail.originalText')}</h2>
 						<DashLocaleTag
 							locale="es"
 							bind:name="t('locale.es')"
@@ -151,22 +166,20 @@
 						/>
 					</div>
 					<UICodeBlock
-						textLang="es"
-						bind:label="t('translations.detail.originalText')"
 						bind:code="data?.originalMarkdown ?? ''"
-					/>
+						bind:label="t('translations.detail.originalText')"
+					>
+						<snippet name="default">
+							<span lang="es">{data?.originalMarkdown}</span>
+						</snippet>
+					</UICodeBlock>
 				</section>
 				<section
 					class="dash-tight"
 					aria-labelledby="english-heading"
 				>
 					<div class="dash-row">
-						<h2
-							id="english-heading"
-							class="dash-heading"
-						>
-							{t('translations.detail.translationText')}
-						</h2>
+						<h2 id="english-heading">{t('translations.detail.translationText')}</h2>
 						<DashLocaleTag
 							locale="en"
 							bind:name="t('locale.en')"
@@ -175,16 +188,19 @@
 					</div>
 					<UICodeBlock
 						if="data?.translationMarkdown !== null"
-						textLang="en"
-						bind:label="t('translations.detail.translationText')"
 						bind:code="data?.translationMarkdown ?? ''"
-					/>
+						bind:label="t('translations.detail.translationText')"
+					>
+						<snippet name="default">
+							<span lang="en">{data?.translationMarkdown}</span>
+						</snippet>
+					</UICodeBlock>
 					<UIEmpty
-						if="data?.translationMarkdown === null"
+						else
 						bind:title="t('translations.detail.noTranslation')"
 					/>
 				</section>
 			</div>
-		</div>
+		</template>
 	</DashPage>
 </template>

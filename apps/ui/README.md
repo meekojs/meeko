@@ -1,6 +1,6 @@
 # Web pública de Meeko UI
 
-Aplicación de documentación de `@meekojs/ui`, construida con Meeko y el propio módulo UI. Conserva la identidad visual del sitio principal, incluidos los temas claro y oscuro, la tipografía Inter y los tokens semánticos. Funciona sin base de datos; con `DATABASE_URL`, aplica la moderación y los avisos del dashboard.
+Aplicación de documentación de `@meekojs/ui`, construida con Meeko y el propio módulo UI. Tiene el aspecto del paquete, sin nada propio, en claro y en oscuro. Funciona sin base de datos; con `DATABASE_URL`, aplica la moderación y los avisos del dashboard.
 
 ## Desarrollo
 
@@ -49,11 +49,12 @@ Con `DATABASE_URL`, la web cuenta vistas, registra las búsquedas del filtro de 
 
 ## Organización
 
-- `app/pages/`: portada, instalación, temas, índice y guías de componentes, en español y, en `app/pages/en/`, en inglés. Cada componente de `@meekojs/ui` tiene su página en `/components/<nombre>` (`app/pages/components/`), y `/native-elements` es la guía de progress, meter y archivos.
+- `app/pages/`: portada, instalación, temas, índice y guías de componentes; cada página sirve los dos idiomas con los textos de `app/locales`. Cada pieza de `@meekojs/ui` que se usa sola tiene su página en `/components/<nombre>`, y cada composable público, en `/composables/<nombre>`.
+- `server/middleware/10-retired-pages.ts`: a dónde van las direcciones de las piezas que ya no existen.
 - `packages/docs/`: módulo privado compartido con i18n: shell, navegación, página documental, bloques de código copiables y tablas de API. Las declaraciones de sus componentes se preparan antes de dev, build y check.
 - `app/utils/navigation.ts`: catálogo de navegación y filtro local por nombre o descripción; no es búsqueda de texto completo.
-- `app/utils/examples.ts` y `examples.en.ts`: código copiable de las guías generales (portada, instalación, temas, colores y transiciones), en cada idioma: sus textos y comentarios se traducen, y los identificadores no cambian. El de cada componente vive en su módulo de `app/utils/examples/<nombre>.ts`.
-- `app/styles/main.css`: Tailwind, que usan las clases de las demos, con los nombres de los tokens de UI (`@meekojs/ui/tailwind.css`), y la coreografía de la demo de View Transitions, un efecto. Todo lo demás viene de `@meekojs/ui`, y la disposición de las demos, de `packages/docs/src/app/styles/docs.css`.
+- `app/utils/examples.ts` y `examples.en.ts`: código copiable de las guías generales (portada, instalación, temas, colores y transiciones), en cada idioma: sus textos y comentarios se traducen, y los identificadores no cambian. El de los ejemplos no se escribe: lo saca `DocsExample` de la página (véase `packages/docs`).
+- `app/styles/examples.css`: las rejillas de los ejemplos, que no salen en su código. `main.css` añade sólo la coreografía de la demo de transiciones. Todo lo demás viene de `@meekojs/ui` y de `packages/docs/src/app/styles/docs.css`.
 - `public/`: logo copiado desde `assets/brand` por los scripts de dev/build; se ignora en Git. La fuente la sirve el módulo de UI.
 
 Cada guía debe explicar el contrato real, mostrar un ejemplo interactivo, incluir código copiable y documentar props, snippets y eventos relevantes. Mantén los ejemplos sincronizados con la versión instalada de `@meekojs/ui` y actualiza el catálogo al añadir una ruta. Las comprobaciones de tipos validan los componentes vivos; las pruebas de navegador cubren navegación, tema, colores, idiomas y View Transitions, y las de los componentes están en su repositorio.

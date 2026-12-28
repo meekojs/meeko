@@ -1,44 +1,54 @@
 {
 	"field": {
 		"title": "Field",
-		"description": "Etiqueta, ayuda, error y contador de un control.",
-		"intro": "<code>UIField</code> envuelve un control con su etiqueta visible, su descripción, su ayuda, su mensaje de error y un contador, y conecta todo con atributos ARIA. Conecta señales de texto con etiquetas, descripciones y errores accesibles sin que repitas ese cableado en cada formulario.",
-		"others": "Sirve igual con <inputLink>UIInput</inputLink>, <textareaLink>UITextarea</textareaLink>, <selectLink>UISelect</selectLink> o <dateRangeLink>UIDateRange</dateRangeLink>, y con cualquier otro control nativo.",
-		"usage": {
-			"title": "Un campo completo",
-			"intro": "El ejemplo valida un nombre localmente. No envía información ni guarda datos en un servidor.",
-			"alert": "El control de Meeko que va dentro toma solo la descripción, la ayuda, el contador y el error del campo. Pásale el <code>id</code> del snippet, y <code>invalid</code> y <code>required</code> cuando corresponda. Un control nativo necesita además <code>bind:aria-describedby=\"describedBy\"</code>."
+		"description": "La etiqueta, la ayuda y el error de cualquier control.",
+		"examples": {
+			"severalControls": {
+				"title": "Varios controles, un solo campo",
+				"description": "UIInput, UISelect y los demás ya lo llevan dentro. Úsalo para un control tuyo, hecho con otros: una etiqueta, una ayuda y un error para todos."
+			},
+			"helpError": {
+				"title": "La ayuda, el error y lo que va a la derecha",
+				"description": "El error ocupa el sitio de la ayuda, así que nada se mueve. Junto a la etiqueta cabe un dato corto. Con hideLabel solo la oye un lector de pantalla."
+			},
+			"form": {
+				"title": "En un formulario",
+				"description": "Con field, el error es el del formulario y se comprueba al salir de todo el control, no de cada botón. Envíalo vacío para verlo."
+			},
+			"usage": {
+				"title": "Cómo se escribe",
+				"description": "Con group, la etiqueta es el título del grupo y cada control lleva la suya. Con uno solo, quita group y pasa todo control al tuyo con bind=\"control\"."
+			}
 		},
 		"demo": {
-			"name": "Nombre",
-			"nameHint": "Como aparecerá en tu proyecto.",
-			"namePlaceholder": "Proyecto Aurora",
-			"nameRequired": "Escribe un nombre.",
-			"save": "Guardar nombre",
-			"reset": "Restablecer",
-			"valid": "Nombre validado en este ejemplo.",
-			"pending": "Completa el nombre para continuar."
-		},
-		"meta": {
-			"title": "Descripción, ayuda y contador",
-			"text": "<code>description</code> es el texto que explica el campo y se enlaza al control con <code>aria-describedby</code>. <code>hint</code> es una ayuda adicional que se conserva al mostrar un error, y <code>counter</code> es un texto que pintas tú, como «12/160»: el campo sólo lo muestra, el cálculo es de tu aplicación. <code>error</code> sustituye al mensaje de validación y se anuncia a los lectores de pantalla.",
-			"label": "Biografía",
-			"description": "Una frase sobre ti.",
-			"hint": "Se muestra en tu perfil."
-		},
-		"width": {
-			"title": "Ancho",
-			"text": "El control ocupa el ancho de su contenedor. Un dato corto se lee mejor en un campo corto: <code>width</code> lo estrecha con <code>xs</code>, <code>sm</code> o <code>md</code>, y <code>auto</code> estrecha sólo los números, las fechas y las horas. La etiqueta y la ayuda conservan su ancho, y <code>ui.defaults.field.width</code> cambia el valor de toda la aplicación.",
-			"label": "Código postal",
-			"auto": "Cantidad, con auto"
-		},
-		"useForm": {
-			"title": "Con useForm",
-			"text": "Con <code>useForm</code>, pasa <code>bind:field=\"form.field('email')\"</code> a <code>UIField</code> y al control: el campo aporta el id y el mensaje de error, y el control, además, el nombre, el valor y el estado de error. Si das <code>id</code> o <code>error</code> a mano, ganan a los del campo."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "La etiqueta es siempre un <code>label</code> enlazado al control por <code>id</code>, así que un clic en ella da el foco al control y los lectores de pantalla la leen al entrar. La descripción, la ayuda y el error se enlazan con <code>aria-describedby</code>; un control de Meeko lo hace solo al recibir el <code>id</code> del snippet, y uno nativo necesita también su <code>describedBy</code>. Marca el control como <code>invalid</code> cuando haya un error, para que se anuncie como inválido, y como <code>required</code> si es obligatorio: <code>required</code> en el campo es sólo la indicación visual."
+			"weekdays": "De lunes a viernes.",
+			"openingHours": "Horario de atención",
+			"opens": "Abre",
+			"closes": "Cierra",
+			"discount": "Descuento",
+			"fromTo": "De {PRICE} € a {total} €.",
+			"howMuch": "Cuánto",
+			"inWhat": "En qué",
+			"tagColor": "Color de la etiqueta",
+			"sundayCost": "El domingo cuesta un 20 % más.",
+			"deliveryDays": "Días de reparto",
+			"changeAnytime": "Puedes cambiarlos cuando quieras.",
+			"pickupDays": "Días de recogida",
+			"chooseDay": "Elige al menos un día.",
+			"holidays": "Días de vacaciones",
+			"save": "Guardar",
+			"homeDelivery": "Reparto a domicilio",
+			"address": "Dirección",
+			"closeAfterOpen": "Tiene que cerrar después de abrir.",
+			"deliverySaved": "Reparto guardado",
+			"writeAddress": "Escribe la dirección.",
+			"chosenDays": "{chosen} de {total}",
+			"blue": "Azul",
+			"indigo": "Índigo",
+			"red": "Rojo",
+			"turquoise": "Turquesa",
+			"green": "Verde",
+			"petrol": "Petróleo"
 		}
 	}
 }

@@ -1,22 +1,10 @@
 {
-	"variant": {
-		"es": "Tratamiento visual: `soft`, `solid`, `surface` u `outline`; `\"soft\"` por defecto.",
-		"en": "Visual treatment: `soft`, `solid`, `surface` or `outline`; `\"soft\"` by default."
+	"status": {
+		"es": "Su color, en un punto o en su icono si lo tiene. El texto también tiene que decirlo, porque no todo el mundo distingue los colores.",
+		"en": "Its color, in a dot or, if it has one, in its icon. The text has to say it too: not everybody tells the colors."
 	},
-	"color": {
-		"es": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto` (el acento de la superficie en la que está); `\"neutral\"` por defecto.",
-		"en": "Color: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto` (the accent of the surface it is on); `\"neutral\"` by default."
-	},
-	"radius": {
-		"es": "Radio del contorno, de `none` a `full`; `\"full\"` por defecto.",
-		"en": "Radius of the outline, from `none` to `full`; `\"full\"` by default."
-	},
-	"dot": {
-		"es": "Indicador circular decorativo.",
-		"en": "Decorative circular indicator."
-	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
+	"truncate": {
+		"es": "En una sola línea, para donde todo debe medir lo mismo, como en una tabla. UITooltip muestra lo cortado, pero no en un teléfono.",
+		"en": "In one line, for where all have to be as tall, such as a table. UITooltip shows what is cut, but not on a phone."
 	}
 }

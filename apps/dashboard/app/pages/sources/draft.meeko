@@ -4,8 +4,6 @@
 >
 	import { attempt } from '../../utils/errors'
 
-	export const layoutProps = { width: 'lg' } as const
-
 	const { search } = usePage()
 	// The page of the address: /sources/draft?file=docs/reference/forms/x.md.
 	const file = typeof search.file === 'string' ? search.file : ''
@@ -25,20 +23,20 @@
 	const format = useFormat()
 
 	const data = draft.ok ? draft.data : null
-	const { text, creating, failure, bytes, canCreate, submit } = useNewDocument({
+	const form = useNewDocument({
 		start: data?.markdown ?? '',
 		acceptStart: true,
 		leave: t('sources.draft.leave'),
 		create: (markdown) => rpc.drafts.create({ file: data!.file, markdown }),
 		editorPath: (id) => localePath(`/sources/${id}/edit`),
 	})
-	const size = computed(() => t('sources.create.bytes', { size: format.number(Math.round(bytes.value / 1000)), limit: format.number(maxMarkdownBytes / 1000) }))
+	const size = computed(() => t('sources.create.bytes', { size: format.number(Math.round(form.bytes.value / 1000)), limit: format.number(maxMarkdownBytes / 1000) }))
 	const backHref = localePath('/sources?agent=1')
 	const facts = data
 		? [
-				{ label: t('sources.draft.file'), value: data.file, code: true },
-				{ label: t('sources.draft.since'), value: format.date(data.since) },
-				{ label: t('sources.draft.savedAt'), value: format.date(data.savedAt) },
+				{ key: 'file' as const, label: t('sources.draft.file'), value: data.file },
+				{ key: 'since' as const, label: t('sources.draft.since'), value: format.date(data.since) },
+				{ key: 'savedAt' as const, label: t('sources.draft.savedAt'), value: format.date(data.savedAt) },
 			]
 		: []
 
@@ -57,7 +55,7 @@
 		discardFailure.value = null
 		try {
 			await rpc.drafts.discard({ file: data!.file, savedAt: data!.savedAt })
-			text.value = data!.markdown
+			form.text.value = data!.markdown
 			setUnsaved(null)
 			window.location.assign(backHref)
 		} catch (error) {
@@ -69,6 +67,7 @@
 
 <template>
 	<DashPage
+		width="narrow"
 		bind:title="t('sources.draft.title')"
 		bind:description="t('sources.draft.description')"
 	>
@@ -76,145 +75,96 @@
 			if="!draft.ok"
 			bind:failure="draft.failure"
 		/>
-		<div
-			if="data"
-			class="dash-stack"
-		>
-			<UICard bind:title="t('sources.draft.why')">
-				<div class="dash-tight">
-					<UIDescriptionList
-						bind:columns="3"
-						bind:items="facts"
-					/>
-					<p
-						if="data?.note"
-						class="draft-text"
-					>
-						<strong>{t('sources.draft.note')}:</strong>
-						{data?.note}
-					</p>
-					<UIAlert
-						if="data?.problems.length"
-						color="warning"
-						bind:title="t('sources.draft.problems')"
-					>
-						<ul class="draft-problems">
-							<li
-								each:of="data?.problems ?? []"
-								each:as="problem"
-								each:key="index + problem"
-								lang="en"
-							>
-								{problem}
-							</li>
-						</ul>
-					</UIAlert>
-				</div>
-			</UICard>
-			<form
-				class="dash-form"
-				bind:aria-busy="creating.value ? 'true' : undefined"
-				on:submit="submit"
+		<template if="data">
+			<UICard
+				border="all"
+				bind:title="t('sources.draft.why')"
 			>
-				<UIField
-					id="draft-text"
-					bind:label="t('sources.draft.label')"
-					bind:hint="t('sources.draft.hint')"
+				<UIDescriptionList
+					bind:columns="3"
+					bind:items="facts"
 				>
 					<snippet
-						name="default"
-						params="id, describedBy"
+						name="value-file"
+						params="item"
 					>
-						<UITextarea
-							class="dash-code"
-							model="text"
-							bind:lang="data?.file.startsWith('docs/en/') ? 'en' : 'es'"
-							bind:rows="24"
-							bind:spellcheck="false"
-							bind:id="id"
-							bind:describedBy="describedBy"
-						/>
+						<code>{item.value}</code>
 					</snippet>
-				</UIField>
+				</UIDescriptionList>
 				<p
-					class="dash-meta"
-					role="status"
-					aria-live="polite"
+					if="data?.note"
+					class="draft-text"
 				>
-					{size.value}
+					<strong>{t('sources.draft.note')}:</strong>
+					{data?.note}
 				</p>
-				<DashFailure
-					if="failure.value"
-					bind:title="t('sources.draft.failed')"
-					bind:failure="failure.value!"
-				/>
-				<div class="dash-actions">
+				<UIAlert
+					if="data?.problems.length"
+					role="note"
+					status="warning"
+					bind:title="t('sources.draft.problems')"
+				>
+					<ul class="draft-problems">
+						<li
+							each:of="data?.problems ?? []"
+							each:as="problem"
+							each:index="index"
+							each:key="index + problem"
+							lang="en"
+						>
+							{problem}
+						</li>
+					</ul>
+				</UIAlert>
+			</UICard>
+			<DashDocumentForm
+				bind:cancelHref="backHref"
+				bind:cancelLabel="t('sources.create.back')"
+				bind:creatingLabel="t('sources.create.creating')"
+				bind:document="form"
+				bind:failureTitle="t('sources.draft.failed')"
+				bind:hint="t('sources.draft.hint')"
+				bind:label="t('sources.draft.label')"
+				bind:status="size.value"
+				bind:submitLabel="t('sources.draft.submit')"
+				bind:textLang="data?.file.startsWith('docs/en/') ? 'en' : 'es'"
+			>
+				<snippet name="actions">
 					<UIButton
-						type="submit"
-						bind:disabled="!canCreate.value"
-					>
-						{creating.value ? t('sources.create.creating') : t('sources.draft.submit')}
-					</UIButton>
-					<UIButton
-						variant="outline"
-						color="danger"
-						bind:disabled="creating.value"
+						danger
+						bind:disabled="form.creating.value"
 						on:click="ask"
 					>
 						{t('sources.draft.discard')}
 					</UIButton>
-					<UILink
-						variant="ghost"
-						color="neutral"
-						bind:href="backHref"
-					>
-						{t('sources.create.back')}
-					</UILink>
-				</div>
-			</form>
-		</div>
-		<UIModal
+				</snippet>
+			</DashDocumentForm>
+		</template>
+		<DashConfirm
+			danger
 			model="confirming"
-			bind:title="t('sources.draft.discardTitle')"
+			bind:busy="discarding.value"
+			bind:confirmLabel="discarding.value ? t('sources.draft.discarding') : t('sources.draft.discard')"
 			bind:description="t('sources.draft.discardText')"
+			bind:failure="discardFailure.value"
+			bind:failureTitle="t('sources.draft.notDiscarded')"
+			bind:title="t('sources.draft.discardTitle')"
+			on:confirm="discard"
 		>
-			<div class="dash-tight">
+			<snippet name="default">
 				<code>{data?.file}</code>
-				<DashFailure
-					if="discardFailure.value"
-					bind:title="t('sources.draft.notDiscarded')"
-					bind:failure="discardFailure.value!"
-				/>
-			</div>
-			<snippet name="footer">
-				<UIButton
-					variant="ghost"
-					color="neutral"
-					on:click="() => (confirming.value = false)"
-				>
-					{t('actions.cancel')}
-				</UIButton>
-				<UIButton
-					color="danger"
-					bind:disabled="discarding.value"
-					on:click="discard"
-				>
-					{discarding.value ? t('sources.draft.discarding') : t('sources.draft.discard')}
-				</UIButton>
 			</snippet>
-		</UIModal>
+		</DashConfirm>
 	</DashPage>
 </template>
 
 <style scoped>
 	.draft-text {
-		margin: 0;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}
 	.draft-problems {
-		margin: 0;
-		padding-inline-start: var(--ui-space-5);
+		padding-inline-start: 1.25rem;
 		overflow-wrap: anywhere;
 	}
 </style>

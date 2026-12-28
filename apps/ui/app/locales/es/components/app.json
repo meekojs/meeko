@@ -1,48 +1,58 @@
 {
 	"app": {
 		"title": "App",
-		"description": "Aloja los modales y avisos programáticos sin cambiar la estructura visual de tu aplicación.",
-		"usage": {
-			"title": "Un host en la raíz",
-			"intro": "<code>UIApp</code> representa el contenido de su snippet, la pila de modales del manager y el anfitrión de los avisos (<code>UIToast</code>). No genera un contenedor visual adicional. Úsalo una sola vez alrededor del outlet."
+		"description": "Lo que envuelve la aplicación: avisos, modales, textos de los iconos y el salto al contenido.",
+		"examples": {
+			"setup": {
+				"title": "Cómo se pone",
+				"description": "Una sola vez, alrededor de todo. Así vale para todos los layouts, y un aviso sigue ahí al cambiar de página."
+			},
+			"toasts": {
+				"title": "Avisos",
+				"description": "Lo que acaba de pasar. Con un modal abierto salen dentro de él, porque lo demás no se puede tocar."
+			},
+			"questions": {
+				"title": "Preguntas",
+				"description": "Antes de algo que no se puede deshacer."
+			},
+			"modals": {
+				"title": "Modales",
+				"description": "Se abren desde el código y devuelven su respuesta: aquí, el contacto que guardas."
+			},
+			"iconNames": {
+				"title": "Textos de los iconos",
+				"description": "El nombre de cada botón que solo tiene un icono, al parar el ratón o llegar con Tab."
+			},
+			"skipLink": {
+				"title": "Saltar al contenido",
+				"description": "Recarga la página y pulsa Tab: lo primero que sale es un enlace que se salta el menú y lleva a la UIPage. En otro idioma, su texto va en skipLabel."
+			},
+			"fromAPage": {
+				"title": "Desde una página",
+				"description": "Sin nada en la plantilla. Si falta UIApp, la consola lo dice en cuanto se usa uno de ellos."
+			}
 		},
 		"demo": {
-			"toast": "Mostrar un aviso",
-			"saved": "Cambios guardados",
-			"modal": "Pedir confirmación",
-			"confirmTitle": "¿Continuar?",
-			"confirmDescription": "El diálogo lo pinta UIApp, no esta página.",
-			"none": "Sin respuesta todavía.",
-			"accepted": "Acción confirmada.",
-			"cancelled": "Acción cancelada."
-		},
-		"contract": {
-			"title": "Contrato",
-			"intro": "No tiene props ni eventos públicos, y no hay tabla de props generada para él: lo único que necesita es el snippet <code>default</code>. El plugin registrado por <code>@meekojs/ui</code> proporciona el contexto; no necesitas crear un plugin propio ni llamar a <code>provideModal</code>. Los composables fallan si no hay un <code>UIApp</code> por encima.",
-			"caption": "Qué aporta UIApp",
-			"snippet": "Obligatorio. Contenido de la aplicación, normalmente MeekoOutlet.",
-			"useModal": "Abre componentes Modal* con props tipadas, y confirm() pide una decisión.",
-			"useModalInstance": "Dentro de un modal abierto con useModal(): lo cierra con un resultado o lo descarta.",
-			"useModalParam": "Guarda en un parámetro de la URL si un modal está abierto y con qué.",
-			"useToast": "Añade, quita o vacía los avisos que pinta el anfitrión.",
-			"modal": "<code>useModal()</code> abre componentes cuyo nombre empieza por <code>Modal</code>, con las props del registro de componentes de tu aplicación. <code>useModalInstance()</code> cierra la instancia actual con un resultado o la descarta.",
-			"toast": "<code>useToast()</code> añade avisos al anfitrión que pinta <code>UIApp</code>; el componente y sus opciones están en <toast>Toast</toast>.",
-			"example": "Dentro de un componente",
-			"more": "Consulta la guía de <modal>Modal</modal> para el componente de confirmación, los tamaños y los cierres protegidos."
-		},
-		"url": {
-			"title": "Un modal en la URL",
-			"intro": "<code>useModalParam('customer')</code> enlaza un <code>UIModal</code> o un <code>UIDrawer</code> con un parámetro: <code>?customer=42</code> lo abre, recargar lo conserva y «Atrás» lo cierra. La página no se vuelve a cargar y conserva lo que haya escrito en ella.",
-			"open": "Ver cliente",
-			"modalTitle": "Cliente",
-			"name": "Nombre",
-			"close": "Cerrar",
-			"when": "Úsalo con lo que tiene identidad propia, como un registro o una sección de ajustes, y no con una confirmación: recargar la página no debe volver a preguntar. El valor llega de la URL, así que el servidor lo valida y comprueba los permisos. No pongas en él datos personales ni lo escrito en un formulario.",
-			"unsaved": "Si el modal tiene un formulario, pasa la misma función al <code>beforeDismiss</code> del componente, que pregunta con Escape, el fondo y el botón de cierre, y al de <code>useModalParam</code>, que pregunta con «Atrás». <code>close()</code> no pregunta."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"intro": "El anfitrión de avisos es una región <code>aria-live=\"polite\"</code> en la capa superior: los lectores de pantalla anuncian cada aviso sin quitar el foco. Los modales que abre <code>UIApp</code> son diálogos nativos, con el foco devuelto al elemento que los abrió; véase la sección de accesibilidad de Modal."
+			"settingsSaved": "Ajustes guardados",
+			"save": "Guardar",
+			"undo": "Deshacer",
+			"projectRestored": "Proyecto recuperado",
+			"projectArchived": "Proyecto archivado",
+			"archive": "Archivar",
+			"seeUseToast": "Ver useToast",
+			"deleteDraft": "Eliminar el borrador",
+			"seeUseConfirm": "Ver useConfirm",
+			"newContact": "Nuevo contacto",
+			"seeUseModal": "Ver useModal",
+			"edit": "Editar",
+			"duplicate": "Duplicar",
+			"share": "Compartir",
+			"seeTooltip": "Ver UITooltip",
+			"delete": "Eliminar",
+			"cannotBeUndone": "No se puede deshacer.",
+			"deleteDraftQuestion": "¿Eliminar el borrador?",
+			"draftDeleted": "Borrador eliminado",
+			"inContacts": "{name} está en tus contactos"
 		}
 	}
 }

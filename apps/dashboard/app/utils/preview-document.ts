@@ -2,7 +2,7 @@
 // allowlist, as the site does. In case something passes it, a draft is shown in an
 // <iframe sandbox srcdoc> without allow-scripts or allow-same-origin, an opaque origin that cannot
 // run anything nor reach the dashboard's document. It is dressed with the sheets of @meekojs/ui that the
-// site uses (app/utils/preview-styles.ts), on the values of the --ui-* tokens that the dashboard reads
+// site uses (app/utils/preview-styles.ts), on the values of the tokens of UI that the dashboard reads
 // from its own root when it builds the document, so both themes stay faithful. Geist loads inside it:
 // @meekojs/ui serves the fonts with CORS, which an opaque origin needs, and the font-src 'self' that the
 // iframe inherits names the origin of the dashboard.
@@ -16,19 +16,12 @@ const rootSize = '--dash-preview-root-size'
 
 /** The page around the prose: what the Shell of a site gives it, and what only the iframe needs. */
 export const previewPageStyles = `
-*, ::before, ::after {
-	box-sizing: border-box;
-}
 html {
-	background: var(--ui-color-bg);
 	font-size: var(${rootSize}, 100%);
 }
 body.dash-preview {
-	--ui-prose-width: none;
-	margin: 0;
-	background: var(--ui-color-bg);
-	padding: var(--ui-space-6) var(--ui-space-8);
-	-webkit-font-smoothing: antialiased;
+	max-width: none;
+	padding: 1.5rem 2rem;
 }
 /* The copy button needs the script of the site: in the preview only its label stays. */
 .dash-preview .code-copy {
@@ -36,7 +29,7 @@ body.dash-preview {
 }
 @media (max-width: 35rem) {
 	body.dash-preview {
-		padding: var(--ui-space-4);
+		padding: 1rem;
 	}
 }
 `
@@ -47,7 +40,7 @@ body.dash-preview {
  */
 export const previewPolicy = "script-src 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; form-action 'none'; base-uri 'none'"
 
-/** The custom properties that some styles read, such as `--ui-color-bg` and `--ui-font-mono`. */
+/** The custom properties that some styles read, such as `--color-bg-level-0` and `--font-mono`. */
 export function previewTokens(styles: string): readonly string[] {
 	return [...new Set([...`${previewPageStyles}${styles}`.matchAll(/var\((--[a-z0-9-]+)/g)].map((match) => match[1]!))]
 }

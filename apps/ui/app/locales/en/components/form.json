@@ -1,0 +1,76 @@
+{
+	"form": {
+		"title": "Form",
+		"description": "A card that validates, also in a modal that waits for its data.",
+		"examples": {
+			"page": {
+				"title": "On the page",
+				"description": "A card that is a form, with the same parts. A repeated name, such as “Web”, fails on saving and says it in its field. While it saves, the fields are locked."
+			},
+			"server": {
+				"title": "With a real server",
+				"description": "A route with the same schema saves it, also without JavaScript. “Web” already exists, and “Error” makes the server fail."
+			},
+			"route": {
+				"title": "The route that saves it",
+				"description": "It checks the same schema. An error with path reaches its field, and without JavaScript the form comes back with what was written."
+			},
+			"ownFooter": {
+				"title": "With its own footer",
+				"description": "The buttons are enabled when something changes. “Undo” goes back to what was last saved."
+			},
+			"modal": {
+				"title": "In a modal that waits for its data",
+				"description": "It is the same modal in all of them: only how long it takes or what fails changes."
+			},
+			"drawer": {
+				"title": "In a drawer, with nothing to wait for",
+				"description": "With something written, it asks before closing. While it saves, it does not close."
+			}
+		},
+		"demo": {
+			"newProject": "New project",
+			"changeLater": "You can change everything later.",
+			"create": "Create",
+			"name": "Name",
+			"plan": "Plan",
+			"choosePlan": "Choose a plan",
+			"areas": "Areas",
+			"chooseAreas": "Choose one or several",
+			"notifyTeam": "Tell the team",
+			"projectCreated": "Project created.",
+			"project": "Project",
+			"saveChanges": "Save changes",
+			"undo": "Undo",
+			"open": "Open",
+			"editProject": "Edit the project",
+			"saveFailed": "It could not be saved. Try again.",
+			"nameTaken": "There is already a project with this name.",
+			"store": "Store",
+			"normalLoadDescription": "The spinner shows and turns into the modal, already filled.",
+			"normalLoad": "Normal load",
+			"fastLoadDescription": "It arrives in 80 ms: the modal opens without showing the spinner.",
+			"fastLoad": "Fast load",
+			"slowLoadDescription": "It takes 9 seconds. Click outside: it does not close. Escape cancels it, and after 5 seconds “Cancel” shows.",
+			"slowLoad": "Slow load",
+			"failedLoadDescription": "The spinner turns into the error. “Retry” works.",
+			"failedLoad": "Loading fails",
+			"unsavedDescription": "Write something and close it: outside, with Escape or with the cross. It asks before discarding it.",
+			"unsaved": "Unsaved changes",
+			"slowSaveDescription": "It takes 5 seconds. Save and try to change something or close it: wait, and it closes by itself when it ends.",
+			"slowSave": "Slow save",
+			"failedSaveDescription": "It stays open, with the error and what you wrote. Saving again works.",
+			"failedSave": "Saving fails",
+			"freePlan": "Free",
+			"teamPlan": "Team",
+			"companyPlan": "Company",
+			"design": "Design",
+			"development": "Development",
+			"sales": "Sales",
+			"support": "Support",
+			"areaFromList": "Choose areas from the list.",
+			"writeName": "Write a name.",
+			"choosePlanError": "Choose a plan."
+		}
+	}
+}

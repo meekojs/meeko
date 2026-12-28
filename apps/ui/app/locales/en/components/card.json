@@ -1,56 +1,90 @@
 {
 	"card": {
 		"title": "Card",
-		"description": "A container with a header, body and actions.",
-		"intro": "A <code>section</code> that groups related content, with an optional header (title, description and actions), body and footer. It is the surface that <stat>Stat</stat>, <table>Table</table> and the forms of this guide rest on; its look comes from <code>variant</code> and <code>color</code>, and its inner space from <code>density</code> and <code>padding</code>.",
-		"usage": {
-			"title": "Usage and snippets",
-			"intro": "The header can come from <code>title</code> and <code>description</code> or from the <code>header</code> snippet, which takes priority. <code>default</code> holds the body and <code>footer</code> the actions."
-		},
-		"appearance": {
-			"title": "Appearance",
-			"intro": "The look combines a treatment, <code>variant</code> (<code>surface</code>, <code>outline</code>, <code>soft</code>, <code>subtle</code>, <code>solid</code>, <code>glass</code> or <code>plain</code>), with a semantic color, <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> or <code>danger</code>). Without them it is <code>surface</code> and <code>neutral</code>. <code>radius</code> goes from <code>none</code> to <code>full</code> (<code>lg</code> by default) and <code>elevation</code> adds a shadow. Your <code>class</code> always wins over the style of the component."
-		},
-		"density": "<code>density</code> (<code>compact</code>, <code>normal</code> or <code>comfortable</code>) sets the space between the content and the edge, and <code>padding</code> replaces it with an explicit size. With <code>surface</code> you can pass any CSS color: the card is painted as a solid of that color, with the highest-contrast text. A lone <table>UITable</table> in the body reaches the edge of the card.",
-		"content": "The <code>default</code> snippet is required. <code>header</code> and <code>footer</code> are optional. The component uses a section with an accessible name when a title is given.",
-		"actions": {
-			"title": "Header actions",
-			"intro": "The <code>actions</code> snippet goes next to the title. With <code>actionsWrap=\"auto\"</code> the actions move under the title when the card is narrow, even on a wide window; <code>below</code> always puts them underneath and <code>inline</code>, the default, always beside it. It is pure CSS and the DOM order does not change."
-		},
-		"accessibility": {
-			"title": "Accessibility",
-			"intro": "With <code>title</code>, the card is a region with an accessible name (a <code>section</code> named by its title); without a title it is a generic, unnamed section, so give it <code>aria-label</code> if the content needs it. Color and elevation are purely visual: do not use them as the only meaning. <code>headingId</code> lets you move focus to the title from code."
+		"description": "The base of everything that has a surface.",
+		"examples": {
+			"parts": {
+				"title": "Parts"
+			},
+			"actions": {
+				"title": "Actions, a header of its own and another card inside"
+			},
+			"nested": {
+				"title": "One inside another",
+				"description": "The inner one takes the color of the page, so they can be told apart even without a line. A third one stands out again."
+			},
+			"scrollLocked": {
+				"title": "With scrolling and locked"
+			},
+			"borderDivider": {
+				"title": "Border and divider"
+			},
+			"pageColor": {
+				"title": "With the color of the page"
+			},
+			"inverted": {
+				"title": "Inverted"
+			},
+			"borderSides": {
+				"title": "Sides of the border"
+			}
 		},
 		"demo": {
-			"variant": "Variant",
-			"workspace": "Your workspace",
-			"workspaceText": "A card controlled by props, with reactive content.",
-			"saved": "Saved changes: {count}",
-			"save": "Save change",
-			"surface": "The default surface, with a border.",
-			"surfaceBody": "Project details and related content.",
-			"soft": "A subtle background, without a visible border.",
-			"softBody": "Supporting information within a view.",
-			"solid": "The accent color to highlight content.",
-			"solidBody": "A relevant message for the team.",
-			"elevation": "A surface raised with a shadow.",
-			"elevationBody": "Content that needs to stand out from the background.",
-			"header": "Custom header",
-			"snippets": "Snippets keep the content and actions of your application.",
-			"minimal": "You can also use only the body, without a header or footer.",
-			"weekly": "Weekly summary",
-			"projects": "3 projects updated",
-			"orders": "Orders",
-			"ordersText": "The last 30 days.",
-			"invoices": "Invoices",
-			"invoicesText": "Awaiting payment.",
-			"customers": "Customers",
-			"customersText": "New this week.",
-			"export": "Export",
-			"newOrder": "New order",
-			"roomy": "With room, the actions stay next to the title.",
-			"auto": "With auto, they move under the title if the card gets narrow.",
-			"below": "With below, always under the title."
+			"diagnostics": "Diagnostics, 30 days",
+			"lastMonth": "Summary of the last month.",
+			"received": "128 received, 12 more than the month before.",
+			"uncontacted": "0 not contacted · 128 in total",
+			"titleOnly": "Title only",
+			"contentOnly": "Content only, without a header or footer.",
+			"withActions": "With actions",
+			"noTaller": "They do not make the header taller.",
+			"edit": "Edit",
+			"cardContent": "Content of the card.",
+			"archive": "Archive",
+			"buttonSpace": "The button keeps the same space on every side.",
+			"ownHeader": "A header of its own",
+			"insteadOfTitle": "Instead of the title and the description.",
+			"withInner": "With another inside",
+			"transparent": "Transparent",
+			"ghostVariant": "Ghost variant.",
+			"withHelp": "With its help text.",
+			"threeLevels": "Three levels, with a line",
+			"levels": "Page, card, the inner one and the third.",
+			"inside": "Inside",
+			"deeper": "Further inside",
+			"withButtonField": "With a button and a field on top.",
+			"name": "Name",
+			"save": "Save",
+			"everyday": "With the everyday things",
+			"missingData": "A piece of data is missing",
+			"summary": "Summary",
+			"client": "Client",
+			"fullName": "Name and surname",
+			"contentScrolls": "The content scrolls",
+			"diagnosticRow": "Diagnostic {row}",
+			"total": "12 in total",
+			"locked": "Locked",
+			"lockedNote": "It can be seen, but not used. A form looks like this while it saves.",
+			"shop": "Shop",
+			"unlock": "Unlock",
+			"lock": "Lock",
+			"withBorder": "With a border",
+			"sharedSpace": "The parts share the space.",
+			"updatedToday": "Updated today",
+			"borderDivider": "With border and divider",
+			"ownStrip": "Each part has its own strip.",
+			"dividerOnly": "Divider only",
+			"noOutline": "Without an outline.",
+			"lineOnly": "Only the line separates it from the page.",
+			"normal": "Normal",
+			"compare": "To compare: it stands out from the background.",
+			"invertedTitle": "Inverted",
+			"oppositeColors": "It uses the colors of the opposite theme.",
+			"highlight": "To highlight a single card on the screen.",
+			"longTitle": "A very long title that takes several lines, to see how the space is shared",
+			"longWord": "aVeryLongWordWithoutSpacesThatDoesNotFitInTheWidthOfTheCardAndHasToBreak",
+			"shortText": "Short text.",
+			"footerBottom": "The footer stays at the bottom even if the neighbor is taller"
 		}
 	}
 }

@@ -9,7 +9,6 @@
 		"cannotStart": "The agent could not start",
 		"notConfigured": "Runs on request",
 		"notConfiguredText": "This dashboard does not have the Claude API key (ANTHROPIC_API_KEY), so it does not run the agent: “Request a run” asks the scheduled job of the server, which has the key and runs it within a few minutes.",
-		"notConfiguredReason": "ANTHROPIC_API_KEY is missing from the dashboard environment.",
 		"request": {
 			"button": "Request a run",
 			"requesting": "Requesting…",
@@ -41,7 +40,6 @@
 		"empty": "No runs yet",
 		"emptyHelp": "Press “Run now” for the first one, or “Try without saving” to see what it would propose without touching anything.",
 		"columns": {
-			"run": "Run",
 			"started": "Started",
 			"trigger": "Origin",
 			"status": "Status",
@@ -53,13 +51,6 @@
 		"noSummary": "No summary",
 		"notEnded": "Running",
 		"tokensValue": "{input} / {output}",
-		"counts": {
-			"plural": "count",
-			"forms": {
-				"one": "{count} proposal",
-				"other": "{count} proposals"
-			}
-		},
 		"noProposals": "No proposals",
 		"outcomeBadge": "{count} {label}",
 		"detail": {
@@ -93,7 +84,6 @@
 			"problems": "Problems",
 			"seeSource": "See the source",
 			"seeRevision": "Open revision #{id}",
-			"sourceGone": "The source no longer exists",
 			"suggestions": "Suggestions for a person",
 			"suggestionsLead": "What the agent saw but cannot do itself.",
 			"noSuggestions": "No suggestions.",

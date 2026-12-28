@@ -1,0 +1,95 @@
+{
+	"dateInput": {
+		"title": "DateInput",
+		"description": "Una fecha, un rango o una fecha con hora, escrita, del calendario o por su nombre.",
+		"examples": {
+			"modes": {
+				"title": "Un día, un rango o un día con su hora",
+				"description": "Escribe solo los números, que las barras salen solas, o elige en el calendario. También vale 5-3-26 o 5/3, que es de este año."
+			},
+			"twoMonths": {
+				"title": "Con dos meses",
+				"description": "Para un rango es más cómodo: se ven la ida y la vuelta. En un móvil sale uno solo."
+			},
+			"shortcuts": {
+				"title": "Con atajos",
+				"description": "Lo que más se elige, por su nombre. Se cuentan desde hoy, y queda marcado el que coincide. En un móvil van bajo el calendario."
+			},
+			"clearable": {
+				"title": "Que se puede quitar",
+				"description": "Con clearable, para una fecha que no es obligatoria."
+			},
+			"limits": {
+				"title": "Con límites"
+			},
+			"states": {
+				"title": "Estados",
+				"description": "Lo que no es una fecha se queda como lo escribiste, y dice cómo escribirla."
+			},
+			"form": {
+				"title": "En un formulario",
+				"description": "Valida al salir del campo, y no al pasar del texto a su calendario."
+			},
+			"overlays": {
+				"title": "Junto a otros controles, en un modal y en un panel lateral"
+			},
+			"surfaces": {
+				"title": "Variantes sobre cada superficie"
+			}
+		},
+		"demo": {
+			"delivery": "Entrega",
+			"savedAs": "Se guarda como {o}",
+			"holidays": "Vacaciones",
+			"meeting": "Reunión",
+			"roundTrip": "Ida y vuelta",
+			"notChosen": "Sin elegir",
+			"singleDay": "Un solo día",
+			"period": "Periodo",
+			"periodTwoMonths": "Periodo, con dos meses",
+			"fromDecember": "Desde el 10 de diciembre",
+			"shortcutsTrimmed": "Los atajos se recortan a los límites.",
+			"reminder": "Recordatorio",
+			"ownShortcuts": "De un solo día, con atajos propios.",
+			"dueOn": "Vence el",
+			"betweenDays": "Entre dos días",
+			"notice": "Aviso",
+			"decemberRange": "Del 10 al 28 de diciembre",
+			"appointment": "Cita",
+			"weekdays": "De lunes a viernes.",
+			"birthDate": "Fecha de nacimiento",
+			"quarterHour": "Cada cuarto de hora",
+			"empty": "Vacío",
+			"notExisting": "No existe",
+			"outOfLimits": "Fuera de los límites",
+			"withError": "Con error",
+			"noDelivery": "Ese día no hay reparto.",
+			"readOnly": "Solo lectura",
+			"disabled": "Deshabilitado",
+			"save": "Guardar",
+			"newTrip": "Nuevo viaje",
+			"destination": "Destino",
+			"guidedVisit": "Visita guiada",
+			"optional": "Opcional.",
+			"search": "Buscar",
+			"searching": "Buscar…",
+			"fromTo": "Desde y hasta",
+			"modal": "Modal",
+			"sidePanel": "Panel lateral",
+			"moveMeeting": "Mover la reunión",
+			"newDate": "Nueva fecha",
+			"filters": "Filtros",
+			"created": "Creado",
+			"onSurface": "Sobre {surface}",
+			"today": "Hoy",
+			"tomorrow": "Mañana",
+			"inAWeek": "En una semana",
+			"inAMonth": "En un mes",
+			"tripSaved": "Viaje guardado",
+			"chooseDates": "Elige el día de ida y el de vuelta.",
+			"writeDestination": "Escribe un destino.",
+			"writeDateTime": "Escribe una fecha y una hora como 27/12/2026 09:30.",
+			"nothing": "vacío"
+		}
+	}
+}

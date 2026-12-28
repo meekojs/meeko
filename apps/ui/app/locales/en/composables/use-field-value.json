@@ -1,0 +1,32 @@
+{
+	"useFieldValue": {
+		"title": "useFieldValue",
+		"description": "So a control of yours works the same in a form and on its own.",
+		"examples": {
+			"standalone": {
+				"title": "Standalone",
+				"description": "A control made of two others: you type the amount or choose one. They all read and change the same value."
+			},
+			"form": {
+				"title": "In a form",
+				"description": "The same control, without changing anything: with field, the value and the error are the form's. Send it empty to see it."
+			},
+			"usage": {
+				"title": "How it is written",
+				"description": "The control accepts a field or a signal, like the ones here, and inside there is only one value."
+			}
+		},
+		"demo": {
+			"amount": "Amount",
+			"outsideValue": "The value outside is {amount}.",
+			"topUp": "Top up",
+			"topUpBalance": "Top up balance",
+			"name": "Name",
+			"balanceAdded": "Balance added",
+			"minimumFive": "The minimum is €5.",
+			"writeWho": "Write who is topping up.",
+			"youGet": "You get €{balance} of balance.",
+			"bonus": "We give you 10% more."
+		}
+	}
+}

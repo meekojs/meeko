@@ -1,0 +1,27 @@
+{
+	"useRowFocus": {
+		"title": "useRowFocus",
+		"description": "The focus stays in the list when the row it was in is removed.",
+		"examples": {
+			"remove": {
+				"title": "Remove several in a row",
+				"description": "Reach a button with Tab and press Enter several times: the focus moves to the row that takes its place, and you can go on. When you remove the last one, it stays on the list."
+			},
+			"without": {
+				"title": "Without it",
+				"description": "The same list. When you press Enter the first time the focus is lost: the second Enter does nothing, and a screen reader goes back to the top of the page."
+			},
+			"code": {
+				"title": "How it is written",
+				"description": "It goes on the focusin of the list, whose children are the rows, and the list goes inside an element that stays when none is left. UIItemList, UITable and UIFileInput already have it."
+			}
+		},
+		"demo": {
+			"guests": "Guests",
+			"removePerson": "Remove {person}",
+			"nobodyLeft": "Nobody is left.",
+			"startOver": "Start over",
+			"guestsWithout": "Guests, without useRowFocus"
+		}
+	}
+}

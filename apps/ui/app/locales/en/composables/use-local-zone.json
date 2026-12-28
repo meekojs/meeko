@@ -1,0 +1,29 @@
+{
+	"useLocalZone": {
+		"title": "useLocalZone",
+		"description": "The time zone of who looks at the page.",
+		"examples": {
+			"list": {
+				"title": "In a list"
+			},
+			"elsewhere": {
+				"title": "The same moment in other places",
+				"description": "The day can change too. That is why adding or subtracting hours is not enough."
+			},
+			"how": {
+				"title": "How to write it",
+				"description": "The server does not know where you are: it writes the page in UTC and fixes it on load. If it read the browser zone from the start, the two texts would not match and the page would fail."
+			}
+		},
+		"demo": {
+			"yourZone": "Times are saved in UTC and shown in yours. Your zone is {zone}.",
+			"orders": "Orders",
+			"order": "Order {id}",
+			"notNeeded": "It is not needed if the time belongs to a place, like a store's or an appointment's: always use the zone of that place.",
+			"whereYouAre": "Where you are",
+			"onServer": "On the server (UTC)",
+			"inLaPaz": "In La Paz",
+			"inMadrid": "In Madrid"
+		}
+	}
+}

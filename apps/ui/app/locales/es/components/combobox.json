@@ -1,31 +1,123 @@
 {
 	"combobox": {
 		"title": "Combobox",
-		"description": "Lista con búsqueda, filtro en servidor y selección múltiple, sobre la lista de UISelect.",
-		"intro": "La misma lista que <select>UISelect</select> sobre <popover>UIPopover</popover>, con un campo de búsqueda como disparador: úsala si necesitas <code>searchable</code>, <code>filter</code>, <code>multiple</code> o <code>max</code>. Con <code>multiple</code>, cada opción se alterna, la lista sigue abierta y el modelo es un array; <code>max</code> deshabilita el resto al llegar al límite.",
-		"topics": {
-			"accessibility": "Accesibilidad",
-			"design": "Diseño",
-			"docs": "Documentación",
-			"performance": "Rendimiento",
-			"testing": "Pruebas",
-			"security": "Seguridad"
+		"description": "Una opción o varias entre muchas, con un buscador sobre la lista.",
+		"examples": {
+			"states": {
+				"title": "Estados",
+				"description": "Un UISelect con buscador, para cuando hay demasiadas opciones. Busca sin tildes ni mayúsculas: «mexico» encuentra México."
+			},
+			"multiple": {
+				"title": "Varias opciones",
+				"description": "Con multiple. Al abrir, lo ya elegido va arriba, y no cambia de sitio hasta que vuelvas a abrir. Intro o un clic ponen y quitan, y puedes seguir buscando. Tab lleva a «Quitar todos»."
+			},
+			"clearable": {
+				"title": "Que se puede quitar",
+				"description": "Con clearable, para lo que no es obligatorio."
+			},
+			"numbers": {
+				"title": "Con números",
+				"description": "El valor es el id, como número. También con search."
+			},
+			"icons": {
+				"title": "Con iconos",
+				"description": "En la caja, para decir de qué es, o en cada opción, y entonces también en la caja."
+			},
+			"otherControls": {
+				"title": "Junto a otros controles",
+				"description": "Mide lo mismo que un UISelect o un UIInput. Con pocas opciones, mejor UISelect: el buscador estorba."
+			},
+			"overlays": {
+				"title": "En un popover y en un modal",
+				"description": "La lista se abre encima, y Escape cierra solo la lista."
+			},
+			"form": {
+				"title": "En un formulario",
+				"description": "Intro elige la opción marcada y no envía el formulario. Mientras guarda, se bloquea."
+			},
+			"server": {
+				"title": "Buscando en el servidor",
+				"description": "Con search. Aquí el servidor es una espera: escribe «a», «mar» o «núñez». Mientras busca se quedan los anteriores, atenuados, y la primera vez se ven huecos. La lista mide siempre lo mismo y, si el servidor dice que hay más, lo avisa abajo."
+			},
+			"serverOverlays": {
+				"title": "Buscando, en un formulario, un modal y un panel",
+				"description": "La búsqueda no envía el formulario, y la lista se abre encima de todo sin moverse."
+			},
+			"surfaces": {
+				"title": "Variantes sobre cada superficie"
+			}
 		},
-		"usage": {
-			"title": "Buscar y elegir varias",
-			"text": "Escribe en el campo para filtrar: por defecto, una opción coincide si su etiqueta contiene el texto, sin distinguir acentos ni mayúsculas."
-		},
-		"label": "Temas",
-		"hint": "Hasta dos temas. La búsqueda ignora acentos y mayúsculas.",
-		"placeholder": "Busca un tema",
-		"chosen": "Temas elegidos: {topics}.",
-		"none": "Sin temas elegidos.",
-		"filterTitle": "Búsqueda en un servidor",
-		"filter": "Para buscar en un servidor, pasa una función <code>filter</code> que devuelva una promesa y use su <code>AbortSignal</code>. Sin resultados, muestra el snippet <code>empty</code>: por defecto, <code>Sin resultados</code>. Mientras llega la respuesta se muestra el snippet <code>loading</code>.",
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "El campo de búsqueda es un <code>role=\"combobox\"</code> con <code>aria-expanded</code> y <code>aria-activedescendant</code>: el foco se queda en el campo mientras las flechas recorren la lista y <code>Intro</code> elige. Dale siempre un nombre con <code>UIField</code> o un <code>label for</code>, y enlaza la ayuda con <code>describedBy</code>. Con <code>multiple</code>, <code>max</code> deshabilita el resto de opciones al llegar al límite."
-		},
-		"rest": "Comparte con <code>UISelect</code> casi todas sus propiedades. Admite además los snippets <code>empty</code> y <code>loading</code>. Los tipos <code>UISelectProps</code>, <code>UIComboboxProps</code>, <code>SelectModel</code> y <code>ComboboxFilter</code> se exportan desde <code>@meekojs/ui/runtime</code>."
+		"demo": {
+			"country": "País",
+			"chosenCountry": "Has elegido {country}.",
+			"requiredEmpty": "Obligatorio, sin elegir",
+			"chooseCountry": "Elige un país",
+			"withError": "Con error",
+			"chooseACountry": "Elige un país.",
+			"disabled": "Deshabilitado",
+			"withDisabledOption": "Con una opción deshabilitada",
+			"longTexts": "Textos largos",
+			"officeCountries": "Países con oficina",
+			"chosenCount": "Has elegido {length}.",
+			"notChosen": "Sin elegir",
+			"chooseCountries": "Elige los países",
+			"deliveryCountry": "País de entrega",
+			"any": "Cualquiera",
+			"deliveryCountries": "Países de entrega",
+			"peru": "Perú",
+			"mexico": "México",
+			"customer": "Cliente",
+			"none": "Ninguno",
+			"savedAs": "Se guarda como {clientId}",
+			"serverCustomers": "Clientes, buscando en el servidor",
+			"savedAsMany": "Se guarda como {clientIds}",
+			"filterByCountry": "Filtrar por país",
+			"status": "Estado",
+			"filters": "Filtros",
+			"newOffice": "Nueva oficina",
+			"create": "Crear",
+			"name": "Nombre",
+			"shippingCountries": "Países a los que envía",
+			"decidesTaxes": "Decide los impuestos y la moneda.",
+			"officeCreated": "Oficina creada.",
+			"searchCustomer": "Busca un cliente",
+			"mostUsed": "Con los más usados antes de escribir",
+			"severalAtOnce": "Varios a la vez",
+			"chooseTeam": "Elige el equipo",
+			"withValue": "Con un valor puesto",
+			"textFromOptions": "Su texto sale de options.",
+			"minimumLetters": "Con un mínimo de letras",
+			"verySlow": "Muy lento",
+			"threeSeconds": "Tarda tres segundos.",
+			"noResults": "Sin resultados",
+			"failing": "Que falla",
+			"failsOnce": "Falla una vez sí y otra no: prueba Reintentar.",
+			"newSale": "Nueva venta",
+			"openDrawer": "Abrir el panel",
+			"team": "Equipo",
+			"saleCreated": "Venta creada.",
+			"onSurface": "Sobre {surface}",
+			"germany": "Alemania",
+			"brazil": "Brasil",
+			"canada": "Canadá",
+			"spain": "España",
+			"unitedStates": "Estados Unidos",
+			"france": "Francia",
+			"italy": "Italia",
+			"panama": "Panamá",
+			"portugal": "Portugal",
+			"unitedKingdom": "Reino Unido",
+			"dominicanRepublic": "República Dominicana",
+			"notStarted": "Sin empezar",
+			"inProgress": "En curso",
+			"inReview": "En revisión",
+			"done": "Terminado",
+			"taskTexts": "Revisar los textos de la página de inicio con el equipo de ventas",
+			"taskCatalog": "Medir cuánto tarda en cargar el catálogo en un móvil",
+			"taskGuide": "Escribir la guía para las personas que llegan nuevas al equipo",
+			"chooseOne": "Elige al menos uno.",
+			"writeName": "Escribe un nombre.",
+			"chooseCustomer": "Elige un cliente."
+		}
 	}
 }

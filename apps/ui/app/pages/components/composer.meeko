@@ -1,280 +1,422 @@
 <script lang="ts">
-	import { composerEnglishExamples, composerExamples } from '../../utils/examples/composer'
+	import { type UIComposerMessage, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? composerEnglishExamples : composerExamples
+	const { localePath, t } = useI18n()
 
-	const related = [
-		{ href: '/components/layout-chat', label: 'LayoutChat' },
-		{ href: '/components/message-scroller', label: 'MessageScroller' },
-		{ href: '/components/textarea', label: 'Textarea' },
-		{ href: '/components/input-group', label: 'InputGroup' },
-		{ href: '/components/attachment', label: 'Attachment' },
-		{ href: '/components/icon-button', label: 'IconButton' },
-	] as const
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('composer.demo.inCard'), variant: 'default' },
+		{ title: t('composer.demo.pageColor'), variant: 'page' },
+		{ title: t('composer.demo.transparent'), variant: 'ghost' },
+		{ title: t('composer.demo.inverted'), variant: 'inverted' },
+	]
 
-	interface Upload {
-		id: number
-		name: string
+	const MEGABYTE = 1_000_000
+
+	const SENDING_TIME = 1500
+
+	const wait = (delay: number) => new Promise((resolve) => setTimeout(resolve, delay))
+
+	const sent = signal('')
+
+	const describe = ({ files, text }: UIComposerMessage) => {
+		const attached = files.map((file) => file.name).join(', ')
+		const parts = [text && t('composer.demo.quoted', { text }), attached].filter(Boolean)
+		const what = parts.join(` ${t('composer.demo.with')} `)
+		return t('composer.demo.sent', { what })
 	}
 
-	// Usage: what was sent.
-	const sent = signal<string[]>([])
-	const send = (text: string): void => {
-		sent.value = [...sent.value, text]
+	const send = (message: UIComposerMessage, accept: () => void) => {
+		sent.value = describe(message)
+		accept()
 	}
 
-	// A reply that comes in three seconds and can be stopped.
-	const replying = signal(false)
-	const replyStatus = signal('')
-	let timer: ReturnType<typeof setTimeout> | undefined
-	function ask(): void {
-		clearTimeout(timer)
-		replying.value = true
-		replyStatus.value = t('composer.loading.replying')
-		timer = setTimeout(() => {
-			replying.value = false
-			replyStatus.value = t('composer.loading.answered')
-		}, 3000)
-	}
-	function stopReply(): void {
-		clearTimeout(timer)
-		replying.value = false
-		replyStatus.value = t('composer.loading.stopped')
-	}
-	onMounted(() => () => clearTimeout(timer))
+	const isSending = signal(false)
 
-	// The two ways to send.
-	const lastEnter = signal('')
-	const lastModEnter = signal('')
+	const isFailing = signal(false)
 
-	// Attachments: a message with only files can be sent.
-	let nextFile = 3
-	const files = signal<Upload[]>([
-		{ id: 1, name: t('composer.extras.report') },
-		{ id: 2, name: t('composer.extras.photo') },
-	])
-	const extrasStatus = signal('')
-	function attach(): void {
-		files.value = [...files.value, { id: nextFile, name: t('composer.extras.add', { number: String(nextFile) }) }]
-		nextFile += 1
-	}
-	const removeFile = (id: number): void => {
-		files.value = files.value.filter((file) => file.id !== id)
-	}
-	function sendWithFiles(text: string): void {
-		extrasStatus.value = t('composer.extras.sentFiles', { count: String(files.value.length) }) + (text ? ': ' + text : '')
-		files.value = []
+	const failure = signal('')
+
+	/** It only takes it once the server answers. When it fails, what was written is still there. */
+	const sendSlowly = async (message: UIComposerMessage, accept: () => void) => {
+		isSending.value = true
+		await wait(SENDING_TIME)
+		isSending.value = false
+		send(message, accept)
 	}
 
-	const links = { inputGroup: '/components/input-group', layout: '/components/layout-chat', attachment: '/components/attachment' } as const
+	// Without calling `accept`, everything stays in the box.
+	const fail = async () => {
+		isFailing.value = true
+		failure.value = ''
+		await wait(SENDING_TIME)
+		isFailing.value = false
+		failure.value = t('composer.demo.notSent')
+	}
+
+	const isBusy = signal(true)
+
+	const model = signal(t('composer.demo.clearValue'))
+
+	const project = signal(t('composer.demo.store'))
+
+	const isDictating = signal(false)
+
+	const draft = signal(t('composer.demo.draftText'))
+
+	const LONG_DRAFT = Array.from({ length: 20 }, (_, place) => t('composer.demo.longLine', { place: place + 1 })).join('\n')
+
+	const long = signal(LONG_DRAFT)
+
+	const withFiles = signal<readonly File[]>([])
+
+	const assistantFiles = signal<readonly File[]>([])
+
+	onMounted(() => {
+		assistantFiles.value = [new File(['x'.repeat(8200)], 'CHANGELOG.md', { type: 'text/markdown' }), new File(['x'.repeat(48_000)], `${t('composer.demo.ordersFile')}.xlsx`)]
+		withFiles.value = [new File(['x'.repeat(2400)], `${t('composer.demo.quoteFile')}.pdf`, { type: 'application/pdf' }), new File(['x'], `${t('composer.demo.measuresFile')}.txt`, { type: 'text/plain' })]
+	})
 </script>
 
 <template>
 	<ComponentPage
-		component="UIComposer"
-		bind:title="t('composer.title')"
+		bind:components="['UIComposer']"
 		bind:description="t('composer.description')"
-		bind:related="related"
+		bind:related="['/components/textarea', '/components/file-input', '/components/message-list']"
+		bind:title="t('composer.title')"
 	>
-		<p>
-			<DocsText
-				key="composer.intro"
-				bind:links="links"
-			/>
-		</p>
-		<h2 id="usage">{t('composer.usage.title')}</h2>
-		<p>
-			<DocsText key="composer.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
+		<DocsExample
+			id="send"
+			open
+			bind:description="t('composer.examples.send.description')"
+			bind:title="t('composer.examples.send.title')"
+		>
+			<div class="docs-form">
+				<UIComposer on:send="send" />
+			</div>
+			<p role="status">{sent.value}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="files"
+			bind:description="t('composer.examples.files.description')"
+			bind:title="t('composer.examples.files.title')"
+		>
+			<div class="docs-form">
+				<UIComposer
+					accept="image/*,.pdf"
+					attach
+					bind:maxFiles="4"
+					bind:maxSize="5 * MEGABYTE"
+					bind:label="t('composer.demo.withFiles')"
+					bind:placeholder="t('composer.demo.writeOrPaste')"
+					on:send="send"
+				/>
+			</div>
+			<p class="docs-note">{t('composer.demo.alreadyChosen')}</p>
+			<div class="docs-form">
+				<UIComposer
+					attach
+					model:files="withFiles"
+					bind:label="t('composer.demo.withChosenFiles')"
+					on:send="send"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="full"
+			bind:description="t('composer.examples.full.description')"
+			bind:title="t('composer.examples.full.title')"
+		>
 			<UIComposer
-				id="composer-usage"
-				bind:placeholder="t('composer.demo.placeholder')"
-				on:submit="send"
+				attach
+				model:files="assistantFiles"
+				bind:label="t('composer.demo.toAssistant')"
+				bind:placeholder="t('composer.demo.askChange')"
+				on:send="send"
 			>
-				<snippet name="footer">{t('composer.demo.hint')}</snippet>
-			</UIComposer>
-			<p
-				id="composer-usage-status"
-				class="docs-status"
-				role="status"
-			>
-				{sent.value.length === 0 ? t('composer.demo.none') : t('composer.demo.sent') + ' (' + sent.value.length + '): ' + sent.value[sent.value.length - 1]}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.usage" />
-		<h2 id="loading">{t('composer.loading.title')}</h2>
-		<p>
-			<DocsText key="composer.loading.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIComposer
-				id="composer-loading"
-				bind:label="t('composer.demo.placeholder')"
-				bind:placeholder="t('composer.demo.placeholder')"
-				bind:loading="replying.value"
-				on:submit="ask"
-				on:stop="stopReply"
-			/>
-			<p
-				id="composer-loading-status"
-				class="docs-status"
-				role="status"
-			>
-				{replyStatus.value}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.loading" />
-		<h2 id="submit-on">{t('composer.submitOn.title')}</h2>
-		<p>
-			<DocsText key="composer.submitOn.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIComposer
-				id="composer-enter"
-				bind:label="t('composer.submitOn.enter')"
-				bind:placeholder="t('composer.submitOn.enter')"
-				on:submit="(text) => (lastEnter.value = text)"
-			/>
-			<UIComposer
-				id="composer-mod-enter"
-				submitOn="mod-enter"
-				bind:label="t('composer.submitOn.modEnter')"
-				bind:placeholder="t('composer.submitOn.modEnter')"
-				on:submit="(text) => (lastModEnter.value = text)"
-			/>
-			<p
-				id="composer-submit-on-status"
-				class="docs-status"
-				role="status"
-			>
-				{t('composer.submitOn.last', { text: lastEnter.value || '–' })} · {t('composer.submitOn.last', { text: lastModEnter.value || '–' })}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.submitOn" />
-		<h2 id="rows">{t('composer.rows.title')}</h2>
-		<p>
-			<DocsText key="composer.rows.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIComposer
-				id="composer-rows"
-				bind:rows="2"
-				bind:maxRows="4"
-				bind:label="t('composer.demo.placeholder')"
-				bind:placeholder="t('composer.demo.placeholder')"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.rows" />
-		<h2 id="extras">{t('composer.extras.title')}</h2>
-		<p>
-			<DocsText
-				key="composer.extras.text"
-				bind:links="links"
-			/>
-		</p>
-		<DocsPreview layout="stack">
-			<UIComposer
-				id="composer-extras"
-				allowEmpty
-				bind:label="t('composer.demo.placeholder')"
-				bind:placeholder="t('composer.demo.placeholder')"
-				on:submit="sendWithFiles"
-			>
-				<snippet name="attachments">
-					<UIAttachmentGroup
-						if="files.value.length > 0"
-						layout="scroll"
-						bind:aria-label="t('composer.extras.files')"
+				<snippet name="actionsEnd">
+					<UIButton
+						border="none"
+						variant="ghost"
+						bind:aria-pressed="isDictating.value ? 'true' : 'false'"
+						bind:label="isDictating.value ? t('composer.demo.stopDictating') : t('composer.demo.dictate')"
+						on:click="() => (isDictating.value = !isDictating.value)"
 					>
-						<UIAttachment
-							each:of="files.value"
-							each:as="file"
-							each:key="file.id"
-							as="li"
-							removable
-							bind:name="file.name"
-							on:remove="() => removeFile(file.id)"
-						/>
-					</UIAttachmentGroup>
+						<UIIcon name="lucide:mic" />
+					</UIButton>
 				</snippet>
-				<snippet name="actions">
-					<UIIconButton
-						icon="plus"
+				<snippet name="footer">
+					<UIButton
+						border="none"
+						popovertarget="composer-project"
 						size="sm"
-						bind:label="t('composer.extras.attach')"
-						on:click="attach"
+						variant="ghost"
+					>
+						<UIIcon name="lucide:folder" />
+						{project.value}
+					</UIButton>
+					<UIButton
+						border="none"
+						size="sm"
+						variant="ghost"
+						bind:href="localePath('/components/file-input')"
+					>
+						<UIIcon name="lucide:git-branch" />
+						feat/pedidos
+					</UIButton>
+				</snippet>
+				<snippet name="footerEnd">
+					<UIButton
+						border="none"
+						popovertarget="composer-model"
+						size="sm"
+						variant="ghost"
+					>
+						{t('composer.demo.model', { model: model.value })}
+						<UIIcon name="lucide:chevron-down" />
+					</UIButton>
+				</snippet>
+			</UIComposer>
+			<UIMenu
+				id="composer-project"
+				bind:label="t('composer.demo.project')"
+			>
+				<UIMenuItem on:click="() => (project.value = t('composer.demo.store'))">{t('composer.demo.store')}</UIMenuItem>
+				<UIMenuItem on:click="() => (project.value = t('composer.demo.workshop'))">{t('composer.demo.workshop')}</UIMenuItem>
+			</UIMenu>
+		</DocsExample>
+
+		<DocsExample
+			id="buttons"
+			bind:description="t('composer.examples.buttons.description')"
+			bind:title="t('composer.examples.buttons.title')"
+		>
+			<div class="docs-form">
+				<UIComposer
+					attach
+					bind:label="t('composer.demo.withActions')"
+					on:send="send"
+				>
+					<snippet name="actions">
+						<UIButton
+							border="none"
+							variant="ghost"
+							bind:label="t('composer.demo.useTemplate')"
+						>
+							<UIIcon name="lucide:file-text" />
+						</UIButton>
+						<UIButton
+							border="none"
+							popovertarget="composer-model"
+							variant="ghost"
+						>
+							{t('composer.demo.model', { model: model.value })}
+							<UIIcon name="lucide:chevron-down" />
+						</UIButton>
+					</snippet>
+				</UIComposer>
+			</div>
+			<UIMenu
+				id="composer-model"
+				bind:label="t('composer.demo.modelLabel')"
+			>
+				<UIMenuItem on:click="() => (model.value = t('composer.demo.fastValue'))">{t('composer.demo.fast')}</UIMenuItem>
+				<UIMenuItem on:click="() => (model.value = t('composer.demo.clearValue'))">{t('composer.demo.clearModel')}</UIMenuItem>
+			</UIMenu>
+		</DocsExample>
+
+		<DocsExample
+			id="busy"
+			bind:description="t('composer.examples.busy.description')"
+			bind:title="t('composer.examples.busy.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					bind:unavailable="isBusy.value"
+					on:click="() => (isBusy.value = true)"
+				>
+					{t('composer.demo.answerAgain')}
+				</UIButton>
+			</div>
+			<div class="docs-form">
+				<UIComposer
+					bind:busy="isBusy.value"
+					bind:label="t('composer.demo.askAssistant')"
+					bind:placeholder="t('composer.demo.askSomething')"
+					on:send="send"
+					on:stop="() => (isBusy.value = false)"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="pending"
+			bind:description="t('composer.examples.pending.description')"
+			bind:title="t('composer.examples.pending.title')"
+		>
+			<div class="docs-columns">
+				<UIComposer
+					attach
+					bind:pending="isSending.value"
+					bind:label="t('composer.demo.slowMessage')"
+					bind:placeholder="t('composer.demo.thisArrives')"
+					on:send="sendSlowly"
+				/>
+				<div>
+					<UIComposer
+						attach
+						bind:pending="isFailing.value"
+						bind:label="t('composer.demo.failingMessage')"
+						bind:placeholder="t('composer.demo.thisFails')"
+						on:send="fail"
+					/>
+					<p
+						class="ui-field-message ui-field-error"
+						role="status"
+					>
+						{failure.value}
+					</p>
+				</div>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="disabled"
+			bind:description="t('composer.examples.disabled.description')"
+			bind:title="t('composer.examples.disabled.title')"
+		>
+			<div class="docs-columns">
+				<UIComposer
+					attach
+					disabled
+					bind:disabledReason="t('composer.demo.windowClosed')"
+					bind:label="t('composer.demo.outOfTime')"
+				>
+					<snippet name="actions">
+						<UIButton
+							border="none"
+							variant="ghost"
+							bind:label="t('composer.demo.useTemplate')"
+						>
+							<UIIcon name="lucide:file-text" />
+						</UIButton>
+					</snippet>
+				</UIComposer>
+				<UIComposer
+					disabled
+					bind:label="t('composer.demo.disabledMessage')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="long-text"
+			bind:description="t('composer.examples.longText.description')"
+			bind:title="t('composer.examples.longText.title')"
+		>
+			<div class="docs-columns">
+				<UIComposer
+					model="draft"
+					bind:label="t('composer.demo.draft')"
+					on:send="send"
+				/>
+				<UIComposer
+					model="long"
+					bind:maxRows="5"
+					bind:label="t('composer.demo.veryLong')"
+					on:send="send"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('composer.examples.surfaces.description')"
+			bind:title="t('composer.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIComposer
+						attach
+						bind:label="t('composer.demo.messageOf', { title: surface.title })"
+						on:send="send"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('composer.examples.overlays.description')"
+			bind:title="t('composer.examples.overlays.title')"
+		>
+			<div class="docs-bar docs-bar-phone docs-pad">
+				<UIComposer
+					attach
+					disabled
+					bind:disabledReason="t('composer.demo.whatsapp')"
+					bind:label="t('composer.demo.onPhone')"
+				/>
+			</div>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="composer-modal"
+				>
+					{t('composer.demo.seeModal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="composer-drawer"
+				>
+					{t('composer.demo.seeDrawer')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="composer-modal"
+				bind:title="t('composer.demo.quickMessage')"
+			>
+				<UIComposer
+					attach
+					bind:label="t('composer.demo.inModal')"
+					on:send="send"
+				/>
+			</UIModal>
+			<UIDrawer
+				id="composer-drawer"
+				title="Ana Rojas"
+			>
+				<snippet name="footer">
+					<UIComposer
+						attach
+						bind:label="t('composer.demo.inDrawer')"
+						on:send="send"
 					/>
 				</snippet>
-			</UIComposer>
-			<p
-				id="composer-extras-status"
-				class="docs-status"
-				role="status"
-			>
-				{extrasStatus.value || t('composer.demo.none')}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.extras" />
-		<h2 id="footer">{t('composer.footer.title')}</h2>
-		<p>
-			<DocsText key="composer.footer.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIComposer
-				bind:label="t('composer.demo.placeholder')"
-				bind:placeholder="t('composer.demo.placeholder')"
-			>
-				<snippet name="footer">{t('composer.footer.disclaimer')}</snippet>
-			</UIComposer>
-		</DocsPreview>
-		<DocsCode bind:code="code.footer" />
-		<h2 id="native">{t('composer.native.title')}</h2>
-		<p>
-			<DocsText key="composer.native.text" />
-		</p>
-		<DocsCode bind:code="code.native" />
-		<h2 id="layout">{t('composer.layout.title')}</h2>
-		<p>
-			<DocsText
-				key="composer.layout.text"
-				bind:links="links"
-			/>
-		</p>
-		<DocsCode bind:code="code.layout" />
-		<h2 id="ref">{t('composer.ref.title')}</h2>
-		<p>
-			<DocsText key="composer.ref.text" />
-		</p>
-		<DocsCode bind:code="code.ref" />
-		<h2 id="theme">{t('composer.theme.title')}</h2>
-		<p>
-			<DocsText key="composer.theme.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIComposer
-				size="sm"
-				placeholder="sm"
-				label="sm"
-			/>
-			<UIComposer
-				size="lg"
-				radius="xl"
-				placeholder="lg"
-				label="lg"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.theme" />
-		<DocsCode bind:code="code.messages" />
-		<h2 id="accessibility">{t('composer.a11y.title')}</h2>
-		<p>
-			<DocsText key="composer.a11y.text" />
-		</p>
-		<p>
-			<DocsText key="composer.a11y.types" />
-		</p>
+			</UIDrawer>
+		</DocsExample>
+
+		<DocsExample
+			id="no-javascript"
+			bind:description="t('composer.examples.noJavascript.description')"
+			bind:title="t('composer.examples.noJavascript.title')"
+		>
+			<div class="docs-form">
+				<UIComposer
+					method="get"
+					bind:action="localePath('/components/composer')"
+					bind:label="t('composer.demo.noJavascript')"
+				/>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

@@ -1,0 +1,74 @@
+<script lang="ts">
+	// An example of what `useModal` opens: it waits for its own data, opens another one over it, and answers whether it was
+	// removed.
+	const { contact, onSaved } = defineProps<{ contact: DemoContact; onSaved: (contact: DemoContact) => void }>()
+
+	const { locale, t } = useI18n()
+
+	const modal = useModalInstance<boolean>()
+
+	const { open } = useModal()
+
+	const confirm = useConfirm()
+
+	/** What it was opened with does not change, and it can be edited from here. */
+	const current = signal(untrack(() => contact))
+
+	const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC', year: 'numeric' })
+
+	// Here goes what asks the server for it.
+	const load = async () => {
+		await new Promise((resolve) => setTimeout(resolve, 1200))
+		return [
+			{ key: 'orders', label: t('useModal.demo.orders'), value: '12' },
+			{ key: 'last', label: t('useModal.demo.lastOrder'), value: day.format(new Date('2026-12-18')) },
+			{ key: 'city', label: t('useModal.demo.city'), value: 'La Paz' },
+		]
+	}
+
+	const edit = async () => {
+		const saved = await open<DemoContact>('DemoContactModal', { contact: current.value })
+		if (!saved) return
+		current.value = saved
+		onSaved(saved)
+	}
+
+	const remove = async () => {
+		const isSure = await confirm({ confirmLabel: t('useModal.demo.delete'), danger: true, description: t('useModal.demo.cannotBeUndone'), title: t('useModal.demo.deleteQuestion', { name: current.value.name }) })
+		if (isSure) modal.close(true)
+	}
+</script>
+
+<template>
+	<UIDrawer
+		bind:description="current.value.email"
+		bind:load="load"
+		bind:title="current.value.name"
+	>
+		<snippet
+			name="default"
+			params="details"
+		>
+			<UIDescriptionList bind:items="details" />
+			<p>
+				{t('useModal.demo.ifYouGoTo')}
+				<MeekoLink to="/composables/use-confirm">{t('useModal.demo.anotherPage')}</MeekoLink>
+				{t('useModal.demo.closesItself')}
+			</p>
+		</snippet>
+		<snippet name="footer">
+			<UIButton
+				variant="inverted"
+				on:click="edit"
+			>
+				{t('useModal.demo.edit')}
+			</UIButton>
+			<UIButton
+				danger
+				on:click="remove"
+			>
+				{t('useModal.demo.delete')}
+			</UIButton>
+		</snippet>
+	</UIDrawer>
+</template>

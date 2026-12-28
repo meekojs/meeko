@@ -92,8 +92,7 @@
 			"author": "Author",
 			"created": "Created",
 			"published": "Published",
-			"note": "Note",
-			"actions": "Actions"
+			"note": "Note"
 		},
 		"writtenOn": "Written over Git {hash}",
 		"badges": {
@@ -135,13 +134,10 @@
 			"merge": "Create draft: current Git + my changes",
 			"baseGit": "Base → Git now",
 			"baseGitHint": "What changed in Git since the revision was written.",
-			"baseGitLabel": "Diff from the base to the current Git",
 			"baseRevision": "Base → revision",
 			"baseRevisionHint": "What the revision changed.",
-			"baseRevisionLabel": "Diff from the base to the revision",
 			"gitRevision": "Git now → revision",
 			"gitRevisionHint": "What the site will show if the revision is published as is.",
-			"gitRevisionLabel": "Diff from the current Git to the revision",
 			"noChanges": "No changes.",
 			"noBaseDiff": "No base: it cannot be shown."
 		},

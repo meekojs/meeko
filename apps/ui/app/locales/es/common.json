@@ -6,34 +6,7 @@
 		"hint": "Comprueba la dirección o elige una guía del menú.",
 		"action": "Ver componentes"
 	},
-	"demo": {
-		"confirm": {
-			"title": "Confirmar acción",
-			"levelTitle": "Confirmación nivel {level}",
-			"meta": "Modal {size} · Nivel {level}",
-			"result": "El resultado vuelve al código que abrió este modal.",
-			"stack": "Al abrir el siguiente, este diálogo conserva su contenido y queda detrás, reducido y bloqueado. Al volver, recupera su tamaño y el foco.",
-			"openNested": "Abrir otro modal",
-			"nestedMessage": "Esta confirmación está encima de la anterior.",
-			"nestedAccepted": "Confirmación adicional aceptada.",
-			"nestedCancelled": "Confirmación adicional cancelada.",
-			"cancel": "Cancelar",
-			"accept": "Confirmar"
-		}
-	},
 	"componentPage": {
-		"api": "API",
-		"apiCaption": "Propiedades de {name}",
-		"styles": {
-			"title": "Clases y variables",
-			"intro": "Tu CSS sin capa gana a estas clases. Las variables se declaran en el componente o en cualquier elemento que lo contenga.",
-			"partsCaption": "Partes de {name}",
-			"part": "Parte de ui",
-			"class": "Clase",
-			"variablesCaption": "Variables CSS de {name}",
-			"variable": "Variable",
-			"default": "Por defecto"
-		},
 		"related": "Relacionados"
 	}
 }

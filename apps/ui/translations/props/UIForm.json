@@ -1,0 +1,18 @@
+{
+	"danger": {
+		"es": "Lo que hace no se puede deshacer: su botón es rojo.",
+		"en": "What it does cannot be undone: its button is red."
+	},
+	"submitLabel": {
+		"es": "El botón que aparece cuando no tiene un `footer` propio.",
+		"en": "The button that comes without a `footer` of its own."
+	},
+	"form": {
+		"es": "Lo que devuelve `useForm`: dice cuándo se guarda y qué ha fallado.",
+		"en": "What `useForm` returns: it says when it is saving and what went wrong."
+	},
+	"scroll": {
+		"es": "Lo que no cabe se desplaza por dentro, con el título y las acciones a la vista.",
+		"en": "What does not fit scrolls inside, with its title and its actions in sight."
+	}
+}

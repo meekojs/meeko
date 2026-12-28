@@ -8,18 +8,19 @@ import * as v from 'valibot'
 import { previewDocument, previewPageStyles, previewPolicy, previewTokens } from '../app/utils/preview-document'
 import { encodedBytes, markdownSchema, maxMarkdownBytes, saveDraftInput, utf8Bytes } from '../shared/schemas/dashboard'
 
-/** The sheets of @meekojs/ui that app/utils/preview-styles.ts loads through Vite. */
-const sheet = (name: string) => readFileSync(new URL(import.meta.resolve(`@meekojs/ui/styles/${name}.css`)), 'utf8')
-const styles = `${sheet('code')}\n${sheet('prose')}`
+/** The sheets that app/utils/preview-styles.ts loads through Vite, in its order. */
+const uiStyles = new URL('src/app/styles/', import.meta.resolve('@meekojs/ui/package.json'))
+const sheets = ['layers', 'fonts', 'reset', 'tokens/color', 'tokens/shape', 'tokens/typography', 'themes', 'base', 'components/prose'].map((name) => new URL(`${name}.css`, uiStyles))
+const styles = [...sheets, new URL(import.meta.resolve('meeko-docs/article.css'))].map((url) => readFileSync(url, 'utf8')).join('\n')
 
 test('the preview document carries its policy before the draft, the theme and only safe tokens', () => {
 	const hostile = '<style>body { display: none }</style><script>parent.x = 1</script><meta http-equiv="Content-Security-Policy" content="script-src *">'
-	const html = previewDocument({ html: hostile, theme: 'light', styles: '', tokens: { '--ui-color-bg': ' #fff ', '--ui-color-text': 'red; } body { display: none', '--ui-color-border': '', 'not-a-token': 'x' } })
+	const html = previewDocument({ html: hostile, theme: 'light', styles: '', tokens: { '--color-bg-level-0': ' #fff ', '--color-text': 'red; } body { display: none', '--color-border': '', 'not-a-token': 'x' } })
 	const policy = html.indexOf('http-equiv="Content-Security-Policy"')
 	assert.ok(policy > 0 && policy < html.indexOf(hostile), 'the policy comes first: a later one in the draft can only add restrictions')
 	assert.match(html, /^<!doctype html>\n<html lang="es" data-theme="light">/)
-	assert.match(html, /:root \{ color-scheme: light; --ui-color-bg: #fff; \}/)
-	assert.doesNotMatch(html, /--ui-color-text:|--ui-color-border:|not-a-token/, 'a value that would close the rule is dropped')
+	assert.match(html, /:root \{ color-scheme: light; --color-bg-level-0: #fff; \}/)
+	assert.doesNotMatch(html, /--color-text:|--color-border:|not-a-token/, 'a value that would close the rule is dropped')
 	assert.match(html, /<body class="dash-preview ui-prose">\n<style>body/)
 	assert.match(previewPolicy, /script-src 'none'/)
 	assert.match(previewPolicy, /frame-src 'none'/)
@@ -28,7 +29,7 @@ test('the preview document carries its policy before the draft, the theme and on
 
 test('the preview is dressed by the sheets of UI, on their tokens, and writes no design of its own', () => {
 	const tokens = previewTokens(styles)
-	for (const token of ['--ui-color-bg', '--ui-color-text', '--ui-color-text-soft', '--ui-color-primary-text', '--ui-color-bg-subtle', '--ui-font-mono', '--ui-font-sans']) assert.ok(tokens.includes(token), token)
+	for (const token of ['--color-bg-level-0', '--color-bg-level-1', '--color-text', '--color-text-muted', '--color-border', '--font-mono', '--font-sans']) assert.ok(tokens.includes(token), token)
 	assert.match(previewDocument({ html: '', theme: 'dark', styles, tokens: {} }), /@scope \(\.ui-prose\)/)
 	assert.doesNotMatch(previewPageStyles, /#[0-9a-f]{3,8}\b|font-family|font-weight/i, 'the page around the prose only reads tokens')
 	assert.doesNotMatch(styles + previewPageStyles, /<\/style/i, 'the styles cannot close their element')

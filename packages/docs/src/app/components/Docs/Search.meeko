@@ -1,0 +1,54 @@
+<script lang="ts">
+	// The search of every site: <UICommandPalette> with what each one gives to `search`. It also counts what the
+	// readers look for, once per query and never per key: when they stop typing, or when they close it.
+	import type { UICommand } from '@meekojs/ui/runtime'
+
+	import { useI18n } from '@meekojs/i18n'
+
+	import { clarityEvent } from '../../../consent'
+	import { createSearchRecorder } from '../../../metrics/search-recorder'
+	import { metricsActive, sendMetric } from '../../../metrics/state'
+
+	const props = defineProps<{
+		/** Those shown before typing. */
+		commands?: readonly UICommand[]
+		/** The search is of this page and not of the server, which then does not know how many there were. */
+		local?: boolean
+		search: (query: string, signal: AbortSignal) => PromiseLike<readonly UICommand[]>
+	}>()
+
+	const { t } = useI18n()
+
+	const open = signal(false)
+
+	const recorder = createSearchRecorder({
+		record: (q, results) => {
+			// Clarity only learns that a search happened and whether it found anything, never its text.
+			clarityEvent(results > 0 ? 'docs_search' : 'docs_search_empty')
+			if (metricsActive()) sendMetric('/api/docs/search', { locale: t('shell.meta.lang') === 'en' ? 'en' : 'es', q, ...(props.local ? { results } : {}) })
+		},
+	})
+
+	async function search(query: string, signal: AbortSignal): Promise<readonly UICommand[]> {
+		const found = await props.search(query, signal)
+		recorder.found(query, found.length, signal)
+		return found
+	}
+
+	onMounted(() => {
+		effect(() => {
+			if (!open.value) untrack(recorder.flush)
+		})
+		return recorder.stop
+	})
+</script>
+
+<template>
+	<UICommandPalette
+		model="open"
+		bind:commands="props.commands"
+		bind:label="t('shell.search.label')"
+		bind:minLength="1"
+		bind:search="search"
+	/>
+</template>

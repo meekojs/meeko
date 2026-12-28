@@ -1,0 +1,26 @@
+{
+	"count": {
+		"es": "Cuántos hay. Con uno solo no hay adónde ir.",
+		"en": "How many there are. With only one, there is nowhere to go."
+	},
+	"first": {
+		"es": "Qué es el primero, como `Portada`.",
+		"en": "What the first one is, such as `Portada`."
+	},
+	"name": {
+		"es": "Cuál es, para el lector de pantalla.",
+		"en": "Which one it is, for a screen reader."
+	},
+	"place": {
+		"es": "Su posición entre todos, desde 0.",
+		"en": "Its place among all of them, from 0."
+	},
+	"reason": {
+		"es": "Por qué no se puede mover ahora.",
+		"en": "Why it cannot be moved now."
+	},
+	"unavailable": {
+		"es": "Ahora no se puede mover, pero conserva el foco.",
+		"en": "It cannot be moved now, but keeps the focus."
+	}
+}

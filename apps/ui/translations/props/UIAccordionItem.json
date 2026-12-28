@@ -1,0 +1,14 @@
+{
+	"disabled": {
+		"es": "No se puede abrir ni cerrar.",
+		"en": "It cannot be opened or closed."
+	},
+	"open": {
+		"es": "Abierta desde el principio.",
+		"en": "Open from the start."
+	},
+	"snippet:end": {
+		"es": "Al final de su cabecera, como un UIBadge. Nada que se pueda pulsar: toda la cabecera la abre.",
+		"en": "At the end of its header, such as a UIBadge. Nothing that can be pressed: all of the header opens it."
+	}
+}

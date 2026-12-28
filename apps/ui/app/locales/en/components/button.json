@@ -1,55 +1,56 @@
 {
 	"button": {
 		"title": "Button",
-		"description": "Actions with variants, sizes, loading and links.",
-		"intro": "<code>UIButton</code> is the main action of the interface: it runs something, opens a URL or navigates to a route, and in all three cases it looks the same. It picks the right element for you (<code>button</code>, <code>a</code> or a Meeko link) and shares its look with <link>UIIconButton</link> and <copy>UICopyButton</copy>.",
-		"usage": {
-			"title": "Usage",
-			"changes": "Changes in this example: {count}"
-		},
-		"appearance": {
-			"title": "Appearance",
-			"intro": "The look combines a treatment, <code>variant</code> (<code>solid</code>, <code>soft</code>, <code>surface</code>, <code>outline</code>, <code>subtle</code>, <code>ghost</code> or <code>link</code>), with a semantic color, <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code> or <code>danger</code>). Without them it is <code>solid</code> and <code>primary</code>. <code>size</code> goes from <code>xs</code> to <code>xl</code>, <code>radius</code> from <code>none</code> to <code>full</code>, and <code>width=\"full\"</code> and <code>elevation</code> complete the catalog. Your <code>class</code> always wins over the style of the component."
-		},
-		"kinds": {
-			"title": "Route, link or button",
-			"intro": "<code>UIButton</code> renders the element that matches what it does, with the same look: with <code>to</code>, a link to a route of the application that navigates without reloading; with <code>href</code>, an <code>{anchor}</code> to any URL; with neither, a <code>{button}</code>.",
-			"clicks": "Clicks on these three: {count}",
-			"errors": "Combinations that make no sense are type errors in <code>meeko check</code> and in the editor: <code>to</code> with <code>href</code>, <code>type</code> or <code>disabled</code> on a link, <code>target</code> on a button, a route that does not exist or a dynamic route without <code>params</code>. A link cannot be disabled: it has no native state, and <code>aria-disabled</code> without removing <code>href</code> would still navigate. If the action is not available, do not render the link, or use a button with <code>disabled</code>."
-		},
-		"sizes": {
-			"title": "Sizes and states"
-		},
-		"tone": {
-			"title": "Danger, loading and icon",
-			"intro": "<code>color=\"danger\"</code> marks a destructive action, with any variant. <code>loading</code> keeps the text, adds the spinner, announces <code>aria-busy</code> and blocks the action without taking its focus. With <code>iconOnly</code>, the button is square: always name it with <code>label</code>."
-		},
-		"events": {
-			"title": "Events and content",
-			"intro": "<code>on:click</code> receives the mouse event in all three forms; on a link, <code>event.preventDefault()</code> cancels the navigation. The <code>default</code> snippet is required. For an asynchronous action, bind <code>loading</code> to your signal.",
-			"link": "For a link with its own visual hierarchy and the defaults of <code>ui.defaults.link</code>, use <link>UILink</link>. For an icon-only action, <icon>UIIconButton</icon>."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "It is a native <code>button</code> or <code>a</code>, with a visible focus and activation with <kbd>Enter</kbd> and <kbd>Space</kbd> (only <kbd>Enter</kbd> on a link). The text of the snippet is its accessible name; on an icon-only button, <code>label</code> is required. <code>loading</code> announces <code>aria-busy</code> without taking the focus and <code>disabled</code> uses the native state of the button. A link is never disabled."
+		"description": "Actions: variants, loading and icon only.",
+		"examples": {
+			"loading": {
+				"title": "Loading"
+			},
+			"danger": {
+				"title": "What cannot be undone",
+				"description": "With danger. Filled, for the button that does it; unfilled, for the one that asks first. The text has to say it too: not everyone sees red."
+			},
+			"icon": {
+				"title": "With an icon",
+				"description": "Before or after the text. If it goes alone, a screen reader reads its label and UITooltip shows it."
+			},
+			"round": {
+				"title": "Round",
+				"description": "With rounded: a circle if it only has an icon, and a pill with text. The loading ring and the focus follow the same shape."
+			},
+			"disabled": {
+				"title": "Unusable",
+				"description": "With disabled, Tab skips it. With unavailable it looks the same but keeps the focus: it is for the one that stops being useful right as you press it, like the arrow of the last page."
+			},
+			"link": {
+				"title": "As a link",
+				"description": "With href it goes to another page: it can be opened in another tab and its address copied. To do something, it is still a button."
+			},
+			"small": {
+				"title": "Small",
+				"description": "For narrow places, like a notice, with size=\"sm\". It is drawn smaller, but it is pressed in the same area as the others."
+			},
+			"surfaces": {
+				"title": "Variants on each surface"
+			}
 		},
 		"demo": {
-			"save": "Save change",
-			"secondary": "Secondary",
-			"saveShort": "Save",
-			"publish": "Publish",
-			"seeLinks": "See links",
-			"action": "Action",
-			"xs": "Tiny",
-			"sm": "Small",
-			"md": "Medium",
-			"lg": "Large",
-			"xl": "Huge",
-			"round": "Round",
-			"unavailable": "Unavailable",
+			"save": "Save",
+			"update": "Update",
 			"delete": "Delete",
-			"revoke": "Revoke",
-			"saving": "Saving"
+			"newProject": "New project",
+			"continue": "Continue",
+			"edit": "Edit",
+			"add": "Add",
+			"search": "Search",
+			"close": "Close",
+			"filters": "Filters",
+			"seeCard": "See UICard",
+			"undo": "Undo",
+			"disabled": "Disabled",
+			"normal": "Normal",
+			"onSurface": "On {surface}",
+			"noBorder": "no border"
 		}
 	}
 }

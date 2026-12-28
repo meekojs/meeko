@@ -1,30 +1,55 @@
 {
 	"codeBlock": {
 		"title": "CodeBlock",
-		"description": "A code block with a title, language and copy button.",
-		"intro": "Code with its title, its language and its copy button, hidden until hydration because it is the only script of the block.",
-		"types": "The <code>UICodeBlockProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Usage",
-			"html": "In <code>html</code> it receives an already highlighted <code>pre</code> (Shiki with <code>--shiki-light</code> and <code>--shiki-dark</code>) and in <code>code</code>, what is copied; without <code>code</code>, the painted text is copied. The <code>default</code> snippet accepts your own markup. <code>lang</code> appears next to the title, and <code>copy</code>, <code>copyLabel</code>, <code>copiedLabel</code> and <code>copyFailedLabel</code> adjust the button."
-		},
-		"verdict": {
-			"title": "Verdict",
-			"intro": "With <code>verdict</code> (<code>good</code> or <code>bad</code>) the block marks whether an example is the right way or the mistake it fixes, with the text of <code>verdictLabel</code>: the verdict is read, not only seen."
-		},
-		"log": {
-			"title": "Text output",
-			"intro": "<code>mode=\"log\"</code> is a text output: it uses <code>role=\"log\"</code>, wraps the lines and does not paint the copy button unless you ask for it with <code>copy</code>."
-		},
-		"accessibility": {
-			"title": "Accessibility",
-			"intro": "The title names the block and the copy button announces its result (“Copied” or the error) to screen readers; <code>copyAriaLabel</code> gives a longer name if the visible text is not enough. Use <code>uiLang</code>, <code>labelLang</code> or <code>textLang</code> to set the language of the button, the title or the text when it is not that of the document."
+		"description": "Code, to read it and copy it.",
+		"examples": {
+			"block": {
+				"title": "UICodeBlock",
+				"description": "With the file name, or without a header and with the copy button in its corner, covering nothing."
+			},
+			"numbers": {
+				"title": "With numbers and highlighted lines",
+				"description": "The numbers are neither copied nor read."
+			},
+			"long": {
+				"title": "Long",
+				"description": "Past a certain height it scrolls inside, with the keyboard too."
+			},
+			"wide": {
+				"title": "Very long lines",
+				"description": "They scroll sideways. With wrap they go down to the next line."
+			},
+			"highlighted": {
+				"title": "Already highlighted",
+				"description": "It does not highlight on its own: if you already have highlighted code, put it inside. What is copied is still code."
+			},
+			"surfaces": {
+				"title": "On each background"
+			},
+			"overlays": {
+				"title": "In a card, a modal and a panel"
+			}
 		},
 		"demo": {
-			"good": "Good",
-			"bad": "Bad",
+			"install": "Installation",
+			"settings": "Settings, without a header",
 			"log": "Log",
-			"logCode": "build: 47 modules\nbuild: done in 1.2 s"
+			"scriptWrap": "create-order.sh, with wrap",
+			"longName": "a-very-long-file-name-that-does-not-fit-on-a-phone.config.ts",
+			"runInFolder": "Run this in the project folder.",
+			"installVerb": "Install",
+			"seeKey": "See the key",
+			"seeLog": "See the log",
+			"connectStore": "Connect the store",
+			"todayLog": "Today's log",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"logLine": "2026-12-28 09:{padStart}  order {index}  sent",
+			"done": "Done",
+			"greetingName": "greeting",
+			"greeting": "hello"
 		}
 	}
 }

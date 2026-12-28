@@ -81,11 +81,11 @@ test('without a database the site works with its whole navigation and no announc
 		const response = await page.goto(server.base + route, { waitUntil: 'networkidle' })
 		assert.equal(response?.status(), 200, route)
 	}
-	assert.equal(await page.locator('#docs-navigation a[href="/playground"]').count(), 1)
-	assert.equal(await page.locator('.docs-announcement').count(), 0)
+	assert.equal(await page.locator('.ui-sidebar a[href="/playground"]').count(), 1)
+	assert.equal(await page.locator('.docs-article ~ .ui-alert, main .ui-alert').count(), 0)
 	assert.equal(
 		await page
-			.locator('#docs-navigation')
+			.locator('.ui-sidebar')
 			.getByText(/^(Destacado|Featured)$/)
 			.count(),
 		0,
@@ -124,7 +124,7 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
-	const nav = page.locator('#docs-navigation')
+	const nav = page.locator('.ui-sidebar')
 	const wait = () => new Promise((done) => setTimeout(done, 700))
 	await page.goto(server.base + '/installation', { waitUntil: 'networkidle' })
 	assert.equal(await nav.locator('a[href="/playground"]').count(), 1, 'nothing hidden without the tables')
@@ -198,9 +198,9 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	const status = page.getByRole('status').filter({ hasText: notice.message })
 	await status.waitFor()
 	await page.screenshot({ path: join(output, 'moderation-desktop.png') })
-	await status.getByRole('button', { name: 'Cerrar aviso' }).click()
+	await status.getByRole('button', { name: 'Cerrar' }).click()
 	await status.waitFor({ state: 'detached' })
-	await page.waitForFunction(() => globalThis.document.activeElement?.id === 'contenido')
+	await page.waitForFunction(() => globalThis.document.activeElement?.tagName === 'MAIN')
 	const closed = await page.goto(server.base + '/installation')
 	assert.ok(closed)
 	const html = await closed.text()
@@ -254,7 +254,7 @@ test('the shell hides, features and announces what the dashboard moderates', { s
 	await page.getByRole('status').filter({ hasText: englishNotice.message }).waitFor()
 	await page.getByRole('status').filter({ hasText: globalNotice.message }).waitFor()
 	assert.equal(await page.getByRole('status').filter({ hasText: notice.message }).count(), 0, 'a Spanish announcement stays out of the English site')
-	assert.equal(await page.getByRole('status').filter({ hasText: englishNotice.message }).getByRole('button', { name: 'Close notice' }).count(), 1)
+	assert.equal(await page.getByRole('status').filter({ hasText: englishNotice.message }).getByRole('button', { name: 'Close' }).count(), 1)
 	await page.goto(server.base + '/messages', { waitUntil: 'networkidle' })
 	assert.equal(await nav.locator('a[href="/plurals"]').count(), 1, 'still in the Spanish navigation')
 	assert.equal(await page.getByRole('status').filter({ hasText: englishNotice.message }).count(), 0)

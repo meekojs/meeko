@@ -1,0 +1,66 @@
+<script lang="ts">
+	import { type UIStatus } from '@meekojs/ui/runtime'
+
+	// Notices that close, and the button that brings them back.
+	const { t } = useI18n()
+
+	interface Notice {
+		id: string
+		action?: string
+		description?: string
+		status: UIStatus
+		title: string
+	}
+
+	const notices: Notice[] = [
+		{ id: 'title', status: 'info', title: t('alert.demo.pdfExport') },
+		{ id: 'action', action: t('alert.demo.undo'), status: 'success', title: t('alert.demo.archived') },
+		{
+			id: 'description',
+			action: t('alert.demo.seeInvoice'),
+			description: t('alert.demo.invoiceReady'),
+			status: 'neutral',
+			title: t('alert.demo.invoiceAvailable'),
+		},
+	]
+
+	const { add } = useToast()
+
+	const shown = signal<readonly Notice[]>(notices)
+
+	const restore = useElementRef('restore')
+
+	// Its X had the focus, and goes away with it.
+	const close = (id: string) => {
+		shown.value = shown.value.filter((notice) => notice.id !== id)
+		restore.value?.querySelector('button')?.focus()
+	}
+</script>
+
+<template>
+	<div
+		ref:restore
+		class="docs-row"
+	>
+		<UIButton
+			bind:unavailable="shown.value.length === notices.length"
+			on:click="() => (shown.value = notices)"
+		>
+			<UIIcon name="lucide:rotate-ccw" />
+			{t('alert.demo.showAgain')}
+		</UIButton>
+	</div>
+	<div class="docs-notices">
+		<UIAlert
+			each:of="shown.value"
+			each:as="notice"
+			each:key="notice.id"
+			closable
+			bind:action="notice.action ? { label: notice.action, run: () => add({ title: notice.title }) } : undefined"
+			bind:description="notice.description"
+			bind:status="notice.status"
+			bind:title="notice.title"
+			on:close="() => close(notice.id)"
+		/>
+	</div>
+</template>

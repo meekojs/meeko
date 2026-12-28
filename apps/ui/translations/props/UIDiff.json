@@ -1,26 +1,34 @@
 {
-	"diff": {
-		"es": "El diff unificado, tal cual.",
-		"en": "The unified diff, as it is."
-	},
-	"label": {
-		"es": "Nombre accesible del bloque.",
-		"en": "Accessible name of the block."
+	"context": {
+		"es": "Cuántas líneas iguales se ven alrededor de cada cambio.",
+		"en": "How many equal lines are seen around each change."
 	},
 	"emptyText": {
-		"es": "Lo que se escribe en lugar del bloque cuando no hay cambios; por defecto, el de los mensajes de UI.",
-		"en": "What is written instead of the block when there are no changes; by default, the text of the UI messages."
+		"es": "Lo que dice cuando los dos son iguales.",
+		"en": "What it says when both are equal."
 	},
-	"lineLabels": {
-		"es": "Texto para lectores de pantalla delante de las líneas de cada tipo; las añadidas y las quitadas ya traen el de los mensajes de UI.",
-		"en": "Text for screen readers before the lines of each type; the added and removed ones already have the one of the UI messages."
+	"label": {
+		"es": "Su nombre cuando no tiene título.",
+		"en": "Its name when it has no title."
 	},
 	"wrap": {
-		"es": "Parte las líneas largas en lugar de desplazarlas en horizontal, y el color de cada línea cubre todo el ancho del bloque. Útil al comparar prosa o Markdown, donde cada párrafo es una línea. Como `wrap` de `UICodeBlock`; `false` por defecto.",
-		"en": "Wraps the long lines instead of scrolling them horizontally, and the color of each line covers the full width of the block. Useful when comparing prose or Markdown, where each paragraph is one line. Like `wrap` of `UICodeBlock`; `false` by default."
+		"es": "Las líneas largas siguen debajo en vez de desplazarse, para texto corrido. En dos columnas siempre lo hacen.",
+		"en": "Long lines go on below instead of scrolling, for prose. In two columns they always do."
 	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz, el `<pre>` o el mensaje sin cambios; equivale a `ui.base`.",
-		"en": "Additional classes of the root element, the `<pre>` or the message without changes; the same as `ui.base`."
+	"after": {
+		"es": "El texto como está ahora.",
+		"en": "The text as it is now."
+	},
+	"before": {
+		"es": "El texto como estaba.",
+		"en": "The text as it was."
+	},
+	"numbers": {
+		"es": "Con el número de cada línea.",
+		"en": "With the number of each line."
+	},
+	"view": {
+		"es": "Una columna, o los dos textos uno al lado del otro.",
+		"en": "One column, or the two texts side by side."
 	}
 }

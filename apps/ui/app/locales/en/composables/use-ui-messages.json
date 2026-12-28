@@ -1,0 +1,23 @@
+{
+	"useUiMessages": {
+		"title": "useUIMessages",
+		"description": "What the components say by themselves, in the language of the page.",
+		"examples": {
+			"twoLanguages": {
+				"title": "In Spanish and in English",
+				"description": "The same components in a page of each language. The texts change, but also the numbers, the order of the dates, the day the week starts and the names of the countries."
+			},
+			"otherLanguage": {
+				"title": "Another language",
+				"description": "The texts of another language are given by the application. Only some are here: the rest show in Spanish until you add them, and the countries in English. The numbers and the dates are already its own."
+			},
+			"code": {
+				"title": "How it is written",
+				"description": "As until now: the language is that of i18n, and ui.messages changes a text or adds a language. A prop or a snippet always win."
+			}
+		},
+		"demo": {
+			"yourPiece": "A component of yours"
+		}
+	}
+}

@@ -1,21 +1,34 @@
 {
 	"spinner": {
 		"title": "Spinner",
-		"description": "Indicador de carga.",
-		"intro": "Un anillo que gira mientras algo carga. Es el mismo dibujo y la misma animación que pinta <code>UIButton</code> con <code>loading</code>, para usarlo suelto donde no hay un botón: una región que se actualiza, un estado vacío o una línea de texto.",
-		"usage": {
-			"title": "Uso",
-			"saving": "Guardando los cambios",
-			"button": "Guardar",
-			"text": "Sin <code>color</code> hereda el del texto de alrededor (<code>currentColor</code>), así que dentro de un párrafo, de un botón o de una superficie de color se ve con su mismo color."
+		"description": "El anillo de carga, solo o en una tarjeta redonda.",
+		"examples": {
+			"sizes": {
+				"title": "Tamaños",
+				"description": "El mismo anillo que un botón ocupado, para cuando no hay botón. El pequeño mide lo mismo que un icono, para ir junto a un texto."
+			},
+			"roundCard": {
+				"title": "En una tarjeta redonda",
+				"description": "Para que se note sobre la página. Es la que se abre en un modal cuando llegan sus datos."
+			},
+			"swap": {
+				"title": "Al cambiarlo por el contenido",
+				"description": "Nada se mueve si el sitio ya mide lo que va a medir. Pulsa el botón y míralo."
+			}
 		},
-		"appearance": {
-			"title": "Tamaño y color",
-			"intro": "<code>size</code> es <code>sm</code>, <code>md</code> o <code>lg</code> y sale de los tokens <code>--ui-spinner-size-*</code>; <code>sm</code> mide lo mismo que el anillo de un botón. <code>color</code> (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> o <code>auto</code>, el acento de la superficie en la que está) lo pinta con el paso 9 de su tono. <code>ui</code> añade clases a su parte <code>base</code>."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Es un <code>role=\"status\"</code> con el nombre de <code>label</code> o, por defecto, el texto <code>feedback.loading</code> de <code>ui.messages</code> («Cargando»). Si el contenedor ya anuncia la carga, por ejemplo un botón con <code>aria-busy</code> o un texto «Guardando…» al lado, usa <code>decorative</code> para ocultarlo a los lectores de pantalla y no anunciarlo dos veces. Respeta <code>prefers-reduced-motion</code>: sin animación, el anillo queda quieto."
+		"demo": {
+			"loadAll": "Cargar los tres",
+			"loading": "Cargando…",
+			"smallSize": "El pequeño mide lo mismo que él.",
+			"insteadOfIcon": "En lugar de un icono",
+			"copy": "Copia",
+			"centered": "En el centro de un sitio con su alto.",
+			"insteadOfChart": "En lugar de un gráfico",
+			"weekSales": "Ventas de la semana, de lunes a domingo",
+			"keptContent": "Se queda lo que había, con el anillo alrededor.",
+			"whenUpdating": "Al actualizar",
+			"ordersThisWeek": "128 pedidos esta semana, 12 más que la anterior.",
+			"useSkeleton": "Si lo que llega son textos o filas, usa UISkeleton, que ocupa su sitio. Un anillo suelto en su lugar sí que daría un salto."
 		}
 	}
 }

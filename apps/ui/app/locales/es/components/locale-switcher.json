@@ -1,22 +1,46 @@
 {
 	"localeSwitcher": {
 		"title": "LocaleSwitcher",
-		"description": "Selector de idioma: enlaces reales a esta página en cada idioma.",
-		"intro": "<code>UILocaleSwitcher</code> es presentación: recibe los destinos ya calculados y no lee rutas ni cookies. Para ofrecer otro idioma al visitante, <suggestion>UILocaleSuggestion</suggestion>.",
-		"usage": {
-			"title": "Uso",
-			"text": "Cada idioma de <code>items</code> lleva su <code>code</code>, que va en <code>hreflang</code> y <code>lang</code> y es el texto visible del selector; su <code>label</code>, el nombre del idioma en ese idioma; y un destino, <code>href</code> o <code>to</code>. <code>current</code> marca el idioma de la página. Con menos de dos idiomas, el selector no pinta nada."
+		"description": "En qué idioma se ve la página.",
+		"examples": {
+			"two": {
+				"title": "Dos idiomas",
+				"description": "Van uno al lado del otro. Sin href, son opciones que cambian el valor; con href, son enlaces y funcionan sin JavaScript."
+			},
+			"many": {
+				"title": "Muchos idiomas",
+				"description": "Un botón con el actual abre la lista, cada uno escrito en su idioma."
+			},
+			"compact": {
+				"title": "Compacto",
+				"description": "Solo el código, donde no caben los nombres. Un lector de pantalla sigue diciendo el nombre."
+			},
+			"navbar": {
+				"title": "En una barra"
+			},
+			"footer": {
+				"title": "En un pie de página"
+			},
+			"account": {
+				"title": "En la tarjeta de la cuenta",
+				"description": "Junto a lo demás que se cambia una vez, en la tarjeta que abre la foto."
+			},
+			"surfaces": {
+				"title": "En cada fondo"
+			}
 		},
 		"demo": {
-			"label": "Idioma de ejemplo"
-		},
-		"routes": {
-			"title": "Rutas y @meekojs/i18n",
-			"text": "Con <code>to</code> el destino pasa por los resolvedores de enlaces y, con <code>@meekojs/i18n</code>, <code>hreflang</code> elige el idioma del enlace. La aplicación calcula los destinos y guarda la elección. El tipo <code>UILocaleSwitcherProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Es un <code>nav</code> con <code>aria-label</code> (cámbialo con <code>label</code>) cuyos enlaces llevan <code>hreflang</code> y <code>lang</code>, de modo que un lector de pantalla pronuncia cada nombre en su idioma. El idioma actual lleva <code>aria-current</code>. Son enlaces reales, también sin JavaScript."
+			"chosen": "Elegido: {last}",
+			"notChosenYet": "Todavía no has elegido.",
+			"singleLanguage": "Con un solo idioma no hay nada que elegir, y no se muestra nada.",
+			"workshop": "Taller",
+			"workshopHelp": "Muebles de madera, hechos por encargo.",
+			"copyright": "© 2026 Taller",
+			"yourAccount": "Tu cuenta",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida"
 		}
 	}
 }

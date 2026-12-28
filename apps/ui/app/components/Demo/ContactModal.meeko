@@ -1,0 +1,65 @@
+<script lang="ts">
+	import * as v from 'valibot'
+
+	// An example of what `useModal` opens: a form that answers with what it saved.
+	const { contact, taken = [] } = defineProps<{ contact?: DemoContact; taken?: readonly string[] }>()
+
+	const { t } = useI18n()
+
+	const modal = useModalInstance<DemoContact>()
+
+	const form = useForm({
+		errorMessage: () => t('useModal.demo.saveFailed'),
+		focusInvalid: true,
+		initial: untrack(() => ({ email: contact?.email ?? '', name: contact?.name ?? '' })),
+		onSuccess: (saved: DemoContact) => modal.close(saved),
+		schema: v.object({
+			email: v.pipe(
+				v.string(),
+				v.includes('@', t('useModal.demo.writeEmail')),
+				v.check((email) => !taken.includes(email), t('useModal.demo.emailTaken')),
+			),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('useModal.demo.writeName'))),
+		}),
+		submit: async (values) => {
+			await new Promise((resolve) => setTimeout(resolve, 800))
+			return { ...values, id: contact?.id ?? crypto.randomUUID() }
+		},
+	})
+</script>
+
+<template>
+	<UIModal
+		bind:form="form"
+		bind:title="contact ? t('useModal.demo.editContact', { name: contact.name }) : t('useModal.demo.newContact')"
+	>
+		<snippet name="default">
+			<UIInput
+				autocomplete="off"
+				bind:field="form.field('name')"
+				bind:label="t('useModal.demo.contactName')"
+			/>
+			<UIInput
+				autocomplete="off"
+				type="email"
+				bind:field="form.field('email')"
+				bind:label="t('useModal.demo.contactEmail')"
+			/>
+		</snippet>
+		<snippet name="footer">
+			<UIButton
+				type="submit"
+				variant="inverted"
+				bind:loading="form.pending.value"
+			>
+				{contact ? t('useModal.demo.saveContact') : t('useModal.demo.addContact')}
+			</UIButton>
+			<UIButton
+				bind:unavailable="form.pending.value"
+				on:click="modal.dismiss"
+			>
+				{t('useModal.demo.cancel')}
+			</UIButton>
+		</snippet>
+	</UIModal>
+</template>

@@ -1,13 +1,62 @@
 {
 	"commandPalette": {
 		"title": "CommandPalette",
-		"description": "Paleta de búsqueda y órdenes que se abre con el teclado y navega con las flechas.",
-		"intro": "No busca: lee <code>query</code> en tu código, busca donde quieras (Pagefind, un servidor o una lista local) y pásale <code>results</code> y <code>status</code>. Se abre con su botón o con <kbd>Ctrl</kbd> y <kbd>K</kbd>, y las flechas recorren los resultados sin sacar el foco del campo.",
-		"label": "Buscar en esta página",
-		"snippets": "Admite los snippets <code>item(item, state)</code>, <code>trigger(modifier)</code> y <code>status(status, query)</code>, y los eventos <code>open</code>, <code>close</code> y <code>choose</code>. El tipo <code>UICommandPaletteProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
-		"a11y": {
-			"title": "Foco, teclado y accesibilidad",
-			"intro": "El foco se queda en el campo de búsqueda mientras las flechas mueven la opción activa; <kbd>Intro</kbd> elige la opción y <kbd>Esc</kbd> cierra la paleta. El diálogo y la lista se nombran con <code>label</code> y el campo con <code>inputLabel</code>; el estado (<code>ready</code>, <code>empty</code> y los demás) se anuncia para que quien usa un lector de pantalla sepa si hay resultados. Si la búsqueda es asíncrona, actualiza <code>status</code> mientras carga. Con un puntero táctil o en una pantalla estrecha el botón de cierre es una ✕ en lugar de <kbd>Esc</kbd>, y con resultados un aviso, sólo para lectores de pantalla, dice cuántos hay («3 resultados»); sus textos están en <code>commandPalette</code> de <code>ui.messages</code>."
+		"description": "Un buscador de páginas y acciones, con Ctrl K.",
+		"examples": {
+			"thisPage": {
+				"title": "La de esta página",
+				"description": "Está arriba, en la barra: busca un componente por su nombre o por lo que hace. Se abre desde cualquier sitio con Ctrl K, o ⌘ K en un Mac, y Entrar va al que mejor encaja."
+			},
+			"actions": {
+				"title": "Páginas y acciones",
+				"description": "Cada una va a una página o hace algo. Se encuentran también por otras palabras: prueba «oscuro»."
+			},
+			"many": {
+				"title": "Muchas, y textos largos",
+				"description": "La lista se desplaza sola, y no cambia de tamaño mientras escribes."
+			},
+			"server": {
+				"title": "En el servidor",
+				"description": "Con search, quien busca es el servidor, y commands es lo que se ve antes de escribir. Espera a la última letra y cancela lo que ya no sirve. Prueba «tarea 1», algo que no exista y «error»."
+			},
+			"empty": {
+				"title": "Vacía, y desde otro botón"
+			},
+			"bar": {
+				"title": "En una barra",
+				"description": "Donde no hay sitio, queda solo el icono."
+			}
+		},
+		"demo": {
+			"searchOrDo": "Buscar o hacer algo",
+			"goTo": "Ir a…",
+			"findTask": "Buscar una tarea",
+			"findAllTasks": "Buscar en todas las tareas",
+			"nothingBefore": "Sin nada antes de escribir",
+			"nothingToFind": "Sin nada que buscar",
+			"otherButton": "Otro botón",
+			"search": "Buscar",
+			"workshop": "Taller",
+			"linkCopied": "Enlace copiado",
+			"baseOfAll": "La base de todo.",
+			"cards": "Tarjetas",
+			"theActions": "Las acciones.",
+			"buttons": "Botones",
+			"rowsColumns": "Filas y columnas.",
+			"tables": "Tablas",
+			"actionsGroup": "Acciones",
+			"keywords": "oscuro claro",
+			"switchTheme": "Cambiar de tema",
+			"copyLink": "Copiar el enlace",
+			"archiveProject": "Archivar el proyecto",
+			"pages": "Páginas",
+			"longExplanation": "Con una explicación bastante más larga que el resto, que se corta si no cabe en su línea",
+			"unassigned": "Sin asignar",
+			"thisWeek": "Esta semana",
+			"nextWeek": "La próxima",
+			"later": "Más adelante",
+			"task": "Tarea {index}",
+			"taskOpened": "Abierta la tarea {index}"
 		}
 	}
 }

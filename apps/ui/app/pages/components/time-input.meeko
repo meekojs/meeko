@@ -1,0 +1,201 @@
+<script lang="ts">
+	import { isTime, type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	const surfaces: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const time = signal('09:30')
+
+	const { add } = useToast()
+
+	const form = useForm({
+		focusInvalid: true,
+		initial: { from: '09:00', to: '' },
+		onSuccess: () => add({ status: 'success', title: t('timeInput.demo.scheduleSaved') }),
+		schema: v.object({
+			from: v.pipe(v.string(), v.check(isTime, t('timeInput.demo.writeTime'))),
+			to: v.pipe(v.string(), v.check(isTime, t('timeInput.demo.writeTime'))),
+		}),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1200)),
+		validateOn: 'blur',
+	})
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UITimeInput']"
+		bind:description="t('timeInput.description')"
+		bind:related="['/components/date-input', '/components/calendar', '/components/number-input']"
+		bind:title="t('timeInput.title')"
+	>
+		<DocsExample
+			id="time"
+			open
+			bind:description="t('timeInput.examples.time.description')"
+			bind:title="t('timeInput.examples.time.title')"
+		>
+			<div class="docs-form">
+				<UITimeInput
+					model="time"
+					bind:description="t('timeInput.demo.savedAs', { o: time.value || t('timeInput.demo.nothing') })"
+					bind:label="t('timeInput.demo.startTime')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="limits"
+			bind:description="t('timeInput.examples.limits.description')"
+			bind:title="t('timeInput.examples.limits.title')"
+		>
+			<div class="docs-columns">
+				<UITimeInput
+					max="18:00"
+					min="09:00"
+					bind:label="t('timeInput.demo.officeHours')"
+				/>
+				<UITimeInput
+					bind:step="15"
+					bind:label="t('timeInput.demo.quarterHour')"
+				/>
+				<UITimeInput
+					bind:step="60"
+					bind:label="t('timeInput.demo.everyHour')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="clearable"
+			bind:description="t('timeInput.examples.clearable.description')"
+			bind:title="t('timeInput.examples.clearable.title')"
+		>
+			<div class="docs-columns">
+				<UITimeInput
+					clearable
+					modelValue="09:30"
+					bind:label="t('timeInput.demo.remindAt')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="states"
+			bind:title="t('timeInput.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UITimeInput
+					required
+					bind:label="t('timeInput.demo.empty')"
+				/>
+				<UITimeInput
+					modelValue="25:00"
+					bind:label="t('timeInput.demo.doesNotExist')"
+				/>
+				<UITimeInput
+					max="18:00"
+					modelValue="21:00"
+					bind:label="t('timeInput.demo.outOfLimits')"
+				/>
+				<UITimeInput
+					modelValue="10:00"
+					bind:label="t('timeInput.demo.withError')"
+					bind:error="t('timeInput.demo.taken')"
+				/>
+				<UITimeInput
+					modelValue="10:00"
+					readonly
+					bind:label="t('timeInput.demo.readonly')"
+				/>
+				<UITimeInput
+					disabled
+					modelValue="10:00"
+					bind:label="t('timeInput.demo.disabled')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:title="t('timeInput.examples.form.title')"
+		>
+			<div class="docs-form">
+				<UIForm
+					bind:form="form"
+					bind:headingLevel="3"
+					bind:submitLabel="t('timeInput.demo.save')"
+					bind:title="t('timeInput.demo.schedule')"
+				>
+					<UITimeInput
+						required
+						bind:field="form.field('from')"
+						bind:label="t('timeInput.demo.opens')"
+					/>
+					<UITimeInput
+						required
+						bind:field="form.field('to')"
+						bind:label="t('timeInput.demo.closes')"
+					/>
+				</UIForm>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="date-modal"
+			bind:title="t('timeInput.examples.dateModal.title')"
+		>
+			<div class="docs-row">
+				<UIDateInput
+					hideLabel
+					bind:label="t('timeInput.demo.day')"
+				/>
+				<UITimeInput
+					hideLabel
+					bind:label="t('timeInput.demo.hour')"
+				/>
+				<UIButton
+					command="show-modal"
+					commandfor="time-modal"
+				>
+					{t('timeInput.demo.modal')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="time-modal"
+				bind:title="t('timeInput.demo.scheduleSend')"
+			>
+				<UITimeInput
+					modelValue="17:00"
+					bind:label="t('timeInput.demo.hour')"
+				/>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('timeInput.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('timeInput.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<UITimeInput
+						each:of="surfaces"
+						each:as="variant"
+						each:key="variant"
+						modelValue="09:30"
+						bind:label="variant"
+						bind:variant="variant"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+	</ComponentPage>
+</template>

@@ -1,46 +1,99 @@
 {
 	"message": {
 		"title": "Message",
-		"description": "The layout of a message in a conversation: avatar, header, content and footer.",
-		"intro": "The layout of a message: an avatar, a header with the name and the time, the content (usually one or several <bubble>UIBubble</bubble>) and a footer with the delivery state and the actions. It uses <avatar>UIAvatar</avatar> for the photo or the initials.",
-		"types": "The types <code>UIMessageProps</code>, <code>MessageSnippets</code>, <code>UIMessageStatus</code> and <code>UIMessageTimeFormat</code> are exported from <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Usage",
-			"text": "<code>author</code> gives the name in the header, the initials of the avatar and the accessible name; <code>avatar</code> is the URL of the photo. <code>time</code> is an ISO date. The snippets are <code>default</code> (the content), <code>avatar</code> (instead of the automatic avatar), <code>header</code> (more header: a role, a badge), <code>footer</code> and <code>actions</code>."
-		},
-		"own": {
-			"title": "Your own message and its state",
-			"text": "<code>align=\"end\"</code> puts it at the end, with the avatar on the right; your own message usually goes without <code>author</code>, with a <code>label</code> that names it. <code>status</code> writes the delivery state in the footer: <code>sending</code>, <code>sent</code>, <code>delivered</code>, <code>read</code> or <code>failed</code>, the last one in the tone of danger. The texts are <code>message.*</code> of <code>ui.messages</code>."
-		},
-		"actions": {
-			"title": "Actions",
-			"text": "The <code>actions</code> snippet goes in the footer (<code>UICopyButton iconOnly</code>, <code>UIIconButton</code>…). They wait invisible, but reachable with the keyboard, until the pointer or the focus enters the message; on a touch screen, which has no pointer, they are always visible. Hover the message or tab to it."
-		},
-		"time": {
-			"title": "The time",
-			"text": "The time is a <code>&lt;time datetime&gt;</code> written with <code>Intl.DateTimeFormat</code> in the language of the document. <code>timeFormat</code> is <code>time</code> (the default), <code>date</code>, <code>datetime</code> or <code>relative</code> (\"5 minutes ago\", which turns into a date after a week). The server writes it in UTC and the browser corrects it to its zone on hydration, so that both agree; with <code>timeZone</code> (an IANA zone) the time is the same from the start. The relative one is computed on hydration and does not update by itself."
-		},
-		"continued": {
-			"title": "Messages in a row",
-			"text": "With <code>continued</code>, a message that follows another of the same author does not repeat the avatar (it keeps its space, so the bubbles stay aligned) and its header is no longer seen, but screen readers still read it. For several bubbles inside one message, use <bubble>UIBubbleGroup</bubble>."
-		},
-		"conversation": {
-			"title": "A conversation",
-			"text": "A history combines <code>UIMessage</code>, <bubble>UIBubble</bubble> and <marker>UIMarker</marker>: a day separator, the messages, a system note and a live marker."
-		},
-		"a11y": {
-			"title": "Accessibility and semantics",
-			"text": "Each message is an <code>article</code>, the self-contained unit that the WAI-ARIA <em>feed</em> pattern asks for, named by its author with <code>aria-labelledby</code> (or by <code>label</code> if there is no author). The history is a single <code>role=\"log\"</code>, a polite live region that announces what is added at the end: it goes on the container, not on each message, and it is what a scrolling container will do. Do not wrap it in a <code>role=\"list\"</code> as well: two collection roles for the same thing would make it be read twice. An <code>aria-posinset</code> or an <code>id</code> reach the <code>article</code>. The avatar is decorative when there is an author, because the name is next to it. The actions are normal buttons: they are hidden with opacity, not with <code>display</code>, so the keyboard reaches them and they appear on arrival."
+		"description": "What someone says, and whether it has arrived.",
+		"examples": {
+			"who": {
+				"title": "Whose it is",
+				"description": "Yours go on the right, with a background. The other person's go on the left, with their line, name and photo."
+			},
+			"continued": {
+				"title": "Several in a row from the same author",
+				"description": "With continued the name and the photo are not repeated, and the bubbles stack one under another. UIMessageList works it out by itself."
+			},
+			"status": {
+				"title": "How sending goes",
+				"description": "Sending, sent, read and not sent. Nothing moves from one state to another. If someone listens to retry, the failed one can be retried."
+			},
+			"actions": {
+				"title": "With actions",
+				"description": "They show on hover or when you reach them with the keyboard, and always on a touch screen. Their place is always there, so nothing moves."
+			},
+			"files": {
+				"title": "With attachments",
+				"description": "They go over the text, with UIFileList. A message with only files has no bubble."
+			},
+			"assistant": {
+				"title": "From an assistant",
+				"description": "With plain the answer has no bubble and takes the full width. What you ask stays on the right. With formatting, inside a UIProse."
+			},
+			"typing": {
+				"title": "Typing",
+				"description": "With typing there are three dots in place of the text, and it is as tall as a one-line message. No animation if you ask for less motion."
+			},
+			"longTexts": {
+				"title": "With long texts",
+				"description": "They take the lines they need, keep line breaks and split words that do not fit."
+			},
+			"surfaces": {
+				"title": "On each background",
+				"description": "It takes the colors of what is under it."
+			},
+			"overlays": {
+				"title": "In a modal and a side panel",
+				"description": "Same as on the page."
+			}
 		},
 		"demo": {
-			"author": "Ana Pérez",
-			"first": "Good morning, have you seen the report?",
-			"self": "Your message",
-			"reply": "Yes, reading it right now.",
-			"copy": "Copy message",
-			"details": "Details",
-			"one": "Good morning.",
-			"two": "Have you seen the report?"
+			"arrivesToday": "Is the order arriving today?",
+			"beforeSix": "Yes, before six.",
+			"noPhoto": "It also reads fine without a photo or a time.",
+			"goodAfternoon": "Good afternoon.",
+			"walnut": "I wanted to know if you have the chair in walnut.",
+			"fourLeft": "Yes, we have four left.",
+			"howMany": "How many would you like?",
+			"tryRetry": "Try it: this one failed, and it arrives when you retry.",
+			"atDoor": "Should I leave it at the door?",
+			"failAgain": "Make it fail again",
+			"address": "The address is 245 Sucre Street, 3rd floor.",
+			"copyAna": "Copy Ana's message",
+			"reply": "Reply",
+			"replyAna": "Reply to Ana",
+			"noted": "Noted, thank you.",
+			"copyYours": "Copy your message",
+			"anaFiles": "Ana's files",
+			"photoAndQuote": "Here are the photo and the quote.",
+			"yourFiles": "Your files",
+			"howManySeats": "How many people can sit at the oak table?",
+			"assistant": "Assistant",
+			"copyAnswer": "Copy the answer",
+			"answerAgain": "Answer again",
+			"howToCare": "And how do I take care of it?",
+			"oakHolds": "Oak holds up well, but",
+			"standingWater": "it does not like standing water:",
+			"wipe": "Wipe it with a damp cloth and dry it right away.",
+			"coasters": "Use coasters and trivets.",
+			"oil": "Oil it with wood oil twice a year.",
+			"stain": "A fresh stain comes out with neutral soap.",
+			"retry": "Retry",
+			"arrivesTodayShort": "Arriving today?",
+			"thanks": "Thank you.",
+			"seeModal": "See in a modal",
+			"seePanel": "See in a panel",
+			"lastMessage": "Last message",
+			"copyMessage": "Copy the message",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"sendingNow": "I am sending it now.",
+			"thursday": "It arrives on Thursday afternoon.",
+			"totalIs": "The total is Bs 420.",
+			"thankOrder": "Thank you for your order.",
+			"tableSize": "The oak table measures 180 × 90 cm and seats six people.\n\nFor eight, I recommend the 220 cm one, which costs Bs 350 more.",
+			"longQuestion": "Hi, I wanted to ask if I can still change the delivery address before the package leaves, because I will not be home on Thursday and I would rather they left it at the office, which is open from eight to six. If it has already left, no problem: I will pick it up at the store.",
+			"quoteFile": "quote-for-the-dining-table-with-six-chairs.pdf",
+			"trackingUrl": "https://example.com/orders/1042/delivery-tracking-with-no-space-anywhere-to-break-it-into-two-lines"
 		}
 	}
 }

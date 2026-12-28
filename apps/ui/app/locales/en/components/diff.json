@@ -1,20 +1,57 @@
 {
 	"diff": {
 		"title": "Diff",
-		"description": "The differences of a text in unified format.",
-		"intro": "It receives a unified diff and marks each line with <code>data-kind</code> (<code>add</code>, <code>remove</code>, <code>hunk</code>, <code>file</code>, <code>context</code>) and a text for screen readers: color is not the only meaning.",
-		"types": "The <code>UIDiffProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Usage",
-			"empty": "<code>diff</code> is the text as is, and <code>label</code> the accessible name of the block. If there are no differences, it paints the message of <code>emptyText</code> instead of an empty block. For code without marked changes, use <codeBlock>CodeBlock</codeBlock>."
-		},
-		"accessibility": {
-			"title": "Accessibility",
-			"intro": "The block is a <code>pre</code> with an accessible name (<code>label</code>). Each added or removed line carries a text only for screen readers (“Added:”, “Removed:”); with <code>lineLabels</code> you change it per line kind, for example to translate it."
+		"description": "What has changed between two texts.",
+		"examples": {
+			"unified": {
+				"title": "Unified",
+				"description": "What was removed with −, what was added with +, and the words that change are marked. Long equal stretches are hidden."
+			},
+			"split": {
+				"title": "In two columns",
+				"description": "Where they do not fit, as on a phone, it switches to unified by itself."
+			},
+			"long": {
+				"title": "Long texts",
+				"description": "With wrap the lines go down instead of scrolling. That is what suits texts that are read."
+			},
+			"edges": {
+				"title": "No changes, only additions and only removals"
+			},
+			"surfaces": {
+				"title": "On each background"
+			},
+			"overlays": {
+				"title": "In a modal and a panel"
+			}
 		},
 		"demo": {
-			"changes": "Changes in the guide",
-			"none": "No differences"
+			"littleRoom": "With little room",
+			"shippingTerms": "Shipping terms",
+			"noChanges": "No changes",
+			"sameMessage": "The message is the same as the saved one.",
+			"message": "Message",
+			"onlyAdded": "Only added",
+			"onlyRemoved": "Only removed",
+			"tooBig": "Too big",
+			"line": "line",
+			"review": "Review the changes",
+			"history": "See the history",
+			"beforePublishing": "Before publishing",
+			"yesterday": "Yesterday's changes",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"productRow": "\tproduct{index}: { price: {price}, stock: {stock} },",
+			"catalogOpen": "export const catalog = {",
+			"shipping": "\tshipping: 15,",
+			"newShipping": "\tshipping: 20,",
+			"currency": "\tcurrency: 'BOB',",
+			"terms": "Shipping terms\n\nWe deliver Monday to Friday across the city. Shipping costs Bs 15 and is free from Bs 300.\n\nIf nobody is at the address, the package goes back to the warehouse and you have to pay for another delivery to get it.",
+			"newTerms": "Shipping terms\n\nWe deliver Monday to Saturday across the city. Shipping costs Bs 15 and is free from Bs 250.\n\nIf nobody is at the address, we come back the next day at no charge.\n\nThere are no deliveries on Sundays.",
+			"greeting": "Hi, Ana.\nYour order goes out today.",
+			"greetingAfter": "Hi, Ana:\nYour order goes out tomorrow."
 		}
 	}
 }

@@ -1,29 +1,85 @@
 {
 	"descriptionList": {
 		"title": "DescriptionList",
-		"description": "A semantic list of label and value pairs.",
-		"intro": "Several label and value pairs, in reading order, as a description list (<code>dl</code>). It fits the details of an item, such as status, author or languages. For a single highlighted figure, with its change, use <stat>Stat</stat>.",
-		"types": "The <code>UIDescriptionListProps</code> and <code>UIDescriptionItem</code> types are exported from <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Usage",
-			"items": "Each element of <code>items</code> has a unique <code>label</code>, a <code>value</code> (text or number) and, if you want, a <code>detail</code> with its context. With <code>code</code> the value is painted in <code>code</code>, monospaced, and <code>title</code> adds a help text with the full value, such as a whole hash after an abbreviated one. <code>labelLang</code> marks the language of the label when it differs from the value."
-		},
-		"columns": {
-			"title": "Columns",
-			"intro": "<code>columns</code> (1, 2 or 3) spreads the pairs on wide spaces. On mobile the list stays in one column."
-		},
-		"accessibility": {
-			"title": "Accessibility",
-			"intro": "It is a <code>dl</code> with a <code>dt</code> and a <code>dd</code> per pair, so screen readers announce each term with its value. Use unique, clear terms: the order of <code>items</code> is the reading order."
+		"description": "The data of a single thing: its name and its value.",
+		"examples": {
+			"pairs": {
+				"title": "Name and value",
+				"description": "The longest name sets where all the values start. A value can be more than text, it can be copied, and if there is none a dash says so."
+			},
+			"lines": {
+				"title": "With lines",
+				"description": "For when there are many, or the value is far from the name."
+			},
+			"columns": {
+				"title": "In columns",
+				"description": "The name goes above, and there are as many columns as fit, up to the number you ask for. It depends on the room it has, not on the screen."
+			},
+			"account": {
+				"title": "An account",
+				"description": "With numeric the values go at the end, with their digits one above the other."
+			},
+			"longText": {
+				"title": "With long texts",
+				"description": "The names take at most 40% of the width, and both use as many lines as they need."
+			},
+			"surfaces": {
+				"title": "On each background",
+				"description": "It has no background of its own: it takes the colors of wherever it is."
+			},
+			"overlays": {
+				"title": "In a popover, a modal and a drawer",
+				"description": "The details of something, without leaving where you are."
+			}
 		},
 		"demo": {
+			"loadAgain": "Load again",
+			"orderDetails": "Order details",
+			"sent": "Sent",
+			"loadingNote": "While loading, the names and what is already known, like the order number, are there from the start.",
+			"upToThree": "Up to three",
+			"one": "One",
+			"upToFour": "Up to four, where fewer fit",
+			"summary": "Summary",
+			"seeOrder": "See the order",
+			"seeProduct": "See the product",
+			"orderNumber": "Order 1042",
+			"shirt": "Cotton T-shirt",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"order": "Order",
+			"customer": "Customer",
+			"date": "Date",
+			"longDate": "December 27, 2026",
 			"status": "Status",
-			"published": "Published",
-			"today": "Today",
-			"author": "Author",
-			"team": "Meeko team",
-			"languages": "Languages",
-			"commit": "Commit"
+			"note": "Note",
+			"shortDate": "Dec 27, 2026",
+			"total": "Total",
+			"weight": "Weight",
+			"weightValue": "1.2 kg",
+			"size": "Size",
+			"material": "Material",
+			"cotton": "Cotton",
+			"reference": "Reference",
+			"withoutReserved": "Not counting the reserved ones.",
+			"stock": "Stock",
+			"supplier": "Supplier",
+			"subtotal": "Subtotal",
+			"subtotalValue": "Bs 1,250.00",
+			"discount": "Discount",
+			"discountValue": "−Bs 125.00",
+			"arrives": "It arrives in two days.",
+			"shipping": "Shipping",
+			"shippingValue": "Bs 20.00",
+			"totalValue": "Bs 1,145.00",
+			"deliveryAddress": "Delivery address",
+			"fullAddress": "San Martín Avenue, between 7th and 8th Street, Los Tajibos building, 4th floor, apartment 4B",
+			"tracking": "Tracking",
+			"returnTerms": "Special return conditions",
+			"thirtyDays": "30 days",
+			"longUrl": "https://example.com/a-very-long-address-without-a-single-space-where-it-can-be-broken"
 		}
 	}
 }

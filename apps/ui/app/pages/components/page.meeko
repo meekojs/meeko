@@ -1,55 +1,190 @@
 <script lang="ts">
-	import { pageEnglishExamples, pageExamples } from '../../utils/examples/page'
+	import { type UITableColumn } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? pageEnglishExamples : pageExamples
+	const { t } = useI18n()
 
-	const related = [
-		{ href: '/components/layout-default', label: 'LayoutDefault' },
-		{ href: '/components/container', label: 'Container' },
-		{ href: '/components/section', label: 'Section' },
-		{ href: '/components/page-header', label: 'PageHeader' },
-	] as const
+	interface Order {
+		id: string
+		client: string
+		state: string
+		total: number
+	}
+
+	const orders: Order[] = [
+		{ id: '1042', client: 'Ana Rojas', state: t('page.demo.sent'), total: 320 },
+		{ id: '1041', client: 'Luis Vega', state: t('page.demo.pending'), total: 95 },
+		{ id: '1040', client: 'Marta Gil', state: t('page.demo.sent'), total: 780 },
+	]
+
+	const columns: UITableColumn<Order>[] = [
+		{ key: 'id', label: t('page.demo.order'), width: '6rem' },
+		{ key: 'client', label: t('page.demo.client'), width: '10rem' },
+		{ key: 'state', label: t('page.demo.status'), width: '8rem' },
+		{ format: (total) => `${total} Bs`, key: 'total', label: t('page.demo.total'), numeric: true, width: '7rem' },
+	]
+
+	const isLoading = signal(false)
+
+	const load = async () => {
+		isLoading.value = true
+		await new Promise((resolve) => setTimeout(resolve, 2000))
+		isLoading.value = false
+	}
+
+	const profileForm = useForm({
+		focusInvalid: true,
+		initial: { bio: '', name: '' },
+		schema: v.object({ bio: v.string(), name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('page.demo.writeName'))) }),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1500)),
+	})
 </script>
 
 <template>
 	<ComponentPage
-		component="UIPage"
-		bind:title="t('page.title')"
+		bind:components="['UIPage']"
 		bind:description="t('page.description')"
-		bind:related="related"
+		bind:related="['/components/page-header', '/components/section', '/components/table-of-contents']"
+		bind:title="t('page.title')"
 	>
-		<p>
-			<DocsText
-				key="page.intro"
-				bind:links="{ layoutDefault: '/components/layout-default', container: '/components/container', section: '/components/section' }"
-			/>
-		</p>
-		<DocsCode bind:code="code.page" />
-		<h2 id="fill">{t('page.fill.title')}</h2>
-		<p>
-			<DocsText
-				key="page.fill.text"
-				bind:links="{ chat: '/components/layout-chat', dashboard: '/components/layout-dashboard' }"
-			/>
-		</p>
-		<DocsCode bind:code="code.fill" />
-		<h2 id="nested">{t('page.nested.title')}</h2>
-		<p>
-			<DocsText key="page.nested.text" />
-		</p>
-		<DocsCode bind:code="code.nested" />
-		<h2 id="accessibility">{t('page.a11y.title')}</h2>
-		<p>
-			<DocsText
-				key="page.a11y.intro"
-				bind:links="{ pageHeader: '/components/page-header' }"
-			/>
-		</p>
-		<p>
-			<DocsText key="page.types" />
-		</p>
+		<DocsExample
+			id="title-content"
+			open
+			bind:description="t('page.examples.titleContent.description')"
+			bind:title="t('page.examples.titleContent.title')"
+		>
+			<div class="docs-bar">
+				<UINavbar
+					bind:label="t('page.demo.shopNav')"
+					bind:title="t('page.demo.shop')"
+				/>
+				<UIPage as="div">
+					<UIPageHeader
+						size="page"
+						bind:headingLevel="3"
+						bind:description="t('page.demo.soldHelp')"
+						bind:title="t('page.demo.orders')"
+					>
+						<snippet name="actions">
+							<UIButton
+								bind:loading="isLoading.value"
+								on:click="load"
+							>
+								{t('page.demo.reload')}
+							</UIButton>
+							<UIButton variant="inverted">{t('page.demo.newOrder')}</UIButton>
+						</snippet>
+					</UIPageHeader>
+					<UITable
+						rowKey="id"
+						bind:columns="columns"
+						bind:loading="isLoading.value"
+						bind:rows="orders"
+						bind:label="t('page.demo.orders')"
+					/>
+				</UIPage>
+			</div>
+			<p class="docs-note">{t('page.demo.noJumps')}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="narrow"
+			bind:description="t('page.examples.narrow.description')"
+			bind:title="t('page.examples.narrow.title')"
+		>
+			<div class="docs-bar">
+				<UIPage
+					as="div"
+					width="narrow"
+				>
+					<UIPageHeader
+						size="page"
+						bind:headingLevel="3"
+						bind:description="t('page.demo.othersSee')"
+						bind:title="t('page.demo.profile')"
+					/>
+					<UIForm
+						bind:form="profileForm"
+						bind:submitLabel="t('page.demo.save')"
+					>
+						<UIInput
+							required
+							bind:field="profileForm.field('name')"
+							bind:label="t('page.demo.name')"
+						/>
+						<UITextarea
+							bind:field="profileForm.field('bio')"
+							bind:label="t('page.demo.aboutYou')"
+						/>
+					</UIForm>
+				</UIPage>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="full"
+			bind:description="t('page.examples.full.description')"
+			bind:title="t('page.examples.full.title')"
+		>
+			<div class="docs-bar">
+				<UIPage
+					as="div"
+					width="full"
+				>
+					<UIPageHeader
+						size="page"
+						bind:headingLevel="3"
+						bind:title="t('page.demo.board')"
+					/>
+					<div class="docs-columns">
+						<UICard
+							each:of="[t('page.demo.pendingOrders'), t('page.demo.onTheWay'), t('page.demo.delivered'), t('page.demo.returned')]"
+							each:as="title"
+							each:key="title"
+							border="all"
+							bind:headingLevel="4"
+							bind:title="title"
+							bind:description="t('page.demo.noOrders')"
+						/>
+					</div>
+				</UIPage>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="toc"
+			bind:description="t('page.examples.toc.description')"
+			bind:title="t('page.examples.toc.title')"
+		>
+			<div class="docs-row">
+				<MeekoLink to="/components/table-of-contents">{t('page.demo.seeToc')}</MeekoLink>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="empty"
+			bind:description="t('page.examples.empty.description')"
+			bind:title="t('page.examples.empty.title')"
+		>
+			<div class="docs-bar">
+				<UIPage as="div">
+					<UIPageHeader
+						size="page"
+						bind:headingLevel="3"
+						bind:title="t('page.demo.orders')"
+					/>
+					<UIEmpty
+						bind:description="t('page.demo.willAppear')"
+						bind:title="t('page.demo.noOrdersYet')"
+					/>
+				</UIPage>
+			</div>
+		</DocsExample>
+
+		<UISection
+			id="skip-link"
+			bind:description="t('page.examples.skipLink.description')"
+			bind:title="t('page.examples.skipLink.title')"
+		/>
 	</ComponentPage>
 </template>

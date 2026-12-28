@@ -1,81 +1,372 @@
 <script lang="ts">
-	import { paginationEnglishExamples, paginationExamples } from '../../utils/examples/pagination'
+	import { matchesText, sortRows, type UITableColumn, type UITableSort, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const code = i18n.locale === 'en' ? paginationEnglishExamples : paginationExamples
+	const { locale, localePath, t } = useI18n()
 
-	const shown = signal(10)
-	const busy = signal(false)
-	const pageNumber = signal(4)
+	interface Invoice {
+		amount: number
+		client: string
+		number: string
+	}
 
-	async function more() {
-		busy.value = true
-		await new Promise((done) => setTimeout(done, 400))
-		shown.value = Math.min(30, shown.value + 10)
-		busy.value = false
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('pagination.demo.inCard'), variant: 'default' },
+		{ title: t('pagination.demo.pageColor'), variant: 'page' },
+		{ title: t('pagination.demo.transparent'), variant: 'ghost' },
+		{ title: t('pagination.demo.inverted'), variant: 'inverted' },
+	]
+
+	const totals = [
+		{ note: t('pagination.demo.allFits'), total: 7 },
+		{ note: t('pagination.demo.fewPages'), total: 48 },
+		{ note: t('pagination.demo.manyPages'), total: 48_213 },
+	]
+
+	const clients = ['Ana Ruiz', 'Bruno Díaz', 'Carla Peña', 'Darío Sanz', 'Elena Gil']
+
+	const invoices: Invoice[] = Array.from({ length: 97 }, (_, index) => ({
+		amount: ((index * 37) % 90) * 10 + 40,
+		client: clients[(index * 3) % clients.length] ?? '',
+		number: `F-${index + 1}`,
+	}))
+
+	const money = new Intl.NumberFormat(locale, { currency: 'EUR', maximumFractionDigits: 0, style: 'currency' })
+
+	const columns: UITableColumn<Invoice>[] = [
+		{ key: 'number', label: t('pagination.demo.invoice'), sortable: true, width: '7rem' },
+		{ key: 'client', label: t('pagination.demo.client'), sortable: true, width: '9rem' },
+		{ format: (amount) => money.format(amount), key: 'amount', label: t('pagination.demo.amount'), numeric: true, sortable: true, width: '7rem' },
+	]
+
+	const page = signal(1)
+
+	const location = useRoute()
+
+	const linkedPage = computed(() => Number(location.search.value.page ?? 1))
+
+	// To its section, or each link would go to the top of the page.
+	const pageHref = (target: number) => `${localePath('/components/pagination')}?page=${target}#links`
+
+	const left = signal(24)
+
+	const leftPage = signal(5)
+
+	// What a server would do. The first page comes with the HTML, or the table would grow once loaded.
+	const remotePage = signal(1)
+
+	const remoteSort = signal<null | UITableSort<Invoice>>(null)
+
+	const remoteRows = signal<Invoice[]>(invoices.slice(0, 5))
+
+	const remoteTotal = signal(invoices.length)
+
+	const isLoading = signal(false)
+
+	let lastRequest = 0
+
+	const load = async (target: number, sort: null | UITableSort<Invoice>, delay = 1000) => {
+		const request = ++lastRequest
+		isLoading.value = true
+		await new Promise((resolve) => setTimeout(resolve, delay))
+		// Another page was asked meanwhile: this one is no longer wanted.
+		if (request !== lastRequest) return
+		const rows = sort ? sortRows(invoices, (row) => row[sort.key], sort.direction) : invoices
+		remoteRows.value = rows.slice((target - 1) * 5, target * 5)
+		remoteTotal.value = rows.length
+		isLoading.value = false
+	}
+
+	const loadAgain = () => {
+		remotePage.value = 1
+		remoteRows.value = []
+		remoteTotal.value = 0
+		return load(1, remoteSort.value, 2000)
+	}
+
+	onMounted(() => {
+		let isFirst = true
+		return effect(() => {
+			const [target, sort] = [remotePage.value, remoteSort.value]
+			if (!isFirst) void load(target, sort)
+			isFirst = false
+		})
+	})
+
+	const search = signal('')
+
+	const found = computed(() => invoices.filter(({ client, number }) => matchesText(`${number} ${client}`, search.value)))
+
+	const foundPage = signal(1)
+
+	const sizes = [5, 10, 25].map((size) => ({ label: t('pagination.demo.perPage', { size }), value: String(size) }))
+
+	const size = signal('5')
+
+	// The first one that was seen is still there.
+	const resize = (next: string) => {
+		foundPage.value = Math.floor(((foundPage.value - 1) * Number(size.value)) / Number(next)) + 1
+		size.value = next
 	}
 </script>
 
 <template>
 	<ComponentPage
-		component="UIPagination"
-		bind:title="t('pagination.title')"
+		bind:components="['UIPagination']"
 		bind:description="t('pagination.description')"
-		bind:related="[
-			{ href: '/components/page-navigation', label: 'PageNavigation' },
-			{ href: '/components/table', label: 'Table' },
-			{ href: '/components/breadcrumb', label: 'Breadcrumb' },
-		]"
+		bind:related="['/components/table', '/components/search-input', '/components/select']"
+		bind:title="t('pagination.title')"
 	>
-		<p>
-			<DocsText
-				key="pagination.intro"
-				bind:links="{ pageNavigation: '/components/page-navigation' }"
-			/>
-		</p>
-		<h2 id="load-more">{t('pagination.loadMore.title')}</h2>
-		<p>
-			<DocsText key="pagination.loadMore.text" />
-		</p>
-		<DocsPreview layout="stack">
+		<DocsExample
+			id="basic"
+			open
+			bind:description="t('pagination.examples.basic.description')"
+			bind:title="t('pagination.examples.basic.title')"
+		>
 			<UIPagination
-				bind:label="t('pagination.demo.paginationLabel')"
-				bind:shown="shown.value"
-				bind:total="30"
-				bind:hasMore="shown.value < 30"
-				bind:busy="busy.value"
-				on:loadMore="more"
+				model="page"
+				bind:total="97"
+				bind:label="t('pagination.demo.invoicePages')"
 			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.loadMore" />
-		<DocsCode bind:code="code.moreLink" />
-		<h2 id="numbered">{t('pagination.numbered.title')}</h2>
-		<p>
-			<DocsText key="pagination.numbered.text" />
-		</p>
-		<DocsPreview layout="stack">
+			<div class="docs-row">
+				<UIButton on:click="() => (page.value = 6)">{t('pagination.demo.goToSix')}</UIButton>
+				<p>{t('pagination.demo.chosen', { page: page.value })}</p>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="counts"
+			bind:description="t('pagination.examples.counts.description')"
+			bind:title="t('pagination.examples.counts.title')"
+		>
+			<UICard
+				each:of="totals"
+				each:as="item"
+				each:key="item.total"
+				border="all"
+			>
+				<p>{item.note}</p>
+				<UIPagination
+					bind:label="t('pagination.demo.pagesOf', { total: item.total })"
+					bind:modelValue="item.total > 100 ? 2410 : 1"
+					bind:total="item.total"
+				/>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="links"
+			bind:description="t('pagination.examples.links.description')"
+			bind:title="t('pagination.examples.links.title')"
+		>
 			<UIPagination
-				edges
-				model:page="pageNumber"
-				bind:label="t('pagination.demo.numberedLabel')"
-				bind:total="137"
-				bind:pageSize="10"
+				bind:modelValue="linkedPage.value"
+				bind:pageHref="pageHref"
+				bind:total="97"
+				bind:label="t('pagination.demo.blogPages')"
 			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.numbered" />
-		<h2 id="links">{t('pagination.links.title')}</h2>
-		<p>
-			<DocsText key="pagination.links.text" />
-		</p>
-		<DocsCode bind:code="code.link" />
-		<h2 id="events">{t('pagination.events.title')}</h2>
-		<p>
-			<DocsText key="pagination.events.text" />
-		</p>
-		<h2 id="accessibility">{t('pagination.a11y.title')}</h2>
-		<p>
-			<DocsText key="pagination.a11y.text" />
-		</p>
+		</DocsExample>
+
+		<DocsExample
+			id="table"
+			bind:description="t('pagination.examples.table.description')"
+			bind:title="t('pagination.examples.table.title')"
+		>
+			<UITable
+				rowKey="number"
+				bind:columns="columns"
+				bind:headingLevel="3"
+				bind:pageSize="5"
+				bind:rows="invoices"
+				bind:title="t('pagination.demo.invoices')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="server"
+			bind:description="t('pagination.examples.server.description')"
+			bind:title="t('pagination.examples.server.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="loadAgain">{t('pagination.demo.firstLoad')}</UIButton>
+			</div>
+			<UITable
+				manual
+				rowKey="number"
+				model:page="remotePage"
+				model:sort="remoteSort"
+				bind:columns="columns"
+				bind:loading="isLoading.value"
+				bind:pageSize="5"
+				bind:rows="remoteRows.value"
+				bind:total="remoteTotal.value"
+				bind:label="t('pagination.demo.serverInvoices')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="search"
+			bind:description="t('pagination.examples.search.description')"
+			bind:title="t('pagination.examples.search.title')"
+		>
+			<div class="docs-row">
+				<UISearchInput
+					bind:modelValue="search.value"
+					bind:label="t('pagination.demo.search')"
+					bind:placeholder="t('pagination.demo.searchPlaceholder')"
+					on:update:modelValue="
+						(text) => {
+							search.value = text
+							foundPage.value = 1
+						}
+					"
+				/>
+				<UISelect
+					bind:modelValue="size.value"
+					bind:options="sizes"
+					bind:label="t('pagination.demo.rows')"
+					on:update:modelValue="resize"
+				/>
+			</div>
+			<UITable
+				rowKey="number"
+				model:page="foundPage"
+				bind:columns="columns"
+				bind:emptyText="t('pagination.demo.noMatch', { search: search.value })"
+				bind:pageSize="Number(size.value)"
+				bind:rows="found.value"
+				bind:label="t('pagination.demo.found')"
+			/>
+		</DocsExample>
+
+		<DocsExample
+			id="shrink"
+			bind:description="t('pagination.examples.shrink.description')"
+			bind:title="t('pagination.examples.shrink.title')"
+		>
+			<UIPagination
+				model="leftPage"
+				bind:pageSize="5"
+				bind:total="left.value"
+				bind:label="t('pagination.demo.leftPages')"
+			/>
+			<div class="docs-row">
+				<UIButton
+					bind:disabled="left.value === 0"
+					on:click="() => (left.value -= 4)"
+				>
+					{t('pagination.demo.remove')}
+				</UIButton>
+				<UIButton on:click="() => (left.value = 24)">{t('pagination.demo.restart')}</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('pagination.examples.surfaces.description')"
+			bind:title="t('pagination.examples.surfaces.title')"
+		>
+			<div class="docs-surfaces">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIPagination
+						bind:label="surface.title"
+						bind:modelValue="5"
+						bind:total="97"
+					/>
+				</UICard>
+			</div>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIPagination
+						bind:label="t('pagination.demo.narrow', { title: surface.title })"
+						bind:modelValue="5"
+						bind:total="97"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('pagination.examples.overlays.description')"
+			bind:title="t('pagination.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="pages-popover">{t('pagination.demo.popover')}</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="pages-modal"
+				>
+					{t('pagination.demo.modal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="pages-drawer"
+				>
+					{t('pagination.demo.sidePanel')}
+				</UIButton>
+			</div>
+			<UIPopover
+				id="pages-popover"
+				bind:title="t('pagination.demo.notices')"
+			>
+				<snippet name="default">
+					<UIPagination
+						bind:total="34"
+						bind:label="t('pagination.demo.noticePages')"
+					/>
+				</snippet>
+			</UIPopover>
+			<UIModal
+				id="pages-modal"
+				bind:title="t('pagination.demo.invoices')"
+			>
+				<UITable
+					border="none"
+					rowKey="number"
+					variant="ghost"
+					bind:columns="columns"
+					bind:pageSize="25"
+					bind:rows="invoices"
+					bind:label="t('pagination.demo.modalInvoices')"
+				/>
+			</UIModal>
+			<UIDrawer
+				id="pages-drawer"
+				bind:title="t('pagination.demo.invoices')"
+			>
+				<UITable
+					border="none"
+					rowKey="number"
+					variant="ghost"
+					bind:columns="columns"
+					bind:pageSize="5"
+					bind:rows="invoices"
+					bind:label="t('pagination.demo.panelInvoices')"
+				/>
+			</UIDrawer>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.docs-surfaces {
+		display: grid;
+		gap: 1rem;
+	}
+</style>

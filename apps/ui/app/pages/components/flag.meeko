@@ -1,0 +1,134 @@
+<script lang="ts">
+	import { type CountryCode, countryCodes, countryName, type UIVariant } from '@meekojs/ui/runtime'
+
+	const { locale, t } = useI18n()
+
+	const some: CountryCode[] = ['BO', 'MX', 'ES', 'JP']
+
+	const sizes = ['sm', 'md', 'lg'] as const
+
+	const codes = [...countryCodes].sort((first, second) => countryName(first, locale).localeCompare(countryName(second, locale), locale))
+
+	const surfaces: UIVariant[] = ['default', 'page', 'ghost', 'inverted']
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UIFlag']"
+		bind:description="t('flag.description')"
+		bind:related="['/components/country-select', '/components/badge', '/components/locale-switcher']"
+		bind:title="t('flag.title')"
+	>
+		<DocsExample
+			id="sizes"
+			open
+			bind:description="t('flag.examples.sizes.description')"
+			bind:title="t('flag.examples.sizes.title')"
+		>
+			<div
+				each:of="sizes"
+				each:as="size"
+				each:key="size"
+				class="docs-row"
+			>
+				<UIFlag
+					each:of="some"
+					each:as="code"
+					each:key="code"
+					bind:country="code"
+					bind:label="countryName(code, locale)"
+					bind:size="size"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="with-others"
+			bind:title="t('flag.examples.withOthers.title')"
+		>
+			<div class="docs-row">
+				<UIBadge>
+					<UIFlag
+						country="BO"
+						size="sm"
+					/>
+					Bolivia
+				</UIBadge>
+				<UIButton>
+					<UIFlag country="ES" />
+					Español
+				</UIButton>
+				<UIButton label="Español">
+					<UIFlag country="ES" />
+				</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('flag.examples.surfaces.description')"
+			bind:title="t('flag.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('flag.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<div class="docs-row">
+						<UIFlag
+							each:of="some"
+							each:as="code"
+							each:key="code"
+							size="lg"
+							bind:country="code"
+							bind:label="countryName(code, locale)"
+						/>
+					</div>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="all"
+			bind:description="t('flag.examples.all.description')"
+			bind:title="t('flag.examples.all.title')"
+		>
+			<ul
+				class="docs-flags"
+				role="list"
+			>
+				<li
+					each:of="codes"
+					each:as="code"
+					each:key="code"
+				>
+					<UIFlag
+						loading="lazy"
+						bind:country="code"
+					/>
+					{countryName(code, locale)}
+				</li>
+			</ul>
+		</DocsExample>
+	</ComponentPage>
+</template>
+
+<style scoped>
+	.docs-flags {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+		gap: 0.5rem 1rem;
+		font-size: var(--text-md);
+
+		> li {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			min-width: 0;
+		}
+	}
+</style>

@@ -1,30 +1,55 @@
 {
 	"codeBlock": {
 		"title": "CodeBlock",
-		"description": "Bloque de código con título, lenguaje y botón de copiar.",
-		"intro": "Código con su título, su lenguaje y su botón de copiar, oculto hasta hidratar porque es el único script del bloque.",
-		"types": "El tipo <code>UICodeBlockProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Uso",
-			"html": "En <code>html</code> recibe un <code>pre</code> ya resaltado (Shiki con <code>--shiki-light</code> y <code>--shiki-dark</code>) y en <code>code</code>, lo que se copia; sin <code>code</code>, se copia el texto pintado. El snippet <code>default</code> admite marcado propio. <code>lang</code> aparece junto al título y <code>copy</code>, <code>copyLabel</code>, <code>copiedLabel</code> y <code>copyFailedLabel</code> ajustan el botón."
-		},
-		"verdict": {
-			"title": "Veredicto",
-			"intro": "Con <code>verdict</code> (<code>good</code> o <code>bad</code>) el bloque marca si un ejemplo es la forma correcta o el error que corrige, con el texto de <code>verdictLabel</code>: el veredicto se lee, no sólo se ve."
-		},
-		"log": {
-			"title": "Salida de texto",
-			"intro": "<code>mode=\"log\"</code> es una salida de texto: usa <code>role=\"log\"</code>, parte las líneas y no pinta el botón de copiar salvo que lo pidas con <code>copy</code>."
-		},
-		"accessibility": {
-			"title": "Accesibilidad",
-			"intro": "El título nombra el bloque y el botón de copiar anuncia su resultado («Copiado» o el error) a los lectores de pantalla; <code>copyAriaLabel</code> da un nombre más largo si el texto visible no basta. Indica con <code>uiLang</code>, <code>labelLang</code> o <code>textLang</code> el idioma del botón, del título o del texto cuando no sea el del documento."
+		"description": "Un código, para leerlo y copiarlo.",
+		"examples": {
+			"block": {
+				"title": "UICodeBlock",
+				"description": "Con el nombre del archivo, o sin cabecera y con el botón de copiar en su esquina, sin tapar nada."
+			},
+			"numbers": {
+				"title": "Con números y líneas marcadas",
+				"description": "Los números no se copian ni se leen."
+			},
+			"long": {
+				"title": "Largo",
+				"description": "A partir de cierta altura se desplaza por dentro, también con el teclado."
+			},
+			"wide": {
+				"title": "Líneas larguísimas",
+				"description": "Se desplazan hacia el lado. Con wrap bajan a la línea siguiente."
+			},
+			"highlighted": {
+				"title": "Ya coloreado",
+				"description": "No colorea por su cuenta: quien ya tenga el código coloreado lo pone dentro. Se sigue copiando code."
+			},
+			"surfaces": {
+				"title": "En cada fondo"
+			},
+			"overlays": {
+				"title": "En una tarjeta, un modal y un panel"
+			}
 		},
 		"demo": {
-			"good": "Bien",
-			"bad": "Mal",
+			"install": "Instalación",
+			"settings": "Ajustes, sin cabecera",
 			"log": "Registro",
-			"logCode": "build: 47 módulos\nbuild: listo en 1,2 s"
+			"scriptWrap": "crear-pedido.sh, con wrap",
+			"longName": "un-nombre-de-archivo-muy-largo-que-no-cabe-en-un-teléfono.config.ts",
+			"runInFolder": "Ejecuta esto en la carpeta del proyecto.",
+			"installVerb": "Instalar",
+			"seeKey": "Ver la clave",
+			"seeLog": "Ver el registro",
+			"connectStore": "Conectar la tienda",
+			"todayLog": "Registro de hoy",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"logLine": "2026-12-28 09:{padStart}  pedido {index}  enviado",
+			"done": "Listo",
+			"greetingName": "saludo",
+			"greeting": "hola"
 		}
 	}
 }

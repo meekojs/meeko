@@ -1,0 +1,155 @@
+<script lang="ts">
+	import { clampNumber } from '@meekojs/ui/runtime'
+
+	// Imported explicitly (not by auto-import) so meeko-docs highlights them while building.
+	import { useKeydownCode } from '../../utils/examples/use-keydown'
+	import { englishUseKeydownCode } from '../../utils/examples/use-keydown.en'
+
+	const { locale, t } = useI18n()
+
+	const code = locale === 'en' ? englishUseKeydownCode : useKeydownCode
+
+	const tags = signal<readonly string[]>([t('useKeydown.demo.urgent'), t('useKeydown.demo.newClient')])
+
+	const text = signal('')
+
+	const addTag = () => {
+		const tag = text.value.trim()
+		if (tag && !tags.value.includes(tag)) tags.value = [...tags.value, tag]
+		text.value = ''
+	}
+
+	const removeTag = (tag: string) => (tags.value = tags.value.filter((other) => other !== tag))
+
+	const enter = useRowFocus()
+
+	const writeTag = useKeydown([
+		{ handler: addTag, keys: ['Enter', ','] },
+		{ handler: () => (tags.value = tags.value.slice(0, -1)), keys: ({ key }) => key === 'Backspace' && text.value === '' },
+	])
+
+	const PHOTOS = 12
+
+	const photo = signal(1)
+
+	const show = (place: number) => (photo.value = clampNumber(place, { max: PHOTOS, min: 1 }))
+
+	const browse = useKeydown([
+		{ handler: () => show(photo.value - 1), keys: ['ArrowLeft'] },
+		{ handler: () => show(photo.value + 1), keys: ['ArrowRight'] },
+		{ handler: () => show(1), keys: ['Home'] },
+		{ handler: () => show(PHOTOS), keys: ['End'] },
+	])
+
+	const last = signal('')
+
+	const nameOf = (key: string) => (key === ' ' ? t('useKeydown.demo.space') : key)
+
+	const watch = useKeydown([{ handler: ({ key }) => (last.value = nameOf(key)), keys: () => true, preventDefault: false }])
+</script>
+
+<template>
+	<ComponentPage
+		bind:description="t('useKeydown.description')"
+		bind:related="['/composables/use-row-focus', '/components/input', '/components/command-palette']"
+		bind:title="t('useKeydown.title')"
+	>
+		<DocsExample
+			id="field"
+			open
+			bind:description="t('useKeydown.examples.field.description')"
+			bind:title="t('useKeydown.examples.field.title')"
+		>
+			<div class="docs-form docs-tags">
+				<UIInput
+					model="text"
+					bind:label="t('useKeydown.demo.tag')"
+					on:keydown="writeTag"
+				/>
+				<ul
+					class="docs-row"
+					role="list"
+					bind:aria-label="t('useKeydown.demo.tags')"
+					on:focusin="enter"
+				>
+					<li
+						each:of="tags.value"
+						each:as="tag"
+						each:key="tag"
+					>
+						<UIButton
+							rounded
+							bind:aria-label="t('useKeydown.demo.removeTag', { tag })"
+							on:click="() => removeTag(tag)"
+						>
+							{tag}
+							<UIIcon name="lucide:x" />
+						</UIButton>
+					</li>
+				</ul>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="group"
+			bind:description="t('useKeydown.examples.group.description')"
+			bind:title="t('useKeydown.examples.group.title')"
+		>
+			<div
+				class="docs-row"
+				role="group"
+				bind:aria-label="t('useKeydown.demo.photos')"
+				on:keydown="browse"
+			>
+				<UIButton
+					bind:unavailable="photo.value === 1"
+					bind:label="t('useKeydown.demo.previous')"
+					on:click="() => show(photo.value - 1)"
+				>
+					<UIIcon name="lucide:chevron-left" />
+				</UIButton>
+				<UIButton
+					bind:unavailable="photo.value === PHOTOS"
+					bind:label="t('useKeydown.demo.next')"
+					on:click="() => show(photo.value + 1)"
+				>
+					<UIIcon name="lucide:chevron-right" />
+				</UIButton>
+				<p role="status">{t('useKeydown.demo.photoOf', { photo: photo.value, total: PHOTOS })}</p>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="passthrough"
+			bind:description="t('useKeydown.examples.passthrough.description')"
+			bind:title="t('useKeydown.examples.passthrough.title')"
+		>
+			<div class="docs-form">
+				<UIInput
+					bind:description="last.value ? t('useKeydown.demo.last', { last: last.value }) : t('useKeydown.demo.noneYet')"
+					bind:label="t('useKeydown.demo.pressKeys')"
+					on:keydown="watch"
+				/>
+			</div>
+		</DocsExample>
+
+		<UISection
+			id="code"
+			bind:description="t('useKeydown.examples.code.description')"
+			bind:title="t('useKeydown.examples.code.title')"
+		>
+			<DocsCode
+				label="useKeydown"
+				bind:code="code.bindings"
+			/>
+		</UISection>
+	</ComponentPage>
+</template>
+
+<style scoped>
+	.docs-tags {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.75rem;
+	}
+</style>

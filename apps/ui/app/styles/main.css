@@ -1,12 +1,4 @@
-/*
- * Tailwind without its preflight, the reset of lists, headings and margins: only its theme and its utilities, in
- * the layers of Tailwind's own entry (https://tailwindcss.com/docs/preflight#disabling-preflight). The base of
- * the page is that of @meekojs/ui, as it was before the site compiled Tailwind.
- */
-@layer theme, base, components, utilities;
-@import 'tailwindcss/theme.css' layer(theme);
-@import 'tailwindcss/utilities.css' layer(utilities);
-@import '@meekojs/ui/tailwind.css';
+@import './examples.css';
 
 /*
  * The only thing this site adds to UI: the choreography of the /transitions demo, an effect. The name
@@ -16,6 +8,6 @@ html:active-view-transition-type(meeko-route) .view-transition-demo-project {
 	view-transition-name: ui-demo-project;
 }
 ::view-transition-group(ui-demo-project) {
-	animation-duration: var(--ui-duration-slow);
-	animation-timing-function: var(--ui-ease-out);
+	animation-duration: 400ms;
+	animation-timing-function: ease-out;
 }

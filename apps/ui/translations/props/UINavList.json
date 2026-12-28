@@ -1,0 +1,10 @@
+{
+	"iconsOnly": {
+		"es": "Solo se ven los iconos, así que UITooltip dice el nombre de cada uno.",
+		"en": "Only the icons are seen, so UITooltip says the name of each one."
+	},
+	"groups": {
+		"es": "Los enlaces, en grupos con un título opcional.",
+		"en": "The links, in groups with an optional title."
+	}
+}

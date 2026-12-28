@@ -1,62 +1,114 @@
 {
-	"autocomplete": {
-		"es": "El atributo `autocomplete` del control (`email`, `name`, `tel`, `new-password`…), para el autorrelleno del navegador y el criterio 1.3.5 de WCAG. Con `input`, `textarea` y `number`; sin él, el control no lo escribe.",
-		"en": "The `autocomplete` attribute of the control (`email`, `name`, `tel`, `new-password`…), for browser autofill and WCAG criterion 1.3.5. With `input`, `textarea` and `number`; without it, the control writes none."
+	"clearLabel": {
+		"es": "El nombre de ese botón.",
+		"en": "The name of that button."
 	},
-	"label": {
-		"es": "Texto de la etiqueta del control.",
-		"en": "Text of the label of the control."
-	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
-	},
-	"required": {
-		"es": "Pinta el asterisco de obligatorio en la etiqueta; no valida ni marca el control.",
-		"en": "Paints the asterisk of a required field in the label; it neither validates nor marks the control."
-	},
-	"description": {
-		"es": "Explicación debajo del control; mientras hay un error, no se muestra.",
-		"en": "Explanation under the control; it is not shown while there is an error."
-	},
-	"error": {
-		"es": "Mensaje de validación; gana al de `field`.",
-		"en": "Validation message; wins over the one of `field`."
-	},
-	"hint": {
-		"es": "Ayuda adicional, conservada al mostrar un error.",
-		"en": "Extra help, kept when an error is shown."
+	"clearable": {
+		"es": "Con algo escrito, un botón lo vacía.",
+		"en": "With something written, a button empties it."
 	},
 	"counter": {
-		"es": "Contador que calcula la aplicación, como `10/200`, junto a `hint`.",
-		"en": "Counter that the application computes, such as `10/200`, next to `hint`."
+		"es": "Cuántos caracteres caben, y muestra cuántos hay. Se pueden escribir más para que no se corte nada de lo pegado: lo comprueba el esquema del formulario.",
+		"en": "How many characters fit: it says how many there are. More can be written, so nothing that is pasted is cut: the schema of the form checks it."
+	},
+	"country": {
+		"es": "El que tiene mientras está vacío: el de la mayoría de quienes lo rellenan.",
+		"en": "The one that it has while it is empty: that of most of those who fill it in."
+	},
+	"decimals": {
+		"es": "Los que muestra siempre, como en un precio. Por defecto, hasta los de su paso.",
+		"en": "The ones it always shows, as in a price. By default, up to those of its step."
+	},
+	"description": {
+		"es": "La ayuda bajo el control.",
+		"en": "The help under the control."
+	},
+	"error": {
+		"es": "Qué está mal. Ocupa el lugar de la ayuda, así que nada se mueve.",
+		"en": "What is wrong; it takes the place of the help, so nothing moves."
 	},
 	"field": {
-		"es": "El campo de `useForm` (`form.field('x')`): da el `id`, el `name`, el valor y el error.",
-		"en": "The `useForm` field (`form.field('x')`): gives the `id`, the `name`, the value and the error."
+		"es": "Un campo de `useForm`: aporta el valor, el nombre y el error.",
+		"en": "A field of `useForm`: it brings the value, the name and the error."
 	},
-	"control": {
-		"es": "El control; sin él, el que corresponde al tipo del valor inicial del campo (`input` si no es un número ni un booleano).",
-		"en": "The control; without it, the one that fits the type of the initial value of the field (`input` if it is neither a number nor a boolean)."
+	"formField": {
+		"es": "El campo que hay detrás cuando su valor no es lo que se escribe: aporta todo menos el valor, que llega en `model`.",
+		"en": "The one that is behind it, when its value is not what is written: it brings all but the value, which comes in `model`."
 	},
-	"type": {
-		"es": "Con `input`, su `type` (`text` por defecto).",
-		"en": "With `input`, its `type` (`text` by default)."
+	"hideLabel": {
+		"es": "La etiqueta solo la recibe el lector de pantalla: para una búsqueda, donde el icono ya lo dice.",
+		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
+	},
+	"indeterminate": {
+		"es": "Ni marcada ni sin marcar, como cuando representa a otras que no coinciden. Solo cambia su aspecto.",
+		"en": "Neither on nor off, as when it stands for others that do not agree. It is only how it looks."
+	},
+	"invalid": {
+		"es": "Una de varias que están mal en conjunto: el error lo dice una sola vez aquello que las contiene.",
+		"en": "One of several that are wrong together: the error is said once, by what they are in."
+	},
+	"isUnavailable": {
+		"es": "Los días que no se pueden elegir, además de los que quedan fuera de `min` y `max`.",
+		"en": "The days that cannot be chosen, besides those out of `min` and `max`."
+	},
+	"max": {
+		"es": "`2026-12-31`: el último día.",
+		"en": "`2026-12-31`: the last day."
+	},
+	"maxRows": {
+		"es": "Hasta cuántas líneas crece, y a partir de ahí se desplaza. Si es igual que `rows`, no crece.",
+		"en": "The lines it grows up to; from there on it scrolls. The same as `rows`, it does not grow."
+	},
+	"min": {
+		"es": "Si es negativo, el teléfono abre el teclado completo, porque el numérico no tiene el signo.",
+		"en": "With a negative one, a phone opens the whole keyboard: the numeric one does not have the sign."
+	},
+	"minLength": {
+		"es": "Con menos letras no pregunta al servidor.",
+		"en": "With fewer letters it does not ask the server."
+	},
+	"months": {
+		"es": "Dos facilitan elegir un rango. Con hora solo hay uno, porque la lista va a su lado.",
+		"en": "Two are easier for a range. With an hour there is only one: the list is beside it."
+	},
+	"only": {
+		"es": "Solo estos países en la lista y en este orden. El número puede seguir siendo de otro: lo decide el esquema.",
+		"en": "Only these countries in the list, in this order. The number can still be of another one: the schema decides."
 	},
 	"placeholder": {
-		"es": "Texto de ayuda dentro del control vacío, con `input`, `textarea`, `number` y `select`.",
-		"en": "Help text inside the empty control, with `input`, `textarea`, `number` and `select`."
+		"es": "Lo que dice hasta que se elige algo, mientras su valor es `''`, `null` o una lista vacía.",
+		"en": "What it says until something is chosen, while its value is `''`, `null` or an empty list."
 	},
-	"options": {
-		"es": "Con `select`, sus opciones.",
-		"en": "With `select`, its options."
+	"required": {
+		"es": "Solo lo indica: quien lo comprueba es el esquema del formulario.",
+		"en": "It only says so: the one that checks it is the schema of the form."
 	},
-	"disabled": {
-		"es": "Deshabilita el control.",
-		"en": "Disables the control."
+	"rows": {
+		"es": "Las líneas que tiene cuando está vacío.",
+		"en": "The lines it has when it is empty."
 	},
-	"width": {
-		"es": "Ancho del control, no el de la etiqueta ni el de la ayuda: `full` (el de su contenedor, por defecto), `md`, `sm` o `xs`, o `auto`, que estrecha los de un dato corto (un número, una fecha o una hora) y deja enteros los demás. `ui.defaults.field.width` cambia el valor de base.",
-		"en": "Width of the control, not of the label or the help: `full` (that of its container, by default), `md`, `sm` or `xs`, or `auto`, which narrows those of a short value (a number, a date or a time) and leaves the others whole. `ui.defaults.field.width` changes the base value."
+	"search": {
+		"es": "Espera a la última letra y cancela la petición que ya no sirve. Si una falla, se puede reintentar.",
+		"en": "It waits for the last letter and cancels the request that is of no use. One that fails can be retried."
+	},
+	"shortcuts": {
+		"es": "Lo que se elige por su nombre, junto al calendario, como los de `useDateShortcuts`. De un rango que queda en parte fuera de `min` y `max`, toma lo que queda dentro.",
+		"en": "What is chosen by its name, beside the calendar, such as those of `useDateShortcuts`. Of a range that is partly out of `min` and `max`, it takes what is left."
+	},
+	"step": {
+		"es": "Cuánto suma cada pulsación.",
+		"en": "How much each press adds."
+	},
+	"unit": {
+		"es": "Lo que cuenta, como `€` o `kg`.",
+		"en": "What it counts, such as `€` or `kg`."
+	},
+	"control": {
+		"es": "El control, cuando el valor del campo no lo dice: `number`, `date`…",
+		"en": "The control, when the value of the field does not say it: `number`, `date`…"
+	},
+	"mode": {
+		"es": "Un día, un periodo, o un día con su hora.",
+		"en": "A day, a period, or a day with its time."
 	}
 }

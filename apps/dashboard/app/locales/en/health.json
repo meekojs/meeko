@@ -68,7 +68,9 @@
 			"site": "Web",
 			"path": "Path",
 			"imported": "Updated",
-			"problem": "Problem"
+			"problem": "Problem",
+			"group": "Group",
+			"symbol": "Symbol"
 		},
 		"apiKind": {
 			"block": "Blocks",

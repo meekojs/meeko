@@ -1,0 +1,26 @@
+<script lang="ts">
+	// A question that floats over a corner of the page and covers nothing to read: the cookies and the language.
+	const props = defineProps<{ label: string; lang?: string; side: 'end' | 'start'; waiting?: boolean }>()
+
+	const snippets = defineSnippets<{ actions: []; default: [] }>()
+</script>
+
+<template>
+	<UICard
+		border="all"
+		class="docs-floating"
+		data-pagefind-ignore
+		role="region"
+		bind:aria-label="props.label"
+		bind:lang="props.lang"
+		bind:data-side="props.side"
+		bind:data-waiting="props.waiting ? '' : undefined"
+	>
+		<snippet name="default">
+			<p><render snippet="snippets.default" /></p>
+		</snippet>
+		<snippet name="footer">
+			<render snippet="snippets.actions" />
+		</snippet>
+	</UICard>
+</template>

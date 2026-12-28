@@ -1,78 +1,165 @@
 <script lang="ts">
-	// Importados de forma explícita (no por autoimport) para que meeko-docs los resalte al compilar.
-	import { examples } from '../utils/examples'
-	import { englishExamples } from '../utils/examples.en'
+	import { formatNumber, type UITableColumn } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const project = signal(t('index.demo.projectName'))
-	const saved = signal(false)
+	const { locale: language, localePath, t } = useI18n()
+	const locale = language === 'en' ? 'en' : 'es'
+
+	// The pieces of the home page work: they are the shortest way to know what the package is.
+	const { add } = useToast()
+
+	const day = signal('2026-12-28/2027-01-03')
+	const guests = signal(2)
+	const notify = signal(true)
+	const plan = signal('month')
+
+	const plans = [
+		{ label: t('index.demo.month'), value: 'month' },
+		{ label: t('index.demo.year'), value: 'year' },
+	]
+
+	const states = {
+		done: { label: t('index.demo.paid'), status: 'success' },
+		late: { label: t('index.demo.overdue'), status: 'danger' },
+		wait: { label: t('index.demo.pending'), status: 'warning' },
+	} as const
+
+	const invoices: { client: string; id: string; state: keyof typeof states; total: number }[] = [
+		{ client: 'Ana Rojas', id: 'F-1042', state: 'done', total: 1250.5 },
+		{ client: 'Luis Medina', id: 'F-1041', state: 'wait', total: 480 },
+		{ client: 'Marta Vidal', id: 'F-1040', state: 'late', total: 2310 },
+		{ client: 'Bruno Paz', id: 'F-1039', state: 'done', total: 96.8 },
+	]
+
+	const columns: UITableColumn<(typeof invoices)[number]>[] = [
+		{ isRowHeader: true, key: 'client', label: t('index.demo.client'), sortable: true, width: '9rem' },
+		{ key: 'state', label: t('index.demo.status'), width: '8rem' },
+		{ format: (total) => formatNumber(total, 2, 2, language), key: 'total', label: t('index.demo.total'), numeric: true, sortable: true, width: '7rem' },
+	]
+
+	const ways = [
+		{ href: '/theming', key: 'theming' },
+		{ href: '/colors', key: 'colors' },
+		{ href: '/components/form', key: 'forms' },
+		{ href: '/components/modal', key: 'modals' },
+	] as const
 </script>
 
 <template>
 	<DocsPage
 		landing
+		sections
 		bind:title="t('index.title')"
 		bind:description="t('index.description')"
 		bind:locale="locale"
 	>
 		<div class="docs-actions">
-			<UILink to="/installation">{t('index.start')}</UILink>
-			<UILink
-				to="/components"
-				variant="outline"
-				color="neutral"
+			<UIButton
+				variant="inverted"
+				bind:href="localePath('/installation')"
 			>
-				{t('index.components')}
-			</UILink>
+				{t('index.start')}
+			</UIButton>
+			<UIButton bind:href="localePath('/components')">{t('index.components')}</UIButton>
 		</div>
-		<div class="docs-showcase">
-			<div>
-				<h2>{t('index.showcase.title')}</h2>
-				<p>{t('index.showcase.intro')}</p>
+		<div class="home">
+			<div class="docs-stack">
 				<UICard
-					bind:title="t('index.demo.title')"
-					bind:description="t('index.demo.description')"
+					border="all"
+					bind:title="t('index.demo.booking')"
+					bind:description="t('index.demo.bookingDescription')"
 				>
-					<UIField
-						id="project-name"
-						bind:label="t('index.demo.label')"
-					>
-						<snippet
-							name="default"
-							params="id, describedBy"
-						>
-							<UIInput
-								model="project"
-								bind:id="id"
-								bind:describedBy="describedBy"
-							/>
-						</snippet>
-					</UIField>
-					<p role="status">{saved.value ? t('index.demo.saved') : t('index.demo.edit')}</p>
+					<UIDateInput
+						mode="range"
+						model="day"
+						bind:label="t('index.demo.dates')"
+					/>
+					<UINumberInput
+						model="guests"
+						bind:label="t('index.demo.guests')"
+						bind:max="6"
+						bind:min="1"
+					/>
+					<UICheckbox
+						type="switch"
+						model="notify"
+						bind:label="t('index.demo.notify')"
+					/>
 					<snippet name="footer">
-						<UIButton on:click="() => (saved.value = true)">{t('index.demo.save')}</UIButton>
-						<UIBadge bind:color="saved.value ? 'primary' : 'neutral'">{saved.value ? t('index.demo.badgeSaved') : t('index.demo.badgeDraft')}</UIBadge>
+						<UIButton
+							variant="inverted"
+							on:click="() => add({ status: 'success', title: t('index.demo.booked') })"
+						>
+							{t('index.demo.book')}
+						</UIButton>
 					</snippet>
 				</UICard>
+				<UICard
+					border="all"
+					bind:title="t('index.demo.plan')"
+				>
+					<UISegmentedControl
+						hideLabel
+						model="plan"
+						bind:label="t('index.demo.plan')"
+						bind:options="plans"
+					/>
+					<UIProgress
+						bind:label="t('index.demo.storage')"
+						bind:value="64"
+					/>
+				</UICard>
 			</div>
-			<DocsCode bind:code="code.card" />
+			<div class="docs-stack">
+				<UITable
+					rowKey="id"
+					bind:columns="columns"
+					bind:rows="invoices"
+					bind:title="t('index.demo.invoices')"
+				>
+					<snippet
+						name="cell-state"
+						params="row"
+					>
+						<UIBadge bind:status="states[row.state].status">{states[row.state].label}</UIBadge>
+					</snippet>
+				</UITable>
+				<UIAlert
+					status="info"
+					bind:title="t('index.demo.alert')"
+				>
+					{t('index.demo.alertText')}
+				</UIAlert>
+			</div>
 		</div>
-		<h2>{t('index.identity.title')}</h2>
-		<p>{t('index.identity.intro')}</p>
-		<div class="docs-grid">
-			<UILinkCard
-				to="/theming"
-				bind:title="t('index.cards.theming.title')"
-				bind:description="t('index.cards.theming.description')"
-			/>
-			<UILinkCard
-				to="/components/modal"
-				bind:title="t('index.cards.modals.title')"
-				bind:description="t('index.cards.modals.description')"
-			/>
-		</div>
+		<UISection
+			bind:title="t('index.identity.title')"
+			bind:description="t('index.identity.intro')"
+		>
+			<div class="docs-grid">
+				<DocsLinkCard
+					each:of="ways"
+					each:as="way"
+					each:key="way.href"
+					bind:href="way.href"
+					bind:title="t(`index.cards.${way.key}.title`)"
+					bind:description="t(`index.cards.${way.key}.description`)"
+				/>
+			</div>
+		</UISection>
 	</DocsPage>
 </template>
+
+<style scoped>
+	/* Two columns with the form in the first one, as tall as what it has beside. */
+	.home {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+		gap: 1rem;
+	}
+	@media (width >= 60rem) {
+		.home {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		}
+	}
+</style>

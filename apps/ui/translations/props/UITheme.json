@@ -1,0 +1,26 @@
+{
+	"label": {
+		"es": "Su nombre cuando solo muestra el icono.",
+		"en": "Its name when it only shows the icon."
+	},
+	"rounded": {
+		"es": "Un círculo cuando solo muestra un icono, y una píldora si tiene texto.",
+		"en": "A circle when it only shows an icon, and with a text a pill."
+	},
+	"size": {
+		"es": "`sm` para una superficie pequeña, como un aviso: se dibuja más pequeño, pero se pulsa igual de bien que cualquier otro.",
+		"en": "`sm` for a small surface, such as a notice: drawn smaller, but as big to press as any other."
+	},
+	"tooltip": {
+		"es": "Lo que hace, cuando su texto o su icono no bastan. No puede ser el único sitio donde se diga.",
+		"en": "What it does, when its text or its icon is not enough. It cannot be the only place that says it."
+	},
+	"unavailable": {
+		"es": "Como `disabled`, pero conserva el foco: para lo que deja de funcionar mientras se pulsa.",
+		"en": "As `disabled`, but it keeps the focus: for what stops working while it is being pressed."
+	},
+	"snippet:default": {
+		"es": "Su texto.",
+		"en": "Its text."
+	}
+}

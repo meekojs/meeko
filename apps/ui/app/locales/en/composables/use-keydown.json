@@ -1,0 +1,39 @@
+{
+	"useKeydown": {
+		"title": "useKeydown",
+		"description": "What each key does in an element, in a list.",
+		"examples": {
+			"field": {
+				"title": "In a field",
+				"description": "Enter or a comma adds the tag. With the field empty, Backspace removes the last one."
+			},
+			"group": {
+				"title": "In a group of buttons",
+				"description": "With the focus on either of the two, the arrows move between photos, and Home and End go to the first and the last."
+			},
+			"passthrough": {
+				"title": "What it lets through",
+				"description": "The shortcuts of the browser, such as Ctrl C, a half-typed accent and what something inside already used. Try it here: with preventDefault false, the key is typed too."
+			},
+			"code": {
+				"title": "How it is written",
+				"description": "A list of keys and what each one does: the first that matches wins. It goes on the on:keydown of an element or of a control."
+			}
+		},
+		"demo": {
+			"tag": "Tag",
+			"tags": "Tags",
+			"removeTag": "Remove {tag}",
+			"photos": "Photos",
+			"previous": "Previous",
+			"next": "Next",
+			"photoOf": "Photo {photo} of {total}",
+			"pressKeys": "Press keys",
+			"last": "The last one: {last}",
+			"noneYet": "None yet.",
+			"urgent": "Urgent",
+			"newClient": "New client",
+			"space": "Space"
+		}
+	}
+}

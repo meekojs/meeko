@@ -1,62 +1,41 @@
 {
 	"popover": {
 		"title": "Popover",
-		"description": "Menús, diálogos ligeros y tooltips anclados a su disparador, con teclado y capa superior nativa.",
-		"intro": "<code>UIPopover</code> coloca su contenido en la capa superior del navegador con el atributo <code>popover</code> y lo ancla al disparador con CSS anchor positioning, sin JavaScript. Si no cabe, se coloca al otro lado con <code>position-try-fallbacks</code>. Un navegador sin anclaje lo abre sin anclar: sigue funcionando.",
-		"menu": {
-			"title": "Menú de acciones",
-			"intro": "Con <code>role=\"menu\"</code>, los hijos con <code>role=\"menuitem\"</code> se recorren con las flechas, <code>Inicio</code>, <code>Fin</code> y la primera letra de cada acción. <code>Esc</code> cierra el menú y devuelve el foco al disparador. Para un menú de acciones a partir de una lista de datos, usa <menu>Menu</menu>.",
-			"trigger": "Acciones del proyecto",
-			"rename": "Renombrar",
-			"duplicate": "Duplicar",
-			"archive": "Archivar",
-			"none": "Ninguna acción todavía.",
-			"renamed": "Proyecto renombrado.",
-			"duplicated": "Proyecto duplicado.",
-			"archived": "Proyecto archivado."
+		"description": "Una tarjeta junto al botón que la abre.",
+		"examples": {
+			"button": {
+				"title": "Junto a su botón",
+				"description": "El botón lo abre por su id. Se cierra con Escape o pulsando fuera, y la página sigue disponible."
+			},
+			"sideAlign": {
+				"title": "Lado y alineación",
+				"description": "Son una preferencia: donde no cabe, cambia de lado. Nunca llega al borde de la pantalla: deja 8 px."
+			},
+			"drawer": {
+				"title": "Dentro de un panel",
+				"description": "Escape cierra primero el popover y luego el panel."
+			},
+			"blocking": {
+				"title": "Que bloquea la página",
+				"description": "Para elegir algo o salir: la página no se desplaza ni responde hasta que se cierra. Así lo usan el menú y el select."
+			}
 		},
-		"dialog": {
-			"title": "Diálogo ligero",
-			"intro": "Con <code>role=\"dialog\"</code> el foco entra en el contenido al abrirse. Úsalo para controles breves que no necesitan bloquear la página; para una tarea que exige atención, usa <modal>Modal</modal>. El modelo controla la apertura desde código.",
-			"label": "Filtrar proyectos",
-			"trigger": "Filtrar",
-			"group": "Estado",
-			"published": "Publicados",
-			"drafts": "Borradores",
-			"apply": "Aplicar filtros",
-			"showPublished": "Mostrando proyectos publicados.",
-			"showDrafts": "Mostrando proyectos borradores.",
-			"showBoth": "Mostrando proyectos publicados y borradores.",
-			"showNone": "Sin filtros: no se muestra ningún proyecto."
-		},
-		"tooltip": {
-			"title": "Tooltip",
-			"intro": "Con <code>mode=\"hint\"</code> el contenido es un tooltip: se abre al pasar el puntero, tras <code>delay</code>, o al enfocar el disparador, y nunca recibe el foco. El disparador lo referencia con <code>aria-describedby</code>. Escribe en él información complementaria, nunca la única explicación de una acción. <code>UITooltip</code> es esta misma variante con el aspecto de un tooltip, y es la que usa este ejemplo; véase <tooltip>Tooltip</tooltip>.",
-			"native": "Un botón activo o un enlace con <code>href</code> llevan <code>interestfor</code>: donde el navegador tiene Interest Invokers (Chromium 142 o posterior; Firefox y Safari aún no), es él quien abre y cierra el tooltip, sin temporizadores de JavaScript. En cualquier otro caso lo hace UIPopover, y <code>delay</code>, <code>closeDelay</code>, el modelo, <code>Esc</code> y el toque funcionan igual. En el camino nativo, al perder el foco se cierra tras <code>closeDelay</code>, no al instante.",
-			"trigger": "Estado: borrador",
-			"text": "Sólo tu equipo puede verlo hasta que lo publiques."
-		},
-		"anchor": {
-			"title": "Un disparador propio",
-			"intro": "El snippet <code>anchor</code> sustituye el botón que pinta UI. Recibe los atributos del disparador para aplicarlos con <code>bind=\"trigger\"</code>; UIPopover lo encuentra por su <code>id</code> y le añade el teclado y el anclaje.",
-			"button": "Para un botón de UI, pásale los atributos con <code>bind=\"trigger\"</code>: <code>UIButton</code> y <code>UIIconButton</code> los aplican, y el popover conserva el anclaje, <code>aria-expanded</code>, el foco de vuelta y el funcionamiento sin JavaScript.",
-			"label": "Más información",
-			"body": "El botón es de UI y el popover lo ancla igual."
-		},
-		"a11y": {
-			"title": "Foco, teclado y accesibilidad",
-			"intro": "El contenido es un <code>popover</code> nativo: <kbd>Esc</kbd> o un clic fuera lo cierran y el foco vuelve al disparador. Elige <code>role</code> según lo que contiene: <code>menu</code> para acciones, <code>dialog</code> para controles (y entonces da un <code>label</code>) y <code>mode=\"hint\"</code> para información complementaria. No metas en un popover lo que el usuario necesita para completar una tarea que exige atención: eso es un modal."
-		},
-		"api": {
-			"snippets": "Admite los snippets <code>default</code>, <code>trigger</code> y <code>anchor</code>, más <code>loading</code> y <code>error(error, retry)</code> para el contenido que carga. El evento <code>toggle</code> recibe un objeto con <code>open</code> cada vez que el contenido se abre o se cierra. Con una <code>ref:</code>, el componente expone <code>show()</code>, <code>hide()</code> y <code>toggle()</code>. Los tipos <code>UIPopoverProps</code>, <code>PopoverPlacement</code> y <code>PopoverTrigger</code> se exportan desde <code>@meekojs/ui/runtime</code>."
-		},
-		"loading": {
-			"title": "Contenido que carga",
-			"intro": "Con <code>lazy</code>, el popover monta su contenido la primera vez que se abre y lo conserva después. Espera a los componentes de dentro que cargan datos con <code>await</code>: mientras llegan se pinta un <code>UISkeleton</code> o el snippet <code>loading</code>, y si fallan, un aviso con «Reintentar» o el snippet <code>error(error, retry)</code>. <code>loadingDelay</code> evita que una carga rápida parpadee. Los snippets <code>loading</code> y <code>error</code> activan la espera aunque no uses <code>lazy</code>; sin ninguno de los tres, nada cambia y el contenido va en el HTML del servidor. Los popovers internos de Meeko (menús, listas) no se ven afectados."
-		},
-		"classes": {
-			"title": "Clases",
-			"text": "<code>ui.base</code> añade clases al contenido y <code>ui.trigger</code>, al botón que pinta Meeko."
+		"demo": {
+			"whatIs": "¿Qué es un diagnóstico?",
+			"publish": "Publicar",
+			"seeDiagnoses": "Ver 24 diagnósticos",
+			"notice": "Un aviso de algo que conviene revisar en tu proyecto.",
+			"publishChanges": "Publicar los cambios",
+			"closesItself": "Se cierra solo al terminar.",
+			"diagnoses": "Diagnósticos",
+			"diagnosisRow": "Diagnóstico {row}",
+			"totalCount": "24 en total",
+			"openDrawer": "Abrir el panel",
+			"filters": "Filtros",
+			"moreOptions": "Más opciones",
+			"cardVariants": "También acepta las variantes de la tarjeta.",
+			"open": "Abrir",
+			"clickOutside": "Pulsar fuera solo me cierra."
 		}
 	}
 }

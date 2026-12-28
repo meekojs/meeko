@@ -134,7 +134,7 @@
 <style scoped>
 	.cat-figure {
 		display: grid;
-		gap: var(--ui-space-5);
+		gap: 1.25rem;
 		margin: 0;
 	}
 	svg {
@@ -147,13 +147,13 @@
 	}
 	/* The mask and muzzle sit between the figure line and its soft tint, readable in both themes. */
 	.iso .l.mid {
-		stroke: color-mix(in oklab, var(--ui-color-surface-9) 58%, transparent);
+		stroke: color-mix(in srgb, var(--color-text) 30%, transparent);
 	}
 	/* The eyes carry the accent; the nose stays a neutral line. */
 	.pupil {
-		fill: var(--ui-color-primary);
+		fill: var(--figure-accent);
 	}
 	.glint {
-		fill: var(--fig-ground, var(--ui-color-bg));
+		fill: var(--fig-ground, var(--color-bg-level-0));
 	}
 </style>

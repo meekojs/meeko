@@ -6,7 +6,7 @@
 //    local filter once it settles and «¿Te sirvió?» land in that schema. Skipped without DATABASE_URL.
 import type * as DocsDb from 'meeko-docs-content/db'
 import type { TestContext } from 'node:test'
-import type { Request } from 'playwright-core'
+import type { Page, Request } from 'playwright-core'
 
 import { launchBrowser } from '@meekojs/meeko/testing'
 import assert from 'node:assert/strict'
@@ -80,6 +80,14 @@ async function until<T>(read: () => T | Promise<T>, message: string, timeout = 1
 	}
 }
 
+/** Opens the search and gives its field. */
+async function openSearch(page: Page) {
+	await page.keyboard.press('Control+K')
+	const field = page.getByRole('combobox', { name: 'Buscar en la documentación', exact: true })
+	await field.waitFor()
+	return field
+}
+
 test('with a database that does not answer, the pages and the widget keep working', { timeout: 180_000 }, async (context) => {
 	const server = await start(context, { DATABASE_URL: unreachable })
 	await using browser = await launchBrowser()
@@ -116,7 +124,7 @@ test('with DOCS_METRICS=off nothing is counted and the widget is not shown', { t
 	const collected: string[] = []
 	page.on('request', (request) => request.url().includes('/api/docs/') && collected.push(request.url()))
 	await page.goto(server.base + '/plurals', { waitUntil: 'networkidle' })
-	await page.locator('#docs-search').fill('plurales')
+	await (await openSearch(page)).fill('plurales')
 	await new Promise((done) => setTimeout(done, 2000))
 	assert.equal(await page.locator('#docs-feedback').count(), 0)
 	assert.deepEqual(collected, [], 'no beacon')
@@ -132,7 +140,7 @@ test('an automated browser is an evident bot: it sends no beacon unless DOCS_MET
 	page.on('request', (request) => request.url().includes('/api/docs/') && collected.push(request.url()))
 	await page.goto(server.base + '/plurals', { waitUntil: 'networkidle' })
 	assert.equal(await page.evaluate(() => globalThis.navigator.webdriver), true)
-	await page.locator('#docs-search').fill('plurales')
+	await (await openSearch(page)).fill('plurales')
 	await new Promise((done) => setTimeout(done, 2000))
 	assert.deepEqual(collected, [], 'no beacon from a webdriver')
 	assert.equal(await page.locator('#docs-feedback').count(), 1, 'the widget is still there for readers')
@@ -175,7 +183,7 @@ test('views, the local filter and «¿Te sirvió?» land in the database', { ski
 
 	// The local filter: one row once the typing stops, with the pages it matched; no prefixes.
 	await page.goto(server.base + '/plurals', { waitUntil: 'networkidle' })
-	await page.locator('#docs-search').pressSequentially('Plurales', { delay: 60 })
+	await (await openSearch(page)).pressSequentially('Plurales', { delay: 60 })
 	const searches = await until(async () => {
 		const rows = (await db.query('SELECT site, query, results FROM docs_searches')).rows
 		return rows.length ? rows : null
@@ -183,7 +191,7 @@ test('views, the local filter and «¿Te sirvió?» land in the database', { ski
 	assert.deepEqual(searches, [{ site: 'i18n', query: 'plurales', results: 1 }])
 
 	// «¿Te sirvió?» with JavaScript.
-	await page.locator('#docs-search').fill('')
+	await page.keyboard.press('Escape')
 	const widget = page.locator('#docs-feedback')
 	await widget.getByRole('button', { name: 'Sí' }).click()
 	await widget.getByRole('status').filter({ hasText: 'Gracias por tu respuesta' }).waitFor()

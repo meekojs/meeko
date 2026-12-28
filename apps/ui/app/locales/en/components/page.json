@@ -1,20 +1,62 @@
 {
 	"page": {
 		"title": "Page",
-		"description": "The root of each page: the only main and the target of the skip link.",
-		"intro": "It goes in each file of <code>app/pages</code>, inside the layout: it paints the only <code>main</code> of the document, focusable, and is the target of the skip link of the layouts, such as <layoutDefault>LayoutDefault</layoutDefault>. It sets neither a width nor margins: <container>Container</container> or <section>Section</section> set them inside.",
-		"fill": {
-			"title": "The whole height",
-			"text": "With <code>fill</code> it takes the height that the layout leaves and lays out its content in a column, for a screen that does not scroll as a whole: a chat in <chat>LayoutChat</chat> or a table in <dashboard>LayoutDashboard</dashboard> with <code>scroll=\"main\"</code> and <code>flush</code>."
+		"description": "The content of a page: its width, its margins and the space between its parts.",
+		"examples": {
+			"titleContent": {
+				"title": "With its title and its content",
+				"description": "It sets the margins and the space between the parts, also on a phone and next to the notch. This page already is one; the examples go in a frame."
+			},
+			"narrow": {
+				"title": "Narrow",
+				"description": "With width=\"narrow\", for what is read or filled in from top to bottom."
+			},
+			"full": {
+				"title": "Full width",
+				"description": "With width=\"full\", for a wide table or a board. On a large screen, the normal one stops at 72rem and this one does not."
+			},
+			"toc": {
+				"title": "With a table of contents",
+				"description": "With toc, its parts appear on the right on a screen of 1280 px or more, and the one you are on is marked. This page has it."
+			},
+			"empty": {
+				"title": "With nothing yet",
+				"description": "The title says where you are, and the empty state what to do."
+			},
+			"skipLink": {
+				"title": "Skip to the content",
+				"description": "Reload the page and press Tab: the first thing to appear is a link that skips the menu. UIApp adds it, and it leads to the UIPage."
+			}
 		},
-		"nested": {
-			"title": "Inside another page",
-			"text": "A document has only one <code>main</code>. To show a page inside another, such as a preview, use <code>as=\"div\"</code> and an <code>id</code> of its own, the same as the <code>mainId</code> of its layout."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"intro": "The layout links to <code>#contenido</code>, the default <code>id</code>, and the element takes the focus when the link is followed. Without a <code>UIPage</code> the document has no <code>main</code> and the link has no target: in development, the console warns. Use a single <pageHeader>PageHeader</pageHeader> with the <code>h1</code> in each page."
-		},
-		"types": "The types <code>UIPageProps</code> and <code>UIPageTag</code> are exported from <code>@meekojs/ui/runtime</code>."
+		"demo": {
+			"shopNav": "Shop navigation",
+			"shop": "Shop",
+			"soldHelp": "Everything that has been sold, with its state.",
+			"orders": "Orders",
+			"reload": "Load again",
+			"newOrder": "New order",
+			"noJumps": "The title and the buttons do not depend on the data, so they stay while it loads and nothing moves.",
+			"othersSee": "What others see of you.",
+			"profile": "Profile",
+			"save": "Save",
+			"name": "Name",
+			"aboutYou": "About you",
+			"board": "Board",
+			"pendingOrders": "Pending",
+			"onTheWay": "On the way",
+			"delivered": "Delivered",
+			"returned": "Returned",
+			"noOrders": "No orders.",
+			"seeToc": "See UITableOfContents",
+			"willAppear": "They will appear here as soon as someone buys.",
+			"noOrdersYet": "There are no orders yet",
+			"sent": "Sent",
+			"pending": "Pending",
+			"order": "Order",
+			"client": "Customer",
+			"status": "Status",
+			"total": "Total",
+			"writeName": "Write your name."
+		}
 	}
 }

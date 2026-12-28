@@ -1,69 +1,231 @@
 <script lang="ts">
-	import { tooltipEnglishExamples, tooltipExamples } from '../../utils/examples/tooltip'
+	import { type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? tooltipEnglishExamples : tooltipExamples
+	const { t } = useI18n()
 
-	const related = [
-		{ href: '/components/popover', label: 'Popover' },
-		{ href: '/components/hint', label: 'Hint' },
-		{ href: '/components/menu', label: 'Menu' },
-	] as const
+	const variants: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const search = signal(t('tooltip.demo.diagnosis'))
+
+	const isSaving = signal(false)
+
+	const save = () => {
+		isSaving.value = true
+		setTimeout(() => (isSaving.value = false), 4000)
+	}
 </script>
 
 <template>
 	<ComponentPage
-		component="UITooltip"
-		bind:title="t('tooltip.title')"
 		bind:description="t('tooltip.description')"
-		bind:related="related"
+		bind:related="['/components/button', '/components/popover', '/components/menu']"
+		bind:title="t('tooltip.title')"
 	>
-		<p>
-			<DocsText
-				key="tooltip.intro"
-				bind:links="{ popover: '/components/popover' }"
-			/>
-		</p>
-		<DocsPreview>
-			<UITooltip bind:text="t('tooltip.text')">
-				<snippet name="trigger">{t('tooltip.trigger')}</snippet>
-			</UITooltip>
-		</DocsPreview>
-		<DocsCode bind:code="code.tooltip" />
-		<p>
-			<DocsText key="tooltip.snippets" />
-		</p>
-		<h2 id="content">{t('tooltip.content.title')}</h2>
-		<p>
-			<DocsText key="tooltip.content.intro" />
-		</p>
-		<DocsPreview>
-			<UITooltip bind:offset="6">
-				<snippet name="trigger">{t('tooltip.content.trigger')}</snippet>
-				{t('tooltip.content.text')}
-			</UITooltip>
-		</DocsPreview>
-		<DocsCode bind:code="code.popoverTooltip" />
-		<h2 id="native">{t('tooltip.native.title')}</h2>
-		<p>
-			<DocsText
-				key="tooltip.native.intro"
-				bind:links="{ popover: '/components/popover' }"
-			/>
-		</p>
-		<h2 id="classes">{t('tooltip.classes.title')}</h2>
-		<p>
-			<DocsText key="tooltip.classes.text" />
-		</p>
-		<DocsCode bind:code="code.tooltipUi" />
-		<h2 id="accessibility">{t('tooltip.a11y.title')}</h2>
-		<p>
-			<DocsText
-				key="tooltip.a11y.intro"
-				bind:links="{ hint: '/components/hint' }"
-			/>
-		</p>
+		<DocsExample
+			id="icon-buttons"
+			open
+			bind:description="t('tooltip.examples.iconButtons.description')"
+			bind:title="t('tooltip.examples.iconButtons.title')"
+		>
+			<div class="docs-row">
+				<UIButton bind:label="t('tooltip.demo.edit')"><UIIcon name="lucide:pencil" /></UIButton>
+				<UIButton bind:label="t('tooltip.demo.duplicate')"><UIIcon name="lucide:copy" /></UIButton>
+				<UIButton bind:label="t('tooltip.demo.share')"><UIIcon name="lucide:share-2" /></UIButton>
+				<UIButton bind:label="t('tooltip.demo.archive')"><UIIcon name="lucide:archive" /></UIButton>
+				<UIButton
+					bind:loading="isSaving.value"
+					bind:label="t('tooltip.demo.save')"
+					on:click="save"
+				>
+					<UIIcon name="lucide:save" />
+				</UIButton>
+				<UIButton
+					disabled
+					bind:label="t('tooltip.demo.update')"
+				>
+					<UIIcon name="lucide:refresh-cw" />
+				</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="other-text"
+			bind:description="t('tooltip.examples.otherText.description')"
+			bind:title="t('tooltip.examples.otherText.title')"
+		>
+			<div class="docs-row">
+				<UIButton bind:tooltip="t('tooltip.demo.teamSees')">{t('tooltip.demo.publish')}</UIButton>
+				<UIButton
+					bind:label="t('tooltip.demo.archive')"
+					bind:tooltip="t('tooltip.demo.archiveKeep')"
+				>
+					<UIIcon name="lucide:archive" />
+				</UIButton>
+				<UIButton bind:tooltip="t('tooltip.demo.analyzeHelp')">
+					<UIIcon name="lucide:refresh-cw" />
+					{t('tooltip.demo.analyzeAgain')}
+				</UIButton>
+				<MeekoLink
+					class="button"
+					data-border="all"
+					data-variant="ghost"
+					to="/components/button"
+					bind:data-tooltip="t('tooltip.demo.alsoOnLink')"
+				>
+					{t('tooltip.demo.seeButton')}
+				</MeekoLink>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="edges"
+			bind:description="t('tooltip.examples.edges.description')"
+			bind:title="t('tooltip.examples.edges.title')"
+		>
+			<div class="docs-row docs-ends">
+				<UIButton
+					variant="ghost"
+					bind:label="t('tooltip.demo.backToProjects')"
+				>
+					<UIIcon name="lucide:arrow-left" />
+				</UIButton>
+				<UIButton
+					variant="ghost"
+					bind:label="t('tooltip.demo.nextProject')"
+				>
+					<UIIcon name="lucide:arrow-right" />
+				</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="floating"
+			bind:description="t('tooltip.examples.floating.description')"
+			bind:title="t('tooltip.examples.floating.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="share"
+					bind:label="t('tooltip.demo.shareModal')"
+				>
+					<UIIcon name="lucide:share-2" />
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="settings"
+					bind:label="t('tooltip.demo.settingsDrawer')"
+				>
+					<UIIcon name="lucide:settings" />
+				</UIButton>
+				<UIButton
+					popovertarget="help"
+					bind:label="t('tooltip.demo.helpPopover')"
+				>
+					<UIIcon name="lucide:info" />
+				</UIButton>
+				<UIButton
+					aria-haspopup="menu"
+					popovertarget="more"
+					bind:label="t('tooltip.demo.moreMenu')"
+				>
+					<UIIcon name="lucide:ellipsis" />
+				</UIButton>
+			</div>
+			<UIModal
+				id="share"
+				bind:title="t('tooltip.demo.share')"
+				bind:description="t('tooltip.demo.anyoneWithLink')"
+			>
+				<snippet name="footer">
+					<UIButton bind:label="t('tooltip.demo.copyLink')"><UIIcon name="lucide:copy" /></UIButton>
+					<UIButton bind:label="t('tooltip.demo.openLink')"><UIIcon name="lucide:arrow-up-right" /></UIButton>
+				</snippet>
+			</UIModal>
+			<UIDrawer
+				id="settings"
+				bind:title="t('tooltip.demo.settings')"
+			>
+				<snippet name="default">
+					<div class="docs-row">
+						<UIButton bind:label="t('tooltip.demo.edit')"><UIIcon name="lucide:pencil" /></UIButton>
+						<UIButton bind:label="t('tooltip.demo.duplicate')"><UIIcon name="lucide:copy" /></UIButton>
+					</div>
+				</snippet>
+			</UIDrawer>
+			<UIPopover
+				id="help"
+				bind:title="t('tooltip.demo.help')"
+			>
+				<snippet name="default">
+					<div class="docs-row">
+						<UIButton bind:label="t('tooltip.demo.copyLink')"><UIIcon name="lucide:copy" /></UIButton>
+						<UIButton bind:label="t('tooltip.demo.openGuide')"><UIIcon name="lucide:arrow-up-right" /></UIButton>
+					</div>
+				</snippet>
+			</UIPopover>
+			<UIMenu
+				id="more"
+				bind:label="t('tooltip.demo.moreActions')"
+			>
+				<snippet name="default">
+					<UIMenuItem>
+						<UIIcon name="lucide:pencil" />
+						{t('tooltip.demo.rename')}
+					</UIMenuItem>
+					<UIMenuItem>
+						<UIIcon name="lucide:copy" />
+						{t('tooltip.demo.duplicate')}
+					</UIMenuItem>
+				</snippet>
+			</UIMenu>
+		</DocsExample>
+
+		<DocsExample
+			id="field"
+			bind:title="t('tooltip.examples.field.title')"
+		>
+			<div class="docs-columns">
+				<UISearchInput
+					model="search"
+					bind:label="t('tooltip.demo.search')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('tooltip.examples.surfaces.description')"
+			bind:title="t('tooltip.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="variants"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('tooltip.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<div class="docs-row">
+						<UIButton
+							each:of="variants"
+							each:as="variant"
+							each:key="variant"
+							bind:label="t('tooltip.demo.editVariant', { variant })"
+							bind:variant="variant"
+						>
+							<UIIcon name="lucide:pencil" />
+						</UIButton>
+					</div>
+				</UICard>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.docs-ends {
+		justify-content: space-between;
+	}
+</style>

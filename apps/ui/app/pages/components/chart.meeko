@@ -1,246 +1,742 @@
 <script lang="ts">
-	import { chartEnglishExamples, chartExamples } from '../../utils/examples/chart'
+	import { type UIChartColor, type UIChartSeries, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? chartEnglishExamples : chartExamples
-	const related = [
-		{ href: '/components/sparkline', label: 'Sparkline' },
-		{ href: '/components/stat', label: 'Stat' },
-		{ href: '/components/table', label: 'Table' },
+	const { locale, localePath, t } = useI18n()
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('chart.demo.inCard'), variant: 'default' },
+		{ title: t('chart.demo.pageColor'), variant: 'page' },
+		{ title: t('chart.demo.transparent'), variant: 'ghost' },
+		{ title: t('chart.demo.inverted'), variant: 'inverted' },
+	]
+
+	const compact = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, notation: 'compact' })
+
+	const cents = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, minimumFractionDigits: 2 })
+
+	const percent = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, style: 'percent' })
+
+	const bolivianos = (value: number) => t('chart.demo.amount', { format: cents.format(value) })
+
+	const share = (value: number) => percent.format(value / 100)
+
+	const shortMonth = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' })
+
+	const months = Array.from({ length: 12 }, (_, month) => shortMonth.format(Date.UTC(2026, month, 1)))
+
+	const visits = [320, 410, 385, 460, 520, 610, 580, 640, 720, 690, 810, 940]
+
+	const year = months.map((month, index) => ({
+		expenses: 6200 + ((index * 1730) % 2900),
+		income: 8400 + index * 520 + ((index * 2310) % 2100),
+		month,
+		visits: visits[index]!,
+	}))
+
+	const visitSeries: UIChartSeries<(typeof year)[number]>[] = [{ key: 'visits', label: t('chart.demo.visits') }]
+
+	const moneySeries: UIChartSeries<(typeof year)[number]>[] = [
+		{ format: bolivianos, key: 'income', label: t('chart.demo.income') },
+		{ format: bolivianos, key: 'expenses', label: t('chart.demo.expenses') },
+	]
+
+	const channels = months.map((month, index) => ({
+		direct: 180 + ((index * 47) % 90),
+		email: 60 + ((index * 31) % 70),
+		month,
+		other: 25 + ((index * 13) % 30),
+		partners: 45 + ((index * 23) % 50),
+		search: 240 + index * 14,
+		social: 90 + ((index * 61) % 110),
+	}))
+
+	const channelSeries: UIChartSeries<(typeof channels)[number]>[] = [
+		{ key: 'search', label: t('chart.demo.search') },
+		{ key: 'direct', label: t('chart.demo.direct') },
+		{ key: 'social', label: t('chart.demo.social') },
+		{ key: 'email', label: t('chart.demo.email') },
+		{ key: 'partners', label: t('chart.demo.partners') },
+		{ key: 'other', label: t('chart.demo.other') },
+	]
+
+	/** All but the one that was hidden. Each one keeps its color. */
+	const fixedSeries = channelSeries.slice(0, 3).map((series, index) => ({ ...series, color: (index + 1) as UIChartColor }))
+
+	const isDirectShown = signal(true)
+
+	const shownSeries = computed(() => fixedSeries.filter(({ key }) => key !== 'direct' || isDirectShown.value))
+
+	const balance = months.map((month, index) => ({
+		month,
+		online: [420, 180, -240, -510, -120, 340, 610, 480, -90, 220, 530, 760][index]!,
+		stores: [260, -90, -180, 120, -300, 210, 90, -140, 330, 280, -60, 410][index]!,
+	}))
+
+	const balanceSeries: UIChartSeries<(typeof balance)[number]>[] = [
+		{ key: 'online', label: t('chart.demo.online') },
+		{ key: 'stores', label: t('chart.demo.stores') },
+	]
+
+	const hours = Array.from({ length: 24 }, (_, hour) => ({
+		hour: `${String(hour).padStart(2, '0')}:00`,
+		// It was off for a while, answered once, and was off again.
+		main: hour >= 7 && hour <= 13 && hour !== 10 ? null : 34 + ((hour * 17) % 23),
+		spare: 12 + ((hour * 11) % 15),
+	}))
+
+	const serverSeries: UIChartSeries<(typeof hours)[number]>[] = [
+		{ key: 'main', label: t('chart.demo.primary') },
+		{ key: 'spare', label: t('chart.demo.backup') },
+	]
+
+	// Its time zone, and not that of who looks: in some, midnight is still the day before.
+	const shortDay = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+	const START = Date.UTC(2026, 0, 1)
+
+	const DAY = 86_400_000
+
+	const days = Array.from({ length: 365 }, (_, index) => ({
+		day: shortDay.format(START + index * DAY),
+		orders: Math.round(60 + index * 0.18 + 22 * Math.sin(index / 9) + ((index * 37) % 19)),
+	}))
+
+	const orderSeries: UIChartSeries<(typeof days)[number]>[] = [{ key: 'orders', label: t('chart.demo.orders') }]
+
+	const categories = [
+		{ amount: 2840, name: t('chart.demo.rent') },
+		{ amount: 1920, name: t('chart.demo.ads') },
+		{ amount: 1130, name: t('chart.demo.transport') },
+		{ amount: 640, name: t('chart.demo.software') },
+		{ amount: 210, name: t('chart.demo.stationery') },
+	]
+
+	const categorySeries: UIChartSeries<(typeof categories)[number]>[] = [{ format: bolivianos, key: 'amount', label: t('chart.demo.spend') }]
+
+	const teams = [
+		{ done: 34, late: 6, name: t('chart.demo.design'), open: 12 },
+		{ done: 51, late: 11, name: t('chart.demo.development'), open: 24 },
+		{ done: 28, late: 2, name: t('chart.demo.support'), open: 7 },
+	]
+
+	const teamSeries: UIChartSeries<(typeof teams)[number]>[] = [
+		{ key: 'done', label: t('chart.demo.done') },
+		{ key: 'open', label: t('chart.demo.open') },
+		{ key: 'late', label: t('chart.demo.late') },
+	]
+
+	const differences = categories.map(({ name }, index) => ({ change: [320, -180, 90, -410, 0][index]!, name }))
+
+	const differenceSeries: UIChartSeries<(typeof differences)[number]>[] = [{ key: 'change', label: t('chart.demo.versusLastMonth') }]
+
+	const occupation = months.map((month, index) => ({ month, rate: [62.4, 58.1, 66, 71.5, 69.8, 74.2, 83.9, 88.4, 79, 72.6, 68.3, 91.2][index]! }))
+
+	const occupationSeries: UIChartSeries<(typeof occupation)[number]>[] = [{ key: 'rate', label: t('chart.demo.occupancyName') }]
+
+	const LOADING_TIME = 2000
+
+	const wait = () => new Promise((resolve) => setTimeout(resolve, LOADING_TIME))
+
+	const loaded = signal(year)
+
+	const isLoading = signal(false)
+
+	const hasFailed = signal(false)
+
+	const load = async ({ isFailing = false, isFirst = false } = {}) => {
+		if (isFirst) loaded.value = []
+		hasFailed.value = false
+		isLoading.value = true
+		await wait()
+		isLoading.value = false
+		hasFailed.value = isFailing
+		if (!isFailing) loaded.value = year
+	}
+
+	const periods = [
+		{ label: t('chart.demo.sevenDays'), value: '7' },
+		{ label: t('chart.demo.thirtyDays'), value: '30' },
+		{ label: t('chart.demo.oneYear'), value: '365' },
 	] as const
 
-	const months = locale === 'en' ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'] : ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun']
-	const sales = [
-		{ revenue: 12400, costs: 8100, online: 5200, store: 4800, wholesale: 2400 },
-		{ revenue: 13900, costs: 8600, online: 6100, store: 4900, wholesale: 2900 },
-		{ revenue: 15200, costs: 9900, online: 7000, store: 5100, wholesale: 3100 },
-		{ revenue: 14100, costs: 9300, online: 6600, store: 4700, wholesale: 2800 },
-		{ revenue: 17800, costs: 10400, online: 8900, store: 5300, wholesale: 3600 },
-		{ revenue: 19300, costs: 11200, online: 9800, store: 5600, wholesale: 3900 },
-	].map((row, index) => ({ month: months[index]!, ...row }))
-	const regions = new Intl.DisplayNames(locale, { type: 'region' })
-	const visits = [
-		{ code: 'ES', visits: 48200 },
-		{ code: 'MX', visits: 36900 },
-		{ code: 'AR', visits: 21400 },
-		{ code: 'CO', visits: 18800 },
-		{ code: 'CL', visits: 11300 },
-		{ code: 'PE', visits: 9600 },
-	].map((row) => ({ country: regions.of(row.code) ?? row.code, visits: row.visits }))
-	const web = [820, 932, 901, 934, 1290, 1330, 1320, 1180, 1250, 1410, 1380, 1520, 1610, 1490]
-	const app = [410, 480, 455, 520, 610, 640, 700, 690, 720, 760, 800, 790, 860, 910]
-	const days = web.map((value, index) => ({ day: new Date(Date.UTC(2026, 10, 2 + index)), web: value, app: app[index]! }))
-	const browsers = [
-		{ browser: 'Chrome', share: 61 },
-		{ browser: 'Safari', share: 21 },
-		{ browser: 'Edge', share: 9 },
-		{ browser: 'Firefox', share: 6 },
-		{ browser: 'Samsung Internet', share: 3 },
-	]
-	const balance = [
-		{ income: 9200, expenses: 7400 },
-		{ income: 8800, expenses: 9100 },
-		{ income: 10400, expenses: 8300 },
-		{ income: 11900, expenses: 9900 },
-		{ income: 10100, expenses: 10600 },
-		{ income: 12800, expenses: 9700 },
-	].map((row, index) => ({ month: months[index]!, ...row }))
-	// The same rows with the months in Arabic, to see the chart in a right-to-left context.
-	const arabicMonths = new Intl.DateTimeFormat('ar', { month: 'long', timeZone: 'UTC' })
-	const rtlSales = sales.slice(0, 5).map((row, index) => ({ ...row, month: arabicMonths.format(new Date(Date.UTC(2026, index, 1))) }))
-	const currency = { style: 'currency', currency: 'EUR', notation: 'compact' } as const
-	const dayFormat = { month: 'short', day: 'numeric' } as const
+	const period = signal<(typeof periods)[number]['value']>('30')
+
+	const periodDays = computed(() => days.slice(-Number(period.value)))
+
+	const types = [
+		{ title: t('chart.demo.lines'), type: 'line' },
+		{ title: t('chart.demo.area'), type: 'area' },
+		{ title: t('chart.demo.bars'), type: 'bar' },
+	] as const
 </script>
 
 <template>
 	<ComponentPage
-		component="UIChart"
-		bind:title="t('chart.title')"
+		bind:components="['UIChart']"
 		bind:description="t('chart.description')"
-		bind:related="related"
+		bind:related="['/components/sparkline', '/components/stat', '/components/table']"
+		bind:title="t('chart.title')"
 	>
-		<p>
-			<DocsText
-				key="chart.intro"
-				bind:links="{ sparkline: '/components/sparkline' }"
-			/>
-		</p>
-		<h2 id="usage">{t('chart.usage.title')}</h2>
-		<p>
-			<DocsText key="chart.usage.text" />
-		</p>
-		<DocsPreview
-			id="chart-bars"
-			layout="stack"
+		<DocsExample
+			id="one"
+			open
+			bind:description="t('chart.examples.one.description')"
+			bind:title="t('chart.examples.one.title')"
 		>
+			<div class="docs-charts">
+				<div
+					each:of="types"
+					each:as="example"
+					each:key="example.type"
+					class="docs-chart"
+				>
+					<h3>{example.title}</h3>
+					<UIChart
+						x="month"
+						bind:label="t('chart.demo.visitsByMonthOf', { title: example.title })"
+						bind:rows="year"
+						bind:series="visitSeries"
+						bind:type="example.type"
+						bind:xLabel="t('chart.demo.month')"
+					/>
+				</div>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="several"
+			bind:description="t('chart.examples.several.description')"
+			bind:title="t('chart.examples.several.title')"
+		>
+			<div class="docs-charts">
+				<div
+					each:of="types"
+					each:as="example"
+					each:key="example.type"
+					class="docs-chart"
+				>
+					<h3>{example.title}</h3>
+					<UIChart
+						x="month"
+						bind:format="compact.format"
+						bind:label="t('chart.demo.moneyByMonthOf', { title: example.title })"
+						bind:rows="year"
+						bind:series="moneySeries"
+						bind:type="example.type"
+						bind:xLabel="t('chart.demo.month')"
+					/>
+				</div>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="stacked"
+			bind:description="t('chart.examples.stacked.description')"
+			bind:title="t('chart.examples.stacked.title')"
+		>
+			<div class="docs-charts">
+				<UIChart
+					stacked
+					type="bar"
+					x="month"
+					bind:rows="channels"
+					bind:series="channelSeries"
+					bind:label="t('chart.demo.channelsBars')"
+				/>
+				<UIChart
+					stacked
+					type="area"
+					x="month"
+					bind:rows="channels"
+					bind:series="channelSeries"
+					bind:label="t('chart.demo.channelsArea')"
+				/>
+			</div>
+			<h3>{t('chart.demo.sixLines')}</h3>
 			<UIChart
 				x="month"
-				bind:data="sales"
-				bind:series="[
-					{ key: 'revenue', label: t('chart.demo.revenue') },
-					{ key: 'costs', label: t('chart.demo.costs') },
-				]"
-				bind:valueFormat="currency"
-				bind:xLabel="t('chart.demo.month')"
+				bind:rows="channels"
+				bind:series="channelSeries"
+				bind:label="t('chart.demo.channelsLines')"
 			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.bar" />
-		<h2 id="bars">{t('chart.bars.title')}</h2>
-		<p>
-			<DocsText key="chart.bars.text" />
-		</p>
-		<DocsPreview layout="stack">
+		</DocsExample>
+
+		<DocsExample
+			id="remove"
+			bind:description="t('chart.examples.remove.description')"
+			bind:title="t('chart.examples.remove.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="() => (isDirectShown.value = !isDirectShown.value)">{isDirectShown.value ? t('chart.demo.hideDirect') : t('chart.demo.showDirect')}</UIButton>
+			</div>
 			<UIChart
-				stacked
 				x="month"
-				bind:data="sales"
-				bind:series="[
-					{ key: 'online', label: t('chart.demo.online') },
-					{ key: 'store', label: t('chart.demo.store') },
-					{ key: 'wholesale', label: t('chart.demo.wholesale') },
-				]"
-				bind:valueFormat="currency"
-				bind:xLabel="t('chart.demo.month')"
+				bind:rows="channels"
+				bind:series="shownSeries.value"
+				bind:label="t('chart.demo.chosenChannels')"
 			/>
-			<UIChart
-				orientation="horizontal"
-				x="country"
-				size="sm"
-				bind:data="visits"
-				bind:series="[{ key: 'visits', label: t('chart.demo.visits') }]"
-				bind:valueFormat="{ notation: 'compact' }"
-				bind:xLabel="t('chart.demo.country')"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.stacked" />
-		<h2 id="lines">{t('chart.lines.title')}</h2>
-		<p>
-			<DocsText key="chart.lines.text" />
-		</p>
-		<DocsPreview
-			id="chart-lines"
-			layout="stack"
+		</DocsExample>
+
+		<DocsExample
+			id="horizontal"
+			bind:description="t('chart.examples.horizontal.description')"
+			bind:title="t('chart.examples.horizontal.title')"
+		>
+			<div class="docs-charts">
+				<UIChart
+					horizontal
+					type="bar"
+					x="name"
+					bind:rows="categories"
+					bind:series="categorySeries"
+					bind:label="t('chart.demo.spendByCategory')"
+					bind:xLabel="t('chart.demo.category')"
+				/>
+				<UIChart
+					horizontal
+					type="bar"
+					x="name"
+					bind:rows="differences"
+					bind:series="differenceSeries"
+					bind:label="t('chart.demo.differenceByCategory')"
+					bind:xLabel="t('chart.demo.category')"
+				/>
+				<UIChart
+					horizontal
+					type="bar"
+					x="name"
+					bind:rows="teams"
+					bind:series="teamSeries"
+					bind:label="t('chart.demo.tasksByTeam')"
+					bind:xLabel="t('chart.demo.team')"
+				/>
+				<UIChart
+					horizontal
+					stacked
+					type="bar"
+					x="name"
+					bind:rows="teams"
+					bind:series="teamSeries"
+					bind:label="t('chart.demo.tasksByTeamStacked')"
+					bind:xLabel="t('chart.demo.team')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="negative"
+			bind:description="t('chart.examples.negative.description')"
+			bind:title="t('chart.examples.negative.title')"
+		>
+			<div class="docs-charts">
+				<UIChart
+					each:of="types"
+					each:as="example"
+					each:key="example.type"
+					x="month"
+					bind:label="t('chart.demo.resultByMonthOf', { title: example.title })"
+					bind:rows="balance"
+					bind:series="balanceSeries"
+					bind:type="example.type"
+				/>
+				<UIChart
+					stacked
+					type="bar"
+					x="month"
+					bind:rows="balance"
+					bind:series="balanceSeries"
+					bind:label="t('chart.demo.resultStacked')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="missing"
+			bind:description="t('chart.examples.missing.description')"
+			bind:title="t('chart.examples.missing.title')"
+		>
+			<div class="docs-charts">
+				<UIChart
+					each:of="types"
+					each:as="example"
+					each:key="example.type"
+					x="hour"
+					bind:format="share"
+					bind:label="t('chart.demo.cpuByHourOf', { title: example.title })"
+					bind:rows="hours"
+					bind:series="serverSeries"
+					bind:type="example.type"
+					bind:xLabel="t('chart.demo.hour')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="single"
+			bind:title="t('chart.examples.single.title')"
+		>
+			<div class="docs-charts">
+				<UIChart
+					each:of="types"
+					each:as="example"
+					each:key="example.type"
+					height="8rem"
+					x="month"
+					bind:label="t('chart.demo.januaryOf', { title: example.title })"
+					bind:rows="year.slice(0, 1)"
+					bind:series="visitSeries"
+					bind:type="example.type"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="many"
+			bind:description="t('chart.examples.many.description')"
+			bind:title="t('chart.examples.many.title')"
+		>
+			<div class="docs-stack">
+				<UIChart
+					each:of="types"
+					each:as="example"
+					each:key="example.type"
+					x="day"
+					bind:label="t('chart.demo.ordersByDayOf', { title: example.title })"
+					bind:rows="days"
+					bind:series="orderSeries"
+					bind:type="example.type"
+					bind:xLabel="t('chart.demo.day')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="long-labels"
+			bind:description="t('chart.examples.longLabels.description')"
+			bind:title="t('chart.examples.longLabels.title')"
 		>
 			<UIChart
-				type="line"
-				x="day"
-				bind:data="days"
-				bind:series="[
-					{ key: 'web', label: 'Web' },
-					{ key: 'app', label: 'App' },
-				]"
-				bind:xFormat="dayFormat"
+				type="bar"
+				x="name"
+				bind:rows="categories"
+				bind:series="categorySeries"
+				bind:label="t('chart.demo.spendUpright')"
+				bind:xLabel="t('chart.demo.category')"
 			/>
-			<UIChart
-				stacked
-				type="area"
-				x="day"
-				bind:data="days"
-				bind:series="[
-					{ key: 'web', label: 'Web' },
-					{ key: 'app', label: 'App' },
-				]"
-				bind:xFormat="dayFormat"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.line" />
-		<h2 id="pie">{t('chart.pie.title')}</h2>
-		<p>
-			<DocsText key="chart.pie.text" />
-		</p>
-		<DocsPreview>
-			<UIChart
-				type="pie"
-				x="browser"
-				size="sm"
-				bind:data="browsers"
-				bind:series="[{ key: 'share', label: t('chart.demo.users') }]"
-				bind:xLabel="t('chart.demo.browser')"
-			/>
-			<UIChart
-				donut
-				type="pie"
-				x="browser"
-				size="sm"
-				bind:data="browsers"
-				bind:series="[{ key: 'share', label: t('chart.demo.users') }]"
-				bind:xLabel="t('chart.demo.browser')"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.pie" />
-		<h2 id="axes">{t('chart.axes.title')}</h2>
-		<p>
-			<DocsText key="chart.axes.text" />
-		</p>
-		<h2 id="colors">{t('chart.colors.title')}</h2>
-		<p>
-			<DocsText key="chart.colors.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIChart
-				type="line"
-				x="month"
-				size="sm"
-				bind:data="balance"
-				bind:series="[
-					{ key: 'income', label: t('chart.demo.income'), color: 'success' },
-					{ key: 'expenses', label: t('chart.demo.expenses'), color: 'danger' },
-				]"
-				bind:valueFormat="currency"
-				bind:xLabel="t('chart.demo.month')"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.color" />
-		<p>
-			<DocsText key="chart.colors.tokens" />
-		</p>
-		<DocsCode bind:code="code.tokens" />
-		<h2 id="rtl">{t('chart.rtl.title')}</h2>
-		<p>
-			<DocsText key="chart.rtl.text" />
-		</p>
-		<DocsPreview
-			id="chart-rtl"
-			layout="stack"
+		</DocsExample>
+
+		<DocsExample
+			id="formats"
+			bind:description="t('chart.examples.formats.description')"
+			bind:title="t('chart.examples.formats.title')"
 		>
-			<div
-				dir="rtl"
-				class="grid w-full gap-6"
+			<div class="docs-charts">
+				<UIChart
+					type="bar"
+					x="month"
+					bind:format="(value) => t('chart.demo.amount', { format: compact.format(value) })"
+					bind:rows="year"
+					bind:series="moneySeries.slice(0, 1)"
+					bind:label="t('chart.demo.incomeByMonth')"
+				/>
+				<UIChart
+					x="month"
+					bind:format="share"
+					bind:max="100"
+					bind:min="0"
+					bind:rows="occupation"
+					bind:series="occupationSeries"
+					bind:label="t('chart.demo.occupancy')"
+				/>
+				<UIChart
+					height="8rem"
+					type="area"
+					x="month"
+					bind:format="share"
+					bind:rows="occupation"
+					bind:series="occupationSeries"
+					bind:xFormat="({ month }) => `${month} 2026`"
+					bind:label="t('chart.demo.occupancyLower')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="loading"
+			bind:description="t('chart.examples.loading.description')"
+			bind:title="t('chart.examples.loading.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="() => load({ isFirst: true })">{t('chart.demo.firstLoad')}</UIButton>
+				<UIButton on:click="() => load()">{t('chart.demo.refresh')}</UIButton>
+				<UIButton on:click="() => load({ isFailing: true, isFirst: true })">{t('chart.demo.loadFails')}</UIButton>
+			</div>
+			<UIChart
+				x="month"
+				bind:format="compact.format"
+				bind:loading="isLoading.value"
+				bind:rows="loaded.value"
+				bind:series="moneySeries"
+				bind:label="t('chart.demo.moneyLoading')"
+			>
+				<snippet name="empty">
+					<UIEmpty
+						if="hasFailed.value"
+						bind:title="t('chart.demo.loadFailed')"
+					>
+						<UIButton on:click="() => load()">{t('chart.demo.retry')}</UIButton>
+					</UIEmpty>
+					<UIEmpty
+						else
+						bind:title="t('chart.demo.noData')"
+					/>
+				</snippet>
+			</UIChart>
+			<p class="docs-note">{t('chart.demo.alwaysLoading')}</p>
+			<div class="docs-charts">
+				<UIChart
+					loading
+					x="month"
+					bind:rows="[]"
+					bind:series="visitSeries"
+					bind:label="t('chart.demo.visitsLoading')"
+				/>
+				<UIChart
+					horizontal
+					loading
+					type="bar"
+					x="name"
+					bind:rows="[]"
+					bind:series="categorySeries"
+					bind:label="t('chart.demo.expensesLoading')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="empty"
+			bind:description="t('chart.examples.empty.description')"
+			bind:title="t('chart.examples.empty.title')"
+		>
+			<div class="docs-charts">
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('chart.demo.visits')"
+				>
+					<UIChart
+						x="month"
+						bind:rows="[]"
+						bind:series="visitSeries"
+						bind:emptyText="t('chart.demo.noVisits')"
+						bind:label="t('chart.demo.visits')"
+					/>
+				</UICard>
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('chart.demo.incomeAndExpenses')"
+				>
+					<UIChart
+						x="month"
+						bind:rows="[]"
+						bind:series="moneySeries"
+						bind:label="t('chart.demo.incomeAndExpenses')"
+					>
+						<snippet name="empty">
+							<UIEmpty
+								bind:title="t('chart.demo.noMovements')"
+								bind:description="t('chart.demo.addFirst')"
+							>
+								<UIButton bind:href="localePath('/components/table')">{t('chart.demo.seeMovements')}</UIButton>
+							</UIEmpty>
+						</snippet>
+					</UIChart>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="card"
+			bind:title="t('chart.examples.card.title')"
+		>
+			<UICard
+				border="all"
+				bind:headingLevel="3"
+				bind:title="t('chart.demo.orders')"
+				bind:description="t('chart.demo.byDay')"
+			>
+				<snippet name="actions">
+					<UIButton
+						border="none"
+						variant="ghost"
+						bind:href="localePath('/components/table')"
+						bind:label="t('chart.demo.seeOrders')"
+					>
+						<UIIcon name="lucide:table" />
+					</UIButton>
+				</snippet>
+				<snippet name="default">
+					<UISegmentedControl
+						hideLabel
+						model="period"
+						bind:options="periods"
+						bind:label="t('chart.demo.period')"
+					/>
+					<UIChart
+						type="area"
+						x="day"
+						bind:rows="periodDays.value"
+						bind:series="orderSeries"
+						bind:label="t('chart.demo.ordersByDay')"
+						bind:xLabel="t('chart.demo.day')"
+					/>
+				</snippet>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="narrow"
+			bind:description="t('chart.examples.narrow.description')"
+			bind:title="t('chart.examples.narrow.title')"
+		>
+			<div class="docs-pair">
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('chart.demo.visits')"
+				>
+					<UIChart
+						height="7rem"
+						x="month"
+						bind:rows="year"
+						bind:series="visitSeries"
+						bind:label="t('chart.demo.visitsNarrow')"
+					/>
+				</UICard>
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('chart.demo.occupancyName')"
+				>
+					<UIChart
+						height="7rem"
+						type="bar"
+						x="month"
+						bind:format="share"
+						bind:rows="occupation"
+						bind:series="occupationSeries"
+						bind:label="t('chart.demo.occupancyNarrow')"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('chart.examples.overlays.description')"
+			bind:title="t('chart.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="chart-modal"
+				>
+					{t('chart.demo.modal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="chart-drawer"
+				>
+					{t('chart.demo.sidePanel')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="chart-modal"
+				bind:title="t('chart.demo.incomeAndExpenses')"
 			>
 				<UIChart
 					x="month"
-					size="sm"
-					bind:data="rtlSales"
-					bind:series="[
-						{ key: 'revenue', label: t('chart.demo.revenue') },
-						{ key: 'costs', label: t('chart.demo.costs') },
-					]"
-					bind:valueFormat="currency"
-					bind:xLabel="t('chart.demo.month')"
+					bind:format="compact.format"
+					bind:rows="year"
+					bind:series="moneySeries"
+					bind:label="t('chart.demo.moneyInModal')"
 				/>
+			</UIModal>
+			<UIDrawer
+				id="chart-drawer"
+				bind:title="t('chart.demo.spendName')"
+			>
 				<UIChart
-					orientation="horizontal"
-					x="month"
-					size="sm"
-					bind:data="rtlSales"
-					bind:series="[{ key: 'revenue', label: t('chart.demo.revenue') }]"
-					bind:valueFormat="currency"
-					bind:xLabel="t('chart.demo.month')"
+					horizontal
+					type="bar"
+					x="name"
+					bind:rows="categories"
+					bind:series="categorySeries"
+					bind:label="t('chart.demo.spendInPanel')"
 				/>
+			</UIDrawer>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('chart.examples.surfaces.description')"
+			bind:title="t('chart.examples.surfaces.title')"
+		>
+			<div class="docs-charts">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIChart
+						height="10rem"
+						type="area"
+						x="month"
+						bind:label="t('chart.demo.channelsOf', { title: surface.title })"
+						bind:rows="channels"
+						bind:series="channelSeries.slice(0, 3)"
+					/>
+					<UIChart
+						height="8rem"
+						stacked
+						type="bar"
+						x="month"
+						bind:label="t('chart.demo.channelsBarsOf', { title: surface.title })"
+						bind:rows="channels"
+						bind:series="channelSeries"
+					/>
+				</UICard>
 			</div>
-		</DocsPreview>
-		<DocsCode bind:code="code.rtl" />
-		<h2 id="accessibility">{t('chart.a11y.title')}</h2>
-		<p>
-			<DocsText key="chart.a11y.text" />
-		</p>
-		<p>
-			<DocsText
-				key="chart.a11y.messages"
-				bind:links="{ theming: '/theming' }"
-			/>
-		</p>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	.docs-charts {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+		gap: 2rem 1.5rem;
+	}
+
+	.docs-chart {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.75rem;
+	}
+
+	h3 {
+		font-weight: 500;
+	}
+
+	.docs-pair {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem;
+		max-width: 23rem;
+	}
+</style>

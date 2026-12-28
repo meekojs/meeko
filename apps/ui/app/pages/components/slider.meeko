@@ -1,53 +1,247 @@
 <script lang="ts">
-	import { sliderEnglishExamples as englishExamples, sliderExamples as examples } from '../../utils/examples/slider'
+	import { formatNumber, formatPercent, type UIRange, type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	const { t } = useI18n()
 
-	const volume = signal(40)
+	const surfaces: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const euros = (value: number) => `${formatNumber(value)} €`
+
+	const percent = (value: number) => formatPercent(value, 100)
+
+	const hours = (value: number) => `${String(value).padStart(2, '0')}:00`
+
+	const people = signal(5)
+
+	const PRICE = 12
+
+	const products = [
+		{ name: t('slider.demo.mug'), price: 14 },
+		{ name: t('slider.demo.notebook'), price: 9 },
+		{ name: t('slider.demo.shirt'), price: 25 },
+		{ name: t('slider.demo.backpack'), price: 68 },
+		{ name: t('slider.demo.lamp'), price: 85 },
+	]
+
+	const prices = signal<UIRange>([10, 70])
+
+	const found = computed(() => products.filter(({ price }) => price >= prices.value[0] && price <= prices.value[1]))
+
+	const { add } = useToast()
+
+	const form = useForm({
+		focusInvalid: true,
+		initial: { budget: [500, 1500] as [number, number], discount: 0 },
+		onSuccess: (_, current) => {
+			add({ status: 'success', title: t('slider.demo.offerSaved') })
+			current.reset()
+		},
+		schema: v.object({
+			budget: v.pipe(
+				v.tuple([v.number(), v.number()]),
+				v.check(([from, to]) => to - from >= 500, t('slider.demo.gap')),
+			),
+			discount: v.pipe(
+				v.number(),
+				v.check((discount) => discount !== 0, t('slider.demo.chooseDiscount')),
+			),
+		}),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1200)),
+	})
 </script>
 
 <template>
 	<ComponentPage
-		component="UISlider"
-		bind:title="t('slider.title')"
+		bind:components="['UISlider']"
 		bind:description="t('slider.description')"
-		bind:related="[
-			{ href: '/components/input', label: 'Input' },
-			{ href: '/components/segmented-control', label: 'SegmentedControl' },
-			{ href: '/components/field', label: 'Field' },
-		]"
+		bind:related="['/components/number-input', '/components/progress', '/components/input']"
+		bind:title="t('slider.title')"
 	>
-		<p>
-			<DocsText key="slider.intro" />
-		</p>
-		<DocsPreview layout="stack">
-			<UISlider
-				name="volume"
-				showValue
-				model="volume"
-				bind:label="t('slider.label')"
-				bind:min="0"
-				bind:max="100"
-				bind:step="5"
-			/>
-			<p
-				id="slider-status"
-				class="docs-status"
-				role="status"
-			>
-				{t('slider.status', { volume: volume.value })}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.slider" />
-		<h2 id="accessibility">{t('slider.a11y.title')}</h2>
-		<p>
-			<DocsText key="slider.a11y.text" />
-		</p>
-		<p>
-			<DocsText key="slider.types" />
-		</p>
+		<DocsExample
+			id="single"
+			open
+			bind:description="t('slider.examples.single.description')"
+			bind:title="t('slider.examples.single.title')"
+		>
+			<div class="docs-form">
+				<UISlider
+					model="people"
+					bind:description="t('slider.demo.perMonth', { PRICE: formatNumber(people.value * PRICE) })"
+					bind:max="50"
+					bind:min="1"
+					bind:label="t('slider.demo.people')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="range"
+			bind:description="t('slider.examples.range.description')"
+			bind:title="t('slider.examples.range.title')"
+		>
+			<div class="docs-form">
+				<UISlider
+					range
+					model="prices"
+					bind:description="found.value.map(({ name }) => name).join(', ') || t('slider.demo.nothingAtPrice')"
+					bind:format="euros"
+					bind:label="t('slider.demo.price')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="steps"
+			bind:description="t('slider.examples.steps.description')"
+			bind:title="t('slider.examples.steps.title')"
+		>
+			<div class="docs-columns">
+				<UISlider
+					bind:format="percent"
+					bind:modelValue="60"
+					bind:label="t('slider.demo.volume')"
+				/>
+				<UISlider
+					bind:max="10"
+					bind:modelValue="7.5"
+					bind:step="0.5"
+					bind:label="t('slider.demo.grade')"
+				/>
+				<UISlider
+					bind:format="(value) => `${value} °C`"
+					bind:max="30"
+					bind:min="-10"
+					bind:modelValue="-4"
+					bind:label="t('slider.demo.temperature')"
+				/>
+				<UISlider
+					range
+					bind:format="hours"
+					bind:max="24"
+					bind:modelValue="[9, 18]"
+					bind:label="t('slider.demo.schedule')"
+				/>
+				<UISlider
+					bind:format="(value) => (value === 50 ? t('slider.demo.noLimit') : `${value} km`)"
+					bind:max="50"
+					bind:modelValue="50"
+					bind:step="5"
+					bind:label="t('slider.demo.distance')"
+				/>
+				<UISlider
+					range
+					bind:modelValue="[40, 40]"
+					bind:label="t('slider.demo.samePlace')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="states"
+			bind:title="t('slider.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UISlider
+					bind:modelValue="0"
+					bind:label="t('slider.demo.atMin')"
+				/>
+				<UISlider
+					bind:modelValue="100"
+					bind:label="t('slider.demo.atMax')"
+				/>
+				<UISlider
+					bind:modelValue="30"
+					bind:description="t('slider.demo.changedInSettings')"
+					bind:label="t('slider.demo.withHelp')"
+				/>
+				<UISlider
+					bind:modelValue="90"
+					bind:error="t('slider.demo.overPlan')"
+					bind:label="t('slider.demo.withError')"
+				/>
+				<UISlider
+					disabled
+					bind:modelValue="45"
+					bind:label="t('slider.demo.disabled')"
+				/>
+				<UISlider
+					disabled
+					range
+					bind:modelValue="[25, 75]"
+					bind:label="t('slider.demo.disabledRange')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="inline"
+			bind:description="t('slider.examples.inline.description')"
+			bind:title="t('slider.examples.inline.title')"
+		>
+			<div class="docs-form">
+				<UISlider
+					hideLabel
+					bind:format="percent"
+					bind:modelValue="80"
+					bind:label="t('slider.demo.zoom')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:title="t('slider.examples.form.title')"
+		>
+			<div class="docs-form">
+				<UIForm
+					bind:form="form"
+					bind:headingLevel="3"
+					bind:title="t('slider.demo.newOffer')"
+				>
+					<UISlider
+						bind:field="form.field('discount')"
+						bind:format="percent"
+						bind:max="50"
+						bind:step="5"
+						bind:label="t('slider.demo.discount')"
+					/>
+					<UISlider
+						range
+						bind:field="form.field('budget')"
+						bind:format="euros"
+						bind:max="3000"
+						bind:step="100"
+						bind:label="t('slider.demo.budget')"
+					/>
+				</UIForm>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('slider.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('slider.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<UISlider
+						bind:modelValue="60"
+						bind:label="t('slider.demo.volume')"
+					/>
+					<UISlider
+						range
+						bind:modelValue="[20, 80]"
+						bind:label="t('slider.demo.price')"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

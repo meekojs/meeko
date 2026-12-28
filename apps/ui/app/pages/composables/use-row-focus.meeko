@@ -1,0 +1,115 @@
+<script lang="ts">
+	import { rowFocusEnglishExamples, rowFocusExamples } from '../../utils/examples/use-row-focus'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const examples = i18n.locale === 'en' ? rowFocusEnglishExamples : rowFocusExamples
+
+	const all = ['Ana Rojas', 'Luis Medina', 'Marta Vidal', 'Pablo Soto']
+
+	const people = signal<readonly string[]>(all)
+
+	const others = signal<readonly string[]>(all)
+
+	const enter = useRowFocus()
+</script>
+
+<template>
+	<ComponentPage
+		bind:description="t('useRowFocus.description')"
+		bind:related="['/components/item', '/components/table', '/composables/use-reorder']"
+		bind:title="t('useRowFocus.title')"
+	>
+		<DocsExample
+			id="remove"
+			open
+			bind:description="t('useRowFocus.examples.remove.description')"
+			bind:title="t('useRowFocus.examples.remove.title')"
+		>
+			<div class="docs-form">
+				<ul
+					class="docs-rows"
+					data-divide="y"
+					role="list"
+					bind:data-border="people.value.length > 0 ? 'all' : undefined"
+					bind:aria-label="t('useRowFocus.demo.guests')"
+					on:focusin="enter"
+				>
+					<li
+						each:of="people.value"
+						each:as="person"
+						each:key="person"
+					>
+						<p>{person}</p>
+						<UIButton
+							border="none"
+							variant="ghost"
+							bind:label="t('useRowFocus.demo.removePerson', { person })"
+							on:click="() => (people.value = people.value.filter((other) => other !== person))"
+						>
+							<UIIcon name="lucide:x" />
+						</UIButton>
+					</li>
+				</ul>
+				<p if="people.value.length === 0">{t('useRowFocus.demo.nobodyLeft')}</p>
+			</div>
+			<div class="docs-row">
+				<UIButton
+					bind:unavailable="people.value.length === all.length"
+					on:click="() => (people.value = all)"
+				>
+					{t('useRowFocus.demo.startOver')}
+				</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="without"
+			bind:description="t('useRowFocus.examples.without.description')"
+			bind:title="t('useRowFocus.examples.without.title')"
+		>
+			<ul
+				class="docs-rows"
+				data-divide="y"
+				role="list"
+				bind:data-border="others.value.length > 0 ? 'all' : undefined"
+				bind:aria-label="t('useRowFocus.demo.guestsWithout')"
+			>
+				<li
+					each:of="others.value"
+					each:as="person"
+					each:key="person"
+				>
+					<p>{person}</p>
+					<UIButton
+						border="none"
+						variant="ghost"
+						bind:label="t('useRowFocus.demo.removePerson', { person })"
+						on:click="() => (others.value = others.value.filter((other) => other !== person))"
+					>
+						<UIIcon name="lucide:x" />
+					</UIButton>
+				</li>
+			</ul>
+			<div class="docs-row">
+				<UIButton
+					bind:unavailable="others.value.length === all.length"
+					on:click="() => (others.value = all)"
+				>
+					{t('useRowFocus.demo.startOver')}
+				</UIButton>
+			</div>
+		</DocsExample>
+
+		<UISection
+			id="code"
+			bind:description="t('useRowFocus.examples.code.description')"
+			bind:title="t('useRowFocus.examples.code.title')"
+		>
+			<DocsCode
+				label="useRowFocus"
+				bind:code="examples.usage"
+			/>
+		</UISection>
+	</ComponentPage>
+</template>

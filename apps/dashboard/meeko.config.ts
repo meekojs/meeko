@@ -15,7 +15,9 @@ export default defineMeekoConfig({
 	// The identity of Meeko's documentation webs: the tokens of @meekojs/ui and the same themes.
 	theme: { default: 'dark' },
 	viewTransitions: true,
-	modules: ['@meekojs/ui', '@meekojs/editor', 'meeko-docs', '@meekojs/i18n'],
+	modules: ['@meekojs/ui', '@meekojs/editor', '@meekojs/icon', 'meeko-docs', '@meekojs/i18n'],
+	// The icons that no template writes: those of the sections in the sidebar (app/utils/sections.ts).
+	icon: { include: ['lucide:layout-dashboard', 'lucide:file-text', 'lucide:languages', 'lucide:shield-check', 'lucide:layers', 'lucide:chart-column', 'lucide:triangle-alert', 'lucide:gauge', 'lucide:activity', 'lucide:bot'] },
 	// Bilingual interface: Spanish without a prefix (the usual URLs) and English under /en/…, from
 	// the same pages. `shell` is the catalog of meeko-docs, whose components the moderation preview
 	// renders. Each page loads its own namespace; `common` holds the header, errors and labels.

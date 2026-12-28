@@ -1,0 +1,65 @@
+{
+	"useConfirm": {
+		"title": "useConfirm",
+		"description": "Pregunta antes de algo que no se puede deshacer.",
+		"examples": {
+			"question": {
+				"title": "Una pregunta",
+				"description": "Se pide desde el código y se espera la respuesta: useConfirm() devuelve sí o no. Cerrarla de cualquier manera es que no."
+			},
+			"danger": {
+				"title": "Que no se puede deshacer",
+				"description": "Con danger el botón es rojo, y el foco empieza en Cancelar: pulsar Intro sin leer no borra nada. Con run lo hace sin cerrarse, y mientras tanto no se puede salir."
+			},
+			"failure": {
+				"title": "Si falla",
+				"description": "Lo dice ahí mismo, y se puede volver a intentar. Aquí falla la primera vez."
+			},
+			"several": {
+				"title": "Dos seguidas, textos largos y desde un modal",
+				"description": "Una pregunta nueva sale encima de la anterior o de un modal, y al cerrarla vuelves a lo de abajo. Si cambias de página se cierra, como un no. Para ir a otra página al terminar, hazlo después de la respuesta y no dentro de run."
+			},
+			"code": {
+				"title": "Cómo se escribe",
+				"description": "La pregunta sale en UIApp, que va una sola vez, en app.meeko."
+			}
+		},
+		"demo": {
+			"publish": "Publicar",
+			"noneLeft": "No queda ninguno. Recarga la página para verlos otra vez.",
+			"clients": "Clientes",
+			"deleteName": "Eliminar a {name}",
+			"undoable": "Si se puede deshacer, es mejor hacerlo y ofrecerlo en un aviso, como en useToast.",
+			"sendNewsletter": "Enviar el boletín",
+			"askTwo": "Preguntar dos cosas",
+			"longTexts": "Textos largos",
+			"fromModal": "Desde un modal",
+			"remaining": "Quedan {count}.",
+			"deleteFirst": "Eliminar el primero",
+			"notAnswered": "Todavía no has respondido.",
+			"everyoneSees": "Lo verá todo el mundo.",
+			"publishQuestion": "¿Publicar el artículo?",
+			"saidYes": "Has dicho que sí.",
+			"saidNo": "Has dicho que no.",
+			"delete": "Eliminar",
+			"ordersKept": "Sus pedidos se conservan. No se puede deshacer.",
+			"deleteQuestion": "¿Eliminar a {name}?",
+			"send": "Enviar",
+			"willSend": "Se enviará a 240 personas.",
+			"sendFailed": "No se ha podido enviar. No le ha llegado a nadie.",
+			"sendQuestion": "¿Enviar el boletín?",
+			"newsletterSent": "Boletín enviado",
+			"saveCopy": "Guardar",
+			"saveCopyQuestion": "¿Guardar una copia?",
+			"notify": "Avisar",
+			"notifyQuestion": "¿Avisar al equipo?",
+			"answers": "Copia: {copy}. Avisar: {notify}.",
+			"keepProject": "Conservar el proyecto y seguir editando",
+			"deleteProject": "Eliminar el proyecto y todo lo que tiene",
+			"deleteProjectDescription": "Se borran sus 128 tareas, sus archivos y sus comentarios. Quien tenga el enlace dejará de verlo, y las facturas que ya se enviaron no cambian.",
+			"deleteProjectQuestion": "¿Eliminar «Rediseño de la tienda y del panel de administración»?",
+			"yes": "sí",
+			"no": "no"
+		}
+	}
+}

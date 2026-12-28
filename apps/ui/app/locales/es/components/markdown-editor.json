@@ -5,8 +5,7 @@
 		"intro": "<code>UIMarkdownEditor</code> tiene su propio paquete, <code>@meekojs/editor</code>, porque Crepe y CodeMirror ocupan 100 MB instalados: sólo los lleva la aplicación que lo usa. El JavaScript de Crepe, 347 KB en gzip, se carga en el navegador, al montar el componente, y nunca entra en el bundle del servidor. Hasta entonces, el HTML del servidor pinta un marcador con la altura definitiva.",
 		"setup": {
 			"title": "Instalación",
-			"intro": "Crepe y CodeMirror vienen con el paquete. Necesita <code>@meekojs/ui</code> 3.1 o posterior, registrado también en <code>modules</code>.",
-			"migration": "<code>@meekojs/ui/editor</code>, el módulo anterior, se retiró en <code>@meekojs/ui</code> 4.0. Si lo usas, cambia el módulo y los imports a <code>@meekojs/editor</code>, quita las dependencias de Crepe y CodeMirror que sólo usaba el editor, y mueve <code>ui.messages.&lt;idioma&gt;.markdownEditor</code> a <code>editor.messages.&lt;idioma&gt;</code>. El componente y sus props no cambian."
+			"intro": "Crepe y CodeMirror vienen con el paquete. La versión 2 necesita <code>@meekojs/ui</code> 5, registrado también en <code>modules</code>; para UI 3 y 4 está la 1."
 		},
 		"usage": {
 			"title": "Uso"
@@ -31,7 +30,7 @@
 			"title": "Barra, altura y textos"
 		},
 		"api": {
-			"tools": "El snippet <code>tools</code> va en la barra, entre la etiqueta y el conmutador. La altura se fija con <code>--ui-markdown-editor-height</code> y el contenido se desplaza dentro. Sus textos, también los de los menús de Crepe, están en <code>editor.messages.&lt;idioma&gt;</code>. <code>splitMarkdownSource</code> y <code>createMarkdownSplicer</code> se exportan de <code>@meekojs/editor</code>, sin Crepe."
+			"tools": "El snippet <code>tools</code> va en la barra, entre la etiqueta y el conmutador. La altura se fija con <code>--editor-height</code> y el contenido se desplaza dentro. Sus textos, también los de los menús de Crepe, están en <code>editor.messages.&lt;idioma&gt;</code>. <code>splitMarkdownSource</code> y <code>createMarkdownSplicer</code> se exportan de <code>@meekojs/editor</code>, sin Crepe."
 		},
 		"a11y": {
 			"title": "Accesibilidad",

@@ -1,22 +1,112 @@
 {
 	"prose": {
 		"title": "Prose",
-		"description": "Estilos de lectura para Markdown renderizado o HTML propio.",
-		"intro": "Viste Markdown renderizado o tu propio HTML. El texto mantiene una medida de lectura, mientras el código y las tablas pueden ocupar toda la columna. Un componente de UI dentro del texto conserva su aspecto. Todas estas guías van dentro de un <code>UIProse</code>.",
-		"types": "El tipo <code>UIProseProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Uso",
-			"html": "<code>html</code> recibe HTML de confianza, como el de un Markdown ya renderizado, cuyos <code>.code-block</code>, <code>.callout</code>, <code>.table-wrap</code> y <code>.heading-anchor</code> también se visten; sin él, el snippet <code>default</code> recibe marcado propio. <code>as</code> elige la etiqueta raíz (<code>div</code>, <code>article</code> o <code>section</code>) y la clase pública <code>ui-prose</code> sirve en cualquier otro elemento. Viste títulos, listas, enlaces, código, tablas, avisos y anclas; para un bloque de código con botón de copiar, usa <codeBlock>CodeBlock</codeBlock>, y como columna de contenido de una página, <docs>LayoutDocs</docs>."
-		},
-		"accessibility": {
-			"title": "Accesibilidad",
-			"intro": "<code>UIProse</code> sólo da estilo: la estructura de títulos, listas y enlaces es la del HTML que le pasas, así que usa niveles de título en orden y texto de enlace descriptivo."
+		"description": "Un texto largo: un artículo, unas condiciones, la respuesta de un asistente.",
+		"examples": {
+			"article": {
+				"title": "Un artículo completo",
+				"description": "Va como HTML corriente, sin clases. Las tablas y el código ancho se desplazan dentro de sí."
+			},
+			"small": {
+				"title": "Pequeño, para un chat o un panel"
+			},
+			"components": {
+				"title": "Con componentes dentro",
+				"description": "Se ven como fuera: el texto no les cambia nada."
+			},
+			"wide": {
+				"title": "A todo el ancho",
+				"description": "Por defecto se queda en unos 65 caracteres por línea, que se leen cómodos. Con wide ocupa lo que haya."
+			},
+			"surfaces": {
+				"title": "En cada fondo"
+			},
+			"overlays": {
+				"title": "En un modal y en un panel"
+			}
 		},
 		"demo": {
-			"sectionTitle": "Un título de sección",
-			"paragraph": "Un párrafo con <link>un enlace</link>, <strong>énfasis</strong> y <code>código</code>.",
-			"listA": "Una lista",
-			"listB": "con dos elementos"
+			"prepareOrder": "Cómo preparar un pedido",
+			"eachOrder": "Cada pedido pasa por",
+			"threeSteps": "tres pasos",
+			"beforeLeaving": "antes de salir. Si algo falla,",
+			"seeReturns": "mira las devoluciones",
+			"orWrite": "o escribe al equipo:",
+			"sameDay": "contestamos el mismo día",
+			"beforeStart": "Antes de empezar",
+			"findOrder": "Busca el pedido con",
+			"checkStatus": "y comprueba que el estado sea",
+			"paid": "pagado",
+			"longLink": ". Un enlace larguísimo tampoco ensancha la página:",
+			"exampleUrl": "https://ejemplo.com/pedidos/2026/diciembre/casa-rojas/pedido-numero-000001042-con-todos-sus-detalles",
+			"checkProducts": "Revisa los productos.",
+			"packBySize": "Embala según el tamaño:",
+			"padded": "Sobre acolchado para lo pequeño.",
+			"box": "Caja para lo demás.",
+			"heavyFirst": "Primero lo pesado.",
+			"fragileLast": "Después lo frágil.",
+			"stickLabel": "Pega la etiqueta.",
+			"dayList": "Lista del día",
+			"done": "Hecho",
+			"printLabels": "Imprimir las etiquetas",
+			"pending": "Pendiente",
+			"callCarrier": "Llamar al transportista",
+			"wellClosed": "Un paquete bien cerrado es una devolución menos.",
+			"quoteAuthor": "Marta, encargada del almacén",
+			"shippingPrices": "Precios de envío",
+			"perParcel": "Por paquete de hasta 5 kilos",
+			"destination": "Destino",
+			"time": "Plazo",
+			"carrier": "Transportista",
+			"price": "Precio",
+			"oneDay": "1 día",
+			"ownCourier": "Mensajería propia",
+			"laPaz": "La Paz y El Alto",
+			"twoDays": "2 días",
+			"shopSettings": "Ajustes de la tienda",
+			"theFile": "El archivo",
+			"fileName": "tienda.yml",
+			"freeFrom": "dice desde cuánto el envío es gratis.",
+			"bench": "Banco de madera",
+			"benchBox": "El banco va siempre en caja, con las patas aparte.",
+			"returns": "Devoluciones",
+			"thirtyDays": "Se aceptan durante 30 días",
+			"sales": "(las ofertas, 7)",
+			"shippedYesterday": "El pedido 1042 salió ayer. Esto es lo que falta:",
+			"confirmAddress": "Confirmar la dirección.",
+			"chargeRest": "Cobrar el resto:",
+			"searchBy": "Puedes buscarlo por",
+			"yourPlan": "Tu plan",
+			"accountSummary": "Este es el resumen de tu cuenta. Debajo están los ajustes para copiar.",
+			"renews": "Se renueva el 1 de enero.",
+			"businessPlan": "Plan Negocio",
+			"planLimits": "Hasta 5 usuarios y 1.000 pedidos al mes.",
+			"changePlan": "Cambiar de plan",
+			"seeInvoices": "Ver las facturas",
+			"andTag": "Y una etiqueta:",
+			"active": "Activo",
+			"salesTerms": "Las condiciones de venta se aplican a todos los pedidos hechos en la tienda, por teléfono o por mensaje, desde que se confirman hasta que se entregan en la dirección indicada por quien compra.",
+			"withA": "Con un",
+			"link": "enlace",
+			"aCode": ", un",
+			"code": "código",
+			"andKey": "y una tecla",
+			"andQuote": "Y una cita.",
+			"openTerms": "Abrir las condiciones",
+			"openHelp": "Abrir la ayuda",
+			"shippingTerms": "Condiciones de envío",
+			"freeShipping": "El envío es gratis desde Bs 250. Por debajo se cobra según el destino.",
+			"weDeliver": "Entregamos de lunes a sábado.",
+			"nobodyThere": "Si no hay nadie, volvemos al día siguiente.",
+			"help": "Ayuda",
+			"changeAddress": "Cambiar una dirección",
+			"whileNotShipped": "Se puede mientras el pedido no haya salido.",
+			"longAddress": "PED-1042 · Av. Cristo Redentor, número 1500, piso 3, departamento B, Santa Cruz de la Sierra",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"config": "tienda:\n  nombre: Casa Rojas\n  envio_gratis_desde: 250"
 		}
 	}
 }

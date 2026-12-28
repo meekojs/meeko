@@ -2,6 +2,8 @@
 	import type { PendingGuide } from '../../../shared/schemas/dashboard'
 
 	export interface Props {
+		title: string
+		description?: string
 		/** The guides of the catalog without text, each with a link to write it. */
 		guides: readonly PendingGuide[]
 	}
@@ -12,25 +14,27 @@
 </script>
 
 <template>
-	<ul class="dash-list">
-		<li
-			each:of="props.guides"
-			each:as="guide"
-			each:key="guide.file"
+	<UIItemList
+		rowKey="file"
+		bind:title="props.title"
+		bind:description="props.description"
+		bind:rows="props.guides"
+	>
+		<snippet
+			name="row"
+			params="guide"
 		>
-			<a
+			<UIItem
 				lang="es"
 				bind:href="localePath('/sources/new?file=' + encodeURIComponent(guide.file))"
+				bind:title="guide.label"
 			>
-				{guide.label}
-			</a>
-			<span
-				class="dash-soft"
-				lang="es"
-			>
-				{guide.section}
-			</span>
-			<code>{guide.file}</code>
-		</li>
-	</ul>
+				<snippet name="meta">
+					<span lang="es"
+						>{guide.section} · <code>{guide.file}</code></span
+					>
+				</snippet>
+			</UIItem>
+		</snippet>
+	</UIItemList>
 </template>

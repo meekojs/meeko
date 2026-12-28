@@ -1,22 +1,46 @@
 {
 	"localeSwitcher": {
 		"title": "LocaleSwitcher",
-		"description": "Language switcher: real links to this page in each language.",
-		"intro": "<code>UILocaleSwitcher</code> is presentation: it receives the targets already computed and reads neither routes nor cookies. To offer another language to the visitor, <suggestion>UILocaleSuggestion</suggestion>.",
-		"usage": {
-			"title": "Usage",
-			"text": "Each language of <code>items</code> carries its <code>code</code>, which goes in <code>hreflang</code> and <code>lang</code> and is the visible text of the switcher; its <code>label</code>, the name of the language in that language; and a target, <code>href</code> or <code>to</code>. <code>current</code> marks the language of the page. With fewer than two languages, the switcher paints nothing."
+		"description": "The language the page is in.",
+		"examples": {
+			"two": {
+				"title": "Two languages",
+				"description": "They go side by side. Without href, they are options that change the value; with href, they are links and work without JavaScript."
+			},
+			"many": {
+				"title": "Many languages",
+				"description": "A button with the current one opens the list, each one written in its own language."
+			},
+			"compact": {
+				"title": "Compact",
+				"description": "Only the code, where the names do not fit. A screen reader still says the name."
+			},
+			"navbar": {
+				"title": "In a navbar"
+			},
+			"footer": {
+				"title": "In a footer"
+			},
+			"account": {
+				"title": "In the account card",
+				"description": "Next to the other things that are changed once, in the card that the photo opens."
+			},
+			"surfaces": {
+				"title": "On each background"
+			}
 		},
 		"demo": {
-			"label": "Sample language"
-		},
-		"routes": {
-			"title": "Routes and @meekojs/i18n",
-			"text": "With <code>to</code> the target goes through the link resolvers and, with <code>@meekojs/i18n</code>, <code>hreflang</code> picks the language of the link. The application computes the targets and stores the choice. The <code>UILocaleSwitcherProps</code> type is exported from <code>@meekojs/ui/runtime</code>."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "It is a <code>nav</code> with <code>aria-label</code> (change it with <code>label</code>) whose links carry <code>hreflang</code> and <code>lang</code>, so a screen reader pronounces each name in its own language. The current language carries <code>aria-current</code>. They are real links, also without JavaScript."
+			"chosen": "Chosen: {last}",
+			"notChosenYet": "You have not chosen yet.",
+			"singleLanguage": "With a single language there is nothing to choose, and nothing is shown.",
+			"workshop": "Workshop",
+			"workshopHelp": "Wooden furniture, made to order.",
+			"copyright": "© 2026 Workshop",
+			"yourAccount": "Your account",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted"
 		}
 	}
 }

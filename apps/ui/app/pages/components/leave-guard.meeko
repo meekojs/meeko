@@ -1,0 +1,54 @@
+<script lang="ts">
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	const { add } = useToast()
+
+	const form = useForm({
+		focusInvalid: true,
+		initial: { name: t('leaveGuard.demo.webStore') },
+		onSuccess: (_, saved) => {
+			saved.commit()
+			add({ status: 'success', title: t('leaveGuard.demo.projectSaved') })
+		},
+		schema: v.object({ name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('leaveGuard.demo.writeName'))) }),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 800)),
+	})
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UILeaveGuard']"
+		bind:description="t('leaveGuard.description')"
+		bind:related="['/components/form', '/components/modal', '/components/drawer']"
+		bind:title="t('leaveGuard.title')"
+	>
+		<DocsExample
+			id="form"
+			open
+			bind:description="t('leaveGuard.examples.form.description')"
+			bind:title="t('leaveGuard.examples.form.title')"
+		>
+			<div class="docs-form">
+				<UIForm
+					bind:form="form"
+					bind:headingLevel="3"
+					bind:title="t('leaveGuard.demo.project')"
+				>
+					<UIInput
+						bind:field="form.field('name')"
+						bind:label="t('leaveGuard.demo.name')"
+					/>
+				</UIForm>
+				<UILeaveGuard bind:active="form.dirty.value" />
+			</div>
+		</DocsExample>
+
+		<UISection
+			id="tab"
+			bind:description="t('leaveGuard.examples.tab.description')"
+			bind:title="t('leaveGuard.examples.tab.title')"
+		/>
+	</ComponentPage>
+</template>

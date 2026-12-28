@@ -7,6 +7,7 @@
 	import type { ClarityConsent } from '../../../consent'
 
 	import { browserHost, clarityLoaded, consentOpen, setClarityConsent } from '../../../consent'
+	import * as DocsFloating from './internal/Floating.meeko'
 
 	const props = defineProps<{ waiting?: boolean }>()
 
@@ -25,40 +26,23 @@
 </script>
 
 <template>
-	<UICard
+	<DocsFloating
 		if="visible.value"
-		class="docs-consent"
-		elevation="lg"
-		padding="sm"
-		data-pagefind-ignore
-		bind:data-waiting="props.waiting || undefined"
-		bind:aria-label="t('shell.consent.label')"
+		side="start"
+		bind:label="t('shell.consent.label')"
+		bind:waiting="props.waiting ?? false"
 	>
-		<p class="docs-consent-message">
+		<snippet name="default">
 			{t('shell.consent.message')}
 			<a
 				href="https://www.microsoft.com/privacy/privacystatement"
 				rel="noopener"
 				>{t('shell.consent.more')}</a
 			>
-		</p>
-		<div class="docs-consent-actions">
-			<UIButton
-				variant="outline"
-				color="neutral"
-				size="sm"
-				on:click="() => choose('denied')"
-			>
-				{t('shell.consent.reject')}
-			</UIButton>
-			<UIButton
-				variant="outline"
-				color="neutral"
-				size="sm"
-				on:click="() => choose('granted')"
-			>
-				{t('shell.consent.accept')}
-			</UIButton>
-		</div>
-	</UICard>
+		</snippet>
+		<snippet name="actions">
+			<UIButton on:click="() => choose('denied')">{t('shell.consent.reject')}</UIButton>
+			<UIButton on:click="() => choose('granted')">{t('shell.consent.accept')}</UIButton>
+		</snippet>
+	</DocsFloating>
 </template>

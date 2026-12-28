@@ -1,23 +1,107 @@
 {
 	"badge": {
 		"title": "Badge",
-		"description": "A short label for states and metadata.",
-		"intro": "It describes states and metadata with text labels: “Published”, “Beta”, “Pending”. It is a small pill, without interaction, that goes with a title, a row or a card.",
-		"usage": { "title": "Usage" },
-		"appearance": {
-			"title": "Appearance",
-			"intro": "<code>variant</code> chooses the treatment (<code>soft</code>, <code>solid</code>, <code>surface</code> or <code>outline</code>), <code>color</code> the semantic color (<code>primary</code>, <code>secondary</code>, <code>neutral</code>, <code>success</code>, <code>info</code>, <code>warning</code>, <code>danger</code> or <code>auto</code>, the accent of the surface it is on) and <code>radius</code> the corners, from <code>none</code> to <code>full</code>. Without them it is a <code>soft</code>, <code>neutral</code> pill. <code>dot</code> adds a decorative dot."
-		},
-		"content": {
-			"title": "Content and accessibility",
-			"intro": "The <code>default</code> snippet is required. Badge renders as a <code>span</code>: it adds no interaction, roles or announcements. Use text that explains the state; color must not be its only meaning. In a <table>Table</table> cell, for example, the text of the status always goes inside."
+		"description": "How something is, or how many there are.",
+		"examples": {
+			"states": {
+				"title": "States",
+				"description": "The color is in the dot and the text says the same, so it is understood without telling the colors apart. Without a state there is no dot, for a category."
+			},
+			"icon": {
+				"title": "With an icon",
+				"description": "It takes the place of the dot, and its color. What is in progress has the loading ring."
+			},
+			"counters": {
+				"title": "Counters",
+				"description": "With one digit it is a circle, and its width does not change from 3 to 4. Inverted, for what asks for attention."
+			},
+			"otherControls": {
+				"title": "Next to other controls",
+				"description": "In a button, in some tabs or beside a title. It is not pressed: that is what UIButton is for, which also has a small size."
+			},
+			"table": {
+				"title": "In a table",
+				"description": "The rows are as tall as without it. The second one has no line or background, for when there are many in a row."
+			},
+			"form": {
+				"title": "In a form",
+				"description": "A list can show each option with its state, and the chosen one too."
+			},
+			"live": {
+				"title": "When it changes by itself",
+				"description": "With role=\"status\", a screen reader says the new state without having to look for it."
+			},
+			"longText": {
+				"title": "Long texts",
+				"description": "It wraps and is not cut: on a touch screen there would be no way to read the rest. Even so, two or three words are better."
+			},
+			"surfaces": {
+				"title": "Variants on each surface"
+			},
+			"overlays": {
+				"title": "In a menu, a popover, a modal and a drawer"
+			}
 		},
 		"demo": {
-			"information": "Information",
+			"design": "Design",
+			"todo": "To do",
+			"newVersion": "New version",
+			"expiresToday": "Expires today",
+			"paid": "Paid",
+			"overdue": "Overdue",
+			"publishing": "Publishing",
+			"squareNote": "Square ones are at the same distance from the edge. When it goes alone, a screen reader reads its name.",
+			"date": "January 12",
+			"sent": "Sent",
+			"approved": "Approved",
+			"contract": "Contract",
+			"square": "Square",
+			"seeGuide": "See the guide",
+			"private": "Private",
+			"filters": "Filters",
+			"notices": "Notices",
+			"comments": "Comments",
+			"small": "Small",
+			"inReview": "In review",
+			"inbox": "Inbox",
+			"messages": "{count} messages.",
+			"projectDescription": "The new site, out in March.",
+			"project": "Store redesign",
+			"inProgress": "In progress",
+			"tasks": "Tasks",
+			"tasksPlain": "Tasks, without a line",
+			"status": "Status",
+			"publish": "Publish",
+			"publishFailing": "Publish with an error",
+			"draft": "Draft",
 			"published": "Published",
-			"active": "Active",
+			"notPublished": "Not published",
+			"waiting": "Waiting for the answer of the payment provider",
+			"truncateNote": "With truncate it stays in one line, and UITooltip shows the rest on hover. It is for where all of them have to be as tall, such as a table.",
+			"rejected": "Rejected by the payment provider",
+			"payments": "Payments",
+			"menu": "Menu",
+			"popover": "Popover",
+			"modal": "Modal",
+			"drawer": "Drawer",
+			"inboxes": "Inboxes",
+			"cardPayment": "Card payment",
+			"web": "Web",
+			"onCard": "In a card",
+			"onPage": "Of the color of the page",
+			"onGhost": "Transparent",
+			"onInverted": "Inverted",
+			"blocked": "Blocked",
+			"done": "Done",
+			"mobileMenu": "Phone menu",
+			"search": "Search",
+			"invoices": "Invoices in PDF",
+			"helpPage": "Help page",
+			"task": "Task",
+			"invoice": "Invoice",
+			"received": "Received",
 			"pending": "Pending",
-			"review": "Review"
+			"archived": "Archived"
 		}
 	}
 }

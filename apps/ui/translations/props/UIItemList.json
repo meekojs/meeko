@@ -1,0 +1,62 @@
+{
+	"autoMore": {
+		"es": "También se piden al llegar a la última fila, sin pulsar nada.",
+		"en": "They are also asked for on coming to the last row, without pressing."
+	},
+	"emptyText": {
+		"es": "Lo que dice sin filas. Si se puede hacer algo al respecto, usa el snippet `empty`.",
+		"en": "What it says without rows. With something to do about it, use the `empty` snippet."
+	},
+	"hasMore": {
+		"es": "Hay más filas que las recibidas: un botón en el pie emite `more`, y quien las tiene las añade a `rows`.",
+		"en": "There are more rows than those given: a button in the footer emits `more`, and whoever has them adds them to `rows`."
+	},
+	"label": {
+		"es": "Su nombre para el lector de pantalla cuando no hay `title`.",
+		"en": "Its name for a screen reader, when there is no `title`."
+	},
+	"loading": {
+		"es": "Sin filas, otras ocupan su lugar. Con ellas, se quedan hasta que llegan las nuevas.",
+		"en": "Without rows, there are others in their place; with them, they stay until the new ones come."
+	},
+	"loadingMore": {
+		"es": "Están en camino. Las que ya hay se pueden seguir usando.",
+		"en": "They are on their way. The ones there are can still be used."
+	},
+	"loadingRows": {
+		"es": "Cuántas ocupan su lugar: más o menos las que van a llegar, para que nada se mueva.",
+		"en": "How many are in their place: about as many as will come, so nothing moves."
+	},
+	"reorderable": {
+		"es": "Las filas se pueden arrastrar, o mover con un menú y con las flechas. Emite `reorder`: quien las pasa guarda el nuevo orden.",
+		"en": "The rows can be dragged, or moved with a menu and with the arrows. It emits `reorder`: whoever gives them keeps the new order."
+	},
+	"rowKey": {
+		"es": "La propiedad que distingue una fila de las demás.",
+		"en": "The property that tells a row from the others."
+	},
+	"rowName": {
+		"es": "Con `reorderable`, qué fila es, para el lector de pantalla.",
+		"en": "With `reorderable`, which row it is, for a screen reader."
+	},
+	"total": {
+		"es": "Con `hasMore`, cuántas filas hay en total, si se sabe.",
+		"en": "With `hasMore`, how many rows there are in all, if it is known."
+	},
+	"snippet:empty": {
+		"es": "Sin filas, en lugar de `emptyText`: un UIEmpty que diga por qué y qué hacer.",
+		"en": "Without rows, in place of `emptyText`: a UIEmpty that says why, and what to do about it."
+	},
+	"snippet:row": {
+		"es": "El UIItem de una fila.",
+		"en": "The UIItem of a row."
+	},
+	"snippet:waiting": {
+		"es": "El que espera, cuando no son dos líneas de texto: un UIItem con un UISkeleton en cada una de sus partes.",
+		"en": "The one that waits, when it is not two lines of text: a UIItem with a UISkeleton in each of its parts."
+	},
+	"rows": {
+		"es": "Lo que hay en la lista.",
+		"en": "What there is in the list."
+	}
+}

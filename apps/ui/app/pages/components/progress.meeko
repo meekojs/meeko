@@ -1,119 +1,342 @@
 <script lang="ts">
-	import { progressEnglishExamples, progressExamples } from '../../utils/examples/progress'
+	import { type UIStatus, type UITableColumn, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? progressEnglishExamples : progressExamples
-	const related = [
-		{ href: '/components/spinner', label: 'Spinner' },
-		{ href: '/components/skeleton', label: 'Skeleton' },
-		{ href: '/components/attachment', label: 'Attachment' },
-		{ href: '/components/questionnaire', label: 'Questionnaire' },
-	] as const
-	const colors = ['primary', 'secondary', 'neutral', 'success', 'info', 'warning', 'danger'] as const
-	const sizes = ['sm', 'md', 'lg'] as const
-	const variants = ['solid', 'soft'] as const
+	const { t } = useI18n()
 
-	const files = 10
-	const done = signal(3)
-	const text = computed(() => t('progress.usage.valuetext', { done: String(done.value), total: String(files) }))
+	type Phase = 'done' | 'failed' | 'idle' | 'preparing' | 'uploading'
 
-	function move(delta: number): void {
-		done.value = Math.min(Math.max(done.value + delta, 0), files)
+	interface Upload {
+		/** At which value the connection is lost, only the first time. */
+		failsAt: null | number
+		file: string
+		phase: Phase
+		title: string
+		/** `null` while it is not known. */
+		value: null | number
 	}
+
+	interface Row {
+		name: string
+		sent: null | number
+	}
+
+	const phases: Record<Phase, { action: string; description: string; status: UIStatus | undefined }> = {
+		done: { action: t('progress.demo.uploadAgain'), description: t('progress.demo.uploadFinished'), status: 'success' },
+		failed: { action: t('progress.demo.retry'), description: t('progress.demo.connectionLost'), status: 'danger' },
+		idle: { action: t('progress.demo.upload'), description: t('progress.demo.readyToUpload'), status: undefined },
+		preparing: { action: t('progress.demo.uploading'), description: t('progress.demo.preparing'), status: undefined },
+		uploading: { action: t('progress.demo.uploading'), description: t('progress.demo.doNotClose'), status: undefined },
+	}
+
+	const uploads = signal<Upload[]>([
+		{ failsAt: null, file: t('progress.demo.catalogFile'), phase: 'idle', title: t('progress.demo.endsWell'), value: 0 },
+		{ failsAt: 60, file: t('progress.demo.photosFile'), phase: 'idle', title: t('progress.demo.cutsHalfway'), value: 0 },
+	])
+
+	const update = (file: string, changes: Partial<Upload>) => {
+		uploads.value = uploads.value.map((upload) => (upload.file === file ? { ...upload, ...changes } : upload))
+	}
+
+	const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
+
+	const send = async ({ failsAt, file }: Upload) => {
+		update(file, { phase: 'preparing', value: null })
+		await wait(1500)
+		for (let value = 0; value < 100; value += 10) {
+			update(file, { phase: 'uploading', value })
+			await wait(300)
+			if (failsAt !== null && value >= failsAt) return update(file, { failsAt: null, phase: 'failed' })
+		}
+		update(file, { phase: 'done', value: 100 })
+	}
+
+	const steps = (value: number, max: number) => t('progress.demo.stepOf', { value, max })
+
+	const megabytes = (value: number, max: number) => t('progress.demo.megabytes', { value, max })
+
+	const step = signal(3)
+
+	const values = [0, 9, 45, 100]
+
+	const states: { description: string; label: string; status?: UIStatus; value: number }[] = [
+		{ description: t('progress.demo.noStatusColor'), label: t('progress.demo.monthlyReport'), value: 40 },
+		{ description: t('progress.demo.queued'), label: t('progress.demo.backup'), status: 'neutral', value: 0 },
+		{ description: t('progress.demo.running'), label: t('progress.demo.contactImport'), status: 'info', value: 55 },
+		{ description: t('progress.demo.done'), label: t('progress.demo.newsletter'), status: 'success', value: 100 },
+		{ description: t('progress.demo.littleSpace'), label: t('progress.demo.storage'), status: 'warning', value: 86 },
+		{ description: t('progress.demo.missingColumn'), label: t('progress.demo.orderImport'), status: 'danger', value: 30 },
+	]
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('progress.demo.inCard'), variant: 'default' },
+		{ title: t('progress.demo.pageColor'), variant: 'page' },
+		{ title: t('progress.demo.transparent'), variant: 'ghost' },
+		{ title: t('progress.demo.inverted'), variant: 'inverted' },
+	]
+
+	const rows: Row[] = [
+		{ name: t('progress.demo.catalogFile'), sent: 100 },
+		{ name: t('progress.demo.photosFile'), sent: 45 },
+		{ name: 'video.mp4', sent: null },
+	]
+
+	const columns: UITableColumn<Row>[] = [
+		{ key: 'name', label: t('progress.demo.file'), width: '9rem' },
+		{ key: 'sent', label: t('progress.demo.sent'), width: '12rem' },
+	]
 </script>
 
 <template>
 	<ComponentPage
-		component="UIProgress"
-		bind:title="t('progress.title')"
+		bind:components="['UIProgress']"
 		bind:description="t('progress.description')"
-		bind:related="related"
+		bind:related="['/components/spinner', '/components/skeleton', '/components/steps', '/components/stat']"
+		bind:title="t('progress.title')"
 	>
-		<p>
-			<DocsText
-				key="progress.intro"
-				bind:links="{ spinner: '/components/spinner' }"
-			/>
-		</p>
-		<h2 id="usage">{t('progress.usage.title')}</h2>
-		<DocsPreview layout="stack">
-			<div class="docs-actions">
-				<UIButton
-					size="sm"
-					variant="outline"
-					bind:disabled="done.value === 0"
-					on:click="() => move(-1)"
+		<DocsExample
+			id="value"
+			open
+			bind:description="t('progress.examples.value.description')"
+			bind:title="t('progress.examples.value.title')"
+		>
+			<div class="docs-form docs-columns">
+				<UIProgress
+					each:of="values"
+					each:as="value"
+					each:key="value"
+					bind:value="value"
+					bind:label="t('progress.demo.photoUpload')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="indeterminate"
+			bind:description="t('progress.examples.indeterminate.description')"
+			bind:title="t('progress.examples.indeterminate.title')"
+		>
+			<div class="docs-form">
+				<UIProgress
+					bind:description="t('progress.demo.searchingFiles')"
+					bind:label="t('progress.demo.import')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="upload"
+			bind:description="t('progress.examples.upload.description')"
+			bind:title="t('progress.examples.upload.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="uploads.value"
+					each:as="upload"
+					each:key="upload.file"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="upload.title"
 				>
-					{t('progress.usage.less')}
+					<UIProgress
+						bind:description="phases[upload.phase].description"
+						bind:label="upload.file"
+						bind:status="phases[upload.phase].status"
+						bind:value="upload.value ?? undefined"
+					/>
+					<span
+						class="ui-visually-hidden"
+						role="status"
+					>
+						{upload.phase === 'done' || upload.phase === 'failed' ? `${upload.file}: ${phases[upload.phase].description}` : ''}
+					</span>
+					<snippet name="footer">
+						<UIButton
+							bind:unavailable="upload.phase === 'preparing' || upload.phase === 'uploading'"
+							on:click="() => send(upload)"
+						>
+							{phases[upload.phase].action}
+						</UIButton>
+					</snippet>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="format"
+			bind:description="t('progress.examples.format.description')"
+			bind:title="t('progress.examples.format.title')"
+		>
+			<div class="docs-form docs-columns">
+				<UIProgress
+					bind:format="steps"
+					bind:max="5"
+					bind:value="step.value"
+					bind:label="t('progress.demo.shopSetup')"
+				/>
+				<UIProgress
+					bind:format="megabytes"
+					bind:max="48"
+					bind:value="12"
+					bind:label="t('progress.demo.videoDownload')"
+				/>
+				<div class="docs-row">
+					<UIButton on:click="() => (step.value = (step.value + 1) % 6)">{t('progress.demo.nextStep')}</UIButton>
+				</div>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="states"
+			bind:description="t('progress.examples.states.description')"
+			bind:title="t('progress.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UIProgress
+					each:of="states"
+					each:as="state"
+					each:key="state.label"
+					bind:description="state.description"
+					bind:label="state.label"
+					bind:status="state.status"
+					bind:value="state.value"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="hidden-label"
+			bind:description="t('progress.examples.hiddenLabel.description')"
+			bind:title="t('progress.examples.hiddenLabel.title')"
+		>
+			<div class="docs-form docs-columns">
+				<UIProgress
+					hideLabel
+					bind:value="45"
+					bind:label="t('progress.demo.photoUpload')"
+				/>
+				<UIProgress
+					hideLabel
+					bind:label="t('progress.demo.import')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="long-label"
+			bind:description="t('progress.examples.longLabel.description')"
+			bind:title="t('progress.examples.longLabel.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="[9, 100]"
+					each:as="value"
+					each:key="value"
+					border="all"
+				>
+					<UIProgress
+						bind:value="value"
+						bind:label="t('progress.demo.oldOrdersImport')"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('progress.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIProgress
+						bind:value="45"
+						bind:label="t('progress.demo.noStatus')"
+					/>
+					<UIProgress
+						status="success"
+						bind:value="100"
+						bind:label="t('progress.demo.finished')"
+					/>
+					<UIProgress
+						status="danger"
+						bind:value="30"
+						bind:label="t('progress.demo.withError')"
+					/>
+					<UIProgress bind:label="t('progress.demo.noValue')" />
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="table"
+			bind:description="t('progress.examples.table.description')"
+			bind:title="t('progress.examples.table.title')"
+		>
+			<UITable
+				rowKey="name"
+				bind:columns="columns"
+				bind:rows="rows"
+				bind:label="t('progress.demo.files')"
+			>
+				<snippet
+					name="cell-sent"
+					params="row"
+				>
+					<UIProgress
+						hideLabel
+						bind:label="t('progress.demo.uploadOf', { name: row.name })"
+						bind:value="row.sent ?? undefined"
+					/>
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:title="t('progress.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="progress-popover">
+					<UIIcon name="lucide:hard-drive" />
+					{t('progress.demo.space')}
 				</UIButton>
 				<UIButton
-					size="sm"
-					variant="outline"
-					bind:disabled="done.value === files"
-					on:click="() => move(1)"
+					command="show-modal"
+					commandfor="progress-modal"
 				>
-					{t('progress.usage.more')}
+					{t('progress.demo.modal')}
 				</UIButton>
 			</div>
-			<p class="docs-status">{text.value}</p>
-			<UIProgress
-				bind:value="done.value"
-				bind:max="files"
-				bind:aria-label="t('progress.usage.label')"
-				bind:aria-valuetext="text.value"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.progress" />
-		<p>
-			<DocsText key="progress.usage.text" />
-		</p>
-		<h2 id="indeterminate">{t('progress.indeterminate.title')}</h2>
-		<p>
-			<DocsText key="progress.indeterminate.intro" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIProgress bind:aria-label="t('progress.indeterminate.label')" />
-		</DocsPreview>
-		<DocsCode bind:code="code.indeterminate" />
-		<h2 id="appearance">{t('progress.appearance.title')}</h2>
-		<p>
-			<DocsText key="progress.appearance.intro" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIProgress
-				each:of="colors"
-				each:as="color"
-				each:key="color"
-				bind:color="color"
-				bind:value="60"
-				bind:aria-label="color"
-			/>
-		</DocsPreview>
-		<DocsPreview layout="stack">
-			<UIProgress
-				each:of="sizes"
-				each:as="size"
-				each:key="size"
-				bind:size="size"
-				bind:value="45"
-				bind:aria-label="size"
-			/>
-			<UIProgress
-				each:of="variants"
-				each:as="variant"
-				each:key="variant"
-				color="info"
-				bind:variant="variant"
-				bind:value="45"
-				bind:aria-label="variant"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.appearance" />
-		<h2 id="accessibility">{t('progress.a11y.title')}</h2>
-		<p>
-			<DocsText key="progress.a11y.text" />
-		</p>
+			<UIPopover
+				id="progress-popover"
+				bind:title="t('progress.demo.storage')"
+			>
+				<UIProgress
+					status="warning"
+					bind:format="megabytes"
+					bind:max="500"
+					bind:value="430"
+					bind:label="t('progress.demo.used')"
+				/>
+			</UIPopover>
+			<UIModal
+				id="progress-modal"
+				bind:title="t('progress.demo.exporting')"
+			>
+				<UIProgress
+					bind:value="45"
+					bind:description="t('progress.demo.fewMinutes')"
+					bind:label="t('progress.demo.orders')"
+				/>
+				<UIProgress bind:label="t('progress.demo.invoices')" />
+			</UIModal>
+		</DocsExample>
 	</ComponentPage>
 </template>

@@ -1,105 +1,262 @@
 <script lang="ts">
-	import { inputEnglishExamples as englishExamples, inputExamples as examples } from '../../utils/examples/input'
+	import { type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	const { t } = useI18n()
 
-	const email = signal('')
-	const password = signal('')
+	const variants: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const types = [
+		{ label: t('input.demo.text'), type: 'text', value: t('input.demo.store') },
+		{ label: t('input.demo.email'), type: 'email', value: t('input.demo.emailSample') },
+		{ label: t('input.demo.password'), type: 'password', value: 'ejemplo' },
+		{ label: t('input.demo.phone'), type: 'tel', value: '600 000 000' },
+		{ label: t('input.demo.webAddress'), type: 'url', value: t('input.demo.urlSample') },
+	] as const
+
+	const isVisible = signal(false)
+
+	const seoTitle = signal(t('input.demo.seoSample'))
+
+	const form = useForm({
+		focusInvalid: true,
+		initial: { email: '', name: '' },
+		schema: v.object({
+			email: v.pipe(v.string(), v.trim(), v.email(t('input.demo.writeEmail'))),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('input.demo.writeName'))),
+		}),
+		submit: () => undefined,
+		validateOn: 'blur',
+	})
 </script>
 
 <template>
 	<ComponentPage
-		component="UIInput"
-		bind:title="t('input.title')"
+		bind:components="['UIInput']"
 		bind:description="t('input.description')"
-		bind:related="[
-			{ href: '/components/field', label: 'Field' },
-			{ href: '/components/textarea', label: 'Textarea' },
-			{ href: '/components/select', label: 'Select' },
-		]"
+		bind:related="['/components/textarea', '/components/search-input', '/components/number-input']"
+		bind:title="t('input.title')"
 	>
-		<p>
-			<DocsText key="input.intro" />
-		</p>
-		<h2 id="usage">{t('input.usage.title')}</h2>
-		<p>
-			<DocsText key="input.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<label for="basic-email">{t('input.usage.email')}</label>
-			<UIInput
-				id="basic-email"
-				type="email"
-				name="email"
-				autocomplete="email"
-				model="email"
-			/>
-			<label for="basic-password">{t('input.usage.password')}</label>
-			<UIInput
-				id="basic-password"
-				type="password"
-				name="password"
-				autocomplete="current-password"
-				reveal
-				model="password"
-			/>
-			<p
-				class="docs-status"
-				role="status"
+		<DocsExample
+			id="states"
+			open
+			bind:description="t('input.examples.states.description')"
+			bind:title="t('input.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UIInput
+					placeholder="mi-proyecto"
+					required
+					bind:label="t('input.demo.project')"
+					bind:description="t('input.demo.inAddress')"
+				/>
+				<UIInput
+					bind:label="t('input.demo.withError')"
+					bind:description="t('input.demo.inAddress')"
+					bind:error="t('input.demo.nameTaken')"
+					bind:modelValue="t('input.demo.myProject')"
+				/>
+				<UIInput
+					readonly
+					bind:label="t('input.demo.readOnly')"
+					bind:modelValue="t('input.demo.cannotChange')"
+				/>
+				<UIInput
+					disabled
+					bind:label="t('input.demo.disabled')"
+					bind:modelValue="t('input.demo.notAvailable')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="types"
+			bind:description="t('input.examples.types.description')"
+			bind:title="t('input.examples.types.title')"
+		>
+			<div class="docs-columns">
+				<UIInput
+					each:of="types"
+					each:as="item"
+					each:key="item.type"
+					bind:label="item.label"
+					bind:modelValue="item.value"
+					bind:type="item.type"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="icon"
+			bind:description="t('input.examples.icon.description')"
+			bind:title="t('input.examples.icon.title')"
+		>
+			<div class="docs-columns">
+				<UIInput
+					autocomplete="username"
+					hideLabel
+					bind:label="t('input.demo.user')"
+					bind:placeholder="t('input.demo.user')"
+				>
+					<snippet name="icon"><UIIcon name="lucide:user" /></snippet>
+				</UIInput>
+				<UIInput
+					autocomplete="new-password"
+					hideLabel
+					bind:type="isVisible.value ? 'text' : 'password'"
+					bind:label="t('input.demo.newPassword')"
+					bind:placeholder="t('input.demo.newPassword')"
+				>
+					<snippet name="action">
+						<UIButton
+							border="none"
+							variant="ghost"
+							bind:aria-pressed="isVisible.value ? 'true' : 'false'"
+							bind:label="t('input.demo.showPassword')"
+							on:click="() => (isVisible.value = !isVisible.value)"
+						>
+							<UIIcon
+								if="isVisible.value"
+								name="lucide:eye-off"
+							/>
+							<UIIcon
+								else
+								name="lucide:eye"
+							/>
+						</UIButton>
+					</snippet>
+				</UIInput>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="clearable"
+			bind:description="t('input.examples.clearable.description')"
+			bind:title="t('input.examples.clearable.title')"
+		>
+			<div class="docs-columns">
+				<UIInput
+					clearable
+					bind:label="t('input.demo.tag')"
+					bind:modelValue="t('input.demo.decemberClients')"
+				/>
+				<UIInput
+					clearable
+					type="url"
+					bind:modelValue="t('input.demo.longUrlSample')"
+					bind:label="t('input.demo.webAddress')"
+				>
+					<snippet name="icon"><UIIcon name="lucide:link" /></snippet>
+				</UIInput>
+				<UIInput
+					clearable
+					bind:modelValue="t('input.demo.keySample')"
+					bind:type="isVisible.value ? 'text' : 'password'"
+					bind:label="t('input.demo.apiKey')"
+				>
+					<snippet name="action">
+						<UIButton
+							border="none"
+							variant="ghost"
+							bind:aria-pressed="isVisible.value ? 'true' : 'false'"
+							bind:label="t('input.demo.showKey')"
+							on:click="() => (isVisible.value = !isVisible.value)"
+						>
+							<UIIcon bind:name="isVisible.value ? 'lucide:eye-off' : 'lucide:eye'" />
+						</UIButton>
+					</snippet>
+				</UIInput>
+				<UIInput
+					clearable
+					readonly
+					bind:description="t('input.demo.noButton')"
+					bind:label="t('input.demo.readOnly')"
+					bind:modelValue="t('input.demo.invoice')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="counter"
+			bind:description="t('input.examples.counter.description')"
+			bind:title="t('input.examples.counter.title')"
+		>
+			<div class="docs-columns">
+				<UIInput
+					model="seoTitle"
+					bind:counter="60"
+					bind:error="seoTitle.value.length > 60 ? t('input.demo.upToSixty') : undefined"
+					bind:label="t('input.demo.seoTitle')"
+				/>
+				<UIInput
+					modelValue="NAVIDAD"
+					bind:counter="12"
+					bind:maxlength="12"
+					bind:description="t('input.demo.noMore')"
+					bind:label="t('input.demo.offerCode')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:title="t('input.examples.form.title')"
+		>
+			<!-- prettier-ignore -->
+			<p>{t('input.demo.with')} <code>useForm</code>{t('input.demo.fieldBrings')}</p>
+			<UIForm
+				class="docs-form"
+				bind:form="form"
 			>
-				{t('input.usage.status', { email: email.value.length, password: password.value.length })}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.basic" />
-		<h2 id="appearance">{t('input.appearance.title')}</h2>
-		<p>
-			<DocsText key="input.appearance.text" />
-		</p>
-		<DocsPreview>
-			<label for="appearance-email">{t('input.appearance.email')}</label>
-			<UIInput
-				id="appearance-email"
-				type="email"
-				placeholder="name@example.com"
-				variant="surface"
-				color="primary"
-				size="lg"
-				radius="lg"
-			/>
-			<label for="appearance-input-outline">outline</label>
-			<UIInput
-				id="appearance-input-outline"
-				variant="outline"
-				color="primary"
-			/>
-			<label for="appearance-input-ghost">ghost</label>
-			<UIInput
-				id="appearance-input-ghost"
-				variant="ghost"
-				color="primary"
-			/>
-			<label for="appearance-input-soft">soft</label>
-			<UIInput
-				id="appearance-input-soft"
-				variant="soft"
-				color="primary"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.appearance" />
-		<h2 id="field">{t('input.field.title')}</h2>
-		<p>
-			<DocsText
-				key="input.field.text"
-				bind:links="{ field: '/components/field' }"
-			/>
-		</p>
-		<DocsCode bind:code="code.field" />
-		<h2 id="accessibility">{t('input.a11y.title')}</h2>
-		<p>
-			<DocsText key="input.a11y.text" />
-		</p>
+				<UIInput
+					autocomplete="name"
+					required
+					bind:field="form.field('name')"
+					bind:label="t('input.demo.name')"
+				/>
+				<UIInput
+					autocomplete="email"
+					required
+					type="email"
+					bind:field="form.field('email')"
+					bind:label="t('input.demo.email')"
+					bind:description="t('input.demo.emailHelp')"
+				/>
+				<snippet name="footer">
+					<UIButton
+						type="submit"
+						variant="inverted"
+					>
+						{t('input.demo.save')}
+					</UIButton>
+					<p role="status">{form.submitted.value ? t('input.demo.saved') : ''}</p>
+				</snippet>
+			</UIForm>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('input.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="variants"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('input.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<UIInput
+						each:of="variants"
+						each:as="variant"
+						each:key="variant"
+						bind:label="variant"
+						bind:placeholder="variant"
+						bind:variant="variant"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

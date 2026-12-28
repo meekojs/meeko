@@ -1,16 +1,56 @@
 {
 	"pageHeader": {
 		"title": "PageHeader",
-		"description": "The title of a page with its description, breadcrumb and actions.",
-		"intro": "The title of a page, with its description, breadcrumb and actions. It is the only <code>h1</code>: the one of this guide is one, so no live demo is repeated here. <code>layout</code> (<code>docs</code>, <code>dashboard</code> or <code>landing</code>) sets the size of the title and the border.",
-		"snippets": "It accepts the <code>title</code>, <code>breadcrumb</code>, <code>actions</code> and <code>default</code> snippets, the last one under the description. The <code>UIPageHeaderProps</code> type is exported from <code>@meekojs/ui/runtime</code>.",
-		"markup": {
-			"title": "A title with markup",
-			"intro": "The <code>title</code> snippet replaces the prop of the same name and allows titles with markup, such as those of a translated cover. <code>headingId</code> gives it an identifier to link it with <code>aria-labelledby</code>."
+		"description": "The title of a page or a section, with what can be done in it.",
+		"examples": {
+			"page": {
+				"title": "Of a page",
+				"description": "It is the only h1. The ones in these examples are h3 with the size of a page, because this one already has its own above."
+			},
+			"breadcrumb": {
+				"title": "With the breadcrumb",
+				"description": "It goes above, and leads back to where you were."
+			},
+			"section": {
+				"title": "Of a section",
+				"description": "With a headingLevel of 2 or more it is smaller. If what it titles has a border, the title goes in the UICard."
+			},
+			"longText": {
+				"title": "With long texts",
+				"description": "The title takes as many lines as it needs, and the actions stay next to the first one. When they do not fit, they go down."
+			},
+			"surfaces": {
+				"title": "On each background",
+				"description": "It takes the colors of the card it is in."
+			}
 		},
-		"a11y": {
-			"title": "Accessibility",
-			"intro": "It paints a <code>header</code> with the <code>h1</code> of the page: use only one per page, inside the <code>main</code> of <page>Page</page>, and do not skip levels in the headings that follow it. The breadcrumb and the actions come before and after the title in the DOM order, which is the keyboard order."
+		"demo": {
+			"orders": "Orders",
+			"everythingSold": "Everything that has been sold, with its status and its invoice.",
+			"update": "Update",
+			"export": "Export",
+			"newOrder": "New order",
+			"soldInStore": "Everything that has been sold in the store.",
+			"exampleBreadcrumb": "Example breadcrumb",
+			"period": "Period",
+			"notSentYet": "The ones that have not been sent yet.",
+			"pending": "Pending",
+			"markSent": "Mark as sent",
+			"widthNote": "The description does not stretch to the whole width, because a very long line is hard to read: when you finish it you have to find where the next one starts. That is why it stops at about sixty-five characters.",
+			"longTitle": "Quarterly sales report of the Santa Cruz store and its branches",
+			"share": "Share",
+			"download": "Download",
+			"soldWithStatus": "Everything that has been sold, with its status.",
+			"withAction": "With its description and an action.",
+			"edit": "Edit",
+			"inCard": "In a card",
+			"pageColor": "With the color of the page",
+			"transparent": "Transparent",
+			"inverted": "Inverted",
+			"projects": "Projects",
+			"store": "Store",
+			"sevenDays": "7 days",
+			"thirtyDays": "30 days"
 		}
 	}
 }

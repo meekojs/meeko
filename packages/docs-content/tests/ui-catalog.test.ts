@@ -5,7 +5,7 @@ import type { UICatalogMetadata } from '../src/content/ui-catalog'
 import type { UIPropRow } from '../src/content/ui-props'
 
 import { literalValues, readUICatalogMetadata, uiCatalogMarkdown, uiCatalogProblems, uiComponentApi } from '../src/content/ui-catalog'
-import { uiComponentNames } from '../src/content/ui-package'
+import { readUILiteralTypes } from '../src/content/ui-package'
 
 const row = (name: string, type = 'string'): UIPropRow => ({ name, type, description: '' })
 
@@ -13,7 +13,7 @@ const row = (name: string, type = 'string'): UIPropRow => ({ name, type, descrip
 const fixture = {
 	components: ['UIBox', 'UIDialog', 'UIPlain'],
 	apis: {
-		UIDialog: uiComponentApi([row('title'), row('size'), row('class'), row('model', 'boolean'), row('model:tab'), row('ui', '{ base? }'), row('attributes', 'HTML')], ['title'], {
+		UIDialog: uiComponentApi([row('title'), row('size'), row('class'), row('model', 'boolean'), row('model:tab'), row('attributes', 'HTML')], ['title'], {
 			snippets: [
 				{ name: 'footer', params: [] },
 				{ name: 'item', params: ['item', 'current'] },
@@ -23,41 +23,45 @@ const fixture = {
 		UIBox: uiComponentApi([row('as')], [], undefined),
 	},
 	metadata: {
-		UIBox: { group: 'structure', summary: 'Box' },
-		UIDialog: { group: 'feedback', summary: 'Dialog.', since: '1.16' },
-		UIPlain: { group: 'structure', summary: 'Nothing to configure' },
+		UIBox: { group: 'content', summary: 'Box' },
+		UIDialog: { group: 'overlay', summary: 'Dialog.', since: '5.1' },
+		UIPlain: { group: 'content', summary: 'Nothing to configure' },
 	} satisfies Record<string, UICatalogMetadata>,
 }
 
-test('a component API keeps the props, models, snippets and events, and drops what every component has', () => {
+test('a component API keeps the props, models, snippets and events, and drops what most components have', () => {
 	assert.deepEqual(fixture.apis.UIDialog, { props: ['title*', 'size'], models: ['model', 'model:tab'], snippets: ['footer', 'item(item, current)'], events: ['close'] })
 })
 
-const valueCases: ReadonlyArray<readonly [string, string, string, string | undefined]> = [
-	['a union of literals is spelled out', 'size', 'sm | md | lg', 'sm|md|lg'],
-	['six values still are', 'variant', 'a | b | c | d | e | f', 'a|b|c|d|e|f'],
-	['seven are too many to read', 'variant', 'a | b | c | d | e | f | g', undefined],
-	['numbers and dashes are values', 'submitOn', '2 | mod-enter', '2|mod-enter'],
-	['a type among the words is not a value', 'by', 'string | undefined', undefined],
-	['a function type is not a value', 'by', 'string | ((item: Item) => string)', undefined],
-	['a type with a name is not a value', 'icon', 'UIIconName | (string & {})', undefined],
-	['the target of a link is known', 'target', '_self | _blank | _parent | _top', undefined],
-	['a single type has no values to list', 'size', 'string', undefined],
+const valueCases: ReadonlyArray<readonly [string, string, string | undefined]> = [
+	['a union of texts is spelled out', "'sm' | 'md' | 'lg'", 'sm|md|lg'],
+	['a union of numbers too', '1 | 2 | 3', '1|2|3'],
+	['six values still are', "'a' | 'b' | 'c' | 'd' | 'e' | 'f'", 'a|b|c|d|e|f'],
+	['seven are too many to read', "'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g'", undefined],
+	['a type among the values is not a value', "'sm' | string", undefined],
+	['a function type is not a value', '((item: Item) => string) | string', undefined],
+	['a single type has no values to list', 'string', undefined],
 ]
 
-for (const [name, prop, type, expected] of valueCases) {
+for (const [name, type, expected] of valueCases) {
 	test(`literalValues: ${name}`, () => {
-		assert.equal(literalValues(prop, type), expected)
+		assert.equal(literalValues(type), expected)
 	})
 }
 
-test('a prop says its values or the shape of its objects, and a required one keeps its star', () => {
-	const api = uiComponentApi([row('items', 'readonly Item[]'), row('size', 'sm | md'), row('label'), row('radius', 'none | sm | md | lg | xl | 2xl | full')], ['items'], undefined, { items: '{title, description?, …}[]' })
-	assert.deepEqual(api.props, ['items*: {title, description?, …}[]', 'size: sm|md', 'label', 'radius'])
+test('a prop says its values, also of a named type, or the type of its items, and a required one keeps its star', () => {
+	const api = uiComponentApi([row('items', 'readonly UIStep[]'), row('size', "'md' | 'sm'"), row('variant', 'UIVariant'), row('label'), row('rows', 'readonly T[]')], ['items'], undefined, { UIVariant: "'default' | 'ghost'" })
+	assert.deepEqual(api.props, ['items*: UIStep[]', 'size: md|sm', 'variant: default|ghost', 'label', 'rows'])
 })
 
-test('the editor comes from its own package, not from the deprecated module of UI', () => {
-	assert.match(readUICatalogMetadata().UIMarkdownEditor!.summary, /`@meekojs\/editor`/)
+test('the package names the values of the unions that its props say by name', () => {
+	assert.match(readUILiteralTypes().UIVariant!, /'default'.*'inverted'/)
+})
+
+test('the editor comes from its own package and goes with the forms', () => {
+	const editor = readUICatalogMetadata().UIMarkdownEditor!
+	assert.match(editor.summary, /`@meekojs\/editor`/)
+	assert.equal(editor.group, 'form')
 })
 
 test('the catalog groups the components in order, marks the version and writes only what each one has', () => {
@@ -65,32 +69,24 @@ test('the catalog groups the components in order, marks the version and writes o
 	assert.match(catalog.split('\n')[0]!, /^<!-- Generated by `bun run skill:catalog` .* do not edit it by hand\. -->$/)
 	assert.match(catalog, /\*\*Check this catalog before writing a custom component or adding an external UI dependency\.\*\* 3 components/)
 	assert.deepEqual(
-		catalog.split('\n').filter((line) => line.startsWith('## ') || line.startsWith('- ')),
-		[
-			'## Structure and layout',
-			'- `UIBox`: Box. Props: `as`.',
-			'- `UIPlain`: Nothing to configure.',
-			'## Feedback and overlays',
-			'- `UIDialog` (1.16): Dialog. Props: `title*`, `size`. Models: `model`, `model:tab`. S: `footer`, `item(item, current)`. E: `close`.',
-		],
+		catalog.split('\n').filter((line) => line.startsWith('## ') || line.startsWith('- `UI')),
+		['## Content and layout', '- `UIBox`: Box. Props: `as`.', '- `UIPlain`: Nothing to configure.', '## Menus and overlays', '- `UIDialog` (5.1): Dialog. Props: `title*`, `size`. Models: `model`, `model:tab`. S: `footer`, `item(item, current)`. E: `close`.'],
 	)
 	assert.ok(catalog.endsWith('\n') && !catalog.endsWith('\n\n'))
 })
 
-const problemCases: readonly [string, readonly string[], Record<string, UICatalogMetadata>, RegExp][] = [
-	['a component without metadata', ['UIBox', 'UINew'], { UIBox: { group: 'forms', summary: 'Box' } }, /UINew is exported by @meekojs\/ui but has no entry/],
-	['metadata of a component that is gone', ['UIBox'], { UIBox: { group: 'forms', summary: 'Box' }, UIOld: { group: 'forms', summary: 'Old' } }, /describes UIOld, which @meekojs\/ui no longer exports/],
-	['an unknown group', ['UIBox'], { UIBox: { group: 'nope' as UICatalogMetadata['group'], summary: 'Box' } }, /UIBox: unknown group "nope"/],
-	['an empty summary', ['UIBox'], { UIBox: { group: 'forms', summary: ' ' } }, /UIBox: the summary .* is empty/],
+const problemCases: readonly [string, Record<string, UICatalogMetadata>, RegExp][] = [
+	['an unknown group', { UIBox: { group: 'nope', summary: 'Box' } }, /UIBox: unknown group "nope"/],
+	['an empty summary', { UIBox: { group: 'form', summary: ' ' } }, /UIBox: the summary .* is empty/],
 ]
 
-for (const [name, components, metadata, expected] of problemCases) {
+for (const [name, metadata, expected] of problemCases) {
 	test(`the generation fails on ${name}`, () => {
-		assert.match(uiCatalogProblems(components, metadata).join('\n'), expected)
-		assert.throws(() => uiCatalogMarkdown(components, {}, metadata), expected)
+		assert.match(uiCatalogProblems(metadata).join('\n'), expected)
+		assert.throws(() => uiCatalogMarkdown(Object.keys(metadata), {}, metadata), expected)
 	})
 }
 
-test('every component of the installed @meekojs/ui has its group in the catalog and its summary in the package', () => {
-	assert.deepEqual(uiCatalogProblems(uiComponentNames(), readUICatalogMetadata()), [], 'edit ui-catalog.json, then run bun run skill:catalog')
+test('every installed component has a known group and a summary in its package', () => {
+	assert.deepEqual(uiCatalogProblems(readUICatalogMetadata()), [], 'give it its group in uiCatalogGroups, or fix the package')
 })

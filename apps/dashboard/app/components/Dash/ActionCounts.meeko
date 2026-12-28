@@ -1,0 +1,33 @@
+<script lang="ts">
+	// What a run of the agent did with its proposals, one badge for each thing that happened.
+	import type { AgentRunRow } from '../../../shared/schemas/dashboard'
+
+	import { actionTones, agentActions } from '../../utils/labels'
+
+	const props = defineProps<{ counts: AgentRunRow['counts'] }>()
+
+	const { t } = useI18n()
+	const format = useFormat()
+
+	const done = computed(() => agentActions.filter((action) => props.counts[action] > 0))
+</script>
+
+<template>
+	<span class="dash-badges">
+		<UIBadge
+			each:of="done.value"
+			each:as="action"
+			each:key="action"
+			bind:status="actionTones[action]"
+			bind:title="t(`labels.actionHelp.${action}`)"
+		>
+			{t('agent.outcomeBadge', { count: format.number(props.counts[action]), label: t(`labels.action.${action}`) })}
+		</UIBadge>
+		<span
+			if="!done.value.length"
+			class="dash-soft"
+		>
+			{t('agent.noProposals')}
+		</span>
+	</span>
+</template>

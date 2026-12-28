@@ -38,7 +38,7 @@
 		},
 		"accessibility": {
 			"title": "Accessibility, size and color",
-			"label": "Without <code>label</code>, the icon is decorative: <code>aria-hidden=\"true\"</code> and <code>focusable=\"false\"</code>. With <code>label</code>, the <code>&lt;svg&gt;</code> gets <code>role=\"img\"</code> and <code>aria-label</code>; use it when the icon is the only content of a button or a link. For a button that is only an icon, <iconButton>IconButton</iconButton> already asks for its accessible name.",
+			"label": "Without <code>label</code>, the icon is decorative: <code>aria-hidden=\"true\"</code> and <code>focusable=\"false\"</code>. With <code>label</code>, the <code>&lt;svg&gt;</code> gets <code>role=\"img\"</code> and <code>aria-label</code>; use it when the icon is the only content of a button or a link. For a button that is only an icon, <iconButton>Button</iconButton> takes its name from <code>label</code> and shows it on hover.",
 			"size": "It is <code>1em</code> tall by default, so it follows the surrounding text, and it takes its color from <code>currentColor</code>. Width, height, <code>viewBox</code> and fill are attributes, never inline styles: it works with a strict Content Security Policy. The module's stylesheet only aligns the icon with the baseline (<code>.meeko-icon</code>)."
 		},
 		"api": {
@@ -53,7 +53,8 @@
 			"include": "Icons for dynamic names, or collection:* for a whole one.",
 			"local": "Folder of your own SVGs.",
 			"localDefault": "app/icons if it exists",
-			"optionSize": "Default height of the icons."
+			"optionSize": "Default height of the icons.",
+			"sizes": "Sizes"
 		}
 	}
 }

@@ -1,14 +1,67 @@
 {
 	"slider": {
 		"title": "Slider",
-		"description": "Deslizador nativo con etiqueta, modelo numérico y pista rellena.",
-		"intro": "Un <code>input type=\"range\"</code> con la etiqueta dentro de su <code>label</code>. La parte llena de la pista sigue al valor. Conserva el control nativo, así que el teclado, el foco y el envío de un formulario son los del navegador, y su modelo es un número enlazado con <code>model=\"volume\"</code>; <code>min</code>, <code>max</code> y <code>step</code> son los atributos nativos.",
-		"label": "Volumen",
-		"status": "Volumen: {volume}",
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "<code>label</code> es obligatoria y da el nombre accesible al deslizador. Las flechas cambian el valor un <code>step</code>, <code>Inicio</code> y <code>Fin</code> van a los extremos y <code>Re Pág</code> y <code>Av Pág</code> dan saltos mayores. Con <code>showValue</code> el valor se ve al otro extremo de la etiqueta; una función le da formato (<code>(value) =&gt; value + ' %'</code>) y los lectores de pantalla dicen ese mismo texto (<code>aria-valuetext</code>). Sin ella el navegador anuncia el número."
+		"description": "Un número o un rango que se elige a ojo, arrastrando.",
+		"examples": {
+			"single": {
+				"title": "Un valor",
+				"description": "Se arrastra, se pulsa en la línea o se mueve con las flechas. RePág y AvPág dan pasos más grandes; Inicio y Fin van a los extremos."
+			},
+			"range": {
+				"title": "Un rango",
+				"description": "Al pulsar en la línea va el más cercano. Uno no pasa al otro: se para donde está."
+			},
+			"steps": {
+				"title": "Pasos y unidades",
+				"description": "format dice el valor, también a un lector de pantalla."
+			},
+			"states": {
+				"title": "Estados"
+			},
+			"inline": {
+				"title": "En una línea",
+				"description": "Con hideLabel, el valor va al lado y guarda el sitio del más largo: la línea no cambia al mover."
+			},
+			"form": {
+				"title": "En un formulario"
+			},
+			"surfaces": {
+				"title": "Sobre cada superficie"
+			}
 		},
-		"types": "El tipo <code>UISliderProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		"demo": {
+			"people": "Personas",
+			"perMonth": "{PRICE} € al mes.",
+			"price": "Precio",
+			"nothingAtPrice": "Nada con ese precio.",
+			"volume": "Volumen",
+			"grade": "Nota",
+			"temperature": "Temperatura",
+			"schedule": "Horario",
+			"distance": "Distancia",
+			"noLimit": "Sin límite",
+			"samePlace": "Los dos en el mismo sitio",
+			"atMin": "En el mínimo",
+			"atMax": "En el máximo",
+			"changedInSettings": "Se cambia en los ajustes.",
+			"withHelp": "Con ayuda",
+			"overPlan": "Es más de lo que permite tu plan.",
+			"withError": "Con error",
+			"disabled": "Deshabilitado",
+			"disabledRange": "Rango deshabilitado",
+			"zoom": "Zoom",
+			"newOffer": "Nueva oferta",
+			"discount": "Descuento",
+			"budget": "Presupuesto",
+			"onSurface": "Sobre {surface}",
+			"mug": "Taza",
+			"notebook": "Libreta",
+			"shirt": "Camiseta",
+			"backpack": "Mochila",
+			"lamp": "Lámpara",
+			"offerSaved": "Oferta guardada",
+			"gap": "Deja al menos 500 € entre los dos.",
+			"chooseDiscount": "Elige un descuento."
+		}
 	}
 }

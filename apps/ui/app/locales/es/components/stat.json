@@ -1,42 +1,66 @@
 {
 	"stat": {
 		"title": "Stat",
-		"description": "Cifra clave con etiqueta, variación y tendencia.",
-		"intro": "Una cifra con su etiqueta, o una cifra clave con su variación, su periodo, un sparkline y un enlace al detalle. Es una lista de definición (<code>dl</code>), igual que <list>DescriptionList</list>, que reúne varios pares etiqueta y valor.",
-		"types": "El tipo <code>UIStatProps</code> se exporta desde <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Uso",
-			"snippets": "Los snippets <code>label</code>, <code>value</code> y <code>detail</code> sustituyen su texto y admiten marcado, como un icono o un enlace; <code>label</code> sigue dando su nombre al enlace y al sparkline. Con <code>hint</code>, un icono ⓘ junto a la etiqueta abre una ayuda con el puntero, el foco o al pulsarlo."
-		},
-		"kpi": {
-			"title": "Como cifra clave",
-			"intro": "Con <code>change</code>, la cifra suma la variación con su flecha y su color (la subida es buena salvo con <code>good=\"down\"</code>), el periodo, un <sparkline>sparkline</sparkline> con <code>trend</code> y un enlace al detalle con <code>to</code> o <code>href</code>. Un <code>change</code> numérico se formatea según <code>changeFormat</code> y uno de texto se pinta tal cual: su signo da la dirección, o <code>changeDirection</code>. Por debajo de 20rem de ancho de la propia cifra, no de la ventana, el sparkline baja y el valor se reduce."
-		},
-		"accessibility": {
-			"title": "Accesibilidad",
-			"intro": "La flecha de la variación es decorativa: un texto sólo para lectores de pantalla dice «Sube 12,5 %», «Baja 8 %» o «Sin cambios», así que el sentido no depende del color. El enlace al detalle se llama «Ver detalle: Ingresos» para distinguirse en la lista de enlaces; con <code>linkLabel</code> pones tu texto, que debe ser distinguible por sí solo. El sparkline tiene su propio nombre accesible, con el mínimo, el máximo y el último valor."
+		"description": "Una cifra que importa, y cuánto ha cambiado.",
+		"examples": {
+			"panel": {
+				"title": "En un panel",
+				"description": "Le das el valor y el de antes, y el cambio lo calcula. La flecha dice si sube o baja, y el color si es bueno: menos espera es mejor."
+			},
+			"trend": {
+				"title": "Con su evolución",
+				"description": "Con trend, un UISparkline del color del cambio. Mientras carga guarda su sitio: prueba el botón de arriba."
+			},
+			"less": {
+				"title": "Con menos y sin datos",
+				"description": "Solo el nombre y la cifra son necesarios. Si antes no había nada, no hay un porcentaje que dar; y sin valor lo dice una raya."
+			},
+			"links": {
+				"title": "Que llevan a su detalle",
+				"description": "Con href se pulsa la tarjeta entera, y el enlace se llama como la cifra."
+			},
+			"inCard": {
+				"title": "Varias en una tarjeta",
+				"description": "Sin fondo ni borde, dentro de otra."
+			},
+			"longText": {
+				"title": "Con textos largos",
+				"description": "Una cifra que no cabe baja de línea: cortada, sería otra cifra."
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "Es una UICard, con sus mismas variantes."
+			}
 		},
 		"demo": {
-			"views": "Visitas",
-			"last7": "Últimos 7 días",
-			"searches": "Búsquedas",
-			"helpful": "Respuestas útiles",
-			"revenue": "Ingresos",
-			"revenueValue": "12 400 €",
-			"revenuePeriod": "frente a los 30 días anteriores",
-			"response": "Tiempo de respuesta",
-			"responsePeriod": "frente a la semana anterior",
-			"errorRate": "Tasa de error",
-			"errorValue": "0,4 %",
-			"errorPeriod": "frente a ayer",
+			"period": "Periodo",
+			"firstLoad": "Cargar por primera vez",
+			"sales": "Ventas",
 			"orders": "Pedidos",
-			"ordersChange": "−8 pedidos",
-			"ordersPeriod": "este mes",
-			"conversion": "Conversión",
-			"conversionValue": "3,1 %",
-			"conversionPeriod": "puntos",
-			"signups": "Altas",
-			"signupsLink": "Ver las altas"
+			"returns": "Devoluciones",
+			"responseTime": "Tiempo de respuesta",
+			"sameSize": "Al cargar mide lo mismo. Si ya había una cifra, se queda hasta que llega la nueva.",
+			"customers": "Clientes",
+			"thisWeek": "esta semana",
+			"visits": "Visitas",
+			"noneLastMonth": "el mes pasado no hubo",
+			"subscriptions": "Suscripciones",
+			"vsLastMonth": "frente al mes pasado",
+			"branches": "Sucursales",
+			"connectInSettings": "se conecta en Ajustes",
+			"emailsSent": "Correos enviados",
+			"december": "Diciembre",
+			"vsNovember": "frente a noviembre",
+			"newCustomers": "Clientes nuevos",
+			"vsLastYear": "frente al mismo periodo del año anterior, sin contar las sucursales nuevas",
+			"accumulatedSales": "Ventas acumuladas de todas las sucursales, con impuestos incluidos",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"sevenDays": "7 días",
+			"thirtyDays": "30 días",
+			"vsPrevious": "frente a los {period} días anteriores"
 		}
 	}
 }

@@ -1,0 +1,23 @@
+{
+	"useUiMessages": {
+		"title": "useUIMessages",
+		"description": "Lo que dicen las piezas por su cuenta, en el idioma de la página.",
+		"examples": {
+			"twoLanguages": {
+				"title": "En español y en inglés",
+				"description": "Las mismas piezas en una página de cada idioma. Cambian los textos, pero también los números, el orden de las fechas, el día en que empieza la semana y el nombre de los países."
+			},
+			"otherLanguage": {
+				"title": "Otro idioma",
+				"description": "Los textos de otro idioma los pone la aplicación. Aquí solo están algunos: los demás salen en español hasta que los añadas, y los países en inglés. Los números y las fechas ya son los suyos."
+			},
+			"code": {
+				"title": "Cómo se escribe",
+				"description": "Como hasta ahora: el idioma es el de i18n, y ui.messages cambia un texto o añade un idioma. Una prop o un snippet siempre ganan."
+			}
+		},
+		"demo": {
+			"yourPiece": "Una pieza tuya"
+		}
+	}
+}

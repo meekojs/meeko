@@ -60,24 +60,16 @@
 		data-pagefind-body
 		bind:data-pagefind-meta="searchTitle"
 	>
-		<div data-pagefind-ignore>
-			<UIBreadcrumb
-				bind:label="t('docs.reference.breadcrumb')"
-				bind:items="[
-					{ label: t('docs.reference.title'), href: index },
-					{ label: page.group.title, href: page.group.href, current: false },
-				]"
-			/>
-		</div>
-		<h1 class="title">
+		<!-- What has a class is left without the styles of the prose: what is around it is told by data attributes. -->
+		<h1 data-title>
 			<code>{page.name}</code>
 		</h1>
 		<p class="badges">
-			<UIBadge color="primary">{page.kindLabel}</UIBadge>
+			<UIBadge>{page.kindLabel}</UIBadge>
 			<UIBadge if="page.since">{t('docs.reference.since', { version: page.since ?? '' })}</UIBadge>
 			<UIBadge
 				if="page.deprecated !== null"
-				color="neutral"
+				status="warning"
 			>
 				{t('docs.reference.deprecated')}
 			</UIBadge>
@@ -85,23 +77,18 @@
 		</p>
 		<UIAlert
 			if="page.deprecated !== null"
-			color="warning"
+			status="warning"
 			bind:title="t('docs.reference.deprecatedNote')"
 		>
 			<div html="page.deprecated" />
 		</UIAlert>
-		<div
-			class="description"
-			html="page.description"
-		/>
+		<div html="page.description" />
 		<p
 			if="page.autoImport"
-			class="autoimport"
 			html="page.autoImport"
 		/>
 		<div
 			if="page.importCode"
-			class="import"
 			html="page.importCode"
 		/>
 		<p
@@ -109,11 +96,9 @@
 			class="source"
 			data-pagefind-ignore
 		>
-			<UILink
-				variant="ghost"
-				color="neutral"
-				size="sm"
+			<UIButton
 				rel="noopener"
+				size="sm"
 				bind:href="page.sourceUrl!"
 			>
 				<svg
@@ -125,7 +110,7 @@
 				</svg>
 				{t('docs.reference.source')}
 				<span class="path">{page.sourceLabel}</span>
-			</UILink>
+			</UIButton>
 		</p>
 
 		<section if="page.signatures.length > 0">
@@ -143,11 +128,10 @@
 			<div
 				each:of="page.signatures"
 				each:as="signature"
-				class="signature"
+				data-signature
 			>
 				<div
 					if="signature.description"
-					class="signature-description"
 					html="signature.description"
 				/>
 				<div html="signature.code" />
@@ -166,17 +150,17 @@
 					#
 				</a>
 			</h2>
-			<dl class="parameters">
+			<dl data-parameters>
 				<div
 					each:of="page.typeParameters"
 					each:as="parameter"
 					each:key="parameter.name"
 				>
 					<dt>
-						<code class="parameter-name">{parameter.name}</code>
+						<code data-name>{parameter.name}</code>
 						<code
 							if="parameter.type"
-							class="parameter-type"
+							data-type
 							html="parameter.type"
 						/>
 					</dt>
@@ -197,21 +181,21 @@
 					#
 				</a>
 			</h2>
-			<dl class="parameters">
+			<dl data-parameters>
 				<div
 					each:of="page.parameters"
 					each:as="parameter"
 					each:key="parameter.name"
 				>
 					<dt>
-						<code class="parameter-name">{parameter.name}</code>
+						<code data-name>{parameter.name}</code>
 						<span
-							class="parameter-type"
+							data-type
 							html="parameter.type"
 						/>
 						<span
 							if="parameter.optional"
-							class="optional"
+							data-optional
 						>
 							{t('docs.reference.optional')}
 						</span>
@@ -233,11 +217,11 @@
 					#
 				</a>
 			</h2>
-			<dl class="parameters">
+			<dl data-parameters>
 				<div>
 					<dt>
 						<span
-							class="parameter-type"
+							data-type
 							html="page.returns?.type ?? ''"
 						/>
 					</dt>
@@ -258,14 +242,14 @@
 					#
 				</a>
 			</h2>
-			<dl class="parameters">
+			<dl data-parameters>
 				<div
 					each:of="page.throws"
 					each:as="thrown"
 				>
 					<dt>
 						<span
-							class="parameter-type"
+							data-type
 							html="thrown.type || '<code>Error</code>'"
 						/>
 					</dt>
@@ -289,7 +273,7 @@
 			<div
 				each:of="page.examples"
 				each:as="example"
-				class="example"
+				data-example
 				html="example"
 			/>
 		</section>
@@ -310,7 +294,7 @@
 				each:of="page.members"
 				each:as="member"
 				each:key="member.id"
-				class="member"
+				data-member
 			>
 				<h3 bind:id="member.id">
 					<code>{member.name}</code>
@@ -325,7 +309,7 @@
 				</h3>
 				<p
 					if="member.kind"
-					class="member-meta"
+					data-meta
 					data-pagefind-ignore
 				>
 					<span>{member.kind}</span>
@@ -335,32 +319,26 @@
 					>
 						{flag}
 					</span>
-					<span
-						if="member.since"
-						class="since"
-					>
+					<span if="member.since">
 						{t('docs.reference.sinceLower', { version: member.since ?? '' })}
 					</span>
 					<span
 						if="member.deprecated !== null"
-						class="obsolete"
+						data-obsolete
 					>
 						{t('docs.reference.deprecatedLower')}
 					</span>
 				</p>
 				<div
-					class="member-signature"
+					data-member-signature
 					html="member.signature"
 				/>
 				<div
 					if="member.deprecated"
-					class="member-deprecation"
+					data-deprecation
 					html="member.deprecated ?? ''"
 				/>
-				<div
-					class="member-description"
-					html="member.description"
-				/>
+				<div html="member.description" />
 			</div>
 		</section>
 
@@ -378,7 +356,7 @@
 			</h2>
 			<ul
 				if="page.see.length > 0"
-				class="see"
+				data-see
 			>
 				<li
 					each:of="page.see"
@@ -388,7 +366,7 @@
 			</ul>
 			<ul
 				if="page.related.length > 0"
-				class="related"
+				data-related
 				bind:aria-label="t('docs.reference.related')"
 			>
 				<li
@@ -406,122 +384,108 @@
 </template>
 
 <style scoped>
-	.title {
+	[data-title] {
 		overflow-wrap: anywhere;
 	}
-	.title code,
-	.member h3 code {
+	[data-title] code,
+	[data-member] h3 code {
 		background: none;
 		padding: 0;
 		color: inherit;
-		font-size: var(--ui-prose-code-size);
+		font-size: 0.9em;
 	}
 	.badges {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--ui-space-1-5);
+		gap: 0.375rem;
 	}
-	.source {
-		margin: 0;
+	.source :global(.ui-button) {
+		max-width: 100%;
 	}
 	.path {
+		min-width: 0;
 		overflow: hidden;
-		font-family: var(--ui-font-mono);
+		font-family: var(--font-mono);
 		text-overflow: ellipsis;
 	}
-	.signature + .signature,
-	.example + .example {
-		margin-block-start: var(--ui-space-4);
+	[data-signature] + [data-signature],
+	[data-example] + [data-example] {
+		margin-block-start: 1rem;
 	}
-	.parameters {
-		border-block-start: var(--ui-border-width) solid var(--ui-color-border);
+	[data-parameters] {
+		border-block-start: 1px solid var(--color-border);
 	}
-	.parameters > div {
-		border-block-end: var(--ui-border-width) solid var(--ui-color-border);
-		padding-block: var(--ui-space-3);
+	[data-parameters] > div {
+		border-block-end: 1px solid var(--color-border);
+		padding-block: 0.75rem;
 	}
-	.parameters dt {
+	[data-parameters] dt {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		gap: var(--ui-space-1-5) var(--ui-space-2);
+		gap: 0.375rem 0.5rem;
 	}
-	.parameters dd {
-		margin: var(--ui-space-1) 0 0;
+	[data-parameters] dd {
+		margin: 0.25rem 0 0;
+		padding: 0;
 	}
-	.parameters dd :global(p) {
+	[data-parameters] dd :global(p) {
 		margin: 0;
 	}
-	.parameters dd:empty {
+	[data-parameters] dd:empty {
 		display: none;
 	}
-	.parameter-name {
-		font-weight: var(--ui-font-weight-semibold);
+	[data-name] {
+		font-weight: 600;
 	}
-	.parameter-type :global(code),
-	code.parameter-type {
-		background: transparent;
+	[data-type] :global(code),
+	code[data-type] {
+		background: none;
 		padding: 0;
-		color: var(--ui-color-text-soft);
+		color: var(--color-text-muted);
 	}
-	.member {
-		border-block-start: var(--ui-border-width) solid var(--ui-color-border);
+	[data-optional] {
+		color: var(--color-text-muted);
+		font-size: var(--text-md);
 	}
-	.member h3 {
-		margin: var(--ui-space-4) 0 var(--ui-space-1);
+	[data-member] {
+		border-block-start: 1px solid var(--color-border);
 	}
-	.member-meta {
+	[data-meta] {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--ui-space-1-5);
-		color: var(--ui-color-text-soft);
-		font-size: var(--ui-font-size-sm);
+		gap: 0.375rem;
+		color: var(--color-text-muted);
+		font-size: var(--text-md);
 	}
-	.member-meta span + span::before {
-		margin-inline-end: var(--ui-space-1-5);
+	[data-meta] span + span::before {
+		margin-inline-end: 0.375rem;
 		content: '·';
 	}
-	.member-meta .obsolete {
-		color: var(--ui-color-text);
-		font-weight: var(--ui-font-weight-semibold);
+	[data-meta] [data-obsolete] {
+		color: var(--color-warning);
+		font-weight: 600;
 	}
-	.member-signature :global(.shiki) {
-		margin: 0 0 var(--ui-space-3);
-		border: var(--ui-border-width) solid var(--ui-color-border);
-		border-radius: var(--ui-radius-lg);
-		background: var(--ui-color-bg-subtle) !important;
-		padding: var(--ui-space-2) var(--ui-space-3);
-		overflow-x: auto;
-		font-size: var(--ui-font-size-sm);
-		line-height: var(--ui-line-height-relaxed);
+	[data-deprecation] {
+		border-inline-start: 2px solid var(--color-warning);
+		padding-inline-start: 0.75rem;
 	}
-	.member-deprecation {
-		margin: 0 0 var(--ui-space-2);
-		border: var(--ui-border-width) solid var(--ui-color-border);
-		border-radius: var(--ui-radius-md);
-		background: var(--ui-color-surface);
-		padding: var(--ui-space-2) var(--ui-space-3);
+	[data-see] :global(.api-see-source) {
+		color: var(--color-text-muted);
+		font-size: var(--text-md);
 	}
-	.member-deprecation :global(p) {
-		margin: 0;
-	}
-	.see :global(.api-see-source) {
-		color: var(--ui-color-text-soft);
-		font-size: var(--ui-font-size-sm);
-	}
-	.see :global(.api-see-source)::before {
-		margin-inline-end: var(--ui-space-1);
+	[data-see] :global(.api-see-source)::before {
+		margin-inline-end: 0.25rem;
 		content: '·';
 	}
-	.related {
+	[data-related] {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--ui-space-1-5);
+		gap: 0.5rem 1rem;
 		padding: 0;
 		list-style: none;
 	}
-	.related li {
+	[data-related] li {
 		margin: 0;
-		padding: 0;
 	}
 </style>

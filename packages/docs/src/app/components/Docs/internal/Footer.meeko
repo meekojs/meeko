@@ -8,16 +8,15 @@
 
 	const { t } = useI18n()
 
-	const license = computed(() => [{ label: t('shell.footer.license'), href: 'https://github.com/meekojs/meeko/blob/main/LICENSE' }])
+	const links = computed(() => [{ href: 'https://github.com/meekojs/meeko/blob/main/LICENSE', label: t('shell.footer.license') }])
 </script>
 
 <template>
 	<UIFooter
-		bind:items="license.value"
-		bind:label="t('shell.footer.license')"
+		bind:legal="t('shell.footer.tagline', { name: props.name })"
+		bind:links="links.value"
 	>
-		<snippet name="legal">
-			{t('shell.footer.tagline', { name: props.name })}
+		<snippet name="actions">
 			<DocsConsentLink />
 		</snippet>
 	</UIFooter>

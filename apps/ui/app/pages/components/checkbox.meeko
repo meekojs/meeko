@@ -1,73 +1,384 @@
 <script lang="ts">
-	import { checkboxEnglishExamples as englishExamples, checkboxExamples as examples } from '../../utils/examples/checkbox'
+	import { type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	const { t } = useI18n()
 
-	const accepted = signal(false)
-	const confirmed = signal(false)
+	const on = signal(true)
+
+	const onWithError = signal(true)
+
+	const onDisabled = signal(true)
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('checkbox.demo.inCard'), variant: 'default' },
+		{ title: t('checkbox.demo.pageColor'), variant: 'page' },
+		{ title: t('checkbox.demo.transparent'), variant: 'ghost' },
+		{ title: t('checkbox.demo.inverted'), variant: 'inverted' },
+	]
+
+	/** Some that can be chosen one by one, and the one that stands for all of them. */
+	const choice = (labels: string[]) => {
+		const items = labels.map((label, index) => ({ isChosen: signal(index === 0), label }))
+		return {
+			isEvery: writableComputed(
+				() => items.every(({ isChosen }) => isChosen.value),
+				(next) => {
+					for (const { isChosen } of items) isChosen.value = next
+				},
+			),
+			isSome: computed(() => items.some(({ isChosen }) => isChosen.value)),
+			items,
+		}
+	}
+
+	const areas = choice([t('checkbox.demo.sales'), t('checkbox.demo.purchases'), t('checkbox.demo.warehouse')])
+
+	const projects = choice([t('checkbox.demo.store'), t('checkbox.demo.dashboard'), t('checkbox.demo.mobileApp')])
+
+	const states = choice([t('checkbox.demo.inProgress'), t('checkbox.demo.inReview'), t('checkbox.demo.done')])
+
+	const options = {
+		focusInvalid: true,
+		initial: { news: false, terms: false },
+		schema: v.object({ news: v.boolean(), terms: v.pipe(v.boolean(), v.value(true, t('checkbox.demo.acceptToContinue'))) }),
+	}
+
+	const wait = () => new Promise((resolve) => setTimeout(resolve, 1500))
+
+	const pageForm = useForm({ ...options, submit: wait })
+
+	const modalForm = useForm({ ...options, submit: wait })
 </script>
 
 <template>
 	<ComponentPage
-		component="UICheckbox"
-		bind:title="t('checkbox.title')"
+		bind:components="['UICheckbox']"
 		bind:description="t('checkbox.description')"
-		bind:related="[
-			{ href: '/components/switch', label: 'Switch' },
-			{ href: '/components/radio-group', label: 'RadioGroup' },
-			{ href: '/components/field', label: 'Field' },
-		]"
+		bind:related="['/components/checkbox-group', '/components/radio-group', '/components/form']"
+		bind:title="t('checkbox.title')"
 	>
-		<p>
-			<DocsText key="checkbox.intro" />
-		</p>
-		<h2 id="usage">{t('checkbox.usage.title')}</h2>
-		<p>
-			<DocsText key="checkbox.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UICheckbox
-				name="accepted"
-				value="yes"
-				model="accepted"
-				bind:label="t('checkbox.terms')"
-				bind:description="t('checkbox.termsHint')"
-			/>
-			<p
-				id="checkbox-status"
-				class="docs-status"
-				role="status"
+		<DocsExample
+			id="checkbox"
+			open
+			bind:description="t('checkbox.examples.checkbox.description')"
+			bind:title="t('checkbox.examples.checkbox.title')"
+		>
+			<div class="docs-columns">
+				<UICheckbox bind:label="t('checkbox.demo.unchecked')" />
+				<UICheckbox
+					model="on"
+					bind:label="t('checkbox.demo.checked')"
+				/>
+				<UICheckbox
+					indeterminate
+					bind:label="t('checkbox.demo.halfChecked')"
+				/>
+				<UICheckbox
+					disabled
+					bind:label="t('checkbox.demo.uncheckedDisabled')"
+				/>
+				<UICheckbox
+					disabled
+					model="onDisabled"
+					bind:label="t('checkbox.demo.checkedDisabled')"
+				/>
+				<UICheckbox
+					disabled
+					indeterminate
+					bind:label="t('checkbox.demo.halfDisabled')"
+				/>
+				<UICheckbox
+					required
+					bind:label="t('checkbox.demo.required')"
+				/>
+				<UICheckbox
+					bind:label="t('checkbox.demo.withHelp')"
+					bind:description="t('checkbox.demo.helpBelow')"
+				/>
+				<UICheckbox
+					bind:label="t('checkbox.demo.withError')"
+					bind:error="t('checkbox.demo.checkThis')"
+				/>
+				<UICheckbox
+					model="onWithError"
+					bind:label="t('checkbox.demo.checkedWithError')"
+					bind:error="t('checkbox.demo.notAvailable')"
+				/>
+				<UICheckbox
+					bind:label="t('checkbox.demo.longLabel')"
+					bind:description="t('checkbox.demo.longHelp')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="switch"
+			bind:description="t('checkbox.examples.switch.description')"
+			bind:title="t('checkbox.examples.switch.title')"
+		>
+			<div class="docs-form">
+				<UICheckbox
+					type="switch"
+					bind:label="t('checkbox.demo.off')"
+				/>
+				<UICheckbox
+					type="switch"
+					model="on"
+					bind:label="t('checkbox.demo.on')"
+				/>
+				<UICheckbox
+					required
+					type="switch"
+					bind:label="t('checkbox.demo.requiredSwitch')"
+				/>
+				<UICheckbox
+					disabled
+					type="switch"
+					bind:label="t('checkbox.demo.offDisabled')"
+				/>
+				<UICheckbox
+					disabled
+					type="switch"
+					model="onDisabled"
+					bind:label="t('checkbox.demo.onDisabled')"
+				/>
+				<UICheckbox
+					type="switch"
+					bind:label="t('checkbox.demo.withHelp')"
+					bind:description="t('checkbox.demo.helpBelow')"
+				/>
+				<UICheckbox
+					type="switch"
+					bind:label="t('checkbox.demo.withError')"
+					bind:error="t('checkbox.demo.turnOn')"
+				/>
+				<UICheckbox
+					type="switch"
+					model="onWithError"
+					bind:label="t('checkbox.demo.onWithError')"
+					bind:error="t('checkbox.demo.notAvailable')"
+				/>
+				<UICheckbox
+					type="switch"
+					bind:label="t('checkbox.demo.longSwitchLabel')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('checkbox.examples.surfaces.description')"
+			bind:title="t('checkbox.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<div>
+						<UICheckbox bind:label="t('checkbox.demo.unchecked')" />
+						<UICheckbox
+							model="on"
+							bind:label="t('checkbox.demo.checked')"
+						/>
+						<UICheckbox
+							indeterminate
+							bind:label="t('checkbox.demo.halfChecked')"
+						/>
+						<UICheckbox
+							disabled
+							model="onDisabled"
+							bind:label="t('checkbox.demo.disabledSwitch')"
+						/>
+						<UICheckbox
+							bind:label="t('checkbox.demo.withError')"
+							bind:error="t('checkbox.demo.checkThis')"
+						/>
+						<UICheckbox
+							type="switch"
+							bind:label="t('checkbox.demo.off')"
+						/>
+						<UICheckbox
+							type="switch"
+							model="on"
+							bind:label="t('checkbox.demo.on')"
+						/>
+					</div>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="several"
+			bind:description="t('checkbox.examples.several.description')"
+			bind:title="t('checkbox.examples.several.title')"
+		>
+			<div
+				role="group"
+				bind:aria-label="t('checkbox.demo.areas')"
 			>
-				{accepted.value ? t('checkbox.accepted') : t('checkbox.notAccepted')}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.checkbox" />
-		<h2 id="invalid">{t('checkbox.invalid.title')}</h2>
-		<p>
-			<DocsText key="checkbox.invalid.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UICheckbox
-				name="confirmed"
-				value="yes"
-				model="confirmed"
-				bind:label="t('checkbox.terms')"
-				bind:error="confirmed.value ? undefined : t('checkbox.invalid.message')"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.invalid" />
-		<h2 id="accessibility">{t('checkbox.a11y.title')}</h2>
-		<p>
-			<DocsText
-				key="checkbox.a11y.text"
-				bind:links="{ switchLink: '/components/switch' }"
-			/>
-		</p>
-		<p>
-			<DocsText key="checkbox.types" />
-		</p>
+				<UICheckbox
+					model="areas.isEvery"
+					bind:indeterminate="areas.isSome.value"
+					bind:label="t('checkbox.demo.allAreas')"
+				/>
+				<UICheckbox
+					each:of="areas.items"
+					each:as="area"
+					each:key="area.label"
+					model="area.isChosen"
+					bind:label="area.label"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="table"
+			bind:description="t('checkbox.examples.table.description')"
+			bind:title="t('checkbox.examples.table.title')"
+		>
+			<UITable
+				class="docs-form"
+				rowKey="label"
+				bind:columns="[{ key: 'label', label: t('checkbox.demo.project') }]"
+				bind:rows="projects.items"
+				bind:label="t('checkbox.demo.projects')"
+			>
+				<snippet name="headerStart">
+					<UICheckbox
+						hideLabel
+						model="projects.isEvery"
+						bind:indeterminate="projects.isSome.value"
+						bind:label="t('checkbox.demo.chooseAll')"
+					/>
+				</snippet>
+				<snippet
+					name="rowStart"
+					params="project"
+				>
+					<UICheckbox
+						hideLabel
+						model="project.isChosen"
+						bind:label="t('checkbox.demo.choose', { label: project.label })"
+					/>
+				</snippet>
+				<snippet
+					name="rowEnd"
+					params="project"
+				>
+					<UICheckbox
+						hideLabel
+						type="switch"
+						bind:label="`${project.label} visible`"
+					/>
+				</snippet>
+			</UITable>
+		</DocsExample>
+
+		<DocsExample
+			id="other-controls"
+			bind:description="t('checkbox.examples.otherControls.description')"
+			bind:title="t('checkbox.examples.otherControls.title')"
+		>
+			<div class="docs-row">
+				<UISearchInput
+					hideLabel
+					bind:label="t('checkbox.demo.search')"
+					bind:placeholder="t('checkbox.demo.searchPlaceholder')"
+				/>
+				<UICheckbox bind:label="t('checkbox.demo.onlyMine')" />
+				<UICheckbox
+					type="switch"
+					bind:label="t('checkbox.demo.archived')"
+				/>
+				<UIButton>{t('checkbox.demo.search')}</UIButton>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('checkbox.examples.overlays.description')"
+			bind:title="t('checkbox.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="filters">
+					<UIIcon name="lucide:list-filter" />
+					{t('checkbox.demo.filter')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="notices"
+				>
+					{t('checkbox.demo.createAccount')}
+				</UIButton>
+			</div>
+			<UIPopover
+				id="filters"
+				bind:title="t('checkbox.demo.status')"
+			>
+				<snippet name="default">
+					<div>
+						<UICheckbox
+							each:of="states.items"
+							each:as="state"
+							each:key="state.label"
+							model="state.isChosen"
+							bind:label="state.label"
+						/>
+					</div>
+				</snippet>
+			</UIPopover>
+			<UIModal
+				id="notices"
+				bind:form="modalForm"
+				bind:title="t('checkbox.demo.createAccount')"
+				bind:submitLabel="t('checkbox.demo.create')"
+			>
+				<UICheckbox
+					required
+					bind:field="modalForm.field('terms')"
+					bind:label="t('checkbox.demo.acceptTerms')"
+				/>
+				<UICheckbox
+					type="switch"
+					bind:field="modalForm.field('news')"
+					bind:label="t('checkbox.demo.receiveNews')"
+					bind:description="t('checkbox.demo.monthly')"
+				/>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:description="t('checkbox.examples.form.description')"
+			bind:title="t('checkbox.examples.form.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="pageForm"
+				bind:headingLevel="3"
+				bind:title="t('checkbox.demo.createAccount')"
+				bind:submitLabel="t('checkbox.demo.create')"
+			>
+				<UICheckbox
+					required
+					bind:field="pageForm.field('terms')"
+					bind:label="t('checkbox.demo.acceptTerms')"
+				/>
+				<UICheckbox
+					type="switch"
+					bind:field="pageForm.field('news')"
+					bind:label="t('checkbox.demo.receiveNews')"
+					bind:description="t('checkbox.demo.monthly')"
+				/>
+			</UIForm>
+			<p role="status">{pageForm.submitted.value ? t('checkbox.demo.accountCreated') : ''}</p>
+		</DocsExample>
 	</ComponentPage>
 </template>

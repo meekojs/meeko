@@ -1,45 +1,97 @@
 {
 	"accordion": {
 		"title": "Accordion",
-		"description": "Secciones plegables, con una abierta o varias a la vez.",
-		"intro": "Varias secciones plegables, cada una un <code>details</code> nativo: se abren con el teclado y sin JavaScript, y su contenido está en el documento aunque esté plegado. Tiene el aspecto de <disclosure>UIDisclosure</disclosure> y, por defecto, es exclusivo: al abrir una sección, el navegador cierra la que estaba abierta.",
-		"types": "Los tipos <code>UIAccordionProps</code>, <code>UIAccordionItem</code>, <code>AccordionModel</code> y <code>AccordionSnippets</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Uso",
-			"text": "<code>items</code> son las secciones (<code>value</code>, <code>title</code> y, si hace falta, <code>disabled</code>) y el snippet <code>item</code> recibe cada una y pinta su contenido. El modelo <code>model:open</code> es el <code>value</code> de la sección abierta o <code>null</code> si todas están cerradas, y sigue al evento <code>toggle</code> de cada <code>details</code>: también lo cambia el lector sin que tu código haga nada, y asignarlo desde el código abre la sección.",
-			"status": "Abierta: {value}.",
-			"none": "ninguna"
-		},
-		"multiple": {
-			"title": "Varias abiertas",
-			"text": "Con <code>multiple</code> cada sección es independiente y el modelo pasa a ser la lista de los <code>value</code> abiertos. Sin él, todos los <code>details</code> comparten el atributo <code>name</code>, así que el acordeón exclusivo lo resuelve el navegador, también sin JavaScript.",
-			"status": "Secciones abiertas: {count}."
-		},
-		"layout": {
-			"title": "Disposición",
-			"text": "<code>layout</code> es <code>divided</code>, filas separadas por líneas (por defecto), o <code>card</code>, las mismas filas dentro de una caja con borde. <code>headingLevel</code> envuelve cada título en un encabezado del nivel que le toque, para que las secciones aparezcan en la lista de encabezados de la página, y el snippet <code>title</code> sustituye el texto de un título. <code>ui</code> añade clases a sus partes: <code>base</code>, <code>item</code>, <code>summary</code>, <code>title</code>, <code>icon</code> y <code>body</code>."
-		},
-		"byHand": {
-			"title": "Componerlo a mano",
-			"text": "Para un acordeón con contenido propio en cada sección, <code>UIDisclosure</code> acepta <code>name</code>: los que lo comparten forman el mismo grupo exclusivo nativo. Para ver cómo es una sola sección, véase <disclosure>Disclosure</disclosure>."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "Cada título es el <code>summary</code> de su <code>details</code>: el navegador da el rol, el foco y el estado (expandido o plegado), y se maneja con <kbd>Tab</kbd>, <kbd>Enter</kbd> y <kbd>Espacio</kbd>. Una sección <code>disabled</code> sale del orden del tabulador, se marca con <code>aria-disabled</code> y no se abre. Escribe títulos que digan lo que hay dentro. Con <code>headingLevel</code> el título es un encabezado dentro del resumen, que el HTML permite; elige el nivel que sigue al de la sección donde está el acordeón. El foco se dibuja hacia dentro de la fila, para que no lo recorte la fila vecina."
+		"description": "Secciones que se abren y se cierran.",
+		"examples": {
+			"faq": {
+				"title": "Preguntas frecuentes",
+				"description": "Una abierta cada vez: abrir otra cierra la anterior. Son elementos del navegador, así que funcionan sin JavaScript, con el teclado, y la búsqueda de la página encuentra lo que está cerrado."
+			},
+			"multiple": {
+				"title": "Varias a la vez",
+				"description": "Con multiple, cada una se abre y se cierra por su cuenta."
+			},
+			"openDisabled": {
+				"title": "Abierta al empezar y desactivada",
+				"description": "La desactivada no se abre, y la búsqueda de la página no la encuentra por dentro."
+			},
+			"headerExtras": {
+				"title": "Con icono y estado en la cabecera",
+				"description": "Al final de la cabecera va lo que se lee sin abrirla, como un UIBadge. Toda la cabecera se pulsa, así que ahí no va ningún botón."
+			},
+			"longTitles": {
+				"title": "Títulos largos",
+				"description": "Bajan de línea y no se cortan."
+			},
+			"anyContent": {
+				"title": "Con cualquier contenido"
+			},
+			"single": {
+				"title": "Uno solo",
+				"description": "Sin UIAccordion no tiene tarjeta ni líneas, y su texto queda alineado con el de alrededor."
+			},
+			"plain": {
+				"title": "Sin borde ni fondo",
+				"description": "Con las propiedades de la tarjeta, para lo que ya está sobre una superficie."
+			},
+			"surfaces": {
+				"title": "Sobre cada superficie"
+			},
+			"overlays": {
+				"title": "Dentro de una tarjeta, un modal y un panel lateral",
+				"description": "Sin borde ni fondo, para no poner una tarjeta dentro de otra."
+			}
 		},
 		"demo": {
-			"shipping": "Envíos",
-			"shippingBody": "Enviamos en 24 o 48 horas a toda la península. El envío es gratuito a partir de 50 €.",
-			"returns": "Devoluciones",
-			"returnsBody": "Tienes 30 días para devolver un pedido sin dar explicaciones; te lo recogemos en casa.",
-			"payments": "Pagos",
-			"paymentsBody": "Aceptamos tarjeta, transferencia y pago a plazos sin intereses en pedidos de más de 100 €.",
-			"gifts": "Regalos",
-			"giftsBody": "Esta sección está deshabilitada."
-		},
-		"loading": {
-			"title": "Contenido que carga",
-			"intro": "Con <code>lazy</code>, cada sección monta su contenido la primera vez que se abre y lo conserva después. Espera a los componentes de dentro que cargan datos con <code>await</code>: mientras llegan se pinta un <code>UISkeleton</code> o el snippet <code>loading</code>, y si fallan, un aviso con «Reintentar» o el snippet <code>error(error, retry)</code>. <code>loadingDelay</code> evita que una carga rápida parpadee. Los snippets <code>loading</code> y <code>error</code> activan la espera aunque no uses <code>lazy</code>; sin ninguno de los tres, nada cambia y el contenido va en el HTML del servidor. Cada sección espera por separado."
+			"currentPlan": "Plan actual",
+			"teamPlan": "Plan Equipo, 5 personas. Se renueva el 3 de marzo.",
+			"paymentMethods": "Métodos de pago",
+			"visaEnding": "Visa terminada en 4242.",
+			"companyBilling": "Facturación a empresa (solo en el plan Negocio)",
+			"companyTaxData": "Datos fiscales de la empresa.",
+			"nobodyHome": "¿Qué pasa si el paquete llega cuando no hay nadie en casa y el repartidor no puede dejarlo en la portería?",
+			"retryNextDay": "Lo intenta de nuevo al día siguiente. Después queda en el punto de recogida durante una semana.",
+			"returnTerms": "Condiciones de devolución para productos personalizados o hechos por encargo",
+			"new": "Nuevo",
+			"noReturns": "No se pueden devolver, salvo que lleguen con un defecto.",
+			"yourOrder": "Tu pedido",
+			"deliveryDetails": "Detalles de la entrega",
+			"leavesWarehouse": "Sale del almacén de Zaragoza y lo reparte la mensajería urgente.",
+			"parcelWeight": "Paquete de 2,3 kg.",
+			"deliveryHours": "Entrega de lunes a viernes, de 9 a 18 h.",
+			"signature": "Hay que firmar al recibirlo.",
+			"changeAddress": "Si no vas a estar, cambia la dirección antes de que salga.",
+			"haveCoupon": "¿Tienes un cupón?",
+			"coupon": "Cupón",
+			"applyCoupon": "Aplicar cupón",
+			"couponApplied": "Cupón {applied} aplicado.",
+			"offerTerms": "Ver las condiciones de la oferta",
+			"offerValidity": "Válida hasta el 31 de enero, una vez por cliente y sin sumarse a otras.",
+			"help": "Ayuda",
+			"commonQuestions": "Lo que más nos preguntan antes de comprar.",
+			"beforePaying": "Antes de pagar",
+			"modal": "Modal",
+			"drawer": "Panel lateral",
+			"orderHelp": "Ayuda con tu pedido",
+			"shippingAnswer": "Entre dos y cuatro días hábiles. Te avisamos por correo cuando sale del almacén.",
+			"shippingQuestion": "¿Cuánto tarda el envío?",
+			"returnAnswer": "Sí, durante los 30 días desde que llega. Si está sin usar, te devolvemos todo el importe.",
+			"returnQuestion": "¿Puedo devolver un pedido?",
+			"invoiceAnswer": "En tu cuenta, en Pedidos. Está disponible desde que se confirma el pago.",
+			"invoiceQuestion": "¿Dónde descargo la factura?",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"complete": "Completo",
+			"address": "Calle Mayor 12, 3.º B, Valencia.",
+			"shippingAddress": "Dirección de envío",
+			"pending": "Pendiente",
+			"chooseCard": "Elige una tarjeta antes de confirmar el pedido.",
+			"payment": "Pago",
+			"notActive": "Sin activar",
+			"noticeText": "Te avisamos cuando el pedido salga del almacén.",
+			"notices": "Avisos"
 		}
 	}
 }

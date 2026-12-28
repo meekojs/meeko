@@ -1,98 +1,363 @@
 <script lang="ts">
-	import { alertEnglishExamples, alertExamples } from '../../utils/examples/alert'
+	import { type UIDataBorder, type UIStatus, type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? alertEnglishExamples : alertExamples
-	const dismissed = signal(false)
-	const related = [
-		{ href: '/components/toast', label: 'Toast' },
-		{ href: '/components/empty', label: 'Empty' },
-		{ href: '/components/button', label: 'Button' },
-	] as const
+	const { localePath, t } = useI18n()
+
+	const states: { description: string; status: UIStatus; title: string }[] = [
+		{ description: t('alert.demo.notSent'), status: 'neutral', title: t('alert.demo.draft') },
+		{ description: t('alert.demo.reloadToUse'), status: 'info', title: t('alert.demo.newVersion') },
+		{ description: t('alert.demo.teamSees'), status: 'success', title: t('alert.demo.published') },
+		{ description: t('alert.demo.renewBefore'), status: 'warning', title: t('alert.demo.planExpires') },
+		{ description: t('alert.demo.checkCard'), status: 'danger', title: t('alert.demo.paymentRejected') },
+	]
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('alert.demo.inCard'), variant: 'default' },
+		{ title: t('alert.demo.pageColor'), variant: 'page' },
+		{ title: t('alert.demo.transparent'), variant: 'ghost' },
+		{ title: t('alert.demo.inverted'), variant: 'inverted' },
+	]
+
+	const variants: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const borders: UIDataBorder[] = ['none', 'left', 'bottom', 'y']
+
+	const { add } = useToast()
+
+	const wait = (delay: number) => new Promise((resolve) => setTimeout(resolve, delay))
+
+	const projectPlans = [
+		{ label: t('alert.demo.free'), value: 'free' },
+		{ label: t('alert.demo.team'), value: 'team' },
+		{ label: t('alert.demo.company'), value: 'company' },
+	]
+
+	const form = useForm({
+		focusInvalid: true,
+		initial: { areas: [] as string[], name: '', notify: false, plan: '' },
+		onSuccess: (_, { fields }) => add({ status: 'success', title: t('alert.demo.projectCreated', { name: fields.name.value }) }),
+		schema: v.object({
+			areas: v.array(v.string()),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('alert.demo.writeName'))),
+			notify: v.boolean(),
+			plan: v.pipe(v.string(), v.nonEmpty(t('alert.demo.choosePlan'))),
+		}),
+		submit: () => wait(1000),
+	})
 </script>
 
 <template>
 	<ComponentPage
-		component="UIAlert"
-		bind:title="t('alert.title')"
+		bind:components="['UIAlert']"
 		bind:description="t('alert.description')"
-		bind:related="related"
+		bind:related="['/composables/use-toast', '/components/card', '/components/form']"
+		bind:title="t('alert.title')"
 	>
-		<p>
-			<DocsText key="alert.intro" />
-		</p>
-		<h2 id="usage">{t('alert.usage.title')}</h2>
-		<DocsPreview layout="stack">
-			<UIAlert
-				color="info"
-				bind:title="t('alert.infoTitle')"
-				bind:description="t('alert.infoText')"
-			/>
-			<UIAlert
-				color="success"
-				bind:title="t('alert.successTitle')"
-				bind:description="t('alert.successText')"
-			/>
-			<UIAlert
-				color="warning"
-				bind:title="t('alert.warningTitle')"
-				bind:description="t('alert.warningText')"
-			/>
-			<UIAlert
-				if="!dismissed.value"
-				color="danger"
-				dismiss
-				bind:title="t('alert.dangerTitle')"
-				bind:description="t('alert.dangerText')"
-				on:dismiss="() => (dismissed.value = true)"
+		<DocsExample
+			id="states"
+			open
+			bind:description="t('alert.examples.states.description')"
+			bind:title="t('alert.examples.states.title')"
+		>
+			<div class="docs-notices">
+				<UIAlert
+					each:of="states"
+					each:as="state"
+					each:key="state.status"
+					bind:description="state.description"
+					bind:status="state.status"
+					bind:title="state.title"
+				/>
+				<UIAlert
+					bind:title="t('alert.demo.noStatus')"
+					bind:description="t('alert.demo.noStatusNote')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="parts"
+			bind:description="t('alert.examples.parts.description')"
+			bind:title="t('alert.examples.parts.title')"
+		>
+			<div class="docs-notices">
+				<UIAlert
+					status="info"
+					bind:title="t('alert.demo.titleOnly')"
+				/>
+				<UIAlert
+					status="info"
+					bind:description="t('alert.demo.descriptionOnly')"
+				/>
+				<UIAlert bind:description="t('alert.demo.descriptionNoStatus')" />
+				<UIAlert
+					status="warning"
+					bind:title="t('alert.demo.longTitle')"
+				/>
+				<UIAlert
+					status="warning"
+					bind:title="t('alert.demo.longDescription')"
+					bind:description="t('alert.demo.longDetail')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="action"
+			bind:description="t('alert.examples.action.description')"
+			bind:title="t('alert.examples.action.title')"
+		>
+			<div class="docs-notices">
+				<UIAlert
+					status="info"
+					bind:action="{ label: t('alert.demo.reload'), run: () => add({ title: t('alert.demo.reloading') }) }"
+					bind:title="t('alert.demo.newVersion')"
+				/>
+				<UIAlert
+					status="danger"
+					bind:action="{ label: t('alert.demo.retry'), run: () => add({ title: t('alert.demo.retrying') }) }"
+					bind:title="t('alert.demo.saveFailed')"
+					bind:description="t('alert.demo.connectionLost')"
+				/>
+				<UIAlert
+					status="warning"
+					bind:title="t('alert.demo.unpublished')"
+					bind:description="t('alert.demo.onlyYou')"
+				>
+					<snippet name="actions">
+						<UIButton
+							size="sm"
+							variant="inverted"
+							on:click="() => add({ status: 'success', title: t('alert.demo.published') })"
+						>
+							{t('alert.demo.publish')}
+						</UIButton>
+						<UIButton
+							size="sm"
+							border="none"
+							variant="ghost"
+							on:click="() => add({ title: t('alert.demo.discarded') })"
+						>
+							{t('alert.demo.discard')}
+						</UIButton>
+					</snippet>
+				</UIAlert>
+				<UIAlert
+					status="neutral"
+					bind:title="t('alert.demo.guideImport')"
+				>
+					<snippet name="actions">
+						<UIButton
+							size="sm"
+							bind:href="localePath('/components/card')"
+						>
+							<UIIcon name="lucide:book-open" />
+							{t('alert.demo.openGuide')}
+						</UIButton>
+					</snippet>
+				</UIAlert>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="close"
+			bind:description="t('alert.examples.close.description')"
+			bind:title="t('alert.examples.close.title')"
+		>
+			<DemoNotices />
+		</DocsExample>
+
+		<DocsExample
+			id="error-list"
+			bind:description="t('alert.examples.errorList.description')"
+			bind:title="t('alert.examples.errorList.title')"
+		>
+			<div class="docs-notices">
+				<UIAlert
+					status="danger"
+					bind:title="t('alert.demo.importFailed')"
+				>
+					<ul>
+						<li>{t('alert.demo.row3')}</li>
+						<li>{t('alert.demo.row8')}</li>
+						<li>{t('alert.demo.row12')}</li>
+					</ul>
+				</UIAlert>
+				<UIAlert
+					status="warning"
+					bind:action="{ label: t('alert.demo.complete'), run: () => add({ title: t('alert.demo.openingData') }) }"
+					bind:title="t('alert.demo.billingMissing')"
+					bind:description="t('alert.demo.completeBefore')"
+				>
+					<ul>
+						<li>{t('alert.demo.taxId')}</li>
+						<li>{t('alert.demo.address')}</li>
+					</ul>
+				</UIAlert>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="failure"
+			bind:description="t('alert.examples.failure.description')"
+			bind:title="t('alert.examples.failure.title')"
+		>
+			<DemoPublish />
+		</DocsExample>
+
+		<DocsExample
+			id="borders"
+			bind:title="t('alert.examples.borders.title')"
+		>
+			<div class="docs-notices">
+				<UIAlert
+					each:of="borders"
+					each:as="border"
+					each:key="border"
+					status="info"
+					bind:border="border"
+					bind:title="t('alert.demo.borderName', { border })"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('alert.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIAlert
+						each:of="variants"
+						each:as="variant"
+						each:key="variant"
+						status="warning"
+						bind:title="variant"
+						bind:variant="variant"
+						bind:description="t('alert.demo.withDescription')"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="card-form"
+			bind:title="t('alert.examples.cardForm.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('alert.demo.domain')"
+				>
+					<UIAlert
+						status="warning"
+						bind:action="{ label: t('alert.demo.renew'), run: () => add({ status: 'success', title: t('alert.demo.certificateRenewed') }) }"
+						bind:title="t('alert.demo.certificateExpires')"
+					/>
+					<p>{t('alert.demo.shopDomain')}</p>
+				</UICard>
+				<UIForm
+					border="all"
+					bind:form="form"
+					bind:headingLevel="3"
+					bind:title="t('alert.demo.newProject')"
+				>
+					<UIAlert
+						status="info"
+						bind:description="t('alert.demo.freeLimit')"
+					/>
+					<UIInput
+						required
+						bind:field="form.field('name')"
+						bind:label="t('alert.demo.name')"
+					/>
+					<UISelect
+						required
+						bind:field="form.field('plan')"
+						bind:options="projectPlans"
+						bind:label="t('alert.demo.plan')"
+						bind:placeholder="t('alert.demo.choosePlan')"
+					/>
+				</UIForm>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:title="t('alert.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="alert-modal"
+				>
+					{t('alert.demo.modal')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="alert-drawer"
+				>
+					{t('alert.demo.drawer')}
+				</UIButton>
+				<UIButton popovertarget="alert-popover">{t('alert.demo.popover')}</UIButton>
+			</div>
+			<UIModal
+				id="alert-modal"
+				bind:title="t('alert.demo.share')"
 			>
-				<snippet name="actions">
-					<UIButton
-						size="sm"
-						variant="outline"
-						color="neutral"
-					>
-						{t('alert.retry')}
-					</UIButton>
-				</snippet>
-			</UIAlert>
-			<UIButton
-				if="dismissed.value"
-				variant="outline"
-				color="neutral"
-				on:click="() => (dismissed.value = false)"
+				<UIAlert
+					status="warning"
+					bind:title="t('alert.demo.publicLink')"
+					bind:description="t('alert.demo.anyoneSees')"
+				/>
+				<UIInput
+					readonly
+					bind:modelValue="t('alert.demo.projectUrl')"
+					bind:label="t('alert.demo.link')"
+				/>
+			</UIModal>
+			<UIDrawer
+				id="alert-drawer"
+				bind:title="t('alert.demo.backups')"
 			>
-				{t('alert.show')}
-			</UIButton>
-		</DocsPreview>
-		<DocsCode bind:code="code.alert" />
-		<h2 id="banner">{t('alert.banner.title')}</h2>
-		<p>
-			<DocsText key="alert.banner.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIAlert
-				layout="banner"
-				color="info"
-				bind:title="t('alert.banner.bannerTitle')"
-				bind:description="t('alert.banner.bannerText')"
-			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.banner" />
-		<p>
-			<DocsText key="alert.snippets" />
-		</p>
-		<p>
-			<DocsText
-				key="alert.messages"
-				bind:links="{ theming: '/theming' }"
-			/>
-		</p>
-		<h2 id="accessibility">{t('alert.a11y.title')}</h2>
-		<p>
-			<DocsText key="alert.a11y.text" />
-		</p>
+				<UIAlert
+					status="danger"
+					bind:action="{ label: t('alert.demo.repeat'), run: () => add({ title: t('alert.demo.copying') }) }"
+					bind:title="t('alert.demo.backupFailed')"
+				/>
+			</UIDrawer>
+			<UIPopover
+				id="alert-popover"
+				bind:title="t('alert.demo.sync')"
+			>
+				<UIAlert
+					status="success"
+					bind:title="t('alert.demo.upToDate')"
+					bind:description="t('alert.demo.twoMinutes')"
+				/>
+			</UIPopover>
+		</DocsExample>
+
+		<DocsExample
+			id="floating"
+			bind:description="t('alert.examples.floating.description')"
+			bind:title="t('alert.examples.floating.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="() => add({ description: t('alert.demo.teamSees'), status: 'success', title: t('alert.demo.published') })">
+					{t('alert.demo.showToast')}
+				</UIButton>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

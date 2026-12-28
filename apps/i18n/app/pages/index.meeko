@@ -12,34 +12,25 @@
 		description="Traducciones tipadas, catálogos por idioma y formatos nativos para tus aplicaciones Meeko."
 	>
 		<div class="docs-actions">
-			<UILink href="/installation">Empezar a traducir</UILink>
-			<UILink
-				href="/playground"
-				variant="outline"
-				color="neutral"
+			<UIButton
+				href="/installation"
+				variant="inverted"
 			>
+				Empezar a traducir
+			</UIButton>
+			<UIButton href="/playground">
 				Abrir laboratorio
-			</UILink>
+			</UIButton>
 		</div>
 		<div class="docs-showcase">
 			<div>
 				<h2>Un mensaje que entiende tus datos.</h2>
 				<p>Escribe una traducción con parámetros y úsala desde tu componente. Las claves y los argumentos llegan tipados a tu editor.</p>
-				<UIField
+				<UIInput
 					id="home-name"
 					label="Tu nombre"
-				>
-					<snippet
-						name="default"
-						params="id, describedBy"
-					>
-						<UIInput
-							model="name"
-							bind:id="id"
-							bind:describedBy="describedBy"
-						/>
-					</snippet>
-				</UIField>
+					model="name"
+				/>
 				<section aria-label="Traducción en vivo">
 					<UICard>
 						<div class="docs-stack">
@@ -49,7 +40,7 @@
 							>
 								{i18n.t('greeting', { name: name.value })}
 							</p>
-							<UIBadge color="primary">{i18n.locale}</UIBadge>
+							<UIBadge>{i18n.locale}</UIBadge>
 						</div>
 					</UICard>
 				</section>
@@ -59,23 +50,23 @@
 		<h2>Del catálogo a la interfaz</h2>
 		<p>El módulo valida los idiomas al preparar la aplicación y genera el contrato de TypeScript. En SSR y en el navegador se utiliza el catálogo del idioma activo; los formateadores se reutilizan por opciones.</p>
 		<div class="docs-grid">
-			<UILinkCard
-				to="/messages"
+			<DocsLinkCard
+				href="/messages"
 				title="Parámetros tipados"
 				description="Claves, argumentos y contratos entre idiomas."
 			/>
-			<UILinkCard
-				to="/plurals"
+			<DocsLinkCard
+				href="/plurals"
 				title="Plurales y selectores"
 				description="Texto adecuado para cada cantidad y alternativa."
 			/>
-			<UILinkCard
-				to="/formatting"
+			<DocsLinkCard
+				href="/formatting"
 				title="Números y fechas"
 				description="Formatos de Intl y resultados consistentes en SSR."
 			/>
-			<UILinkCard
-				to="/namespaces"
+			<DocsLinkCard
+				href="/namespaces"
 				title="Catálogos por ruta"
 				description="Carga common y añade namespaces cuando una ruta los necesita."
 			/>

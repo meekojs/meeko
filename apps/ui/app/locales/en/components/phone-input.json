@@ -1,0 +1,59 @@
+{
+	"phoneInput": {
+		"title": "PhoneInput",
+		"description": "A phone number, with the code of its country.",
+		"examples": {
+			"country": {
+				"title": "A number with its country",
+				"description": "Write it with spaces, dashes or a leading 0, and when you leave it looks like the rest. If you paste one with its prefix, like +52 55 1234 5678, the country changes by itself."
+			},
+			"countries": {
+				"title": "Countries",
+				"description": "In the list you can also search by prefix. Among those sharing one, like +1 or +7, the one you pick wins; otherwise the number itself says."
+			},
+			"states": {
+				"title": "States",
+				"description": "It does not complain while you type. When you leave, it says if digits are missing."
+			},
+			"form": {
+				"title": "In a form"
+			},
+			"overlays": {
+				"title": "Next to other controls, in a popover and a modal"
+			},
+			"surfaces": {
+				"title": "Variants on each surface"
+			}
+		},
+		"demo": {
+			"phone": "Phone",
+			"savedAs": "Saved as {phone}",
+			"nothingSaved": "Without a number nothing is saved.",
+			"noCountry": "No country to start with",
+			"onlySome": "Only some",
+			"dominican": "Dominican Republic",
+			"canada": "Canada",
+			"italy": "Italy, with its 0",
+			"china": "China",
+			"onlyOrder": "Only to tell you about your order.",
+			"empty": "Empty",
+			"halfway": "Halfway",
+			"taken": "That phone is already on another account.",
+			"withError": "With an error",
+			"readOnly": "Read only",
+			"disabled": "Disabled",
+			"save": "Save",
+			"newContact": "New contact",
+			"name": "Name",
+			"sendCode": "Send code",
+			"inPopover": "In a popover",
+			"inModal": "In a modal",
+			"changePhone": "Change the phone",
+			"onSurface": "On {surface}",
+			"writeName": "Write a name.",
+			"fullNumber": "Write the full number, with its country.",
+			"writePhone": "Write a phone number.",
+			"contactSaved": "Contact saved"
+		}
+	}
+}

@@ -1,141 +1,185 @@
 <script lang="ts">
-	import { calendarEnglishExamples as englishExamples, calendarExamples as examples } from '../../utils/examples/calendar'
+	import { addDays, formatDate, getToday, startOfWeek, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	const { locale, t } = useI18n()
 
-	const date = signal('')
-	const period = signal({ from: '', to: '' })
-	const days = signal<string[]>([])
-	const limited = signal('')
-	const month = signal('2026-12')
-	const applied = signal('')
-	const weekend = (day: string): boolean => [0, 6].includes(new Date(day + 'T00:00:00Z').getUTCDay())
+	const surfaces: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const day = signal('2026-12-24')
+
+	const range = signal('2026-12-14/2026-12-24')
+
+	const trip = signal('2026-12-24/2027-01-07')
+
+	// The page is made once, and today is that of whoever sees it.
+	const today = signal(getToday())
+
+	onMounted(() => {
+		today.value = getToday()
+	})
+
+	const isWeekend = (date: string) => startOfWeek(date) <= addDays(date, -5)
 </script>
 
 <template>
 	<ComponentPage
-		component="UICalendar"
-		bind:title="t('calendar.title')"
+		bind:components="['UICalendar']"
 		bind:description="t('calendar.description')"
-		bind:related="[
-			{ href: '/components/date-field', label: 'DateField' },
-			{ href: '/components/date-picker', label: 'DatePicker' },
-			{ href: '/components/date-range', label: 'DateRange' },
-			{ href: '/components/input', label: 'Input' },
-			{ href: '/components/popover', label: 'Popover' },
-		]"
+		bind:related="['/components/date-input', '/components/time-input', '/components/popover']"
+		bind:title="t('calendar.title')"
 	>
-		<p>
-			<DocsText
-				key="calendar.intro"
-				bind:links="{ datePicker: '/components/date-picker' }"
-			/>
-		</p>
-		<h2 id="usage">{t('calendar.usage.title')}</h2>
-		<p>
-			<DocsText key="calendar.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UICalendar
-				id="calendar-single"
-				model:value="date"
-				bind:label="t('calendar.label')"
-			/>
-			<p
-				id="calendar-single-status"
-				class="docs-status"
-				role="status"
-			>
-				{date.value ? t('calendar.chosen', { date: date.value }) : t('calendar.none')}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.calendar" />
-		<h2 id="range">{t('calendar.range.title')}</h2>
-		<p>
-			<DocsText
-				key="calendar.range.text"
-				bind:links="{ dateRange: '/components/date-range' }"
-			/>
-		</p>
-		<DocsPreview layout="stack">
-			<UICalendar
-				id="calendar-range"
-				mode="range"
-				model:value="period"
-				bind:numberOfMonths="2"
-				bind:maxDays="14"
-				bind:label="t('calendar.rangeLabel')"
-				on:change="(value) => (applied.value = value.from + ' → ' + value.to)"
-			/>
-			<p
-				id="calendar-range-status"
-				class="docs-status"
-				role="status"
-			>
-				{applied.value ? t('calendar.applied', { range: applied.value }) : t('calendar.noRange')}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.range" />
-		<h2 id="multiple">{t('calendar.multiple.title')}</h2>
-		<p>
-			<DocsText key="calendar.multiple.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UICalendar
-				id="calendar-multiple"
-				mode="multiple"
-				model:value="days"
-				bind:isDisabled="weekend"
-				bind:label="t('calendar.multipleLabel')"
-			/>
-			<p
-				id="calendar-multiple-status"
-				class="docs-status"
-				role="status"
-			>
-				{t('calendar.count', { count: days.value.length })}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.multiple" />
-		<h2 id="month">{t('calendar.month.title')}</h2>
-		<p>
-			<DocsText key="calendar.month.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UICalendar
-				id="calendar-month"
-				today="2026-12-04"
-				min="2026-11-15"
-				max="2027-01-20"
-				model:month="month"
-				model:value="limited"
-				bind:label="t('calendar.monthLabel')"
-			/>
-			<p
-				id="calendar-month-status"
-				class="docs-status"
-				role="status"
-			>
-				{t('calendar.visible', { month: month.value })}
-			</p>
-			<UIButton
-				id="calendar-january"
-				variant="outline"
-				on:click="() => (month.value = '2027-01')"
-				>{t('calendar.january')}</UIButton
-			>
-		</DocsPreview>
-		<DocsCode bind:code="code.month" />
-		<h2 id="locale">{t('calendar.locale.title')}</h2>
-		<p>
-			<DocsText key="calendar.locale.text" />
-		</p>
-		<h2 id="accessibility">{t('calendar.a11y.title')}</h2>
-		<p>
-			<DocsText key="calendar.a11y.text" />
-		</p>
+		<DocsExample
+			id="day-and-range"
+			open
+			bind:description="t('calendar.examples.dayAndRange.description')"
+			bind:title="t('calendar.examples.dayAndRange.title')"
+		>
+			<div class="docs-columns docs-months">
+				<UICard border="all">
+					<UICalendar
+						model="day"
+						bind:label="t('calendar.demo.delivery')"
+					/>
+					<p role="status">{t('calendar.demo.chosenDay', { day: formatDate(day.value, 'date', locale) })}</p>
+				</UICard>
+				<UICard border="all">
+					<UICalendar
+						mode="range"
+						model="range"
+						bind:label="t('calendar.demo.holidays')"
+					/>
+					<p role="status">{t('calendar.demo.chosenRange', { range: formatDate(range.value, 'range', locale) })}</p>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="two-months"
+			bind:description="t('calendar.examples.twoMonths.description')"
+			bind:title="t('calendar.examples.twoMonths.title')"
+		>
+			<UICard border="all">
+				<UICalendar
+					mode="range"
+					model="trip"
+					bind:months="2"
+					bind:label="t('calendar.demo.trip')"
+				/>
+				<p role="status">{t('calendar.demo.chosenRange', { range: formatDate(trip.value, 'range', locale) })}</p>
+			</UICard>
+			<div class="docs-columns docs-months">
+				<UICard border="all">
+					<UICalendar
+						mode="range"
+						modelValue="2026-12-24/2027-01-07"
+						bind:months="2"
+						bind:label="t('calendar.demo.tripNarrow')"
+					/>
+				</UICard>
+			</div>
+			<UICard border="all">
+				<UICalendar
+					max="2027-01-20"
+					min="2026-12-10"
+					modelValue="2027-01-05"
+					bind:months="2"
+					bind:label="t('calendar.demo.dayWithLimits')"
+				/>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="limits"
+			bind:description="t('calendar.examples.limits.description')"
+			bind:title="t('calendar.examples.limits.title')"
+		>
+			<div class="docs-columns docs-months">
+				<UICard border="all">
+					<UICalendar bind:label="t('calendar.demo.notChosen')" />
+				</UICard>
+				<UICard border="all">
+					<UICalendar
+						max="2026-12-28"
+						min="2026-12-10"
+						modelValue="2026-12-15"
+						bind:label="t('calendar.demo.fromTo')"
+					/>
+				</UICard>
+				<UICard border="all">
+					<UICalendar
+						modelValue="2026-12-15"
+						bind:isUnavailable="isWeekend"
+						bind:label="t('calendar.demo.noWeekends')"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="today"
+			bind:description="t('calendar.examples.today.description')"
+			bind:title="t('calendar.examples.today.title')"
+		>
+			<div class="docs-columns docs-months">
+				<UICard border="all">
+					<UICalendar bind:label="t('calendar.demo.todayFree')" />
+				</UICard>
+				<UICard border="all">
+					<UICalendar
+						bind:modelValue="today.value"
+						bind:label="t('calendar.demo.todayChosen')"
+					/>
+				</UICard>
+				<UICard border="all">
+					<UICalendar
+						mode="range"
+						bind:modelValue="`${addDays(today.value, -2)}/${addDays(today.value, 2)}`"
+						bind:label="t('calendar.demo.todayInRange')"
+					/>
+				</UICard>
+				<UICard border="all">
+					<UICalendar
+						bind:max="addDays(today.value, -1)"
+						bind:modelValue="addDays(today.value, -1)"
+						bind:label="t('calendar.demo.todayDisabled')"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<UISection
+			id="keyboard"
+			bind:description="t('calendar.examples.keyboard.description')"
+			bind:title="t('calendar.examples.keyboard.title')"
+		/>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('calendar.examples.surfaces.title')"
+		>
+			<div class="docs-columns docs-months">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('calendar.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<UICalendar
+						mode="range"
+						modelValue="2026-12-09/2026-12-23"
+						bind:label="surface"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	/* Room for the seven days at their size. */
+	.docs-months {
+		--docs-column: 18rem;
+	}
+</style>

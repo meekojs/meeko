@@ -1,0 +1,58 @@
+{
+	"border": {
+		"es": "`none` cuando debajo hay poco de lo que separarla, como en las pantallas de acceso.",
+		"en": "`none` when there is little under it to tell it from, such as in the screens to sign in."
+	},
+	"collapsible": {
+		"es": "El UISidebar de al lado es `collapsible`, con el mismo `home`: su botón está aquí. Donde no hay barra lateral, ocupa su sitio el del menú.",
+		"en": "The UISidebar beside it is `collapsible`, with the same `home`: its button is here. Where there is no sidebar, that of the menu takes its place."
+	},
+	"compact": {
+		"es": "Los enlaces van siempre en el panel lateral, por muy ancha que sea.",
+		"en": "The links are always in the drawer, however wide it is."
+	},
+	"divide": {
+		"es": "Las líneas del panel lateral.",
+		"en": "The lines of the drawer."
+	},
+	"home": {
+		"es": "Adónde lleva su nombre.",
+		"en": "Where its name goes."
+	},
+	"items": {
+		"es": "Enlaces, y grupos de ellos con título, que se abren como un menú.",
+		"en": "Links, and groups of them with a title, which open as a menu."
+	},
+	"label": {
+		"es": "El nombre de sus enlaces para el lector de pantalla cuando hay otros en la página. Por defecto, el del sitio.",
+		"en": "The name of its links for a screen reader, when there are others in the page. By default, that of the site."
+	},
+	"sidebar": {
+		"es": "Está junto a un UISidebar sin su `bar`. Donde ese está a la vista, no se repiten el nombre ni el botón del menú.",
+		"en": "It is beside a UISidebar without its `bar`. Where that one is in sight, the name and the button of the menu are not repeated."
+	},
+	"title": {
+		"es": "El nombre del sitio: lleva a su página de inicio.",
+		"en": "The name of the site: it goes to its home page."
+	},
+	"width": {
+		"es": "`page` alinea su nombre y sus acciones con el texto de una UIPage que esté debajo, y con un UIFooter.",
+		"en": "`page` lines its name and its actions up with the text of a UIPage under it, and with a UIFooter."
+	},
+	"snippet:actions": {
+		"es": "Al final, siempre a la vista: en un teléfono caben dos o tres.",
+		"en": "At its end, always in sight: on a phone there is room for two or three."
+	},
+	"snippet:default": {
+		"es": "En lugar de los enlaces, como dónde está esta página. Los enlaces van entonces siempre en el panel lateral.",
+		"en": "In place of the links, such as where this page is. They are then always in the drawer."
+	},
+	"snippet:footer": {
+		"es": "El del panel lateral.",
+		"en": "That of the drawer."
+	},
+	"snippet:icon": {
+		"es": "El logotipo, antes del nombre.",
+		"en": "The logo, before the name."
+	}
+}

@@ -1,14 +1,10 @@
 {
 	"items": {
-		"es": "Los pasos, del más general al actual: cada uno con su `label` y, para que sea un enlace, `to` o `href`.",
-		"en": "The steps, from the most general to the current one: each one with its `label` and, to be a link, `to` or `href`."
+		"es": "Desde arriba hasta esta página. La última es donde estás y no es un enlace aunque tenga dirección.",
+		"en": "From the top to this page. The last one is where you are, and is not a link even with an address."
 	},
 	"label": {
-		"es": "Nombre accesible de la navegación (`aria-label`), en lugar del de los mensajes de UI.",
-		"en": "Accessible name of the navigation (`aria-label`), instead of the one of the UI messages."
-	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
+		"es": "Su nombre para el lector de pantalla. Si hay varios en una página, di de qué es cada uno.",
+		"en": "Its name for a screen reader. With several in a page, say of what each one is."
 	}
 }

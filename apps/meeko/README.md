@@ -4,7 +4,7 @@ El texto de las guías y de la referencia vive en la base de datos: se edita en 
 
 ## Desarrollo
 
-La web consume `@meekojs/ui` y `meeko-docs` como módulos y **no tiene diseño propio**: colores, tamaños y fuentes salen de los tokens de UI, y sólo sus imágenes y efectos son suyos ([DESIGN.md](DESIGN.md)). `app/layouts/docs.meeko` y `app/layouts/default.meeko` pintan `SiteShell`, el adaptador del snapshot sobre `<DocsShell>`; las páginas del snapshot le pasan sus datos con `layoutProps`, y el Shell sigue montado al navegar entre ellas. Véase la [guía de UI](https://meekojs.com/docs/ui).
+La web consume `@meekojs/ui` 5 y `meeko-docs` como módulos y **no tiene diseño propio**: colores, tamaños y fuentes salen de las variables de UI, y sólo sus imágenes y efectos son suyos ([DESIGN.md](DESIGN.md)). `app/layouts/docs.meeko` y `app/layouts/default.meeko` pintan `SiteShell`, el adaptador del snapshot sobre `<DocsShell>`; las páginas del snapshot le pasan sus datos con `layoutProps`, y el Shell sigue montado al navegar entre ellas. Véase la [guía de UI](https://meekojs.com/docs/ui).
 
 Se necesita Bun 1.5, Node.js 24 y una base PostgreSQL **dedicada al sitio**. La URL de conexión va en `apps/meeko/.env`, ignorado por Git:
 
@@ -39,7 +39,7 @@ Nunca publiques un snapshot parcial ni edites las filas a mano. Después de camb
 
 ## Idiomas
 
-El sitio está en español, sin prefijo (las URL de siempre), y en inglés bajo `/en/…`, con `@meekojs/i18n` (`i18n` en `meeko.config.ts`). El módulo genera las rutas `/en/…` desde las mismas páginas, pone `<html lang>`, `hreflang`, `x-default` y `og:locale`, y nunca redirige por idioma: `LocaleSuggestion` sólo ofrece la otra versión, una vez montada la página, y «Seguir en…» lo recuerda en la cookie `meeko-locale`, compartida con los subdominios de `meekojs.com` (en `localhost`, sólo en ese host). `LocaleSwitcher`, en la cabecera, enlaza la misma página en cada idioma.
+El sitio está en español, sin prefijo (las URL de siempre), y en inglés bajo `/en/…`, con `@meekojs/i18n` (`i18n` en `meeko.config.ts`). El módulo genera las rutas `/en/…` desde las mismas páginas, pone `<html lang>`, `hreflang`, `x-default` y `og:locale`, y nunca redirige por idioma: `LocaleSuggestion` sólo ofrece la otra versión, una vez montada la página, y «Seguir en…» lo recuerda en la cookie `meeko-locale`, compartida con los subdominios de `meekojs.com` (en `localhost`, sólo en ese host). El selector de idioma de la cabecera (`UILocaleSwitcher`, del Shell) enlaza la misma página en cada idioma.
 
 - **Interfaz.** Cada texto de las páginas, layouts y componentes está en `app/locales/<idioma>/` (`common` en todas las rutas; `docs` en la documentación; `home` en la portada), con las mismas claves en los dos idiomas. Las frases con un `<code>`, un `<kbd>` o un enlace se escriben enteras, con la etiqueta en el mensaje, y se pintan con `<I18nT>`. El namespace `shell` (`global`) es el de los componentes compartidos de `meeko-docs`, como «¿Te sirvió?». El namespace `suggestion` (`multilingual`) se carga en los dos idiomas, porque la sugerencia se escribe en el idioma que ofrece.
 - **Documentación.** Cada página lee el snapshot en el idioma de su URL (`usePageI18n()` en su `<script server>` y `readPage(path, locale)` de `server/content/db.ts`). El snapshot tiene las dos versiones de cada página: una sin traducir trae el texto español y `i18n.fallback`, y `SiteShell` se lo pasa a `<DocsShell>`, que muestra el aviso «sin traducir» con el enlace a la versión española y marca el artículo con `lang="es"`; una traducción desactualizada muestra un aviso de advertencia.
@@ -88,7 +88,7 @@ El build genera `.meeko/output/bun`; `start` sirve las rutas SSR y los assets. E
 
 El snapshot se construye con `scripts/sync-docs.ts` y `publishDocumentation` de `meeko-docs-content`: las guías y la referencia escrita vienen de la base de datos; la referencia combina esas páginas con la taxonomía (`packages/docs-content/src/content/reference-taxonomy.json`) y las declaraciones TypeScript/JSDoc públicas. Una revisión publicada sustituye al texto base del documento. Los tipos y las firmas se generan desde el código del paquete, no se duplican en PostgreSQL como una segunda fuente editable.
 
-La búsqueda consulta el texto del mismo snapshot activo. Los fragmentos que devuelve son texto plano y el cliente los escapa antes de mostrarlos. `/llms.txt`, `/llms-full.txt`, `/sitemap.xml` y `/robots.txt` también salen del servidor. `bun run test` comprueba la taxonomía contra el código; las reglas de las páginas escritas (símbolos, secciones, ejemplos que compilan) las revisa el informe de salud del dashboard y la compuerta del agente, porque las páginas están en la base.
+La búsqueda (`app/utils/search.ts`) es la paleta de `<DocsSearch>` (`Ctrl K` o `⌘K`): agrupa los resultados en «Guías» y «Referencia», con las secciones de cada guía, y consulta el texto del mismo snapshot activo. Los fragmentos que devuelve son texto plano y el cliente los escapa antes de mostrarlos. `/llms.txt`, `/llms-full.txt`, `/sitemap.xml` y `/robots.txt` también salen del servidor. `bun run test` comprueba la taxonomía contra el código; las reglas de las páginas escritas (símbolos, secciones, ejemplos que compilan) las revisa el informe de salud del dashboard y la compuerta del agente, porque las páginas están en la base.
 
 ## Servidor MCP
 

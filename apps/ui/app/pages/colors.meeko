@@ -1,350 +1,300 @@
 <script lang="ts">
-	import * as ColorsPlayground from '../components/ColorsPlayground.meeko'
-	import * as ColorsRatio from '../components/ColorsRatio.meeko'
-	import * as ColorsSample from '../components/ColorsSample.meeko'
-	// Importados de forma explícita (no por autoimport) para que meeko-docs los resalte al compilar.
 	import { examples } from '../utils/examples'
-	import { englishExamples } from '../utils/examples.en'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	const { t } = useI18n()
 
-	// The contrast of every sample, measured in the browser after hydrating: until then, and without JavaScript,
-	// each sample shows a dash. The components never do this; only this demo does.
-	const ratios = signal<Record<string, number>>({})
-	onMounted(() =>
-		watchColors(() => {
-			ratios.value = measureContrast()
-		}),
-	)
+	const { brand, set } = useBrand()
 
-	const colors = ['neutral', 'primary', 'secondary', 'success', 'info', 'warning', 'danger'] as const
-	const treatments = ['solid', 'outline', 'link'] as const
-	const customs = ['#7c3aed', '#facc15', '#0f172a'] as const
-	const stateVariants = ['solid', 'soft', 'outline'] as const
-
-	// Tables that are not the props of a component: their rows live here, with the texts from the catalog.
-	const levelRows = [
-		{ name: t('colors.levels.primitives'), type: 'palette.css, hues.css', description: t('colors.levels.primitivesText') },
-		{ name: t('colors.levels.semantic'), type: '--ui-color-*', description: t('colors.levels.semanticText') },
-		{ name: t('colors.levels.context'), type: '--ui-surface, --ui-foreground…', description: t('colors.levels.contextText') },
-		{ name: t('colors.levels.component'), type: '--ui-tone-*', description: t('colors.levels.componentText') },
+	const schemes = [
+		{ name: t('colors.demo.light'), opposite: 'dark', scheme: 'light' },
+		{ name: t('colors.demo.dark'), opposite: 'light', scheme: 'dark' },
 	]
-	const tokenRows = [
-		{ name: '--ui-surface', type: 'bg-ui-surface', description: t('colors.tokens.surface') },
-		{ name: '--ui-foreground', type: 'text-ui-foreground', description: t('colors.tokens.foreground') },
-		{ name: '--ui-foreground-muted', type: 'text-ui-muted', description: t('colors.tokens.muted') },
-		{ name: '--ui-foreground-subtle', type: 'text-ui-subtle', description: t('colors.tokens.subtle') },
-		{ name: '--ui-placeholder', type: 'placeholder:text-ui-placeholder', description: t('colors.tokens.placeholder') },
-		{ name: '--ui-border', type: 'border-ui-border', description: t('colors.tokens.border') },
-		{ name: '--ui-border-strong', type: 'border-ui-border-strong', description: t('colors.tokens.borderStrong') },
-		{ name: '--ui-control / -hover / -active', type: 'bg-ui-control', description: t('colors.tokens.control') },
-		{ name: '--ui-hover / -active / -selected', type: 'hover:bg-ui-hover', description: t('colors.tokens.row') },
-		{ name: '--ui-focus', type: 'outline-ui-focus', description: t('colors.tokens.focus') },
-		{ name: '--ui-accent-1 … 12', type: 'bg-ui-accent, text-ui-accent-text', description: t('colors.tokens.accent') },
-		{ name: '--ui-accent-contrast', type: 'text-ui-accent-foreground', description: t('colors.tokens.accentContrast') },
-		{ name: '--ui-autofill', type: 'bg-ui-autofill', description: t('colors.tokens.autofill') },
+
+	const views = [
+		{ label: t('colors.demo.list'), value: 'list' },
+		{ label: t('colors.demo.board'), value: 'board' },
 	]
+
+	const plans = [
+		{ description: t('colors.demo.basicDescription'), label: t('colors.demo.basic'), value: 'basic' },
+		{ description: t('colors.demo.teamDescription'), label: t('colors.demo.team'), value: 'team' },
+	]
+
+	const notices = [
+		{ label: t('colors.demo.orders'), value: 'orders' },
+		{ label: t('colors.demo.messages'), value: 'messages' },
+	]
+
+	const stages = [{ label: t('colors.demo.cart') }, { label: t('colors.demo.shipping') }, { label: t('colors.demo.payment') }]
+
+	const day = signal('2026-12-28')
+	const isOn = signal(true)
+	const notice = signal<readonly string[]>(['orders'])
+	const plan = signal('team')
+	const share = signal(60)
+	const view = signal('list')
 </script>
 
 <template>
-	<DocsPage
-		bind:title="t('colors.title')"
+	<ComponentPage
 		bind:description="t('colors.description')"
-		bind:locale="locale"
+		bind:related="['/components/button', '/components/checkbox', '/components/progress', '/components/steps']"
+		bind:title="t('colors.title')"
 	>
-		<p>
-			<DocsText key="colors.intro" />
-		</p>
-
-		<h2 id="levels">{t('colors.levels.title')}</h2>
-		<p>
-			<DocsText key="colors.levels.intro" />
-		</p>
-		<DocsApi
-			bind:caption="t('colors.levels.caption')"
-			bind:rows="levelRows"
-		/>
-		<h3 id="tokens">{t('colors.tokens.title')}</h3>
-		<p>
-			<DocsText key="colors.tokens.intro" />
-		</p>
-		<DocsApi
-			bind:caption="t('colors.tokens.caption')"
-			bind:rows="tokenRows"
-		/>
-
-		<h2 id="playground">{t('colors.playground.heading')}</h2>
-		<p>
-			<DocsText key="colors.playground.intro" />
-		</p>
-		<ColorsPlayground bind:ratios="ratios.value" />
-		<p>
-			<DocsText key="colors.playground.reading" />
-		</p>
-
-		<h2 id="surfaces">{t('colors.surfaces.title')}</h2>
-		<p>
-			<DocsText key="colors.surfaces.intro" />
-		</p>
-		<DocsCode bind:code="code.colorsSurface" />
-		<div class="docs-grid colors-matrix">
-			<UICard
-				each:of="colors"
-				each:as="color"
-				each:key="color"
-				variant="solid"
-				bind:color="color"
-				bind:title="color"
-			>
-				<ColorsSample
-					bind:scope="'solid-' + color"
-					bind:ratios="ratios.value"
-					bind:compare="null"
-					bind:variants="treatments"
-				/>
-			</UICard>
-		</div>
-		<div class="docs-grid colors-matrix">
-			<UICard
-				each:of="colors"
-				each:as="color"
-				each:key="color"
-				variant="soft"
-				bind:color="color"
-				bind:title="color"
-			>
-				<ColorsSample
-					bind:scope="'soft-' + color"
-					bind:ratios="ratios.value"
-					bind:compare="null"
-					bind:variants="treatments"
-				/>
-			</UICard>
-		</div>
-		<p>
-			<DocsText key="colors.surfaces.transparent" />
-		</p>
-
-		<h2 id="auto">{t('colors.auto.title')}</h2>
-		<p>
-			<DocsText key="colors.auto.intro" />
-		</p>
-		<DocsCode bind:code="code.colorsAuto" />
-
-		<h2 id="nested">{t('colors.nested.title')}</h2>
-		<p>
-			<DocsText key="colors.nested.intro" />
-		</p>
-		<UICard
-			variant="solid"
-			color="primary"
-			bind:title="t('colors.nested.primary')"
+		<UISection
+			id="try"
+			bind:description="t('colors.examples.try.description')"
+			bind:title="t('colors.examples.try.title')"
 		>
-			<ColorsSample
-				scope="nest-primary"
-				bind:ratios="ratios.value"
-				bind:compare="null"
-				bind:variants="treatments"
-			/>
-			<UICard
-				class="colors-gap"
-				variant="solid"
-				color="warning"
-				bind:title="t('colors.nested.warning')"
-			>
-				<ColorsSample
-					scope="nest-warning"
-					bind:ratios="ratios.value"
-					bind:compare="null"
-					bind:variants="treatments"
-				/>
-				<UICard
-					class="colors-gap"
-					variant="surface"
-					color="neutral"
-					bind:title="t('colors.nested.neutral')"
+			<div class="docs-row">
+				<UIButton
+					bind:aria-pressed="brand.value ? 'false' : 'true'"
+					on:click="() => set(undefined)"
 				>
-					<ColorsSample
-						scope="nest-neutral"
-						bind:ratios="ratios.value"
-						bind:compare="null"
-						bind:variants="treatments"
-					/>
-				</UICard>
-			</UICard>
-		</UICard>
-		<DocsCode bind:code="code.colorsNested" />
-
-		<h2 id="themes">{t('colors.themes.title')}</h2>
-		<p>
-			<DocsText key="colors.themes.intro" />
-		</p>
-		<div class="docs-grid colors-islands">
-			<div
-				class="colors-island"
-				data-theme="light"
-			>
-				<UICard
-					variant="solid"
-					color="primary"
-					bind:title="t('colors.themes.light')"
+					{t('colors.demo.none')}
+				</UIButton>
+				<UIButton
+					each:of="brands"
+					each:as="item"
+					each:key="item.color"
+					bind:aria-pressed="brand.value === item.color ? 'true' : 'false'"
+					on:click="() => set(item.color)"
 				>
-					<ColorsSample
-						scope="island-light"
-						bind:ratios="ratios.value"
-						bind:compare="null"
-						bind:variants="treatments"
+					<span
+						aria-hidden="true"
+						class="brand-dot"
+						bind:style="{ backgroundColor: item.color }"
 					/>
-				</UICard>
+					{t(`colors.brands.${item.name}`)}
+				</UIButton>
 			</div>
-			<div
-				class="colors-island"
-				data-theme="dark"
-			>
-				<UICard
-					variant="solid"
-					color="primary"
-					bind:title="t('colors.themes.dark')"
-				>
-					<ColorsSample
-						scope="island-dark"
-						bind:ratios="ratios.value"
-						bind:compare="null"
-						bind:variants="treatments"
-					/>
-				</UICard>
-			</div>
-		</div>
-		<DocsCode bind:code="code.colorsTheme" />
+		</UISection>
 
-		<h2 id="states">{t('colors.states.title')}</h2>
-		<p>
-			<DocsText key="colors.states.intro" />
-		</p>
-		<UICard
-			variant="soft"
-			color="info"
-			bind:title="t('colors.states.card')"
+		<UISection
+			id="all"
+			bind:description="t('colors.examples.all.description')"
+			bind:title="t('colors.examples.all.title')"
 		>
-			<div class="colors-states">
-				<div
-					each:of="stateVariants"
-					each:as="variant"
-					each:key="variant"
-					class="colors-states-row"
-				>
-					<div class="colors-sample-cell">
-						<UIButton
-							color="auto"
-							bind:variant="variant"
-							bind:data-contrast="'state-' + variant"
-							>{t('colors.states.rest')}</UIButton
-						>
-						<ColorsRatio bind:value="ratios.value['state-' + variant]" />
-					</div>
-					<div class="colors-sample-cell">
-						<UIButton
-							color="auto"
-							pressed
-							bind:variant="variant"
-							bind:data-contrast="'state-pressed-' + variant"
-							>{t('colors.states.pressed')}</UIButton
-						>
-						<ColorsRatio bind:value="ratios.value['state-pressed-' + variant]" />
-					</div>
-					<div class="colors-sample-cell">
-						<UIButton
-							color="auto"
-							disabled
-							bind:variant="variant"
-							bind:data-contrast="'state-disabled-' + variant"
-							>{t('colors.states.disabled')}</UIButton
-						>
-						<ColorsRatio bind:value="ratios.value['state-disabled-' + variant]" />
-					</div>
+			<div
+				each:of="schemes"
+				each:as="item"
+				each:key="item.scheme"
+				class="brand-scheme"
+				bind:style="{ '--scheme': item.scheme, '--scheme-opposite': item.opposite, colorScheme: item.scheme }"
+			>
+				<h3>{item.name}</h3>
+				<div class="docs-grid">
+					<UICard
+						each:of="brands"
+						each:as="one"
+						each:key="one.color"
+						data-brand
+						border="all"
+						bind:description="one.color"
+						bind:headingLevel="4"
+						bind:style="{ '--color-primary': one.color }"
+						bind:title="t(`colors.brands.${one.name}`)"
+					>
+						<div class="docs-row">
+							<UIButton variant="inverted">{t('colors.demo.save')}</UIButton>
+							<UIButton
+								loading
+								variant="inverted"
+							>
+								{t('colors.demo.saving')}
+							</UIButton>
+							<UIBadge variant="inverted">{t('colors.demo.new')}</UIBadge>
+						</div>
+						<UIProse size="sm">
+							<p>
+								{t('colors.demo.readThe')}
+								<a href="#condiciones">{t('colors.demo.terms')}</a>
+								{t('colors.demo.beforeGoingOn')}
+							</p>
+						</UIProse>
+						<UIProgress
+							bind:label="t('colors.demo.upload')"
+							bind:value="60"
+						/>
+						<UICheckbox
+							bind:label="t('colors.demo.remember')"
+							bind:modelValue="true"
+						/>
+						<UICheckbox
+							type="switch"
+							bind:label="t('colors.demo.notices')"
+							bind:modelValue="true"
+						/>
+					</UICard>
 				</div>
 			</div>
-		</UICard>
+		</UISection>
 
-		<h2 id="custom">{t('colors.custom.title')}</h2>
-		<p>
-			<DocsText key="colors.custom.intro" />
-		</p>
-		<div class="docs-grid colors-matrix">
-			<UICard
-				each:of="customs"
-				each:as="source"
-				each:key="source"
-				bind:surface="source"
-				bind:title="source"
-			>
-				<ColorsSample
-					bind:scope="'custom-' + source"
-					bind:ratios="ratios.value"
-					bind:compare="null"
-					bind:variants="treatments"
+		<DocsExample
+			id="branded"
+			open
+			bind:description="t('colors.examples.branded.description')"
+			bind:title="t('colors.examples.branded.title')"
+		>
+			<div class="docs-grid">
+				<UICard
+					border="all"
+					bind:title="t('colors.demo.buttons')"
+					bind:headingLevel="3"
+				>
+					<div class="docs-row">
+						<UIButton variant="inverted">{t('colors.demo.save')}</UIButton>
+						<UIButton
+							size="sm"
+							variant="inverted"
+						>
+							{t('colors.demo.add')}
+						</UIButton>
+						<UIButton
+							rounded
+							variant="inverted"
+							bind:label="t('colors.demo.new')"
+						>
+							<UIIcon name="lucide:plus" />
+						</UIButton>
+						<UIButton
+							disabled
+							variant="inverted"
+						>
+							{t('colors.demo.disabled')}
+						</UIButton>
+					</div>
+				</UICard>
+				<UICard
+					border="all"
+					bind:title="t('colors.demo.chosen')"
+					bind:headingLevel="3"
+				>
+					<UICheckboxGroup
+						model="notice"
+						bind:label="t('colors.demo.notices')"
+						bind:options="notices"
+					/>
+					<UIRadioGroup
+						model="plan"
+						bind:label="t('colors.demo.plan')"
+						bind:options="plans"
+					/>
+					<UICheckbox
+						type="switch"
+						model="isOn"
+						bind:label="t('colors.demo.renew')"
+					/>
+				</UICard>
+				<UICard
+					border="all"
+					bind:title="t('colors.demo.day')"
+					bind:headingLevel="3"
+				>
+					<UICalendar
+						model="day"
+						bind:label="t('colors.demo.delivery')"
+					/>
+				</UICard>
+				<UICard
+					border="all"
+					bind:title="t('colors.demo.advancing')"
+					bind:headingLevel="3"
+				>
+					<UISteps
+						orientation="vertical"
+						bind:label="t('colors.demo.purchase')"
+						bind:items="stages"
+						bind:modelValue="1"
+					/>
+					<UIProgress
+						bind:label="t('colors.demo.upload')"
+						bind:value="45"
+					/>
+					<UIProgress bind:label="t('colors.demo.import')" />
+					<UISlider
+						model="share"
+						bind:label="t('colors.demo.split')"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="neutral"
+			bind:description="t('colors.examples.neutral.description')"
+			bind:title="t('colors.examples.neutral.title')"
+		>
+			<div class="docs-row">
+				<UIButton>{t('colors.demo.cancel')}</UIButton>
+				<UIButton variant="ghost">{t('colors.demo.later')}</UIButton>
+				<UIButton
+					danger
+					variant="inverted"
+				>
+					{t('colors.demo.delete')}
+				</UIButton>
+				<UIBadge status="success">{t('colors.demo.paid')}</UIBadge>
+				<UIBadge status="info">{t('colors.demo.onItsWay')}</UIBadge>
+				<UISegmentedControl
+					hideLabel
+					model="view"
+					bind:label="t('colors.demo.view')"
+					bind:options="views"
 				/>
-			</UICard>
-		</div>
-		<DocsCode bind:code="code.colorsCustom" />
+			</div>
+			<div class="docs-grid">
+				<UICard
+					variant="inverted"
+					bind:description="t('colors.demo.invertedDescription')"
+					bind:title="t('colors.demo.invertedCard')"
+					bind:headingLevel="3"
+				>
+					<div class="docs-row">
+						<UIButton variant="inverted">{t('colors.demo.save')}</UIButton>
+						<UIButton>{t('colors.demo.cancel')}</UIButton>
+					</div>
+					<UIProgress
+						bind:label="t('colors.demo.upload')"
+						bind:value="45"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
 
-		<h2 id="measure">{t('colors.measure.title')}</h2>
-		<p>
-			<DocsText key="colors.measure.intro" />
-		</p>
-		<DocsCode bind:code="code.colorsMeasure" />
-		<p>
-			<DocsText key="colors.measure.limits" />
-		</p>
-		<p>
-			<DocsText
-				key="colors.measure.more"
-				bind:links="{ theming: '/theming', docs: 'https://meekojs.com/docs/ui-api#color-contextual' }"
+		<UISection
+			id="setup"
+			bind:description="t('colors.examples.setup.description')"
+			bind:title="t('colors.examples.setup.title')"
+		>
+			<DocsCode
+				label="meeko.config.ts"
+				bind:code="examples.brand"
 			/>
-		</p>
-	</DocsPage>
+		</UISection>
+	</ComponentPage>
 </template>
 
-<style>
-	.colors-matrix {
-		margin-block: var(--ui-space-5);
-	}
-
-	.colors-gap {
-		margin-block-start: var(--ui-space-4);
-	}
-
-	.colors-islands {
-		margin-block: var(--ui-space-5);
-	}
-
-	/* An island is a theme of its own: it paints the page of that theme, as the body does for the real one. */
-	.colors-island {
+<style scoped>
+	.brand-scheme {
 		display: grid;
-		border: var(--ui-border-width) solid var(--ui-border);
-		border-radius: var(--ui-radius-lg);
-		background: var(--ui-surface);
-		padding: var(--ui-space-4);
-		color: var(--ui-foreground);
+		gap: 1rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background-color: var(--color-bg-level-0);
+		padding: 1rem;
+		color: var(--color-text);
+
+		> h3 {
+			font-weight: 600;
+		}
 	}
 
-	.colors-states {
-		display: grid;
-		gap: var(--ui-space-4);
-	}
-
-	.colors-states-row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--ui-space-5);
-	}
-
-	.colors-sample-cell {
-		display: grid;
-		justify-items: start;
-		gap: var(--ui-space-1);
+	.brand-dot {
+		/* The navy is seen in dark only by its line. */
+		border: 1px solid var(--color-border-strong);
+		border-radius: var(--radius-full);
+		width: 0.75rem;
+		height: 0.75rem;
 	}
 </style>

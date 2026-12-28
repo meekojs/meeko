@@ -1,50 +1,54 @@
 {
 	"accept": {
-		"es": "Tipos que admite, como el `accept` del `<input type=\"file\">`: extensiones (`.pdf`), tipos (`image/png`) y grupos (`image/*`), separados por comas.",
-		"en": "Types it accepts, like the `accept` of `<input type=\"file\">`: extensions (`.pdf`), types (`image/png`) and groups (`image/*`), separated by commas."
-	},
-	"multiple": {
-		"es": "Permite elegir varios archivos a la vez.",
-		"en": "Allows choosing several files at once."
-	},
-	"max": {
-		"es": "Cuántos archivos toma como mucho cada vez, con `multiple`; sin `multiple` es uno. Los demás salen por `on:reject`.",
-		"en": "How many files it takes at most each time, with `multiple`; without `multiple` it is one. The rest go out by `on:reject`."
-	},
-	"label": {
-		"es": "Texto de la zona; por defecto, el mensaje `fileInput.chooseOne` o `fileInput.chooseMany`. Con `compact` sólo lo oyen los lectores de pantalla.",
-		"en": "Text of the zone; by default, the message `fileInput.chooseOne` or `fileInput.chooseMany`. With `compact` only screen readers hear it."
+		"es": "Tipos y extensiones: `image/*,.pdf`. También revisa lo que se suelta, pero el servidor tiene que volver a comprobarlo. Mejor una extensión que un tipo: cada sistema tiene los suyos, como Windows para un `.csv`.",
+		"en": "Types and extensions: `image/*,.pdf`. It also looks at what is dropped, but the server has to check it again. Better an extension than a type: each system has its own, such as Windows for a `.csv`."
 	},
 	"compact": {
-		"es": "Forma compacta: un cuadrado con sólo el icono, para una rejilla de miniaturas; `label` sigue siendo su nombre accesible; `false` por defecto.",
-		"en": "Compact form: a square with only the icon, for a grid of thumbnails; `label` is still its accessible name; `false` by default."
+		"es": "Tan alto como cualquier otro campo.",
+		"en": "As tall as any other field."
 	},
 	"description": {
-		"es": "Segunda línea de la zona, en texto atenuado (formatos, tamaño máximo); no se muestra con `compact`.",
-		"en": "Second line of the zone, in muted text (formats, maximum size); not shown with `compact`."
-	},
-	"loading": {
-		"es": "La aplicación está subiendo: la zona muestra el mensaje `fileInput.loading` con un indicador, `aria-busy`, y no admite más archivos.",
-		"en": "The application is uploading: the zone shows the message `fileInput.loading` with an indicator, `aria-busy`, and takes no more files."
+		"es": "La ayuda bajo el control.",
+		"en": "The help under the control."
 	},
 	"error": {
-		"es": "Mensaje de validación, bajo la zona; marca el control como inválido. Sin él se muestra el de `field`, salvo con `aria-describedby`.",
-		"en": "Validation message, below the zone; it marks the control as invalid. Without it the one of `field` is shown, unless there is an `aria-describedby`."
-	},
-	"invalid": {
-		"es": "Marca el control como inválido, sin mensaje.",
-		"en": "Marks the control as invalid, without a message."
-	},
-	"describedBy": {
-		"es": "Identificadores de los mensajes de ayuda; sin él, los de `field` o los del `<UIField>` que lo contiene.",
-		"en": "Ids of the help messages; without it, those of `field` or those of the `<UIField>` that holds it."
+		"es": "Qué está mal. Ocupa el lugar de la ayuda, así que nada se mueve.",
+		"en": "What is wrong; it takes the place of the help, so nothing moves."
 	},
 	"field": {
-		"es": "El campo de `useForm` (`form.field('x')`): da el `id`, el `name`, `aria-invalid` y `aria-describedby` que no lleguen por props. No guarda los archivos.",
-		"en": "The `useForm` field (`form.field('x')`): gives the `id`, the `name`, `aria-invalid` and `aria-describedby` that do not come by props. It does not hold the files."
+		"es": "Un campo de `useForm`: aporta el valor, el nombre y el error. Sin él, usa `model`. Entre ellos puede haber algunos que ya están en el servidor, con su `url`.",
+		"en": "A field of `useForm`: it brings the value, the name and the error. Without it, use `model`. Among them there can be some that are already in the server, with their `url`."
 	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
+	"first": {
+		"es": "Con `reorderable`, qué es el primero, como `Portada`.",
+		"en": "With `reorderable`, what the first one is, such as `Portada`."
+	},
+	"hideLabel": {
+		"es": "La etiqueta solo la recibe el lector de pantalla: para una búsqueda, donde el icono ya lo dice.",
+		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
+	},
+	"max": {
+		"es": "Con `multiple`, cuántos como máximo.",
+		"en": "With `multiple`, how many at most."
+	},
+	"maxSize": {
+		"es": "En bytes, de cada uno.",
+		"en": "In bytes, of each one."
+	},
+	"multiple": {
+		"es": "Varios archivos: lo elegido se suma a lo que había. Sin ella, lo sustituye.",
+		"en": "Several files: what is chosen is added to what there was. Without it, it takes its place."
+	},
+	"reorderable": {
+		"es": "Con `multiple`, su orden importa y se puede cambiar.",
+		"en": "With `multiple`, their order matters, and can be changed."
+	},
+	"stateOf": {
+		"es": "Cómo va cada archivo de camino al servidor.",
+		"en": "How each file is on its way to the server."
+	},
+	"on:remove": {
+		"es": "Ya no está en el valor, porque se ha quitado o cambiado por otro: es el momento de dejar de enviarlo.",
+		"en": "It is no longer in the value, taken away or changed for another: the time to stop sending it."
 	}
 }

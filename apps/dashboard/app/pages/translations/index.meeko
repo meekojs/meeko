@@ -14,9 +14,10 @@
 </script>
 
 <script lang="ts">
-	import type { TableColumn, UINavigationTabsItem } from '@meekojs/ui/runtime'
+	import type { UITableColumn } from '@meekojs/ui/runtime'
 
 	import type { TranslationEntryRow, TranslationStatus } from '../../../shared/schemas/dashboard'
+	import type { LinkTab } from '../../utils/tabs'
 
 	import { translationTones } from '../../utils/labels'
 
@@ -36,7 +37,7 @@
 	const counts = translations.ok ? translations.data.counts : { translated: 0, outdated: 0, missing: 0, total: 0 }
 
 	const status = signal<TranslationStatus | All>(pick(initial.status, statuses))
-	const kind = signal<Kind | All | null>(pick(initial.kind, kinds))
+	const kind = signal<Kind | All>(pick(initial.kind, kinds))
 	const query = signal(initial.q)
 
 	const normalize = (text: string) =>
@@ -47,30 +48,29 @@
 
 	const rows = computed(() => {
 		const text = normalize(query.value.trim())
-		return entries.filter((entry) => (status.value === 'all' || entry.status === status.value) && (!kind.value || kind.value === 'all' || entry.original.kind === kind.value) && (!text || normalize(`${entry.original.title} ${entry.translation?.title ?? ''} ${entry.original.path} ${entry.file ?? ''}`).includes(text)))
+		return entries.filter((entry) => (status.value === 'all' || entry.status === status.value) && (kind.value === 'all' || entry.original.kind === kind.value) && (!text || normalize(`${entry.original.title} ${entry.translation?.title ?? ''} ${entry.original.path} ${entry.file ?? ''}`).includes(text)))
 	})
 
 	// The status filter is a row of real links with the counters, so it also works without JavaScript.
 	const statusLink = (value: TranslationStatus | All) => {
 		const params = new URLSearchParams()
 		if (value !== 'all') params.set('status', value)
-		if (kind.value && kind.value !== 'all') params.set('kind', kind.value)
+		if (kind.value !== 'all') params.set('kind', kind.value)
 		if (query.value.trim()) params.set('q', query.value.trim())
 		return localePath(`/translations${params.size ? `?${params}` : ''}`)
 	}
 	const filterValues: readonly (TranslationStatus | All)[] = ['all', ...statuses]
 	const filterLabel = (value: TranslationStatus | All) => (value === 'all' ? t('translations.all') : t(`labels.translation.${value}`))
-	const filters = computed<readonly UINavigationTabsItem[]>(() =>
+	const filters = computed(() =>
 		filterValues.map((value) => ({
 			label: filterLabel(value),
 			href: statusLink(value),
 			current: status.value === value,
 			badge: format.number(value === 'all' ? counts.total : counts[value]),
-			...(value === 'all' ? {} : { badgeDot: true, badgeColor: translationTones[value] }),
+			status: value === 'all' ? undefined : translationTones[value],
 		})),
 	)
-	function choose(event: MouseEvent, item: UINavigationTabsItem) {
-		if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+	function choose(event: MouseEvent, item: LinkTab) {
 		const value = filterValues.find((candidate) => filterLabel(candidate) === item.label)
 		if (!value) return
 		event.preventDefault()
@@ -81,21 +81,21 @@
 	effect(() => {
 		const params = new URLSearchParams()
 		if (status.value !== 'all') params.set('status', status.value)
-		if (kind.value && kind.value !== 'all') params.set('kind', kind.value)
+		if (kind.value !== 'all') params.set('kind', kind.value)
 		if (query.value.trim()) params.set('q', query.value.trim())
 		if (typeof window === 'undefined') return
 		const next = `${location.pathname}${params.size ? `?${params}` : ''}`
 		if (next !== `${location.pathname}${location.search}`) history.replaceState(history.state, '', next)
 	})
 
-	const kindOptions: readonly (Kind | All)[] = ['all', ...kinds]
+	const kindOptions = [{ value: 'all' as const, label: t('filters.allMasculine') }, ...kinds.map((value) => ({ value, label: t(`labels.kind.${value}`) }))]
 	const columns = [
 		{ key: 'original', label: t('translations.columns.page') },
 		{ key: 'status', label: t('translations.columns.status') },
 		{ key: 'file', label: t('translations.columns.file') },
 		{ key: 'imported', label: t('translations.columns.imported') },
 		{ key: 'actions', label: t('translations.columns.actions'), numeric: true },
-	] satisfies TableColumn<Row>[]
+	] satisfies UITableColumn<Row>[]
 </script>
 
 <template>
@@ -107,61 +107,33 @@
 			if="!translations.ok"
 			bind:failure="translations.failure"
 		/>
-		<div
-			if="translations.ok"
-			class="dash-stack"
-		>
-			<UINavigationTabs
-				bind:items="filters.value"
-				bind:label="t('translations.byStatus')"
-				on:select="choose"
-			/>
-
-			<form
-				class="dash-filters"
-				role="search"
-				bind:aria-label="t('translations.filter')"
-				on:submit="(event) => event.preventDefault()"
-			>
-				<UIField
-					id="translations-query"
-					class="dash-grow"
-					bind:label="t('actions.search')"
-				>
-					<snippet
-						name="default"
-						params="id, describedBy"
-					>
-						<UIInput
-							type="search"
-							model="query"
-							bind:id="id"
-							bind:describedBy="describedBy"
-							bind:placeholder="t('translations.placeholder')"
-						/>
-					</snippet>
-				</UIField>
-				<UIField
-					id="translations-kind"
-					bind:label="t('translations.columns.kind')"
-				>
-					<snippet
-						name="default"
-						params="id, describedBy"
-					>
-						<UISelect
-							model="kind"
-							bind:id="id"
-							bind:describedBy="describedBy"
-							bind:placeholder="t('filters.allMasculine')"
-							bind:options="kindOptions"
-							bind:labelBy="(value) => (value === 'all' ? t('filters.allMasculine') : t(`labels.kind.${value}`))"
-						/>
-					</snippet>
-				</UIField>
-			</form>
-
+		<template if="translations.ok">
 			<div class="dash-tight">
+				<DashLinkTabs
+					bind:items="filters.value"
+					bind:label="t('translations.byStatus')"
+					on:choose="choose"
+				/>
+
+				<form
+					class="dash-filters"
+					role="search"
+					bind:aria-label="t('translations.filter')"
+					on:submit="(event) => event.preventDefault()"
+				>
+					<UISearchInput
+						class="dash-grow"
+						model="query"
+						bind:label="t('actions.search')"
+						bind:placeholder="t('translations.placeholder')"
+					/>
+					<UISelect
+						model="kind"
+						bind:label="t('translations.columns.kind')"
+						bind:options="kindOptions"
+					/>
+				</form>
+
 				<p
 					class="dash-meta"
 					role="status"
@@ -169,82 +141,81 @@
 				>
 					{t('translations.count', { shown: format.number(rows.value.length), total: format.number(counts.total) })}
 				</p>
-				<UICard>
-					<UITable
-						rowKey="actions"
-						bind:hideCaption="true"
-						bind:caption="t('translations.caption')"
-						bind:columns="columns"
-						bind:rows="rows.value"
-						bind:emptyText="counts.total ? t('translations.emptyFiltered') : t('translations.empty')"
+				<UITable
+					rowKey="actions"
+					bind:columns="columns"
+					bind:emptyText="counts.total ? t('translations.emptyFiltered') : t('translations.empty')"
+					bind:label="t('translations.caption')"
+					bind:rows="rows.value"
+				>
+					<snippet
+						name="cell-original"
+						params="row"
 					>
-						<snippet
-							name="cell"
-							params="row, column"
+						<span class="dash-cell">
+							<a bind:href="localePath('/translations/' + row.original.id)">{row.translation?.title ?? row.original.title}</a>
+							<code>{row.original.path}</code>
+						</span>
+					</snippet>
+					<snippet
+						name="cell-status"
+						params="row"
+					>
+						<UIBadge
+							bind:status="translationTones[row.status]"
+							bind:title="t(`labels.translationHelp.${row.status}`)"
 						>
-							<span
-								if="column.key === 'original'"
-								class="dash-cell"
+							{t(`labels.translation.${row.status}`)}
+						</UIBadge>
+					</snippet>
+					<snippet
+						name="cell-file"
+						params="row"
+					>
+						<code>{row.file ?? '—'}</code>
+					</snippet>
+					<snippet
+						name="cell-imported"
+						params="row"
+					>
+						<span class="dash-nowrap">{format.date(row.imported)}</span>
+					</snippet>
+					<snippet
+						name="cell-actions"
+						params="row"
+					>
+						<span class="dash-actions dash-actions-end">
+							<UIButton
+								size="sm"
+								bind:href="localePath('/translations/' + row.original.id)"
 							>
-								<a bind:href="localePath('/translations/' + row.original.id)">{row.translation?.title ?? row.original.title}</a>
-								<code>{row.original.path}</code>
-							</span>
-							<span
-								if="column.key === 'status'"
-								bind:title="t(`labels.translationHelp.${row.status}`)"
+								{t('translations.compare')}
+								<span class="ui-visually-hidden">{row.original.path}</span>
+							</UIButton>
+							<UIButton
+								if="row.translation && row.translation.removedAt === null"
+								border="none"
+								size="sm"
+								variant="ghost"
+								bind:href="localePath('/sources/' + row.translation?.id + '/edit')"
 							>
-								<UIBadge
-									bind:dot="true"
-									bind:color="translationTones[row.status]"
-								>
-									{t(`labels.translation.${row.status}`)}
-								</UIBadge>
-							</span>
-							<code if="column.key === 'file'">{row.file ?? '—'}</code>
-							<span
-								if="column.key === 'imported'"
-								class="dash-nowrap"
+								{t('translations.editShort')}
+								<span class="ui-visually-hidden">{t('translations.editOf', { path: row.original.path })}</span>
+							</UIButton>
+							<UIButton
+								else
+								border="none"
+								size="sm"
+								variant="ghost"
+								bind:href="localePath('/translations/' + row.original.id + '/new')"
 							>
-								{format.date(row.imported)}
-							</span>
-							<span
-								if="column.key === 'actions'"
-								class="dash-row-actions"
-							>
-								<UILink
-									size="sm"
-									variant="outline"
-									color="neutral"
-									bind:href="localePath('/translations/' + row.original.id)"
-								>
-									{t('translations.compare')}
-									<span class="ui-sr-only">{row.original.path}</span>
-								</UILink>
-								<UILink
-									if="row.translation && row.translation.removedAt === null"
-									size="sm"
-									variant="ghost"
-									color="neutral"
-									bind:href="localePath('/sources/' + row.translation?.id + '/edit')"
-								>
-									{t('translations.editShort')}
-									<span class="ui-sr-only">{t('translations.editOf', { path: row.original.path })}</span>
-								</UILink>
-								<UILink
-									if="!row.translation || row.translation.removedAt !== null"
-									size="sm"
-									variant="ghost"
-									color="neutral"
-									bind:href="localePath('/translations/' + row.original.id + '/new')"
-								>
-									{t('translations.createShort')}
-									<span class="ui-sr-only">{t('translations.editOf', { path: row.original.path })}</span>
-								</UILink>
-							</span>
-						</snippet>
-					</UITable>
-				</UICard>
+								{t('translations.createShort')}
+								<span class="ui-visually-hidden">{t('translations.editOf', { path: row.original.path })}</span>
+							</UIButton>
+						</span>
+					</snippet>
+				</UITable>
 			</div>
-		</div>
+		</template>
 	</DashPage>
 </template>

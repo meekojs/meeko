@@ -1,30 +1,18 @@
 {
+	"height": {
+		"es": "Para lo que no es texto: `var(--size-control)` es la altura de un botón.",
+		"en": "For what is not a text: `var(--size-control)` is as tall as a button."
+	},
 	"lines": {
-		"es": "Número de líneas con `shape=\"text\"` o `shape=\"line\"`. Con `line`, una; con `text`, tres, salvo que `class` o `ui.base` lleven una clase `h-*` o `size-*`: entonces es una sola barra que llena esa altura.",
-		"en": "Number of lines with `shape=\"text\"` or `shape=\"line\"`. With `line`, one; with `text`, three, unless `class` or `ui.base` have an `h-*` or `size-*` class: then it is a single bar that fills that height."
+		"es": "Un párrafo: la última línea es más corta, como en uno de verdad.",
+		"en": "A paragraph: the last line is shorter, as in a real one."
 	},
-	"widths": {
-		"es": "Ancho de cada línea, por su posición: `full`, `long` o `short`; sin él, `full`.",
-		"en": "Width of each line, by its position: `full`, `long` or `short`; without it, `full`."
+	"rounded": {
+		"es": "Un círculo si el ancho y el alto son iguales, y una píldora en cualquier otro caso.",
+		"en": "A circle with the same width and height, and a pill with any other."
 	},
-	"label": {
-		"es": "Nombre accesible; usa los mensajes de UI por defecto.",
-		"en": "Accessible name; it uses the default UI messages."
-	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
-	},
-	"ui": {
-		"es": "Clases adicionales de cada slot: `base`, `row`, `line`.",
-		"en": "Additional classes of each slot: `base`, `row`, `line`."
-	},
-	"shape": {
-		"es": "Forma: `text` (por defecto) dibuja `lines` líneas; `line` dibuja `lines` líneas (una por defecto) que miden lo que una línea de texto (`1lh`, la del texto que lo rodea) y se tocan entre sí, para que la pantalla no se mueva al llegar el dato; `circle` y `rect` dibujan un único bloque (de los tokens `--ui-skeleton-circle-size` y `--ui-skeleton-rect-height`; cámbialo con `ui.line`) e ignoran `lines` y `widths`.",
-		"en": "Shape: `text` (default) draws `lines` lines; `line` draws `lines` lines (one by default) that are as tall as a line of the text around (`1lh`) and touch each other, so the screen does not move when the data arrives; `circle` and `rect` draw a single block (from the `--ui-skeleton-circle-size` and `--ui-skeleton-rect-height` tokens; change it with `ui.line`) and ignore `lines` and `widths`."
-	},
-	"decorative": {
-		"es": "Lo oculta a los lectores de pantalla (`aria-hidden`, sin `role` ni nombre), dentro de un contenedor que ya anuncia la carga.",
-		"en": "Hides it from screen readers (`aria-hidden`, with no `role` nor name), inside a container that already announces the loading."
+	"width": {
+		"es": "Su ancho, como en CSS.",
+		"en": "How wide it is, as in CSS."
 	}
 }

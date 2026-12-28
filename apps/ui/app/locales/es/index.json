@@ -1,37 +1,52 @@
 {
 	"index": {
-		"title": "Tu interfaz. Con el lenguaje de Meeko.",
-		"description": "Componentes tipados para pasar de las señales a una interfaz completa. Renderizada en el servidor y adaptada a tu marca.",
-		"start": "Empezar a construir",
-		"components": "Ver componentes",
-		"showcase": {
-			"title": "Componentes reales. Desde el primer render.",
-			"intro": "Esta web usa el mismo paquete que instalas en tu aplicación. Prueba un control, cambia el tema y lleva el ejemplo a tu proyecto."
-		},
+		"title": "Las piezas de tu interfaz, ya resueltas",
+		"description": "Formularios, tablas, modales, navegación y chat para Meeko. HTML nativo y CSS puro, con el color de tu marca.",
+		"start": "Instalar",
+		"components": "Ver las piezas",
 		"identity": {
-			"title": "Una base, tu propia identidad",
-			"intro": "Usa tokens semánticos para conectar colores, superficies y foco con tus variables CSS. Los valores por defecto se configuran por aplicación; cada componente puede sobrescribirlos con sus props."
+			"title": "Tuya desde el primer día",
+			"intro": "Pocas props, iguales en todas las piezas, y tu marca en una línea."
 		},
 		"cards": {
 			"theming": {
-				"title": "Temas y personalización",
-				"description": "Claro, oscuro y los colores que ya tiene tu web."
+				"title": "Temas",
+				"description": "Claro, oscuro y tus medidas, con variables CSS."
+			},
+			"colors": {
+				"title": "Color de marca",
+				"description": "Un color, y el texto de encima siempre se lee."
+			},
+			"forms": {
+				"title": "Formularios",
+				"description": "Validan, avisan y no pierden lo que has escrito."
 			},
 			"modals": {
-				"title": "Interacciones completas",
-				"description": "Modales con resultados, foco y pilas anidadas."
+				"title": "Modales",
+				"description": "Esperan sus datos y devuelven una respuesta."
 			}
 		},
 		"demo": {
-			"projectName": "Proyecto Aurora",
-			"title": "Tu próximo proyecto",
-			"description": "Un pequeño ejemplo con señales y snippets.",
-			"label": "Nombre del proyecto",
-			"saved": "Cambios guardados en este ejemplo.",
-			"edit": "Edita el nombre y guarda el cambio.",
-			"save": "Guardar proyecto",
-			"badgeSaved": "Guardado",
-			"badgeDraft": "Borrador"
+			"booking": "Reserva",
+			"bookingDescription": "Pruébala: funciona de verdad.",
+			"dates": "Fechas",
+			"guests": "Personas",
+			"notify": "Avisarme si baja el precio",
+			"book": "Reservar",
+			"booked": "Reserva guardada",
+			"invoices": "Facturas",
+			"client": "Cliente",
+			"status": "Estado",
+			"total": "Total",
+			"paid": "Pagada",
+			"pending": "Pendiente",
+			"overdue": "Vencida",
+			"plan": "Plan",
+			"month": "Mensual",
+			"year": "Anual",
+			"storage": "Espacio usado",
+			"alert": "Hay una versión nueva",
+			"alertText": "Se instala sola la próxima vez que abras la aplicación."
 		}
 	}
 }

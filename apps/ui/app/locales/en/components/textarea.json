@@ -1,25 +1,82 @@
 {
 	"textarea": {
 		"title": "Textarea",
-		"description": "Native text area with a model and the UI look.",
-		"intro": "<code>UITextarea</code> is the native <code>textarea</code> with the look of UI: it keeps the keyboard, focus and form submission of the browser, also without JavaScript. Its model binds to a signal: <code>model=\"comment\"</code>.",
-		"usage": {
-			"title": "With a label and a counter",
-			"text": "Inside <field>UIField</field> it receives the id and the description, and the field paints the counter. You calculate the counter yourself, for example from the length of the model and the <code>maxlength</code> of the control."
+		"description": "A text of several lines, which grows as you type.",
+		"examples": {
+			"states": {
+				"title": "States",
+				"description": "The same as UIInput: they share the box, the label, the help and the error."
+			},
+			"sizes": {
+				"title": "Sizes",
+				"description": "It starts with the lines you give it and grows as you type. When it reaches its maximum, it scrolls inside."
+			},
+			"limit": {
+				"title": "With a limit",
+				"description": "With counter it says how much you have written. It lets you go over, so what you paste is not cut: the form says so when you send."
+			},
+			"comment": {
+				"title": "A comment",
+				"description": "Without a visible label: the button already says what it is. When you send it, it goes back to its size."
+			},
+			"modal": {
+				"title": "In a modal",
+				"description": "The modal grows with the text up to twelve lines; from there the field scrolls, and the button stays in sight."
+			},
+			"form": {
+				"title": "In a form",
+				"description": "With useForm, the field brings its value, its name and its error. While it saves, it is locked."
+			},
+			"surfaces": {
+				"title": "Variants on each surface"
+			}
 		},
-		"label": "Comment",
-		"hint": "Optional",
-		"placeholder": "What would you like to tell us",
-		"plain": {
-			"title": "Without Field",
-			"text": "It also works with a native <code>label</code> tied by <code>id</code>. <code>rows</code> sets the initial height and <code>maxlength</code> the character limit.",
-			"label": "Notes",
-			"status": "Characters typed: {count}."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"text": "Always give it a visible label, with <code>UIField</code> or a <code>label for</code>; the <code>placeholder</code> does not replace it. Pass the <code>describedBy</code> of the snippet to the control so the hint and the error are read with it, and <code>invalid</code> when there is an error. With <code>useForm</code>, <code>bind:field</code> brings the id, the name and the ARIA attributes."
-		},
-		"types": "The type <code>UITextareaProps</code> is exported from <code>@meekojs/ui/runtime</code>."
+		"demo": {
+			"empty": "Empty",
+			"withText": "With text",
+			"plantShop": "A plant shop with same-day delivery.",
+			"requiredWithHelp": "Required, with help",
+			"shownOnCover": "It is shown on the cover of the project.",
+			"whatItDoes": "What it does and who it is for",
+			"withError": "With an error",
+			"atLeast20": "Tell it with at least 20 letters.",
+			"aShop": "A shop.",
+			"readOnly": "Read only",
+			"cannotChange": "It cannot be changed, but it can be selected and copied.",
+			"disabled": "Disabled",
+			"notAvailable": "Not available.",
+			"oneLine": "One line",
+			"fieldHeight": "It is as tall as a field, until it needs more.",
+			"writeLines": "Write several lines…",
+			"compareField": "A field, to compare",
+			"singleLine": "Just one line",
+			"threeLines": "Three lines",
+			"standard": "The default.",
+			"sixLines": "Six lines",
+			"upToSix": "Up to six lines",
+			"moreThanFits": "With more text than fits.",
+			"alwaysFour": "Always four",
+			"doesNotGrow": "It does not grow: the minimum and the maximum are equal.",
+			"longWord": "A word that does not fit",
+			"save": "Save",
+			"summary": "Summary",
+			"comment": "Comment",
+			"commentLabel": "Comment",
+			"writeComment": "Write a comment…",
+			"reportProblem": "Report a problem",
+			"send": "Send",
+			"title": "Title",
+			"whatHappened": "What happened",
+			"whatDoing": "What you were doing and what you expected to happen.",
+			"sent": "Sent.",
+			"onSurface": "On {surface}",
+			"longLine": "Line {index} of a long text.",
+			"plantShopLong": "A plant shop with same-day delivery. Each one arrives with a note on how to care for it, and if it does not survive the trip we send another without asking anything.",
+			"overLimit": "No more than {SUMMARY_LIMIT} characters.",
+			"fasterCover": "The cover loads much faster.",
+			"writeAComment": "Write a comment.",
+			"writeATitle": "Write a title.",
+			"longUrl": "https://example.com/a-very-long-address-without-spaces-that-takes-more-room-than-the-box"
+		}
 	}
 }

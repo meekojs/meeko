@@ -1,0 +1,42 @@
+{
+	"callingCode": {
+		"es": "Con el prefijo de cada uno, para un teléfono: la caja solo muestra el prefijo.",
+		"en": "With the calling code of each one, for a phone: the box only says that one."
+	},
+	"clearable": {
+		"es": "Con algo elegido, un botón lo quita, igual que la tecla Suprimir.",
+		"en": "With something chosen, a button takes it away, as Delete does."
+	},
+	"description": {
+		"es": "La ayuda bajo el control.",
+		"en": "The help under the control."
+	},
+	"error": {
+		"es": "Qué está mal. Ocupa el lugar de la ayuda, así que nada se mueve.",
+		"en": "What is wrong; it takes the place of the help, so nothing moves."
+	},
+	"field": {
+		"es": "Un campo de `useForm`: aporta el valor, el nombre y el error. Sin él, usa `model`.",
+		"en": "A field of `useForm`: it brings the value, the name and the error. Without it, use `model`."
+	},
+	"hideLabel": {
+		"es": "La etiqueta solo la recibe el lector de pantalla: para una búsqueda, donde el icono ya lo dice.",
+		"en": "Only a screen reader gets the label: for a search, where the icon already says it."
+	},
+	"multiple": {
+		"es": "Varias opciones: su valor es una lista y el popover sigue abierto mientras se eligen.",
+		"en": "Several options: its value is a list, and the popover stays open while they are chosen."
+	},
+	"only": {
+		"es": "Solo estos y en este orden: donde vendes o los que más se eligen. Por defecto, todos, por nombre.",
+		"en": "Only these ones, in this order: where you sell, or those that are chosen most. By default all of them, by name."
+	},
+	"placeholder": {
+		"es": "Lo que dice hasta que se elige algo, mientras su valor es `''`, `null` o una lista vacía.",
+		"en": "What it says until something is chosen, while its value is `''`, `null` or an empty list."
+	},
+	"required": {
+		"es": "Solo lo indica: quien lo comprueba es el esquema del formulario.",
+		"en": "It only says so: the one that checks it is the schema of the form."
+	}
+}

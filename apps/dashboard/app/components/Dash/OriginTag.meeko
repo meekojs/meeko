@@ -8,12 +8,7 @@
 </script>
 
 <template>
-	<span bind:title="t(`labels.originHelp.${props.origin}`)">
-		<UIBadge
-			variant="outline"
-			color="neutral"
-		>
-			{t(`labels.origin.${props.origin}`)}
-		</UIBadge>
-	</span>
+	<UIBadge bind:title="t(`labels.originHelp.${props.origin}`)">
+		{t(`labels.origin.${props.origin}`)}
+	</UIBadge>
 </template>

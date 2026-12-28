@@ -1,14 +1,67 @@
 {
 	"slider": {
 		"title": "Slider",
-		"description": "Native slider with a label, a numeric model and a filled track.",
-		"intro": "An <code>input type=\"range\"</code> with the label inside its <code>label</code>. The filled part of the track follows the value. It keeps the native control, so the keyboard, focus and form submission are those of the browser, and its model is a number bound with <code>model=\"volume\"</code>; <code>min</code>, <code>max</code> and <code>step</code> are the native attributes.",
-		"label": "Volume",
-		"status": "Volume: {volume}",
-		"a11y": {
-			"title": "Accessibility",
-			"text": "<code>label</code> is required and gives the slider its accessible name. The arrows change the value by one <code>step</code>, <code>Home</code> and <code>End</code> go to the ends and <code>Page Up</code> and <code>Page Down</code> take bigger jumps. With <code>showValue</code> the value shows at the other end of the label; a function formats it (<code>(value) =&gt; value + ' %'</code>) and screen readers say that same text (<code>aria-valuetext</code>). Without one the browser announces the number."
+		"description": "A number or a range chosen by eye, by dragging.",
+		"examples": {
+			"single": {
+				"title": "A single value",
+				"description": "Drag it, click on the line or move it with the arrows. PageUp and PageDown take bigger steps; Home and End go to the ends."
+			},
+			"range": {
+				"title": "A range",
+				"description": "Clicking on the line moves the closest one. One does not pass the other: it stops where it is."
+			},
+			"steps": {
+				"title": "Steps and units",
+				"description": "format says the value, to a screen reader too."
+			},
+			"states": {
+				"title": "States"
+			},
+			"inline": {
+				"title": "In a line",
+				"description": "With hideLabel, the value goes beside it and keeps the room of the longest one: the line does not change as you move."
+			},
+			"form": {
+				"title": "In a form"
+			},
+			"surfaces": {
+				"title": "On each surface"
+			}
 		},
-		"types": "The type <code>UISliderProps</code> is exported from <code>@meekojs/ui/runtime</code>."
+		"demo": {
+			"people": "People",
+			"perMonth": "€ {PRICE} a month.",
+			"price": "Price",
+			"nothingAtPrice": "Nothing at that price.",
+			"volume": "Volume",
+			"grade": "Score",
+			"temperature": "Temperature",
+			"schedule": "Opening hours",
+			"distance": "Distance",
+			"noLimit": "No limit",
+			"samePlace": "Both at the same spot",
+			"atMin": "At the minimum",
+			"atMax": "At the maximum",
+			"changedInSettings": "Changed in the settings.",
+			"withHelp": "With help",
+			"overPlan": "It is more than your plan allows.",
+			"withError": "With an error",
+			"disabled": "Disabled",
+			"disabledRange": "Disabled range",
+			"zoom": "Zoom",
+			"newOffer": "New offer",
+			"discount": "Discount",
+			"budget": "Budget",
+			"onSurface": "On {surface}",
+			"mug": "Mug",
+			"notebook": "Notebook",
+			"shirt": "T-shirt",
+			"backpack": "Backpack",
+			"lamp": "Lamp",
+			"offerSaved": "Offer saved",
+			"gap": "Leave at least € 500 between the two.",
+			"chooseDiscount": "Choose a discount."
+		}
 	}
 }

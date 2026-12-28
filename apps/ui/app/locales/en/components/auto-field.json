@@ -1,35 +1,90 @@
 {
 	"autoField": {
 		"title": "AutoField",
-		"description": "A Field that mounts the control of its useForm field.",
-		"intro": "<code>UIAutoField</code> joins <fieldLink>UIField</fieldLink> and the control of a <code>useForm</code> field: the label, the hint, the error and the control, in a single tag. For a control of your own or with more options, use <code>UIField</code> with its snippet.",
-		"usage": {
-			"title": "The control comes from the value",
-			"text": "Without <code>control</code>, the control is the one for the initial value of the field: text, an <code>input</code>; a number, a <code>number</code>; a boolean, a <code>checkbox</code>. With another value (a list, a date) say it. The error of the field shows by itself and marks the control invalid.",
-			"alert": "The choice is made once, when the component is created. If the initial value is <code>null</code> and the field is a number, pass <code>control=\"number\"</code>."
+		"description": "The field that suits each value of a form, without choosing it.",
+		"examples": {
+			"byValue": {
+				"title": "Chosen by the value",
+				"description": "Without control, the value the field starts with decides it. With type you adjust the UIInput."
+			},
+			"byControl": {
+				"title": "Chosen by hand",
+				"description": "With control. Each one accepts the same as its component."
+			},
+			"fromList": {
+				"title": "A form from a list",
+				"description": "Nine fields painted with each and a single schema. Send it empty to see the errors; while it saves, it is locked."
+			},
+			"modal": {
+				"title": "In a modal"
+			},
+			"disabled": {
+				"title": "Disabled"
+			},
+			"longTexts": {
+				"title": "Long texts and errors"
+			},
+			"surfaces": {
+				"title": "Variants on each surface",
+				"description": "The variant goes to the control. The other combinations are on the page of each one."
+			}
 		},
 		"demo": {
-			"email": "Email",
-			"age": "Age",
-			"news": "Receive news",
+			"text": "A text: UIInput",
+			"email": "With type: an email UIInput",
+			"number": "A number: UINumberInput",
+			"emptyNumber": "An empty number (null): UINumberInput",
+			"yesNo": "A yes or no: UICheckbox",
+			"list": "A list: several",
+			"password": "A password is a UIInput with type.",
+			"writeHere": "Type here",
+			"selectField": "select, with a list",
+			"combobox": "combobox, on the server",
+			"findClient": "Search for a client",
+			"rightAway": "It applies right away.",
+			"newTeam": "New team",
+			"createTeam": "Create team",
+			"teamCreated": "Team created.",
+			"invite": "Invite",
+			"inviteSomeone": "Invite someone",
+			"name": "Name",
 			"plan": "Plan",
-			"note": "Note"
-		},
-		"controls": {
-			"title": "Controls",
-			"text": "<code>control</code> accepts <code>input</code> (with <code>type</code>), <code>textarea</code>, <code>number</code>, <code>checkbox</code>, <code>switch</code>, <code>select</code> (with <code>options</code>) and <code>date</code>. With <code>checkbox</code> and <code>switch</code> the label of the field goes above and the one of the control stays as its accessible name."
-		},
-		"bundle": {
-			"title": "Why it is a component of its own",
-			"text": "It imports every control it can mount, the calendar included. A form that writes its own control with <code>UIField</code> does not carry them."
-		},
-		"theme": {
-			"title": "Customization",
-			"intro": "<code>class</code> and <code>ui</code> reach the <code>UIField</code> that wraps it, with its parts. Available since <code>2.0</code>."
-		},
-		"a11y": {
-			"title": "Accessibility",
-			"intro": "The label points at the control with the <code>id</code> of the field, and the control is described by the hint and the error of the field (<code>aria-describedby</code>). The error is announced with <code>role=\"alert\"</code>."
+			"choosePlan": "Choose a plan",
+			"sendNews": "Send them the news",
+			"fullNameHelp": "As it appears on the identity document, with all the given names and both surnames.",
+			"fullName": "Full name of the person who signs the contract",
+			"planUnavailable": "That plan can no longer be bought here: write to support so they activate it.",
+			"acceptLong": "I have read the terms of service and the privacy policy, and I accept both to go on",
+			"onSurface": "On {surface}",
+			"date": "Date",
+			"free": "Free",
+			"team": "Team",
+			"company": "Company",
+			"design": "Design",
+			"development": "Development",
+			"sales": "Sales",
+			"support": "Support",
+			"chooseArea": "Choose at least one area.",
+			"writeEmail": "Write an email like ana@company.com.",
+			"writeName": "Write a name.",
+			"choosePlanError": "Choose a plan.",
+			"writeSeats": "Write how many people there are.",
+			"chooseStart": "Choose the start date.",
+			"acceptTerms": "Accept the terms to continue.",
+			"teamName": "Team name",
+			"mail": "Email",
+			"people": "People",
+			"areas": "Areas",
+			"chooseAreas": "Choose the areas",
+			"startDate": "Start date",
+			"notesHelp": "What we should know before we start.",
+			"notes": "Notes",
+			"notifyMe": "Notify me by email",
+			"acceptConditions": "I accept the terms",
+			"startWeb": "Start with the website.",
+			"companyLong": "Company with support in under an hour and daily backups",
+			"emailExample": "ana@company.com",
+			"peopleUnit": "people"
 		}
 	}
 }

@@ -10,14 +10,19 @@
 		bind:description="props.status === 404 ? t('errors.notFoundText') : t('errors.serverText')"
 	>
 		<div class="dash-actions">
-			<UILink bind:href="localePath('/')">{t('errors.backHome')}</UILink>
-			<UILink
+			<UIButton
+				variant="inverted"
+				bind:href="localePath('/')"
+			>
+				{t('errors.backHome')}
+			</UIButton>
+			<UIButton
+				border="none"
 				variant="ghost"
-				color="neutral"
 				bind:href="localePath('/sources')"
 			>
 				{t('errors.seeSources')}
-			</UILink>
+			</UIButton>
 		</div>
 	</DashPage>
 </template>

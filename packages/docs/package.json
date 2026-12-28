@@ -9,6 +9,7 @@
 	"exports": {
 		".": "./src/module.ts",
 		"./import-typescript": "./src/import-typescript.ts",
+		"./article.css": "./src/app/styles/article.css",
 		"./site-config": "./src/site-config.ts",
 		"./clarity": "./src/clarity.ts",
 		"./server": "./src/server.ts",
@@ -28,9 +29,11 @@
 	},
 	"dependencies": {
 		"@meekojs/i18n": "catalog:",
+		"@meekojs/icon": "catalog:",
 		"@meekojs/meeko": "workspace:*",
 		"@meekojs/ui": "catalog:",
-		"meeko-docs-content": "workspace:*"
+		"meeko-docs-content": "workspace:*",
+		"typescript": "catalog:typescript6"
 	},
 	"devDependencies": {
 		"tsx": "catalog:"

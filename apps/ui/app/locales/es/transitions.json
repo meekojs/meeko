@@ -1,7 +1,7 @@
 {
 	"transitions": {
-		"title": "View Transitions",
-		"description": "Conecta una superficie de lista y detalle con la API nativa del navegador.",
+		"title": "Transiciones",
+		"description": "Un elemento que pasa de una página a la siguiente, con la API nativa del navegador.",
 		"intro": "Al abrir el proyecto, su card se transforma en la vista de detalle mediante la API nativa del navegador.",
 		"without": "También puedes <link>abrir sin transición</link>.",
 		"configuration": "Configuración",
@@ -22,7 +22,6 @@
 		"detail": {
 			"title": "Un proyecto, dos vistas",
 			"description": "La misma card conserva su identidad al navegar al detalle.",
-			"back": "Volver a proyectos",
 			"all": "Ver todos los proyectos",
 			"fallback": "Sin soporte del navegador o con movimiento reducido, la navegación funciona de forma normal.",
 			"backWithout": "Volver sin transición"

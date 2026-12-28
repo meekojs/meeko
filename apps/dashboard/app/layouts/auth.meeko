@@ -1,27 +1,35 @@
 <script lang="ts">
-	// The login: no sections, only the form on a card.
-	const { t } = useI18n()
+	// The login: no sections, only the language, the theme and the form.
 </script>
 
 <template>
-	<UILayoutAuth
-		variant="card"
-		align="start"
-		bind:skipLabel="t('a11y.skip')"
+	<UINavbar
+		border="none"
+		title="Meeko Dashboard"
 	>
-		<snippet name="header">
-			<DashPreferences />
-		</snippet>
-		<snippet name="brand">
+		<snippet name="icon">
 			<img
 				src="/brand/meeko-logo.svg"
-				width="44"
-				height="44"
+				width="24"
+				height="24"
 				alt=""
 			/>
 		</snippet>
+		<snippet name="actions">
+			<DashPreferences />
+		</snippet>
+	</UINavbar>
+	<div class="dash-access">
 		<UIPage>
 			<MeekoOutlet />
 		</UIPage>
-	</UILayoutAuth>
+	</div>
 </template>
+
+<style scoped>
+	.dash-access {
+		margin-inline: auto;
+		padding-block-start: clamp(0rem, 10vw - 2.5rem, 5rem);
+		max-width: 28rem;
+	}
+</style>

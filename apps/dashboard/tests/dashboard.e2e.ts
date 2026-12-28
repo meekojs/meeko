@@ -127,7 +127,7 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 	await page.waitForURL(/\/sources\/\d+$/)
 	await page.getByRole('heading', { level: 1, name: 'Doctor' }).waitFor()
 	assert.equal(await page.getByRole('cell', { name: 'Publicada' }).count(), 1)
-	assert.match((await page.locator('pre > span[data-kind="add"]').allTextContents()).join('\n'), /Una línea editada desde el dashboard/)
+	assert.match((await page.locator('pre [data-kind="add"]').allTextContents()).join('\n'), /Una línea editada desde el dashboard/)
 
 	// Snapshots: roll back to the first one, in the temporary schema, after confirming.
 	await page.goto(`${origin}/snapshots`, { waitUntil: 'networkidle' })
@@ -144,23 +144,19 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 		.waitFor()
 	assert.equal(await page.getByRole('button', { name: `Activar el #${second}` }).count(), 1)
 
-	// A page chooses the width of its content with `layoutProps`, also without reloading; the others take it all.
+	// A form is narrower than a list, also when it is reached without reloading.
 	await page.setViewportSize({ width: 1920, height: 900 })
-	const contentLeavesRoom = () =>
-		page.evaluate(() => {
-			const content = globalThis.document.querySelector('main')?.parentElement
-			if (!content?.parentElement) throw new Error('the page has no content box')
-			return content.clientWidth < content.parentElement.clientWidth
-		})
+	const contentWidth = () => page.evaluate(() => globalThis.document.querySelector('main > *')?.clientWidth ?? 0)
 	await page.goto(`${origin}/sources/new`, { waitUntil: 'networkidle' })
 	await hydrated()
-	assert.equal(await contentLeavesRoom(), true, 'the form of a new guide is narrower than the window')
+	const narrow = await contentWidth()
 	await page.getByRole('link', { name: 'Cancelar' }).click()
 	await page.getByRole('heading', { level: 1, name: 'Fuentes' }).waitFor()
-	assert.equal(await contentLeavesRoom(), false, 'the list takes the whole width')
+	const wide = await contentWidth()
+	assert.ok(narrow > 0 && narrow < wide, `the form of a new guide (${narrow} px) is narrower than the list (${wide} px)`)
 	await page.goBack()
 	await page.getByRole('link', { name: 'Cancelar' }).waitFor()
-	assert.equal(await contentLeavesRoom(), true)
+	assert.equal(await contentWidth(), narrow)
 
 	// Narrow screens: no page overflows sideways.
 	await page.setViewportSize({ width: 390, height: 844 })
@@ -169,9 +165,10 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 		assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.document.documentElement.clientWidth), true, `${path} overflows at 390 px`)
 	}
 
-	// On a phone the sections and the account are in the drawer that the bar opens.
-	await page.getByRole('button', { name: 'Abrir las secciones' }).click()
-	await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Fuentes' }).waitFor()
+	// On a phone the sections are in the drawer that the bar opens, and the account stays in the bar.
+	await page.getByRole('button', { name: 'Abrir el menú' }).click()
+	await page.getByRole('navigation', { name: 'Meeko' }).getByRole('link', { name: 'Fuentes' }).waitFor()
+	await page.keyboard.press('Escape')
 	await page.getByRole('button', { name: 'Tu cuenta' }).click()
 	await page.getByRole('menuitem', { name: 'Cerrar sesión' }).waitFor()
 

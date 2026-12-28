@@ -1,0 +1,32 @@
+{
+	"useFieldValue": {
+		"title": "useFieldValue",
+		"description": "Para que un control tuyo valga igual en un formulario y suelto.",
+		"examples": {
+			"standalone": {
+				"title": "Suelto",
+				"description": "Un control hecho con otros dos: se escribe el importe o se elige uno. Todos leen y cambian el mismo valor."
+			},
+			"form": {
+				"title": "En un formulario",
+				"description": "El mismo control, sin cambiarle nada: con field, el valor y el error son los del formulario. Envíalo vacío para verlo."
+			},
+			"usage": {
+				"title": "Cómo se escribe",
+				"description": "El control acepta un campo o una señal, como los de aquí, y dentro solo hay un valor."
+			}
+		},
+		"demo": {
+			"amount": "Importe",
+			"outsideValue": "El valor de fuera es {amount}.",
+			"topUp": "Recargar",
+			"topUpBalance": "Recargar saldo",
+			"name": "Nombre",
+			"balanceAdded": "Saldo añadido",
+			"minimumFive": "El mínimo son 5 €.",
+			"writeWho": "Escribe quién recarga.",
+			"youGet": "Recibes {balance} € de saldo.",
+			"bonus": "Te regalamos un 10 % más."
+		}
+	}
+}

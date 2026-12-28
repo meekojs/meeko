@@ -41,9 +41,11 @@
 </script>
 
 <template>
+	<!-- The <div> has no class: what has one is left without the styles of the prose. -->
 	<UIProse
 		as="article"
 		data-pagefind-body
-		bind:html="doc.html"
-	/>
+	>
+		<div html="doc.html" />
+	</UIProse>
 </template>

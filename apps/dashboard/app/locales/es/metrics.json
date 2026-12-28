@@ -112,14 +112,6 @@
 	"chart": {
 		"peak": "Máximo: {views} el {day}.",
 		"noViews": "Sin vistas.",
-		"keys": "Usa las flechas para recorrer los días; la tabla de abajo tiene todos los valores.",
-		"views": {
-			"plural": "count",
-			"forms": {
-				"one": "vista",
-				"other": "vistas"
-			}
-		},
 		"table": "Ver los valores como tabla",
 		"day": "Día (UTC)",
 		"viewsColumn": "Vistas"

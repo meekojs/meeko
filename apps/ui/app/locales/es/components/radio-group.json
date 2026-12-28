@@ -1,44 +1,79 @@
 {
 	"radioGroup": {
 		"title": "RadioGroup",
-		"description": "Grupo de radios nativos con leyenda, opciones y diseño opcional segmentado.",
-		"intro": "Un <code>fieldset</code> con su <code>legend</code> y un radio nativo por opción: las flechas mueven la selección. Conserva el control nativo, así que el teclado, el foco y el envío de un formulario son los del navegador, también sin JavaScript. Su modelo se enlaza con una señal: <code>model=\"period\"</code>; cada opción lleva <code>value</code> y <code>label</code>, y puede llevar <code>disabled</code>.",
-		"usage": {
-			"title": "Un grupo y su variante segmentada"
+		"description": "Una opción entre pocas, con todas a la vista.",
+		"examples": {
+			"states": {
+				"title": "Estados",
+				"description": "Para elegir una entre pocas, con todas a la vista. Con más de cinco o seis, mejor UISelect."
+			},
+			"help": {
+				"title": "Con ayuda en cada opción",
+				"description": "Va bajo su etiqueta, y un lector de pantalla la lee con ella."
+			},
+			"row": {
+				"title": "En una línea",
+				"description": "Para pocas y cortas. Si no caben, bajan a la siguiente."
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "Toman los colores de la tarjeta en la que están."
+			},
+			"overlays": {
+				"title": "En un popover y en un modal",
+				"description": "La vista cambia al momento; el modal espera a que lo guardes."
+			},
+			"form": {
+				"title": "En un formulario",
+				"description": "Con useForm, el campo trae su valor, su nombre y su error. Mientras guarda, se bloquea."
+			}
 		},
-		"periods": {
-			"day": "Día",
-			"week": "Semana",
-			"month": "Mes",
-			"year": "Año"
-		},
-		"legend": "Periodo",
-		"legendSegmented": "Periodo, segmentado",
-		"status": "Periodo elegido: {period}.",
-		"cards": {
-			"title": "Descripción y tarjetas",
-			"text": "Cada opción admite <code>description</code>, enlazada a su radio. <code>layout=\"cards\"</code> pone cada una en una tarjeta que se pulsa entera y resalta la elegida. El snippet <code>option</code> pinta el contenido a tu manera.",
-			"legend": "Entrega",
-			"standard": "Estándar",
-			"standardText": "De tres a cinco días. Gratis.",
-			"express": "Exprés",
-			"expressText": "Mañana antes de las 12:00."
-		},
-		"segmented": {
-			"title": "Diseño segmentado",
-			"text": "<code>layout=\"segmented\"</code> lo pinta como un conmutador compacto y se parte en varias líneas cuando no cabe. Para un conmutador compacto de una sola línea, usa <segmentedControl>UISegmentedControl</segmentedControl>. Su <code>size</code> admite un valor por aplicación en <code>ui.defaults.segmentedControl</code>."
-		},
-		"messages": {
-			"title": "Ayuda y error",
-			"text": "<code>description</code> es una ayuda bajo las opciones y <code>error</code>, el mensaje de validación, que marca el grupo como inválido. Con <code>bind:field</code> el error de <code>useForm</code> sale solo, salvo con un <code>aria-describedby</code> propio, que indica que el mensaje ya está en otro sitio.",
-			"help": "Puedes cambiarlo más tarde.",
-			"message": "Elige un periodo.",
-			"legend": "Periodo de facturación"
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "La <code>legend</code> da nombre al grupo y es obligatoria. Los radios comparten <code>name</code>, así que una sola flecha mueve la selección y <code>Tab</code> entra y sale del grupo; una opción con <code>disabled</code> se salta. Con <code>required</code>, el navegador exige una elección al enviar. Con <code>useForm</code>, <code>bind:field</code> aporta el nombre, el valor y los atributos ARIA."
-		},
-		"types": "El tipo <code>UIRadioGroupProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		"demo": {
+			"notChosen": "Sin elegir",
+			"chosen": "Elegida",
+			"requiredWithHelp": "Obligatorio, con ayuda",
+			"canChangeLater": "Se puede cambiar después.",
+			"withError": "Con error",
+			"choosePriority": "Elige una prioridad.",
+			"chosenWithError": "Elegida, con error",
+			"notAvailable": "Ya no está disponible.",
+			"withDisabledOption": "Con una opción deshabilitada",
+			"disabled": "Deshabilitado",
+			"plan": "Plan",
+			"longTexts": "Textos largos",
+			"view": "Vista",
+			"viewWithoutTitle": "Vista, sin título",
+			"chosenView": "Has elegido: {viewLabel}. Los dos grupos comparten el valor.",
+			"status": "Estado",
+			"priority": "Prioridad",
+			"newProject": "Nuevo proyecto",
+			"create": "Crear",
+			"name": "Nombre",
+			"projectCreated": "Proyecto creado.",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"high": "Alta",
+			"medium": "Media",
+			"low": "Baja",
+			"inProgress": "En curso",
+			"inReview": "En revisión",
+			"done": "Terminado",
+			"freeHelp": "Un proyecto y una persona.",
+			"free": "Gratis",
+			"teamHelp": "Hasta veinte personas y todos los proyectos que quieras.",
+			"team": "Equipo",
+			"companyHelp": "Habla con nosotros para contratarlo.",
+			"company": "Empresa",
+			"onlyMentions": "Avisarme solo cuando alguien me mencione o me asigne algo",
+			"everythingHelp": "Puede ser mucho en un proyecto con muchas personas, y siempre se puede cambiar después.",
+			"everything": "Avisarme de todo lo que pase en los proyectos en los que participo",
+			"list": "Lista",
+			"board": "Tablero",
+			"calendar": "Calendario",
+			"writeName": "Escribe un nombre.",
+			"choosePlan": "Elige un plan."
+		}
 	}
 }

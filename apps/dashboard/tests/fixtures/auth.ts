@@ -107,7 +107,7 @@ export async function hydrated(page: Page): Promise<void> {
 	await page.waitForFunction(() => globalThis.performance.getEntriesByName('meeko-hydration').length > 0, undefined, { timeout: 60_000 })
 }
 
-/** Opens the menu of the account, at the foot of the sidebar, and chooses the logout. */
+/** Opens the menu of the account, in the bar, and chooses the logout. */
 export async function logout(page: Page, { account = 'Tu cuenta', item = 'Cerrar sesión' } = {}) {
 	await hydrated(page)
 	await page.getByRole('button', { name: account }).click()

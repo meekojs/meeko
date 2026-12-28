@@ -1,0 +1,45 @@
+<script lang="ts">
+	// The page also exists in the language of the reader. It is an offer and never a redirect; `stay` is for who
+	// declines it, so it is not made again.
+	import { useI18n } from '@meekojs/i18n'
+
+	import type { DocsShellLocale } from '../../../runtime/shell'
+
+	import * as DocsFloating from './internal/Floating.meeko'
+
+	const props = defineProps<{ locales: readonly DocsShellLocale[]; suggested: string }>()
+
+	const emit = defineEmits<{ stay: [] }>()
+
+	const { t } = useI18n()
+
+	const offer = computed(() => props.locales.find(({ code }) => code === props.suggested))
+	const current = computed(() => props.locales.find((item) => item.current))
+	const values = computed(() => ({ language: offer.value?.label ?? '', locale: props.suggested }))
+</script>
+
+<template>
+	<DocsFloating
+		if="offer.value"
+		side="end"
+		bind:label="t('shell.locale.suggestion', { locale: props.suggested })"
+		bind:lang="props.suggested"
+	>
+		<snippet name="default">{t('shell.locale.message', values.value)}</snippet>
+		<snippet name="actions">
+			<UIButton
+				bind:lang="current.value?.code"
+				on:click="() => emit('stay')"
+			>
+				{t('shell.locale.stay', { language: current.value?.label ?? '', locale: current.value?.code ?? '' })}
+			</UIButton>
+			<UIButton
+				variant="inverted"
+				bind:href="offer.value.href"
+				bind:hreflang="props.suggested"
+			>
+				{t('shell.locale.offer', values.value)}
+			</UIButton>
+		</snippet>
+	</DocsFloating>
+</template>

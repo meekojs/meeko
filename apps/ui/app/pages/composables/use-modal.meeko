@@ -1,0 +1,129 @@
+<script lang="ts">
+	// Imported explicitly (not by auto-import) so meeko-docs highlights them while building.
+	import { useModalCode } from '../../utils/examples/use-modal'
+	import { englishUseModalCode } from '../../utils/examples/use-modal.en'
+
+	const { locale, t } = useI18n()
+
+	const code = locale === 'en' ? englishUseModalCode : useModalCode
+
+	const { open } = useModal()
+
+	const { add } = useToast()
+
+	const contacts = signal<readonly DemoContact[]>(demoContacts)
+
+	const answer = signal(t('useModal.demo.notAnswered'))
+
+	const takenBy = (contact?: DemoContact) => contacts.value.filter((other) => other.id !== contact?.id).map(({ email }) => email)
+
+	const create = async () => {
+		const saved = await open<DemoContact>('DemoContactModal', { taken: takenBy() })
+		answer.value = saved ? t('useModal.demo.answeredWith', { name: saved.name }) : t('useModal.demo.closed')
+		if (saved) contacts.value = [...contacts.value, saved]
+	}
+
+	const replace = (saved: DemoContact) => (contacts.value = contacts.value.map((contact) => (contact.id === saved.id ? saved : contact)))
+
+	const edit = async (contact: DemoContact) => {
+		const saved = await open<DemoContact>('DemoContactModal', { contact, taken: takenBy(contact) })
+		if (!saved) return
+		replace(saved)
+		add({ status: 'success', title: t('useModal.demo.contactSaved') })
+	}
+
+	const show = async (contact: DemoContact) => {
+		const isRemoved = await open<boolean>('DemoContactDrawer', { contact, onSaved: replace })
+		if (!isRemoved) return
+		contacts.value = contacts.value.filter(({ id }) => id !== contact.id)
+		add({ status: 'success', title: t('useModal.demo.contactDeleted') })
+	}
+</script>
+
+<template>
+	<ComponentPage
+		bind:description="t('useModal.description')"
+		bind:related="['/composables/use-confirm', '/components/modal', '/components/drawer']"
+		bind:title="t('useModal.title')"
+	>
+		<DocsExample
+			id="open"
+			open
+			bind:description="t('useModal.examples.open.description')"
+			bind:title="t('useModal.examples.open.title')"
+		>
+			<div class="docs-row"
+				><UIButton on:click="create">{t('useModal.demo.newContact')}</UIButton></div
+			>
+			<p role="status">{answer.value}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="stacked"
+			bind:description="t('useModal.examples.stacked.description')"
+			bind:title="t('useModal.examples.stacked.title')"
+		>
+			<UIItemList
+				class="docs-form"
+				rowKey="id"
+				bind:rows="contacts.value"
+				bind:emptyText="t('useModal.demo.noneLeft')"
+				bind:label="t('useModal.demo.contacts')"
+			>
+				<snippet
+					name="row"
+					params="contact"
+				>
+					<UIItem
+						bind:description="contact.email"
+						bind:title="contact.name"
+					>
+						<snippet name="actions">
+							<UIButton on:click="() => show(contact)">{t('useModal.demo.see')}</UIButton>
+							<UIButton
+								aria-haspopup="menu"
+								border="none"
+								variant="ghost"
+								bind:label="t('useModal.demo.moreActionsOf', { name: contact.name })"
+								bind:popovertarget="`contact-${contact.id}`"
+							>
+								<UIIcon name="lucide:ellipsis" />
+							</UIButton>
+							<UIMenu
+								align="end"
+								bind:id="`contact-${contact.id}`"
+								bind:label="t('useModal.demo.actionsOf', { name: contact.name })"
+							>
+								<UIMenuItem on:click="() => edit(contact)">{t('useModal.demo.edit')}</UIMenuItem>
+								<UIMenuItem on:click="() => show(contact)">{t('useModal.demo.see')}</UIMenuItem>
+							</UIMenu>
+						</snippet>
+					</UIItem>
+				</snippet>
+			</UIItemList>
+		</DocsExample>
+
+		<UISection
+			id="code"
+			bind:description="t('useModal.examples.code.description')"
+			bind:title="t('useModal.examples.code.title')"
+		>
+			<DocsCode
+				label="app/pages/contacts.meeko"
+				bind:code="code.page"
+			/>
+			<DocsCode
+				label="app/components/ContactModal.meeko"
+				bind:code="code.modal"
+			/>
+		</UISection>
+
+		<UISection
+			id="when"
+			bind:description="t('useModal.examples.when.description')"
+			bind:title="t('useModal.examples.when.title')"
+		>
+			<p class="docs-note">{t('useModal.demo.whenToUse')}</p>
+		</UISection>
+	</ComponentPage>
+</template>

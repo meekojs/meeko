@@ -5,11 +5,6 @@
 	const { t } = i18n
 	const locale = i18n.locale === 'en' ? 'en' : 'es'
 	const code = locale === 'en' ? englishExamples : examples
-	const related = [
-		{ href: '/components/icon-button', label: 'IconButton' },
-		{ href: '/components/button', label: 'Button' },
-		{ href: '/components/avatar', label: 'Avatar' },
-	] as const
 
 	const open = signal(false)
 	const mode = signal<'lucide:moon' | 'lucide:sun'>('lucide:sun')
@@ -33,130 +28,136 @@
 
 <template>
 	<ComponentPage
+		bind:related="['/components/button', '/components/avatar', '/components/flag']"
 		bind:title="t('icon.title')"
 		bind:description="t('icon.description')"
-		bind:related="related"
 	>
-		<p>
-			<DocsText key="icon.intro" />
-		</p>
-		<h2 id="usage">{t('icon.usage.title')}</h2>
-		<DocsPreview>
-			<p>
-				<UIIcon name="lucide:search" />
-				{t('icon.usage.search')}
-			</p>
-			<UIButton
-				variant="outline"
-				color="neutral"
-			>
-				<UIIcon
-					name="lucide:trash-2"
-					bind:label="t('icon.usage.delete')"
-				/>
-			</UIButton>
-		</DocsPreview>
-		<DocsCode bind:code="code.icon" />
-		<p>
-			<DocsText key="icon.usage.intro" />
-		</p>
-
-		<h2 id="setup">{t('icon.setup.title')}</h2>
-		<p>
-			<DocsText key="icon.setup.intro" />
-		</p>
-		<DocsCode bind:code="code.iconConfig" />
-		<p>
-			<DocsText key="icon.setup.componentName" />
-		</p>
-		<p>
-			<DocsText key="icon.setup.names" />
-		</p>
-
-		<h2 id="dynamic">{t('icon.dynamic.title')}</h2>
-		<p>
-			<DocsText key="icon.dynamic.intro" />
-		</p>
-		<DocsPreview>
-			<UIButton
-				variant="surface"
-				color="neutral"
-				on:click="() => (open.value = !open.value)"
-			>
-				<UIIcon
-					bind:name="open.value ? 'lucide:x' : 'lucide:menu'"
+		<DocsExample
+			id="usage"
+			open
+			bind:title="t('icon.usage.title')"
+		>
+			<div class="docs-row">
+				<p>
+					<UIIcon name="lucide:search" />
+					{t('icon.usage.search')}
+				</p>
+				<UIButton bind:label="t('icon.usage.delete')">
+					<UIIcon name="lucide:trash-2" />
+				</UIButton>
+			</div>
+		</DocsExample>
+		<UISection
+			id="setup"
+			bind:title="t('icon.setup.title')"
+		>
+			<UIProse
+				><p><DocsText key="icon.intro" /></p
+			></UIProse>
+			<UIProse
+				><p><DocsText key="icon.setup.intro" /></p
+			></UIProse>
+			<DocsCode
+				label="meeko.config.ts"
+				bind:code="code.iconConfig"
+			/>
+			<UIProse
+				><p><DocsText key="icon.setup.componentName" /></p
+			></UIProse>
+			<UIProse
+				><p><DocsText key="icon.setup.names" /></p
+			></UIProse>
+		</UISection>
+		<DocsExample
+			id="dynamic"
+			bind:title="t('icon.dynamic.title')"
+		>
+			<p class="docs-note"><DocsText key="icon.dynamic.intro" /></p>
+			<div class="docs-row">
+				<UIButton
 					bind:label="open.value ? t('icon.dynamic.close') : t('icon.dynamic.open')"
-				/>
-			</UIButton>
-			<UIButton
-				variant="surface"
-				color="neutral"
-				on:click="toggleMode"
-			>
-				<UIIcon
-					bind:name="mode.value"
+					on:click="() => (open.value = !open.value)"
+				>
+					<UIIcon bind:name="open.value ? 'lucide:x' : 'lucide:menu'" />
+				</UIButton>
+				<UIButton
 					bind:label="mode.value === 'lucide:sun' ? t('icon.dynamic.light') : t('icon.dynamic.dark')"
-				/>
-			</UIButton>
-		</DocsPreview>
-		<DocsCode bind:code="code.iconDynamic" />
-
-		<h2 id="resolution">{t('icon.resolution.title')}</h2>
-		<ul>
-			<li><DocsText key="icon.resolution.literal" /></li>
-			<li><DocsText key="icon.resolution.missing" /></li>
-		</ul>
-
-		<h2 id="types">{t('icon.types.title')}</h2>
-		<p>
-			<DocsText key="icon.types.intro" />
-		</p>
-		<DocsCode bind:code="code.iconTypes" />
-
-		<h2 id="local">{t('icon.local.title')}</h2>
-		<p>
-			<DocsText key="icon.local.intro" />
-		</p>
-		<DocsPreview>
+					on:click="toggleMode"
+				>
+					<UIIcon bind:name="mode.value" />
+				</UIButton>
+			</div>
+		</DocsExample>
+		<UISection
+			id="resolution"
+			bind:title="t('icon.resolution.title')"
+		>
+			<UIProse
+				><ul>
+					<li><DocsText key="icon.resolution.literal" /></li>
+					<li><DocsText key="icon.resolution.missing" /></li> </ul
+			></UIProse>
+		</UISection>
+		<UISection
+			id="types"
+			bind:title="t('icon.types.title')"
+		>
+			<UIProse
+				><p><DocsText key="icon.types.intro" /></p
+			></UIProse>
+			<DocsCode bind:code="code.iconTypes" />
+		</UISection>
+		<UISection
+			id="local"
+			bind:title="t('icon.local.title')"
+		>
+			<UIProse
+				><p><DocsText key="icon.local.intro" /></p
+			></UIProse>
 			<UIIcon
 				name="local:paw"
 				label="Meeko"
 				size="1.5em"
 			/>
-		</DocsPreview>
-		<DocsCode bind:code="code.iconLocal" />
-
-		<h2 id="accessibility">{t('icon.accessibility.title')}</h2>
-		<p>
-			<DocsText
-				key="icon.accessibility.label"
-				bind:links="{ iconButton: '/components/icon-button' }"
+			<DocsCode bind:code="code.iconLocal" />
+		</UISection>
+		<DocsExample
+			id="accessibility"
+			bind:title="t('icon.accessibility.title')"
+		>
+			<p class="docs-note"
+				><DocsText
+					key="icon.accessibility.label"
+					bind:links="{ iconButton: '/components/button' }"
+			/></p>
+			<p class="docs-note"><DocsText key="icon.accessibility.size" /></p>
+			<div class="docs-row">
+				<UIIcon
+					name="lucide:star"
+					size="16px"
+				/>
+				<UIIcon
+					name="lucide:star"
+					size="24px"
+				/>
+				<UIIcon
+					name="lucide:star"
+					size="2.5em"
+				/>
+			</div>
+		</DocsExample>
+		<UISection
+			id="api"
+			title="API"
+		>
+			<DocsApi
+				bind:caption="t('icon.api.props')"
+				bind:rows="iconRows"
 			/>
-		</p>
-		<p>
-			<DocsText key="icon.accessibility.size" />
-		</p>
-		<DocsPreview>
-			<UIIcon
-				name="lucide:star"
-				size="16px"
+			<DocsApi
+				bind:caption="t('icon.api.title')"
+				bind:rows="optionRows"
 			/>
-			<UIIcon
-				name="lucide:star"
-				size="24px"
-			/>
-			<UIIcon
-				name="lucide:star"
-				size="2.5em"
-			/>
-		</DocsPreview>
-
-		<h2 id="api">{t('componentPage.api')}</h2>
-		<DocsApi
-			bind:caption="t('icon.api.props')"
-			bind:rows="iconRows"
-		/>
-		<h3 id="options">{t('icon.api.title')}</h3>
-		<DocsApi bind:rows="optionRows" />
+		</UISection>
 	</ComponentPage>
 </template>

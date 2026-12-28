@@ -112,14 +112,6 @@
 	"chart": {
 		"peak": "Peak: {views} on {day}.",
 		"noViews": "No views.",
-		"keys": "Use the arrow keys to go through the days; the table below has every value.",
-		"views": {
-			"plural": "count",
-			"forms": {
-				"one": "view",
-				"other": "views"
-			}
-		},
 		"table": "See the values as a table",
 		"day": "Day (UTC)",
 		"viewsColumn": "Views"

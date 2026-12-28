@@ -1,6 +1,5 @@
 {
 	"app": {
-		"name": "Meeko Dashboard",
 		"titleSuffix": "{title} · Meeko Dashboard"
 	},
 	"nav": {
@@ -10,6 +9,7 @@
 		"moderation": "Moderation",
 		"metrics": "Metrics",
 		"monitoring": "Errors",
+		"performance": "Performance",
 		"health": "Health",
 		"snapshots": "Snapshots",
 		"agent": "Agent",
@@ -18,13 +18,13 @@
 			"operations": "Operations"
 		}
 	},
-	"a11y": {
-		"skip": "Skip to content",
-		"brand": "Meeko Dashboard, overview",
-		"sections": "Sections",
-		"openSections": "Open the sections"
+	"crumb": {
+		"new": "New",
+		"draft": "Draft",
+		"edit": "Editor"
 	},
 	"account": {
+		"menu": "Your account",
 		"logout": "Sign out"
 	},
 	"locale": {
@@ -126,12 +126,65 @@
 		"endAfterStart": "The end must come after the start.",
 		"announcementVersion": "An announcement that changes carries the version that was read."
 	},
-	"labels": {
-		"monitoring": {
-			"label": "Monitoring",
-			"errors": "Errors",
-			"performance": "Performance"
+	"badge": {
+		"removed": "Removed",
+		"noMarkdown": "No Markdown",
+		"noMarkdownHelp": ".meeko pages do not keep their text in the database: they are edited in the repository.",
+		"importStale": "Import out of date",
+		"importStaleHelp": "Git changed since this source was last updated: update the changelog and the pages."
+	},
+	"job": {
+		"started": "Started {date}",
+		"exitCode": "exit code {code}",
+		"output": "Output of the {job}",
+		"outputFallback": "Output of the job",
+		"dropped": {
+			"plural": "count",
+			"forms": {
+				"one": "… {count} earlier line left out",
+				"other": "… {count} earlier lines left out"
+			}
 		},
+		"noOutput": "No output yet.",
+		"seconds": "{value} s",
+		"minutes": "{minutes} min {seconds} s",
+		"summary": {
+			"import": "{inserted} new, {updated} updated, {unchanged} unchanged, {removed} removed, {restored} restored and {skipped} skipped (already owned by the database).",
+			"publish": "Snapshot {id} published and active with {pages} pages: {es} in Spanish and {en} in English ({translated} translated, {outdated} outdated and {missing} not translated).",
+			"publishRevisions": "Snapshot {id} published and active with {pages} pages, {revisions} with published revisions: {es} in Spanish and {en} in English ({translated} translated, {outdated} outdated and {missing} not translated).",
+			"health": "{pending} pending references, {exports} exports without a page, {reference} problems in the reference pages and {broken} broken links out of {links} links.",
+			"conflict": "Conflict: the active snapshot changed from {from} to {to} while rendering. Nothing was stored; publish again.",
+			"reactivated": "Conflict: snapshot {from} was activated again while rendering. Nothing was stored; publish again.",
+			"none": "none",
+			"failed": "The job failed without a result: check its output.",
+			"agent": "Run #{id} finished: {published} published, {created} created, {draft} as drafts, {rejected} rejected and {unchanged} unchanged. No snapshot was published.",
+			"agentPublished": "Run #{id} finished: {published} published, {created} created, {draft} as drafts, {rejected} rejected and {unchanged} unchanged. Snapshot #{snapshot} published.",
+			"agentDry": "Trial #{id} finished without storing anything: {published} would be published, {created} created, {draft} would stay as drafts, {rejected} would be rejected and {unchanged} do not change.",
+			"agentBusy": "A run of the agent was already going: no other was started."
+		}
+	},
+	"issues": {
+		"meekoPage": ".meeko pages are edited in the repository.",
+		"gitMissing": "Git no longer has this file.",
+		"previewOnly": "Only the guides and the reference of the site have a preview.",
+		"notTranslation": "Only a translation whose original was imported can be marked as translated."
+	},
+	"agentDrafts": {
+		"overdue": {
+			"plural": "count",
+			"forms": {
+				"one": "{count} agent draft has waited more than {days} days for a review",
+				"other": "{count} agent drafts have waited more than {days} days for a review"
+			}
+		},
+		"overdueText": "The site does not show their text until somebody publishes it or the agent finishes it.",
+		"show": "See the drafts",
+		"since": "Since {date}",
+		"review": "Review the draft",
+		"newPages": "New pages by the agent",
+		"newPagesLead": "The agent wrote them but could not publish them, and they do not exist yet. Review them to create or discard them."
+	},
+	"labels": {
 		"kind": {
 			"guide": "Guide",
 			"reference": "Reference",
@@ -208,63 +261,5 @@
 			"rejected": "Not stored: the page cannot be created or the text is not valid.",
 			"unchanged": "It is the text the site already shows: there is nothing to store."
 		}
-	},
-	"badge": {
-		"removed": "Removed",
-		"noMarkdown": "No Markdown",
-		"noMarkdownHelp": ".meeko pages do not keep their text in the database: they are edited in the repository.",
-		"importStale": "Import out of date",
-		"importStaleHelp": "Git changed since this source was last updated: update the changelog and the pages."
-	},
-	"job": {
-		"started": "Started {date}",
-		"exitCode": "exit code {code}",
-		"output": "Output of the {job}",
-		"outputFallback": "Output of the job",
-		"dropped": {
-			"plural": "count",
-			"forms": {
-				"one": "… {count} earlier line left out",
-				"other": "… {count} earlier lines left out"
-			}
-		},
-		"noOutput": "No output yet.",
-		"seconds": "{value} s",
-		"minutes": "{minutes} min {seconds} s",
-		"summary": {
-			"import": "{inserted} new, {updated} updated, {unchanged} unchanged, {removed} removed, {restored} restored and {skipped} skipped (already owned by the database).",
-			"publish": "Snapshot {id} published and active with {pages} pages: {es} in Spanish and {en} in English ({translated} translated, {outdated} outdated and {missing} not translated).",
-			"publishRevisions": "Snapshot {id} published and active with {pages} pages, {revisions} with published revisions: {es} in Spanish and {en} in English ({translated} translated, {outdated} outdated and {missing} not translated).",
-			"health": "{pending} pending references, {exports} exports without a page, {reference} problems in the reference pages and {broken} broken links out of {links} links.",
-			"conflict": "Conflict: the active snapshot changed from {from} to {to} while rendering. Nothing was stored; publish again.",
-			"reactivated": "Conflict: snapshot {from} was activated again while rendering. Nothing was stored; publish again.",
-			"none": "none",
-			"failed": "The job failed without a result: check its output.",
-			"agent": "Run #{id} finished: {published} published, {created} created, {draft} as drafts, {rejected} rejected and {unchanged} unchanged. No snapshot was published.",
-			"agentPublished": "Run #{id} finished: {published} published, {created} created, {draft} as drafts, {rejected} rejected and {unchanged} unchanged. Snapshot #{snapshot} published.",
-			"agentDry": "Trial #{id} finished without storing anything: {published} would be published, {created} created, {draft} would stay as drafts, {rejected} would be rejected and {unchanged} do not change.",
-			"agentBusy": "A run of the agent was already going: no other was started."
-		}
-	},
-	"issues": {
-		"meekoPage": ".meeko pages are edited in the repository.",
-		"gitMissing": "Git no longer has this file.",
-		"previewOnly": "Only the guides and the reference of the site have a preview.",
-		"notTranslation": "Only a translation whose original was imported can be marked as translated."
-	},
-	"agentDrafts": {
-		"overdue": {
-			"plural": "count",
-			"forms": {
-				"one": "{count} agent draft has waited more than {days} days for a review",
-				"other": "{count} agent drafts have waited more than {days} days for a review"
-			}
-		},
-		"overdueText": "The site does not show their text until somebody publishes it or the agent finishes it.",
-		"show": "See the drafts",
-		"since": "Since {date}",
-		"review": "Review the draft",
-		"newPages": "New pages by the agent",
-		"newPagesLead": "The agent wrote them but could not publish them, and they do not exist yet. Review them to create or discard them."
 	}
 }

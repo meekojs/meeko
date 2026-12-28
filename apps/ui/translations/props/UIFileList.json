@@ -1,0 +1,30 @@
+{
+	"first": {
+		"es": "Con `reorderable`, qué es el primero, como `Portada`: lo indica, y los demás pueden ocupar su puesto.",
+		"en": "With `reorderable`, what the first one is, such as `Portada`: it says it, and the others can take its place."
+	},
+	"label": {
+		"es": "Su nombre para el lector de pantalla.",
+		"en": "Its name for a screen reader."
+	},
+	"removable": {
+		"es": "Cada uno tiene un botón que emite `remove`: quien los pasa lo quita.",
+		"en": "Each one has a button that emits `remove`: whoever gives them takes it away."
+	},
+	"reorderable": {
+		"es": "Se pueden arrastrar, o mover con un menú y con las flechas. Emite `reorder`: quien los pasa guarda el nuevo orden.",
+		"en": "They can be dragged, or moved with a menu and with the arrows. It emits `reorder`: whoever gives them keeps the new order."
+	},
+	"tiles": {
+		"es": "Uno al lado de otro, para los pocos de un mensaje.",
+		"en": "One beside another, for the few of a message."
+	},
+	"files": {
+		"es": "Los archivos, recién elegidos o ya guardados.",
+		"en": "The files, chosen now or already saved."
+	},
+	"stateOf": {
+		"es": "Cómo va cada uno: subiendo, con un fallo o listo.",
+		"en": "How each one is going: uploading, failed or done."
+	}
+}

@@ -1,29 +1,85 @@
 {
 	"descriptionList": {
 		"title": "DescriptionList",
-		"description": "Lista semántica de pares etiqueta y valor.",
-		"intro": "Varios pares etiqueta y valor, en orden de lectura, como una lista de definición (<code>dl</code>). Sirve para los detalles de un elemento, como estado, autor o idiomas. Para una sola cifra destacada, con su variación, usa <stat>Stat</stat>.",
-		"types": "Los tipos <code>UIDescriptionListProps</code> y <code>UIDescriptionItem</code> se exportan desde <code>@meekojs/ui/runtime</code>.",
-		"usage": {
-			"title": "Uso",
-			"items": "Cada elemento de <code>items</code> tiene un <code>label</code> único, un <code>value</code> (texto o número) y, si quieres, un <code>detail</code> con su contexto. Con <code>code</code> el valor se pinta en <code>code</code>, en monoespaciada, y <code>title</code> añade una ayuda con el valor completo, como un hash entero tras uno abreviado. <code>labelLang</code> marca el idioma de la etiqueta cuando difiere del valor."
-		},
-		"columns": {
-			"title": "Columnas",
-			"intro": "<code>columns</code> (1, 2 o 3) reparte los pares en espacios amplios. En móvil la lista se queda en una columna."
-		},
-		"accessibility": {
-			"title": "Accesibilidad",
-			"intro": "Es un <code>dl</code> con un <code>dt</code> y un <code>dd</code> por par, así que los lectores de pantalla anuncian cada término con su valor. Usa términos únicos y claros: el orden de <code>items</code> es el orden de lectura."
+		"description": "Los datos de una sola cosa: su nombre y su valor.",
+		"examples": {
+			"pairs": {
+				"title": "Nombre y valor",
+				"description": "El nombre más largo dice dónde empiezan todos los valores. Un valor puede ser más que un texto, puede copiarse, y si no hay ninguno lo dice una raya."
+			},
+			"lines": {
+				"title": "Con líneas",
+				"description": "Para cuando son muchos, o el valor queda lejos del nombre."
+			},
+			"columns": {
+				"title": "En columnas",
+				"description": "El nombre va encima, y hay las columnas que caben, hasta las que pidas. Depende del sitio que tenga, y no de la pantalla."
+			},
+			"account": {
+				"title": "Una cuenta",
+				"description": "Con numeric los valores van al final, con sus cifras una sobre otra."
+			},
+			"longText": {
+				"title": "Con textos largos",
+				"description": "Los nombres toman como mucho el 40 % del ancho, y los dos ocupan las líneas que necesiten."
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "No tiene fondo propio: toma los colores de donde esté."
+			},
+			"overlays": {
+				"title": "En un popover, un modal y un panel lateral",
+				"description": "Los detalles de algo, sin salir de donde estás."
+			}
 		},
 		"demo": {
+			"loadAgain": "Volver a cargar",
+			"orderDetails": "Detalles del pedido",
+			"sent": "Enviado",
+			"loadingNote": "Al cargar, los nombres y lo que ya se sabe, como el número del pedido, están desde el principio.",
+			"upToThree": "Hasta tres",
+			"one": "Una",
+			"upToFour": "Hasta cuatro, donde caben menos",
+			"summary": "Resumen",
+			"seeOrder": "Ver el pedido",
+			"seeProduct": "Ver el producto",
+			"orderNumber": "Pedido 1042",
+			"shirt": "Camiseta de algodón",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"order": "Pedido",
+			"customer": "Cliente",
+			"date": "Fecha",
+			"longDate": "27 de diciembre de 2026",
 			"status": "Estado",
-			"published": "Publicado",
-			"today": "Hoy",
-			"author": "Autor",
-			"team": "Equipo Meeko",
-			"languages": "Idiomas",
-			"commit": "Commit"
+			"note": "Nota",
+			"shortDate": "27 dic 2026",
+			"total": "Total",
+			"weight": "Peso",
+			"weightValue": "1,2 kg",
+			"size": "Medidas",
+			"material": "Material",
+			"cotton": "Algodón",
+			"reference": "Referencia",
+			"withoutReserved": "Sin contar los apartados.",
+			"stock": "Existencias",
+			"supplier": "Proveedor",
+			"subtotal": "Subtotal",
+			"subtotalValue": "Bs 1.250,00",
+			"discount": "Descuento",
+			"discountValue": "−Bs 125,00",
+			"arrives": "Llega en dos días.",
+			"shipping": "Envío",
+			"shippingValue": "Bs 20,00",
+			"totalValue": "Bs 1.145,00",
+			"deliveryAddress": "Dirección de entrega",
+			"fullAddress": "Avenida San Martín, entre la calle 7 y la 8, edificio Los Tajibos, piso 4, departamento 4B",
+			"tracking": "Seguimiento",
+			"returnTerms": "Condiciones especiales de la devolución",
+			"thirtyDays": "30 días",
+			"longUrl": "https://example.com/una-direccion-muy-larga-que-no-tiene-ningun-espacio-para-partirse"
 		}
 	}
 }

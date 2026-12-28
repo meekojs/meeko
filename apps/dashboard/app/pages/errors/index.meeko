@@ -18,9 +18,10 @@
 </script>
 
 <script lang="ts">
-	import type { TableColumn, UINavigationTabsItem } from '@meekojs/ui/runtime'
+	import type { UITableColumn } from '@meekojs/ui/runtime'
 
 	import type { IssueRow } from '../../../shared/schemas/monitoring'
+	import type { LinkTab } from '../../utils/tabs'
 
 	import { issueTones } from '../../utils/labels'
 
@@ -44,25 +45,20 @@
 	}
 
 	const statusValues = ['open', 'resolved', 'ignored', 'all'] as const
-	const tabs: readonly UINavigationTabsItem[] = statusValues.map((value) => ({ label: t(`monitoring.status.${value}`), href: listHref({ status: value }), current: filter.status === value }))
+	const tabs: readonly LinkTab[] = statusValues.map((value) => ({ label: t(`monitoring.status.${value}`), href: listHref({ status: value }), current: filter.status === value }))
 
-	const projectOptions = ['', ...(data?.projects.map((project) => project.name) ?? [])]
+	const projectOptions = [{ value: '', label: t('monitoring.allProjects') }, ...(data?.projects.map((found) => ({ value: found.name, label: `${found.name} (${format.number(found.open)})` })) ?? [])]
 	const project = signal(filter.project)
 	const query = signal(filter.q)
-	const projectLabel = (name: string) => {
-		const found = data?.projects.find((candidate) => candidate.name === name)
-		return found ? `${found.name} (${format.number(found.open)})` : t('monitoring.allProjects')
-	}
 
-	type Row = IssueRow & { readonly actions: number }
-	const rows: readonly Row[] = (data?.items ?? []).map((issue) => ({ ...issue, actions: issue.id }))
+	const rows: readonly IssueRow[] = data?.items ?? []
 	const columns = [
 		{ key: 'name', label: t('monitoring.columns.error') },
-		{ key: 'occurrences', label: t('monitoring.columns.occurrences'), numeric: true },
+		{ key: 'occurrences', label: t('monitoring.columns.occurrences'), numeric: true, format: (value: number) => format.number(value) },
 		{ key: 'trend', label: t('monitoring.columns.trend') },
 		{ key: 'lastSeen', label: t('monitoring.columns.lastSeen') },
 		{ key: 'status', label: t('monitoring.columns.status') },
-	] satisfies TableColumn<Row>[]
+	] satisfies UITableColumn<IssueRow>[]
 
 	const registerCommand = 'bun run --filter meeko-dashboard monitoring:project <nombre>'
 </script>
@@ -72,175 +68,129 @@
 		bind:title="t('monitoring.title')"
 		bind:description="t('monitoring.description')"
 	>
-		<DashMonitoringTabs current="errors" />
 		<DashFailure
 			if="!issues.ok"
 			bind:failure="issues.failure"
 		/>
 		<UICard
 			if="data && !data.projects.length"
-			bind:title="t('monitoring.noProjects')"
+			border="all"
 			bind:description="t('monitoring.noProjectsText')"
+			bind:title="t('monitoring.noProjects')"
 		>
-			<UICodeBlock
-				lang="sh"
-				bind:code="registerCommand"
-				bind:copy="true"
-			/>
+			<UICodeBlock bind:code="registerCommand" />
 		</UICard>
-		<div
-			if="data && data.projects.length"
-			class="dash-stack"
-		>
-			<div class="dash-row">
-				<UINavigationTabs
-					layout="segmented"
-					bind:items="tabs"
-					bind:label="t('monitoring.byStatus')"
-				/>
-			</div>
-
-			<form
-				class="dash-filters"
-				role="search"
-				method="get"
-				bind:action="localePath('/errors')"
-				bind:aria-label="t('monitoring.filter')"
-			>
-				<input
-					if="filter.status !== 'open'"
-					type="hidden"
-					name="status"
-					bind:value="filter.status"
-				/>
-				<UIField
-					id="issues-project"
-					bind:label="t('monitoring.project')"
-				>
-					<snippet
-						name="default"
-						params="id, describedBy"
-					>
-						<UISelect
-							name="project"
-							model="project"
-							bind:id="id"
-							bind:describedBy="describedBy"
-							bind:options="projectOptions"
-							bind:labelBy="projectLabel"
-						/>
-					</snippet>
-				</UIField>
-				<UIField
-					id="issues-query"
-					class="dash-grow"
-					bind:label="t('actions.search')"
-				>
-					<snippet
-						name="default"
-						params="id, describedBy"
-					>
-						<UIInput
-							type="search"
-							name="q"
-							model="query"
-							bind:id="id"
-							bind:describedBy="describedBy"
-							bind:placeholder="t('monitoring.placeholder')"
-						/>
-					</snippet>
-				</UIField>
-				<UIButton
-					type="submit"
-					variant="outline"
-					color="neutral"
-				>
-					{t('monitoring.apply')}
-				</UIButton>
-			</form>
+		<template if="data && data.projects.length">
+			<DashLinkTabs
+				bind:items="tabs"
+				bind:label="t('monitoring.byStatus')"
+			/>
 
 			<div class="dash-tight">
+				<form
+					class="dash-filters"
+					role="search"
+					method="get"
+					bind:action="localePath('/errors')"
+					bind:aria-label="t('monitoring.filter')"
+				>
+					<input
+						if="filter.status !== 'open'"
+						type="hidden"
+						name="status"
+						bind:value="filter.status"
+					/>
+					<UISelect
+						name="project"
+						model="project"
+						bind:label="t('monitoring.project')"
+						bind:options="projectOptions"
+					/>
+					<UISearchInput
+						class="dash-grow"
+						name="q"
+						model="query"
+						bind:label="t('actions.search')"
+						bind:placeholder="t('monitoring.placeholder')"
+					/>
+					<UIButton type="submit">{t('monitoring.apply')}</UIButton>
+				</form>
+
 				<p
 					class="dash-meta"
 					role="status"
 				>
 					{t('monitoring.count', { shown: format.number(rows.length), total: format.number(data?.total ?? 0) })}
 				</p>
-				<UICard>
-					<UIEmpty
-						if="!rows.length && !filtered && filter.status === 'open'"
-						bind:title="t('monitoring.emptyOpen')"
-						bind:description="t('monitoring.emptyOpenText')"
-					/>
-					<UITable
-						if="rows.length || filtered || filter.status !== 'open'"
-						rowKey="actions"
-						bind:hideCaption="true"
-						bind:caption="t('monitoring.caption')"
-						bind:columns="columns"
-						bind:rows="rows"
-						bind:emptyText="t('monitoring.emptyFiltered')"
+				<UIEmpty
+					if="!rows.length && !filtered && filter.status === 'open'"
+					bind:description="t('monitoring.emptyOpenText')"
+					bind:title="t('monitoring.emptyOpen')"
+				/>
+				<UITable
+					else
+					rowKey="id"
+					bind:columns="columns"
+					bind:emptyText="t('monitoring.emptyFiltered')"
+					bind:label="t('monitoring.caption')"
+					bind:rows="rows"
+				>
+					<snippet
+						name="cell-name"
+						params="row"
 					>
-						<snippet
-							name="cell"
-							params="row, column"
-						>
-							<span
-								if="column.key === 'name'"
-								class="dash-cell"
-							>
-								<a bind:href="localePath('/errors/' + row.id)">
-									<strong>{row.name}</strong>{': ' + row.message}
-								</a>
-								<span class="dash-meta">{row.project} · {row.environment} · {t(`monitoring.kind.${row.kind}`)}{row.lastPath ? ' · ' + row.lastPath : ''}</span>
-							</span>
-							<span if="column.key === 'occurrences'">{format.number(row.occurrences)}</span>
-							<UISparkline
-								if="column.key === 'trend'"
-								color="danger"
-								bind:values="row.trend"
-								bind:label="t('monitoring.trendLabel')"
-							/>
-							<span
-								if="column.key === 'lastSeen'"
-								class="dash-nowrap"
-							>
-								{format.date(row.lastSeen)}
-							</span>
-							<UIBadge
-								if="column.key === 'status'"
-								bind:dot="true"
-								bind:color="issueTones[row.status]"
-							>
-								{t(`monitoring.state.${row.status}`)}
-							</UIBadge>
-						</snippet>
-					</UITable>
-				</UICard>
+						<span class="dash-cell">
+							<a bind:href="localePath('/errors/' + row.id)">
+								<strong>{row.name}</strong>{': ' + row.message}
+							</a>
+							<span class="dash-meta">{row.project} · {row.environment} · {t(`monitoring.kind.${row.kind}`)}{row.lastPath ? ' · ' + row.lastPath : ''}</span>
+						</span>
+					</snippet>
+					<snippet
+						name="cell-trend"
+						params="row"
+					>
+						<UISparkline
+							status="danger"
+							bind:label="t('monitoring.trendLabel')"
+							bind:values="row.trend"
+						/>
+					</snippet>
+					<snippet
+						name="cell-lastSeen"
+						params="row"
+					>
+						<span class="dash-nowrap">{format.date(row.lastSeen)}</span>
+					</snippet>
+					<snippet
+						name="cell-status"
+						params="row"
+					>
+						<UIBadge bind:status="issueTones[row.status]">{t(`monitoring.state.${row.status}`)}</UIBadge>
+					</snippet>
+				</UITable>
 				<nav
 					if="pages > 1"
 					class="dash-row"
 					bind:aria-label="t('monitoring.pageOf', { page: filter.page, pages })"
 				>
-					<UILink
+					<UIButton
 						if="filter.page > 1"
-						variant="outline"
-						color="neutral"
+						size="sm"
 						bind:href="listHref({ page: filter.page - 1 })"
 					>
 						{t('monitoring.previous')}
-					</UILink>
+					</UIButton>
 					<span class="dash-meta">{t('monitoring.pageOf', { page: filter.page, pages })}</span>
-					<UILink
+					<UIButton
 						if="filter.page < pages"
-						variant="outline"
-						color="neutral"
+						size="sm"
 						bind:href="listHref({ page: filter.page + 1 })"
 					>
 						{t('monitoring.next')}
-					</UILink>
+					</UIButton>
 				</nav>
 			</div>
-		</div>
+		</template>
 	</DashPage>
 </template>

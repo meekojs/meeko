@@ -1,79 +1,594 @@
 <script lang="ts">
-	import { comboboxEnglishExamples as englishExamples, comboboxExamples as examples } from '../../utils/examples/combobox'
+	import { matchesText, type UIOptionSearch, type UIVariant } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
+	const { locale, t } = useI18n()
 
-	const topics = [t('combobox.topics.accessibility'), t('combobox.topics.design'), t('combobox.topics.docs'), t('combobox.topics.performance'), t('combobox.topics.testing'), t('combobox.topics.security')]
-	const chosen = signal<string[]>([])
+	const variants: UIVariant[] = ['default', 'page', 'inverted', 'ghost']
+
+	const countries = [
+		t('combobox.demo.germany'),
+		'Argentina',
+		'Bolivia',
+		t('combobox.demo.brazil'),
+		t('combobox.demo.canada'),
+		'Chile',
+		'Colombia',
+		'Costa Rica',
+		'Cuba',
+		'Ecuador',
+		'El Salvador',
+		t('combobox.demo.spain'),
+		t('combobox.demo.unitedStates'),
+		t('combobox.demo.france'),
+		'Guatemala',
+		'Honduras',
+		t('combobox.demo.italy'),
+		t('combobox.demo.mexico'),
+		'Nicaragua',
+		t('combobox.demo.panama'),
+		'Paraguay',
+		t('combobox.demo.peru'),
+		t('combobox.demo.portugal'),
+		t('combobox.demo.unitedKingdom'),
+		t('combobox.demo.dominicanRepublic'),
+		'Uruguay',
+		'Venezuela',
+	]
+		.sort((a, b) => a.localeCompare(b, locale))
+		.map((label) => ({ label, value: label }))
+
+	const states = [
+		{ label: t('combobox.demo.notStarted'), value: 'todo' },
+		{ label: t('combobox.demo.inProgress'), value: 'doing' },
+		{ disabled: true, label: t('combobox.demo.inReview'), value: 'review' },
+		{ label: t('combobox.demo.done'), value: 'done' },
+	] as const
+
+	const tasks = [
+		{ label: t('combobox.demo.taskTexts'), value: '1' },
+		{ label: t('combobox.demo.taskCatalog'), value: '2' },
+		{ label: t('combobox.demo.taskGuide'), value: '3' },
+	]
+
+	const country = signal(t('combobox.demo.mexico'))
+
+	const branches = signal<readonly string[]>(['Chile', t('combobox.demo.mexico'), t('combobox.demo.peru')])
+
+	const formOptions = {
+		focusInvalid: true,
+		initial: { countries: [], country: '', name: '' },
+		schema: v.object({
+			countries: v.pipe(v.array(v.string()), v.nonEmpty(t('combobox.demo.chooseOne'))),
+			country: v.pipe(v.string(), v.nonEmpty(t('combobox.demo.chooseACountry'))),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('combobox.demo.writeName'))),
+		}),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1500)),
+	}
+
+	const pageForm = useForm(formOptions)
+
+	const modalForm = useForm(formOptions)
+
+	const usual = demoClients.slice(0, 4)
+
+	const client = signal('')
+
+	const team = signal<readonly string[]>([])
+
+	const findSlowly = (query: string, signal: AbortSignal) => findDemoClients(query, signal, 3000)
+
+	const numbered = demoClients.map(({ label }, place) => ({ label, value: 1040 + place }))
+
+	const findNumbered: UIOptionSearch<number> = async (query, signal) => {
+		await findDemoClients(query, signal)
+		return numbered.filter(({ label }) => matchesText(label, query))
+	}
+
+	const clientId = signal<null | number>(1042)
+
+	const clientIds = signal<readonly number[]>([1041])
+
+	const findNothing = async (query: string, signal: AbortSignal) => {
+		await findDemoClients(query, signal)
+		return []
+	}
+
+	let tries = 0
+
+	/** One time yes and one time no, to see both. */
+	const findBadly = async (query: string, signal: AbortSignal) => {
+		const answer = await findDemoClients(query, signal)
+		tries += 1
+		if (tries % 2 === 1) throw new Error('offline')
+		return answer
+	}
+
+	const saleOptions = {
+		focusInvalid: true,
+		initial: { client: '', team: [] },
+		schema: v.object({
+			client: v.pipe(v.string(), v.nonEmpty(t('combobox.demo.chooseCustomer'))),
+			team: v.pipe(v.array(v.string()), v.nonEmpty(t('combobox.demo.chooseOne'))),
+		}),
+		submit: () => new Promise((resolve) => setTimeout(resolve, 1500)),
+	}
+
+	const saleForm = useForm(saleOptions)
+
+	const saleModalForm = useForm(saleOptions)
+
+	const salePanelForm = useForm(saleOptions)
 </script>
 
 <template>
 	<ComponentPage
-		component="UICombobox"
-		bind:title="t('combobox.title')"
+		bind:components="['UICombobox']"
 		bind:description="t('combobox.description')"
-		bind:related="[
-			{ href: '/components/select', label: 'Select' },
-			{ href: '/components/field', label: 'Field' },
-			{ href: '/components/popover', label: 'Popover' },
-		]"
+		bind:related="['/components/select', '/components/country-select', '/components/command-palette']"
+		bind:title="t('combobox.title')"
 	>
-		<p>
-			<DocsText
-				key="combobox.intro"
-				bind:links="{ popover: '/components/popover', select: '/components/select' }"
-			/>
-		</p>
-		<h2 id="usage">{t('combobox.usage.title')}</h2>
-		<p>
-			<DocsText key="combobox.usage.text" />
-		</p>
-		<DocsPreview layout="stack">
-			<UIField
-				id="combobox-topics"
-				bind:label="t('combobox.label')"
-				bind:description="t('combobox.hint')"
-			>
-				<snippet
-					name="default"
-					params="id, describedBy"
+		<DocsExample
+			id="states"
+			open
+			bind:description="t('combobox.examples.states.description')"
+			bind:title="t('combobox.examples.states.title')"
+		>
+			<div class="docs-columns">
+				<UICombobox
+					model="country"
+					bind:description="t('combobox.demo.chosenCountry', { country: country.value })"
+					bind:options="countries"
+					bind:label="t('combobox.demo.country')"
+				/>
+				<UICombobox
+					required
+					bind:options="countries"
+					bind:label="t('combobox.demo.requiredEmpty')"
+					bind:placeholder="t('combobox.demo.chooseCountry')"
+				/>
+				<UICombobox
+					bind:options="countries"
+					bind:label="t('combobox.demo.withError')"
+					bind:error="t('combobox.demo.chooseACountry')"
+					bind:placeholder="t('combobox.demo.chooseCountry')"
+				/>
+				<UICombobox
+					disabled
+					modelValue="Chile"
+					bind:options="countries"
+					bind:label="t('combobox.demo.disabled')"
+				/>
+				<UICombobox
+					modelValue="doing"
+					bind:options="states"
+					bind:label="t('combobox.demo.withDisabledOption')"
+				/>
+				<UICombobox
+					modelValue="2"
+					bind:options="tasks"
+					bind:label="t('combobox.demo.longTexts')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="multiple"
+			bind:description="t('combobox.examples.multiple.description')"
+			bind:title="t('combobox.examples.multiple.title')"
+		>
+			<div class="docs-columns">
+				<UICombobox
+					multiple
+					model="branches"
+					bind:description="t('combobox.demo.chosenCount', { length: branches.value.length })"
+					bind:options="countries"
+					bind:label="t('combobox.demo.officeCountries')"
+				/>
+				<UICombobox
+					multiple
+					bind:options="countries"
+					bind:label="t('combobox.demo.notChosen')"
+					bind:placeholder="t('combobox.demo.chooseCountries')"
+				/>
+				<UICombobox
+					multiple
+					bind:modelValue="['1', '2']"
+					bind:options="tasks"
+					bind:label="t('combobox.demo.longTexts')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="clearable"
+			bind:description="t('combobox.examples.clearable.description')"
+			bind:title="t('combobox.examples.clearable.title')"
+		>
+			<div class="docs-columns">
+				<UICombobox
+					clearable
+					modelValue="Chile"
+					bind:options="countries"
+					bind:label="t('combobox.demo.deliveryCountry')"
+					bind:placeholder="t('combobox.demo.any')"
+				/>
+				<UICombobox
+					clearable
+					multiple
+					bind:modelValue="['Chile', t('combobox.demo.peru'), t('combobox.demo.mexico')]"
+					bind:options="countries"
+					bind:label="t('combobox.demo.deliveryCountries')"
+					bind:placeholder="t('combobox.demo.any')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="numbers"
+			bind:description="t('combobox.examples.numbers.description')"
+			bind:title="t('combobox.examples.numbers.title')"
+		>
+			<div class="docs-columns">
+				<UICombobox
+					clearable
+					model="clientId"
+					bind:description="t('combobox.demo.savedAs', { clientId: JSON.stringify(clientId.value) })"
+					bind:options="numbered"
+					bind:label="t('combobox.demo.customer')"
+					bind:placeholder="t('combobox.demo.none')"
+				/>
+				<UICombobox
+					multiple
+					model="clientIds"
+					bind:description="t('combobox.demo.savedAsMany', { clientIds: JSON.stringify(clientIds.value) })"
+					bind:options="numbered.slice(0, 3)"
+					bind:search="findNumbered"
+					bind:label="t('combobox.demo.serverCustomers')"
+					bind:placeholder="t('combobox.demo.none')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="icons"
+			bind:description="t('combobox.examples.icons.description')"
+			bind:title="t('combobox.examples.icons.title')"
+		>
+			<div class="docs-columns">
+				<UICombobox
+					hideLabel
+					bind:options="countries"
+					bind:label="t('combobox.demo.filterByCountry')"
+					bind:placeholder="t('combobox.demo.country')"
 				>
+					<snippet name="icon"><UIIcon name="lucide:globe" /></snippet>
+				</UICombobox>
+				<UICombobox
+					hideLabel
+					modelValue="done"
+					bind:options="states"
+					bind:label="t('combobox.demo.status')"
+				>
+					<snippet
+						name="option"
+						params="option"
+					>
+						<UIIcon
+							if="option.value === 'done'"
+							name="lucide:circle-check"
+						/>
+						<UIIcon
+							else-if="option.value === 'todo'"
+							name="lucide:circle-dashed"
+						/>
+						<UIIcon
+							else
+							name="lucide:circle-dot"
+						/>
+						{option.label}
+					</snippet>
+				</UICombobox>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="other-controls"
+			bind:description="t('combobox.examples.otherControls.description')"
+			bind:title="t('combobox.examples.otherControls.title')"
+		>
+			<div class="docs-columns">
+				<UICombobox
+					label="UICombobox"
+					bind:options="countries"
+					bind:modelValue="t('combobox.demo.peru')"
+				/>
+				<UISelect
+					label="UISelect"
+					modelValue="doing"
+					bind:options="states"
+				/>
+				<UIInput
+					label="UIInput"
+					bind:modelValue="t('combobox.demo.peru')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="overlays"
+			bind:description="t('combobox.examples.overlays.description')"
+			bind:title="t('combobox.examples.overlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton popovertarget="filters">
+					<UIIcon name="lucide:list-filter" />
+					{t('combobox.demo.filters')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="office"
+				>
+					{t('combobox.demo.newOffice')}
+				</UIButton>
+			</div>
+			<UIPopover
+				id="filters"
+				bind:title="t('combobox.demo.filters')"
+			>
+				<snippet name="default">
 					<UICombobox
-						name="topics"
-						multiple
-						searchable
-						model="chosen"
-						bind:placeholder="t('combobox.placeholder')"
-						bind:options="topics"
-						bind:max="2"
-						bind:id="id"
-						bind:describedBy="describedBy"
+						model="country"
+						bind:options="countries"
+						bind:label="t('combobox.demo.country')"
 					/>
 				</snippet>
-			</UIField>
-			<p
-				id="combobox-status"
-				class="docs-status"
-				role="status"
+			</UIPopover>
+			<UIModal
+				id="office"
+				bind:form="modalForm"
+				bind:title="t('combobox.demo.newOffice')"
+				bind:submitLabel="t('combobox.demo.create')"
 			>
-				{chosen.value.length ? t('combobox.chosen', { topics: chosen.value.join(', ') }) : t('combobox.none')}
-			</p>
-		</DocsPreview>
-		<DocsCode bind:code="code.combobox" />
-		<h2 id="filter">{t('combobox.filterTitle')}</h2>
-		<p>
-			<DocsText key="combobox.filter" />
-		</p>
-		<DocsCode bind:code="code.filter" />
-		<h2 id="accessibility">{t('combobox.a11y.title')}</h2>
-		<p>
-			<DocsText key="combobox.a11y.text" />
-		</p>
-		<p>
-			<DocsText key="combobox.rest" />
-		</p>
+				<UIInput
+					required
+					bind:field="modalForm.field('name')"
+					bind:label="t('combobox.demo.name')"
+				/>
+				<UICombobox
+					required
+					bind:field="modalForm.field('country')"
+					bind:options="countries"
+					bind:label="t('combobox.demo.country')"
+					bind:placeholder="t('combobox.demo.chooseCountry')"
+				/>
+				<UICombobox
+					multiple
+					required
+					bind:field="modalForm.field('countries')"
+					bind:options="countries"
+					bind:label="t('combobox.demo.shippingCountries')"
+					bind:placeholder="t('combobox.demo.chooseCountries')"
+				/>
+			</UIModal>
+		</DocsExample>
+
+		<DocsExample
+			id="form"
+			bind:description="t('combobox.examples.form.description')"
+			bind:title="t('combobox.examples.form.title')"
+		>
+			<UIForm
+				class="docs-form"
+				bind:form="pageForm"
+				bind:headingLevel="3"
+				bind:title="t('combobox.demo.newOffice')"
+				bind:submitLabel="t('combobox.demo.create')"
+			>
+				<UIInput
+					required
+					bind:field="pageForm.field('name')"
+					bind:label="t('combobox.demo.name')"
+				/>
+				<UICombobox
+					required
+					bind:field="pageForm.field('country')"
+					bind:options="countries"
+					bind:label="t('combobox.demo.country')"
+					bind:description="t('combobox.demo.decidesTaxes')"
+					bind:placeholder="t('combobox.demo.chooseCountry')"
+				/>
+				<UICombobox
+					multiple
+					required
+					bind:field="pageForm.field('countries')"
+					bind:options="countries"
+					bind:label="t('combobox.demo.shippingCountries')"
+					bind:placeholder="t('combobox.demo.chooseCountries')"
+				/>
+			</UIForm>
+			<p role="status">{pageForm.submitted.value ? t('combobox.demo.officeCreated') : ''}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="server"
+			bind:description="t('combobox.examples.server.description')"
+			bind:title="t('combobox.examples.server.title')"
+		>
+			<div class="docs-columns">
+				<UICombobox
+					model="client"
+					bind:search="findDemoClients"
+					bind:label="t('combobox.demo.customer')"
+					bind:placeholder="t('combobox.demo.searchCustomer')"
+				/>
+				<UICombobox
+					bind:options="usual"
+					bind:search="findDemoClients"
+					bind:label="t('combobox.demo.mostUsed')"
+					bind:placeholder="t('combobox.demo.searchCustomer')"
+				/>
+				<UICombobox
+					multiple
+					model="team"
+					bind:description="t('combobox.demo.chosenCount', { length: team.value.length })"
+					bind:search="findDemoClients"
+					bind:label="t('combobox.demo.severalAtOnce')"
+					bind:placeholder="t('combobox.demo.chooseTeam')"
+				/>
+				<UICombobox
+					modelValue="client-12"
+					bind:options="demoClients.slice(11, 12)"
+					bind:search="findDemoClients"
+					bind:label="t('combobox.demo.withValue')"
+					bind:description="t('combobox.demo.textFromOptions')"
+				/>
+				<UICombobox
+					bind:minLength="3"
+					bind:search="findDemoClients"
+					bind:label="t('combobox.demo.minimumLetters')"
+					bind:placeholder="t('combobox.demo.searchCustomer')"
+				/>
+				<UICombobox
+					bind:search="findSlowly"
+					bind:label="t('combobox.demo.verySlow')"
+					bind:description="t('combobox.demo.threeSeconds')"
+					bind:placeholder="t('combobox.demo.searchCustomer')"
+				/>
+				<UICombobox
+					bind:search="findNothing"
+					bind:label="t('combobox.demo.noResults')"
+					bind:placeholder="t('combobox.demo.searchCustomer')"
+				/>
+				<UICombobox
+					bind:search="findBadly"
+					bind:label="t('combobox.demo.failing')"
+					bind:description="t('combobox.demo.failsOnce')"
+					bind:placeholder="t('combobox.demo.searchCustomer')"
+				/>
+				<UICombobox
+					disabled
+					modelValue="client-1"
+					bind:options="usual"
+					bind:search="findDemoClients"
+					bind:label="t('combobox.demo.disabled')"
+				/>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="server-overlays"
+			bind:description="t('combobox.examples.serverOverlays.description')"
+			bind:title="t('combobox.examples.serverOverlays.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="sale"
+				>
+					{t('combobox.demo.newSale')}
+				</UIButton>
+				<UIButton
+					command="show-modal"
+					commandfor="sale-panel"
+				>
+					{t('combobox.demo.openDrawer')}
+				</UIButton>
+			</div>
+			<UIModal
+				id="sale"
+				bind:form="saleModalForm"
+				bind:title="t('combobox.demo.newSale')"
+				bind:submitLabel="t('combobox.demo.create')"
+			>
+				<UICombobox
+					required
+					bind:field="saleModalForm.field('client')"
+					bind:search="findDemoClients"
+					bind:label="t('combobox.demo.customer')"
+					bind:placeholder="t('combobox.demo.searchCustomer')"
+				/>
+				<UICombobox
+					multiple
+					required
+					bind:field="saleModalForm.field('team')"
+					bind:search="findDemoClients"
+					bind:label="t('combobox.demo.team')"
+					bind:placeholder="t('combobox.demo.chooseTeam')"
+				/>
+			</UIModal>
+			<UIDrawer
+				id="sale-panel"
+				bind:form="salePanelForm"
+				bind:title="t('combobox.demo.newSale')"
+				bind:submitLabel="t('combobox.demo.create')"
+			>
+				<UICombobox
+					required
+					bind:field="salePanelForm.field('client')"
+					bind:search="findDemoClients"
+					bind:label="t('combobox.demo.customer')"
+					bind:placeholder="t('combobox.demo.searchCustomer')"
+				/>
+				<UICombobox
+					multiple
+					required
+					bind:field="salePanelForm.field('team')"
+					bind:search="findDemoClients"
+					bind:label="t('combobox.demo.team')"
+					bind:placeholder="t('combobox.demo.chooseTeam')"
+				/>
+			</UIDrawer>
+			<UIForm
+				class="docs-form"
+				bind:form="saleForm"
+				bind:headingLevel="3"
+				bind:title="t('combobox.demo.newSale')"
+				bind:submitLabel="t('combobox.demo.create')"
+			>
+				<UICombobox
+					required
+					bind:field="saleForm.field('client')"
+					bind:search="findDemoClients"
+					bind:label="t('combobox.demo.customer')"
+					bind:placeholder="t('combobox.demo.searchCustomer')"
+				/>
+				<UICombobox
+					multiple
+					required
+					bind:field="saleForm.field('team')"
+					bind:search="findDemoClients"
+					bind:label="t('combobox.demo.team')"
+					bind:placeholder="t('combobox.demo.chooseTeam')"
+				/>
+			</UIForm>
+			<p role="status">{saleForm.submitted.value ? t('combobox.demo.saleCreated') : ''}</p>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:title="t('combobox.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="variants"
+					each:as="surface"
+					each:key="surface"
+					border="all"
+					bind:description="t('combobox.demo.onSurface', { surface })"
+					bind:variant="surface"
+				>
+					<UICombobox
+						each:of="variants"
+						each:as="variant"
+						each:key="variant"
+						modelValue="Chile"
+						bind:label="variant"
+						bind:options="countries"
+						bind:variant="variant"
+					/>
+				</UICard>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>

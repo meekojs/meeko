@@ -1,38 +1,34 @@
 {
-	"brand": {
-		"es": "La marca, sobre la descripción: un enlace con su logotipo y su nombre. El snippet `brand` la sustituye.",
-		"en": "The brand, above the description: a link with its logo and its name. The `brand` snippet replaces it."
-	},
 	"description": {
-		"es": "Texto bajo la marca; el snippet `about` lo sustituye.",
-		"en": "Text under the brand; the `about` snippet replaces it."
+		"es": "Qué es el sitio, en una frase.",
+		"en": "What the site is, in a sentence."
 	},
 	"groups": {
-		"es": "Las columnas de enlaces, cada una con su `title`, sus `items` y, si quieres, una `description`.",
-		"en": "The columns of links, each one with its `title`, its `items` and, if you want, a `description`."
+		"es": "Enlaces con título, en tantas columnas como quepan.",
+		"en": "Links with a title, in as many columns as fit."
 	},
-	"items": {
-		"es": "Los enlaces de la fila final, junto al texto legal; no van en columnas.",
-		"en": "The links of the last row, next to the legal text; they do not go in columns."
+	"home": {
+		"es": "Adónde lleva su nombre.",
+		"en": "Where its name goes."
 	},
 	"label": {
-		"es": "Nombre accesible de la navegación de las columnas (`aria-label`); por defecto, el de los mensajes de UI.",
-		"en": "Accessible name of the navigation of the columns (`aria-label`); by default, the one of the UI messages."
+		"es": "El nombre de sus grupos de enlaces para el lector de pantalla.",
+		"en": "The name of its groups of links for a screen reader."
 	},
-	"width": {
-		"es": "Ancho máximo del contenido, como en `<UIContainer>`; `\"2xl\"` por defecto, el de `<UILayoutDocs>`.",
-		"en": "Maximum width of the content, as in `<UIContainer>`; `\"2xl\"` by default, the one of `<UILayoutDocs>`."
+	"legal": {
+		"es": "De quién es el sitio, en la última línea.",
+		"en": "Whose the site is, in the last line."
 	},
-	"gutter": {
-		"es": "Margen lateral del contenido, como en `<UIContainer>`; `\"md\"` por defecto. `\"none\"` deja el margen a las clases de `ui.inner`.",
-		"en": "Side margin of the content, as in `<UIContainer>`; `\"md\"` by default. `\"none\"` leaves the margin to the classes of `ui.inner`."
+	"links": {
+		"es": "Los de la última línea, como la política de privacidad.",
+		"en": "Those of the last line, such as the privacy policy."
 	},
-	"class": {
-		"es": "Clases adicionales del elemento raíz; equivale a `ui.base`.",
-		"en": "Additional classes of the root element; the same as `ui.base`."
+	"snippet:actions": {
+		"es": "Bajo la descripción: cómo contactar o el tema.",
+		"en": "Under the description: how to get in touch, or the theme."
 	},
-	"legalLabel": {
-		"es": "`aria-label` de la fila de enlaces `items`, que es otra navegación y necesita su propio nombre. Por defecto, «Enlaces legales»; sin `groups`, la fila usa `label`.",
-		"en": "`aria-label` of the `items` row of links, which is another navigation and needs its own name. By default, «Legal links»; without `groups`, the row uses `label`."
+	"snippet:icon": {
+		"es": "El logotipo, antes del nombre.",
+		"en": "The logo, before the name."
 	}
 }

@@ -10,85 +10,54 @@
 		{ value: 'owner', label: t('lab.owner') },
 		{ value: 'viewer', label: t('lab.viewer') },
 	]
-	const role = signal<(typeof roles)[number] | null>(roles[0] ?? null)
-	const currencies = ['USD', 'EUR']
-	const currency = signal<string | null>('USD')
+	const role = signal('owner')
+	const currencies = ['USD', 'EUR'].map((code) => ({ label: code, value: code }))
+	const currency = signal('USD')
 	const date = Date.UTC(2026, 0, 15, 12)
-	const languages = computed(() => i18n.pageLocales().map((code) => ({ code, label: i18n.localeName(code), href: i18n.switchLocalePath(code), current: code === i18n.locale })))
+	const languages = computed(() => i18n.pageLocales().map((code) => ({ code, label: i18n.localeName(code), href: i18n.switchLocalePath(code) })))
 	const formats = computed(() => [
-		{ label: t('lab.currency'), labelLang: uiLocale, value: i18n.number(12345.67, { style: 'currency', currency: currency.value ?? 'USD' }) },
-		{ label: t('lab.date'), labelLang: uiLocale, value: i18n.date(date, { dateStyle: 'long', timeZone: 'UTC' }) },
+		{ key: 'currency', label: t('lab.currency'), value: i18n.number(12345.67, { style: 'currency', currency: currency.value }) },
+		{ key: 'date', label: t('lab.date'), value: i18n.date(date, { dateStyle: 'long', timeZone: 'UTC' }) },
 	])
 </script>
 
 <template>
 	<div class="docs-stack">
 		<UILocaleSwitcher
+			bind:current="i18n.locale"
 			bind:label="t('lab.languages')"
-			bind:items="languages.value"
+			bind:locales="languages.value"
 		/>
 		<div
 			class="docs-stack"
 			dir="ltr"
 			bind:lang="uiLocale"
 		>
-			<UIField
+			<UIInput
 				id="translation-name"
+				model="name"
 				bind:label="t('lab.name')"
-			>
-				<snippet
-					name="default"
-					params="id, describedBy"
-				>
-					<UIInput
-						model="name"
-						bind:id="id"
-						bind:describedBy="describedBy"
-					/>
-				</snippet>
-			</UIField>
+			/>
 			<UISlider
 				id="translation-total"
 				model="total"
-				bind:label="t('lab.total', { total: total.value })"
+				bind:label="t('lab.total')"
 				bind:min="0"
 				bind:max="12"
 				bind:step="1"
 			/>
-			<UIField
+			<UISelect
 				id="translation-role"
+				model="role"
 				bind:label="t('lab.role')"
-			>
-				<snippet
-					name="default"
-					params="id, describedBy"
-				>
-					<UISelect
-						by="value"
-						labelBy="label"
-						model="role"
-						bind:options="roles"
-						bind:id="id"
-						bind:describedBy="describedBy"
-					/>
-				</snippet>
-			</UIField>
-			<UIField
+				bind:options="roles"
+			/>
+			<UISelect
 				id="translation-currency"
+				model="currency"
 				bind:label="t('lab.currency')"
-			>
-				<snippet
-					name="default"
-					params="id, describedBy"
-				>
-					<UISelect
-						model="currency"
-						bind:options="currencies"
-						bind:id="id"
-						bind:describedBy="describedBy"
-					/>
-				</snippet>
-			</UIField>
+				bind:options="currencies"
+			/>
 		</div>
 		<section
 			aria-live="polite"
@@ -97,13 +66,13 @@
 			bind:lang="i18n.locale"
 			bind:dir="i18n.dir"
 		>
-			<UICard>
+			<UICard border="all">
 				<div class="docs-stack">
 					<p data-output="greeting">
 						<strong>{i18n.t('greeting', { name: name.value })}</strong>
 					</p>
 					<p data-output="plural">{i18n.t('cart.items', { total: total.value })}</p>
-					<p data-output="select">{i18n.t('invitation', { role: role.value?.value ?? 'owner', name: name.value })}</p>
+					<p data-output="select">{i18n.t('invitation', { role: role.value, name: name.value })}</p>
 					<UIDescriptionList
 						bind:columns="2"
 						bind:items="formats.value"

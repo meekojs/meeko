@@ -1,55 +1,170 @@
 {
 	"chart": {
 		"title": "Chart",
-		"description": "Gráficos de barras, líneas, áreas y circulares en SVG.",
-		"intro": "Barras, líneas, áreas o un gráfico circular dibujados en un <code>svg</code> propio, sin librerías. El servidor lo pinta completo, así que se ve sin JavaScript; al hidratar, el puntero y el teclado muestran los valores en un tooltip. Para una tendencia pequeña dentro de un texto o una cifra, usa <sparkline>Sparkline</sparkline>.",
-		"usage": {
-			"title": "Uso",
-			"text": "<code>data</code> son las filas, <code>x</code> la propiedad con la categoría de cada una y <code>series</code> las propiedades numéricas que se dibujan, con su nombre y, si quieres, su color. Los tipos siguen a los datos: <code>x</code> es una clave de la fila y cada <code>key</code>, una clave numérica. Ocupa el ancho de su contenedor y la altura de <code>size</code> (<code>sm</code>, <code>md</code> o <code>lg</code>)."
-		},
-		"bars": {
-			"title": "Barras apiladas y horizontales",
-			"text": "<code>stacked</code> apila las series en una barra por categoría (las positivas hacia arriba y las negativas hacia abajo) y separa cada tramo con un hueco del color de la superficie. <code>orientation=\"horizontal\"</code> pone las categorías en el eje izquierdo, mejor cuando sus nombres son largos. Sólo el extremo del valor es redondo y una barra nunca pasa de <code>--ui-chart-bar-max-width</code>."
-		},
-		"lines": {
-			"title": "Líneas y áreas",
-			"text": "<code>type=\"line\"</code> une los puntos y <code>type=\"area\"</code> rellena bajo ellos; con <code>stacked</code>, las áreas se apilan. Un valor que falta deja un hueco en la línea. Con varias series, cada línea tiene además su trazo (continuo, discontinuo, de puntos) y la forma de sus marcadores, así que se distinguen sin el color. Una categoría que es una <code>Date</code> se escribe con <code>xFormat</code> (opciones de <code>Intl.DateTimeFormat</code>) en UTC, para que el servidor y el navegador escriban el mismo día."
-		},
-		"pie": {
-			"title": "Circular y anillo",
-			"text": "<code>type=\"pie\"</code> reparte la primera serie entre las categorías, en el sentido de las agujas del reloj desde arriba, y <code>donut</code> lo convierte en un anillo. Sólo los valores positivos tienen porción. La leyenda nombra cada parte y el tooltip y la tabla dan su porcentaje."
-		},
-		"axes": {
-			"title": "Ejes y formato",
-			"text": "El eje de los valores redondea sus extremos a pasos de 1, 2 o 5 por una potencia de diez y marca unos cinco intervalos (<code>ticks</code> cambia cuántos). Empieza en 0 en barras y áreas, que crecen desde él; en líneas, ajusta los datos. <code>min</code> y <code>max</code> lo fijan. <code>valueFormat</code> son opciones de <code>Intl.NumberFormat</code> (una moneda, un porcentaje, <code>notation: 'compact'</code>) y todo se escribe en el idioma del documento. Cuando no caben todas las categorías bajo el gráfico, se muestra una de cada dos, de cada cuatro…, según su ancho."
-		},
-		"colors": {
-			"title": "Colores",
-			"text": "Cada serie toma el siguiente color de la paleta categórica <code>--ui-chart-1</code> a <code>--ui-chart-8</code>: azul, naranja, magenta, oro, cian, rojo, violeta y verde, en un orden en que dos vecinos se distinguen también con daltonismo, y con contraste 3:1 sobre la página en los dos temas. <code>color</code> fija el de una serie con un color de UI (<code>success</code>, <code>danger</code>…); úsalo cuando el color significa algo, como cobros y pagos.",
-			"tokens": "La paleta, la altura de cada <code>size</code> y las medidas de las marcas son tokens <code>--ui-chart-*</code>: redefínelos en tu hoja con <code>:root, [data-theme]</code>. Los colores salen de las fuentes de la paleta, así que también siguen a <code>ui.tokens</code>."
-		},
-		"rtl": {
-			"title": "Derecha a izquierda",
-			"text": "Con <code>dir=\"rtl\"</code> (en el gráfico, en un ancestro o en <code>&lt;html&gt;</code>) el gráfico se lee de derecha a izquierda sin otra opción: la primera categoría queda a la derecha, el eje de los valores pasa al lado derecho, las barras horizontales crecen hacia la izquierda y la leyenda y el tooltip siguen la dirección. Se dibuja el mismo <code>svg</code>, reflejado por CSS (el texto no se refleja), así que el servidor no necesita saber la dirección. Las flechas izquierda y derecha siguen el orden visual: con <code>dir=\"rtl\"</code> la izquierda avanza a la categoría siguiente. Un gráfico circular se dibuja igual en las dos direcciones."
-		},
-		"a11y": {
-			"title": "Accesibilidad",
-			"text": "El gráfico es una imagen (<code>role=\"img\"</code>) cuyo nombre lo resume: el tipo, las series, cuántas categorías hay y el rango de valores (o el total, en uno circular), en el idioma del documento; <code>label</code> lo sustituye. Debajo, «Ver datos» despliega la tabla con todos los valores, que es la forma de leerlos con un lector de pantalla. Al hidratar, el gráfico entra en el orden de Tab: las flechas, Inicio y Fin recorren las categorías, Escape oculta el tooltip y una región en vivo lee los valores. La entrada se anima sólo sin <code>prefers-reduced-motion</code>.",
-			"messages": "Los textos del resumen y de la tabla están en <code>chart</code> de <code>ui.messages</code>, por idioma (véase <theming>Temas</theming>). El tipo <code>UIChartProps</code> se exporta desde <code>@meekojs/ui/runtime</code>."
+		"description": "Cómo cambia algo o cuánto pesa cada parte, con sus cifras.",
+		"examples": {
+			"one": {
+				"title": "Una serie",
+				"description": "Pasa el puntero, toca, o entra con Tab y usa las flechas, Inicio y Fin. Escape quita la marca. Las barras y el área parten siempre de cero; una línea, no."
+			},
+			"several": {
+				"title": "Varias series",
+				"description": "Con dos o más sale la leyenda. El eje lleva un número corto, y cada serie puede tener el suyo completo para la caja."
+			},
+			"stacked": {
+				"title": "Apiladas",
+				"description": "Con stacked, cada serie va sobre la anterior y lo que se compara es el total. Aquí están los seis colores que hay."
+			},
+			"remove": {
+				"title": "Quitar una serie",
+				"description": "Con color en cada una, las que quedan no cambian el suyo."
+			},
+			"horizontal": {
+				"title": "Barras horizontales",
+				"description": "Con horizontal, para nombres largos. La altura es la de sus filas, y las flechas son arriba y abajo."
+			},
+			"negative": {
+				"title": "Con valores negativos",
+				"description": "La línea del cero se marca más. Apiladas, las negativas bajan por su cuenta."
+			},
+			"missing": {
+				"title": "Con datos que faltan",
+				"description": "Un null corta la línea: no es un cero. El que queda solo es un punto, y la caja dice «Sin datos»."
+			},
+			"single": {
+				"title": "Un solo dato"
+			},
+			"many": {
+				"title": "Muchos datos",
+				"description": "Un año, día a día. Solo salen las etiquetas que caben, y cambia el ancho de la ventana para verlo."
+			},
+			"longLabels": {
+				"title": "Con etiquetas largas",
+				"description": "De pie se cortan, y la caja las dice enteras. Mejor con horizontal."
+			},
+			"formats": {
+				"title": "Formatos y límites",
+				"description": "Dinero y porcentajes. Con min y max el eje llega al menos hasta ahí, y así varias gráficas se comparan. Con height, su altura."
+			},
+			"loading": {
+				"title": "Con carga",
+				"description": "La primera vez ocupa lo mismo que cuando llegan los datos. Al actualizar se quedan los que había."
+			},
+			"empty": {
+				"title": "Vacía",
+				"description": "Con emptyText, o con el snippet empty si se puede hacer algo."
+			},
+			"card": {
+				"title": "En una tarjeta, con el periodo"
+			},
+			"narrow": {
+				"title": "Dos en paralelo, en estrecho",
+				"description": "En el ancho de un teléfono: hay menos etiquetas y la caja no se sale."
+			},
+			"overlays": {
+				"title": "Dentro de un modal y de un panel lateral",
+				"description": "Con una marca puesta, el primer Escape la quita y el siguiente cierra."
+			},
+			"surfaces": {
+				"title": "En cada fondo",
+				"description": "No tiene fondo propio: es el de su tarjeta."
+			}
 		},
 		"demo": {
-			"revenue": "Ingresos",
-			"costs": "Gastos",
-			"online": "En línea",
-			"store": "Tienda",
-			"wholesale": "Mayorista",
-			"visits": "Visitas",
-			"users": "Usuarios",
-			"income": "Cobros",
-			"expenses": "Pagos",
 			"month": "Mes",
-			"country": "País",
-			"browser": "Navegador"
+			"visitsByMonthOf": "Visitas por mes, {title}",
+			"moneyByMonthOf": "Ingresos y gastos por mes, {title}",
+			"channelsBars": "Visitas por canal, en barras",
+			"channelsArea": "Visitas por canal, en área",
+			"sixLines": "Los seis en líneas",
+			"channelsLines": "Visitas por canal, en líneas",
+			"hideDirect": "Quitar «Directo»",
+			"showDirect": "Mostrar «Directo»",
+			"chosenChannels": "Visitas de los canales elegidos",
+			"spendByCategory": "Gasto del mes por categoría",
+			"category": "Categoría",
+			"differenceByCategory": "Diferencia con el mes pasado por categoría",
+			"tasksByTeam": "Tareas por equipo",
+			"team": "Equipo",
+			"tasksByTeamStacked": "Tareas por equipo, apiladas",
+			"resultByMonthOf": "Resultado por mes, {title}",
+			"resultStacked": "Resultado por mes, apilado",
+			"hour": "Hora",
+			"cpuByHourOf": "Uso del procesador por hora, {title}",
+			"januaryOf": "Visitas de enero, {title}",
+			"day": "Día",
+			"ordersByDayOf": "Pedidos por día, {title}",
+			"spendUpright": "Gasto del mes por categoría, de pie",
+			"incomeByMonth": "Ingresos por mes",
+			"amount": "Bs {format}",
+			"occupancy": "Ocupación por mes, de 0 a 100 %",
+			"occupancyLower": "Ocupación por mes, más baja",
+			"firstLoad": "Primera carga",
+			"refresh": "Actualizar",
+			"loadFails": "Falla la carga",
+			"moneyLoading": "Ingresos y gastos que cargan",
+			"loadFailed": "No se han podido cargar los datos",
+			"retry": "Reintentar",
+			"noData": "Todavía no hay datos",
+			"alwaysLoading": "Siempre cargando, de pie y en horizontal.",
+			"visitsLoading": "Visitas que cargan",
+			"expensesLoading": "Gastos que cargan",
+			"visits": "Visitas",
+			"noVisits": "Todavía no hay visitas este mes.",
+			"incomeAndExpenses": "Ingresos y gastos",
+			"noMovements": "Todavía no hay movimientos",
+			"addFirst": "Añade el primero para ver cómo van.",
+			"seeMovements": "Ver los movimientos",
+			"orders": "Pedidos",
+			"byDay": "Por día, hasta el 31 de diciembre.",
+			"seeOrders": "Ver los pedidos",
+			"period": "Periodo",
+			"ordersByDay": "Pedidos por día",
+			"visitsNarrow": "Visitas por mes, en estrecho",
+			"occupancyName": "Ocupación",
+			"occupancyNarrow": "Ocupación por mes, en estrecho",
+			"modal": "Modal",
+			"sidePanel": "Panel lateral",
+			"moneyInModal": "Ingresos y gastos en un modal",
+			"spendName": "Gasto por categoría",
+			"spendInPanel": "Gasto por categoría en un panel lateral",
+			"channelsOf": "Visitas por canal: {title}",
+			"channelsBarsOf": "Visitas por canal, en barras: {title}",
+			"inCard": "En una tarjeta",
+			"pageColor": "Del color de la página",
+			"transparent": "Transparente",
+			"inverted": "Invertida",
+			"income": "Ingresos",
+			"expenses": "Gastos",
+			"search": "Buscadores",
+			"direct": "Directo",
+			"social": "Redes sociales",
+			"email": "Correo",
+			"partners": "Socios",
+			"other": "Otros",
+			"online": "En línea",
+			"stores": "Tiendas",
+			"primary": "Principal",
+			"backup": "Respaldo",
+			"rent": "Alquiler y servicios básicos de la oficina",
+			"ads": "Publicidad en redes sociales",
+			"transport": "Transporte",
+			"software": "Programas y suscripciones",
+			"stationery": "Papelería",
+			"spend": "Gasto",
+			"design": "Diseño",
+			"development": "Programación",
+			"support": "Atención al cliente",
+			"done": "Terminadas",
+			"open": "Abiertas",
+			"late": "Atrasadas",
+			"versusLastMonth": "Frente al mes pasado",
+			"sevenDays": "7 días",
+			"thirtyDays": "30 días",
+			"oneYear": "1 año",
+			"lines": "Líneas",
+			"area": "Área",
+			"bars": "Barras"
 		}
 	}
 }

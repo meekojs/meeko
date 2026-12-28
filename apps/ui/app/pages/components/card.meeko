@@ -1,240 +1,356 @@
 <script lang="ts">
-	import { cardEnglishExamples as englishExamples, cardExamples as examples } from '../../utils/examples/card'
+	import { type UIDataBorder, type UIVariant } from '@meekojs/ui/runtime'
 
-	const i18n = useI18n()
-	const { t } = i18n
-	const locale = i18n.locale === 'en' ? 'en' : 'es'
-	const code = locale === 'en' ? englishExamples : examples
-	const count = signal(0)
-	const variants = ['surface', 'outline', 'soft', 'subtle', 'solid', 'glass', 'plain'] as const
-	const colors = ['neutral', 'primary', 'secondary', 'success', 'info', 'warning', 'danger'] as const
-	const variant = signal<(typeof variants)[number] | null>('surface')
-	const color = signal<(typeof colors)[number] | null>('neutral')
-	const related = [
-		{ href: '/components/link-card', label: 'LinkCard' },
-		{ href: '/components/stat', label: 'Stat' },
-		{ href: '/components/table', label: 'Table' },
-		{ href: '/components/empty', label: 'Empty' },
-	] as const
+	const { t } = useI18n()
+
+	const borders: UIDataBorder[] = ['none', 'all', 'top', 'right', 'bottom', 'left', 'x', 'y']
+
+	const variants: UIVariant[] = ['default', 'page', 'ghost', 'inverted']
+
+	const rows = Array.from({ length: 12 }, (_, index) => index + 1)
+
+	const isLocked = signal(true)
 </script>
 
 <template>
 	<ComponentPage
-		component="UICard"
-		bind:title="t('card.title')"
+		bind:components="['UICard']"
 		bind:description="t('card.description')"
-		bind:related="related"
+		bind:related="['/components/section', '/components/stat', '/components/item']"
+		bind:title="t('card.title')"
 	>
-		<p>
-			<DocsText
-				key="card.intro"
-				bind:links="{ stat: '/components/stat', table: '/components/table' }"
-			/>
-		</p>
-		<div class="docs-actions">
-			<UIField
-				id="card-variant"
-				bind:label="t('card.demo.variant')"
-			>
-				<snippet
-					name="default"
-					params="id, describedBy"
-				>
-					<UISelect
-						class="min-w-36"
-						model="variant"
-						bind:options="variants"
-						bind:id="id"
-						bind:describedBy="describedBy"
-					/>
-				</snippet>
-			</UIField>
-			<UIField
-				id="card-color"
-				label="Color"
-			>
-				<snippet
-					name="default"
-					params="id, describedBy"
-				>
-					<UISelect
-						class="min-w-36"
-						model="color"
-						bind:options="colors"
-						bind:id="id"
-						bind:describedBy="describedBy"
-					/>
-				</snippet>
-			</UIField>
-		</div>
-		<UICard
-			bind:title="t('card.demo.workspace')"
-			bind:description="t('card.demo.workspaceText')"
-			bind:variant="variant.value ?? 'surface'"
-			bind:color="color.value ?? 'neutral'"
+		<DocsExample
+			id="parts"
+			open
+			bind:title="t('card.examples.parts.title')"
 		>
-			<p role="status">{t('card.demo.saved', { count: count.value })}</p>
-			<snippet name="footer">
-				<UIButton
-					variant="surface"
-					color="neutral"
-					on:click="() => count.value++"
+			<div class="docs-columns">
+				<UICard
+					bind:headingLevel="3"
+					bind:title="t('card.demo.diagnostics')"
+					bind:description="t('card.demo.lastMonth')"
 				>
-					{t('card.demo.save')}
-				</UIButton>
-			</snippet>
-		</UICard>
-		<div class="docs-grid">
-			<UICard
-				title="Surface"
-				bind:description="t('card.demo.surface')"
-			>
-				<p>{t('card.demo.surfaceBody')}</p>
-			</UICard>
-			<UICard
-				title="Soft"
-				variant="soft"
-				bind:description="t('card.demo.soft')"
-			>
-				<p>{t('card.demo.softBody')}</p>
-			</UICard>
-			<UICard
-				title="Solid"
-				variant="solid"
-				color="primary"
-				bind:description="t('card.demo.solid')"
-			>
-				<p>{t('card.demo.solidBody')}</p>
-			</UICard>
-			<UICard
-				title="Elevation"
-				elevation="md"
-				bind:description="t('card.demo.elevation')"
-			>
-				<p>{t('card.demo.elevationBody')}</p>
-			</UICard>
-		</div>
-		<div class="docs-grid">
-			<UICard class="card-demo-custom">
-				<snippet name="header">
-					<h2>{t('card.demo.header')}</h2>
-				</snippet>
-				<p>{t('card.demo.snippets')}</p>
-			</UICard>
-			<UICard class="card-demo-minimal"
-				><p>{t('card.demo.minimal')}</p></UICard
-			>
-		</div>
-		<h2 id="usage">{t('card.usage.title')}</h2>
-		<DocsCode bind:code="code.card" />
-		<p>
-			<DocsText key="card.usage.intro" />
-		</p>
-		<p>
-			<DocsText key="card.content" />
-		</p>
-		<h2 id="appearance">{t('card.appearance.title')}</h2>
-		<p>
-			<DocsText key="card.appearance.intro" />
-		</p>
-		<DocsPreview>
-			<UICard
-				color="primary"
-				radius="xl"
-				elevation="md"
-				bind:title="t('card.demo.weekly')"
-			>
-				{t('card.demo.projects')}
-			</UICard>
-			<UICard
-				title="outline"
-				variant="outline"
-				color="primary"
-			>
-				{t('card.demo.projects')}
-			</UICard>
-			<UICard
-				title="glass"
-				variant="glass"
-				color="primary"
-			>
-				{t('card.demo.projects')}
-			</UICard>
-			<UICard
-				title="plain"
-				variant="plain"
-				color="primary"
-			>
-				{t('card.demo.projects')}
-			</UICard>
-		</DocsPreview>
-		<DocsCode bind:code="code.cardTheme" />
-		<p>
-			<DocsText
-				key="card.density"
-				bind:links="{ table: '/components/table' }"
-			/>
-		</p>
-		<h2 id="actions">{t('card.actions.title')}</h2>
-		<p>
-			<DocsText key="card.actions.intro" />
-		</p>
-		<UICard
-			actionsWrap="auto"
-			bind:title="t('card.demo.orders')"
-			bind:description="t('card.demo.ordersText')"
+					<p>{t('card.demo.received')}</p>
+					<snippet name="footer">{t('card.demo.uncontacted')}</snippet>
+				</UICard>
+				<UICard
+					bind:headingLevel="3"
+					bind:title="t('card.demo.titleOnly')"
+				/>
+				<UICard>{t('card.demo.contentOnly')}</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="actions"
+			bind:title="t('card.examples.actions.title')"
 		>
-			<snippet name="actions">
-				<UIButton
-					variant="surface"
-					color="neutral"
-					size="sm"
+			<div class="docs-columns">
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('card.demo.withActions')"
+					bind:description="t('card.demo.noTaller')"
 				>
-					{t('card.demo.export')}
-				</UIButton>
-				<UIButton size="sm">{t('card.demo.newOrder')}</UIButton>
-			</snippet>
-			<p>{t('card.demo.roomy')}</p>
-		</UICard>
-		<div class="docs-grid">
-			<UICard
-				actionsWrap="auto"
-				bind:title="t('card.demo.invoices')"
-				bind:description="t('card.demo.invoicesText')"
-			>
-				<snippet name="actions">
-					<UIButton
-						variant="surface"
-						color="neutral"
-						size="sm"
+					<snippet name="actions">
+						<UIButton
+							border="none"
+							variant="ghost"
+							bind:label="t('card.demo.edit')"
+						>
+							<UIIcon name="lucide:pencil" />
+						</UIButton>
+					</snippet>
+					<p>{t('card.demo.cardContent')}</p>
+				</UICard>
+				<UICard
+					border="all"
+					divide
+					bind:headingLevel="3"
+					bind:title="t('card.demo.titleOnly')"
+				>
+					<snippet name="actions">
+						<UIButton>{t('card.demo.archive')}</UIButton>
+					</snippet>
+					<p>{t('card.demo.buttonSpace')}</p>
+				</UICard>
+				<UICard
+					border="all"
+					divide
+				>
+					<snippet name="header">
+						<UIIcon name="lucide:folder" />
+						<h3>{t('card.demo.ownHeader')}</h3>
+					</snippet>
+					<p>{t('card.demo.insteadOfTitle')}</p>
+				</UICard>
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('card.demo.withInner')"
+				>
+					<snippet name="default">
+						<UICard
+							border="all"
+							variant="ghost"
+							bind:headingLevel="4"
+							bind:title="t('card.demo.transparent')"
+							bind:description="t('card.demo.ghostVariant')"
+						/>
+					</snippet>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="nested"
+			bind:description="t('card.examples.nested.description')"
+			bind:title="t('card.examples.nested.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="variants"
+					each:as="outer"
+					each:key="outer"
+					border="all"
+					bind:headingLevel="3"
+					bind:title="outer"
+					bind:variant="outer"
+				>
+					<snippet name="default">
+						<UICard
+							each:of="variants"
+							each:as="inner"
+							each:key="inner"
+							class="docs-inner"
+							bind:border="inner === 'ghost' ? 'all' : 'none'"
+							bind:headingLevel="4"
+							bind:title="inner"
+							bind:variant="inner"
+							bind:description="t('card.demo.withHelp')"
+						/>
+					</snippet>
+				</UICard>
+			</div>
+			<div class="docs-columns">
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('card.demo.threeLevels')"
+					bind:description="t('card.demo.levels')"
+				>
+					<snippet name="default">
+						<UICard
+							border="all"
+							bind:headingLevel="4"
+							bind:title="t('card.demo.inside')"
+						>
+							<snippet name="default">
+								<UICard
+									border="all"
+									bind:headingLevel="5"
+									bind:title="t('card.demo.deeper')"
+									bind:description="t('card.demo.withButtonField')"
+								>
+									<UIInput bind:label="t('card.demo.name')" />
+									<UIButton>{t('card.demo.save')}</UIButton>
+								</UICard>
+							</snippet>
+						</UICard>
+					</snippet>
+				</UICard>
+				<UICard
+					border="all"
+					divide
+					bind:headingLevel="3"
+					bind:title="t('card.demo.everyday')"
+				>
+					<snippet name="default">
+						<UIAlert
+							status="warning"
+							bind:title="t('card.demo.missingData')"
+						/>
+						<UICard
+							border="all"
+							divide
+							bind:headingLevel="4"
+							bind:title="t('card.demo.summary')"
+						>
+							<UIInput
+								bind:label="t('card.demo.client')"
+								bind:placeholder="t('card.demo.fullName')"
+							/>
+							<snippet name="footer">
+								<UIButton variant="inverted">{t('card.demo.save')}</UIButton>
+							</snippet>
+						</UICard>
+					</snippet>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="scroll-locked"
+			bind:title="t('card.examples.scrollLocked.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					class="docs-short"
+					border="all"
+					divide
+					scroll
+					bind:headingLevel="3"
+					bind:title="t('card.demo.contentScrolls')"
+				>
+					<p
+						each:of="rows"
+						each:as="row"
+						each:key="row"
 					>
-						{t('card.demo.export')}
-					</UIButton>
-					<UIButton size="sm">{t('card.demo.newOrder')}</UIButton>
-				</snippet>
-				<p>{t('card.demo.auto')}</p>
-			</UICard>
-			<UICard
-				actionsWrap="below"
-				bind:title="t('card.demo.customers')"
-				bind:description="t('card.demo.customersText')"
-			>
-				<snippet name="actions">
-					<UIButton
-						variant="surface"
-						color="neutral"
-						size="sm"
-					>
-						{t('card.demo.export')}
-					</UIButton>
-					<UIButton size="sm">{t('card.demo.newOrder')}</UIButton>
-				</snippet>
-				<p>{t('card.demo.below')}</p>
-			</UICard>
-		</div>
-		<h2 id="accessibility">{t('card.accessibility.title')}</h2>
-		<p>
-			<DocsText key="card.accessibility.intro" />
-		</p>
+						{t('card.demo.diagnosticRow', { row })}
+					</p>
+					<snippet name="footer">{t('card.demo.total')}</snippet>
+				</UICard>
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:locked="isLocked.value"
+					bind:title="t('card.demo.locked')"
+					bind:description="t('card.demo.lockedNote')"
+				>
+					<UIInput
+						bind:label="t('card.demo.name')"
+						bind:modelValue="t('card.demo.shop')"
+					/>
+					<snippet name="footer">
+						<UIButton on:click="() => (isLocked.value = !isLocked.value)">{isLocked.value ? t('card.demo.unlock') : t('card.demo.lock')}</UIButton>
+					</snippet>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="border-divider"
+			bind:title="t('card.examples.borderDivider.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					border="all"
+					bind:headingLevel="3"
+					bind:title="t('card.demo.withBorder')"
+					bind:description="t('card.demo.sharedSpace')"
+				>
+					<p>{t('card.demo.cardContent')}</p>
+					<snippet name="footer">{t('card.demo.updatedToday')}</snippet>
+				</UICard>
+				<UICard
+					border="all"
+					divide
+					bind:headingLevel="3"
+					bind:title="t('card.demo.borderDivider')"
+					bind:description="t('card.demo.ownStrip')"
+				>
+					<p>{t('card.demo.cardContent')}</p>
+					<snippet name="footer">{t('card.demo.updatedToday')}</snippet>
+				</UICard>
+				<UICard
+					divide
+					bind:headingLevel="3"
+					bind:title="t('card.demo.dividerOnly')"
+					bind:description="t('card.demo.noOutline')"
+				>
+					<p>{t('card.demo.cardContent')}</p>
+					<snippet name="footer">{t('card.demo.updatedToday')}</snippet>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="page-color"
+			bind:title="t('card.examples.pageColor.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					border="all"
+					divide
+					variant="page"
+					bind:headingLevel="3"
+					bind:title="t('card.demo.withBorder')"
+					bind:description="t('card.demo.lineOnly')"
+				>
+					<p>{t('card.demo.cardContent')}</p>
+					<snippet name="footer">{t('card.demo.updatedToday')}</snippet>
+				</UICard>
+				<UICard
+					border="all"
+					divide
+					bind:headingLevel="3"
+					bind:title="t('card.demo.normal')"
+					bind:description="t('card.demo.compare')"
+				>
+					<p>{t('card.demo.cardContent')}</p>
+					<snippet name="footer">{t('card.demo.updatedToday')}</snippet>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="inverted"
+			bind:title="t('card.examples.inverted.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					variant="inverted"
+					border="all"
+					divide
+					bind:headingLevel="3"
+					bind:title="t('card.demo.invertedTitle')"
+					bind:description="t('card.demo.oppositeColors')"
+				>
+					<p>{t('card.demo.highlight')}</p>
+					<snippet name="footer">{t('card.demo.updatedToday')}</snippet>
+				</UICard>
+				<UICard
+					border="all"
+					divide
+					bind:headingLevel="3"
+					bind:title="t('card.demo.longTitle')"
+					bind:description="t('card.demo.longWord')"
+				>
+					<p>{t('card.demo.shortText')}</p>
+					<snippet name="footer">{t('card.demo.footerBottom')}</snippet>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="border-sides"
+			bind:title="t('card.examples.borderSides.title')"
+		>
+			<div class="docs-columns docs-borders">
+				<UICard
+					each:of="borders"
+					each:as="border"
+					each:key="border"
+					bind:border="border"
+				>
+					<code>{border}</code>
+				</UICard>
+			</div>
+		</DocsExample>
 	</ComponentPage>
 </template>
+
+<style scoped>
+	:global(.docs-inner) {
+		--card-padding: 0.875rem;
+	}
+
+	:global(.docs-short) {
+		max-height: 16rem;
+	}
+
+	.docs-borders {
+		--docs-column: 120px;
+	}
+</style>

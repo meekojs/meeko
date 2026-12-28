@@ -31,7 +31,8 @@ if (!process.env.DATABASE_URL && existsSync(join(app, '.env'))) process.loadEnvF
 const url = process.env.DATABASE_URL ?? ''
 const guide = '/docs/framework'
 const other = '/docs/api'
-const article = 'main article[data-pagefind-body]'
+/** The wrapper of the rendered Markdown, inside the article. */
+const article = 'main article[data-pagefind-body] > div'
 const payloadScript = /<script id="meeko-payload" type="application\/json">([^<]*)<\/script>/
 
 async function port() {
@@ -126,7 +127,7 @@ async function watchedPage(browser: Browser, context: TestContext) {
 		globalThis.document.addEventListener('securitypolicyviolation', (event) => globalThis.__violations.push(`${event.violatedDirective} ${event.blockedURI}`))
 		globalThis.document.addEventListener('readystatechange', () => {
 			if (globalThis.document.readyState !== 'interactive') return
-			const node = globalThis.document.querySelector('main article[data-pagefind-body]')
+			const node = globalThis.document.querySelector('main article[data-pagefind-body] > div')
 			if (!node) return
 			globalThis.__article = { node, heading: node.querySelector('h2'), html: node.innerHTML, changes: 0 }
 			new globalThis.MutationObserver((records) => (globalThis.__article.changes += records.length)).observe(node, { childList: true, subtree: true, characterData: true })
@@ -176,7 +177,7 @@ async function readerJourney(page: Page, problems: string[], base: string, label
 	})
 
 	// The table of contents and its anchors, which the browser resolves in the adopted HTML.
-	const entry = page.locator('div:has(> main) ~ aside nav a').nth(2)
+	const entry = page.locator('.ui-toc a').nth(2)
 	const anchor = await entry.getAttribute('href')
 	assert.ok(anchor, `${label}: the entry links an anchor`)
 	await entry.click()
@@ -193,13 +194,13 @@ async function readerJourney(page: Page, problems: string[], base: string, label
 	await page.locator(`${article} button[data-copy][data-state]`).first().waitFor()
 
 	// The search.
-	await page.locator('button:has(+ dialog > div > input[type="search"][role="combobox"])').first().click()
-	await page.locator('dialog:has(> div > input[type="search"][role="combobox"]) input[type="search"]').fill('signal')
-	await page.locator('dialog:has(> div > input[type="search"][role="combobox"]) [role="option"]').first().waitFor()
+	await page.locator('header .ui-command-trigger').click()
+	await page.getByRole('combobox', { name: 'Buscar en la documentación', exact: true }).fill('signal')
+	await page.getByRole('option').first().waitFor()
 	await page.keyboard.press('Escape')
 
 	// Client navigation to another guide and through the history, in one document.
-	await page.locator(`#docs-navigation a[href="${other}"]`).first().click()
+	await page.locator(`.ui-sidebar a[href="${other}"]`).first().click()
 	await assertArticleOf(page, other, `${label}: forward link`)
 	await page.goBack()
 	await assertArticleOf(page, guide, `${label}: back`)
@@ -212,12 +213,12 @@ async function readerJourney(page: Page, problems: string[], base: string, label
 
 	// The language selector, both ways: the i18n plugin loads the other language as a new document,
 	// a first load that adopts its own HTML.
-	await page.locator('header nav a[hreflang="en"]').click()
+	await page.getByRole('navigation', { name: 'Idioma', exact: true }).locator('a[hreflang="en"]').click()
 	await page.waitForURL((target) => target.pathname === `/en${guide}`, { waitUntil: 'networkidle' })
 	assert.equal(await page.locator('html').getAttribute('lang'), 'en')
 	await assertAdopted(page, `${label}: English`)
 	await assertArticleOf(page, `/en${guide}`, `${label}: English`)
-	await page.locator('header nav a[hreflang="es"]').click()
+	await page.getByRole('navigation', { name: 'Language', exact: true }).locator('a[hreflang="es"]').click()
 	await page.waitForURL((target) => target.pathname === guide, { waitUntil: 'networkidle' })
 	assert.equal(await page.locator('html').getAttribute('lang'), 'es')
 	await assertAdopted(page, `${label}: Spanish`)
@@ -236,11 +237,15 @@ test('production: the HTML travels once and every feature of a guide still works
 	const documentHtml = await response.text()
 	const payload = payloadScript.exec(documentHtml)?.[1]
 	assert.ok(payload, 'the document has the payload')
-	assert.ok(payload.length < documentHtml.length / 20, `the payload (${payload.length}) is a small part of the document (${documentHtml.length})`)
-	const identities = JSON.parse(payload).documentHtml
+	const data = JSON.parse(payload)
+	assert.match(data.props.data.doc.html, /^<!--meeko:document-html:\d+-->$/, 'the payload has a mark in the place of the HTML')
+	const identities = data.documentHtml
 	assert.equal(identities.length, 1, 'the document names the value it left out')
 	const navigation = await (await fetch(base + guide, { headers: { accept: 'application/meeko+json' } })).json()
 	assert.ok(navigation.props.data.doc.html.length > 1000, 'a navigation receives the whole HTML')
+	// Nor in any other place of the payload: a piece of the guide, compared as text and not as it is escaped there.
+	const piece = JSON.stringify(navigation.props.data.doc.html.slice(500, 700)).slice(1, -1)
+	assert.ok(!JSON.stringify(data).includes(piece), 'the payload does not repeat the guide')
 	assert.deepEqual(navigation.markedHtml, { [identities[0]]: ['props', 'data', 'doc', 'html'] }, 'and declares where it has that value')
 	assert.ok(documentHtml.includes(navigation.props.data.doc.html.slice(0, 2000)), 'the document has the HTML, for readers and crawlers without JavaScript')
 	// Nothing new in the policy: the payload is a data block, and scripts stay without unsafe-inline.
@@ -287,15 +292,15 @@ test('production: the HTML travels once and every feature of a guide still works
 	await cached.page.goto(base + guide, { waitUntil: 'networkidle' })
 	await assertAdopted(cached.page, 'a cached document')
 	assert.equal(await cached.page.locator(`[id="${marker}"]`).count(), 0, 'the cached document keeps its content')
-	await cached.page.locator(`#docs-navigation a[href="${other}"]`).first().click()
+	await cached.page.locator(`.ui-sidebar a[href="${other}"]`).first().click()
 	await assertArticleOf(cached.page, other, 'from a cached document')
-	await cached.page.locator(`#docs-navigation a[href="${guide}"]`).first().click()
+	await cached.page.locator(`.ui-sidebar a[href="${guide}"]`).first().click()
 	await cached.page.locator(`${article} [id="${marker}"]`).waitFor()
 	await assertArticleOf(cached.page, guide, 'back to the published guide')
 	assert.deepEqual(cached.problems, [], 'a cached document hydrates without errors')
 
 	// A tab that was already open reaches the published content the same way.
-	await openTab.page.locator(`#docs-navigation a[href="${other}"]`).first().click()
+	await openTab.page.locator(`.ui-sidebar a[href="${other}"]`).first().click()
 	await assertArticleOf(openTab.page, other, 'from an open tab')
 	await openTab.page.goBack()
 	await openTab.page.locator(`${article} [id="${marker}"]`).waitFor()
@@ -314,7 +319,7 @@ test('meeko dev: hydration, every feature of a guide and a hot update that reads
 	// placeholder: its HTML comes back from the server, not from the DOM. (Editing the page itself
 	// reloads the document, because of its <script server>, and that is a new first load.)
 	const reference = '/docs/reference/html'
-	const body = 'main .body'
+	const body = 'main [data-body]'
 	await page.goto(base + reference, { waitUntil: 'networkidle' })
 	await page.evaluate(() => {
 		globalThis.__e2eDocument = 'same'
@@ -327,7 +332,7 @@ test('meeko dev: hydration, every feature of a guide and a hot update that reads
 		if (request.headers().accept === 'application/meeko+json') requests.push(new URL(request.url()).pathname)
 	})
 	try {
-		writeFileSync(file, original.replace('class="body"', 'class="body" data-e2e-hot'))
+		writeFileSync(file, original.replace('html="props.page.body"', 'data-e2e-hot html="props.page.body"'))
 		await page.locator(`${body}[data-e2e-hot]`).waitFor({ timeout: 60_000 })
 		await page.waitForFunction((selector) => (globalThis.document.querySelector(selector)?.innerHTML.length ?? 0) > 1000, body)
 		assert.equal(await page.evaluate(() => globalThis.__e2eDocument), 'same', 'a hot update, not a reload')

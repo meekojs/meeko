@@ -3,10 +3,9 @@
 
 	// The links in the language of the document: /docs/api in Spanish, /en/docs/api in English.
 	const doc = (slug: string): string => localePath(href('/docs/[slug]', { params: { slug } }))
-	const brand = { name: 'Meeko', href: localePath(href('/')), image: { src: '/brand/meeko-logo.svg', width: 24, height: 24 }, ariaLabel: t('a11y.home') }
 	const groups = [
 		{
-			title: locale === 'en' ? 'Ecosystem' : 'Ecosistema',
+			title: t('footer.ecosystem'),
 			items: [
 				{ label: 'Meeko UI', href: `https://ui.meekojs.com${locale === 'en' ? '/en' : ''}` },
 				{ label: 'Meeko i18n', href: `https://i18n.meekojs.com${locale === 'en' ? '/en' : ''}` },
@@ -27,9 +26,9 @@
 			items: [
 				{ label: t('footer.changes'), href: doc('changelog') },
 				{ label: t('footer.stability'), href: doc('stability') },
-				{ label: 'GitHub', href: 'https://github.com/meekojs/meeko', rel: 'noopener' },
-				{ label: 'npm', href: 'https://www.npmjs.com/package/@meekojs/meeko', rel: 'noopener' },
-				{ label: t('footer.license'), href: 'https://github.com/meekojs/meeko/blob/main/LICENSE', rel: 'noopener' },
+				{ label: 'GitHub', href: 'https://github.com/meekojs/meeko' },
+				{ label: 'npm', href: 'https://www.npmjs.com/package/@meekojs/meeko' },
+				{ label: t('footer.license'), href: 'https://github.com/meekojs/meeko/blob/main/LICENSE' },
 			],
 		},
 	]
@@ -37,22 +36,21 @@
 
 <template>
 	<UIFooter
-		bind:brand="brand"
+		title="Meeko"
+		bind:description="t('footer.built')"
 		bind:groups="groups"
 		bind:label="t('a11y.footerNav')"
+		bind:legal="t('footer.dedication')"
 	>
-		<snippet name="about">
-			<p>
-				<I18nT key="footer.built">
-					<snippet
-						name="code"
-						params="text"
-					>
-						<code>{text}</code>
-					</snippet>
-				</I18nT>
-			</p>
-			<p>{t('footer.dedication')}</p>
+		<snippet name="icon">
+			<img
+				alt=""
+				height="24"
+				src="/brand/meeko-logo.svg"
+				width="24"
+			/>
+		</snippet>
+		<snippet name="actions">
 			<DocsConsentLink />
 		</snippet>
 	</UIFooter>

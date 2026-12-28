@@ -1,0 +1,575 @@
+<script lang="ts">
+	import { type UIComposerMessage, type UIFile, type UIMessageStatus, type UIVariant } from '@meekojs/ui/runtime'
+
+	const { t } = useI18n()
+
+	const surfaces: { title: string; variant: UIVariant }[] = [
+		{ title: t('messageList.demo.inCard'), variant: 'default' },
+		{ title: t('messageList.demo.pageColor'), variant: 'page' },
+		{ title: t('messageList.demo.transparent'), variant: 'ghost' },
+		{ title: t('messageList.demo.inverted'), variant: 'inverted' },
+	]
+
+	interface Line {
+		id: string
+		at: number
+		files?: UIFile[]
+		from: 'ana' | 'me'
+		status?: UIMessageStatus
+		text: string
+		typing?: boolean
+	}
+
+	const MINUTE = 60_000
+
+	const HOUR = 60 * MINUTE
+
+	const wait = (delay: number) => new Promise((resolve) => setTimeout(resolve, delay))
+
+	// The messages are told from the moment the page is made, which travels with it.
+	const start = useState('message-list-start', () => Date.now())
+
+	const line = (id: string, ago: number, from: Line['from'], text: string, more: Partial<Line> = {}): Line => ({ id, at: start.value - ago, from, text, ...(from === 'me' ? { status: 'read' } : {}), ...more })
+
+	const history: Line[] = [
+		line('1', 26 * HOUR, 'ana', t('messageList.demo.haveTable')),
+		line('2', 26 * HOUR - MINUTE, 'ana', t('messageList.demo.sixSeats')),
+		line('3', 25 * HOUR, 'me', t('messageList.demo.weHaveIt')),
+		line('4', 25 * HOUR - MINUTE, 'me', t('messageList.demo.prices')),
+		line('5', 24 * HOUR, 'ana', t('messageList.demo.photo')),
+		line('6', 23 * HOUR, 'me', t('messageList.demo.sure'), { files: [{ name: 'mesa.svg', size: 1200, type: 'image/svg+xml', url: '/products/mesa.svg' }] }),
+		line('7', 50 * MINUTE, 'ana', t('messageList.demo.takeIt')),
+		line('8', 48 * MINUTE, 'me', t('messageList.demo.thursdayFine')),
+		line('9', 47 * MINUTE, 'me', t('messageList.demo.freeShipping')),
+		line('10', 3 * MINUTE, 'ana', t('messageList.demo.payOnArrival')),
+	]
+
+	const lines = signal<Line[]>(history)
+
+	const OLDER_TEXTS = [t('messageList.demo.saturdays'), t('messageList.demo.nineToOne'), t('messageList.demo.comeThen'), t('messageList.demo.seeYou'), t('messageList.demo.custom'), t('messageList.demo.sizes')]
+
+	const PAGES = 3
+
+	const pages = signal(PAGES)
+
+	const loadingMore = signal(false)
+
+	const loadOlder = async () => {
+		loadingMore.value = true
+		await wait(1200)
+		const page = PAGES - pages.value + 1
+		const older = OLDER_TEXTS.map((text, place) => line(`older-${page}-${place}`, page * 48 * HOUR - place * 2 * MINUTE, place % 2 === 0 ? 'ana' : 'me', text))
+		lines.value = [...older, ...lines.value]
+		pages.value -= 1
+		loadingMore.value = false
+	}
+
+	const atEnd = signal(true)
+
+	let count = 0
+
+	const nextId = () => `new-${++count}`
+
+	const change = (id: string, next: Partial<Line>) => {
+		lines.value = lines.value.map((other) => (other.id === id ? { ...other, ...next } : other))
+	}
+
+	const failsNext = signal(false)
+
+	const REPLIES = [t('messageList.demo.deal'), t('messageList.demo.assembled'), t('messageList.demo.great')]
+
+	let replies = 0
+
+	/** Ana writes a word at a time, as an answer that comes in pieces. */
+	const reply = async () => {
+		const id = nextId()
+		await wait(600)
+		lines.value = [...lines.value, { id, at: Date.now(), from: 'ana', text: '', typing: true }]
+		await wait(1500)
+		const words = REPLIES[replies++ % REPLIES.length]!.split(' ')
+		for (let length = 1; length <= words.length; length++) {
+			change(id, { text: words.slice(0, length).join(' '), typing: false })
+			await wait(120)
+		}
+	}
+
+	const deliver = async (id: string) => {
+		change(id, { status: 'sending' })
+		await wait(900)
+		if (failsNext.value) {
+			failsNext.value = false
+			change(id, { status: 'failed' })
+			return
+		}
+		change(id, { status: 'sent' })
+		await wait(700)
+		change(id, { status: 'read' })
+		await reply()
+	}
+
+	const send = ({ files, text }: UIComposerMessage, accept: () => void) => {
+		const id = nextId()
+		lines.value = [...lines.value, { id, at: Date.now(), from: 'me', status: 'sending', text, ...(files.length > 0 ? { files: [...files] } : {}) }]
+		// It is in the conversation, where it can be sent again if it fails: the box can be emptied.
+		accept()
+		atEnd.value = true
+		void deliver(id)
+	}
+
+	const arrive = () => {
+		lines.value = [...lines.value, { id: nextId(), at: Date.now(), from: 'ana', text: REPLIES[replies++ % REPLIES.length]! }]
+	}
+
+	const reset = () => {
+		lines.value = history
+		pages.value = PAGES
+	}
+
+	// An assistant: its answers have no bubble, and while one comes the button stops it.
+	interface Turn {
+		id: string
+		role: 'assistant' | 'user'
+		text: string
+		typing?: boolean
+	}
+
+	const ANSWER = t('messageList.demo.chairsAnswer')
+
+	const EXAMPLES = [t('messageList.demo.chairsQuestion'), t('messageList.demo.careQuestion')]
+
+	const turns = signal<Turn[]>([])
+
+	const isAnswering = signal(false)
+
+	let answering = 0
+
+	const answerTo = async () => {
+		const turn = ++answering
+		const id = `answer-${turn}`
+		isAnswering.value = true
+		turns.value = [...turns.value, { id, role: 'assistant', text: '', typing: true }]
+		await wait(1200)
+		const words = ANSWER.split(' ')
+		for (let length = 1; length <= words.length && answering === turn; length++) {
+			turns.value = turns.value.map((other) => (other.id === id ? { ...other, text: words.slice(0, length).join(' '), typing: false } : other))
+			await wait(90)
+		}
+		if (answering === turn) isAnswering.value = false
+	}
+
+	const ask = (text: string) => {
+		turns.value = [...turns.value, { id: `question-${answering}`, role: 'user', text }]
+		void answerTo()
+	}
+
+	const stopAnswer = () => {
+		answering += 1
+		isAnswering.value = false
+		turns.value = turns.value.map((turn) => (turn.typing ? { ...turn, text: t('messageList.demo.stopped'), typing: false } : turn))
+	}
+
+	const assistantAtEnd = signal(true)
+
+	const askAssistant = ({ text }: UIComposerMessage, accept: () => void) => {
+		accept()
+		ask(text)
+		assistantAtEnd.value = true
+	}
+
+	// What there is while it waits, and when there is nothing.
+	const loading = signal(false)
+
+	const waiting = signal<Line[]>([])
+
+	const load = async (after: Line[]) => {
+		waiting.value = []
+		loading.value = true
+		await wait(2000)
+		waiting.value = after
+		loading.value = false
+	}
+
+	const short = history.slice(-4)
+
+	const none: Line[] = []
+</script>
+
+<template>
+	<ComponentPage
+		bind:components="['UIMessageList']"
+		bind:description="t('messageList.description')"
+		bind:related="['/components/message', '/components/composer', '/components/page']"
+		bind:title="t('messageList.title')"
+	>
+		<DocsExample
+			id="conversation"
+			open
+			bind:description="t('messageList.examples.conversation.description')"
+			bind:title="t('messageList.examples.conversation.title')"
+		>
+			<div class="docs-row">
+				<UIButton on:click="arrive">{t('messageList.demo.arrive')}</UIButton>
+				<UIButton
+					bind:unavailable="loadingMore.value || pages.value === 0"
+					on:click="loadOlder"
+				>
+					{t('messageList.demo.loadOlder')}
+				</UIButton>
+				<UIButton on:click="reset">{t('messageList.demo.restart')}</UIButton>
+				<UICheckbox
+					type="switch"
+					model="failsNext"
+					bind:label="t('messageList.demo.failNext')"
+				/>
+			</div>
+			<UICard
+				border="all"
+				class="card-rows"
+				divide
+				scroll
+				style="height: 36rem"
+				title="Ana Rojas"
+				bind:headingLevel="3"
+				bind:description="t('messageList.demo.order')"
+			>
+				<snippet name="default">
+					<UIMessageList
+						rowKey="id"
+						model:atEnd="atEnd"
+						bind:hasMore="pages.value > 0"
+						bind:loadingMore="loadingMore.value"
+						bind:rowAuthor="({ from }) => from"
+						bind:rows="lines.value"
+						bind:rowTime="({ at }) => at"
+						bind:label="t('messageList.demo.withAna')"
+						on:more="loadOlder"
+					>
+						<snippet
+							name="row"
+							params="message, continued"
+						>
+							<UIMessage
+								bind:author="message.from === 'me' ? undefined : 'Ana Rojas'"
+								bind:continued="continued"
+								bind:own="message.from === 'me'"
+								bind:status="message.status"
+								bind:time="message.at"
+								bind:typing="message.typing"
+								on:retry="() => deliver(message.id)"
+							>
+								<snippet
+									if="message.from === 'ana'"
+									name="avatar"
+								>
+									<UIAvatar
+										aria-hidden="true"
+										name="Ana Rojas"
+										size="lg"
+									/>
+								</snippet>
+								<snippet
+									if="message.files"
+									name="attachments"
+								>
+									<UIFileList
+										bind:files="message.files ?? []"
+										bind:label="t('messageList.demo.messageFiles')"
+									/>
+								</snippet>
+								<snippet name="default">{message.text}</snippet>
+								<snippet
+									if="message.text !== ''"
+									name="actions"
+								>
+									<UICopyButton
+										size="sm"
+										bind:value="message.text"
+										bind:label="t('messageList.demo.copyMessage')"
+									/>
+								</snippet>
+							</UIMessage>
+						</snippet>
+					</UIMessageList>
+				</snippet>
+				<snippet name="footer">
+					<UIComposer
+						attach
+						bind:maxFiles="4"
+						bind:label="t('messageList.demo.toAna')"
+						on:send="send"
+					/>
+				</snippet>
+			</UICard>
+		</DocsExample>
+
+		<DocsExample
+			id="assistant"
+			bind:description="t('messageList.examples.assistant.description')"
+			bind:title="t('messageList.examples.assistant.title')"
+		>
+			<div class="docs-bar docs-bar-phone">
+				<UICard
+					class="card-rows"
+					divide
+					scroll
+					style="height: 36rem"
+				>
+					<snippet name="default">
+						<UIMessageList
+							rowKey="id"
+							model:atEnd="assistantAtEnd"
+							bind:rowAuthor="({ role }) => role"
+							bind:rows="turns.value"
+							bind:label="t('messageList.demo.withAssistant')"
+						>
+							<snippet
+								name="row"
+								params="turn, continued"
+							>
+								<UIMessage
+									bind:author="turn.role === 'user' ? undefined : t('messageList.demo.assistant')"
+									bind:continued="continued"
+									bind:own="turn.role === 'user'"
+									bind:plain="turn.role === 'assistant'"
+									bind:typing="turn.typing"
+								>
+									<snippet name="default">{turn.text}</snippet>
+									<snippet
+										if="turn.role === 'assistant' && !turn.typing"
+										name="actions"
+									>
+										<UICopyButton
+											size="sm"
+											bind:value="turn.text"
+											bind:label="t('messageList.demo.copyAnswer')"
+										/>
+									</snippet>
+								</UIMessage>
+							</snippet>
+							<snippet name="empty">
+								<UIEmpty
+									bind:description="t('messageList.demo.forExample')"
+									bind:title="t('messageList.demo.whatToKnow')"
+								>
+									<UIButton
+										each:of="EXAMPLES"
+										each:as="example"
+										each:key="example"
+										class="button-option"
+										on:click="() => ask(example)"
+									>
+										{example}
+									</UIButton>
+								</UIEmpty>
+							</snippet>
+						</UIMessageList>
+					</snippet>
+					<snippet name="footer">
+						<UIComposer
+							bind:busy="isAnswering.value"
+							bind:label="t('messageList.demo.yourQuestion')"
+							bind:placeholder="t('messageList.demo.askFurniture')"
+							bind:sendLabel="t('messageList.demo.ask')"
+							on:send="askAssistant"
+							on:stop="stopAnswer"
+						/>
+					</snippet>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="panel"
+			bind:description="t('messageList.examples.panel.description')"
+			bind:title="t('messageList.examples.panel.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					command="show-modal"
+					commandfor="chat-drawer"
+				>
+					{t('messageList.demo.open')}
+				</UIButton>
+			</div>
+			<UIDrawer
+				class="card-rows"
+				id="chat-drawer"
+				title="Ana Rojas"
+			>
+				<snippet name="default">
+					<UIMessageList
+						rowKey="id"
+						bind:rowAuthor="({ from }) => from"
+						bind:rows="lines.value"
+						bind:rowTime="({ at }) => at"
+						bind:label="t('messageList.demo.withAnaPanel')"
+					>
+						<snippet
+							name="row"
+							params="message, continued"
+						>
+							<UIMessage
+								bind:author="message.from === 'me' ? undefined : 'Ana Rojas'"
+								bind:continued="continued"
+								bind:own="message.from === 'me'"
+								bind:status="message.status"
+								bind:time="message.at"
+								bind:typing="message.typing"
+								on:retry="() => deliver(message.id)"
+							>
+								{message.text}
+							</UIMessage>
+						</snippet>
+					</UIMessageList>
+				</snippet>
+				<snippet name="footer">
+					<UIComposer
+						bind:label="t('messageList.demo.toAnaPanel')"
+						on:send="send"
+					/>
+				</snippet>
+			</UIDrawer>
+		</DocsExample>
+
+		<DocsExample
+			id="waiting"
+			bind:description="t('messageList.examples.waiting.description')"
+			bind:title="t('messageList.examples.waiting.title')"
+		>
+			<div class="docs-row">
+				<UIButton
+					bind:unavailable="loading.value"
+					on:click="() => load(short)"
+				>
+					{t('messageList.demo.load')}
+				</UIButton>
+				<UIButton
+					bind:unavailable="loading.value"
+					on:click="() => load([])"
+				>
+					{t('messageList.demo.nothing')}
+				</UIButton>
+			</div>
+			<div class="docs-columns">
+				<UICard
+					class="card-rows"
+					divide
+					scroll
+					style="height: 24rem"
+					bind:headingLevel="3"
+					bind:title="t('messageList.demo.useButtons')"
+				>
+					<UIMessageList
+						rowKey="id"
+						bind:loading="loading.value"
+						bind:rows="waiting.value"
+						bind:rowTime="({ at }) => at"
+						bind:label="t('messageList.demo.loadingConversation')"
+					>
+						<snippet
+							name="row"
+							params="message"
+						>
+							<UIMessage
+								bind:own="message.from === 'me'"
+								bind:status="message.status"
+								bind:time="message.at"
+							>
+								{message.text}
+							</UIMessage>
+						</snippet>
+					</UIMessageList>
+				</UICard>
+				<UICard
+					class="card-rows"
+					divide
+					scroll
+					style="height: 24rem"
+					bind:headingLevel="3"
+					bind:title="t('messageList.demo.waiting')"
+				>
+					<UIMessageList
+						loading
+						rowKey="id"
+						bind:rows="none"
+						bind:label="t('messageList.demo.waitingConversation')"
+					>
+						<snippet
+							name="row"
+							params="message"
+						>
+							<UIMessage>{message.text}</UIMessage>
+						</snippet>
+					</UIMessageList>
+				</UICard>
+				<UICard
+					class="card-rows"
+					divide
+					scroll
+					style="height: 24rem"
+					bind:headingLevel="3"
+					bind:title="t('messageList.demo.noMessages')"
+				>
+					<UIMessageList
+						rowKey="id"
+						bind:rows="none"
+						bind:emptyText="t('messageList.demo.writeFirst')"
+						bind:label="t('messageList.demo.emptyConversation')"
+					>
+						<snippet
+							name="row"
+							params="message"
+						>
+							<UIMessage>{message.text}</UIMessage>
+						</snippet>
+					</UIMessageList>
+				</UICard>
+			</div>
+		</DocsExample>
+
+		<DocsExample
+			id="surfaces"
+			bind:description="t('messageList.examples.surfaces.description')"
+			bind:title="t('messageList.examples.surfaces.title')"
+		>
+			<div class="docs-columns">
+				<UICard
+					each:of="surfaces"
+					each:as="surface"
+					each:key="surface.variant"
+					border="all"
+					class="card-rows"
+					divide
+					scroll
+					style="height: 22rem"
+					bind:headingLevel="3"
+					bind:title="surface.title"
+					bind:variant="surface.variant"
+				>
+					<UIMessageList
+						rowKey="id"
+						bind:label="t('messageList.demo.conversationOf', { title: surface.title })"
+						bind:rowAuthor="({ from }) => from"
+						bind:rows="history.slice(-5)"
+						bind:rowTime="({ at }) => at"
+					>
+						<snippet
+							name="row"
+							params="message, continued"
+						>
+							<UIMessage
+								bind:author="message.from === 'me' ? undefined : 'Ana Rojas'"
+								bind:continued="continued"
+								bind:own="message.from === 'me'"
+								bind:status="message.status"
+								bind:time="message.at"
+							>
+								{message.text}
+							</UIMessage>
+						</snippet>
+					</UIMessageList>
+				</UICard>
+			</div>
+		</DocsExample>
+	</ComponentPage>
+</template>

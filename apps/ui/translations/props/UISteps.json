@@ -1,30 +1,34 @@
 {
+	"done": {
+		"es": "Cuántos están hechos, cuando se puede volver a uno de ellos. Por defecto, los anteriores al actual.",
+		"en": "How many are done, when somebody can go back to one of them. By default, those before the current one."
+	},
+	"label": {
+		"es": "De qué son. Solo lo recibe el lector de pantalla.",
+		"en": "What they are of. Only a screen reader gets it."
+	},
+	"loading": {
+		"es": "El actual se está haciendo ahora.",
+		"en": "The current one is being done now."
+	},
+	"pressable": {
+		"es": "Los ya hechos se pueden pulsar para volver a ellos.",
+		"en": "Those already done can be pressed, to go back to them."
+	},
+	"status": {
+		"es": "El color del actual, como `danger` si ha fallado. Lo que ha pasado va en su descripción.",
+		"en": "The color of the current one, such as `danger` if it went wrong. What happened goes in its description."
+	},
+	"snippet:content": {
+		"es": "Bajo el texto de cada uno, cuando van uno debajo de otro.",
+		"en": "Under the text of each one, when they are one under another."
+	},
 	"items": {
-		"es": "Los pasos, en orden: cada uno con su `title` y, si quieres, `description`, `date`, `icon` y `status`.",
-		"en": "The steps, in order: each one with its `title` and, if you want, `description`, `date`, `icon` and `status`."
-	},
-	"current": {
-		"es": "Índice (desde 0) del paso actual; los anteriores quedan completados y los siguientes pendientes. Sin él, todos están pendientes, salvo que algún paso traiga su `status`: entonces el primero que no esté completado es el actual.",
-		"en": "Index (from 0) of the current step; the ones before it are complete and the ones after it upcoming. Without it, all of them are upcoming, unless some step brings its own `status`: then the first one that is not complete is the current one."
-	},
-	"variant": {
-		"es": "Presentación: `numbered` (indicador con número), `dots` (indicador con punto), `timeline` (vertical, con fecha) o `list` (lista de proceso con numeral grande, que en un paso completado es el check, filas separadas y el snippet `aside` en una tercera columna); `\"numbered\"` por defecto.",
-		"en": "Presentation: `numbered` (indicator with a number), `dots` (indicator with a dot), `timeline` (vertical, with a date) or `list` (list of a process with a big numeral, which in a completed step is the check, separated rows and the snippet `aside` in a third column); `\"numbered\"` by default."
+		"es": "Los pasos, en orden.",
+		"en": "The steps, in order."
 	},
 	"orientation": {
-		"es": "Dirección de `numbered` y `dots`, desde `md`; `timeline` y `list` son siempre verticales, y en pantallas estrechas todas lo son; `\"horizontal\"` por defecto.",
-		"en": "Direction of `numbered` and `dots`, from `md`; `timeline` and `list` are always vertical, and on narrow screens all of them are; `\"horizontal\"` by default."
-	},
-	"size": {
-		"es": "Tamaño del indicador o, en `list`, del numeral y del título: `sm` o `md`; `\"md\"` por defecto.",
-		"en": "Size of the indicator or, in `list`, of the numeral and the title: `sm` or `md`; `\"md\"` by default."
-	},
-	"color": {
-		"es": "Color de los pasos completados y actuales y, en `list`, del numeral: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` o `auto`; `\"primary\"` por defecto.",
-		"en": "Color of the complete and current steps and, in `list`, of the numeral: `primary`, `secondary`, `neutral`, `success`, `info`, `warning`, `danger` or `auto`; `\"primary\"` by default."
-	},
-	"class": {
-		"es": "Clases adicionales del `<ol>`; equivale a `ui.base`.",
-		"en": "Additional classes of the `<ol>`; the same as `ui.base`."
+		"es": "Uno al lado del otro, o uno debajo del otro.",
+		"en": "One beside another, or one under another."
 	}
 }

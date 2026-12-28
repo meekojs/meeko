@@ -11,17 +11,15 @@
 
 <template>
 	<UIAlert
-		color="danger"
+		role="alert"
+		status="danger"
 		bind:title="props.title ?? i18n.t('errors.title')"
 		bind:description="failureMessage(i18n, props.failure)"
 	>
-		<p
-			if="props.failure.detail"
-			class="dash-failure-line"
-		>
+		<p if="props.failure.detail">
 			<code>{issueText(i18n, props.failure.detail)}</code>
 		</p>
-		<p class="dash-failure-line">
+		<p>
 			{i18n.t('errors.code')}
 			<code>{props.failure.code}</code>
 		</p>

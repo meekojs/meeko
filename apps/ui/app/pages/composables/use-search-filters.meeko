@@ -1,0 +1,109 @@
+<script lang="ts">
+	import { matchesText, type UITableColumn } from '@meekojs/ui/runtime'
+
+	import { searchFiltersEnglishExamples, searchFiltersExamples } from '../../utils/examples/use-search-filters'
+
+	const i18n = useI18n()
+	const { t } = i18n
+	const examples = i18n.locale === 'en' ? searchFiltersEnglishExamples : searchFiltersExamples
+
+	const route = useRoute()
+
+	const orderStates = {
+		cancelled: t('useSearchFilters.demo.cancelled'),
+		delivered: t('useSearchFilters.demo.delivered'),
+		pending: t('useSearchFilters.demo.pending'),
+		sent: t('useSearchFilters.demo.sent'),
+	}
+
+	const clients = ['Ana Rojas', 'Luis Medina', 'Marta Vidal', 'Pablo Soto', 'Elena Ríos', 'Bruno Vidal']
+
+	const orders = Array.from({ length: 48 }, (_, index) => ({
+		id: String(1042 - index),
+		client: clients[index % clients.length]!,
+		state: (index < 4 ? 'pending' : index < 10 ? 'sent' : index % 9 === 0 ? 'cancelled' : 'delivered') as keyof typeof orderStates,
+	}))
+
+	const columns: UITableColumn<(typeof orders)[number]>[] = [
+		{ key: 'id', label: t('useSearchFilters.demo.order'), width: '5rem' },
+		{ key: 'client', label: t('useSearchFilters.demo.client'), width: '8.5rem' },
+		{ format: (state) => orderStates[state], key: 'state', label: t('useSearchFilters.demo.status'), width: '7rem' },
+	]
+
+	const states = [{ label: t('useSearchFilters.demo.allStates'), value: '' }, ...Object.entries(orderStates).map(([value, label]) => ({ label, value }))]
+
+	const { clear, filters, isFiltered, page } = useSearchFilters('state', 'text')
+
+	const shown = computed(() => orders.filter(({ id, client, state }) => matchesText(`${id} ${client}`, filters.text.value) && (!filters.state.value || state === filters.state.value)))
+</script>
+
+<template>
+	<ComponentPage
+		bind:description="t('useSearchFilters.description')"
+		bind:related="['/components/search-input', '/components/pagination', '/components/table']"
+		bind:title="t('useSearchFilters.title')"
+	>
+		<DocsExample
+			id="list"
+			open
+			bind:description="t('useSearchFilters.examples.list.description')"
+			bind:title="t('useSearchFilters.examples.list.title')"
+		>
+			<div class="docs-columns">
+				<UISearchInput
+					hideLabel
+					model="filters.text"
+					bind:label="t('useSearchFilters.demo.findOrder')"
+					bind:placeholder="t('useSearchFilters.demo.numberOrClient')"
+				/>
+				<UISelect
+					hideLabel
+					model="filters.state"
+					bind:options="states"
+					bind:label="t('useSearchFilters.demo.status')"
+				/>
+				<div>
+					<UIButton
+						border="none"
+						variant="ghost"
+						bind:unavailable="!isFiltered.value"
+						on:click="clear"
+					>
+						{t('useSearchFilters.demo.clearFilters')}
+					</UIButton>
+				</div>
+			</div>
+			<p class="address">
+				{t('useSearchFilters.demo.address')}
+				<code>{route.url.value}</code>
+			</p>
+			<UITable
+				rowKey="id"
+				model:page="page"
+				bind:columns="columns"
+				bind:pageSize="5"
+				bind:rows="shown.value"
+				bind:emptyText="t('useSearchFilters.demo.noMatch')"
+				bind:label="t('useSearchFilters.demo.orders')"
+			/>
+		</DocsExample>
+
+		<UISection
+			id="code"
+			bind:description="t('useSearchFilters.examples.code.description')"
+			bind:title="t('useSearchFilters.examples.code.title')"
+		>
+			<DocsCode
+				label="useSearchFilters"
+				bind:code="examples.usage"
+			/>
+			<p class="docs-note">{t('useSearchFilters.demo.wholeList')}</p>
+		</UISection>
+	</ComponentPage>
+</template>
+
+<style scoped>
+	.address {
+		overflow-wrap: anywhere;
+	}
+</style>

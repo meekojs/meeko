@@ -1,18 +1,14 @@
 {
 	"as": {
-		"es": "Etiqueta: `main`, o `div` si la página se muestra dentro de otra que ya tiene su `<main>`; `\"main\"` por defecto.",
-		"en": "Tag: `main`, or `div` if the page is shown inside another that already has its `<main>`; `\"main\"` by default."
+		"es": "`div` cuando se muestra dentro de otra página.",
+		"en": "`div` when it is shown inside of another page."
 	},
-	"id": {
-		"es": "`id` del elemento, el destino del enlace para saltar: el mismo que el `mainId` del layout; `\"contenido\"` por defecto.",
-		"en": "`id` of the element, the target of the skip link: the same as the `mainId` of the layout; `\"contenido\"` by default."
+	"toc": {
+		"es": "Sus secciones con `id`, a un lado en una pantalla ancha, con la que se está leyendo marcada. Si sus títulos no son los de un UISection, como en un artículo escrito en Markdown, pasa la lista.",
+		"en": "Its sections with an `id`, at its side in a wide screen, with the one that is being read marked. When its titles are not those of a UISection, such as in an article written in Markdown, the list of them."
 	},
-	"fill": {
-		"es": "Ocupa la altura que deja el layout y reparte su contenido en columna, para un chat o una tabla a toda la altura; `false` por defecto.",
-		"en": "Takes the height that the layout leaves and lays out its content in a column, for a chat or a full-height table; `false` by default."
-	},
-	"class": {
-		"es": "Clases adicionales del elemento; equivale a `ui.base`.",
-		"en": "Additional classes of the element; the same as `ui.base`."
+	"width": {
+		"es": "`narrow` para lo que se lee o se rellena de arriba abajo, y `full` para una tabla ancha o un tablero.",
+		"en": "`narrow` for what is read or filled in from top to bottom, and `full` for a wide table or a board."
 	}
 }
