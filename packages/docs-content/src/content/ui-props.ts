@@ -25,7 +25,8 @@ const locales = ['es', 'en'] as const satisfies readonly UIPropLocale[]
 
 /**
  * The descriptions of each component in both languages, by prop (`aria-label`), snippet (`snippet:footer`) or event
- * (`on:close`). The text in the language of its package is the one the other was translated from.
+ * (`on:close`). The text in the language of its package is the one the other was translated from. Those of `shared` are of
+ * the props that mean the same in every component, such as `class`.
  */
 export type UIPropTranslations = Readonly<Record<string, Readonly<Record<string, Readonly<Record<UIPropLocale, string>>>>>>
 
@@ -91,8 +92,10 @@ export function uiPropTables(components: readonly string[], translations: UIProp
 			const texts = { es: description, en: description }
 			if (!description) return texts
 			const id = `${component}.${key}`
-			const translation = translations[component]?.[key]
-			used.add(id)
+			const shared = translations.shared?.[key]
+			const isShared = !translations[component]?.[key] && shared?.[language] === description
+			const translation = isShared ? shared : translations[component]?.[key]
+			used.add(isShared ? `shared.${key}` : id)
 			if (!translation) missing.push(id)
 			else if (translation[language] !== description) outdated.push(id)
 			const other = language === 'es' ? 'en' : 'es'

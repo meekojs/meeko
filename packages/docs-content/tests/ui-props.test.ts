@@ -37,11 +37,10 @@ test('the same English text is translated the same way everywhere', () => {
 	)
 })
 
-test('what the package does not describe needs no translation', () => {
-	const none = uiPropTables(['UITable'], {})
-	assert.ok(none.missing.includes('UITable.emptyText'))
-	assert.ok(!none.missing.includes('UITable.columns'))
-	assert.equal(none.tables.es.UITable!.find((row) => row.name === 'columns')!.description, 'Obligatoria.')
+test('a prop that means the same in every component is translated once, unless one says something else of it', () => {
+	assert.equal(translations.UICard?.class, undefined)
+	assert.equal(prop('es', 'UICard', 'class')!.description, translations.shared!.class!.es)
+	assert.equal(prop('es', 'UIInput', 'type')!.description, translations.UIInput!.type!.es)
 })
 
 test('the text of each package is the one of its language, and the other comes from its translation', () => {

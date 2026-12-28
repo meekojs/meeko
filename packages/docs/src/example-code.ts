@@ -6,6 +6,9 @@ import ts from 'typescript'
 /** The message of a key of the catalogs in one language, or `undefined` when there is none. */
 export type ExampleText = (key: string) => string | undefined
 
+/** The source of a component of the examples by its name, `DemoNotices`, or `undefined` when it is not one. */
+export type ExampleComponents = (name: string) => { readonly filename: string; readonly source: string } | undefined
+
 /** A `<DocsExample>` of a page. */
 export interface ExampleTag {
 	readonly id: string
@@ -106,7 +109,7 @@ function createMessages(text: ExampleText, filename: string) {
 		const given = new Map<string, string>()
 		if (values && ts.isObjectLiteralExpression(values))
 			for (const property of values.properties) {
-				if (ts.isPropertyAssignment(property)) given.set(property.name.getText(), property.initializer.getText())
+				if (ts.isPropertyAssignment(property)) given.set(property.name.getText(), resolve(property.initializer.getText()))
 				else if (ts.isShorthandPropertyAssignment(property)) given.set(property.name.text, property.name.text)
 			}
 		return message.split(/(\{[^{}]*\})/).flatMap((piece): MessagePart[] => {
@@ -122,23 +125,24 @@ function createMessages(text: ExampleText, filename: string) {
 		if (found.every((part) => 'text' in part)) return literal(found.map((part) => ('text' in part ? part.text : '')).join(''))
 		return `\`${found.map((part) => ('text' in part ? part.text.replace(/[`\\$]/g, String.raw`\$&`) : `\${${part.code}}`)).join('')}\``
 	}
+	/** The code with each message in the place of its call. */
+	const resolve = (code: string): string => {
+		const edits: Edit[] = []
+		visit(parseCode(code), (node) => {
+			if (!isMessage(node)) return
+			edits.push({ start: node.getStart(), end: node.end, text: asCode(node) })
+			return false
+		})
+		return applyEdits(code, edits)
+	}
 	return {
+		resolve,
 		/** The message a whole expression is, if it is only that. */
 		only(code: string): MessagePart[] | undefined {
 			const [statement, ...others] = parseCode(`(${code})`).statements
 			if (others.length || !statement || !ts.isExpressionStatement(statement) || !ts.isParenthesizedExpression(statement.expression)) return undefined
 			const { expression } = statement.expression
 			return isMessage(expression) ? parts(expression) : undefined
-		},
-		/** The code with each message in the place of its call. */
-		resolve(code: string): string {
-			const edits: Edit[] = []
-			visit(parseCode(code), (node) => {
-				if (!isMessage(node)) return
-				edits.push({ start: node.getStart(), end: node.end, text: asCode(node) })
-				return false
-			})
-			return applyEdits(code, edits)
 		},
 	}
 }
@@ -170,7 +174,7 @@ const indent = (text: string): string => text.replace(/^(?=[^\n])/gm, '\t')
 const templateText = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('{', '&#123;')
 
 /** The markup of an example as it would be written on its own, and the expressions it has. */
-function readMarkup(source: string, example: TemplateNode, text: ExampleText, filename: string): { markup: string; expressions: string[] } {
+function readMarkup(source: string, children: readonly TemplateNode[], text: ExampleText, filename: string): { markup: string; expressions: string[] } {
 	const messages = createMessages(text, filename)
 	const edits: Edit[] = []
 	const expressions: string[] = []
@@ -247,8 +251,6 @@ function readMarkup(source: string, example: TemplateNode, text: ExampleText, fi
 		for (const child of children) read(child)
 	}
 
-	const children = childrenOf(example)
-	if (!children.some((child) => source.slice(child.start, child.end).trim())) throw new Error(`${filename}: the example ${idOf(example, filename)} is empty.`)
 	for (const child of children) read(child)
 	for (const [line, levels] of outdented) {
 		const tabs = Math.min(levels, /^\t*/.exec(source.slice(line))![0].length)
@@ -327,20 +329,42 @@ function readScript(script: string, expressions: readonly string[], text: Exampl
 	return result
 }
 
+/** Some markup with the part of the script of its file that it uses: a template or, when it needs a script, a whole component. */
+function readComponent(source: string, children: readonly TemplateNode[], text: ExampleText, filename: string): string {
+	const { markup, expressions } = readMarkup(source, children, text, filename)
+	const script = readScript(parseSfc(source, filename).script.content, expressions, text, filename)
+	return script ? `<script lang="ts">\n${indent(script)}\n</script>\n\n<template>\n${indent(markup)}\n</template>` : markup
+}
+
 /**
  * The code of an example, taken from the page that shows it: its markup and, from the script, only what it uses. Its
- * texts are those of one language instead of keys, and the layout of the site (`docs-…` classes) is left out.
+ * texts are those of one language instead of keys, and the layout of the site (`docs-…` classes) is left out. A component
+ * of the examples goes after it, and in its place when it is all there is.
  *
  * @param source Text of the `.meeko` file.
  * @param filename Its path, for the errors.
  * @param id The example.
  * @param text The messages of the language.
- * @returns A template or, when it needs a script, a whole component.
+ * @param components The components of the examples.
  */
-export function exampleCode(source: string, filename: string, id: string, text: ExampleText): string {
+export function exampleCode(source: string, filename: string, id: string, text: ExampleText, components: ExampleComponents = () => undefined): string {
 	const example = exampleNodes(source, filename).find((node) => idOf(node, filename) === id)
 	if (!example) throw new Error(`${filename} has no example ${id}.`)
-	const { markup, expressions } = readMarkup(source, example, text, filename)
-	const script = readScript(parseSfc(source, filename).script.content, expressions, text, filename)
-	return script ? `<script lang="ts">\n${indent(script)}\n</script>\n\n<template>\n${indent(markup)}\n</template>` : markup
+	const children = childrenOf(example)
+	if (!children.some((child) => source.slice(child.start, child.end).trim())) throw new Error(`${filename}: the example ${id} is empty.`)
+	const code = readComponent(source, children, text, filename)
+	const files = new Map<string, string>()
+	const addComponents = (from: string): void => {
+		for (const [name] of from.matchAll(/\b[A-Z]\w+/g)) {
+			const component = files.has(name) ? undefined : components(name)
+			if (!component) continue
+			const own = readComponent(component.source, childrenOf(parseTemplate(component.source, parseSfc(component.source, component.filename).template, component.filename)), text, component.filename)
+			files.set(name, own)
+			addComponents(own)
+		}
+	}
+	addComponents(code)
+	const [only] = /^<(\w+) \/>$/.exec(code) ? files.values() : []
+	if (only !== undefined && files.size === 1) return only
+	return [code, ...[...files].map(([name, own]) => `<!-- ${name}.meeko -->\n${own}`)].join('\n\n')
 }

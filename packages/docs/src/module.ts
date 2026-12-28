@@ -150,9 +150,16 @@ function addExamples(meeko: MeekoModuleContext): void {
 		return { files: read, text }
 	}
 
+	/** `DemoNotices` is `app/components/Demo/Notices.meeko`. */
+	const demoFile = (name: string) => resolve(meeko.rootDir, `app/components/Demo/${name.slice('Demo'.length)}.meeko`)
+	const demoComponent: ExampleCode.ExampleComponents = (name) => {
+		const filename = demoFile(name)
+		return name.startsWith('Demo') && existsSync(filename) ? { filename, source: readFileSync(filename, 'utf8') } : undefined
+	}
+
 	async function highlightExample(source: string, file: string, id: string, text: ExampleCode.ExampleText): Promise<string> {
 		const { blockLanguage, createHighlight, exampleCode } = await (tools ??= loadExampleTools())
-		const code = exampleCode(source, file, id, text)
+		const code = exampleCode(source, file, id, text, demoComponent)
 		return String((await createHighlight())(code, blockLanguage('html', code).lang))
 	}
 
@@ -168,7 +175,8 @@ function addExamples(meeko: MeekoModuleContext): void {
 			const { exampleTags } = await (tools ??= loadExampleTools())
 			const examples: Record<string, string> = {}
 			for (const tag of exampleTags(source, file)) if (!tag.open) examples[tag.id] = await highlightExample(source, file, tag.id, text)
-			for (const watched of [file, ...files.keys()]) this.addWatchFile(watched)
+			const demos = [...source.matchAll(/\bDemo[A-Z]\w*/g)].map(([name]) => demoFile(name)).filter((demo) => existsSync(demo))
+			for (const watched of [file, ...files.keys(), ...demos]) this.addWatchFile(watched)
 			return `export default ${JSON.stringify(examples)}`
 		},
 		// Before Meeko compiles the component, as the plugin above.

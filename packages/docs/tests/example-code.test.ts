@@ -35,6 +35,7 @@ describe('exampleCode', () => {
 		['the characters that mean something in a template', `			<p bind:title="t('badge.quote')">{t('badge.quote')}</p>`, `<p title='Di "hola" &amp; <sal>'>Di "hola" &amp; &lt;sal></p>`],
 		['a message among other code', `			<UIBadge bind:label="done ? t('badge.draft') : ''" />`, `<UIBadge bind:label="done ? 'Borrador' : ''" />`],
 		['the parameters of a message', `			<p bind:title="t('badge.count', { n: 3, total })">{t('badge.count', { n: 3, total })}</p>`, '<p bind:title="`Quedan ${3} de ${total}`">Quedan {3} de {total}</p>'],
+		['a message inside another', `			<p>{t('badge.count', { n: 3, total: total || t('badge.draft') })}</p>`, "<p>Quedan {3} de {total || 'Borrador'}</p>"],
 		['a rich text', `			<p><DocsText key="badge.rich" /></p>`, '<p>Usa <code>variant</code> en la tarjeta.</p>'],
 		['the layout of the site', `			<div class="docs-row">\n				<UIBadge />\n				<div class="docs-form">\n					<UIInput\n						name="a"\n					/>\n				</div>\n			</div>\n			<UICard class="docs-narrow" />\n			<UICard class="mine docs-narrow" />`, '<UIBadge />\n<UIInput\n\tname="a"\n/>\n<UICard />\n<UICard class="mine" />'],
 		['no explanation of the page', `			<UIBadge />\n			<p class="docs-note">{t('badge.draft')}</p>\n			<UICard />`, '<UIBadge />\n<UICard />'],
@@ -86,6 +87,33 @@ describe('exampleCode', () => {
 
 	test('the name of a property is not a use of a variable', () => {
 		expect(codeOf('			<p>{row.other}</p>', '\n	const other = 1')).toBe('<p>{row.other}</p>')
+	})
+
+	const demo = `<script lang="ts">
+	const { label } = defineProps<{ label?: string }>()
+
+	const { t } = useI18n()
+</script>
+
+<template>
+	<div class="docs-row">
+		<UIBadge>{label ?? t('badge.draft')}</UIBadge>
+	</div>
+</template>
+`
+	const demoCode = `<script lang="ts">
+	const { label } = defineProps<{ label?: string }>()
+</script>
+
+<template>
+	<UIBadge>{label ?? 'Borrador'}</UIBadge>
+</template>`
+
+	test.each([
+		['is shown in its place when it is all there is', '			<DemoTag />', demoCode],
+		['goes after the example that uses it', '			<UICard><DemoTag /></UICard>', `<UICard><DemoTag /></UICard>\n\n<!-- DemoTag.meeko -->\n${demoCode}`],
+	])('a component of the examples %s', (_, example, code) => {
+		expect(exampleCode(page(example), 'page.meeko', 'one', text, (name) => (name === 'DemoTag' ? { filename: 'Tag.meeko', source: demo } : undefined))).toBe(code)
 	})
 
 	test.each([
