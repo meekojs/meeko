@@ -331,6 +331,12 @@ Retira todo lo que la serie 1.x marcó como obsoleto y convierte en errores los 
 - **Los archivos públicos de un módulo llevan su `Cache-Control` también en producción.**
 - **El editor ya no despieza un campo `File` en sus propiedades** al generar los campos de un formulario en un proyecto con los tipos de Node.
 
+## 1.18.3 — 2026-12-28
+
+Corrección de seguridad de los formularios nativos para la serie 1.x. Sólo cambia `@meekojs/meeko`. Actualiza si alguna ruta de API declara `form`.
+
+- **Leer un envío nativo cuesta en proporción a su tamaño.** Vale para la lectura de los campos, la conversión de números y listas y los errores y valores de `form.echo` que no caben en la cookie. Lo que vuelve al formulario es lo mismo que antes. Desde `1.18.3`.
+
 ## 1.18.2 — 2026-12-27
 
 Correcciones de seguridad de la caché de páginas para la serie 1.x. Sólo cambia `@meekojs/meeko`.
