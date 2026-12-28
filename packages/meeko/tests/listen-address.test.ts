@@ -117,3 +117,14 @@ test('the deno output starts its workers with MEEKO_WORKER_PERMISSIONS, or -A wi
 test('the Bun output serves HTTP with server.idleTimeout, 120 s by default, and not the 10 s of Bun', () => {
 	assert.match(bunEntrySource, /bun\.serve\(\{[^\n]*idleTimeout: nodeServer\.idleTimeout \?\? 120, \.\.\.createBunServer\(app\) \}\)/)
 })
+
+test('the Bun and Deno outputs listen on server.host and server.port unless MEEKO_HOST, MEEKO_PORT or PORT say otherwise', () => {
+	for (const [name, source] of [
+		['bun', bunEntrySource],
+		['deno', denoEntrySource],
+	] as const) {
+		assert.match(source, /const host = meekoEnv\(env, "HOST"\) \|\| nodeServer\.host;/, name)
+		assert.match(source, /port \? Number\(port\) : nodeServer\.port\b/, name)
+		assert.doesNotMatch(source, /\b4173\b|"127\.0\.0\.1"/, `${name} no longer hardcodes the default address`)
+	}
+})

@@ -109,13 +109,13 @@ export async function createBunApp() {
   });
 }
 
-const host = meekoEnv(env, "HOST") || "127.0.0.1";
+const host = meekoEnv(env, "HOST") || nodeServer.host;
 
 /** Serves the application in this process; \`listen\` says how it shares the port with the others. */
 async function serve(listen: { readonly port?: number; readonly reusePort: boolean }) {
   const app = await createBunApp();
   const port = meekoEnv(env, "PORT");
-  const server = bun.serve({ hostname: host, port: listen.port ?? (port ? Number(port) : 4173), ...(listen.reusePort ? { reusePort: true } : {}), idleTimeout: nodeServer.idleTimeout ?? 120, ...createBunServer(app) });
+  const server = bun.serve({ hostname: host, port: listen.port ?? (port ? Number(port) : nodeServer.port), ...(listen.reusePort ? { reusePort: true } : {}), idleTimeout: nodeServer.idleTimeout ?? 120, ...createBunServer(app) });
   let closing: Promise<void> | undefined;
   const close = () => closing ??= (async () => {
     try { await server.stop(true); }
@@ -194,7 +194,7 @@ export async function createDenoApp() {
 }
 
 const env = deno.env.toObject();
-const host = meekoEnv(env, "HOST") || "127.0.0.1";
+const host = meekoEnv(env, "HOST") || nodeServer.host;
 
 // Deno only accepts reusePort with --unstable-net. \`fork\` passes on a command line that starts with
 // "run" as it is, and takes any other flag for one of Node or V8.
@@ -211,7 +211,7 @@ async function serve(listen: { readonly port?: number; readonly reusePort: boole
   const port = meekoEnv(env, "PORT");
   return serveDeno(await createDenoApp(), {
     host,
-    port: listen.port ?? (port ? Number(port) : 4173),
+    port: listen.port ?? (port ? Number(port) : nodeServer.port),
     reusePort: listen.reusePort,
     handleSignals: true,
   });
