@@ -1,0 +1,24 @@
+<script lang="ts">
+	// What the pages of the account share. It stays while the tab changes: only what is under it does.
+	const { t } = useI18n()
+
+	const tabs = [
+		{ label: t('demoDashboard.account.profile'), to: '/demo/dashboard/account' },
+		{ label: t('demoDashboard.account.security'), to: '/demo/dashboard/account/security' },
+		{ label: t('demoDashboard.account.notices'), to: '/demo/dashboard/account/notices' },
+	] as const
+</script>
+
+<template>
+	<UIPage width="narrow">
+		<UIPageHeader bind:title="t('demoDashboard.account.title')">
+			<snippet name="tabs">
+				<UINavTabs
+					bind:label="t('demoDashboard.account.title')"
+					bind:items="tabs"
+				/>
+			</snippet>
+		</UIPageHeader>
+		<MeekoOutlet />
+	</UIPage>
+</template>

@@ -1,0 +1,194 @@
+{
+	"screens": {
+		"preview": "Preview",
+		"code": "Code",
+		"open": "Open in another tab",
+		"frame": "Example: {title}",
+		"access": {
+			"title": "Access",
+			"description": "The screens to get in, made with the components, to copy and paste.",
+			"howTo": {
+				"pages": "They are pages, not components: copy the layout and the ones you need to app/pages/access, and change them as you like. You write what submit does.",
+				"needs": "The app has to be inside UIApp, as the installation says, and the schemas use valibot. So that the components speak English too, set ui: { locale: 'en' } in meeko.config.ts. The name in the bar leads to your home page, and the last step leads to the panel, at /dashboard: if you do not copy it, change that link."
+			},
+			"signIn": {
+				"title": "Sign in",
+				"description": "As short as it can be: two fields and a button. The email you write goes to the other screens without showing in the address."
+			},
+			"register": {
+				"title": "Create an account",
+				"description": "The password is asked for only once, because it can be seen. On sending it, it is hidden again."
+			},
+			"confirm": {
+				"title": "Confirm the email",
+				"description": "It is sent with the last digit. With 123456 it goes on to set up the shop, and with any other it says it is wrong."
+			},
+			"setup": {
+				"title": "Set up the shop, step by step",
+				"description": "A form for each step, and you only move on when the one before is right. The back button of the browser goes to the step before, and what was written stays."
+			},
+			"forgot": {
+				"title": "Recover the password",
+				"description": "It answers the same with or without an account, so it does not say who has one."
+			},
+			"sent": {
+				"title": "Link sent",
+				"description": "It says which email it goes to, in case it was written wrong."
+			},
+			"reset": {
+				"title": "Set a new password",
+				"description": "Where the link of the message leads. On saving it, you go back to the sign-in screen."
+			},
+			"expired": {
+				"title": "Expired link",
+				"description": "It says why it does not work, and leads to asking for another."
+			},
+			"aside": {
+				"title": "With the other half",
+				"description": "The same sign-in page with another layout: copy the sign-in one too. The quote only shows on a wide screen: open it in another tab if it does not fit here.",
+				"name": "Sign in with the other half"
+			},
+			"phone": {
+				"description": "Everything starts higher up, so it fits with the keyboard open.",
+				"name": "Example of signing in on a phone"
+			}
+		},
+		"howTo": "How to use them",
+		"phone": "On a phone",
+		"setup": "As the installation says: theme: true in meeko.config.ts, for the theme button, and the icons, which are Lucide ones, with @meekojs/icon and @iconify-json/lucide.",
+		"site": {
+			"title": "Public website",
+			"description": "The website of a business, made with the components, to copy and paste.",
+			"howTo": {
+				"pages": "Copy the layout and the pages you need, and change them as you like. It is called default because it is that of every page that does not ask for another.",
+				"links": "Sign in and Create an account are in Access. If you do not copy them, change those links."
+			},
+			"home": {
+				"title": "Home",
+				"description": "What it is, what to do and what is asked the most. The name, the titles and the footer start on the same line, also on a very wide screen."
+			},
+			"pricing": {
+				"title": "Prices",
+				"description": "A narrow page, with width=\"narrow\" in its UIPage. The bar and the footer do not change."
+			},
+			"contact": {
+				"title": "Contact",
+				"description": "With little content, the footer stays at the very bottom and not halfway up the screen."
+			},
+			"phone": {
+				"description": "The links go to a drawer, and the columns of the footer go two by two.",
+				"name": "Example of a website on a phone"
+			}
+		},
+		"dashboard": {
+			"title": "Dashboard",
+			"description": "The dashboard of a business, made with the components, to copy and paste.",
+			"howTo": {
+				"pages": "Copy the layout, the composable, the data and the pages you need. The app has to be inside UIApp, as the installation says, and the schemas use valibot. So that the components speak English too, set ui: { locale: 'en' } in meeko.config.ts.",
+				"icons": "The icons of the menu are chosen with data: add them to icon.include in meeko.config.ts (lucide:layout-dashboard, lucide:shopping-cart, lucide:package, lucide:users, lucide:tag, lucide:store and lucide:user).",
+				"access": "Signing out and deleting the account lead to Access. If you do not copy it, change those links.",
+				"link": "The layout, the composable and the data are in Dashboard"
+			},
+			"overview": {
+				"title": "Overview",
+				"description": "The figures of the month and the latest orders."
+			},
+			"settings": {
+				"title": "Shop settings",
+				"description": "A short form on a narrow page."
+			},
+			"profile": {
+				"title": "Account: profile",
+				"description": "The three tabs of the account are routes with a common layout: only what is below changes. Deleting the account asks you to type a word."
+			},
+			"security": {
+				"title": "Account: security",
+				"description": "Change the password and close other sessions."
+			},
+			"notices": {
+				"title": "Account: notifications",
+				"description": "Switches that are saved at once, without a button."
+			},
+			"missing": {
+				"title": "Not found",
+				"description": "An order that is not there: the error page stays inside the dashboard, with the menu at hand."
+			},
+			"phone": {
+				"description": "The menu moves to a drawer, and the bar shows the name instead of the path.",
+				"name": "Example of a dashboard on a phone"
+			},
+			"data": {
+				"title": "Sample data",
+				"description": "Your queries go in its place, in a server block. The product photos are files in public/products: use yours, or none."
+			}
+		},
+		"orders": {
+			"title": "Dashboard: orders",
+			"description": "The list, the detail and the creation of orders.",
+			"howTo": {
+				"shared": "They go inside the dashboard."
+			},
+			"list": {
+				"title": "List with filters",
+				"description": "Search, status and date range, which stay in the URL."
+			},
+			"detail": {
+				"title": "Detail",
+				"description": "The status moves on with a button and can be undone. Cancelling asks for confirmation."
+			},
+			"create": {
+				"title": "New order",
+				"description": "A customer, who can be added without leaving, and several products with their quantity and the total."
+			}
+		},
+		"clients": {
+			"title": "Dashboard: customers",
+			"description": "The list of customers and the page of each one.",
+			"howTo": {
+				"shared": "They go inside the dashboard."
+			},
+			"list": {
+				"title": "Customers",
+				"description": "A table that is searched and sorted, with a modal to add one."
+			},
+			"detail": {
+				"title": "Page of a customer",
+				"description": "Their figures, their orders and their contact."
+			}
+		},
+		"products": {
+			"title": "Dashboard: products",
+			"description": "The catalog of products and its forms.",
+			"howTo": {
+				"shared": "They go inside the dashboard."
+			},
+			"list": {
+				"title": "Catalog",
+				"description": "With photo, price and stock, filters and pages."
+			},
+			"edit": {
+				"title": "Edit a product",
+				"description": "The same form as to create one, with the photos it already has."
+			},
+			"create": {
+				"title": "New product",
+				"description": "With photos that are sorted: the first one is the cover."
+			}
+		},
+		"pos": {
+			"title": "Dashboard: point of sale",
+			"description": "Selling at the counter: tap products and charge.",
+			"howTo": {
+				"shared": "It goes inside the dashboard."
+			},
+			"sale": {
+				"title": "Point of sale",
+				"description": "The sale is kept on reload. In cash, it works out the change."
+			},
+			"phone": {
+				"description": "The sale goes to a drawer, opened with a button that stays at hand.",
+				"name": "Example of a point of sale on a phone"
+			}
+		}
+	}
+}

@@ -1,0 +1,200 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { params } = usePage()
+
+	const { t } = await usePageI18n()
+
+	const found = sampleClients(t).find(({ id }) => id === params.id)
+
+	if (!found) notFound()
+
+	export const client = found
+
+	const theirs = sampleOrders(t).filter((order) => order.client.id === client.id)
+
+	export const orders = theirs.map(({ id, date, lines, state }) => ({ id, date, state, total: orderTotal({ lines }) }))
+
+	export const summary = summarizeOrders(theirs)
+
+	export const head = { title: client.name }
+
+	export const layoutProps = { title: client.name }
+</script>
+
+<script lang="ts">
+	import { formatPhone, type UIDescription, type UITableColumn } from '@meekojs/ui/runtime'
+
+	const { localePath, t } = useI18n()
+
+	const { formatDay, formatMoney } = useShopFormats()
+
+	const columns: UITableColumn<(typeof orders)[number]>[] = [
+		{ key: 'id', label: t('demoDashboard.client.order'), sortable: true, width: '7rem' },
+		{ format: (date) => formatDay(date), key: 'date', label: t('demoDashboard.client.date'), sortable: true, width: '8rem' },
+		{ key: 'state', label: t('demoDashboard.client.state'), width: '9rem' },
+		{ format: (total) => formatMoney(total), key: 'total', label: t('demoDashboard.client.orderTotal'), numeric: true, sortable: true, width: '8rem' },
+	]
+
+	const totals: UIDescription[] = [
+		{ key: 'count', label: t('demoDashboard.client.count'), value: summary.count },
+		{ key: 'total', label: t('demoDashboard.client.total'), value: formatMoney(summary.total) },
+		{ key: 'last', label: t('demoDashboard.client.last'), value: summary.last && formatDay(summary.last) },
+	]
+
+	const { add } = useToast()
+
+	/** With what is changed here. */
+	const current = signal(client)
+
+	const contact = computed<UIDescription[]>(() => [
+		{ copyable: true, key: 'email', label: t('demoDashboard.client.email'), value: current.value.email },
+		{ copyable: true, key: 'phone', label: t('demoDashboard.client.phone'), value: current.value.phone && formatPhone(current.value.phone) },
+		{ key: 'address', label: t('demoDashboard.client.address'), value: current.value.address },
+	])
+
+	const save = (saved: Client) => {
+		current.value = saved
+		add({ status: 'success', title: t('demoDashboard.client.saved') })
+	}
+
+	const confirm = useConfirm()
+
+	const remove = async () => {
+		const isRemoved = await confirm({
+			cancelLabel: t('demoDashboard.client.back'),
+			confirmLabel: t('demoDashboard.client.delete'),
+			danger: true,
+			description: t('demoDashboard.client.confirmDescription'),
+			// Here goes what deletes it.
+			run: () => new Promise((resolve) => setTimeout(resolve, 800)),
+			title: t('demoDashboard.client.confirmTitle', { name: current.value.name }),
+		})
+		if (!isRemoved) return
+		add({ status: 'success', title: t('demoDashboard.client.deleted', { name: current.value.name }) })
+		await navigate({ to: '/demo/dashboard/clients' })
+	}
+</script>
+
+<template>
+	<UIPage>
+		<UIPageHeader bind:title="current.value.name">
+			<snippet name="actions">
+				<UIButton
+					variant="inverted"
+					bind:href="localePath(href('/demo/dashboard/orders/new', { search: { client: client.id } }))"
+				>
+					{t('demoDashboard.client.newOrder')}
+				</UIButton>
+				<UIButton
+					aria-haspopup="menu"
+					popovertarget="client-actions"
+					bind:label="t('demoDashboard.client.more')"
+				>
+					<UIIcon name="lucide:ellipsis" />
+				</UIButton>
+				<UIMenu
+					id="client-actions"
+					align="end"
+					bind:label="t('demoDashboard.client.more')"
+				>
+					<UIMenuItem
+						command="show-modal"
+						commandfor="edit-client"
+					>
+						{t('demoDashboard.client.edit')}
+					</UIMenuItem>
+					<UIMenuItem
+						danger
+						on:click="remove"
+					>
+						{t('demoDashboard.client.delete')}
+					</UIMenuItem>
+				</UIMenu>
+			</snippet>
+		</UIPageHeader>
+		<UICard border="all">
+			<UIDescriptionList
+				bind:columns="3"
+				bind:items="totals"
+			/>
+		</UICard>
+		<div class="parts">
+			<UITable
+				rowKey="id"
+				bind:title="t('demoDashboard.client.theirOrders')"
+				bind:columns="columns"
+				bind:pageSize="10"
+				bind:rows="orders"
+			>
+				<snippet
+					name="cell-id"
+					params="order"
+				>
+					<MeekoLink
+						to="/demo/dashboard/orders/[id]"
+						bind:params="{ id: order.id }"
+					>
+						{order.id}
+					</MeekoLink>
+				</snippet>
+				<snippet
+					name="cell-state"
+					params="order"
+				>
+					<UIBadge
+						truncate
+						bind:status="orderStates(t)[order.state].status"
+					>
+						{orderStates(t)[order.state].label}
+					</UIBadge>
+				</snippet>
+				<snippet name="empty">
+					<UIEmpty
+						bind:description="t('demoDashboard.client.noOrdersHint')"
+						bind:title="t('demoDashboard.client.noOrders')"
+					/>
+				</snippet>
+			</UITable>
+			<UICard
+				border="all"
+				bind:title="t('demoDashboard.client.contact')"
+			>
+				<snippet name="actions">
+					<!-- Without a border it does not make the header taller: the titles of both cards are at the same height. -->
+					<UIButton
+						border="none"
+						variant="ghost"
+						command="show-modal"
+						commandfor="edit-client"
+						bind:aria-label="t('demoDashboard.client.editContact')"
+					>
+						{t('demoDashboard.client.edit')}
+					</UIButton>
+				</snippet>
+				<UIDescriptionList
+					bind:columns="1"
+					bind:items="contact.value"
+				/>
+			</UICard>
+		</div>
+		<ClientModal
+			id="edit-client"
+			bind:client="current.value"
+			on:saved="save"
+		/>
+	</UIPage>
+</template>
+
+<style scoped>
+	.parts {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+		gap: 1rem;
+
+		@media (width >= 64rem) {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+		}
+	}
+</style>

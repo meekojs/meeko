@@ -1,0 +1,49 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoDashboard.notices.head') }
+</script>
+
+<script lang="ts">
+	const { t } = useI18n()
+
+	const notices = [
+		{ id: 'orders', description: t('demoDashboard.notices.ordersHint'), title: t('demoDashboard.notices.orders') },
+		{ id: 'summary', description: t('demoDashboard.notices.summaryHint'), title: t('demoDashboard.notices.summary') },
+		{ id: 'news', description: t('demoDashboard.notices.newsHint'), title: t('demoDashboard.notices.news') },
+	]
+
+	// Each one is saved when it is pressed, so there is no button. In its place go those of the server.
+	const isOn = useState<Readonly<Record<string, boolean>>>('notices', () => ({ news: false, orders: true, summary: true }))
+</script>
+
+<template>
+	<UIItemList
+		rowKey="id"
+		bind:description="t('demoDashboard.notices.description')"
+		bind:title="t('demoDashboard.notices.title')"
+		bind:rows="notices"
+	>
+		<snippet
+			name="row"
+			params="notice"
+		>
+			<UIItem
+				bind:description="notice.description"
+				bind:title="notice.title"
+			>
+				<snippet name="actions">
+					<UICheckbox
+						hideLabel
+						type="switch"
+						bind:label="notice.title"
+						bind:modelValue="isOn.value[notice.id] ?? false"
+						on:update:modelValue="(isChosen) => (isOn.value = { ...isOn.value, [notice.id]: isChosen })"
+					/>
+				</snippet>
+			</UIItem>
+		</snippet>
+	</UIItemList>
+</template>

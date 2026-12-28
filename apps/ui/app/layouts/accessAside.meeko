@@ -1,0 +1,69 @@
+<script lang="ts">
+	// The same with something else in the other half of a wide screen. In a narrow one it is not there, so nothing necessary.
+	defineLayout({ pages: ['demo/access-aside'] })
+
+	const { t } = useI18n()
+</script>
+
+<template>
+	<div class="access-halves">
+		<div>
+			<UINavbar
+				border="none"
+				home="/demo/site"
+				bind:title="t('demoAccess.brand')"
+			>
+				<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
+				<snippet name="actions"><UITheme /></snippet>
+			</UINavbar>
+			<div class="access">
+				<UIPage><MeekoOutlet /></UIPage>
+			</div>
+		</div>
+		<aside
+			class="access-aside"
+			data-variant="default"
+		>
+			<p class="access-quote">{t('demoAccess.aside.quote')}</p>
+			<p>{t('demoAccess.aside.author')}</p>
+		</aside>
+	</div>
+</template>
+
+<style scoped>
+	/* Always from the same height: in the very middle, an error would move what is being written. On a phone, right under the bar, for the keyboard. */
+	.access {
+		margin-inline: auto;
+		padding-block-start: clamp(0rem, 10vw - 2.5rem, 5rem);
+		max-width: 30rem;
+	}
+
+	.access-aside {
+		display: none;
+	}
+
+	.access-quote {
+		max-width: 28rem;
+		font-weight: 500;
+		font-size: var(--text-section);
+		line-height: 1.4;
+		letter-spacing: -0.012em;
+		text-wrap: pretty;
+	}
+
+	@media (width >= 64rem) {
+		.access-halves {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			min-height: 100svh;
+		}
+
+		.access-aside {
+			display: flex;
+			flex-direction: column;
+			justify-content: end;
+			gap: 1.5rem;
+			padding: 3rem;
+		}
+	}
+</style>

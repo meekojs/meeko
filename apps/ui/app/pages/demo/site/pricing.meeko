@@ -1,0 +1,34 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoSite.pricing.head') }
+</script>
+
+<script lang="ts">
+	const { t } = useI18n()
+
+	const prices = [
+		{ key: 'chair', label: t('demoSite.pricing.chair'), value: t('demoSite.pricing.chairPrice') },
+		{ key: 'table', label: t('demoSite.pricing.table'), value: t('demoSite.pricing.tablePrice') },
+		{ key: 'shelf', label: t('demoSite.pricing.shelf'), value: t('demoSite.pricing.shelfPrice') },
+		{ key: 'fix', label: t('demoSite.pricing.repair'), value: t('demoSite.pricing.repairPrice') },
+	]
+</script>
+
+<template>
+	<UIPage width="narrow">
+		<UIPageHeader
+			bind:description="t('demoSite.pricing.description')"
+			bind:title="t('demoSite.pricing.title')"
+		/>
+		<UICard border="all">
+			<UIDescriptionList
+				divide
+				numeric
+				bind:items="prices"
+			/>
+		</UICard>
+	</UIPage>
+</template>

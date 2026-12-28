@@ -1,0 +1,79 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { params } = usePage()
+
+	const { t } = await usePageI18n()
+
+	const found = sampleProducts(t).find(({ id }) => id === params.id)
+
+	if (!found) notFound()
+
+	export const product = found
+
+	export const head = { title: product.name }
+
+	export const layoutProps = { title: product.name }
+</script>
+
+<script lang="ts">
+	const { t } = useI18n()
+
+	const { add } = useToast()
+
+	/** With what is changed here. */
+	const current = signal<Product>(product)
+
+	const save = (saved: Product) => {
+		current.value = saved
+		add({ status: 'success', title: t('demoDashboard.product.saved') })
+	}
+
+	const confirm = useConfirm()
+
+	const isRemoved = signal(false)
+
+	const remove = async () => {
+		isRemoved.value = await confirm({
+			cancelLabel: t('demoDashboard.product.back'),
+			confirmLabel: t('demoDashboard.product.delete'),
+			danger: true,
+			description: t('demoDashboard.product.confirmDescription'),
+			// Here goes what deletes it.
+			run: () => new Promise((resolve) => setTimeout(resolve, 800)),
+			title: t('demoDashboard.product.confirmTitle', { name: current.value.name }),
+		})
+		if (!isRemoved.value) return
+		add({ status: 'success', title: t('demoDashboard.product.deleted', { name: current.value.name }) })
+		await navigate({ to: '/demo/dashboard/products' })
+	}
+</script>
+
+<template>
+	<UIPage width="narrow">
+		<UIPageHeader bind:title="current.value.name">
+			<snippet name="actions">
+				<UIBadge bind:status="stockStates(t)[stockState(current.value.stock)].status">{describeStock(t)(current.value.stock)}</UIBadge>
+			</snippet>
+		</UIPageHeader>
+		<ProductForm
+			bind:leaving="isRemoved.value"
+			bind:product="current.value"
+			on:saved="save"
+		/>
+		<UICard
+			border="all"
+			bind:description="t('demoDashboard.product.cardDescription')"
+			bind:title="t('demoDashboard.product.cardTitle')"
+		>
+			<snippet name="footer">
+				<UIButton
+					danger
+					on:click="remove"
+				>
+					{t('demoDashboard.product.delete')}
+				</UIButton>
+			</snippet>
+		</UICard>
+	</UIPage>
+</template>

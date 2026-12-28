@@ -1,0 +1,53 @@
+<script lang="ts">
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+</script>
+
+<template>
+	<DocsPage
+		sections
+		bind:title="t('screens.orders.title')"
+		bind:description="t('screens.orders.description')"
+		bind:locale="locale"
+	>
+		<UISection
+			id="how-to"
+			bind:title="t('screens.howTo')"
+		>
+			<p class="docs-note">{t('screens.orders.howTo.shared')}</p>
+			<p class="docs-note"
+				><MeekoLink to="/screens/dashboard">{t('screens.dashboard.howTo.link')}</MeekoLink></p
+			>
+		</UISection>
+
+		<ScreenExample
+			id="list"
+			src="/demo/dashboard/orders"
+			bind:description="t('screens.orders.list.description')"
+			bind:title="t('screens.orders.list.title')"
+		>
+			<DocsFile path="app/pages/demo/dashboard/orders/index.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="detail"
+			src="/demo/dashboard/orders/1042"
+			bind:description="t('screens.orders.detail.description')"
+			bind:title="t('screens.orders.detail.title')"
+		>
+			<DocsFile path="app/pages/demo/dashboard/orders/[id].meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="create"
+			src="/demo/dashboard/orders/new"
+			bind:description="t('screens.orders.create.description')"
+			bind:title="t('screens.orders.create.title')"
+		>
+			<DocsFile path="app/pages/demo/dashboard/orders/new.meeko" />
+			<DocsFile path="app/demo/components/ProductLine.meeko" />
+			<DocsFile path="app/demo/components/ClientModal.meeko" />
+		</ScreenExample>
+	</DocsPage>
+</template>

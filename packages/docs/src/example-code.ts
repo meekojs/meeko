@@ -18,6 +18,14 @@ export interface ExampleTag {
 	readonly attributesAt: number
 }
 
+/** A `<DocsFile>` of a page: a whole file of the site to copy. */
+export interface FileTag {
+	/** The file, from the root of the site. */
+	readonly path: string
+	readonly open: boolean
+	readonly attributesAt: number
+}
+
 interface Edit {
 	readonly start: number
 	readonly end: number
@@ -25,6 +33,7 @@ interface Edit {
 }
 
 const exampleComponent = 'DocsExample'
+const fileComponent = 'DocsFile'
 
 /** Attributes without a colon whose value is an expression. */
 const expressionAttributes = new Set(['args', 'bind', 'else-if', 'html', 'if', 'is', 'model', 'snippet'])
@@ -49,13 +58,20 @@ function* descendants(node: TemplateNode): Generator<TemplateNode> {
 
 const attributeOf = (node: TemplateNode, name: string): TemplateAttribute | undefined => node.attrs?.find((attribute) => attribute.name === name)
 
-const exampleNodes = (source: string, filename: string): TemplateNode[] => [...descendants(parseTemplate(source, parseSfc(source, filename).template, filename))].filter((node) => node.componentName === exampleComponent)
+const componentNodes = (source: string, filename: string, component: string): TemplateNode[] => [...descendants(parseTemplate(source, parseSfc(source, filename).template, filename))].filter((node) => node.componentName === component)
 
-function idOf(node: TemplateNode, filename: string): string {
-	const id = attributeOf(node, 'id')?.value
-	if (!id) throw new Error(`${filename}: every <${exampleComponent}> needs a written id, the one of its address.`)
-	return id
+function writtenAttribute(node: TemplateNode, name: string, filename: string, why: string): string {
+	const value = attributeOf(node, name)?.value
+	if (!value) throw new Error(`${filename}: every <${node.componentName}> needs a written ${name}, ${why}.`)
+	return value
 }
+
+const idOf = (node: TemplateNode, filename: string): string => writtenAttribute(node, 'id', filename, 'the one of its address')
+
+const tagOf = (node: TemplateNode, component: string) => ({
+	open: attributeOf(node, 'open') !== undefined,
+	attributesAt: node.start + 1 + component.length,
+})
 
 /**
  * The examples of a page, in its order.
@@ -64,11 +80,17 @@ function idOf(node: TemplateNode, filename: string): string {
  * @param filename Its path, for the errors.
  */
 export function exampleTags(source: string, filename: string): ExampleTag[] {
-	return exampleNodes(source, filename).map((node) => ({
-		id: idOf(node, filename),
-		open: attributeOf(node, 'open') !== undefined,
-		attributesAt: node.start + 1 + exampleComponent.length,
-	}))
+	return componentNodes(source, filename, exampleComponent).map((node) => ({ id: idOf(node, filename), ...tagOf(node, exampleComponent) }))
+}
+
+/**
+ * The files that a page shows whole, in its order.
+ *
+ * @param source Text of the `.meeko` file.
+ * @param filename Its path, for the errors.
+ */
+export function fileTags(source: string, filename: string): FileTag[] {
+	return componentNodes(source, filename, fileComponent).map((node) => ({ path: writtenAttribute(node, 'path', filename, 'the file it shows'), ...tagOf(node, fileComponent) }))
 }
 
 /** A JavaScript string that also fits in an attribute between double quotes. */
@@ -86,9 +108,10 @@ function visit(node: ts.Node, visitor: (node: ts.Node) => boolean | void): void 
 }
 
 /** What a piece of code reads from outside of it. The name of a property is not one: neither `a.name` nor `{ name: 1 }`. */
-function readNames(code: ts.Node): Set<string> {
+function readNames(code: ts.Node, skip: (node: ts.Node) => boolean = () => false): Set<string> {
 	const names = new Set<string>()
 	visit(code, (node) => {
+		if (skip(node)) return false
 		if (!ts.isIdentifier(node)) return
 		const { parent } = node
 		if (ts.isPropertyAccessExpression(parent) && parent.name === node) return
@@ -300,7 +323,7 @@ function importOnly(code: string, needed: ReadonlySet<string>): string {
 /** What a page takes from `useI18n()`, with only what something reads, such as `localePath`. */
 const i18nOnly = (code: string, needed: ReadonlySet<string>): string =>
 	code.replace(
-		/\{([^{}]*)\}(?= = useI18n\(\))/,
+		/\{([^{}]*)\}(?= = (?:useI18n|await usePageI18n)\(\))/,
 		(_, names: string) =>
 			`{ ${names
 				.split(',')
@@ -362,7 +385,7 @@ function readComponent(source: string, children: readonly TemplateNode[], text: 
  * @param components The components of the examples.
  */
 export function exampleCode(source: string, filename: string, id: string, text: ExampleText, components: ExampleComponents = () => undefined): string {
-	const example = exampleNodes(source, filename).find((node) => idOf(node, filename) === id)
+	const example = componentNodes(source, filename, exampleComponent).find((node) => idOf(node, filename) === id)
 	if (!example) throw new Error(`${filename} has no example ${id}.`)
 	const children = childrenOf(example)
 	if (!children.some((child) => source.slice(child.start, child.end).trim())) throw new Error(`${filename}: the example ${id} is empty.`)
@@ -381,4 +404,163 @@ export function exampleCode(source: string, filename: string, id: string, text: 
 	const [only] = /^<(\w+) \/>$/.exec(code) ? files.values() : []
 	if (only !== undefined && files.size === 1) return only
 	return [code, ...[...files].map(([name, own]) => `<!-- ${name}.meeko -->\n${own}`)].join('\n\n')
+}
+
+/** The screens of a site: the folder of `app/pages` that has them, such as `demo`. */
+export interface Screens {
+	readonly folder: string
+	/** The family whose pages are those of the site itself: it goes to the root, and its layout is the default one. */
+	readonly home?: string
+}
+
+/** Where the file of a screen goes in the site of who copies it: without the folder they are in here. */
+export function copiedPath(path: string, { folder, home }: Screens): string {
+	const rooted = home ? path.replace(`/${folder}/${home}/`, '/').replace(`/layouts/${home}.`, '/layouts/default.') : path
+	return rooted.replace(`/${folder}/`, '/')
+}
+
+/** The same for what is written inside: a link, `'/demo/access'`, or a pattern of pages, `'!demo/access/**'`. */
+function outsideScreens(code: string, { folder, home }: Screens): string {
+	const rooted = home ? code.replace(new RegExp(`(['"\`])/${folder}/${home}(?=['"\`])`, 'g'), '$1/').replace(new RegExp(`(['"\`]!?/?)${folder}/${home}/`, 'g'), '$1') : code
+	return rooted.replace(new RegExp(`(['"\`]!?/?)${folder}/`, 'g'), '$1')
+}
+
+/** Who copies a page has no languages: `localePath('/a')` and `localePath(href('/a/[id]', …))` are their `href()`. */
+function withoutLocalePath(code: string): string {
+	const call = /\b(?:i18n\.)?localePath\(/.exec(code)
+	if (!call) return code
+	const start = call.index + call[0].length
+	let end = start
+	for (let depth = 1; depth && end < code.length; end++) depth += code[end] === '(' ? 1 : code[end] === ')' ? -1 : 0
+	const argument = code.slice(start, end - 1)
+	const link = argument.startsWith('href(') ? argument : `href(${argument})`
+	return code.slice(0, call.index) + link + withoutLocalePath(code.slice(end))
+}
+
+/** Names that a file takes from the languages and that stop being read with its texts in their place. */
+const translatorNames = new Set(['i18n', 'localePath', 't'])
+
+/** `const { t } = useI18n()`, `const { t } = await usePageI18n()` or `const { t } = i18n`. */
+function isTranslator(statement: ts.Node): statement is ts.VariableStatement {
+	return (
+		ts.isVariableStatement(statement) &&
+		statement.declarationList.declarations.some(({ initializer }) => {
+			const value = initializer && ts.isAwaitExpression(initializer) ? initializer.expression : initializer
+			if (!value) return false
+			return ts.isCallExpression(value) ? /^use(?:Page)?I18n$/.test(value.expression.getText()) : value.getText() === 'i18n'
+		})
+	)
+}
+
+/** Without what only gave texts. Its language, where something reads it, is the one of who copies: written. */
+function translatorEdit(statement: ts.VariableStatement, needed: ReadonlySet<string>, locale: string): Edit {
+	const kept = new Set([...declaredNames(statement)].filter((name) => needed.has(name) && (name === 'i18n' || !translatorNames.has(name))))
+	if (!kept.size) return lineEdit(statement)
+	const text = kept.size === 1 && kept.has('locale') ? `const locale = ${literal(locale)}` : i18nOnly(statement.getText(), kept)
+	return { start: statement.getStart(), end: statement.end, text }
+}
+
+/**
+ * The sample data of the screens takes the `t()` of a page to name itself. Who copies it writes their texts in it: a
+ * function that only took `t` is its value, and who called it with `t` reads it.
+ */
+function withoutTranslate(code: string): string {
+	const edits: Edit[] = []
+	visit(parseCode(code), (node) => {
+		if (!ts.isArrowFunction(node) || node.parameters.length !== 1 || node.parameters[0]!.type?.getText() !== 'Translate') return
+		const start = node.body.getStart()
+		edits.push({ start: node.getStart(), end: start, text: '' })
+		// What was on its own line, under the arrow, goes one level back.
+		if (code.slice(node.equalsGreaterThanToken.end, start).includes('\n')) for (const { index } of code.slice(start, node.body.end).matchAll(/\n\t/g)) edits.push({ start: start + index + 1, end: start + index + 2, text: '' })
+		let body: ts.Node = node.body
+		while (ts.isAsExpression(body) || ts.isSatisfiesExpression(body)) body = body.expression
+		// An object needs them only as the body of an arrow.
+		if (ts.isParenthesizedExpression(body) && ts.isObjectLiteralExpression(body.expression)) edits.push({ start: body.getStart(), end: body.getStart() + 1, text: '' }, { start: body.end - 1, end: body.end, text: '' })
+	})
+	return applyEdits(code, edits).replace(/\b(\w+)\(t\)/g, '$1')
+}
+
+const isLayoutClaim = (statement: ts.Statement): boolean => ts.isExpressionStatement(statement) && ts.isCallExpression(statement.expression) && statement.expression.expression.getText() === 'defineLayout'
+
+/** The headers of a route are those of the site, such as who can frame it: they go, and the route with them if that was all. */
+function headersEdit(statement: ts.Statement): Edit | undefined {
+	if (!ts.isVariableStatement(statement)) return undefined
+	const call = statement.declarationList.declarations[0]?.initializer
+	if (!call || !ts.isCallExpression(call) || call.expression.getText() !== 'definePage') return undefined
+	const [options] = call.arguments
+	if (!options || !ts.isObjectLiteralExpression(options)) return undefined
+	const headers = options.properties.find((property) => property.name?.getText() === 'headers')
+	if (!headers) return undefined
+	if (options.properties.length === 1) return lineEdit(statement)
+	const rest = options.properties.filter((property) => property !== headers).map((property) => property.getText())
+	return { start: options.getStart(), end: options.end, text: `{ ${rest.join(', ')} }` }
+}
+
+/** Takes out a statement with its lines, and the empty ones after it. */
+function lineEdit(statement: ts.Statement): Edit {
+	const code = statement.getSourceFile().text
+	const start = code.lastIndexOf('\n', statement.getStart()) + 1
+	return { start, end: statement.end + /^[^\S\n]*(?:\n(?:[^\S\n]*(?=\n))*)?\n?/.exec(code.slice(statement.end))![0].length, text: '' }
+}
+
+/**
+ * A whole file of a screen as who copies it has it: its texts are those of one language instead of keys, its links are
+ * theirs, and what is only of the site is left out.
+ *
+ * @param source Text of the file.
+ * @param filename Its path, for the errors.
+ * @param text The messages of the language.
+ * @param screens Those of the site.
+ * @param locale The language of the texts.
+ */
+export function fileCode(source: string, filename: string, text: ExampleText, screens: Screens, locale: string): string {
+	const unix = source.replaceAll('\r\n', '\n')
+	const messages = createMessages(text, filename)
+	if (!filename.endsWith('.meeko')) {
+		const code = messages.resolve(unix)
+		const file = parseCode(code)
+		const needed = readNames(file, isTranslator)
+		const edits: Edit[] = []
+		visit(file, (node) => {
+			if (isTranslator(node)) edits.push(translatorEdit(node, needed, locale))
+		})
+		return outsideScreens(withoutTranslate(applyEdits(code, edits)), screens).trimEnd()
+	}
+	const sfc = parseSfc(unix, filename)
+	const template = parseTemplate(unix, sfc.template, filename)
+	const { markup, expressions } = readMarkup(unix, childrenOf(template), text, filename)
+	const scripts = [sfc.server, sfc.script]
+		.filter((section) => section !== undefined && !section.implicit)
+		.map((section) => {
+			const code = withoutTranslate(withoutLocalePath(messages.resolve(section!.content)))
+			return { section: section!, code, statements: parseCode(code).statements }
+		})
+	const needed = new Set<string>()
+	const read = (node: ts.Node) => {
+		for (const name of readNames(node)) needed.add(name)
+	}
+	for (const { statements } of scripts) for (const statement of statements) if (!isTranslator(statement)) read(statement)
+	for (const expression of expressions) read(parseCode(`(${withoutTranslate(withoutLocalePath(expression))})`))
+
+	// The default layout is that of every page that no other one asks for: it does not say which.
+	const isHomeLayout = screens.home !== undefined && filename.replaceAll('\\', '/').endsWith(`/layouts/${screens.home}.meeko`)
+
+	const edits: Edit[] = [{ start: sfc.template.contentStart, end: sfc.template.contentEnd, text: `\n${indent(withoutTranslate(withoutLocalePath(markup)))}\n` }]
+	for (const { section, code, statements } of scripts) {
+		const own = statements.flatMap((statement): Edit[] => {
+			if (isHomeLayout && isLayoutClaim(statement)) return [lineEdit(statement)]
+			if (!isTranslator(statement)) {
+				const headers = headersEdit(statement)
+				return headers ? [headers] : []
+			}
+			return [translatorEdit(statement, needed, locale)]
+		})
+		const result = applyEdits(code, own)
+			.replace(/^\n(?:[^\S\n]*\n)+/, '\n')
+			.replace(/\n(?:[^\S\n]*\n)+$/, '\n')
+		if (result.trim()) edits.push({ start: section.contentStart, end: section.contentEnd, text: result })
+		// An empty block goes with the lines that set it apart.
+		else edits.push({ start: section.start, end: section.end + /^\s*/.exec(unix.slice(section.end))![0].length, text: '' })
+	}
+	return outsideScreens(applyEdits(unix, edits), screens).trimEnd()
 }

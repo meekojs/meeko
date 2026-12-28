@@ -1,0 +1,23 @@
+<script lang="ts">
+	// What does not exist, or fails, in the place of its page: the menu is still there to go on.
+	const { status } = defineProps<{ message: string; status: number }>()
+
+	const { localePath, t } = useI18n()
+
+	const title = computed(() => (status === 404 ? t('demoDashboard.error.notFound') : t('demoDashboard.error.failed')))
+
+	useHead(() => ({ title: title.value }))
+</script>
+
+<template>
+	<UIPage>
+		<UIPageHeader
+			bind:description="status === 404 ? t('demoDashboard.error.notFoundHint') : t('demoDashboard.error.failedHint')"
+			bind:title="title.value"
+		>
+			<snippet name="actions">
+				<UIButton bind:href="localePath('/demo/dashboard')">{t('demoDashboard.error.toOverview')}</UIButton>
+			</snippet>
+		</UIPageHeader>
+	</UIPage>
+</template>

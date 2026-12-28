@@ -1,0 +1,246 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoDashboard.pos.head') }
+
+	export const products = sampleProducts(t)
+</script>
+
+<script lang="ts">
+	import { matchesText } from '@meekojs/ui/runtime'
+
+	const { t } = useI18n()
+
+	const { formatMoney } = useShopFormats()
+
+	const { add } = useToast()
+
+	/** With what is sold here taken away. */
+	const catalog = signal<readonly Product[]>(products)
+
+	/** Loading the page again does not lose it. Only what and how many: the price is always that of the catalog. */
+	const sale = useStorage<readonly SaleRow[]>('pos:sale', [], { storage: 'session' })
+
+	/** One that is no longer in the catalog, or is sold out, is left out. */
+	const lines = computed(() =>
+		sale.value.flatMap(({ id, amount }) => {
+			const product = catalog.value.find((other) => other.id === id)
+			return product && mostOf(product) > 0 ? [{ amount, product }] : []
+		}),
+	)
+
+	const amounts = computed(() => Object.fromEntries(lines.value.map(({ amount, product }) => [product.id, amount ?? 0])))
+
+	const count = computed(() => lines.value.reduce((sum, { amount }) => sum + (amount ?? 0), 0))
+
+	const total = computed(() => orderTotal({ lines: lines.value.map(({ amount, product }) => ({ ...product, amount: amount ?? 0 })) }))
+
+	/** Half written, or more than there are: its field says so. */
+	const isWrong = computed(() => lines.value.some(({ amount, product }) => amount === null || amount < 1 || amount > mostOf(product)))
+
+	const text = signal('')
+
+	const found = computed(() => catalog.value.filter(({ about, name }) => matchesText(`${name} ${about}`, text.value)))
+
+	const isTicketOpen = signal(false)
+
+	const isCharging = signal(false)
+
+	const setAmount = (id: string, amount: null | number) => {
+		sale.value = sale.value.map((row) => (row.id === id ? { id, amount } : row))
+	}
+
+	const choose = (product: Product) => {
+		const line = lines.value.find((other) => other.product.id === product.id)
+		const amount = Math.min((line?.amount ?? 0) + 1, mostOf(product))
+		if (line) setAmount(product.id, amount)
+		else sale.value = [...sale.value.filter(({ id }) => id !== product.id), { id: product.id, amount }]
+	}
+
+	/** Enter adds the first one that was found: only with the keyboard, or with a reader of codes. */
+	const chooseFirst = (event: SubmitEvent) => {
+		event.preventDefault()
+		const first = found.value.find((product) => mostOf(product) > (amounts.value[product.id] ?? 0))
+		if (!text.value.trim() || !first) return
+		choose(first)
+		text.value = ''
+	}
+
+	const empty = () => {
+		const before = sale.value
+		sale.value = []
+		isTicketOpen.value = false
+		add({
+			action: { label: t('demoDashboard.pos.undo'), run: () => (sale.value = [...before, ...sale.value.filter(({ id }) => before.every((row) => row.id !== id))]) },
+			title: t('demoDashboard.pos.cleared'),
+		})
+	}
+
+	const finish = () => {
+		catalog.value = catalog.value.map((product) => (product.stock === null ? product : { ...product, stock: product.stock - (amounts.value[product.id] ?? 0) }))
+		sale.value = []
+		isTicketOpen.value = false
+	}
+
+	const remove = (id: string) => {
+		sale.value = sale.value.filter((row) => row.id !== id)
+	}
+</script>
+
+<template>
+	<UIPage width="full">
+		<div class="pos">
+			<div class="catalog">
+				<UIPageHeader bind:title="t('demoDashboard.pos.head')" />
+				<form
+					role="search"
+					on:submit="chooseFirst"
+				>
+					<UISearchInput
+						hideLabel
+						model="text"
+						bind:label="t('demoDashboard.pos.search')"
+						bind:placeholder="t('demoDashboard.pos.searchHint')"
+					/>
+				</form>
+				<ProductGrid
+					if="found.value.length > 0"
+					compact
+					bind:amounts="amounts.value"
+					bind:products="found.value"
+					on:choose="choose"
+				/>
+				<!-- It is always there: a screen reader only says what comes into a place that already was. -->
+				<div role="status">
+					<UICard
+						if="found.value.length === 0"
+						border="all"
+					>
+						<UIEmpty
+							bind:description="t('demoDashboard.pos.noMatchHint')"
+							bind:title="t('demoDashboard.pos.noMatch')"
+						/>
+					</UICard>
+				</div>
+			</div>
+			<UICard
+				class="ticket"
+				border="all"
+				divide
+				scroll
+				bind:title="t('demoDashboard.pos.sale')"
+			>
+				<snippet name="actions">
+					<UIButton
+						border="none"
+						variant="ghost"
+						bind:unavailable="lines.value.length === 0"
+						on:click="empty"
+					>
+						{t('demoDashboard.pos.clear')}
+					</UIButton>
+				</snippet>
+				<snippet name="default">
+					<SaleLines
+						bind:lines="lines.value"
+						on:change="setAmount"
+						on:remove="remove"
+					/>
+				</snippet>
+				<snippet name="footer">
+					<SaleTotal
+						bind:total="total.value"
+						bind:unavailable="total.value === 0 || isWrong.value"
+						on:charge="() => (isCharging.value = true)"
+					/>
+				</snippet>
+			</UICard>
+		</div>
+		<UIButton
+			if="lines.value.length > 0"
+			class="ticket-open"
+			variant="inverted"
+			on:click="() => (isTicketOpen.value = true)"
+		>
+			{t('demoDashboard.pos.see', { count: count.value })}
+			<span class="ui-button-end">{formatMoney(total.value)}</span>
+		</UIButton>
+		<UIDrawer
+			divide
+			model="isTicketOpen"
+			bind:title="t('demoDashboard.pos.sale')"
+		>
+			<snippet name="default">
+				<SaleLines
+					bind:lines="lines.value"
+					on:change="setAmount"
+					on:remove="remove"
+				/>
+			</snippet>
+			<snippet name="footer">
+				<SaleTotal
+					bind:total="total.value"
+					bind:unavailable="total.value === 0 || isWrong.value"
+					on:charge="() => (isCharging.value = true)"
+				/>
+			</snippet>
+		</UIDrawer>
+		<ChargeModal
+			model="isCharging"
+			bind:total="total.value"
+			on:charged="finish"
+		/>
+	</UIPage>
+</template>
+
+<style scoped>
+	.pos,
+	.catalog {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+		gap: 1rem;
+	}
+
+	.pos {
+		gap: 1.5rem;
+
+		> :global(.ticket) {
+			display: none;
+		}
+	}
+
+	/* At hand while the products scroll. */
+	.pos ~ :global(.ticket-open) {
+		position: sticky;
+		bottom: calc(1rem + var(--inset-bottom));
+		z-index: 1;
+		box-shadow: var(--shadow-floating);
+	}
+
+	/* There is room for both. It is where it will stay when the page scrolls, and as tall with one product as with many: the button to charge is always in the same place. */
+	@media (width >= 64rem) {
+		.pos {
+			grid-template-columns: minmax(0, 1fr) 18rem;
+
+			> :global(.ticket) {
+				display: flex;
+				position: sticky;
+				top: calc(var(--size-bar) + 2.5rem);
+				height: calc(100dvh - var(--size-bar) - 5rem);
+			}
+
+			~ :global(.ticket-open) {
+				display: none;
+			}
+		}
+	}
+
+	@media (width >= 80rem) {
+		.pos {
+			grid-template-columns: minmax(0, 1fr) 22rem;
+		}
+	}
+</style>

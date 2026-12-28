@@ -1,0 +1,50 @@
+<script lang="ts">
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+</script>
+
+<template>
+	<DocsPage
+		sections
+		bind:title="t('screens.pos.title')"
+		bind:description="t('screens.pos.description')"
+		bind:locale="locale"
+	>
+		<UISection
+			id="how-to"
+			bind:title="t('screens.howTo')"
+		>
+			<p class="docs-note">{t('screens.pos.howTo.shared')}</p>
+			<p class="docs-note"
+				><MeekoLink to="/screens/dashboard">{t('screens.dashboard.howTo.link')}</MeekoLink></p
+			>
+		</UISection>
+
+		<ScreenExample
+			id="sale"
+			src="/demo/dashboard/pos"
+			bind:description="t('screens.pos.sale.description')"
+			bind:title="t('screens.pos.sale.title')"
+		>
+			<DocsFile path="app/pages/demo/dashboard/pos.meeko" />
+			<DocsFile path="app/demo/components/ProductGrid.meeko" />
+			<DocsFile path="app/demo/components/SaleLines.meeko" />
+			<DocsFile path="app/demo/components/SaleTotal.meeko" />
+			<DocsFile path="app/demo/components/ProductLine.meeko" />
+			<DocsFile path="app/demo/components/ChargeModal.meeko" />
+		</ScreenExample>
+
+		<UISection
+			id="phone"
+			bind:description="t('screens.pos.phone.description')"
+			bind:title="t('screens.phone')"
+		>
+			<ScreenFrame
+				phone
+				src="/demo/dashboard/pos"
+				bind:title="t('screens.pos.phone.name')"
+			/>
+		</UISection>
+	</DocsPage>
+</template>

@@ -1,0 +1,29 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoAccess.expired.head') }
+</script>
+
+<script lang="ts">
+	const { localePath, t } = useI18n()
+</script>
+
+<template>
+	<UICard
+		border="all"
+		bind:description="t('demoAccess.expired.description')"
+		bind:title="t('demoAccess.expired.title')"
+		bind:headingLevel="1"
+	>
+		<snippet name="footer">
+			<UIButton
+				variant="inverted"
+				bind:href="localePath('/demo/access/forgot')"
+			>
+				{t('demoAccess.expired.ask')}
+			</UIButton>
+		</snippet>
+	</UICard>
+</template>

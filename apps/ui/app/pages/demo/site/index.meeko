@@ -1,0 +1,57 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoSite.home.head') }
+</script>
+
+<script lang="ts">
+	const { localePath, t } = useI18n()
+
+	const services = [
+		{ text: t('demoSite.home.custom.text'), title: t('demoSite.home.custom.title') },
+		{ text: t('demoSite.home.repair.text'), title: t('demoSite.home.repair.title') },
+		{ text: t('demoSite.home.courses.text'), title: t('demoSite.home.courses.title') },
+	]
+</script>
+
+<template>
+	<UIPage>
+		<UIPageHeader
+			bind:description="t('demoSite.home.description')"
+			bind:title="t('demoSite.home.title')"
+		>
+			<snippet name="actions">
+				<UIButton
+					variant="inverted"
+					bind:href="localePath('/demo/site/contact')"
+				>
+					{t('demoSite.home.order')}
+				</UIButton>
+			</snippet>
+		</UIPageHeader>
+		<div class="services">
+			<UICard
+				each:of="services"
+				each:as="service"
+				each:key="service.title"
+				border="all"
+				bind:description="service.text"
+				bind:title="service.title"
+			/>
+		</div>
+		<UIAccordion bind:title="t('demoSite.home.faq')">
+			<UIAccordionItem bind:title="t('demoSite.home.howLong')">{t('demoSite.home.howLongAnswer')}</UIAccordionItem>
+			<UIAccordionItem bind:title="t('demoSite.home.delivery')">{t('demoSite.home.deliveryAnswer')}</UIAccordionItem>
+		</UIAccordion>
+	</UIPage>
+</template>
+
+<style scoped>
+	.services {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+		gap: 1rem;
+	}
+</style>

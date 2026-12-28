@@ -1,0 +1,16 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoAccess.signIn.head') }
+</script>
+
+<script lang="ts">
+	// The same page to sign in, under the other layout (app/layouts/accessAside.meeko).
+	import * as SignIn from './access/index.meeko'
+</script>
+
+<template>
+	<SignIn />
+</template>

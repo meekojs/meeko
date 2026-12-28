@@ -1,0 +1,57 @@
+{
+	"demoSite": {
+		"brand": "Taller",
+		"signIn": "Entrar",
+		"nav": {
+			"home": "Inicio",
+			"pricing": "Precios",
+			"contact": "Contacto"
+		},
+		"footer": {
+			"description": "Muebles de madera, hechos por encargo.",
+			"legal": "© 2026 Taller",
+			"about": "El taller",
+			"help": "Ayuda",
+			"mail": "hola@example.com",
+			"account": "Tu cuenta",
+			"register": "Crear una cuenta",
+			"privacy": "Privacidad",
+			"terms": "Condiciones"
+		},
+		"home": {
+			"head": "Taller",
+			"title": "Muebles de madera, hechos para tu casa",
+			"description": "Dinos qué necesitas y dónde va. En dos días tienes el dibujo y el precio.",
+			"order": "Pedir un mueble",
+			"custom": { "title": "A medida", "text": "Mesas, estanterías y armarios a la medida del sitio donde van." },
+			"repair": { "title": "Reparación", "text": "Una silla que cojea o una mesa rayada vuelven a servir muchos años." },
+			"courses": { "title": "Cursos", "text": "Dos sábados al mes, para hacer tu primer mueble y llevártelo." },
+			"faq": "Lo que más nos preguntan",
+			"howLong": "¿Cuánto tarda?",
+			"howLongAnswer": "Entre tres y cinco semanas, según la madera.",
+			"delivery": "¿Lo lleváis a casa?",
+			"deliveryAnswer": "Sí, y lo dejamos montado."
+		},
+		"pricing": {
+			"head": "Precios",
+			"title": "Precios",
+			"description": "Con la madera, el acabado y el transporte dentro de la ciudad.",
+			"chair": "Silla",
+			"chairPrice": "desde Bs 900",
+			"table": "Mesa",
+			"tablePrice": "desde Bs 3.200",
+			"shelf": "Estantería",
+			"shelfPrice": "desde Bs 1.800",
+			"repair": "Reparación",
+			"repairPrice": "desde Bs 250"
+		},
+		"contact": {
+			"head": "Contacto",
+			"title": "Contacto",
+			"description": "Contestamos en el día.",
+			"mail": "Correo",
+			"place": "Taller",
+			"address": "Calle de la Madera, 12"
+		}
+	}
+}
