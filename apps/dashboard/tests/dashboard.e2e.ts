@@ -154,6 +154,8 @@ test('the dashboard shows the overview, filters the sources, opens a detail and 
 	await page.getByRole('heading', { level: 1, name: 'Fuentes' }).waitFor()
 	const wide = await contentWidth()
 	assert.ok(narrow > 0 && narrow < wide, `the form of a new guide (${narrow} px) is narrower than the list (${wide} px)`)
+	// A list has room for its columns: it takes the screen that the sidebar leaves.
+	assert.ok(wide > 1500, `the list takes the width of the screen (${wide} px of 1920)`)
 	await page.goBack()
 	await page.getByRole('link', { name: 'Cancelar' }).waitFor()
 	assert.equal(await contentWidth(), narrow)

@@ -313,7 +313,6 @@
 
 <template>
 	<DashPage
-		width="full"
 		bind:title="data ? t('editor.title', { title: data.source.title }) : t('editor.fallbackTitle', { id: props.params.id })"
 		bind:description="data ? siteLabels[data.source.site] + ' · ' + t(`locale.${data.source.locale}`) + ' · ' + t(`labels.kind.${data.source.kind}`) + ' · ' + (data.source.file ?? data.source.path) : t('editor.fallbackDescription')"
 	>
