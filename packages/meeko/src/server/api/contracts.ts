@@ -109,6 +109,12 @@ export interface ApiFormOptions<Result = unknown, S = unknown> {
 	 * por un índice (`"items.0.name"`) sólo rellena esa fila si `initial` ya la tiene. Si la cookie no
 	 * cabe (unos 4 KiB), se descartan las entradas desde la última y después los `issues`.
 	 *
+	 * Cada valor vuelve como lo leyó el servidor al validar (un número es un número y una casilla
+	 * marcada, `true`); un texto que no se pudo convertir vuelve tal cual, y un campo opcional enviado
+	 * vacío, como `undefined`. Lo que una entrada no envió se completa según `initial`: una casilla sin
+	 * marcar es `false` y una lista sin nada elegido, `[]`, también dentro de objetos y filas. Lista
+	 * sólo campos que el formulario pinta: a uno booleano que no envíe le corresponde `false`.
+	 *
 	 * @since 1.15.0 Rutas con puntos y valores anidados.
 	 */
 	readonly echo?: readonly string[]

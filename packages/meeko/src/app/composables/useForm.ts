@@ -637,7 +637,8 @@ interface FormOptions<Values, Output, Result> extends FormBaseOptions<Values, Re
 	 * como `"/api/feedback"`. Cuando el navegador vuelve de ese envío, el SSR pinta su resultado:
 	 * `errors`, `error` y `failure` de un error, o `submitted` de un envío correcto, y los valores de
 	 * los campos que el endpoint lista en `form.echo` (por defecto ninguno: los demás campos parten
-	 * de `initial`). La hidratación los conserva. Desde 1.15 se tipa con las rutas de API que
+	 * de `initial`), convertidos como al validar, con `false` en una casilla que llegó sin marcar y
+	 * `[]` en una lista sin nada elegido. La hidratación los conserva. Desde 1.15 se tipa con las rutas de API que
 	 * declaran `form` ({@link FormAction}): el editor la completa y `meeko check` rechaza una ruta
 	 * que no existe o que no acepta formularios nativos.
 	 * @since 1.7.0
@@ -843,7 +844,7 @@ export function useForm(declared: object): Form<Record<string, unknown>, unknown
 	const native = nativeForm(options.action)
 	const flash = native.flash
 	const fields: Record<string, Signal<unknown>> = Object.create(null)
-	for (const key of keys) fields[key] = signal(flash?.values && Object.hasOwn(flash.values, key) ? placeEchoed(initial[key], flash.values[key]) : initial[key])
+	for (const key of keys) fields[key] = signal(flash ? echoedField(flash, key, initial[key]) : initial[key])
 	// Keep the declared defaults independent of loaded values and saved edits.
 	const origin = copyValues(initial)
 	const baseline = signal<Record<string, unknown>>(copyValues(initial))
@@ -2105,6 +2106,53 @@ export function useForm(declared: object): Form<Record<string, unknown>, unknown
 		})
 	}
 	return form
+}
+
+/**
+ * The value of the field `key` after a native submission: what came back placed over `initial`, with
+ * what the form left out of the entries of `form.echo` and what it sent empty.
+ */
+function echoedField(flash: FormFlash, key: string, initial: unknown): unknown {
+	const sent = flash.values && Object.hasOwn(flash.values, key) ? flash.values[key] : undefined
+	let value = sent === undefined ? initial : placeEchoed(initial, sent)
+	const under = (paths: readonly string[] = []): string[][] => paths.map((path) => path.split('.')).flatMap(([head, ...rest]) => (head === key ? [rest] : []))
+	const write = (path: readonly string[], next: unknown): void => {
+		value = path.length ? writeAtPath(value, path, 0, next, key) : next
+	}
+	for (const path of under(flash.echo)) {
+		// Only where the value can be written: a submitted text may stand where `initial` has an object.
+		const parent = valueAtPath(value, path.slice(0, -1))
+		if (path.length && !(isPlainObject(parent) || (Array.isArray(parent) && arrayIndex(path.at(-1)!)! < parent.length))) continue
+		const current = valueAtPath(value, path)
+		const next = completeEchoed(current, valueAtPath(initial, path), valueAtPath(sent, path))
+		if (next !== current) write(path, next)
+	}
+	for (const path of under(flash.blank)) if (valueAtPath(value, path) !== undefined) write(path, undefined)
+	return value
+}
+
+/**
+ * `value` with what a native form cannot say, where `initial` tells what the field is and `sent` is
+ * what came back: a box left unchecked is `false` (a checked one that no schema read, `"on"`, is
+ * `true`) and a list with nothing chosen is `[]`, also inside objects and rows.
+ */
+function completeEchoed(value: unknown, initial: unknown, sent: unknown): unknown {
+	if (typeof initial === 'boolean') return sent === undefined ? false : sent === 'on' ? true : value
+	if (Array.isArray(initial)) {
+		if (sent === undefined) return []
+		// A row that `initial` does not have is like its first one.
+		return Array.isArray(value) ? value.map((row, index) => completeEchoed(row, initial[index] ?? initial[0], valueAtPath(sent, [String(index)]))) : value
+	}
+	if (!isPlainObject(initial)) return value
+	const target = value === undefined ? {} : value
+	if (!isPlainObject(target)) return value
+	let copy: Record<string, unknown> | undefined
+	for (const [key, entry] of Object.entries(initial)) {
+		const current = valueAtPath(target, [key])
+		const next = completeEchoed(current, entry, valueAtPath(sent, [key]))
+		if (next !== current) (copy ??= { ...target })[key] = next
+	}
+	return copy ?? value
 }
 
 /**

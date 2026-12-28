@@ -108,6 +108,32 @@ const campusInput: Schema<unknown, Campus> = {
 	},
 }
 
+type Project = { name: string; notify?: boolean; qty?: number; tags?: string[]; options?: { news?: boolean }; rows?: { title: string; done?: boolean; qty?: number }[]; meta?: { agree?: boolean } }
+/** Optional typed fields that reject their text, as `v.optional(v.boolean())` and `v.optional(v.number())` do. */
+const projectInput: Schema<unknown, Project> = {
+	'~standard': {
+		version: 1,
+		validate(value) {
+			const input = (value ?? {}) as { name?: unknown; notify?: unknown; qty?: unknown; tags?: unknown; options?: { news?: unknown }; meta?: { agree?: unknown }; rows?: { done?: unknown; qty?: unknown }[] }
+			const issues: Issue[] = []
+			const optional = (found: unknown, type: 'boolean' | 'number', ...path: PropertyKey[]) => {
+				if (found !== undefined && typeof found !== type) issues.push({ message: `Se esperaba ${type}.`, path: path.map((key) => ({ key })) })
+			}
+			if (typeof input.name !== 'string' || !input.name) issues.push({ message: 'Falta el nombre.', path: [{ key: 'name' }] })
+			optional(input.notify, 'boolean', 'notify')
+			optional(input.qty, 'number', 'qty')
+			optional(input.options?.news, 'boolean', 'options', 'news')
+			optional(input.meta?.agree, 'boolean', 'meta', 'agree')
+			if (input.tags !== undefined && !Array.isArray(input.tags)) issues.push({ message: 'Una lista.', path: [{ key: 'tags' }] })
+			for (const [index, row] of (input.rows ?? []).entries()) {
+				optional(row.done, 'boolean', 'rows', index, 'done')
+				optional(row.qty, 'number', 'rows', index, 'qty')
+			}
+			return issues.length ? { issues } : { value: value as Project }
+		},
+	},
+}
+
 const origin = 'http://local.test'
 const received: unknown[] = []
 
@@ -119,6 +145,7 @@ const manifest: AppManifest = {
 		{ id: '/nested', file: '/app/pages/nested.meeko', layouts: [] },
 		{ id: '/outline', file: '/app/pages/outline.meeko', layouts: [] },
 		{ id: '/campus', file: '/app/pages/campus.meeko', layouts: [] },
+		{ id: '/project', file: '/app/pages/project.meeko', layouts: [] },
 	],
 	server: {
 		api: [
@@ -133,6 +160,7 @@ const manifest: AppManifest = {
 			{ kind: 'api', file: '/server/api/nested.post.ts', pathname: '/api/nested', method: 'POST', clientKey: 'nested' },
 			{ kind: 'api', file: '/server/api/outline.post.ts', pathname: '/api/outline', method: 'POST', clientKey: 'outline' },
 			{ kind: 'api', file: '/server/api/campus.post.ts', pathname: '/api/campus', method: 'POST', clientKey: 'campus' },
+			{ kind: 'api', file: '/server/api/project.post.ts', pathname: '/api/project', method: 'POST', clientKey: 'project' },
 			{ kind: 'api', file: '/server/api/small.post.ts', pathname: '/api/small', method: 'POST', clientKey: 'small' },
 			{ kind: 'api', file: '/server/api/zero.post.ts', pathname: '/api/zero', method: 'POST', clientKey: 'zero' },
 			{ kind: 'api', file: '/server/api/fraction.post.ts', pathname: '/api/fraction', method: 'POST', clientKey: 'fraction' },
@@ -216,7 +244,58 @@ const campusPage = {
 	},
 }
 
+/** Every box starts checked and every list with something, so what a native form leaves out shows. */
+const projectInitial = {
+	name: '',
+	notify: true,
+	qty: 5 as number | undefined,
+	tags: ['x'],
+	options: { news: true, label: 'Semanal' },
+	rows: [{ title: '', done: true, qty: 1 as number | undefined }],
+	meta: { agree: true, source: 'web' },
+}
+const projectValues = (form: Form<typeof projectInitial, unknown>) => Object.fromEntries(Object.entries(form.fields).map(([key, field]) => [key, (field as { value: unknown }).value]))
+const projectPage = {
+	renderWithState() {
+		const form = useForm({ schema: projectInput as Schema<typeof projectInitial, typeof projectInitial>, initial: projectInitial, action: '/api/project', submit: async () => undefined })
+		return { html: `<p id="values">${JSON.stringify(projectValues(form as never))}</p>`, state: {} }
+	},
+}
+
+/** A native submission of the project form: its flash, what the server render shows and the hydrated form. */
+async function submitProject(body: string, { schema = true } = {}) {
+	const server = await app()
+	const response = await server.fetch(post('/api/project', `${body}&return=%2Fproject`))
+	assert.equal(response.status, 303)
+	const page = await (await server.fetch(new Request(`${origin}/project`, { headers: { cookie: flashCookie(response) } }))).text()
+	const flash = flashOf(flashCookie(response))
+	await server.close()
+	const sent: unknown[] = []
+	return { flash, ssr: JSON.parse(/<p id="values">(.*?)<\/p>/.exec(page)![1]!) as Record<string, unknown>, form: hydrateProject(flash, sent, schema), sent }
+}
+
+function hydrateProject(flash: unknown, sent: unknown[], schema = true): Form<typeof projectInitial, unknown> {
+	let form!: Form<typeof projectInitial, unknown>
+	const options = { initial: projectInitial, action: '/api/project', submit: async (values: unknown) => void sent.push(values) } as const
+	hydrateWithStateStore(new StateStore({ 'meeko:form:/api/project': flash }), () => {
+		form = collectMounted([], () => (schema ? useForm({ ...options, schema: projectInput as Schema<typeof projectInitial, typeof projectInitial> }) : useForm(options))) as unknown as Form<typeof projectInitial, unknown>
+		return () => {}
+	})
+	return form
+}
+
 const modules: Record<string, unknown> = {
+	'/app/pages/project.meeko': projectPage,
+	'/server/api/project.post.ts': {
+		default: defineApiRoute({
+			body: projectInput,
+			status: 204,
+			form: { echo: ['name', 'notify', 'qty', 'tags', 'options', 'rows', 'meta.agree'] },
+			handler: ({ body }) => {
+				if (body.name === 'Web') throw new ApiError('NAME_TAKEN', 409, { issues: [{ path: 'name', message: 'Ya existe.' }] })
+			},
+		}),
+	},
 	'/app/pages/campus.meeko': campusPage,
 	'/server/api/campus.post.ts': {
 		default: defineApiRoute({
@@ -952,4 +1031,69 @@ test('parseFormFlash keeps nested values safely and drops anything else', () => 
 	let chain: unknown = 'x'
 	for (let level = 0; level < 5000; level++) chain = { c: chain }
 	assert.deepEqual(plain(parse({ chain, keep: 'k' })), { keep: 'k' })
+})
+
+test('after a native failure echo returns each value as the server read it, and what was left unchecked or unchosen comes back empty', async (t) => {
+	const untouched = { options: { news: false, label: 'Semanal' }, meta: { agree: false, source: 'web' } }
+	const cases: [string, string, Record<string, unknown>][] = [
+		['a checked box is true, not "on"', 'name=Web&notify=on&qty=3&tags[]=a&options.news=on&rows.0.title=a&rows.0.done=on&rows.0.qty=2&meta.agree=on', { name: 'Web', notify: true, qty: 3, tags: ['a'], options: { news: true, label: 'Semanal' }, rows: [{ title: 'a', done: true, qty: 2 }], meta: { agree: true, source: 'web' } }],
+		[
+			'unchecked boxes are false and a list with nothing chosen is empty, at any depth',
+			'name=Web&qty=3&rows.0.title=a&rows.0.qty=2&rows.1.title=b',
+			{
+				...untouched,
+				name: 'Web',
+				notify: false,
+				qty: 3,
+				tags: [],
+				rows: [
+					{ title: 'a', done: false, qty: 2 },
+					{ title: 'b', done: false },
+				],
+			},
+		],
+		['a text that is not a number stays as written', 'name=Web&qty=abc&rows.0.title=a&rows.0.qty=muchas', { ...untouched, name: 'Web', notify: false, qty: 'abc', tags: [], rows: [{ title: 'a', done: false, qty: 'muchas' }] }],
+		['an emptied optional field is undefined and its row survives', 'name=Web&qty=&options.news=&rows.0.title=a&rows.0.qty=', { ...untouched, name: 'Web', notify: false, tags: [], options: { label: 'Semanal' }, rows: [{ title: 'a', done: false }] }],
+	]
+	for (const [label, body, expected] of cases)
+		await t.test(label, async () => {
+			const { ssr, form } = await submitProject(body)
+			assert.deepEqual(plain(projectValues(form)), expected)
+			assert.deepEqual(ssr, expected, 'the server render and the hydration paint the same')
+			assert.deepEqual(plain(projectValues((await submitProject(body, { schema: false })).form)), expected, 'the same without a client schema')
+		})
+})
+
+test('after a 409 the corrected form passes the schema of the browser, with the box checked or unchecked', async (t) => {
+	for (const [label, body, notify] of [
+		['checked', 'name=Web&notify=on', true],
+		['unchecked, although it starts checked', 'name=Web', false],
+	] as const)
+		await t.test(label, async () => {
+			const { form, sent } = await submitProject(body)
+			form.fields.name.value = 'Otro'
+			await form.submit()
+			assert.deepEqual(plain(form.errors.value), {})
+			assert.equal((sent[0] as { notify: unknown }).notify, notify)
+		})
+})
+
+test('a failure before the schema, which converts nothing, still reads "on" as a checked box', () => {
+	const form = hydrateProject({ action: '/api/project', ok: false, code: 'UNAUTHENTICATED', status: 401, values: { notify: 'on', name: 'on' }, echo: ['notify', 'name'] }, [])
+	assert.equal(form.fields.notify.value, true)
+	assert.equal(form.fields.name.value, 'on', 'a text field keeps its text')
+})
+
+test('a submitted value of another shape than initial does not break an entry listed inside it', () => {
+	// The route lists `meta` and `meta.agree`, and `meta` arrived as a text: nothing can be written in it.
+	const form = hydrateProject({ action: '/api/project', ok: false, values: { meta: 'x' }, echo: ['meta', 'meta.agree'] }, [])
+	assert.equal(form.fields.meta.value, 'x')
+})
+
+test('a value dropped because the cookie does not fit is not taken for one that was never sent', () => {
+	const request = new Request(`${origin}/api/project`, { method: 'POST' })
+	const big = 'x'.repeat(2000)
+	const flash = flashOf(formFlashCookie(request, { action: '/api/project', ok: false, values: { name: big, options: { label: big } }, echo: ['name', 'notify', 'options'], blank: ['qty'] }, '/project').split(';')[0]!)
+	assert.deepEqual(flash.echo, ['name', 'notify'])
+	assert.deepEqual(flash.blank, ['qty'])
 })

@@ -29,6 +29,10 @@ export interface FormFlash {
 	 * a path through an array index (`items.1.name`) is an object keyed by index.
 	 */
 	readonly values?: Readonly<Record<string, unknown>> | undefined
+	/** The entries of `form.echo` that `values` answers for: what they lack was not sent, like an unchecked box. */
+	readonly echo?: readonly string[] | undefined
+	/** Paths sent empty that the schema reads as not given: their field is `undefined`. */
+	readonly blank?: readonly string[] | undefined
 }
 
 /** Names of the one-time cookie of a native form: `__Host-` over HTTPS, so no subdomain can plant it. */
@@ -90,6 +94,13 @@ function flashValue(value: unknown, depth: number): unknown {
 	return result
 }
 
+/** The paths of a list of the flash: texts without empty or reserved segments. */
+function flashPaths(value: unknown): string[] | undefined {
+	if (!Array.isArray(value)) return undefined
+	const paths = value.filter((path: unknown): path is string => typeof path === 'string' && path.split('.').every((segment) => segment !== '' && !reservedKeys.has(segment)))
+	return paths.length ? paths : undefined
+}
+
 /** Checks a flash read from a cookie or from the page state; anything malformed is ignored. */
 export function parseFormFlash(value: unknown): FormFlash | undefined {
 	if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
@@ -112,5 +123,9 @@ export function parseFormFlash(value: unknown): FormFlash | undefined {
 		}
 		flash.values = values
 	}
+	const echo = flashPaths(raw.echo)
+	if (echo) flash.echo = echo
+	const blank = flashPaths(raw.blank)
+	if (blank) flash.blank = blank
 	return flash
 }
