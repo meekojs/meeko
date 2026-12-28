@@ -4,8 +4,9 @@
 
 	const route = useRoute()
 	const i18n = useI18n()
-	// A whole screen to copy is the app of who copies it: only UIApp around its layout.
-	const isScreen = computed(() => isScreenPath(route.path.value))
+	// A whole screen to copy is the app of who copies it: only UIApp around its layout. An address that is none of them says so with the
+	// documentation around.
+	const isScreen = computed(() => route.id.value !== null && isScreenPath(route.path.value))
 	useHead(() => (isScreen.value ? { meta: [{ content: 'noindex', name: 'robots' }] } : {}))
 
 	// Los textos de la navegación en el idioma del Shell (`en`, o el español de navigation.ts); los href,

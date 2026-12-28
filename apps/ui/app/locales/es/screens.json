@@ -85,7 +85,6 @@
 			"description": "El panel de un negocio, hecho con las piezas, para copiar y pegar.",
 			"howTo": {
 				"pages": "Copia el layout, el composable, los datos y las páginas que necesites. La aplicación tiene que ir dentro de UIApp, como dice la instalación, y los esquemas usan valibot.",
-				"data": "Los datos son de muestra: en su sitio van tus consultas, en un bloque server. Las fotos de los productos son archivos de public/products, con los tuyos o con ninguno.",
 				"icons": "Los iconos del menú se eligen con un dato: añádelos a icon.include en meeko.config.ts (lucide:layout-dashboard, lucide:shopping-cart, lucide:package, lucide:users, lucide:tag, lucide:store y lucide:user).",
 				"access": "Cerrar sesión y eliminar la cuenta llevan a Acceso. Si no lo copias, cambia esos enlaces.",
 				"link": "El layout, el composable y los datos están en Panel"
@@ -117,6 +116,10 @@
 			"phone": {
 				"description": "El menú pasa a un cajón, y la barra pone el nombre en lugar de la ruta.",
 				"name": "Ejemplo de un panel en un móvil"
+			},
+			"data": {
+				"title": "Datos de muestra",
+				"description": "En su lugar van tus consultas, en un bloque server. Las fotos de los productos son archivos de public/products: pon los tuyos, o ninguno."
 			}
 		},
 		"orders": {

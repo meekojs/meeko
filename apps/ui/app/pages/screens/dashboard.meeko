@@ -16,7 +16,6 @@
 			bind:title="t('screens.howTo')"
 		>
 			<p class="docs-note">{t('screens.dashboard.howTo.pages')}</p>
-			<p class="docs-note">{t('screens.dashboard.howTo.data')}</p>
 			<p class="docs-note">{t('screens.setup')}</p>
 			<p class="docs-note">{t('screens.dashboard.howTo.icons')}</p>
 			<p class="docs-note">{t('screens.dashboard.howTo.access')}</p>
@@ -25,10 +24,6 @@
 				path="app/layouts/dashboard.meeko"
 			/>
 			<DocsFile path="app/composables/demo/useShopFormats.ts" />
-			<DocsFile path="shared/utils/demo/clients.ts" />
-			<DocsFile path="shared/utils/demo/products.ts" />
-			<DocsFile path="shared/utils/demo/orders.ts" />
-			<DocsFile path="shared/utils/demo/sales.ts" />
 		</UISection>
 
 		<ScreenExample
@@ -96,6 +91,18 @@
 				src="/demo/dashboard"
 				bind:title="t('screens.dashboard.phone.name')"
 			/>
+		</UISection>
+
+		<!-- At the end: the screens are what a reader comes to see. -->
+		<UISection
+			id="data"
+			bind:description="t('screens.dashboard.data.description')"
+			bind:title="t('screens.dashboard.data.title')"
+		>
+			<DocsFile path="shared/utils/demo/clients.ts" />
+			<DocsFile path="shared/utils/demo/products.ts" />
+			<DocsFile path="shared/utils/demo/orders.ts" />
+			<DocsFile path="shared/utils/demo/sales.ts" />
 		</UISection>
 	</DocsPage>
 </template>

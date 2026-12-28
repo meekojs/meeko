@@ -85,9 +85,8 @@
 			"description": "The dashboard of a business, made with the components, to copy and paste.",
 			"howTo": {
 				"pages": "Copy the layout, the composable, the data and the pages you need. The app has to be inside UIApp, as the installation says, and the schemas use valibot. So that the components speak English too, set ui: { locale: 'en' } in meeko.config.ts.",
-				"data": "The data is sample data: in its place go your queries, in a server block. The photos of the products are files of public/products: put yours, or none.",
 				"icons": "The icons of the menu are chosen with data: add them to icon.include in meeko.config.ts (lucide:layout-dashboard, lucide:shopping-cart, lucide:package, lucide:users, lucide:tag, lucide:store and lucide:user).",
-				"access": "Sign out and delete the account lead to Access. If you do not copy it, change those links.",
+				"access": "Signing out and deleting the account lead to Access. If you do not copy it, change those links.",
 				"link": "The layout, the composable and the data are in Dashboard"
 			},
 			"overview": {
@@ -100,7 +99,7 @@
 			},
 			"profile": {
 				"title": "Account: profile",
-				"description": "The three tabs of the account are routes with a common layout: only what is below changes. Deleting the account asks to write a word."
+				"description": "The three tabs of the account are routes with a common layout: only what is below changes. Deleting the account asks you to type a word."
 			},
 			"security": {
 				"title": "Account: security",
@@ -111,12 +110,16 @@
 				"description": "Switches that are saved at once, without a button."
 			},
 			"missing": {
-				"title": "It does not exist",
-				"description": "An order that is not there: the error page is inside the dashboard, and the menu is still at hand."
+				"title": "Not found",
+				"description": "An order that is not there: the error page stays inside the dashboard, with the menu at hand."
 			},
 			"phone": {
-				"description": "The menu goes to a drawer, and the bar puts the name instead of the path.",
+				"description": "The menu moves to a drawer, and the bar shows the name instead of the path.",
 				"name": "Example of a dashboard on a phone"
+			},
+			"data": {
+				"title": "Sample data",
+				"description": "Your queries go in its place, in a server block. The product photos are files in public/products: use yours, or none."
 			}
 		},
 		"orders": {
