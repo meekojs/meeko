@@ -1,0 +1,108 @@
+<script lang="ts">
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+</script>
+
+<template>
+	<DocsPage
+		sections
+		bind:title="t('screens.dashboard.title')"
+		bind:description="t('screens.dashboard.description')"
+		bind:locale="locale"
+	>
+		<UISection
+			id="how-to"
+			bind:title="t('screens.howTo')"
+		>
+			<p class="docs-note">{t('screens.dashboard.howTo.pages')}</p>
+			<p class="docs-note">{t('screens.setup')}</p>
+			<p class="docs-note">{t('screens.dashboard.howTo.icons')}</p>
+			<p class="docs-note">{t('screens.dashboard.howTo.access')}</p>
+			<DocsFile
+				open
+				path="app/layouts/dashboard.meeko"
+			/>
+			<DocsFile path="app/composables/demo/useShopFormats.ts" />
+		</UISection>
+
+		<ScreenExample
+			id="overview"
+			src="/demo/dashboard"
+			bind:description="t('screens.dashboard.overview.description')"
+			bind:title="t('screens.dashboard.overview.title')"
+		>
+			<DocsFile path="app/pages/demo/dashboard/index.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="settings"
+			src="/demo/dashboard/settings"
+			bind:description="t('screens.dashboard.settings.description')"
+			bind:title="t('screens.dashboard.settings.title')"
+		>
+			<DocsFile path="app/pages/demo/dashboard/settings.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="profile"
+			src="/demo/dashboard/account"
+			bind:description="t('screens.dashboard.profile.description')"
+			bind:title="t('screens.dashboard.profile.title')"
+		>
+			<DocsFile path="app/pages/demo/dashboard/account/+layout.meeko" />
+			<DocsFile path="app/pages/demo/dashboard/account/index.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="security"
+			src="/demo/dashboard/account/security"
+			bind:description="t('screens.dashboard.security.description')"
+			bind:title="t('screens.dashboard.security.title')"
+		>
+			<DocsFile path="app/pages/demo/dashboard/account/security.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="notices"
+			src="/demo/dashboard/account/notices"
+			bind:description="t('screens.dashboard.notices.description')"
+			bind:title="t('screens.dashboard.notices.title')"
+		>
+			<DocsFile path="app/pages/demo/dashboard/account/notices.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="missing"
+			src="/demo/dashboard/orders/1"
+			bind:description="t('screens.dashboard.missing.description')"
+			bind:title="t('screens.dashboard.missing.title')"
+		>
+			<DocsFile path="app/pages/demo/dashboard/+error.meeko" />
+		</ScreenExample>
+
+		<UISection
+			id="phone"
+			bind:description="t('screens.dashboard.phone.description')"
+			bind:title="t('screens.phone')"
+		>
+			<ScreenFrame
+				phone
+				src="/demo/dashboard"
+				bind:title="t('screens.dashboard.phone.name')"
+			/>
+		</UISection>
+
+		<!-- At the end: the screens are what a reader comes to see. -->
+		<UISection
+			id="data"
+			bind:description="t('screens.dashboard.data.description')"
+			bind:title="t('screens.dashboard.data.title')"
+		>
+			<DocsFile path="shared/utils/demo/clients.ts" />
+			<DocsFile path="shared/utils/demo/products.ts" />
+			<DocsFile path="shared/utils/demo/orders.ts" />
+			<DocsFile path="shared/utils/demo/sales.ts" />
+		</UISection>
+	</DocsPage>
+</template>

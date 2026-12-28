@@ -1,0 +1,70 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoAccess.reset.head') }
+</script>
+
+<script lang="ts">
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	const { add } = useToast()
+
+	const isShown = signal(false)
+
+	// It goes to sign in, and not straight inside: the new password has to work before anything else.
+	const form = useForm({
+		errorMessage: () => t('demoAccess.reset.failed'),
+		focusInvalid: true,
+		initial: { password: '' },
+		onSuccess: () => {
+			add({ status: 'success', title: t('demoAccess.reset.done') })
+			return navigate({ to: '/demo/access' })
+		},
+		schema: v.object({ password: v.pipe(v.string(), v.minLength(12, t('demoAccess.fields.longPassword'))) }),
+		submit: async () => {
+			// Hidden again, so it is not left in sight while it waits.
+			isShown.value = false
+			await new Promise((resolve) => setTimeout(resolve, 1000))
+		},
+	})
+</script>
+
+<template>
+	<UIForm
+		bind:description="t('demoAccess.reset.description')"
+		bind:submitLabel="t('demoAccess.reset.submit')"
+		bind:title="t('demoAccess.reset.title')"
+		bind:form="form"
+		bind:headingLevel="1"
+	>
+		<UIInput
+			autocomplete="new-password"
+			bind:description="t('demoAccess.fields.twelveOrMore')"
+			bind:label="t('demoAccess.reset.password')"
+			bind:field="form.field('password')"
+			bind:type="isShown.value ? 'text' : 'password'"
+		>
+			<snippet name="action">
+				<UIButton
+					border="none"
+					variant="ghost"
+					bind:label="isShown.value ? t('demoAccess.fields.hide') : t('demoAccess.fields.show')"
+					on:click="() => (isShown.value = !isShown.value)"
+				>
+					<UIIcon
+						if="isShown.value"
+						name="lucide:eye-off"
+					/>
+					<UIIcon
+						else
+						name="lucide:eye"
+					/>
+				</UIButton>
+			</snippet>
+		</UIInput>
+	</UIForm>
+</template>

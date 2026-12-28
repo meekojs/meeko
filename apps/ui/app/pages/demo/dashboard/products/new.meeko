@@ -1,0 +1,27 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoDashboard.productNew.head') }
+
+	export const layoutProps = { title: t('demoDashboard.productNew.head') }
+</script>
+
+<script lang="ts">
+	const { t } = useI18n()
+
+	const { add } = useToast()
+
+	const finish = ({ name }: Product) => {
+		add({ status: 'success', title: t('demoDashboard.productNew.created', { name }) })
+		return navigate({ to: '/demo/dashboard/products' })
+	}
+</script>
+
+<template>
+	<UIPage width="narrow">
+		<UIPageHeader bind:title="t('demoDashboard.productNew.head')" />
+		<ProductForm on:saved="finish" />
+	</UIPage>
+</template>

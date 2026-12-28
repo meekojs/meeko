@@ -1,0 +1,49 @@
+<script lang="ts">
+	// How much a sale is, and the button to charge it.
+	const { total, unavailable } = defineProps<{
+		total: number
+		unavailable: boolean
+	}>()
+
+	const emit = defineEmits<{ charge: [] }>()
+
+	const { t } = useI18n()
+
+	const { formatMoney } = useShopFormats()
+</script>
+
+<template>
+	<div class="sale-total">
+		<p>
+			<span>{t('demoDashboard.sale.total')}</span>
+			<output>{formatMoney(total)}</output>
+		</p>
+		<UIButton
+			variant="inverted"
+			bind:unavailable="unavailable"
+			on:click="() => emit('charge')"
+		>
+			{t('demoDashboard.sale.charge')}
+		</UIButton>
+	</div>
+</template>
+
+<style scoped>
+	.sale-total {
+		display: grid;
+		flex: 1;
+		gap: 1rem;
+
+		> p {
+			display: flex;
+			justify-content: space-between;
+			align-items: baseline;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+
+			> output {
+				font-size: var(--text-section);
+			}
+		}
+	}
+</style>

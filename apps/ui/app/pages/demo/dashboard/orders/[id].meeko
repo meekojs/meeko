@@ -1,0 +1,212 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { params } = usePage()
+
+	const { t } = await usePageI18n()
+
+	const found = sampleOrders(t).find(({ id }) => id === params.id)
+
+	if (!found) notFound()
+
+	export const order = found
+
+	export const head = { title: t('demoDashboard.order.title', { id: order.id }) }
+
+	export const layoutProps = { title: t('demoDashboard.order.title', { id: order.id }) }
+</script>
+
+<script lang="ts">
+	import { formatPhone, getToday, type UIDescription, type UITableColumn } from '@meekojs/ui/runtime'
+
+	const { localePath, t } = useI18n()
+
+	const { formatDay, formatMoney } = useShopFormats()
+
+	/** What comes after each state. After the others there is nothing else to do. */
+	const steps: Partial<Record<OrderState, { label: string; state: OrderState }>> = {
+		pending: { label: t('demoDashboard.order.markSent'), state: 'sent' },
+		sent: { label: t('demoDashboard.order.markDelivered'), state: 'delivered' },
+	}
+
+	const columns: UITableColumn<OrderLine>[] = [
+		{ key: 'name', label: t('demoDashboard.order.product'), width: '8rem' },
+		{ key: 'amount', label: t('demoDashboard.order.amount'), numeric: true, width: '6rem' },
+		{ format: (price) => formatMoney(price), key: 'price', label: t('demoDashboard.order.price'), numeric: true, width: '7rem' },
+	]
+
+	const client: UIDescription[] = [
+		{ copyable: true, key: 'email', label: t('demoDashboard.order.email'), value: order.client.email },
+		{ copyable: true, key: 'phone', label: t('demoDashboard.order.phone'), value: order.client.phone && formatPhone(order.client.phone) },
+		{ key: 'address', label: t('demoDashboard.order.address'), value: order.address },
+	]
+
+	const { add } = useToast()
+
+	const confirm = useConfirm()
+
+	const state = signal(order.state)
+
+	/** What happened to it, the last thing first. */
+	const events = signal([{ date: order.date, state: order.state }])
+
+	const summary = computed<UIDescription<'client' | 'date' | 'state' | 'total'>[]>(() => [
+		{ key: 'state', label: t('demoDashboard.order.state'), value: orderStates(t)[state.value].label },
+		{ key: 'date', label: t('demoDashboard.order.date'), value: formatDay(order.date) },
+		{ key: 'client', label: t('demoDashboard.order.client'), value: order.client.name },
+		{ key: 'total', label: t('demoDashboard.order.total'), value: formatMoney(orderTotal(order)) },
+	])
+
+	const step = computed(() => steps[state.value])
+
+	const isSaving = signal(false)
+
+	const change = async (next: OrderState) => {
+		const before = { events: events.value, state: state.value }
+		// Here goes what saves it.
+		await new Promise((resolve) => setTimeout(resolve, 800))
+		state.value = next
+		events.value = [{ date: getToday(), state: next }, ...events.value]
+		// After the last step its button is gone, and with it would go the focus.
+		if (document.activeElement === document.body) document.getElementById('order-more')?.focus()
+		const undo = () => {
+			state.value = before.state
+			events.value = before.events
+		}
+		add({
+			// The other one already asked before.
+			...(next !== 'cancelled' && { action: { label: t('demoDashboard.order.undo'), run: undo } }),
+			status: 'success',
+			title: t('demoDashboard.order.changed', { id: order.id, state: orderStates(t)[next].label.toLowerCase() }),
+		})
+	}
+
+	const advance = async (next: OrderState) => {
+		isSaving.value = true
+		try {
+			await change(next)
+		} catch {
+			add({ status: 'danger', title: t('demoDashboard.order.changeFailed') })
+		} finally {
+			isSaving.value = false
+		}
+	}
+
+	const cancel = () =>
+		confirm({
+			cancelLabel: t('demoDashboard.order.back'),
+			confirmLabel: t('demoDashboard.order.cancel'),
+			danger: true,
+			description: t('demoDashboard.order.cancelDescription', { name: order.client.name }),
+			run: () => change('cancelled'),
+			title: t('demoDashboard.order.cancelTitle', { id: order.id }),
+		})
+</script>
+
+<template>
+	<UIPage>
+		<UIPageHeader bind:title="t('demoDashboard.order.title', { id: order.id })">
+			<snippet name="actions">
+				<UIButton
+					if="step.value"
+					variant="inverted"
+					bind:loading="isSaving.value"
+					on:click="() => step.value && advance(step.value.state)"
+				>
+					{step.value.label}
+				</UIButton>
+				<UIButton
+					id="order-more"
+					aria-haspopup="menu"
+					popovertarget="order-actions"
+					bind:label="t('demoDashboard.order.more')"
+				>
+					<UIIcon name="lucide:ellipsis" />
+				</UIButton>
+				<UIMenu
+					id="order-actions"
+					align="end"
+					bind:label="t('demoDashboard.order.more')"
+				>
+					<UIMenuItem on:click="() => window.print()">{t('demoDashboard.order.print')}</UIMenuItem>
+					<UIMenuItem
+						danger
+						bind:disabled="state.value !== 'pending' || isSaving.value"
+						on:click="cancel"
+					>
+						{t('demoDashboard.order.cancel')}
+					</UIMenuItem>
+				</UIMenu>
+			</snippet>
+		</UIPageHeader>
+		<UICard border="all">
+			<UIDescriptionList
+				bind:columns="4"
+				bind:items="summary.value"
+			>
+				<snippet name="value-state">
+					<UIBadge bind:status="orderStates(t)[state.value].status">{orderStates(t)[state.value].label}</UIBadge>
+				</snippet>
+			</UIDescriptionList>
+		</UICard>
+		<div class="parts">
+			<div class="part">
+				<UITable
+					rowKey="id"
+					bind:title="t('demoDashboard.order.content')"
+					bind:columns="columns"
+					bind:rows="order.lines"
+				/>
+				<UIItemList
+					rowKey="state"
+					bind:title="t('demoDashboard.order.history')"
+					bind:rows="events.value"
+				>
+					<snippet
+						name="row"
+						params="event"
+					>
+						<UIItem bind:title="orderStates(t)[event.state].label">
+							<snippet name="meta">{formatDay(event.date)}</snippet>
+						</UIItem>
+					</snippet>
+				</UIItemList>
+			</div>
+			<UICard
+				border="all"
+				bind:title="t('demoDashboard.order.client')"
+			>
+				<snippet name="actions">
+					<UIButton
+						border="none"
+						variant="ghost"
+						bind:aria-label="t('demoDashboard.order.seeClient')"
+						bind:href="localePath(href('/demo/dashboard/clients/[id]', { params: { id: order.client.id } }))"
+					>
+						{t('demoDashboard.order.seeClientShort')}
+					</UIButton>
+				</snippet>
+				<UIDescriptionList
+					bind:columns="1"
+					bind:items="client"
+				/>
+			</UICard>
+		</div>
+	</UIPage>
+</template>
+
+<style scoped>
+	.parts,
+	.part {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+		gap: 1rem;
+	}
+
+	@media (width >= 64rem) {
+		.parts {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+		}
+	}
+</style>

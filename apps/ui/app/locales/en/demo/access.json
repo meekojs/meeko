@@ -1,0 +1,142 @@
+{
+	"demoAccess": {
+		"brand": "Workshop",
+		"fields": {
+			"email": "Email",
+			"password": "Password",
+			"show": "Show the password",
+			"hide": "Hide the password",
+			"writeEmail": "Write your email.",
+			"longPassword": "Use 12 characters or more.",
+			"twelveOrMore": "Twelve characters or more."
+		},
+		"signIn": {
+			"head": "Sign in",
+			"title": "Sign in to your account",
+			"description": "To see your orders and pay for them.",
+			"submit": "Sign in",
+			"forgot": "I forgot my password",
+			"noAccount": "No account yet?",
+			"register": "Create one",
+			"writePassword": "Write your password.",
+			"failed": "The email or the password does not match."
+		},
+		"register": {
+			"head": "Create an account",
+			"title": "Create your account",
+			"description": "It takes a minute.",
+			"submit": "Create the account",
+			"name": "Name",
+			"writeName": "Write your name.",
+			"hasAccount": "Already have an account?",
+			"signIn": "Sign in",
+			"failed": "It could not be created. Try again."
+		},
+		"code": {
+			"head": "Confirm your email",
+			"title": "Confirm your email",
+			"description": "We sent six digits to {email}. In this example they are {code}.",
+			"yourEmail": "your email",
+			"label": "Code",
+			"submit": "Continue",
+			"resend": "Send another code",
+			"resent": "We sent you another code",
+			"notYours": "Not your email?",
+			"change": "Change it",
+			"incomplete": "Write the six digits.",
+			"wrong": "That is not the code. Look again, or ask for another.",
+			"failed": "It could not be checked. Try again."
+		},
+		"setup": {
+			"head": "Set up your shop",
+			"label": "Set up your shop",
+			"shop": {
+				"step": "Shop",
+				"title": "Your shop",
+				"description": "You can change it whenever you like.",
+				"name": "Name",
+				"kind": "What you sell",
+				"choose": "Choose one",
+				"writeName": "Write the name.",
+				"chooseKind": "Choose what you sell."
+			},
+			"kinds": {
+				"clothes": "Clothes",
+				"food": "Food",
+				"home": "Things for the home",
+				"other": "Something else"
+			},
+			"shipping": {
+				"step": "Shipping",
+				"title": "Shipping",
+				"description": "It is what your buyers will see.",
+				"zone": "Where you ship",
+				"freeFrom": "Free shipping from",
+				"always": "Always",
+				"price": "Bs {amount}",
+				"chooseZone": "Choose where you ship."
+			},
+			"zones": {
+				"city": "Only in my city",
+				"cityHint": "You take it, or someone you trust.",
+				"country": "The whole country",
+				"countryHint": "With a transport company."
+			},
+			"review": {
+				"step": "Review",
+				"title": "Review and finish",
+				"description": "If something is not right, go back to its step.",
+				"shop": "Shop",
+				"sell": "You sell",
+				"send": "You ship",
+				"notify": "Email me about every order",
+				"open": "Open the shop",
+				"opened": "Your shop is open",
+				"failed": "It could not be saved. Try again."
+			},
+			"continue": "Continue",
+			"back": "Back",
+			"rather": "Rather look around first?",
+			"later": "Leave it for later"
+		},
+		"forgot": {
+			"head": "Recover the password",
+			"title": "Recover your password",
+			"description": "Write your email and we send you a link to set a new one.",
+			"submit": "Send the link",
+			"remember": "Remember it already?",
+			"signIn": "Sign in",
+			"failed": "It could not be sent. Try again."
+		},
+		"sent": {
+			"head": "Check your email",
+			"title": "Check your email",
+			"description": "If {email} has an account, a link to set a new password arrives in a few minutes. It works for one hour.",
+			"thatEmail": "that email",
+			"open": "Open the link",
+			"resend": "Send another",
+			"resent": "We sent you another link",
+			"notYours": "Not your email?",
+			"change": "Change it"
+		},
+		"reset": {
+			"head": "Set a new password",
+			"title": "Set a new password",
+			"description": "Then you sign in with it.",
+			"password": "New password",
+			"submit": "Save the password",
+			"done": "Password changed. You can sign in with it now.",
+			"failed": "It could not be saved. Try again."
+		},
+		"expired": {
+			"head": "Expired link",
+			"title": "This link no longer works",
+			"description": "Each link works for one hour, and only once. Ask for another one and use the last you receive.",
+			"ask": "Ask for another link"
+		},
+		"aside": {
+			"quote": "“I used to write down the orders in a notebook. Now every morning I know what is next and what is still to be paid.”",
+			"author": "Marta Vidal, carpenter"
+		}
+	}
+}

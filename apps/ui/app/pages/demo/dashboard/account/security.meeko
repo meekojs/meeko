@@ -1,0 +1,139 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoDashboard.security.head') }
+
+	export const account = { email: 'ana@example.com' }
+
+	export const sessions = [
+		{ id: '1', isThis: true, place: t('demoDashboard.security.place1'), title: t('demoDashboard.security.device1') },
+		{ id: '2', isThis: false, place: t('demoDashboard.security.place2'), title: t('demoDashboard.security.device2') },
+		{ id: '3', isThis: false, place: t('demoDashboard.security.place3'), title: t('demoDashboard.security.device3') },
+	]
+</script>
+
+<script lang="ts">
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	const { add } = useToast()
+
+	/** In its place goes what saves each thing. */
+	const save = () => new Promise((resolve) => setTimeout(resolve, 1000))
+
+	/** Whose password it is, for the password manager. */
+	const username = signal(account.email)
+
+	const isShown = signal(false)
+
+	const password = useForm({
+		errorMessage: () => t('demoDashboard.security.changeFailed'),
+		focusInvalid: true,
+		initial: { current: '', next: '' },
+		onSuccess: (_, saved) => {
+			saved.reset()
+			add({ status: 'success', title: t('demoDashboard.security.changed') })
+		},
+		schema: v.object({
+			current: v.pipe(v.string(), v.nonEmpty(t('demoDashboard.security.writeCurrent'))),
+			next: v.pipe(v.string(), v.minLength(12, t('demoDashboard.security.tooShort'))),
+		}),
+		submit: () => {
+			isShown.value = false
+			return save()
+		},
+	})
+
+	const open = signal(sessions)
+
+	const isAlone = computed(() => open.value.length === 1)
+
+	const closeOthers = () => {
+		open.value = open.value.filter(({ isThis }) => isThis)
+		add({ status: 'success', title: t('demoDashboard.security.closed') })
+	}
+</script>
+
+<template>
+	<UIForm
+		bind:submitLabel="t('demoDashboard.security.change')"
+		bind:title="t('demoDashboard.security.title')"
+		bind:form="password"
+	>
+		<!-- For the password manager: it says whose the new one is. -->
+		<div hidden>
+			<UIInput
+				autocomplete="username"
+				readonly
+				model="username"
+				bind:label="t('demoDashboard.profile.email')"
+			/>
+		</div>
+		<UIInput
+			autocomplete="current-password"
+			type="password"
+			bind:label="t('demoDashboard.security.current')"
+			bind:field="password.field('current')"
+		/>
+		<UIInput
+			autocomplete="new-password"
+			bind:description="t('demoDashboard.security.nextHint')"
+			bind:label="t('demoDashboard.security.next')"
+			bind:field="password.field('next')"
+			bind:type="isShown.value ? 'text' : 'password'"
+		>
+			<snippet name="action">
+				<UIButton
+					border="none"
+					variant="ghost"
+					bind:label="isShown.value ? t('demoDashboard.security.hide') : t('demoDashboard.security.show')"
+					on:click="() => (isShown.value = !isShown.value)"
+				>
+					<UIIcon
+						if="isShown.value"
+						name="lucide:eye-off"
+					/>
+					<UIIcon
+						else
+						name="lucide:eye"
+					/>
+				</UIButton>
+			</snippet>
+		</UIInput>
+	</UIForm>
+	<UIItemList
+		rowKey="id"
+		bind:description="t('demoDashboard.security.sessionsHint')"
+		bind:title="t('demoDashboard.security.sessions')"
+		bind:rows="open.value"
+	>
+		<snippet name="actions">
+			<UIButton
+				bind:unavailable="isAlone.value"
+				on:click="closeOthers"
+			>
+				{t('demoDashboard.security.closeOthers')}
+			</UIButton>
+		</snippet>
+		<snippet
+			name="row"
+			params="session"
+		>
+			<UIItem
+				bind:description="session.place"
+				bind:title="session.title"
+			>
+				<snippet
+					if="session.isThis"
+					name="meta"
+				>
+					<UIBadge>{t('demoDashboard.security.thisSession')}</UIBadge>
+				</snippet>
+			</UIItem>
+		</snippet>
+	</UIItemList>
+	<UILeaveGuard bind:active="password.dirty.value" />
+</template>

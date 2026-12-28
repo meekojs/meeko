@@ -132,4 +132,17 @@ export const navigation = [
 			{ label: 'useUIMessages', href: '/composables/use-ui-messages', description: 'Lo que dicen las piezas por su cuenta, en el idioma de la página.', en: { label: 'useUIMessages', description: 'What the components say by themselves, in the language of the page.' } },
 		],
 	},
+	{
+		title: 'Pantallas',
+		en: { title: 'Screens' },
+		items: [
+			{ label: 'Web pública', href: '/screens/site', description: 'La web de un negocio, hecha con las piezas, para copiar y pegar.', en: { label: 'Public website', description: 'The website of a business, made with the components, to copy and paste.' } },
+			{ label: 'Acceso', href: '/screens/access', description: 'Las pantallas para entrar, hechas con las piezas, para copiar y pegar.', en: { label: 'Access', description: 'The screens to get in, made with the components, to copy and paste.' } },
+			{ label: 'Panel', href: '/screens/dashboard', description: 'El panel de un negocio, hecho con las piezas, para copiar y pegar.', en: { label: 'Dashboard', description: 'The dashboard of a business, made with the components, to copy and paste.' } },
+			{ label: 'Panel: pedidos', href: '/screens/orders', description: 'La lista, el detalle y el alta de pedidos.', en: { label: 'Dashboard: orders', description: 'The list, the detail and the creation of orders.' } },
+			{ label: 'Panel: clientes', href: '/screens/clients', description: 'La lista de clientes y la ficha de cada uno.', en: { label: 'Dashboard: customers', description: 'The list of customers and the page of each one.' } },
+			{ label: 'Panel: productos', href: '/screens/products', description: 'El catálogo de productos y sus formularios.', en: { label: 'Dashboard: products', description: 'The catalog of products and its forms.' } },
+			{ label: 'Panel: punto de venta', href: '/screens/pos', description: 'Vender en el mostrador: tocar productos y cobrar.', en: { label: 'Dashboard: point of sale', description: 'Selling at the counter: tap products and charge.' } },
+		],
+	},
 ] as const

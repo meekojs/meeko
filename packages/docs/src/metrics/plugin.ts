@@ -4,6 +4,7 @@ import { metricsEnabled } from 'meeko-docs-content/metrics/shared'
 
 import type { MetricsMode } from './state'
 
+import { screenMatcher } from '../screens'
 import { docsMetricsKey, metricsActive, metricsMetaName, sendMetric } from './state'
 
 /** El entorno del proceso en el servidor, sin que el bundle del navegador mencione `process`. */
@@ -12,12 +13,14 @@ function serverEnv(): Readonly<Record<string, string | undefined>> {
 }
 
 /** Cuenta una vista de cada página que llega a mostrarse, también en la navegación del cliente. */
-function trackViews(route: { readonly path: { readonly value: string } }): void {
+function trackViews(route: { readonly path: { readonly value: string } }, isSkipped: (path: string) => boolean): void {
 	let last: string | undefined
 	effect(() => {
 		const path = route.path.value
 		if (path === last) return
 		last = path
+		// Una pantalla para copiar no es una página de la documentación, y la página que la enmarca ya cuenta.
+		if (isSkipped(path)) return
 		sendMetric('/api/docs/views', { path })
 	})
 }
@@ -32,7 +35,9 @@ function trackViews(route: { readonly path: { readonly value: string } }): void 
 //   automatizado (navigator.webdriver) no cuenta salvo con DOCS_METRICS=all, que usan las e2e de
 //   métricas: así las e2e de otras partes, con el .env real, no escriben métricas. No usa cookies
 //   ni identificadores: el beacon sólo lleva la ruta.
-export default definePlugin((app) => {
+//
+// `screens` es la carpeta de las pantallas enteras de la web (ver las opciones del módulo), que no cuentan.
+export default definePlugin<{ readonly screens?: string | undefined } | undefined>((app, options) => {
 	if (app.side === 'server') {
 		const env = serverEnv()
 		const enabled = metricsEnabled(env) && Boolean(env.DATABASE_URL?.trim())
@@ -42,7 +47,9 @@ export default definePlugin((app) => {
 		return
 	}
 	if (!metricsActive()) return
+	const isScreen = options?.screens ? screenMatcher(options.screens) : () => false
+	const track = () => trackViews(app.route, isScreen)
 	const prerendering = (document as Document & { prerendering?: boolean }).prerendering === true
-	if (prerendering) document.addEventListener('prerenderingchange', () => trackViews(app.route), { once: true })
-	else trackViews(app.route)
+	if (prerendering) document.addEventListener('prerenderingchange', track, { once: true })
+	else track()
 })

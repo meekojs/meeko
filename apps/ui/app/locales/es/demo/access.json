@@ -1,0 +1,142 @@
+{
+	"demoAccess": {
+		"brand": "Taller",
+		"fields": {
+			"email": "Correo",
+			"password": "Contraseña",
+			"show": "Mostrar la contraseña",
+			"hide": "Ocultar la contraseña",
+			"writeEmail": "Escribe tu correo.",
+			"longPassword": "Usa 12 caracteres o más.",
+			"twelveOrMore": "Doce caracteres o más."
+		},
+		"signIn": {
+			"head": "Entrar",
+			"title": "Entra en tu cuenta",
+			"description": "Para ver tus pedidos y pagarlos.",
+			"submit": "Entrar",
+			"forgot": "He olvidado la contraseña",
+			"noAccount": "¿Todavía no tienes cuenta?",
+			"register": "Crea una",
+			"writePassword": "Escribe tu contraseña.",
+			"failed": "El correo o la contraseña no coinciden."
+		},
+		"register": {
+			"head": "Crear una cuenta",
+			"title": "Crea tu cuenta",
+			"description": "Tarda un minuto.",
+			"submit": "Crear la cuenta",
+			"name": "Nombre",
+			"writeName": "Escribe tu nombre.",
+			"hasAccount": "¿Ya tienes cuenta?",
+			"signIn": "Entra",
+			"failed": "No se ha podido crear. Inténtalo otra vez."
+		},
+		"code": {
+			"head": "Confirma tu correo",
+			"title": "Confirma tu correo",
+			"description": "Hemos enviado seis cifras a {email}. En este ejemplo son {code}.",
+			"yourEmail": "tu correo",
+			"label": "Código",
+			"submit": "Continuar",
+			"resend": "Enviar otro código",
+			"resent": "Te hemos enviado otro código",
+			"notYours": "¿No es tu correo?",
+			"change": "Cámbialo",
+			"incomplete": "Escribe las seis cifras.",
+			"wrong": "Ese código no es. Míralo otra vez, o pide otro.",
+			"failed": "No se ha podido comprobar. Inténtalo otra vez."
+		},
+		"setup": {
+			"head": "Prepara tu tienda",
+			"label": "Prepara tu tienda",
+			"shop": {
+				"step": "Tienda",
+				"title": "Tu tienda",
+				"description": "Podrás cambiarlo cuando quieras.",
+				"name": "Nombre",
+				"kind": "Qué vendes",
+				"choose": "Elige una",
+				"writeName": "Escribe el nombre.",
+				"chooseKind": "Elige qué vendes."
+			},
+			"kinds": {
+				"clothes": "Ropa",
+				"food": "Comida",
+				"home": "Cosas para la casa",
+				"other": "Otra cosa"
+			},
+			"shipping": {
+				"step": "Envíos",
+				"title": "Envíos",
+				"description": "Es lo que verá quien te compre.",
+				"zone": "Adónde envías",
+				"freeFrom": "Envío gratis desde",
+				"always": "Siempre",
+				"price": "Bs {amount}",
+				"chooseZone": "Elige adónde envías."
+			},
+			"zones": {
+				"city": "Solo en mi ciudad",
+				"cityHint": "Lo llevas tú, o alguien de confianza.",
+				"country": "A todo el país",
+				"countryHint": "Con una empresa de transporte."
+			},
+			"review": {
+				"step": "Revisar",
+				"title": "Revisa y termina",
+				"description": "Si algo no está bien, vuelve a su paso.",
+				"shop": "Tienda",
+				"sell": "Vendes",
+				"send": "Envías",
+				"notify": "Avísame por correo de cada pedido",
+				"open": "Abrir la tienda",
+				"opened": "Tu tienda está abierta",
+				"failed": "No se ha podido guardar. Inténtalo otra vez."
+			},
+			"continue": "Continuar",
+			"back": "Atrás",
+			"rather": "¿Prefieres mirar antes?",
+			"later": "Déjalo para luego"
+		},
+		"forgot": {
+			"head": "Recuperar la contraseña",
+			"title": "Recupera tu contraseña",
+			"description": "Escribe tu correo y te enviamos un enlace para poner otra.",
+			"submit": "Enviar el enlace",
+			"remember": "¿Ya la recuerdas?",
+			"signIn": "Entra",
+			"failed": "No se ha podido enviar. Inténtalo otra vez."
+		},
+		"sent": {
+			"head": "Mira tu correo",
+			"title": "Mira tu correo",
+			"description": "Si {email} tiene una cuenta, en unos minutos llega un enlace para poner otra contraseña. Vale durante una hora.",
+			"thatEmail": "ese correo",
+			"open": "Abrir el enlace",
+			"resend": "Enviar otro",
+			"resent": "Te hemos enviado otro enlace",
+			"notYours": "¿No es tu correo?",
+			"change": "Cámbialo"
+		},
+		"reset": {
+			"head": "Poner otra contraseña",
+			"title": "Pon otra contraseña",
+			"description": "Después entras con ella.",
+			"password": "Contraseña nueva",
+			"submit": "Guardar la contraseña",
+			"done": "Contraseña cambiada. Ya puedes entrar con ella.",
+			"failed": "No se ha podido guardar. Inténtalo otra vez."
+		},
+		"expired": {
+			"head": "Enlace caducado",
+			"title": "Este enlace ya no sirve",
+			"description": "Cada enlace vale durante una hora, y una sola vez. Pide otro y usa el último que te llegue.",
+			"ask": "Pedir otro enlace"
+		},
+		"aside": {
+			"quote": "«Antes apuntaba los encargos en una libreta. Ahora sé cada mañana qué toca y qué está por cobrar.»",
+			"author": "Marta Vidal, carpintera"
+		}
+	}
+}

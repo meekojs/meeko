@@ -1,0 +1,69 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoAccess.code.head') }
+</script>
+
+<script lang="ts">
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	const RIGHT_CODE = '123456'
+
+	const email = useState('access-email', () => '')
+
+	const { add } = useToast()
+
+	const form = useForm({
+		errorMessage: () => t('demoAccess.code.failed'),
+		focusInvalid: true,
+		initial: { code: '' },
+		onSuccess: () => navigate({ to: '/demo/access/setup' }),
+		schema: v.object({ code: v.pipe(v.string(), v.length(6, t('demoAccess.code.incomplete'))) }),
+		submit: async ({ code }) => {
+			await new Promise((resolve) => setTimeout(resolve, 1000))
+			if (code !== RIGHT_CODE) throw new ClientError('WRONG_CODE', 400, undefined, [{ message: t('demoAccess.code.wrong'), path: 'code' }])
+		},
+	})
+</script>
+
+<template>
+	<UIForm
+		bind:title="t('demoAccess.code.title')"
+		bind:description="t('demoAccess.code.description', { code: RIGHT_CODE, email: email.value || t('demoAccess.code.yourEmail') })"
+		bind:form="form"
+		bind:headingLevel="1"
+	>
+		<snippet name="default">
+			<UIInputOTP
+				autoSubmit
+				bind:label="t('demoAccess.code.label')"
+				bind:field="form.field('code')"
+				bind:groupSize="3"
+			/>
+		</snippet>
+		<snippet name="footer">
+			<UIButton
+				type="submit"
+				variant="inverted"
+				bind:loading="form.pending.value"
+			>
+				{t('demoAccess.code.submit')}
+			</UIButton>
+			<UIButton
+				border="none"
+				variant="ghost"
+				on:click="() => add({ status: 'success', title: t('demoAccess.code.resent') })"
+			>
+				{t('demoAccess.code.resend')}
+			</UIButton>
+		</snippet>
+	</UIForm>
+	<p>
+		{t('demoAccess.code.notYours')}
+		<MeekoLink to="/demo/access/register">{t('demoAccess.code.change')}</MeekoLink>
+	</p>
+</template>

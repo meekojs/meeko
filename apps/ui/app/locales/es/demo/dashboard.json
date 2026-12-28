@@ -1,0 +1,422 @@
+{
+	"demoDashboard": {
+		"nav": {
+			"overview": "Resumen",
+			"pos": "Punto de venta",
+			"orders": "Pedidos",
+			"clients": "Clientes",
+			"products": "Productos",
+			"settings": "Ajustes",
+			"store": "Tienda",
+			"account": "Tu cuenta"
+		},
+		"layout": {
+			"brand": "Taller",
+			"signOut": "Cerrar sesión"
+		},
+		"error": {
+			"notFound": "No lo encontramos",
+			"failed": "Algo ha fallado",
+			"notFoundHint": "Puede que se haya borrado, o que el enlace esté mal.",
+			"failedHint": "No es culpa tuya. Inténtalo dentro de un momento.",
+			"toOverview": "Ir al resumen"
+		},
+		"overview": {
+			"head": "Resumen",
+			"description": "Cómo va el mes.",
+			"newOrder": "Nuevo pedido",
+			"sales": "Ventas",
+			"orders": "Pedidos",
+			"newClients": "Clientes nuevos",
+			"versus": "frente a noviembre",
+			"latest": "Últimos pedidos",
+			"order": "Pedido {id}"
+		},
+		"settings": {
+			"head": "Tienda",
+			"description": "Lo que ve quien te compra.",
+			"name": "Nombre",
+			"about": "Qué hacéis",
+			"writeName": "Escribe el nombre."
+		},
+		"account": {
+			"title": "Tu cuenta",
+			"profile": "Perfil",
+			"security": "Seguridad",
+			"notices": "Avisos"
+		},
+		"profile": {
+			"head": "Tu cuenta",
+			"title": "Perfil",
+			"saveFailed": "No se ha podido guardar. Inténtalo otra vez.",
+			"saved": "Perfil guardado",
+			"photo": "Foto",
+			"photoHint": "Cuadrada, de 2 MB como mucho.",
+			"name": "Nombre",
+			"writeName": "Escribe tu nombre.",
+			"email": "Correo",
+			"emailHint": "Con él entras en tu cuenta.",
+			"writeEmail": "Escribe tu correo.",
+			"phone": "Teléfono",
+			"optional": "Opcional.",
+			"checkNumber": "Revisa el número.",
+			"delete": "Eliminar la cuenta",
+			"deleteTitle": "¿Eliminar tu cuenta?",
+			"deleteDescription": "Se borran tus datos y los de tu tienda, y no se pueden recuperar.",
+			"word": "eliminar",
+			"writeWord": "Escribe «{word}».",
+			"typeWord": "Escribe «{word}» para confirmarlo"
+		},
+		"security": {
+			"head": "Seguridad",
+			"title": "Contraseña",
+			"change": "Cambiar la contraseña",
+			"changeFailed": "No se ha podido cambiar. Inténtalo otra vez.",
+			"changed": "Contraseña cambiada",
+			"current": "Contraseña actual",
+			"writeCurrent": "Escribe la que tienes ahora.",
+			"next": "Contraseña nueva",
+			"nextHint": "Doce caracteres o más.",
+			"tooShort": "Usa 12 caracteres o más.",
+			"show": "Mostrar la contraseña",
+			"hide": "Ocultar la contraseña",
+			"sessions": "Sesiones abiertas",
+			"sessionsHint": "Si no reconoces alguna, ciérralas y cambia la contraseña.",
+			"closeOthers": "Cerrar las demás",
+			"thisSession": "Esta sesión",
+			"closed": "Las demás sesiones están cerradas",
+			"device1": "Chrome en Windows",
+			"place1": "Santa Cruz, ahora",
+			"device2": "Safari en un iPhone",
+			"place2": "Santa Cruz, ayer",
+			"device3": "Firefox en un Mac",
+			"place3": "La Paz, hace 12 días"
+		},
+		"notices": {
+			"head": "Avisos",
+			"title": "Avisos",
+			"description": "Por correo. Se guardan al momento.",
+			"orders": "Pedidos nuevos",
+			"ordersHint": "En cuanto entra uno.",
+			"summary": "Resumen semanal",
+			"summaryHint": "Los lunes, con lo vendido en la semana.",
+			"news": "Novedades",
+			"newsHint": "Una vez al mes, como mucho."
+		},
+		"clients": {
+			"head": "Clientes",
+			"new": "Nuevo cliente",
+			"search": "Buscar un cliente",
+			"searchHint": "Nombre, correo o teléfono",
+			"client": "Cliente",
+			"email": "Correo",
+			"phone": "Teléfono",
+			"last": "Último pedido",
+			"count": "Pedidos",
+			"total": "Comprado",
+			"added": "Cliente añadido: {name}",
+			"noMatch": "Ningún cliente coincide",
+			"noMatchHint": "Prueba con otro nombre, correo o teléfono.",
+			"none": "Todavía no hay clientes",
+			"noneHint": "Añade el primero, o aparecerá aquí cuando haga un pedido."
+		},
+		"clientForm": {
+			"saveFailed": "No se ha podido guardar. Inténtalo otra vez.",
+			"add": "Añadir",
+			"save": "Guardar",
+			"newTitle": "Nuevo cliente",
+			"editTitle": "Editar el cliente",
+			"name": "Nombre",
+			"writeName": "Escribe su nombre.",
+			"email": "Correo",
+			"writeEmail": "Escribe su correo.",
+			"emailTaken": "Ya tienes un cliente con ese correo.",
+			"phone": "Teléfono",
+			"optional": "Opcional.",
+			"checkNumber": "Revisa el número.",
+			"address": "Dirección"
+		},
+		"client": {
+			"newOrder": "Nuevo pedido",
+			"more": "Más acciones",
+			"edit": "Editar",
+			"delete": "Eliminar",
+			"count": "Pedidos",
+			"total": "Comprado",
+			"last": "Último pedido",
+			"theirOrders": "Sus pedidos",
+			"order": "Pedido",
+			"date": "Fecha",
+			"state": "Estado",
+			"orderTotal": "Total",
+			"noOrders": "Todavía no ha pedido nada",
+			"noOrdersHint": "Cuando haga el primero, aparecerá aquí.",
+			"contact": "Contacto",
+			"editContact": "Editar el contacto",
+			"email": "Correo",
+			"phone": "Teléfono",
+			"address": "Dirección",
+			"saved": "Cliente guardado",
+			"back": "Volver",
+			"confirmTitle": "¿Eliminar a {name}?",
+			"confirmDescription": "Sus pedidos se conservan. No se puede deshacer.",
+			"deleted": "Cliente eliminado: {name}"
+		},
+		"orders": {
+			"head": "Pedidos",
+			"newOrder": "Nuevo pedido",
+			"search": "Buscar un pedido",
+			"searchHint": "Número o cliente",
+			"state": "Estado",
+			"allStates": "Todos los estados",
+			"dates": "Fechas",
+			"clear": "Quitar los filtros",
+			"order": "Pedido",
+			"client": "Cliente",
+			"date": "Fecha",
+			"total": "Total",
+			"noMatch": "Ningún pedido coincide",
+			"noMatchHint": "Prueba con otras palabras o fechas, o quita los filtros.",
+			"none": "Todavía no hay pedidos",
+			"noneHint": "Aparecerán aquí en cuanto entre el primero."
+		},
+		"orderNew": {
+			"head": "Nuevo pedido",
+			"createFailed": "No se ha podido crear. Inténtalo otra vez.",
+			"created": "Pedido creado: {total}",
+			"soldOut": "{name} (agotado)",
+			"writeAddress": "Escribe adónde va.",
+			"chooseClient": "Elige un cliente.",
+			"chooseDay": "Elige hoy o un día que venga.",
+			"productGone": "Ese producto ya no está.",
+			"writeAmount": "Escribe cuántos.",
+			"amountRange": "De 1 a {max}.",
+			"chooseProduct": "Elige al menos un producto.",
+			"onlyLeft": "Solo hay {count} de «{name}».",
+			"client": "Cliente",
+			"clientPlaceholder": "Elige uno",
+			"newClient": "Nuevo cliente",
+			"newClientShort": "Nuevo",
+			"address": "Dirección de entrega",
+			"addressHint": "Viene con el cliente. Puedes cambiarla para este pedido.",
+			"date": "Fecha de entrega",
+			"optional": "Opcional.",
+			"products": "Productos",
+			"productsPlaceholder": "Elige uno o varios",
+			"lines": "Productos del pedido",
+			"total": "Total",
+			"create": "Crear el pedido",
+			"cancel": "Cancelar"
+		},
+		"order": {
+			"title": "Pedido {id}",
+			"markSent": "Marcar como enviado",
+			"markDelivered": "Marcar como entregado",
+			"product": "Producto",
+			"amount": "Cantidad",
+			"price": "Precio",
+			"email": "Correo",
+			"phone": "Teléfono",
+			"address": "Dirección de entrega",
+			"state": "Estado",
+			"date": "Fecha",
+			"client": "Cliente",
+			"total": "Total",
+			"more": "Más acciones",
+			"print": "Imprimir",
+			"cancel": "Cancelar el pedido",
+			"back": "Volver",
+			"cancelTitle": "¿Cancelar el pedido {id}?",
+			"cancelDescription": "{name} recibirá un correo. No se puede deshacer.",
+			"undo": "Deshacer",
+			"changeFailed": "No se pudo cambiar. Inténtalo de nuevo.",
+			"changed": "Pedido {id}: {state}",
+			"content": "Qué lleva",
+			"history": "Qué ha pasado",
+			"seeClient": "Ver ficha del cliente",
+			"seeClientShort": "Ver ficha"
+		},
+		"line": {
+			"amountOf": "Cantidad de {name}",
+			"remove": "Quitar {name}"
+		},
+		"sale": {
+			"lines": "Productos de la venta",
+			"empty": "Venta vacía",
+			"emptyHint": "Toca un producto para añadirlo.",
+			"total": "Total",
+			"charge": "Cobrar"
+		},
+		"pos": {
+			"head": "Punto de venta",
+			"search": "Buscar un producto",
+			"searchHint": "Busca, y Enter añade el primero",
+			"noMatch": "Ningún producto coincide",
+			"noMatchHint": "Prueba con otras palabras.",
+			"sale": "Venta",
+			"clear": "Vaciar",
+			"cleared": "Venta vaciada",
+			"undo": "Deshacer",
+			"see": "Ver la venta ({count})"
+		},
+		"charge": {
+			"failed": "No se ha podido cobrar. Inténtalo otra vez.",
+			"writeReceived": "Escribe cuánto te da.",
+			"missing": "Faltan {amount}.",
+			"chooseWay": "Elige cómo paga.",
+			"title": "Cobrar {amount}",
+			"how": "Cómo paga",
+			"received": "Recibido",
+			"common": "Cantidades habituales",
+			"exact": "Exacto",
+			"change": "Cambio",
+			"done": "Venta cobrada",
+			"giveBack": "Cambio que devuelves",
+			"total": "Total",
+			"way": "Pago",
+			"newSale": "Nueva venta"
+		},
+		"grid": {
+			"label": "Productos",
+			"inSale": "en la venta",
+			"noMore": "No quedan más"
+		},
+		"catalog": {
+			"head": "Productos",
+			"new": "Nuevo producto",
+			"search": "Buscar un producto",
+			"searchHint": "Nombre o descripción",
+			"stock": "Existencias",
+			"allStock": "Todas las existencias",
+			"clear": "Quitar los filtros",
+			"noMatch": "Ningún producto coincide",
+			"noMatchHint": "Prueba con otras palabras, o quita los filtros.",
+			"none": "Todavía no hay productos",
+			"noneHint": "Crea el primero para poder venderlo.",
+			"pages": "Páginas de productos"
+		},
+		"productForm": {
+			"saveFailed": "No se ha podido guardar. Inténtalo otra vez.",
+			"writeName": "Escribe el nombre.",
+			"photosMax": "Hasta {max}.",
+			"writePrice": "Escribe el precio.",
+			"priceRange": "Más de 0, y hasta {max}.",
+			"stockRange": "Un número entero, hasta {max}.",
+			"save": "Guardar",
+			"create": "Crear el producto",
+			"name": "Nombre",
+			"about": "Descripción",
+			"optional": "Opcional.",
+			"price": "Precio",
+			"stock": "Existencias",
+			"madeToOrder": "Vacío si se hace por encargo.",
+			"cover": "Portada",
+			"photos": "Fotos",
+			"photosHint": "Hasta {max}, de 5 MB cada una. La portada es la del catálogo."
+		},
+		"productNew": {
+			"head": "Nuevo producto",
+			"created": "Producto creado: {name}"
+		},
+		"product": {
+			"saved": "Producto guardado",
+			"back": "Volver",
+			"delete": "Eliminar",
+			"confirmTitle": "¿Eliminar «{name}»?",
+			"confirmDescription": "Deja de estar a la venta. No se puede deshacer.",
+			"deleted": "Producto eliminado: {name}",
+			"cardTitle": "Eliminar el producto",
+			"cardDescription": "Deja de estar a la venta. Los pedidos que ya lo llevan no cambian."
+		},
+		"stock": {
+			"in": "Con existencias",
+			"low": "Quedan pocas",
+			"order": "Por encargo",
+			"out": "Agotado",
+			"available": "{count} disponibles",
+			"oneLeft": "Queda 1",
+			"left": "Quedan {count}"
+		},
+		"states": {
+			"cancelled": "Cancelado",
+			"delivered": "Entregado",
+			"pending": "Pendiente",
+			"sent": "Enviado"
+		},
+		"pay": {
+			"card": "Tarjeta",
+			"cardNote": "Pasa la tarjeta por el terminal y confirma aquí cuando lo apruebe.",
+			"cash": "Efectivo",
+			"qr": "QR",
+			"qrNote": "Enseña el código de tu banco y confirma aquí cuando te llegue el pago."
+		},
+		"products": {
+			"chair": {
+				"name": "Silla de roble",
+				"about": "De roble macizo, con el asiento curvado."
+			},
+			"table": {
+				"name": "Mesa para seis personas",
+				"about": "De 180 × 90 cm. Se entrega montada."
+			},
+			"shelf": {
+				"name": "Estantería de tres baldas",
+				"about": "Aguanta 30 kg en cada balda."
+			},
+			"fix": {
+				"name": "Reparación de un cajón",
+				"about": "Cola, guías y tiradores nuevos."
+			},
+			"stool": {
+				"name": "Taburete bajo",
+				"about": "De 45 cm de alto."
+			},
+			"bench": {
+				"name": "Banco con cojín",
+				"about": "Para la entrada o los pies de la cama."
+			},
+			"dresser": {
+				"name": "Cómoda de tres cajones",
+				"about": "Tres cajones con cierre suave."
+			},
+			"nightstand": {
+				"name": "Mesilla de noche",
+				"about": "A juego con la cómoda."
+			},
+			"desk": {
+				"name": "Escritorio con dos cajones y paso para los cables",
+				"about": "De 140 × 65 cm, con dos cajones."
+			},
+			"mirror": {
+				"name": "Espejo ovalado",
+				"about": "Marco de nogal."
+			},
+			"rack": {
+				"name": "Perchero de pie",
+				"about": "Cuatro brazos y base pesada."
+			},
+			"custom": {
+				"name": "Encimera a medida",
+				"about": "La medimos en tu casa."
+			},
+			"oil": {
+				"name": "Aceite para madera",
+				"about": "Medio litro, para interior."
+			}
+		},
+		"addresses": {
+			"a1": "Calle de la Madera, 12",
+			"a2": "Avenida del Parque, 340, piso 2",
+			"a3": "Calle Mayor, 8",
+			"a4": "Pasaje de los Olivos, 21",
+			"a5": "Avenida del Puerto, 77",
+			"a6": "Calle del Molino, 3",
+			"a7": "Plaza de la Fuente, 15",
+			"a8": "Avenida de los Pinos, 208",
+			"a9": "Calle del Río, 42",
+			"a10": "Camino Viejo, 1",
+			"a11": "Calle de las Flores, 60",
+			"company": "Carpintería y restauración del Sur"
+		}
+	}
+}

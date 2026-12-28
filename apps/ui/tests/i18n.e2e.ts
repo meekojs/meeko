@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { routes } from './helpers/routes.ts'
+import { routes, screenPages, screens } from './helpers/routes.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 
@@ -52,6 +52,73 @@ test('every page has an English version: its texts, its examples, its links and 
 			assert.deepEqual(problems, [])
 		},
 		{ label: 'ui-english-pages', timeout: 290_000, context: { viewport: { width: 1440, height: 1000 }, locale: 'en-US' } },
+	)
+})
+
+test('the code of every screen to copy has its texts in its language, and nothing of this site', { timeout: 300_000 }, async () => {
+	await using app = await startApp({ root })
+	await using browser = await launchBrowser()
+	await withPage(
+		app,
+		browser,
+		async ({ goto, page }) => {
+			assert.ok(screenPages.length >= 2, 'the pages of screens are found')
+			const problems: string[] = []
+			for (const { route, files } of screenPages) {
+				for (const [prefix, tab] of [
+					['', 'Código'],
+					['/en', 'Code'],
+				] as const) {
+					const address = `${prefix}${route}`
+					await goto(address)
+					for (const button of await page.getByRole('tab', { name: tab, exact: true }).all()) await button.click()
+					// They come when asked for.
+					const blocks = page.locator('.ui-code-block pre')
+					await blocks.nth(files - 1).waitFor()
+					const code = await blocks.allInnerTexts()
+					assert.equal(code.length, files, address)
+					for (const line of code.join('\n').split('\n')) {
+						if (/\bt\(|\/demo\b|localePath|I18n|frameAncestors/.test(line)) problems.push(`${address} has something of this site: ${line.trim()}`)
+						if (prefix && spanish.test(line.replace(names, ''))) problems.push(`${address} has Spanish: ${line.trim()}`)
+					}
+					if (!prefix)
+						assert.ok(
+							code.some((block) => spanish.test(block)),
+							`${address} has its texts`,
+						)
+				}
+			}
+			assert.deepEqual(problems, [])
+		},
+		{
+			label: 'ui-screens-code',
+			timeout: 290_000,
+			context: { viewport: { width: 1440, height: 1000 }, locale: 'en-US' },
+			// The screen of an order that does not exist is shown in a frame, and it answers as such.
+			allowErrors: [/status of 404 .*\/demo\/dashboard\/orders\/1\)/],
+		},
+	)
+})
+
+test('the screens to copy are in English and lead to each other in English', { timeout: 180_000 }, async () => {
+	await using app = await startApp({ root })
+	await using browser = await launchBrowser()
+	await withPage(
+		app,
+		browser,
+		async ({ goto, page }) => {
+			const problems: string[] = []
+			for (const route of screens) {
+				assert.equal((await goto(`/en${route}`))?.status(), 200, route)
+				const links = await page.locator('a[href^="/"]').evaluateAll((all) => all.map((link) => link.getAttribute('href')!))
+				// Without the files, such as the photo of a product.
+				for (const link of links) if (!/\.\w+$/.test(link) && link !== '/en' && !link.startsWith('/en/')) problems.push(`${route} leads out of English: ${link}`)
+				const [key] = /\bdemo[A-Z]\w+\.[\w.]+/.exec(await page.locator('body').innerText()) ?? []
+				if (key) problems.push(`${route} shows a key: ${key}`)
+			}
+			assert.deepEqual(problems, [])
+		},
+		{ label: 'ui-screens-english', timeout: 170_000, context: { viewport: { width: 1440, height: 900 }, locale: 'en-US' } },
 	)
 })
 

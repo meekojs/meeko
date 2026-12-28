@@ -1,0 +1,66 @@
+<script lang="ts">
+	const i18n = useI18n()
+	const { t } = i18n
+	const locale = i18n.locale === 'en' ? 'en' : 'es'
+</script>
+
+<template>
+	<DocsPage
+		sections
+		bind:title="t('screens.site.title')"
+		bind:description="t('screens.site.description')"
+		bind:locale="locale"
+	>
+		<UISection
+			id="how-to"
+			bind:title="t('screens.howTo')"
+		>
+			<p class="docs-note">{t('screens.site.howTo.pages')}</p>
+			<p class="docs-note">{t('screens.site.howTo.links')}</p>
+			<p class="docs-note">{t('screens.setup')}</p>
+			<DocsFile
+				open
+				path="app/layouts/site.meeko"
+			/>
+		</UISection>
+
+		<ScreenExample
+			id="home"
+			src="/demo/site"
+			bind:description="t('screens.site.home.description')"
+			bind:title="t('screens.site.home.title')"
+		>
+			<DocsFile path="app/pages/demo/site/index.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="pricing"
+			src="/demo/site/pricing"
+			bind:description="t('screens.site.pricing.description')"
+			bind:title="t('screens.site.pricing.title')"
+		>
+			<DocsFile path="app/pages/demo/site/pricing.meeko" />
+		</ScreenExample>
+
+		<ScreenExample
+			id="contact"
+			src="/demo/site/contact"
+			bind:description="t('screens.site.contact.description')"
+			bind:title="t('screens.site.contact.title')"
+		>
+			<DocsFile path="app/pages/demo/site/contact.meeko" />
+		</ScreenExample>
+
+		<UISection
+			id="phone"
+			bind:description="t('screens.site.phone.description')"
+			bind:title="t('screens.phone')"
+		>
+			<ScreenFrame
+				phone
+				src="/demo/site"
+				bind:title="t('screens.site.phone.name')"
+			/>
+		</UISection>
+	</DocsPage>
+</template>

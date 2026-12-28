@@ -1,0 +1,79 @@
+<script lang="ts">
+	import type { UIFooterGroup, UILinkItem, UINavItem } from '@meekojs/ui/runtime'
+
+	// The bar with the links, the page, and a footer that is at the bottom however short the page is.
+	defineLayout({ pages: ['demo/site/**'] })
+
+	const { localePath, t } = useI18n()
+
+	const mail = t('demoSite.footer.mail')
+
+	const items: UINavItem[] = [
+		{ label: t('demoSite.nav.home'), to: '/demo/site' },
+		{ label: t('demoSite.nav.pricing'), to: '/demo/site/pricing' },
+		{ label: t('demoSite.nav.contact'), to: '/demo/site/contact' },
+	]
+
+	const groups: UIFooterGroup[] = [
+		{ items, title: t('demoSite.footer.about') },
+		{ items: [{ href: `mailto:${mail}`, label: mail }], title: t('demoSite.footer.help') },
+		{
+			items: [
+				{ label: t('demoSite.signIn'), to: '/demo/access' },
+				{ label: t('demoSite.footer.register'), to: '/demo/access/register' },
+			],
+			title: t('demoSite.footer.account'),
+		},
+	]
+
+	const links: UILinkItem[] = [
+		{ href: 'https://example.com/privacy', label: t('demoSite.footer.privacy') },
+		{ href: 'https://example.com/terms', label: t('demoSite.footer.terms') },
+	]
+</script>
+
+<template>
+	<div class="site">
+		<UINavbar
+			home="/demo/site"
+			width="page"
+			bind:title="t('demoSite.brand')"
+			bind:items="items"
+		>
+			<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
+			<snippet name="actions">
+				<UIButton
+					variant="inverted"
+					bind:href="localePath('/demo/access')"
+				>
+					{t('demoSite.signIn')}
+				</UIButton>
+			</snippet>
+			<snippet name="footer"><UITheme /></snippet>
+		</UINavbar>
+		<div class="site-page"><MeekoOutlet /></div>
+		<UIFooter
+			home="/demo/site"
+			bind:description="t('demoSite.footer.description')"
+			bind:legal="t('demoSite.footer.legal')"
+			bind:title="t('demoSite.brand')"
+			bind:groups="groups"
+			bind:links="links"
+		>
+			<snippet name="icon"><UIIcon name="lucide:hexagon" /></snippet>
+			<snippet name="actions"><UITheme /></snippet>
+		</UIFooter>
+	</div>
+</template>
+
+<style scoped>
+	.site {
+		display: flex;
+		flex-direction: column;
+		min-height: 100svh;
+	}
+
+	.site-page {
+		flex: 1 0 auto;
+	}
+</style>

@@ -1,0 +1,126 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoDashboard.catalog.head') }
+
+	export const products = sampleProducts(t)
+</script>
+
+<script lang="ts">
+	import { clampPage, countPages, matchesText } from '@meekojs/ui/runtime'
+
+	const PAGE_SIZE = 12
+
+	const { localePath, t } = useI18n()
+
+	const states = [{ label: t('demoDashboard.catalog.allStock'), value: '' }, ...Object.entries(stockStates(t)).map(([value, { label }]) => ({ label, value }))]
+
+	const { clear, filters, isFiltered, page } = useSearchFilters('state', 'text')
+
+	const found = computed(() => {
+		const [state, text] = [filters.state.value, filters.text.value]
+		return products.filter(({ about, name, stock }) => matchesText(`${name} ${about}`, text) && (!state || stockState(stock) === state))
+	})
+
+	const current = computed(() => clampPage(page.value, countPages(found.value.length, PAGE_SIZE)))
+
+	const shown = computed(() => found.value.slice((current.value - 1) * PAGE_SIZE, current.value * PAGE_SIZE))
+
+	/** Another page is seen from its start. */
+	const goTo = (next: number) => {
+		page.value = next
+		window.scrollTo({ top: 0 })
+	}
+</script>
+
+<template>
+	<UIPage width="full">
+		<UIPageHeader bind:title="t('demoDashboard.catalog.head')">
+			<snippet name="actions">
+				<UIButton
+					variant="inverted"
+					bind:href="localePath('/demo/dashboard/products/new')"
+				>
+					{t('demoDashboard.catalog.new')}
+				</UIButton>
+			</snippet>
+		</UIPageHeader>
+		<div class="catalog">
+			<div class="filters">
+				<UISearchInput
+					hideLabel
+					model="filters.text"
+					bind:label="t('demoDashboard.catalog.search')"
+					bind:placeholder="t('demoDashboard.catalog.searchHint')"
+				/>
+				<UISelect
+					hideLabel
+					model="filters.state"
+					bind:label="t('demoDashboard.catalog.stock')"
+					bind:options="states"
+				/>
+				<!-- It is always there, so nothing moves and it does not take the focus with it. -->
+				<div>
+					<UIButton
+						border="none"
+						variant="ghost"
+						bind:unavailable="!isFiltered.value"
+						on:click="clear"
+					>
+						{t('demoDashboard.catalog.clear')}
+					</UIButton>
+				</div>
+			</div>
+			<ProductGrid
+				if="shown.value.length > 0"
+				bind:hrefOf="({ id }) => localePath(href('/demo/dashboard/products/[id]', { params: { id } }))"
+				bind:products="shown.value"
+			/>
+			<!-- It is always there: a screen reader only says what comes into a place that already was. -->
+			<div role="status">
+				<UICard
+					if="shown.value.length === 0"
+					border="all"
+				>
+					<UIEmpty
+						if="products.length > 0"
+						bind:description="t('demoDashboard.catalog.noMatchHint')"
+						bind:title="t('demoDashboard.catalog.noMatch')"
+					/>
+					<UIEmpty
+						else
+						bind:description="t('demoDashboard.catalog.noneHint')"
+						bind:title="t('demoDashboard.catalog.none')"
+					/>
+				</UICard>
+			</div>
+			<UIPagination
+				if="shown.value.length > 0"
+				bind:label="t('demoDashboard.catalog.pages')"
+				bind:modelValue="current.value"
+				bind:pageSize="PAGE_SIZE"
+				bind:total="found.value.length"
+				on:update:modelValue="goTo"
+			/>
+		</div>
+	</UIPage>
+</template>
+
+<style scoped>
+	.catalog,
+	.filters {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1rem;
+	}
+
+	.filters {
+		gap: 0.5rem;
+
+		@media (width >= 40rem) {
+			grid-template-columns: minmax(0, 1fr) 14rem auto;
+		}
+	}
+</style>

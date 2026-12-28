@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { navigation } from './utils/navigation'
+	import { isScreenPath } from './utils/screens'
 
+	const route = useRoute()
 	const i18n = useI18n()
+	// A whole screen to copy is the app of who copies it: only UIApp around its layout. An address that is none of them says so with the
+	// documentation around.
+	const isScreen = computed(() => route.id.value !== null && isScreenPath(route.path.value))
+	useHead(() => (isScreen.value ? { meta: [{ content: 'noindex', name: 'robots' }] } : {}))
+
 	// Los textos de la navegación en el idioma del Shell (`en`, o el español de navigation.ts); los href,
 	// sin prefijo, los localiza el Shell.
 	const english = i18n.t('shell.meta.lang') === 'en'
@@ -12,7 +19,11 @@
 </script>
 
 <template>
+	<UIApp if="isScreen.value">
+		<MeekoOutlet />
+	</UIApp>
 	<DocsSiteShell
+		else
 		name="UI"
 		packageName="@meekojs/ui"
 		repository="https://github.com/meekojs/ui"

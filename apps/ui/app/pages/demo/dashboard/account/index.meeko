@@ -1,0 +1,126 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoDashboard.profile.head') }
+
+	export const account = { email: 'ana@example.com', name: 'Ana Ruiz', phone: '+59170000006' }
+</script>
+
+<script lang="ts">
+	import { isPhone } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
+
+	const MAX_PHOTO = 2_000_000
+
+	const { t } = useI18n()
+
+	const WORD = t('demoDashboard.profile.word')
+
+	const { add } = useToast()
+
+	/** In its place goes what saves each thing. */
+	const save = () => new Promise((resolve) => setTimeout(resolve, 1000))
+
+	const profile = useForm({
+		errorMessage: () => t('demoDashboard.profile.saveFailed'),
+		focusInvalid: true,
+		initial: { email: account.email, name: account.name, phone: account.phone, photo: [] },
+		onSuccess: (_, saved) => {
+			saved.commit()
+			add({ status: 'success', title: t('demoDashboard.profile.saved') })
+		},
+		schema: v.object({
+			email: v.pipe(
+				v.string(),
+				v.check((written) => written.includes('@'), t('demoDashboard.profile.writeEmail')),
+			),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('demoDashboard.profile.writeName'))),
+			phone: v.pipe(
+				v.string(),
+				v.check((phone) => phone === '' || isPhone(phone), t('demoDashboard.profile.checkNumber')),
+			),
+			photo: v.array(v.file()),
+		}),
+		submit: save,
+	})
+
+	const removal = useForm({
+		focusInvalid: true,
+		initial: { word: '' },
+		onSuccess: () => navigate({ to: '/demo/access' }),
+		schema: v.object({
+			word: v.pipe(
+				v.string(),
+				v.check((word) => word.trim().toLowerCase() === WORD, t('demoDashboard.profile.writeWord', { word: WORD })),
+			),
+		}),
+		submit: save,
+	})
+</script>
+
+<template>
+	<UIForm
+		bind:title="t('demoDashboard.profile.title')"
+		bind:form="profile"
+	>
+		<UIFileInput
+			accept="image/*"
+			compact
+			bind:description="t('demoDashboard.profile.photoHint')"
+			bind:label="t('demoDashboard.profile.photo')"
+			bind:field="profile.field('photo')"
+			bind:maxSize="MAX_PHOTO"
+		/>
+		<UIInput
+			autocomplete="name"
+			bind:label="t('demoDashboard.profile.name')"
+			bind:field="profile.field('name')"
+		/>
+		<UIInput
+			autocomplete="email"
+			type="email"
+			bind:description="t('demoDashboard.profile.emailHint')"
+			bind:label="t('demoDashboard.profile.email')"
+			bind:field="profile.field('email')"
+		/>
+		<UIPhoneInput
+			country="BO"
+			bind:description="t('demoDashboard.profile.optional')"
+			bind:label="t('demoDashboard.profile.phone')"
+			bind:field="profile.field('phone')"
+		/>
+	</UIForm>
+	<UICard
+		border="all"
+		bind:description="t('demoDashboard.profile.deleteDescription')"
+		bind:title="t('demoDashboard.profile.delete')"
+	>
+		<snippet name="footer">
+			<UIButton
+				danger
+				command="show-modal"
+				commandfor="remove-account"
+			>
+				{t('demoDashboard.profile.delete')}
+			</UIButton>
+		</snippet>
+	</UICard>
+	<UIModal
+		id="remove-account"
+		danger
+		bind:description="t('demoDashboard.profile.deleteDescription')"
+		bind:submitLabel="t('demoDashboard.profile.delete')"
+		bind:title="t('demoDashboard.profile.deleteTitle')"
+		bind:form="removal"
+	>
+		<UIInput
+			autocapitalize="none"
+			autocomplete="off"
+			bind:field="removal.field('word')"
+			bind:label="t('demoDashboard.profile.typeWord', { word: WORD })"
+		/>
+	</UIModal>
+	<UILeaveGuard bind:active="profile.dirty.value" />
+</template>

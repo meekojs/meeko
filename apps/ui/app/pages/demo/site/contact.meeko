@@ -1,0 +1,26 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoSite.contact.head') }
+</script>
+
+<script lang="ts">
+	const { t } = useI18n()
+
+	const contact = [
+		{ copyable: true, key: 'mail', label: t('demoSite.contact.mail'), value: t('demoSite.footer.mail') },
+		{ key: 'place', label: t('demoSite.contact.place'), value: t('demoSite.contact.address') },
+	]
+</script>
+
+<template>
+	<UIPage>
+		<UIPageHeader
+			bind:description="t('demoSite.contact.description')"
+			bind:title="t('demoSite.contact.title')"
+		/>
+		<UIDescriptionList bind:items="contact" />
+	</UIPage>
+</template>

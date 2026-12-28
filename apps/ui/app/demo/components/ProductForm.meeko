@@ -1,0 +1,120 @@
+<script lang="ts">
+	// To add a product or, with one, to change it: the same form for the two pages that do it.
+	import { formatNumber } from '@meekojs/ui/runtime'
+	import * as v from 'valibot'
+
+	const { leaving = false, product } = defineProps<{
+		/** The page is closing on purpose, such as after deleting it: what was written does not matter any more. */
+		leaving?: boolean
+		product?: Product
+	}>()
+
+	const emit = defineEmits<{ saved: [product: Product] }>()
+
+	const MAX_PHOTOS = 5
+
+	const MAX_PHOTO_SIZE = 5_000_000
+
+	const MAX_PRICE = 1_000_000
+
+	const MAX_STOCK = 99_999
+
+	const { locale, t } = useI18n()
+
+	const valuesOf = ({ about = '', name = '', photos = [], price, stock }: Partial<Product> = {}) => ({
+		about,
+		name,
+		// Those it has and the new ones, together: their order is that of its page.
+		photos: [...photos] as (File | ProductPhoto)[],
+		price: price ?? null,
+		// A new one starts empty too: it says what that means under the field.
+		stock: stock ?? null,
+	})
+
+	const form = useForm({
+		errorMessage: () => t('demoDashboard.productForm.saveFailed'),
+		focusInvalid: true,
+		initial: untrack(() => valuesOf(product)),
+		onSuccess: (saved: Product, sent) => {
+			// The new photos are now some more of those it has.
+			sent.load(valuesOf(saved))
+			emit('saved', saved)
+		},
+		schema: v.object({
+			about: v.string(),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('demoDashboard.productForm.writeName'))),
+			photos: v.pipe(v.array(v.custom<File | ProductPhoto>((item) => item instanceof File || isProductPhoto(item))), v.maxLength(MAX_PHOTOS, t('demoDashboard.productForm.photosMax', { max: MAX_PHOTOS }))),
+			price: v.pipe(
+				v.nullable(v.number()),
+				v.check((price) => price !== null, t('demoDashboard.productForm.writePrice')),
+				v.check((price) => price === null || (price > 0 && price <= MAX_PRICE), t('demoDashboard.productForm.priceRange', { max: formatNumber(MAX_PRICE, 0, 0, locale) })),
+			),
+			stock: v.pipe(
+				v.nullable(v.number()),
+				v.check((stock) => stock === null || (stock >= 0 && stock <= MAX_STOCK && Number.isInteger(stock)), t('demoDashboard.productForm.stockRange', { max: formatNumber(MAX_STOCK, 0, 0, locale) })),
+			),
+		}),
+		// Here goes what sends it. The server looks at the new photos again and says where it leaves each one. Of the others, it
+		// only takes those this product already had.
+		submit: async ({ photos, price, ...values }) => {
+			await new Promise((resolve) => setTimeout(resolve, 1000))
+			const saved = photos.map((photo) => (photo instanceof File ? { name: photo.name, size: photo.size, type: photo.type, url: URL.createObjectURL(photo) } : photo))
+			return { ...values, id: product?.id ?? crypto.randomUUID(), photos: saved, price: price ?? 0 }
+		},
+	})
+</script>
+
+<template>
+	<UIForm
+		bind:form="form"
+		bind:submitLabel="product ? t('demoDashboard.productForm.save') : t('demoDashboard.productForm.create')"
+	>
+		<UIInput
+			autocomplete="off"
+			bind:label="t('demoDashboard.productForm.name')"
+			bind:field="form.field('name')"
+		/>
+		<UITextarea
+			bind:description="t('demoDashboard.productForm.optional')"
+			bind:label="t('demoDashboard.productForm.about')"
+			bind:field="form.field('about')"
+		/>
+		<div class="numbers">
+			<UINumberInput
+				unit="Bs"
+				bind:decimals="2"
+				bind:label="t('demoDashboard.productForm.price')"
+				bind:field="form.field('price')"
+				bind:min="0"
+				bind:step="10"
+			/>
+			<UINumberInput
+				bind:description="t('demoDashboard.productForm.madeToOrder')"
+				bind:label="t('demoDashboard.productForm.stock')"
+				bind:field="form.field('stock')"
+				bind:min="0"
+			/>
+		</div>
+		<UIFileInput
+			accept="image/avif,image/jpeg,image/png,image/webp"
+			multiple
+			reorderable
+			bind:first="t('demoDashboard.productForm.cover')"
+			bind:label="t('demoDashboard.productForm.photos')"
+			bind:description="t('demoDashboard.productForm.photosHint', { max: MAX_PHOTOS })"
+			bind:field="form.field('photos')"
+			bind:max="MAX_PHOTOS"
+			bind:maxSize="MAX_PHOTO_SIZE"
+		/>
+	</UIForm>
+	<UILeaveGuard bind:active="form.dirty.value && !leaving" />
+</template>
+
+<style scoped>
+	.numbers {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+		align-items: start;
+		gap: 1rem;
+	}
+</style>

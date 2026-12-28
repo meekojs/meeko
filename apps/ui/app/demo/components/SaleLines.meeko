@@ -1,0 +1,40 @@
+<script lang="ts">
+	// What is being sold. It is in the card beside the products and, on a phone, in a drawer.
+	const { lines } = defineProps<{ lines: readonly { amount: null | number; product: Product }[] }>()
+
+	const emit = defineEmits<{ change: [id: string, amount: null | number]; remove: [id: string] }>()
+
+	const { t } = useI18n()
+
+	const rows = computed(() => lines.map(({ amount, product }) => ({ id: product.id, amount, product })))
+</script>
+
+<template>
+	<UIItemList
+		border="none"
+		rowKey="id"
+		variant="ghost"
+		bind:label="t('demoDashboard.sale.lines')"
+		bind:rows="rows.value"
+	>
+		<snippet
+			name="row"
+			params="line"
+		>
+			<ProductLine
+				bind:modelValue="line.amount"
+				bind:product="line.product"
+				on:remove="() => emit('remove', line.id)"
+				on:update:modelValue="(amount) => emit('change', line.id, amount)"
+			/>
+		</snippet>
+		<snippet name="empty">
+			<UIEmpty
+				bind:description="t('demoDashboard.sale.emptyHint')"
+				bind:title="t('demoDashboard.sale.empty')"
+			>
+				<snippet name="icon"><UIIcon name="lucide:shopping-cart" /></snippet>
+			</UIEmpty>
+		</snippet>
+	</UIItemList>
+</template>

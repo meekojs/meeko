@@ -1,0 +1,48 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoAccess.forgot.head') }
+</script>
+
+<script lang="ts">
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	const email = useState('access-email', () => '')
+
+	const form = useForm({
+		errorMessage: () => t('demoAccess.forgot.failed'),
+		focusInvalid: true,
+		initial: { email: email.value },
+		onSuccess: () => navigate({ to: '/demo/access/sent' }),
+		schema: v.object({ email: v.pipe(v.string(), v.includes('@', t('demoAccess.fields.writeEmail'))) }),
+		submit: async (values) => {
+			await new Promise((resolve) => setTimeout(resolve, 1000))
+			email.value = values.email
+		},
+	})
+</script>
+
+<template>
+	<UIForm
+		bind:description="t('demoAccess.forgot.description')"
+		bind:submitLabel="t('demoAccess.forgot.submit')"
+		bind:title="t('demoAccess.forgot.title')"
+		bind:form="form"
+		bind:headingLevel="1"
+	>
+		<UIInput
+			autocomplete="username"
+			type="email"
+			bind:label="t('demoAccess.fields.email')"
+			bind:field="form.field('email')"
+		/>
+	</UIForm>
+	<p>
+		{t('demoAccess.forgot.remember')}
+		<MeekoLink to="/demo/access">{t('demoAccess.forgot.signIn')}</MeekoLink>
+	</p>
+</template>

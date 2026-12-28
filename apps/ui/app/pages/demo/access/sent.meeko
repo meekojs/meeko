@@ -1,0 +1,46 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoAccess.sent.head') }
+</script>
+
+<script lang="ts">
+	const { localePath, t } = useI18n()
+
+	const email = useState('access-email', () => '')
+
+	const { add } = useToast()
+</script>
+
+<template>
+	<!-- It says the same with any address, so nobody can find out who has an account. -->
+	<UICard
+		border="all"
+		bind:title="t('demoAccess.sent.title')"
+		bind:description="t('demoAccess.sent.description', { email: email.value || t('demoAccess.sent.thatEmail') })"
+		bind:headingLevel="1"
+	>
+		<snippet name="footer">
+			<!-- Take it out: it is only here because the example does not send any message. -->
+			<UIButton
+				variant="inverted"
+				bind:href="localePath('/demo/access/reset')"
+			>
+				{t('demoAccess.sent.open')}
+			</UIButton>
+			<UIButton
+				border="none"
+				variant="ghost"
+				on:click="() => add({ status: 'success', title: t('demoAccess.sent.resent') })"
+			>
+				{t('demoAccess.sent.resend')}
+			</UIButton>
+		</snippet>
+	</UICard>
+	<p>
+		{t('demoAccess.sent.notYours')}
+		<MeekoLink to="/demo/access/forgot">{t('demoAccess.sent.change')}</MeekoLink>
+	</p>
+</template>

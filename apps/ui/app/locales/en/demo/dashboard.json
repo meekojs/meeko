@@ -1,0 +1,422 @@
+{
+	"demoDashboard": {
+		"nav": {
+			"overview": "Overview",
+			"pos": "Point of sale",
+			"orders": "Orders",
+			"clients": "Customers",
+			"products": "Products",
+			"settings": "Settings",
+			"store": "Shop",
+			"account": "Your account"
+		},
+		"layout": {
+			"brand": "Workshop",
+			"signOut": "Sign out"
+		},
+		"error": {
+			"notFound": "We could not find it",
+			"failed": "Something went wrong",
+			"notFoundHint": "It may have been deleted, or the link may be wrong.",
+			"failedHint": "It is not your fault. Try again in a moment.",
+			"toOverview": "Go to the overview"
+		},
+		"overview": {
+			"head": "Overview",
+			"description": "How the month is going.",
+			"newOrder": "New order",
+			"sales": "Sales",
+			"orders": "Orders",
+			"newClients": "New customers",
+			"versus": "compared with November",
+			"latest": "Latest orders",
+			"order": "Order {id}"
+		},
+		"settings": {
+			"head": "Shop",
+			"description": "What your customers see.",
+			"name": "Name",
+			"about": "What you make",
+			"writeName": "Write the name."
+		},
+		"account": {
+			"title": "Your account",
+			"profile": "Profile",
+			"security": "Security",
+			"notices": "Notifications"
+		},
+		"profile": {
+			"head": "Your account",
+			"title": "Profile",
+			"saveFailed": "It could not be saved. Try again.",
+			"saved": "Profile saved",
+			"photo": "Photo",
+			"photoHint": "Square, 2 MB at most.",
+			"name": "Name",
+			"writeName": "Write your name.",
+			"email": "Email",
+			"emailHint": "You sign in with it.",
+			"writeEmail": "Write your email.",
+			"phone": "Phone",
+			"optional": "Optional.",
+			"checkNumber": "Check the number.",
+			"delete": "Delete the account",
+			"deleteTitle": "Delete your account?",
+			"deleteDescription": "Your data and that of your shop are deleted, and cannot be recovered.",
+			"word": "delete",
+			"writeWord": "Write “{word}”.",
+			"typeWord": "Write “{word}” to confirm"
+		},
+		"security": {
+			"head": "Security",
+			"title": "Password",
+			"change": "Change the password",
+			"changeFailed": "It could not be changed. Try again.",
+			"changed": "Password changed",
+			"current": "Current password",
+			"writeCurrent": "Write the one you have now.",
+			"next": "New password",
+			"nextHint": "Twelve characters or more.",
+			"tooShort": "Use 12 characters or more.",
+			"show": "Show the password",
+			"hide": "Hide the password",
+			"sessions": "Open sessions",
+			"sessionsHint": "If you do not recognize one, close them and change the password.",
+			"closeOthers": "Close the others",
+			"thisSession": "This session",
+			"closed": "The other sessions are closed",
+			"device1": "Chrome on Windows",
+			"place1": "Santa Cruz, now",
+			"device2": "Safari on an iPhone",
+			"place2": "Santa Cruz, yesterday",
+			"device3": "Firefox on a Mac",
+			"place3": "La Paz, 12 days ago"
+		},
+		"notices": {
+			"head": "Notifications",
+			"title": "Notifications",
+			"description": "By email. They are saved at once.",
+			"orders": "New orders",
+			"ordersHint": "As soon as one comes in.",
+			"summary": "Weekly summary",
+			"summaryHint": "On Mondays, with what was sold in the week.",
+			"news": "News",
+			"newsHint": "Once a month, at most."
+		},
+		"clients": {
+			"head": "Customers",
+			"new": "New customer",
+			"search": "Search for a customer",
+			"searchHint": "Name, email or phone",
+			"client": "Customer",
+			"email": "Email",
+			"phone": "Phone",
+			"last": "Last order",
+			"count": "Orders",
+			"total": "Bought",
+			"added": "Customer added: {name}",
+			"noMatch": "No customer matches",
+			"noMatchHint": "Try another name, email or phone.",
+			"none": "There are no customers yet",
+			"noneHint": "Add the first one, or they will appear here when they order."
+		},
+		"clientForm": {
+			"saveFailed": "It could not be saved. Try again.",
+			"add": "Add",
+			"save": "Save",
+			"newTitle": "New customer",
+			"editTitle": "Edit the customer",
+			"name": "Name",
+			"writeName": "Write their name.",
+			"email": "Email",
+			"writeEmail": "Write their email.",
+			"emailTaken": "You already have a customer with that email.",
+			"phone": "Phone",
+			"optional": "Optional.",
+			"checkNumber": "Check the number.",
+			"address": "Address"
+		},
+		"client": {
+			"newOrder": "New order",
+			"more": "More actions",
+			"edit": "Edit",
+			"delete": "Delete",
+			"count": "Orders",
+			"total": "Bought",
+			"last": "Last order",
+			"theirOrders": "Their orders",
+			"order": "Order",
+			"date": "Date",
+			"state": "Status",
+			"orderTotal": "Total",
+			"noOrders": "They have not ordered anything yet",
+			"noOrdersHint": "When they make the first one, it will appear here.",
+			"contact": "Contact",
+			"editContact": "Edit the contact",
+			"email": "Email",
+			"phone": "Phone",
+			"address": "Address",
+			"saved": "Customer saved",
+			"back": "Back",
+			"confirmTitle": "Delete {name}?",
+			"confirmDescription": "Their orders are kept. It cannot be undone.",
+			"deleted": "Customer deleted: {name}"
+		},
+		"orders": {
+			"head": "Orders",
+			"newOrder": "New order",
+			"search": "Search for an order",
+			"searchHint": "Number or customer",
+			"state": "Status",
+			"allStates": "All statuses",
+			"dates": "Dates",
+			"clear": "Remove the filters",
+			"order": "Order",
+			"client": "Customer",
+			"date": "Date",
+			"total": "Total",
+			"noMatch": "No order matches",
+			"noMatchHint": "Try other words or dates, or remove the filters.",
+			"none": "There are no orders yet",
+			"noneHint": "They will appear here as soon as the first one comes in."
+		},
+		"orderNew": {
+			"head": "New order",
+			"createFailed": "It could not be created. Try again.",
+			"created": "Order created: {total}",
+			"soldOut": "{name} (sold out)",
+			"writeAddress": "Write where it goes.",
+			"chooseClient": "Choose a customer.",
+			"chooseDay": "Choose today or a day to come.",
+			"productGone": "That product is gone.",
+			"writeAmount": "Write how many.",
+			"amountRange": "From 1 to {max}.",
+			"chooseProduct": "Choose at least one product.",
+			"onlyLeft": "There are only {count} of “{name}”.",
+			"client": "Customer",
+			"clientPlaceholder": "Choose one",
+			"newClient": "New customer",
+			"newClientShort": "New",
+			"address": "Delivery address",
+			"addressHint": "It comes with the customer. You can change it for this order.",
+			"date": "Delivery date",
+			"optional": "Optional.",
+			"products": "Products",
+			"productsPlaceholder": "Choose one or more",
+			"lines": "Products of the order",
+			"total": "Total",
+			"create": "Create the order",
+			"cancel": "Cancel"
+		},
+		"order": {
+			"title": "Order {id}",
+			"markSent": "Mark as sent",
+			"markDelivered": "Mark as delivered",
+			"product": "Product",
+			"amount": "Quantity",
+			"price": "Price",
+			"email": "Email",
+			"phone": "Phone",
+			"address": "Delivery address",
+			"state": "Status",
+			"date": "Date",
+			"client": "Customer",
+			"total": "Total",
+			"more": "More actions",
+			"print": "Print",
+			"cancel": "Cancel the order",
+			"back": "Back",
+			"cancelTitle": "Cancel order {id}?",
+			"cancelDescription": "{name} will get an email. It cannot be undone.",
+			"undo": "Undo",
+			"changeFailed": "It could not be changed. Try again.",
+			"changed": "Order {id}: {state}",
+			"content": "What it has",
+			"history": "What has happened",
+			"seeClient": "See the customer page",
+			"seeClientShort": "See page"
+		},
+		"line": {
+			"amountOf": "Quantity of {name}",
+			"remove": "Remove {name}"
+		},
+		"sale": {
+			"lines": "Products of the sale",
+			"empty": "Empty sale",
+			"emptyHint": "Tap a product to add it.",
+			"total": "Total",
+			"charge": "Charge"
+		},
+		"pos": {
+			"head": "Point of sale",
+			"search": "Search for a product",
+			"searchHint": "Search, and Enter adds the first",
+			"noMatch": "No product matches",
+			"noMatchHint": "Try other words.",
+			"sale": "Sale",
+			"clear": "Clear",
+			"cleared": "Sale cleared",
+			"undo": "Undo",
+			"see": "See the sale ({count})"
+		},
+		"charge": {
+			"failed": "It could not be charged. Try again.",
+			"writeReceived": "Write how much they give you.",
+			"missing": "{amount} missing.",
+			"chooseWay": "Choose how they pay.",
+			"title": "Charge {amount}",
+			"how": "How they pay",
+			"received": "Received",
+			"common": "Common amounts",
+			"exact": "Exact",
+			"change": "Change",
+			"done": "Sale charged",
+			"giveBack": "Change you give back",
+			"total": "Total",
+			"way": "Payment",
+			"newSale": "New sale"
+		},
+		"grid": {
+			"label": "Products",
+			"inSale": "in the sale",
+			"noMore": "No more left"
+		},
+		"catalog": {
+			"head": "Products",
+			"new": "New product",
+			"search": "Search for a product",
+			"searchHint": "Name or description",
+			"stock": "Stock",
+			"allStock": "All stock",
+			"clear": "Remove the filters",
+			"noMatch": "No product matches",
+			"noMatchHint": "Try other words, or remove the filters.",
+			"none": "There are no products yet",
+			"noneHint": "Create the first one to be able to sell it.",
+			"pages": "Pages of products"
+		},
+		"productForm": {
+			"saveFailed": "It could not be saved. Try again.",
+			"writeName": "Write the name.",
+			"photosMax": "Up to {max}.",
+			"writePrice": "Write the price.",
+			"priceRange": "More than 0, and up to {max}.",
+			"stockRange": "A whole number, up to {max}.",
+			"save": "Save",
+			"create": "Create the product",
+			"name": "Name",
+			"about": "Description",
+			"optional": "Optional.",
+			"price": "Price",
+			"stock": "Stock",
+			"madeToOrder": "Empty if it is made to order.",
+			"cover": "Cover",
+			"photos": "Photos",
+			"photosHint": "Up to {max}, 5 MB each. The cover is that of the catalog."
+		},
+		"productNew": {
+			"head": "New product",
+			"created": "Product created: {name}"
+		},
+		"product": {
+			"saved": "Product saved",
+			"back": "Back",
+			"delete": "Delete",
+			"confirmTitle": "Delete “{name}”?",
+			"confirmDescription": "It is no longer on sale. It cannot be undone.",
+			"deleted": "Product deleted: {name}",
+			"cardTitle": "Delete the product",
+			"cardDescription": "It is no longer on sale. The orders that already have it do not change."
+		},
+		"stock": {
+			"in": "In stock",
+			"low": "Few left",
+			"order": "Made to order",
+			"out": "Sold out",
+			"available": "{count} available",
+			"oneLeft": "1 left",
+			"left": "{count} left"
+		},
+		"states": {
+			"cancelled": "Cancelled",
+			"delivered": "Delivered",
+			"pending": "Pending",
+			"sent": "Sent"
+		},
+		"pay": {
+			"card": "Card",
+			"cardNote": "Run the card through the terminal and confirm here when it approves it.",
+			"cash": "Cash",
+			"qr": "QR",
+			"qrNote": "Show the code of your bank and confirm here when the payment reaches you."
+		},
+		"products": {
+			"chair": {
+				"name": "Oak chair",
+				"about": "Solid oak, with a curved seat."
+			},
+			"table": {
+				"name": "Table for six",
+				"about": "180 × 90 cm. Delivered assembled."
+			},
+			"shelf": {
+				"name": "Three-shelf unit",
+				"about": "Each shelf holds 30 kg."
+			},
+			"fix": {
+				"name": "Drawer repair",
+				"about": "Glue, new runners and handles."
+			},
+			"stool": {
+				"name": "Low stool",
+				"about": "45 cm high."
+			},
+			"bench": {
+				"name": "Bench with cushion",
+				"about": "For the hall or the foot of the bed."
+			},
+			"dresser": {
+				"name": "Three-drawer dresser",
+				"about": "Three soft-close drawers."
+			},
+			"nightstand": {
+				"name": "Bedside table",
+				"about": "It matches the dresser."
+			},
+			"desk": {
+				"name": "Desk with two drawers and a cable pass-through",
+				"about": "140 × 65 cm, with two drawers."
+			},
+			"mirror": {
+				"name": "Oval mirror",
+				"about": "Walnut frame."
+			},
+			"rack": {
+				"name": "Coat stand",
+				"about": "Four arms and a heavy base."
+			},
+			"custom": {
+				"name": "Made-to-measure worktop",
+				"about": "We measure it at your home."
+			},
+			"oil": {
+				"name": "Wood oil",
+				"about": "Half a liter, for indoors."
+			}
+		},
+		"addresses": {
+			"a1": "12 Wood Street",
+			"a2": "340 Park Avenue, floor 2",
+			"a3": "8 High Street",
+			"a4": "21 Olive Passage",
+			"a5": "77 Harbor Avenue",
+			"a6": "3 Mill Street",
+			"a7": "15 Fountain Square",
+			"a8": "208 Pine Avenue",
+			"a9": "42 River Street",
+			"a10": "1 Old Road",
+			"a11": "60 Flower Street",
+			"company": "Southern Carpentry and Restoration"
+		}
+	}
+}

@@ -1,0 +1,36 @@
+<script lang="ts">
+	// A whole screen in a frame, with a link to see it on its own. A layout looks at the width of the screen, and in a frame
+	// it is really that one.
+	const props = defineProps<{
+		/** As wide as a phone. */
+		phone?: boolean
+		/** The route of the screen, without the language. */
+		src: string
+		title: string
+	}>()
+
+	const { localePath, t } = useI18n()
+
+	const address = computed(() => localePath(props.src))
+</script>
+
+<template>
+	<div
+		class="docs-demo"
+		bind:data-phone="props.phone ? '' : undefined"
+	>
+		<iframe
+			loading="lazy"
+			bind:src="address.value"
+			bind:title="props.title"
+		/>
+		<UIButton
+			rel="noopener"
+			target="_blank"
+			bind:href="address.value"
+		>
+			<UIIcon name="lucide:external-link" />
+			{t('screens.open')}
+		</UIButton>
+	</div>
+</template>

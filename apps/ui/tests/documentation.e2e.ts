@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { routes } from './helpers/routes.ts'
+import { routes, screens } from './helpers/routes.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 
@@ -34,6 +34,47 @@ test('every page renders its title and description, without errors and without a
 			assert.deepEqual(wide, [])
 		},
 		{ label: 'ui-pages', timeout: 290_000, context: { viewport: { width: 375, height: 812 }, locale: 'es-ES' } },
+	)
+})
+
+test('each screen to copy opens on its own, without errors, out of search engines and without a horizontal scroll on a phone', { timeout: 120_000 }, async () => {
+	await using app = await startApp({ root })
+	await using browser = await launchBrowser()
+	await withPage(
+		app,
+		browser,
+		async ({ goto, page }) => {
+			const wide: string[] = []
+			assert.ok(screens.length >= 9, 'the screens are found')
+			for (const route of screens) {
+				const response = await goto(route)
+				assert.equal(response?.status(), 200, route)
+				assert.equal(response?.headers()['content-security-policy'], "frame-ancestors 'self'", route)
+				assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex', route)
+				// Without the shell of the documentation: neither its menu nor its search.
+				assert.equal(await page.getByRole('navigation', { name: 'Meeko UI', exact: true }).count(), 0, route)
+				assert.equal(await page.getByRole('button', { name: /^Buscar en la documentación/ }).count(), 0, route)
+				if (await page.evaluate(() => globalThis.document.documentElement.scrollWidth > globalThis.innerWidth)) wide.push(route)
+			}
+			assert.deepEqual(wide, [])
+		},
+		{ label: 'ui-screens', timeout: 110_000, context: { viewport: { width: 375, height: 812 }, locale: 'es-ES' } },
+	)
+	assert.doesNotMatch(await (await fetch(`${app.origin}/sitemap.xml`)).text(), /\/demo\//)
+})
+
+test('a product of the point of sale is added by tapping it, also with others sold out', { timeout: 120_000 }, async () => {
+	await using app = await startApp({ root })
+	await using browser = await launchBrowser()
+	await withPage(
+		app,
+		browser,
+		async ({ goto, page }) => {
+			await goto('/demo/dashboard/pos')
+			await page.getByRole('button', { name: 'Silla de roble', exact: true }).click({ timeout: 10_000 })
+			await page.getByRole('button', { name: 'Quitar Silla de roble' }).waitFor()
+		},
+		{ label: 'ui-screens-pos', timeout: 110_000, context: { viewport: { width: 1440, height: 900 }, locale: 'es-ES' } },
 	)
 })
 

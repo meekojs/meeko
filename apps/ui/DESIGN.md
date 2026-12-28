@@ -14,4 +14,6 @@ La portada muestra piezas que funcionan. La página de un componente enseña tod
 
 Usa `@meekojs/ui` en las acciones, formularios, metadatos y ejemplos. Las superficies editoriales no necesitan convertirse en cards. Mantén un único encabezado principal, nombres accesibles, foco visible y texto para errores y estados. Los modales y View Transitions conservan el soporte de movimiento reducido del runtime.
 
+Una pantalla entera para copiar (grupo «Pantallas») se ve sola, como la tendrá quien la copie: su layout, sin la cabecera ni el menú de esta web. Su página enseña cada una en un marco, con su código en otra pestaña.
+
 Los tokens viven en `@meekojs/ui` y esta web no define los suyos. Su CSS sólo dispone los ejemplos (`app/styles/examples.css`) y da la coreografía de la demo de transiciones (`app/styles/main.css`). Lo que comparten las webs (`.docs-row`, `.docs-grid`) está en `packages/docs`. Si falta algo, se añade a UI. Los ejemplos son datos locales; no sugieren persistencia ni peticiones que no existan.

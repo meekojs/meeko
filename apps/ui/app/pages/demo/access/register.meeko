@@ -1,0 +1,87 @@
+<script server lang="ts">
+	export const route = definePage({ headers: { frameAncestors: 'self' } })
+
+	const { t } = await usePageI18n()
+
+	export const head = { title: t('demoAccess.register.head') }
+</script>
+
+<script lang="ts">
+	import * as v from 'valibot'
+
+	const { t } = useI18n()
+
+	// It goes with the visitor to the other screens, so it is written once. It is never in the address of the page.
+	const email = useState('access-email', () => '')
+
+	const isShown = signal(false)
+
+	const form = useForm({
+		errorMessage: () => t('demoAccess.register.failed'),
+		focusInvalid: true,
+		initial: { email: email.value, name: '', password: '' },
+		onSuccess: () => navigate({ to: '/demo/access/code' }),
+		schema: v.object({
+			email: v.pipe(v.string(), v.includes('@', t('demoAccess.fields.writeEmail'))),
+			name: v.pipe(v.string(), v.trim(), v.nonEmpty(t('demoAccess.register.writeName'))),
+			password: v.pipe(v.string(), v.minLength(12, t('demoAccess.fields.longPassword'))),
+		}),
+		submit: async (values) => {
+			// Hidden again, so it is not left in sight while it waits.
+			isShown.value = false
+			await new Promise((resolve) => setTimeout(resolve, 1000))
+			email.value = values.email
+		},
+	})
+</script>
+
+<template>
+	<UIForm
+		bind:description="t('demoAccess.register.description')"
+		bind:submitLabel="t('demoAccess.register.submit')"
+		bind:title="t('demoAccess.register.title')"
+		bind:form="form"
+		bind:headingLevel="1"
+	>
+		<UIInput
+			autocomplete="name"
+			bind:label="t('demoAccess.register.name')"
+			bind:field="form.field('name')"
+		/>
+		<UIInput
+			autocomplete="username"
+			type="email"
+			bind:label="t('demoAccess.fields.email')"
+			bind:field="form.field('email')"
+		/>
+		<UIInput
+			autocomplete="new-password"
+			bind:description="t('demoAccess.fields.twelveOrMore')"
+			bind:label="t('demoAccess.fields.password')"
+			bind:field="form.field('password')"
+			bind:type="isShown.value ? 'text' : 'password'"
+		>
+			<snippet name="action">
+				<UIButton
+					border="none"
+					variant="ghost"
+					bind:label="isShown.value ? t('demoAccess.fields.hide') : t('demoAccess.fields.show')"
+					on:click="() => (isShown.value = !isShown.value)"
+				>
+					<UIIcon
+						if="isShown.value"
+						name="lucide:eye-off"
+					/>
+					<UIIcon
+						else
+						name="lucide:eye"
+					/>
+				</UIButton>
+			</snippet>
+		</UIInput>
+	</UIForm>
+	<p>
+		{t('demoAccess.register.hasAccount')}
+		<MeekoLink to="/demo/access">{t('demoAccess.register.signIn')}</MeekoLink>
+	</p>
+</template>
