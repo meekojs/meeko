@@ -23,6 +23,7 @@ export interface TemplateNode {
 	value?: string
 	attrs?: TemplateAttribute[]
 	childNodes?: TemplateNode[]
+	/** Hijos de un `<template>`, también dentro de `<svg>` o `<math>`; su `childNodes` queda vacío. */
 	content?: { childNodes: TemplateNode[] }
 	start: number
 	end: number
@@ -212,6 +213,12 @@ function normalize(node: ParsedNode, context: NormalizeContext): TemplateNode {
 		if (dropsFirstLineFeed.has(node.tagName ?? '') && location?.startTag) restoreTextAfterLineFeed(result.childNodes[0], location.startTag.endOffset, template)
 	}
 	if (node.content !== undefined) result.content = { childNodes: normalizeChildren(node.content.childNodes ?? [], context) }
+	else if (result.tagName === 'template') {
+		// In `<svg>` and `<math>`, the HTML parser reads `<template>` as any other element, without a
+		// `content`; for Meeko it is the same directive holder, so its children are its content too.
+		result.content = { childNodes: result.childNodes ?? [] }
+		result.childNodes = []
+	}
 	if (location !== undefined) result.sourceCodeLocation = location
 	if ((element || componentName !== undefined || result.tagName === 'render' || result.tagName === 'snippet' || result.tagName === 'component' || result.tagName === 'col') && location?.startTag && context.selfClosing.has(location.startOffset)) {
 		// The parser kept `<Name />` or `<div />` open; the element ends with its start tag.

@@ -4,6 +4,7 @@ const suites = [
 	'browser',
 	'conditional-chains',
 	'create-id',
+	'svg-template',
 	'editor-bridge',
 	'devtools-config',
 	'teleport',
