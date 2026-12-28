@@ -4,6 +4,7 @@
 
 - **`meeko build-module` construye un paquete con un módulo para publicarlo.** Compila `src/` en `dist/`: cada `.ts` da su `.js`, su mapa y su `.d.ts`, con las rutas que necesitan Node y TypeScript, y cada `.meeko` se publica con su `.d.meeko.ts`, sin el que la aplicación que lo instala no compila. No necesita esbuild ni otra dependencia. Sólo escribe lo que cambia, borra lo que ya no tiene fuente y se detiene si un archivo publicado usaría otro que se queda fuera. `--exclude <glob>` deja archivos sin publicar ([#1086](https://github.com/meekojs/meeko/issues/1086)).
 - **Un clic durante una transición de página ya no se pierde.** Con `viewTransitions`, al recorrer un menú deprisa, el segundo clic no hacía nada: mientras dura la animación, el navegador no deja pulsar la página. Ahora pulsar termina la transición y el clic llega a su enlace, botón o campo ([#1098](https://github.com/meekojs/meeko/issues/1098)).
+- **Tampoco se pierde durante la transición de un componente o una tuya.** Al cambiar de pestaña, de tema o al cerrarse un aviso de `@meekojs/ui`, un clic en cualquier parte de la página se quedaba sin efecto unos 250 ms. Pulsar termina ahora cualquier transición en curso, también las que inicies con `document.startViewTransition()`. Hace falta Chrome 142, Safari 26.2 o Firefox 147; en los anteriores sólo se cubren las navegaciones ([#1103](https://github.com/meekojs/meeko/issues/1103)).
 
 ## 2.14.0 — 2026-12-28
 

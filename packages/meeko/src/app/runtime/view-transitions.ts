@@ -55,18 +55,26 @@ export function createViewTransitionController(browser: Window) {
 	return {
 		skip,
 		/**
-		 * Keeps the clicks made during a transition. While it runs, the browser hits no element of the captured page:
-		 * every pointer event goes to `<html>`, and so does the click of a mouse that was pressed or released in it.
-		 * A press or a release ends the transition, and that click is sent again to the element under the pointer.
-		 * Returns the function that stops it.
+		 * Keeps the clicks made during a transition: of a navigation, of a component or of the application. While it
+		 * runs, the browser hits no element that it captured: the pointer events go to what is behind, `<html>` when it
+		 * captured the page, and so does the click of a mouse that was pressed or released in it. A press or a release
+		 * ends the transition, and that click is sent again to the element under the pointer. Returns the function that
+		 * stops it.
 		 */
 		keepClicks(): () => void {
 			const { document } = browser
 			let pressed: Element | null = null
 			let redirect = false
 			const onPointer = (event: PointerEvent): void => {
-				const interrupted = active !== undefined
-				if (interrupted) skip()
+				// Chrome before 142, Safari before 26.2 and Firefox before 147 only know the ones of the router.
+				const running = active ?? (document as Document & { readonly activeViewTransition?: ViewTransition | null }).activeViewTransition
+				const interrupted = Boolean(running)
+				if (running) {
+					// Whoever started it may not expect that it is skipped before its first frame.
+					running.ready.catch(() => {})
+					running.skipTransition()
+					active = undefined
+				}
 				if (event.type === 'pointerdown') {
 					redirect = interrupted
 					// Once skipped, the page can be hit again at once.
@@ -78,12 +86,11 @@ export function createViewTransitionController(browser: Window) {
 				let target = redirect && pressed?.isConnected ? pressed : null
 				redirect = false
 				pressed = null
-				// A tap already has its element: the browser looks for it after the release.
-				if (event.target !== document.documentElement) return
 				// As in any click, the closest element that has both ends of it. One that is gone or disabled gets none.
 				const released = document.elementFromPoint(event.clientX, event.clientY)
 				while (target && !target.contains(released)) target = target.parentElement
-				if (!target || target === document.documentElement || target.closest(':disabled:not(fieldset)')) return
+				// A tap already has its element: the browser looks for it after the release.
+				if (!target || target === event.target || !(event.target as Element).contains(target) || target.closest(':disabled:not(fieldset)')) return
 				event.stopImmediatePropagation()
 				target.closest<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true, focusVisible: false })
 				target.dispatchEvent(new (event.constructor as typeof MouseEvent)(event.type, event))

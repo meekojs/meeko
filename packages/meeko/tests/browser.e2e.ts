@@ -2652,6 +2652,67 @@ browserTest('un clic hecho durante la transición de una navegación llega a su 
 	)
 })
 
+browserTest('un clic hecho durante una transición que no es de una navegación llega a su elemento', 240_000, async (browser) => {
+	await withServedApp(
+		'own-transition-click-e2e',
+		{
+			'package.json': '{"name":"own-transition-click-app","private":true,"type":"module"}\n',
+			'app/pages/index.meeko': `<script lang="ts">
+	import { signal } from '@meekojs/meeko'
+
+	const count = signal(0)
+</script>
+<template><main><button id="count" type="button" on:click="() => count.value++">{count.value}</button></main></template>
+`,
+			'app/styles/main.css': '::view-transition-group(*) { animation-duration: 30s }\nhtml.only-main { view-transition-name: none }\nhtml.only-main main { view-transition-name: main }\nhtml.only-main::view-transition { pointer-events: none }\n',
+		},
+		async (origin) => {
+			// What the transition captures: the whole page, as those of UI do, or only a part of it.
+			for (const captured of ['page', 'main']) {
+				const page = await browser.newPage()
+				const errors: string[] = []
+				page.on('pageerror', (error) => errors.push(error.message))
+				// Before the listeners of Meeko: that press finds the transition without its first frame.
+				await page.addInitScript(() => {
+					// No named functions: the init script runs without the helpers of the TypeScript build.
+					window.addEventListener(
+						'pointerdown',
+						() => {
+							if (document.documentElement.classList.contains('early')) (globalThis as unknown as { early: ViewTransition }).early = document.startViewTransition(() => {})
+						},
+						true,
+					)
+				})
+				await page.goto(`${origin}/`)
+				await page.waitForFunction(() => performance.getEntriesByName('meeko-hydration').length > 0)
+				const box = (await page.locator('#count').boundingBox())!
+				const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+				await page.evaluate(async (onlyMain) => {
+					document.documentElement.classList.toggle('only-main', onlyMain)
+					await document.startViewTransition(() => {}).ready
+				}, captured === 'main')
+				assert.notEqual(await page.evaluate(([left, top]) => document.elementFromPoint(left!, top!)?.id, [x, y]), 'count', `${captured}: the transition blocks the button`)
+				await page.mouse.move(x, y)
+				await page.mouse.down()
+				await page.mouse.up()
+				assert.equal(await page.locator('#count').innerText(), '1', captured)
+
+				// Pressed before its first frame, a transition whose promises nobody handles leaves no error.
+				await page.evaluate(() => document.documentElement.classList.add('early'))
+				await page.mouse.down()
+				await page.mouse.up()
+				await page.evaluate(async () => {
+					await (globalThis as unknown as { early: ViewTransition }).early.finished
+					await new Promise((resolve) => setTimeout(resolve, 50))
+				})
+				assert.equal(await page.locator('#count').innerText(), '2', captured)
+				assert.deepEqual(errors, [])
+				await page.close()
+			}
+		},
+	)
+})
+
 browserTest('un elemento con view-transition-name que sólo está en una página se funde con el patrón :only-child de la guía', 240_000, async (browser) => {
 	// The documented pattern (docs/routing-navigation-reference.md, View Transitions nativas).
 	const onlyChild = [
