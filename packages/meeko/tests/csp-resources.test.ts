@@ -23,17 +23,16 @@ test('the base policy of secureDefaults blocks each kind of resource from anothe
 	const cases: Array<[string, string, string, string]> = [
 		['external script', '<script src="https://cdn.example/a.js"></script>', 'script', "script-src 'self' https://cdn.example"],
 		['external stylesheet', '<link rel="stylesheet" href="https://fonts.example/c.css">', 'style', "style-src 'self' 'unsafe-inline' https://fonts.example"],
-		['external image', '<img src="https://images.example/a.png" alt="">', 'image', "img-src 'self' https://images.example"],
-		['data image', '<img src="data:image/png;base64,AAAA" alt="">', 'image', "img-src 'self' data:"],
+		['external image', '<img src="https://images.example/a.png" alt="">', 'image', "img-src 'self' data: https://images.example"],
 		['external iframe', '<iframe src="https://maps.example/embed"></iframe>', 'frame', "frame-src 'self' https://maps.example"],
 		['external video', '<video src="https://media.example/v.mp4"></video>', 'media', "media-src 'self' https://media.example"],
 		['external embed', '<embed src="https://files.example/a.pdf">', 'object', 'object-src https://files.example'],
-		['external icon', '<link rel="icon" href="https://icons.example/f.ico">', 'image', "img-src 'self' https://icons.example"],
+		['external icon', '<link rel="icon" href="https://icons.example/f.ico">', 'image', "img-src 'self' data: https://icons.example"],
 		['external preload font', '<link rel="preload" as="font" href="https://fonts.example/f.woff2" crossorigin>', 'font', "font-src 'self' https://fonts.example"],
 		['modulepreload of another origin', '<link rel="modulepreload" href="https://cdn.example/m.js">', 'script', "script-src 'self' https://cdn.example"],
-		['external srcset candidate', '<img src="/a.png" srcset="/a.png 1x, https://images.example/a2.png 2x" alt="">', 'image', "img-src 'self' https://images.example"],
+		['external srcset candidate', '<img src="/a.png" srcset="/a.png 1x, https://images.example/a2.png 2x" alt="">', 'image', "img-src 'self' data: https://images.example"],
 		['external font in a style element', '<style>@font-face{font-family:A;src:url("https://fonts.example/a.woff2") format("woff2")}</style>', 'font', "font-src 'self' https://fonts.example"],
-		['external background in a style element', '<style>.a{background:url(https://images.example/b.png)}</style>', 'image', "img-src 'self' https://images.example"],
+		['external background in a style element', '<style>.a{background:url(https://images.example/b.png)}</style>', 'image', "img-src 'self' data: https://images.example"],
 	]
 	for (const [name, html, kind, suggestion] of cases) {
 		const [blocked, ...rest] = blockedOf(html, secureDefaultPolicy)
@@ -50,6 +49,7 @@ test('what the policy admits is not reported', () => {
 		['an image from a root-relative path', '<img src="/logo.png" alt="">', secureDefaultPolicy],
 		['an inline script and style', '<script>1</script><style>a{color:red}</style>', secureDefaultPolicy],
 		['the empty data URL of the default icon', '<link rel="icon" href="data:,">', secureDefaultPolicy],
+		['a data image', '<img src="data:image/png;base64,AAAA" alt="">', secureDefaultPolicy],
 		['a link that loads nothing', '<link rel="canonical" href="https://other.example/"><link rel="preconnect" href="https://cdn.example"><a href="https://other.example/">a</a>', secureDefaultPolicy],
 		['an inert template', '<template><img src="https://images.example/a.png"></template>', secureDefaultPolicy],
 		['a URL fragment of a style', '<style>.a{filter:url(#blur)}</style>', secureDefaultPolicy],
@@ -89,7 +89,7 @@ test('the most specific directive of the policy decides, and the suggestion exte
 
 test('a script-src of the project does not admit what only default-src covers for images', () => {
 	const policy = withDefaults({ 'script-src': ["'self'", 'https://cdn.example'] })
-	assert.deepEqual(blockedOf('<script src="https://cdn.example/a.js"></script><img src="https://cdn.example/a.png">', policy), [['image', 'https://cdn.example/a.png', "img-src 'self' https://cdn.example"]])
+	assert.deepEqual(blockedOf('<script src="https://cdn.example/a.js"></script><img src="https://cdn.example/a.png">', policy), [['image', 'https://cdn.example/a.png', "img-src 'self' data: https://cdn.example"]])
 })
 
 test('without a site only relative URLs are known to be of the same origin', () => {
@@ -152,7 +152,7 @@ test('the warning names the directive, the source to add and where the resource 
 	const analytics: PageResource = { kind: 'script', url: 'https://analytics.example/a.js?id=1', tag: '<script src>' }
 	const lines = blockedResourceLines([
 		{ location: 'la página /', blocked: blockedResources(policy, [analytics], { site: SITE }) },
-		{ location: 'la página /docs', blocked: blockedResources(policy, [analytics, { kind: 'image', url: 'data:image/png;base64,AAAA', tag: '<img src>' }], { site: SITE }) },
+		{ location: 'la página /docs', blocked: blockedResources(policy, [analytics, { kind: 'image', url: 'https://images.example/a.png', tag: '<img src>' }], { site: SITE }) },
 		{ location: 'la página /about', blocked: blockedResources(policy, [analytics], { site: SITE }) },
 		{ location: 'la página /blog', blocked: blockedResources(policy, [analytics], { site: SITE }) },
 		{ location: 'la página /contact', blocked: blockedResources(policy, [analytics], { site: SITE }) },
@@ -161,8 +161,8 @@ test('the warning names the directive, the source to add and where the resource 
 	assert.match(lines[0]!, /^\[meeko\] Aviso: la CSP bloquearía <script src> de https:\/\/analytics\.example\/a\.js\?id=1 \(la rige default-src\)/)
 	assert.match(lines[0]!, /en la página \/, la página \/docs, la página \/about y 2 más/)
 	assert.match(lines[0]!, /añade https:\/\/analytics\.example a script-src: script-src 'self' https:\/\/analytics\.example\n$/)
-	assert.match(lines[1]!, /<img src> de data:image\/png;base64,… .*en la página \/docs/)
-	assert.match(lines[1]!, /img-src 'self' data:\n$/)
+	assert.match(lines[1]!, /<img src> de https:\/\/images\.example\/a\.png .*en la página \/docs/)
+	assert.match(lines[1]!, /img-src 'self' data: https:\/\/images\.example\n$/)
 })
 
 test('the policy of the build is the one the adapter sends', () => {

@@ -83,10 +83,10 @@ export interface ServerResponseConfig {
 	/**
 	 * Cabeceras de seguridad por defecto, aunque la configuración no las escriba:
 	 *
-	 * - `Content-Security-Policy`: `default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none';
+	 * - `Content-Security-Policy`: `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none';
 	 *   base-uri 'none'; frame-ancestors 'none'; form-action 'self'`, más el nonce o los hashes que Meeko
 	 *   añade a cada página. `style-src` admite `'unsafe-inline'` por los atributos `style` de los
-	 *   componentes.
+	 *   componentes, e `img-src` admite `data:` por el icono vacío que Meeko escribe en una página sin icono propio.
 	 * - `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` y
 	 *   `Cross-Origin-Opener-Policy: same-origin`.
 	 * - `Permissions-Policy`: sin cámara, micrófono, geolocalización, pagos ni USB.
@@ -99,8 +99,8 @@ export interface ServerResponseConfig {
 	 * ventana emergente que necesita `window.opener`, como algunos inicios de sesión OAuth, o
 	 * `Strict-Transport-Security: "max-age=0"` para retirar HSTS. Como todas estas cabeceras, se aplica
 	 * en producción, no en `meeko dev`. Un script, un estilo, una imagen o una fuente de otro origen
-	 * (una analítica, un CDN) o en una URL `data:` o `blob:` necesita su directiva, como
-	 * `"img-src": ["'self'", "data:"]`.
+	 * (una analítica, un CDN) o en una URL `blob:` necesita su directiva, como
+	 * `"img-src": ["'self'", "https://images.example"]`; una directiva propia sustituye a la de la base.
 	 *
 	 * @since 2.4.0
 	 * @example
